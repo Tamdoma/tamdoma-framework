@@ -11,49 +11,96 @@ status: complete
 
 # Schema Recommendations: spine-ecommerce
 
-> Schema patterns defined in `subroutines/planning/ecommerce-schema-recommendation.md`.
+> Schema patterns defined in `subroutines/planning/ecommerce-schema-recommendation.md`. See that file for the authoritative templates.
 
 ## Overview
 
-JSON-LD recommendations for every template type of the Spine Outfitters D2C online store. Every page carries its entities in one `@graph` array, so every `@id` reference resolves on the same page.
+This document provides JSON-LD structured data recommendations for each e-commerce template type. Every indexable page includes the organization entity alongside page-specific schemas in a single `@graph` array, so all `@id` references resolve on the same page.
 
-**Business Type:** D2C (ecommerce model: D2C, own brand, single Offer per product, no `seller`)
-**Business Schema Type:** OnlineStore (from `business/info.md`), an Organization subtype
-**Page Plan:** `/.spec/workspaces/schema-spine/deliverables/architecture/ia/page-plan.yaml`
-**Wireframes:** `/.spec/workspaces/schema-spine/deliverables/architecture/wireframes/spine-ecommerce/`
+**Business Type:** D2C (ecommerce_model `D2C`)
+**Business Schema Type:** OnlineStore (from `business/info.md`, an Organization subtype)
+**Page Plan:** /.spec/workspaces/schema-spine/deliverables/architecture/ia/page-plan.yaml
+**Wireframes:** /.spec/workspaces/schema-spine/deliverables/architecture/wireframes/spine-ecommerce/
+
+| Route | Template | Primary Schema |
+|-------|----------|----------------|
+| / | HOME | OnlineStore (full), WebSite, WebPage, BreadcrumbList |
+| /products/trail-pack/ | PRODUCT | Product with nested Offer, WebPage, BreadcrumbList, OnlineStore (compact) |
+| /collections/packs/ | COLLECTION | CollectionPage, ItemList, BreadcrumbList, OnlineStore (compact) |
+| /cart/ | FUNCTIONAL | WebPage, BreadcrumbList (noindex) |
 
 ---
 
 ## Self-Contained Schema Pattern
 
-Google reads structured data page by page. Each indexable page includes the OnlineStore entity with the same `@id` (`[site-url]#organization`): full on HOME, compact (name, url) elsewhere. FUNCTIONAL pages are noindex and carry only WebPage and BreadcrumbList.
-
-`[site-url]` is the homepage URL with its trailing slash (`https://spine.example.com/`). `[page-url]` is the current page URL. Every route in the machine plan stamps both values.
-
----
-
-## Route Bindings
-
-| Route | Template Type | Primary Schema | Secondary Schema | Indexing |
-|-------|---------------|----------------|------------------|----------|
-| `/` | HOME | OnlineStore (full), WebSite | WebPage, BreadcrumbList | index |
-| `/products/trail-pack/` | PRODUCT | Product (Offer, AggregateRating, Review nested) | WebPage, BreadcrumbList, OnlineStore (compact) | index |
-| `/collections/packs/` | COLLECTION | ItemList, CollectionPage | BreadcrumbList, OnlineStore (compact) | index |
-| `/cart/` | FUNCTIONAL | WebPage | BreadcrumbList | noindex |
-
-CATEGORY, BUYING-GUIDE and COMPARISON templates are declared in the plan for completeness. No page-plan route binds them.
+Google processes structured data page by page. Cross-page `@id` references are dangling pointers. Each page carries the organization entity it references. The `@id` stays `[site-url]#organization` on every page. Only the property depth varies (full on HOME, compact elsewhere). WebSite appears on HOME only, so no inner page references it.
 
 ---
 
 ## Schema by Template Type
 
-### HOME
+### HOME Template
 
-Full OnlineStore with `logo`, `sameAs`, contact details and address. WebSite carries no `potentialAction` SearchAction because the page plan has no site search page.
+Full OnlineStore with `logo` and `sameAs`, WebSite, WebPage and BreadcrumbList.
 
-### PRODUCT
+```json
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "OnlineStore",
+      "@id": "[site-url]#organization",
+      "name": "[business-name]",
+      "url": "[site-url]",
+      "logo": "[logo-url]",
+      "sameAs": [
+        "[instagram-url]",
+        "[facebook-url]"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "[site-url]#website",
+      "url": "[site-url]",
+      "name": "[business-name]",
+      "publisher": {
+        "@id": "[site-url]#organization"
+      }
+    },
+    {
+      "@type": "WebPage",
+      "@id": "[page-url]#webpage",
+      "url": "[page-url]",
+      "name": "[page-name]",
+      "isPartOf": {
+        "@id": "[site-url]#website"
+      },
+      "about": {
+        "@id": "[site-url]#organization"
+      },
+      "breadcrumb": {
+        "@id": "[page-url]#breadcrumb"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "[page-url]#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "[site-url]"
+        }
+      ]
+    }
+  ]
+}
+```
 
-The `reviews` section on `/products/trail-pack/` shows customer ratings and reviews, so `aggregateRating` and `review` are included. Emit them only when the page renders real reviews. Drop both when the product has none.
+### PRODUCT Template
+
+Product carries the full required set (name, description, image, sku, brand, offers with price, priceCurrency, availability). D2C: one Offer per product, own brand, no `seller`.
 
 ```json
 {
@@ -70,38 +117,106 @@ The `reviews` section on `/products/trail-pack/` shows customer ratings and revi
       "@id": "[page-url]#webpage",
       "url": "[page-url]",
       "name": "[page-name]",
-      "mainEntity": { "@id": "[page-url]#product" },
-      "breadcrumb": { "@id": "[page-url]#breadcrumb" }
+      "mainEntity": {
+        "@id": "[page-url]#product"
+      },
+      "breadcrumb": {
+        "@id": "[page-url]#breadcrumb"
+      }
     },
     {
       "@type": "Product",
       "@id": "[page-url]#product",
       "name": "[product-name]",
       "description": "[product-description]",
-      "image": ["[image-url-1]", "[image-url-2]", "[image-url-3]"],
+      "image": [
+        "[image-url-1]",
+        "[image-url-2]"
+      ],
       "sku": "[sku]",
-      "brand": { "@type": "Brand", "name": "[business-name]" },
+      "brand": {
+        "@type": "Brand",
+        "name": "[brand-name]"
+      },
       "offers": {
         "@type": "Offer",
         "@id": "[page-url]#offer",
         "url": "[page-url]",
         "price": "[price]",
         "priceCurrency": "[currency-code]",
-        "availability": "[availability]",
+        "availability": "https://schema.org/InStock",
         "priceValidUntil": "[price-valid-until]",
         "itemCondition": "https://schema.org/NewCondition"
-      },
-      "aggregateRating": {
-        "@type": "AggregateRating",
-        "@id": "[page-url]#rating",
-        "ratingValue": "[rating-value]",
-        "reviewCount": "[review-count]"
-      },
-      "review": [
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "[page-url]#breadcrumb",
+      "itemListElement": [
         {
-          "@type": "Review",
-          "author": { "@type": "Person", "name": "[review-author]" },
-          "reviewRating": { "@type": "Rating", "ratingValue": "[review-rating]" }
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "[site-url]"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "[page-name]",
+          "item": "[page-url]"
+        }
+      ]
+    }
+  ]
+}
+```
+
+**Product property checklist:**
+
+| Property | Status | Condition |
+|----------|--------|-----------|
+| name, description, image, sku, brand | Required | Always |
+| offers.price, offers.priceCurrency, offers.availability | Required | Always |
+| offers.priceValidUntil, offers.itemCondition | Included | Per section 4 template |
+| aggregateRating | Conditional, not planned | Add `[page-url]#rating` only when real customer reviews exist |
+| review | Conditional, not planned | Add only when individual reviews are displayed |
+| gtin, mpn | Conditional, not planned | Add only when the product has manufacturer IDs |
+| color, size | Conditional, not planned | Add only when variant attributes are visible |
+
+### CATEGORY and COLLECTION Templates
+
+CollectionPage (WebPage subtype) with an ItemList. The build emits one `ListItem` per product in the grid, numbered from 1.
+
+```json
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "OnlineStore",
+      "@id": "[site-url]#organization",
+      "name": "[business-name]",
+      "url": "[site-url]"
+    },
+    {
+      "@type": "CollectionPage",
+      "@id": "[page-url]#webpage",
+      "url": "[page-url]",
+      "name": "[page-name]",
+      "mainEntity": {
+        "@id": "[page-url]#itemlist"
+      },
+      "breadcrumb": {
+        "@id": "[page-url]#breadcrumb"
+      }
+    },
+    {
+      "@type": "ItemList",
+      "@id": "[page-url]#itemlist",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "url": "[product-url-1]"
         }
       ]
     },
@@ -109,57 +224,132 @@ The `reviews` section on `/products/trail-pack/` shows customer ratings and revi
       "@type": "BreadcrumbList",
       "@id": "[page-url]#breadcrumb",
       "itemListElement": [
-        { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
-        { "@type": "ListItem", "position": 2, "name": "[page-name]", "item": "[page-url]" }
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "[site-url]"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "[page-name]",
+          "item": "[page-url]"
+        }
       ]
     }
   ]
 }
 ```
 
-**Product property checklist**
+### BUYING-GUIDE and COMPARISON Templates
 
-| Property | Status | Source at build |
-|----------|--------|-----------------|
-| name | Required | Stamped: `Trail Pack 32L` (wireframe `product-gallery`) |
-| description | Required | Product catalog |
-| image | Required | Product catalog (front, back, side views per `product-gallery`) |
-| sku | Required | Product catalog |
-| brand | Required | `Spine Outfitters` (D2C own brand) |
-| offers.price | Required | Product catalog |
-| offers.priceCurrency | Required | Product catalog |
-| offers.availability | Required | Live stock status shown in `product-details`, as a schema.org URL (e.g. `https://schema.org/InStock`) |
-| aggregateRating | Conditional | Only when real reviews exist |
-| review | Conditional | Only when individual reviews render |
-| gtin, mpn | Omitted | No manufacturer IDs in the business records |
-| color, size | Omitted | No variant attributes in the wireframe |
+Article for the editorial content. No Product schema on comparison pages. No route in this page plan binds these templates.
 
-### COLLECTION and CATEGORY
+```json
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "OnlineStore",
+      "@id": "[site-url]#organization",
+      "name": "[business-name]",
+      "url": "[site-url]"
+    },
+    {
+      "@type": "WebPage",
+      "@id": "[page-url]#webpage",
+      "url": "[page-url]",
+      "name": "[page-name]",
+      "mainEntity": {
+        "@id": "[page-url]#article"
+      },
+      "breadcrumb": {
+        "@id": "[page-url]#breadcrumb"
+      }
+    },
+    {
+      "@type": "Article",
+      "@id": "[page-url]#article",
+      "headline": "[headline]",
+      "author": {
+        "@type": "Person",
+        "name": "[author-name]"
+      },
+      "datePublished": "[date-published]",
+      "publisher": {
+        "@id": "[site-url]#organization"
+      },
+      "mainEntityOfPage": {
+        "@id": "[page-url]#webpage"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "[page-url]#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "[site-url]"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "[page-name]",
+          "item": "[page-url]"
+        }
+      ]
+    }
+  ]
+}
+```
 
-CollectionPage plus ItemList. The plan's ItemList carries one ListItem: `[product-url-1]` is stamped to the only planned pack, `/products/trail-pack/`. The build appends one ListItem per product in `product-grid`, with ascending `position`.
+### FUNCTIONAL Template
 
-### BUYING-GUIDE and COMPARISON
+Cart, checkout, account and search pages. Apply `noindex`. WebPage and BreadcrumbList only.
 
-Article with `headline`, `author`, `datePublished`, `image` and `publisher`. No Product schema on comparison pages. The optional buying-guide ItemList is left out because no guide route exists.
-
-### FUNCTIONAL
-
-WebPage plus BreadcrumbList only. Apply `<meta name="robots" content="noindex">` on `/cart/`.
-
----
-
-## E-Commerce Model Nuances (D2C)
-
-| Concern | Applied |
-|---------|---------|
-| Brand in Product schema | Own brand only (`[business-name]`) |
-| Offer schema | Single Offer per product |
-| Seller property | Omitted (implied) |
-| Review sourcing | First-party reviews only |
+```json
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "@id": "[page-url]#webpage",
+      "url": "[page-url]",
+      "name": "[page-name]",
+      "breadcrumb": {
+        "@id": "[page-url]#breadcrumb"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "[page-url]#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "[site-url]"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "[page-name]",
+          "item": "[page-url]"
+        }
+      ]
+    }
+  ]
+}
+```
 
 ---
 
 ## Machine Plan
+
+This artifact carries exactly one marked machine plan block. The block is the only machine-read region of this document. Every route's `tokens` map carries the resolved `site-url` and `page-url`, so the `@id`, `url` and breadcrumb values resolve without bracket literals. Product commerce tokens (description, images, sku, brand, price, currency, price-valid-until) have no business record yet and stay unresolved.
 
 <!-- schema-plan:v1 -->
 ```json
@@ -169,38 +359,25 @@ WebPage plus BreadcrumbList only. Apply `<meta name="robots" content="noindex">`
   "producer_revision": "ecommerce-schema-recommendation@1.0.2",
   "tokens": [
     "site-url",
-    "page-url",
-    "page-name",
     "business-name",
-    "business-description",
     "logo-url",
     "instagram-url",
     "facebook-url",
-    "email",
-    "phone",
-    "street",
-    "city",
-    "state",
-    "zip",
+    "page-url",
+    "page-name",
     "product-name",
     "product-description",
     "image-url-1",
     "image-url-2",
-    "image-url-3",
     "sku",
+    "brand-name",
     "price",
     "currency-code",
-    "availability",
     "price-valid-until",
-    "rating-value",
-    "review-count",
-    "review-author",
-    "review-rating",
     "product-url-1",
     "headline",
     "author-name",
-    "date-published",
-    "article-image"
+    "date-published"
   ],
   "templates": {
     "HOME": {
@@ -209,42 +386,47 @@ WebPage plus BreadcrumbList only. Apply `<meta name="robots" content="noindex">`
           "@type": "OnlineStore",
           "@id": "[site-url]#organization",
           "name": "[business-name]",
-          "description": "[business-description]",
           "url": "[site-url]",
-          "logo": { "@type": "ImageObject", "url": "[logo-url]" },
-          "sameAs": ["[instagram-url]", "[facebook-url]"],
-          "email": "[email]",
-          "telephone": "[phone]",
-          "address": {
-            "@type": "PostalAddress",
-            "streetAddress": "[street]",
-            "addressLocality": "[city]",
-            "addressRegion": "[state]",
-            "postalCode": "[zip]",
-            "addressCountry": "US"
-          }
+          "logo": "[logo-url]",
+          "sameAs": [
+            "[instagram-url]",
+            "[facebook-url]"
+          ]
         },
         {
           "@type": "WebSite",
           "@id": "[site-url]#website",
           "url": "[site-url]",
           "name": "[business-name]",
-          "publisher": { "@id": "[site-url]#organization" }
+          "publisher": {
+            "@id": "[site-url]#organization"
+          }
         },
         {
           "@type": "WebPage",
           "@id": "[page-url]#webpage",
           "url": "[page-url]",
           "name": "[page-name]",
-          "isPartOf": { "@id": "[site-url]#website" },
-          "about": { "@id": "[site-url]#organization" },
-          "breadcrumb": { "@id": "[page-url]#breadcrumb" }
+          "isPartOf": {
+            "@id": "[site-url]#website"
+          },
+          "about": {
+            "@id": "[site-url]#organization"
+          },
+          "breadcrumb": {
+            "@id": "[page-url]#breadcrumb"
+          }
         },
         {
           "@type": "BreadcrumbList",
           "@id": "[page-url]#breadcrumb",
           "itemListElement": [
-            { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" }
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "name": "Home",
+              "item": "[site-url]"
+            }
           ]
         }
       ]
@@ -262,47 +444,54 @@ WebPage plus BreadcrumbList only. Apply `<meta name="robots" content="noindex">`
           "@id": "[page-url]#webpage",
           "url": "[page-url]",
           "name": "[page-name]",
-          "mainEntity": { "@id": "[page-url]#product" },
-          "breadcrumb": { "@id": "[page-url]#breadcrumb" }
+          "mainEntity": {
+            "@id": "[page-url]#product"
+          },
+          "breadcrumb": {
+            "@id": "[page-url]#breadcrumb"
+          }
         },
         {
           "@type": "Product",
           "@id": "[page-url]#product",
           "name": "[product-name]",
           "description": "[product-description]",
-          "image": ["[image-url-1]", "[image-url-2]", "[image-url-3]"],
+          "image": [
+            "[image-url-1]",
+            "[image-url-2]"
+          ],
           "sku": "[sku]",
-          "brand": { "@type": "Brand", "name": "[business-name]" },
+          "brand": {
+            "@type": "Brand",
+            "name": "[brand-name]"
+          },
           "offers": {
             "@type": "Offer",
             "@id": "[page-url]#offer",
             "url": "[page-url]",
             "price": "[price]",
             "priceCurrency": "[currency-code]",
-            "availability": "[availability]",
+            "availability": "https://schema.org/InStock",
             "priceValidUntil": "[price-valid-until]",
             "itemCondition": "https://schema.org/NewCondition"
-          },
-          "aggregateRating": {
-            "@type": "AggregateRating",
-            "@id": "[page-url]#rating",
-            "ratingValue": "[rating-value]",
-            "reviewCount": "[review-count]"
-          },
-          "review": [
-            {
-              "@type": "Review",
-              "author": { "@type": "Person", "name": "[review-author]" },
-              "reviewRating": { "@type": "Rating", "ratingValue": "[review-rating]" }
-            }
-          ]
+          }
         },
         {
           "@type": "BreadcrumbList",
           "@id": "[page-url]#breadcrumb",
           "itemListElement": [
-            { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
-            { "@type": "ListItem", "position": 2, "name": "[page-name]", "item": "[page-url]" }
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "name": "Home",
+              "item": "[site-url]"
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
+              "name": "[page-name]",
+              "item": "[page-url]"
+            }
           ]
         }
       ]
@@ -320,22 +509,40 @@ WebPage plus BreadcrumbList only. Apply `<meta name="robots" content="noindex">`
           "@id": "[page-url]#webpage",
           "url": "[page-url]",
           "name": "[page-name]",
-          "mainEntity": { "@id": "[page-url]#itemlist" },
-          "breadcrumb": { "@id": "[page-url]#breadcrumb" }
+          "mainEntity": {
+            "@id": "[page-url]#itemlist"
+          },
+          "breadcrumb": {
+            "@id": "[page-url]#breadcrumb"
+          }
         },
         {
           "@type": "ItemList",
           "@id": "[page-url]#itemlist",
           "itemListElement": [
-            { "@type": "ListItem", "position": 1, "url": "[product-url-1]" }
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "url": "[product-url-1]"
+            }
           ]
         },
         {
           "@type": "BreadcrumbList",
           "@id": "[page-url]#breadcrumb",
           "itemListElement": [
-            { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
-            { "@type": "ListItem", "position": 2, "name": "[page-name]", "item": "[page-url]" }
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "name": "Home",
+              "item": "[site-url]"
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
+              "name": "[page-name]",
+              "item": "[page-url]"
+            }
           ]
         }
       ]
@@ -353,22 +560,40 @@ WebPage plus BreadcrumbList only. Apply `<meta name="robots" content="noindex">`
           "@id": "[page-url]#webpage",
           "url": "[page-url]",
           "name": "[page-name]",
-          "mainEntity": { "@id": "[page-url]#itemlist" },
-          "breadcrumb": { "@id": "[page-url]#breadcrumb" }
+          "mainEntity": {
+            "@id": "[page-url]#itemlist"
+          },
+          "breadcrumb": {
+            "@id": "[page-url]#breadcrumb"
+          }
         },
         {
           "@type": "ItemList",
           "@id": "[page-url]#itemlist",
           "itemListElement": [
-            { "@type": "ListItem", "position": 1, "url": "[product-url-1]" }
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "url": "[product-url-1]"
+            }
           ]
         },
         {
           "@type": "BreadcrumbList",
           "@id": "[page-url]#breadcrumb",
           "itemListElement": [
-            { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
-            { "@type": "ListItem", "position": 2, "name": "[page-name]", "item": "[page-url]" }
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "name": "Home",
+              "item": "[site-url]"
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
+              "name": "[page-name]",
+              "item": "[page-url]"
+            }
           ]
         }
       ]
@@ -386,24 +611,45 @@ WebPage plus BreadcrumbList only. Apply `<meta name="robots" content="noindex">`
           "@id": "[page-url]#webpage",
           "url": "[page-url]",
           "name": "[page-name]",
-          "mainEntity": { "@id": "[page-url]#article" },
-          "breadcrumb": { "@id": "[page-url]#breadcrumb" }
+          "mainEntity": {
+            "@id": "[page-url]#article"
+          },
+          "breadcrumb": {
+            "@id": "[page-url]#breadcrumb"
+          }
         },
         {
           "@type": "Article",
           "@id": "[page-url]#article",
           "headline": "[headline]",
-          "author": { "@type": "Person", "name": "[author-name]" },
+          "author": {
+            "@type": "Person",
+            "name": "[author-name]"
+          },
           "datePublished": "[date-published]",
-          "image": "[article-image]",
-          "publisher": { "@id": "[site-url]#organization" }
+          "publisher": {
+            "@id": "[site-url]#organization"
+          },
+          "mainEntityOfPage": {
+            "@id": "[page-url]#webpage"
+          }
         },
         {
           "@type": "BreadcrumbList",
           "@id": "[page-url]#breadcrumb",
           "itemListElement": [
-            { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
-            { "@type": "ListItem", "position": 2, "name": "[page-name]", "item": "[page-url]" }
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "name": "Home",
+              "item": "[site-url]"
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
+              "name": "[page-name]",
+              "item": "[page-url]"
+            }
           ]
         }
       ]
@@ -421,24 +667,45 @@ WebPage plus BreadcrumbList only. Apply `<meta name="robots" content="noindex">`
           "@id": "[page-url]#webpage",
           "url": "[page-url]",
           "name": "[page-name]",
-          "mainEntity": { "@id": "[page-url]#article" },
-          "breadcrumb": { "@id": "[page-url]#breadcrumb" }
+          "mainEntity": {
+            "@id": "[page-url]#article"
+          },
+          "breadcrumb": {
+            "@id": "[page-url]#breadcrumb"
+          }
         },
         {
           "@type": "Article",
           "@id": "[page-url]#article",
           "headline": "[headline]",
-          "author": { "@type": "Person", "name": "[author-name]" },
+          "author": {
+            "@type": "Person",
+            "name": "[author-name]"
+          },
           "datePublished": "[date-published]",
-          "image": "[article-image]",
-          "publisher": { "@id": "[site-url]#organization" }
+          "publisher": {
+            "@id": "[site-url]#organization"
+          },
+          "mainEntityOfPage": {
+            "@id": "[page-url]#webpage"
+          }
         },
         {
           "@type": "BreadcrumbList",
           "@id": "[page-url]#breadcrumb",
           "itemListElement": [
-            { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
-            { "@type": "ListItem", "position": 2, "name": "[page-name]", "item": "[page-url]" }
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "name": "Home",
+              "item": "[site-url]"
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
+              "name": "[page-name]",
+              "item": "[page-url]"
+            }
           ]
         }
       ]
@@ -450,14 +717,26 @@ WebPage plus BreadcrumbList only. Apply `<meta name="robots" content="noindex">`
           "@id": "[page-url]#webpage",
           "url": "[page-url]",
           "name": "[page-name]",
-          "breadcrumb": { "@id": "[page-url]#breadcrumb" }
+          "breadcrumb": {
+            "@id": "[page-url]#breadcrumb"
+          }
         },
         {
           "@type": "BreadcrumbList",
           "@id": "[page-url]#breadcrumb",
           "itemListElement": [
-            { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
-            { "@type": "ListItem", "position": 2, "name": "[page-name]", "item": "[page-url]" }
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "name": "Home",
+              "item": "[site-url]"
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
+              "name": "[page-name]",
+              "item": "[page-url]"
+            }
           ]
         }
       ]
@@ -471,16 +750,9 @@ WebPage plus BreadcrumbList only. Apply `<meta name="robots" content="noindex">`
         "page-url": "https://spine.example.com/",
         "page-name": "Home",
         "business-name": "Spine Outfitters",
-        "business-description": "Spine Outfitters sells packs and field gear direct to hikers through its own online store.",
         "logo-url": "https://spine.example.com/logo.png",
         "instagram-url": "https://instagram.com/spineoutfitters",
-        "facebook-url": "https://facebook.com/spineoutfitters",
-        "email": "support@spine.example.com",
-        "phone": "+1-555-013-6600",
-        "street": "88 Trailhead Road",
-        "city": "Bend",
-        "state": "OR",
-        "zip": "97701"
+        "facebook-url": "https://facebook.com/spineoutfitters"
       }
     },
     "/products/trail-pack/": {
@@ -508,12 +780,15 @@ WebPage plus BreadcrumbList only. Apply `<meta name="robots" content="noindex">`
       "tokens": {
         "site-url": "https://spine.example.com/",
         "page-url": "https://spine.example.com/cart/",
-        "page-name": "Cart"
+        "page-name": "Cart",
+        "business-name": "Spine Outfitters"
       }
     }
   }
 }
 ```
+
+---
 
 ## Schema Sources
 
@@ -522,26 +797,54 @@ WebPage plus BreadcrumbList only. Apply `<meta name="robots" content="noindex">`
 {
   "routes": {
     "/": {
-      "[site-url]#organization": { "fact": "business/info.md" },
-      "[site-url]#website": { "fact": "business/info.md" },
-      "[page-url]#webpage": { "section": "hero" },
-      "[page-url]#breadcrumb": { "section": "hero" }
+      "[site-url]#organization": {
+        "fact": "business/info.md"
+      },
+      "[site-url]#website": {
+        "fact": "business/info.md"
+      },
+      "[page-url]#webpage": {
+        "section": "hero"
+      },
+      "[page-url]#breadcrumb": {
+        "fact": "business/info.md"
+      }
     },
     "/products/trail-pack/": {
-      "[site-url]#organization": { "fact": "business/info.md" },
-      "[page-url]#webpage": { "section": "product-details" },
-      "[page-url]#product": { "section": "product-details" },
-      "[page-url]#breadcrumb": { "section": "product-details" }
+      "[site-url]#organization": {
+        "fact": "business/info.md"
+      },
+      "[page-url]#webpage": {
+        "section": "product-details"
+      },
+      "[page-url]#product": {
+        "section": "product-details"
+      },
+      "[page-url]#breadcrumb": {
+        "fact": "business/info.md"
+      }
     },
     "/collections/packs/": {
-      "[site-url]#organization": { "fact": "business/info.md" },
-      "[page-url]#webpage": { "section": "collection-intro" },
-      "[page-url]#itemlist": { "section": "product-grid" },
-      "[page-url]#breadcrumb": { "section": "collection-intro" }
+      "[site-url]#organization": {
+        "fact": "business/info.md"
+      },
+      "[page-url]#webpage": {
+        "section": "collection-intro"
+      },
+      "[page-url]#itemlist": {
+        "section": "product-grid"
+      },
+      "[page-url]#breadcrumb": {
+        "fact": "business/info.md"
+      }
     },
     "/cart/": {
-      "[page-url]#webpage": { "section": "cart-items" },
-      "[page-url]#breadcrumb": { "section": "cart-items" }
+      "[page-url]#webpage": {
+        "section": "cart-items"
+      },
+      "[page-url]#breadcrumb": {
+        "fact": "business/info.md"
+      }
     }
   }
 }
@@ -551,18 +854,21 @@ WebPage plus BreadcrumbList only. Apply `<meta name="robots" content="noindex">`
 
 ## Implementation Notes
 
-1. **Machine plan:** The `## Machine Plan` block is the only machine-read region. Its `templates.<NAME>.graph` is the entity array emitted for routes bound to that template.
-2. **Consistent @id:** The OnlineStore `@id` is always `[site-url]#organization`.
-3. **Placement:** JSON-LD in `<script type="application/ld+json">` within `<head>`.
-4. **Entity ordering:** The organization entity comes first in each `@graph`, then the entities that reference it.
-5. **Build-time tokens:** Product catalog values (description, images, sku, price, currency, availability, price-valid-until, ratings, reviews) are not in the business records and stay as tokens for the build to fill. Site, page and business values are stamped per route.
-6. **Validation:** After substitution, JSON-encode values and check with the [Google Rich Results Test](https://search.google.com/test/rich-results) and the [Schema.org Validator](https://validator.schema.org/).
+1. **Self-contained pages:** Every page includes the entities it references in one `@graph`.
+2. **Machine plan:** `templates.<NAME>.graph` is the authoritative entity array for routes bound to that template. Substitute route tokens before emitting.
+3. **Consistent @id:** The organization `@id` is always `[site-url]#organization` (`https://spine.example.com/#organization`).
+4. **Placement:** JSON-LD in `<script type="application/ld+json">` within `<head>`.
+5. **Entity ordering:** Organization first, then the entities that reference it.
+6. **Validation:** After substitution, JSON-encode values and validate with `JSON.parse()`, [Google Rich Results Test](https://search.google.com/test/rich-results) and the [Schema.org Validator](https://validator.schema.org/).
 
 ---
 
 ## Handoff Notes
 
-- **Deliverable:** Schema recommendations for 7 template types, 4 bound routes
+- **Deliverable:** Schema recommendations for all seven e-commerce template types, four bound routes
 - **Next Skill:** dev-build-astro
 - **Related:** See `meta-mapping.md` for title, description and H1 values
-- **Notes:** `/cart/` is noindex. Product `aggregateRating` and `review` must be dropped if the Trail Pack has no real reviews at build time.
+- **Notes:**
+  - WebSite carries no `SearchAction`. The page plan has no search route, so a search target URL would point at a page that does not exist. Add it when a search route is planned.
+  - The PRODUCT template omits `aggregateRating`. The wireframe plans a reviews section, but no business record shows reviews exist.
+  - Product commerce values (description, images, sku, brand, price, currency, price-valid-until) need a product record before build.

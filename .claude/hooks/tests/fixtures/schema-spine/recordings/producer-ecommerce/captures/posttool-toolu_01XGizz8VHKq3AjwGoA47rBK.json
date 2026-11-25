@@ -1,0 +1,26 @@
+{
+  "session_id": "7bb6732e-7a41-4303-b3c9-3e30f260c7e6",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/7bb6732e-7a41-4303-b3c9-3e30f260c7e6.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
+  "prompt_id": "13d9e57f-ff43-43eb-8e18-43932a227376",
+  "permission_mode": "auto",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "test-audit-technical-seo",
+    "args": "/.spec/workspaces/schema-spine/orchestrator/handoffs/producer-ecommerce.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "test-audit-technical-seo",
+    "status": "forked",
+    "agentId": "a23ae471ccf70e564",
+    "result": "DONE\nLog: /.spec/workspaces/schema-spine/logs/testing/test-audit-technical-seo/2026-11-25-producer-ecommerce.md\n\nI ran both ecommerce planning steps for the 4 routes in the page plan (`/`, `/products/trail-pack/`, `/collections/packs/`, `/cart/`). The final check passed with `SEO_PLAN_OK pages=4`, and the meta summary script reported no problems. All 4 descriptions are 160 characters or less.\n\nEvery route's tokens map in the machine plan now has the real `site-url` (`https://spine.example.com/`) and `page-url`. I filled each route's graph from its tokens and checked the result: no bracket text is left in any `@id`, `url` or breadcrumb value.\n\nChoices and gaps for you:\n\n- **D1. Product values still missing.** The product page's description, images, sku, brand, price, currency and price-valid-until stay as brackets. No business record has them, so a product record is needed before the build.\n- **D2. Organization type.** The organization is typed `OnlineStore`, taken from `business/info.md`. It is a specific kind of Organization.\n- **D3. No site search in the schema.** The WebSite entry has no `SearchAction` because the page plan has no search page for it to point at.\n- **D4. No review rating.** The product schema has no `aggregateRating`. The wireframe plans a reviews section, but no record shows any reviews exist.\n- **D5. Cart page schema.** `/cart/` has only WebPage and BreadcrumbList, and must be set to `noindex`. The subroutine's own table also lists the organization for this page type. I followed its machine-plan rule instead, because that rule describes the graph directly.\n- **D6. No shipping or returns terms in descriptions.** The homepage wireframe asks for shipping, returns and warranty terms, but no record states them. The descriptions only use facts from records: direct sale, Bend, Oregon, and US shipping.\n\nFiles:\n- /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer/.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-ecommerce/meta-mapping.md\n- /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer/.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-ecommerce/schema-recommendations.md\n- /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer/.spec/workspaces/schema-spine/logs/testing/test-audit-technical-seo/2026-11-25-producer-ecommerce.md",
+    "toolsUsedLine": "<tools-used-before-summary>Bash, Write</tools-used-before-summary>"
+  },
+  "tool_use_id": "toolu_01XGizz8VHKq3AjwGoA47rBK",
+  "duration_ms": 231871
+}
