@@ -16,6 +16,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { checkPageEvidence } from '../../_shared/libraries/page-evidence.ts';
 import { writeJsonAtomic } from '../../_shared/libraries/atomic-write/index.ts';
+import { resolveRepoPathField } from '../../_shared/libraries/repo-paths/index.ts';
 import { parseLogFacts } from '../../../hooks/infrastructure/log-facts.ts';
 import { pageBodySha256 } from '../../write-satellite-content/scripts/content-weaver-contract.ts';
 import { COPY_REVIEW_NO_RECORD } from '../../../workspaces/seo/satellite-network/lib/copy-review.ts';
@@ -62,7 +63,15 @@ const wholeLanePages = (networkRoot: string): string[] => {
 };
 
 async function seal(networkRoot: string, beforePath: string, logPath: string, handoffPath: string): Promise<number> {
-  const recordPath: string = join(networkRoot, '00-network', 'copy-review.json');
+  // Handoff values are canonical marker-rooted paths ('/seo/...',
+  // '/.spec/...'): resolve all four once at this CLI boundary — native
+  // absolute paths pass through unchanged. The record entry stores the
+  // verbatim log_path because it records what the handoff declared.
+  const root: string = resolveRepoPathField(networkRoot);
+  const beforeFile: string = resolveRepoPathField(beforePath);
+  const logFile: string = resolveRepoPathField(logPath);
+  const handoffFile: string = resolveRepoPathField(handoffPath);
+  const recordPath: string = join(root, '00-network', 'copy-review.json');
   if (!existsSync(recordPath)) {
     process.stdout.write(COPY_REVIEW_NO_RECORD + '\n');
     return 0;
@@ -71,15 +80,15 @@ async function seal(networkRoot: string, beforePath: string, logPath: string, ha
   // The before record's scope (the sorted id array record --units writes)
   // rebinds the check to the review's units; a whole-lane record checks the
   // whole lane.
-  const before = JSON.parse(readFileSync(beforePath, 'utf8')) as { scope?: unknown };
+  const before = JSON.parse(readFileSync(beforeFile, 'utf8')) as { scope?: unknown };
   let scope: string[] | undefined;
   if (before.scope !== undefined) {
     if (!Array.isArray(before.scope) || before.scope.some((id) => typeof id !== 'string')) {
-      throw new Error(`${beforePath} scope is not an array of strings`);
+      throw new Error(`${beforeFile} scope is not an array of strings`);
     }
     scope = before.scope as string[];
   }
-  const checkArgs: string[] = [CHECK_SCRIPT, 'check', 'satellite', networkRoot, beforePath];
+  const checkArgs: string[] = [CHECK_SCRIPT, 'check', 'satellite', root, beforeFile];
   if (scope !== undefined) checkArgs.push('--units', scope.join(','));
   const check = spawnSync('bun', checkArgs, { encoding: 'utf8' });
   if (check.status !== 0) {
@@ -94,7 +103,7 @@ async function seal(networkRoot: string, beforePath: string, logPath: string, ha
   // contract, and only a DONE outcome with complete coverage seals.
   let facts: ReturnType<typeof parseLogFacts>;
   try {
-    facts = parseLogFacts(readFileSync(logPath, 'utf8'), null);
+    facts = parseLogFacts(readFileSync(logFile, 'utf8'), null);
   } catch (error) {
     refuse('review_log_not_done', `log unparseable: ${(error as Error).message}`);
   }
@@ -106,9 +115,9 @@ async function seal(networkRoot: string, beforePath: string, logPath: string, ha
   // The handoff's unit ids and the before record's scope are one scope
   // written twice: both absent means the whole lane, anything else must
   // match as sets.
-  const handoff = JSON.parse(readFileSync(handoffPath, 'utf8')) as { id?: unknown; inputs?: unknown };
+  const handoff = JSON.parse(readFileSync(handoffFile, 'utf8')) as { id?: unknown; inputs?: unknown };
   if (typeof handoff.id !== 'string' || handoff.id === '') {
-    throw new Error(`${handoffPath} carries no handoff id string`);
+    throw new Error(`${handoffFile} carries no handoff id string`);
   }
   const inputs: unknown = handoff.inputs;
   const unitIdsValue: unknown =
@@ -118,7 +127,7 @@ async function seal(networkRoot: string, beforePath: string, logPath: string, ha
   let unitIds: string[] | undefined;
   if (unitIdsValue !== undefined) {
     if (!Array.isArray(unitIdsValue) || unitIdsValue.some((id) => typeof id !== 'string')) {
-      throw new Error(`${handoffPath} inputs.unit_ids is not an array of strings`);
+      throw new Error(`${handoffFile} inputs.unit_ids is not an array of strings`);
     }
     unitIds = unitIdsValue as string[];
   }
@@ -136,10 +145,10 @@ async function seal(networkRoot: string, beforePath: string, logPath: string, ha
     );
   }
 
-  const pageIds: string[] = scope ?? wholeLanePages(networkRoot);
+  const pageIds: string[] = scope ?? wholeLanePages(root);
   const hashed: [string, string][] = pageIds.map((id): [string, string] => {
     const { site, slug } = splitUnitId(id);
-    const contentDir: string = join(networkRoot, site, '04-content');
+    const contentDir: string = join(root, site, '04-content');
     let bodySha256: string | null;
     try {
       bodySha256 = pageBodySha256(join(contentDir, 'pages', `${slug}.md`));
