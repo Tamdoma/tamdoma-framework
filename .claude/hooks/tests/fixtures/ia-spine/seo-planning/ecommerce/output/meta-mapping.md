@@ -36,7 +36,7 @@ This document provides the title tag, meta description and H1 for every route in
 
 | Page URL | Title Tag | Meta Description | H1 |
 |----------|-----------|------------------|----|
-| /shop/sencha | Sencha Green Tea - Fernhollow Tea Co. | Loose-leaf sencha green tea in a 100 g pack, with a guide to brewing it hot or iced. 30-day returns on unopened tea, US shipping in 3-5 business days. Shop now. | Loose-Leaf Sencha Green Tea |
+| /shop/sencha | Sencha Green Tea - Fernhollow Tea Co. | Sencha green tea in loose-leaf 100 g packs, plus how to brew it hot or iced. 30-day returns on unopened tea and US shipping in 3-5 business days. Shop now. | Loose-Leaf Sencha Green Tea |
 
 ---
 
@@ -47,29 +47,29 @@ This document provides the title tag, meta description and H1 for every route in
 | Field | Value | Notes |
 |-------|-------|-------|
 | **URL** | /shop/sencha | - |
-| **Template** | CATEGORY | read-wireframes stem `category` |
+| **Template** | CATEGORY | - |
 | **Target Keyword** | sencha green tea | page-plan.yaml keyword |
-| **Title Tag** | Sencha Green Tea - Fernhollow Tea Co. | 37 chars |
-| **Meta Description** | Loose-leaf sencha green tea in a 100 g pack, with a guide to brewing it hot or iced. 30-day returns on unopened tea, US shipping in 3-5 business days. Shop now. | 160 chars |
+| **Title Tag** | Sencha Green Tea - Fernhollow Tea Co. | 37 |
+| **Meta Description** | Sencha green tea in loose-leaf 100 g packs, plus how to brew it hot or iced. 30-day returns on unopened tea and US shipping in 3-5 business days. Shop now. | 155 |
 | **H1** | Loose-Leaf Sencha Green Tea | - |
 
-Sources: "loose-leaf" from `business/info.md`, "100 g pack" from `products/sample-products/sencha-100g.md`, hot and iced brewing from the `brewing-guide` section, 30-day returns from `facts/trust.yaml#guarantees`, US shipping in 3-5 business days from `policies/shipping.md`.
+Sources: "loose-leaf" from `business/info.md`, "100 g" from `products/sample-products/sencha-100g.md`, "30-day returns on unopened tea" from `facts/trust.yaml#guarantees`, "US shipping in 3-5 business days" from `policies/shipping.md`, "brew it hot or iced" from the `brewing-guide` section of the route view.
 
 ---
 
 ## Summary
 
-Built from `node .claude/skills/test-verify/scripts/meta-plan-summary.js --mapping <this file>`.
+Built from `node .claude/skills/test-verify/scripts/meta-plan-summary.js --mapping meta-mapping.md`.
 
-| Route | Title chars | Description chars | Plan violations |
-|-------|-------------|-------------------|-----------------|
-| /shop/sencha | 37 | 160 | none |
+| Route | Title Chars | Description Chars | H1 | plan_violations |
+|-------|-------------|-------------------|----|-----------------|
+| /shop/sencha | 37 | 155 | Loose-Leaf Sencha Green Tea | none |
 
 ---
 
 ## Title Tag Guidelines Applied
 
-Every title tag follows the one title tag rule in `libraries/on-page-elements-guide.md` "Mapping Guidelines".
+Every title tag follows the one title tag rule in `libraries/on-page-elements-guide.md` "Mapping Guidelines". Category pages: category keyword, ending is the store.
 
 ---
 
@@ -90,4 +90,4 @@ All descriptions follow these principles:
 - **Deliverable:** Meta mapping for 1 page
 - **Next Skill:** dev-build-astro
 - **Schema Recommendations:** See `schema-recommendations.md`
-- **Notes:** The description states no price, so it stays true when the 14.00 USD price changes. It names no tea origin because the wireframe brief forbids naming where this shop's tea comes from.
+- **Notes:** No price in the title or description, since price changes. No health claim in the meta description. The FDA disclosure in `facts/trust.yaml#disclosures` applies to this CATEGORY page and belongs in the page body with the `health-benefits` section.
