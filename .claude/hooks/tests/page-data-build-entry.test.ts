@@ -465,7 +465,7 @@ describe('criterion 2: derivation deletes removed units by file and spares decoy
     breakWriter(s);
     const result: RunResult = run(entryArgs(s), repoRoot);
     expect(result.code, 'broken writer page must fail the entry').not.toBe(0);
-    expect(fs.readFileSync(staleFile)).toEqual(snapshot);
+    expect(fs.readFileSync(staleFile).equals(snapshot)).toBe(true);
   }, 300000);
 
   test('criterion 5: derivation failure prevents the build (dist unchanged)', async () => {
