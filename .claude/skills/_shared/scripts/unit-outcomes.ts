@@ -478,6 +478,7 @@ const evaluateUnits = (
     unit_ids: items
       .map((item) => item.unit_id)
       .filter((id): id is string => typeof id === 'string'),
+    ...(typeof handoff.id === 'string' && handoff.id.trim() !== '' ? { handoff_id: handoff.id } : {}),
   };
 
   let units: LogFactsUnit[] | null = null;

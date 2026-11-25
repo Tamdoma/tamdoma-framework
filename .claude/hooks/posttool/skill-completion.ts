@@ -82,7 +82,7 @@ import type { DeliverableVerificationResult } from '../infrastructure/deliverabl
 import { isLeaseScoped } from '../infrastructure/session-lease';
 import type { HeldLease } from '../infrastructure/session-lease';
 import type { ProgressionContext, ProgressionLeaseScope, VerificationDisposition } from './posttool-core';
-import { contextFromHandoff, readLogFacts, UnresolvedLogFacts } from '../infrastructure/log-facts';
+import { contextFromHandoff, readLogFacts, sidecarPathFor, UnresolvedLogFacts } from '../infrastructure/log-facts';
 import { removeFrontmatter } from '../infrastructure/frontmatter-utils';
 import { commitStepOutputs, freezeStepOutputs, resolveStepOutputs } from '../infrastructure/step-commit';
 import { captureTerminalSnapshot, commitSourcesFor } from '../infrastructure/step-baseline';
@@ -1072,7 +1072,18 @@ function closeSkillDeclaredOutputWindow(argsPath: string): void {
 const STALE_LOG_TOLERANCE_MS = 100;
 function isStaleLog(logPath: string, openedAt: number): boolean {
   try {
-    return fs.statSync(resolveRepoPathField(logPath)).mtimeMs < openedAt - STALE_LOG_TOLERANCE_MS;
+    if (fs.statSync(resolveRepoPathField(logPath)).mtimeMs < openedAt - STALE_LOG_TOLERANCE_MS) {
+      return true;
+    }
+    // A script outcome lives in the sidecar, and a same-handoff retry carries
+    // the same handoff id, so the sidecar's mtime is the only staleness
+    // signal for the outcome itself: an agent touch refreshing the log body
+    // cannot make an old sidecar this run's product.
+    const sidecarPath = sidecarPathFor(logPath);
+    if (fs.existsSync(sidecarPath) && fs.statSync(sidecarPath).mtimeMs < openedAt - STALE_LOG_TOLERANCE_MS) {
+      return true;
+    }
+    return false;
   } catch {
     return false;
   }

@@ -17,6 +17,7 @@ import { getSkillByName, getSkillEffortPin, isInlineSkill } from '../infrastruct
 import { normalizeRepoRelative, repoRoot, resolveRepoPathField, specPath } from '../infrastructure/paths';
 import { normalizeBatchScratchDir } from '../infrastructure/path-security';
 import { extractFrontmatter, isFrontmatterError } from '../infrastructure/frontmatter-utils';
+import { readLogFacts } from '../infrastructure/log-facts';
 import { captureHookStdin } from '../posttool/dispatch-costs';
 import {
   abandonDeclaredOutputWindow,
@@ -402,10 +403,23 @@ async function runAdmission(input: AdmissionInput, held: HeldLease | null): Prom
   if (typeof declaredLogPath === 'string' && declaredLogPath.trim() !== '') {
     const resolvedLogPath = resolveRepoPathField(declaredLogPath);
     if (fs.existsSync(resolvedLogPath)) {
-      const frontmatter = extractFrontmatter(fs.readFileSync(resolvedLogPath, 'utf8'));
-      const done = frontmatter !== null && !isFrontmatterError(frontmatter)
-        && (DONE_LOG_RESULTS.has(String(frontmatter.result ?? '').toLowerCase())
-          || DONE_LOG_STATUSES.has(String(frontmatter.status ?? '').toLowerCase()));
+      // The finished outcome lives in the log facts: a sidecar beside the
+      // log is the script outcome home and parses through the same reader.
+      // The guard runs before any dispatch exists, so the null context is
+      // correct and no id comparison applies. A read throw (unresolved,
+      // malformed, mismatched) falls back to the raw-frontmatter check so a
+      // legacy partial/success log without parseable coverage still
+      // collides exactly as before.
+      let done: boolean;
+      try {
+        const outcome = readLogFacts(resolvedLogPath, null).outcome;
+        done = outcome === 'DONE' || outcome === 'PARTIAL';
+      } catch {
+        const frontmatter = extractFrontmatter(fs.readFileSync(resolvedLogPath, 'utf8'));
+        done = frontmatter !== null && !isFrontmatterError(frontmatter)
+          && (DONE_LOG_RESULTS.has(String(frontmatter.result ?? '').toLowerCase())
+            || DONE_LOG_STATUSES.has(String(frontmatter.status ?? '').toLowerCase()));
+      }
       // Prevents a second dispatch from overwriting a finished run's log, the
       // record posttool reads to complete the dispatch and advance the phase.
       // Accepts a declared log path that holds a log with any other result,
