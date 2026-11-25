@@ -308,6 +308,32 @@ describe('completeDispatch outcome evaluator', () => {
     });
   }
 
+  test('a retained prior FAILED log never outranks the current terminal halt', () => {
+    // halt-record check.fix round 4 F6: a prep retry over a read-only prior
+    // FAILED log keeps its own halt on stderr while the file keeps the
+    // earlier attempt's halt. The file is no evidence of this run at all:
+    // completion must surface the terminal HALT line, never the retained
+    // log's different halt code.
+    const dispatch = seedDispatch('stalehalt');
+    const absolute = path.join(project.root, dispatch.log_path.replace(/^\/+/, ''));
+    fs.mkdirSync(path.dirname(absolute), { recursive: true });
+    fs.writeFileSync(absolute, '---\nskill: ' + SKILL + '\nresult: FAILED\ncoverage: complete\nhalt: SITEMAP_PAGE_MISSING\n---\nHALT: SITEMAP_PAGE_MISSING: prior run\n');
+    const before = (dispatch.opened_at - 5000) / 1000;
+    fs.utimesSync(absolute, before, before);
+
+    const line = completeDispatch(dispatch, {
+      skillName: SKILL,
+      argsPath: dispatch.handoff_path,
+      handoff: handoffFor(dispatch.log_path),
+      terminalEvidence: 'HALT: SATELLITE_CONFIG_SCHEMA_MISMATCH: config drifted'
+    });
+
+    const stored = dispatchOf(dispatch.window_key);
+    expect(stored?.failure_evidence).toMatch(/SATELLITE_CONFIG_SCHEMA_MISMATCH/);
+    expect(stored?.failure_evidence).not.toMatch(/SITEMAP_PAGE_MISSING/);
+    expect(line ?? '', 'current halt surfaced on the completion line').toContain('SATELLITE_CONFIG_SCHEMA_MISMATCH');
+  });
+
   // halt-record: a FAILED log carrying a halt fact reports the halt code,
   // not LOG_RESULT_FAILED's generic wording.
   test('FAILED facts carrying a halt fact report the halt code', () => {
@@ -385,7 +411,7 @@ describe('completeDispatch outcome evaluator', () => {
     expect(blocked.outcome).toBe('blocked');
     if (blocked.outcome !== 'blocked') throw new Error('expected blocked');
     expect(blocked.code).toBe('NO_LOG');
-    expect(blocked.detail).toMatch(/predates this run/);
+    expect(blocked.detail).toMatch(/cannot be verified as this run's/);
   });
 
   test('a log written after the dispatch opened stays the run evidence', () => {

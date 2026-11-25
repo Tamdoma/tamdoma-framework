@@ -948,7 +948,7 @@ inventory: []
 
 test('foreground completion delivers its result as PostToolUse additionalContext', () => {
   writeFactsLog(LOG_REL, 'PARTIAL', 'coverage:\n  residue: [header checks]');
-  openWindow();
+  openWindow('sess-foreground');
 
   const result = runHook({}, { tool_output: `PARTIAL\nLog: /${LOG_REL}` });
 

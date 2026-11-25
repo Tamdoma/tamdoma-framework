@@ -35,7 +35,7 @@ const scriptsDir = path.join(repoRoot, '.claude/skills/_shared/scripts');
 const batchLane = path.join(scriptsDir, 'batch-lane.ts');
 
 const { createBatchItems } = require('../../skills/_shared/scripts/batch-size-fit') as typeof import('../../skills/_shared/scripts/batch-size-fit');
-const { evaluateAttempt, readOutcomes } = require('../../skills/_shared/scripts/unit-outcomes') as typeof import('../../skills/_shared/scripts/unit-outcomes');
+const { evaluateAttempt, readOutcomes, unfinishedUnits } = require('../../skills/_shared/scripts/unit-outcomes') as typeof import('../../skills/_shared/scripts/unit-outcomes');
 
 // batch-lane child argv stays relative to the scratch repo the child
 // resolves as its root ('retry/manifest.yaml'), which normalize handles;
@@ -373,6 +373,35 @@ describe('completeDispatch runs evaluateAttempt for manifest-bearing handoffs', 
     expect(request.units.u2.disposition).toBe('complete');
     expect(request.units.u1.attempts[0].attempt_id).toBe('uo-ok');
     expect(dispatchOf(dispatch.window_key)?.failure_evidence).toBeUndefined();
+  });
+
+  test('a retained prior DONE log never completes the retry attempt units', () => {
+    // halt-record check.fix round 4 F6: admission allows a retry over a
+    // blocked attempt's DONE log, and a read-only retry destination keeps
+    // that file on disk. Nothing in it is this run's product: the retry
+    // records its own attempt unresolved, and unfinishedUnits still selects
+    // the unit for the next batch instead of dropping it off the prior
+    // attempt's success.
+    const { manifestAbs, manifestDir, outputs } = writeLaneManifest('stale');
+    const { dispatch, handoff } = seedDispatch('stale', manifestAbs);
+    const logAbs = path.join(project.root, dispatch.log_path);
+    writeFactsLog(logAbs, SKILL, [
+      { unit_id: 'u1', result: 'done', outputs: [outputs.u1] },
+      { unit_id: 'u2', result: 'done', outputs: [outputs.u2] },
+    ]);
+    const before = (dispatch.opened_at - 5000) / 1000;
+    fs.utimesSync(logAbs, before, before);
+
+    completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff });
+
+    expect(dispatchOf(dispatch.window_key)?.failure_evidence).toMatch(/^NO_LOG: log at .* predates this run/);
+    const store = readOutcomes(manifestDir);
+    const request = Object.values(store.requests)[0];
+    expect(request.units.u1.disposition).toBe('unresolved');
+    expect(request.units.u2.disposition).toBe('unresolved');
+    const unfinished = unfinishedUnits(manifestDir, load(fs.readFileSync(manifestAbs, 'utf8')) as { units: unknown[] });
+    expect(unfinished.has('u1'), 'u1 stays selected for the next batch').toBe(true);
+    expect(unfinished.has('u2'), 'u2 stays selected for the next batch').toBe(true);
   });
 
   test('a killed run (no log on disk) still records every unit unresolved', () => {
