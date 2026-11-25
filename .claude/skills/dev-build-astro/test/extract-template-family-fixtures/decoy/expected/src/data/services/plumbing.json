@@ -11,5 +11,6 @@
       "content": "Fast, licensed plumbing for Harrison homes and businesses.",
       "eyebrow": "Acme Home Services"
     }
-  }
+  },
+  "derived": true
 }

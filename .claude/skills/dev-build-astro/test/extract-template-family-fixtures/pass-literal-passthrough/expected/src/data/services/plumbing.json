@@ -13,5 +13,6 @@
       "ctaHref": "tel:+17168002847",
       "eyebrow": "Acme Home Services"
     }
-  }
+  },
+  "derived": true
 }

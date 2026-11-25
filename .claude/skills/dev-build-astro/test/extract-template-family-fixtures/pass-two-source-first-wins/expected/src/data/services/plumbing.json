@@ -10,5 +10,6 @@
       "heading": "Intro Heading\nDetail Heading",
       "body": "Intro lead paragraph.\n\nDetail lead paragraph."
     }
-  }
+  },
+  "derived": true
 }

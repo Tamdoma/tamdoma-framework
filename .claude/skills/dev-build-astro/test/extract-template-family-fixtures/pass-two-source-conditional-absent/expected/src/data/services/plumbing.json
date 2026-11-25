@@ -10,5 +10,6 @@
       "heading": "Welcome",
       "body": "Intro paragraph."
     }
-  }
+  },
+  "derived": true
 }

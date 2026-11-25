@@ -40,5 +40,6 @@
       "ctaHref": "/contact/",
       "eyebrow": "Same-week appointments"
     }
-  }
+  },
+  "derived": true
 }
