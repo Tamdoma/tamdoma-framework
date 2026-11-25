@@ -532,3 +532,35 @@ describe('media producer inputs reach the entry (bundle lane)', () => {
     expect(fs.readFileSync(published).equals(s.heroOneBytes)).toBe(true);
   }, 300000);
 });
+
+// ---------------------------------------------------------------------------
+// Review repro: an assignment rebind must reach the build (B F3)
+// ---------------------------------------------------------------------------
+
+describe('a reviewed assignment rebind reaches the built HTML', () => {
+  test('rebinding the slot to a different reviewed image shows the new image in the build', async () => {
+    const s: ProducerScenario = await makeProducerScenario();
+    const first: RunResult = run(producerEntryArgs(s), repoRoot);
+    expect(first.code, 'initial entry stderr: ' + first.stderr + first.stdout).toBe(0);
+    writeJson(s.compositions, 'assignment-manifest.json', {
+      revision: 'rev-2',
+      pool_revision: 'reviewed',
+      slots: MEMBERS.map((m) => ({
+        page: m.unitId,
+        section: 'hero',
+        slot: 'image',
+        assigned: {
+          source_identity: 'assets/photos/hero/buffalo-hero-alt.webp',
+          derivative_hash: sha256(s.heroTwoBytes),
+          pool_revision: 'reviewed',
+        },
+      })),
+    });
+    const result: RunResult = run(producerEntryArgs(s), repoRoot);
+    expect(result.code, 'rebind entry stderr: ' + result.stderr + result.stdout).toBe(0);
+    const html: string = fs.readFileSync(path.join(s.project, 'dist', 'services', 'plumbing.html'), 'utf8');
+    expect(html).toContain('buffalo-hero-alt');
+    const data = readData(s, 'service/plumbing.json') as { sections: { hero: { image?: { src?: string } } } };
+    expect(data.sections.hero.image?.src ?? '').toContain('buffalo-hero-alt');
+  }, 300000);
+});
