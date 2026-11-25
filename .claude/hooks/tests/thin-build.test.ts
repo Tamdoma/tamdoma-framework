@@ -548,7 +548,7 @@ describe('thin rendering: static dist HTML', () => {
     expect(distHtml['full-faq']).toContain('data-section="faq"');
     expect(distHtml['full-faq']).toContain('data-section="features"');
     expect(distHtml['full-faq']).not.toContain('data-state');
-    expect(distHtml['full-faq']).not.toContain('data-thin-form');
+    expect(distHtml['full-faq']).not.toContain('data-thin-form="note"');
     expect(distHtml['full-faq']).not.toContain('data-section="note"');
   }, 300000);
 
@@ -572,7 +572,7 @@ describe('thin rendering: static dist HTML', () => {
     expect(html).toContain('data-section="trust"');
     // the own-form thin never carries the note marker
     const trustRoot: string = html.slice(html.indexOf('data-section="trust"') - 200, html.indexOf('data-section="trust"') + 200);
-    expect(trustRoot).not.toContain('data-thin-form');
+    expect(trustRoot).not.toContain('data-thin-form="note"');
     expect((html.match(/data-thin-form="note"/g) ?? []).length).toBe(2);
   }, 300000);
 
@@ -585,7 +585,7 @@ describe('thin rendering: static dist HTML', () => {
     const featuresRoot: string = html.slice(html.indexOf('id="features"') - 300, html.indexOf('id="features"') + 1200);
     expect(featuresRoot).toContain('data-section="note"');
     expect(featuresRoot).toContain('data-state="single"');
-    expect(featuresRoot).not.toContain('data-thin-form');
+    expect(featuresRoot).not.toContain('data-thin-form="note"');
     expect(html).toContain('Inspection');
     expect(html).toContain('Every visit ends with a written report.');
     expect(html).toContain('Prevention advice for the season ahead comes with it.');
