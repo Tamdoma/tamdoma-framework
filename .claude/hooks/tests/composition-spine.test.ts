@@ -44,6 +44,7 @@ import { spawnSync } from 'child_process';
 import { test, expect, describe } from 'bun:test';
 import { checkChildTier, type SessionRecord, type TranscriptEntry } from '../../workflow/scripts/lib/session-trace';
 import { extractFrontmatter } from '../infrastructure/frontmatter-utils';
+import { parseLogFacts } from '../infrastructure/log-facts';
 import contentAuthority from '../../skills/dev-build-astro/scripts/lib/composition/content-authority.js';
 import candidateBinding from '../../skills/design-create-compositions/scripts/lib/candidate-binding.js';
 import actionCheck from '../../skills/design-create-compositions/scripts/lib/action-check.js';
@@ -1812,6 +1813,41 @@ describe('stage 10: dev-assemble-batch recording', () => {
 describe('finalize recording: receiving-contract run', () => {
   const recDir = FINALIZE;
 
+  interface BashCall {
+    type: 'tool_use';
+    id: string;
+    name: string;
+    input: { command: string };
+  }
+
+  interface BashResult {
+    type: 'tool_result';
+    tool_use_id: string;
+    is_error: boolean;
+    content: string;
+  }
+
+  interface FinalizeEntry extends TranscriptEntry {
+    message?: { model?: string; content?: (BashCall | BashResult)[] | string };
+  }
+
+  function recordedBashResult(matches: (command: string) => boolean): string {
+    const entries: FinalizeEntry[] = transcriptEntries(recDir);
+    const blocks: (BashCall | BashResult)[] = entries.flatMap((entry) =>
+      Array.isArray(entry.message?.content) ? entry.message.content : [],
+    );
+    const call = blocks.find((block): block is BashCall =>
+      block.type === 'tool_use' && block.name === 'Bash' && matches(block.input.command),
+    );
+    if (!call) throw new Error('finalize transcript is missing the expected Bash command');
+    const result = blocks.find((block): block is BashResult =>
+      block.type === 'tool_result' && block.tool_use_id === call.id,
+    );
+    if (!result) throw new Error('finalize transcript is missing the result for ' + call.id);
+    expect(result.is_error, call.input.command).toBe(false);
+    return result.content;
+  }
+
   test('resolver draft resolved and wrote the dispatch handoff', () => {
     expect(fs.existsSync(path.join(recDir, 'draft-report.json'))).toBe(true);
     const report = readJson(path.join(recDir, 'draft-report.json'));
@@ -1844,20 +1880,35 @@ describe('finalize recording: receiving-contract run', () => {
   });
 
   test('Gate 0 read the IA file bound as ia_path and passed its assignment check', () => {
-    const notes = fs.readFileSync(path.join(recDir, 'output', '_composition-notes.md'), 'utf8');
-    expect(notes).toContain('Family Assignment');
-    expect(notes).toMatch(/Assignment check passed: YES/);
-    // The secondary exclusion comes only from ia_path's SECONDARY rows.
-    expect(notes).toMatch(/SECONDARY[^\n]*1 excluded[^\n]*\/contact\//i);
+    const iaPath: string = readJson(path.join(recDir, 'handoff.json')).inputs.ia_path;
+    const iaRead = recordedBashResult((command) =>
+      command.includes('cat ' + iaPath.split('/deliverables/')[1]),
+    );
+    expect(iaRead).toMatch(/\| \/contact\/ \| CONTACT \| SECONDARY \|/);
+    const result = recordedBashResult((command) => command.includes('bun .claude/skills/_shared/scripts/family-membership.ts check'));
+    const [assignment, exit] = result.trim().split('\nEXIT=');
+    expect(exit).toBe('0');
+    expect(JSON.parse(assignment)).toEqual({
+      families: { service: ['drain-cleaning', 'plumbing'] },
+      custom: ['home'],
+      secondary: [],
+      status: [],
+    });
   });
 
   test('the recorded run finishes with the gates passing', () => {
-    const notes = fs.readFileSync(path.join(recDir, 'output', '_composition-notes.md'), 'utf8');
-    expect(notes).toContain('Candidate Bindings');
-    expect(notes).not.toMatch(/^\s*(?:-\s*)?(?:Result|Verdict):\s*\**HALT\b/im);
-    expect(notes).toMatch(/All candidate bindings pass: YES/);
-    expect(notes).toMatch(/All action checks pass: YES/);
-    // A halted run never reaches Gate 7's vocabulary manifest.
+    const log = fs.readFileSync(path.join(recDir, 'output', 'log.md'), 'utf8');
+    expect(parseLogFacts(log, null).outcome).toBe('DONE');
+    for (const flag of ['--coverage-log', '--business']) {
+      const result = recordedBashResult((command) =>
+        command.includes('bun .claude/skills/design-create-compositions/scripts/check-candidate-bindings.js') &&
+        command.includes(' ' + flag + ' ') &&
+        command.includes('/custom/home.json') &&
+        command.includes('/templates/service.json'),
+      );
+      const exits: string[] = Array.from(result.matchAll(/^EXIT=(\d+)$/gm), (match) => match[1]);
+      expect(exits, flag).toEqual(['0', '0']);
+    }
     expect(fs.existsSync(path.join(recDir, 'output', '_vocabulary-manifest.json'))).toBe(true);
   });
 });
