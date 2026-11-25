@@ -27,7 +27,6 @@ import {
 } from '../../skills/write-satellite-content/scripts/content-weaver-contract';
 import { main as assembleMain } from '../../skills/write-satellite-content/scripts/assemble-page';
 import { runMain } from '../../skills/write-satellite-content/test/run-in-process';
-import { runMain } from '../../skills/write-satellite-content/test/run-in-process';
 
 const repoRoot: string = path.resolve(__dirname, '../../..');
 const script: string = path.join(repoRoot, '.claude/skills/write-review-copy/scripts/check-review-edit.ts');
