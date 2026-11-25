@@ -35,11 +35,14 @@ export interface ConfigSite {
 	site_id: string;
 	business_name_override?: string;
 	domain?: { preferred_name?: string };
+	persona_angle?: string;
+	target_keywords?: string[];
 }
 
 export interface DirectionsConfigLike {
 	client?: { name?: string; industry?: string; primary_site?: string };
 	sites?: ConfigSite[];
+	per_site_overrides?: { site_id: string; overrides: { target_keywords?: string[] } }[];
 }
 
 export interface ValidatedDirection {
@@ -254,10 +257,16 @@ export function validateHomepageDirections(
 
 	// Denylist: every >=2-char token of the client name, the client
 	// primary-site hostname, each business_name_override and each preferred
-	// domain name; a direction or idea naming one is refused because directions
-	// must derive from the industry only. Industry tokens the client name
-	// shares stay allowed — the criterion requires industry-derived ideas, so
-	// the industry's own vocabulary can never be denied (review-A F4).
+	// domain name; a direction or idea naming one is refused. Subject tokens
+	// stay allowed even when a name or domain shares them: network-plan rule 3
+	// makes art depict the site's subject, read from client.industry and every
+	// site's persona_angle and target_keywords (overrides included), so that
+	// vocabulary can never be denied (homepage-art-fits-subject).
+	const tokensOf = (sources: string[]): string[] =>
+		sources
+			.flatMap((source) => source.split(/[^A-Za-z0-9]+/))
+			.filter((token) => token.length >= 2)
+			.map((token) => token.toLowerCase());
 	const tokenSources: string[] = [];
 	if (typeof config.client?.name === 'string') tokenSources.push(config.client.name);
 	if (typeof config.client?.primary_site === 'string') tokenSources.push(new URL(config.client.primary_site).hostname);
@@ -265,19 +274,14 @@ export function validateHomepageDirections(
 		if (typeof site.business_name_override === 'string') tokenSources.push(site.business_name_override);
 		if (typeof site.domain?.preferred_name === 'string') tokenSources.push(site.domain.preferred_name);
 	}
-	const industryTokens = new Set(
-		(typeof config.client?.industry === 'string' ? config.client.industry : '')
-			.split(/[^A-Za-z0-9]+/)
-			.filter((token) => token.length >= 2)
-			.map((token) => token.toLowerCase())
+	const subjectTokens = new Set(
+		tokensOf([
+			config.client?.industry ?? '',
+			...configSites.flatMap((site) => [site.persona_angle ?? '', ...(site.target_keywords ?? [])]),
+			...(config.per_site_overrides ?? []).flatMap((override) => override.overrides.target_keywords ?? []),
+		])
 	);
-	const denylist = new Set(
-		tokenSources
-			.flatMap((source) => source.split(/[^A-Za-z0-9]+/))
-			.filter((token) => token.length >= 2)
-			.map((token) => token.toLowerCase())
-			.filter((token) => !industryTokens.has(token))
-	);
+	const denylist = new Set(tokensOf(tokenSources).filter((token) => !subjectTokens.has(token)));
 	const deny = (text: string, entry: DirectionEntry, label: string): void => {
 		for (const token of denylist) {
 			if (new RegExp('\\b' + token + '\\b', 'i').test(text)) {
