@@ -2089,6 +2089,7 @@ export async function stageReviewGapNetwork(findingsBySite: Record<string, { kin
       });
     }
   }
+  await writeNetworkVarietyFindings(REVIEW_GAP_NETWORK, siteIds);
 }
 
 const buildPayloadForReview = async (siteRoot: string, siteId: string): Promise<object> =>

@@ -386,14 +386,8 @@ describe("mergeReviewFindings photo listing", () => {
     ...(failure === undefined ? {} : { failure }),
   });
   const siteReviewOf = (siteId: string, photos: PhotoVerdict[] | undefined, findings: ReviewFinding[]): SiteReview => ({ ...review("fail", photos, findings), site_id: siteId });
-  const merge = (entries: Array<[string, SiteReview]>): Outcome => {
-    try {
-      mergeReviewFindings("net-1", entries.map(([siteId]) => siteId), new Map(entries.map(([siteId, siteReview]) => [siteId, { review: siteReview }])));
-      return {};
-    } catch (error) {
-      return { code: (error as { code?: string }).code, message: (error as Error).message };
-    }
-  };
+  const merge = (entries: Array<[string, SiteReview]>): ReturnType<typeof mergeReviewFindings>["halts"] =>
+    mergeReviewFindings("net-1", entries.map(([siteId]) => siteId), new Map(entries.map(([siteId, siteReview]) => [siteId, { review: siteReview }]))).halts;
   const lineWith = (message: string, ...tokens: string[]): string => {
     const line = message.split("\n").find((candidate) => tokens.every((token) => candidate.includes(token)));
     expect(line, "a line holding " + tokens.join(" ") + " in: " + message).toBeDefined();
@@ -401,7 +395,7 @@ describe("mergeReviewFindings photo listing", () => {
   };
 
   test("every failed site's relevance fails and broken photos are listed one per line", () => {
-    const outcome = merge([
+    const halts = merge([
       ["site-1", siteReviewOf("site-1", [v(0, "laser", "pass"), v(1, "drain", "fail", "a beach runner on a drain page"), v(2, "jobs", "pass")], [
         { kind: "photo", photos_path: "site-1/06-images/photos.json", entry_index: 2, failure: "the photo covers the body text" },
       ])],
@@ -409,8 +403,8 @@ describe("mergeReviewFindings photo listing", () => {
         { kind: "photo", photos_path: "site-2/06-images/photos.json", entry_index: 0, failure: "the image renders as a broken icon" },
       ])],
     ]);
-    expect(outcome.code).toBe("PHOTO_REPAIR_REQUIRED");
-    const message = outcome.message as string;
+    expect(halts.map(({ code }) => code)).toEqual(["PHOTO_REPAIR_REQUIRED", "PHOTO_REPAIR_REQUIRED"]);
+    const message = halts.map(({ detail }) => detail).join("\n");
     const relevance = lineWith(message, "site=site-1", "entry=1");
     for (const token of ["site-1/06-images/photos.json", hrefOf("drain"), "relevance", "a beach runner on a drain page"]) expect(relevance).toContain(token);
     const broken = lineWith(message, "site=site-1", "entry=2");
@@ -420,37 +414,44 @@ describe("mergeReviewFindings photo listing", () => {
     for (const route of ["photo-gate", "--reply done", "--placements", "rebuild", "rendered review"]) expect(message).toContain(route);
   });
 
-  test("a failed review holding only a fail verdict halts PHOTO_REPAIR_REQUIRED", () => {
-    const outcome = merge([["site-1", siteReviewOf("site-1", [v(0, "drain", "fail", "a beach runner on a drain page")], [])]]);
-    expect(outcome.code).toBe("PHOTO_REPAIR_REQUIRED");
-    expect(lineWith(outcome.message as string, "site=site-1", "entry=0")).toContain("relevance");
+  test("a failed review holding only a fail verdict collects PHOTO_REPAIR_REQUIRED", () => {
+    const halts = merge([["site-1", siteReviewOf("site-1", [v(0, "drain", "fail", "a beach runner on a drain page")], [])]]);
+    expect(halts.map(({ code }) => code)).toEqual(["PHOTO_REPAIR_REQUIRED"]);
+    expect(lineWith(halts[0].detail, "site=site-1", "entry=0")).toContain("relevance");
   });
 
-  test("the first failed site's page_content finding decides", () => {
-    const outcome = merge([
+  test("a first site's page_content finding and a later site's photo verdict both collect", () => {
+    const halts = merge([
       ["site-1", siteReviewOf("site-1", undefined, [{ kind: "page_content", url_path: "/", failure: "a claim no record supports" }])],
       ["site-2", siteReviewOf("site-2", [v(0, "drain", "fail", "off-topic")], [])],
     ]);
-    expect(outcome.code).toBe("PAGE_CONTENT_REPAIR_REQUIRED");
+    expect(halts.map(({ code }) => code).sort()).toEqual(["PAGE_CONTENT_REPAIR_REQUIRED", "PHOTO_REPAIR_REQUIRED"]);
+    expect(halts.find(({ code }) => code === "PAGE_CONTENT_REPAIR_REQUIRED")?.detail).toContain("site=site-1 url_path=/");
+    expect(halts.find(({ code }) => code === "PHOTO_REPAIR_REQUIRED")?.detail).toContain("site=site-2");
   });
 
-  test("a page_content finding beside a photo fail on the first failed site decides", () => {
-    const outcome = merge([
+  test("a page_content finding and a photo fail on the same site both collect", () => {
+    const halts = merge([
       ["site-1", siteReviewOf("site-1", [v(0, "drain", "fail", "off-topic")], [
         { kind: "photo", photos_path: "site-1/06-images/photos.json", entry_index: 0, failure: "covers the text" },
         { kind: "page_content", url_path: "/", failure: "a claim no record supports" },
       ])],
     ]);
-    expect(outcome.code).toBe("PAGE_CONTENT_REPAIR_REQUIRED");
+    expect(halts.map(({ code }) => code).sort()).toEqual(["PAGE_CONTENT_REPAIR_REQUIRED", "PHOTO_REPAIR_REQUIRED"]);
+    expect(halts.find(({ code }) => code === "PAGE_CONTENT_REPAIR_REQUIRED")?.detail).toContain("site=site-1 url_path=/");
+    expect(halts.find(({ code }) => code === "PHOTO_REPAIR_REQUIRED")?.detail).toContain("site=site-1");
   });
 
-  test("a photo halt from the first site lists a later site's fail verdict", () => {
-    const outcome = merge([
+  test("photo findings from both sites and the later site's page_content finding all collect", () => {
+    const halts = merge([
       ["site-1", siteReviewOf("site-1", undefined, [{ kind: "photo", photos_path: "site-1/06-images/photos.json", entry_index: 0, failure: "covers the text" }])],
       ["site-2", siteReviewOf("site-2", [v(3, "drain", "fail", "a beach runner")], [{ kind: "page_content", url_path: "/", failure: "unsupported" }])],
     ]);
-    expect(outcome.code).toBe("PHOTO_REPAIR_REQUIRED");
-    expect(lineWith(outcome.message as string, "site=site-2", "entry=3")).toContain("relevance");
+    expect(halts.map(({ code }) => code).sort()).toEqual(["PAGE_CONTENT_REPAIR_REQUIRED", "PHOTO_REPAIR_REQUIRED", "PHOTO_REPAIR_REQUIRED"]);
+    const photoDetails = halts.filter(({ code }) => code === "PHOTO_REPAIR_REQUIRED").map(({ detail }) => detail).join("\n");
+    expect(lineWith(photoDetails, "site=site-1", "entry=0")).toContain("broken");
+    expect(lineWith(photoDetails, "site=site-2", "entry=3")).toContain("relevance");
+    expect(halts.find(({ code }) => code === "PAGE_CONTENT_REPAIR_REQUIRED")?.detail).toContain("site=site-2 url_path=/");
   });
 });
 
