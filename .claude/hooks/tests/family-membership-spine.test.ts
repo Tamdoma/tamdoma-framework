@@ -639,7 +639,7 @@ test('wireframe briefs: recorded prep specs carry the live briefs and H1, and pl
   expect(specs.length).toBeGreaterThan(0);
   for (const file of specs) {
     const spec = readYaml<CarriedSpec>(path.join(specDir, file));
-    expectCarriedSpec(spec, joinRoute(wireframes, spec.route), rows.get(metaMapping.normalizeRouteKey(spec.route))!.h1);
+    expectCarriedSpec(spec, joinRoute(wireframes, spec.route));
   }
 
   const routeOf = new Map(writerCensus().map((unit: ManifestUnit) => [unit.unit_id, unit.route]));

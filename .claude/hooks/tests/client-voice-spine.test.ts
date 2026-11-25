@@ -467,7 +467,10 @@ const WEB_HANDOFF_DIR = 'orchestrator/handoffs';
 const WEB_BATCH_HANDOFF = 'website-writing-r1-b1.json';
 const WEB_VOICE = '/.spec/shared/business/brand/voice.md';
 const WEB_VOC = '/.spec/shared/business/voc/research.md';
-const WEB_UNDECLARED = '.spec/shared/business/business/info.md';
+// specs-hold-no-copies: business/info.md is a declared record_paths entry now;
+// the undeclared control is geo-areas.md, a record class record_paths never carries.
+const WEB_INFO_RECORD = '/.spec/shared/business/business/info.md';
+const WEB_UNDECLARED = '.spec/shared/business/locations/summit/geo-areas.md';
 const WEB_BUSINESS_PREFIX = '/.spec/shared/business/';
 const WEB_BUSINESS_FIXTURE: string = path.join(websiteRoot, 'business');
 const WEB_WRITER_PIN = { model: 'claude-sonnet-5-5', effort: 'high' } as const;
@@ -484,7 +487,7 @@ interface WebSpec {
     voice: { [key: string]: Json };
     voc: { research_path: string | null; no_customer_words_approval: string | null };
     sections: string[];
-    seo: { h1: string };
+    record_paths?: string[];
     has_child_pages?: boolean;
   };
 }
@@ -550,13 +553,12 @@ function expectWebsitePages(contentFile: (rel: string) => string): void {
     const metadataAt: number = page.indexOf('<!-- METADATA -->');
     expect(metadataAt, unit.unit_id + ' METADATA').toBeGreaterThan(page.lastIndexOf('<!-- section: '));
     const hero: string = sectionBody(page, 'hero');
-    expect(hero, unit.unit_id + ' hero H1').toMatch(/^# \S/m);
+    // specs-hold-no-copies: writer pages carry no `#` H1; the build reads it
+    // from the SEO plan. The hero must still open with real hook prose.
+    expect(hero, unit.unit_id + ' carries no # H1').not.toMatch(/^# /m);
     const prose: string[] = hero.split('\n').filter((line) => line.trim() !== '' && !line.startsWith('#') && !/^\[[^\]]+\]\([^)]+\)$/.test(line.trim()));
     expect(prose.length, unit.unit_id + ' hero hook paragraph').toBeGreaterThan(0);
     if (unit.unit_type === 'custom-page') {
-      // H1 is the meta-mapping H1 carried as inputs.seo.h1; the CTA lives in its own section.
-      const h1 = hero.split('\n').find((line) => line.startsWith('# '));
-      expect(h1, unit.unit_id + ' H1 equals inputs.seo.h1').toBe('# ' + spec.inputs.seo.h1);
       expect(sectionBody(page, 'cta'), unit.unit_id + ' cta link').toMatch(/\[[^\]]+\]\([^)\s]+\)/);
       if (spec.inputs.has_child_pages === true) {
         const overview = sectionBody(page, 'overview');
@@ -1235,11 +1237,12 @@ describe('stage 3: prep', () => {
       }
     });
 
-    test('every unit reads its voice sources then voc/research.md, and every spec carries voc.research_path', () => {
+    test('every unit reads its voice sources, then voc/research.md, then its record_paths entries', () => {
       for (const unit of webManifest().units) {
         const spec: WebSpec = webSpec(unit);
         expect(spec.inputs.voc.research_path, unit.unit_id).toBe(WEB_VOC);
-        expect(unit.source_paths, unit.unit_id).toEqual([...(spec.inputs.voice.sources as string[]), WEB_VOC]);
+        const records = (spec.inputs.record_paths as string[] | undefined) ?? [];
+        expect(unit.source_paths, unit.unit_id).toEqual([...(spec.inputs.voice.sources as string[]), WEB_VOC, ...records]);
       }
     });
 
@@ -1262,7 +1265,7 @@ describe('stage 3: prep', () => {
       expect(broken.stderr).toContain('path not found: ' + missing);
     });
 
-    test('pretool-read allows the declared voice and research files and refuses business/info.md under the batch window', () => {
+    test('pretool-read allows the declared voice, research and record files and refuses an undeclared business file under the batch window', () => {
       // repoRoot() refuses an env root in a different checkout than cwd, so
       // the in-process normalizeRepoRelative calls run with cwd inside the
       // pinned temp repo.
@@ -1271,7 +1274,7 @@ describe('stage 3: prep', () => {
       try {
         openDeclaredOutputWindow(normalizeRepoRelative(handoffRel), buildDeclaredOutputAuthority(handoffRel, createdHandoff()));
         try {
-          for (const declared of [WEB_VOICE, WEB_VOC]) {
+          for (const declared of [WEB_VOICE, WEB_VOC, WEB_INFO_RECORD]) {
             const allowed = runRead(declared.slice(1));
             expect(allowed.exitCode, declared + ' read stderr=' + allowed.stderr.slice(0, 400)).toBe(0);
           }
@@ -1416,14 +1419,15 @@ describe('stage 3: prep', () => {
       expect(tierCheck(rec(), rec().expectedChild)).toEqual({ pass: true, failure: null });
     });
 
-    test('every spec carries voc.research_path: null and source_paths hold only the voice sources', () => {
+    test('every spec carries voc.research_path: null and source_paths hold the voice sources then the record files', () => {
       const units: WebUnit[] = manifest().units;
       expect(units.length).toBe(4);
       for (const unit of units) {
         const spec: WebSpec = loadYamlFile<WebSpec>(path.join(ws, path.relative('/' + WEB_WS_REL, unit.spec_path)));
         expect(spec.inputs.voc.research_path, unit.unit_id).toBeNull();
         // no-voc-approved replays its own prep recording, not website/happy/.
-        expect(unit.source_paths, unit.unit_id).toEqual(spec.inputs.voice.sources as string[]);
+        const records = (spec.inputs.record_paths as string[] | undefined) ?? [];
+        expect(unit.source_paths, unit.unit_id).toEqual([...(spec.inputs.voice.sources as string[]), ...records]);
         expect(unit.source_paths, unit.unit_id).not.toContain(WEB_VOC);
       }
     });
@@ -1497,7 +1501,16 @@ describe('stage 4: write', () => {
       expect(businessTouches.map((block) => block.name).filter((name) => name !== 'Read')).toEqual([]);
       const reads: string[] = [...new Set(businessTouches.map((block) => (block.input?.file_path ?? '').replace(/^<consumer>/, '')))].sort();
       const declared: string[] = [...new Set(batchItems().flatMap((item) => item.source_paths))].sort();
-      expect(declared).toEqual([WEB_VOICE, WEB_VOC]);
+      // Voice, voc, then the happy units' record files: the core set every unit
+      // carries plus sports-injury.md for the sports-injury unit.
+      expect(declared).toEqual([
+        WEB_VOICE,
+        '/.spec/shared/business/business/info.md',
+        '/.spec/shared/business/locations/summit/info.md',
+        '/.spec/shared/business/services/sports-injury.md',
+        '/.spec/shared/business/team/overview.md',
+        WEB_VOC,
+      ]);
       expect(reads).toEqual(declared);
     });
 
@@ -3447,7 +3460,7 @@ describe('website wireframe briefs', () => {
     expect(specs.length).toBeGreaterThan(0);
     for (const file of specs) {
       const spec: CarriedSpec = yaml.load(fs.readFileSync(path.join(specDir, file), 'utf8')) as CarriedSpec;
-      expectCarriedSpec(spec, joinRoute(wireframes, spec.route), rows.get(metaMapping.normalizeRouteKey(spec.route))!.h1);
+      expectCarriedSpec(spec, joinRoute(wireframes, spec.route));
     }
   });
 });

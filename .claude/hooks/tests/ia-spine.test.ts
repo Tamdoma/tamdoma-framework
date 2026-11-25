@@ -6891,7 +6891,7 @@ describe('stage 8: write-content prep', () => {
       for (const entry of routes) {
         const view = joinRoute(wireframes, entry.route);
         const spec = wcpRead(specs, entry.route);
-        expectCarriedSpec(spec, view, rows.get(seoMeta.normalizeRouteKey(entry.route))!.h1);
+        expectCarriedSpec(spec, view);
         if (entry.parent !== undefined) expect(spec.inputs.internal_links.filter((link: WcpLink) => link.to_route === entry.parent!.route), entry.route).toHaveLength(1);
       }
 
@@ -7349,7 +7349,7 @@ describe('joined run (serp-wireframe-e2e)', () => {
     const rows = wcpMeta(seoOut('buffalo'));
     for (const route of newRoutes) {
       expect(fs.existsSync(pageBriefFile(after.wireframes, route)), `${route} page brief`).toBe(true);
-      expectCarriedSpec(wcpRead(specs, route), joinRoute(now, route), rows.get(seoMeta.normalizeRouteKey(route))!.h1);
+      expectCarriedSpec(wcpRead(specs, route), joinRoute(now, route));
     }
   });
 
@@ -7429,6 +7429,6 @@ describe('joined run (serp-wireframe-e2e)', () => {
     }
     const wireframes = readWireframes(set.wireframes);
     const rows = wcpMeta(seoOut('buffalo'));
-    for (const entry of readYaml<E2ePlan>(set.scope).routes) expectCarriedSpec(wcpRead(specs, entry.route), joinRoute(wireframes, entry.route), rows.get(seoMeta.normalizeRouteKey(entry.route))!.h1);
+    for (const entry of readYaml<E2ePlan>(set.scope).routes) expectCarriedSpec(wcpRead(specs, entry.route), joinRoute(wireframes, entry.route));
   });
 });

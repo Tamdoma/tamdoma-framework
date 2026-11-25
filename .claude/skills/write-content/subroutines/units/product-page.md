@@ -114,11 +114,7 @@ This surfaces the problem to prep phase where it belongs.
 - `inputs.page_brief`: Stem blocks, prohibited topics and prohibited sections
 - `sections.<id>.brief`: Per-section brief (`required_topics`, `resolution_brief`, `word_ceiling`, optional `heading_directive`)
 - `inputs.internal_links`: Links to include (from IA)
-- `inputs.product_record_path`: Repo-rooted product record path (provenance only; the record is never read) (used when present)
-- `inputs.usage_instructions`: Usage or care instructions (optional)
-- `inputs.cross_sell`: Related products for cross-sell/upsell (optional)
-- `inputs.review_guidance`: Review integration notes (optional)
-- `inputs.schema_hints`: Additional structured data hints (optional)
+- `inputs.product_record_path`: Repo-rooted product record path; the writer reads this record whole through `source_paths` for product facts and purchase facts (required for product pages)
 - `inputs.voice`: Voice sources (`sources`, `neutral_draft_approval`)
 - `inputs.record_paths`: Business-record files the writer reads whole through `source_paths`; facts come from these records, never from spec copies
 

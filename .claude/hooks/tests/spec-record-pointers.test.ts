@@ -244,10 +244,10 @@ function readSkill(rel: string): string {
 
 describe('writer-side prose carries the record-pointer contract', () => {
   test('write-batch batch.reads repair includes source_paths and ## Work names the record files readable', () => {
+    // ponytail: the yaml frontmatter under batch.reads is the pin; prose lines
+    // mentioning `batch.reads` never carry the entry itself.
     const text: string = readSkill('.claude/skills/write-batch/SKILL.md');
-    const readsLine: string[] = text.split('\n').filter((line) => line.includes('batch.reads'));
-    const joined: string = readsLine.join('\n');
-    const repairMatch = /repair:\s*\[[^\]]*source_paths[^\]]*\]/.exec(joined);
+    const repairMatch = /repair:\s*\[[^\]]*source_paths[^\]]*\]/.exec(text);
     expect(repairMatch, 'batch.reads repair names source_paths').not.toBeNull();
     const work = /## Work\b([\s\S]*?)(\n## |\n# |$)/.exec(text);
     expect(work, 'write-batch has a ## Work section').not.toBeNull();

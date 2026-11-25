@@ -82,7 +82,8 @@ describe('neutral: prep without brand/voice.md, with an operator approval', () =
       const spec: UnitSpec = loadYamlFile<UnitSpec>(recorded('neutral', WS_REL, path.relative('/.spec/workspaces/website', unit.spec_path)));
       expect(spec.inputs.voice.sources, unit.unit_id).toEqual([]);
       expect(spec.inputs.voice.neutral_draft_approval, unit.unit_id).toBe(NEUTRAL_APPROVAL);
-      expect(unit.source_paths, unit.unit_id).toEqual([VOC_RESEARCH]);
+      const records = ((spec.inputs as { record_paths?: string[] }).record_paths) ?? [];
+      expect(unit.source_paths, unit.unit_id).toEqual([VOC_RESEARCH, ...records]);
     }
   });
 
