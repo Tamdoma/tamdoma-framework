@@ -3,7 +3,7 @@
     "project/src/pages/index.astro": "---\n---\n<html>home</html>\n",
     "project/src/data/shared/navigation.json": "{\"desktop\":{\"items\":[{\"label\":\"Home\",\"href\":\"/\"}]}}\n",
     "project/src/data/shared/site-chrome.json": "{\"header\":{},\"footer\":{},\"logo\":{},\"contact\":{}}\n",
-    "project/src/data/shared/meta-lookup.json": "{\"/\":{\"title\":\"Home\",\"description\":\"d\"}}\n",
+    "project/src/data/shared/meta-mapping.md": "## Quick Reference\n\n| Page URL | Title Tag | Meta Description | H1 |\n| --- | --- | --- | --- |\n| / | Home | d | Home |\n",
     "project/src/data/pages/home.json": "{\"sections\":{\"hero\":{\"heading\":\"Hub\"}}}\n",
     "project/public/media/brand/logo.svg": "shared-brand-bytes",
     "workspace/media/web/photos/hub/home-hero.webp": "hero-bytes-home",

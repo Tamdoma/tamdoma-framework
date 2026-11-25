@@ -283,7 +283,7 @@ describe('buffalo snapshot: write mode', () => {
         '--out', out,
         '--site-media-map', join(FIXTURE, 'site-media-map.json'),
         '--component-map', join(FIXTURE, '_component-map.json'),
-        '--meta-lookup', join(FIXTURE, 'meta-lookup.json'),
+        '--meta-mapping', join(FIXTURE, 'meta-mapping.md'),
       ]);
       // The extractor exits non-zero when any member misfits (D6); clean
       // members still write, so the file/oracle assertions below run either

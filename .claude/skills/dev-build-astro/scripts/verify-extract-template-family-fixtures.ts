@@ -7,7 +7,7 @@
  *   writer/          — writer deliverable markdown (the runner derives writer-manifest.yaml from it)
  *   compositions/    — template-composition-v1 JSON per family; its pages[] becomes --members
  *                      (compositions/assignment-manifest.json is passed via --assignment-manifest)
- *   meta-lookup.json — optional route-keyed meta lookup
+ *   meta-mapping.md — optional SEO plan meta mapping (Quick Reference table)
  *   site-media-map.json / _component-map.json — optional image-fold inputs; write-mode runs
  *                      always pass both flags, and the runner writes empty stubs when the
  *                      fixture lacks them so required-flag validation still exercises.
@@ -40,7 +40,7 @@ interface FamilyRun {
 
 interface Fixture {
   families: FamilyRun[];
-  metaLookup?: boolean;
+  metaMapping?: boolean;
   expectedFiles?: string[];
   absentFiles?: string[];
 }
@@ -101,7 +101,7 @@ function runExtraction(root: string, fixture: Fixture, run: FamilyRun): { status
       if (existsSync(assignmentManifest)) args.push('--assignment-manifest', assignmentManifest);
     }
   }
-  if (fixture.metaLookup === true) args.push('--meta-lookup', join(root, 'meta-lookup.json'));
+  if (fixture.metaMapping === true) args.push('--meta-mapping', join(root, 'meta-mapping.md'));
   const result = spawnSync('bun', args, { cwd: repoRoot, encoding: 'utf8' });
   return { status: result.status ?? -1, output: `${result.stdout ?? ''}${result.stderr ?? ''}` };
 }
@@ -141,8 +141,8 @@ for (const name of readdirSync(fixtureRoot, { withFileTypes: true })
     writeFileSync(join(root, '_component-map.json'), '{"$schema":"component-map-v1","components":{}}');
   }
   writeWriterManifest(join(root, 'writer'));
-  const metaLookupSource = join(fixtureDir, 'meta-lookup.json');
-  if (existsSync(metaLookupSource)) cpSync(metaLookupSource, join(root, 'meta-lookup.json'));
+  const metaMappingSource = join(fixtureDir, 'meta-mapping.md');
+  if (existsSync(metaMappingSource)) cpSync(metaMappingSource, join(root, 'meta-mapping.md'));
 
   for (const run of fixture.families) {
     const first = runExtraction(root, fixture, run);

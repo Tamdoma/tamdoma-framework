@@ -126,7 +126,19 @@ function deriveSharedPrivacy(outDir: string, shared: SharedPrivacy, caseName: st
     'manifest.yaml',
     ['blueprint: fixture', 'units:', '  - unit_id: privacy', '    path: legal-pages/privacy.md', `    route: ${shared.route}`, '    status: complete', ''].join('\n')
   );
-  plant(outDir, 'meta.json', JSON.stringify({ [shared.route]: { title: shared.metaTitle, description: shared.metaDescription } }) + '\n');
+  // The plan row's h1 is the writer page's own '#' line so the derived
+  // content is byte-identical to the writer body (plan D9).
+  const h1Line = shared.content.split('\n').map((line) => line.trimEnd()).find((line) => line.startsWith('# '));
+  assert(h1Line !== undefined, caseName + ': shared privacy content carries no level-1 heading');
+  const escCell = (cell: string): string => cell.replace(/\|/g, '\\|');
+  plant(outDir, 'meta-mapping.md', [
+    '## Quick Reference',
+    '',
+    '| Page URL | Title Tag | Meta Description | H1 |',
+    '| --- | --- | --- | --- |',
+    '| ' + [shared.route, shared.metaTitle, shared.metaDescription, h1Line.slice(2)].map(escCell).join(' | ') + ' |',
+    '',
+  ].join('\n'));
   const res = spawnSync(
     'bun',
     [
@@ -136,7 +148,7 @@ function deriveSharedPrivacy(outDir: string, shared: SharedPrivacy, caseName: st
       '--members', join(outDir, 'members.json'),
       '--writer-manifest', join(outDir, 'manifest.yaml'),
       '--writer', join(outDir, 'writer'),
-      '--meta-lookup', join(outDir, 'meta.json'),
+      '--meta-mapping', join(outDir, 'meta-mapping.md'),
       '--out', join(outDir, 'out'),
     ],
     { cwd: REPO_ROOT, encoding: 'utf8' }
