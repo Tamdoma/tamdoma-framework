@@ -481,4 +481,13 @@ describe('seo-spider blueprint and subroutine contracts', () => {
     expect(guideSection![0]).toMatch(/[Oo]ver 160/);
     expect(guideSection![0]).toMatch(/70/);
   });
+
+  test('healthy page-title inventory is informational and external', () => {
+    const rows = ruleTableRows(fs.readFileSync(triagePath, 'utf8'));
+    expect(rows).toContainEqual(expect.objectContaining({
+      category: 'page-title',
+      severity: 'info',
+      fixability: 'external',
+    }));
+  });
 });
