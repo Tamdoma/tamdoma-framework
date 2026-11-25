@@ -222,6 +222,8 @@ phases:
     skill: dev-build-astro
     checkpoint: false
     scope: page-assembly-finalize
+    inputs:
+      meta_mapping_path: /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/meta-mapping.md
     route: page-assembly-finalize
   - name: development-forms-declaration
     skill: dev-build-astro
@@ -240,6 +242,7 @@ phases:
       component_library_path: /.spec/workspaces/[workspace]/deliverables/design/components/[project]/
       design_system_path: /.spec/workspaces/[workspace]/deliverables/design/systems/[project]/
       bundle_path: /.spec/workspaces/[workspace]/deliverables/design/mockups/[project]/
+      meta_mapping_path: /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/meta-mapping.md
     route: build-verify
   - name: development-render-verify
     skill: test-verify

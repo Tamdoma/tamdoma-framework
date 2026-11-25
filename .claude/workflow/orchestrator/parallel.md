@@ -118,6 +118,7 @@ Rewrites chosen pages of a finished site and carries the change through to page 
      --compositions <composition-maps-path> \
      --component-map <component-library-path>/_component-map.json \
      [--bundle-root <bundle-path>] [--map-path <site-media-map-path>] [--design-system <design-system-path>] \
+     [--meta-mapping <meta-mapping-path>] \
      [--analytics <analytics-config-path>] [--forms <forms-yaml-path>]
    ```
 

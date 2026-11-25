@@ -36,6 +36,9 @@ inputs:
     - key: design_system_path
       type: path
       description: "Design system used by the site's media producer, when bound"
+    - key: meta_mapping_path
+      type: path
+      description: "SEO plan meta-mapping.md bound by the site's blueprint; forwarded as --meta-mapping"
 outputs:
   - key: affected_files
     type: array
@@ -78,10 +81,10 @@ Derived page-data files under `src/data/` are never edited: the derivation rewri
 
 1. Requires `writer_content_path` and `composition_maps_path` in the handoff inputs; halt `MISSING_INPUT` naming the missing one when absent.
 2. Edits the source - the writer page for copy, the composition for structure or image slots - never the derived file.
-3. Ends through the build entry (`bun .claude/skills/dev-build-astro/scripts/build-entry.ts --project <project-path> --writer-content <writer_content_path> --compositions <composition_maps_path> --component-map <component_library_path>/_component-map.json [--bundle-root <bundle_path>] [--map-path <site_media_map_path>] [--design-system <design_system_path>]`), which republishes media, rederives the page data, compiles the CSP policy and runs the build. A derivation failure fails the round; never edit the derived file to compensate.
+3. Ends through the build entry (`bun .claude/skills/dev-build-astro/scripts/build-entry.ts --project <project-path> --writer-content <writer_content_path> --compositions <composition_maps_path> --component-map <component_library_path>/_component-map.json [--bundle-root <bundle_path>] [--map-path <site_media_map_path>] [--design-system <design_system_path>] [--meta-mapping <meta_mapping_path>]`), which republishes media, rederives the page data, compiles the CSP policy and runs the build. A derivation failure fails the round; never edit the derived file to compensate.
 4. Lists the rewritten derived files in `affected_files` and `touched_files`, and names the edited source paths in `source_files` of each `edit_evidence` entry as repo-relative forward-slash paths.
 
-For a derived-target build, use the same bound bundle, map destination, and design system as the site's media map and publish phases. Leave a flag out only when its producer input was unbound.
+For a derived-target build, use the same bound bundle, map destination, and design system as the site's media map and publish phases, and pass `--meta-mapping` when `meta_mapping_path` is bound. Leave a flag out only when its producer input was unbound.
 
 ## Constraints
 

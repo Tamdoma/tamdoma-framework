@@ -24,7 +24,7 @@ inputs:
   optional:
     - key: meta_mapping_path
       type: path
-      description: "Path to seo-planning meta-mapping.md. When bound, shared-data-prepass wrote src/data/shared/meta-lookup.json; required for status units"
+      description: "Path to seo-planning meta-mapping.md; passed to the derivation runner as --meta-mapping verbatim. Required for status units"
   variants:
     - when:
         blueprint:
@@ -79,7 +79,7 @@ offer lane keeps its batch-extraction flow.
 | `writer_content_path` | path | Yes | Writer deliverables folder; the runner's `--writer-content` (its `manifest.yaml` is the writer census) |
 | `composition_maps_path` | path | Yes | Composition maps dir; the runner's `--compositions` (`custom/` and `templates/` JSON, `_secondary-units.txt`, `assignment-manifest.json`) |
 | `component_library_path` | path | Yes | Path to the component library directory; `_component-map.json` inside it passes as `--component-map`. Composition runs halt naming the absent component map without it |
-| `meta_mapping_path` | path | No | Binds the meta lookup: pass `--meta-lookup <output_path>/src/data/shared/meta-lookup.json` when that file exists; status units require a resolved meta lookup |
+| `meta_mapping_path` | path | No | Binds the meta mapping: pass `--meta-mapping <meta_mapping_path>` verbatim when the input is bound; status units require it |
 
 ## Process
 
@@ -91,14 +91,13 @@ bun .claude/skills/dev-build-astro/scripts/derive-page-data.ts \
   --writer-content <writer_content_path> \
   --compositions <composition_maps_path> \
   --component-map <component_library_path>/_component-map.json \
-  [--meta-lookup <output_path>/src/data/shared/meta-lookup.json]
+  [--meta-mapping <meta_mapping_path>]
 ```
 
 `--component-map` is not optional in practice: every composition-driven run
 (template families and custom pages) halts naming the absent component map
 without it, and nothing writes a fallback inside the project. Omit
-`--meta-lookup` when the meta lookup file does not exist; the runner applies
-the same default.
+`--meta-mapping` when the `meta_mapping_path` input is not bound.
 
 The runner's contract, stated here so the caller knows what it owns:
 
@@ -110,8 +109,8 @@ The runner's contract, stated here so the caller knows what it owns:
   list, one per custom page, one for the secondary set, one for the
   status set. `extract-template-family.ts`'s own input rules apply: a
   composition run with an absent site media map or component map halts
-  naming it; status units with no resolved meta lookup halt naming the
-  missing file.
+  naming it; status units with no resolved meta mapping halt naming the
+  missing input.
 - Any `PAGE_DATA_MISFIT` or non-zero extraction exit fails the runner
   naming the member. A partial derivation never sweeps.
 - After every set exits clean, the runner deletes every file under
