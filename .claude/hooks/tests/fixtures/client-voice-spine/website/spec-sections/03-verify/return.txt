@@ -1,22 +1,15 @@
 PASS
-coverage_basis: scope=census; surface=every required wireframe section on 3 manifest pages plus every person/credential/affiliation surface on the pages and prep unit specs; renditions=written markdown pages and business evidence records
-- [core-pages/homepage.md] All 3 required sections are present with real copy: hero, services-overview, cta (home.md:10-12).
-- [service-pages/sports-injury.md] All 18 sections are present, in spec order (service.md:10-27). The topic the overrides ban for service pages, "Dry needling", does not appear.
-- [legal-pages/privacy.md] All 6 sections are present (legal.md:10-15).
-- [check-writing-pages.ts] Printed `{"findings":[]}` and exited 0.
-- [find-repeated-passages.ts] Printed `{"candidates":[]}` and exited 0, so there were no cross-page repeats to judge.
-- [proper nouns] Every named person, credential and affiliation traces to a business record:
-  - Dana Kessler PT, DPT, OCS: team/overview.md:3, with the OCS expansion at business/info.md:14.
-  - Maya Ortiz PT, DPT: team/overview.md:4.
-  - Summit High School: services/sports-injury.md:3.
-  - J.T., Chatham: customers/google-reviews-by-page.md:4.
-- [repairs] Wrote `findings.json` with verdict `pass`. `emit` wrote `repairs.json` with 0 units.
+coverage_basis: scope=census; surface=every required wireframe section on 3 manifest pages plus every person/credential/affiliation surface on the writing and prep phases; renditions=written markdown deliverables and business evidence records
+- [homepage.md:12-32] All 3 home wireframe sections (hero, services-overview, cta) are present with real copy.
+- [sports-injury.md:12-179] All 18 service wireframe sections are present with real copy, in wireframe order.
+- [privacy.md:11-70] All 6 legal wireframe sections are present with real copy.
+- [check-writing-pages.ts] Returned `{"findings":[]}`, exit 0.
+- [find-repeated-passages.ts] Returned `{"candidates":[]}`, exit 0.
+- [team/overview.md, google-reviews-by-page.md] Dana Kessler, Maya Ortiz, Sam Whitfield and the J.T. review all match the business records, including credentials and roles. The J.T. review is the only proper noun in the prep phase specs, and it appears on the written page too.
+- [repairs epilogue] Gate run directory found. Findings verdict `pass` written. `emit` wrote `repairs.json` with 0 units.
+- [note, not a finding] The homepage services-overview and the sports-injury related-services section leave out post-surgical rehabilitation. Both sections still pass because they hold real copy. The writer flagged this: `services/categories.md` was not on the unit source paths.
 
-One call to check: the prep handoff lists Sam Whitfield as an available team input, but no page names him. I did not count that as a mismatch. The prep phase is not the design or composition phase the cross-phase check is meant for, and every person the pages do name is in the prep list with matching credentials. A strict reading of the "both sides must hold the same names" rule would turn this into a FAIL.
-
-One thing outside this check: the sports-injury page calls Dana Kessler "her", and no record says which pronoun she uses.
-
-Files are in `<consumer>/.spec/workspaces/website/logs/testing/test-verify/`:
-- `2026-11-24-hollow-brook-content-writing-verify.md` (the log)
-- `website-spec-sections-verify-001/findings.json`
-- `website-spec-sections-verify-001/repairs.json`
+Files:
+- Log: `<consumer>/.spec/workspaces/website/logs/testing/test-verify/2026-11-25-hollow-brook-content-writing-verify.md`
+- Findings: `.../logs/testing/test-verify/website-spec-sections-verify-001/findings.json`
+- Repairs: `.../logs/testing/test-verify/website-spec-sections-verify-001/repairs.json`

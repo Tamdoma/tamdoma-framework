@@ -1,0 +1,17 @@
+{
+  "session_id": "f4b067d2-ad60-42b5-b0c9-c3d30dc88566",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-RxOE4x-website-writing-brief-893Ado-spec-sections-sonnet-5-5-high-consumer/f4b067d2-ad60-42b5-b0c9-c3d30dc88566.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "f73f6544-1452-4e8a-afa1-1ae7bdc8163c",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "meta-batch-slot-6",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/website-writing-r1-b1.json"
+  },
+  "tool_use_id": "toolu_011XeqRtgkvwc8MsFvJzknWu"
+}

@@ -19,7 +19,7 @@
   ],
   "outputs": {
     "deliverable_dir": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/",
-    "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-24-website-writing-r1-b1.md"
+    "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-25-website-writing-r1-b1.md"
   },
   "work": {
     "batchId": "b1",
@@ -32,10 +32,13 @@
         "spec_path": "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/homepage.yaml",
         "source_paths": [
           "/.spec/shared/business/brand/voice.md",
-          "/.spec/shared/business/voc/research.md"
+          "/.spec/shared/business/voc/research.md",
+          "/.spec/shared/business/business/info.md",
+          "/.spec/shared/business/team/overview.md",
+          "/.spec/shared/business/locations/summit/info.md"
         ],
         "route": "/",
-        "title": "Physical Therapy in Summit, NJ",
+        "title": "Hollow Brook Physical Therapy - Physical Therapy in Summit",
         "batch_id": 1,
         "batch_sequence": 0,
         "output_path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md"
@@ -47,10 +50,14 @@
         "spec_path": "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/sports-injury.yaml",
         "source_paths": [
           "/.spec/shared/business/brand/voice.md",
-          "/.spec/shared/business/voc/research.md"
+          "/.spec/shared/business/voc/research.md",
+          "/.spec/shared/business/business/info.md",
+          "/.spec/shared/business/team/overview.md",
+          "/.spec/shared/business/locations/summit/info.md",
+          "/.spec/shared/business/services/sports-injury.md"
         ],
         "route": "/services/sports-injury/",
-        "title": "Sports Injury Rehabilitation",
+        "title": "Sports Injury Rehabilitation in Summit",
         "batch_id": 1,
         "batch_sequence": 1,
         "output_path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/sports-injury.md"
@@ -62,7 +69,10 @@
         "spec_path": "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/privacy.yaml",
         "source_paths": [
           "/.spec/shared/business/brand/voice.md",
-          "/.spec/shared/business/voc/research.md"
+          "/.spec/shared/business/voc/research.md",
+          "/.spec/shared/business/business/info.md",
+          "/.spec/shared/business/team/overview.md",
+          "/.spec/shared/business/locations/summit/info.md"
         ],
         "route": "/privacy/",
         "title": "Privacy Policy",

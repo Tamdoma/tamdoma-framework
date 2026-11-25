@@ -1,0 +1,18 @@
+{
+  "session_id": "2c2501b3-4d5f-4392-b453-b958166fe7da",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-RxOE4x-website-writing-brief-893Ado-spec-sections-sonnet-5-5-high-consumer/2c2501b3-4d5f-4392-b453-b958166fe7da.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "ff955b06-b88f-4ec1-aa62-fd6415716227",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "ae31ad7d0cf503062",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-RxOE4x-website-writing-brief-893Ado-spec-sections-sonnet-5-5-high-consumer/2c2501b3-4d5f-4392-b453-b958166fe7da/subagents/agent-ae31ad7d0cf503062.jsonl",
+  "last_assistant_message": "PASS\ncoverage_basis: scope=census; surface=every required wireframe section on 3 manifest pages plus every person/credential/affiliation surface on the writing and prep phases; renditions=written markdown deliverables and business evidence records\n- [homepage.md:12-32] All 3 home wireframe sections (hero, services-overview, cta) are present with real copy.\n- [sports-injury.md:12-179] All 18 service wireframe sections are present with real copy, in wireframe order.\n- [privacy.md:11-70] All 6 legal wireframe sections are present with real copy.\n- [check-writing-pages.ts] Returned `{\"findings\":[]}`, exit 0.\n- [find-repeated-passages.ts] Returned `{\"candidates\":[]}`, exit 0.\n- [team/overview.md, google-reviews-by-page.md] Dana Kessler, Maya Ortiz, Sam Whitfield and the J.T. review all match the business records, including credentials and roles. The J.T. review is the only proper noun in the prep phase specs, and it appears on the written page too.\n- [repairs epilogue] Gate run directory found. Findings verdict `pass` written. `emit` wrote `repairs.json` with 0 units.\n- [note, not a finding] The homepage services-overview and the sports-injury related-services section leave out post-surgical rehabilitation. Both sections still pass because they hold real copy. The writer flagged this: `services/categories.md` was not on the unit source paths.\n\nFiles:\n- Log: `<consumer>/.spec/workspaces/website/logs/testing/test-verify/2026-11-25-hollow-brook-content-writing-verify.md`\n- Findings: `.../logs/testing/test-verify/website-spec-sections-verify-001/findings.json`\n- Repairs: `.../logs/testing/test-verify/website-spec-sections-verify-001/repairs.json`",
+  "background_tasks": [],
+  "session_crons": []
+}

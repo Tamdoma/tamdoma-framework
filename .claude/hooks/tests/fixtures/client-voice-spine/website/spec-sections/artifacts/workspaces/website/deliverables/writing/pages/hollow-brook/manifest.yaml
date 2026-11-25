@@ -1,7 +1,7 @@
 blueprint: "local-business-website"
 project: "hollow-brook"
 created: "2026-11-25"
-updated: '2026-11-24T23:13:27Z'
+updated: '2026-11-25T18:08:57Z'
 skill: write-content
 status: in_progress
 total_units: 3
@@ -15,9 +15,14 @@ units:
     unit_type: core-homepage
     path: core-pages/homepage.md
     spec_path: "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/homepage.yaml"
-    source_paths: ["/.spec/shared/business/brand/voice.md", "/.spec/shared/business/voc/research.md"]
+    source_paths:
+      - "/.spec/shared/business/brand/voice.md"
+      - "/.spec/shared/business/voc/research.md"
+      - "/.spec/shared/business/business/info.md"
+      - "/.spec/shared/business/team/overview.md"
+      - "/.spec/shared/business/locations/summit/info.md"
     route: /
-    title: "Physical Therapy in Summit, NJ"
+    title: "Hollow Brook Physical Therapy - Physical Therapy in Summit"
     status: complete
     batch_id: 1
     batch_sequence: 0
@@ -25,9 +30,15 @@ units:
     unit_type: service-page
     path: service-pages/sports-injury.md
     spec_path: "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/sports-injury.yaml"
-    source_paths: ["/.spec/shared/business/brand/voice.md", "/.spec/shared/business/voc/research.md"]
+    source_paths:
+      - "/.spec/shared/business/brand/voice.md"
+      - "/.spec/shared/business/voc/research.md"
+      - "/.spec/shared/business/business/info.md"
+      - "/.spec/shared/business/team/overview.md"
+      - "/.spec/shared/business/locations/summit/info.md"
+      - "/.spec/shared/business/services/sports-injury.md"
     route: /services/sports-injury/
-    title: "Sports Injury Rehabilitation"
+    title: "Sports Injury Rehabilitation in Summit"
     status: complete
     batch_id: 1
     batch_sequence: 1
@@ -35,7 +46,12 @@ units:
     unit_type: legal-page
     path: legal-pages/privacy.md
     spec_path: "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/privacy.yaml"
-    source_paths: ["/.spec/shared/business/brand/voice.md", "/.spec/shared/business/voc/research.md"]
+    source_paths:
+      - "/.spec/shared/business/brand/voice.md"
+      - "/.spec/shared/business/voc/research.md"
+      - "/.spec/shared/business/business/info.md"
+      - "/.spec/shared/business/team/overview.md"
+      - "/.spec/shared/business/locations/summit/info.md"
     route: /privacy/
     title: "Privacy Policy"
     status: complete

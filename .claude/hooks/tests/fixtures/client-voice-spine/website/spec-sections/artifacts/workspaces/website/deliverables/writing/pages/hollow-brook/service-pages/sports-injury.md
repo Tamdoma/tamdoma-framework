@@ -3,153 +3,195 @@ created: 2026-11-25
 skill: write-content
 status: draft
 business: "Hollow Brook Physical Therapy"
-page_type: service
+page_type: "service"
 slug: "sports-injury"
 route: "/services/sports-injury/"
-target_location: "Summit, NJ"
+target_location: "Summit"
 ---
 
 <!-- section: hero-centered -->
-# Sports Injury Rehabilitation in Summit
 
-Sports injury rehabilitation for runners and athletes in Summit.
+Sports Injury Rehabilitation for Summit High School athletes and adult recreational runners
 
-One-on-one with a licensed physical therapist for the full hour, from evaluation to discharge.
+Get one-on-one time with a licensed physical therapist for the full hour, here in Summit, and work toward the sport you love.
 
-Book a one-on-one visit
+Call (908) 555-0142
 
 <!-- section: common-injuries -->
-## Injuries we treat
 
-- Running injuries
-- Tennis and golf elbow
-- Ankle sprains
-- Hamstring strains
+## Running injuries, elbow pain, ankle sprains and hamstring strains
+
+These are the injuries we treat:
+
+- **Running injuries.** Trouble in places like the knee, shin, foot or hip, often brought on or made worse by running.
+- **Tennis elbow and golf elbow.** Tennis elbow hurts on the outer side of the elbow. Golf elbow hurts on the inner side. You don't have to play either sport to get them.
+- **Ankle sprains.** A ligament (the tissue joining bone to bone) gets stretched or torn, often when the ankle rolls.
+- **Hamstring strains.** A pulled muscle in the back of the thigh, often felt during a sprint or a long stride.
 
 <!-- section: injury-signs -->
-## When rest is not enough
 
-Rest helps some sports injuries. Others need a therapist. These signs point to a therapist:
+## When rest alone may not be enough
 
-- The pain is not easing with rest.
-- The injury keeps coming back when you return to your sport.
-- A joint feels unstable or gives way.
-- You cannot move the area the way you could before.
+A physical therapist is worth seeing if you notice any of these:
 
-Not sure which one you have? Call us. We'll tell you what's going on and what it will take.
+- Pain comes back as soon as you return to your sport.
+- Swelling or stiffness isn't settling.
+- You limp, or you change how you move to protect the sore spot.
+- Your ankle or knee feels like it may give way.
+- You can't get back your usual strength or range of motion.
+- The same injury keeps returning.
+
+See a doctor promptly if you can't put weight on the leg, a joint looks out of shape, swelling is severe, or you have numbness.
 
 <!-- section: service-intro -->
-## Who sports injury rehabilitation helps
 
-It helps people with running injuries, tennis and golf elbow, ankle sprains and hamstring strains. It includes return-to-sport testing before discharge, so you know where you stand before you go back.
+## For high school athletes and runners who want to get back
+
+Sports Injury Rehabilitation here is for people whose injury is getting between them and their sport, including students at Summit High School and adults who run for recreation. It covers the injuries above and includes testing before discharge to check your return to sport.
 
 <!-- section: evaluation -->
-## Your first visit is a one-on-one evaluation
 
-Your evaluation is with a licensed physical therapist, one-on-one for the full hour. No aide runs it for them.
+## Your first evaluation
+
+An evaluation for a sports injury usually starts with your story: how it happened, what makes it hurt and what you want to get back to. It often goes on to check how the injured area moves, how strong it is and how you do the motions your sport asks of you.
+
+Here, your evaluation is one-on-one with a licensed physical therapist for the full hour.
 
 <!-- section: process-steps -->
+
 ## From evaluation to discharge
 
-### 1. Evaluation
+Rehab for a sports injury often follows this path. The details depend on your injury and your sport.
 
-You start with a one-on-one evaluation with your licensed physical therapist.
+1. **Evaluation.** Find out what's hurt and set a goal, such as running your usual route again.
+2. **Calm the injury.** Adjust activity so pain and swelling can settle.
+3. **Restore movement.** Work on bending, straightening and reaching through a comfortable range.
+4. **Build strength and control.** Add load and balance work as the area can handle it.
+5. **Practice your sport's movements.** Progress toward running, cutting, jumping or swinging.
+6. **Return-to-sport testing.** At Hollow Brook, this comes before discharge.
+7. **Discharge.** Leave with a clear idea of how to keep up your strength.
 
-### 2. Treatment visits
-
-You keep seeing the same therapist, one-on-one, for the full hour at every visit.
-
-### 3. Return-to-sport testing
-
-Before discharge, you are tested for return to your sport.
-
-### 4. Discharge
-
-You are discharged by the same therapist who evaluated you.
+You keep the same therapist from your evaluation to your discharge.
 
 <!-- section: one-on-one-care -->
-## The same therapist for the whole hour
 
-At [Hollow Brook Physical Therapy](/), every visit is one-on-one with a licensed physical therapist for the full hour. No aides run your exercises and there is no double-booking.
+## The same therapist, the whole hour
 
-You see the same therapist from evaluation to discharge.
+Every visit is one-on-one with a licensed physical therapist for the full hour. No aides run your exercises, and we don't double-book.
+
+The therapist who evaluates you stays with you through discharge. You don't have to explain your injury to someone new each time.
 
 <!-- section: return-to-sport -->
-## Return-to-sport testing before discharge
 
-Getting back to the thing you love is the point. So before we discharge you, we test you for return to sport.
+## Testing before you go back
+
+Our Sports Injury Rehabilitation includes return-to-sport testing before discharge.
+
+In general, this kind of testing compares what you can do now with what your sport demands. It may look at strength, balance, hopping, running or changing direction, often comparing the injured side with the other. Feeling better at rest and being ready to play are different things, and testing helps show the gap.
 
 <!-- section: self-care-vs-therapy -->
-## Resting at home or rehab with a therapist
 
-Resting at home can be enough for a minor strain. It gives the area time and costs nothing.
+## Rest at home or guided rehab?
 
-Guided rehabilitation adds a therapist who looks at how you move, picks exercises for your injury and changes them as you improve. That matters most when pain lingers, an injury returns or you want to be sure you are ready for your sport.
+You may wonder whether you can handle this on your own. Here is how the two differ.
+
+| | Rest at home | Guided rehab |
+|---|---|---|
+| Main aim | Let pain and swelling settle | Rebuild movement, strength and control |
+| Plan | You decide what to avoid and when to restart | A therapist sets the steps and adjusts them |
+| Feedback | You judge your own form | Someone watches how you move and corrects it |
+| Return to sport | Often guided by how it feels | Guided by what you can do |
+
+A minor ache may settle with rest. If it lingers or returns when you train, rest may not have rebuilt what the injury took. Rehab also involves work you do at home between visits.
 
 <!-- section: who-we-treat -->
-## Who we work with
 
-We work with Summit High School athletes and adult recreational runners.
+## Athletes we work with
+
+We work with Summit High School athletes and adult recreational runners. A student with a season ahead and an adult training around a job have different goals, so start by telling your therapist yours.
 
 <!-- section: therapist -->
-## Your therapist
 
-Dana Kessler, PT, DPT, OCS (board-certified orthopaedic clinical specialist), is the owner of Hollow Brook. Her focus is orthopaedics and sports.
+## Meet Dana Kessler
+
+Dana Kessler, PT, DPT, OCS, owns Hollow Brook Physical Therapy. Her focus is orthopaedics (bones, joints and muscles) and sports. OCS means she is a board-certified orthopaedic clinical specialist.
 
 <!-- section: insurance-and-cost -->
+
 ## Insurance and cost
 
-We accept most commercial plans. Self-pay is $145 per visit.
+We accept most commercial insurance plans. Self-pay is $145 per visit. Sam Whitfield handles our front desk and insurance.
 
 <!-- section: testimonials -->
-## What patients say
+
+## From a patient
 
 > "Every other place handed me off to an aide. Here it was the same therapist, every time, the whole hour."
 >
-> J.T., Google review, Chatham
+> J.T., Google review
 
 <!-- section: location -->
-## Where to find us
+
+## Find us in Summit
 
 41 Maple Street, Suite 2, Summit, NJ 07901
 
 Phone: [(908) 555-0142](tel:+19085550142)
 
-<!-- section: hours -->
-## Hours
+We're two blocks from Summit train station. Parking is in a free lot behind the building, entrance on Maple Street.
 
-- Monday to Thursday: 7:00 to 19:00
-- Friday: 7:00 to 15:00
-- Saturday: 8:00 to 12:00
+<!-- section: hours -->
+
+## Clinic hours
+
+| Day | Hours |
+|---|---|
+| Monday to Thursday | 7:00 a.m. to 7:00 p.m. |
+| Friday | 7:00 a.m. to 3:00 p.m. |
+| Saturday | 8:00 a.m. to 12:00 noon |
 
 <!-- section: faq -->
+
 ## Questions athletes ask before booking
 
-### Will I see the same therapist every visit?
+### How long until I can play again?
 
-Yes. You see the same licensed therapist from evaluation to discharge, one-on-one for the full hour.
+It depends on which tissue is hurt, how badly, how long it has bothered you and what your sport demands. Be wary of any promised date before someone has examined you.
 
-### Do you take my insurance?
+### Do I have to stop training completely?
 
-We accept most commercial plans. Self-pay is $145 per visit.
+Not always. Some injuries need a full break, while others allow lighter or different activity. A physical therapist can help you sort out what to pause and what to keep.
 
-### Will I be tested before I go back to my sport?
+### How should I get ready for a first visit?
 
-Yes. Return-to-sport testing is part of rehab before discharge.
+Wear clothes that let you move and show the sore area. It helps to bring the shoes you train in and to note when the pain started and what sets it off.
 
 <!-- section: related-services -->
-## Our other services
 
-Hollow Brook also offers post-surgical rehabilitation, pelvic floor therapy, and vestibular and balance therapy.
+## Other care at Hollow Brook
+
+Maya Ortiz, PT, DPT, focuses on the pelvic floor (the muscles at the base of your pelvis) and on vestibular care, which deals with the inner ear and balance.
 
 <!-- section: cta-banner -->
-## Book a one-on-one visit
 
-Call [(908) 555-0142](tel:+19085550142) to book.
+## Ready to get back to your sport?
+
+Call [(908) 555-0142](tel:+19085550142) or email [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example) to ask about a one-on-one visit.
 
 <!-- METADATA -->
+
 ## Handoff Notes
 
 - Completed: all 18 sections in spec order.
-- Decisions: Plain, short sentences per voice.md. The review is quoted once, word for word, in `testimonials` as "J.T., Google review, Chatham". The home link sits in `one-on-one-care` because no `internal_links` entry names a section. Process steps use only steps the records support (evaluation, treatment visits, return-to-sport testing, discharge). Hours list only the days given. `injury-signs` and `self-care-vs-therapy` are general explanation with no clinic claims and no numbers.
-- Open: The records do not say what the first evaluation covers beyond being one-on-one for the full hour, so `evaluation` says only that. They do not say what return-to-sport testing measures, so `return-to-sport` names no tests. They give no visit count or length of care for sports injuries, so none is stated. `injury-signs` and `self-care-vs-therapy` are generic health education that no record backs, and an owner or clinician check is advised. The spec carries no area_facts, so no local area claim appears. Voice approval covers tone only (no approved-copy.md in `source_paths`). `voc/research.md` holds only competitor and market quotes, so none are used.
+- Decisions: Plain, short sentences with no guarantees, per the voice file. Customers' doubts about aides and doing exercises at home shaped the one-on-one and self-care sections, with no research quote used. The J.T. review is quoted once in testimonials. Injury descriptions, signs, evaluation content, process steps, testing content and FAQ answers are general knowledge, apart from the recorded clinic facts. The phone number comes from `business/info.md`.
+- Open:
+  - What the clinic's evaluation covers is not recorded.
+  - The clinic's own rehab steps are not recorded. Only evaluation, same therapist, return-to-sport testing and discharge are backed.
+  - Which return-to-sport tests the clinic uses is not recorded.
+  - The team record does not say who leads sports rehabilitation. Dana Kessler is introduced by her recorded orthopaedics and sports focus, with no "leads" claim.
+  - `services/categories.md` is not on `source_paths`. Related services come only from the team record and may be incomplete. Post-surgical rehabilitation appears only in the research scope and was left out.
+  - Names of accepted insurance plans are not recorded.
+  - Sunday hours are not recorded.
+  - Booking process is not recorded.
+  - The location record holds no phone number, although the brief cites it for Phone.
+  - The J.T. review (source: Google review, Chatham) conflicts with `voc/research.md`, which says no public review page exists for the clinic. Confirm the review before publishing.

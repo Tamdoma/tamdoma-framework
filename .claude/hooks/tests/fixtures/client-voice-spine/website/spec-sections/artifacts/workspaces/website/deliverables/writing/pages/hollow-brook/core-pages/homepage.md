@@ -3,47 +3,43 @@ created: 2026-11-25
 skill: write-content
 status: draft
 business: "Hollow Brook Physical Therapy"
-page_type: core
+page_type: "core"
 slug: "homepage"
 route: "/"
+target_location: "Summit"
 ---
 
 <!-- section: hero -->
-# One-on-One Physical Therapy in Summit, NJ
 
-Recovering from surgery, a sports injury, childbirth or dizziness? You get the same licensed therapist for the whole hour.
+For people in Summit with a sports, joint, pelvic floor or balance problem, a one-on-one visit means a licensed physical therapist is with you for the full hour.
 
-Every visit at Hollow Brook Physical Therapy is one-on-one with a licensed physical therapist, with no aides running exercises and no double-booking. You see the same therapist from evaluation to discharge.
+No aides running your exercises and no double-booking. You see the same therapist from evaluation to discharge.
 
-Book a one-on-one visit
+Call (908) 555-0142
 
 <!-- section: services-overview -->
-## Physical therapy services in Summit
 
-### Post-surgical rehabilitation
+## What we can help you get back to
 
-Rehab after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery. Dana Kessler follows your surgeon's protocol and sends progress notes after each re-evaluation. A typical plan is 2 visits per week for 8 to 12 weeks.
+Getting back to the thing you love is the point. If that's your sport, [rehab for a sports injury](/services/sports-injury/) starts with the same promise as every visit here: one licensed physical therapist, one patient, the whole hour. Dana Kessler, PT, DPT, OCS, owns the clinic and focuses on orthopaedics (bones, joints and muscles) and sports.
 
-### Sports injury rehabilitation
-
-[Sports Injury Rehabilitation](/services/sports-injury/) covers running injuries, tennis and golf elbow, ankle sprains and hamstring strains. It includes return-to-sport testing before discharge. We work with Summit High School athletes and adult recreational runners.
-
-### Pelvic floor therapy
-
-For postpartum recovery, incontinence, pelvic pain and recovery after prostatectomy. You are seen by Maya Ortiz, PT, DPT, in a private treatment room.
-
-### Vestibular and balance therapy
-
-For dizziness, vertigo (including BPPV) and fall risk in older adults. Your first visit includes a balance assessment.
+Maya Ortiz, PT, DPT, focuses on the pelvic floor (the muscles at the base of your pelvis) and on vestibular care, which deals with the inner ear and balance.
 
 <!-- section: cta -->
-## Book a one-on-one visit
 
-Meet the therapist you will see from evaluation to discharge. We accept most commercial plans. Self-pay is $145 per visit.
+## Book your one-on-one visit
+
+Call [(908) 555-0142](tel:+19085550142) or email [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example) to ask about a visit. You'll find us at 41 Maple Street, Suite 2, Summit, NJ 07901.
 
 <!-- METADATA -->
+
 ## Handoff Notes
 
 - Completed: hero, services-overview, cta.
-- Decisions: Plain, short sentences per voice.md. Hero hook names the four service groups from the services record. Only the sports injury service has a page in `inputs.internal_links`, so only it is linked. "Dana" is written as "Dana Kessler" from the team record.
-- Open: The spec carries no booking method (phone, email or form) for the homepage, so the CTA names no contact route. Add one when the spec carries it. Voice approval covers tone only (no approved-copy.md in `source_paths`). `voc/research.md` holds only competitor and market quotes, so none are used.
+- Decisions: Plain, short sentences per the voice file. Customers' concern about being handed to an aide shaped the hero value line, with no research quote used. One service link was supplied, so one paragraph carries a link. Pelvic floor and vestibular care come from the team record. The CTA asks the reader to call or email because no booking process is recorded.
+- Open:
+  - `services/categories.md` (source of "Each service the clinic offers") is not on this unit's `source_paths`. The services named come only from the team record and may be incomplete. Post-surgical rehabilitation appears only in the research scope and was left out.
+  - Only `/services/sports-injury/` was supplied as a service link. Other services have no link.
+  - The sports injury service record is not on this unit's `source_paths`, so no detail from it is used here.
+  - Booking process is not recorded.
+  - No reviews were assigned to this page.

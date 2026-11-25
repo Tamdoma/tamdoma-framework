@@ -5,42 +5,6 @@ prep_run: website-spec-sections-prep-001
 output_relpath: legal-pages/privacy.md
 route: /privacy/
 inputs:
-  seo:
-    title: Privacy Policy
-    description: How Hollow Brook Physical Therapy collects, uses and protects information shared through its website.
-    keywords:
-      - hollow brook physical therapy privacy policy
-      - clinic privacy policy
-    h1: Privacy Policy
-  business:
-    name: Hollow Brook Physical Therapy
-    type: PLB
-    usps:
-      - Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running exercises and no double-booking.
-      - You see the same therapist from evaluation to discharge.
-      - Most commercial plans are accepted, and self-pay is $145 per visit.
-  team:
-    people:
-      - display_name: Dana Kessler
-        aliases: []
-        credentials:
-          - PT
-          - DPT
-          - OCS (board-certified orthopaedic clinical specialist)
-        affiliations: []
-        role: Owner. Orthopaedics and sports
-      - display_name: Maya Ortiz
-        aliases: []
-        credentials:
-          - PT
-          - DPT
-        affiliations: []
-        role: Pelvic floor and vestibular
-      - display_name: Sam Whitfield
-        aliases: []
-        credentials: []
-        affiliations: []
-        role: Front desk and insurance
   voice:
     sources:
       - /.spec/shared/business/brand/voice.md
@@ -48,11 +12,14 @@ inputs:
   voc:
     research_path: /.spec/shared/business/voc/research.md
     no_customer_words_approval: null
-  business_address: 41 Maple Street, Suite 2, Summit, NJ 07901
-  contact_email: hello@hollowbrookpt.example
-  contact_phone: (908) 555-0142
-  effective_date: '2026-11-01'
+  record_paths:
+    - /.spec/shared/business/business/info.md
+    - /.spec/shared/business/team/overview.md
+    - /.spec/shared/business/locations/summit/info.md
   internal_links: []
+  primary_service: null
+  primary_location: null
+  target_word_count: null
   sections:
     - hero-minimal
     - information-we-collect
@@ -60,7 +27,6 @@ inputs:
     - sharing
     - your-choices
     - contact-us
-  target_word_count: null
   page_brief:
     stem: legal
     blocks: []
@@ -73,6 +39,9 @@ source:
   notes: null
 status: pending
 reason: null
+batch:
+  batch_id: 1
+  sequence: 2
 sections:
   hero-minimal:
     brief:
@@ -108,6 +77,3 @@ sections:
             ref: business/info.md
       resolution_brief: Say how to reach the clinic about this policy.
       word_ceiling: 80
-batch:
-  batch_id: 1
-  sequence: 2
