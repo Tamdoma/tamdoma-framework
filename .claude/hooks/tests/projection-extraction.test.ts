@@ -197,6 +197,13 @@ const REFUSAL_CASES: RefusalCase[] = [
     tokens: ['PAGE_DATA_MISFIT PROJECTION_UNKNOWN alden', 'related', 'items', 'county-cities'],
   },
   {
+    name: 'inherited-key projection name',
+    itemsBinding: { projection: 'constructor' },
+    route: '/services/alden',
+    withPlan: true,
+    tokens: ['PAGE_DATA_MISFIT PROJECTION_UNKNOWN alden', 'related', 'items', 'constructor'],
+  },
+  {
     name: 'projection beside ref',
     itemsBinding: { projection: 'office-towns', ref: 'related' },
     route: '/services/alden',
@@ -240,7 +247,7 @@ describe('criterion 3 refusals in write mode', () => {
 });
 
 describe('criterion 3 refusals in check mode', () => {
-  const checkCases: RefusalCase[] = REFUSAL_CASES.filter((refusal) => ['unknown projection name', 'projection beside ref', 'projection beside literal'].includes(refusal.name));
+  const checkCases: RefusalCase[] = REFUSAL_CASES.filter((refusal) => ['unknown projection name', 'inherited-key projection name', 'projection beside ref', 'projection beside literal'].includes(refusal.name));
   for (const refusal of checkCases) {
     test(`${refusal.name} fails naming the page, section and prop`, () => {
       const { result } = runExtraction({ ...refusal, check: true });

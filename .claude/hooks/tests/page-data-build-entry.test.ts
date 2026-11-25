@@ -1002,7 +1002,9 @@ describe('criterion 4: a forwarded page plan writes projection items into page d
       ],
     };
     writeFile(s.root, 'page-plan.yaml', yaml.dump(plan));
-    const result: RunResult = run([...entryArgs(s), '--page-plan', path.join(s.root, 'page-plan.yaml')], repoRoot);
+    // F2 regression: the entry forwards the plan resolved against the entry's invocation directory, not the
+    // child derivation cwd — run from the workspace root with the plan as a relative path.
+    const result: RunResult = run([...entryArgs(s), '--page-plan', 'page-plan.yaml'], s.root);
     expect(result.code, 'entry stderr: ' + result.stderr + result.stdout).toBe(0);
     const expectedItems = [
       { title: 'Rye', href: '/service-areas/rye' },
