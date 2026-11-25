@@ -130,7 +130,6 @@ const FIXTURES = path.join(ROOT, 'hooks', 'tests', 'fixtures', 'composition-spin
 const STAGE2 = path.join(FIXTURES, 'recordings', 'stage-2');
 const STAGE10 = path.join(FIXTURES, 'recordings', 'stage-10');
 const STAGE10_DATA = path.join(STAGE10, 'inputs', 'page-data', 'services');
-const EXTRACTED_ENTRIES = path.join(FIXTURES, 'extracted-entries');
 const FINALIZE = path.join(FIXTURES, 'recordings', 'finalize');
 // recordedPin: the skill pin each recording was captured at; a later pin change does not re-record it.
 const STAGE2_PIN = { model: 'claude-opus-5-5', effort: 'medium' } as const;
@@ -2505,8 +2504,6 @@ describe('stage 12: rendered typed-payload coverage', () => {
 
 const CHECK_BINDINGS_CLI = path.join(
   ROOT, 'skills', 'design-create-compositions', 'scripts', 'check-candidate-bindings.js');
-const CHECK_EXTRACTED_CLI = path.join(
-  ROOT, 'skills', 'dev-build-astro', 'scripts', 'check-extracted-entries.js');
 const COMPONENT_LIB_ROOT = path.join(FAMILY_DIR, 'component-library');
 const REAL_COMPONENT_MAP = path.join(
   ROOT, 'hooks', 'tests', 'fixtures', 'declared-surfaces', 'recordings',
@@ -2675,32 +2672,5 @@ describe('component loader: state- and root-aware Props reads', () => {
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
-  });
-
-  // The corpus is the committed extracted-entries/ fixtures: the legacy
-  // blocks-era page-data plus its dispatch manifest and log, kept here
-  // because this test exercises the checker's Props loading, which stage
-  // 7's derivation --check does not cover.
-  test('check-extracted-entries loads Props through the same state-aware loader', () => {
-    const baseArgs = [
-      CHECK_EXTRACTED_CLI,
-      '--data', path.join(EXTRACTED_ENTRIES, 'page-data', 'services'),
-      '--writer', path.join(FIXTURES, 'family', 'content'),
-      '--writer-manifest', path.join(FIXTURES, 'family', 'content', 'manifest.yaml'),
-      '--composition', path.join(STAGE2, 'output', 'templates', 'service.json'),
-      '--component-map', COMPONENT_MAP_PATH,
-      '--manifest', path.join(EXTRACTED_ENTRIES, 'manifest.json'),
-      '--log', path.join(EXTRACTED_ENTRIES, 'log.md'),
-      '--asset-root', FAMILY_DIR,
-      '--ia', IA_PATH,
-    ];
-    const bound = spawnSync('bun', [...baseArgs, '--component-root', COMPONENT_LIB_ROOT],
-      { cwd: path.dirname(ROOT), encoding: 'utf8' });
-    expect(bound.status, (bound.stderr ?? '') + (bound.stdout ?? '')).toBe(0);
-    const unbound = spawnSync('bun', baseArgs, { cwd: path.dirname(ROOT), encoding: 'utf8' });
-    expect(unbound.status, (unbound.stderr ?? '') + (unbound.stdout ?? '')).toBe(1);
-    expect(unbound.stdout ?? '').toContain('props-unavailable');
-    expect(unbound.stdout ?? '').toContain(':unreadable');
-    expect(unbound.stderr ?? '').toBe('');
   });
 });

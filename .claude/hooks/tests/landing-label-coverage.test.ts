@@ -49,8 +49,8 @@ test('landing labels do not hide omitted display heading, bridge or note bodies'
     fs.writeFileSync(dataPath, JSON.stringify(data));
     const result: SpawnSyncReturns<string> = spawnSync('bun', [
       path.join(root, '.claude/skills/dev-build-astro/scripts/check-extracted-entries.js'),
-      '--data', dataPath, '--writer', path.join(extracted, 'writer'),
-      '--writer-manifest', path.join(extracted, 'writer-manifest.yaml'),
+      '--data', dataPath, '--writer', path.join(extracted, 'landing_copy'),
+      '--landing-census', path.join(extracted, 'landing_copy'), '--offer-slug', 'offer-a',
       '--composition', path.join(extracted, 'composition.json'),
       '--component-map', path.join(extracted, 'component-map.json'),
       '--manifest', path.join(extracted, 'manifest.yaml'), '--log', path.join(extracted, 'log.md'),
