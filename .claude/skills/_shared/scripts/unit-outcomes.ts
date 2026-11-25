@@ -696,19 +696,6 @@ export function evaluateAttempt(handoffPath: string, logPath: string | null): Un
   });
 }
 
-// Revisions still describe the bytes on disk: every recorded artifact path
-// rehashes equal, and spec/context inputs (plus rendered-variety peer hashes
-// re-derived from the artifact) rehash to the recorded input_revision.
-// Exception (satellite-page-derive): a complete record of a satellite page
-// unit drops byte equality for every artifact key, the body file included,
-// and stays current while the check that granted complete passes on disk:
-// every recorded artifact exists non-empty and checkPageEvidence reads the
-// live page and evidence bytes clean. input_revision still matches, so a
-// brief edit voids the record either way. The derived rule applies only to
-// records the evidence check actually granted: the recording worker proves
-// that by hashing the evidence file into artifact_revision, which only the
-// write-satellite-batch evaluator pins — a non-satellite completion of the
-// same manifest unit keeps byte equality for every key.
 const readBytesSoft = (declared: string): Buffer | null => {
   try {
     return fileBytes(declared);
@@ -719,6 +706,22 @@ const readBytesSoft = (declared: string): Buffer | null => {
   }
 };
 
+const wasSatelliteWriter = (record: StoredUnitOutcome): boolean => {
+  if (record.kind === 'satellite-update') return true;
+  const { log_path: logPath } = record.evidence;
+  if (record.kind !== 'ordinary' || record.log_fingerprint === undefined || logPath === null) return false;
+  const bytes = readBytesSoft(logPath);
+  if (bytes === null) return false;
+  const log = bytes.toString('utf8');
+  // The saved fingerprint identifies the log validated by evaluateUnits
+  // against the handoff skill for this winning attempt.
+  return sha256Hex(log) === record.log_fingerprint
+    && parseLogFacts(log, null).skill === 'write-satellite-batch';
+};
+
+// A complete satellite page stays current while its granting check passes
+// on disk. All other records match their stored artifact hashes. In either
+// case spec/context inputs must match the stored input revision.
 const revisionsMatch = (
   record: StoredUnitOutcome,
   manifestUnit: Record<string, unknown> | undefined,
@@ -726,22 +729,17 @@ const revisionsMatch = (
   manifestDir: string,
   bytesFor?: (declared: string) => Buffer | null,
 ): boolean => {
-  const evidenceKey = manifestUnit !== undefined && hasPageUnitFields(manifestUnit)
-    ? String(manifestUnit.evidence_path) : null;
-  const artifactKeys = Object.keys(record.artifact_revision);
-  const derivedPageCurrency = record.disposition === 'complete'
-    && (record.kind === 'ordinary' || record.kind === 'satellite-update')
-    && evidenceKey !== null
-    && artifactKeys.includes(evidenceKey);
-  if (!derivedPageCurrency) {
+  if (record.disposition !== 'complete' || manifestUnit === undefined
+    || !hasPageUnitFields(manifestUnit) || !wasSatelliteWriter(record)) {
     for (const [declared, hash] of Object.entries(record.artifact_revision)) {
       const bytes = fileBytes(declared);
       if (bytes === null || sha256Hex(bytes) !== hash) return false;
     }
   } else {
-    const evidencePath = evidenceKey as string;
+    const evidencePath = String(manifestUnit.evidence_path);
+    const artifactKeys = Object.keys(record.artifact_revision);
     const { unitSlug } = require('../libraries/page-evidence') as PageEvidenceLibrary;
-    const slug = unitSlug(manifestUnit as Record<string, unknown>);
+    const slug = unitSlug(manifestUnit);
     const unitPath = unitPathOf(manifestUnit, manifest ?? {}, manifestDir);
     const pageBytes = unitPath === null ? null : readBytesSoft(unitPath);
     const bodySha256 = ((): string | null => {
