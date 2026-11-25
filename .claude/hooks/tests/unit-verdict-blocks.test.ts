@@ -551,6 +551,74 @@ describe('criterion 2: the corrected same-attempt recheck commits every unit out
     expect(git(['status', '--porcelain', '-uall', '--', fixture.laneRel]), 'nothing commits while the verdict disagrees with the store').not.toBe('');
   });
 
+  test('T-K2: two concurrent batches sharing a nested parent commit only their own pages', () => {
+    // review-B F6: the production content-writing phase splits one site's
+    // pages across parallel batches whose disjoint files sit in one shared
+    // nested directory (pages/). Widening either batch's scan to that
+    // directory stamps it as an overlap and holds every page. Because no
+    // unit owns its parent exclusively in this manifest, file-level
+    // ownership must hold, and each completion commits only its own files.
+    writeBlueprintState(PHASE, 0);
+    const n = ++handoffSeq;
+    const laneRel = 'test-uvb-out/uvb-lane-tk2-' + n;
+    const manifestRel = '.spec/orchestrator/handoffs/uvb-tk2-' + n + '/manifest.yaml';
+    write(manifestRel, [
+      'blueprint: ' + BLUEPRINT,
+      'output_dir: /' + laneRel,
+      'units:',
+      '  - unit_id: u1',
+      '    path: pages/p1.md',
+      '    status: pending',
+      '  - unit_id: u2',
+      '    path: pages/p2.md',
+      '    status: pending',
+      '',
+    ].join('\n'));
+    const makeBatch = (batch: number): UnitFixture => {
+      const rel = '.spec/orchestrator/handoffs/uvb-tk2-' + n + '-b' + batch + '.json';
+      const logRel = '/.spec/testing/logs/' + SKILL + '/2026-11-25-uvb-tk2-' + n + '-b' + batch + '.md';
+      const deliverableRel = '.spec/testing/deliverables/uvb-tk2-' + n + '-b' + batch;
+      const unitId = 'u' + batch;
+      const page = laneRel + '/pages/p' + batch + '.md';
+      const handoff: Record<string, unknown> = {
+        $schema: 'handoff-v1',
+        id: 'uvb-tk2-' + n + '-b' + batch,
+        skill: SKILL,
+        mode: 'blueprint',
+        blueprint: BLUEPRINT,
+        phase: PHASE,
+        objective: 'Produce every unit the handoff carries.',
+        inputs: { manifest_path: '/' + manifestRel },
+        outputs: { log_path: logRel, deliverable_dir: '/' + deliverableRel },
+        user_confirmation: { proceed: true },
+        work: { items: [{ unit_id: unitId, path: '/' + page }] },
+      };
+      write(rel, JSON.stringify(handoff, null, 2) + '\n');
+      fs.mkdirSync(path.join(project.root, deliverableRel), { recursive: true });
+      return { handoff: handoff as unknown as ParsedHandoff, rel, manifestRel, laneRel, out1: page, out2: page, logRel };
+    };
+    const batch1 = makeBatch(1);
+    const batch2 = makeBatch(2);
+    admit(batch1);
+    admit(batch2);
+    write(batch1.out1, 'page one\n');
+    write(batch2.out1, 'page two\n');
+    writeFactsLog(batch1.logRel, SKILL, [{ unit_id: 'u1', result: 'done', outputs: [batch1.out1] }]);
+    const line1 = completeDispatch(recordOf(batch1), { skillName: SKILL, argsPath: batch1.rel, handoff: batch1.handoff });
+    expect(line1, 'batch one completes: ' + (line1 ?? '')).toContain('passed');
+    expect(recordOf(batch1).frozen?.filter((file) => file.state === 'hold') ?? [], 'no overlap holds on batch one').toEqual([]);
+    expect(git(['show', 'HEAD:' + batch1.out1]), 'batch one commits its own page').toBe('page one');
+    expect(
+      fs.existsSync(path.join(project.root, '.git')) && git(['status', '--porcelain', '-uall', '--', batch2.out1]),
+      'batch two page stays uncommitted',
+    ).not.toBe('');
+
+    writeFactsLog(batch2.logRel, SKILL, [{ unit_id: 'u2', result: 'done', outputs: [batch2.out1] }]);
+    const line2 = completeDispatch(recordOf(batch2), { skillName: SKILL, argsPath: batch2.rel, handoff: batch2.handoff });
+    expect(line2, 'batch two completes: ' + (line2 ?? '')).toContain('passed');
+    expect(git(['show', 'HEAD:' + batch2.out1]), 'batch two commits its own page').toBe('page two');
+  });
+
   test('T-J2: a primary failure keeps the unit evidence in the dispatch record', () => {
     // review-B F3: a PARTIAL batch log with residue coverage and a done unit
     // whose output is a directory blocks on the residue class, and the record
