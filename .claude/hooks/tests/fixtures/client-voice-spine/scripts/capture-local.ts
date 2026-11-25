@@ -229,7 +229,11 @@ function stepOf(label: string): number {
 
 function seedBusiness(root: string): void {
   mergeAvailableModels(root);
-  fs.cpSync(path.join(WEBSITE, 'business'), path.join(root, BUSINESS_REL), { recursive: true });
+  const business: string = path.join(WEBSITE, 'business');
+  fs.cpSync(business, path.join(root, BUSINESS_REL), {
+    recursive: true,
+    filter: (source: string): boolean => source !== path.join(business, 'facts/local.md'),
+  });
   writeSpecRoots(root, TARGET);
 }
 
