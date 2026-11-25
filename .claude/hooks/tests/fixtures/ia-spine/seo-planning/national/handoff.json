@@ -1,6 +1,6 @@
 {
   "$schema": "handoff-v1",
-  "id": "f05eca58-6fb9-4a65-9f1c-0009740283bc",
+  "id": "3f8e1f11-a02e-4ae4-9ea5-eca5d15ed1b9",
   "mode": "blueprint",
   "skill": "test-audit-technical-seo",
   "inputs": {
@@ -12,7 +12,7 @@
   },
   "outputs": {
     "deliverable_dir": "/.spec/workspaces/website/deliverables/testing/seo-planning/national/",
-    "log_path": "/.spec/workspaces/website/logs/testing/test-audit-technical-seo/2026-11-24-national-seo-planning.md"
+    "log_path": "/.spec/workspaces/website/logs/testing/test-audit-technical-seo/2026-11-25-national-seo-planning.md"
   },
   "blueprint": "national-brand-website",
   "phase": "seo-planning",

@@ -11,34 +11,37 @@ status: complete
 
 # Schema Recommendations: national
 
-> Schema patterns defined in `subroutines/planning/national-schema-recommendation.md` (version 1.0.2).
+> Schema patterns defined in `subroutines/planning/national-schema-recommendation.md`. See that file for the authoritative mapping.
 
 ## Overview
 
-JSON-LD recommendations for each national template type. Every page carries the Organization entity in one `@graph` array with its page-specific entities, so every `@id` reference resolves on the same page.
+JSON-LD recommendations for every route in the page plan. National scope, so the root entity is `Organization`, never a LocalBusiness subtype. Every page carries the Organization entity in one `@graph` with its page-specific entities, so every `@id` reference resolves on the same page.
 
 **Business Type:** B2B (`facts/market.yaml#business_model`)
 **Page Plan:** /.spec/workspaces/website/deliverables/architecture/ia/page-plan.yaml
 **Wireframes:** /.spec/workspaces/website/deliverables/architecture/wireframes/national/
 
-| Route | template_type | Bound Template | Entities |
-|-------|---------------|----------------|----------|
-| / | HOME | HOME | Organization (full), WebSite, WebPage, BreadcrumbList |
-| /solutions/payroll-processing | SOLUTION | SOLUTION | Organization (compact), WebPage, BreadcrumbList, SoftwareApplication |
+| Route | Template Type | Entities |
+|-------|---------------|----------|
+| / | HOME | Organization (full), WebSite, WebPage, BreadcrumbList |
+| /solutions/payroll-processing | SOLUTION | Organization (compact), WebPage, BreadcrumbList, SoftwareApplication |
 
 ---
 
 ## Self-Contained Schema Pattern
 
-Google reads structured data page by page and cannot resolve cross-page `@id` references. The Organization `@id` stays `[site-url]#organization` on every page. Only its depth changes: full on HOME, compact (`name`, `url`) elsewhere. The WebSite entity exists on HOME only, so inner-page WebPage entities carry no `isPartOf` pointer to it.
+Google processes structured data page by page and cannot resolve cross-page `@id` references. The Organization `@id` stays `[site-url]#organization` on every page. Only its depth changes: full on HOME, compact (name, url) elsewhere.
 
 ---
 
 ## Schema by Template Type
 
-### HOME
+### HOME Template
 
-Organization (full) + WebSite + WebPage + BreadcrumbList. No `SearchAction`: no business record or wireframe section names site search.
+**Schema Type:** Organization (full) + WebSite + WebPage + BreadcrumbList in `@graph`
+
+- WebSite carries no `potentialAction`. No section or record shows site search, so SearchAction is left out.
+- `[logo-url]` and `[social-urls]` have no business record. Supply them at build, or drop `logo` and `sameAs` if the client has none.
 
 ```json
 {
@@ -49,40 +52,69 @@ Organization (full) + WebSite + WebPage + BreadcrumbList. No `SearchAction`: no 
       "@id": "[site-url]#organization",
       "name": "[business-name]",
       "url": "[site-url]",
-      "logo": { "@type": "ImageObject", "url": "[logo-url]" },
-      "sameAs": ["[social-urls]"],
-      "contactPoint": { "@type": "ContactPoint", "contactType": "customer service", "availableLanguage": "English" }
+      "logo": {
+        "@type": "ImageObject",
+        "url": "[logo-url]"
+      },
+      "sameAs": [
+        "[social-urls]"
+      ],
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "contactType": "customer service",
+        "availableLanguage": "English"
+      }
     },
     {
       "@type": "WebSite",
       "@id": "[site-url]#website",
       "url": "[site-url]",
       "name": "[business-name]",
-      "publisher": { "@id": "[site-url]#organization" }
+      "publisher": {
+        "@id": "[site-url]#organization"
+      }
     },
     {
       "@type": "WebPage",
       "@id": "[current-url]#webpage",
       "url": "[current-url]",
-      "name": "[current-page]",
-      "isPartOf": { "@id": "[site-url]#website" },
-      "about": { "@id": "[site-url]#organization" },
-      "breadcrumb": { "@id": "[current-url]#breadcrumb" }
+      "name": "[page-name]",
+      "breadcrumb": {
+        "@id": "[current-url]#breadcrumb"
+      },
+      "isPartOf": {
+        "@id": "[site-url]#website"
+      },
+      "about": {
+        "@id": "[site-url]#organization"
+      }
     },
     {
       "@type": "BreadcrumbList",
       "@id": "[current-url]#breadcrumb",
       "itemListElement": [
-        { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" }
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "[site-url]"
+        }
       ]
     }
   ]
 }
 ```
 
-### SOLUTION
+---
 
-Organization (compact) + WebPage + BreadcrumbList + SoftwareApplication. B2B SaaS (`business/info.md`: "payroll and HR software") selects SoftwareApplication over Product. The breadcrumb has two levels because the page plan's `tree_parent: /solutions` is not a planned route, and a breadcrumb item must not point at a page that does not exist. `publisher` links the software to the Organization because `brand` is not a SoftwareApplication property.
+### SOLUTION Template
+
+**Schema Type:** Organization (compact) + WebPage + BreadcrumbList + SoftwareApplication in `@graph`
+
+- SoftwareApplication, not Product: B2B and `business/info.md` describes payroll and HR software.
+- The provider link is `publisher`, since `brand` is not a SoftwareApplication property.
+- No `offers`. `facts/trust.yaml#pricing_stance` gives per-employee monthly pricing with no figures, and no pricing route is planned. Add `offers` only when a record gives a price.
+- The breadcrumb has two items. The page plan's `tree_parent` `/solutions` is not a planned route, so linking it would point to a missing page.
 
 ```json
 {
@@ -98,35 +130,64 @@ Organization (compact) + WebPage + BreadcrumbList + SoftwareApplication. B2B Saa
       "@type": "WebPage",
       "@id": "[current-url]#webpage",
       "url": "[current-url]",
-      "name": "[current-page]",
-      "about": { "@id": "[current-url]#product" },
-      "breadcrumb": { "@id": "[current-url]#breadcrumb" }
+      "name": "[page-name]",
+      "breadcrumb": {
+        "@id": "[current-url]#breadcrumb"
+      },
+      "mainEntity": {
+        "@id": "[current-url]#product"
+      }
     },
     {
       "@type": "BreadcrumbList",
       "@id": "[current-url]#breadcrumb",
       "itemListElement": [
-        { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
-        { "@type": "ListItem", "position": 2, "name": "[current-page]", "item": "[current-url]" }
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "[site-url]"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "[page-name]",
+          "item": "[current-url]"
+        }
       ]
     },
     {
       "@type": "SoftwareApplication",
       "@id": "[current-url]#product",
-      "name": "[current-page]",
-      "description": "[description]",
+      "name": "[page-name]",
+      "description": "[page-description]",
       "url": "[current-url]",
       "applicationCategory": "BusinessApplication",
-      "offers": { "@type": "Offer", "price": "[price]", "priceCurrency": "USD" },
-      "publisher": { "@id": "[site-url]#organization" }
+      "publisher": {
+        "@id": "[site-url]#organization"
+      }
     }
   ]
 }
 ```
 
-### Unbound Templates
+---
 
-INDUSTRY, RESOURCE, CASE-STUDY, PRICING, SECONDARY-ABOUT, SECONDARY-CONTACT and SECONDARY-OTHER are declared in the machine plan per the subroutine. No page-plan route binds them. Each carries Organization (compact), the page type's primary entity from the section 3 mapping, and a three-level BreadcrumbList. PRICING uses WebPage, never Product. FAQPage is not used anywhere.
+### Other National Template Types
+
+No planned route binds these yet. Their graphs are in the machine plan below so later routes can bind them.
+
+| Template | Primary Entity | Notes |
+|----------|----------------|-------|
+| INDUSTRY | WebPage | `about` names the industry |
+| RESOURCE | Article | Company author (B2B), `headline`, dates |
+| CASE-STUDY | Article | `about` names the customer |
+| PRICING | WebPage | No Product schema on a pricing overview |
+| SECONDARY-ABOUT | AboutPage | `about` points to the Organization on the same page |
+| SECONDARY-CONTACT | ContactPage | Organization carries `contactPoint` |
+| SECONDARY-OTHER | WebPage | Legal, careers and similar |
+
+FAQPage is not used anywhere: FAQ rich results stopped in 2026-05. The home `faq` section stays plain content.
 
 ---
 
@@ -138,7 +199,20 @@ INDUSTRY, RESOURCE, CASE-STUDY, PRICING, SECONDARY-ABOUT, SECONDARY-CONTACT and 
   "plan_format": "schema-plan/v1",
   "scope": "national",
   "producer_revision": "national-schema-recommendation@1.0.2",
-  "tokens": ["site-url", "business-name", "current-url", "current-page", "logo-url", "social-urls", "description", "price", "parent-section", "parent-url", "industry", "headline", "author", "date-published", "date-modified", "customer"],
+  "tokens": [
+    "site-url",
+    "business-name",
+    "logo-url",
+    "social-urls",
+    "current-url",
+    "page-name",
+    "page-description",
+    "industry-name",
+    "headline",
+    "date-published",
+    "date-modified",
+    "customer-name"
+  ],
   "templates": {
     "HOME": {
       "graph": [
@@ -147,189 +221,341 @@ INDUSTRY, RESOURCE, CASE-STUDY, PRICING, SECONDARY-ABOUT, SECONDARY-CONTACT and 
           "@id": "[site-url]#organization",
           "name": "[business-name]",
           "url": "[site-url]",
-          "logo": { "@type": "ImageObject", "url": "[logo-url]" },
-          "sameAs": ["[social-urls]"],
-          "contactPoint": { "@type": "ContactPoint", "contactType": "customer service", "availableLanguage": "English" }
+          "logo": {
+            "@type": "ImageObject",
+            "url": "[logo-url]"
+          },
+          "sameAs": [
+            "[social-urls]"
+          ],
+          "contactPoint": {
+            "@type": "ContactPoint",
+            "contactType": "customer service",
+            "availableLanguage": "English"
+          }
         },
         {
           "@type": "WebSite",
           "@id": "[site-url]#website",
           "url": "[site-url]",
           "name": "[business-name]",
-          "publisher": { "@id": "[site-url]#organization" }
+          "publisher": {
+            "@id": "[site-url]#organization"
+          }
         },
         {
           "@type": "WebPage",
           "@id": "[current-url]#webpage",
           "url": "[current-url]",
-          "name": "[current-page]",
-          "isPartOf": { "@id": "[site-url]#website" },
-          "about": { "@id": "[site-url]#organization" },
-          "breadcrumb": { "@id": "[current-url]#breadcrumb" }
+          "name": "[page-name]",
+          "breadcrumb": {
+            "@id": "[current-url]#breadcrumb"
+          },
+          "isPartOf": {
+            "@id": "[site-url]#website"
+          },
+          "about": {
+            "@id": "[site-url]#organization"
+          }
         },
         {
           "@type": "BreadcrumbList",
           "@id": "[current-url]#breadcrumb",
           "itemListElement": [
-            { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" }
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "name": "Home",
+              "item": "[site-url]"
+            }
           ]
         }
       ]
     },
     "SOLUTION": {
       "graph": [
-        { "@type": "Organization", "@id": "[site-url]#organization", "name": "[business-name]", "url": "[site-url]" },
+        {
+          "@type": "Organization",
+          "@id": "[site-url]#organization",
+          "name": "[business-name]",
+          "url": "[site-url]"
+        },
         {
           "@type": "WebPage",
           "@id": "[current-url]#webpage",
           "url": "[current-url]",
-          "name": "[current-page]",
-          "about": { "@id": "[current-url]#product" },
-          "breadcrumb": { "@id": "[current-url]#breadcrumb" }
+          "name": "[page-name]",
+          "breadcrumb": {
+            "@id": "[current-url]#breadcrumb"
+          },
+          "mainEntity": {
+            "@id": "[current-url]#product"
+          }
         },
         {
           "@type": "BreadcrumbList",
           "@id": "[current-url]#breadcrumb",
           "itemListElement": [
-            { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
-            { "@type": "ListItem", "position": 2, "name": "[current-page]", "item": "[current-url]" }
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "name": "Home",
+              "item": "[site-url]"
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
+              "name": "[page-name]",
+              "item": "[current-url]"
+            }
           ]
         },
         {
           "@type": "SoftwareApplication",
           "@id": "[current-url]#product",
-          "name": "[current-page]",
-          "description": "[description]",
+          "name": "[page-name]",
+          "description": "[page-description]",
           "url": "[current-url]",
           "applicationCategory": "BusinessApplication",
-          "offers": { "@type": "Offer", "price": "[price]", "priceCurrency": "USD" },
-          "publisher": { "@id": "[site-url]#organization" }
+          "publisher": {
+            "@id": "[site-url]#organization"
+          }
         }
       ]
     },
     "INDUSTRY": {
       "graph": [
-        { "@type": "Organization", "@id": "[site-url]#organization", "name": "[business-name]", "url": "[site-url]" },
+        {
+          "@type": "Organization",
+          "@id": "[site-url]#organization",
+          "name": "[business-name]",
+          "url": "[site-url]"
+        },
         {
           "@type": "WebPage",
           "@id": "[current-url]#webpage",
           "url": "[current-url]",
-          "name": "[current-page]",
-          "about": "[industry]",
-          "publisher": { "@id": "[site-url]#organization" },
-          "breadcrumb": { "@id": "[current-url]#breadcrumb" }
+          "name": "[page-name]",
+          "breadcrumb": {
+            "@id": "[current-url]#breadcrumb"
+          },
+          "about": {
+            "@type": "Thing",
+            "name": "[industry-name]"
+          }
         },
         {
           "@type": "BreadcrumbList",
           "@id": "[current-url]#breadcrumb",
           "itemListElement": [
-            { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
-            { "@type": "ListItem", "position": 2, "name": "[parent-section]", "item": "[parent-url]" },
-            { "@type": "ListItem", "position": 3, "name": "[current-page]", "item": "[current-url]" }
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "name": "Home",
+              "item": "[site-url]"
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
+              "name": "[page-name]",
+              "item": "[current-url]"
+            }
           ]
         }
       ]
     },
     "RESOURCE": {
       "graph": [
-        { "@type": "Organization", "@id": "[site-url]#organization", "name": "[business-name]", "url": "[site-url]" },
+        {
+          "@type": "Organization",
+          "@id": "[site-url]#organization",
+          "name": "[business-name]",
+          "url": "[site-url]"
+        },
         {
           "@type": "WebPage",
           "@id": "[current-url]#webpage",
           "url": "[current-url]",
-          "name": "[current-page]",
-          "breadcrumb": { "@id": "[current-url]#breadcrumb" }
+          "name": "[page-name]",
+          "breadcrumb": {
+            "@id": "[current-url]#breadcrumb"
+          },
+          "mainEntity": {
+            "@id": "[current-url]#article"
+          }
         },
         {
           "@type": "BreadcrumbList",
           "@id": "[current-url]#breadcrumb",
           "itemListElement": [
-            { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
-            { "@type": "ListItem", "position": 2, "name": "[parent-section]", "item": "[parent-url]" },
-            { "@type": "ListItem", "position": 3, "name": "[current-page]", "item": "[current-url]" }
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "name": "Home",
+              "item": "[site-url]"
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
+              "name": "[page-name]",
+              "item": "[current-url]"
+            }
           ]
         },
         {
           "@type": "Article",
           "@id": "[current-url]#article",
           "headline": "[headline]",
-          "author": { "@id": "[site-url]#organization" },
+          "author": {
+            "@id": "[site-url]#organization"
+          },
+          "publisher": {
+            "@id": "[site-url]#organization"
+          },
           "datePublished": "[date-published]",
           "dateModified": "[date-modified]",
-          "publisher": { "@id": "[site-url]#organization" },
-          "mainEntityOfPage": { "@id": "[current-url]#webpage" }
+          "mainEntityOfPage": {
+            "@id": "[current-url]#webpage"
+          }
         }
       ]
     },
     "CASE-STUDY": {
       "graph": [
-        { "@type": "Organization", "@id": "[site-url]#organization", "name": "[business-name]", "url": "[site-url]" },
+        {
+          "@type": "Organization",
+          "@id": "[site-url]#organization",
+          "name": "[business-name]",
+          "url": "[site-url]"
+        },
         {
           "@type": "WebPage",
           "@id": "[current-url]#webpage",
           "url": "[current-url]",
-          "name": "[current-page]",
-          "breadcrumb": { "@id": "[current-url]#breadcrumb" }
+          "name": "[page-name]",
+          "breadcrumb": {
+            "@id": "[current-url]#breadcrumb"
+          },
+          "mainEntity": {
+            "@id": "[current-url]#article"
+          }
         },
         {
           "@type": "BreadcrumbList",
           "@id": "[current-url]#breadcrumb",
           "itemListElement": [
-            { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
-            { "@type": "ListItem", "position": 2, "name": "[parent-section]", "item": "[parent-url]" },
-            { "@type": "ListItem", "position": 3, "name": "[current-page]", "item": "[current-url]" }
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "name": "Home",
+              "item": "[site-url]"
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
+              "name": "[page-name]",
+              "item": "[current-url]"
+            }
           ]
         },
         {
           "@type": "Article",
           "@id": "[current-url]#article",
           "headline": "[headline]",
-          "author": { "@id": "[site-url]#organization" },
+          "author": {
+            "@id": "[site-url]#organization"
+          },
+          "publisher": {
+            "@id": "[site-url]#organization"
+          },
           "datePublished": "[date-published]",
-          "about": "[customer]",
-          "publisher": { "@id": "[site-url]#organization" },
-          "mainEntityOfPage": { "@id": "[current-url]#webpage" }
+          "dateModified": "[date-modified]",
+          "mainEntityOfPage": {
+            "@id": "[current-url]#webpage"
+          },
+          "about": {
+            "@type": "Organization",
+            "name": "[customer-name]"
+          }
         }
       ]
     },
     "PRICING": {
       "graph": [
-        { "@type": "Organization", "@id": "[site-url]#organization", "name": "[business-name]", "url": "[site-url]" },
+        {
+          "@type": "Organization",
+          "@id": "[site-url]#organization",
+          "name": "[business-name]",
+          "url": "[site-url]"
+        },
         {
           "@type": "WebPage",
           "@id": "[current-url]#webpage",
           "url": "[current-url]",
-          "name": "[current-page]",
-          "publisher": { "@id": "[site-url]#organization" },
-          "breadcrumb": { "@id": "[current-url]#breadcrumb" }
+          "name": "[page-name]",
+          "breadcrumb": {
+            "@id": "[current-url]#breadcrumb"
+          },
+          "about": {
+            "@id": "[site-url]#organization"
+          }
         },
         {
           "@type": "BreadcrumbList",
           "@id": "[current-url]#breadcrumb",
           "itemListElement": [
-            { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
-            { "@type": "ListItem", "position": 2, "name": "[current-page]", "item": "[current-url]" }
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "name": "Home",
+              "item": "[site-url]"
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
+              "name": "[page-name]",
+              "item": "[current-url]"
+            }
           ]
         }
       ]
     },
     "SECONDARY-ABOUT": {
       "graph": [
-        { "@type": "Organization", "@id": "[site-url]#organization", "name": "[business-name]", "url": "[site-url]" },
+        {
+          "@type": "Organization",
+          "@id": "[site-url]#organization",
+          "name": "[business-name]",
+          "url": "[site-url]"
+        },
         {
           "@type": "AboutPage",
           "@id": "[current-url]#webpage",
           "url": "[current-url]",
-          "name": "[current-page]",
-          "about": { "@id": "[site-url]#organization" },
-          "breadcrumb": { "@id": "[current-url]#breadcrumb" }
+          "name": "[page-name]",
+          "breadcrumb": {
+            "@id": "[current-url]#breadcrumb"
+          },
+          "about": {
+            "@id": "[site-url]#organization"
+          }
         },
         {
           "@type": "BreadcrumbList",
           "@id": "[current-url]#breadcrumb",
           "itemListElement": [
-            { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
-            { "@type": "ListItem", "position": 2, "name": "[current-page]", "item": "[current-url]" }
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "name": "Home",
+              "item": "[site-url]"
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
+              "name": "[page-name]",
+              "item": "[current-url]"
+            }
           ]
         }
       ]
@@ -341,56 +567,96 @@ INDUSTRY, RESOURCE, CASE-STUDY, PRICING, SECONDARY-ABOUT, SECONDARY-CONTACT and 
           "@id": "[site-url]#organization",
           "name": "[business-name]",
           "url": "[site-url]",
-          "contactPoint": { "@type": "ContactPoint", "contactType": "customer service", "availableLanguage": "English" }
+          "contactPoint": {
+            "@type": "ContactPoint",
+            "contactType": "customer service",
+            "availableLanguage": "English"
+          }
         },
         {
           "@type": "ContactPage",
           "@id": "[current-url]#webpage",
           "url": "[current-url]",
-          "name": "[current-page]",
-          "about": { "@id": "[site-url]#organization" },
-          "breadcrumb": { "@id": "[current-url]#breadcrumb" }
+          "name": "[page-name]",
+          "breadcrumb": {
+            "@id": "[current-url]#breadcrumb"
+          },
+          "about": {
+            "@id": "[site-url]#organization"
+          }
         },
         {
           "@type": "BreadcrumbList",
           "@id": "[current-url]#breadcrumb",
           "itemListElement": [
-            { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
-            { "@type": "ListItem", "position": 2, "name": "[current-page]", "item": "[current-url]" }
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "name": "Home",
+              "item": "[site-url]"
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
+              "name": "[page-name]",
+              "item": "[current-url]"
+            }
           ]
         }
       ]
     },
     "SECONDARY-OTHER": {
       "graph": [
-        { "@type": "Organization", "@id": "[site-url]#organization", "name": "[business-name]", "url": "[site-url]" },
+        {
+          "@type": "Organization",
+          "@id": "[site-url]#organization",
+          "name": "[business-name]",
+          "url": "[site-url]"
+        },
         {
           "@type": "WebPage",
           "@id": "[current-url]#webpage",
           "url": "[current-url]",
-          "name": "[current-page]",
-          "publisher": { "@id": "[site-url]#organization" },
-          "breadcrumb": { "@id": "[current-url]#breadcrumb" }
+          "name": "[page-name]",
+          "breadcrumb": {
+            "@id": "[current-url]#breadcrumb"
+          }
         },
         {
           "@type": "BreadcrumbList",
           "@id": "[current-url]#breadcrumb",
           "itemListElement": [
-            { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
-            { "@type": "ListItem", "position": 2, "name": "[current-page]", "item": "[current-url]" }
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "name": "Home",
+              "item": "[site-url]"
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
+              "name": "[page-name]",
+              "item": "[current-url]"
+            }
           ]
         }
       ]
     }
   },
   "routes": {
-    "/": { "template": "HOME", "tokens": { "business-name": "Ledgerline Payroll", "current-page": "Home" } },
+    "/": {
+      "template": "HOME",
+      "tokens": {
+        "business-name": "Ledgerline Payroll",
+        "page-name": "Home"
+      }
+    },
     "/solutions/payroll-processing": {
       "template": "SOLUTION",
       "tokens": {
         "business-name": "Ledgerline Payroll",
-        "current-page": "Payroll Processing",
-        "description": "Runs weekly, biweekly and monthly payroll with direct deposit."
+        "page-name": "Payroll Processing",
+        "page-description": "Runs weekly, biweekly and monthly payroll with direct deposit."
       }
     }
   }
@@ -406,16 +672,32 @@ INDUSTRY, RESOURCE, CASE-STUDY, PRICING, SECONDARY-ABOUT, SECONDARY-CONTACT and 
 {
   "routes": {
     "/": {
-      "[site-url]#organization": { "fact": "business/info.md" },
-      "[site-url]#website": { "fact": "business/info.md" },
-      "[current-url]#webpage": { "section": "hero" },
-      "[current-url]#breadcrumb": { "section": "hero" }
+      "[site-url]#organization": {
+        "fact": "business/info.md"
+      },
+      "[site-url]#website": {
+        "fact": "business/info.md"
+      },
+      "[current-url]#webpage": {
+        "section": "hero"
+      },
+      "[current-url]#breadcrumb": {
+        "section": "hero"
+      }
     },
     "/solutions/payroll-processing": {
-      "[site-url]#organization": { "fact": "business/info.md" },
-      "[current-url]#webpage": { "section": "hero" },
-      "[current-url]#breadcrumb": { "section": "hero" },
-      "[current-url]#product": { "fact": "solutions/payroll-processing.md" }
+      "[site-url]#organization": {
+        "fact": "business/info.md"
+      },
+      "[current-url]#webpage": {
+        "section": "hero"
+      },
+      "[current-url]#breadcrumb": {
+        "section": "hero"
+      },
+      "[current-url]#product": {
+        "section": "feature-grid"
+      }
     }
   }
 }
@@ -425,16 +707,18 @@ INDUSTRY, RESOURCE, CASE-STUDY, PRICING, SECONDARY-ABOUT, SECONDARY-CONTACT and 
 
 ## Implementation Notes
 
-1. **Self-contained pages:** Every page emits its bound template's graph in one `<script type="application/ld+json">` within `<head>`.
-2. **Consistent @id:** The Organization `@id` is always `[site-url]#organization`.
-3. **Entity ordering:** Organization first, then the entities that reference it.
-4. **Validation:** After token substitution, JSON-encode values and validate with `JSON.parse()`, the [Google Rich Results Test](https://search.google.com/test/rich-results) and the [Schema.org Validator](https://validator.schema.org/).
+1. **Self-contained pages:** each page emits its bound template's `@graph` in one `<script type="application/ld+json">` within `<head>`.
+2. **Machine plan:** `templates.<NAME>.graph` is the entity array the build emits for routes bound to that template.
+3. **Consistent @id:** the Organization `@id` is always `[site-url]#organization`.
+4. **Entity ordering:** Organization first, then the entities that reference it.
+5. **Tokens without a record:** `site-url`, `current-url`, `logo-url` and `social-urls` have no business record. The build supplies `site-url` and derives `current-url` from it.
+6. **Validation:** after substituting tokens, JSON-encode values and validate with [Google Rich Results Test](https://search.google.com/test/rich-results) and the [Schema.org Validator](https://validator.schema.org/).
 
 ---
 
 ## Handoff Notes
 
-- **Deliverable:** Schema recommendations for 2 routes, 9 declared templates
+- **Deliverable:** Schema recommendations for 2 planned routes and 9 national template types
 - **Next Skill:** dev-build-astro
 - **Related:** See `meta-mapping.md` for title, description and H1 values
-- **Unresolved tokens with no business record:** `site-url` (no domain record), `logo-url`, `social-urls`, `price`. `facts/trust.yaml#pricing_stance` states per-employee monthly pricing with no figure. Supply these through business records before build, or drop the `logo`, `sameAs` and `offers` properties. Do not ship placeholder values.
+- **Notes:** The SoftwareApplication carries no `offers`, so it is not eligible for software rich results until a price is recorded.
