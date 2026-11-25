@@ -37,15 +37,11 @@
       "stats": [
         {
           "value": "Licensed",
-          "label": "Harrison plumbers"
+          "label": "Plumber on every visit"
         },
         {
           "value": "Same-week",
-          "label": "Appointments"
-        },
-        {
-          "value": "Written",
-          "label": "Parts list every visit"
+          "label": "Appointments in Harrison"
         }
       ]
     },
