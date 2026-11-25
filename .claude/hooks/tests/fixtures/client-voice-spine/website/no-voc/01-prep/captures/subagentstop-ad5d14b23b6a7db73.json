@@ -1,0 +1,18 @@
+{
+  "session_id": "2271ba29-0cb1-4295-9967-cfd98400bc65",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-RYqrop-website-writing-brief-onpFyk-no-voc-sonnet-5-5-high-consumer/2271ba29-0cb1-4295-9967-cfd98400bc65.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "6ff2cd4f-d33e-4b81-8cd5-8e3dd6739207",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "ad5d14b23b6a7db73",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-RYqrop-website-writing-brief-onpFyk-no-voc-sonnet-5-5-high-consumer/2271ba29-0cb1-4295-9967-cfd98400bc65/subagents/agent-ad5d14b23b6a7db73.jsonl",
+  "last_assistant_message": "Prep did not complete. It stopped in `extract-unit-specs` at Step 0b, the customer-words check.\n\n- **Cause:** `/.spec/shared/business/voc/research.md` does not exist (`check-voc-research.ts` exit 1, `FILE_MISSING`). The handoff also has no `inputs.no_customer_words_approval`.\n- **Not done:** no unit specs, link map or new batch candidate were written. `init-manifest` and `batch-lane.ts fit` did not run, and `_batch-assignments.yaml` was not published.\n- **Existing file:** the `_batch-assignments.candidate.yaml` already there (`batches: []`) is unchanged.\n- **Log:** `<consumer>/.spec/workspaces/website/logs/writing/write-content/2026-11-25-hollow-brook-no-voc-prep.md`\n\n**HALT: NO_CUSTOMER_WORDS.** The operator needs to choose one, then re-run prep:\n1. Run `write-research-voc` to create the research file. If it comes back empty, you still need option 2.\n2. Approve writing without customer words, and add that approval to the handoff as `inputs.no_customer_words_approval`.",
+  "background_tasks": [],
+  "session_crons": []
+}

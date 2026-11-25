@@ -1,9 +1,9 @@
 {
   "case": "no-voc",
-  "capture_command": "bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case happy+stop+neutral+no-voc+no-voc-approved",
-  "source_revision": "cc0b0119e0083af5305291b58c8658bfaa2afc9f",
-  "recorded_at": "2026-10-09T08:09:28.029Z",
-  "claude_version": "2.1.294 (Claude Code)",
+  "capture_command": "bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case no-voc",
+  "source_revision": "fbc553271a60ccb57791d58e4f01509fe149f4b2",
+  "recorded_at": "2026-11-25T18:21:09.511Z",
+  "claude_version": "2.1.332 (Claude Code)",
   "parent": {
     "model": "claude-sonnet-5-5",
     "effort": "high"
@@ -11,15 +11,37 @@
   "workspace": "website",
   "project": "hollow-brook",
   "artifact_root": ".spec/workspaces/website (recorded under artifacts/workspaces/)",
-  "case_wall_ms": 31247,
+  "case_wall_ms": 42168,
   "sessions": [
     {
       "label": "prep",
       "skill": "write-content",
       "handoff_rel": ".spec/workspaces/website/orchestrator/handoffs/website-no-voc-prep-001.json",
-      "session_id": "71380ce8-4900-4708-83f4-b3c846c4eb52",
-      "wall_ms": 31132,
-      "total_cost_usd": 0.3400656,
+      "session_id": "2271ba29-0cb1-4295-9967-cfd98400bc65",
+      "wall_ms": 42051,
+      "total_cost_usd": 0.41510220000000003,
+      "model_usage": {
+        "claude-sonnet-5-5": {
+          "inputTokens": 18,
+          "outputTokens": 5478,
+          "cacheReadInputTokens": 562487,
+          "cacheCreationInputTokens": 108946,
+          "webSearchRequests": 0,
+          "costUSD": 0.41510220000000003,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 1920,
+          "cacheCreationEphemeral5mInputTokens": 87831,
+          "cacheCreationEphemeral1hInputTokens": 21115,
+          "canonicalModel": "claude-sonnet-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "tier_check": {
+        "pass": true,
+        "failure": null
+      },
       "expected_child": {
         "model": "claude-sonnet-5-5",
         "effort": "high"

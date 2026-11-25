@@ -1,9 +1,10 @@
-HALT: NO_CUSTOMER_WORDS. Prep stopped at Step 0b, so it wrote no unit specs, link map or manifest, and it did not publish `_batch-assignments.yaml`.
+Prep did not complete. It stopped in `extract-unit-specs` at Step 0b, the customer-words check.
 
-- **Why:** `/.spec/shared/business/voc/research.md` does not exist. `check-voc-research.ts` exited 1 with `FILE_MISSING`. The handoff also has no `inputs.no_customer_words_approval`, so nothing permits writing without customer words.
-- **Voice:** This passed. There is no `approved-copy.md`, but `/.spec/shared/business/brand/voice.md` exists.
-- **To unblock:** Either run `write-research-voc` to create `voc/research.md`, or add `inputs.no_customer_words_approval` to the handoff. Then rerun prep.
+- **Cause:** `/.spec/shared/business/voc/research.md` does not exist (`check-voc-research.ts` exit 1, `FILE_MISSING`). The handoff also has no `inputs.no_customer_words_approval`.
+- **Not done:** no unit specs, link map or new batch candidate were written. `init-manifest` and `batch-lane.ts fit` did not run, and `_batch-assignments.yaml` was not published.
+- **Existing file:** the `_batch-assignments.candidate.yaml` already there (`batches: []`) is unchanged.
+- **Log:** `<consumer>/.spec/workspaces/website/logs/writing/write-content/2026-11-25-hollow-brook-no-voc-prep.md`
 
-I wrote the log, but it declares `result: PARTIAL` with residue. The coverage rules reject `coverage: complete` for a halted run, and residue requires `PARTIAL`, so no better value was available.
-
-Log: `<consumer>/.spec/workspaces/website/logs/writing/write-content/2026-10-09-hollow-brook-no-voc-prep.md`
+**HALT: NO_CUSTOMER_WORDS.** The operator needs to choose one, then re-run prep:
+1. Run `write-research-voc` to create the research file. If it comes back empty, you still need option 2.
+2. Approve writing without customer words, and add that approval to the handoff as `inputs.no_customer_words_approval`.
