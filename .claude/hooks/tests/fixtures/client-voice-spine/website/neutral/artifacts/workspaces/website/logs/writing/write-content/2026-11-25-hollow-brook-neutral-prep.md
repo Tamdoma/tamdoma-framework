@@ -3,9 +3,6 @@ skill: write-content
 result: DONE
 coverage: complete
 units: []
-local_plans:
-  - prep/extract-unit-specs
-  - prep/init-manifest
 inventory:
   - .spec/workspaces/website/context/writing/hollow-brook/unit-specs/homepage.yaml
   - .spec/workspaces/website/context/writing/hollow-brook/unit-specs/services.yaml
@@ -16,53 +13,65 @@ inventory:
   - .spec/workspaces/website/context/writing/hollow-brook/unit-specs/internal-links.yaml
   - .spec/workspaces/website/context/writing/hollow-brook/unit-specs/_batch-assignments.yaml
   - .spec/workspaces/website/deliverables/writing/pages/hollow-brook/manifest.yaml
+local_plans:
+  - prep/extract-unit-specs
+  - prep/init-manifest
 ---
 
-# write-content prep, hollow-brook
+# Hollow Brook content writing prep (website-neutral-prep-001)
 
-## Result
+## Open items to settle before writing
+
+- F1. The homepage (`services-overview`) and `/services/` (`overview`) briefs cite `services/categories.md`, but prep Step 2.5 gives those units no service records. Their writers cannot read the service list, so they cannot meet "each service the clinic offers". Prep followed Step 2.5 and added nothing.
+- F2. The business records four services. The IA has a page for only one (sports injury).
+- F3. The IA has no internal linking map. The only link added is homepage to `/services/sports-injury/`, which the homepage brief requires. No page links to `/contact/`, and `/services/` links to no child page.
+- F4. No record says what a new patient should bring. The `/new-patients/` `body` brief asks for it, so the writer should list it under Open.
+- F5. `read-wireframes.ts` and `carry-wireframe-briefs.ts` do not resolve repo-rooted paths such as `/.temp/...`. They were run with absolute filesystem paths.
+- F6. `client-gallery` framing was not emitted. The business is a PLB with a SERVICE page, but no route's wireframe has a `client-gallery` section, so prep read this as no affected spec. The component phase's coverage contract still requires the component.
+- F7. The business records are marked as an invented fixture that must never be published.
+
+## Inputs resolved
+
+- Voice: no `approved-copy.md` or `voice.md`. `sources: []` under the approval "operator, 2026-10-09, approved a plain neutral draft for the website fixture run".
+- Customer words: `voc/research.md` checked `usable`.
+- Route plan: prep/extract-unit-specs, then prep/init-manifest (handoff objective).
+
+## Unit specs
 
 UNIT SPECS GENERATED
-- Total: 6 units. Prep run: website-neutral-prep-001. Scope: LOCAL.
-- core-homepage 1, core-contact 1, service-page 1, location-page 1, custom-page 2.
+Total: 6
+Path: /.spec/workspaces/website/context/writing/hollow-brook/unit-specs/
+Prep run: website-neutral-prep-001
+Scope: LOCAL
 
-MANIFEST INITIALIZED
-- Path: /.spec/workspaces/website/deliverables/writing/pages/hollow-brook/manifest.yaml
-- All 6 units pending. 1 batch, parallel_max 5.
-- `batch-lane.ts fit ... write-batch` exit 0: `batch=1 pages=3 size=82455`. The candidate was then renamed to `_batch-assignments.yaml`.
-- Directories: core-pages, legal-pages, custom-pages, service-pages, location-pages.
+- core-homepage: 1
+- core-contact: 1
+- service-page: 1
+- location-page: 1
+- custom-page: 2
 
-## Checks
+Reviews carried: homepage 1, all others 0.
 
-- Voice: no approved-copy.md or voice.md. `voice.sources: []` under the approval "operator, 2026-10-09, approved a plain neutral draft for the website fixture run".
-- Customer words: check-voc-research.ts printed `usable`.
-- map-unit-types.ts, carry-wireframe-briefs.ts and carry-page-reviews.ts exit 0. Every unit has 0 reviews (no google-reviews-by-page.md).
-- A cross-check of specs, manifest and batches (source_paths match and exist, briefs per section, link targets, unique routes, batch coverage) found 0 problems.
+DATA GAPS: none from the depth scan.
 
-## Decisions
+AREA FACTS
 
-- D1: The IA has no internal linking map and the page plan has no locks. Links were derived: homepage to its IA children plus the service page (its brief asks for service links), and service and location pages to each other. services, new-patients and contact have none. The services brief leaves child listing to composition.
-- D2: No client-gallery framing was emitted. No wireframe route has that section.
-- D3: Manifest titles are the meta-mapping Title Tags. Specs carry no title or SEO keys.
+```
+ALLOCATED summit 0
+EXHAUSTED summit Summit
+EXHAUSTED summit New Providence
+EXHAUSTED summit Chatham
+EXHAUSTED summit Berkeley Heights
+EXHAUSTED summit Madison
+```
 
-## DATA GAPS
+`facts/local.md` has no researched entries, so Summit uses the owner's folder text for all five places.
 
-- warning area_facts: facts/local.md missing, no area facts allocated
-- F1 homepage testimonials: the brief cites customers/testimonials.md, which prep rules do not put in record_paths, and reviews is []. The writer has no quote it may use. The file is also marked "invented ... Never publish".
-- F2 homepage services-overview and services overview: the briefs cite services/categories.md, which is not in record_paths. The writer has no record naming the four services on these pages.
-- F3 summit areas-served: the brief cites locations/summit/geo-areas.md, which never enters record_paths, and there are no area facts. The writer has no town names.
-- F4 new-patients body: no listed record says what to bring or what happens after the visit.
-- F5 sports-injury what-to-expect and faq: the listed records give limited process detail (one-on-one full hour, same therapist, return-to-sport testing before discharge). Unrecorded steps or answers must stay out.
-- F6 meta-mapping.md says prep carries its rows into a spec seo block. The current prep contract writes no SEO keys, and the contract was followed.
+PREP-FAILED UNITS: none.
 
-## PREP-FAILED UNITS
+## Manifest and batches
 
-None.
-
-## AREA FACTS
-
-Step 5b skipped (see warning above).
-
-## BATCH ASSIGNMENTS
-
-- Batch 1: homepage, services, sports-injury, summit, new-patients, contact.
+- 6 units, all `pending`, in 1 batch.
+- `batch-lane.ts fit ... write-batch` exited 0 with `batch=1 pages=3 size=82455`. The candidate was then renamed to `_batch-assignments.yaml`.
+- Output folders: core-pages, legal-pages, custom-pages, service-pages, location-pages.
+- Checked after publishing: each manifest row matches its spec (route, path, type, batch order, source paths), every source path exists, and every section has a brief.

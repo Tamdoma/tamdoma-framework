@@ -16,9 +16,7 @@ inputs:
     - /.spec/shared/business/team/overview.md
     - /.spec/shared/business/locations/summit/info.md
     - /.spec/shared/business/services/sports-injury.md
-  internal_links:
-    - to_route: /locations/summit/
-      anchor_text: Summit
+  internal_links: []
   primary_service: Sports Injury Rehabilitation
   primary_location: Summit
   sections:
@@ -41,7 +39,7 @@ inputs:
   reviews: []
 source:
   path: /.temp/website-inputs/ia/ia.md
-  section: 'Page Hierarchy: Sports Injury Rehabilitation (/services/sports-injury/)'
+  section: 'Page Hierarchy: Sports Injury Rehabilitation'
   notes: null
 status: pending
 reason: null

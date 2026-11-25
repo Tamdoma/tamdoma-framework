@@ -16,18 +16,8 @@ inputs:
     - /.spec/shared/business/team/overview.md
     - /.spec/shared/business/locations/summit/info.md
   internal_links:
-    - to_route: /services/
-      anchor_text: Services
     - to_route: /services/sports-injury/
       anchor_text: Sports Injury Rehabilitation
-    - to_route: /locations/summit/
-      anchor_text: Summit
-    - to_route: /new-patients/
-      anchor_text: Patient Resources
-    - to_route: /contact/
-      anchor_text: Contact
-  primary_service: null
-  primary_location: Summit
   sections:
     - hero
     - what-makes-us-different
@@ -40,10 +30,14 @@ inputs:
     blocks: []
     prohibited_topics: []
     prohibited_sections: []
-  reviews: []
+  reviews:
+    - reviewer: R.S.
+      stars: 5
+      quote: I worked with the same physical therapist from the first visit to the last.
+      source: Google review, Summit
 source:
   path: /.temp/website-inputs/ia/ia.md
-  section: 'Page Hierarchy: Home (/)'
+  section: 'Page Hierarchy: Home'
   notes: null
 status: pending
 reason: null
@@ -81,8 +75,8 @@ sections:
         - topic: Sourced patient quotes
           source:
             kind: client_fact
-            ref: customers/testimonials.md
-      resolution_brief: Use one or two sourced patient quotes as written.
+            ref: customers/google-reviews-by-page.md
+      resolution_brief: Use one or two patient quotes from the page's assigned reviews as written.
       word_ceiling: 120
   cta:
     brief:

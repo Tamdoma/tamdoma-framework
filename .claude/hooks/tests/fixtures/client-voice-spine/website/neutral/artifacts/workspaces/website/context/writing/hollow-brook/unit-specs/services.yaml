@@ -33,7 +33,7 @@ inputs:
   reviews: []
 source:
   path: /.temp/website-inputs/ia/ia.md
-  section: 'Page Hierarchy: Services (/services/)'
+  section: 'Page Hierarchy: Services'
   notes: null
 status: pending
 reason: null

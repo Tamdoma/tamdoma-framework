@@ -1,0 +1,18 @@
+{
+  "session_id": "e3dd03a8-09c3-4d0d-8d9a-6d356cbec97d",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-XI0hNN-website-writing-brief-O48UgL-neutral-sonnet-5-5-high-consumer/e3dd03a8-09c3-4d0d-8d9a-6d356cbec97d.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "0c7642b2-3cd4-46d7-87c9-570fc77c0dd8",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "a7156dd35ff2982fc",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-XI0hNN-website-writing-brief-O48UgL-neutral-sonnet-5-5-high-consumer/e3dd03a8-09c3-4d0d-8d9a-6d356cbec97d/subagents/agent-a7156dd35ff2982fc.jsonl",
+  "last_assistant_message": "DONE\nLog: /.spec/workspaces/website/logs/writing/write-content/2026-11-25-hollow-brook-neutral-prep.md",
+  "background_tasks": [],
+  "session_crons": []
+}

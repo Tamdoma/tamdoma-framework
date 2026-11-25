@@ -32,7 +32,7 @@ inputs:
   reviews: []
 source:
   path: /.temp/website-inputs/ia/ia.md
-  section: 'Page Hierarchy: Patient Resources (/new-patients/)'
+  section: 'Page Hierarchy: Patient Resources'
   notes: null
 status: pending
 reason: null

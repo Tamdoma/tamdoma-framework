@@ -16,8 +16,6 @@ inputs:
     - /.spec/shared/business/team/overview.md
     - /.spec/shared/business/locations/summit/info.md
   internal_links: []
-  primary_service: null
-  primary_location: Summit
   sections:
     - hero
     - contact-methods
@@ -31,7 +29,7 @@ inputs:
   reviews: []
 source:
   path: /.temp/website-inputs/ia/ia.md
-  section: 'Page Hierarchy: Contact (/contact/)'
+  section: 'Page Hierarchy: Contact'
   notes: null
 status: pending
 reason: null
