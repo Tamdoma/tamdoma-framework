@@ -320,7 +320,9 @@ Record the returned `map_path` as `site_media_map_path`. Resolve media identitie
 
 ### Phase 4: Content Extraction
 
-Extract all content from mockup to JSON data files:
+On the website lane (both `writer_content_path` and `composition_maps_path` bound, with no `offer_slug`), run [prep/shared-data-prepass.md](../prep/shared-data-prepass.md) and then [prep/derive-page-data.md](../prep/derive-page-data.md) inline. The shared runner derives every census unit from the writer files and compositions. Stop on a derivation failure. After it passes, skip the manual extraction and writer integration below and continue to Phase 4D.
+
+For agent-extracted and legacy builds, extract the mockup content to per-page data files as follows:
 
 **src/data/home.json:**
 ```json
@@ -349,6 +351,8 @@ Extract all content from mockup to JSON data files:
 **Reference:** `../../libraries/content-separation-patterns.md`
 
 ### Phase 4C: Writer Content Integration
+
+This step applies only to the agent-extracted or legacy path when writer deliverables are bound.
 
 > **Precedence:** When `composition_maps_path` is provided, the composition-aware extraction in `content-extraction.md` (Mode A) is the authoritative specification. The utilities below (`parseAllSections()`, `stripWriterMetadata()`, `parseFaqs()`, `parseTable()`) apply to all extraction modes. The Section-to-Storage Mapping and heading-only typed fields below apply ONLY to the legacy non-composition path (Mode B). When compositions are available, the subroutine's composition-driven extraction produces the authoritative data shape -- see also `../../kit/contracts.md` for the component-to-parser registry and output schema.
 
@@ -631,6 +635,8 @@ After parsing and creating data files:
    - `needs_photography: true` services -> verify no photo paths will be assigned
    - `confidence: "category-only"` or `"fallback"` -> emit `WARN` for human review
 
+On the website lane, skip steps 3–4 and continue to provenance review. Keep the manifest validation and report. Website image fields come from derivation.
+
 3. **Map photos to service page data files**
    - For each service slug in `manifest.services`:
      - If `needs_photography: true` -> set `galleryImages: []`, clear `heroImage`, skip photo assignment
@@ -674,8 +680,8 @@ This phase reads `_component-map.json` loaded during Phase 3B for `requiresImage
 
 **Responsibilities:**
 
-1. Normalize image-bearing section entries to `images: SectionImage[]`.
-2. Derive `image = images[0]` only when exactly one image exists.
+1. Check the canonical `images: SectionImage[]` array. For website files, read the array written by derivation. Offer and satellite lanes normalize their own image data here.
+2. For one image, verify that the singular alias equals `images[0]`. For multiple images, verify that the alias is absent. Only offer and satellite lanes write the alias here.
 3. Resolve composition `.spec/...` and manifest-derived source identities to committed `site-media-map.json` `url`s; satellite `06-images/...` sources stage under `public/images/` by the local satellite adapter.
 4. Consume Step 3C media treatment output verbatim; do not recompute treatment precedence.
 5. HALT on `IMAGE_PROP_SOURCE_MISSING`, `IMAGE_PROP_COMPONENT_NOT_FOUND`, `IMAGE_PROP_ASSET_MISSING`, `IMAGE_PROP_UNSAFE_PATH`, and `IMAGE_PROP_SCHEMA_MAJOR_MISMATCH`.
@@ -713,7 +719,7 @@ This phase reads `_component-map.json` loaded during Phase 3B for `requiresImage
    - **HALT** if any value matches: `https?:`, `//`, `data:`, `javascript:`, `../`
    - Only safe local paths (e.g., `/media/photos/team/...`) are permitted
 
-4. **Map providers to location data files**
+4. **Map providers to location data files in agent-extracted or legacy lanes only**
    - For each location in the project:
      - Filter `leadership` + `providers` entries whose `locations` array includes this location slug
      - Write/update location data file with `providers` field containing the filtered list
@@ -835,7 +841,7 @@ Before Phase 10, run the automated architecture check in [pre-page-gate.md](pre-
 |---|-------|---------|----------|
 | 1 | No `pages.json` exists | `ls src/data/pages.json 2>/dev/null` | File not found |
 | 2 | No centralized bundles | `ls src/data/services.{ts,json} 2>/dev/null` | File not found |
-| 3 | Per-page data files exist | `ls src/data/pages/*.json \| wc -l` | >= page count |
+| 3 | Per-page data files exist | On the website lane, verify the derived file for each resolved census member in its data directory. For the other lanes, check the per-page extraction outputs. | Each page has its data file |
 | 4 | Section components created | `find src/components -name "*.astro" \| wc -l` | mockup section count vs built component count printed (no floor) |
 | 5 | No inline HTML planned | Review phase 7 output | All sections are components |
 | 6 | Astro scripts in package.json | Check package.json scripts block | dev, build, preview all present |
@@ -851,7 +857,7 @@ Before Phase 10, run the automated architecture check in [pre-page-gate.md](pre-
 | Failure | Root Cause | Action Required |
 |---------|------------|-----------------|
 | `pages.json` exists | Phase 4 violation | Delete file, create per-page files |
-| Missing data files | Phase 4 incomplete | Extract content from mockups to JSON |
+| Missing data files | Phase 4 incomplete | Rerun the applicable Phase 4 data preparation |
 | Few components | Phase 7 skipped | Return to Phase 7, create ALL section components |
 | Centralized bundles | Phase 4 misunderstanding | Split into per-page modules |
 
@@ -861,7 +867,7 @@ Pages compose components and data only. `<section>` markup belongs in Phase 7 co
 
 ### Phase 10: Pages (Composition Only)
 
-Pages import components and data - NO inline HTML:
+Pages import components and data. For the website lane, follow [page-assembly.md](page-assembly.md) for imports, the member list and typed section props. The examples below apply to the agent-extracted and legacy paths.
 
 ```astro
 ---
