@@ -103,9 +103,9 @@ const dupMarkerPage = (slug: string): string =>
 const barePage = (slug: string): string =>
   PAGE_HEAD(slug) + 'Just a paragraph with no markers.\n' + PAGE_TAIL;
 
-// blank shown field: 'types' carries only its heading — no body unit
-// covers the shown 'items' prop -> PAGE_DATA_MISFIT SECTION_FIELD_EMPTY with
-// the member's file:line.
+// blank collection prop in check mode: 'types' carries only its heading.
+// Check mode loads no component map, so the blank 'items' collection prop is
+// not judged at all — the member derives clean.
 const listlessSectionPage = (slug: string): string =>
   PAGE_HEAD(slug) + `<!-- section: types -->
 ## Property Types
@@ -424,18 +424,28 @@ describe('fail-mixed-outcomes: one member\'s failure never masks the selected me
     expect(out).toMatch(/^REVIEW_EDIT_FINDING binding_drift alpha MEMBER_UNCHECKED service-pages\/alpha\.md:\d+ /m);
   });
 
-  // a blank shown field is a misfit that carries the member's file:line.
-  test('blank shown field finding carries file:line', () => {
+  // a blank scalar shown field is a misfit that carries the member's
+  // file:line, while the same member's blank collection prop is not judged
+  // in check mode.
+  test('blank scalar shown field finding carries file:line; blank collection is not judged in check mode', () => {
+    const templateJson = JSON.parse(TEMPLATE(['alpha', 'beta']));
+    templateJson.contentArea.sections[0].binding.shown = ['heading', 'intro', 'items'];
     const { root, target } = buildWorkspace({
       pages: { alpha: cleanPage('alpha'), beta: listlessSectionPage('beta') },
       compositions: {},
+      template: JSON.stringify(templateJson),
     });
     const before = join(root, 'before.json');
     expect(record(target, before).status).toBe(0);
     const res = check(target, before);
     expect(res.status).toBe(1);
     const out = res.stdout + '\n' + res.stderr;
+    // the scalar blank intro stays a finding carrying the member's file:line
     expect(out).toMatch(/^REVIEW_EDIT_FINDING binding_drift beta SECTION_FIELD_EMPTY \S*beta\.md:\d+ /m);
+    // exactly one SECTION_FIELD_EMPTY for beta — the blank collection items
+    // produces no finding because check mode loads no component map
+    const betaEmptyFindings = out.match(/^REVIEW_EDIT_FINDING binding_drift beta SECTION_FIELD_EMPTY /gm) ?? [];
+    expect(betaEmptyFindings.length).toBe(1);
   });
 });
 

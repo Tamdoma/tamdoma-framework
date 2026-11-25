@@ -531,7 +531,8 @@
       ],
       "notes": "Head + trust cards + credential logos. Not image-eligible: the logo row already carries the visual weight.",
       "imageEligible": false,
-      "astroComponent": "layout/SectionTrustSignals.astro"
+      "astroComponent": "layout/SectionTrustSignals.astro",
+      "thin_form": "comp-section-trust-signals"
     },
     "comp-section-services-grid": {
       "status": "matched",
@@ -601,7 +602,8 @@
       ],
       "notes": "Scroll-snap carousel #quotes with data-car buttons (page.js). One per page.",
       "imageEligible": false,
-      "astroComponent": "layout/SectionTestimonials.astro"
+      "astroComponent": "layout/SectionTestimonials.astro",
+      "thin_form": "comp-section-note"
     },
     "comp-section-local-pests": {
       "status": "matched",
@@ -655,7 +657,8 @@
       ],
       "notes": "Not image-eligible: Q&A list.",
       "imageEligible": false,
-      "astroComponent": "layout/SectionFaq.astro"
+      "astroComponent": "layout/SectionFaq.astro",
+      "thin_form": "comp-section-note"
     },
     "comp-section-local-area": {
       "status": "matched",

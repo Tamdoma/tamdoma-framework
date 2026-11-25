@@ -209,8 +209,12 @@ describe('process-steps extraction with a heading-only heading prop', () => {
 });
 
 describe('list and prose members of one writer source', () => {
+  // list-items carries items as a CollectionSpec in the section-shape
+  // vocabulary, so the blank collection prop is judged by the declared thin
+  // state alone: blankShownCovered no longer applies to it, and a direct
+  // library call with no component map declares no thin form.
   const section: Record<string, unknown> = {
-    shape: 'feature-blocks',
+    shape: 'list-items',
     binding: {
       sources: ['signs'],
       props: {
@@ -222,13 +226,13 @@ describe('list and prose members of one writer source', () => {
     },
   };
 
-  test('a blank shown list passes when the same source renders prose', () => {
+  test('a blank shown list fails when the same source renders prose and no thin form is declared', () => {
     const errors = requiredSectionFieldErrors(section, {
       heading: 'Signs of Bed Bugs',
       intro: 'Bites in a line and dark specks on mattress seams.',
       items: [],
     });
-    expect(errors, JSON.stringify(errors)).toEqual([]);
+    expect(errors.some((error) => error.field === 'items')).toBe(true);
   });
 
   test('a blank shown list fails when the source renders only its heading', () => {
