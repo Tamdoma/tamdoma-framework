@@ -173,7 +173,7 @@ test('TTL prune preserves expired records and keeps fresh ones live', () => {
         log_path: '/.spec/testing/logs/test-worker/2026-11-12-old.md', window_key: expiredKey,
         opened_at: now - DECLARED_OUTPUT_WINDOW_TTL_MS - 2000,
         completed_at: now - DECLARED_OUTPUT_WINDOW_TTL_MS - 1000,
-        failure_evidence: 'killed run: no log on disk'
+        failure_evidence: 'NO_LOG: returned without its log'
       },
       [freshKey]: {
         session_id: 's-new', skill: 'test-worker', handoff_path: freshPath,
@@ -195,7 +195,7 @@ test('TTL prune preserves expired records and keeps fresh ones live', () => {
   expect(preserved.length).toBe(1);
   expect(preserved[0].dispatch_id).toBe(expiredKey);
   expect(preserved[0].units).toEqual(['u-old']);
-  expect(preserved[0].failure_evidence).toContain('killed run');
+  expect(preserved[0].failure_evidence).toContain('NO_LOG: returned without its log');
 });
 
 test('unreadable handoff preserves with empty units', () => {

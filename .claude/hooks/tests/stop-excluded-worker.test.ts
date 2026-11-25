@@ -496,7 +496,7 @@ function hookStateBytes(): string {
 
 test('normal confirmation rejects a retry admitted during stillness', async () => {
   const { handoffA } = seedAll();
-  seedDispatches([{ key: handoffA, handoff: handoffA, task: 'task-confirm-a', completed: true, evidence: 'killed run: no log on disk' }]);
+  seedDispatches([{ key: handoffA, handoff: handoffA, task: 'task-confirm-a', completed: true, evidence: 'NO_LOG: returned without its log' }]);
   const confirming: Bun.Subprocess<'ignore', 'pipe', 'pipe'> = Bun.spawn(['bun', STOP_CLI, 'task-confirm-a', '--still-ms', '1500', '--force'], {
     env: childEnv(), cwd: TEMP_ROOT, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe'
   });

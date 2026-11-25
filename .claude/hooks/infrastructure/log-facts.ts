@@ -25,6 +25,7 @@ export const FACT_KEY_INVENTORY = 'inventory';
 export const FACT_KEY_LOCAL_PLANS = 'local_plans';
 export const FACT_KEY_RESULT = 'result';
 export const FACT_KEY_SKILL = 'skill';
+export const FACT_KEY_HALT = 'halt';
 
 const FACT_TRIGGER_KEYS: readonly string[] = [FACT_KEY_COVERAGE, FACT_KEY_UNITS, FACT_KEY_LOCAL_PLANS];
 const OUTCOME_VALUES = ['DONE', 'PARTIAL', 'FAILED'] as const;
@@ -75,6 +76,17 @@ export interface LogFacts {
   units: LogFactsUnit[];
   inventory: string[];
   local_plans: string[];
+  halt?: string;
+}
+
+function parseHaltFact(value: unknown): string | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  if (typeof value !== 'string' || value.trim() === '') {
+    unresolved('halt', 'must be a non-empty string naming the halt code');
+  }
+  return value.trim();
 }
 
 function unresolved(fact: string, repair: string): never {
@@ -161,6 +173,9 @@ function checkContradictions(fm: Frontmatter, facts: LogFacts): void {
   }
   if (facts.coverage.kind === 'residue' && facts.outcome !== 'PARTIAL') {
     unresolved('coverage', 'is residue but result is ' + facts.outcome + '; residue requires result: PARTIAL');
+  }
+  if (facts.halt !== undefined && facts.outcome !== 'FAILED') {
+    unresolved('halt', 'is present but result is ' + facts.outcome + '; a halt fact requires result: FAILED');
   }
 }
 
@@ -381,7 +396,8 @@ export function parseLogFacts(content: string, context: LogFactsContext | null):
       coverage: parseCoverageFact(fm[FACT_KEY_COVERAGE]),
       units: parseUnitsFact(fm[FACT_KEY_UNITS]),
       inventory: stringList(fm[FACT_KEY_INVENTORY], FACT_KEY_INVENTORY),
-      local_plans: stringList(fm[FACT_KEY_LOCAL_PLANS], FACT_KEY_LOCAL_PLANS)
+      local_plans: stringList(fm[FACT_KEY_LOCAL_PLANS], FACT_KEY_LOCAL_PLANS),
+      halt: parseHaltFact(fm[FACT_KEY_HALT])
     };
     checkContradictions(fm, facts);
     if (context !== null) {
@@ -456,6 +472,7 @@ export interface LogFactsWrite {
   units: LogFactsUnit[];
   inventory: string[];
   local_plans: string[];
+  halt?: string;
 }
 
 function renderFactsYaml(facts: LogFactsWrite): string {
@@ -470,6 +487,9 @@ function renderFactsYaml(facts: LogFactsWrite): string {
     inventory: facts.inventory,
     local_plans: facts.local_plans
   };
+  if (facts.halt !== undefined) {
+    frontmatter[FACT_KEY_HALT] = facts.halt;
+  }
   return yaml.dump(frontmatter, { sortKeys: false }).replace(/\n$/, '');
 }
 
@@ -501,6 +521,7 @@ export function renderLogFactsContract(): string {
     '- \`' + FACT_KEY_UNITS + '\` (optional, default []): one entry per dispatched unit, \`{ unit_id, result, outputs?, findings? }\`. \`result\` is exactly one of \`' + UNIT_RESULT_VALUES.join('|') + '\`. \`outputs\` and \`findings\` are string lists, default []. A dispatch with units must list every dispatched unit_id exactly once: \`done\` means performed and reported (including a review with a negative judgment), \`failed\` means attempted and not finished, \`not_run\` means not performed. The \`units\` key must match the dispatched unit set exactly: a dispatch whose handoff carries no \`work.items\` lists \`units: []\` or omits the key; invented ids fail \`log-facts unresolved\`.',
     '- \`' + FACT_KEY_INVENTORY + '\` (optional, default []): string list of dynamic output paths the run produced — each entry is a literal repo path, never a pattern.',
     '- \`' + FACT_KEY_LOCAL_PLANS + '\` (optional, default []): string list of subroutine ids actually used; each id must resolve to \`.claude/skills/<skill>/subroutines/<id>.md\` or \`.claude/skills/<skill>/subroutines/<id>/SKILL.md\`.',
+    '- \`' + FACT_KEY_HALT + '\` (optional): the halt code the run stopped with; a non-empty string, only on \`result: FAILED\`.',
     '',
     '## Contradiction rules',
     '',

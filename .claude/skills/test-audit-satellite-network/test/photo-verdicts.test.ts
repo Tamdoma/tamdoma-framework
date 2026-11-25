@@ -285,14 +285,9 @@ test("mergeReviewFindings names the re-place route in PHOTO_REPAIR_REQUIRED", ()
       ]),
     }],
   ]);
-  let thrown: unknown;
-  try {
-    mergeReviewFindings("net-1", ["site-1"], reviews);
-  } catch (error) {
-    thrown = error;
-  }
-  expect((thrown as { code?: string })?.code).toBe("PHOTO_REPAIR_REQUIRED");
-  const message = (thrown as Error).message;
+  const { halts } = mergeReviewFindings("net-1", ["site-1"], reviews);
+  expect(halts.map(({ code }) => code)).toEqual(["PHOTO_REPAIR_REQUIRED"]);
+  const message = halts[0].detail;
   expect(message).toContain("site=site-1");
   expect(message).toContain("entry=2");
   for (const route of ["photo-gate", "--reply done", "--placements", "rebuild", "rendered review"]) {

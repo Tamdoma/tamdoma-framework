@@ -176,6 +176,33 @@ describe('criterion 3: contradictions and outcome vocabulary', () => {
     expect(facts.coverage).toEqual({ kind: 'complete' });
   });
 
+  // halt-record: the halt fact is optional, rides only on FAILED, and
+  // carries the halt code skill-completion reports.
+  test('result FAILED carrying a halt code parses the halt fact', () => {
+    const facts = parseLogFacts(
+      factsLog('skill: s\nresult: FAILED\ncoverage: complete\nhalt: SITE_REVIEW_MISSING'),
+      null
+    );
+    expect(facts.outcome).toBe('FAILED');
+    expect(facts.halt).toBe('SITE_REVIEW_MISSING');
+  });
+
+  test('halt on a non-FAILED result names both facts', () => {
+    expectUnresolved(
+      factsLog('skill: s\nresult: DONE\ncoverage: complete\nhalt: SITEMAP_PAGE_MISSING'),
+      null,
+      ['halt', 'FAILED']
+    );
+  });
+
+  test('empty halt value is unresolved naming halt', () => {
+    expectUnresolved(
+      factsLog('skill: s\nresult: FAILED\ncoverage: complete\nhalt:'),
+      null,
+      ['halt']
+    );
+  });
+
   test('coverage residue without result PARTIAL names both facts', () => {
     expectUnresolved(
       factsLog('skill: s\nresult: DONE\ncoverage:\n  residue: [ob]'),
@@ -503,6 +530,37 @@ describe('writer: writeLogFacts', () => {
       local_plans: []
     } satisfies LogFactsWrite, '# Run log\n')).rejects.toThrow(/missing unit ids/);
     expect(fs.existsSync(logPath)).toBe(false);
+  });
+
+  test('writeLogFacts emits a halt fact that parses back and refuses halt on DONE', async () => {
+    const logPath = path.join(TEMP_ROOT, 'writer-halt.log');
+    seedDispatch([], logPath);
+    await writeLogFacts(logPath, {
+      skill: 'dev-cf-pages-deploy',
+      outcome: 'FAILED',
+      coverage: { kind: 'complete' },
+      halt: 'SITEMAP_PAGE_MISSING',
+      units: [],
+      inventory: [],
+      local_plans: []
+    } satisfies LogFactsWrite, 'HALT: SITEMAP_PAGE_MISSING: missing page\n');
+    const facts = readLogFacts(logPath, logFactsContextForLogPath(logPath));
+    expect(facts.outcome).toBe('FAILED');
+    expect(facts.halt).toBe('SITEMAP_PAGE_MISSING');
+    expect(fs.readFileSync(logPath, 'utf8')).toContain('halt: SITEMAP_PAGE_MISSING');
+
+    const donePath = path.join(TEMP_ROOT, 'writer-halt-done.log');
+    seedDispatch([], donePath);
+    await expect(writeLogFacts(donePath, {
+      skill: 'dev-cf-pages-deploy',
+      outcome: 'DONE',
+      coverage: { kind: 'complete' },
+      halt: 'SITEMAP_PAGE_MISSING',
+      units: [],
+      inventory: [],
+      local_plans: []
+    } satisfies LogFactsWrite, '# Run log\n')).rejects.toThrow(UnresolvedLogFacts);
+    expect(fs.existsSync(donePath)).toBe(false);
   });
 });
 

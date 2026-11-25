@@ -161,6 +161,22 @@ describe('design repair routing', () => {
     expect(out.blocked).toEqual([]);
   });
 
+  // halt-record criterion 4: a same_design pair whose sites touch a
+  // convergence group halting this round writes no request and no row — the
+  // judgment deferred past the halt must not file ahead of it.
+  test('a same-design pair touching a halting site writes no request and no row', () => {
+    const out = mergeVarietyFindings(
+      parseVarietyFindings(baseFinding([
+        { sites: ['site-2', 'site-1'], page_kind: 'home', state: 'default', same_design: true, reasons: REASONS },
+      ])),
+      designed,
+      new Map(),
+      new Set(['site-1']),
+    );
+    expect(out.requests.size).toBe(0);
+    expect(out.blocked).toEqual([]);
+  });
+
   test('a pooled site can never hold the allowance: same-look pairs block rows, never requests', () => {
     // site-pooled is absent from the designed-site map (no package).
     const pooled = parseVarietyFindings({

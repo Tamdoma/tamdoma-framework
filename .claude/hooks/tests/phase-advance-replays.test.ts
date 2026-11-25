@@ -1197,10 +1197,12 @@ function seedSuspendedRecord(skill: string, phase: string, blueprintName: string
   return { abs: h.abs, handoff: h.handoff, key, opened };
 }
 
-// A completed killed-run record: log never landed at terminal return. The
+// A completed returned-without-log record: log never landed at terminal
+// return. opts.evidence seeds a retired 'killed run: ...' string to prove
+// the readers still take records written before the NO_LOG rename. The
 // retained suspended_stop carries the worker transcript path, as it does
 // on a real record when the last suspension preceded the kill.
-function seedKilledRecord(skill: string, phase: string, blueprintName: string, worker: { session_id: string; agent_id: string; transcript_path?: string }, opts: { writeLog?: boolean } = {}) {
+function seedKilledRecord(skill: string, phase: string, blueprintName: string, worker: { session_id: string; agent_id: string; transcript_path?: string }, opts: { writeLog?: boolean; evidence?: string; unbound?: boolean } = {}) {
   const h = phaseHandoff(skill, phase, blueprintName);
   writeHandoff(h.abs, h.handoff);
   materializeOutputs(h.handoff);
@@ -1211,14 +1213,19 @@ function seedKilledRecord(skill: string, phase: string, blueprintName: string, w
     s.skill_dispatches = s.skill_dispatches || {};
     s.skill_dispatches[key] = {
       session_id: worker.session_id, skill,
-      agent_id: worker.agent_id,
       handoff_path: handoffArg(h.abs), log_path: h.handoff.outputs.log_path,
       window_key: key, opened_at: opened,
       claimed_at: opened + 1, completed_at: opened + 2,
       completion_outcome: 'blocked',
-      failure_evidence: 'killed run: no log on disk (resolved ' + h.handoff.outputs.log_path + ', declared ' + h.handoff.outputs.log_path + ')',
+      failure_evidence: opts.evidence ?? ('NO_LOG: returned without its log (resolved ' + h.handoff.outputs.log_path + ', declared ' + h.handoff.outputs.log_path + ')'),
       expected_pin: HAIKU_PIN
     };
+    // unbound seeds the pre-binding shape: the completion return reached the
+    // hook before any agent receipt bound, so the evidence prefix is the only
+    // signal that routes the replay through terminal proof.
+    if (opts.unbound !== true) {
+      s.skill_dispatches[key].agent_id = worker.agent_id;
+    }
     if (worker.transcript_path !== undefined) {
       s.skill_dispatches[key].suspended_stop = {
         at: opened + 1, permission_mode: 'bypassPermissions',
@@ -1915,6 +1922,36 @@ test('replay: killed-run record without terminal evidence reports unresolved', (
   blueprintState('test-adv-haiku', 'hp1', 0);
   const rec = seedKilledRecord('test-pa-haiku', 'hp1', 'test-adv-haiku',
     { session_id: 'sess-killed', agent_id: 'agent-none' }, { writeLog: true });
+  const r = runRecheck(selectorArgs('hp1', dispatches()[rec.key]));
+  expect(r.status).toBe(1);
+  expect(r.stdout + r.stderr).toContain('unresolved');
+  expect(dispatches()[rec.key].completion_outcome).toBe('blocked');
+}, 90000);
+
+test('replay: a record carrying the retired killed run evidence prefix routes as a killed record', () => {
+  resetAll();
+  blueprintState('test-adv-haiku', 'hp1', 0);
+  // An unbound record has no agent to re-judge, so the killed route's
+  // terminal proof refuses while plain completion would pass on the landed
+  // log. A bound agent would route the replay identically regardless of the
+  // evidence prefix, so the prefix reading only shows here.
+  const rec = seedKilledRecord('test-pa-haiku', 'hp1', 'test-adv-haiku',
+    { session_id: 'sess-killed-legacy', agent_id: 'agent-killed-legacy' },
+    { evidence: 'killed run: no log on disk (resolved old, declared old)', unbound: true });
+
+  const r = runRecheck(selectorArgs('hp1', dispatches()[rec.key]));
+  expect(r.status).toBe(1);
+  expect(r.stdout + r.stderr).toContain('unresolved');
+  expect(dispatches()[rec.key].completion_outcome).toBe('blocked');
+}, 90000);
+
+test('replay: an unbound NO_LOG record routes as a killed record, not a plain completion', () => {
+  resetAll();
+  blueprintState('test-adv-haiku', 'hp1', 0);
+  const rec = seedKilledRecord('test-pa-haiku', 'hp1', 'test-adv-haiku',
+    { session_id: 'sess-killed-nolog', agent_id: 'agent-killed-nolog' },
+    { unbound: true });
+
   const r = runRecheck(selectorArgs('hp1', dispatches()[rec.key]));
   expect(r.status).toBe(1);
   expect(r.stdout + r.stderr).toContain('unresolved');

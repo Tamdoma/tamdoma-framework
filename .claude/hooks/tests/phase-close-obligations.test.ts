@@ -163,7 +163,7 @@ test('AC2: killed proven record closes only with confirmed termination; unproven
   evaluateAttempt(h1, null);
   const key = '.spec/testing/handoffs/h1.json';
   seedRecord(key, h1, '/.spec/testing/logs/test-pa-worker/2026-11-12-h1.md', enteredAt + 50,
-    { completed_at: enteredAt + 100, failure_evidence: 'killed run: no log on disk (resolved none)', agent_id: 'agent-1', forked: true });
+    { completed_at: enteredAt + 100, failure_evidence: 'NO_LOG: returned without its log (resolved none)', agent_id: 'agent-1', forked: true });
   const h2 = blueprintHandoff('h2', 'units', {
     inputs: { manifest_path: manifestRef },
     work: { items: [{ unit_id: 'u1' }] }

@@ -82,6 +82,7 @@ import { isLeaseScoped } from '../infrastructure/session-lease';
 import type { HeldLease } from '../infrastructure/session-lease';
 import type { ProgressionContext, ProgressionLeaseScope, VerificationDisposition } from './posttool-core';
 import { contextFromHandoff, readLogFacts, UnresolvedLogFacts } from '../infrastructure/log-facts';
+import { removeFrontmatter } from '../infrastructure/frontmatter-utils';
 import { commitStepOutputs, freezeStepOutputs, resolveStepOutputs } from '../infrastructure/step-commit';
 import { captureTerminalSnapshot, commitSourcesFor } from '../infrastructure/step-baseline';
 import type { ParsedHandoff } from '../types';
@@ -185,7 +186,7 @@ export function formatCompletionNotice(result: CompletionResult): string {
 }
 
 interface LogFailure {
-  code: 'LOG_RESULT_FAILED' | 'LOG_RESIDUE' | 'LOG_FACTS_UNRESOLVED';
+  code: 'LOG_RESULT_FAILED' | 'LOG_RESIDUE' | 'LOG_FACTS_UNRESOLVED' | 'HALT';
   field: string;
   evidence: string;
   detail: string;
@@ -275,7 +276,23 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
   //      outranks residue coverage; triage filing is unchanged)
   //   3. failed verification gate
   const resolvedLogPath = resolveSkillLogPath(handoff, isPositionalSkill ? evidence : toolOutput);
-  const logPath = resolveExistingSkillLogPath(resolvedLogPath, handoff);
+  const existingLogPath = resolveExistingSkillLogPath(resolvedLogPath, handoff);
+  // halt-record (criterion 1): a log this completion cannot prove was
+  // written in the current run is evidence of nothing — never of success
+  // and never of failure. A retry over a read-only prior log would
+  // otherwise read the earlier attempt's DONE as its pass, the earlier
+  // attempt's halt as its block, and the earlier attempt's unit outcomes
+  // as current dispositions. The reference is the live dispatch's own
+  // opened_at or the admission time a recordless caller retained; without
+  // either, no file can be proven this run's product and the completion
+  // can never pass off one.
+  const unprovenLog = existingLogPath !== null && (openedAt === null || isStaleLog(existingLogPath, openedAt));
+  const logPath = unprovenLog ? null : existingLogPath;
+  const unprovenLogEvidence = unprovenLog
+    ? openedAt === null
+      ? `NO_LOG: log at ${existingLogPath} cannot be verified as this run's (no admission time)`
+      : `NO_LOG: log at ${existingLogPath} predates this run`
+    : null;
   // Unit outcomes evaluate off the resolved log before the failure classes
   // below: a killed run (missing log) still records every dispatched unit
   // unresolved, and an evaluator error joins failure_evidence without
@@ -288,15 +305,30 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
     }
   }
   const declaredLogPath = typeof handoff?.outputs?.log_path === 'string' ? handoff.outputs.log_path : null;
-  if (!logPath && (resolvedLogPath || declaredLogPath !== null)) {
+  // halt-record rounds 4-5: the terminal signal is read before the
+  // missing-log ruling because a run can halt and still lose its log — a
+  // retry over a read-only prior log is exactly that shape. Both facts
+  // survive: the record keeps the NO_LOG evidence with its recheck recovery
+  // (readers key on the prefix), while the notice surfaces the halt the
+  // operator must act on, never collapsing one fact into the other.
+  const signal = typeof evidence === 'string' ? matchHaltSignal(evidence) : null;
+  // A recordless handoff can reconcile gates by its retained selector while
+  // the file stays unavailable as evidence for completion.
+  const reconcileRecordlessGates = isHandoffSkill && existingLogPath !== null && openedAt === null && gateAttempt !== null;
+  if (!logPath && !reconcileRecordlessGates && (resolvedLogPath || declaredLogPath !== null)) {
     // Terminal return with no log on disk: the worker was killed. Report both
     // candidate paths and skip gates and progression — there is nothing to
     // verify or advance.
-    const killedEvidence = `killed run: no log on disk (resolved ${resolvedLogPath ?? 'none'}, declared ${declaredLogPath ?? 'none'})`;
+    // halt-record (Q1.3): a returned-without-log run records NO_LOG; "killed
+    // run" stays only for dead-session closes. The diagnostic paths keep
+    // riding the record behind the fixed prefix.
+    const killedEvidence = unprovenLogEvidence
+      ?? `NO_LOG: returned without its log (resolved ${resolvedLogPath ?? 'none'}, declared ${declaredLogPath ?? 'none'})`;
+    recordUnattributedFailureProblem(dispatch, deliveryEvidence ?? ctx.skillFailure ?? killedEvidence, currentPhase);
     recordDispatchSkillFailure(dispatch, deliveryEvidence ?? ctx.skillFailure ?? killedEvidence, deliveryEvidence === null);
     if (skill) {
       try {
-        recordSkippedUnknowns(skill, skillName, handoff, currentPhase, dispatch?.window_key ?? null, 'killed run: no log on disk', recoveryCommand, gateAttempt);
+        recordSkippedUnknowns(skill, skillName, handoff, currentPhase, dispatch?.window_key ?? null, 'NO_LOG: returned without its log', recoveryCommand, gateAttempt);
       } catch (error) {
         emit('WARN', 'triage-record', `Skipped-check triage record failed: ${(error as Error).message}`, { skill: skillName });
       }
@@ -306,7 +338,12 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
       ? blockedResult(skillName, 'CONTEXT_DELIVERY_FAILED', null, null, deliveryEvidence, null)
       : ctx.skillFailure !== undefined
         ? blockedResult(skillName, 'SKILL_FAILURE', null, null, ctx.skillFailure, null)
-        : blockedResult(skillName, 'NO_LOG', declaredLogPath ?? resolvedLogPath, 'outputs.log_path', killedEvidence, null));
+        : signal !== null && signal.kind === 'halt'
+          ? (() => {
+              const missingInputs = recordSkillHalt(typeof evidence === 'string' ? evidence : undefined, skillName);
+              return blockedResult(skillName, 'HALT', missingInputs === null || argsPath === '' ? null : argsPath, missingInputs === null ? null : missingInputs.join(', '), signal.line, null);
+            })()
+          : blockedResult(skillName, 'NO_LOG', declaredLogPath ?? resolvedLogPath, 'outputs.log_path', killedEvidence, null));
   }
 
   // A residue log (coverage: residue) means the run did not finish its
@@ -326,7 +363,18 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
     try {
       const facts = readLogFacts(logPath, handoff ? contextFromHandoff(handoff, skillName) : null);
       doneUnits = facts.units.filter((unit) => unit.result === 'done').map((unit) => unit.unit_id);
-      logFailure = facts.outcome === 'FAILED'
+      // halt-record: a FAILED log carrying the halt fact surfaces the halt
+      // itself — the code the operator needs travels in the detail — instead
+      // of the generic LOG_RESULT_FAILED wording. FAILED without the fact
+      // keeps the generic leg.
+      logFailure = facts.outcome === 'FAILED' && facts.halt !== undefined
+        ? {
+            code: 'HALT',
+            field: 'halt',
+            evidence: 'halt ' + facts.halt + ' in log: ' + logPath,
+            detail: 'HALT: ' + facts.halt + ': ' + removeFrontmatter(fs.readFileSync(resolveRepoPathField(logPath), 'utf8')).trim()
+          }
+        : facts.outcome === 'FAILED'
         ? { code: 'LOG_RESULT_FAILED', field: 'result', evidence: 'FAILED result in log: ' + logPath, detail: 'FAILED result in log: ' + logPath }
         : facts.coverage.kind === 'residue'
           ? { code: 'LOG_RESIDUE', field: 'coverage', evidence: 'residue coverage in log: ' + logPath, detail: 'residue coverage in log: ' + logPath + ': ' + facts.coverage.obligations.join(', ') }
@@ -352,7 +400,6 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
     }
   }
   const logFailureEvidence = logFailure?.evidence ?? null;
-  const signal = typeof evidence === 'string' ? matchHaltSignal(evidence) : null;
   const haltOutranksResidue = logFailure?.code === 'LOG_RESIDUE' && signal?.kind === 'halt';
   const gateSkipReason = deliveryEvidence !== null ? `failed context delivery: ${deliveryEvidence}`
     : ctx.skillFailure !== undefined ? `skill failure: ${ctx.skillFailure}`
@@ -437,7 +484,7 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
         : mismatchDetail !== null
           ? blockedResult(skillName, 'EFFORT_MISMATCH', null, null, mismatchDetail + '; recheck with ' + recoveryCommand, null)
           : blockedResult(skillName, 'EFFORT_UNVERIFIED', null, null, 'effort evidence unverified', null)
-    : logPath === null ? blockedResult(skillName, 'NO_LOG', null, 'outputs.log_path', 'skill output and handoff name no log path', null)
+    : logPath === null ? blockedResult(skillName, 'NO_LOG', existingLogPath, 'outputs.log_path', unprovenLogEvidence ?? 'skill output and handoff name no log path', null)
     : mismatchDetail !== null
       ? blockedResult(skillName, 'EFFORT_MISMATCH', logPath, null, mismatchDetail + '; recheck with ' + recoveryCommand, logPath)
     : completion === null ? blockedResult(skillName, 'EFFORT_UNVERIFIED', logPath, null, 'effort evidence unverified; progression deferred', logPath)
@@ -620,7 +667,9 @@ function recordUnattributedFailureProblem(dispatch: SkillDispatch | null, eviden
     evidenceRevision = `log:${dispatch.log_path}`;
   }
   const [problem]: TriageProblem[] = buildTriageProblems({
-    leftovers: [{ location: dispatch.log_path, obligation: 'dispatch-failure', effect: 'dispatch failed', evidence: evidence.startsWith('killed run:') ? evidence + '; recheck with ' + replayCommand(dispatch) : evidence, uncertainty: '', evidence_revision: evidenceRevision }],
+    // halt-record (D8): the recheck hint rides both the retired and the
+    // current record prefix.
+    leftovers: [{ location: dispatch.log_path, obligation: 'dispatch-failure', effect: 'dispatch failed', evidence: /^(killed run:|NO_LOG:)/.test(evidence) ? evidence + '; recheck with ' + replayCommand(dispatch) : evidence, uncertainty: '', evidence_revision: evidenceRevision }],
     gateFindings: [],
     unrunChecks: [],
     hardBreaks: []
@@ -949,6 +998,22 @@ function closeSkillDeclaredOutputWindow(argsPath: string): void {
   }
 }
 
+// A log file is stale when its modification time predates the moment this
+// dispatch opened: nothing this run did can have written it, so reading its
+// verdict would judge an earlier run. Filesystem clocks quantize writes onto
+// a millisecond grid that can stamp a same-instant fresh write fractionally
+// behind opened_at, so the comparison carries a tolerance far below any real
+// run's duration: a genuinely stale log is a previous run's product and
+// predates this dispatch by seconds at minimum, never by sub-second noise.
+const STALE_LOG_TOLERANCE_MS = 100;
+function isStaleLog(logPath: string, openedAt: number): boolean {
+  try {
+    return fs.statSync(resolveRepoPathField(logPath)).mtimeMs < openedAt - STALE_LOG_TOLERANCE_MS;
+  } catch {
+    return false;
+  }
+}
+
 function resolveExistingSkillLogPath(logPath: string | null, handoff: ParsedHandoff | null): string | null {
   const declared = typeof handoff?.outputs?.log_path === 'string' ? handoff.outputs.log_path : null;
   if (logPath && fs.existsSync(resolveRepoPathField(logPath))) {
@@ -962,7 +1027,10 @@ function resolveExistingSkillLogPath(logPath: string | null, handoff: ParsedHand
 
 function clearKilledSkillRun(logPath: string | null, handoff: ParsedHandoff | null): void {
   const declared = typeof handoff?.outputs?.log_path === 'string' ? handoff.outputs.log_path : null;
-  emit('INFO', 'killed-run-no-log', 'Skill returned without writing its log; treating the run as killed', {
+  // halt-record (Q1.3 correction): the emit code and message rename with
+  // the record — nothing treats the run as killed anymore; it returned
+  // without its log.
+  emit('INFO', 'returned-no-log', 'Skill returned without writing its log', {
     resolvedPath: logPath,
     declaredPath: declared
   });

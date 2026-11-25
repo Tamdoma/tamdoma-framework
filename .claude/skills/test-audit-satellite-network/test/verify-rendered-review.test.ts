@@ -31,23 +31,25 @@ const reviewsWith = (findings: ReviewFinding[], result: "pass" | "fail" = "fail"
     ["site-1", { review: review(result, findings) }],
   ]);
 
-test("mergeReviewFindings halts PAGE_CONTENT_REPAIR_REQUIRED naming site and page", () => {
+// halt-record: mergeReviewFindings collects each repair class into a
+// `halts` entry (code + route detail); the caller throws one halt after the
+// design merge. The detail strings equal the old thrown messages without
+// the 'HALT: <CODE>: ' wrapper.
+test("mergeReviewFindings collects PAGE_CONTENT_REPAIR_REQUIRED naming site and page", () => {
   const reviews = reviewsWith([
     { kind: "page_content", url_path: "/pricing", failure: "thin pricing copy" },
   ]);
-  let thrown: unknown;
-  try {
-    mergeReviewFindings("net-1", ["site-1"], reviews);
-  } catch (error) {
-    thrown = error;
-  }
-  expect((thrown as { code?: string })?.code).toBe("PAGE_CONTENT_REPAIR_REQUIRED");
-  expect((thrown as Error).message).toBe(
-    "HALT: PAGE_CONTENT_REPAIR_REQUIRED: site=site-1 url_path=/pricing: thin pricing copy",
-  );
+  const out = mergeReviewFindings("net-1", ["site-1"], reviews);
+  expect(out.repairs).toEqual([]);
+  expect(out.halts).toEqual([
+    {
+      code: "PAGE_CONTENT_REPAIR_REQUIRED",
+      detail: "site=site-1 url_path=/pricing: thin pricing copy",
+    },
+  ]);
 });
 
-test("mergeReviewFindings halts PHOTO_REPAIR_REQUIRED naming site, photos path and entry on a photo finding", () => {
+test("mergeReviewFindings collects PHOTO_REPAIR_REQUIRED naming site, photos path and entry on a photo finding", () => {
   const reviews = reviewsWith([
     {
       kind: "photo",
@@ -56,18 +58,17 @@ test("mergeReviewFindings halts PHOTO_REPAIR_REQUIRED naming site, photos path a
       failure: "placement mix repeated on site-2",
     },
   ]);
-  let thrown: unknown;
-  try {
-    mergeReviewFindings("net-1", ["site-1"], reviews);
-  } catch (error) {
-    thrown = error;
-  }
-  expect((thrown as { code?: string })?.code).toBe("PHOTO_REPAIR_REQUIRED");
+  const out = mergeReviewFindings("net-1", ["site-1"], reviews);
+  expect(out.repairs).toEqual([]);
   // photo-verdict-carry criterion 6: one line per failing photo (a broken
   // photo with no verdict names asset_href=none), then the re-place route.
-  expect((thrown as Error).message).toBe(
-    "HALT: PHOTO_REPAIR_REQUIRED: site=site-1 photos=site-1/06-images/photos.json entry=2 asset_href=none broken: placement mix repeated on site-2\nre-place through the photo-gate --reply done --placements, then rebuild and rendered review",
-  );
+  expect(out.halts).toEqual([
+    {
+      code: "PHOTO_REPAIR_REQUIRED",
+      detail:
+        "site=site-1 photos=site-1/06-images/photos.json entry=2 asset_href=none broken: placement mix repeated on site-2\nre-place through the photo-gate --reply done --placements, then rebuild and rendered review",
+    },
+  ]);
 });
 
 test("mergeReviewFindings ignores photo findings on a passing review", () => {
@@ -82,7 +83,9 @@ test("mergeReviewFindings ignores photo findings on a passing review", () => {
     ],
     "pass",
   );
-  expect(mergeReviewFindings("net-1", ["site-1"], reviews)).toEqual([]);
+  const out = mergeReviewFindings("net-1", ["site-1"], reviews);
+  expect(out.repairs).toEqual([]);
+  expect(out.halts).toEqual([]);
 });
 
 test("mergeReviewFindings merges chrome findings into one undispatched repair entry per site", () => {
@@ -90,15 +93,16 @@ test("mergeReviewFindings merges chrome findings into one undispatched repair en
     { kind: "chrome", field: "nav.font_family", failure: "nav font identical to site-2" },
     { kind: "chrome", field: "footer.alignment", failure: "footer identical to site-3" },
   ];
-  const repairs = mergeReviewFindings(
+  const out = mergeReviewFindings(
     "net-1",
     ["site-1"],
     reviewsWith(chrome),
   );
+  expect(out.halts).toEqual([]);
   // check.review A-F2: the chrome entry is an undispatched operator
   // disposition — the review batch repairs only entries whose units it may
   // edit, and 04-content/chrome.json belongs to the design lane.
-  expect(repairs).toEqual([
+  expect(out.repairs).toEqual([
     {
       unit_id: "site-1/chrome",
       path: "site-1/04-content/chrome.json",
@@ -123,7 +127,9 @@ test("mergeReviewFindings returns no dispatch entry for design-only findings", (
       failure: "site.css hides the pricing h1",
     },
   ]);
-  expect(mergeReviewFindings("net-1", ["site-1"], reviews)).toEqual([]);
+  const out = mergeReviewFindings("net-1", ["site-1"], reviews);
+  expect(out.repairs).toEqual([]);
+  expect(out.halts).toEqual([]);
 });
 
 test("mergeReviewFindings halts REVIEW_FINDINGS_MISSING on a bare failed review", () => {

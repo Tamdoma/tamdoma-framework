@@ -606,11 +606,13 @@ function manifestDirForRecords(records: PhaseRecord[]): string | null {
 }
 
 // A killed run as recorded by completeDispatch: terminal return with no log
-// on disk, so the worker's end was never cleanly observed.
+// on disk, so the worker's end was never cleanly observed. halt-record (D8):
+// the retired prefix (kept only for dead-session closes now) and the current
+// returned-without-log record both count.
 function isKilledRecord(record: SkillDispatch): boolean {
   return record.completed_at !== undefined
     && typeof record.failure_evidence === 'string'
-    && record.failure_evidence.startsWith('killed run:');
+    && /^(killed run:|NO_LOG:)/.test(record.failure_evidence);
 }
 
 // The dispatch carries a still-blocking hard break: an execution or

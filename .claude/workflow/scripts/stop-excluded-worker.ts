@@ -247,8 +247,10 @@ function doneLogAttestation(dispatch: SkillDispatch): TerminationAttestation | n
 // for the stop (live-trace runs), hook failure evidence naming the stop, or
 // a DONE success log (a terminal return means the process ended).
 export function findAttestation(dispatch: SkillDispatch): TerminationAttestation | null {
+  // halt-record (D8): the attestation reads the retired killed prefix and
+  // the current NO_LOG record alike.
   return captureAttestation(dispatch)
-    ?? (typeof dispatch.failure_evidence === 'string' && /taskstop|killed run/i.test(dispatch.failure_evidence)
+    ?? (typeof dispatch.failure_evidence === 'string' && /taskstop|killed run|NO_LOG:/i.test(dispatch.failure_evidence)
       ? { kind: 'stop-evidence', detail: dispatch.failure_evidence.slice(0, 120) }
       : null)
     ?? doneLogAttestation(dispatch);

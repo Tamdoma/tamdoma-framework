@@ -33,7 +33,8 @@ import { takeCompletionNotices, writeHookState } from '../infrastructure/hook-st
 import { leasePath } from '../infrastructure/session-lease';
 import type { SkillDispatch } from '../infrastructure/hook-state';
 import { executeVerificationGates } from '../infrastructure/verification-gates';
-import { completeDispatch } from '../posttool/skill-completion';
+import { completeDispatch, completeDispatchResult } from '../posttool/skill-completion';
+import { readTriageProblems } from '../infrastructure/residue-triage';
 import type { ParsedHandoff } from '../types';
 
 const SESSION = 'sess-outcome';
@@ -203,16 +204,49 @@ describe('completeDispatch outcome evaluator', () => {
     }
   });
 
-  test('killed run records failure_evidence and skips progression', () => {
+  // halt-record: a returned-without-log run records the NO_LOG record; the
+  // 'killed run' wording is retired for this shape (design interpretation).
+  test('returned without its log records NO_LOG failure_evidence and skips progression', () => {
     const dispatch = seedDispatch('killed');
     const handoff = handoffFor(dispatch.log_path);
 
     completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff });
 
     const stored = dispatchOf(dispatch.window_key);
-    expect(stored?.failure_evidence).toMatch(/killed run/);
+    expect(stored?.failure_evidence).toMatch(/^NO_LOG: returned without its log/);
     expect(stored?.completed_at).not.toBeUndefined();
     expect(stepCommits()).toEqual([]);
+    // halt-record check.fix F2: the operator must be handed the executable
+    // recheck command on this ordinary no-gate completion path; red today
+    // because the NO_LOG branch finalizes without recordUnattributedFailureProblem.
+    const recovery = readTriageProblems().filter((problem) => problem.obligation === 'dispatch-failure');
+    expect(recovery.length).toBe(1);
+    expect(recovery[0]?.evidence).toContain('recheck with bun .claude/hooks/scripts/recheck-completion.ts');
+  });
+
+  test('a returned dispatch with no log and a terminal halt records NO_LOG evidence and surfaces the halt', () => {
+    // halt-record check.fix round 5 F7: rendered-review prep can halt after
+    // reading its handoff while unable to create its declared log. Both
+    // facts must survive completion: the notice surfaces the halt the
+    // operator must act on, and the record keeps the NO_LOG evidence with
+    // the executable recheck hint every reader keys on. Red today: the
+    // round 4 hoist skips the missing-log branch entirely, so the record
+    // stores only the halt text with no recheck recovery.
+    const dispatch = seedDispatch('haltnolog');
+
+    const line = completeDispatch(dispatch, {
+      skillName: SKILL,
+      argsPath: dispatch.handoff_path,
+      handoff: handoffFor(dispatch.log_path),
+      terminalEvidence: 'HALT: SATELLITE_CONFIG_SCHEMA_MISMATCH: config drifted'
+    });
+
+    const stored = dispatchOf(dispatch.window_key);
+    expect(stored?.failure_evidence).toMatch(/^NO_LOG: returned without its log/);
+    expect(line ?? '', 'halt surfaced on the completion line').toContain('SATELLITE_CONFIG_SCHEMA_MISMATCH');
+    const recovery = readTriageProblems().filter((problem) => problem.obligation === 'dispatch-failure');
+    expect(recovery.length).toBe(1);
+    expect(recovery[0]?.evidence).toContain('recheck with bun .claude/hooks/scripts/recheck-completion.ts');
   });
 
   test('residue coverage records failure_evidence and skips progression', () => {
@@ -298,6 +332,128 @@ describe('completeDispatch outcome evaluator', () => {
       expect(stepCommits()).toEqual([]);
     });
   }
+
+  test('a retained prior FAILED log never outranks the current terminal halt', () => {
+    // halt-record check.fix round 4 F6: a prep retry over a read-only prior
+    // FAILED log keeps its own halt on stderr while the file keeps the
+    // earlier attempt's halt. The file is no evidence of this run at all:
+    // completion must surface the terminal HALT line, never the retained
+    // log's different halt code.
+    const dispatch = seedDispatch('stalehalt');
+    const absolute = path.join(project.root, dispatch.log_path.replace(/^\/+/, ''));
+    fs.mkdirSync(path.dirname(absolute), { recursive: true });
+    fs.writeFileSync(absolute, '---\nskill: ' + SKILL + '\nresult: FAILED\ncoverage: complete\nhalt: SITEMAP_PAGE_MISSING\n---\nHALT: SITEMAP_PAGE_MISSING: prior run\n');
+    const before = (dispatch.opened_at - 5000) / 1000;
+    fs.utimesSync(absolute, before, before);
+
+    const line = completeDispatch(dispatch, {
+      skillName: SKILL,
+      argsPath: dispatch.handoff_path,
+      handoff: handoffFor(dispatch.log_path),
+      terminalEvidence: 'HALT: SATELLITE_CONFIG_SCHEMA_MISMATCH: config drifted'
+    });
+
+    const stored = dispatchOf(dispatch.window_key);
+    // The record keeps the missing-log evidence: this run wrote no usable
+    // log, so every reader routes it as the no-log condition with its
+    // recheck recovery. The retained log's halt never leaks, and the
+    // current halt surfaces on the notice — both facts of round 5's F7.
+    expect(stored?.failure_evidence).toMatch(/^NO_LOG: log at .* predates this run/);
+    expect(stored?.failure_evidence).not.toMatch(/SITEMAP_PAGE_MISSING/);
+    expect(line ?? '', 'current halt surfaced on the completion line').toContain('SATELLITE_CONFIG_SCHEMA_MISMATCH');
+  });
+
+  // halt-record: a FAILED log carrying a halt fact reports the halt code,
+  // not LOG_RESULT_FAILED's generic wording.
+  test('FAILED facts carrying a halt fact report the halt code', () => {
+    const dispatch = seedDispatch('failed-facts', { expected_pin: undefined });
+    delete dispatch.expected_pin;
+    const absolute = path.join(project.root, dispatch.log_path.replace(/^\/+/, ''));
+    fs.mkdirSync(path.dirname(absolute), { recursive: true });
+    fs.writeFileSync(absolute, '---\nskill: ' + SKILL + '\nresult: FAILED\ncoverage: complete\nhalt: SITE_REVIEW_MISSING\n---\nHALT: SITE_REVIEW_MISSING: site-1 needs a fresh review\n');
+
+    const line = completeDispatch(dispatch, {
+      skillName: SKILL,
+      argsPath: dispatch.handoff_path,
+      handoff: handoffFor(dispatch.log_path),
+      toolOutput: 'FAILED\nLog: ' + dispatch.log_path + '\nCoverage: complete'
+    });
+
+    expect(line ?? '', 'halt code surfaced on the completion line').toContain('SITE_REVIEW_MISSING');
+    expect(dispatchOf(dispatch.window_key)?.failure_evidence).toMatch(/SITE_REVIEW_MISSING/);
+    expect(stepCommits()).toEqual([]);
+  });
+
+  test('a log written before the dispatch opened reads as returned without its log', () => {
+    // halt-record check.fix F4: a prep rerun that cannot overwrite a
+    // read-only prior DONE log still halts with its own message, yet the
+    // file on disk keeps reporting the earlier success. The log's write time
+    // predating the dispatch's opened_at is the only evidence the file is not
+    // this run's product, so completion must read it as no log — never as a
+    // pass. Red today: the stale DONE passes the completion.
+    const dispatch = seedDispatch('stalelog');
+    writeLog(dispatch.log_path, 'complete');
+    const absolute = path.join(project.root, dispatch.log_path.replace(/^\/+/, ''));
+    const before = (dispatch.opened_at - 5000) / 1000;
+    fs.utimesSync(absolute, before, before);
+
+    completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff: handoffFor(dispatch.log_path) });
+
+    const stored = dispatchOf(dispatch.window_key);
+    expect(stored?.failure_evidence).toMatch(/^NO_LOG: log at .* predates this run/);
+    expect(stepCommits()).toEqual([]);
+  });
+
+  test('a recordless completion with a retained start time refuses a predating log and passes a fresh one', () => {
+    // halt-record check.fix round 3: deferred progression completes without
+    // a live dispatch record but carries the original admission time; the
+    // same staleness rule must hold there or a read-only rerun passes off
+    // the earlier DONE.
+    const logPath = '.spec/testing/logs/' + SKILL + '/outcome-recordless.md';
+    writeLog(logPath, 'complete');
+    const absolute = path.join(project.root, logPath.replace(/^\/+/, ''));
+    const retained = Date.now();
+    const before = (retained - 5000) / 1000;
+    fs.utimesSync(absolute, before, before);
+
+    const blocked = completeDispatchResult(null, { skillName: SKILL, argsPath: '', handoff: handoffFor(logPath), opened_at: retained });
+    expect(blocked.outcome).toBe('blocked');
+    if (blocked.outcome !== 'blocked') throw new Error('expected blocked');
+    expect(blocked.code).toBe('NO_LOG');
+    expect(blocked.detail).toMatch(/predates this run/);
+
+    const after = (retained + 5000) / 1000;
+    fs.utimesSync(absolute, after, after);
+    const fresh = completeDispatchResult(null, { skillName: SKILL, argsPath: '', handoff: handoffFor(logPath), opened_at: retained });
+    expect(fresh.outcome).toBe('passed');
+  });
+
+  test('a recordless completion without any admission time never passes off a log', () => {
+    // halt-record check.fix round 3: a completion with no live record and no
+    // retained start time cannot prove the log is its own product — the
+    // file may be a prior run's retained DONE — so it never passes off it,
+    // while the file's own failure signals still report truthfully.
+    const logPath = '.spec/testing/logs/' + SKILL + '/outcome-no-admission.md';
+    writeLog(logPath, 'complete');
+
+    const blocked = completeDispatchResult(null, { skillName: SKILL, argsPath: '', handoff: handoffFor(logPath) });
+    expect(blocked.outcome).toBe('blocked');
+    if (blocked.outcome !== 'blocked') throw new Error('expected blocked');
+    expect(blocked.code).toBe('NO_LOG');
+    expect(blocked.detail).toMatch(/cannot be verified as this run's/);
+  });
+
+  test('a log written after the dispatch opened stays the run evidence', () => {
+    const dispatch = seedDispatch('freshlog');
+    writeLog(dispatch.log_path, 'complete');
+    const absolute = path.join(project.root, dispatch.log_path.replace(/^\/+/, ''));
+    const after = (dispatch.opened_at + 5000) / 1000;
+    fs.utimesSync(absolute, after, after);
+
+    completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff: handoffFor(dispatch.log_path) });
+
+    expect(dispatchOf(dispatch.window_key)?.failure_evidence).toBeUndefined();
+  });
 
   test('clean run records no failure_evidence and progresses', () => {
     const dispatch = seedDispatch('clean', { expected_pin: undefined });

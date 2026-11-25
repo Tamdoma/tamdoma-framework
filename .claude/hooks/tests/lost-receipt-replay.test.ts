@@ -1848,7 +1848,7 @@ test('inline replay: missing log finishes killed-blocked and a landed log re-jud
   expect(killed.stdout + killed.stderr).toMatch(/unresolved|blocked/);
   const killedRecord = dispatches()[seed.key];
   expect(killedRecord.completion_outcome).toBe('blocked');
-  expect(killedRecord.failure_evidence ?? '', 'killed run evidence').toContain('killed run');
+  expect(killedRecord.failure_evidence ?? '', 'NO_LOG evidence').toContain('NO_LOG: returned without its log');
 
   writeInlineLog(seed, 'dev-build-redirects');
   const replay = runScript(script, args);

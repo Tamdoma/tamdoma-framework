@@ -40,6 +40,7 @@ import {
   type IsolatedBrowser,
   launchIsolatedBrowser,
 } from "../../_shared/libraries/page-measure.mjs";
+import { writeLogFacts } from "../../../hooks/infrastructure/log-facts";
 import { repoRoot, resolveRepoPathField } from "../../_shared/libraries/repo-paths/index";
 import {
   buildFreshness,
@@ -89,11 +90,25 @@ const BATCH_LANE = ".claude/skills/_shared/scripts/batch-lane.ts";
 const LOG_DIR = ".spec/testing/logs/test-rendered-satellite-batch";
 
 class PrepHalt extends Error {
-  constructor(code: string, detail: string) {
+  constructor(
+    public readonly code: string,
+    detail: string,
+  ) {
     super(`HALT: ${code}: ${detail}`);
     this.name = "PrepHalt";
   }
 }
+
+// halt-record: the canonical halt shape every gate and capture class
+// renders — `HALT: <CODE>: <detail>`. Recognizing by shape rather than
+// class is what lets the exit path record halts thrown by the shared
+// capture library, which is its own class.
+const HALT_MESSAGE = /^HALT: ([A-Z][A-Z0-9_]+): /;
+
+const parseHaltMessage = (message: string): { code: string } | null => {
+  const match = HALT_MESSAGE.exec(message);
+  return match === null ? null : { code: match[1] };
+};
 
 const objectiveText = (networkId: string, sites: string[]): string =>
   [
@@ -420,6 +435,43 @@ export async function prepareRenderedReview(
   const prepLog: PrepLogTarget | null = handoffPath === undefined
     ? null
     : initializePrepLog(handoffPath);
+  try {
+    return await runPrepareRenderedReview(networkId, prepLog);
+  } catch (error) {
+    // halt-record (criterion 1): any halt thrown after the handoff read
+    // writes the prep log as FAILED carrying its halt code and message. The
+    // capture library throws its own SiteCaptureHalt class, so the halt is
+    // recognized by the canonical HALT: <code>: message shape, not the
+    // class. A failed log write never replaces the halt — the write error
+    // is swallowed and the original halt rethrows (criterion 2). Throws
+    // without the halt shape write no log.
+    const halt = error instanceof Error ? parseHaltMessage(error.message) : null;
+    if (halt !== null && prepLog !== null) {
+      try {
+        await writeLogFacts(
+          prepLog.logPath,
+          {
+            skill: prepLog.skill,
+            outcome: "FAILED",
+            coverage: { kind: "complete" },
+            units: [],
+            inventory: [],
+            local_plans: [],
+            halt: halt.code,
+          },
+          error instanceof Error ? error.message + "\n" : "\n",
+        );
+      } catch (writeError) {
+      }
+    }
+    throw error;
+  }
+}
+
+async function runPrepareRenderedReview(
+  networkId: string,
+  prepLog: PrepLogTarget | null,
+): Promise<{ units: number; handoffs: string[]; siteIds: string[] }> {
   const networkRoot = networkArtifactRoot(networkId);
   const [ledger, config] = await Promise.all([
     readNetworkLedger(networkId),
@@ -831,7 +883,15 @@ const initializePrepLog = (handoffPath: string): PrepLogTarget | null => {
     ? resolveRepoPathField(logField)
     : null;
   if (logPath !== null) {
-    rmSync(logPath, { force: true });
+    // halt-record (criterion 2): the stale-log cleanup never masks the run's
+    // own halt — when the path cannot be removed (a directory occupying it,
+    // a permission failure), the later log write fails on its own and the
+    // wrapper's swallowed write failure keeps the halt's message and code.
+    // Never recursive: a directory at the log path is never deleted.
+    try {
+      rmSync(logPath, { force: true });
+    } catch (rmError) {
+    }
   }
   const skill =
     isRecord(handoff) && typeof handoff.skill === "string" && handoff.skill !== ""
@@ -880,23 +940,23 @@ const writePrepLog = async (
     .filter((filePath) => existsSync(filePath))
     .map((filePath) => repoRooted(filePath))
     .concat(outcome.handoffs.map((filePath) => repoRooted(filePath)));
-  await mkdir(path.dirname(logPath), { recursive: true });
-  await writeFile(
+  await writeLogFacts(
     logPath,
-    "---\n"
-      + "skill: " + skill + "\n"
-      + "result: DONE\n"
-      + "coverage: complete\n"
-      + "inventory:\n"
-      + inventory.map((entry) => "  - " + JSON.stringify(entry) + "\n").join("")
-      + "---\n"
-      + JSON.stringify({
-        status: "completed",
-        phase: "review-prep",
-        handoff_id: handoffId,
-        units: outcome.units,
-        handoffs: outcome.handoffs.length,
-      }) + "\n",
+    {
+      skill,
+      outcome: "DONE",
+      coverage: { kind: "complete" },
+      units: [],
+      inventory,
+      local_plans: [],
+    },
+    JSON.stringify({
+      status: "completed",
+      phase: "review-prep",
+      handoff_id: handoffId,
+      units: outcome.units,
+      handoffs: outcome.handoffs.length,
+    }) + "\n",
   );
 };
 

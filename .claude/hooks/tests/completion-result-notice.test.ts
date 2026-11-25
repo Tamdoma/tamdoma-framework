@@ -285,8 +285,12 @@ describe('completion result notice', () => {
 
   test('a record-less completion returns its result line', () => {
     const logPath = '.spec/testing/logs/' + SKILL + '/result-recordless.md';
+    // halt-record round 4: the production recordless callers are retained
+    // drains carrying the run's admission time; without it no log can be
+    // proven this run's product and the completion never reads one.
+    const admission = Date.now();
     writeRepoFile(logPath, factsLog(SKILL, 'PARTIAL', RESIDUE));
-    const returned = completeDispatch(null, { skillName: SKILL, argsPath: '', handoff: handoffFor(logPath) });
+    const returned = completeDispatch(null, { skillName: SKILL, argsPath: '', handoff: handoffFor(logPath), opened_at: admission });
     const line = returned ?? '';
     expectBlocked(line, 'LOG_RESIDUE');
     expect(line).toContain(logPath);
