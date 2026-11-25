@@ -29,7 +29,7 @@
     },
     "service-extras": {
       "canonicalDataKey": "service-extras",
-      "pages": ["plumbing"],
+      "pages": ["plumbing", "drain-cleaning"],
       "source": "wireframe",
       "sources": ["extras", "promise"]
     }

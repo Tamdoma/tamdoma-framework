@@ -1,35 +1,44 @@
 ---
 skill: design-create-compositions
-result: FAILED
+result: DONE
 coverage: complete
-halt: COMPONENT_SHAPE_UNDECLARED
-local_plans:
-  - finalize/composition-validator
+units: []
 inventory:
-  - /.spec/workspaces/website/deliverables/design/compositions/spine/_secondary-units.txt
   - /.spec/workspaces/website/deliverables/design/compositions/spine/_composition-notes.md
   - /.spec/workspaces/website/deliverables/design/compositions/spine/_vocabulary-manifest.json
+  - /.spec/workspaces/website/deliverables/design/compositions/spine/_secondary-units.txt
+local_plans:
+  - finalize/composition-validator
 ---
 
-# design-create-compositions: spine finalize
+# design-create-compositions: spine compositions finalize
 
 ## Summary
 
-Every composition-validator gate ran over `custom/home.json` and `templates/service.json`. The run halts at Gate 4.7 with `COMPONENT_SHAPE_UNDECLARED: //hero shape=body-prose component=comp-section-content`. No entry in `_component-map.json` declares `consumes_shape`, so every bound section fails membership: `comp-section-content`, `comp-section-stats` and `comp-section-cta`, plus `comp-hero-service` in the map sweep. All other gates pass: 0, 1, 2, 3, 4, 4.5, 4.6, 8, 9, 10, 11, 12 and 13. Gates 5 and 6 have nothing to check.
+Ran every composition-validator gate in order (0, 1, 2, 3, 4, 4.5, 4.6, 4.7, 5, 6, 8, 7, 9, 10, 11, 12, 13) over `custom/home.json` and `templates/service.json`. No gate halted and no finding was raised.
+
+```yaml
+execution_log_entry:
+  chosen_plan: ["finalize/composition-validator"]
+  rationale: "Route is finalize and the objective asks for the validator gates, report and vocabulary manifest only."
+```
 
 ## Deliverables Created
 
-- `_secondary-units.txt`: rewritten with comments only. The IA SECONDARY row `/contact/` has no writer unit.
-- `_composition-notes.md`: the full validation report.
-- `_vocabulary-manifest.json`: 6 consumer rows. The compositions are valid apart from the map gap, so these rows will not change after the map repair.
+- `_composition-notes.md`: validation report, all gates YES.
+- `_vocabulary-manifest.json`: version 2, six consumer rows (`hero`, `services`, `cta`, `service-body`, `trust-stats`, `service-extras`).
+- `_secondary-units.txt`: rewritten as comment-only. The IA SECONDARY row Contact `/contact/` has no writer unit.
 
 ## Decisions
 
-- The validator did not edit the component map. The fix belongs to its producer.
-- `service-extras` lists only `plumbing` in the manifest because the conditional section is absent on `drain-cleaning`.
-- Gate 13 used the main phone and email from `business/info.md`. `facts/gbp-profiles.yaml` is absent.
+- Gate 0 resolver passed: families `service: [drain-cleaning, plumbing]`, custom `[home]`.
+- Gate 5 skipped because no `navigation.md` exists beside the IA deliverable.
+- Gates 12 and 13 ran with asset root at the repo root, `--component-root` from the handoff, and `--component-library` (`component-library/_component-library.html`) on the template only. `--mockup` was omitted because no `manifest.yaml` exists under `output_path`.
+- Gate 13 used phone `(440) 555-0164` and email `hello@spinefixtureplumbing.example` from `business/info.md`. No `facts/gbp-profiles.yaml` and no `forms.yaml` exist.
+- Gate 8 props-only check on `trust-stats` returned no `SECTION_FIELD_EMPTY` errors.
+- `service-extras` manifest row lists both template members. The section is conditional and renders only on `plumbing`.
 
 ## Handoff Notes
 
-- Route the repair to `design-create-components`: add `consumes_shape` to `comp-section-content` (`body-prose`, `list-items`), `comp-section-stats` (`stats`), `comp-section-cta` (`cta`) and `comp-hero-service`. Then rerun this finalize.
-- Send to the writer: the copy says "Spine Plumbing Co" in Harrison, but `business/info.md` says "Spine Fixture Plumbing" in Fairbrook.
+- No EVIDENCE or UNVERIFIED lines were emitted, so no EVIDENCE-CHOICE records were needed. The `--coverage-log` rerun passed for both compositions.
+- The business record names the company "Spine Fixture Plumbing" in Fairbrook, while the writer pages and home title say "Spine Plumbing Co" in Harrison. No gate checks this, but it should go back to the writer.

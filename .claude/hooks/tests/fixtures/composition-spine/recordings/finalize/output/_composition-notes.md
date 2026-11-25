@@ -1,92 +1,83 @@
 # Composition Validation Report
 
-Result: HALT at Gate 4.7 — `COMPONENT_SHAPE_UNDECLARED`. Every other gate passes. The fix belongs to the component map producer (`design-create-components`), not to the compositions.
+Compositions validated: `custom/home.json`, `templates/service.json`.
+
+## Coverage
+- CUSTOM pages: 1/1 covered (`/` -> `custom/home.json`)
+- Template types: 1/1 covered (`service` -> `templates/service.json`, members `plumbing`, `drain-cleaning`)
+- SECONDARY pages: 1 excluded (prose wrapper): Contact `/contact/`. It has no writer unit in `manifest.yaml`, so `_secondary-units.txt` lists no unit_id.
+
+## Component References
+- All references valid: YES
+- Invalid references: none
+- Used: `comp-section-content`, `comp-section-stats`, `comp-section-cta`. All match `^comp-[a-z0-9]+(-[a-z0-9]+)*$`. No `image` variant sections.
+
+## Path Safety
+- All paths safe: YES
+- Unsafe paths: none (no `media_path`, `image`, or `images[]` values in either composition)
+
+## Structural Validation
+- All compositions well-formed: YES
+- Issues: none
+- `$schema` present on both. Orders sequential (home 1-3, service 1-4). Every section declares exactly one authority branch. `props` on `trust-stats` is a plain object. `bodyBackground: "base"` on home resolves to declared surface `base` in `tokens.yaml`. No section `background`, `images`, or `videos` values.
+
+## Atom Validation
+- Templates with atom decomposition: 0/1 (no `content_atoms`; legacy shape mode)
+- All-content-body anti-pattern: none (service uses `comp-section-content`, `comp-section-stats`, `comp-section-cta`)
+- Invalid atom references: none
+- Unregistered roles: none
+
+## Section Shape Declaration and Membership
+- Declared shapes: `body-prose`, `list-items`, `stats`, `cta`. All resolve in `section-shape-contract.ts`.
+- Gate 4.7 `check-section-shape-membership.js`: `PASS: shape membership`
+
+## Navigation Spec
+- Navigation spec present: NO (no `navigation.md` beside the IA deliverable, gate skipped)
+- All hrefs valid: N/A
+- All dropdown/mega-menu groups non-empty: N/A
 
 ## Family Assignment
 - Assignment check passed: YES
 - Errors: none
 - Resolver output: families `service: [drain-cleaning, plumbing]`, custom `[home]`, secondary `[]`, status `[]`
-- `_secondary-units.txt` lists no unit IDs. The IA's only SECONDARY row (`/contact/`) has no writer unit in `manifest.yaml`.
-
-## Coverage
-- CUSTOM pages: 1/1 covered (`/` -> `custom/home.json`)
-- Template types: 1/1 covered (`SERVICE` -> `templates/service.json`, pages `plumbing`, `drain-cleaning`)
-- SECONDARY pages: 1 excluded (prose wrapper): `/contact/`
-
-## Component References
-- All references valid: YES
-- Invalid references: none (`comp-section-content`, `comp-section-stats`, `comp-section-cta`; no image variants)
-
-## Path Safety
-- All paths safe: YES
-- Unsafe paths: none (no `media_path`, `image` or `images` values in either composition)
-
-## Structural Validation
-- All compositions well-formed: YES
-- Issues: none. Orders are sequential, every section has exactly one content authority, the props-only `trust-stats` props object is a plain object, and `bodyBackground: base` resolves to the declared surface `base` in `tokens.yaml`. There are no `videos` entries.
-
-## Atom Validation
-- Templates with atom decomposition: 0/1
-- All-content-body anti-pattern: none. The map has no block-level components that would be a better fit.
-- Invalid atom references: none
-- Unregistered roles: none
-
-## Section Shape Declaration (Gate 4.6)
-- All legacy sections declare a registered `shape`: YES (`body-prose`, `list-items`, `cta`, `stats`)
-
-## Component Shape Membership (Gate 4.7)
-- Passed: NO — HALT
-- `check-section-shape-membership.js` output: `COMPONENT_SHAPE_UNDECLARED: //hero shape=body-prose component=comp-section-content`
-- Cause: no entry in `_component-map.json` declares `consumes_shape`. The script prints only the first halt, but the same gap blocks every bound section:
-  - `comp-section-content`: roles `body-prose` (home/hero, service/service-body, service/service-extras) and `list-items` (home/services)
-  - `comp-section-stats`: role `stats` (service/trust-stats)
-  - `comp-section-cta`: role `cta` (home/cta, service/cta)
-  - The map sweep would also flag `comp-hero-service` (`source: content`, shape-required).
-- Repair route: `design-create-components` adds `consumes_shape` to these map entries. The validator does not edit the map. Rerun finalize after the repair.
-
-## Navigation Spec
-- Navigation spec present: NO (`navigation.md` is absent beside the IA, so Gate 5 is skipped)
-- All hrefs valid: n/a
-- All dropdown/mega-menu groups non-empty: n/a
 
 ## Canonical Source Coherence
 - dataSource sections checked: 0
 - All canonical projections valid: YES (none declared)
 - Invalid canonical sources: none
-- Props-only check: `propsOnlyFieldErrors` returns no errors for `service/trust-stats` (2 stats, each has `value` and `label`)
+- Props-only sections checked: 1 (`service/trust-stats`). `propsOnlyFieldErrors` returned no errors: 2 stats, each with `value` and `label`.
 
 ## Canonical Section Coherence
 - canonical local-business sections checked: 0
-- All canonical section data valid: YES
+- All canonical section data valid: YES (none declared)
 - Invalid canonical sections: none
 
 ## Composition Structure
 - Compositions checked: 2
-- All pages declare at most one geo surface: YES (no geo surfaces)
+- All pages declare at most one geo surface: YES (no geo surface on any page)
 - Violations: none
 
 ## Orphan Section Coverage
-- Written pages checked: 3 (home, plumbing, drain-cleaning)
+- Written pages checked: 3
 - All written sections referenced by a composition: YES
-- Orphan sections: none. `drain-cleaning` has neither `extras` nor `promise`, so the conditional `service-extras` section is skipped there.
+- Orphan sections: none
+- `home`: hero, services, cta. `plumbing`: intro, detail, extras, promise, cta. `drain-cleaning`: intro, detail, cta. The conditional `service-extras` section (extras, promise) has both sources absent on `drain-cleaning` and is skipped there.
 
 ## Candidate Bindings
-- Pages checked: 3 (home, plumbing, drain-cleaning)
-- All candidate bindings pass: YES (both runs exit 0)
+- Pages checked: 3 (`home`, `plumbing`, `drain-cleaning`)
+- All candidate bindings pass: YES
 - Findings: none
-- Evidence: none
-- Coverage choices: none needed because no page has EVIDENCE lines
+- Evidence: none (no EVIDENCE lines emitted)
+- Coverage choices: none required (no page has evidence)
 
 ## Action Function
-- Pages checked: 3 (same as Gate 12)
-- Flags: `--business /.spec/shared/business/`, `--phone "(440) 555-0164"`, `--email hello@spinefixtureplumbing.example`. There is no `forms.yaml` and no wired form.
+- Pages checked: 3 (same pages as Gate 12)
 - All action checks pass: YES
 - Findings: none
-- Delivery unverified: none
-
-## Vocabulary Manifest
-- `_vocabulary-manifest.json` written with 6 consumer rows: `hero`, `services`, `cta`, `service-body`, `trust-stats` (props) and `service-extras` (plumbing only, because the section is conditional)
+- Delivery unverified: none (no forms wired, no `forms.yaml`)
+- Flags: `--business /.spec/shared/business/`, `--phone "(440) 555-0164"`, `--email "hello@spinefixtureplumbing.example"` from `business/info.md`. No `facts/gbp-profiles.yaml` exists, so no office phones joined the allowed set.
 
 ## Consistency Warnings
-- `/.spec/shared/business/facts/gbp-profiles.yaml` is absent, so the allowed phone set is only the main number from `business/info.md`.
-- Writer copy names the business "Spine Plumbing Co" in Harrison. `business/info.md` names it "Spine Fixture Plumbing" in Fairbrook. The copy has no phone or email, so Gate 13 found no mismatch, but this name and place conflict should go back to the writer.
+- No image assignments to check.
+- `service-extras` renders only on `plumbing` (drain-cleaning carries neither source). The vocabulary manifest lists both template members because the template declares the consumer for both.
+- No approved mockup is bound to `custom/home.json` (no `manifest.yaml` under `output_path`), so Gates 12 and 13 ran without `--mockup`.
