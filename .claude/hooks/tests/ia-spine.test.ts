@@ -6595,7 +6595,8 @@ describe('stage 8: write-content prep', () => {
     const parentRow = (href: string): ClLink => ({ ...clRow(clEntry(set, CL_LANDING)), href, rel: 'parent' });
     expect(clTagged(specs, CL_AMHERST)).toEqual([parentRow(`${CL_LANDING}#${KEPT_LOCK.section_id}`)]);
     expect(clTagged(specs, CL_ALDEN)).toEqual([parentRow(CL_LANDING)]);
-    for (const route of [CL_AMHERST, CL_ALDEN]) expect(clLinks(specs, route).filter((link: ClLink) => link.to_route === CL_LANDING), route).toHaveLength(1);
+    // Each geo page is also a town page whose parent_route is the landing page, so its one untagged parent link stays beside the tagged row.
+    for (const route of [CL_AMHERST, CL_ALDEN]) expect(clLinks(specs, route).filter((link: ClLink) => link.to_route === CL_LANDING).map((link: ClLink) => link.section ?? null), route).toEqual([null, CL]);
     expect(clInputs(specs, '/').sections).toContain(CL);
     expect(clTagged(specs, '/')).toEqual([]);
   });
@@ -6603,7 +6604,11 @@ describe('stage 8: write-content prep', () => {
   test('[clt-c1] a stem without the entry gets no section and no rows', () => {
     const { specs } = clCarried();
     expect(clInputs(specs, CL_CITY).sections).not.toContain(CL);
-    expect(clLinks(specs, CL_CITY)).toEqual([{ to_route: CL_LANDING, anchor_text: 'parent page' }]);
+    // The city page is a city_service town page: the carry adds its parent_route link to the service page (writers-write-full-unique-pages).
+    expect(clLinks(specs, CL_CITY)).toEqual([
+      { to_route: CL_LANDING, anchor_text: 'parent page' },
+      { to_route: CL_HUB, anchor_text: clEntry(clCarried().set, CL_HUB).name }
+    ]);
   });
 
   test('[clt-c1] removing the override clears carried child-links rows and the brief on the next carry', () => {
@@ -6648,11 +6653,14 @@ describe('stage 8: write-content prep', () => {
     expect(clInputs(sab, CL_AMHERST).office_type).toBe('sab');
   });
 
-  test('[clt-c1] every spec names each to_route once, and a second carry run and a one-unit rewrite run match the first run', () => {
+  test('[clt-c1] every spec names each to_route once among its child-links rows and once among its other rows, and a second carry run and a one-unit rewrite run match the first run', () => {
     const { set, specs } = clCarried();
+    // A town page keeps one untagged parent_route link beside a child-links row to the same route (writers-write-full-unique-pages).
     for (const entry of clPlan(set)) {
-      const routes = clLinks(specs, entry.route).map((link: ClLink) => link.to_route);
-      expect(routes, entry.route).toEqual([...new Set(routes)]);
+      for (const tagged of [true, false]) {
+        const routes = clLinks(specs, entry.route).filter((link: ClLink) => (link.section === CL) === tagged).map((link: ClLink) => link.to_route);
+        expect(routes, `${entry.route} ${tagged ? 'child-links' : 'untagged'}`).toEqual([...new Set(routes)]);
+      }
     }
     const first = wcpSnapshot(specs);
     expectOk(carry(set, seoOut('buffalo'), set.scope, specs, []), 'second carry');
@@ -6685,6 +6693,102 @@ describe('stage 8: write-content prep', () => {
   test('[wcp-c7] stages.json lists write-content prep as stage 8', () => {
     const table = JSON.parse(fs.readFileSync(path.join(FIXTURES, 'stages.json'), 'utf8')) as { stages: { n: number; name: string; mode: string }[] };
     expect(table.stages.find((stage) => stage.n === 8)).toMatchObject({ n: 8, name: 'write-content prep', mode: 'real' });
+  });
+});
+
+// writers-write-full-unique-pages criterion 4: carry marks town pages with inputs.sibling_place.parent_route.
+// The hand page plan reuses the child-links set's routes with page-plan roles changed: /ants is a merged
+// service-and-city entry, Alden a city_service town page, /ants/buffalo-ny a geo_service page (both parented
+// on the office landing page, which is not their parent_route) and Amherst a geo_area page with a parent.
+type WfuInputs = ClInputs & { sibling_place?: { parent_route: string } };
+const WFU_SERVICE = CL_HUB;
+
+function wfuPlan(set: WfSet, change: (entry: ClEntry) => ClEntry = (entry) => entry): string {
+  const role = (entry: ClEntry): ClEntry => {
+    if (entry.route === WFU_SERVICE) return { ...entry, page_role: 'city_service', pages: ['service/ants', 'city/buffalo/ants'], services: ['ants'] };
+    if (entry.route === CL_ALDEN) return { ...entry, page_role: 'city_service', pages: ['city/buffalo/alden/ants'], services: ['ants'], parent: { route: CL_LANDING } };
+    if (entry.route === CL_CITY) {
+      const { pages: _pages, ...rest } = entry;
+      return { ...rest, page_role: 'geo_service', services: ['ants'], parent: { route: CL_LANDING } };
+    }
+    return entry;
+  };
+  const plan = path.join(tempDir('wfu-plan'), 'page-plan.yaml');
+  writeYaml(plan, { routes: clPlan(set).map((entry: ClEntry) => change(role(entry))) });
+  return plan;
+}
+
+const wfuInputs = (specs: string, route: string): WfuInputs => wcpRead(specs, route).inputs as WfuInputs;
+const wfuUntagged = (specs: string, route: string, to: string): ClLink[] => clLinks(specs, route).filter((link: ClLink) => link.section === undefined && link.to_route === to);
+
+describe('[wfu-c4] carry marks town pages with inputs.sibling_place (writers-write-full-unique-pages criterion 4)', () => {
+  const built: { set: WfSet; plan: string; specs: string; carried: Run }[] = [];
+  const carried = (): { set: WfSet; plan: string; specs: string; carried: Run } => {
+    if (built.length === 0) {
+      const set = clSet();
+      const plan = wfuPlan(set);
+      const specs = clSpecs(set);
+      built.push({ set, plan, specs, carried: carry(set, seoOut('buffalo'), plan, specs, []) });
+    }
+    return built[0]!;
+  };
+
+  test('[wfu-c4] geo_area takes its parent.route; city_service and geo_service town pages take the route holding service/<slug>', () => {
+    const { specs, carried: run } = carried();
+    expectOk(run, 'carry');
+    expect(wfuInputs(specs, CL_AMHERST).sibling_place).toEqual({ parent_route: CL_LANDING });
+    expect(wfuInputs(specs, CL_ALDEN).sibling_place).toEqual({ parent_route: WFU_SERVICE });
+    expect(wfuInputs(specs, CL_CITY).sibling_place).toEqual({ parent_route: WFU_SERVICE });
+  });
+
+  test('[wfu-c4] the merged service-and-city entry, home and the office landing page carry no sibling_place', () => {
+    const { specs } = carried();
+    for (const route of [WFU_SERVICE, '/', CL_LANDING]) expect(Object.keys(wfuInputs(specs, route)), route).not.toContain('sibling_place');
+  });
+
+  test('[wfu-c4] each marked spec holds one untagged link to parent_route, beside a child-links row to the same route', () => {
+    const { set, specs } = carried();
+    expect(wfuUntagged(specs, CL_AMHERST, CL_LANDING)).toEqual([{ to_route: CL_LANDING, href: `${CL_LANDING}#${KEPT_LOCK.section_id}`, anchor_text: 'parent page' }]);
+    expect(clTagged(specs, CL_AMHERST).map((link: ClLink) => link.to_route)).toEqual([CL_LANDING]);
+    const added: ClLink = { to_route: WFU_SERVICE, anchor_text: clEntry(set, WFU_SERVICE).name };
+    expect(wfuUntagged(specs, CL_ALDEN, WFU_SERVICE)).toEqual([added]);
+    expect(wfuUntagged(specs, CL_CITY, WFU_SERVICE)).toEqual([added]);
+  });
+
+  test('[wfu-c4] a geo_area entry with no parent stops the carry with exit 1 naming the route, writing no spec', () => {
+    const { set } = carried();
+    const plan = wfuPlan(set, (entry: ClEntry) => {
+      if (entry.route !== CL_AMHERST) return entry;
+      const { parent: _parent, ...rest } = entry;
+      return rest;
+    });
+    const specs = clSpecs(set);
+    const before = wcpSnapshot(specs);
+    const run = carry(set, seoOut('buffalo'), plan, specs, []);
+    expect(run.status, `${run.stdout}\n${run.stderr}`).toBe(1);
+    expect(run.stderr).toContain(CL_AMHERST);
+    expect(wcpSnapshot(specs)).toEqual(before);
+  });
+
+  test('[wfu-c4] a town page whose service no route holds as service/<slug> stops the carry with exit 1 naming the route', () => {
+    const { set } = carried();
+    const plan = wfuPlan(set, (entry: ClEntry) => (entry.route === WFU_SERVICE ? { ...entry, pages: ['city/buffalo/ants'] } : entry));
+    const specs = clSpecs(set);
+    const before = wcpSnapshot(specs);
+    const run = carry(set, seoOut('buffalo'), plan, specs, [wcpUnitId(CL_ALDEN)]);
+    expect(run.status, `${run.stdout}\n${run.stderr}`).toBe(1);
+    expect(run.stderr).toContain(CL_ALDEN);
+    expect(wcpSnapshot(specs)).toEqual(before);
+  });
+
+  test('[wfu-c4] a re-carry after the entry stops being a town page drops sibling_place', () => {
+    const { set } = carried();
+    const specs = clSpecs(set);
+    expectOk(carry(set, seoOut('buffalo'), wfuPlan(set), specs, [wcpUnitId(CL_ALDEN)]), 'marked carry');
+    expect(wfuInputs(specs, CL_ALDEN).sibling_place).toEqual({ parent_route: WFU_SERVICE });
+    const unmarked = wfuPlan(set, (entry: ClEntry) => (entry.route === CL_ALDEN ? { ...entry, page_role: 'hub' } : entry));
+    expectOk(carry(set, seoOut('buffalo'), unmarked, specs, [wcpUnitId(CL_ALDEN)]), 'unmarked carry');
+    expect(Object.keys(wfuInputs(specs, CL_ALDEN))).not.toContain('sibling_place');
   });
 });
 

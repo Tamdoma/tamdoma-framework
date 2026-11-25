@@ -1,0 +1,132 @@
+stem: service
+template_type: SERVICE
+routes:
+- /bed-bugs/
+blocks: []
+sections:
+- id: hero-centered
+  source_tier: default
+  source_name: hero-centered
+  topics: []
+  resolution_brief: Name bed bug control and who it helps in the first sentence.
+- id: what-are-bed-bugs
+  source_tier: consensus
+  source_name: summit-new-jersey-united-states--bed-bug-exterminator#What are bed bugs
+  topics:
+  - What bed bugs look like
+  - How bed bugs feed
+  - The bed bug life cycle from egg to adult
+  resolution_brief: Explain what bed bugs are, how they feed and how they grow, so a worried reader knows what they are dealing with.
+- id: signs-of-bed-bugs
+  source_tier: consensus
+  source_name: summit-new-jersey-united-states--bed-bug-exterminator#Signs of bed bugs
+  topics:
+  - Bites in a line or cluster on the skin
+  - Small blood spots on sheets
+  - Shed skins and eggs along mattress seams
+  - A musty smell in the bedroom
+  resolution_brief: Help the reader tell whether they have bed bugs from what they can see at home.
+- id: how-bed-bugs-get-in
+  source_tier: consensus
+  source_name: summit-new-jersey-united-states--bed-bug-exterminator#How bed bugs get into a home
+  topics:
+  - Luggage and travel
+  - Used furniture and mattresses
+  - Shared walls and hallways in apartment buildings
+  resolution_brief: Explain how bed bugs get into a home and spread between units.
+- id: inspection-and-treatment
+  source_tier: client_fact
+  source_name: services/bed-bugs.md
+  topics:
+  - Inspection by a licensed technician before any quote
+  - Whole-room heat treatment the same day
+  - One follow-up visit two weeks after treatment
+  - How heat reaches bed bugs at every life stage
+  - Heat treatment compared with chemical sprays
+  resolution_brief: Walk through what the company does, from the inspection to the follow-up, and why heat is used.
+- id: preparing-for-treatment
+  source_tier: client_fact
+  source_name: services/bed-bugs.md
+  topics:
+  - Written preparation list given at the inspection
+  - Washing and drying bedding on high heat
+  - Clearing clutter around the bed
+  resolution_brief: Tell the reader what they do before treatment day.
+- id: diy-vs-professional
+  source_tier: consensus
+  source_name: summit-new-jersey-united-states--bed-bug-exterminator#DIY bed bug treatment vs professional
+  topics:
+  - Store-bought sprays and foggers
+  - Why bed bugs hide where sprays do not reach
+  resolution_brief: Compare treating bed bugs yourself with professional treatment, without claims about this company.
+- id: same-technician
+  source_tier: client_fact
+  source_name: business/info.md
+  topics:
+  - The same technician inspects, treats and follows up
+  resolution_brief: Explain that one technician handles the job from start to finish.
+- id: guarantee
+  source_tier: consensus
+  source_name: summit-new-jersey-united-states--bed-bug-exterminator#Bed bug treatment guarantee
+  topics:
+  - Treatment guarantee
+  - Free re-treatment if bed bugs come back
+  resolution_brief: Say what happens if bed bugs come back after treatment.
+- id: cost
+  source_tier: client_fact
+  source_name: services/bed-bugs.md
+  topics:
+  - Price quoted after the inspection
+  - What changes the cost of bed bug treatment
+  resolution_brief: Explain how pricing works and what changes the cost.
+- id: owner
+  source_tier: client_fact
+  source_name: business/info.md
+  topics:
+  - Owner is a New Jersey licensed pesticide applicator
+  resolution_brief: Introduce the owner, from the business record.
+- id: testimonials
+  source_tier: client_fact
+  source_name: customers/google-reviews-by-page.md
+  topics:
+  - Sourced customer quotes
+  resolution_brief: Use one sourced customer quote as written.
+- id: prevention-after-treatment
+  source_tier: consensus
+  source_name: summit-new-jersey-united-states--bed-bug-exterminator#Preventing bed bugs from coming back
+  topics:
+  - Checking hotel rooms when traveling
+  - Inspecting used furniture before bringing it home
+  - Mattress and box spring encasements
+  resolution_brief: Tell the reader how to keep bed bugs from coming back.
+- id: service-area
+  source_tier: client_fact
+  source_name: locations/summit/geo-areas.md
+  topics:
+  - Towns the Summit office serves
+  resolution_brief: Name the towns technicians drive out to from the Summit office.
+- id: office
+  source_tier: client_fact
+  source_name: locations/summit/info.md
+  topics:
+  - Address
+  - Phone
+  resolution_brief: Give the office address and phone number.
+- id: hours
+  source_tier: client_fact
+  source_name: business/info.md
+  topics:
+  - Office hours
+  resolution_brief: Give the office hours.
+- id: faq
+  source_tier: default
+  source_name: faq
+  topics: []
+  resolution_brief: Answer three questions people ask before booking bed bug treatment.
+- id: cta-banner
+  source_tier: default
+  source_name: cta-banner
+  topics: []
+  resolution_brief: Close with how to book an inspection.
+borrowed_bans: []
+omission_waivers: []

@@ -13,6 +13,9 @@ routes:
     tree_parent: /
     page_role: city_service
     office: summit
+    pages:
+      - service/sports-injury
+      - city/summit/sports-injury
     services:
       - sports-injury
   - route: /services/pelvic-floor/
@@ -23,6 +26,9 @@ routes:
     tree_parent: /
     page_role: city_service
     office: summit
+    pages:
+      - service/pelvic-floor
+      - city/summit/pelvic-floor
     services:
       - pelvic-floor
   - route: /services/post-surgical-rehab/
@@ -33,6 +39,9 @@ routes:
     tree_parent: /
     page_role: city_service
     office: summit
+    pages:
+      - service/post-surgical-rehab
+      - city/summit/post-surgical-rehab
     services:
       - post-surgical-rehab
   - route: /locations/summit/

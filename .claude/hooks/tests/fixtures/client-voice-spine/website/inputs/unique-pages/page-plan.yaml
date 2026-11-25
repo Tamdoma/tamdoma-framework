@@ -1,0 +1,43 @@
+routes:
+  - route: /
+    name: Home
+    type: HOME
+    page_type: HOME
+    keyword: pest control summit nj
+    page_role: home
+  - route: /bed-bugs/
+    name: Bed Bug Control
+    type: SERVICE
+    page_type: SERVICE
+    keyword: bed bug exterminator summit nj
+    tree_parent: /
+    page_role: city_service
+    pages:
+      - service/bed-bugs
+      - city/summit/bed-bugs
+    services:
+      - bed-bugs
+  - route: /bed-bugs/new-providence-nj/
+    name: Bed Bug Control in New Providence
+    type: SERVICE-LOCATION
+    page_type: SERVICE-LOCATION
+    keyword: bed bug exterminator new providence nj
+    tree_parent: /bed-bugs/
+    page_role: city_service
+    pages:
+      - city/new-providence/bed-bugs
+    services:
+      - bed-bugs
+    area: New Providence
+  - route: /bed-bugs/chatham-nj/
+    name: Bed Bug Control in Chatham
+    type: SERVICE-LOCATION
+    page_type: SERVICE-LOCATION
+    keyword: bed bug exterminator chatham nj
+    tree_parent: /bed-bugs/
+    page_role: city_service
+    pages:
+      - city/chatham/bed-bugs
+    services:
+      - bed-bugs
+    area: Chatham

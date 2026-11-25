@@ -1,0 +1,272 @@
+stem: service
+template_type: SERVICE
+routes:
+- /bed-bugs/
+blocks: []
+required_sections:
+- section_id: hero-centered
+  source:
+    kind: default
+    ref: hero-centered
+  required_topics: []
+  resolution_brief: Name bed bug control and who it helps in the first sentence.
+  word_ceiling: 70
+- section_id: what-are-bed-bugs
+  source:
+    kind: consensus
+    ref: summit-new-jersey-united-states--bed-bug-exterminator#What are bed bugs
+  required_topics:
+  - topic: What bed bugs look like
+    source:
+      kind: consensus
+      ref: summit-new-jersey-united-states--bed-bug-exterminator#What are bed bugs
+  - topic: How bed bugs feed
+    source:
+      kind: consensus
+      ref: summit-new-jersey-united-states--bed-bug-exterminator#What are bed bugs
+  - topic: The bed bug life cycle from egg to adult
+    source:
+      kind: consensus
+      ref: summit-new-jersey-united-states--bed-bug-exterminator#What are bed bugs
+  heading_directive: Explain what bed bugs are
+  resolution_brief: Explain what bed bugs are, how they feed and how they grow, so a worried reader knows what they are dealing with.
+  word_ceiling: 150
+- section_id: signs-of-bed-bugs
+  source:
+    kind: consensus
+    ref: summit-new-jersey-united-states--bed-bug-exterminator#Signs of bed bugs
+  required_topics:
+  - topic: Bites in a line or cluster on the skin
+    source:
+      kind: consensus
+      ref: summit-new-jersey-united-states--bed-bug-exterminator#Signs of bed bugs
+  - topic: Small blood spots on sheets
+    source:
+      kind: consensus
+      ref: summit-new-jersey-united-states--bed-bug-exterminator#Signs of bed bugs
+  - topic: Shed skins and eggs along mattress seams
+    source:
+      kind: consensus
+      ref: summit-new-jersey-united-states--bed-bug-exterminator#Signs of bed bugs
+  - topic: A musty smell in the bedroom
+    source:
+      kind: consensus
+      ref: summit-new-jersey-united-states--bed-bug-exterminator#Signs of bed bugs
+  heading_directive: Name the signs of bed bugs
+  resolution_brief: Help the reader tell whether they have bed bugs from what they can see at home.
+  word_ceiling: 150
+- section_id: how-bed-bugs-get-in
+  source:
+    kind: consensus
+    ref: summit-new-jersey-united-states--bed-bug-exterminator#How bed bugs get into a home
+  required_topics:
+  - topic: Luggage and travel
+    source:
+      kind: consensus
+      ref: summit-new-jersey-united-states--bed-bug-exterminator#How bed bugs get into a home
+  - topic: Used furniture and mattresses
+    source:
+      kind: consensus
+      ref: summit-new-jersey-united-states--bed-bug-exterminator#How bed bugs get into a home
+  - topic: Shared walls and hallways in apartment buildings
+    source:
+      kind: consensus
+      ref: summit-new-jersey-united-states--bed-bug-exterminator#How bed bugs get into a home
+  resolution_brief: Explain how bed bugs get into a home and spread between units.
+  word_ceiling: 140
+- section_id: inspection-and-treatment
+  source:
+    kind: client_fact
+    ref: services/bed-bugs.md
+  required_topics:
+  - topic: Inspection by a licensed technician before any quote
+    source:
+      kind: client_fact
+      ref: services/bed-bugs.md
+  - topic: Whole-room heat treatment the same day
+    source:
+      kind: client_fact
+      ref: services/bed-bugs.md
+  - topic: One follow-up visit two weeks after treatment
+    source:
+      kind: client_fact
+      ref: services/bed-bugs.md
+  - topic: How heat reaches bed bugs at every life stage
+    source:
+      kind: consensus
+      ref: summit-new-jersey-united-states--bed-bug-exterminator#How heat treatment works
+  - topic: Heat treatment compared with chemical sprays
+    source:
+      kind: consensus
+      ref: summit-new-jersey-united-states--bed-bug-exterminator#Heat vs chemical bed bug treatment
+  heading_directive: Explain the inspection and treatment
+  resolution_brief: Walk through what the company does, from the inspection to the follow-up, and why heat is used.
+  word_ceiling: 90
+- section_id: preparing-for-treatment
+  source:
+    kind: client_fact
+    ref: services/bed-bugs.md
+  required_topics:
+  - topic: Written preparation list given at the inspection
+    source:
+      kind: client_fact
+      ref: services/bed-bugs.md
+  - topic: Washing and drying bedding on high heat
+    source:
+      kind: consensus
+      ref: summit-new-jersey-united-states--bed-bug-exterminator#How to prepare for bed bug treatment
+  - topic: Clearing clutter around the bed
+    source:
+      kind: consensus
+      ref: summit-new-jersey-united-states--bed-bug-exterminator#How to prepare for bed bug treatment
+  resolution_brief: Tell the reader what they do before treatment day.
+  word_ceiling: 120
+- section_id: diy-vs-professional
+  source:
+    kind: consensus
+    ref: summit-new-jersey-united-states--bed-bug-exterminator#DIY bed bug treatment vs professional
+  required_topics:
+  - topic: Store-bought sprays and foggers
+    source:
+      kind: consensus
+      ref: summit-new-jersey-united-states--bed-bug-exterminator#DIY bed bug treatment vs professional
+  - topic: Why bed bugs hide where sprays do not reach
+    source:
+      kind: consensus
+      ref: summit-new-jersey-united-states--bed-bug-exterminator#DIY bed bug treatment vs professional
+  resolution_brief: Compare treating bed bugs yourself with professional treatment, without claims about this company.
+  word_ceiling: 140
+- section_id: same-technician
+  source:
+    kind: client_fact
+    ref: business/info.md
+  required_topics:
+  - topic: The same technician inspects, treats and follows up
+    source:
+      kind: client_fact
+      ref: business/info.md
+  resolution_brief: Explain that one technician handles the job from start to finish.
+  word_ceiling: 100
+- section_id: guarantee
+  source:
+    kind: consensus
+    ref: summit-new-jersey-united-states--bed-bug-exterminator#Bed bug treatment guarantee
+  required_topics:
+  - topic: Treatment guarantee
+    source:
+      kind: consensus
+      ref: summit-new-jersey-united-states--bed-bug-exterminator#Bed bug treatment guarantee
+  - topic: Free re-treatment if bed bugs come back
+    source:
+      kind: consensus
+      ref: summit-new-jersey-united-states--bed-bug-exterminator#Bed bug treatment guarantee
+  resolution_brief: Say what happens if bed bugs come back after treatment.
+  word_ceiling: 90
+- section_id: cost
+  source:
+    kind: client_fact
+    ref: services/bed-bugs.md
+  required_topics:
+  - topic: Price quoted after the inspection
+    source:
+      kind: client_fact
+      ref: services/bed-bugs.md
+  - topic: What changes the cost of bed bug treatment
+    source:
+      kind: consensus
+      ref: summit-new-jersey-united-states--bed-bug-exterminator#Bed bug treatment cost
+  resolution_brief: Explain how pricing works and what changes the cost.
+  word_ceiling: 100
+- section_id: owner
+  source:
+    kind: client_fact
+    ref: business/info.md
+  required_topics:
+  - topic: Owner is a New Jersey licensed pesticide applicator
+    source:
+      kind: client_fact
+      ref: business/info.md
+  resolution_brief: Introduce the owner, from the business record.
+  word_ceiling: 90
+- section_id: testimonials
+  source:
+    kind: client_fact
+    ref: customers/google-reviews-by-page.md
+  required_topics:
+  - topic: Sourced customer quotes
+    source:
+      kind: client_fact
+      ref: customers/google-reviews-by-page.md
+  resolution_brief: Use one sourced customer quote as written.
+  word_ceiling: 100
+- section_id: prevention-after-treatment
+  source:
+    kind: consensus
+    ref: summit-new-jersey-united-states--bed-bug-exterminator#Preventing bed bugs from coming back
+  required_topics:
+  - topic: Checking hotel rooms when traveling
+    source:
+      kind: consensus
+      ref: summit-new-jersey-united-states--bed-bug-exterminator#Preventing bed bugs from coming back
+  - topic: Inspecting used furniture before bringing it home
+    source:
+      kind: consensus
+      ref: summit-new-jersey-united-states--bed-bug-exterminator#Preventing bed bugs from coming back
+  - topic: Mattress and box spring encasements
+    source:
+      kind: consensus
+      ref: summit-new-jersey-united-states--bed-bug-exterminator#Preventing bed bugs from coming back
+  resolution_brief: Tell the reader how to keep bed bugs from coming back.
+  word_ceiling: 140
+- section_id: service-area
+  source:
+    kind: client_fact
+    ref: locations/summit/geo-areas.md
+  required_topics:
+  - topic: Towns the Summit office serves
+    source:
+      kind: client_fact
+      ref: locations/summit/geo-areas.md
+  resolution_brief: Name the towns technicians drive out to from the Summit office.
+  word_ceiling: 80
+- section_id: office
+  source:
+    kind: client_fact
+    ref: locations/summit/info.md
+  required_topics:
+  - topic: Address
+    source:
+      kind: client_fact
+      ref: locations/summit/info.md
+  - topic: Phone
+    source:
+      kind: client_fact
+      ref: locations/summit/info.md
+  resolution_brief: Give the office address and phone number.
+  word_ceiling: 80
+- section_id: hours
+  source:
+    kind: client_fact
+    ref: business/info.md
+  required_topics:
+  - topic: Office hours
+    source:
+      kind: client_fact
+      ref: business/info.md
+  resolution_brief: Give the office hours.
+  word_ceiling: 50
+- section_id: faq
+  source:
+    kind: default
+    ref: faq
+  required_topics: []
+  resolution_brief: Answer three questions people ask before booking bed bug treatment.
+  word_ceiling: 220
+- section_id: cta-banner
+  source:
+    kind: default
+    ref: cta-banner
+  required_topics: []
+  resolution_brief: Close with how to book an inspection.
+  word_ceiling: 40
+prohibited_sections: []

@@ -1,0 +1,96 @@
+stem: town
+template_type: SERVICE-LOCATION
+routes:
+- /bed-bugs/new-providence-nj/
+- /bed-bugs/chatham-nj/
+blocks: []
+required_sections:
+- section_id: hero-centered
+  source:
+    kind: default
+    ref: hero-centered
+  required_topics: []
+  resolution_brief: Name bed bug control in the town and who it helps in the first sentence.
+  word_ceiling: 70
+- section_id: local-intro
+  source:
+    kind: client_fact
+    ref: locations/summit/geo-areas.md
+  required_topics:
+  - topic: Bed bug calls from homes in the town
+    source:
+      kind: client_fact
+      ref: locations/summit/geo-areas.md
+  resolution_brief: Open with what bed bug work in the town looks like, from the local area content for the town.
+  word_ceiling: 120
+- section_id: signs-of-bed-bugs
+  source:
+    kind: consensus
+    ref: summit-new-jersey-united-states--bed-bug-exterminator#Signs of bed bugs
+  required_topics:
+  - topic: Bites in a line or cluster on the skin
+    source:
+      kind: consensus
+      ref: summit-new-jersey-united-states--bed-bug-exterminator#Signs of bed bugs
+  - topic: Shed skins and eggs along mattress seams
+    source:
+      kind: consensus
+      ref: summit-new-jersey-united-states--bed-bug-exterminator#Signs of bed bugs
+  resolution_brief: Help the reader tell whether they have bed bugs.
+  word_ceiling: 120
+- section_id: inspection-and-treatment
+  source:
+    kind: client_fact
+    ref: services/bed-bugs.md
+  required_topics:
+  - topic: Inspection by a licensed technician before any quote
+    source:
+      kind: client_fact
+      ref: services/bed-bugs.md
+  - topic: Whole-room heat treatment the same day
+    source:
+      kind: client_fact
+      ref: services/bed-bugs.md
+  - topic: One follow-up visit two weeks after treatment
+    source:
+      kind: client_fact
+      ref: services/bed-bugs.md
+  resolution_brief: Say what the company does, from the inspection to the follow-up.
+  word_ceiling: 120
+- section_id: local-area
+  source:
+    kind: client_fact
+    ref: locations/summit/geo-areas.md
+  required_topics:
+  - topic: Neighbourhoods, landmarks and community in the town
+    source:
+      kind: client_fact
+      ref: locations/summit/geo-areas.md
+  resolution_brief: 'Describe the town from its local area content: neighbourhoods, landmarks, community and local history.'
+  word_ceiling: 140
+- section_id: testimonials
+  source:
+    kind: client_fact
+    ref: customers/google-reviews-by-page.md
+  required_topics:
+  - topic: Sourced customer quotes
+    source:
+      kind: client_fact
+      ref: customers/google-reviews-by-page.md
+  resolution_brief: Use one sourced customer quote as written.
+  word_ceiling: 100
+- section_id: faq
+  source:
+    kind: default
+    ref: faq
+  required_topics: []
+  resolution_brief: Answer two questions people in the town ask before booking.
+  word_ceiling: 160
+- section_id: cta-banner
+  source:
+    kind: default
+    ref: cta-banner
+  required_topics: []
+  resolution_brief: Close with how to book an inspection.
+  word_ceiling: 40
+prohibited_sections: []

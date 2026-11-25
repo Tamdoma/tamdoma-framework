@@ -1650,6 +1650,90 @@ describe('stage 4: write', () => {
     });
   });
 
+  // writers-write-full-unique-pages criteria 1-3 and 8: one real capture-website.ts --case unique-pages run
+  // (prep, write-batch slots, content-writing-verify in one scratch consumer), replayed here. The written
+  // pages are read by the reviewing seat; these tests check only that the run wrote what the criteria read:
+  // an 18-section service page and two town pages marked with sibling_place, each with its own area rows.
+  describe('website lane (replayed unique-pages run: 18-section service page and two town pages)', () => {
+    type UniqueSpec = WebSpec & {
+      route: string;
+      inputs: WebSpec['inputs'] & {
+        sibling_place?: { parent_route: string };
+        area_facts?: { place: string }[];
+        internal_links: { to_route: string; section?: string }[];
+      };
+    };
+    const UNIQUE: string = websiteCaseDir('unique-pages');
+    const UNIQUE_WS: string = path.join(UNIQUE, 'artifacts', 'workspaces', 'website');
+    const UNIQUE_INPUTS: string = path.join(websiteRoot, 'inputs', 'unique-pages');
+    const SERVICE_ROUTE = '/bed-bugs/';
+    const TOWNS: Record<string, string> = { '/bed-bugs/new-providence-nj/': 'New Providence', '/bed-bugs/chatham-nj/': 'Chatham' };
+    const uniqueRecorded = (...rel: string[]): string => {
+      const file: string = path.join(UNIQUE_WS, ...rel);
+      expect(fs.existsSync(file), 'missing unique-pages recording file: ' + path.relative(repoRoot, file)).toBe(true);
+      return file;
+    };
+    const uniqueUnits = (): WebUnit[] => loadYamlFile<WebManifest>(uniqueRecorded(WEB_CONTENT_DIR, 'manifest.yaml')).units;
+    const uniqueSpec = (route: string): UniqueSpec => {
+      const unit: WebUnit | undefined = uniqueUnits().find((entry) => entry.route === route);
+      expect(unit, 'unique-pages manifest unit for ' + route).toBeDefined();
+      return loadYamlFile<UniqueSpec>(uniqueRecorded(path.relative('/' + WEB_WS_REL, (unit as WebUnit).spec_path)));
+    };
+
+    test('meta.json records the real capture-website.ts --case unique-pages run: prep, write slots, verify', () => {
+      const file: string = path.join(UNIQUE, 'meta.json');
+      expect(fs.existsSync(file), 'missing unique-pages recording: ' + path.relative(repoRoot, file)).toBe(true);
+      const meta = readJson<{ case: string; capture_command: string; source_revision: string; sessions: { label: string }[] }>(file);
+      expect(meta.case).toBe('unique-pages');
+      expect(meta.capture_command).toBe('bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case unique-pages');
+      expect(meta.source_revision).toMatch(/^[0-9a-f]{40}$/);
+      const labels: string[] = meta.sessions.map((session) => session.label);
+      expect([labels[0], labels.at(-1)]).toEqual(['prep', 'verify']);
+      expect(labels.slice(1, -1).length).toBeGreaterThan(0);
+      for (const label of labels.slice(1, -1)) expect(label).toMatch(/^write-\d+$/);
+    });
+
+    test('prep carried 18 sections to the service page and marked only the two town pages, each with its own area rows', () => {
+      const service: UniqueSpec = uniqueSpec(SERVICE_ROUTE);
+      expect(service.inputs.sections).toEqual(joinRoute(readWireframes(path.join(UNIQUE_INPUTS, 'wireframes')), SERVICE_ROUTE).sections);
+      expect(service.inputs.sections.length).toBe(18);
+      for (const route of ['/', SERVICE_ROUTE]) expect(Object.keys(uniqueSpec(route).inputs), route).not.toContain('sibling_place');
+      for (const [route, place] of Object.entries(TOWNS)) {
+        const town: UniqueSpec = uniqueSpec(route);
+        expect(town.inputs.sibling_place, route).toEqual({ parent_route: SERVICE_ROUTE });
+        expect(town.inputs.internal_links.filter((link) => link.section === undefined && link.to_route === SERVICE_ROUTE), route).toHaveLength(1);
+        const places: string[] = (town.inputs.area_facts ?? []).map((row) => row.place);
+        expect(places.length, route + ' area rows').toBeGreaterThan(0);
+        expect([...new Set(places)], route).toEqual([place]);
+      }
+    });
+
+    test('every page carries its spec sections in order and the real check-writing-pages.ts returns no findings', () => {
+      const project: TempProjectRoot = createTempProjectRoot('client-voice-spine-unique-pages-');
+      tmpRoots.push(project.root);
+      fs.mkdirSync(path.dirname(path.join(project.root, WEB_WS_REL)), { recursive: true });
+      fs.cpSync(UNIQUE_WS, path.join(project.root, WEB_WS_REL), { recursive: true, dereference: true });
+      fs.symlinkSync(path.join(repoRoot, '.claude'), path.join(project.root, '.claude'));
+      for (const unit of uniqueUnits()) {
+        const page: string = fs.readFileSync(uniqueRecorded(WEB_CONTENT_DIR, unit.path), 'utf8');
+        const markers: string[] = [...page.matchAll(/^<!-- section: ([\w-]+) -->$/gm)].map((m) => m[1]);
+        expect(markers, unit.unit_id + ' section markers').toEqual(uniqueSpec(unit.route).inputs.sections);
+      }
+      const origCwd: string = process.cwd();
+      process.chdir(project.root);
+      try {
+        const findings: WritingPageFinding[] = checkWritingPages({
+          contentRoot: path.join(project.root, WEB_WS_REL, WEB_CONTENT_DIR),
+          manifestPath: path.join(project.root, WEB_WS_REL, WEB_CONTENT_DIR, 'manifest.yaml'),
+          properNounEvidencePath: path.join(UNIQUE_INPUTS, 'business'),
+        });
+        expect(findings).toEqual([]);
+      } finally {
+        process.chdir(origCwd);
+      }
+    });
+  });
+
   describe('satellite lane (recorded claude-sonnet-5-5/high run on the Summit seed)', () => {
     // One real makeRepo+prepare-briefs run feeds (a), (b) and (e): each briefs
     // snapshot is taken before (e) writes bodies/evidence/pages around it.
