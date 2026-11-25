@@ -15,5 +15,7 @@ units:
     wireframe_path: null
     mockup_path: null
     design_evidence_path: null
-    assignment_manifest_path: null
+    photo_map_path: null
+    photo_notes_path: null
+    source_paths: []
     status: pending

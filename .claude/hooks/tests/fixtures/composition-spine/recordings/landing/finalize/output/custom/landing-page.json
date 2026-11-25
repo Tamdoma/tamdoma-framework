@@ -11,7 +11,7 @@
       "order": 1,
       "component": "comp-hero-home",
       "variant": "base",
-      "rationale": "Hero headline and subheadline lead, with the button and its click trigger directly beneath per the writer's designer notes. Base variant: no mockup or media is bound in batch mode, so no photo is assigned. The CTA scrolls to the on-page form, which is the page's only action.",
+      "rationale": "Hero headline, subheadline, button and click trigger map to the only hero component. Base variant because no photo map or photo was supplied. The button points to the form section on this page, per the writer note that hero, form and final CTA share one label.",
       "content_source": "hero",
       "shape": "hero",
       "binding": {
@@ -23,9 +23,9 @@
           "body": { "ref": "hero" },
           "ctaText": { "ref": "hero" },
           "ctaHref": { "literal": "#form-section" },
-          "ctaNote": { "ref": "hero" }
+          "clickTrigger": { "ref": "hero" }
         },
-        "shown": ["heading", "body", "ctaText", "ctaHref", "ctaNote"]
+        "shown": ["heading", "body", "ctaText", "ctaHref", "clickTrigger"]
       },
       "background": "",
       "decorations": [],
@@ -35,7 +35,7 @@
       "order": 2,
       "component": "comp-section-content",
       "variant": "base",
-      "rationale": "Problem statement is short narrative prose, so it takes the prose path of comp-section-content on the inherited canvas surface.",
+      "rationale": "Problem statement is short narrative prose, which is the prose path of comp-section-content.",
       "content_source": "problem",
       "shape": "body-prose",
       "binding": {
@@ -55,7 +55,7 @@
       "order": 3,
       "component": "comp-section-content",
       "variant": "base",
-      "rationale": "Solution is a headline plus two prose paragraphs. comp-section-content carries it on the warm paper surface to separate the answer from the problem above.",
+      "rationale": "Solution is a headline plus two prose paragraphs. comp-section-content carries it. Paper surface separates the answer from the problem above.",
       "content_source": "solution",
       "shape": "body-prose",
       "binding": {
@@ -76,7 +76,7 @@
       "order": 4,
       "component": "comp-section-content",
       "variant": "base",
-      "rationale": "Three benefit headline-plus-copy items. The component map has no feature-list component, so comp-section-content renders the three benefits as prose items in writer order. Missing component: a feature-item block would fit this content better.",
+      "rationale": "Three benefits with headline and supporting copy. The component map has no feature-item component, so the benefits render as prose in comp-section-content, in writer order. Missing: a dedicated feature-grid component.",
       "content_source": "benefits",
       "shape": "body-prose",
       "binding": {
@@ -84,9 +84,9 @@
         "sources": ["benefits"],
         "component": "comp-section-content",
         "props": {
-          "items": { "ref": ["benefits#primary-benefit", "benefits#benefit-2", "benefits#benefit-3"] }
+          "body": { "ref": ["benefits#primary-benefit", "benefits#benefit-2", "benefits#benefit-3"] }
         },
-        "shown": ["items"]
+        "shown": ["body"]
       },
       "background": "",
       "decorations": [],
@@ -96,7 +96,7 @@
       "order": 5,
       "component": "comp-section-content",
       "variant": "base",
-      "rationale": "Three numbered steps under a headline. The component map has no process-steps component, so comp-section-content renders the ordered list through its prose path. Missing component: a steps component would fit this content better.",
+      "rationale": "Three numbered steps. The component map has no steps component, so the ordered list renders through the prose path of comp-section-content. Missing: a dedicated process-steps component.",
       "content_source": "mechanism",
       "shape": "body-prose",
       "binding": {
@@ -117,54 +117,28 @@
       "order": 6,
       "component": "comp-section-content",
       "variant": "base",
-      "rationale": "Proof narrative: the founder About paragraph is the largest proof element with Priya Raman's name and role, the service line sits under its own label so it does not read as the free review's deliverable, and the two testimonials render smaller with their role-and-place attributions as written. The stats slice of the same source renders in the banded stats section that follows.",
+      "rationale": "Proof holds the founder story, two client stats as sentences, the service line under its label, and two testimonials. The stats are sentences, not value and label pairs, and the map has no testimonial component, so the section renders as prose in writer order. The writer asks for the founder paragraph as the largest proof element and smaller testimonials; that sizing needs build styling. Ink surface sets proof apart.",
       "content_source": "proof",
-      "consumer": "proof-story",
       "shape": "body-prose",
       "binding": {
-        "consumer_id": "proof-story",
+        "consumer_id": "proof",
         "sources": ["proof"],
         "component": "comp-section-content",
         "props": {
           "heading": { "ref": "proof#headline" },
-          "body": { "ref": "proof#founder-story" },
-          "serviceLine": { "ref": "proof#what-ledgerline-does-for-its-clients" },
-          "testimonials": { "ref": "proof#what-clients-say-about-working-with-ledgerline" }
+          "body": { "ref": ["proof#founder-story", "proof#stats", "proof#what-ledgerline-does-for-its-clients", "proof#what-clients-say-about-working-with-ledgerline"] }
         },
-        "shown": ["heading", "body", "serviceLine", "testimonials"],
-        "shared_with": ["proof-stats"]
+        "shown": ["heading", "body"]
       },
-      "background": "",
+      "background": "ink",
       "decorations": [],
       "wrapper": null
     },
     {
       "order": 7,
-      "component": "comp-section-stats",
-      "variant": "base",
-      "rationale": "The proof stats (client count across 22 states, restaurants-only since 2019) are stat callouts, so comp-section-stats in its banded treatment renders them with comp-block-stat per item. The component paints its own gradient surface.",
-      "content_source": "proof",
-      "consumer": "proof-stats",
-      "shape": "stats",
-      "binding": {
-        "consumer_id": "proof-stats",
-        "sources": ["proof"],
-        "component": "comp-section-stats",
-        "props": {
-          "stats": { "ref": "proof#stats" }
-        },
-        "shown": ["stats"],
-        "shared_with": ["proof-story"]
-      },
-      "background": { "component_owned": { "component": "comp-section-stats", "variant": "banded" } },
-      "decorations": [],
-      "wrapper": "grid-3col"
-    },
-    {
-      "order": 8,
       "component": "comp-section-cta",
       "variant": "base",
-      "rationale": "The four-field form is the page's single action, placed after proof and before the FAQ per the writer's notes. The map has no form component, so comp-section-cta (needs-creation) carries the form; this composition defines its form props. The copy gives no delivery endpoint, so the form self-posts to the offer route and delivery stays UNVERIFIED.",
+      "rationale": "Form section is the page's one action: four fields and a submit button. comp-section-cta is the only action component; as a needs-creation entry, this composition defines its form props (fields, submitLabel, action). The copy gives no delivery endpoint, so action is a self-post to /offer-a and delivery stays UNVERIFIED. Placed after proof and before FAQ per the writer note.",
       "content_source": "form",
       "shape": "cta",
       "binding": {
@@ -185,10 +159,10 @@
       "wrapper": null
     },
     {
-      "order": 9,
+      "order": 8,
       "component": "comp-section-content",
       "variant": "base",
-      "rationale": "Five objection questions with short answers. The component map has no FAQ component, so comp-section-content renders the question-and-answer pairs in writer order through its prose path. Missing component: an FAQ accordion or list would fit this content better.",
+      "rationale": "Five question and answer pairs. The component map has no FAQ component, so they render as prose in comp-section-content. Missing: a dedicated FAQ component.",
       "content_source": "faq",
       "shape": "body-prose",
       "binding": {
@@ -196,27 +170,19 @@
         "sources": ["faq"],
         "component": "comp-section-content",
         "props": {
-          "items": {
-            "ref": [
-              "faq#is-it-really-free",
-              "faq#what-do-i-get-back",
-              "faq#how-much-of-my-books-does-the-review-cover",
-              "faq#my-bookkeeper-already-does-my-books",
-              "faq#which-pos-systems-do-you-work-with"
-            ]
-          }
+          "body": { "ref": "faq" }
         },
-        "shown": ["items"]
+        "shown": ["body"]
       },
       "background": "",
       "decorations": [],
       "wrapper": null
     },
     {
-      "order": 10,
+      "order": 9,
       "component": "comp-section-cta",
       "variant": "base",
-      "rationale": "Writer-supplied final CTA, not an invented closing CTA. It uses the same button label as the hero and form and scrolls back to the on-page form. The ink surface sets it apart as the closing action.",
+      "rationale": "Final CTA is written copy, not an added closing CTA. Headline plus button with click trigger. The button links to the form section on this page with the same label as the hero and form buttons. Hero surface gives the closing band contrast.",
       "content_source": "final-cta",
       "shape": "cta",
       "binding": {
@@ -230,7 +196,7 @@
         },
         "shown": ["heading", "ctaText", "ctaHref"]
       },
-      "background": "ink",
+      "background": "hero",
       "decorations": [],
       "wrapper": null
     }
