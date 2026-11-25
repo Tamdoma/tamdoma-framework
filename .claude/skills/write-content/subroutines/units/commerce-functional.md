@@ -75,7 +75,7 @@ Writes micro-copy and supporting content for functional commerce pages (cart, ch
 | File | Purpose |
 |------|---------|
 | Unit spec YAML at `work.items[].spec_path` (batch) or `unit_spec_path` input (direct) | All page data |
-| `source_paths` entries (`inputs.voice.sources`, then `inputs.voc.research_path`) | Voice sources, then customer-words research, read whole and in order |
+| Every `source_paths` entry (`inputs.voice.sources`, then `inputs.voc.research_path`, then the record files) | Voice sources, customer-words research, then the business records this unit's facts live in, read whole and in order |
 | Run manifest (direct dispatch only) | Status tracking |
 | Existing artifact | Rewrites only |
 
@@ -84,8 +84,8 @@ Writes micro-copy and supporting content for functional commerce pages (cart, ch
 | File | If You Need This Data... |
 |------|--------------------------|
 | IA deliverable | It should be in `inputs.internal_links` and `inputs.sections` |
-| meta-mapping.md | It should be in `inputs.seo.*` |
-| Other business-folder files | Facts should be in the spec; voice arrives through `source_paths` |
+| meta-mapping.md | SEO data lives in the SEO plan; specs carry no SEO keys and the build reads the plan |
+| Business-folder files outside the unit's `source_paths` entries | Records the writer needs are on the unit's `source_paths` list; anything missing is a prep defect, name it under Open |
 | Other unit specs | Cross-unit work belongs in Finalize phase |
 
 ### Failure Mode
@@ -109,21 +109,16 @@ This surfaces the problem to prep phase where it belongs.
 **From Unit Spec (all required unless noted):**
 - `unit_id`: Functional page identifier -- one of: "cart", "checkout", "account", "wishlist", "order-tracking"
 - `route`: Route path
-- `inputs.seo.title`: SEO title (from meta-mapping)
-- `inputs.seo.h1`: Hero H1 (meta-mapping)
-- `inputs.seo.description`: Meta description (from meta-mapping) (used when present)
-- `inputs.business.name`: Brand/store name
 - `inputs.sections`: Ordered section ids (from wireframes)
 - `inputs.page_brief`: Stem blocks, prohibited topics and prohibited sections
 - `sections.<id>.brief`: Per-section brief (`required_topics`, `resolution_brief`, `word_ceiling`, optional `heading_directive`)
 - `inputs.internal_links`: Links to include (from IA)
 - `inputs.page_function`: The functional page type (cart | checkout | account | wishlist | order-tracking)
-- `inputs.trust_signals`: Trust elements to include (e.g. secure checkout badge, return policy, shipping guarantee) (used when present)
-- `inputs.support_contact`: Customer support info (email, phone, or chat link) (used when present)
 - `inputs.shipping_info`: Shipping policy summary (optional)
 - `inputs.return_policy`: Return/refund policy summary (optional)
 - `inputs.payment_methods`: Accepted payment methods (optional)
 - `inputs.voice`: Voice sources (`sources`, `neutral_draft_approval`)
+- `inputs.record_paths`: Business-record files the writer reads whole through `source_paths`; facts come from these records, never from spec copies
 
 **From Kit (pre-loaded):**
 - `kit/quickref.md`: Unit type map and quick checks
@@ -141,9 +136,6 @@ Read spec from `work.items[].spec_path` (batch) or `unit_spec_path` (direct). Ve
 **Required fields check:**
 ```yaml
 required:
-  - inputs.seo.title
-  - inputs.seo.h1
-  - inputs.business.name
   - inputs.voice
   - inputs.sections
   - sections.<id>.brief
@@ -200,7 +192,6 @@ Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard bo
 ### Step 9: Validate Output
 
 Run validation shortcuts:
-- [ ] H1 equals `inputs.seo.h1` verbatim
 - [ ] One section per `inputs.sections` id, in order
 - [ ] `inputs.page_function` items covered inside the spec's sections
 

@@ -76,7 +76,7 @@ Writes a single product comparison page based on a pre-generated unit spec. Prod
 | File | Purpose |
 |------|---------|
 | Unit spec YAML at `work.items[].spec_path` (batch) or `unit_spec_path` input (direct) | All page data |
-| `source_paths` entries (`inputs.voice.sources`, then `inputs.voc.research_path`) | Voice sources, then customer-words research, read whole and in order |
+| Every `source_paths` entry (`inputs.voice.sources`, then `inputs.voc.research_path`, then the record files) | Voice sources, customer-words research, then the business records this unit's facts live in, read whole and in order |
 | Run manifest (direct dispatch only) | Status tracking |
 | Existing artifact | Rewrites only |
 
@@ -85,9 +85,9 @@ Writes a single product comparison page based on a pre-generated unit spec. Prod
 | File | If You Need This Data... |
 |------|--------------------------|
 | IA deliverable | It should be in `inputs.internal_links` and `inputs.sections` |
-| meta-mapping.md | It should be in `inputs.seo.*` |
-| Product catalog | It should be in `inputs.products` fields |
-| Other business-folder files | Facts should be in the spec; voice arrives through `source_paths` |
+| meta-mapping.md | SEO data lives in the SEO plan; specs carry no SEO keys and the build reads the plan |
+| Product catalog files outside `source_paths` | Product facts live in the product records on the unit's `source_paths` list |
+| Business-folder files outside the unit's `source_paths` entries | Records the writer needs are on the unit's `source_paths` list; anything missing is a prep defect, name it under Open |
 | Other unit specs | Cross-unit work belongs in Finalize phase |
 
 ### Failure Mode
@@ -111,22 +111,16 @@ This surfaces the problem to prep phase where it belongs.
 **From Unit Spec (all required unless noted):**
 - `unit_id`: Comparison slug (e.g. "product-a-vs-product-b")
 - `route`: Route path
-- `inputs.seo.title`: SEO title (from meta-mapping)
-- `inputs.seo.h1`: Hero H1 (meta-mapping)
-- `inputs.seo.description`: Meta description (from meta-mapping) (used when present)
-- `inputs.seo.keywords`: Target keywords (used when present)
-- `inputs.business.name`: Brand/store name
 - `inputs.sections`: Ordered section ids (from wireframes)
 - `inputs.page_brief`: Stem blocks, prohibited topics and prohibited sections
 - `sections.<id>.brief`: Per-section brief (`required_topics`, `resolution_brief`, `word_ceiling`, optional `heading_directive`)
 - `inputs.internal_links`: Links to include (from IA)
 - `inputs.comparison_category`: Product category being compared, e.g. "wireless earbuds" (render-ready display label)
-- `inputs.products`: Products being compared, each with `name`, `route`, `key_features`, `specifications`, `price`, `pros`, `cons`, `best_for` (used when present)
-- `inputs.comparison_criteria`: Factors used for comparison (e.g. sound quality, battery life, comfort) (used when present)
+- `inputs.products`: Products being compared, each with `name`, `route`, `best_for` (used when present); everything else about a product comes from its record file
 - `inputs.quick_verdict`: One-line summary of which product wins and why (used when present)
 - `inputs.head_to_head_topics`: Specific aspects to compare in depth (optional)
-- `inputs.faq_items`: FAQ items about the comparison (optional)
 - `inputs.voice`: Voice sources (`sources`, `neutral_draft_approval`)
+- `inputs.record_paths`: Business-record files the writer reads whole through `source_paths`; facts come from these records, never from spec copies
 
 **From Kit (pre-loaded):**
 - `kit/quickref.md`: Unit type map and quick checks
@@ -143,9 +137,6 @@ Read spec from `work.items[].spec_path` (batch) or `unit_spec_path` (direct). Ve
 **Required fields check:**
 ```yaml
 required:
-  - inputs.seo.title
-  - inputs.seo.h1
-  - inputs.business.name
   - inputs.voice
   - inputs.sections
   - sections.<id>.brief
@@ -196,7 +187,6 @@ Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard bo
 ### Step 14: Validate Output
 
 Run validation shortcuts:
-- [ ] H1 equals `inputs.seo.h1` verbatim
 - [ ] One section per `inputs.sections` id, in order
 
 ### Step 15: Write Output File

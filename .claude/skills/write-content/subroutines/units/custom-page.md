@@ -63,7 +63,7 @@ Writes a single custom page based on a pre-generated unit spec. Produces one mar
 | File | Purpose |
 |------|---------|
 | Unit spec YAML at `work.items[].spec_path` (batch) or `unit_spec_path` input (direct) | All page data |
-| `source_paths` entries (`inputs.voice.sources`, then `inputs.voc.research_path`) | Voice sources, then customer-words research, read whole and in order |
+| Every `source_paths` entry (`inputs.voice.sources`, then `inputs.voc.research_path`, then the record files) | Voice sources, customer-words research, then the business records this unit's facts live in, read whole and in order |
 | Run manifest (direct dispatch only) | Status tracking |
 | Existing artifact | Rewrites only |
 
@@ -72,9 +72,9 @@ Writes a single custom page based on a pre-generated unit spec. Produces one mar
 | File | If You Need This Data... |
 |------|--------------------------|
 | IA deliverable | It should be in `inputs.internal_links`, `inputs.page_title` and `inputs.has_child_pages` |
-| meta-mapping.md | It should be in `inputs.seo.*` |
+| meta-mapping.md | SEO data lives in the SEO plan; specs carry no SEO keys and the build reads the plan |
 | Wireframes | It should be in `inputs.sections`, `inputs.page_brief` and `sections.<id>.brief` |
-| Other business-folder files | Facts should be in the spec; voice arrives through `source_paths` |
+| Business-folder files outside the unit's `source_paths` entries | Records the writer needs are on the unit's `source_paths` list; anything missing is a prep defect, name it under Open |
 | Other unit specs | Cross-unit work belongs in Finalize phase |
 
 ### Failure Mode
@@ -99,11 +99,6 @@ This surfaces the problem to prep phase where it belongs.
 **From Unit Spec (all required unless noted):**
 - `unit_id`: Page slug
 - `route`: Route path
-- `inputs.seo.title`: SEO title (from meta-mapping)
-- `inputs.seo.description`: Meta description (from meta-mapping) (used when present)
-- `inputs.seo.keywords`: Target keywords (used when present); `[]` or no key is valid
-- `inputs.business.name`: Business name
-- `inputs.seo.h1`: Hero H1 (meta-mapping)
 - `inputs.page_title`: Render-ready display label
 - `inputs.has_child_pages`: Boolean, true when the IA places other pages under this route
 - `inputs.sections`: Ordered section ids (from wireframes)
@@ -111,7 +106,7 @@ This surfaces the problem to prep phase where it belongs.
 - `sections.<id>.brief`: Per-section brief (`required_topics`, `resolution_brief`, `word_ceiling`, optional `heading_directive`)
 - `inputs.internal_links`: Links to include (from IA)
 - `inputs.voice`: Voice sources (`sources`, `neutral_draft_approval`)
-- `inputs.offices` (optional): `[{label, phone}]` office phones, present only when prep found `facts/gbp-profiles.yaml`
+- `inputs.record_paths`: Business-record files the writer reads whole through `source_paths`; facts come from these records, never from spec copies
 
 **From Kit (pre-loaded):**
 - `kit/quickref.md`: Unit type map and quick checks
@@ -129,9 +124,6 @@ Read spec from `work.items[].spec_path` (batch) or `unit_spec_path` input (direc
 **Required fields check:**
 ```yaml
 required:
-  - inputs.seo.title
-  - inputs.seo.h1
-  - inputs.business.name
   - inputs.voice
   - inputs.sections
   - sections.<id>.brief
@@ -141,7 +133,7 @@ required:
   - inputs.has_child_pages
 ```
 
-`inputs.seo.description` and `inputs.seo.keywords` are used when present. `[]` or no key passes.
+The spec carries no SEO keys; search metadata lives in the SEO plan.
 
 **If any required field is missing or null:**
 1. Update manifest (direct dispatch only): `status: failed`, `reason: "Missing [field]"`
@@ -167,12 +159,12 @@ Write the hero and every other section per `libraries/writer-brief.md` § 4, fro
 **Status pages.** This block applies when the section briefs ask the page to report an outcome: a form confirmation, a form error, a 404 or an unsubscribe. For these pages, the hero rules below take precedence over the hero form in `libraries/writer-brief.md` § 4 and the missing-line rule in `kit/contracts.md` § Render-Ready Field Contract.
 
 - Write 40-80 words for the page. No hook, no sales copy.
-- The hero is the H1 (`inputs.seo.h1` verbatim) and the outcome lines only, whatever the hero id. It has no hook, no value proposition and no CTA button line. These lines are absent by design, so do not report them missing.
-- The title tag and H1 state the outcome, because a form redirect loads a new page. Both come from the SEO plan. Keep `inputs.seo.h1` verbatim, and name an H1 that does not state the outcome under Handoff Notes `Open`. `noindex` stays with the SEO plan.
-- Confirmation (e.g. `/thank-you`): the H1 says the request arrived. Say what happens next and when. Give a time only when a spec field or a `source_paths` file states one, else give no time. Give the office phone numbers for an urgent need and one link onward.
-- Error (e.g. `/form-error`): the H1 says the form did not send and the request did not reach the business. No blame and no error codes. Give a link back to the form to retry, from `inputs.internal_links`, and the office phone numbers as the sure route.
+- The hero holds the outcome lines only, whatever the hero id. It has no hook, no value proposition and no CTA button line. These lines are absent by design, so do not report them missing.
+- The title tag and H1 state the outcome, because a form redirect loads a new page. Both live in the SEO plan, which the build reads; the writer never writes either. `noindex` stays with the SEO plan.
+- Confirmation (e.g. `/thank-you`): the hero says the request arrived. Say what happens next and when. Give a time only when a spec field or a `source_paths` file states one, else give no time. Give the office phone numbers for an urgent need and one link onward.
+- Error (e.g. `/form-error`): the hero says the form did not send and the request did not reach the business. No blame and no error codes. Give a link back to the form to retry, from `inputs.internal_links`, and the office phone numbers as the sure route.
 - Other (404, unsubscribe): say what happened and give one way forward.
-- Phones come only from `inputs.offices`. Write each `phone` with its `label` when present, and write a number several offices share once. When `inputs.offices` is absent or `[]`, write no phone and invent none.
+- Phones come only from the record files in `source_paths`. Write each office phone with its office name as the records give them, and write a number several offices share once. When no record carries a phone, write no phone and invent none.
 
 When `inputs.has_child_pages` is true, framing copy may say what the pages under this one cover and how they group. Never list child pages outside a `child-links` section: child-page enumeration anywhere else is a canonical source violation, and composition owns other child listings.
 
@@ -199,7 +191,6 @@ Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard bo
 ### Step 8: Validate Output
 
 - [ ] Structural outputs per `libraries/writer-brief.md` § Structural outputs
-- [ ] H1 equals `inputs.seo.h1` verbatim
 - [ ] One section per `inputs.sections` id, in order
 - [ ] No child-page enumeration outside the `child-links` section
 - [ ] Frontmatter `page_type: custom`
