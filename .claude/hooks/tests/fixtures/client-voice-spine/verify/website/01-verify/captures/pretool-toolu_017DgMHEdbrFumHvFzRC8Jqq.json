@@ -1,0 +1,17 @@
+{
+  "session_id": "655c3b7e-7c97-4de7-a248-febf777fa15d",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-7nKCod-copy-gates-cleanup-N4jyGZ-website-opus55-medium-consumer/655c3b7e-7c97-4de7-a248-febf777fa15d.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "d0252c06-43f6-4b08-9f0c-2d6b45183d39",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "test-verify",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/stage-6-website-verify-001.json"
+  },
+  "tool_use_id": "toolu_017DgMHEdbrFumHvFzRC8Jqq"
+}

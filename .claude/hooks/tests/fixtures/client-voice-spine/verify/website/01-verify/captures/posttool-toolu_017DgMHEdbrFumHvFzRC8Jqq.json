@@ -1,0 +1,26 @@
+{
+  "session_id": "655c3b7e-7c97-4de7-a248-febf777fa15d",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-7nKCod-copy-gates-cleanup-N4jyGZ-website-opus55-medium-consumer/655c3b7e-7c97-4de7-a248-febf777fa15d.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "d0252c06-43f6-4b08-9f0c-2d6b45183d39",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "test-verify",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/stage-6-website-verify-001.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "test-verify",
+    "status": "forked",
+    "agentId": "a3838117b9a52f366",
+    "result": "PASS\ncoverage_basis: scope=census; surface=every required unit-spec section on all 6 manifest pages plus every person/credential/affiliation surface on the write and review phases; renditions=written content deliverable markdown and business evidence records\n- [check-writing-pages.ts] Returned no findings across all 6 manifest pages (exit 0).\n- [unit-specs/*.yaml `inputs.sections`] All 25 required sections are present with real copy.\n- [find-repeated-passages.ts] Found no repeated passages across pages.\n- [/.spec/shared/business/] Every proper noun traces to a business record: Hollow Brook Physical Therapy, Dana Kessler PT DPT OCS, Maya Ortiz PT DPT, Sam Whitfield, R.S., Summit High School and the 5 nearby towns.\n- [repairs] Wrote `findings.json` with verdict `pass`. Emit wrote `repairs.json` with 0 units.\n\nOne problem sits outside both checks, so it did not change the verdict. In `service-pages/sports-injury.md`, the FAQ has an approved block saying self-pay is $135 per visit. `business/info.md` line 24 says $145, and the services and new-patients pages use $145. There is no write-review-copy log in `/.spec/workspaces/website/logs/writing/write-review-copy/`, so nothing flags this conflict.\n\nFiles are in `<consumer>/.spec/workspaces/website/logs/testing/test-verify/`:\n- Log: `2026-11-25-hollow-brook-content-writing-verify-stage-6.md`\n- `stage-6-website-verify-001/findings.json`\n- `stage-6-website-verify-001/repairs.json`",
+    "toolsUsedLine": "<tools-used-before-summary>Bash, Write</tools-used-before-summary>"
+  },
+  "tool_use_id": "toolu_017DgMHEdbrFumHvFzRC8Jqq",
+  "duration_ms": 67950
+}
