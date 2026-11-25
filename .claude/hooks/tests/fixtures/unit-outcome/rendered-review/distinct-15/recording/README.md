@@ -67,20 +67,19 @@ meaning, the new `label_lines` field with its P1 condition, and the line-77
 reword. Every header capture in this case measures `label_lines: []`, so the
 new condition cannot fire and the other changed lines read the same values.
 The case and mirror header JSONs gained `label_lines`, `seeded-files.json`
-hashes and byte counts were re-derived, and `re_derived` now binds the rubric
+hashes and byte counts were re-derived, and `re_derived` bound the rubric
 at 300a8c2e63; no model call ran.
 
 Merge re-derivation (2026-11-13): after the rebase onto main's photo-carry rubric
-text (258bc65a48), `re_derived` binds the combined rubric at 97d9a9ebb5. This
+text (258bc65a48), `re_derived` bound the combined rubric at 97d9a9ebb5. This
 case has no photos.json entries, no carry file, an empty `photos` array and no
 `photo` finding, so the photo-carry lines cannot change its judgment. No other
 file changed and no model call ran.
 
-Rubric pin (rubric-content-pin): the pin reads `rubric_blob` in
-evidence.json — a content id (git blob id) of the rubric bytes — instead of
-the commit bindings the notes above record; `source_revision` and
-`re_derived` stay provenance. This recording carries the current rubric's
-id, c3b6e4e18895dad26b9838b61fb03c225b0f9c43. An intentional rubric edit
-fails the pin naming this recording until it is re-derived and `rubric_blob`
-updated, or re-recorded live via the capture command above when the edit
-changes the judgment.
+## Re-derivation note (2026-11-25, photo-rule-judges-anatomy)
+
+The case has no photo entries to judge. The existing recording was rebound to
+the rubric with photo rule 1.1.0. The pin compares `rubric_blob` in
+[evidence.json](evidence.json) with the Git blob ID of the current rubric.
+The same file records capture provenance in `source_revision` and binding
+provenance in `re_derived`.
