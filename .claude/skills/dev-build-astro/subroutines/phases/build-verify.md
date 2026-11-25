@@ -84,7 +84,7 @@ inputs:
     description: Explicit media map location, forwarded to the build entry as --map-path. Defaults to public/site-media-map.json, or public/offers/<slug>/site-media-map.json when offer-scoped.
   - key: page_plan_path
     type: path
-    description: Path to the stamped page-plan.yaml, forwarded to the build entry as --page-plan verbatim when bound
+    description: Path to the stamped page-plan.yaml, forwarded to the build entry as --page-plan verbatim when bound. The blueprint's marker-rooted /.spec/... form is not a native OS path and is never pre-resolved: extract-template-family.ts resolves it against the repository root at the plan read
   - key: site_url
     type: string
     description: Canonical site URL. Required for whole-build routes (phases/whole-skill-default); written to <output_path>/.env.production as SITE.

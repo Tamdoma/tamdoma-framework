@@ -63,7 +63,7 @@ inputs:
     description: Path to seo-planning meta-mapping.md (authoritative source for meta.title/meta.description)
   - key: page_plan_path
     type: path
-    description: Path to the stamped page-plan.yaml, passed to the build entry as --page-plan verbatim when bound
+    description: Path to the stamped page-plan.yaml, passed to the build entry as --page-plan verbatim when bound. The blueprint's marker-rooted /.spec/... form is not a native OS path and is never pre-resolved: extract-template-family.ts resolves it against the repository root at the plan read
   - key: media_manifest_path
     type: path
     description: Path to media manifest JSON mapping photos to pages/sections

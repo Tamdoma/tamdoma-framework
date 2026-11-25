@@ -18,7 +18,7 @@ inputs:
     description: "Path to seo-planning meta-mapping.md; forwarded to the build entry as --meta-mapping"
   - key: page_plan_path
     type: path
-    description: "Path to the stamped page-plan.yaml; forwarded to the build entry as --page-plan verbatim when bound"
+    description: "Path to the stamped page-plan.yaml; forwarded to the build entry as --page-plan verbatim when bound. The blueprint's marker-rooted /.spec/... form is not a native OS path and is never pre-resolved: extract-template-family.ts resolves it against the repository root at the plan read"
   - key: output_path
     type: path
     path_class: workspace-artifact-root

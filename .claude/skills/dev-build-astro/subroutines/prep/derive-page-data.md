@@ -27,7 +27,7 @@ inputs:
       description: "Path to seo-planning meta-mapping.md; passed to the derivation runner as --meta-mapping verbatim. Required for status units"
     - key: page_plan_path
       type: path
-      description: "Path to the stamped page-plan.yaml; passed to the derivation runner as --page-plan verbatim when bound. Required wherever a composition binds a prop projection, since derivation builds projected props from the plan"
+      description: "Path to the stamped page-plan.yaml; passed to the derivation runner as --page-plan verbatim when bound. The blueprint's marker-rooted /.spec/... form is not a native OS path and is never pre-resolved: extract-template-family.ts resolves it against the repository root at the plan read. Required wherever a composition binds a prop projection, since derivation builds projected props from the plan"
   variants:
     - when:
         blueprint:

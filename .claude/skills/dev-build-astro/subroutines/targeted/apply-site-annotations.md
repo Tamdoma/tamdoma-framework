@@ -39,7 +39,7 @@ inputs:
       description: "SEO plan meta-mapping.md bound by the site's blueprint; forwarded as --meta-mapping"
     - key: page_plan_path
       type: path
-      description: "Stamped page-plan.yaml bound by the site's blueprint; forwarded as --page-plan verbatim when bound"
+      description: "Stamped page-plan.yaml bound by the site's blueprint; forwarded as --page-plan verbatim when bound. The marker-rooted /.spec/... form is not a native OS path and is never pre-resolved: extract-template-family.ts resolves it against the repository root at the plan read"
 outputs:
   - key: applied_annotations_path
     type: path
