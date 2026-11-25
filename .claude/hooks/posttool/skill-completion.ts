@@ -288,6 +288,11 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
   // can never pass off one.
   const unprovenLog = existingLogPath !== null && (openedAt === null || isStaleLog(existingLogPath, openedAt));
   const logPath = unprovenLog ? null : existingLogPath;
+  const unprovenLogEvidence = unprovenLog
+    ? openedAt === null
+      ? `NO_LOG: log at ${existingLogPath} cannot be verified as this run's (no admission time)`
+      : `NO_LOG: log at ${existingLogPath} predates this run`
+    : null;
   // Unit outcomes evaluate off the resolved log before the failure classes
   // below: a killed run (missing log) still records every dispatched unit
   // unresolved, and an evaluator error joins failure_evidence without
@@ -307,18 +312,18 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
   // (readers key on the prefix), while the notice surfaces the halt the
   // operator must act on, never collapsing one fact into the other.
   const signal = typeof evidence === 'string' ? matchHaltSignal(evidence) : null;
-  if (!logPath && (resolvedLogPath || declaredLogPath !== null)) {
+  // A recordless handoff can reconcile gates by its retained selector while
+  // the file stays unavailable as evidence for completion.
+  const reconcileRecordlessGates = isHandoffSkill && existingLogPath !== null && openedAt === null && gateAttempt !== null;
+  if (!logPath && !reconcileRecordlessGates && (resolvedLogPath || declaredLogPath !== null)) {
     // Terminal return with no log on disk: the worker was killed. Report both
     // candidate paths and skip gates and progression — there is nothing to
     // verify or advance.
     // halt-record (Q1.3): a returned-without-log run records NO_LOG; "killed
     // run" stays only for dead-session closes. The diagnostic paths keep
     // riding the record behind the fixed prefix.
-    const killedEvidence = unprovenLog
-      ? openedAt === null
-        ? `NO_LOG: log at ${existingLogPath} cannot be verified as this run's (no admission time)`
-        : `NO_LOG: log at ${existingLogPath} predates this run`
-      : `NO_LOG: returned without its log (resolved ${resolvedLogPath ?? 'none'}, declared ${declaredLogPath ?? 'none'})`;
+    const killedEvidence = unprovenLogEvidence
+      ?? `NO_LOG: returned without its log (resolved ${resolvedLogPath ?? 'none'}, declared ${declaredLogPath ?? 'none'})`;
     recordUnattributedFailureProblem(dispatch, deliveryEvidence ?? ctx.skillFailure ?? killedEvidence, currentPhase);
     recordDispatchSkillFailure(dispatch, deliveryEvidence ?? ctx.skillFailure ?? killedEvidence, deliveryEvidence === null);
     if (skill) {
@@ -479,7 +484,7 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
         : mismatchDetail !== null
           ? blockedResult(skillName, 'EFFORT_MISMATCH', null, null, mismatchDetail + '; recheck with ' + recoveryCommand, null)
           : blockedResult(skillName, 'EFFORT_UNVERIFIED', null, null, 'effort evidence unverified', null)
-    : logPath === null ? blockedResult(skillName, 'NO_LOG', null, 'outputs.log_path', 'skill output and handoff name no log path', null)
+    : logPath === null ? blockedResult(skillName, 'NO_LOG', existingLogPath, 'outputs.log_path', unprovenLogEvidence ?? 'skill output and handoff name no log path', null)
     : mismatchDetail !== null
       ? blockedResult(skillName, 'EFFORT_MISMATCH', logPath, null, mismatchDetail + '; recheck with ' + recoveryCommand, logPath)
     : completion === null ? blockedResult(skillName, 'EFFORT_UNVERIFIED', logPath, null, 'effort evidence unverified; progression deferred', logPath)
