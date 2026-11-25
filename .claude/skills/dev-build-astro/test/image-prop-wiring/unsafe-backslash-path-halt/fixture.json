@@ -12,16 +12,29 @@
     "page": "/unsafe-backslash-path/",
     "pageType": "CUSTOM",
     "sections": [
-      { "order": 1, "component": "comp-hero-unsafe-backslash-image", "content_source": "hero" }
+      {
+        "order": 1, "component": "comp-hero-unsafe-backslash-image", "content_source": "hero",
+        "binding": {
+          "consumer_id": "hero",
+          "sources": ["hero"],
+          "component": "comp-hero-unsafe-backslash-image",
+          "props": {"heading": {"ref": "hero"}},
+          "shown": ["heading"]
+        }
+      }
     ]
   },
   "data": {
+    "slug": "unsafe-backslash-path",
+    "route": "/unsafe-backslash-path/",
+    "pageType": "CUSTOM",
+    "derived": true,
     "sections": {
       "hero": {
         "sectionId": "hero",
         "parseStatus": "structured",
         "component": "comp-hero-unsafe-backslash-image",
-        "blocks": [],
+        "heading": "Hero",
         "images": [
           { "slot": "hero", "src": "/..\\secret.webp", "alt": "Unsafe", "source": "composition" }
         ],

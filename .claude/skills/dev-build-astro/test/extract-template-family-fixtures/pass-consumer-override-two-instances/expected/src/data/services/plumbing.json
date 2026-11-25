@@ -21,5 +21,6 @@
       "ctaHref": "/contact/",
       "eyebrow": "Bottom"
     }
-  }
+  },
+  "derived": true
 }

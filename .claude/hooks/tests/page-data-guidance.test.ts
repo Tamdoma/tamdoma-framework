@@ -212,7 +212,7 @@ describe('criterion 5: extraction route, blueprints and the zero-unit contract',
 
   test('content-extraction.md runs the derivation for direct runs and keeps the prepass', () => {
     const doc = read('.claude/skills/dev-build-astro/subroutines/phases/content-extraction.md');
-    expect(doc, 'a direct run must invoke the derivation script').toMatch(/bun [^\n]*extract-template-family\.ts/);
+    expect(doc, 'a direct run must invoke the derivation runner').toMatch(/bun [^\n]*derive-page-data\.ts/);
     expect(doc).toContain('shared-data-prepass');
   });
 

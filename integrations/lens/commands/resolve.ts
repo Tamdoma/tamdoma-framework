@@ -6,7 +6,7 @@ import { LensClosureProofError, authorizeClosure, closureEvidence } from '../clo
 import type { IntegrationCommand } from '../../_internal/types';
 import { reportServedSurface } from '../served-surface';
 import { getLensProjectId, lensProjectRoute, lensProvisioningRequestJson } from '../shared';
-import { loadClosureProofInput, loadObservedContent, optionalContentRoot, requireDeliverableRoot } from './closure-proof-input';
+import { loadClosureProofInput, loadObservedContent, optionalContentRoot, repoRootFromArgs, requireDeliverableRoot } from './closure-proof-input';
 
 async function readAnnotationsSnapshot(
   snapshotArgument: string,
@@ -66,7 +66,7 @@ const resolve: IntegrationCommand = async (ctx) => {
 
   const inputContext = { commandName: 'Resolve', annotationId } as const;
   const { appliedAnnotationsPath, manifest } = await loadClosureProofInput(ctx.args, inputContext);
-  const roots = { deliverable: requireDeliverableRoot(ctx.args, inputContext), content: optionalContentRoot(ctx.args) };
+  const roots = { deliverable: requireDeliverableRoot(ctx.args, inputContext), content: optionalContentRoot(ctx.args), repo: repoRootFromArgs(ctx.args) };
   const evidenceToRead = closureEvidence(manifest, annotationId);
   const observedContent = await loadObservedContent(
     roots,

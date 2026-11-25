@@ -861,6 +861,11 @@ function main(): void {
       }
     }
     if (!args.check) {
+      // The derivation-ownership marker (leaf page-data-build-entry): only
+      // files carrying top-level "derived": true belong to the derivation
+      // sweep; hand-authored, generator-seeded and shared files carry no
+      // marker and are never deleted.
+      (data as Record<string, unknown>).derived = true;
       mkdirSync(outDir, { recursive: true });
       writeFileSync(join(outDir, page.slug + '.json'), serializeData(data) + '\n');
       console.log(`EXTRACTED ${args.family}/${page.slug}`);

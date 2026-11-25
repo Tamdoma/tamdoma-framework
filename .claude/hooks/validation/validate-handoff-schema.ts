@@ -1148,7 +1148,88 @@ function validateHandoffOutputs(h: HandoffObject, errors: string[]): void {
   }
   validateBatchOutputs(h, errors);
   validateBusinessPaths(h, errors);
+  validateEditEvidence(h, errors);
   validateAmendDecisions(h, errors);
+}
+
+// edit_evidence.source_files (page-data-build-entry): a targeted apply round
+// names the input source files its edits derive from (writer pages,
+// composition files) so a derived page-data round cannot close with
+// untraceable provenance. When outputs.edit_evidence is present, every entry
+// carries source_files as an array of non-empty repo-relative forward-slash
+// paths: no leading slash, no parent traversal, no backslashes. Shape
+// validation only; path existence is not checked here.
+function validateEditEvidence(h: HandoffObject, errors: string[]): void {
+  const evidence: unknown = h.outputs?.edit_evidence;
+  if (evidence === undefined) {
+    return;
+  }
+  const entries: unknown[] = Array.isArray(evidence) ? evidence : [evidence];
+  entries.forEach((entry: unknown, index: number): void => {
+    const label = `outputs.edit_evidence[${index}]`;
+    if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) {
+      errors.push(`handoff-edit-evidence-invalid: ${label} must be an object carrying source_files`);
+      return;
+    }
+    const sourceFiles: unknown = (entry as Record<string, unknown>).source_files;
+    if (!Array.isArray(sourceFiles)) {
+      errors.push(`handoff-edit-evidence-invalid: ${label}.source_files must be an array of repo-relative forward-slash source paths`);
+      return;
+    }
+    sourceFiles.forEach((file: unknown, fileIndex: number): void => {
+      const fileLabel = `${label}.source_files[${fileIndex}]`;
+      if (typeof file !== 'string' || file.trim() === '') {
+        errors.push(`handoff-edit-evidence-invalid: ${fileLabel} must be a non-empty string`);
+        return;
+      }
+      if (file.startsWith('/') || file.includes('\\') || file.split('/').includes('..')) {
+        errors.push(`handoff-edit-evidence-invalid: ${fileLabel} must be a repo-relative forward-slash path without parent traversal: ${file}`);
+      }
+    });
+  });
+  validateEditEvidenceDeployList(h, entries, errors);
+}
+
+// Deploy-list cross-check (page-data-build-entry): when outputs carry both
+// edit_evidence and affected_files, every evidence path must reach the deploy
+// list or review deploy ships a build without the file the proof claims, and
+// no source_files member may reach it because review deploy refuses paths
+// outside the project root. Entries lacking paths or source_files arrays are
+// already reported by the shape checks above, so they are skipped here rather
+// than double-reported. Handoffs without outputs.affected_files (mockup
+// refine) carry no deploy list, so nothing is added.
+function validateEditEvidenceDeployList(h: HandoffObject, entries: unknown[], errors: string[]): void {
+  const affectedFiles: unknown = h.outputs === undefined ? undefined : (h.outputs as Record<string, unknown>).affected_files;
+  if (!Array.isArray(affectedFiles)) {
+    return;
+  }
+  entries.forEach((entry: unknown, index: number): void => {
+    if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) {
+      return;
+    }
+    const label = `outputs.edit_evidence[${index}]`;
+    const record = entry as Record<string, unknown>;
+    if (Array.isArray(record.paths)) {
+      record.paths.forEach((evidencePath: unknown, pathIndex: number): void => {
+        if (typeof evidencePath !== 'string') {
+          return;
+        }
+        if (!affectedFiles.includes(evidencePath)) {
+          errors.push(`handoff-edit-evidence-invalid: ${label}.paths[${pathIndex}] "${evidencePath}" must appear in outputs.affected_files: the rewritten file never reaches the deploy list`);
+        }
+      });
+    }
+    if (Array.isArray(record.source_files)) {
+      record.source_files.forEach((sourceFile: unknown, fileIndex: number): void => {
+        if (typeof sourceFile !== 'string') {
+          return;
+        }
+        if (affectedFiles.includes(sourceFile)) {
+          errors.push(`handoff-edit-evidence-invalid: ${label}.source_files[${fileIndex}] "${sourceFile}" must not appear in outputs.affected_files: review deploy refuses paths outside the project root`);
+        }
+      });
+    }
+  });
 }
 
 // Amend items carry the operator's quoted decision; a blank words or date

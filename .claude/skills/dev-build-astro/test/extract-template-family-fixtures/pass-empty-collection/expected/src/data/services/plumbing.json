@@ -9,5 +9,6 @@
       "component": "comp-section-features",
       "heading": "Visit Features"
     }
-  }
+  },
+  "derived": true
 }

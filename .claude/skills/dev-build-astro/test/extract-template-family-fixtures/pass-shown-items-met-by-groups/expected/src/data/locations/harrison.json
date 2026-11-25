@@ -55,5 +55,6 @@
       ],
       "outro": "Each one starts with an inspection."
     }
-  }
+  },
+  "derived": true
 }

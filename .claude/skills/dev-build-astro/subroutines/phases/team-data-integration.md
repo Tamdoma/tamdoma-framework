@@ -161,10 +161,12 @@ Must return empty.
 
 ### Step 5: Map Providers to Location Data Files
 
+Lane rule: website-lane derived page data is never written here. The derivation (prep/derive-page-data) owns every file in its census, so this step writes only where `offer_slug` is bound (files under `src/offers/<slug>/data/`) or the lane keeps hand-written data outside the derivation census. In derivation-owned lanes the read below still runs against the derived files read-only; the `providers` mapping is recorded for the report only.
+
 For each location in the project:
 1. Read location data file `src/data/locations/<slug>.ts`
 2. Filter `leadership` + `providers` entries whose `locations` array includes this location slug
-3. Write/update the location data file with a `providers` field containing the filtered provider list
+3. In writing lanes, write the filtered provider list into the location data file's `providers` field
 4. Each provider entry: `{ name, credentials, position, imageSrc }`
 
 ### Step 6: Update Shared Team Directory
@@ -176,7 +178,7 @@ Write `src/data/shared/team-directory.json` with the full team data:
 
 ## Output
 
-- Location data files updated with location-specific `providers` field
+- Location data files carrying a location-specific `providers` field in writing lanes
 - `src/data/shared/team-directory.json` created/updated with full team data
 - INFO log listing provider counts per location
 
@@ -184,7 +186,8 @@ Write `src/data/shared/team-directory.json` with the full team data:
 
 - [ ] No PII denylist fields in output (security check passed)
 - [ ] No unsafe `imageSrc` paths (security check passed)
-- [ ] Location data files have `providers` field with location-filtered entries
+- [ ] Location data files carry `providers` with location-filtered entries in writing lanes
+- [ ] In derivation-owned lanes no page-data file under `src/data/` was written
 - [ ] `team-directory.json` contains all leadership + providers
 - [ ] Provider count per location matches source data
 
@@ -197,7 +200,7 @@ Write `src/data/shared/team-directory.json` with the full team data:
 When `team_data_path` is provided, execute the team data integration logic from `phases/team-data-integration.md`:
 
 1. Validate team data (schema, PII denylist, safe-path checks)
-2. Map providers to per-location data files (`src/data/locations/<slug>.ts`)
+2. Map providers to per-location data files where the lane still writes them (offer lanes, hand-written data outside the derivation census); derivation-owned location files stay read-only
 3. Write `src/data/shared/team-directory.json`
 
 These are shared-artifact writes that require single-writer context.

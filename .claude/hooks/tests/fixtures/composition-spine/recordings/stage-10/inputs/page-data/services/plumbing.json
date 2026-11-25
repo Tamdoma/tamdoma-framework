@@ -82,5 +82,6 @@
       "ctaHref": "/contact/",
       "heading": "Ready When You Are"
     }
-  }
+  },
+  "derived": true
 }

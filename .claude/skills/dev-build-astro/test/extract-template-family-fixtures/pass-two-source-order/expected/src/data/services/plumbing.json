@@ -22,5 +22,6 @@
       "component": "comp-section-cta",
       "body": "Call today."
     }
-  }
+  },
+  "derived": true
 }

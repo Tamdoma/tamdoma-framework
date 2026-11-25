@@ -50,5 +50,6 @@
         "source": "composition"
       }
     }
-  }
+  },
+  "derived": true
 }

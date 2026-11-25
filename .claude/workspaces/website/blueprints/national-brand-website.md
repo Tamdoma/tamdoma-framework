@@ -224,6 +224,11 @@ phases:
     inputs:
       forms_path: /.spec/workspaces/[workspace]/deliverables/development/forms/forms.yaml
       analytics_config_path: /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-config.yaml
+      writer_content_path: /.spec/workspaces/[workspace]/deliverables/writing/pages/[project]/
+      composition_maps_path: /.spec/workspaces/[workspace]/deliverables/design/compositions/[project]/
+      component_library_path: /.spec/workspaces/[workspace]/deliverables/design/components/[project]/
+      design_system_path: /.spec/workspaces/[workspace]/deliverables/design/systems/[project]/
+      bundle_path: /.spec/workspaces/[workspace]/deliverables/design/mockups/[project]/
     route: build-verify
   - name: development-render-verify
     skill: test-verify

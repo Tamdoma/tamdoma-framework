@@ -570,7 +570,7 @@ describe('status units', () => {
     const res = run(statusArgs(dir, ['thank-you', 'form-error'], metaLookupPath));
     expect(res.status).toBe(0);
     const thankYou = JSON.parse(readFileSync(join(dir, 'src/data/pages/thank-you.json'), 'utf8')) as Record<string, unknown>;
-    expect(Object.keys(thankYou).sort()).toEqual(['block', 'hero', 'home', 'homeHref', 'meta']);
+    expect(Object.keys(thankYou).sort()).toEqual(['block', 'derived', 'hero', 'home', 'homeHref', 'meta']);
     expect(thankYou.meta).toEqual(lookup['/thank-you']);
     const hero = thankYou.hero as { title?: unknown; lead?: unknown };
     expect(hero.title).toBe('Thank You, We Received Your Request');
@@ -601,7 +601,7 @@ describe('status units', () => {
     const res: RunResult = run(statusArgs(dir, ['thank-you'], metaLookupPath, writerDir));
     expect(res.status).toBe(0);
     const data: Record<string, JsonValue> = JSON.parse(readFileSync(join(dir, 'src/data/pages/thank-you.json'), 'utf8'));
-    expect(Object.keys(data).sort()).toEqual(['hero', 'home', 'homeHref', 'meta']);
+    expect(Object.keys(data).sort()).toEqual(['derived', 'hero', 'home', 'homeHref', 'meta']);
   });
 
   test('a status writer page change appears in the next run', () => {

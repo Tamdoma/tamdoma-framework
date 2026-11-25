@@ -11,16 +11,29 @@
     "page": "/missing-asset/",
     "pageType": "CUSTOM",
     "sections": [
-      { "order": 1, "component": "comp-hero-asset-image", "content_source": "hero" }
+      {
+        "order": 1, "component": "comp-hero-asset-image", "content_source": "hero",
+        "binding": {
+          "consumer_id": "hero",
+          "sources": ["hero"],
+          "component": "comp-hero-asset-image",
+          "props": {"heading": {"ref": "hero"}},
+          "shown": ["heading"]
+        }
+      }
     ]
   },
   "data": {
+    "slug": "missing-asset",
+    "route": "/missing-asset/",
+    "pageType": "CUSTOM",
+    "derived": true,
     "sections": {
       "hero": {
         "sectionId": "hero",
         "parseStatus": "structured",
         "component": "comp-hero-asset-image",
-        "blocks": [],
+        "heading": "Hero",
         "images": [
           { "slot": "hero", "src": "/images/missing.webp", "alt": "Missing", "source": "composition" }
         ],

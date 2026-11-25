@@ -32,17 +32,28 @@
       {
         "order": 1,
         "component": "comp-hero-plain",
-        "content_source": "hero"
+        "content_source": "hero",
+        "binding": {
+          "consumer_id": "hero",
+          "sources": ["hero"],
+          "component": "comp-hero-plain",
+          "props": {"heading": {"ref": "hero"}},
+          "shown": ["heading"]
+        }
       }
     ]
   },
   "data": {
+    "slug": "recheck-unassigned",
+    "route": "/recheck-unassigned/",
+    "pageType": "CUSTOM",
+    "derived": true,
     "sections": {
       "hero": {
         "sectionId": "hero",
         "parseStatus": "structured",
         "component": "comp-hero-plain",
-        "blocks": []
+        "heading": "Hero"
       }
     }
   }

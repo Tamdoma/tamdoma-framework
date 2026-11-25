@@ -235,6 +235,11 @@ phases:
     inputs:
       forms_path: /.spec/workspaces/[workspace]/deliverables/development/forms/forms.yaml
       analytics_config_path: /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-config.yaml
+      writer_content_path: /.spec/workspaces/[workspace]/deliverables/writing/pages/[project]/
+      composition_maps_path: /.spec/workspaces/[workspace]/deliverables/design/compositions/[project]/
+      component_library_path: /.spec/workspaces/[workspace]/deliverables/design/components/[project]/
+      design_system_path: /.spec/workspaces/[workspace]/deliverables/design/systems/[project]/
+      bundle_path: /.spec/workspaces/[workspace]/deliverables/design/mockups/[project]/
     route: build-verify
   - name: development-render-verify
     skill: test-verify
@@ -285,6 +290,12 @@ phases:
     skill: dev-lens-connector
     checkpoint: true
     scope: site-review
+    inputs:
+      writer_content_path: /.spec/workspaces/[workspace]/deliverables/writing/pages/[project]/
+      composition_maps_path: /.spec/workspaces/[workspace]/deliverables/design/compositions/[project]/
+      component_library_path: /.spec/workspaces/[workspace]/deliverables/design/components/[project]/
+      design_system_path: /.spec/workspaces/[workspace]/deliverables/design/systems/[project]/
+      bundle_path: /.spec/workspaces/[workspace]/deliverables/design/mockups/[project]/
     route: site-review
     repairs_with: dev-assemble-batch
   - name: deployment-go-live
@@ -1327,14 +1338,19 @@ Phase group with fork/join parallelism. See SPLIT-02 in phase-decomposition-rule
 When `emdash-cms` is selected, run the on-demand `go-live-checks` route right after `deployment-go-live` and before `seo-audit-offer`, and `client-acceptance` after the client gets access.
 
 ### Phase 6r: Site Client Review
-- **Skill:** dev-lens-connector (checkpoint owner), with explicit earlier-phase dispatches to dev-cf-workers-deploy and dev-build-astro
+- **Skill:** dev-lens-connector (checkpoint owner), with `dev-assemble-batch` for repairs and an explicit earlier-phase dispatch to dev-cf-workers-deploy
 - **Type:** artifact
 - **Checkpoint:** Yes
 - **Purpose:** Run the client's real built-site sign-off round on the verified workers.dev deployment
 
 **First pass:** dispatch `deployment-bringup` with `route: review-deploy`, `deploy_action: review_deploy` and `affected_files: []`, register the exact staging host, verify local/served identity plus exactly-once wrapper markers, and open one review link at the host root.
 
-**Fix loop:** `connectors/pull` (dispatch `dev-lens-connector` to `site-client-review` with `route: pull`) → repair dispatch of `dev-assemble-batch` to `development-page-assembly` with `repair.kind: site_annotations` work items (the phase's `repairs_with` lane; the kind resolves `targeted/apply-site-annotations` from the parent's `batch.repairs` map) → explicit earlier `deployment-bringup` with `route: review-deploy`, `deploy_action: review_deploy` and the repaired source paths in `affected_files` → refreshed site identity/widget verification → `connectors/resolve` (dispatch `dev-lens-connector` to `site-client-review` with `route: resolve`) with the produced proof. Repeat until the operator relays client approval.
+**Fix loop:**
+
+1. Pull a snapshot with `dev-lens-connector` at `site-client-review`, using `route: pull`.
+2. Dispatch the phase's `repairs_with` worker, `dev-assemble-batch`, at `site-client-review` with `kind: site_annotations`. Set the repairs envelope's `output_dir` to the workspace deliverables directory shared by `writing/` and `development/`. This gives the batch a write window over the writer pages and project. Set the unit's `path` to `development/[project]/site-review/_applied-annotations.json`, the proof artifact the round produces. Set `project_path` and `annotations_path` relative to `output_dir`. Put the round's annotation ids in `items`.
+3. Use the successful repair log's outputs. Dispatch the earlier `deployment-bringup` phase with `route: review-deploy`, `deploy_action: review_deploy`, and the reported project-relative `affected_files`, including rewritten page data for derived edits. Writer and composition paths stay in `edit_evidence.source_files`.
+4. Refresh site identity and widget verification. Dispatch `dev-lens-connector` at `site-client-review` with `route: resolve` and the produced `applied_annotations_path`. Repeat until the operator relays client approval.
 
 **Hard gates:** source proof is appended only after Astro build/regression success; review deploy must verify the exact remote production commit and successful staging probe; closure requires supplied proof. Review state lives under `/.spec/workspaces/[workspace]/deliverables/development/[project]/site-review/`, outside the deployed project tree.
 

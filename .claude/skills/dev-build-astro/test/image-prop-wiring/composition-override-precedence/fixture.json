@@ -11,16 +11,29 @@
     "page": "/about/",
     "pageType": "CUSTOM",
     "sections": [
-      { "order": 1, "component": "comp-section-about-image", "content_source": "about" }
+      {
+        "order": 1, "component": "comp-section-about-image", "content_source": "about",
+        "binding": {
+          "consumer_id": "about",
+          "sources": ["about"],
+          "component": "comp-section-about-image",
+          "props": {"heading": {"ref": "about"}},
+          "shown": ["heading"]
+        }
+      }
     ]
   },
   "data": {
+    "slug": "about",
+    "route": "/about/",
+    "pageType": "CUSTOM",
+    "derived": true,
     "sections": {
       "about": {
         "sectionId": "about",
         "parseStatus": "structured",
         "component": "comp-section-about-image",
-        "blocks": [],
+        "heading": "About",
         "heroImage": "/images/about/manifest.webp",
         "images": [
           { "slot": "hero", "src": "/images/about/composition.webp", "alt": "Composition wins", "source": "composition" }

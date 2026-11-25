@@ -62,7 +62,7 @@ outputs:
     description: "Indexability intent manifest at .indexability-intent.json"
   - key: form_entries
     type: array
-    description: "forms-config-v1 entries collected from page batches, emitted in the log for the Step 8 tmp JSON consumed by scripts/generate-status-pages.mjs --forms; forms.yaml is written by finalize/forms-declaration for the pre-build CSP policy compile"
+    description: "forms-config-v1 entries collected from page batches, emitted in the log for the Step 8 tmp JSON consumed by scripts/generate-status-pages.mjs --forms; forms.yaml is written by finalize/forms-declaration for the CSP compile the build entry runs before the build"
 ---
 
 # Page Assembly Finalize

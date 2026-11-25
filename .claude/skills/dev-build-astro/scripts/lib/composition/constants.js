@@ -3,7 +3,7 @@
 // NOTE: 'sections' is intentionally excluded — its sub-keys are checked individually.
 const META_KEYS = new Set([
   'meta', 'seo', 'slug', 'title', 'route', 'pageType', 'type',
-  'rawSections', 'relatedServices'
+  'derived', 'rawSections', 'relatedServices'
 ]);
 
 const COMPONENT_ID_REGEX = /^comp-[a-z0-9]+(-[a-z0-9]+)*$/;

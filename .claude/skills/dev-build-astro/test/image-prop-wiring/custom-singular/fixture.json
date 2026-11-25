@@ -14,17 +14,30 @@
     "page": "/",
     "pageType": "CUSTOM",
     "sections": [
-      { "order": 1, "component": "comp-hero-home-image", "content_source": "hero" }
+      {
+        "order": 1, "component": "comp-hero-home-image", "content_source": "hero",
+        "binding": {
+          "consumer_id": "hero",
+          "sources": ["hero"],
+          "component": "comp-hero-home-image",
+          "props": {"heading": {"ref": "hero"}},
+          "shown": ["heading"]
+        }
+      }
     ]
   },
   "data": {
+    "slug": "homepage",
+    "route": "/",
+    "pageType": "CUSTOM",
     "meta": { "title": "Home" },
+    "derived": true,
     "sections": {
       "hero": {
         "sectionId": "hero",
         "parseStatus": "structured",
         "component": "comp-hero-home-image",
-        "blocks": [],
+        "heading": "Hero",
         "images": [
           { "slot": "hero", "src": "/images/home/hero.webp", "alt": "Clinic exterior", "source": "composition" }
         ],

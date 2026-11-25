@@ -3,10 +3,12 @@ name: prep/derive-page-data
 parent_skill: dev-build-astro
 version: "1.0.0"
 description: |
-  Derives every resolved page set's data files by running
-  extract-template-family.ts once per set (template families, custom
-  pages, secondary units, status units). Last step of the website
-  data-extraction-prep route; skips entirely when offer_slug is bound.
+  Derives every resolved page set's data files through the shared
+  derivation runner derive-page-data.ts (template families, custom
+  pages, secondary units, status units), which sweeps removed units'
+  derivation-owned files after a fully successful run. Last step of the
+  website data-extraction-prep route; skips entirely when offer_slug is
+  bound.
 inputs:
   required:
     - key: output_path
@@ -20,12 +22,22 @@ inputs:
       type: path
       description: "Path to composition maps directory (custom/, templates/, _secondary-units.txt)"
   optional:
-    - key: component_map
-      type: path
-      description: "Path to _component-map.json; passed as --component-map on family and custom derivations"
     - key: meta_mapping_path
       type: path
       description: "Path to seo-planning meta-mapping.md. When bound, shared-data-prepass wrote src/data/shared/meta-lookup.json; required for status units"
+  variants:
+    - when:
+        blueprint:
+          - local-business-website
+          - national-brand-website
+          - ecommerce-website
+          - website/local-business-website
+          - website/national-brand-website
+          - website/ecommerce-website
+      required:
+        - key: component_library_path
+          type: path
+          description: "Path to the design component library directory (contains _component-map.json); the derivation runner's --component-map resolves inside it, and composition runs halt without it"
 outputs_written:
   - path: "[output_path]/src/data/"
     description: "Derived page data tree the writing phase's close commits"
@@ -39,13 +51,22 @@ outputs:
 
 ## Purpose
 
-Writes every resolved website page's data file by invoking
-`.claude/skills/dev-build-astro/scripts/extract-template-family.ts` per
-resolved unit set: once per template family, once per custom page, once
-for the secondary set, once for the status set. Runs last on the
+Writes every resolved website page's data file by invoking the shared
+derivation runner
+`.claude/skills/dev-build-astro/scripts/derive-page-data.ts`. The runner
+resolves family membership through `family-membership.ts check`, runs
+`extract-template-family.ts` once per resolved unit set — one per template
+family, one per custom page, one for the secondary set, one for the
+status set — and, after every set exits clean, sweeps stale
+derivation-owned files out of `src/data/`. Runs last on the
 `data-extraction-prep` route so the prep phase leaves a fully derived
 `src/data/` tree and the extraction phase's manifest can carry
 `units: []` with `output_dir: /[output_path]`.
+
+The build entry command `scripts/build-entry.ts` invokes the same runner
+before every website-lane build, so prep-time and build-time derivation
+are one code path and page data never goes stale against the writer
+pages.
 
 **Skip rule:** when `offer_slug` is bound, do nothing and return — the
 offer lane keeps its batch-extraction flow.
@@ -54,130 +75,65 @@ offer lane keeps its batch-extraction flow.
 
 | Input | Type | Required | Description |
 |-------|------|----------|-------------|
-| `output_path` | path | Yes | Astro project root; the script's `--out` |
-| `writer_content_path` | path | Yes | Writer deliverables folder; `--writer-manifest` names `<writer_content_path>/manifest.yaml`, `--writer` names the folder |
-| `composition_maps_path` | path | Yes | Composition maps dir; `custom/` and `templates/` JSON plus `_secondary-units.txt` |
-| `component_map` | path | No | Path to _component-map.json for `--component-map` |
-| `meta_mapping_path` | path | No | Binds the meta lookup: pass `--meta-lookup <output_path>/src/data/shared/meta-lookup.json` when that file exists; `--kind status` requires it |
+| `output_path` | path | Yes | Astro project root; the runner's `--project` |
+| `writer_content_path` | path | Yes | Writer deliverables folder; the runner's `--writer-content` (its `manifest.yaml` is the writer census) |
+| `composition_maps_path` | path | Yes | Composition maps dir; the runner's `--compositions` (`custom/` and `templates/` JSON, `_secondary-units.txt`, `assignment-manifest.json`) |
+| `component_library_path` | path | Yes | Path to the component library directory; `_component-map.json` inside it passes as `--component-map`. Composition runs halt naming the absent component map without it |
+| `meta_mapping_path` | path | No | Binds the meta lookup: pass `--meta-lookup <output_path>/src/data/shared/meta-lookup.json` when that file exists; status units require a resolved meta lookup |
 
 ## Process
 
-### Step 1: Resolve Membership
-
-Run `family-membership.ts check` exactly as
-`prep/compute-content-batch-assignments` Step 1 does:
+### Step 1: Run the Derivation Runner
 
 ```
-bun .claude/skills/_shared/scripts/family-membership.ts check \
+bun .claude/skills/dev-build-astro/scripts/derive-page-data.ts \
+  --project <output_path> \
+  --writer-content <writer_content_path> \
   --compositions <composition_maps_path> \
-  --writer-manifest <writer_content_path>/manifest.yaml \
-  --secondary <composition_maps_path>/_secondary-units.txt
+  --component-map <component_library_path>/_component-map.json \
+  [--meta-lookup <output_path>/src/data/shared/meta-lookup.json]
 ```
 
-Exit 1: halt and report the named errors to their producers — the
-derivation does not proceed on a partial assignment. Exit 0: parse
-`{families, custom, secondary, status}` and derive each set below.
+`--component-map` is not optional in practice: every composition-driven run
+(template families and custom pages) halts naming the absent component map
+without it, and nothing writes a fallback inside the project. Omit
+`--meta-lookup` when the meta lookup file does not exist; the runner applies
+the same default.
 
-### Step 2: Derive the Resolved Sets
+The runner's contract, stated here so the caller knows what it owns:
 
-For every set the resolver returned, stage a members file —
-`/.spec/workspaces/[workspace]/context/development/[project]/_derive-members-<key>.json`,
-a JSON array of unit_id strings — and invoke the script. Write mode
-emits `<output_path>/src/data/<family>/<unit_id>.json` per member;
-misfits print `PAGE_DATA_MISFIT` lines and exit non-zero (halt and
-report). `--family` names the `src/data/` subfolder every mode writes
-under.
+- Membership resolves through `family-membership.ts check`; its exit-1
+  errors fail the runner before any derivation. Halt and report the
+  named errors to their producers — the derivation does not proceed on a
+  partial assignment.
+- One extraction invocation runs per template family with its member
+  list, one per custom page, one for the secondary set, one for the
+  status set. `extract-template-family.ts`'s own input rules apply: a
+  composition run with an absent site media map or component map halts
+  naming it; status units with no resolved meta lookup halt naming the
+  missing file.
+- Any `PAGE_DATA_MISFIT` or non-zero extraction exit fails the runner
+  naming the member. A partial derivation never sweeps.
+- After every set exits clean, the runner deletes every file under
+  `src/data/` carrying top-level `"derived": true` that no unit of this
+  run wrote — removed units disappear by their own file. Files under a
+  `shared/` segment or beneath an underscore-leading path segment carry
+  no sweep exposure, hand-authored and generator-seeded files carry no
+  marker, and directories are never deleted.
 
-**Template families** — one invocation per family key with its member list:
-
-```
-bun .claude/skills/dev-build-astro/scripts/extract-template-family.ts \
-  --family <key> \
-  --composition <composition_maps_path>/templates/<key>.json \
-  --members <members JSON file: the family's member unit_ids> \
-  --writer-manifest <writer_content_path>/manifest.yaml \
-  --writer <writer_content_path> \
-  --site-media-map <output_path>/public/site-media-map.json \
-  --component-map <component_map> \
-  --assignment-manifest <composition_maps_path>/assignment-manifest.json \
-  --meta-lookup <output_path>/src/data/shared/meta-lookup.json \
-  --out <output_path>
-```
-
-Use the composition root's assignment manifest for both families and
-custom pages. Omit `--assignment-manifest` or `--meta-lookup` when its file
-is absent. `--site-media-map` and `--component-map` are required on
-composition runs, so an absent map halts naming it.
-
-**Custom pages** — one invocation per slug, `--family pages` so output
-lands in `src/data/pages/`:
-
-```
-bun .claude/skills/dev-build-astro/scripts/extract-template-family.ts \
-  --family pages \
-  --composition <composition_maps_path>/custom/<slug>.json \
-  --members <members JSON file: [slug]> \
-  --writer-manifest <writer_content_path>/manifest.yaml \
-  --writer <writer_content_path> \
-  --site-media-map <output_path>/public/site-media-map.json \
-  --component-map <component_map> \
-  --assignment-manifest <composition_maps_path>/assignment-manifest.json \
-  --meta-lookup <output_path>/src/data/shared/meta-lookup.json \
-  --out <output_path>
-```
-
-**Secondary units** — one invocation for the whole set;
-`--kind secondary` replaces `--composition` and the map flags:
-
-```
-bun .claude/skills/dev-build-astro/scripts/extract-template-family.ts \
-  --kind secondary \
-  --family pages \
-  --members <members JSON file: the secondary unit_ids> \
-  --writer-manifest <writer_content_path>/manifest.yaml \
-  --writer <writer_content_path> \
-  --meta-lookup <output_path>/src/data/shared/meta-lookup.json \
-  --out <output_path>
-```
-
-**Status units** — one invocation for the resolver's `status` bucket;
-`--kind status` requires `--meta-lookup`, so
-`<output_path>/src/data/shared/meta-lookup.json` must exist
-(`meta_mapping_path` bound and the prepass run). Halt naming the
-missing file when status units exist and it does not:
-
-```
-bun .claude/skills/dev-build-astro/scripts/extract-template-family.ts \
-  --kind status \
-  --family pages \
-  --members <members JSON file: the status unit_ids> \
-  --writer-manifest <writer_content_path>/manifest.yaml \
-  --writer <writer_content_path> \
-  --meta-lookup <output_path>/src/data/shared/meta-lookup.json \
-  --out <output_path>
-```
-
-A set the resolver returned empty (no custom pages, no secondary units,
-no status units) gets no invocation.
-
-### Step 3: Return Summary
+### Step 2: Return Summary
 
 ```
 PAGE DATA DERIVED
 =================
-Families: <key=count, ...>
-Custom: <count>
-Secondary: <count>
-Status: <count>
+Runner output: DERIVE_PAGE_DATA sets=..., swept=<count>
 ```
 
 ## Validation Checklist
 
 - [ ] No invocation ran when `offer_slug` is bound
-- [ ] Membership resolved through `family-membership.ts check`; its exit-1 errors halted before any derivation
-- [ ] One `--composition templates/<key>.json` run per family with that family's members
-- [ ] One `--composition custom/<slug>.json` run per custom unit (`--family pages`)
-- [ ] `--kind secondary` run once over the secondary set (`--family pages`)
-- [ ] `--kind status` run once over the status set with `--meta-lookup`
-- [ ] Derived files landed at `<output_path>/src/data/<family>/<unit_id>.json`
-- [ ] `PAGE_DATA_MISFIT`/exit-1 output halted the run naming the member
+- [ ] The derivation ran through `derive-page-data.ts`, never a hand-written per-set loop
+- [ ] A membership exit-1 halted the run before any derivation, reported to the named producers
+- [ ] `PAGE_DATA_MISFIT`/non-zero extraction output failed the runner naming the member, and no sweep ran after it
+- [ ] Derived files landed at `<output_path>/src/data/<family>/<unit_id>.json` carrying top-level `"derived": true`
+- [ ] Files outside derivation ownership (`shared/`, offer receipts, hand-authored data, generator-seeded status data) survived the sweep untouched

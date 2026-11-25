@@ -23,6 +23,9 @@ inputs:
     - key: composition_maps_path
       type: path
       description: "Path to composition maps directory (JSON files from design-create-compositions)"
+    - key: component_library_path
+      type: path
+      description: "Path to the design component library directory (contains _component-map.json); the derivation runner's --component-map resolves inside it"
     - key: meta_mapping_path
       type: path
       description: "Path to seo-planning meta-mapping.md (authoritative source for meta.title/meta.description)"
@@ -83,6 +86,7 @@ Meta mapping is also a pre-pass output: after canonical dataset generation and b
 | `mockup_path` | string | No | Path to HTML mockup (content source if no writer) |
 | `writer_content_path` | string | No | Path to writer deliverables folder |
 | `composition_maps_path` | string | No | Path to composition maps directory (JSON files from design-create-compositions) |
+| `component_library_path` | string | No | Path to the design component library directory containing `_component-map.json`; required for the derivation run on the website lane |
 | `meta_mapping_path` | string | No | Path to seo-planning meta-mapping.md (authoritative source for meta.title/meta.description) |
 | `component_map` | object | Yes | Output from mockup-analysis subroutine |
 | `offer_slug` | string | No | Bound offer slug (join mode); scopes data output to `src/offers/<slug>/data/` and public assets to `public/offers/<slug>/` |
@@ -126,18 +130,18 @@ The logo path is read from `site-chrome.json` (`logo.src`, or the `{ "type": "te
 
 ### Website Lane: Derive Page Data
 
-On a website run (`offer_slug` absent, `writer_content_path` bound) every page's data file is derived, never agent-extracted. When the prep route already ran `prep/derive-page-data`, verify the files exist under `src/data/` and skip to Step 5. On a direct run, resolve membership with `family-membership.ts check` (same command `prep/compute-content-batch-assignments` Step 1 names) and invoke the derivation per resolved unit set — the same invocations `prep/derive-page-data.md` documents:
+On a website run (`offer_slug` absent, `writer_content_path` bound) every page's data file is derived, never agent-extracted. When the prep route already ran `prep/derive-page-data`, verify the files exist under `src/data/` and skip to Step 5. On a direct run, invoke the shared derivation runner exactly as `prep/derive-page-data.md` documents:
 
 ```
-bun .claude/skills/dev-build-astro/scripts/extract-template-family.ts \
-  --family <key> --composition <composition_maps_path>/templates/<key>.json \
-  --members <members JSON file> --writer-manifest <writer_content_path>/manifest.yaml \
-  --writer <writer_content_path> --site-media-map <output_path>/public/site-media-map.json \
-  --component-map <component_map> --assignment-manifest <composition_maps_path>/assignment-manifest.json \
-  --meta-lookup <output_path>/src/data/shared/meta-lookup.json --out <output_path>
+bun .claude/skills/dev-build-astro/scripts/derive-page-data.ts \
+  --project <output_path> \
+  --writer-content <writer_content_path> \
+  --compositions <composition_maps_path> \
+  --component-map <component_library_path>/_component-map.json \
+  [--meta-lookup <output_path>/src/data/shared/meta-lookup.json]
 ```
 
-One run per family key, one per custom page (`--family pages` with its `custom/<slug>.json`), one `--kind secondary` run over the secondary set, one `--kind status` run over the status set (`--meta-lookup` required). Both composition runs use the same root assignment manifest when present. Misfits print `PAGE_DATA_MISFIT` and exit non-zero — halt and report. After the derivations pass, Steps 2-4 do not run on this lane; go to Step 5.
+The runner resolves membership, runs one extraction per resolved unit set and, after every set passes, sweeps the derivation-owned files of removed units. Misfits print `PAGE_DATA_MISFIT` and fail the runner non-zero — halt and report. After the derivation passes, Steps 2-4 do not run on this lane; go to Step 5.
 
 ### Step 2: Extract Content to JSON
 

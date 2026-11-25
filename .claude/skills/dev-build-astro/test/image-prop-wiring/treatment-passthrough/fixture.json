@@ -11,22 +11,35 @@
     "page": "/treatment/",
     "pageType": "CUSTOM",
     "sections": [
-      { "order": 1, "component": "comp-hero-treatment-image", "content_source": "hero" }
+      {
+        "order": 1, "component": "comp-hero-treatment-image", "content_source": "hero",
+        "binding": {
+          "consumer_id": "hero",
+          "sources": ["hero"],
+          "component": "comp-hero-treatment-image",
+          "props": {"heading": {"ref": "hero"}},
+          "shown": ["heading"]
+        }
+      }
     ]
   },
   "data": {
+    "slug": "treatment",
+    "route": "/treatment/",
+    "pageType": "CUSTOM",
+    "derived": true,
     "sections": {
       "hero": {
         "sectionId": "hero",
         "parseStatus": "structured",
         "component": "comp-hero-treatment-image",
-        "blocks": [],
+        "heading": "Hero",
         "images": [
           {
             "slot": "hero",
             "src": "/images/treatment/hero.webp",
             "alt": "Treated media",
-            "source": "media-manifest-v1",
+            "source": "composition",
             "treatment": { "objectFit": "cover", "overlay": "soft" }
           }
         ],
@@ -34,7 +47,7 @@
           "slot": "hero",
           "src": "/images/treatment/hero.webp",
           "alt": "Treated media",
-          "source": "media-manifest-v1",
+          "source": "composition",
           "treatment": { "objectFit": "cover", "overlay": "soft" }
         }
       }

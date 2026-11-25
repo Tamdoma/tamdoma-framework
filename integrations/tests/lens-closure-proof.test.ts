@@ -9,6 +9,7 @@ import {
   LensClosureProofError,
   authorizeClosure,
   buildAuditClosureProofIndex,
+  locateEvidencePaths,
   observeFile,
   parseAppliedAnnotationsManifest,
   verifyEditEvidence
@@ -175,9 +176,14 @@ function observedMap(files: Record<string, string>): ReadonlyMap<string, Observe
 
 function observedRoots(
   deliverableFiles: Record<string, string>,
-  contentFiles: Record<string, string> = {}
+  contentFiles: Record<string, string> = {},
+  sourceFiles: Record<string, string> = {}
 ): ObservedEvidence {
-  return new Map([['deliverable', observedMap(deliverableFiles)], ['content', observedMap(contentFiles)]]);
+  return new Map([
+    ['deliverable', observedMap(deliverableFiles)],
+    ['content', observedMap(contentFiles)],
+    ['source', observedMap(sourceFiles)]
+  ] as [string, ReadonlyMap<string, ObservedFile>][] as never);
 }
 
 function atDeliverable(evidence: EditEvidence): LocatedEvidencePath[] {
@@ -430,6 +436,42 @@ describe('Lens closure proof parser', () => {
     expect(thrown!.detail).toContain(expectedDetail as string);
   });
 
+  test('retains edit_evidence.source_files of a built-site round instead of discarding them', () => {
+    // Repro for B F5: the durable parser must carry the provenance field the
+    // contract requires; discarding it makes a source edit indistinguishable
+    // from a direct derived-file edit.
+    const text = manifestText(singleEntryManifest({
+      id: 'ann_1',
+      fingerprint: FINGERPRINT_X,
+      disposition: 'applied_content',
+      applied_text: 'Now serving all of Western New York',
+      edit_evidence: {
+        paths: ['src/data/pages/homepage.json'],
+        present: ['Now serving all of Western New York'],
+        absent: ['Serving Buffalo since 2009'],
+        source_files: ['writer/pages/homepage.md']
+      }
+    }, ['src/data/pages/homepage.json']));
+    const entry = parseAppliedAnnotationsManifest(text, '/proof.json').rounds[0]!.entries[0]!;
+    expect((entry.edit_evidence as unknown as { source_files?: string[] })?.source_files).toEqual(['writer/pages/homepage.md']);
+  });
+
+  test('rejects a malformed source_files shape with the handoff-validator rules', () => {
+    const text = manifestText(singleEntryManifest({
+      id: 'ann_1',
+      fingerprint: FINGERPRINT_X,
+      disposition: 'applied_content',
+      applied_text: 'Updated',
+      edit_evidence: {
+        paths: ['src/data/pages/homepage.json'],
+        present: ['Updated'],
+        absent: ['Original'],
+        source_files: ['/absolute/writer/pages/homepage.md']
+      }
+    }, ['src/data/pages/homepage.json']));
+    expect(() => parseAppliedAnnotationsManifest(text, '/proof.json')).toThrow('source_files');
+  });
+
   test('parses a built-site round whose touched_files carry no rendered surface', () => {
     const text = manifestText(singleEntryManifest({
       id: 'ann_1',
@@ -545,6 +587,59 @@ describe('Lens closure substance verifier', () => {
       code: 'LENS_CLOSURE_EVIDENCE_ABSENT_PRESENT',
       detail: 'asserted-absent literal "Ship faster & smarter" still occurs in "final.html"'
     });
+  });
+
+  test('locateEvidencePaths carries source_files as source-root locations for a built-site round', () => {
+    // Repro for B F5: without this the boundary never reads the writer file,
+    // so a direct edit of the derived file passes closure exactly like a
+    // source edit.
+    const evidence = {
+      paths: ['src/data/pages/homepage.json'],
+      present: ['Now serving all of Western New York'],
+      absent: ['Serving Buffalo since 2009'],
+      source_files: ['writer/pages/homepage.md']
+    } as unknown as EditEvidence;
+    const located = locateEvidencePaths('applied_content', evidence, false);
+    expect(located).toContainEqual({ root: 'source', path: 'writer/pages/homepage.md' });
+    expect(located).toContainEqual({ root: 'deliverable', path: 'src/data/pages/homepage.json' });
+  });
+
+  test('the substance verifier refuses a present literal missing from the source root', () => {
+    // Once the locations exist, the two-root rule must hold across them: the
+    // literal occurring only in the derived file is the direct-edit fraud the
+    // provenance contract exists to catch.
+    const evidence = {
+      paths: ['src/data/pages/homepage.json'],
+      present: ['Now serving all of Western New York'],
+      absent: ['Serving Buffalo since 2009'],
+      source_files: ['writer/pages/homepage.md']
+    } as unknown as EditEvidence;
+    const located = locateEvidencePaths('applied_content', evidence, false);
+    const observed = new Map([
+      ['deliverable', observedMap({ 'src/data/pages/homepage.json': '{ "hero": { "content": "Now serving all of Western New York" } }' })],
+      ['content', observedMap({})],
+      ['source', observedMap({ 'writer/pages/homepage.md': '# Hero\n\nServing Buffalo since 2009\n' })]
+    ] as [string, ReadonlyMap<string, ObservedFile>][] as never) as ObservedEvidence;
+    const verdict = verifyEditEvidence(evidence, located, observed);
+    expect(verdict.ok).toBe(false);
+    if (!verdict.ok) expect(verdict.code).toBe('LENS_CLOSURE_EVIDENCE_PRESENT_ABSENT');
+  });
+
+  test('the substance verifier closes when both the derived file and the writer source carry the literal', () => {
+    const evidence = {
+      paths: ['src/data/pages/homepage.json'],
+      present: ['Now serving all of Western New York'],
+      absent: ['Serving Buffalo since 2009'],
+      source_files: ['writer/pages/homepage.md']
+    } as unknown as EditEvidence;
+    const located = locateEvidencePaths('applied_content', evidence, false);
+    const observed = new Map([
+      ['deliverable', observedMap({ 'src/data/pages/homepage.json': '{ "hero": { "content": "Now serving all of Western New York" } }' })],
+      ['content', observedMap({})],
+      ['source', observedMap({ 'writer/pages/homepage.md': '# Hero\n\nNow serving all of Western New York\n' })]
+    ] as [string, ReadonlyMap<string, ObservedFile>][] as never) as ObservedEvidence;
+    const verdict = verifyEditEvidence(evidence, located, observed);
+    expect(verdict).toEqual({ ok: true });
   });
 
   test('fails rather than passing vacuously when a listed path has no observed content', () => {

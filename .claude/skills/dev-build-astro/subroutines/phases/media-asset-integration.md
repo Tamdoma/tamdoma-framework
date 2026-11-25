@@ -175,10 +175,12 @@ For each image in the built output:
 
 ### Step 4: Map Photos to Service Pages
 
+Lane rule: website-lane derived page data is never written here. The derivation (prep/derive-page-data) owns every file in its census, so Steps 4, 4B and 5 write only where `offer_slug` is bound (files under `src/offers/<slug>/data/`) or the lane keeps hand-written data outside the derivation census. In derivation-owned lanes the existence checks, warnings, INFO lines and report counts below still run against the derived files read-only.
+
 For each service slug in `manifest.services`:
 
 1. **If `needs_photography: true`:**
-   - Set `galleryImages: []` in the data file
+   - Write `galleryImages` as `[]` in the data file
    - Clear `heroImage` (set to `null` or remove)
    - Emit `INFO: Service '<slug>' - needs_photography=true, no photos assigned`
    - **Skip** all photo assignments for this service (manifest-wins authority)
@@ -186,20 +188,24 @@ For each service slug in `manifest.services`:
 2. **If service has photos (normal case):**
    - Check if corresponding data file exists: `src/data/services/<slug>.ts`
    - If exists:
-     - Add `galleryImages` field from manifest gallery entries
-     - If manifest provides `hero`, update `heroImage` path
+     - `galleryImages` takes the manifest gallery entries
+     - If the manifest supplies `hero`, the `heroImage` field takes its value
    - If data file doesn't exist: emit `WARN: Service '<slug>' in manifest but no data file at src/data/services/<slug>.ts - skipping`
 
 3. **Manifest-wins authority:** If a service data file already has `galleryImages` or `heroImage` from a previous step, the manifest values **override** them. The manifest is the single source of truth for photo assignments.
 
 ### Step 5: Map Photos to Location Pages
 
+The lane rule of Step 4 applies: writes only in offer or hand-written lanes.
+
 For each location slug in `manifest.locations`:
 1. Check if corresponding data file exists: `src/data/locations/<slug>.ts`
-2. If exists: add facility gallery images from manifest
+2. If exists: the facility gallery takes the manifest entries
 3. Apply `manifest.shared.facility` photos as fallback for locations without specific entries
 
 ### Step 4B: Map Photos to General Pages
+
+The lane rule of Step 4 applies: writes only in offer or hand-written lanes.
 
 For each `family/slug` key in `manifest.pages`:
 
@@ -212,8 +218,8 @@ For each `family/slug` key in `manifest.pages`:
    - If family is `pages`: use `backgroundImage`
    - Otherwise: use `heroImage`
 4. If the data file exists:
-   - Add the hero field from manifest `hero` value (if present)
-   - Add `galleryImages` field from manifest `gallery` entries (if present)
+   - The hero field takes the manifest `hero` value (if present)
+   - `galleryImages` takes the manifest `gallery` entries (if present)
    - Apply manifest-wins authority (override any prior values)
 5. If the data file does not exist: emit `WARN: Page '<family>/<slug>' in manifest but no data file found - skipping`
 6. After all pages are processed, emit `BREADCRUMB: Step 4B page mapping completed. Pages updated: [count].`
@@ -259,10 +265,7 @@ Status: [PASS / FAIL]
 
 ## Output
 
-- Service data files updated with `galleryImages` field (or emptied for `needs_photography` services)
-- Location data files updated with facility gallery images
-- General page data files updated with `galleryImages` plus `heroImage` or `backgroundImage` (family-dependent)
-- `heroImage` set from manifest `hero` values (or cleared for `needs_photography` services)
+- In lanes where this subroutine still writes (offer lanes, hand-written data outside the derivation census): service data files carrying `galleryImages` (or emptied for `needs_photography` services), location data files carrying facility gallery images, general page data files carrying `galleryImages` plus `heroImage` or `backgroundImage` (family-dependent), and `heroImage` from manifest `hero` values (or cleared for `needs_photography` services). In derivation-owned lanes the derived files are read-only; the derivation is the only writer.
 - Validation report emitted to execution log
 
 ## Validation
@@ -271,9 +274,10 @@ Status: [PASS / FAIL]
 - [ ] No path traversal in any image path
 - [ ] `needs_photography` services have empty `galleryImages` and no `heroImage`
 - [ ] All manifest-referenced values recorded as source identities (never literal `/images/` or `/media/` paths)
-- [ ] Service data files have `galleryImages` where manifest had entries
-- [ ] Location data files have facility gallery where manifest had entries
-- [ ] General page data files have `galleryImages` and hero/background image fields where `manifest.pages` had entries
+- [ ] In writing lanes, service data files carry `galleryImages` where manifest had entries
+- [ ] In writing lanes, location data files carry facility gallery where manifest had entries
+- [ ] In writing lanes, general page data files carry `galleryImages` and hero/background image fields where `manifest.pages` had entries
+- [ ] In derivation-owned lanes no page-data file under `src/data/` was written
 - [ ] Existing manifests without `pages` remain valid
 - [ ] Validation report emitted with accurate counts
 - [ ] When `offer_slug` is bound, data-file matches land under `src/offers/<slug>/data/` and `src/data/` plus `public/` are byte-identical before and after the run
