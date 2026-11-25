@@ -31,10 +31,13 @@
         "path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md",
         "spec_path": "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/homepage.yaml",
         "source_paths": [
-          "/.spec/shared/business/brand/voice.md"
+          "/.spec/shared/business/brand/voice.md",
+          "/.spec/shared/business/business/info.md",
+          "/.spec/shared/business/team/overview.md",
+          "/.spec/shared/business/locations/summit/info.md"
         ],
         "route": "/",
-        "title": "Pest Control in Summit, NJ",
+        "title": "Larkspur Pest Control - Pest Control in Summit",
         "batch_id": 1,
         "batch_sequence": 0,
         "output_path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md"
@@ -45,10 +48,14 @@
         "path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/bed-bugs.md",
         "spec_path": "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/bed-bugs.yaml",
         "source_paths": [
-          "/.spec/shared/business/brand/voice.md"
+          "/.spec/shared/business/brand/voice.md",
+          "/.spec/shared/business/business/info.md",
+          "/.spec/shared/business/team/overview.md",
+          "/.spec/shared/business/locations/summit/info.md",
+          "/.spec/shared/business/services/bed-bugs.md"
         ],
         "route": "/bed-bugs/",
-        "title": "Bed Bug Exterminator in Summit, NJ",
+        "title": "Larkspur Pest Control - Bed Bug Control in Summit",
         "batch_id": 1,
         "batch_sequence": 1,
         "output_path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/bed-bugs.md"
@@ -59,10 +66,14 @@
         "path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/new-providence-nj.md",
         "spec_path": "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/new-providence-nj.yaml",
         "source_paths": [
-          "/.spec/shared/business/brand/voice.md"
+          "/.spec/shared/business/brand/voice.md",
+          "/.spec/shared/business/business/info.md",
+          "/.spec/shared/business/team/overview.md",
+          "/.spec/shared/business/locations/summit/info.md",
+          "/.spec/shared/business/services/bed-bugs.md"
         ],
         "route": "/bed-bugs/new-providence-nj/",
-        "title": "Bed Bug Exterminator in New Providence, NJ",
+        "title": "Larkspur Pest Control - Bed Bug Control in New Providence",
         "batch_id": 1,
         "batch_sequence": 2,
         "output_path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/new-providence-nj.md"
@@ -73,10 +84,14 @@
         "path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/chatham-nj.md",
         "spec_path": "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/chatham-nj.yaml",
         "source_paths": [
-          "/.spec/shared/business/brand/voice.md"
+          "/.spec/shared/business/brand/voice.md",
+          "/.spec/shared/business/business/info.md",
+          "/.spec/shared/business/team/overview.md",
+          "/.spec/shared/business/locations/summit/info.md",
+          "/.spec/shared/business/services/bed-bugs.md"
         ],
         "route": "/bed-bugs/chatham-nj/",
-        "title": "Bed Bug Exterminator in Chatham, NJ",
+        "title": "Larkspur Pest Control - Bed Bug Control in Chatham",
         "batch_id": 1,
         "batch_sequence": 3,
         "output_path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/chatham-nj.md"

@@ -1,0 +1,17 @@
+{
+  "session_id": "5870574d-d5dc-4394-bbf6-05aac35ac221",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-6fiEDG-website-writing-brief-YYqRZl-unique-pages-sonnet-5-5-high-consumer/5870574d-d5dc-4394-bbf6-05aac35ac221.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "0d3c05e9-e163-46d8-93a8-3fc6a13b7b2f",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "test-verify",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/website-unique-pages-verify-001.json"
+  },
+  "tool_use_id": "toolu_01WELmSzBUVhPfSBnvjjGm8h"
+}

@@ -1,0 +1,26 @@
+{
+  "session_id": "5870574d-d5dc-4394-bbf6-05aac35ac221",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-6fiEDG-website-writing-brief-YYqRZl-unique-pages-sonnet-5-5-high-consumer/5870574d-d5dc-4394-bbf6-05aac35ac221.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "0d3c05e9-e163-46d8-93a8-3fc6a13b7b2f",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "test-verify",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/website-unique-pages-verify-001.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "test-verify",
+    "status": "forked",
+    "agentId": "aa2084b4a99d12923",
+    "result": "PASS\ncoverage_basis: scope=census; surface=every required wireframe section on 4 manifest pages plus every person/credential/affiliation/reviewer surface on writing pages and upstream unit specs; renditions=written markdown deliverables and business evidence records\n- [check-writing-pages.ts] returned no findings for the 4 manifest pages (exit 0).\n- [find-repeated-passages.ts] returned no repeated passages across pages (exit 0).\n- [wireframes home.md, service.md, town.md] All 37 required sections are present with real copy: homepage 3/3, bed-bugs 18/18, new-providence-nj 8/8, chatham-nj 8/8.\n- [.spec/shared/business/] Every proper noun traces to a business record, and the unit specs from the prep phase point to the same records. That covers Marta Velez and her NJ licensed pesticide applicator credential, reviewers R.K. and D.M., and the Murray Hill, Tall Oaks, Johnsons Bridge and West Summit fact row.\n- [repairs] `repairs.json` was written with 0 units.\n\nOne gap that does not fail this gate: the `testimonials` section on `chatham-nj.md` has an email contact line instead of a customer quote. The spec asks for a sourced quote, but the business records hold no Chatham review. The writer can't fix this. It needs a real review added to the records, or the section dropped from the Chatham spec.\n\nFiles:\n- Log: `<consumer>/.spec/workspaces/website/logs/testing/test-verify/2026-11-25-hollow-brook-content-writing-verify.md`\n- Run dir: `<consumer>/.spec/workspaces/website/logs/testing/test-verify/website-unique-pages-verify-001/` (`findings.json`, `repairs.json`)",
+    "toolsUsedLine": "<tools-used-before-summary>Bash, Write</tools-used-before-summary>"
+  },
+  "tool_use_id": "toolu_01WELmSzBUVhPfSBnvjjGm8h",
+  "duration_ms": 79745
+}

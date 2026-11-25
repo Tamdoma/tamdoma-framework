@@ -1,10 +1,13 @@
 PASS
-coverage_basis: scope=census; surface=every required wireframe section on 4 manifest pages plus every person, credential, affiliation and reviewer surface in unit specs and pages; renditions=written markdown deliverable, prep unit specs, business evidence records
-- [check-writing-pages.ts] Found 0 problems across the 4 manifest pages (exit 0).
-- [find-repeated-passages.ts] Found 0 passages repeated across pages (exit 0).
-- [home.md, service.md, town.md] All 37 required sections are present with real copy: homepage 3/3, bed-bugs 18/18, new-providence-nj 8/8, chatham-nj 8/8.
-- [/.spec/shared/business/team/overview.md] The owner Marta Velez and her credential (New Jersey licensed pesticide applicator) match the business records in both the prep specs and the written pages.
-- [/.spec/shared/business/customers/google-reviews-by-page.md] Reviewers R.K. (bed-bugs.md:100) and D.M. (new-providence-nj.md:46) match their review records.
-- Not a finding: the testimonials section on chatham-nj.md (lines 41-44) has copy about the owner instead of a customer quote. Its spec has `reviews: []` and no Chatham review exists in the records.
-- Repairs: wrote `/.spec/workspaces/website/logs/testing/test-verify/website-unique-pages-verify-001/findings.json` with verdict `pass` and `repairs.json` with 0 repair units.
-- Log: `<consumer>/.spec/workspaces/website/logs/testing/test-verify/2026-11-25-hollow-brook-content-writing-verify.md` (`result: DONE`, `coverage: complete`)
+coverage_basis: scope=census; surface=every required wireframe section on 4 manifest pages plus every person/credential/affiliation/reviewer surface on writing pages and upstream unit specs; renditions=written markdown deliverables and business evidence records
+- [check-writing-pages.ts] returned no findings for the 4 manifest pages (exit 0).
+- [find-repeated-passages.ts] returned no repeated passages across pages (exit 0).
+- [wireframes home.md, service.md, town.md] All 37 required sections are present with real copy: homepage 3/3, bed-bugs 18/18, new-providence-nj 8/8, chatham-nj 8/8.
+- [.spec/shared/business/] Every proper noun traces to a business record, and the unit specs from the prep phase point to the same records. That covers Marta Velez and her NJ licensed pesticide applicator credential, reviewers R.K. and D.M., and the Murray Hill, Tall Oaks, Johnsons Bridge and West Summit fact row.
+- [repairs] `repairs.json` was written with 0 units.
+
+One gap that does not fail this gate: the `testimonials` section on `chatham-nj.md` has an email contact line instead of a customer quote. The spec asks for a sourced quote, but the business records hold no Chatham review. The writer can't fix this. It needs a real review added to the records, or the section dropped from the Chatham spec.
+
+Files:
+- Log: `<consumer>/.spec/workspaces/website/logs/testing/test-verify/2026-11-25-hollow-brook-content-writing-verify.md`
+- Run dir: `<consumer>/.spec/workspaces/website/logs/testing/test-verify/website-unique-pages-verify-001/` (`findings.json`, `repairs.json`)

@@ -7,36 +7,38 @@ units:
     result: done
     outputs:
       - /.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md
+    findings:
+      - "No record on this unit states that Summit is a served town: no inputs.primary_location, and locations/summit/geo-areas.md is not on source_paths."
   - unit_id: bed-bugs
     result: done
     outputs:
       - /.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/bed-bugs.md
+    findings:
+      - "Same-day treatment left out: services/bed-bugs.md does not say the same day as what."
+      - "No record states a guarantee or free re-treatment. The guarantee section is general only."
+      - "locations/summit/geo-areas.md is not on source_paths. Served towns are not listed, and the New Providence and Chatham links make no served-town claim."
+      - "Spec has a sections.client-gallery entry that is not in inputs.sections. Not written."
   - unit_id: new-providence-nj
     result: done
     outputs:
       - /.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/new-providence-nj.md
+    findings:
+      - "Same-day treatment left out: services/bed-bugs.md does not say the same day as what."
+      - "locations/summit/geo-areas.md is not on source_paths. No record describes bed bug calls from New Providence homes."
+      - "Area rows new-providence-01, new-providence-02 and new-providence-03 left out: no tie to bed bugs or this work. Landmarks, community and history are not covered."
   - unit_id: chatham-nj
     result: done
     outputs:
       - /.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/chatham-nj.md
-inventory:
-  - /.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md
-  - /.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/bed-bugs.md
-  - /.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/new-providence-nj.md
-  - /.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/chatham-nj.md
+    findings:
+      - "Same-day treatment left out: services/bed-bugs.md does not say the same day as what."
+      - "locations/summit/geo-areas.md is not on source_paths. No record describes bed bug calls from Chatham homes."
+      - "Area rows chatham-01, chatham-02 and chatham-03 left out: no tie to bed bugs or this work. The page states no local facts."
+      - "No review assigned. The testimonials section has no quote."
 ---
 
-# Write batch website-writing-r1-b1
+# Write batch b1
 
-Four pages written: homepage, bed-bugs, new-providence-nj, chatham-nj.
+All four pages were written. Every unit was drafted without customer words under this approval: operator, 2026-11-25, approved drafting without customer words for the website fixture run.
 
-## Voice
-
-All units read `/.spec/shared/business/brand/voice.md` (approval: Marta Velez, 2026-11-02, tone example). No voice-of-customer research file exists. Each spec carries an operator approval (2026-11-25) to draft without customer words.
-
-## Facts left out for lack of a record
-
-- bed-bugs: "same day" heat treatment and "two weeks after treatment" follow-up timing. Written preparation list. Treatment guarantee and free re-treatment terms. A geo-areas record for towns the Summit office serves.
-- new-providence-nj: area facts new-providence-01 to -04, none ties to the page topic. No "bed bug calls from New Providence" detail.
-- chatham-nj: area facts chatham-01 to -03, none ties to the page topic. No review, so the testimonials section carries the owner record instead of a quote. No "bed bug calls from Chatham" detail.
-- All units: the `sections.client-gallery` block is not in `inputs.sections` and was not written.
+Prep follow-up: add `locations/summit/geo-areas.md` to `source_paths` for the units whose briefs cite it, confirm the same-day timing and any guarantee terms, and assign a Chatham review if one exists.

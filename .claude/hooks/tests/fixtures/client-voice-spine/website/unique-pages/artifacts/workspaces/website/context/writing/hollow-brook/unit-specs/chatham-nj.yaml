@@ -5,27 +5,6 @@ prep_run: website-unique-pages-prep-001
 output_relpath: service-pages/chatham-nj.md
 route: /bed-bugs/chatham-nj/
 inputs:
-  seo:
-    title: Bed Bug Exterminator in Chatham, NJ
-    description: Bed bug inspection and heat treatment for homes in Chatham, NJ, from our Summit office.
-    keywords:
-      - bed bug exterminator chatham nj
-      - bed bugs chatham
-    h1: Bed Bug Control in Chatham, NJ
-  business:
-    name: Larkspur Pest Control
-    type: PLB
-    usps:
-      - Every bed bug job starts with an inspection by a licensed technician before any treatment is quoted.
-      - The same technician who inspects the home returns for the treatment and the follow-up visit.
-  team:
-    people:
-      - display_name: Marta Velez
-        aliases: []
-        credentials:
-          - New Jersey licensed pesticide applicator
-        affiliations: []
-        role: Owner. Inspects and treats every bed bug job.
   voice:
     sources:
       - /.spec/shared/business/brand/voice.md
@@ -33,18 +12,17 @@ inputs:
   voc:
     research_path: null
     no_customer_words_approval: operator, 2026-11-25, approved drafting without customer words for the website fixture run
-  content_research: null
-  location_details:
-    address: 12 Elm Court, Summit, NJ 07901
-    phone: (908) 555-0187
-    hours: Mon-Fri 7:00-18:00, Sat 8:00-13:00
-    services:
-      - Bed bug control
-  primary_service: Bed Bug Control
-  primary_location: Chatham
+  record_paths:
+    - /.spec/shared/business/business/info.md
+    - /.spec/shared/business/team/overview.md
+    - /.spec/shared/business/locations/summit/info.md
+    - /.spec/shared/business/services/bed-bugs.md
   internal_links:
     - to_route: /bed-bugs/
       anchor_text: Bed Bug Control
+  primary_service: Bed Bug Control
+  primary_location: Chatham
+  target_word_count: null
   area_facts:
     - origin: research
       id: chatham-01
@@ -94,7 +72,6 @@ inputs:
     - testimonials
     - faq
     - cta-banner
-  target_word_count: null
   page_brief:
     stem: town
     blocks: []
@@ -103,10 +80,13 @@ inputs:
   sibling_place:
     parent_route: /bed-bugs/
   reviews: []
+source:
+  path: /.temp/website-inputs/unique-pages/ia/ia.md
+  section: 'Page Hierarchy: Bed Bug Control in Chatham | /bed-bugs/chatham-nj/'
+  notes: null
+status: pending
+reason: null
 sections:
-  client-gallery:
-    headline: Recent work around Chatham
-    subhead: See examples from nearby homes and businesses before scheduling service.
   hero-centered:
     brief:
       required_topics: []
@@ -179,12 +159,6 @@ sections:
       required_topics: []
       resolution_brief: Close with how to book an inspection.
       word_ceiling: 40
-source:
-  path: /.temp/website-inputs/unique-pages/ia/ia.md
-  section: 'Page Hierarchy: Bed Bug Control in Chatham'
-  notes: null
-status: pending
-reason: null
 batch:
   batch_id: 1
   sequence: 3
