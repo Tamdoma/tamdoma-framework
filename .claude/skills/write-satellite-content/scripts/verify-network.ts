@@ -46,7 +46,6 @@ import {
 import {
   collectNetworkText,
   isCarrier,
-  isDossierRow,
   pageMarks,
   pageSentences,
   aboutSentences,
@@ -1289,12 +1288,6 @@ export { aboutSentences, normalizeSentence, pageSentences, positionedPageSentenc
 // The collected copy surface: every manifest page of every affected site plus
 // read-only ledger peers, written to 00-network/copy-evidence.json so the
 // verify session can judge collisions the verbatim floor cannot see.
-interface CollectedSentence {
-  text: string;
-  norm: string;
-  exempt: boolean;
-}
-
 interface CollectedPage {
   slug: string;
   kind: string;
@@ -1304,7 +1297,6 @@ interface CollectedPage {
   heading_sequence: number[];
   opening_paragraph: string;
   client_mentions: string[];
-  sentences: CollectedSentence[];
   exempt_sentences: string[];
 }
 
@@ -1346,8 +1338,7 @@ function collectPageCopy(
   suppliedFacts: SuppliedFacts | undefined,
   sectionRootTitles: string[],
   pageTitle: string | undefined,
-  clientTerms: string[],
-  geography: DossierGeography | null = null
+  clientTerms: string[]
 ): CollectedPage {
   const headings: string[] = [];
   const heading_sequence: number[] = [];
@@ -1368,7 +1359,7 @@ function collectPageCopy(
     }
   }
   if (body === null) {
-    return { slug: entry.slug, kind: entry.kind, body, headings, section_root_titles, heading_sequence, opening_paragraph, client_mentions: [], sentences: [], exempt_sentences: [] };
+    return { slug: entry.slug, kind: entry.kind, body, headings, section_root_titles, heading_sequence, opening_paragraph, client_mentions: [], exempt_sentences: [] };
   }
   const prose = body.replace(/<footer>[\s\S]*?<\/footer>/g, ' ').replace(/```[\s\S]*?```/g, ' ');
   for (const line of prose.split('\n')) {
@@ -1388,23 +1379,16 @@ function collectPageCopy(
       break;
     }
   }
-  // Client mentions and exempt sentences derive from the FULL collected
-  // list exactly as before; only then do dossier rows leave `sentences`,
-  // so evidence_sha256, the bound verdict and its accepts never move (D5).
-  const dataRows = entry.kind === 'topn_list' ? rankedDataRows(body, geography) : null;
   const lowerTerms = clientTerms.map((term) => term.toLowerCase());
   const allSentences = positionedPageSentences(body)
-    .map((sentence) => ({ text: sentence.text, norm: normalizeSentence(sentence.text), olOrd: sentence.olOrd, liOrd: sentence.liOrd }))
+    .map((sentence) => ({ text: sentence.text, norm: normalizeSentence(sentence.text) }))
     .filter((sentence) => sentence.norm !== '')
     .map((sentence) => ({ ...sentence, exempt: exemptNorms.has(sentence.norm) }));
   const client_mentions = allSentences
     .map((sentence) => sentence.text)
     .filter((text) => lowerTerms.some((term) => text.toLowerCase().includes(term)));
   const exempt_sentences = [...new Set(allSentences.filter((sentence) => sentence.exempt).map((sentence) => sentence.norm))].sort();
-  const sentences: CollectedSentence[] = allSentences
-    .filter((sentence) => !isDossierRow(sentence, dataRows))
-    .map((sentence): CollectedSentence => ({ text: sentence.text, norm: sentence.norm, exempt: sentence.exempt }));
-  return { slug: entry.slug, kind: entry.kind, body, headings, section_root_titles, heading_sequence, opening_paragraph, client_mentions, sentences, exempt_sentences };
+  return { slug: entry.slug, kind: entry.kind, body, headings, section_root_titles, heading_sequence, opening_paragraph, client_mentions, exempt_sentences };
 }
 
 function collectAffectedCopy(site: SiteCtx, clientTerms: string[]): CollectedSite {
@@ -1413,7 +1397,7 @@ function collectAffectedCopy(site: SiteCtx, clientTerms: string[]): CollectedSit
     site_id: site.siteId,
     read_only: false,
     pages: site.manifest.pages.map((entry) =>
-      collectPageCopy(entry, siteBody(site, entry.slug)?.body ?? null, evidenceDoc(site, entry.slug), site.suppliedFacts, site.chromeRoots.map((root) => root.display_title), titlesBySlug.get(entry.slug), clientTerms, site.geography)
+      collectPageCopy(entry, siteBody(site, entry.slug)?.body ?? null, evidenceDoc(site, entry.slug), site.suppliedFacts, site.chromeRoots.map((root) => root.display_title), titlesBySlug.get(entry.slug), clientTerms)
     ),
   };
 }
@@ -1421,7 +1405,7 @@ function collectAffectedCopy(site: SiteCtx, clientTerms: string[]): CollectedSit
 // A peer with a missing or unreadable content dir contributes nothing; a peer
 // whose manifest, sitemap or a page file fails to parse simply has a smaller
 // surface. Nothing under a peer dir is ever written.
-function collectPeerCopy(artifactRoot: string, siteId: string, config: SatelliteNetworkConfig, clientTerms: string[], dossier: ProvidersDossier): CollectedSite | null {
+function collectPeerCopy(artifactRoot: string, siteId: string, config: SatelliteNetworkConfig, clientTerms: string[]): CollectedSite | null {
   const siteRoot = join(artifactRoot, siteId);
   const contentDir = join(siteRoot, '04-content');
   try {
@@ -1449,26 +1433,22 @@ function collectPeerCopy(artifactRoot: string, siteId: string, config: Satellite
   const suppliedFacts = normalizeSuppliedFacts(
     (config.sites.find((cfgSite) => cfgSite.site_id === siteId) as { supplied_facts?: SuppliedFacts } | undefined)?.supplied_facts
   );
-  // Peers judge rows like affected sites: the same dossier lookup, through
-  // the same siteCity path loadSite uses, read-only as everything peer-side.
-  const peerCity = siteCity(config, siteId) ?? '';
-  const peerGeography = dossier.geographies.find((g) => g.target_city === peerCity) ?? null;
   return {
     site_id: siteId,
     read_only: true,
     pages: (manifest?.pages ?? []).map((entry) =>
-      collectPageCopy(entry, readBodyFile(contentDir, entry.slug), peerEvidenceDoc(contentDir, entry.slug), suppliedFacts, rootTitles, titlesBySlug.get(entry.slug), clientTerms, peerGeography)
+      collectPageCopy(entry, readBodyFile(contentDir, entry.slug), peerEvidenceDoc(contentDir, entry.slug), suppliedFacts, rootTitles, titlesBySlug.get(entry.slug), clientTerms)
     ),
   };
 }
 
 // The evidence file the verdict binds: evidence_sha256 covers the serialized
 // sites array, so any changed page body stales the bound verdict.
-function collectCopyEvidence(artifactRoot: string, sites: SiteCtx[], peerIds: string[], config: SatelliteNetworkConfig, clientName: string, clientHost: string | null, dossier: ProvidersDossier): { doc: JsonRecord; collected: CollectedSite[] } {
+function collectCopyEvidence(artifactRoot: string, sites: SiteCtx[], peerIds: string[], config: SatelliteNetworkConfig, clientName: string, clientHost: string | null): { doc: JsonRecord; collected: CollectedSite[] } {
   const clientTerms = [clientName, ...(clientHost === null ? [] : [clientHost])];
   const collected: CollectedSite[] = [
     ...sites.map((site) => collectAffectedCopy(site, clientTerms)),
-    ...peerIds.map((siteId) => collectPeerCopy(artifactRoot, siteId, config, clientTerms, dossier))
+    ...peerIds.map((siteId) => collectPeerCopy(artifactRoot, siteId, config, clientTerms))
       .filter((site): site is CollectedSite => site !== null),
   ];
   const serialized = collected.map((site) => ({
@@ -2666,8 +2646,7 @@ export async function main(args: string[]): Promise<number> {
         peerIds,
         inputs.config,
         inputs.dossier.client.name,
-        clientHost,
-        inputs.dossier
+        clientHost
       );
       atomicWrite(join(artifactRoot, '00-network', 'copy-evidence.json'), JSON.stringify(evidenceDocJson, null, 2) + '\n');
       networkTextFindings(buckets, fieldRepeats, sites, compared as CollectedNetworkText);
