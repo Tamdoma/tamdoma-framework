@@ -7,11 +7,16 @@
 // root with no children gets none. Rows to those targets or tagged section: child-links are dropped first.
 // inputs.office_type is the office_type of the gbp_landing_page offices[] entry naming the page brief's office, absent
 // when the page brief holds no office.
+// inputs.sibling_place: {parent_route} marks a town page: a geo_area page's parent is its parent.route; a geo_service page,
+// or a city_service page whose pages lack service/<services[0]>, has the plan entry whose pages hold that service. Other
+// pages get no mark, and a stale mark on the incoming spec is dropped. A marked page without a row to its parent after the
+// lock link gets an untagged {to_route: <parent>, anchor_text: <parent name>} row, kept beside any child-links rows.
 //
 // Usage: bun carry-wireframe-briefs.ts --wireframes <W> --meta-mapping <meta-mapping.md> --page-plan <page-plan.yaml> --specs <dir> [unit_id ...]
 // With no unit ids it carries every <dir>/*.yaml except `_`-prefixed files and internal-links.yaml.
 // Every spec is computed before any is written; one refusal writes nothing.
-// Exit 1 printing `carry-wireframe-briefs: <CODE>: <detail>` on stderr.
+// Exit 1 printing `carry-wireframe-briefs: <CODE>: <detail>` on stderr. SIBLING_PARENT_MISSING: a town page whose parent
+// the page plan does not name.
 import { readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
@@ -21,7 +26,7 @@ import { IaPlanError, type StampedEntry, readStampedPlan } from '../../arch-crea
 import { type Bad, type Shape, list, readYamlFile, text, toYaml, writeAtomic } from '../../arch-research-keywords/scripts/keyword-research';
 import { type RouteView, type Wireframes, WireframeError, joinRoute, readWireframes, sectionBriefs } from '../../_shared/libraries/wireframe/wireframe';
 
-type CarryCode = 'SPEC_INVALID' | 'H1_MISSING' | 'LOCK_UNKNOWN' | 'TREE_PARENT_UNKNOWN' | 'OFFICE_UNKNOWN';
+type CarryCode = 'SPEC_INVALID' | 'H1_MISSING' | 'LOCK_UNKNOWN' | 'TREE_PARENT_UNKNOWN' | 'OFFICE_UNKNOWN' | 'SIBLING_PARENT_MISSING';
 type MetaRecord = { route: string; h1: string };
 type OfficeType = 'plb' | 'sab';
 type Plan = { entries: Map<string, StampedEntry>; children: Map<string, StampedEntry[]>; officeTypes: Map<string, OfficeType> };
@@ -43,6 +48,17 @@ const metaMapping = requireJs('../../_shared/libraries/meta-slice/meta-mapping.j
 
 const mapping: Shape<YamlRecord> = (value, where, bad) => (isRecord(value) ? value : bad(where, 'must be a mapping'));
 
+function siblingParent(route: string, entry: StampedEntry | undefined, plan: Plan): string | null {
+  const missing = (detail: string): never => {
+    throw new CarryError('SIBLING_PARENT_MISSING', `${route}: ${detail}; rerun arch-create-ia so the page plan names the parent`);
+  };
+  if (entry?.page_role === 'geo_area') return entry.parent?.route ?? missing('geo_area entry has no parent.route');
+  const key = `service/${entry?.services?.[0] ?? ''}`;
+  const town = entry?.page_role === 'geo_service' || (entry?.page_role === 'city_service' && !(entry.pages ?? []).includes(key));
+  if (!town) return null;
+  return [...plan.entries.values()].find((item: StampedEntry) => (item.pages ?? []).includes(key))?.route ?? missing(`no page-plan entry holds ${key}`);
+}
+
 function carrySpec(file: string, set: Wireframes, rows: Map<string, MetaRecord>, plan: Plan): YamlRecord {
   const bad: Bad = (where, detail) => {
     throw new CarryError('SPEC_INVALID', `${file}: ${where}: ${detail}`);
@@ -51,6 +67,7 @@ function carrySpec(file: string, set: Wireframes, rows: Map<string, MetaRecord>,
   const route = text(spec.route, 'route', bad);
   const inputs = mapping(spec.inputs, 'inputs', bad);
   const seo = mapping(inputs.seo, 'inputs.seo', bad);
+  const { sibling_place: _staleSibling, ...ownInputs }: YamlRecord = inputs;
   const links: YamlRecord[] = list(mapping)(inputs.internal_links, 'inputs.internal_links', bad).filter((link: YamlRecord) => link.section !== CHILD_LINKS);
   const framing: YamlRecord = spec.sections === undefined ? {} : mapping(spec.sections, 'sections', bad);
   const { [CHILD_LINKS]: _childLinksFraming, ...otherFraming }: YamlRecord = framing;
@@ -71,8 +88,16 @@ function carrySpec(file: string, set: Wireframes, rows: Map<string, MetaRecord>,
   })();
   const lockLinks: YamlRecord[] = lockLink === null ? links : [...links.filter((link: YamlRecord) => link.to_route !== lockLink.to_route), lockLink];
 
+  const parentRoute = siblingParent(route, planEntry, plan);
+  const siblingLinks = ((): YamlRecord[] => {
+    if (parentRoute === null || lockLinks.some((link: YamlRecord) => link.to_route === parentRoute)) return lockLinks;
+    const target = plan.entries.get(parentRoute);
+    if (target === undefined) throw new CarryError('SIBLING_PARENT_MISSING', `${route}: parent ${parentRoute} is not in the page plan; rerun arch-create-ia so the page plan names the parent`);
+    return [...lockLinks, { to_route: parentRoute, anchor_text: target.name }];
+  })();
+
   const childLinks = ((): YamlRecord[] => {
-    if (!view.sections.includes(CHILD_LINKS)) return lockLinks;
+    if (!view.sections.includes(CHILD_LINKS)) return siblingLinks;
     const row = (target: StampedEntry, href: string): YamlRecord => ({ to_route: target.route, href, anchor_text: target.name, keyword: target.keyword, section: CHILD_LINKS });
     const treeParent = planEntry?.tree_parent;
     const parentRow = (parentRoute: string): YamlRecord => {
@@ -83,7 +108,7 @@ function carrySpec(file: string, set: Wireframes, rows: Map<string, MetaRecord>,
     const children = plan.children.get(route) ?? [];
     const added = children.length > 0 ? children.map((child: StampedEntry) => row(child, child.route)) : treeParent === undefined ? [] : [parentRow(treeParent)];
     const targets = new Set(added.map((link: YamlRecord) => link.to_route));
-    return [...lockLinks.filter((link: YamlRecord) => !targets.has(link.to_route)), ...added];
+    return [...siblingLinks.filter((link: YamlRecord) => link.to_route === parentRoute || !targets.has(link.to_route)), ...added];
   })();
 
   const office = view.page_brief?.office;
@@ -98,7 +123,7 @@ function carrySpec(file: string, set: Wireframes, rows: Map<string, MetaRecord>,
   return {
     ...spec,
     inputs: {
-      ...inputs,
+      ...ownInputs,
       seo: { ...seo, h1 },
       sections: view.sections,
       target_word_count: null,
@@ -109,7 +134,8 @@ function carrySpec(file: string, set: Wireframes, rows: Map<string, MetaRecord>,
         prohibited_sections: (view.page_brief ?? view.stem_brief).prohibited_sections
       },
       internal_links: childLinks,
-      ...officeType
+      ...officeType,
+      ...(parentRoute === null ? {} : { sibling_place: { parent_route: parentRoute } })
     },
     sections: {
       ...otherFraming,

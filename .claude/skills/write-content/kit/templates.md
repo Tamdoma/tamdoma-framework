@@ -87,22 +87,22 @@ canonical_section_props:
     homepage:
       props:
         headline: "Serving customers across the region"
-        subhead: "Find the nearest city page and see where our team is already working."
+        subhead: "Our team works in towns and cities across the region every week."
         cta:
           label: "Request service"
           href: "/contact"
     service-detail:
       props:
         headline: "[Service] help across nearby counties"
-        subhead: "Choose your city to see local availability, routes, and service details."
+        subhead: "We bring [service] to homes and businesses in each city and county we serve."
     industry-detail:
       props:
         headline: "Coverage for [industry] properties nearby"
-        subhead: "Browse city pages grouped by county for local [industry] service details."
+        subhead: "We serve [industry] properties in cities across each county we cover."
     geo-page:
       props:
         headline: "More places we serve around [location]"
-        subhead: "Use the city links to compare local pages and request help in the right area."
+        subhead: "Our team also brings the same service to the towns around [location]."
 ```
 
 ### FAQ Block

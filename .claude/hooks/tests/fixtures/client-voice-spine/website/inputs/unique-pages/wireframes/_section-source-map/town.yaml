@@ -1,0 +1,57 @@
+stem: town
+template_type: SERVICE-LOCATION
+routes:
+- /bed-bugs/new-providence-nj/
+- /bed-bugs/chatham-nj/
+blocks: []
+sections:
+- id: hero-centered
+  source_tier: default
+  source_name: hero-centered
+  topics: []
+  resolution_brief: Name bed bug control in the town and who it helps in the first sentence.
+- id: local-intro
+  source_tier: client_fact
+  source_name: locations/summit/geo-areas.md
+  topics:
+  - Bed bug calls from homes in the town
+  resolution_brief: Open with what bed bug work in the town looks like, from the local area content for the town.
+- id: signs-of-bed-bugs
+  source_tier: consensus
+  source_name: summit-new-jersey-united-states--bed-bug-exterminator#Signs of bed bugs
+  topics:
+  - Bites in a line or cluster on the skin
+  - Shed skins and eggs along mattress seams
+  resolution_brief: Help the reader tell whether they have bed bugs.
+- id: inspection-and-treatment
+  source_tier: client_fact
+  source_name: services/bed-bugs.md
+  topics:
+  - Inspection by a licensed technician before any quote
+  - Whole-room heat treatment the same day
+  - One follow-up visit two weeks after treatment
+  resolution_brief: Say what the company does, from the inspection to the follow-up.
+- id: local-area
+  source_tier: client_fact
+  source_name: locations/summit/geo-areas.md
+  topics:
+  - Neighbourhoods, landmarks and community in the town
+  resolution_brief: 'Describe the town from its local area content: neighbourhoods, landmarks, community and local history.'
+- id: testimonials
+  source_tier: client_fact
+  source_name: customers/google-reviews-by-page.md
+  topics:
+  - Sourced customer quotes
+  resolution_brief: Use one sourced customer quote as written.
+- id: faq
+  source_tier: default
+  source_name: faq
+  topics: []
+  resolution_brief: Answer two questions people in the town ask before booking.
+- id: cta-banner
+  source_tier: default
+  source_name: cta-banner
+  topics: []
+  resolution_brief: Close with how to book an inspection.
+borrowed_bans: []
+omission_waivers: []

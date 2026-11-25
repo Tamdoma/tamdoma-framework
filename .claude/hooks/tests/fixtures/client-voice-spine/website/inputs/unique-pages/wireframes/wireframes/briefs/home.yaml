@@ -1,0 +1,32 @@
+stem: home
+template_type: HOME
+routes:
+- /
+blocks: []
+required_sections:
+- section_id: hero
+  source:
+    kind: default
+    ref: hero
+  required_topics: []
+  resolution_brief: Say who Larkspur Pest Control helps in Summit and what it does, in the first sentence.
+  word_ceiling: 70
+- section_id: services-overview
+  source:
+    kind: client_fact
+    ref: services/bed-bugs.md
+  required_topics:
+  - topic: Bed bug control
+    source:
+      kind: client_fact
+      ref: services/bed-bugs.md
+  resolution_brief: Say what the company treats, in one short paragraph.
+  word_ceiling: 120
+- section_id: cta
+  source:
+    kind: default
+    ref: cta
+  required_topics: []
+  resolution_brief: Close with how to book an inspection.
+  word_ceiling: 50
+prohibited_sections: []

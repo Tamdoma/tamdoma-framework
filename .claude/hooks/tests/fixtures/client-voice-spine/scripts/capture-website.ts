@@ -35,6 +35,13 @@
  *            hero-centered, a hero-minimal privacy wireframe and a short home,
  *            with the business info.md overlay that adds the legal effective
  *            date. Runs alone.
+ *   unique-pages
+ *            happy's lane on the inputs under inputs/unique-pages/, which
+ *            replace the business folder with a FIXTURE pest-control business:
+ *            an 18-section bed bug service page that holds its service and
+ *            office-city keys, two city_service town pages (New Providence,
+ *            Chatham) with their own area facts, and a short home. Prep runs
+ *            without voc/research.md, with no_customer_words_approval. Runs alone.
  *   ecommerce
  *            the ecommerce-website prep on the granite-run-supply product
  *            records, the batch writer on the product pages, then a real
@@ -47,7 +54,7 @@
  * research/build/01-research/research-after.md (capture-research.ts --case build).
  *
  * Usage:
- *   bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case <happy|stop|neutral|no-voc|no-voc-approved|refine|repair|rewrite|spec-sections|ecommerce>[+<case>...]
+ *   bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case <happy|stop|neutral|no-voc|no-voc-approved|refine|repair|rewrite|spec-sections|unique-pages|ecommerce>[+<case>...]
  *     [--evidence-root <dir>]   default: a fresh mkdtemp under os.tmpdir() (rewrite cases get their own prefix)
  *
  * The ecommerce case alone takes, in its own evidence root:
@@ -116,16 +123,16 @@ const INPUTS: string = path.join(FIXTURE_ROOT, 'inputs');
 const RESEARCH_SOURCE: string = path.join(ROOT, '.claude/hooks/tests/fixtures/client-voice-spine/research/build/01-research/research-after.md');
 const TOKENS_SOURCE: string = path.join(ROOT, '.claude/hooks/tests/fixtures/composition-spine/live/design-system/tokens.yaml');
 
-const CASES = ['happy', 'stop', 'neutral', 'no-voc', 'no-voc-approved', 'refine', 'repair', 'rewrite', 'spec-sections', 'ecommerce'] as const;
+const CASES = ['happy', 'stop', 'neutral', 'no-voc', 'no-voc-approved', 'refine', 'repair', 'rewrite', 'spec-sections', 'unique-pages', 'ecommerce'] as const;
 // Cases that build their own consumer state and never chain with another case.
-const SOLO_CASES: readonly CaseName[] = ['rewrite', 'spec-sections', 'ecommerce'];
+const SOLO_CASES: readonly CaseName[] = ['rewrite', 'spec-sections', 'unique-pages', 'ecommerce'];
 type CaseName = (typeof CASES)[number];
 const PREP_ONLY_CASES = ['happy', 'stop', 'neutral', 'no-voc', 'no-voc-approved'] as const;
 type PrepCaseName = (typeof PREP_ONLY_CASES)[number];
 const isPrepCase = (caseName: CaseName): caseName is PrepCaseName => (PREP_ONLY_CASES as readonly string[]).includes(caseName);
-// The cases whose create prep runs on prepHandoff: the prep-only cases plus rewrite and spec-sections.
-export const PREP_HANDOFF_CASES = [...PREP_ONLY_CASES, 'rewrite', 'spec-sections'] as const;
-type WriterLaneCase = 'happy' | 'spec-sections';
+// The cases whose create prep runs on prepHandoff: the prep-only cases plus rewrite, spec-sections and unique-pages.
+export const PREP_HANDOFF_CASES = [...PREP_ONLY_CASES, 'rewrite', 'spec-sections', 'unique-pages'] as const;
+type WriterLaneCase = 'happy' | 'spec-sections' | 'unique-pages';
 type PrepHandoffCase = (typeof PREP_HANDOFF_CASES)[number];
 
 // Evidence folder pin per case: the pin of the case's first dispatched skill.
@@ -139,6 +146,7 @@ const CASE_PIN: Record<CaseName, string> = {
   repair: 'sonnet-5-5-high',
   rewrite: 'sonnet-5-5-high',
   'spec-sections': 'sonnet-5-5-high',
+  'unique-pages': 'sonnet-5-5-high',
   ecommerce: 'sonnet-5-5-high',
 };
 
@@ -171,6 +179,7 @@ const EXTRACT_ASSIGNMENTS_REL = WS_REL + '/context/development/' + PROJECT + '/_
 const EXTRACT_LOG_DIR_REL = WS_REL + '/logs/development/dev-extract-batch';
 const REWRITE_INPUTS_REL = INPUTS_REL + '/rewrite';
 const SPEC_SECTIONS_INPUTS_REL = INPUTS_REL + '/spec-sections';
+const UNIQUE_PAGES_INPUTS_REL = INPUTS_REL + '/unique-pages';
 export const REWRITE_ROUTES: readonly string[] = ['/services/sports-injury/', '/locations/summit/'];
 const REWRITE_REVIEW_REL = HANDOFF_DIR_REL + '/review-website-001.json';
 const REWRITE_BEFORE_RECORD_REL = WS_REL + '/logs/writing/check-review-edit/rewrite-before.json';
@@ -311,6 +320,7 @@ function seedConsumer(consumer: string, caseName: CaseName, options: EcomOptions
   if (caseName === 'repair') restoreWorkspace(consumer, 'refine');
   if (caseName === 'rewrite') seedRewriteInputs(consumer);
   if (caseName === 'spec-sections') seedSpecSectionsInputs(consumer);
+  if (caseName === 'unique-pages') seedUniquePagesInputs(consumer);
   writeWorkspaceState(consumer, TARGET, 'content-writing-prep');
 }
 
@@ -368,6 +378,14 @@ function seedSpecSectionsInputs(consumer: string): void {
   writeText(path.join(consumer, SPEC_DIR_REL, '_batch-assignments.candidate.yaml'), 'batches: []\n');
 }
 
+// The pest-control business replaces the fixture business whole. No voc/research.md is seeded:
+// prep runs on no_customer_words_approval. The route-required batch candidate stub is seeded as for happy.
+function seedUniquePagesInputs(consumer: string): void {
+  fs.rmSync(path.join(consumer, BUSINESS_REL), { recursive: true });
+  fs.cpSync(path.join(INPUTS, 'unique-pages', 'business'), path.join(consumer, BUSINESS_REL), { recursive: true });
+  writeText(path.join(consumer, SPEC_DIR_REL, '_batch-assignments.candidate.yaml'), 'batches: []\n');
+}
+
 function seedHookState(consumer: string): void {
   for (const statePath of [
     path.join(consumer, '.spec/orchestrator/.hook-state.json'),
@@ -382,8 +400,8 @@ function seedHookState(consumer: string): void {
 // ---------------------------------------------------------------------------
 
 export function prepHandoff(caseName: PrepHandoffCase): JsonObject {
-  const withVoicePath = caseName === 'happy' || caseName === 'rewrite' || caseName === 'spec-sections' || caseName === 'no-voc' || caseName === 'no-voc-approved';
-  const iaRoot = caseName === 'rewrite' ? REWRITE_INPUTS_REL : caseName === 'spec-sections' ? SPEC_SECTIONS_INPUTS_REL : INPUTS_REL;
+  const withVoicePath = caseName === 'happy' || caseName === 'rewrite' || caseName === 'spec-sections' || caseName === 'unique-pages' || caseName === 'no-voc' || caseName === 'no-voc-approved';
+  const iaRoot = caseName === 'rewrite' ? REWRITE_INPUTS_REL : caseName === 'spec-sections' ? SPEC_SECTIONS_INPUTS_REL : caseName === 'unique-pages' ? UNIQUE_PAGES_INPUTS_REL : INPUTS_REL;
   const inputs: JsonObject = {
     output_path: abs(CONTENT_REL) + '/',
     ia_path: abs(iaRoot) + '/ia/ia.md',
@@ -396,7 +414,7 @@ export function prepHandoff(caseName: PrepHandoffCase): JsonObject {
     business_data_path: abs(BUSINESS_REL) + '/',
     ...(withVoicePath ? { brand_voice_path: abs(VOICE_REL) } : {}),
     ...(caseName === 'neutral' ? { neutral_draft_approval: NEUTRAL_APPROVAL } : {}),
-    ...(caseName === 'no-voc-approved' ? { no_customer_words_approval: NO_CUSTOMER_WORDS_APPROVAL() } : {}),
+    ...(caseName === 'no-voc-approved' || caseName === 'unique-pages' ? { no_customer_words_approval: NO_CUSTOMER_WORDS_APPROVAL() } : {}),
     business_type: 'PLB',
     business_scope: 'LOCAL',
     has_ecommerce: false,
@@ -1182,7 +1200,7 @@ export function writeRecording(dir: string, run: CaseRun, recordBusiness = false
 async function runCase(run: CaseRun, caseName: CaseName, options: EcomOptions = NO_ECOM_OPTIONS): Promise<void> {
   if (isPrepCase(caseName)) resetPrepCase(run.consumer.root, caseName);
   if (caseName === 'ecommerce') await runEcommerce(run, options);
-  else if (caseName === 'happy' || caseName === 'spec-sections') await runWriterLane(run, caseName);
+  else if (caseName === 'happy' || caseName === 'spec-sections' || caseName === 'unique-pages') await runWriterLane(run, caseName);
   else if (isPrepCase(caseName)) await runPrepOnly(run, caseName);
   else if (caseName === 'refine') await runRefine(run);
   else if (caseName === 'rewrite') await runRewrite(run);

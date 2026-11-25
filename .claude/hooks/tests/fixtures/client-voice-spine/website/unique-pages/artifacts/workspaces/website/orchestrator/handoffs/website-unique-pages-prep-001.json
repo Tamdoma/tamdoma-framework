@@ -1,0 +1,44 @@
+{
+  "$schema": "handoff-v1",
+  "id": "website-unique-pages-prep-001",
+  "mode": "blueprint",
+  "skill": "write-content",
+  "route": "prep",
+  "phase": "content-writing-prep",
+  "scope": "prep",
+  "blueprint": "local-business-website",
+  "objective": "Run the prep route only: extract-unit-specs, then init-manifest. Publish _batch-assignments.yaml after batch-lane.ts fit passes.",
+  "inputs": {
+    "output_path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/",
+    "ia_path": "/.temp/website-inputs/unique-pages/ia/ia.md",
+    "wireframes_path": "/.temp/website-inputs/unique-pages/wireframes",
+    "meta_mapping_path": "/.temp/website-inputs/unique-pages/meta-mapping.md",
+    "page_plan_path": "/.temp/website-inputs/unique-pages/page-plan.yaml",
+    "spec_output_path": "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/",
+    "spec_path": "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/",
+    "batch_assignments_path": "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/_batch-assignments.candidate.yaml",
+    "business_data_path": "/.spec/shared/business/",
+    "brand_voice_path": "/.spec/shared/business/brand/voice.md",
+    "no_customer_words_approval": "operator, 2026-11-25, approved drafting without customer words for the website fixture run",
+    "business_type": "PLB",
+    "business_scope": "LOCAL",
+    "has_ecommerce": false,
+    "project": "hollow-brook"
+  },
+  "verified_inputs": [
+    "output_path",
+    "ia_path",
+    "wireframes_path",
+    "meta_mapping_path",
+    "page_plan_path",
+    "spec_output_path",
+    "spec_path",
+    "batch_assignments_path",
+    "business_data_path",
+    "brand_voice_path"
+  ],
+  "outputs": {
+    "deliverable_dir": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/",
+    "log_path": "/.spec/workspaces/website/logs/writing/write-content/2026-11-25-hollow-brook-unique-pages-prep.md"
+  }
+}

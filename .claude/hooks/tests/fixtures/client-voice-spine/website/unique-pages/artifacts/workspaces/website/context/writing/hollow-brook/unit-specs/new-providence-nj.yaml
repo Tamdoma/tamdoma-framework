@@ -1,0 +1,207 @@
+unit_id: new-providence-nj
+unit_type: service-page
+content_origin: authored
+prep_run: website-unique-pages-prep-001
+output_relpath: service-pages/new-providence-nj.md
+route: /bed-bugs/new-providence-nj/
+inputs:
+  seo:
+    title: Bed Bug Exterminator in New Providence, NJ
+    description: Bed bug inspection and heat treatment for homes in New Providence, NJ, from our Summit office.
+    keywords:
+      - bed bug exterminator new providence nj
+      - bed bugs new providence
+    h1: Bed Bug Control in New Providence, NJ
+  business:
+    name: Larkspur Pest Control
+    type: PLB
+    usps:
+      - Every bed bug job starts with an inspection by a licensed technician before any treatment is quoted.
+      - The same technician who inspects the home returns for the treatment and the follow-up visit.
+  team:
+    people:
+      - display_name: Marta Velez
+        aliases: []
+        credentials:
+          - New Jersey licensed pesticide applicator
+        affiliations: []
+        role: Owner. Inspects and treats every bed bug job.
+  voice:
+    sources:
+      - /.spec/shared/business/brand/voice.md
+    neutral_draft_approval: null
+  voc:
+    research_path: null
+    no_customer_words_approval: operator, 2026-11-25, approved drafting without customer words for the website fixture run
+  content_research: null
+  location_details:
+    address: 12 Elm Court, Summit, NJ 07901
+    phone: (908) 555-0187
+    hours: Mon-Fri 7:00-18:00, Sat 8:00-13:00
+    services:
+      - Bed bug control
+  primary_service: Bed Bug Control
+  primary_location: New Providence
+  internal_links:
+    - to_route: /bed-bugs/
+      anchor_text: Bed Bug Control
+  area_facts:
+    - origin: research
+      id: new-providence-01
+      place: New Providence
+      type: history
+      statement: New Providence left New Providence Township and was reincorporated as a borough on March 14, 1899.
+      excerpt: On March 14, 1899, New Providence also withdrew from New Providence Township and was reincorporated as a borough.
+      context: Wikipedia, New Providence, New Jersey, History section
+      url: https://en.wikipedia.org/wiki/New_Providence,_New_Jersey
+      retrieved: '2026-11-24'
+      subject: borough incorporation
+      qualifications:
+        place: Borough of New Providence
+        time: '1899'
+    - origin: research
+      id: new-providence-02
+      place: New Providence
+      type: landmark
+      statement: The Salt Box Museum at 1350 Springfield Avenue is an 18th-century farmhouse owned by the New Providence Historical Society.
+      excerpt: The Salt Box Museum, located at 1350 Springfield Avenue, is an 18th-century farmhouse owned by the New Providence Historical Society.
+      context: Wikipedia, New Providence, New Jersey, landmarks
+      url: https://en.wikipedia.org/wiki/New_Providence,_New_Jersey
+      retrieved: '2026-11-24'
+      subject: Salt Box Museum
+      qualifications:
+        place: 1350 Springfield Avenue, New Providence
+        time: current
+    - origin: research
+      id: new-providence-03
+      place: New Providence
+      type: geography
+      statement: New Providence lies on the western slope of Second Watchung Mountain.
+      excerpt: The borough lies on the western slope of Second Watchung Mountain.
+      context: Wikipedia, New Providence, New Jersey, Geography section
+      url: https://en.wikipedia.org/wiki/New_Providence,_New_Jersey
+      retrieved: '2026-11-24'
+      subject: terrain
+      qualifications:
+        place: Borough of New Providence
+        time: current
+    - origin: research
+      id: new-providence-04
+      place: New Providence
+      type: neighbourhood
+      statement: Most of the Murray Hill neighborhood is in New Providence, and other named places in the borough include Tall Oaks, Johnsons Bridge and West Summit.
+      excerpt: Much of the Murray Hill neighborhood lies in New Providence, with the remainder in Berkeley Heights; Other unincorporated communities, localities and place names within the borough include Tall Oaks, Johnsons Bridge, and West Summit.
+      context: Wikipedia, New Providence, New Jersey, Geography section
+      url: https://en.wikipedia.org/wiki/New_Providence,_New_Jersey
+      retrieved: '2026-11-24'
+      subject: named neighbourhoods
+      qualifications:
+        place: Borough of New Providence
+        time: current
+  sections:
+    - hero-centered
+    - local-intro
+    - signs-of-bed-bugs
+    - inspection-and-treatment
+    - local-area
+    - testimonials
+    - faq
+    - cta-banner
+  target_word_count: null
+  page_brief:
+    stem: town
+    blocks: []
+    prohibited_topics: []
+    prohibited_sections: []
+  sibling_place:
+    parent_route: /bed-bugs/
+  reviews:
+    - reviewer: D.M.
+      stars: 5
+      quote: Our apartment in New Providence shares a wall with two others. Marta checked all three units with the super before she quoted anything.
+      source: Google review, New Providence
+sections:
+  client-gallery:
+    headline: Recent work around New Providence
+    subhead: See examples from nearby homes and businesses before scheduling service.
+  hero-centered:
+    brief:
+      required_topics: []
+      resolution_brief: Name bed bug control in New Providence and who it helps in the first sentence.
+      word_ceiling: 70
+  local-intro:
+    brief:
+      required_topics:
+        - topic: Bed bug calls from homes in New Providence
+          source:
+            kind: client_fact
+            ref: locations/summit/geo-areas.md
+      resolution_brief: Open with what bed bug work in New Providence looks like, from the local area content for New Providence.
+      word_ceiling: 120
+  signs-of-bed-bugs:
+    brief:
+      required_topics:
+        - topic: Bites in a line or cluster on the skin
+          source:
+            kind: consensus
+            ref: summit-new-jersey-united-states--bed-bug-exterminator#Signs of bed bugs
+        - topic: Shed skins and eggs along mattress seams
+          source:
+            kind: consensus
+            ref: summit-new-jersey-united-states--bed-bug-exterminator#Signs of bed bugs
+      resolution_brief: Help the reader tell whether they have bed bugs.
+      word_ceiling: 120
+  inspection-and-treatment:
+    brief:
+      required_topics:
+        - topic: Inspection by a licensed technician before any quote
+          source:
+            kind: client_fact
+            ref: services/bed-bugs.md
+        - topic: Whole-room heat treatment the same day
+          source:
+            kind: client_fact
+            ref: services/bed-bugs.md
+        - topic: One follow-up visit two weeks after treatment
+          source:
+            kind: client_fact
+            ref: services/bed-bugs.md
+      resolution_brief: Say what the company does, from the inspection to the follow-up.
+      word_ceiling: 120
+  local-area:
+    brief:
+      required_topics:
+        - topic: Neighbourhoods, landmarks and community in New Providence
+          source:
+            kind: client_fact
+            ref: locations/summit/geo-areas.md
+      resolution_brief: 'Describe New Providence from its local area content: neighbourhoods, landmarks, community and local history.'
+      word_ceiling: 140
+  testimonials:
+    brief:
+      required_topics:
+        - topic: Sourced customer quotes
+          source:
+            kind: client_fact
+            ref: customers/google-reviews-by-page.md
+      resolution_brief: Use one sourced customer quote as written.
+      word_ceiling: 100
+  faq:
+    brief:
+      required_topics: []
+      resolution_brief: Answer two questions people in New Providence ask before booking.
+      word_ceiling: 160
+  cta-banner:
+    brief:
+      required_topics: []
+      resolution_brief: Close with how to book an inspection.
+      word_ceiling: 40
+source:
+  path: /.temp/website-inputs/unique-pages/ia/ia.md
+  section: 'Page Hierarchy: Bed Bug Control in New Providence'
+  notes: null
+status: pending
+reason: null
+batch:
+  batch_id: 1
+  sequence: 2

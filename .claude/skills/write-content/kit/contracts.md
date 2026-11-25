@@ -92,7 +92,7 @@ inputs:
       - section_id: string
         reason: operator
         source: string
-  target_word_count: null    # Prep Step 5c; length comes from each section's word_ceiling
+  target_word_count: null    # Prep Step 5c
   internal_links:            # Required: from IA
     - to_route: string       # Route only, never a fragment
       href: string           # Optional: link target with the parent lock fragment (prep Step 5c); link to href when present, else to_route
@@ -133,6 +133,8 @@ inputs:
     usps: [string]           # Unique selling points
   primary_service: string    # Render-ready display label for service pages
   primary_location: string   # Render-ready display label for location pages
+  sibling_place:             # Town pages only (Prep Step 5c)
+    parent_route: string     # The subject's full page
   location_details:          # For location pages
     address: string
     phone: string
@@ -272,7 +274,7 @@ inputs:
   offices: [{label, phone}]  # Optional: label from the office's locations/<name>/info.md title, phone from facts/gbp-profiles.yaml, absent without that record
 ```
 
-The writer never enumerates child pages (`CANONICAL_SOURCE_VIOLATION` applies at spec level); `has_child_pages` controls overview framing copy only.
+A `child-links` section lists its `section: child-links` rows from `inputs.internal_links`. Outside that section the writer never enumerates child pages (`CANONICAL_SOURCE_VIOLATION` applies at spec level), and `has_child_pages` controls overview framing copy only.
 
 ### Tool-Use Budget (Diagnostic)
 

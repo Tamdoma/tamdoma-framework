@@ -67,6 +67,7 @@ Cross-reference:
 
 PASS threshold:
 - PASS only if every required section is present and not placeholder content.
+- A section of one or two sentences is real copy; length is never a finding.
 
 FAIL threshold:
 - FAIL if any required section is missing, empty, or placeholder text.
