@@ -221,28 +221,39 @@ function checkPhaseEvents(ctx: Ctx): CheckResult | null {
   return null;
 }
 
-// The repair round under content-verify: failed gate dispatch+failure, one
-// repair-batch session dispatch, one script dispatch (finalize rerun), then the
-// accepted gate dispatch+completion. The whole sequence is matched verbatim.
+// The repair round under content-verify: failed gate-1 dispatch+failure, one
+// repair-batch session dispatch, one script dispatch (finalize rerun), the
+// review-due halt of gate-2 (no completion, no receipt gate), one
+// write-review-copy re-review session dispatch, then the accepted gate-3
+// dispatch+completion. The whole sequence is matched verbatim.
 function checkRepairRound(ctx: Ctx): CheckResult | null {
-  const gateToolUse = new Set(ctx.receipt.gates.map((g) => 'tu-' + g.gate_handoff_id));
-  const tags = ctx.events
-    .filter((e) => e.phase === 'content-verify')
-    .map((e) => {
-      if (ctx.dispatchByToolUse.has(e.tool_use_id)) return 'session:' + e.event;
-      if (gateToolUse.has(e.tool_use_id)) return 'gate:' + e.event + ':' + e.tool_use_id;
-      return 'script:' + e.event;
-    });
+  const verifyEvents = ctx.events.filter((e) => e.phase === 'content-verify');
+  const tags = verifyEvents.map((e) => {
+    if (ctx.dispatchByToolUse.has(e.tool_use_id)) return 'session:' + e.event;
+    // Gate events carry the driver-synthesized tu-<gateId> id; real harness
+    // dispatch ids never carry that prefix, and session ids that look like one
+    // resolve through dispatchByToolUse first.
+    if (e.tool_use_id.startsWith('tu-')) return 'gate:' + e.event + ':' + e.tool_use_id;
+    return 'script:' + e.event;
+  });
   const gates = ctx.receipt.gates;
   const expected = [
     'gate:dispatched:tu-' + gates[0].gate_handoff_id,
     'gate:failed:tu-' + gates[0].gate_handoff_id,
     'session:dispatched',
     'script:dispatched',
-    'gate:dispatched:tu-' + gates[1].gate_handoff_id,
-    'gate:completed:tu-' + gates[1].gate_handoff_id,
+    'gate:dispatched:tu-content-verify-gate-2',
+    'gate:failed:tu-content-verify-gate-2',
+    'session:dispatched',
+    'gate:dispatched:tu-content-verify-gate-3',
+    'gate:completed:tu-content-verify-gate-3',
   ];
   if (tags.join('\n') !== expected.join('\n')) return fail('repair-round-order');
+  // The session dispatched after the gate-2 failure and before the gate-3
+  // dispatch is the write-review-copy re-review, not a second repair batch.
+  if (ctx.dispatchByToolUse.get(verifyEvents[6].tool_use_id)?.skill !== 'write-review-copy') {
+    return fail('repair-round-order');
+  }
   return null;
 }
 
