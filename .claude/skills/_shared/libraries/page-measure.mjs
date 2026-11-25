@@ -1971,16 +1971,22 @@ const EXPR_STATE_CONTRAST_OPEN = (index) => `(async () => {
   return JSON.stringify({ menu: menu === null ? 'closed' : selectorFor(menu), targets: targets.length });
 })()`;
 
-// D7: instant scroll to the target's centre and hit-test it there.
+// D7: instant scroll to the target's centre, then hit-test the centre of
+// each line box in order and aim at the first that hits the target, so a
+// link wrapped over several lines is aimed at one of its own fragments.
+// When none hits, the first line box's hit names the topmost element.
 const EXPR_STATE_CONTRAST_AIM = (i) => `JSON.stringify((() => {
   ${JS_TEXT_STYLE_HELPERS}
   const target = window[${STATE_CONTRAST_KEY}].targets[${i}];
   target.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
-  const r = target.getBoundingClientRect();
-  const x = r.left + r.width / 2;
-  const y = r.top + r.height / 2;
-  const hit = document.elementFromPoint(x, y);
-  return { selector: selectorFor(target), x, y, hits: hit !== null && target.contains(hit), topmost: hit === null ? 'none' : selectorFor(hit) };
+  const aims = [...target.getClientRects()].filter((r) => r.width > 0 && r.height > 0).map((r) => {
+    const x = r.left + r.width / 2;
+    const y = r.top + r.height / 2;
+    const hit = document.elementFromPoint(x, y);
+    return { x, y, hit, hits: hit !== null && target.contains(hit) };
+  });
+  const aim = aims.find((a) => a.hits) ?? aims[0];
+  return { selector: selectorFor(target), x: aim.x, y: aim.y, hits: aim.hits, topmost: aim.hit === null ? 'none' : selectorFor(aim.hit) };
 })())`;
 
 const EXPR_STATE_CONTRAST_READ_HOVER = (i) => `(async () => {
