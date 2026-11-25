@@ -11,26 +11,40 @@
       "order": 1,
       "component": "comp-hero-home",
       "variant": "base",
-      "rationale": "Homepage hero carries the H2 promise and one-line service summary; no photo is supplied, so the base variant sits directly on the canvas page surface.",
+      "rationale": "Hero heading plus one-line intro maps to the homepage hero. No mockup or photo pool exists, so the base variant is used. Background is omitted so the hero inherits the canvas page surface.",
       "content_source": "hero",
       "shape": "hero",
-      "background": "",
+      "binding": {
+        "consumer_id": "hero",
+        "sources": ["hero"],
+        "component": "comp-hero-home",
+        "props": {
+          "heading": { "ref": "hero" },
+          "content": { "ref": "hero" }
+        },
+        "shown": ["heading", "content"]
+      },
       "decorations": [],
       "wrapper": null
     },
     {
       "order": 2,
       "component": "comp-section-stats",
-      "variant": "banded",
-      "rationale": "Three numeric proof points (years, projects, referral rate) match the stats callout grid; the banded variant paints its own band so the trust numbers read as a distinct strip.",
+      "variant": "base",
+      "rationale": "Three numeric trust claims map to the stats callout grid. The approved library shows the banded variant painting its own gradient surface with white text, so the background is component-owned and the build adds none.",
       "content_source": "stats",
       "shape": "stats",
-      "background": {
-        "component_owned": {
-          "component": "comp-section-stats",
-          "variant": "banded"
-        }
+      "binding": {
+        "consumer_id": "stats",
+        "sources": ["stats"],
+        "component": "comp-section-stats",
+        "props": {
+          "heading": { "ref": "stats" },
+          "stats": { "ref": "stats" }
+        },
+        "shown": ["heading", "stats"]
       },
+      "background": { "component_owned": { "component": "comp-section-stats", "variant": "banded" } },
       "decorations": [],
       "wrapper": null
     },
@@ -38,9 +52,19 @@
       "order": 3,
       "component": "comp-section-content",
       "variant": "base",
-      "rationale": "How We Work is a short prose process summary; the generic content section fits, set on the warm paper surface to separate it from the stats band.",
+      "rationale": "Short process prose maps to the plain content block. The declared paper surface separates it from the canvas body after the banded stats.",
       "content_source": "body",
       "shape": "body-prose",
+      "binding": {
+        "consumer_id": "body",
+        "sources": ["body"],
+        "component": "comp-section-content",
+        "props": {
+          "heading": { "ref": "body" },
+          "content": { "ref": "body" }
+        },
+        "shown": ["heading", "content"]
+      },
       "background": "paper",
       "decorations": [],
       "wrapper": null
@@ -49,10 +73,22 @@
       "order": 4,
       "component": "comp-section-cta",
       "variant": "base",
-      "rationale": "Estimate booking closes the buyer journey; the saturated hero surface (light foreground roles) gives the final action the strongest contrast on the page.",
+      "rationale": "The writer CTA section carries heading, body and a link to /contact/, so it maps to the CTA section and stays last. The label and target come from the writer link, not invented. Background is omitted so it inherits the canvas page surface.",
       "content_source": "cta",
       "shape": "cta",
-      "background": "hero",
+      "binding": {
+        "consumer_id": "cta",
+        "sources": ["cta"],
+        "component": "comp-section-cta",
+        "props": {
+          "heading": { "ref": "cta" },
+          "body": { "ref": "cta" },
+          "ctaText": { "ref": "cta" },
+          "ctaHref": { "ref": "cta" }
+        },
+        "shown": ["heading", "body", "ctaText", "ctaHref"]
+      },
+      "background": "",
       "decorations": [],
       "wrapper": null
     }

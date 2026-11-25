@@ -9,19 +9,25 @@
     "output_path": ".temp/proof-34b/declared-surfaces/out-composer",
     "component_library_path": ".claude/hooks/tests/fixtures/declared-surfaces/family/component-library",
     "component_map": ".claude/hooks/tests/fixtures/declared-surfaces/family/component-library/_component-map.json",
+    "component_root": ".claude/hooks/tests/fixtures/declared-surfaces/family/component-library",
     "content_path": ".claude/hooks/tests/fixtures/declared-surfaces/family/content",
     "ia_path": ".claude/hooks/tests/fixtures/declared-surfaces/family/ia/architecture.md",
     "ia_pages": ".claude/hooks/tests/fixtures/declared-surfaces/family/ia/architecture.md",
-    "design_system_path": ".claude/hooks/tests/fixtures/declared-surfaces/family/design-system"
+    "page_plan_path": ".claude/hooks/tests/fixtures/declared-surfaces/family/ia/page-plan.yaml",
+    "design_system_path": ".claude/hooks/tests/fixtures/declared-surfaces/family/design-system",
+    "business_data_path": ".spec/shared/business/"
   },
   "verified_inputs": [
     "output_path",
     "component_library_path",
     "component_map",
+    "component_root",
     "content_path",
     "ia_path",
     "ia_pages",
-    "design_system_path"
+    "page_plan_path",
+    "design_system_path",
+    "business_data_path"
   ],
   "outputs": {
     "deliverable_dir": ".temp/proof-34b/declared-surfaces/out-composer/",

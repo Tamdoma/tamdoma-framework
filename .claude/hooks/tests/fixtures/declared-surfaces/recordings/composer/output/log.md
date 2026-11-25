@@ -1,31 +1,51 @@
 ---
 skill: design-create-compositions
-handoff: ds-composer
-status: done
+result: DONE
+coverage: complete
+units: []
+inventory:
+  - .temp/proof-34b/declared-surfaces/out-composer/custom/home.json
+  - .temp/proof-34b/declared-surfaces/out-composer/_vocabulary-manifest.json
+  - .temp/proof-34b/declared-surfaces/out-composer/_composition-notes.md
+  - .temp/proof-34b/declared-surfaces/out-composer/_secondary-units.txt
+local_plans:
+  - build/page-composition
+  - finalize/composition-validator
 ---
 
-# Composer Execution Log
+# Composer Log
 
 ## Summary
-Built the single CUSTOM homepage composition for the declared-surfaces fixture family. All four writer sections (hero, stats, body, cta) map to one composition that exercises all three background states.
+
+Wrote the CUSTOM homepage composition for the declared-surfaces fixture. One composition covers the four writer sections hero, stats, body, cta in writer order.
+
+execution_log_entry:
+  chosen_plan: ["build/page-composition", "finalize/composition-validator"]
+  rationale: "Direct objective names one CUSTOM page. No wireframes_path or blueprint, so the planner's manifest and batch files have no consumer and were skipped."
 
 ## Deliverables Created
-- `.temp/proof-34b/declared-surfaces/out-composer/custom/home.json`
-- `.temp/proof-34b/declared-surfaces/out-composer/_vocabulary-manifest.json`
-- `.temp/proof-34b/declared-surfaces/out-composer/_composition-notes.md`
+
+- `out-composer/custom/home.json`
+- `out-composer/_vocabulary-manifest.json`
+- `out-composer/_composition-notes.md`
+- `out-composer/_secondary-units.txt` (Gate 0 input, comment-only)
 
 ## Decisions
-```yaml
-execution_log_entry:
-  chosen_plan: ["prep/page-planner", "build/page-composition", "finalize/composition-validator"]
-  rationale: "Direct mode, one CUSTOM page; planned inline without batch lane artifacts."
-```
-- bodyBackground: `canvas` (default near-white page surface).
-- hero: `background: ""` inherits canvas. Base variant, no photos supplied.
-- stats: `component_owned` comp-section-stats / banded. Section variant `banded` matches the component map and the owned surface.
-- body: `paper` on comp-section-content.
-- cta: `hero` declared surface on comp-section-cta, terminal order 4 with shape `cta`.
-- No navigation.md, no mockup, no media: nav spec, mockup props, and image assignment skipped.
+
+- bodyBackground `canvas`, the token file's default page surface.
+- hero: background omitted, inherits page surface.
+- stats: `{"component_owned": {"component": "comp-section-stats", "variant": "banded"}}`. The library shows banded painting its own gradient.
+- body: declared `paper`.
+- cta: `""`, inherits page surface. It is order 4, the last section.
+- All variants `base`. No mockup and no photo pool exist.
+- CTA label and target bind to the writer cta section (`[Get a quote](/contact/)`). No CTA invented.
+
+## Validation
+
+- family-membership check: exit 0
+- check-section-shape-membership: PASS
+- check-candidate-bindings (Gate 12 and Gate 13 with --business): exit 0, no findings
 
 ## Handoff Notes
-- Gate checks run against the fixture inputs: component refs, declared background names, sequential order, content authority (normalizeContentAuthority returns writer for all four), orphan coverage, CTA-terminal. All pass.
+
+- `.spec/shared/business/` is empty, so Gate 13 ran no phone or email checks.
