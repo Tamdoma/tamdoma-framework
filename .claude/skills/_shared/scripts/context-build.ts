@@ -13,7 +13,7 @@ import { REPAIR_OWNERS, PAGE_REPAIR_KINDS } from './gate-repairs';
 import { resolveHandoffPhaseDetailed } from '../../../hooks/infrastructure/handoff-route';
 import { phaseRouteForSkill } from '../../../hooks/infrastructure/phase-actor';
 import { renderLogFactsContract } from '../../../hooks/infrastructure/log-facts';
-import { renderEvidenceDraftContract } from '../../write-satellite-content/scripts/evidence-draft-contract';
+import { renderEvidenceDraftContract } from './evidence-draft-contract';
 import { SITE_PACKAGE_RULES } from '../libraries/site-design';
 import { EXPECTED_WORKER_PAGE_LINES } from './context-pages';
 
