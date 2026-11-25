@@ -5,7 +5,7 @@
  * Usage:
  *   bun extract-template-family.ts --family <slug> --composition <templates/[type].json>
  *       --members <json> --writer-manifest <manifest.yaml> --writer <deliverables-dir>
- *       [--meta-mapping <path>]
+ *       [--meta-mapping <path>] [--page-plan <path>]
  *       ( --out <project-root> --site-media-map <json> --component-map <json>
  *         [--assignment-manifest <json>] | --check )
  *
@@ -14,7 +14,8 @@
  * unit inventory (plan D2-D11). --check runs the same derivation with no
  * writes and no fold reads. Copy/binding defects collect as misfits
  * (PAGE_DATA_MISFIT <code> <page> <file>:<line> <section> <detail>) and
- * exit non-zero; a member carrying any misfit writes no file.
+ * exit non-zero; a member carrying any misfit writes no file. --page-plan
+ * binds the stamped page plan projection-bound props build items from.
  *
  * Non-template kinds:
  *   --composition <custom/*.json> with $schema "composition-v1" derives a
@@ -40,11 +41,12 @@ import { deriveBoundEntry, shownErrors, valueBlank, type Misfit } from './lib/pa
 import { foldSectionImages, type FoldReport } from './lib/page-data/images.ts';
 import { deriveSecondaryPage, deriveStatusPage } from './lib/page-data/status.ts';
 import metaSliceMapping from '../../_shared/libraries/meta-slice/meta-mapping.js';
+import { normalizeRoute, type PlanRouteEntry } from './lib/page-data/projections.ts';
 
 const { valueBlank: isBlank, parseRef, propBinding } = bindingResolution as {
   valueBlank: (value: unknown) => boolean;
   parseRef: (ref: string) => { source: string; frag: string | null; headingOnly?: boolean };
-  propBinding: (value: unknown) => { kind: 'ref'; refs: string[] } | { kind: 'literal'; value: unknown };
+  propBinding: (value: unknown) => { kind: 'ref'; refs: string[] } | { kind: 'literal'; value: unknown } | { kind: 'projection'; projection: string };
 };
 
 type ContentAuthority =
@@ -85,6 +87,7 @@ interface CliArgs {
   out?: string;
   metaMapping?: string;
   check: boolean;
+  pagePlan?: string;
   siteMediaMap?: string;
   componentMap?: string;
   assignmentManifest?: string;
@@ -186,6 +189,7 @@ function parseArgs(argv: string[]): CliArgs {
     out: args.out,
     metaMapping: args['meta-mapping'],
     check,
+    pagePlan: args['page-plan'],
     siteMediaMap: args['site-media-map'],
     componentMap: args['component-map'],
     assignmentManifest: args['assignment-manifest'],
@@ -219,13 +223,6 @@ function truncateAtMetadataBoundary(body: string): string {
     (line) => /^##\s/.test(line.trim()) && fallbackPatterns.some((p) => p.test(line))
   );
   return fallbackIndex === -1 ? body : lines.slice(0, fallbackIndex).join('\n');
-}
-
-function normalizeRoute(route: string): string {
-  let normalized = route.toLowerCase().split('#')[0];
-  if (!normalized.startsWith('/')) normalized = '/' + normalized;
-  if (normalized.length > 1) normalized = normalized.replace(/\/+$/, '');
-  return normalized.length === 0 ? '/' : normalized;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -477,7 +474,8 @@ function derivePage(
   fold: FoldInputs,
   check: boolean,
   pageKind: 'template' | 'custom',
-  planH1: string | null | undefined
+  planH1: string | null | undefined,
+  pagePlan: PlanRouteEntry[] | undefined
 ): PageResult {
   const { sections: writerSections } = parseWriterSections(page.body, page.bodyOffset);
   const sectionById = new Map<string, WriterSection>(writerSections.map((s) => [s.id, s]));
@@ -658,6 +656,9 @@ function derivePage(
         misfits: [] as Misfit[],
         reported: new Set<string>(),
         planH1,
+        check,
+        pagePlan,
+        pageRoute: page.route !== undefined ? normalizeRoute(page.route) : undefined,
       };
       const { values, claims } = deriveBoundEntry(sectionEffective, role, cid, present, deriveCtx);
       misfits.push(...deriveCtx.misfits);
@@ -812,6 +813,20 @@ function discoverPages(args: CliArgs): WriterPage[] {
 
 function main(): void {
   const args = parseArgs(process.argv.slice(2));
+  let pagePlan: PlanRouteEntry[] | undefined;
+  if (args.pagePlan !== undefined) {
+    if (!existsSync(args.pagePlan)) halt('INVALID_INPUT', '--page-plan file not found: ' + args.pagePlan);
+    let parsedPlan: unknown;
+    try {
+      parsedPlan = yaml.load(readFileSync(args.pagePlan, 'utf8'));
+    } catch (e) {
+      halt('INVALID_INPUT', args.pagePlan + ': page plan failed to parse: ' + (e instanceof Error ? e.message : String(e)));
+    }
+    if (!isRecord(parsedPlan) || !Array.isArray(parsedPlan.routes)) {
+      halt('INVALID_INPUT', args.pagePlan + ': page plan must be a YAML object with a routes array');
+    }
+    pagePlan = parsedPlan.routes as PlanRouteEntry[];
+  }
   let sections: CompositionSection[] = [];
   let pageKind: 'template' | 'custom' = 'template';
   if (args.composition !== undefined) {
@@ -870,7 +885,7 @@ function main(): void {
       ? { ...deriveSecondaryPage(page, metaMap), fieldErrors: [] as Array<{ cid: string; error: FieldError }> }
       : args.kind === 'status'
         ? { ...deriveStatusPage(page, metaMap!), fieldErrors: [] as Array<{ cid: string; error: FieldError }> }
-        : derivePage(page, sections, fold, args.check, pageKind, planH1);
+        : derivePage(page, sections, fold, args.check, pageKind, planH1, pagePlan);
     emitMisfits(page.slug, result.misfits, result.fieldErrors);
     if (result.data === null) {
       failures += 1;

@@ -26,13 +26,14 @@ import {
   type GrammarContext,
   type Item,
 } from './item-grammar.ts';
+import { PROJECTION_BUILDERS, type PlanRouteEntry } from './projections.ts';
 import type { WriterSection, WriterUnit } from './writer-units.ts';
 
 const { parseRef, resolveRefTargets, propBinding, bindingPropsOf, valueBlank, blankShownCovered } =
   bindingResolution as {
     parseRef: (ref: string) => { source: string; frag: string | null; headingOnly?: boolean };
     resolveRefTargets: (ref: string, inventory: { units: WriterUnit[] }) => { units: WriterUnit[]; missing: boolean };
-    propBinding: (value: unknown) => { kind: 'ref'; refs: string[] } | { kind: 'literal'; value: unknown };
+    propBinding: (value: unknown) => { kind: 'ref'; refs: string[] } | { kind: 'literal'; value: unknown } | { kind: 'projection'; projection: string };
     bindingPropsOf: (binding: unknown) => Record<string, unknown>;
     valueBlank: (value: unknown) => boolean;
     blankShownCovered: (prop: string, options: {
@@ -84,6 +85,9 @@ export interface DeriveContext {
   // undefined when no plan is bound at all. A non-empty value is the one
   // home of the hero H1.
   planH1?: string | null;
+  check?: boolean;
+  pagePlan?: PlanRouteEntry[];
+  pageRoute?: string;
 }
 
 const LONE_LINK = /^\[[^\]]+\]\([^)\s]+\)\s*$/;
@@ -119,6 +123,15 @@ function report(ctx: DeriveContext, code: string, unit: WriterUnit | undefined, 
     ...(detail !== undefined ? { detail } : {}),
   });
 }
+
+// A raw binding value carrying a projection name: the shape
+// { projection: '<name>' } deriveBoundEntry builds from the page plan
+// instead of writer units.
+const projectionNameOf = (value: unknown): string | undefined => {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return undefined;
+  const projection = (value as Record<string, unknown>).projection;
+  return typeof projection === 'string' ? projection : undefined;
+};
 
 // Units a prop's refs resolve to, in ref order, deduped, minus units any
 // earlier prop in this section already claimed.
@@ -460,13 +473,48 @@ export function deriveBoundEntry(
     spec: PropSpec | undefined;
     refs: string[];
     literal?: unknown;
+    projection?: string;
+    refused?: boolean;
     excluded: boolean;
   }
   const bound: BoundProp[] = [];
   const dualSource = new Set<string>();
   for (const [name, raw] of Object.entries(props)) {
-    const parsed = propBinding(raw);
     const spec = componentProps[name];
+    // Projection-bound props build from the page plan, not writer units:
+    // classify them on the raw value before propBinding reads the object
+    // as a literal. A malformed or unbuildable projection is refused; a
+    // refused or unrefused projection prop carries no refs, so every
+    // claiming phase below passes over it untouched.
+    const projection = projectionNameOf(raw);
+    if (projection !== undefined) {
+      const record = raw as Record<string, unknown>;
+      let refused = false;
+      if ('ref' in record || 'literal' in record) {
+        report(ctx, 'PROJECTION_DUAL_KEY', inventoryUnits[0], name);
+        refused = true;
+      }
+      // Own-key lookup only: an inherited key ('constructor', 'hasOwnProperty')
+      // is not a registered projection and must refuse as unknown.
+      const builder = Object.prototype.hasOwnProperty.call(PROJECTION_BUILDERS, projection)
+        ? PROJECTION_BUILDERS[projection]
+        : undefined;
+      if (builder === undefined) {
+        report(ctx, 'PROJECTION_UNKNOWN', inventoryUnits[0], name + ' ' + projection);
+        refused = true;
+      } else if (ctx.check !== true) {
+        if (ctx.pagePlan === undefined) {
+          report(ctx, 'PROJECTION_PLAN_MISSING', inventoryUnits[0], name);
+          refused = true;
+        } else if (ctx.pageRoute === undefined || builder(ctx.pagePlan, ctx.pageRoute) === null) {
+          report(ctx, 'PROJECTION_ROUTE_UNMATCHED', inventoryUnits[0], name);
+          refused = true;
+        }
+      }
+      bound.push({ name, spec, refs: [], projection, excluded: false, ...(refused ? { refused: true } : {}) });
+      continue;
+    }
+    const parsed = propBinding(raw);
     // Hero display props bound to the writer but overridden in section.props
     // resolve to nothing: the override is skipped, not a dual-source error.
     const heroDisplaySkip = ctx.role === 'hero'
@@ -494,7 +542,9 @@ export function deriveBoundEntry(
     }
     bound.push(parsed.kind === 'ref'
       ? { name, spec, refs: parsed.refs, excluded: false }
-      : { name, spec, refs: [], literal: parsed.value, excluded: false });
+      : parsed.kind === 'projection'
+        ? { name, spec, refs: [], projection: parsed.projection, excluded: false, refused: true }
+        : { name, spec, refs: [], literal: parsed.value, excluded: false });
   }
   if (dualSource.size > 0) {
     report(ctx, 'PROP_DUAL_SOURCE', inventoryUnits[0], [...dualSource].join(','));
@@ -1011,6 +1061,16 @@ export function deriveBoundEntry(
     values[prop.name] = prop.literal;
   }
 
+  // Projection binding props write the built items in write mode; check
+  // mode builds nothing and writes nothing.
+  for (const prop of bound) {
+    if (prop.projection === undefined || prop.refused === true || ctx.check === true) continue;
+    const builder = PROJECTION_BUILDERS[prop.projection];
+    if (builder === undefined || ctx.pagePlan === undefined || ctx.pageRoute === undefined) continue;
+    const built = builder(ctx.pagePlan, ctx.pageRoute);
+    if (built !== null) values[prop.name] = built;
+  }
+
   // Emit keys in binding.props declaration order; side-filled props (like
   // attribution) that are not declared sort last in fill order.
   const orderedValues: Record<string, unknown> = {};
@@ -1065,6 +1125,7 @@ export function shownErrors(
     if (outside.has(field) || !known.has(field)) continue;
     if (!valueBlank(values[field])) continue;
     if (field === 'items' && !valueBlank(values.groups)) continue;
+    if (ctx.check === true && projectionNameOf(props[field]) !== undefined) continue;
     if (propBinding(props[field]).kind !== 'ref') {
       if (valueBlank(values[field])) {
         errors.push({ code: 'SECTION_FIELD_EMPTY', file: ctx.file, line: bindingLine(field), section: ctx.cid, detail: `shown:${field}` });

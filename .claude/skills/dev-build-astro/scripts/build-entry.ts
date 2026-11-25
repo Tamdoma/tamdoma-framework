@@ -9,6 +9,7 @@
  *     [--writer-content <writer-deliverables-dir>
  *     --compositions <composition-maps-dir>]
  *     [--spec-root <repo-root>] [--component-map <path>] [--meta-mapping <path>]
+ *     [--page-plan <path>]
  *     [--bundle-root <dir>] [--map-path <file>]
  *     [--analytics <path>] [--forms <path>] [--embed <note.json>]...
  *     [--design-system <dir-or-design-system.md>] [--offer-slug <slug>]
@@ -65,6 +66,7 @@ interface CliArgs {
   specRoot?: string;
   componentMap?: string;
   metaMapping?: string;
+  pagePlan?: string;
   bundleRoot?: string;
   mapPath?: string;
   analytics?: string;
@@ -99,6 +101,7 @@ function parseArgs(argv: string[]): CliArgs {
     specRoot: singles['spec-root'],
     componentMap: singles['component-map'],
     metaMapping: singles['meta-mapping'],
+    pagePlan: singles['page-plan'],
     bundleRoot: singles['bundle-root'],
     mapPath: singles['map-path'],
     analytics: singles.analytics,
@@ -196,6 +199,10 @@ function main(): void {
     if (args.componentMap !== undefined) deriveArgs.push('--component-map', args.componentMap);
     if (args.metaMapping !== undefined) deriveArgs.push('--meta-mapping', args.metaMapping);
     if (args.mapPath !== undefined) deriveArgs.push('--site-media-map', args.mapPath);
+    // Resolve against the entry's invocation directory: the derivation spawns
+    // with the Astro project as cwd, so a relative path would look for a
+    // different file down the chain.
+    if (args.pagePlan !== undefined) deriveArgs.push('--page-plan', resolve(args.pagePlan));
     runStep({ name: 'page-data-derivation', args: deriveArgs, cwd: args.project });
   } else if (!offerLane) {
     console.log('BUILD_ENTRY_STEP_SKIP page-data-derivation (legacy lane: no writer/composition inputs)');
