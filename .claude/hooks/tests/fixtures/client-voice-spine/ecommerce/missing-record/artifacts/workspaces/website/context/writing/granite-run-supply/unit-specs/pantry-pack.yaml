@@ -1,56 +1,62 @@
-unit_id: "pantry-pack"
-unit_type: "product-page"
+unit_id: pantry-pack
+unit_type: product-page
 content_origin: authored
-prep_run: "ecommerce-prep-001"
-output_relpath: "product-pages/pantry-pack.md"
-route: "/products/pantry-pack/"
-
+prep_run: ecommerce-prep-001
+output_relpath: product-pages/pantry-pack.md
+route: /products/pantry-pack/
 inputs:
-  seo:
-    title: "Pantry Pack"
-    description: "Shelf-stable camp meals in one case: breakfast grain, bean and rice dinners, noodle dinners and trail snacks. Boiling water only."
-    keywords: ["camp pantry pack", "camp food pack", "shelf stable camping meals"]
-
-  business:
-    name: "Granite Run Supply"
-
   voice:
-    sources: ["/.spec/shared/business/brand/voice.md"]
+    sources:
+      - /.spec/shared/business/brand/voice.md
     neutral_draft_approval: null
-
   voc:
-    research_path: "/.spec/shared/business/voc/research.md"
+    research_path: /.spec/shared/business/voc/research.md
     no_customer_words_approval: null
-
-  sections:
-    - "product-title"
-    - "product-description"
-    - "specifications"
-    - "cta"
-
-  content_research: null
-
+  record_paths:
+    - /.spec/shared/business/business/info.md
   internal_links:
-    - to_route: "/categories/camp-kitchen/"
-      anchor_text: "Camp Kitchen"
-
-  product_name: "Pantry Pack"
-  product_category: "Camp Kitchen"
-  product_description_brief: null
-  product_features: null
-  product_specifications: null
-  product_price: null
-
+    - to_route: /categories/camp-kitchen/
+      anchor_text: Camp Kitchen
+      section: cta
+  sections:
+    - product-title
+    - product-description
+    - specifications
+    - cta
   target_word_count: null
-
+  page_brief:
+    stem: product
+    blocks: []
+    prohibited_topics: []
+    prohibited_sections: []
+  reviews: []
 source:
-  path: "/.temp/ecommerce-inputs/ia/ia.md"
-  section: "Page Inventory: Pantry Pack | /products/pantry-pack/ | PRODUCT"
-  notes: "No product record at /.spec/shared/business/products/sample-products/pantry-pack.md. Description, features, specifications, price and purchase_facts are not carried."
-
+  path: /.temp/ecommerce-inputs/ia/ia.md
+  section: Page Inventory
+  notes: null
 status: failed
-reason: "PRODUCT_RECORD_MISSING pantry-pack: Add /.spec/shared/business/products/sample-products/pantry-pack.md. What is the Pantry Pack's price, what does one sale unit hold (sale quantity), does it have storage or handling limits, and does it ship in one parcel or more? Each purchase fact needs a value and a source, or a reason it does not apply."
-
+reason: 'PRODUCT_RECORD_MISSING pantry-pack: What is the product record for Pantry Pack (price, what ships, specifications, and the purchase facts sale_quantity, storage_handling and bundle_fulfilment, each with its source)? Save it as /.spec/shared/business/products/sample-products/pantry-pack.md.'
 batch:
   batch_id: 1
   sequence: 1
+sections:
+  product-title:
+    brief:
+      required_topics: []
+      resolution_brief: Open with the product name as plain text. Use the record for price and what ships.
+      word_ceiling: null
+  product-description:
+    brief:
+      required_topics: []
+      resolution_brief: Describe what the product is for and how it is used.
+      word_ceiling: null
+  specifications:
+    brief:
+      required_topics: []
+      resolution_brief: Use the product record for specs and applicable purchase facts.
+      word_ceiling: null
+  cta:
+    brief:
+      required_topics: []
+      resolution_brief: Close with an add-to-cart call to action and link to the category.
+      word_ceiling: null

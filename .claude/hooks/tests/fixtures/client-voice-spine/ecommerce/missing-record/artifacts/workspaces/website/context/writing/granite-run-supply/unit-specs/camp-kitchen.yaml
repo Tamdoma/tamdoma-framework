@@ -1,66 +1,71 @@
-unit_id: "camp-kitchen"
-unit_type: "category-page"
+unit_id: camp-kitchen
+unit_type: category-page
 content_origin: authored
-prep_run: "ecommerce-prep-001"
-output_relpath: "category-pages/camp-kitchen.md"
-route: "/categories/camp-kitchen/"
-
+prep_run: ecommerce-prep-001
+output_relpath: category-pages/camp-kitchen.md
+route: /categories/camp-kitchen/
 inputs:
-  seo:
-    title: "Camp Kitchen Gear"
-    description: "Camp kitchen gear built for real meals: pantry packs, cooler totes and a full cooking kit. What ships is what the page lists."
-    keywords: ["camp kitchen gear", "camp cooking gear", "camping kitchen equipment"]
-
-  business:
-    name: "Granite Run Supply"
-
   voice:
-    sources: ["/.spec/shared/business/brand/voice.md"]
+    sources:
+      - /.spec/shared/business/brand/voice.md
     neutral_draft_approval: null
-
   voc:
-    research_path: "/.spec/shared/business/voc/research.md"
+    research_path: /.spec/shared/business/voc/research.md
     no_customer_words_approval: null
-
-  sections:
-    - "hero"
-    - "category-intro"
-    - "product-guide"
-    - "cta"
-
-  content_research: null
-
+  record_paths:
+    - /.spec/shared/business/business/info.md
+    - /.spec/shared/business/products/catalog-overview.md
   internal_links:
-    - to_route: "/products/pantry-pack/"
-      anchor_text: "Pantry Pack"
-    - to_route: "/products/cooler-tote/"
-      anchor_text: "Cooler Tote"
-    - to_route: "/products/camp-kit/"
-      anchor_text: "Camp Kitchen Kit"
-
-  category_name: "Camp Kitchen"
-  category_hierarchy: ["Camp Kitchen"]
-  category_description_points:
-    - "Camp Kitchen is the store's one category, with three products: Pantry Pack, Cooler Tote and Camp Kitchen Kit."
-    - "The store is online only, direct to the customer, and ships from one warehouse in Bozeman, MT."
-    - "Priya Raman, the founder, buys and tests every product the store sells."
-    - "The store sells the kit it cooks on at camp, not the widest catalogue."
-    - "Every listing says what ships in the box, down to the sale unit."
-    - "If a bundle ships in two parcels, the page says so before checkout."
-    - "Cooler Tote: USD 148.00. One tote per order. 28 litres. Store at 4-8 °C. Ships in one parcel."
-    - "Camp Kitchen Kit: USD 329.00. One kit per order. The frame ships in a second parcel, so the order arrives in two parcels."
-    - "Pantry Pack: no product record yet, so no description facts are available beyond the name and route."
-
+    - to_route: /products/pantry-pack/
+      anchor_text: Pantry Pack
+      section: product-guide
+    - to_route: /products/cooler-tote/
+      anchor_text: Cooler Tote
+      section: product-guide
+    - to_route: /products/camp-kit/
+      anchor_text: Camp Kitchen Kit
+      section: product-guide
+  category_hierarchy:
+    - Camp Kitchen
+  sections:
+    - hero
+    - category-intro
+    - product-guide
+    - cta
   target_word_count: null
-
+  page_brief:
+    stem: category
+    blocks: []
+    prohibited_topics: []
+    prohibited_sections: []
+  reviews: []
 source:
-  path: "/.temp/ecommerce-inputs/ia/ia.md"
-  section: "Page Inventory: Camp Kitchen | /categories/camp-kitchen/ | CATEGORY"
-  notes: "Pantry Pack has no product record (PRODUCT_RECORD_MISSING pantry-pack), so its product-guide entry may carry the name and link only."
-
+  path: /.temp/ecommerce-inputs/ia/ia.md
+  section: Page Inventory
+  notes: null
 status: pending
 reason: null
-
 batch:
   batch_id: 1
   sequence: 0
+sections:
+  hero:
+    brief:
+      required_topics: []
+      resolution_brief: Open with one hook, one value line and a CTA.
+      word_ceiling: null
+  category-intro:
+    brief:
+      required_topics: []
+      resolution_brief: Explain what the category covers and who it suits.
+      word_ceiling: null
+  product-guide:
+    brief:
+      required_topics: []
+      resolution_brief: Use the catalog overview and link to the product routes.
+      word_ceiling: null
+  cta:
+    brief:
+      required_topics: []
+      resolution_brief: Close with a short shop call to action.
+      word_ceiling: null
