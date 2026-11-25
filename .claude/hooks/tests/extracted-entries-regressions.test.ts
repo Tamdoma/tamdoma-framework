@@ -4,47 +4,19 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-// The checker still exercises the legacy blocks-era page-data shape; the
-// corpus moved out of recordings/ with the extraction stage and now lives
-// as committed fixtures under extracted-entries/ (page-data + the dispatch
-// manifest and log the check gates on).
+// The checker survives only in census mode: every invocation copies the
+// migrated landing-full corpus case (landing_copy census layout) and plants
+// regression data into it. The composition-spine writer-manifest invocations
+// are gone with the website lane; the corpus carries their regressions where
+// they stay reachable (see the leaf's per-test migration table).
 const ROOT: string = resolve(import.meta.dir, '../../..');
-const FAMILY: string = join(import.meta.dir, 'fixtures/composition-spine');
-const EXTRACTED_ENTRIES: string = join(FAMILY, 'extracted-entries');
-const COMPOSITION: string = join(FAMILY, 'recordings/stage-2/output/templates/service.json');
-
-interface RecordedPage {
-  'service-body': {
-    blocks: { heading: string; content: string }[];
-  };
-}
-
-interface TemplateComposition {
-  contentArea: {
-    sections: { content_mapping: string | string[] }[];
-  };
-}
-
-function checkEntries(data: string, composition: string): SpawnSyncReturns<string> {
-  return spawnSync('bun', [
-    join(ROOT, '.claude/skills/dev-build-astro/scripts/check-extracted-entries.js'),
-    '--data', data,
-    '--writer', join(FAMILY, 'family/content'),
-    '--writer-manifest', join(FAMILY, 'family/content/manifest.yaml'),
-    '--composition', composition,
-    '--component-map', join(FAMILY, 'family/component-library/_component-map.json'),
-    '--component-root', join(FAMILY, 'family/component-library'),
-    '--manifest', join(EXTRACTED_ENTRIES, 'manifest.json'),
-    '--log', join(EXTRACTED_ENTRIES, 'log.md'),
-    '--asset-root', join(FAMILY, 'family'),
-    '--ia', join(FAMILY, 'family/ia/architecture.md'),
-  ], { cwd: ROOT, encoding: 'utf8' });
-}
+const LANDING_FULL: string = join(
+  ROOT, '.claude/skills/dev-build-astro/test/check-extracted-entries/landing-full');
 
 function withLandingFixture(run: (root: string) => void): void {
   const root: string = mkdtempSync(join(tmpdir(), 'extracted-landing-'));
   try {
-    cpSync(join(ROOT, '.claude/skills/dev-build-astro/test/check-extracted-entries/landing-full'), root, { recursive: true });
+    cpSync(LANDING_FULL, root, { recursive: true });
     run(root);
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -54,44 +26,14 @@ function withLandingFixture(run: (root: string) => void): void {
 function checkLanding(root: string): SpawnSyncReturns<string> {
   return spawnSync('bun', [
     join(ROOT, '.claude/skills/dev-build-astro/scripts/check-extracted-entries.js'),
-    '--data', 'data', '--writer', 'writer', '--writer-manifest', 'writer-manifest.yaml',
+    '--data', 'data', '--writer', 'landing_copy',
+    '--landing-census', 'landing_copy', '--offer-slug', 'offer-a',
     '--composition', 'composition',
     '--component-map', 'deliverables/design/components/landing/_component-map.json',
     '--component-root', root, '--manifest', 'manifest.yaml', '--log', 'log.md',
-    '--asset-root', root, '--secondary', 'secondary.txt', '--ia', 'ia.md',
+    '--asset-root', root, '--ia', 'ia.md',
   ], { cwd: root, encoding: 'utf8' });
 }
-
-test('array URL fields resolve page routes rather than media files', () => {
-  withLandingFixture((root: string): void => {
-    const file: string = join(root, 'data/landing.json');
-    const page: { sections: { hero: { cards?: { title: string; url: string }[] } } } =
-      JSON.parse(readFileSync(file, 'utf8'));
-    writeFileSync(file, JSON.stringify({
-      ...page,
-      sections: {
-        ...page.sections,
-        hero: { ...page.sections.hero, cards: [{ title: 'Go', url: '/landing/' }] },
-      },
-    }));
-    const result: SpawnSyncReturns<string> = checkLanding(root);
-    expect(result.stderr).toBe('');
-    expect(result.stdout).toBe('');
-    expect(result.status).toBe(0);
-  });
-});
-
-test('secondary pages require the metadata consumed by their prose layout', () => {
-  withLandingFixture((root: string): void => {
-    const file: string = join(root, 'data/privacy-policy.json');
-    const page: { content: string } = JSON.parse(readFileSync(file, 'utf8'));
-    writeFileSync(file, JSON.stringify({ content: page.content }));
-    const result: SpawnSyncReturns<string> = checkLanding(root);
-    expect(result.stderr).toBe('');
-    expect(result.status).toBe(1);
-    expect(result.stdout).toContain('privacy-policy  props-misfit meta.title');
-  });
-});
 
 test('required gallery images cannot have blank media targets', () => {
   withLandingFixture((root: string): void => {
@@ -148,77 +90,47 @@ test('canonical published SectionImage targets and aliases resolve without check
   });
 });
 
-test('source-backed blocks must fit the actual array Props', () => {
-  const root: string = mkdtempSync(join(tmpdir(), 'extracted-props-'));
-  try {
-    cpSync(join(EXTRACTED_ENTRIES, 'page-data/services'), root, { recursive: true });
-    const file: string = join(root, 'plumbing.json');
-    const page: RecordedPage = JSON.parse(readFileSync(file, 'utf8')) as RecordedPage;
+test('source-backed array props misfit when the extractor writes an object-keyed record', () => {
+  withLandingFixture((root: string): void => {
+    const file: string = join(root, 'data/landing.json');
+    const page: { sections: { benefits: { items: { title: string; description: string }[] } } } =
+      JSON.parse(readFileSync(file, 'utf8'));
     writeFileSync(file, JSON.stringify({
       ...page,
-      'service-body': {
-        ...page['service-body'],
-        blocks: Object.fromEntries(page['service-body'].blocks.map((block, index) => [index, block])),
+      sections: {
+        ...page.sections,
+        benefits: {
+          ...page.sections.benefits,
+          items: Object.fromEntries(page.sections.benefits.items.map((item, index) => [index, item])),
+        },
       },
     }));
-    const result: SpawnSyncReturns<string> = checkEntries(root, COMPOSITION);
+    const result: SpawnSyncReturns<string> = checkLanding(root);
     expect(result.stderr).toBe('');
     expect(result.status).toBe(1);
-    expect(result.stdout).toContain('plumbing service-body props-misfit blocks');
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
+    expect(result.stdout).toContain('props-misfit items');
+  });
 });
 
 test('a source paragraph cannot be certified by a truncated substring', () => {
-  const root: string = mkdtempSync(join(tmpdir(), 'extracted-truncation-'));
-  try {
-    cpSync(join(EXTRACTED_ENTRIES, 'page-data/services'), root, { recursive: true });
-    const file: string = join(root, 'plumbing.json');
-    const page: RecordedPage = JSON.parse(readFileSync(file, 'utf8')) as RecordedPage;
+  withLandingFixture((root: string): void => {
+    const file: string = join(root, 'data/landing.json');
+    const page: { sections: { 'social-proof': { body: string } } } =
+      JSON.parse(readFileSync(file, 'utf8'));
     writeFileSync(file, JSON.stringify({
       ...page,
-      'service-body': {
-        ...page['service-body'],
-        blocks: page['service-body'].blocks.map((block, index) =>
-          index === 0 ? { ...block, content: 'Spine Plumbing' } : block),
+      sections: {
+        ...page.sections,
+        'social-proof': { ...page.sections['social-proof'],
+          body: 'Ledgerline is a remote bookkeeping service for restaurants only.' },
       },
     }));
-    const result: SpawnSyncReturns<string> = checkEntries(root, COMPOSITION);
+    const result: SpawnSyncReturns<string> = checkLanding(root);
     expect(result.stderr).toBe('');
     expect(result.status).toBe(0);
-    expect(result.stdout).toContain('EVIDENCE plumbing service-body unbound-unit');
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
-});
-
-test('CUSTOM entries are read from the documented sections envelope', () => {
-  const root: string = mkdtempSync(join(tmpdir(), 'extracted-custom-'));
-  try {
-    const data: string = join(root, 'data');
-    cpSync(join(EXTRACTED_ENTRIES, 'page-data/services'), data, { recursive: true });
-    for (const slug of ['plumbing', 'drain-cleaning']) {
-      const file: string = join(data, slug + '.json');
-      const page: RecordedPage = JSON.parse(readFileSync(file, 'utf8')) as RecordedPage;
-      writeFileSync(file, JSON.stringify({ sections: page }));
-    }
-    const template: TemplateComposition = JSON.parse(readFileSync(COMPOSITION, 'utf8')) as TemplateComposition;
-    const composition: string = join(root, 'composition.json');
-    writeFileSync(composition, JSON.stringify({
-      $schema: 'composition-v1',
-      sections: template.contentArea.sections.map(({ content_mapping, ...section }) => ({
-        ...section,
-        content_source: content_mapping,
-      })),
-    }));
-    const result: SpawnSyncReturns<string> = checkEntries(data, composition);
-    expect(result.stderr).toBe('');
-    expect(result.status).toBe(0);
-    expect(result.stdout).toBe('');
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
+    expect(result.stdout).toContain('EVIDENCE');
+    expect(result.stdout).toContain('unbound-unit social-proof#paragraph-1');
+  });
 });
 
 test('finalize CLIs validate coverage choice records before accepting evidence (B F2)', () => {
@@ -239,8 +151,8 @@ test('finalize CLIs validate coverage choice records before accepting evidence (
     writeFileSync(candidatePath, JSON.stringify(data));
     const commands: readonly (readonly string[])[] = [
       [join(ROOT, '.claude/skills/dev-build-astro/scripts/check-extracted-entries.js'),
-        '--data', join(extraction, 'data/page.json'), '--writer', join(extraction, 'writer'),
-        '--writer-manifest', join(extraction, 'writer-manifest.yaml'),
+        '--data', join(extraction, 'data/page.json'), '--writer', join(extraction, 'landing_copy'),
+        '--landing-census', join(extraction, 'landing_copy'), '--offer-slug', 'offer-a',
         '--composition', join(extraction, 'composition.json'),
         '--component-map', join(extraction, 'component-map.json'),
         '--component-root', extraction, '--manifest', join(extraction, 'manifest.yaml'),
