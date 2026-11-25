@@ -737,11 +737,10 @@ async function main(): Promise<void> {
   console.log("build-seed: ok");
 }
 
-/** The src/data/<family>/ segment of a page-map data file, or null when it names no family; an _approved/ segment is skipped. */
+/** The src/data/<family>/ segment of a page-map data file, or null when it names no family. */
 function dataFamily(dataFile: string): string | null {
   const parts = dataFile.split("/");
   if (parts[0] !== "src" || parts[1] !== "data" || parts.length < 3) return null;
-  if (parts[2] === "_approved") return parts[3] ?? null;
   return parts[2] as string;
 }
 

@@ -499,7 +499,7 @@ async function main(): Promise<void> {
         slug = path.basename(dataFile, ".json");
       } else if (dataFile.startsWith("src/data/") && dataFile.endsWith(".json")) {
         const parts = dataFile.slice("src/data/".length).split("/");
-        const family = (parts[0] === "_approved" ? parts[1] : parts[0]) as string;
+        const family = parts[0] as string;
         // The fill seed's collections are the classification result: a data
         // family without a collection (storefront, kept SSR) maps no entry.
         if (!slugToId.has(toSchemaSlug(family))) continue;
