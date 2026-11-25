@@ -37,6 +37,11 @@ export interface EditEvidence {
   paths: string[];
   present: string[];
   absent: string[];
+  /**
+   * Repo-relative writer/composition inputs the entry's edits derive from (page-data-build-entry
+   * provenance). Absent on rounds written before the contract; those parse and verify as before.
+   */
+  source_files?: string[];
 }
 
 /** One string an annotation replaced on a mockup and in its writer file. */
@@ -202,6 +207,18 @@ function assertEvidencePathShape(evidencePath: string, field: string, path: stri
 }
 
 /**
+ * Source provenance obeys the handoff-validator shape (validate-handoff-schema.ts
+ * validateEditEvidence): repo-relative forward-slash strings, no leading slash, no parent
+ * traversal, no backslashes. Unlike evidence paths they are never members of touched_files,
+ * because they live outside the deliverable root in the writer and composition folders.
+ */
+function assertSourceFileShape(sourceFile: string, field: string, path: string): void {
+  if (sourceFile.includes('\\')) throw invalid(path, `${field} "${sourceFile}" must use forward slashes`);
+  if (ABSOLUTE_PATH_PATTERN.test(sourceFile)) throw invalid(path, `${field} "${sourceFile}" must be repo-relative`);
+  if (sourceFile.split('/').includes('..')) throw invalid(path, `${field} "${sourceFile}" must not contain ".." segments`);
+}
+
+/**
  * E4 — an `applied_content` entry must anchor every rendered surface the round touched plus at
  * least one non-rendered surface, so a content edit cannot be substantiated on the writer
  * deliverable alone while the rendered page still carries the original.
@@ -278,7 +295,10 @@ function parseEditEvidence(
   if (isAppliedDisposition(round.disposition) && absent.length === 0) {
     throw invalid(path, `${field}.absent must be a non-empty array for disposition "${round.disposition}"`);
   }
-  return { paths, present, absent };
+  if (value.source_files === undefined) return { paths, present, absent };
+  const sourceFiles = parseAnchorArray(value.source_files, `${field}.source_files`, path);
+  for (const sourceFile of sourceFiles) assertSourceFileShape(sourceFile, `${field}.source_files`, path);
+  return { paths, present, absent, source_files: sourceFiles };
 }
 
 function parseEntry(value: JsonValue, field: string, path: string, touchedFiles: readonly string[]): AppliedAnnotationsEntry {
@@ -418,7 +438,7 @@ type EvidenceVerdict =
  * Which folder an evidence path is read under. A mockup review keeps the rendered page in the
  * deliverable root and the writer file in a sibling content root; a built site has one root.
  */
-export type EvidenceRoot = 'deliverable' | 'content';
+export type EvidenceRoot = 'deliverable' | 'content' | 'source';
 
 export interface LocatedEvidencePath {
   root: EvidenceRoot;
@@ -445,12 +465,16 @@ export function locateEvidencePaths(
   evidence: EditEvidence,
   contentRootSupplied: boolean
 ): LocatedEvidencePath[] {
-  return evidence.paths.map((evidencePath) => ({
+  const located: LocatedEvidencePath[] = evidence.paths.map((evidencePath) => ({
     root: contentRootSupplied && disposition === 'applied_content' && !RENDERED_SURFACE_PATTERN.test(evidencePath)
       ? 'content'
       : 'deliverable',
     path: evidencePath
   }));
+  for (const sourceFile of evidence.source_files ?? []) {
+    located.push({ root: 'source', path: sourceFile });
+  }
+  return located;
 }
 
 function occursIn(literal: string, content: ObservedContent): boolean {

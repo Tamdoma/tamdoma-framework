@@ -11,7 +11,7 @@ import {
 import type { LensAnnotation, LensAnnotationResponse } from '../shared';
 import type { ServedSurfaceReport } from '../served-surface';
 import { reportServedSurface } from '../served-surface';
-import { loadClosureProofInput, loadObservedContent, optionalContentRoot, requireDeliverableRoot } from './closure-proof-input';
+import { loadClosureProofInput, loadObservedContent, optionalContentRoot, repoRootFromArgs, requireDeliverableRoot } from './closure-proof-input';
 
 const PARTITION_MEANING = {
   resolvedWithSubstantiatedProof: 'Resolved in Lens, evidence supplied, and every assertion holds against the named local evidence files.',
@@ -53,7 +53,7 @@ async function servedSurfaceReports(
 const verifyClosures: IntegrationCommand = async (ctx) => {
   const inputContext = { commandName: 'Verify-closures' } as const;
   const { appliedAnnotationsPath, manifest } = await loadClosureProofInput(ctx.args, inputContext);
-  const roots = { deliverable: requireDeliverableRoot(ctx.args, inputContext), content: optionalContentRoot(ctx.args) };
+  const roots = { deliverable: requireDeliverableRoot(ctx.args, inputContext), content: optionalContentRoot(ctx.args), repo: repoRootFromArgs(ctx.args) };
   const projectId = getLensProjectId(ctx.profile, ctx.settings, ctx.envValues);
   const params = new URLSearchParams({ status: 'resolved' });
   const response = await lensRequestJson<{ annotations: LensAnnotationResponse[] }>(

@@ -105,9 +105,20 @@ export function optionalContentRoot(args: Record<string, string | boolean>): str
   return contentArgument ? path.resolve(contentArgument) : null;
 }
 
+/**
+ * The root `source` locations read under. `--repo-root` exists for invocation from another cwd;
+ * in production the commands already run from the repository root, so cwd is the default.
+ */
+export function repoRootFromArgs(args: Record<string, string | boolean>): string {
+  const repoArgument = typeof args['repo-root'] === 'string' ? args['repo-root'].trim() : '';
+  return repoArgument ? path.resolve(repoArgument) : process.cwd();
+}
+
 export interface EvidenceRoots {
   deliverable: string;
   content: string | null;
+  /** Repository root `source` locations read under; absent means process.cwd(), the `--repo-root` default. */
+  repo?: string;
 }
 
 export interface ClosureEvidenceToRead {
@@ -185,7 +196,7 @@ export async function loadObservedContent(
 ): Promise<ObservedEvidence> {
   assertContentRootSupplied(proofs, roots, context);
   const contentRootSupplied = roots.content !== null;
-  const observed = new Map<EvidenceRoot, Map<string, ObservedFile>>([['deliverable', new Map()], ['content', new Map()]]);
+  const observed = new Map<EvidenceRoot, Map<string, ObservedFile>>([['deliverable', new Map()], ['content', new Map()], ['source', new Map()]]);
   const realRoots = new Map<EvidenceRoot, string>([
     ['deliverable', await realDirectory(roots.deliverable, 'deliverable', context)]
   ]);
@@ -193,7 +204,7 @@ export async function loadObservedContent(
     for (const location of locateEvidencePaths(proof.disposition, proof.evidence, contentRootSupplied)) {
       const rootFiles = observed.get(location.root)!;
       if (rootFiles.has(location.path)) continue;
-      const rootDirectory = location.root === 'content' ? roots.content! : roots.deliverable;
+      const rootDirectory = location.root === 'content' ? roots.content! : location.root === 'source' ? roots.repo ?? process.cwd() : roots.deliverable;
       const realRoot = realRoots.get(location.root) ?? await realDirectory(rootDirectory, location.root, context);
       realRoots.set(location.root, realRoot);
       const realEvidencePath = await fs.realpath(path.resolve(realRoot, location.path)).catch(() => null);
