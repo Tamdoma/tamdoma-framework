@@ -29,7 +29,7 @@ Verify-only adoption for sites whose `domain.mode` is `"existing"`. The operator
 
 Resolve the site's effective `domain` block through `effectiveSiteDomain(config, site_id)` in `libraries/domain-purchase-core.ts`. Read the assigned account from the ledger site row (`cf_account_id`, `cf_api_token_env`).
 
-Call `adoptExistingZone(fetcher, token, account_id, domain, resolveNs?)` with `preferred_name` as `domain`. It lists zones on the assigned account, requires a name match with `status === "active"`, and requires public `NS` resolution to equal the zone's `name_servers`. Failures return `DomainPurchaseHalt` with `CF_ZONE_NOT_FOUND_IN_ASSIGNED_ACCOUNT`, `CF_ZONE_NOT_ACTIVE`, or `CF_ZONE_DELEGATION_MISMATCH`.
+Call `adoptExistingZone(fetcher, token, account_id, domain, queryDns?)` with `preferred_name` as `domain`. It lists zones on the assigned account, requires a name match with `status === "active"`, and requires public `NS` resolution at the two public resolvers over DNS-over-HTTPS to equal the zone's `name_servers` at either resolver. Failures return `DomainPurchaseHalt` with `CF_ZONE_NOT_FOUND_IN_ASSIGNED_ACCOUNT`, `CF_ZONE_NOT_ACTIVE`, `CF_ZONE_DELEGATION_MISMATCH`, or `CF_ZONE_DELEGATION_UNVERIFIED`.
 
 On success the command:
 
