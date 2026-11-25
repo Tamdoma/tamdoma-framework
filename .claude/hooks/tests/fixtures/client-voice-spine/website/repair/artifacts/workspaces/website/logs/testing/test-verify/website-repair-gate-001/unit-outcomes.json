@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "requests": {
+    "sha256:551267e949fd4f1135627ebcbd98d83d6dea81bc2402c599a9c9e266b0063f43": {
+      "phase": "content-writing",
+      "manifest_path": "/.spec/workspaces/website/logs/testing/test-verify/website-repair-gate-001/website-repair-gate-001.repairs.json",
+      "units": {
+        "homepage": {
+          "unit_id": "homepage",
+          "kind": "ordinary",
+          "disposition": "complete",
+          "request_id": "sha256:551267e949fd4f1135627ebcbd98d83d6dea81bc2402c599a9c9e266b0063f43",
+          "attempt_id": "website-repair-r2-b1",
+          "artifact_revision": {
+            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md": "88dd66d02bbca01e8603ce751e83b985f511f8a6a39f4efde48abf3ac4c21a26"
+          },
+          "input_revision": "sha256:1502dc86fd580f8c4869b7e938965dce8bbe404cd379ffc4d1772e895c0c28d6",
+          "evidence": {
+            "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-25-website-repair-r2-b1.md",
+            "result": "done",
+            "outputs": [
+              "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md"
+            ],
+            "findings": [
+              "The flagged hero line is inside approved text, so it was left byte-identical and the page content is unchanged."
+            ]
+          },
+          "recorded_at": "2026-11-25T18:55:43.811Z",
+          "log_fingerprint": "619c0bfe04e458db556a9e1b9be867f0f737df8d779b85601427fdf3398429ed",
+          "attempts": [
+            {
+              "kind": "ordinary",
+              "disposition": "complete",
+              "attempt_id": "website-repair-r2-b1",
+              "artifact_revision": {
+                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md": "88dd66d02bbca01e8603ce751e83b985f511f8a6a39f4efde48abf3ac4c21a26"
+              },
+              "input_revision": "sha256:1502dc86fd580f8c4869b7e938965dce8bbe404cd379ffc4d1772e895c0c28d6",
+              "evidence": {
+                "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-25-website-repair-r2-b1.md",
+                "result": "done",
+                "outputs": [
+                  "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md"
+                ],
+                "findings": [
+                  "The flagged hero line is inside approved text, so it was left byte-identical and the page content is unchanged."
+                ]
+              },
+              "recorded_at": "2026-11-25T18:55:43.811Z",
+              "log_fingerprint": "619c0bfe04e458db556a9e1b9be867f0f737df8d779b85601427fdf3398429ed"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

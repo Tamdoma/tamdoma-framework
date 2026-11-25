@@ -1,0 +1,4 @@
+DONE
+Log: /.spec/workspaces/website/logs/writing/write-batch/2026-11-25-website-repair-r2-b1.md
+Coverage: complete
+APPROVED_TEXT_CONFLICT homepage

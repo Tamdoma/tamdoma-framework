@@ -1,0 +1,21 @@
+{
+  "$schema": "handoff-v1",
+  "id": "website-refine-sync-001",
+  "mode": "direct",
+  "skill": "write-content",
+  "phase": "content-writing-finalize",
+  "route": "apply-change",
+  "objective": "Write the applied_content entries of refine round 1 into the homepage writer page.",
+  "inputs": {
+    "content_path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md",
+    "applied_annotations_path": "/.spec/workspaces/website/deliverables/design/mockups/hollow-brook/_applied-annotations.json"
+  },
+  "verified_inputs": [
+    "content_path",
+    "applied_annotations_path"
+  ],
+  "outputs": {
+    "deliverable_dir": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/",
+    "log_path": "/.spec/workspaces/website/logs/writing/write-content/2026-11-25-hollow-brook-refine-sync.md"
+  }
+}

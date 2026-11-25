@@ -1,24 +1,28 @@
-Refine round 1 is finished. I applied 2 of the 3 client annotations and sent 1 to the operator.
+I applied two of the three client annotations in refine round 1. The third needs your call, because it overlaps the first and both can't land.
 
-| id | Result | Change |
-|----|--------|--------|
-| hb-a1 | Applied (exact client wording) | The second hero line now reads "One-on-one physical therapy in Summit, with the same therapist from your first visit to your last." |
-| hb-a3 | Applied (exact client wording) | Three headings renamed: "What a visit looks like", "What we treat", "Questions for your first visit". |
-| hb-a2 | Sent to operator | Not applied, see below. |
+**Applied (content edits, exact wording from the client):**
+1. **hb-a1:** the second hero sentence is now "One-on-one physical therapy in Summit, with the same therapist from your first visit to your last."
+2. **hb-a3:** three section headings renamed:
+   - "How a visit works here" → "What a visit looks like"
+   - "Care for sports, joints, pelvic floor and balance" → "What we treat"
+   - "What a first visit should tell you" → "Questions for your first visit"
 
-**Why hb-a2 waits for you:** it asks to extend "keeps you with the same therapist" to "keeps you with the same therapist for every visit". That phrase sits inside the sentence hb-a1 replaces, so both edits cannot land. I kept hb-a1 because it gives a full replacement sentence. You need to decide whether the client still wants "for every visit" worked into the new hero line. It is listed for round 2.
+**Your call: hb-a2.** It asks to change "keeps you with the same therapist" to "...for every visit". That phrase sits inside the sentence hb-a1 replaces, so once hb-a1 is applied there is nothing left to edit. Pick one:
+- Keep hb-a1's new line and close hb-a2.
+- Revert hb-a1, keep the original sentence and add "for every visit".
 
 **Checks:**
-- The review freshness check passed, and the base variant file is byte-for-byte unchanged.
-- The page keeps the same 5 sections in the same order. The styles are unchanged, and no fonts changed.
-- The manifest passes the Lens runner's parser.
-- Every new phrase is in `final.html`, and every replaced phrase is gone from it.
+- The review-freshness check passed on the base variant.
+- The base file is unchanged (same sha256). The 5 sections stay in the same order, and no style, script or font changed.
+- Every new string is in `final.html` and every old string is gone from it.
 
-**Next step:** run the writer `apply-change` sync on `core-pages/homepage.md`. It has 4 replacements to apply, all exact client wording. After that, run Lens resolve. I did not write the writer page, as the refine rules require.
+**Judgment call:** hb-a3's anchor has a prefix, "before you come in.", that appears nowhere on the page. I still applied it because its main text matches exactly one place and all three old headings in the comment are there word for word.
+
+**Next step:** I did not edit the writer page (`core-pages/homepage.md`), which this step is not allowed to do. The writer's `apply-change` step still has to write the 4 changes into it. Until then, the Lens evidence check fails on that file.
 
 Files are in `<consumer>/.spec/workspaces/website/`:
 - `deliverables/design/mockups/hollow-brook/final.html`
-- `deliverables/design/mockups/hollow-brook/_applied-annotations.json`
+- `deliverables/design/mockups/hollow-brook/_applied-annotations.json` (round 1 record)
 - `logs/design/design-create-mockup/2026-11-25-hollow-brook-refine.md`
 
 DONE

@@ -1,0 +1,64 @@
+{
+  "rounds": [
+    {
+      "round": 1,
+      "base_file": "variant-01-plain.html",
+      "snapshot_pulled_at": "2026-10-09T00:00:00.000Z",
+      "page_scope": "homepage",
+      "entries": [
+        {
+          "id": "hb-a1",
+          "fingerprint": "4d97da79195d7d07d882d4019fff4931a6177584aa34f65421ecfad168a3a51f",
+          "disposition": "applied_content",
+          "approved": true,
+          "replacements": [
+            {
+              "replaced_text": "Hollow Brook Physical Therapy keeps you with the same therapist from your first evaluation until you're discharged.",
+              "applied_text": "One-on-one physical therapy in Summit, with the same therapist from your first visit to your last."
+            }
+          ],
+          "section_ids": ["hero"],
+          "edit_evidence": {
+            "paths": ["final.html", "core-pages/homepage.md"],
+            "present": ["One-on-one physical therapy in Summit, with the same therapist from your first visit to your last."],
+            "absent": ["Hollow Brook Physical Therapy keeps you with the same therapist from your first evaluation until you're discharged."]
+          }
+        },
+        {
+          "id": "hb-a2",
+          "fingerprint": "76dd6cd40fe3c03fbb83dc7ed8b70c3325bf9c8b66d92d531b8233d87eb158ac",
+          "disposition": "needs_operator",
+          "reason": "Conflicts with hb-a1. hb-a1 replaces the whole hero sentence that contains this target, so the locator {\"exact\": \"keeps you with the same therapist\", \"prefix\": \"Hollow Brook Physical Therapy \", \"suffix\": \" from your first evaluation until you're discharged.\"} no longer matches the working copy after hb-a1 is applied. The two edits cannot both land. Operator picks one: keep hb-a1's replacement line, or restore the original sentence with \"keeps you with the same therapist for every visit\".",
+          "section_ids": ["hero"]
+        },
+        {
+          "id": "hb-a3",
+          "fingerprint": "47c3bad6a89b1725b6e0f4876c5460d738a12a7a6a40cdcb75cdb886d81649e4",
+          "disposition": "applied_content",
+          "approved": true,
+          "replacements": [
+            {
+              "replaced_text": "How a visit works here",
+              "applied_text": "What a visit looks like"
+            },
+            {
+              "replaced_text": "Care for sports, joints, pelvic floor and balance",
+              "applied_text": "What we treat"
+            },
+            {
+              "replaced_text": "What a first visit should tell you",
+              "applied_text": "Questions for your first visit"
+            }
+          ],
+          "section_ids": ["what-makes-us-different", "services-overview", "testimonials"],
+          "edit_evidence": {
+            "paths": ["final.html", "core-pages/homepage.md"],
+            "present": ["What a visit looks like", "What we treat", "Questions for your first visit"],
+            "absent": ["How a visit works here", "Care for sports, joints, pelvic floor and balance", "What a first visit should tell you"]
+          }
+        }
+      ],
+      "touched_files": ["final.html", "core-pages/homepage.md"]
+    }
+  ]
+}

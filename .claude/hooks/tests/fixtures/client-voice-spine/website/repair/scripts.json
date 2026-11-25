@@ -1,0 +1,38 @@
+[
+  {
+    "label": "gate-repairs run-dir",
+    "argv": [
+      ".claude/skills/_shared/scripts/gate-repairs.ts",
+      "run-dir",
+      "/.spec/workspaces/website/orchestrator/handoffs/website-repair-gate-001.json"
+    ],
+    "stdout": "<consumer>/.spec/workspaces/website/logs/testing/test-verify/website-repair-gate-001\n"
+  },
+  {
+    "label": "gate-repairs emit",
+    "argv": [
+      ".claude/skills/_shared/scripts/gate-repairs.ts",
+      "emit",
+      "/.spec/workspaces/website/logs/testing/test-verify/website-repair-gate-001/findings.json",
+      "/.spec/workspaces/website/logs/testing/test-verify/website-repair-gate-001/repairs.json"
+    ],
+    "stdout": "WRITTEN <consumer>/.spec/workspaces/website/logs/testing/test-verify/website-repair-gate-001/repairs.json 1\n"
+  },
+  {
+    "label": "batch-lane repair",
+    "argv": [
+      ".claude/skills/_shared/scripts/batch-lane.ts",
+      "repair",
+      "/.spec/workspaces/website/logs/testing/test-verify/website-repair-gate-001/repairs.json",
+      "/.spec/workspaces/website/orchestrator/handoffs",
+      "website-repair",
+      "2",
+      "/.temp/website-inputs/writer-objective.md",
+      "/.spec/workspaces/website/logs/writing/write-batch",
+      "content-writing",
+      "write-batch",
+      "/.spec/workspaces/website/orchestrator/handoffs/website-repair-gate-001.json"
+    ],
+    "stdout": "<consumer>/.spec/workspaces/website/orchestrator/handoffs/website-repair-r2-b1.json\n"
+  }
+]

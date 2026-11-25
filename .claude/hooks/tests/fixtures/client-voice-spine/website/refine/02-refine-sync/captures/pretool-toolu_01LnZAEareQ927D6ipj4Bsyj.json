@@ -1,0 +1,17 @@
+{
+  "session_id": "f3758c7f-4e5e-4d1a-8221-a9608e025dc5",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-rvmrnU-website-writing-brief-8W2fya-refine-opus-5-5-medium-repair-sonnet-5-5-high-consumer/f3758c7f-4e5e-4d1a-8221-a9608e025dc5.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "83754900-be13-4096-814e-a37706757bb4",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-content",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/website-refine-sync-001.json"
+  },
+  "tool_use_id": "toolu_01LnZAEareQ927D6ipj4Bsyj"
+}
