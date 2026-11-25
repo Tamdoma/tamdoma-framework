@@ -196,6 +196,7 @@ export function planReads(phrases: Phrases, kind: ReadKind, settings: Settings):
   const main = phrases.offices[0]!;
   const cityPage = (office: OfficePhrases): string => `city/${slugify(cityOf(office.read_place))}`;
   const servicePage = (office: OfficePhrases, service: ServicePhrase): string => (kind === 'city' ? `${cityPage(office)}/${service.service}` : `offering/${service.service}`);
+  const paged = (office: OfficePhrases, service: ServicePhrase): boolean => phrases.pages.some((entry: Page) => entry.page === servicePage(office, service));
   const needsAt = (office: OfficePhrases, page: string): Need[] =>
     phrases.pages.filter((entry: Page) => entry.page === page).flatMap((entry: Page) => entry.queries.map((query: string): Need => ({ query, place: office.read_place, page, office })));
   const hubs = kind === 'city' ? phrases.pages.filter((entry: Page) => entry.page.startsWith('service/')) : [];
@@ -211,9 +212,9 @@ export function planReads(phrases: Phrases, kind: ReadKind, settings: Settings):
   const readNeeds = phrases.offices.flatMap((office: OfficePhrases): Need[] => [
     ...(office === main ? [{ query: phrases.homepage.term, place: office.read_place, page: 'home', office }] : []),
     ...(kind === 'city' ? needsAt(office, cityPage(office)) : []),
-    ...office.services.slice(0, cap).flatMap((service: ServicePhrase) => needsAt(office, servicePage(office, service)))
+    ...office.services.filter((service: ServicePhrase) => paged(office, service)).slice(0, cap).flatMap((service: ServicePhrase) => needsAt(office, servicePage(office, service)))
   ]);
-  const limitNeeds = phrases.offices.flatMap((office: OfficePhrases) => office.services.slice(cap).flatMap((service: ServicePhrase) => needsAt(office, servicePage(office, service))));
+  const limitNeeds = phrases.offices.flatMap((office: OfficePhrases) => office.services.filter((service: ServicePhrase) => paged(office, service)).slice(cap).flatMap((service: ServicePhrase) => needsAt(office, servicePage(office, service))));
   const hubNeeds = hubs.flatMap((entry: Page) => needsAt(main, entry.page));
   const plannedIds = new Set(readNeeds.map((need: Need) => readId(need.place, need.query)));
   const joins = (need: Need): boolean => plannedIds.has(readId(need.place, need.query));
