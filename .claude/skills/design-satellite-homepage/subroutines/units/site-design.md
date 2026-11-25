@@ -98,7 +98,7 @@ Run `bun .claude/skills/_shared/scripts/check-site-design.ts <site_root>` and fi
 
 ## Log
 
-Write `outputs.log_path` as a log-facts log. List `manifest.json` and every file it declares as individual file paths in `outputs`, including each template, chrome, stylesheet, logo, mark, font file and font licence. Expand the declared-file entry below once per file. Never list the package directory.
+Write `outputs.log_path` as a log-facts log. After the final gate exits 0, run `bun .claude/skills/design-satellite-homepage/scripts/log-outputs.ts <site_root>` and copy every line it prints as the unit's `outputs`, verbatim and in order — the lines already name `manifest.json` and every file it declares, so never derive or type the list by hand. Never list the package directory.
 
 ```yaml
 ---
@@ -109,8 +109,7 @@ units:
   - unit_id: <id>
     result: done
     outputs:
-      - <design dir path>/manifest.json
-      - <design dir path>/<declared file path>
+      - <one line per line log-outputs.ts prints, verbatim>
     findings: []
 ---
 ```
