@@ -303,12 +303,12 @@ function pendingIdea(idea: Record<string, unknown>): Record<string, unknown> {
   return { idea, outcome: { status: 'pending' }, planned_slug: null };
 }
 
-function writeProviders(repo: RepoFixture, geographies: unknown[] = []): void {
+function writeProviders(repo: RepoFixture, geographies: unknown[] = [], clientName = 'Client Co'): void {
   writeJson(path.join(repo.artifact, '00-network/providers.json'), {
     _schema_version: '1.0.0',
     network_id: NETWORK_ID,
     active: geographies.length > 0,
-    client: { name: 'Client Co', website: 'https://client.example/' },
+    client: { name: clientName, website: 'https://client.example/' },
     geographies
   });
 }
@@ -2610,6 +2610,92 @@ describe('verify-network', () => {
     const r = await runVerify(repo, handoff);
     expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
     expect(readRepairs(repo).repairs).toEqual([]);
+  });
+
+  // exempt-bare-names criteria 1/2: a text unit whose whole normalized text
+  // is the client name or a dossier provider name is never a repeat — table
+  // cells included — while a sentence carrying the name among other words
+  // keeps flagging. The names are four-plus words so cells pass the prose
+  // word floor and would collide verbatim without the exemption.
+  const BARE_CLIENT = 'Henderson Family Dental Clinic';
+  const BARE_PROVIDER = 'Rosewood Garden Surgery Center';
+  const bareGeography = () => ({
+    target_city: 'Tucson',
+    providers: [
+      { name: BARE_CLIENT, website: { value: 'https://client.example/', source_url: 'https://phx.example/x', observed_at: '2026-09-01' }, city: { value: 'Tucson', source_url: 'https://phx.example/x', observed_at: '2026-09-01' }, google_rating: null, google_review_count: null, google_business_profile: null, facts: [] },
+      { name: BARE_PROVIDER, website: { value: 'https://rosewood.example/', source_url: 'https://phx.example/x', observed_at: '2026-09-01' }, city: { value: 'Tucson', source_url: 'https://phx.example/x', observed_at: '2026-09-01' }, google_rating: null, google_review_count: null, google_business_profile: null, facts: [] }
+    ],
+    ranking: {
+      criterion: 'google_rating',
+      direction: 'desc',
+      evidence: [],
+      order: [BARE_CLIENT, BARE_PROVIDER]
+    }
+  });
+  const bareNameBody = (siteId: string, rows: readonly (readonly [name: string, focus: string])[]): string =>
+    'opening notes for ' + siteId + ' here.\n\n' +
+    '| Provider | Focus |\n' +
+    '| --- | --- |\n' +
+    rows.map(([name, focus]) => '| ' + name + ' | ' + focus + ' |\n').join('') + '\n' +
+    'The table lists providers for ' + siteId + '.\n\n' +
+    rows.map(([name]) => '- ' + name + '\n').join('') + '\n' +
+    'closing notes for ' + siteId + ' only.\n';
+
+  test.each([
+    ['active', [bareGeography()], [[BARE_CLIENT, 'alignments'], [BARE_PROVIDER, 'recovery']]],
+    ['inactive', [], [[BARE_CLIENT, 'alignments']]]
+  ] as const)('cross-site repeat: bare client and provider names in table cells and bullet lead-ins produce no finding (%s dossier)', async (_dossier, geographies, rows) => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1', 'site-2']);
+    writeLedger(repo, ['site-1', 'site-2'], null);
+    writeProviders(repo, [...geographies], BARE_CLIENT);
+    writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'comparison-01' }]);
+    writeLinkPlan(repo, 'site-2', 'footer', [{ slug: 'comparison-01' }]);
+    for (const siteId of ['site-1', 'site-2']) {
+      writePage(repo, siteId, 'comparison-01', 'article', bareNameBody(siteId, rows));
+      writeBrief(repo, siteId, 'comparison-01', 'article');
+      writeEvidence(repo, siteId, 'comparison-01');
+      writeWeaveManifest(repo, siteId, [{ slug: 'comparison-01', kind: 'article', judgments: [], links: [] }]);
+    }
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const repairs = readRepairs(repo).repairs;
+    const repeatItems = (repairs as { items: string[] }[])
+      .flatMap((entry) => entry.items)
+      .filter((item) => item.startsWith('cross_site_sentence_repeat:'));
+    expect(repeatItems).toEqual([]);
+  });
+
+  test('cross-site repeat: a repeated sentence containing the client name among other words still flags', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1', 'site-2']);
+    writeLedger(repo, ['site-1', 'site-2'], null);
+    writeProviders(repo, [bareGeography()], BARE_CLIENT);
+    writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'comparison-01' }]);
+    writeLinkPlan(repo, 'site-2', 'footer', [{ slug: 'comparison-01' }]);
+    const repeated = 'Patients comparing ' + BARE_CLIENT + ' against other clinics should read the full methodology first.';
+    for (const siteId of ['site-1', 'site-2']) {
+      writePage(repo, siteId, 'comparison-01', 'article',
+        'opening notes for ' + siteId + ' here.\n\n' + repeated + '\n\nclosing notes for ' + siteId + ' only.\n');
+      writeBrief(repo, siteId, 'comparison-01', 'article');
+      writeEvidence(repo, siteId, 'comparison-01');
+      writeWeaveManifest(repo, siteId, [{ slug: 'comparison-01', kind: 'article', judgments: [], links: [] }]);
+    }
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const repairs = readRepairs(repo).repairs;
+    expect(repairs.length).toBe(2);
+    for (const siteId of ['site-1', 'site-2']) {
+      const other = siteId === 'site-1' ? 'site-2' : 'site-1';
+      const entry = repairs.find((e) => e.unit_id === siteId + '/comparison-01')!;
+      expect((entry.items as string[]).some((item) =>
+        item.startsWith('cross_site_sentence_repeat:') && item.includes(repeated) && item.includes(other)
+      )).toBe(true);
+    }
   });
 
   test('cross-site repeat: about bodies sharing only link URLs do not flag', async () => {
@@ -7801,10 +7887,11 @@ describe('ranked row data exclusion', () => {
   test('provider rows in article lists still repeat against read-only peers', async () => {
     const repo = makeRepo();
     writeProviders(repo, [geo6()]);
+    const basedIn = 'Beta Hydro, based in Tucson';
     twoRankedSites(repo, [
       'Client Co (Tucson)', 'Rival Air (Tucson)', 'Beta Hydro (Tucson)', 'Delta Air (Tucson)', 'Echo Air (Tucson)'
     ], {
-      extraPages: [{ slug: 'page-01', kind: 'article', body: 'Local providers to contact.\n\n1. Rival Air (Tucson)\n' }]
+      extraPages: [{ slug: 'page-01', kind: 'article', body: 'Local providers to contact.\n\n1. Rival Air (Tucson)\n2. ' + basedIn + '\n' }]
     });
     writeLedger(repo, ['site-1', 'site-2'], [{ cycle_id: 'cycle-1', sites: [cycleSite('site-1', []), cycleSite('site-2', [], 'deployed')] }]);
 
@@ -7813,6 +7900,7 @@ describe('ranked row data exclusion', () => {
     const repairs = readRepairs(repo).repairs as { unit_id: string; items: string[] }[];
     const articleItems = repairs.filter((entry) => entry.unit_id === 'site-1/page-01').flatMap((entry) => entry.items);
     expect(articleItems.some((item) => item.startsWith('cross_site_sentence_repeat:') && item.includes('Rival Air (Tucson)'))).toBe(true);
+    expect(articleItems.some((item) => item.startsWith('cross_site_sentence_repeat:') && item.includes(basedIn))).toBe(true);
   });
 
   test('affected and read-only peer sites classify rows alike; a null-provider item stays checked', async () => {
