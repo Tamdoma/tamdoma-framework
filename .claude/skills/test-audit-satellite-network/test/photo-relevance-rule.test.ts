@@ -64,10 +64,15 @@ describe("photo relevance rule copies", () => {
     const dir = mkdtempSync(join(tmpdir(), "photo-rule-version-"));
     try {
       for (const [name, source] of [["rendered-satellite-review.md", REVIEW_DOC], ["photo-gate.md", GATE_DOC]] as const) {
-        const drifted = readFileSync(source, "utf8").replace(
-          PHOTO_RELEVANCE_RULE_VERSION,
-          "0.0.0",
+        // The paragraph states "version `<rule version>`"; the frontmatter
+        // version of either doc can equal the rule version, so drift the
+        // paragraph's statement rather than the first match in the file.
+        const original = readFileSync(source, "utf8");
+        const drifted = original.replace(
+          "version `" + PHOTO_RELEVANCE_RULE_VERSION + "`",
+          "version `0.0.0`",
         );
+        expect(drifted, name + " states the rule version in its paragraph").not.toBe(original);
         writeFileSync(join(dir, name), drifted);
       }
       const failures = checkPhotoRuleSubroutines({
