@@ -32,10 +32,12 @@ const SCHEMA: object = JSON.parse(
   readFileSync(join(import.meta.dir, '..', '..', 'write-satellite-content', 'data', 'copy-review.schema.json'), 'utf8'),
 ) as object;
 
-const refuse = (reason: string, detail: string): never => {
+// A declaration, not an arrow: TypeScript's control-flow analysis reads a
+// never-returning declaration as terminating, an annotated arrow not.
+function refuse(reason: string, detail: string): never {
   process.stderr.write(`COPY_REVIEW_SEAL_REFUSED ${reason} ${detail}\n`);
   process.exit(1);
-};
+}
 
 // The unit id '<site>/<slug>' splits at the FIRST slash so nested slugs
 // resolve — the same rule validateSatelliteUnits applies.
