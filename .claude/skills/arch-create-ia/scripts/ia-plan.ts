@@ -120,24 +120,27 @@ const PLAN_ENTRY_SHAPE = object({
 const PAGE_PLAN_SHAPE = object({ routes: list(PLAN_ENTRY_SHAPE) });
 export type PlanEntry = ReturnType<typeof PLAN_ENTRY_SHAPE>;
 
-// A bare `reads:` on a geo entry parses as null; normalize it to the empty list before validation so the entry
-// reaches the READS_MISMATCH refusal naming its route instead of dying here without one. Non-geo entries keep the
-// strict list validation.
-const normalizeGeoNullReads = (yaml: Yaml): void => {
-  if (!isRecord(yaml) || !Array.isArray(yaml.routes)) return;
-  for (const entry of yaml.routes) {
-    if (isRecord(entry) && (entry.page_role === 'geo_area' || entry.page_role === 'geo_service') && 'reads' in entry && entry.reads === null) entry.reads = [];
-  }
-};
-
-export const readPagePlan = (file: string): PlanEntry[] => {
-  const yaml: Yaml = readYamlFile(file);
-  normalizeGeoNullReads(yaml);
-  return PAGE_PLAN_SHAPE(yaml, '', (where, detail) => {
+const parsePagePlan = (file: string, yaml: Yaml): PlanEntry[] =>
+  PAGE_PLAN_SHAPE(yaml, '', (where, detail) => {
     const field: string | undefined = /^routes\[\d+\]\.(\w+)$/.exec(where)?.[1];
     const recovery: string = [...IDENTITY_KEYS, 'borrows'].some((key) => field === key) ? RERUN_STAMP : RERUN;
     throw new IaPlanError('PAGE_PLAN_INVALID', `${file}: ${where}: ${detail}; ${recovery}`);
   }).routes;
+
+// The strict loader every consumer shares: a bare `reads:` (YAML null) on any entry fails validation.
+export const readPagePlan = (file: string): PlanEntry[] => parsePagePlan(file, readYamlFile(file));
+
+// Only the checker reads the plan this way: a bare `reads:` on a geo entry parses as null and is normalized to the
+// empty list before validation, so the entry reaches the READS_MISMATCH refusal naming its route instead of dying in
+// shape validation without one. Non-geo entries keep the strict list validation here too.
+const readPagePlanForCheck = (file: string): PlanEntry[] => {
+  const yaml: Yaml = readYamlFile(file);
+  if (isRecord(yaml) && Array.isArray(yaml.routes)) {
+    for (const entry of yaml.routes) {
+      if (isRecord(entry) && (entry.page_role === 'geo_area' || entry.page_role === 'geo_service') && 'reads' in entry && entry.reads === null) entry.reads = [];
+    }
+  }
+  return parsePagePlan(file, yaml);
 };
 
 export type StampedEntry = PlanEntry & { name: string; type: string; page_type: string; keyword: string; tree_parent?: string };
@@ -652,7 +655,7 @@ export type CheckFiles = InputFiles & { ia: string; plan: string; nav: string };
 
 export function checkPagePlan(files: CheckFiles): Problem[] {
   const inputs = readInputs(files);
-  const plan = readPagePlan(files.plan);
+  const plan = readPagePlanForCheck(files.plan);
   const iaText = readFileSync(files.ia, 'utf8');
   const frontText = iaText.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1];
   const front = frontText === undefined ? null : loadYaml(frontText, files.ia);
