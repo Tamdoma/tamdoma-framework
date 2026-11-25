@@ -18,9 +18,7 @@
  *     [--component-map <path>]
  *     [--meta-lookup <path>]
  *
- * Defaults: --component-map resolves to
- * <project>/component-library/_component-map.json when that file exists;
- * --meta-lookup resolves to <project>/src/data/shared/meta-lookup.json when
+ * Defaults: --meta-lookup resolves to <project>/src/data/shared/meta-lookup.json when
  * that file exists. The assignment manifest is
  * <compositions>/assignment-manifest.json when present, the site media map
  * is <project>/public/site-media-map.json (extract-template-family halts
@@ -192,10 +190,7 @@ function main(): void {
   }
   const sets = JSON.parse(membership.stdout) as Membership;
 
-  const componentMap: string | undefined = args.componentMap
-    ?? (existsSync(join(args.project, 'component-library', '_component-map.json'))
-      ? join(args.project, 'component-library', '_component-map.json')
-      : undefined);
+  const componentMap: string | undefined = args.componentMap;
   const metaLookup: string | undefined = args.metaLookup
     ?? (existsSync(join(args.project, 'src', 'data', 'shared', 'meta-lookup.json'))
       ? join(args.project, 'src', 'data', 'shared', 'meta-lookup.json')

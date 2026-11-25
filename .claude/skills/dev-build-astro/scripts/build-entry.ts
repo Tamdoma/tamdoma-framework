@@ -6,25 +6,31 @@
  *
  * Usage:
  *   bun build-entry.ts --project <project-root>
- *     --writer-content <writer-deliverables-dir>
- *     --compositions <composition-maps-dir>
- *     [--spec-root <spec-dir>] [--component-map <path>] [--meta-lookup <path>]
+ *     [--writer-content <writer-deliverables-dir>
+ *     --compositions <composition-maps-dir>]
+ *     [--spec-root <repo-root>] [--component-map <path>] [--meta-lookup <path>]
+ *     [--bundle-root <dir>] [--map-path <file>]
  *     [--analytics <path>] [--forms <path>] [--embed <note.json>]...
  *     [--design-system <dir-or-design-system.md>] [--offer-slug <slug>]
  *
  * Strict chain, each step aborting the whole entry non-zero on failure:
  *
- *   1. Media publish: site-media-publisher.ts publish copies derivative
- *      bytes into public/media/ and rewrites identities in src/data/, after
- *      refusing a stale committed map (SITE_MEDIA_MAP_STALE). Skipped only
- *      when --offer-slug is bound (the offer lane owns its own media flow).
- *      --spec-root defaults to the nearest ancestor of --project holding a
- *      .spec directory; the site media map is
- *      <project>/public/site-media-map.json.
+ *   1. Media publish: the publisher's map command refreshes the committed
+ *      site media map from the producer inputs, then publish copies
+ *      derivative bytes into public/media/ and rewrites identities in
+ *      src/data/. Skipped only when --offer-slug is bound (the offer lane
+ *      owns its own media flow). --spec-root is the repository root (the
+ *      directory containing .spec) and defaults to the nearest ancestor
+ *      of --project holding a .spec directory, falling back to the project
+ *      root itself when none exists (an absent pool plans and publishes
+ *      nothing). --bundle-root/--map-path/--design-system forward to both
+ *      media invocations exactly as bound.
  *   2. Derivation: derive-page-data.ts rewrites every resolved unit's page
  *      data from the writer census and compositions, sweeping removed
- *      units' files. Skipped only when --offer-slug is bound. Derivation
- *      failure stops the entry before any build runs.
+ *      units' files. Runs only on the website lane (both --writer-content
+ *      and --compositions bound); the legacy lane (neither bound) skips it,
+ *      exactly one bound halts INVALID_INPUT, and --offer-slug skips it as
+ *      before. Derivation failure stops the entry before any build runs.
  *   3. CSP compile: _shared/libraries/csp/scripts/write-policy.ts owns the
  *      marked region of public/_headers. --analytics/--forms/--embed pass
  *      through only when bound.
@@ -57,6 +63,8 @@ interface CliArgs {
   specRoot?: string;
   componentMap?: string;
   metaLookup?: string;
+  bundleRoot?: string;
+  mapPath?: string;
   analytics?: string;
   forms?: string;
   embeds: string[];
@@ -89,6 +97,8 @@ function parseArgs(argv: string[]): CliArgs {
     specRoot: singles['spec-root'],
     componentMap: singles['component-map'],
     metaLookup: singles['meta-lookup'],
+    bundleRoot: singles['bundle-root'],
+    mapPath: singles['map-path'],
     analytics: singles.analytics,
     forms: singles.forms,
     embeds,
@@ -97,10 +107,13 @@ function parseArgs(argv: string[]): CliArgs {
   };
 }
 
+// The publisher treats --spec-root as the repository root and resolves
+// .spec/shared/... beneath it, so the default resolution hands over the
+// directory holding .spec, never the .spec directory itself.
 function findSpecRoot(project: string): string | undefined {
   let dir: string = resolve(project);
   for (;;) {
-    if (existsSync(join(dir, '.spec'))) return join(dir, '.spec');
+    if (existsSync(join(dir, '.spec'))) return dir;
     const parent: string = resolve(dir, '..');
     if (parent === dir) return undefined;
     dir = parent;
@@ -134,32 +147,44 @@ function main(): void {
   if (!existsSync(args.project)) halt('INVALID_INPUT', `project root not found: ${args.project}`);
   const offerLane: boolean = args.offerSlug !== undefined;
 
-  if (!offerLane) {
-    for (const [flag, value] of [['--writer-content', args.writerContent], ['--compositions', args.compositions]] as const) {
-      if (value === undefined) halt('INVALID_INPUT', `missing required ${flag} (website-lane build)`);
-    }
+  // The website lane binds both derivation inputs, the legacy lane binds
+  // neither; exactly one is a malformed invocation.
+  const websiteLane: boolean = !offerLane && args.writerContent !== undefined && args.compositions !== undefined;
+  if (!offerLane && !websiteLane
+    && (args.writerContent !== undefined || args.compositions !== undefined)) {
+    const missing: string = args.writerContent === undefined ? '--writer-content' : '--compositions';
+    halt('INVALID_INPUT', `missing required ${missing} (website-lane build)`);
   }
 
   // 1. Media publish. The offer lane binds its own publish inside its
-  // reservation flow, so the entry skips it there.
+  // reservation flow, so the entry skips it there. The committed map is
+  // refreshed from the same producer inputs immediately before publish so
+  // a changed assignment reaches the build instead of dying on
+  // SITE_MEDIA_MAP_STALE; derivation consumes what publish committed.
   if (!offerLane) {
-    const specRoot: string | undefined = args.specRoot ?? findSpecRoot(args.project);
-    if (specRoot === undefined) {
-      halt('INVALID_INPUT', `no --spec-root given and no ancestor of ${args.project} holds a .spec directory`);
-    }
-    const publishArgs: string[] = [
-      PUBLISHER, 'publish',
-      '--project-path', args.project,
-      '--spec-root', specRoot,
-    ];
-    if (args.compositions !== undefined) publishArgs.push('--compositions', args.compositions);
-    if (args.designSystem !== undefined) publishArgs.push('--design-system', args.designSystem);
-    runStep({ name: 'media-publish', args: publishArgs, cwd: args.project });
+    // An unresolved spec root means no pool exists; the project root still
+    // satisfies the publisher's required flag and plans nothing.
+    const specRoot: string = args.specRoot ?? findSpecRoot(args.project) ?? resolve(args.project);
+    const mediaArgs = (command: 'map' | 'publish'): string[] => {
+      const commandArgs: string[] = [
+        PUBLISHER, command,
+        '--project-path', args.project,
+        '--spec-root', specRoot,
+      ];
+      if (args.compositions !== undefined) commandArgs.push('--compositions', args.compositions);
+      if (args.bundleRoot !== undefined) commandArgs.push('--bundle-root', args.bundleRoot);
+      if (args.mapPath !== undefined) commandArgs.push('--map-path', args.mapPath);
+      if (args.designSystem !== undefined) commandArgs.push('--design-system', args.designSystem);
+      return commandArgs;
+    };
+    runStep({ name: 'media-map', args: mediaArgs('map'), cwd: args.project });
+    runStep({ name: 'media-publish', args: mediaArgs('publish'), cwd: args.project });
   }
 
   // 2. Derivation: page data rewrites from source inputs, then the sweep
-  // removes what no unit writes any more.
-  if (!offerLane) {
+  // removes what no unit writes any more. The legacy lane has no writer
+  // census and skips it.
+  if (websiteLane) {
     const deriveArgs: string[] = [
       DERIVE,
       '--project', args.project,
@@ -169,6 +194,8 @@ function main(): void {
     if (args.componentMap !== undefined) deriveArgs.push('--component-map', args.componentMap);
     if (args.metaLookup !== undefined) deriveArgs.push('--meta-lookup', args.metaLookup);
     runStep({ name: 'page-data-derivation', args: deriveArgs, cwd: args.project });
+  } else if (!offerLane) {
+    console.log('BUILD_ENTRY_STEP_SKIP page-data-derivation (legacy lane: no writer/composition inputs)');
   }
 
   // 3. CSP compile: owns the marked region of public/_headers before the
