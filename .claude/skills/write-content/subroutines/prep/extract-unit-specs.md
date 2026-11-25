@@ -255,7 +255,7 @@ Failure message must include the offending field name, the IA entity-set source,
 
 ### Step 2.6c: Emit Canonical Local-Business Framing
 
-Apply the Local-Business Coverage Contract per section. When `business.type` is `PLB` or `SAB` and the IA carries at least one page with pageType `SERVICE`, emit `client-gallery` framing on affected unit specs. When the project industry is additionally `plumbing`, `hvac`, `electrical`, or `roofing`, also emit the `service-area-grid` named-prop block on those specs. This is the writer-prep projection of the same local scope consumed later by component gap analysis as `business_scope`.
+Apply the Local-Business Coverage Contract per section. When `business.type` is `PLB` or `SAB` and the IA carries at least one page with pageType `SERVICE`, emit `client-gallery` framing on affected unit specs. When the project industry is additionally `plumbing`, `hvac`, `electrical`, or `roofing`, also emit `service-area-grid` framing on those specs. This is the writer-prep projection of the same local scope consumed later by component gap analysis as `business_scope`.
 
 For `client-gallery`, emit framing in the conventional content-section form using `client-gallery` as the section ID:
 
@@ -269,18 +269,37 @@ sections:
       href: "[optional href]"
 ```
 
-For `service-area-grid`, emit a named-prop block keyed by section ID:
+For `service-area-grid`, emit framing in the conventional content-section form using `service-area-grid` as the section ID:
 
 ```yaml
-canonical_section_props:
+sections:
   service-area-grid:
-    [page-type]:
-      props:
-        headline: "[page-type variant]"
-        subhead: "[page-type variant]"
-        cta:
-          label: "[optional label]"
-          href: "[optional href]"
+    headline: "[page-type variant]"
+    subhead: "[page-type variant]"
+    cta:
+      label: "[optional label]"
+      href: "[optional href]"
+```
+
+The copy variants keyed by page type:
+
+```yaml
+service-area-grid:
+  homepage:
+    headline: "Serving customers across the region"
+    subhead: "Our team works in towns and cities across the region every week."
+    cta:
+      label: "Request service"
+      href: "/contact"
+  service-detail:
+    headline: "[Service] help across nearby counties"
+    subhead: "We bring [service] to homes and businesses in each city and county we serve."
+  industry-detail:
+    headline: "Coverage for [industry] properties nearby"
+    subhead: "We serve [industry] properties in cities across each county we cover."
+  geo-page:
+    headline: "More places we serve around [location]"
+    subhead: "Our team also brings the same service to the towns around [location]."
 ```
 
 Do not include city, county, service-area, or service-category enumerations in either block. Those entities remain IA-owned canonical data sources; this step emits editorial framing only.
