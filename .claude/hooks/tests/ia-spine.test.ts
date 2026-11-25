@@ -4121,6 +4121,22 @@ describe('stage 5: evidence', () => {
     expect(tasks).toEqual(JSON.parse(fs.readFileSync(path.join(evRec('buffalo'), 'content-parsing-tasks.json'), 'utf8')));
   });
 
+  test('geo-reads-leave-ia-plan F3: build-parse-list refuses a blank reads: key on a geo entry as PAGE_PLAN_INVALID and writes nothing', () => {
+    // A writer's or editor's bare `reads:` (YAML null) on a geo row reaches build-parse-list.ts through its documented
+    // --plan input; the shared plan parser stays strict for every consumer but the IA checker, which names the route.
+    const dir = tempDir('ev-grl-f3');
+    const scope = readYaml<PagePlan>(scopeFile('buffalo'));
+    const alden = '/locations/buffalo-ny/alden';
+    const planFile = path.join(dir, 'scope.yaml');
+    writeYaml(planFile, { routes: scope.routes.map((entry: PlanEntry) => (entry.route === alden ? ({ ...entry, reads: null } as unknown as PlanEntry) : entry)) });
+    const deliverables = tempDir('ev-grl-f3-out');
+    const result = wf('build-parse-list.ts', ['--plan', planFile, '--competition', readRun('buffalo'), '--marks', marksOf('buffalo'), ...target(deliverables, 'buffalo')]);
+    expect(result.status, result.stderr).toBe(1);
+    expect(result.stderr).toContain('PAGE_PLAN_INVALID');
+    const out = evOut(deliverables, 'buffalo');
+    expect(fs.existsSync(out) ? fs.readdirSync(out) : [], 'no file written').toEqual([]);
+  });
+
   test('[we-c2] a read with an unmarked saved position is refused naming the read, and nothing is written (criterion 2)', () => {
     const deliverables = tempDir('ev-c2');
     const read = 'buffalo-new-york-united-states--ant-exterminator';
