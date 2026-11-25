@@ -12,31 +12,31 @@ target_location: "New Providence"
 <!-- section: hero-centered -->
 # Bed Bug Control in New Providence, NJ
 
-Bed bug control for New Providence homes and apartments, starting with an inspection.
+Found bed bugs in your New Providence home? We do this work in New Providence.
 
-Larkspur Pest Control sends a licensed technician to look at your home before any treatment is quoted. That same technician treats it and returns for the follow-up.
+We drive out to New Providence from our office in Summit.
 
 Call (908) 555-0187 to book an inspection
 
 <!-- section: local-intro -->
-## Bed bug help for homes in New Providence
+## Bed bug control for New Providence homes
 
-We do bed bug work in New Providence. When you call (908) 555-0187, our Summit office takes the call, so tell us you are in New Providence and we will go from there.
+If you live in New Providence and think you have bed bugs, call us at (908) 555-0187. Tell us what you have seen, and we will arrange to come to your home.
 
 <!-- section: signs-of-bed-bugs -->
-## Two signs to check in a New Providence bedroom
+## What to look for in your home
 
-Bites in a line or cluster on your skin can point to bed bugs. So can shed skins and eggs along your mattress seams.
+The [signs of bed bugs](/bed-bugs/) most people notice first are bites in a line or a cluster, and shed skins or eggs along mattress seams.
 
 <!-- section: inspection-and-treatment -->
-## Inspection, heat and one follow-up
+## What we do when we get there
 
-Our [bed bug control](/bed-bugs/) in New Providence begins with an inspection by a licensed technician, before we quote any price. We then treat the whole room with heat the same day and return for one follow-up visit two weeks after treatment.
+A licensed technician inspects first, we quote only after that, and the same technician returns for treatment and follow-up, as in all our [bed bug control](/bed-bugs/).
 
 <!-- section: local-area -->
-## About New Providence
+## Working in New Providence
 
-Most of the Murray Hill neighborhood is in New Providence, and the borough's other named places include Tall Oaks, Johnsons Bridge and West Summit. We do bed bug work across New Providence, whichever of these parts of the borough you live in.
+We do bed bug control in New Providence. Our technicians start from our office at 12 Elm Court, Summit.
 
 <!-- section: testimonials -->
 ## What a New Providence customer said
@@ -46,29 +46,25 @@ Most of the Murray Hill neighborhood is in New Providence, and the borough's oth
 D.M., 5 stars, Google review, New Providence
 
 <!-- section: faq -->
-## Questions from New Providence
+## Questions from New Providence homes
 
-### I share a wall with other apartments. What should I do?
+### What do I tell my landlord or building manager?
 
-Bed bugs can move between apartments through shared walls. Tell your building manager, and tell us about the building when you call.
+Say that you have found signs of bed bugs, and ask that the neighboring units be checked too. Bed bugs move between units through shared walls, so treating one unit alone may not be enough.
 
-### Is your office in New Providence?
+### Can I call before I am sure it is bed bugs?
 
-No. Our office is at 12 Elm Court in Summit, and we do bed bug work in New Providence from there.
+Yes. If you are not sure what you are seeing, call (908) 555-0187 and describe it. A licensed technician inspecting your home is how you find out for certain.
 
 <!-- section: cta-banner -->
-## Book an inspection in New Providence
+## Have us take a look
 
-Call (908) 555-0187 to set a time for a licensed technician to inspect your New Providence home.
+Call (908) 555-0187 to book your New Providence inspection.
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
-- Completed: all 8 sections in spec order. The parent link to `/bed-bugs/` sits in inspection-and-treatment, inside a sentence about the service.
-- Decisions: Voice follows `brand/voice.md`. The page leads with `inputs.primary_location`, row new-providence-04 and the D.M. review. Shared service material is kept to two sentences per section. The D.M. quote is verbatim and names New Providence. The FAQ answer about shared walls is general subject knowledge and makes no claim about how the business handles multi-unit jobs.
-- Open:
-  - new-providence-01 (borough incorporation, 1899): left out. A founding date beside the service name is not a tie to bed bugs.
-  - new-providence-02 (Salt Box Museum): left out. A landmark has no tie to the page topic.
-  - new-providence-03 (western slope of Second Watchung Mountain): left out. Terrain says nothing about bed bugs or the work.
-  - local-intro: `locations/summit/geo-areas.md` has no record of bed bug call patterns in New Providence, so none are described.
+- Completed: all 8 sections in spec order. D.M. review quoted word for word in testimonials. Parent-route link placed in signs-of-bed-bugs and inspection-and-treatment, the two sections that hold shared material.
+- Decisions: Hero holds only this-place material. Shared material kept to one sentence per section. FAQ questions are specific to apartment and neighbor situations so they do not repeat across the batch.
+- Open: Area facts left out under the page-topic tie rule, none bears on bed bugs or on doing this work in New Providence: new-providence-01 (1899 borough incorporation), new-providence-02 (Salt Box Museum), new-providence-03 (Second Watchung Mountain slope), new-providence-04 (Murray Hill, Tall Oaks, Johnsons Bridge, West Summit names; naming them would imply service to those neighborhoods, which no record backs). The local-area section is therefore short. No voice-of-customer research (operator approval on file, 2026-11-25). The sections.client-gallery block was not written (not in inputs.sections). Records give no "bed bug calls from New Providence homes" detail, so local-intro makes no such claim.

@@ -12,9 +12,9 @@
           "request_id": "sha256:75239d34896376e7450ffe36d8e77f639cce82ae6e361458b767940dc3a743ae",
           "attempt_id": "website-writing-r1-b1",
           "artifact_revision": {
-            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md": "152cd618f71cfa9c7bad8fb43ca8cd68dd4cd35db8997df0938aa13db97b4001"
+            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md": "9f0e59c7928c3f0464adb62899c34bacb0645991c363855314c40f6f1b8a2016"
           },
-          "input_revision": "sha256:3b90ba5eb1008981bbc796dbc9fc3370b385eb3c49c5d5bc5f328ecf4e5d83df",
+          "input_revision": "sha256:26f8b6e62a940195ae69b4e8326184aa52c466f186253c19fc513dcdc7dbc57f",
           "evidence": {
             "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-25-website-writing-r1-b1.md",
             "result": "done",
@@ -23,17 +23,17 @@
             ],
             "findings": []
           },
-          "recorded_at": "2026-11-25T03:21:49.339Z",
-          "log_fingerprint": "8f93a42d6f71ee017d84ccedfd40c7a15262a9be9008beeda600b66168a23ab1",
+          "recorded_at": "2026-11-25T03:59:10.329Z",
+          "log_fingerprint": "6201176ade901417e641a43308eadc9601ee7a837d29601cd9d81954473d6f51",
           "attempts": [
             {
               "kind": "ordinary",
               "disposition": "complete",
               "attempt_id": "website-writing-r1-b1",
               "artifact_revision": {
-                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md": "152cd618f71cfa9c7bad8fb43ca8cd68dd4cd35db8997df0938aa13db97b4001"
+                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md": "9f0e59c7928c3f0464adb62899c34bacb0645991c363855314c40f6f1b8a2016"
               },
-              "input_revision": "sha256:3b90ba5eb1008981bbc796dbc9fc3370b385eb3c49c5d5bc5f328ecf4e5d83df",
+              "input_revision": "sha256:26f8b6e62a940195ae69b4e8326184aa52c466f186253c19fc513dcdc7dbc57f",
               "evidence": {
                 "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-25-website-writing-r1-b1.md",
                 "result": "done",
@@ -42,8 +42,8 @@
                 ],
                 "findings": []
               },
-              "recorded_at": "2026-11-25T03:21:49.339Z",
-              "log_fingerprint": "8f93a42d6f71ee017d84ccedfd40c7a15262a9be9008beeda600b66168a23ab1"
+              "recorded_at": "2026-11-25T03:59:10.329Z",
+              "log_fingerprint": "6201176ade901417e641a43308eadc9601ee7a837d29601cd9d81954473d6f51"
             }
           ]
         },
@@ -54,9 +54,9 @@
           "request_id": "sha256:75239d34896376e7450ffe36d8e77f639cce82ae6e361458b767940dc3a743ae",
           "attempt_id": "website-writing-r1-b1",
           "artifact_revision": {
-            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/bed-bugs.md": "03e33abc768d314cccd8ebd30cc5445399a21a78b83791e74eafbfcbdebd61b6"
+            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/bed-bugs.md": "78ebb068ab53bc9d7cdd03b2cda27d51fba4215498f8370226b6a10d50751be4"
           },
-          "input_revision": "sha256:7d677898a107afc539d88bf15d932357692200cdd8c6b9f0f8c6ca2c422e2552",
+          "input_revision": "sha256:955694237f31f869cf943b21103fa023b0f9568b261385900d8eaf6d93de606a",
           "evidence": {
             "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-25-website-writing-r1-b1.md",
             "result": "done",
@@ -65,17 +65,17 @@
             ],
             "findings": []
           },
-          "recorded_at": "2026-11-25T03:21:49.339Z",
-          "log_fingerprint": "8f93a42d6f71ee017d84ccedfd40c7a15262a9be9008beeda600b66168a23ab1",
+          "recorded_at": "2026-11-25T03:59:10.329Z",
+          "log_fingerprint": "6201176ade901417e641a43308eadc9601ee7a837d29601cd9d81954473d6f51",
           "attempts": [
             {
               "kind": "ordinary",
               "disposition": "complete",
               "attempt_id": "website-writing-r1-b1",
               "artifact_revision": {
-                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/bed-bugs.md": "03e33abc768d314cccd8ebd30cc5445399a21a78b83791e74eafbfcbdebd61b6"
+                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/bed-bugs.md": "78ebb068ab53bc9d7cdd03b2cda27d51fba4215498f8370226b6a10d50751be4"
               },
-              "input_revision": "sha256:7d677898a107afc539d88bf15d932357692200cdd8c6b9f0f8c6ca2c422e2552",
+              "input_revision": "sha256:955694237f31f869cf943b21103fa023b0f9568b261385900d8eaf6d93de606a",
               "evidence": {
                 "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-25-website-writing-r1-b1.md",
                 "result": "done",
@@ -84,8 +84,8 @@
                 ],
                 "findings": []
               },
-              "recorded_at": "2026-11-25T03:21:49.339Z",
-              "log_fingerprint": "8f93a42d6f71ee017d84ccedfd40c7a15262a9be9008beeda600b66168a23ab1"
+              "recorded_at": "2026-11-25T03:59:10.329Z",
+              "log_fingerprint": "6201176ade901417e641a43308eadc9601ee7a837d29601cd9d81954473d6f51"
             }
           ]
         },
@@ -96,9 +96,9 @@
           "request_id": "sha256:75239d34896376e7450ffe36d8e77f639cce82ae6e361458b767940dc3a743ae",
           "attempt_id": "website-writing-r1-b1",
           "artifact_revision": {
-            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/new-providence-nj.md": "c70d11ae64ca30d0b24c040f81851b7001eb9187c1891221f8a6d8f6aaea0379"
+            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/new-providence-nj.md": "34161b27e7cb00a10f7f193859309758f726bcc0bc3a19ef1bc15ad52807b3ff"
           },
-          "input_revision": "sha256:7a2e30dc95897bb8ee2b3f391c2076ffe7d5966e17a780e61c1270e8c0632e73",
+          "input_revision": "sha256:7c408d415a40dde7d206e101b923de23ce50d0ff3a534ed3aa5375de6af98cbc",
           "evidence": {
             "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-25-website-writing-r1-b1.md",
             "result": "done",
@@ -107,17 +107,17 @@
             ],
             "findings": []
           },
-          "recorded_at": "2026-11-25T03:21:49.339Z",
-          "log_fingerprint": "8f93a42d6f71ee017d84ccedfd40c7a15262a9be9008beeda600b66168a23ab1",
+          "recorded_at": "2026-11-25T03:59:10.329Z",
+          "log_fingerprint": "6201176ade901417e641a43308eadc9601ee7a837d29601cd9d81954473d6f51",
           "attempts": [
             {
               "kind": "ordinary",
               "disposition": "complete",
               "attempt_id": "website-writing-r1-b1",
               "artifact_revision": {
-                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/new-providence-nj.md": "c70d11ae64ca30d0b24c040f81851b7001eb9187c1891221f8a6d8f6aaea0379"
+                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/new-providence-nj.md": "34161b27e7cb00a10f7f193859309758f726bcc0bc3a19ef1bc15ad52807b3ff"
               },
-              "input_revision": "sha256:7a2e30dc95897bb8ee2b3f391c2076ffe7d5966e17a780e61c1270e8c0632e73",
+              "input_revision": "sha256:7c408d415a40dde7d206e101b923de23ce50d0ff3a534ed3aa5375de6af98cbc",
               "evidence": {
                 "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-25-website-writing-r1-b1.md",
                 "result": "done",
@@ -126,8 +126,8 @@
                 ],
                 "findings": []
               },
-              "recorded_at": "2026-11-25T03:21:49.339Z",
-              "log_fingerprint": "8f93a42d6f71ee017d84ccedfd40c7a15262a9be9008beeda600b66168a23ab1"
+              "recorded_at": "2026-11-25T03:59:10.329Z",
+              "log_fingerprint": "6201176ade901417e641a43308eadc9601ee7a837d29601cd9d81954473d6f51"
             }
           ]
         },
@@ -138,9 +138,9 @@
           "request_id": "sha256:75239d34896376e7450ffe36d8e77f639cce82ae6e361458b767940dc3a743ae",
           "attempt_id": "website-writing-r1-b1",
           "artifact_revision": {
-            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/chatham-nj.md": "7d307c421dfa4bb5f81fd835993560631a37cd579430dfcf4f25f94795054f21"
+            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/chatham-nj.md": "7594fc0ab2bda66c14141ed5415c992d951f8b3a6a5fd33b119e26d728e9ebac"
           },
-          "input_revision": "sha256:f31152dd609740006b877917258a5bb5ff66dc770ba01dc9401601ca6552d0db",
+          "input_revision": "sha256:05efcdbf9e792db7bba660eeabe4e28facd01f35cecd7c3e38f6a99626c8cfa3",
           "evidence": {
             "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-25-website-writing-r1-b1.md",
             "result": "done",
@@ -149,17 +149,17 @@
             ],
             "findings": []
           },
-          "recorded_at": "2026-11-25T03:21:49.339Z",
-          "log_fingerprint": "8f93a42d6f71ee017d84ccedfd40c7a15262a9be9008beeda600b66168a23ab1",
+          "recorded_at": "2026-11-25T03:59:10.329Z",
+          "log_fingerprint": "6201176ade901417e641a43308eadc9601ee7a837d29601cd9d81954473d6f51",
           "attempts": [
             {
               "kind": "ordinary",
               "disposition": "complete",
               "attempt_id": "website-writing-r1-b1",
               "artifact_revision": {
-                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/chatham-nj.md": "7d307c421dfa4bb5f81fd835993560631a37cd579430dfcf4f25f94795054f21"
+                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/chatham-nj.md": "7594fc0ab2bda66c14141ed5415c992d951f8b3a6a5fd33b119e26d728e9ebac"
               },
-              "input_revision": "sha256:f31152dd609740006b877917258a5bb5ff66dc770ba01dc9401601ca6552d0db",
+              "input_revision": "sha256:05efcdbf9e792db7bba660eeabe4e28facd01f35cecd7c3e38f6a99626c8cfa3",
               "evidence": {
                 "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-25-website-writing-r1-b1.md",
                 "result": "done",
@@ -168,8 +168,8 @@
                 ],
                 "findings": []
               },
-              "recorded_at": "2026-11-25T03:21:49.339Z",
-              "log_fingerprint": "8f93a42d6f71ee017d84ccedfd40c7a15262a9be9008beeda600b66168a23ab1"
+              "recorded_at": "2026-11-25T03:59:10.329Z",
+              "log_fingerprint": "6201176ade901417e641a43308eadc9601ee7a837d29601cd9d81954473d6f51"
             }
           ]
         }

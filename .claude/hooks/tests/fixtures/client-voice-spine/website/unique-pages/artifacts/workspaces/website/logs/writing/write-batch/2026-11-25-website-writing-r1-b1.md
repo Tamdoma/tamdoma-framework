@@ -26,26 +26,17 @@ inventory:
   - /.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/chatham-nj.md
 ---
 
-# Write batch log: website-writing-r1-b1
+# Write batch website-writing-r1-b1
 
-Four units written: homepage, bed-bugs, new-providence-nj, chatham-nj.
+Four pages written: homepage, bed-bugs, new-providence-nj, chatham-nj.
 
-## Voice and customer words
+## Voice
 
-- Voice source for every unit: `/.spec/shared/business/brand/voice.md` (approval: Marta Velez, owner, 2026-11-02, website, tone example). No `approved-copy.md` was in `source_paths`.
-- Every spec carries an operator approval (2026-11-25) for drafting without voice-of-customer research. No `voc/research.md` quotes were used.
-- Review quotes used word for word from `inputs.reviews`: R.K. on bed-bugs, D.M. on new-providence-nj. chatham-nj has no review.
+All units read `/.spec/shared/business/brand/voice.md` (approval: Marta Velez, 2026-11-02, tone example). No voice-of-customer research file exists. Each spec carries an operator approval (2026-11-25) to draft without customer words.
 
-## Open items
+## Facts left out for lack of a record
 
-- bed-bugs: no guarantee terms, free re-treatment terms or price range are recorded. The guarantee and cost sections state only what the records give. `locations/summit/geo-areas.md` was not in the spec, so the service-area section names only New Providence and Chatham. "Whole-room heat treatment the same day" is written as the same day in order after the inspection. The start point needs owner confirmation.
-- new-providence-nj: area rows new-providence-01, -02 and -03 left out for no tie to bed bugs or the work. Row -04 used.
-- chatham-nj: area rows chatham-02 and chatham-03 left out for no tie. Row chatham-01 used. The testimonials section holds the owner's credential because no Chatham review exists.
-- homepage: only bed bug control is named because no other service is recorded.
-
-## Checks
-
-- H1 on each page equals `inputs.seo.h1` word for word.
-- One section marker per `inputs.sections` id, in spec order.
-- Every `inputs.internal_links` entry placed at its `to_route`.
-- No headings or questions repeat across the four pages, apart from the hero CTA line and client-fact text (phone, address, hours).
+- bed-bugs: "same day" heat treatment and "two weeks after treatment" follow-up timing. Written preparation list. Treatment guarantee and free re-treatment terms. A geo-areas record for towns the Summit office serves.
+- new-providence-nj: area facts new-providence-01 to -04, none ties to the page topic. No "bed bug calls from New Providence" detail.
+- chatham-nj: area facts chatham-01 to -03, none ties to the page topic. No review, so the testimonials section carries the owner record instead of a quote. No "bed bug calls from Chatham" detail.
+- All units: the `sections.client-gallery` block is not in `inputs.sections` and was not written.

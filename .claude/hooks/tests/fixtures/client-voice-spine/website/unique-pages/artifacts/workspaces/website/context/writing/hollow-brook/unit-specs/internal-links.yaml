@@ -2,18 +2,18 @@ rules:
   service_to_location: true
   location_to_services: true
 links:
-  - from_slug: "homepage"
-    to_route: "/bed-bugs/"
-    anchor_text: "bed bug control"
-  - from_slug: "bed-bugs"
-    to_route: "/bed-bugs/new-providence-nj/"
-    anchor_text: "New Providence"
-  - from_slug: "bed-bugs"
-    to_route: "/bed-bugs/chatham-nj/"
-    anchor_text: "Chatham"
-  - from_slug: "new-providence-nj"
-    to_route: "/bed-bugs/"
-    anchor_text: "Bed Bug Control"
-  - from_slug: "chatham-nj"
-    to_route: "/bed-bugs/"
-    anchor_text: "Bed Bug Control"
+  - from_slug: homepage
+    to_route: /bed-bugs/
+    anchor_text: Bed Bug Control
+  - from_slug: bed-bugs
+    to_route: /bed-bugs/new-providence-nj/
+    anchor_text: Bed Bug Control in New Providence
+  - from_slug: bed-bugs
+    to_route: /bed-bugs/chatham-nj/
+    anchor_text: Bed Bug Control in Chatham
+  - from_slug: new-providence-nj
+    to_route: /bed-bugs/
+    anchor_text: Bed Bug Control
+  - from_slug: chatham-nj
+    to_route: /bed-bugs/
+    anchor_text: Bed Bug Control

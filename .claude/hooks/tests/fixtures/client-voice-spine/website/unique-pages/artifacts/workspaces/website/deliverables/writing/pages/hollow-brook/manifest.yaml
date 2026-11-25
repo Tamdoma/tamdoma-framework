@@ -1,20 +1,18 @@
-blueprint: "local-business-website"
-project: "hollow-brook"
-created: "2026-11-25"
-updated: '2026-11-25T03:21:51Z'
+blueprint: local-business-website
+project: hollow-brook
+created: 2026-11-25
+updated: '2026-11-25T03:59:13Z'
 skill: write-content
 status: in_progress
 total_units: 4
-
 batching:
   parallel_max: 5
   total_batches: 1
-
 units:
   - unit_id: homepage
     unit_type: core-homepage
     path: core-pages/homepage.md
-    spec_path: "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/homepage.yaml"
+    spec_path: /.spec/workspaces/website/context/writing/hollow-brook/unit-specs/homepage.yaml
     source_paths: ["/.spec/shared/business/brand/voice.md"]
     route: /
     title: "Pest Control in Summit, NJ"
@@ -24,7 +22,7 @@ units:
   - unit_id: bed-bugs
     unit_type: service-page
     path: service-pages/bed-bugs.md
-    spec_path: "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/bed-bugs.yaml"
+    spec_path: /.spec/workspaces/website/context/writing/hollow-brook/unit-specs/bed-bugs.yaml
     source_paths: ["/.spec/shared/business/brand/voice.md"]
     route: /bed-bugs/
     title: "Bed Bug Exterminator in Summit, NJ"
@@ -34,7 +32,7 @@ units:
   - unit_id: new-providence-nj
     unit_type: service-page
     path: service-pages/new-providence-nj.md
-    spec_path: "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/new-providence-nj.yaml"
+    spec_path: /.spec/workspaces/website/context/writing/hollow-brook/unit-specs/new-providence-nj.yaml
     source_paths: ["/.spec/shared/business/brand/voice.md"]
     route: /bed-bugs/new-providence-nj/
     title: "Bed Bug Exterminator in New Providence, NJ"
@@ -44,7 +42,7 @@ units:
   - unit_id: chatham-nj
     unit_type: service-page
     path: service-pages/chatham-nj.md
-    spec_path: "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/chatham-nj.yaml"
+    spec_path: /.spec/workspaces/website/context/writing/hollow-brook/unit-specs/chatham-nj.yaml
     source_paths: ["/.spec/shared/business/brand/voice.md"]
     route: /bed-bugs/chatham-nj/
     title: "Bed Bug Exterminator in Chatham, NJ"

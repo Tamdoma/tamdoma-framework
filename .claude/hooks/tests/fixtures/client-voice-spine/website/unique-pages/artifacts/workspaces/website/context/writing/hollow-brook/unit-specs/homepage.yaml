@@ -16,8 +16,8 @@ inputs:
     name: Larkspur Pest Control
     type: PLB
     usps:
-      - A licensed technician inspects your home before any treatment is quoted.
-      - The same technician who inspects your home comes back for the treatment and the follow-up visit.
+      - Every bed bug job starts with an inspection by a licensed technician before any treatment is quoted.
+      - The same technician who inspects the home returns for the treatment and the follow-up visit.
   team:
     people:
       - display_name: Marta Velez
@@ -41,29 +41,26 @@ inputs:
     services:
       - Bed bug control
   primary_service: null
-  primary_location: Summit
-  target_word_count: null
+  primary_location: Summit, NJ
   internal_links:
     - to_route: /bed-bugs/
-      anchor_text: bed bug control
+      anchor_text: Bed Bug Control
       section: services-overview
   sections:
     - hero
     - services-overview
     - cta
+  target_word_count: null
   page_brief:
     stem: home
     blocks: []
     prohibited_topics: []
     prohibited_sections: []
   reviews: []
-source:
-  path: /.temp/website-inputs/unique-pages/ia/ia.md
-  section: 'Page Hierarchy: Home | / | HOME'
-  notes: null
-status: pending
-reason: null
 sections:
+  client-gallery:
+    headline: See what our team has completed nearby
+    subhead: Browse real project photos and examples from customers across the service area.
   hero:
     brief:
       required_topics: []
@@ -83,6 +80,12 @@ sections:
       required_topics: []
       resolution_brief: Close with how to book an inspection.
       word_ceiling: 50
+source:
+  path: /.temp/website-inputs/unique-pages/ia/ia.md
+  section: 'Page Hierarchy: Home'
+  notes: null
+status: pending
+reason: null
 batch:
   batch_id: 1
   sequence: 0

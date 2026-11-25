@@ -17,8 +17,8 @@ inputs:
     name: Larkspur Pest Control
     type: PLB
     usps:
-      - A licensed technician inspects your home before any treatment is quoted.
-      - The same technician who inspects your home comes back for the treatment and the follow-up visit.
+      - Every bed bug job starts with an inspection by a licensed technician before any treatment is quoted.
+      - The same technician who inspects the home returns for the treatment and the follow-up visit.
   team:
     people:
       - display_name: Marta Velez
@@ -42,14 +42,13 @@ inputs:
     services:
       - Bed bug control
   primary_service: Bed Bug Control
-  primary_location: Summit
-  target_word_count: null
+  primary_location: Summit, NJ
   internal_links:
     - to_route: /bed-bugs/new-providence-nj/
-      anchor_text: New Providence
+      anchor_text: Bed Bug Control in New Providence
       section: service-area
     - to_route: /bed-bugs/chatham-nj/
-      anchor_text: Chatham
+      anchor_text: Bed Bug Control in Chatham
       section: service-area
   sections:
     - hero-centered
@@ -70,6 +69,7 @@ inputs:
     - hours
     - faq
     - cta-banner
+  target_word_count: null
   page_brief:
     stem: service
     blocks: []
@@ -80,13 +80,10 @@ inputs:
       stars: 5
       quote: She found them in the box spring when two other companies said it was just bites from the yard. One heat treatment and they were gone.
       source: Google review, Summit
-source:
-  path: /.temp/website-inputs/unique-pages/ia/ia.md
-  section: 'Page Hierarchy: Bed Bug Control | /bed-bugs/ | SERVICE'
-  notes: null
-status: pending
-reason: null
 sections:
+  client-gallery:
+    headline: Examples of Bed Bug Control work we handle
+    subhead: Use the gallery to see common project conditions, finishes, and outcomes before booking.
   hero-centered:
     brief:
       required_topics: []
@@ -316,6 +313,12 @@ sections:
       required_topics: []
       resolution_brief: Close with how to book an inspection.
       word_ceiling: 40
+source:
+  path: /.temp/website-inputs/unique-pages/ia/ia.md
+  section: 'Page Hierarchy: Bed Bug Control'
+  notes: null
+status: pending
+reason: null
 batch:
   batch_id: 1
   sequence: 1

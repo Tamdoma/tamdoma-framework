@@ -16,8 +16,8 @@ inputs:
     name: Larkspur Pest Control
     type: PLB
     usps:
-      - A licensed technician inspects your home before any treatment is quoted.
-      - The same technician who inspects your home comes back for the treatment and the follow-up visit.
+      - Every bed bug job starts with an inspection by a licensed technician before any treatment is quoted.
+      - The same technician who inspects the home returns for the treatment and the follow-up visit.
   team:
     people:
       - display_name: Marta Velez
@@ -42,7 +42,6 @@ inputs:
       - Bed bug control
   primary_service: Bed Bug Control
   primary_location: New Providence
-  target_word_count: null
   internal_links:
     - to_route: /bed-bugs/
       anchor_text: Bed Bug Control
@@ -108,6 +107,7 @@ inputs:
     - testimonials
     - faq
     - cta-banner
+  target_word_count: null
   page_brief:
     stem: town
     blocks: []
@@ -120,13 +120,10 @@ inputs:
       stars: 5
       quote: Our apartment in New Providence shares a wall with two others. Marta checked all three units with the super before she quoted anything.
       source: Google review, New Providence
-source:
-  path: /.temp/website-inputs/unique-pages/ia/ia.md
-  section: 'Page Hierarchy: Bed Bug Control in New Providence | /bed-bugs/new-providence-nj/ | SERVICE-LOCATION'
-  notes: null
-status: pending
-reason: null
 sections:
+  client-gallery:
+    headline: Recent work around New Providence
+    subhead: See examples from nearby homes and businesses before scheduling service.
   hero-centered:
     brief:
       required_topics: []
@@ -199,6 +196,12 @@ sections:
       required_topics: []
       resolution_brief: Close with how to book an inspection.
       word_ceiling: 40
+source:
+  path: /.temp/website-inputs/unique-pages/ia/ia.md
+  section: 'Page Hierarchy: Bed Bug Control in New Providence'
+  notes: null
+status: pending
+reason: null
 batch:
   batch_id: 1
   sequence: 2

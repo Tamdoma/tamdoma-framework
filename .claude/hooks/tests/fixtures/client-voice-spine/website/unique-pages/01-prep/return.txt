@@ -1,17 +1,23 @@
-DONE
-Log: /.spec/workspaces/website/logs/writing/write-content/2026-11-25-hollow-brook-unique-pages-prep.md
+Prep finished and the log is written. Both prep steps ran, and `batch-lane.ts fit` passed on the published `_batch-assignments.yaml`.
 
-Prep produced 4 unit specs and a manifest. `_batch-assignments.yaml` is published, and `batch-lane.ts fit` passed (exit 0, `batch=1 pages=3 size=58258`). The log's frontmatter parses with `parseLogFacts`.
+- **Specs:** 4 unit specs, all `pending`. They are `homepage`, `bed-bugs`, `new-providence-nj` and `chatham-nj`. The two town pages map to `service-page`.
+- **Manifest and batches:** the manifest has 4 units in 1 batch, and the fit result was `batch=1 pages=3 size=59167`.
+- **Voice and customer words:** there is no `approved-copy.md` and no `voc/research.md`. Voice comes from `voice.md` only, and the handoff's no-customer-words approval is recorded in every spec.
+- **Area facts:** the new-providence-nj spec got 4 research rows and chatham-nj got 3.
+- **Reviews:** bed-bugs and new-providence-nj each got 1 review. homepage and chatham-nj got none.
 
-- **Units:** homepage (`core-homepage`), bed-bugs (`service-page`), new-providence-nj (`service-page`), chatham-nj (`service-page`). All four are in batch 1.
-- **Voice:** `approved-copy.md` doesn't exist, so every spec has `voice.sources` set to `voice.md` only.
-- **Customer words:** `voc/research.md` is missing. The handoff's operator approval is copied into every spec, with `research_path: null`.
-- **Area facts:** the two town pages got 4 (New Providence) and 3 (Chatham) rows. The homepage and bed-bugs page cover no place, so they got none.
-- **Reviews:** bed-bugs and new-providence-nj each carry one. The homepage and chatham-nj carry none.
+Things you should know:
 
-Decisions for you to check:
-- **Internal links:** the IA has no link map, so I followed its tree. Homepage links to /bed-bugs/, /bed-bugs/ links to both towns, and each town links back to /bed-bugs/.
-- **Client-gallery framing skipped:** extract-unit-specs Step 2.6c says to emit it for a local business with a service page. I left it out. None of these wireframes has a `client-gallery` section, there are no gallery or photo records, and the canonical text claims "real project photos" that no record supports. Say so if you want it added anyway.
-- **Guarantee gap:** the /bed-bugs/ `guarantee` section requires a treatment guarantee and free re-treatment, and no business record states either. The writer will get only the general part and list it under Open.
+- **F1, owner notes missing from the town specs:**
+  - `geo-areas.md` has "many calls from apartment buildings" for New Providence and "older single-family houses" for Chatham.
+  - The area-fact allocator only emits that text when a town has no research rows left. Both towns have research rows, so neither spec carries the owner's text.
+  - The `local-intro` topic "Bed bug calls from homes in <town>" therefore has no record behind it, and writers will have to list it as Open.
+  - I did not hand-edit the specs. You may want to adjust the allocator or the inputs.
+- **F2, guarantee section:** the `guarantee` section on bed-bugs has only consensus topics, and no business record states a guarantee. Writers must keep it general and list it as Open.
+- **F3, client-gallery framing:** the prep step requires `client-gallery` framing because this is a PLB with a SERVICE page. I put it under `sections.client-gallery` in all four specs. It is not in `inputs.sections`, so writers won't write it. I left the template's `/contact` link off the homepage variant because `/contact` isn't an IA route. The business folder has no gallery or project-photo records.
+- **F4, stale stub:** the existing `_batch-assignments.candidate.yaml` was an empty stub (`batches: []`). I replaced it before the fit check.
 
-Specs and the manifest are under `/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/` and `/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/manifest.yaml`.
+Files are in `/.spec/workspaces/website/` (repo-rooted):
+- Specs and `_batch-assignments.yaml`: `context/writing/hollow-brook/unit-specs/`
+- Manifest: `deliverables/writing/pages/hollow-brook/manifest.yaml`
+- Log: `logs/writing/write-content/2026-11-25-hollow-brook-unique-pages-prep.md`

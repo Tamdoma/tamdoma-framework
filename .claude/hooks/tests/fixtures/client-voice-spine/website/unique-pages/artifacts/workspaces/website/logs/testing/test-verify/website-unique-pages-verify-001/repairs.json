@@ -1,6 +1,6 @@
 {
   "blueprint": "local-business-website",
-  "output_dir": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook",
+  "output_dir": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/",
   "gate_handoff_id": "website-unique-pages-verify-001",
   "phase": "content-writing-verify",
   "scope": "writing",

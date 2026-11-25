@@ -12,61 +12,57 @@ target_location: "Chatham"
 <!-- section: hero-centered -->
 # Bed Bug Control in Chatham, NJ
 
-Bed bug control for Chatham homes, with a licensed technician who inspects first.
+Bed bugs in your Chatham home are something we deal with in Chatham.
 
-You see the same technician at every visit: the inspection, the treatment and the follow-up. Nothing is quoted until the inspection is done.
+We come to Chatham from our office in Summit.
 
 Call (908) 555-0187 to book an inspection
 
 <!-- section: local-intro -->
-## Bed bug calls from Chatham
+## Bed bug control for Chatham homes
 
-Larkspur Pest Control does bed bug work in Chatham. Our Summit office answers at (908) 555-0187, and a licensed technician comes to your Chatham home for the inspection.
+Living in Chatham and seeing signs of bed bugs? Call us at (908) 555-0187 and describe what you have found. We will set a time to visit your home.
 
 <!-- section: signs-of-bed-bugs -->
-## What to look for in a Chatham bedroom
+## What bed bugs leave behind
 
-Check along your mattress seams for shed skins and eggs. Bites that show up in a line or cluster on your skin are another sign.
+The [signs of bed bugs](/bed-bugs/) include bites on your skin in a line or cluster, and shed skins and eggs tucked along the seams of a mattress.
 
 <!-- section: inspection-and-treatment -->
-## From inspection to follow-up in Chatham
+## How a visit works
 
-[Bed bug control](/bed-bugs/) in Chatham starts with an inspection by a licensed technician, and we quote nothing until that is done. We then heat the whole room the same day and come back for one follow-up visit two weeks later.
+Your home is inspected by a licensed technician before we quote anything, and the technician then comes back to treat and to follow up. That is how all our [bed bug control](/bed-bugs/) works.
 
 <!-- section: local-area -->
-## About Chatham
+## Working in Chatham
 
-Chatham is a borough in southeastern Morris County along the Passaic River, bordering Essex and Union counties. We do bed bug work in Chatham from our office at 12 Elm Court in Summit.
+We do bed bug control in Chatham. The trip starts at our office, 12 Elm Court in Summit.
 
 <!-- section: testimonials -->
-## Who looks at your Chatham home
+## Who comes to your Chatham home
 
-Marta Velez, a New Jersey licensed pesticide applicator, inspects and treats every bed bug job.
+Marta Velez, our owner and a New Jersey licensed pesticide applicator, inspects and treats every [bed bug control](/bed-bugs/) job we take, in Chatham as anywhere else.
 
 <!-- section: faq -->
-## Questions from Chatham
+## Questions from Chatham homes
 
-### What should I do before the technician arrives?
+### Who do I call?
 
-You get a written preparation list at the inspection. Washing and drying your bedding on high heat and clearing clutter from around the bed are typical steps.
+Call (908) 555-0187. The office is open Monday to Friday, 7:00 a.m. to 6:00 p.m., and Saturday, 8:00 a.m. to 1:00 p.m.
 
-### Who comes back to Chatham for the follow-up?
+### Are bites enough to tell me I have bed bugs?
 
-The same technician who inspected and treated your home returns for the one follow-up visit, two weeks after treatment.
+No. Other insects leave similar bites. Blood spots on your sheets and shed skins along the mattress seams tell you more.
 
 <!-- section: cta-banner -->
-## Book an inspection in Chatham
+## Book your Chatham inspection
 
-Call (908) 555-0187 and we will set a time to inspect your Chatham home.
+Call (908) 555-0187 and we will find a time that suits you.
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
-- Completed: all 8 sections in spec order. The parent link to `/bed-bugs/` sits in inspection-and-treatment, inside a sentence about the service.
-- Decisions: Voice follows `brand/voice.md`. The page leads with `inputs.primary_location` and row chatham-01, which names where Chatham is and so where the work happens. Shared service material is kept to two sentences per section. The testimonials section carries the owner's credential from the team record instead of a quote, because Chatham has no review.
-- Open:
-  - testimonials: `inputs.reviews` is empty for Chatham, so no customer quote is used. Add a Chatham review when one exists.
-  - chatham-02 (commuter railroad): left out. It dates to the Civil War era and says nothing about bed bugs or the work, and tying it to commuting today would add a claim the row does not make.
-  - chatham-03 (Saint Patrick School): left out. A school has no tie to the page topic.
-  - local-intro: `locations/summit/geo-areas.md` has no record of bed bug call patterns in Chatham, so none are described.
+- Completed: all 8 sections in spec order. Parent-route link placed in signs-of-bed-bugs, inspection-and-treatment and testimonials, the sections that hold shared material.
+- Decisions: Spec has no reviews for Chatham, so the testimonials section carries no quote. It is written from the owner record (name, role, credential) instead. Hero holds only this-place material.
+- Open: No Chatham review in inputs.reviews, so no customer quote on this page. Area facts left out under the page-topic tie rule, none bears on bed bugs or on doing this work in Chatham: chatham-01 (Morris County, Passaic River location), chatham-02 (Morris and Essex Lines commuter railroad stop), chatham-03 (Saint Patrick School, founded 1872). The local-area section is therefore short. Records give no "bed bug calls from Chatham homes" detail, so local-intro makes no such claim. No voice-of-customer research (operator approval on file, 2026-11-25). The sections.client-gallery block was not written (not in inputs.sections).
