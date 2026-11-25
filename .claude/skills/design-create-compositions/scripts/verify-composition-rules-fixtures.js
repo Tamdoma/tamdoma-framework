@@ -44,7 +44,7 @@ function readJson(filePath) {
   return JSON.parse(fs.readFileSync(filePath, 'utf8'));
 }
 
-const GEO_PROJECTIONS = new Set(['county-grouped-cities', 'location-family-routes', 'office-towns']);
+const GEO_PROJECTIONS = new Set(['county-grouped-cities', 'location-family-routes']);
 
 function sectionsOf(composition) {
   return composition.contentArea ? composition.contentArea.sections : composition.sections;
@@ -73,7 +73,7 @@ function geoPropProjection(section) {
   if (!props || typeof props !== 'object' || Array.isArray(props)) return false;
   return Object.values(props).some((value) =>
     value !== null && typeof value === 'object' && !Array.isArray(value) &&
-    typeof value.projection === 'string' && GEO_PROJECTIONS.has(value.projection));
+    value.projection === 'office-towns');
 }
 
 function validateGeoSurface(composition) {
