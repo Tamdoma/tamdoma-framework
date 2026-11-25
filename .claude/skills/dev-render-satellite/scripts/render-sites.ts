@@ -24,6 +24,7 @@ import {
 	assertBodyBindings,
 	BodyBindingHalt,
 } from "../../../workspaces/seo/satellite-network/lib/body-binding";
+import { copyReviewDue } from "../../../workspaces/seo/satellite-network/lib/copy-review";
 import {
 	networkArtifactRoot,
 	networkConfigPath,
@@ -609,6 +610,22 @@ export async function renderSites(
 			throw new RenderNetworkHalt(error.code, null, error.message);
 		}
 		throw error;
+	}
+	// Copy-review floor (verify-reviews-repairs D9): a due page halts the
+	// build here, before any write — the same before-any-write region the
+	// body-binding floor holds. A missing record proceeds silently: nothing
+	// was ever checked, so nothing is accused.
+	const reviewDue = copyReviewDue(networkId, targets);
+	if (reviewDue.kind === "checked" && reviewDue.due.length > 0) {
+		const segments = reviewDue.due.map((key: string): string => {
+			const slash = key.indexOf("/");
+			return "site=" + key.slice(0, slash) + " page=" + key.slice(slash + 1) + " rebind=content-review";
+		});
+		throw new RenderNetworkHalt(
+			"SATELLITE_COPY_REVIEW_DUE",
+			null,
+			"SATELLITE_COPY_REVIEW_DUE: " + segments.join("; "),
+		);
 	}
 	// network-text-gates D1: the complete cross-site comparison runs before
 	// the first build write, covering every compared site — a subset build,
