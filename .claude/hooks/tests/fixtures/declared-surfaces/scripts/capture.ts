@@ -249,6 +249,7 @@ async function stageComposer(): Promise<void> {
     const recDir = path.join(ROOT, REC_REL, 'composer');
     fs.rmSync(recDir, { recursive: true, force: true });
     const outDirRel = DS_TMP + '/out-composer';
+    const componentLibraryRel: string = FAMILY_REL + '/component-library';
     fs.mkdirSync(path.join(CONSUMER, outDirRel), { recursive: true });
 
     const handoff = {
@@ -269,8 +270,9 @@ async function stageComposer(): Promise<void> {
       ].join(' '),
       inputs: {
         output_path: outDirRel,
-        component_library_path: FAMILY_REL + '/component-library',
-        component_map: FAMILY_REL + '/component-library/_component-map.json',
+        component_library_path: componentLibraryRel,
+        component_map: componentLibraryRel + '/_component-map.json',
+        component_root: componentLibraryRel,
         content_path: FAMILY_REL + '/content',
         ia_path: FAMILY_REL + '/ia/architecture.md',
         ia_pages: FAMILY_REL + '/ia/architecture.md',
@@ -278,7 +280,7 @@ async function stageComposer(): Promise<void> {
         design_system_path: FAMILY_REL + '/design-system',
         business_data_path: '.spec/shared/business/',
       },
-      verified_inputs: ['output_path', 'component_library_path', 'component_map', 'content_path', 'ia_path', 'ia_pages', 'page_plan_path', 'design_system_path', 'business_data_path'],
+      verified_inputs: ['output_path', 'component_library_path', 'component_map', 'component_root', 'content_path', 'ia_path', 'ia_pages', 'page_plan_path', 'design_system_path', 'business_data_path'],
       outputs: { deliverable_dir: outDirRel + '/', log_path: DS_TMP + '/logs/composer.log.md' },
       user_confirmation: { proceed: true },
     };
@@ -303,6 +305,7 @@ async function stageComposer(): Promise<void> {
     const [home] = manifest.units;
     fs.writeFileSync(manifestAbs, dumpYaml({ ...manifest, units: [{ ...home, unit_id: 'home', route }] }));
     fs.mkdirSync(path.join(consumer.root, inputs.business_data_path), { recursive: true });
+    fs.mkdirSync(path.join(consumer.root, path.dirname(handoff.outputs.log_path)), { recursive: true });
 
     const handoffRel = DS_TMP + '/handoffs/composer.json';
     writeJson(path.join(CONSUMER, handoffRel), handoff);
