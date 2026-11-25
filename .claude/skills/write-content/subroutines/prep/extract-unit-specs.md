@@ -18,7 +18,7 @@ inputs:
       description: "Where pages will be written"
     - key: meta_mapping_path
       type: path
-      description: "Path to meta-mapping.md (SEO metadata for all pages)"
+      description: "Path to meta-mapping.md (SEO plan; carry-wireframe-briefs.ts checks each route's H1 row)"
     - key: wireframes_path
       type: path
       description: "Wireframes directory, read per route through read-wireframes.ts and carry-wireframe-briefs.ts"
@@ -32,9 +32,6 @@ inputs:
     - key: brand_voice_path
       type: path
       description: "Path to brand voice file (e.g., /.spec/shared/business/brand/voice.md)"
-    - key: content_research_path
-      type: path
-      description: "Path to _content-research.yaml (consensus topics, recommended structure per page type)"
     - key: word_count_targets
       type: path
       description: "Path to pre-computed targets file from competitor analysis"
@@ -80,33 +77,26 @@ Transforms IA deliverable and business data into deterministic YAML unit spec fi
 - `ia_path`: Path to IA deliverable
 - `spec_output_path`: Where to write unit specs (typically `/.spec/workspaces/[workspace]/context/writing/[project]/unit-specs/`)
 - `output_path`: Where pages will be written
-- `meta_mapping_path`: Path to meta-mapping.md (SEO metadata for all pages)
+- `meta_mapping_path`: Path to meta-mapping.md (SEO plan; carry-wireframe-briefs.ts checks each route's H1 row)
 - `wireframes_path`: Wireframes directory, read per route through `read-wireframes.ts` and `carry-wireframe-briefs.ts`
 - `page_plan_path`: IA page plan (`page-plan.yaml`); its parent locks become lock links in Step 5c
 
 **Optional:**
 - `business_data_path`: Path to business info files; mandatory for the in-scope content types (homepage, about, service-page, location-page, solution-page, industry-page, case-study-page, resource-page) and legal-page
 - `brand_voice_path`: Path to brand voice file (e.g., `/.spec/shared/business/brand/voice.md`)
-- `content_research_path`: Path to `_content-research.yaml` (consensus topics, recommended structure per page type)
 - `word_count_targets`: Pre-computed targets from competitor analysis
 - `entity_vectors`: Pre-extracted geographical/topical vectors
 - `rewrite_unit_ids`: Unit ids to re-spec in rewrite mode (see Rewrite Mode)
 - `add_unit_ids`: New unit ids to spec in rewrite mode (see Rewrite Mode)
 - `retire_unit_ids`: Unit ids to retire through init-manifest (see Rewrite Mode)
 
-## Token Efficiency Principle
+## Record Pointer Principle
 
-**This subroutine reads large shared files ONCE so unit agents don't have to.**
+**Specs never copy business-record facts. A spec carries one pointer list, `inputs.record_paths`, naming the record files a writer reads.**
 
-| File | Size | Extract For Each Unit |
-|------|------|----------------------|
-| meta-mapping.md | ~42KB | SEO title, description, keywords (one row) |
-| IA deliverable | ~11KB | Route, sections, internal links (one page) |
-| _content-research.yaml | ~10KB | Consensus topics, recommended structure per page type |
-| Business data | ~7KB | Name, type, USPs |
-| Team overview | ~3KB | Approved people, credentials, affiliations |
+Prep reads business files only to decide which pointers a unit gets, to admit records (legal source, product record), and to run the carry scripts. Facts themselves travel through the records, which the writer reads whole through the manifest's `source_paths`.
 
-**Result:** Unit spec ~2-3KB contains everything. Units never read the large files.
+**Result:** Unit specs stay small and never drift from the records. A record edit is picked up by the next read; no spec is rewritten for it.
 
 ## Process
 
@@ -168,59 +158,48 @@ Read IA from `ia_path` and extract:
 
 Writer artifact `page_type` values are service, location, core, legal, solution, industry, resource, product, category, buying-guide, and comparison (see `kit/contracts.md`). These are distinct from the IA `TYPE` used to identify pages.
 
-### Step 2: Read Business Data
+### Step 2: Read Business Data for Admission and Pointers
 
-From `business_data_path`, extract (scope-dependent):
+From `business_data_path`, read only what admission, framing, and pointer construction need. Nothing read here is copied into a spec as facts; Step 2.5 writes the pointer list writers use.
 
 **All scopes:**
-- Business/brand name
-- USPs (unique selling points)
-
-Before placing a USP into any renderable unit-spec field, restate it as an evidence-faithful customer-visible benefit, and do not invent a benefit that the source evidence does not support.
+- `business/info.md` for business type (Step 2.6c framing)
 
 **Local scope (PLB/SAB):**
-- Business type (PLB/SAB)
-- Service list with descriptions
-- Location list with details
+- `team/overview.md` presence: if it is absent for an in-scope content type, HALT with `MISSING_BUSINESS_DATA: team`. Writers read it through `record_paths`; prep only admits it.
+- The office list: enumerate `<business_data_path>/locations/<office>/info.md` files (Step 2.5 core set)
+- `services/categories.md`'s file column (Step 2.5 service record)
 
-**National scope (B2B/B2C/D2C):**
-- Business type (B2B/B2C/B2B2C/D2C)
-- Solution list with features and use cases
-- Industry verticals served
-- Case studies / customer references
+**Ecommerce scope:**
+- Product record per `product-page` unit: `<business_data_path>/products/sample-products/<unit_id>.md`, admitted in Step 2.9
 
-**Ecommerce scope (D2C/marketplace/B2B Commerce):**
-- Store model (B2C/DTC/Marketplace/B2B Commerce)
-- Product catalog structure (departments, categories)
-- Sample product data (names, categories, features, specifications, pricing)
-- Product record per `product-page` unit: `<business_data_path>/products/sample-products/<unit_id>.md`, source of the `purchase_facts` block and `product_record_path` (Step 2.9)
+### Step 2.5: Build Record Paths
 
-Also read `team/overview.md` under `business_data_path` and emit `inputs.team` as a top-level unit-spec block parallel to `inputs.business`. Extract only approved person names, aliases, credentials, affiliations, roles, and short source notes. If `team/overview.md` is absent for an in-scope content type, HALT with `MISSING_BUSINESS_DATA: team`.
+Every spec gets `inputs.record_paths`, a list of repo-rooted business-record paths the writer reads through the manifest's `source_paths`. Resolve per unit, in this order, deduplicated:
 
-**Office phones (all scopes):** when `<business_data_path>/facts/gbp-profiles.yaml` exists, read its `offices[]` and write `inputs.offices` on every `custom-page` and `core-contact` unit. Each office whose `phone` is non-blank gets one `{label, phone}` entry, with `phone` copied verbatim. `label` is the `# ` title line of `<business_data_path>/locations/<name>/info.md`, verbatim without the `# ` (for example `Buffalo Office`), where `<name>` is the office's gbp-profiles `name`. Omit `label` when that file or its title line is absent. Never write the `name` slug as a label. When no office has a phone, write `offices: []`. When gbp-profiles.yaml is absent, omit `inputs.offices`, never `null`.
+**Local scope (PLB/SAB), every unit:**
+1. `<business_data_path>/business/info.md`
+2. `<business_data_path>/team/overview.md`
+3. `<business_data_path>/locations/<office>/info.md` for every office of the business, in folder order
 
-### Step 2.5: Read Meta-Mapping (SEO Data)
+Then, in order:
 
-Read `meta_mapping_path` once and build a lookup table.
+- **Service-focused unit** (`service-page`; a `geo_service`/`city_service` town page inherits its parent service): append `<business_data_path>/services/<service>.md`, where `<service>.md` is the file column of the service's row in `services/categories.md`. An absent row or absent file means no entry.
+- **`legal-page`**: append `<business_data_path>/legal/<unit_id>.md` when it exists, then `<business_data_path>/legal/privacy-context.yaml` when it exists and parses (Step 2.8 validity).
 
-From meta-mapping.md, extract for each route:
-- SEO title
-- Meta description
-- Primary keyword
-- Secondary keywords
+**Ecommerce scope:**
+1. `<business_data_path>/business/info.md`
+2. **`product-page`**: append `<business_data_path>/products/sample-products/<unit_id>.md` (the `product_record_path` value) when the record passed Step 2.9 admission
+3. **`category-page`**: append `<business_data_path>/products/catalog-overview.md` when it exists
+4. **`legal-page`**: same legal entries as the local rule
 
-```python
-# Conceptual: Build lookup from meta-mapping
-seo_lookup = {}
-for row in meta_mapping:
-    seo_lookup[row.route] = {
-        "title": row.seo_title,
-        "description": row.meta_description,
-        "keywords": [row.primary_kw] + row.secondary_kws
-    }
-```
+**National scope:** unchanged legacy lane — the national template keeps its copy shape (see the national template section).
 
-The H1 is not copied here. Step 5c writes `inputs.seo.h1` from the route's meta-mapping row.
+`facts/gbp-profiles.yaml`, `facts/local.md` and `locations/<office>/geo-areas.md` never enter `record_paths`: prep-side scripts consume them and their product arrives through `inputs.area_facts`. `customers/google-reviews-by-page.md` never enters: its product arrives through `inputs.reviews`.
+
+The list is always written, never `null`, even when a unit gains no entries past the core set. A unit in a scope or type with no rule gets an empty list.
+
+`inputs.record_paths` is write-only provenance in the spec: `init-manifest` copies it into the manifest row's `source_paths` after voice sources and the voc research path, and writers and reviewers read the files, not the list.
 
 ### Step 2.6: Read Wireframe Section Definitions (Single Source)
 
@@ -234,22 +213,13 @@ bun .claude/skills/_shared/scripts/read-wireframes.ts --wireframes <wireframes_p
 
 It prints JSON with `sections` (ordered ids), `stem_brief`, `page_brief` and `locks`. Exit 1 (`ROUTE_STEM_MISSING`, `ROUTE_STEM_AMBIGUOUS`, a layout refusal): HALT with its message.
 
-Also read `content_research_path` if provided — content research informs topic depth and coverage within sections, NOT section naming:
-
-```python
-content_research_by_type = {
-    "service-page": {"consensus_topics": [...], "recommended_depth": "..."},
-    # ... etc
-}
-```
-
 ### Step 2.6b: Refuse Canonical Entity Enumeration
 
 Before writing unit specs, derive canonical entity sets from the IA at `ia_path`. Use the IA memberships produced by `.claude/skills/arch-create-ia/subroutines/mapping/local-pages.md` as the city-county, service-area, and service-category authorities. Do not read `_navigation-spec.json` here: composition maps are produced later, after content-writing prep.
 
 Scan only structured `inputs.*` fields that would duplicate those canonical entity sets. HALT with `CANONICAL_SOURCE_VIOLATION` when a unit spec would include fields such as `citiesInCountyWithOfficeCleaning: []`, `cities_in_county: []`, `servicesInCategory: []`, or equivalent structured arrays/objects whose field name and shape duplicate IA-owned entities.
 
-Allowed writer-owned fields remain unflagged: `seo.*`, `voice.sources`, `voice.neutral_draft_approval`, `voc.research_path`, `voc.no_customer_words_approval`, `internal_links[]`, `area_facts[]` (including `area_facts[].place`), `offices[]` (including `offices[].label` and `offices[].phone`), `reviews[]`, `sibling_place`, `target_word_count`, `usps`, `location_details.*`, primary service/location labels, and editorial framing. Free-text content is never scanned.
+Allowed writer-owned fields remain unflagged: `voice.sources`, `voice.neutral_draft_approval`, `voc.research_path`, `voc.no_customer_words_approval`, `internal_links[]`, `area_facts[]` (including `area_facts[].place`), `reviews[]`, `sibling_place`, `target_word_count`, `record_paths[]`, `legal_source_path`, `product_record_path`, `privacy_context_path`, primary service/location labels, and editorial framing. Free-text content is never scanned.
 
 Failure message must include the offending field name, the IA entity-set source, and `.claude/docs/canonical-data-sources.md`.
 
@@ -312,33 +282,21 @@ HALT with `RENDER_READY_SOURCE_VIOLATION` when the source for a primary-entity d
 
 Prep does not normalize, does not title-case, and does not strip route particles. The halt is the contract; fix the upstream IA or product/customer source so it supplies a render-ready editorial display label.
 
-### Step 2.8: Read Legal Sources
+### Step 2.8: Admit Legal Sources
 
-For each IA page mapped to `legal-page` (Step 4), read `<business_data_path>/legal/<unit_id>.md`:
+For each IA page mapped to `legal-page` (Step 4), admit `<business_data_path>/legal/<unit_id>.md`:
 
-- File absent → omit both `inputs.legal_source` and `inputs.legal_source_path`; the unit proceeds as standard content. This is a normal zero-hit, not a Step 6.5 data gap.
-- File exists but whitespace-only → write the spec with `status: failed`, `reason: LEGAL_SOURCE_EMPTY`, and both fields omitted. The failed unit stays in `_batch-assignments.candidate.yaml` and the manifest so it is visibly logged, not silently dropped.
-- File present with content → emit both fields:
-  - `inputs.legal_source`: file text byte-identical via a YAML literal block scalar. Choose the chomping indicator to preserve the file's trailing newline: `|` when the file ends in exactly one trailing newline, `|-` when it ends with none, `|+` when it ends in multiple trailing newlines. Emit with every source line indented to block indent, relative indentation preserved; never rewrap, reformat, or trim.
-  - `inputs.legal_source_path`: repo-rooted `<business_data_path>/legal/<unit_id>.md` (leading slash as handed off).
+- File absent → omit `inputs.legal_source_path` and the unit gets no `record_paths` entry for it; the unit proceeds as standard content. This is a normal zero-hit, not a Step 6.5 data gap.
+- File exists but whitespace-only → write the spec with `status: failed`, `reason: LEGAL_SOURCE_EMPTY`, and the path keys omitted. The failed unit stays in `_batch-assignments.candidate.yaml` and the manifest so it is visibly logged, not silently dropped.
+- File present with content → emit `inputs.legal_source_path`: repo-rooted `<business_data_path>/legal/<unit_id>.md` (leading slash as handed off). The writer writes the file byte-identical where the page's legal text goes; prep never copies the text into the spec.
 
-For each `legal-page` unit, also read `<business_data_path>/legal/privacy-context.yaml` (one record shared by all legal pages in the batch, distinct from the per-unit legal text above):
+For each `legal-page` unit, also admit `<business_data_path>/legal/privacy-context.yaml` (one record shared by all legal pages in the batch):
 
-- File absent → omit `inputs.privacy_context`; same zero-hit convention as `legal_source`, not a Step 6.5 data gap.
-- File whitespace-only, unparseable as YAML, or missing any of `governing_law`, `consent_scope.regions`, `territories.operating`, or `territories.targeted` → log a warning naming the missing keys and omit `inputs.privacy_context`. An invalid record is never emitted; the unit falls back to business address/state for jurisdiction.
-- File valid → emit `inputs.privacy_context` as a nested block carrying the record fields verbatim. `legal_jurisdiction` is optional: include it when present and omit only that key when absent:
+- File absent → omit `inputs.privacy_context_path`; same zero-hit convention as the legal source, not a Step 6.5 data gap.
+- File whitespace-only, unparseable as YAML, or missing any of `governing_law`, `consent_scope.regions`, `territories.operating`, or `territories.targeted` → log a warning naming the missing keys and omit `inputs.privacy_context_path`. An invalid record is never pointed at; the unit falls back to the business address/state in `business/info.md` for jurisdiction.
+- File valid → emit `inputs.privacy_context_path`: repo-rooted `<business_data_path>/legal/privacy-context.yaml`. `legal_jurisdiction` is optional inside the record; the writer reads the fields it needs from the file.
 
-  ```yaml
-  inputs:
-    privacy_context:
-      governing_law: "..."
-      legal_jurisdiction: "..."
-      consent_scope:
-        regions: [us, eu, ...]
-      territories:
-        operating: [...]
-        targeted: [...]
-  ```
+Both paths join the unit's `record_paths` per Step 2.5, in that order, when admitted. Legal units read address, email, phone, and effective-date facts from the core record `business/info.md`; no copies of those facts are written into the spec.
 
 ### Step 3: Generate Unit Specs
 
@@ -362,30 +320,6 @@ output_relpath: "service-pages/[slug].md"
 route: "/[slug]"
 
 inputs:
-  # SEO metadata (from meta-mapping.md lookup)
-  seo:
-    title: "[SEO title from meta-mapping]"
-    description: "[Meta description from meta-mapping]"
-    keywords: ["[primary keyword]", "[kw1]", "[kw2]"]
-    h1: "[meta-mapping H1]"      # Step 5c
-
-  # Business context (from business data)
-  business:
-    name: "[Business Name]"
-    type: "PLB"                  # or SAB
-    # Customer-visible benefits restated from source USPs.
-    usps:
-      - "[USP 1]"
-      - "[USP 2]"
-
-  team:
-    people:
-      - display_name: "[Approved Name]"
-        aliases: ["[Approved Alias]"]
-        credentials: ["[Credential]"]
-        affiliations: ["[Affiliation]"]
-        role: "[Role]"
-
   # Voice sources (from Step 0)
   voice:
     sources: ["[approved-copy.md path]", "[voice file path]"]
@@ -395,6 +329,13 @@ inputs:
   voc:
     research_path: "[voc/research.md path]"
     no_customer_words_approval: null
+
+  # Record pointers (Step 2.5). Writers read these files whole; no copies of
+  # their facts appear anywhere in this spec.
+  record_paths:
+    - "/.spec/shared/business/business/info.md"
+    - "/.spec/shared/business/team/overview.md"
+    - "/.spec/shared/business/locations/[office]/info.md"
 
   # Page structure (Step 5c, from the route's wireframe stem list)
   sections:
@@ -411,11 +352,6 @@ inputs:
     prohibited_topics: [{topic: "[topic]", reason: "[punished|not_offered|operator]", source: "[ref]"}]
     prohibited_sections: [{section_id: "[id]", reason: operator, source: "[ref]"}]
 
-  # Content research context (from _content-research.yaml, null if not provided)
-  content_research:
-    consensus_topics: ["[topic1]", "[topic2]"]   # Recommended topics for this page type
-    recommended_structure: "[structure notes]"     # Structural guidance from research
-
   # Internal linking (from IA). Step 5c adds href to a parent lock link: "/[parent]#[section_id]" for a kept lock, "/[parent]" for a dropped one.
   internal_links:
     - to_route: "/locations/[slug]"
@@ -431,13 +367,6 @@ inputs:
   primary_service: "[render-ready display label]"     # null for non-service pages
   primary_location: "[render-ready display label]"
   target_word_count: null        # Step 5c
-
-  # Location details (for location pages only)
-  location_details:
-    address: "[full address]"
-    phone: "[phone]"
-    hours: "[hours]"
-    services: ["[s1]", "[s2]"]
 
   # Area facts (from Step 5b). Present only on area-using units.
   area_facts:
@@ -612,7 +541,7 @@ reason: null
 
 #### Ecommerce Scope Spec Template
 
-For ecommerce pages (product, category, buying-guide, comparison, commerce-functional), use `inputs.business.*`:
+For ecommerce pages (product, category, buying-guide, comparison, commerce-functional), use this template:
 
 ```yaml
 unit_id: "[slug]"
@@ -623,17 +552,6 @@ output_relpath: "product-pages/[slug].md"
 route: "/products/[slug]"
 
 inputs:
-  # SEO metadata (from meta-mapping.md lookup)
-  seo:
-    title: "[SEO title from meta-mapping]"
-    description: "[Meta description from meta-mapping]"
-    keywords: ["[primary keyword]", "[kw1]", "[kw2]"]
-    h1: "[meta-mapping H1]"      # Step 5c
-
-  # Business context (from business data)
-  business:
-    name: "[Store/Brand Name]"
-
   # Voice sources (from Step 0, same shape as the local spec)
   voice:
     sources: ["[approved-copy.md path]", "[voice file path]"]
@@ -643,6 +561,12 @@ inputs:
   voc:
     research_path: "[voc/research.md path]"
     no_customer_words_approval: null
+
+  # Record pointers (Step 2.5). Writers read these files whole; no copies of
+  # their facts appear anywhere in this spec.
+  record_paths:
+    - "/.spec/shared/business/business/info.md"
+    - "/.spec/shared/business/products/sample-products/[slug].md"
 
   # Page structure and page brief (Step 5c, same shape as the local spec)
   sections:
@@ -657,40 +581,26 @@ inputs:
       href: "/categories/[slug]#[section_id]"   # optional, Step 5c lock link
       anchor_text: "[suggested text]"
 
-  # Purchase facts: copied verbatim from the product record; never a depth field
-  # product-page units only; a failed spec omits both keys (Step 2.9)
-  purchase_facts:
-    sale_quantity: { state: known|not_applicable, value|reason, source? }
-    storage_handling: { state: known|not_applicable, value|reason, source? }
-    bundle_fulfilment: { state: known|not_applicable, value|reason, source? }
+  # Product record pointer, product-page units only; never a depth field.
+  # A failed spec omits the key (Step 2.9). Writers and reviewers read purchase
+  # facts (sale_quantity, storage_handling, bundle_fulfilment) from this file.
   product_record_path: "/.spec/shared/business/products/sample-products/[slug].md"
 
   # Page-specific (varies by unit_type)
   # Depth field convention: null means no source data is available; [] / empty collection / blank string means a source was consulted and returned no depth material.
 
   # --- Product page fields ---
-  # Render-ready display label - source from IA editorial display label, NOT the route slug or unit identifier.
-  # Writers interpolate this verbatim into H1/H2/anchor labels. No title-casing a slug, no derivation from route or unit_id.
-  product_name: "[render-ready display label]"
-  product_category: "[render-ready display label]"
-  product_description_brief: "[value]"
-  product_features: ["[f1]"]
-  product_specifications: {}
-  product_price: "[value]"
+  # Product facts (name, price, features, specifications, description material)
+  # live in the product record at product_record_path; nothing is copied here.
 
   # --- Category page fields ---
-  # Render-ready display label - source from IA editorial display label, NOT the route slug or unit identifier.
-  # Writers interpolate this verbatim into H1/H2/anchor labels. No title-casing a slug, no derivation from route or unit_id.
-  category_name: "[render-ready display label]"
   category_hierarchy: ["[root]", "[parent]", "[current]"]
-  category_description_points: ["[p1]"]
 
   # --- Buying guide fields ---
   # Render-ready display label - source from IA editorial display label, NOT the route slug or unit identifier.
   # Writers interpolate this verbatim into H1/H2/anchor labels. No title-casing a slug, no derivation from route or unit_id.
   guide_topic: "[render-ready display label]"
   target_audience: "[value]"
-  comparison_criteria: ["[c1]"]
   top_picks:
     - name: "[product]"
       route: "/products/[slug]"
@@ -705,19 +615,11 @@ inputs:
   products:
     - name: "[product]"
       route: "/products/[slug]"
-      key_features: ["[f1]"]
-      specifications: {}
-      price: "[value]"
-      pros: ["[p1]"]
-      cons: ["[c1]"]
       best_for: "[use case]"
-  comparison_criteria: ["[c1]"]
   quick_verdict: "[value]"
 
   # --- Commerce functional fields ---
   page_function: "[value]"
-  trust_signals: ["[t1]"]
-  support_contact: "[value]"
 
   target_word_count: null        # Step 5c
 
@@ -741,8 +643,6 @@ reason: null
 
 - `inputs.page_title`: the page-plan entry's `name` (stamped from the IA Page Name) emitted by map-unit-types.ts (Step 4), verbatim.
 - `inputs.has_child_pages`: boolean emitted by map-unit-types.ts (Step 4).
-- `inputs.offices`: `[{label, phone}]` from Step 2's office phones, omitted (not `null`) without `facts/gbp-profiles.yaml`.
-- `inputs.seo.keywords`: used when present, `[]` valid.
 
 Every `inputs.*` field must be populated from source data. If data is missing:
 - Log which field is missing
@@ -753,14 +653,14 @@ Every `inputs.*` field must be populated from source data. If data is missing:
 
 Applies to every `product-page` unit. The record is `<business_data_path>/products/sample-products/<unit_id>.md`.
 
-- Record absent → write the spec with `status: failed`, `reason: PRODUCT_RECORD_MISSING <unit_id>: <guided question naming the product and the intake question>`, and omit both `inputs.purchase_facts` and `inputs.product_record_path`. The failed unit stays in `_batch-assignments.candidate.yaml` and the manifest, same convention as `LEGAL_SOURCE_EMPTY` in Step 2.8.
-- Record present but a fact key absent, or a `known` entry without `value` → `status: failed`, `reason: PURCHASE_FACT_MISSING <unit_id> <fact>: <guided question>`, both keys omitted.
+- Record absent → write the spec with `status: failed`, `reason: PRODUCT_RECORD_MISSING <unit_id>: <guided question naming the product and the intake question>`, and omit `inputs.product_record_path`. The failed unit stays in `_batch-assignments.candidate.yaml` and the manifest, same convention as `LEGAL_SOURCE_EMPTY` in Step 2.8.
+- Record present but a fact key absent, or a `known` entry without `value` → `status: failed`, `reason: PURCHASE_FACT_MISSING <unit_id> <fact>: <guided question>`, `inputs.product_record_path` omitted.
 - `not_applicable` passes when it carries a `reason`; a `known` entry requires both `value` and `source`.
-- Record present and complete → emit `inputs.purchase_facts` as the record's block verbatim and `inputs.product_record_path` as the repo-rooted `<business_data_path>/products/sample-products/<unit_id>.md`, matching the `legal_source_path` precedent.
+- Record present and complete → emit `inputs.product_record_path` as the repo-rooted `<business_data_path>/products/sample-products/<unit_id>.md` and include it in the unit's `record_paths` (Step 2.5). Writers and reviewers read the purchase facts from the record file; prep never copies the block into the spec.
 
-After the product specs are written, run `bun .claude/skills/write-content/scripts/check-purchase-facts.ts <spec> <record>` once per emitted product spec. Exit 1 against a readable, complete record re-emits `inputs.purchase_facts` verbatim from the record and reruns the checker under the repair rule (`common-boilerplate.md#halt-protocol`); the spec is rewritten to `status: failed`, `reason: PURCHASE_FACT_MISMATCH`, drops `inputs.purchase_facts` and `inputs.product_record_path`, and the unit joins the Step 7 `PREP-FAILED UNITS` block only when the mismatch remains after the bound. An exit 2 is a usage or input error routed by its cause: a malformed call fixes the call, a missing or unparseable file routes to that file's own handling, and it is never labeled `PURCHASE_FACT_MISMATCH`. `purchase_facts` is admission data, never a depth field, so Step 6.5 does not scan it.
+`purchase_facts` is admission data read from the record, never a depth field, so Step 6.5 does not scan it.
 
-For `legal-page` units, emit the required inputs `inputs.business.name`, `inputs.business_address`, `inputs.contact_email`, and `inputs.effective_date` (from `business_data_path`, all scopes), and add the Step 2.8 legal fields to `inputs` (all three scope templates use the same shape): `inputs.legal_source` (verbatim file text, byte-identical) and `inputs.legal_source_path` (repo-rooted `<business_data_path>/legal/<unit_id>.md`, provenance only). Omit both fields when the legal file is absent (standard content); omit both and write `status: failed`, `reason: LEGAL_SOURCE_EMPTY` when the file is whitespace-only. When the privacy-context record is present and valid, also emit `inputs.privacy_context` (nested block: `governing_law`, `legal_jurisdiction`, `consent_scope.regions`, `territories.operating`, `territories.targeted`); omit it when the record is absent or invalid.
+For `legal-page` units, emit the Step 2.8 path keys when their records admit (all three scope templates use the same shape): `inputs.legal_source_path` and `inputs.privacy_context_path`. Omit each key when its record is absent; omit `legal_source_path` and write `status: failed`, `reason: LEGAL_SOURCE_EMPTY` when the legal file is whitespace-only. Address, email, phone, and effective-date facts are read by writers from the core record `business/info.md`; no copies appear in the spec.
 
 ### Step 4: Determine Unit Types
 
@@ -808,7 +708,7 @@ bun "$(git rev-parse --show-toplevel)/.claude/skills/write-content/scripts/carry
 
 Rewrite Mode passes the selected unit ids. Otherwise it carries every spec in `spec_output_path`.
 
-For each spec route the script writes `inputs.sections`, `inputs.page_brief`, `inputs.seo.h1` (meta-mapping H1), `inputs.target_word_count: null`, and `sections.<id>.brief` for every section id, keeping other `sections.<id>` keys. When the route's page-plan entry has `parent: {route, lock}`, it writes one parent link with `href` = parent route plus the lock's section fragment (none for a dropped lock). When the route's sections hold `child-links`, it writes the `section: child-links` link rows, and it writes `inputs.office_type` for a page whose brief holds an office; the script header states both. It marks town pages with `inputs.sibling_place: {parent_route}`: a `geo_area` entry (parent from `parent.route`), and a `geo_service` or `city_service` entry whose `pages` hold no `service/<slug>` (parent: the entry whose `pages` hold `service/<slug>` for its service), plus one untagged link to that route when none exists.
+For each spec route the script writes `inputs.sections`, `inputs.page_brief`, `inputs.target_word_count: null`, and `sections.<id>.brief` for every section id, keeping other `sections.<id>` keys. It checks the route's meta-mapping row carries an H1 (`H1_MISSING` on a blank one) but writes no SEO keys: the H1 stays in the SEO plan, which the build reads. When the route's page-plan entry has `parent: {route, lock}`, it writes one parent link with `href` = parent route plus the lock's section fragment (none for a dropped lock). When the route's sections hold `child-links`, it writes the `section: child-links` link rows, and it writes `inputs.office_type` for a page whose brief holds an office; the script header states both. It marks town pages with `inputs.sibling_place: {parent_route}`: a `geo_area` entry (parent from `parent.route`), and a `geo_service` or `city_service` entry whose `pages` hold no `service/<slug>` (parent: the entry whose `pages` hold `service/<slug>` for its service), plus one untagged link to that route when none exists.
 
 Exit 1 (`ROUTE_STEM_MISSING`, `ROUTE_STEM_AMBIGUOUS`, `H1_MISSING`, `LOCK_UNKNOWN`, `TREE_PARENT_UNKNOWN`, `OFFICE_UNKNOWN`, `PAGE_PLAN_UNSTAMPED`, `SIBLING_PARENT_MISSING`): it wrote no spec. HALT with its message.
 
@@ -848,12 +748,10 @@ Incident-set fields by `unit_type`:
 
 | unit_type | depth fields |
 |-----------|--------------|
-| product-page | `product_features`, `product_specifications`, `content_research` |
-| category-page | `category_description_points`, `content_research` |
-| buying-guide | `comparison_criteria`, `content_research` |
-| comparison-page | `comparison_criteria`, `content_research` |
-| solution-page | `solution_fit`, `content_research` |
-| industry-page | `industry_challenges`, `solution_fit`, `content_research` |
+| solution-page | `solution_fit` |
+| industry-page | `industry_challenges`, `solution_fit` |
+
+Local- and ecommerce-scope pages carry no spec-held depth fields: writers read depth material from the record files in `record_paths`. The two national rows remain while the national template is the legacy copy-shaped lane.
 
 Classify each gap without mutating the spec:
 

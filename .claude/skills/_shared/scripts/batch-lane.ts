@@ -815,6 +815,8 @@ const reconcile = (args: string[]): number => {
         const voc = isRecord(s.spec.inputs) && isRecord(s.spec.inputs.voc) ? s.spec.inputs.voc : {};
         const sources = Array.isArray(voice.sources) ? (voice.sources as unknown[]) : [];
         const research = voc.research_path;
+        const inputsRecord = isRecord(s.spec.inputs) ? s.spec.inputs : {};
+        const records = Array.isArray(inputsRecord.record_paths) ? (inputsRecord.record_paths as unknown[]) : [];
         addedRows.push({
           unit_id: s.id,
           unit_type: s.spec.unit_type,
@@ -822,7 +824,7 @@ const reconcile = (args: string[]): number => {
           route: s.spec.route,
           title: s.spec.title,
           spec_path: s.arg,
-          source_paths: [...sources, ...(jqTruthy(research) ? [research] : [])],
+          source_paths: [...new Set([...sources, ...(jqTruthy(research) ? [research] : []), ...records] as unknown[])],
           batch_id: bid,
           batch_sequence: seq,
           status: 'pending',

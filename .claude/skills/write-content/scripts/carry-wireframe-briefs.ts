@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
-// Carries each unit spec's wireframe section list, section briefs, page brief, meta-mapping H1 and
-// parent lock link into the spec. Prep runs it after Step 5b.
+// Carries each unit spec's wireframe section list, section briefs, page brief and
+// parent lock link into the spec. Prep runs it after Step 5b. The route's meta-mapping row must carry
+// an H1 (H1_MISSING otherwise); the H1 stays in the SEO plan and is never written into the spec.
 // A route whose sections hold child-links gets one inputs.internal_links row per page-plan entry whose tree_parent is the
 // route, in plan order: {to_route, href, anchor_text: <name>, keyword, section: child-links}. A route with no children gets
 // its tree parent's row instead, also tagged rel: parent, with the lock fragment when the lock parent is that route; a
@@ -66,8 +67,7 @@ function carrySpec(file: string, set: Wireframes, rows: Map<string, MetaRecord>,
   const spec = mapping(readYamlFile(file), '', bad);
   const route = text(spec.route, 'route', bad);
   const inputs = mapping(spec.inputs, 'inputs', bad);
-  const seo = mapping(inputs.seo, 'inputs.seo', bad);
-  const { sibling_place: _staleSibling, ...ownInputs }: YamlRecord = inputs;
+  const { sibling_place: _staleSibling, seo: _staleSeo, ...ownInputs }: YamlRecord = inputs;
   const links: YamlRecord[] = list(mapping)(inputs.internal_links, 'inputs.internal_links', bad).filter((link: YamlRecord) => link.section !== CHILD_LINKS);
   const framing: YamlRecord = spec.sections === undefined ? {} : mapping(spec.sections, 'sections', bad);
   const { [CHILD_LINKS]: _childLinksFraming, ...otherFraming }: YamlRecord = framing;
@@ -124,7 +124,6 @@ function carrySpec(file: string, set: Wireframes, rows: Map<string, MetaRecord>,
     ...spec,
     inputs: {
       ...ownInputs,
-      seo: { ...seo, h1 },
       sections: view.sections,
       target_word_count: null,
       page_brief: {
