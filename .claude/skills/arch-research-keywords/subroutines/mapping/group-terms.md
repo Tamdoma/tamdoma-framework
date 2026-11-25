@@ -7,7 +7,8 @@ Assign each candidate term to the one offering a searcher typing it wants, or ma
 ## Procedure
 
 1. Read `<run>/plan.yaml` (offerings with `service`, `name` and `record_phrase`) and `<run>/candidates.yaml` (`terms`).
-2. Write `<run>/groups.yaml`:
+2. When `<run>/groups.yaml` already exists, run the step-5 check command on it. When it prints `ok`, keep the file unchanged and skip the grouping. Otherwise group and write as follows.
+3. Write `<run>/groups.yaml`:
 
 ```yaml
 assignments:
@@ -19,7 +20,7 @@ provider:
   <service>: [<term>, ...]
 ```
 
-3. Grouping rules:
+4. Grouping rules:
    - Every term in `candidates.yaml` appears exactly once, in one group or in `unfit`.
    - Keys are `plan.yaml` `offerings[].service` values. Add no term and no key.
    - Each offering's `record_phrase` sits in its own offering's group.
@@ -52,13 +53,13 @@ The grouped terms left unmarked each fail one test:
 - "24 hour drain cleaning service" fails T3: "24 hour" is an extra word.
 - "drain cleaning drain service" fails T4: "drain" is repeated.
 
-4. Check the grouping:
+5. Check the grouping:
 
 ```bash
 bun "$(git rev-parse --show-toplevel)/.claude/skills/arch-research-keywords/scripts/check-groups.ts" --plan <run>/plan.yaml --candidates <run>/candidates.yaml --groups <run>/groups.yaml
 ```
 
-5. Exit 0 prints `ok`. Exit 1 prints `GROUPS_INVALID: <term or key> ...`. Fix the named terms in `groups.yaml` and rerun the check, within the repair rule at `/.claude/skills/_shared/common-boilerplate.md#halt-protocol`. Record each round in the log.
+6. Exit 0 prints `ok`. Exit 1 prints `GROUPS_INVALID: <term or key> ...`. Fix the named terms in `groups.yaml` and rerun the check, within the repair rule at `/.claude/skills/_shared/common-boilerplate.md#halt-protocol`. Record each round in the log.
 
 ## Output
 

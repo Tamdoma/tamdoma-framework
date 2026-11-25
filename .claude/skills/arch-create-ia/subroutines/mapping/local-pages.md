@@ -25,7 +25,7 @@ Group offices by city. A hidden-address office whose `read_place` is a city join
 
 - **One office city.** The homepage is the GBP landing page: `/` holds `home` and `city/<city>`, `page_role: gbp_landing_page`, TYPE HOME. The menu service pages are the city service pages.
 - **Several offices in one city** share one landing page that lists them all: one `gbp_landing_page` entry whose `offices` holds each office.
-- **Offices in different towns.** Each town gets a full city set: a landing page (`city/<city>`), one city service page per service (`city/<city>/<service>`), plus one `/<service>` hub per service (`service/<service>`).
+- **Offices in different towns.** Each town gets a full city set: a landing page (`city/<city>`), one city service page per `city/<city>/<service>` key in `phrases.yaml`, plus one `/<service>` hub per service (`service/<service>`).
 
 Set each office landing route using the [Local URL rule](../../kit/contracts.md#patterns-per-scope), including its homepage exception for an operator record.
 
@@ -49,7 +49,7 @@ Every geo page goes under Handoff Notes **Open** with its area, parent office an
 
 ### Geo Service Pages
 
-Plan a geo service page only when a business record asks for that service in that geo area. Without such a record, plan none. Each asked service and area becomes one page:
+Plan a geo service page only when a business record asks for that service in that geo area. Without such a record, plan none. A `geo_service` page still needs a `city_service` page for that service at that office: the page plan check refuses a geo service whose service has no `city_service` entry at the office, so a geo service page for a service absent from `office_pages` cannot be planned. Each asked service and area becomes one page:
 
 - a route following the [Local URL rule](../../kit/contracts.md#patterns-per-scope), with the row nested under its geo page in the IA tree,
 - TYPE and pageType `SERVICE-AREA-COMBO`, `page_role: geo_service`,
