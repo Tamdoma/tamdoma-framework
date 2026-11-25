@@ -42,6 +42,29 @@
       "artifacts": []
     },
     {
+      "id": "thin-state",
+      "routes": [
+        "default",
+        "build-verify",
+        "page-assembly-finalize"
+      ],
+      "blocking": true,
+      "script": "scripts/verify-thin-state.js",
+      "args": [
+        "--project-path",
+        "${project_path}",
+        "--dist-root",
+        "${dist_root}",
+        "--composition-maps-path",
+        "${composition_maps_path}",
+        "--component-library-path",
+        "${component_library_path}"
+      ],
+      "description": "Verifies every thin section of a thin_form-declaring component (0 or 1 rendered members counted across its collection props) carries the matching data-state attribute on its data-section root element in the built HTML: data-state=\"empty\" at count 0, data-state=\"single\" at count 1, on the element whose id equals the entry's sectionId. Emits THIN_STATE_MISMATCH:<page>:<sectionId> naming page and section when the element is missing or the attribute is missing, empty or wrong-valued. Prevents a thin section shipping without its state marker, so capture and review lanes cannot tell a thin member from a full one. Accepts sections with 2 or more members, which are not judged, and a project with no component map or no composition maps, where zero sections qualify.",
+      "timeout_ms": 15000,
+      "artifacts": []
+    },
+    {
       "id": "data-granularity",
       "routes": [
         "default",
