@@ -1,0 +1,144 @@
+/**
+ * batch-scratch-completion Test (per-batch-scratch leaf, criterion 4 and
+ * criterion 1's no-delete clause)
+ *
+ * At the real completeDispatch terminal boundary, over a completion-side
+ * handoff (the shape the posttool hooks parse at completion time):
+ * - a completed batch handoff's own outputs.scratch_dir is gone, content
+ *   included, while a sibling batch's folder survives untouched
+ * - a completion-time handoff whose scratch_dir is not a strict child of
+ *   .temp/batch-scratch/ (a repo path like src/, or the root itself) deletes
+ *   nothing
+ * - a handoff without scratch_dir completes with no scratch effect
+ *
+ * Removal keys on outputs.scratch_dir alone (design D-correction), so the
+ * harness handoff needs no work.items; completion-result-notice is the
+ * precedent harness for in-process completions.
+ */
+
+import * as fs from 'fs';
+import * as path from 'path';
+import { afterAll, beforeAll, beforeEach, expect, test } from 'bun:test';
+import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-project-root';
+import { resetHookState } from './harness/index';
+import { normalizeRepoRelative, resetWorkspaceCache, specPath } from '../infrastructure/paths';
+import { mutateHookStateStrict } from '../infrastructure/hook-state';
+import type { SkillDispatch } from '../infrastructure/hook-state';
+import { completeDispatch } from '../posttool/skill-completion';
+import type { ParsedHandoff } from '../types';
+
+const SESSION = 'sess-pbs-completion';
+const SKILL = 'test-pbs-completion-worker';
+
+let project: TempProjectRoot;
+let previousCwd = '';
+
+beforeAll(() => {
+  project = createTempProjectRoot('batch-scratch-completion-');
+  resetWorkspaceCache();
+  previousCwd = process.cwd();
+  process.chdir(project.root);
+  const skillDir = path.join(project.root, '.claude', 'skills', SKILL);
+  fs.mkdirSync(skillDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(skillDir, 'SKILL.md'),
+    '---\nname: ' + SKILL + '\nversion: "1.0.0"\ndescription: "Fixture skill"\nargument-kind: handoff\noutput-type: log\n---\n\n# ' + SKILL + '\n',
+  );
+});
+
+afterAll(() => {
+  process.chdir(previousCwd);
+  project.cleanup();
+  resetWorkspaceCache();
+});
+
+beforeEach(() => {
+  resetHookState();
+  fs.rmSync(specPath('orchestrator', 'state.md'), { force: true });
+  fs.rmSync(path.join(project.root, '.temp'), { recursive: true, force: true });
+  fs.rmSync(path.join(project.root, 'src'), { recursive: true, force: true });
+});
+
+function writeRepoFile(rel: string, content: string): void {
+  const absolute = path.join(project.root, rel.replace(/^\/+/, ''));
+  fs.mkdirSync(path.dirname(absolute), { recursive: true });
+  fs.writeFileSync(absolute, content);
+}
+
+function seedDispatch(label: string): SkillDispatch {
+  const handoffPath = '.spec/orchestrator/handoffs/pbs-' + label + '.json';
+  const dispatch: SkillDispatch = {
+    session_id: SESSION,
+    tool_use_id: 'tu-' + label,
+    skill: SKILL,
+    handoff_path: handoffPath,
+    log_path: '.spec/testing/logs/' + SKILL + '/pbs-' + label + '.md',
+    window_key: normalizeRepoRelative(handoffPath),
+    opened_at: Date.now() - 1000,
+  };
+  mutateHookStateStrict((state) => {
+    state.skill_dispatches = state.skill_dispatches || {};
+    state.skill_dispatches[dispatch.window_key] = dispatch;
+  });
+  return dispatch;
+}
+
+function writePassingLog(logPath: string): void {
+  writeRepoFile(logPath, '---\nskill: ' + SKILL + '\nresult: DONE\ncoverage: complete\nunits: []\ninventory: []\n---\n\n# Execution Log\n');
+}
+
+function completePassing(label: string, outputs: Record<string, string>): string | null {
+  const dispatch = seedDispatch(label);
+  writePassingLog(dispatch.log_path);
+  const handoff: ParsedHandoff = {
+    id: 'pbs-' + label,
+    skill: SKILL,
+    mode: 'direct',
+    inputs: {},
+    outputs: { log_path: dispatch.log_path, deliverable_dir: 'deliverables/pbs-' + label + '/', ...outputs },
+  };
+  writeRepoFile('deliverables/pbs-' + label + '/out.md', '# Ok\n');
+  return completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff });
+}
+
+test('completion removes the completing handoff scratch folder and keeps sibling batches', () => {
+  const ownDir = '.temp/batch-scratch/pbs-own-r1-b1/';
+  writeRepoFile(ownDir + 'helper.sh', '# helper\n');
+  writeRepoFile(ownDir + 'notes.txt', 'notes\n');
+  writeRepoFile('.temp/batch-scratch/pbs-sib-r1-b2/helper.sh', '# sibling\n');
+
+  const line = completePassing('own', { scratch_dir: ownDir });
+  expect(line, 'completion passes: ' + line).toContain('passed');
+  expect(fs.existsSync(path.join(project.root, ownDir)), 'own scratch folder gone after completion').toBe(false);
+  expect(
+    fs.readFileSync(path.join(project.root, '.temp/batch-scratch/pbs-sib-r1-b2/helper.sh'), 'utf8'),
+    'sibling batch scratch folder untouched',
+  ).toBe('# sibling\n');
+});
+
+test('completion deletes nothing when scratch_dir is a repo path outside .temp/batch-scratch/', () => {
+  writeRepoFile('src/keep.txt', 'keep\n');
+  const line = completePassing('evil-src', { scratch_dir: 'src/' });
+  expect(line, 'completion passes: ' + line).toContain('passed');
+  expect(fs.readFileSync(path.join(project.root, 'src/keep.txt'), 'utf8'), 'src/ survives completion').toBe('keep\n');
+});
+
+test('completion deletes nothing when scratch_dir is the .temp/batch-scratch/ root itself', () => {
+  writeRepoFile('.temp/batch-scratch/pbs-sib-r1-b2/helper.sh', '# sibling\n');
+  const line = completePassing('evil-root', { scratch_dir: '.temp/batch-scratch/' });
+  expect(line, 'completion passes: ' + line).toContain('passed');
+  expect(
+    fs.readFileSync(path.join(project.root, '.temp/batch-scratch/pbs-sib-r1-b2/helper.sh'), 'utf8'),
+    'the batch-scratch root and its siblings survive completion',
+  ).toBe('# sibling\n');
+});
+
+test('a handoff without scratch_dir completes with no scratch effect', () => {
+  writeRepoFile('.temp/batch-scratch/pbs-sib-r1-b2/helper.sh', '# sibling\n');
+  const line = completePassing('none', {});
+  expect(line, 'completion passes: ' + line).toContain('passed');
+  expect(
+    fs.readFileSync(path.join(project.root, '.temp/batch-scratch/pbs-sib-r1-b2/helper.sh'), 'utf8'),
+    'unrelated scratch content untouched',
+  ).toBe('# sibling\n');
+});
