@@ -36,10 +36,22 @@ const emdashCsp: string = buildEmDashCsp(undefined, "https://storage.example.tes
 // (running in workerd) reaches it over loopback: the stub handler marks its
 // invocation with the ctx shape it was given, then parks on a hanging fetch
 // the test releases, exactly like the real handler parks its sweep promise in
-// waitUntil. /cdp/scheduled settles only after the event's work settles, so
+// waitUntil. /cdn-cgi/local/scheduled settles only after the event's work settles, so
 // the response order against the release proves the awaited chain.
-type ScheduledMark = { handler: boolean; realctx: boolean | null; cron: string | null; done: boolean };
-const scheduledLog: ScheduledMark = { handler: false, realctx: null, cron: null, done: false };
+type ScheduledMark = {
+  handler: boolean;
+  realctx: boolean | null;
+  cron: string | null;
+  done: boolean;
+  reusedScheduledContext: boolean | null;
+};
+const scheduledLog: ScheduledMark = {
+  handler: false,
+  realctx: null,
+  cron: null,
+  done: false,
+  reusedScheduledContext: null,
+};
 let releaseHang: () => void = () => {};
 let hangPromise: Promise<void> = Promise.resolve();
 // /hang answers only when the test releases it: the promise the worker
@@ -58,6 +70,10 @@ const control = Bun.serve({
       scheduledLog.done = true;
       return new Response("ok");
     }
+    if (url.pathname === "/sweep") {
+      scheduledLog.reusedScheduledContext = url.searchParams.get("reused") === "true";
+      return new Response("ok");
+    }
     if (url.pathname === "/hang") {
       hangPromise = new Promise<void>((resolve) => {
         releaseHang = () => resolve();
@@ -68,6 +84,27 @@ const control = Bun.serve({
   },
 });
 const CONTROL_ORIGIN = `http://127.0.0.1:${control.port}`;
+
+// Observe the workerd contexts at the entrypoint. An inline call to sweep
+// reuses the scheduled context even when it gives EmDash a collector.
+const WORKER_OBSERVER: string = `
+import KitWorker from "./kit-worker.mjs";
+export { PluginBridge } from "./kit-worker.mjs";
+
+const scheduledContexts = new WeakSet();
+export default class ObservedWorker extends KitWorker {
+  async scheduled(controller) {
+    scheduledContexts.add(this.ctx);
+    await super.scheduled(controller);
+  }
+
+  async sweep(cron) {
+    const reused = scheduledContexts.has(this.ctx);
+    await fetch("${CONTROL_ORIGIN}/sweep?reused=" + reused);
+    await super.sweep(cron);
+  }
+}
+`;
 
 // The adapter stub routes by path so each case gets the upstream response
 // shape the wrapper must replace or keep. createScheduledHandler returns a
@@ -174,7 +211,14 @@ async function bundleWorker(siteDir: string): Promise<string> {
 async function bootWorker(siteDir: string): Promise<MiniflareInstance> {
   const script: string = await bundleWorker(siteDir);
   const mf = new Miniflare(
-    convertV4MiniflareOptions({ script, modules: true, compatibilityDate: "2026-09-01", unsafeTriggerHandlers: true }),
+    convertV4MiniflareOptions({
+      modules: [
+        { type: "ESModule", path: "observed-worker.mjs", contents: WORKER_OBSERVER },
+        { type: "ESModule", path: "kit-worker.mjs", contents: script },
+      ],
+      compatibilityDate: "2026-09-01",
+      unsafeTriggerHandlers: true,
+    }),
   );
   try {
     await mf.ready;
@@ -415,10 +459,9 @@ test("reserved names in the map cannot undo CSP or noindex", async () => {
 // the handler passed to waitUntil has settled.
 //
 // Observations, all inside pinned workerd:
-// 1. the stub handler ran and received a plain waitUntil collector, not the
-//    real ExecutionContext (the direct call the brief names as the break
-//    passes the real ctx, whose passThroughOnException is a function) — this
-//    is what proves the handler ran inside sweep's RPC, not in the event;
+// 1. sweep ran with a workerd context distinct from the scheduled event's
+//    context. The stub handler received its waitUntil collector, which lacks
+//    the real ExecutionContext's passThroughOnException method;
 // 2. the cron expression the trigger carried reached the handler unchanged
 //    (sweep's synthetic controller, fed controller.cron);
 // 3. the /cdn-cgi/local/scheduled response (which workerd settles with the
@@ -448,6 +491,7 @@ test("a scheduled event sweeps through the default entrypoint and settles after 
   try {
     expect(scheduledLog.handler, "the scheduled handler ran").toBe(true);
     expect(scheduledLog.realctx, "the handler received sweep's collector, not the real event ctx").toBe(false);
+    expect(scheduledLog.reusedScheduledContext, "sweep uses a separate workerd RPC context").toBe(false);
     expect(scheduledLog.cron, "the trigger cron reached the handler unchanged").toBe("*/15 * * * *");
     // Give a wrongly-unawaited event time to settle before judging.
     await new Promise((resolve) => setTimeout(resolve, 500));
