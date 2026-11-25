@@ -196,6 +196,19 @@ function buildEvidence(): Evidence {
   });
   const repairHandoff = path.join(controlRoot, 'content-handoffs', 'round-2', 'content-r2-b1.json');
   writeJson(repairHandoff, { skill: 'write-satellite-batch', work: { items: [{ unit_id: FAULT_PAGE }] } });
+  // verify-reviews-repairs check.fix F3: the re-review dispatch's handoff is
+  // real evidence — the checker reads it and pins its scope to the pages the
+  // repair rewrote (the faulted page in this recording).
+  const reReviewHandoff = path.join(controlRoot, 'h-re-review-1.json');
+  writeJson(reReviewHandoff, {
+    skill: 'write-review-copy',
+    inputs: { lane: 'satellite', unit_ids: [FAULT_PAGE], copy_review_record: 'seo/satellite-network/' + NETWORK_ID + '/00-network/copy-review.json' },
+  });
+  const judgmentHandoff = path.join(controlRoot, 'h-copy-judgment-1.json');
+  writeJson(judgmentHandoff, {
+    skill: 'write-satellite-content',
+    inputs: { mode: 'verify', network_id: NETWORK_ID, copy_verdict_path: 'seo/satellite-network/' + NETWORK_ID + '/00-network/copy-verdict.json' },
+  });
   const reviewHandoff = path.join(networkRoot, '08-review', 'handoffs', 'review-r1-b1.json');
   writeJson(reviewHandoff, { skill: 'test-rendered-satellite-batch', work: { items: SITES.map((s) => ({ unit_id: s.id })) } });
 
@@ -224,7 +237,8 @@ function buildEvidence(): Evidence {
     { argv, cwd: consumer, session_id: 'sess-repair', dispatches: [dispatch('sess-repair', 'a-repair', 'meta-batch-slot-1', repairHandoff, 'tu-cw-repair')] },
     { argv, cwd: consumer, session_id: 'sess-review', dispatches: [dispatch('sess-review', 'a-review', 'meta-batch-slot-1', reviewHandoff, 'tu-rv-1')] },
     { argv, cwd: consumer, session_id: 'sess-content-review', dispatches: [dispatch('sess-content-review', 'a-content-review', 'write-review-copy', path.join(controlRoot, 'h-content-review.json'), 'tu-content-review-1')] },
-    { argv, cwd: consumer, session_id: 'sess-re-review', dispatches: [dispatch('sess-re-review', 'a-re-review', 'write-review-copy', path.join(controlRoot, 'h-re-review-1.json'), 'tu-content-re-review-1')] },
+    { argv, cwd: consumer, session_id: 'sess-re-review', dispatches: [dispatch('sess-re-review', 'a-re-review', 'write-review-copy', reReviewHandoff, 'tu-content-re-review-1')] },
+    { argv, cwd: consumer, session_id: 'sess-copy-judgment', dispatches: [dispatch('sess-copy-judgment', 'a-copy-judgment', 'write-satellite-content', judgmentHandoff, 'tu-copy-judgment-1')] },
   ];
 
   // phase events: completed sequence equals the 14-phase executed prefix;
@@ -256,7 +270,13 @@ function buildEvidence(): Evidence {
     ev('content-verify', 'dispatched', 'tu-content-verify-gate-2', at(16)),
     ev('content-verify', 'failed', 'tu-content-verify-gate-2', at(16)),
     ev('content-verify', 'dispatched', 'tu-content-re-review-1', at(16)),
+    // verify-reviews-repairs check.fix F1: the re-review rewrote the faulted
+    // page's body, so the resealed record no longer blocks the gate — but no
+    // copy verdict binds the post-review evidence. The third gate's first
+    // in-phase run exits verdict-missing, the driver launches one judgment
+    // session inside the gate-3 window, and the respawn accepts.
     ev('content-verify', 'dispatched', 'tu-content-verify-gate-3', at(17)),
+    ev('content-verify', 'dispatched', 'tu-copy-judgment-1', at(17)),
     ev('content-verify', 'completed', 'tu-content-verify-gate-3', at(17)),
     ev('network-photo-gate', 'dispatched', 'script:network-photo-gate:run1', at(18)),
     ev('network-photo-gate', 'completed', 'script:network-photo-gate:run1', at(19)),
@@ -519,7 +539,7 @@ for (const file of fixtureFiles) {
 test('the pre-change six-tag sequence fails repair-round-order', () => {
   const e = cloneEvidence();
   const events = e.receipt.extension.phase_events;
-  const drop = new Set(['tu-content-verify-gate-2', 'tu-content-re-review-1']);
+  const drop = new Set(['tu-content-verify-gate-2', 'tu-content-re-review-1', 'tu-copy-judgment-1']);
   for (let i = events.length - 1; i >= 0; i--) {
     if (events[i].phase === 'content-verify' && drop.has(events[i].tool_use_id)) events.splice(i, 1);
   }
