@@ -624,7 +624,7 @@ describe('satellite page currency deliberate breaks', () => {
     // row edits only the published title: the page body is untouched, so
     // checkPageEvidence would pass — only byte equality can void the record,
     // proving the derived rule never applies where the granting check never
-    // ran (a non-satellite worker records no evidence bytes).
+    // ran.
     const nonSatPagePath = path.join(fix.root, 'out', 'site-x', '04-content', 'pages', 'non-sat.md');
     write(nonSatPagePath, fs.readFileSync(nonSatPagePath, 'utf8').replace('title: non-sat', 'title: non-sat revised'));
     expect(statusOf(fix, manifestPath, nonSatellite.unitId)).toBe('pending');
@@ -642,5 +642,26 @@ describe('satellite page currency deliberate breaks', () => {
     const ghostPagePath = path.join(fix.root, 'out', 'site-x', '04-content', 'pages', 'ghost.md');
     write(ghostPagePath, fs.readFileSync(ghostPagePath, 'utf8') + 'tampered\n');
     expect(statusOf(fix, manifestPath, ghost.unitId)).toBe('pending');
+  });
+
+  test('a non-satellite outcome keeps byte equality when the worker reports the evidence path', async () => {
+    const fix = makeFixture('site-x');
+    const row = writePlainPage(fix, 'site-x/reported-evidence', 'Body for reported evidence.\n');
+    const { manifestPath } = await seedStore(fix, [row], 'dev-extract-batch', [{
+      unit_id: row.unitId,
+      path: row.path,
+      spec_path: row.specPath,
+      evidence_path: row.evidencePath,
+    }]);
+    expect(statusOf(fix, manifestPath, row.unitId)).toBe('complete');
+
+    const pagePath = path.join(fix.root, 'out', row.path);
+    const original = fs.readFileSync(pagePath, 'utf8');
+    const updated = original.replace('title: reported-evidence', 'title: Revised title');
+    expect(updated).not.toBe(original);
+    expect(parseMarkdownDocument(updated).body).toBe(parseMarkdownDocument(original).body);
+    write(pagePath, updated);
+
+    expect(statusOf(fix, manifestPath, row.unitId)).toBe('pending');
   });
 });
