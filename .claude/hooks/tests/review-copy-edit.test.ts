@@ -635,6 +635,47 @@ describe('copy review seal', () => {
   });
 });
 
+describe('copy review seal handoff paths', () => {
+  // Live satellite handoffs carry canonical marker-rooted paths
+  // ('/seo/...', '/.spec/...'), resolved relative to the repository root
+  // per the handoff path contract. The seal must consume them: the lane's
+  // Exit passes the handoff's own values verbatim.
+  test('canonical marker-rooted paths seal exactly like native paths', async () => {
+    const net: SealNetwork = await buildReviewedNetwork(true);
+    prestageRecord(net);
+    // The log and handoff live under the project's .spec tree, as live
+    // handoffs do; the network root is the canonical '/seo/...' form of
+    // outputs.deliverable_dir.
+    const specDir: string = path.join(net.root, '.spec', 'workspaces', 'seo', 'logs', 'writing');
+    fs.mkdirSync(specDir, { recursive: true });
+    const specLog: string = path.join(specDir, 'review-log.md');
+    const specHandoff: string = path.join(specDir, 'review-handoff.json');
+    const specBefore: string = path.join(specDir, 'review.before.json');
+    fs.copyFileSync(net.logPath, specLog);
+    fs.copyFileSync(net.handoffPath, specHandoff);
+    fs.copyFileSync(net.beforePath, specBefore);
+    const canonicalRoot: string = net.networkRoot.slice(net.root.length);
+    expect(canonicalRoot.startsWith('/seo/')).toBe(true);
+    const proc = Bun.spawnSync(
+      [
+        process.execPath,
+        sealScript,
+        canonicalRoot,
+        '/.spec/workspaces/seo/logs/writing/review.before.json',
+        '/.spec/workspaces/seo/logs/writing/review-log.md',
+        '/.spec/workspaces/seo/logs/writing/review-handoff.json',
+      ],
+      { cwd: repoRoot },
+    );
+    const stdout: string = proc.stdout.toString();
+    const stderr: string = proc.stderr.toString();
+    expect(proc.exitCode, 'canonical paths must seal: ' + stdout + stderr).toBe(0);
+    expect(stdout).toContain('COPY_REVIEW_SEALED');
+    const record = copyReviewRecord(net);
+    expect(record.entries['site-1/alpha'].handoff_id).toBe('review-satellite-seal-test');
+  });
+});
+
 describe('copy review seal refusals', () => {
   // Every case starts from the same passing review fixture and violates
   // exactly one condition; the criterion-1 test on the same fixture is the
@@ -711,6 +752,40 @@ describe('copy review seal refusals', () => {
         inputs: { unit_ids: ['site-1/alpha', 'site-1/gamma'] },
       });
     }, 'scope_mismatch', true);
+  });
+
+  test('scope equality is by set: repeated handoff ids never write out-of-scope entries', async () => {
+    // Handoff unit_ids is a framework array and repeated items are legal.
+    // The scope comparison is set equality, so [alpha, alpha] refuses
+    // against the record scope [alpha, beta] and passes against [alpha];
+    // in particular it must never seal beta.
+    const mismatching: SealNetwork = await buildReviewedNetwork(true);
+    prestageRecord(mismatching);
+    const beforeMismatch: string = fs.readFileSync(
+      path.join(mismatching.networkRoot, '00-network', 'copy-review.json'),
+      'utf8',
+    );
+    sealWriteJson(mismatching.handoffPath, {
+      ...JSON.parse(fs.readFileSync(mismatching.handoffPath, 'utf8')),
+      inputs: { unit_ids: ['site-1/alpha', 'site-1/alpha'] },
+    });
+    const refused = runSeal(mismatching);
+    expect(refused.code, 'repeated ids must not match a wider scope: ' + refused.stdout + refused.stderr).not.toBe(0);
+    expect(refused.stderr + refused.stdout).toContain('COPY_REVIEW_SEAL_REFUSED scope_mismatch');
+    expect(fs.readFileSync(path.join(mismatching.networkRoot, '00-network', 'copy-review.json'), 'utf8')).toBe(beforeMismatch);
+
+    const equivalent: SealNetwork = await buildReviewedNetwork(false);
+    prestageRecord(equivalent);
+    // A one-unit scoped record: re-record with only alpha in scope.
+    const scopedRecord = run(['record', 'satellite', equivalent.networkRoot, equivalent.beforePath, '--units', 'site-1/alpha']);
+    expect(scopedRecord.code, scopedRecord.stderr).toBe(0);
+    sealWriteJson(equivalent.handoffPath, {
+      ...JSON.parse(fs.readFileSync(equivalent.handoffPath, 'utf8')),
+      inputs: { unit_ids: ['site-1/alpha', 'site-1/alpha'] },
+    });
+    const accepted = runSeal(equivalent);
+    expect(accepted.code, 'repeated ids must match their set-equal scope: ' + accepted.stdout + accepted.stderr).toBe(0);
+    expect(accepted.stdout).toContain('COPY_REVIEW_SEALED');
   });
 
   test('with no record file the seal writes nothing, prints the no-record line and exits 0', async () => {
