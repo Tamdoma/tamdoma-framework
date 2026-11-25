@@ -1035,6 +1035,12 @@ describe('unit-verdict-blocks criterion 1: directory outputs are not delivery', 
     expect(() => { outcomes = evaluateAttempt(handoff, log); }).not.toThrow();
     expect(byId(outcomes, 'u1').disposition).toBe('failed');
     expect(byId(outcomes, 'u2').disposition).toBe('complete');
+
+    const { units } = Object.values(readOutcomes(dir).requests)[0];
+    expect(units).toMatchObject({
+      u1: { disposition: 'failed' },
+      u2: { disposition: 'complete' },
+    });
   });
 
   test('T-F2: a done unit whose output is a directory is unresolved and missing names the directory with the fix instruction', () => {
