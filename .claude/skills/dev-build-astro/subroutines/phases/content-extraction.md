@@ -29,6 +29,9 @@ inputs:
     - key: meta_mapping_path
       type: path
       description: "Path to seo-planning meta-mapping.md (authoritative source for meta.title/meta.description)"
+    - key: page_plan_path
+      type: path
+      description: "Path to the stamped page-plan.yaml; passed to the derivation runner as --page-plan verbatim when bound"
     - key: media_manifest_path
       type: path
       description: "Path to media manifest JSON (photo-to-page mapping)"
@@ -86,6 +89,7 @@ When `offer_slug` is bound, the offer data root `src/offers/<slug>/data/` replac
 | `composition_maps_path` | string | No | Path to composition maps directory (JSON files from design-create-compositions) |
 | `component_library_path` | string | No | Path to the design component library directory containing `_component-map.json`; required for the derivation run on the website lane |
 | `meta_mapping_path` | string | No | Path to seo-planning meta-mapping.md (authoritative source for meta.title/meta.description) |
+| `page_plan_path` | string | No | Path to the stamped page-plan.yaml (prop projection source for derivation) |
 | `component_map` | object | Yes | Output from mockup-analysis subroutine |
 | `offer_slug` | string | No | Bound offer slug (join mode); scopes data output to `src/offers/<slug>/data/` and public assets to `public/offers/<slug>/` |
 | `media_manifest_path` | string | No | Path to media manifest JSON (photo-to-page mapping) |
@@ -135,10 +139,13 @@ bun .claude/skills/dev-build-astro/scripts/derive-page-data.ts \
   --writer-content <writer_content_path> \
   --compositions <composition_maps_path> \
   --component-map <component_library_path>/_component-map.json \
-  [--meta-mapping <meta_mapping_path>]
+  [--meta-mapping <meta_mapping_path> \
+   --page-plan <page_plan_path>]
 ```
 
-The runner resolves membership, runs one extraction per resolved unit set and, after every set passes, sweeps the derivation-owned files of removed units. Misfits print `PAGE_DATA_MISFIT` and fail the runner non-zero — halt and report. After the derivation passes, Steps 2-4 do not run on this lane; go to Step 5.
+Pass `--page-plan <page_plan_path>` verbatim when the input is bound; it is
+required wherever a composition binds a prop projection, since derivation
+builds projected props from the plan. The runner resolves membership, runs one extraction per resolved unit set and, after every set passes, sweeps the derivation-owned files of removed units. Misfits print `PAGE_DATA_MISFIT` and fail the runner non-zero — halt and report. After the derivation passes, Steps 2-4 do not run on this lane; go to Step 5.
 
 ### Step 2: Extract Content to JSON
 

@@ -37,6 +37,9 @@ inputs:
     - key: meta_mapping_path
       type: path
       description: "SEO plan meta-mapping.md bound by the site's blueprint; forwarded as --meta-mapping"
+    - key: page_plan_path
+      type: path
+      description: "Stamped page-plan.yaml bound by the site's blueprint; forwarded as --page-plan verbatim when bound"
 outputs:
   - key: applied_annotations_path
     type: path
@@ -77,7 +80,7 @@ An applied annotation for which no literal anchor is derivable — nothing the r
 
 ### Step 4: Verify Before Proof
 
-For a derived edit, run `bun .claude/skills/dev-build-astro/scripts/build-entry.ts --project <project-root> --writer-content <writer_content_path> --compositions <composition_maps_path> --component-map <component_library_path>/_component-map.json [--bundle-root <bundle_path>] [--map-path <site_media_map_path>] [--design-system <design_system_path>] [--meta-mapping <meta_mapping_path>]`. Use the site's bound media producer inputs and omit an optional flag only when its input was unbound. For a round with other targets only, run the project's declared Astro production build. Then run the focused regression gates implicated by `affected_files`. Confirm source and `dist` contain no Lens widget injection. Any build or regression failure halts without appending proof.
+For a derived edit, run `bun .claude/skills/dev-build-astro/scripts/build-entry.ts --project <project-root> --writer-content <writer_content_path> --compositions <composition_maps_path> --component-map <component_library_path>/_component-map.json [--bundle-root <bundle_path>] [--map-path <site_media_map_path>] [--design-system <design_system_path>] [--meta-mapping <meta_mapping_path>] [--page-plan <page_plan_path>]`. Use the site's bound media producer inputs and omit an optional flag only when its input was unbound. For a round with other targets only, run the project's declared Astro production build. Then run the focused regression gates implicated by `affected_files`. Confirm source and `dist` contain no Lens widget injection. Any build or regression failure halts without appending proof.
 
 Do not record a prose confirmation that the built routes contain the intended change: an unenforceable confirmation is exactly the failure this contract removes. `edit_evidence` in Step 5 is its machine-checked residue — the runner refuses the closure unless the named literals are actually present in, and the replaced literals actually gone from, the named files.
 

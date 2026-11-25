@@ -82,6 +82,9 @@ inputs:
   - key: site_media_map_path
     type: path
     description: Explicit media map location, forwarded to the build entry as --map-path. Defaults to public/site-media-map.json, or public/offers/<slug>/site-media-map.json when offer-scoped.
+  - key: page_plan_path
+    type: path
+    description: Path to the stamped page-plan.yaml, forwarded to the build entry as --page-plan verbatim when bound
   - key: site_url
     type: string
     description: Canonical site URL. Required for whole-build routes (phases/whole-skill-default); written to <output_path>/.env.production as SITE.
@@ -152,7 +155,8 @@ bun .claude/skills/dev-build-astro/scripts/build-entry.ts \
   [--map-path <site_media_map_path>] \
   [--analytics <analytics_config_path>] \
   [--forms <forms_path>] \
-  [--meta-mapping <meta_mapping_path>] \
+  [--meta-mapping <meta_mapping_path> \
+   --page-plan <page_plan_path>] \
   [--embed <note.json>]... \
   [--design-system <design_system_path>]
 ```
@@ -160,7 +164,8 @@ bun .claude/skills/dev-build-astro/scripts/build-entry.ts \
 Pass `--analytics` and `--forms` only for the files that exist and one
 `--embed` per provider-embed note as in the setup contract, on both the
 `page-assembly-finalize` and `build-verify` routes. Pass `--meta-mapping`
-whenever `meta_mapping_path` is bound. Pass `--bundle-root`/
+whenever `meta_mapping_path` is bound and `--page-plan` whenever
+`page_plan_path` is bound. Pass `--bundle-root`/
 `--map-path`/`--design-system` only when the matching input is bound. The
 entry runs the CSP compiler itself with `--project <project_path>` immediately
 before the build, discovering any notes written by font setup

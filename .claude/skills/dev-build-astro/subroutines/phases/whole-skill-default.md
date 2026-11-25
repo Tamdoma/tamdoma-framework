@@ -61,6 +61,9 @@ inputs:
   - key: meta_mapping_path
     type: path
     description: Path to seo-planning meta-mapping.md (authoritative source for meta.title/meta.description)
+  - key: page_plan_path
+    type: path
+    description: Path to the stamped page-plan.yaml, passed to the build entry as --page-plan verbatim when bound
   - key: media_manifest_path
     type: path
     description: Path to media manifest JSON mapping photos to pages/sections
@@ -1139,7 +1142,8 @@ bun .claude/skills/dev-build-astro/scripts/build-entry.ts \
   [--map-path <site_media_map_path>] \
   [--analytics <analytics_config_path>] \
   [--forms <forms_path>] \
-  [--meta-mapping <meta_mapping_path>] \
+  [--meta-mapping <meta_mapping_path> \
+   --page-plan <page_plan_path>] \
   [--embed <note.json>]... \
   [--design-system <design_system_path>]
 ```
