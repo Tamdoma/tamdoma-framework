@@ -85,6 +85,7 @@ import {
 
 const UNITS_PER_BATCH = 10;
 const REVIEW_DIR = "08-review";
+const LEGACY_ID_PREFIX = "rendered-review";
 const BATCH_LANE = ".claude/skills/_shared/scripts/batch-lane.ts";
 // batch-lane requires worker log paths under a .spec/ logs-family pattern.
 const LOG_DIR = ".spec/testing/logs/test-rendered-satellite-batch";
@@ -415,14 +416,13 @@ const readRendererUpgrade = (
   return { to_version: shape.to_version, site_ids: shape.site_ids };
 };
 
-// The next free round: handoffs are named rendered-review-r<N>-b<M>.json and
-// prior rounds' files are never rewritten, so the resume round follows the
-// highest N already on disk.
-const nextRound = (handoffDir: string): string => {
-  const max = existsSync(handoffDir)
+// Keep round numbers increasing across legacy and network-scoped handoffs.
+const nextRound = (handoffDir: string, idPrefix: string): string => {
+  const max: number = existsSync(handoffDir)
     ? readdirSync(handoffDir).reduce((highest, name) => {
-        const match = /^rendered-review-r(\d+)-b\d+\.json$/.exec(name);
-        return match === null ? highest : Math.max(highest, Number(match[1]));
+        const match: RegExpExecArray | null = /^(.*)-r(\d+)-b\d+\.json$/.exec(name);
+        if (match === null || (match[1] !== LEGACY_ID_PREFIX && match[1] !== idPrefix)) return highest;
+        return Math.max(highest, Number(match[2]));
       }, 0)
     : 0;
   return String(max + 1);
@@ -785,7 +785,8 @@ async function runPrepareRenderedReview(
   } else {
     rmSync(dispatchManifestPath, { force: true });
   }
-  const round = nextRound(handoffDir);
+  const idPrefix: string = `${LEGACY_ID_PREFIX}-${networkId}`;
+  const round: string = nextRound(handoffDir, idPrefix);
 
   const assignmentsPath = path.join(reviewDir, "_batch-assignments.yaml");
   // The canonical assignments publish only once: candidates stage at the
@@ -824,7 +825,7 @@ async function runPrepareRenderedReview(
       "--phase",
       "network-rendered-review",
       "--id-prefix",
-      "rendered-review",
+      idPrefix,
       "--round",
       round,
     ],
@@ -841,7 +842,7 @@ async function runPrepareRenderedReview(
       repoRooted(emitManifestPath),
       repoRooted(assignmentsPath),
       repoRooted(handoffDir),
-      "rendered-review",
+      idPrefix,
       round,
       repoRooted(objectivePath),
       LOG_DIR,
