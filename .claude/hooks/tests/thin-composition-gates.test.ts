@@ -105,7 +105,17 @@ status: approved
 <!-- /section -->
 `;
 
-const candidateMap = (thinForm: string | undefined): string => JSON.stringify({
+// The same composition with the section selecting the image variant: the
+// base entry declares imageVariant, and thin_form resolution must follow the
+// entry that actually renders (review F3): a blank collection on the image
+// variant fails when the variant declares nothing, even when the base
+// declares, and passes when the variant declares even when the base does not.
+const candidateImageComposition = candidateComposition.replace(
+  '"component": "comp-features",\n        "shape"',
+  '"component": "comp-features",\n        "variant": "image",\n        "shape"',
+);
+
+const candidateMap = (thinForm: string | undefined, variant?: { baseThin?: string; variantThin?: string }): string => JSON.stringify({
   $schema: 'component-map-v1',
   components: {
     'comp-features': {
@@ -113,17 +123,46 @@ const candidateMap = (thinForm: string | undefined): string => JSON.stringify({
       status: 'needs-creation',
       source: 'content',
       category: 'layout',
-      ...(thinForm === undefined ? {} : { thin_form: thinForm }),
+      ...(variant !== undefined
+        ? {
+            astroComponent: 'layout/CompFeatures.astro',
+            status: 'matched',
+            imageVariant: 'comp-features-image',
+            ...(variant.baseThin === undefined ? {} : { thin_form: variant.baseThin }),
+          }
+        : (thinForm === undefined ? {} : { thin_form: thinForm })),
     },
+    ...(variant === undefined ? {} : {
+      'comp-features-image': {
+        astroComponent: 'layout/CompFeaturesImage.astro',
+        status: 'matched',
+        source: 'content',
+        category: 'layout',
+        imageVariantOf: 'comp-features',
+        ...(variant.variantThin === undefined ? {} : { thin_form: variant.variantThin }),
+      },
+    }),
   },
 }, null, 2);
 
-function candidateFixture(thinForm: string | undefined): string {
+const MINIMAL_COMPONENT = `---
+interface Props {
+  heading: string;
+  items?: { label?: string; value?: string }[];
+}
+const { heading, items = [] } = Astro.props;
+---
+<section><h2>{heading}</h2><ul>{items.map((item) => <li>{item.label}</li>)}</ul></section>
+`;
+
+function candidateFixture(thinForm: string | undefined, composition?: string, map?: string): string {
   const root = scratch();
-  write(root, 'compositions/service.json', candidateComposition);
+  write(root, 'compositions/service.json', composition ?? candidateComposition);
   write(root, 'content/alpha.md', blankMember('alpha'));
   write(root, 'content/beta.md', fullMember('beta'));
-  write(root, 'map/_component-map.json', candidateMap(thinForm));
+  write(root, 'map/_component-map.json', map ?? candidateMap(thinForm));
+  write(root, 'components/layout/CompFeatures.astro', MINIMAL_COMPONENT);
+  write(root, 'components/layout/CompFeaturesImage.astro', MINIMAL_COMPONENT);
   mkdirSync(join(root, 'assets'), { recursive: true });
   return root;
 }
@@ -135,6 +174,7 @@ function runCandidateBindings(root: string): SpawnSyncReturns<string> {
     join(root, 'content'),
     join(root, 'map/_component-map.json'),
     join(root, 'assets'),
+    '--component-root', join(root, 'components'),
   ], { encoding: 'utf8' });
 }
 
@@ -201,6 +241,28 @@ describe('check-candidate-bindings: blank collection props follow the declared t
       rmSync(root, { recursive: true, force: true });
     }
   });
+
+  test('a blank collection on a selected image variant fails when the variant declares nothing, even though the base declares', () => {
+    const root = candidateFixture(undefined, candidateImageComposition, candidateMap(undefined, { baseThin: 'comp-section-note' }));
+    try {
+      const res = runCandidateBindings(root);
+      expect(res.status).toBe(1);
+      expect(res.stdout).toMatch(/alpha types blank-shown items/);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test('a blank collection on a selected image variant passes when the variant declares, even though the base does not', () => {
+    const root = candidateFixture(undefined, candidateImageComposition, candidateMap(undefined, { variantThin: 'comp-section-note' }));
+    try {
+      const res = runCandidateBindings(root);
+      expect(res.stdout + res.stderr).not.toMatch(/alpha types blank-shown items/);
+      expect(res.status, res.stdout + res.stderr).toBe(0);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -209,7 +271,7 @@ describe('check-candidate-bindings: blank collection props follow the declared t
 
 // Minimal template project: one list-items section, shown [heading, items],
 // the member data carrying the heading and no items key.
-function coverageFixture(opts: { withLibrary: boolean; thinForm?: string }): string {
+function coverageFixture(opts: { withLibrary: boolean; thinForm?: string; variant?: { baseThin?: string; variantThin?: string } }): string {
   const root = scratch();
   write(root, 'project/.page-map.json', JSON.stringify([
     {
@@ -242,6 +304,7 @@ function coverageFixture(opts: { withLibrary: boolean; thinForm?: string }): str
         {
           order: 1,
           component: 'comp-features',
+          ...(opts.variant === undefined ? {} : { variant: 'image' }),
           shape: 'list-items',
           content_mapping: 'types',
           binding: {
@@ -267,8 +330,23 @@ function coverageFixture(opts: { withLibrary: boolean; thinForm?: string }): str
           status: 'needs-creation',
           source: 'content',
           category: 'layout',
-          ...(opts.thinForm === undefined ? {} : { thin_form: opts.thinForm }),
+          ...(opts.variant === undefined
+            ? (opts.thinForm === undefined ? {} : { thin_form: opts.thinForm })
+            : {
+                imageVariant: 'comp-features-image',
+                ...(opts.variant.baseThin === undefined ? {} : { thin_form: opts.variant.baseThin }),
+              }),
         },
+        ...(opts.variant === undefined ? {} : {
+          'comp-features-image': {
+            astroComponent: '',
+            status: 'needs-creation',
+            source: 'content',
+            category: 'layout',
+            imageVariantOf: 'comp-features',
+            ...(opts.variant.variantThin === undefined ? {} : { thin_form: opts.variant.variantThin }),
+          },
+        }),
       },
     }, null, 2));
   }
@@ -314,6 +392,27 @@ describe('verify-composition-coverage: blank collection props follow the declare
       const res = runCoverage(root, false);
       expect(res.status).toBe(1);
       expect(res.stdout + res.stderr).toMatch(/items/);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test('a blank collection on a selected image variant fails when the variant declares nothing, even though the base declares', () => {
+    const root = coverageFixture({ withLibrary: true, variant: { baseThin: 'comp-section-note' } });
+    try {
+      const res = runCoverage(root, true);
+      expect(res.status).toBe(1);
+      expect(res.stdout + res.stderr).toMatch(/items/);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test('a blank collection on a selected image variant passes when the variant declares, even though the base does not', () => {
+    const root = coverageFixture({ withLibrary: true, variant: { variantThin: 'comp-section-note' } });
+    try {
+      const res = runCoverage(root, true);
+      expect(res.status, res.stdout + res.stderr).toBe(0);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
@@ -420,7 +519,7 @@ describe('check-extracted-entries: blank collection props follow the declared th
 // The fixture project mirrors what the gate reads at post-build time:
 // compositions naming one thin-form section, page data holding the member
 // counts, a component library map declaring thin_form, and dist HTML.
-function thinStateProject(root: string, opts: { count: number; distState: string | null | 'absent-attr' }): void {
+function thinStateProject(root: string, opts: { count: number; distState: string | null | 'absent-attr'; variant?: { baseThin?: string; variantThin?: string } }): void {
   write(root, 'project/.page-map.json', JSON.stringify([
     {
       route: '/services/alpha/',
@@ -453,6 +552,7 @@ function thinStateProject(root: string, opts: { count: number; distState: string
         {
           order: 1,
           component: 'comp-features',
+          ...(opts.variant === undefined ? {} : { variant: 'image' }),
           shape: 'list-items',
           content_mapping: 'types',
           binding: {
@@ -469,13 +569,32 @@ function thinStateProject(root: string, opts: { count: number; distState: string
   write(root, 'library/_component-map.json', JSON.stringify({
     $schema: 'component-map-v1',
     components: {
-      'comp-features': {
-        astroComponent: '',
-        status: 'needs-creation',
-        source: 'content',
-        category: 'layout',
-        thin_form: 'comp-section-note',
-      },
+      'comp-features': opts.variant === undefined
+        ? {
+            astroComponent: '',
+            status: 'needs-creation',
+            source: 'content',
+            category: 'layout',
+            thin_form: 'comp-section-note',
+          }
+        : {
+            astroComponent: '',
+            status: 'needs-creation',
+            source: 'content',
+            category: 'layout',
+            imageVariant: 'comp-features-image',
+            ...(opts.variant.baseThin === undefined ? {} : { thin_form: opts.variant.baseThin }),
+          },
+      ...(opts.variant === undefined ? {} : {
+        'comp-features-image': {
+          astroComponent: '',
+          status: 'needs-creation',
+          source: 'content',
+          category: 'layout',
+          imageVariantOf: 'comp-features',
+          ...(opts.variant.variantThin === undefined ? {} : { thin_form: opts.variant.variantThin }),
+        },
+      }),
     },
   }, null, 2));
   const stateAttr = opts.distState === 'absent-attr' ? '' : ` data-state="${opts.distState}"`;
@@ -578,6 +697,33 @@ describe('verify-thin-state: the post-build data-state check', () => {
       const res = runThinState(root);
       expect(res.status).toBe(1);
       expect(res.stderr + res.stdout).toMatch(/THIN_STATE|data-state/);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+
+  test('red: an empty-member section on an image variant that declares is judged even though the base does not', () => {
+    const root = scratch();
+    try {
+      // the variant declares thin_form, the base does not; dist carries no
+      // data-state at all, so the gate must fire THIN_STATE_MISMATCH — it
+      // judges nothing when it reads the base entry alone
+      thinStateProject(root, { count: 0, distState: 'absent-attr', variant: { variantThin: 'comp-section-note' } });
+      const res = runThinState(root);
+      expect(res.status).toBe(1);
+      expect(res.stderr + res.stdout).toMatch(/THIN_STATE_MISMATCH/);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test('an empty-member section on an image variant declaring nothing is not judged, even though the base declares', () => {
+    const root = scratch();
+    try {
+      thinStateProject(root, { count: 0, distState: 'absent-attr', variant: { baseThin: 'comp-section-note' } });
+      const res = runThinState(root);
+      expect(res.status, res.stdout + res.stderr).toBe(0);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
