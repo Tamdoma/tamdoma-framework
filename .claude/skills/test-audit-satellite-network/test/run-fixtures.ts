@@ -4070,7 +4070,7 @@ async function run(): Promise<CaseResult[]> {
       const site = makeSite('site-1');
       writeDilutorsManifest(site, 'site-1', ['home'], () => dilutorBase + '/flaky');
       try {
-        const readiness = await runPerSite(perSiteHandoff('site-1', site));
+        const readiness = await runPerSite(perSiteHandoff('site-1', site), { dilutorRetryWaitsMs: [1, 1] });
         const row = readiness.checks.find((check) => check.id === 'check-dilutor-liveness');
         const one = row === undefined ? undefined : (JSON.parse(row.details) as { urls: Array<{ outcome: string; attempts: number }> }).urls[0];
         if (!(one && one.outcome === 'live' && one.attempts === 2 && dilutorRequests.filter((path) => path === '/flaky').length === 2)) fail('retry then pass, two requests');
@@ -4092,16 +4092,16 @@ async function run(): Promise<CaseResult[]> {
         fail('runPerSite did not halt');
       } catch (error) {
         if (!(error instanceof CheckResultHalt && error.code === 'DILUTOR_LIVENESS_UNVERIFIED')) throw error;
-        const details = JSON.parse(error.checkResult.details) as { urls: Array<{ url: string; status: number; outcome: string }> };
+        const details = JSON.parse(error.checkResult.details) as { urls: Array<{ url: string; status: number; outcome: string; attempts: number }> };
         const byUrl = new Map(details.urls.map((entry) => [entry.url, entry]));
         const challenge = byUrl.get(dilutorBase + '/challenge');
         const forbidden = byUrl.get(dilutorBase + '/forbidden');
         const ratelimited = byUrl.get(dilutorBase + '/ratelimited');
         const live = byUrl.get(dilutorBase + '/live');
-        if (!(challenge && challenge.outcome === 'challenge' && challenge.status === 200
-          && forbidden && forbidden.status === 403 && forbidden.outcome === 'unverified'
-          && ratelimited && ratelimited.status === 429 && ratelimited.outcome === 'unverified'
-          && live && live.outcome === 'live')) fail('unverified urls named with status, live url still probed');
+        if (!(challenge && challenge.outcome === 'challenge' && challenge.status === 200 && challenge.attempts === 1
+          && forbidden && forbidden.status === 403 && forbidden.outcome === 'unverified' && forbidden.attempts === 1
+          && ratelimited && ratelimited.status === 429 && ratelimited.outcome === 'unverified' && ratelimited.attempts === 1
+          && live && live.outcome === 'live' && live.attempts === 1)) fail('unverified urls named with status, one attempt each, live url still probed');
         return 'pass' as const;
       }
   }));
@@ -4112,7 +4112,7 @@ async function run(): Promise<CaseResult[]> {
       const site = makeSite('site-1', { pages: 2 });
       writeDilutorsManifest(site, 'site-1', ['p1', 'p2'], (slug) => dilutorBase + (slug === 'p1' ? '/missing' : '/down'));
       try {
-        await runPerSite(perSiteHandoff('site-1', site));
+        await runPerSite(perSiteHandoff('site-1', site), { dilutorRetryWaitsMs: [1, 1] });
         fail('runPerSite did not halt');
       } catch (error) {
         if (!(error instanceof CheckResultHalt && error.code === 'DILUTOR_LIVENESS_FAILED')) throw error;
@@ -4120,9 +4120,9 @@ async function run(): Promise<CaseResult[]> {
         const missing = details.urls.find((entry) => entry.url === dilutorBase + '/missing');
         const down = details.urls.find((entry) => entry.url === dilutorBase + '/down');
         if (!(missing && missing.outcome === 'dead' && missing.reason === 'status-404' && missing.attempts === 1
-          && down && down.outcome === 'dead' && down.reason === 'status-500' && down.attempts === 2
+          && down && down.outcome === 'dead' && down.reason === 'status-500' && down.attempts === 3
           && dilutorRequests.filter((path) => path === '/missing').length === 1
-          && dilutorRequests.filter((path) => path === '/down').length === 2)) fail('dead reasons and attempt counts');
+          && dilutorRequests.filter((path) => path === '/down').length === 3)) fail('dead reasons and attempt counts');
         return 'pass' as const;
       }
   }));
@@ -4145,7 +4145,7 @@ async function run(): Promise<CaseResult[]> {
       }
   }));
 
-  results.push(await captureCase('dilutor liveness connection failure retries once then halts dead', async () => {
+  results.push(await captureCase('dilutor liveness connection failure retries with spaced waits then halts unverified', async () => {
       reset();
       const dead = Bun.serve({ port: 0, hostname: '127.0.0.1', fetch: () => new Response('x') });
       const deadPort = dead.port;
@@ -4153,34 +4153,35 @@ async function run(): Promise<CaseResult[]> {
       const site = makeSite('site-1', { pages: 1 });
       writeDilutorsManifest(site, 'site-1', ['p1'], () => 'http://127.0.0.1:' + String(deadPort) + '/gone');
       try {
-        await runPerSite(perSiteHandoff('site-1', site));
+        await runPerSite(perSiteHandoff('site-1', site), { dilutorRetryWaitsMs: [1, 1] });
         fail('runPerSite did not halt');
       } catch (error) {
-        if (!(error instanceof CheckResultHalt && error.code === 'DILUTOR_LIVENESS_FAILED')) throw error;
-        const details = JSON.parse(error.checkResult.details) as { urls: Array<{ reason: string; attempts: number }> };
+        if (!(error instanceof CheckResultHalt && error.code === 'DILUTOR_LIVENESS_UNVERIFIED')) throw error;
+        const details = JSON.parse(error.checkResult.details) as { urls: Array<{ outcome: string; reason: string; attempts: number; error_code?: string }> };
         const row = details.urls[0];
-        if (!(row && row.reason === 'connection_failure' && row.attempts === 2)) fail('connection failure retried once');
+        if (!(row && row.outcome === 'unverified' && row.reason === 'connection_failure' && row.attempts === 3 && row.error_code === 'ECONNREFUSED')) fail('connection failure retried to unverified with error_code, three attempts');
         return 'pass' as const;
       }
   }));
 
-  results.push(await captureCase('dilutor liveness timeout retries once then halts dead', async () => {
+  results.push(await captureCase('dilutor liveness timeout retries with spaced waits then halts unverified', async () => {
       reset();
       const site = makeSite('site-1', { pages: 1 });
       writeDilutorsManifest(site, 'site-1', ['p1'], () => dilutorBase + '/hang');
       // Injected probe bound (satellite-test-waits): each fetch aborts after
-      // 250 ms instead of the exported DILUTOR_TIMEOUT_MS default. The
-      // elapsed check fails when the bound never reaches the probe.
+      // 250 ms instead of the exported DILUTOR_TIMEOUT_MS default, and the
+      // injected waits stand in for the real 1 s/2 s spacing. The elapsed
+      // check fails when the bound never reaches the probe.
       const t0 = Date.now();
       try {
-        await runPerSite(perSiteHandoff('site-1', site), { dilutorTimeoutMs: 250 });
+        await runPerSite(perSiteHandoff('site-1', site), { dilutorTimeoutMs: 250, dilutorRetryWaitsMs: [1, 1] });
         fail('runPerSite did not halt');
       } catch (error) {
-        if (!(error instanceof CheckResultHalt && error.code === 'DILUTOR_LIVENESS_FAILED')) throw error;
+        if (!(error instanceof CheckResultHalt && error.code === 'DILUTOR_LIVENESS_UNVERIFIED')) throw error;
         if (Date.now() - t0 >= 15000) fail('injected probe bound applied');
-        const details = JSON.parse(error.checkResult.details) as { urls: Array<{ reason: string; attempts: number }> };
+        const details = JSON.parse(error.checkResult.details) as { urls: Array<{ outcome: string; reason: string; attempts: number }> };
         const row = details.urls[0];
-        if (!(row && row.reason === 'timeout' && row.attempts === 2)) fail('timeout retried once');
+        if (!(row && row.outcome === 'unverified' && row.reason === 'timeout' && row.attempts === 3)) fail('timeout retried to unverified, three attempts');
         return 'pass' as const;
       }
   }));
