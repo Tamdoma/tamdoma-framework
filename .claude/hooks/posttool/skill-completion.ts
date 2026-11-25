@@ -92,7 +92,7 @@ import type { ParsedHandoff } from '../types';
 // pending type errors into this program. Same precedent as
 // validate-handoff-schema.ts and context-delivery.ts.
 const { evaluateAttempt, isUnitDispatch, supersedeReviewedArtifacts } = require('../../skills/_shared/scripts/unit-outcomes') as {
-  evaluateAttempt: (handoffPath: string, logPath: string | null) => Array<{ unit_id: string; disposition: string; evidence?: { missing?: string[] } }>;
+  evaluateAttempt: (handoffPath: string, logPath: string | null) => Array<{ unit_id: string; disposition: string; evidence?: { missing?: string[]; outputs?: string[] } }>;
   isUnitDispatch: (handoff: Record<string, unknown> | null | undefined) => boolean;
   supersedeReviewedArtifacts: (manifestDir: string, preReview: ReadonlyMap<string, string>, review: { attempt_id: string; log_path: string }) => string[];
 };
@@ -301,7 +301,7 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
   // verdict blocks on UNIT_OUTCOMES below and the blocked record stays
   // replayable, so recheck or a re-dispatch closes the same attempt.
   const unitOutcomeEvidence: string[] = [];
-  let unitOutcomes: Array<{ unit_id: string; disposition: string; evidence?: { missing?: string[] } }> = [];
+  let unitOutcomes: Array<{ unit_id: string; disposition: string; evidence?: { missing?: string[]; outputs?: string[] } }> = [];
   if (isHandoffSkill && isUnitDispatch(handoff)) {
     try {
       unitOutcomes = evaluateAttempt(argsPath, logPath);
@@ -540,7 +540,14 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
     }
     if (completion.disposition !== 'blocked' && completion.commitPosition !== null) {
       try {
-        commitVerifiedStepOutputs(dispatch, skillName, argsPath, handoff, openedAt, completion.commitPosition);
+        // The freeze scan widens with every output the log declares for the
+        // units it marks done: package files a unit wrote beside its
+        // work-item path sit outside the admission baseline's file roots and
+        // are otherwise never frozen candidates.
+        const doneUnitOutputs = unitOutcomes
+          .filter((outcome) => doneUnits.includes(outcome.unit_id))
+          .flatMap((outcome) => outcome.evidence?.outputs ?? []);
+        commitVerifiedStepOutputs(dispatch, skillName, argsPath, handoff, openedAt, completion.commitPosition, doneUnitOutputs);
       } catch (error) {
         console.error(`[skill-completion] step commit warning: ${(error as Error).message}`);
       }
@@ -634,7 +641,8 @@ function commitVerifiedStepOutputs(
   argsPath: string,
   handoff: ParsedHandoff | null,
   openedAt: number | null,
-  position: CommitPosition | null
+  position: CommitPosition | null,
+  extraScanRoots: string[] = []
 ): void {
   const normalizedSkill = skillName.toLowerCase();
   if (normalizedSkill === 'manual' || normalizedSkill === 'internal' || position === null) {
@@ -644,7 +652,7 @@ function commitVerifiedStepOutputs(
   // Freeze before reading: the passed dispatch is a stale snapshot, so the
   // record is re-read after the freeze writes.
   if (dispatch !== null) {
-    freezeStepOutputs(dispatch.window_key);
+    freezeStepOutputs(dispatch.window_key, extraScanRoots);
   }
   const sources = commitSourcesFor(
     dispatch === null ? null : resolveDispatchByWindowKey(dispatch.window_key),

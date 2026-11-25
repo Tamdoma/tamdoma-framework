@@ -252,13 +252,14 @@ export function buildStepCommitSubject(blueprint: string | null, skill: string, 
 
 /**
  * Freeze the dispatch record's commit candidates at verified completion.
- * Re-runs git status -uall over the baseline roots, diffs against the
+ * Re-runs git status -uall over the baseline roots plus any extra scan
+ * roots the completion supplies, diffs against the
  * admission baseline, stamps overlap holds, and stores record.frozen.
  * Idempotent: a record with frozen set returns early; on failure sets
  * frozen_error and clears frozen. All git/file reads run outside the lock;
  * only the record write happens inside the strict mutation.
  */
-export function freezeStepOutputs(windowKey: string): void {
+export function freezeStepOutputs(windowKey: string, extraScanRoots: string[] = []): void {
   const record = readHookState(true).skill_dispatches?.[windowKey];
   if (record === undefined || record.frozen !== undefined) {
     return;
@@ -273,9 +274,13 @@ export function freezeStepOutputs(windowKey: string): void {
     return;
   }
 
-  const status: GitResult<string | string[]> = baseline.roots.length === 0
+  // The scan widens beyond the admission roots with completion-time roots
+  // (the verified units' log-declared outputs): package files a unit wrote
+  // beside its work-item path are otherwise invisible to the baseline diff.
+  const scanRoots = [...new Set([...baseline.roots, ...normalizeDeclared(extraScanRoots)])];
+  const status: GitResult<string | string[]> = scanRoots.length === 0
     ? { ok: true, value: [] }
-    : runWithLockRetry(() => gitStatusPorcelain(baseline.roots.map(literal)));
+    : runWithLockRetry(() => gitStatusPorcelain(scanRoots.map(literal)));
   if (!status.ok) {
     writeFrozenError(windowKey, status.error ?? 'git status failed');
     return;
