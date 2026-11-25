@@ -23,25 +23,25 @@ test('offer-privacy runner reports every failing case', () => {
   const scratch = mkdtempSync(join(tmpdir(), 'offer-privacy-reporting-'));
   try {
     // One real case dir; duplicate it under two names so two cases can fail.
-    for (const name of ['vendor-purpose-split-own', 'vendor-purpose-split-shared']) {
-      cpSync(join(import.meta.dir, 'vendor-purpose-split'), join(scratch, name), { recursive: true });
+    for (const name of ['privacy-text-split-own', 'privacy-text-split-shared']) {
+      cpSync(join(import.meta.dir, 'privacy-text-split'), join(scratch, name), { recursive: true });
     }
     expect(run(scratch).status).toBe(0);
 
     // Flip the expected split outcome: -own expects offer-b shared (it owns),
-    // -shared expects offer-a own (its vendors match the shared page).
-    mutate(join(scratch, 'vendor-purpose-split-own'), (f) => {
+    // -shared expects offer-a own (its privacy text matches the shared page).
+    mutate(join(scratch, 'privacy-text-split-own'), (f) => {
       (f.privacy as Record<string, string>)['offer-b'] = 'shared';
     });
-    mutate(join(scratch, 'vendor-purpose-split-shared'), (f) => {
+    mutate(join(scratch, 'privacy-text-split-shared'), (f) => {
       (f.privacy as Record<string, string>)['offer-a'] = 'own';
     });
 
     const res = run(scratch);
     const output = (res.stdout ?? '') + (res.stderr ?? '');
     expect(res.status).toBe(1);
-    expect(output).toContain('[FAIL] vendor-purpose-split-own');
-    expect(output).toContain('[FAIL] vendor-purpose-split-shared');
+    expect(output).toContain('[FAIL] privacy-text-split-own');
+    expect(output).toContain('[FAIL] privacy-text-split-shared');
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }

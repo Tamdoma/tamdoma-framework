@@ -1,0 +1,42 @@
+{
+  "seeds": {
+    "project/src/pages/privacy.astro": "---\nexport const prerender = true;\n---\n<html>shared privacy</html>\n"
+  },
+  "shared": {
+    "content": "<!-- section: hero-minimal -->\n# Privacy Policy\n\nLast updated: September 2026\n\n<!-- section: legal-body -->\n## How we handle your information\n\nWe collect your name and email only to answer service requests. Formspark processes the form for form delivery and lead notification. Cloudflare hosts the site.\n\nWe never sell visitor details.",
+    "route": "/privacy",
+    "metaTitle": "Privacy",
+    "metaDescription": "How Fixture Co handles visitor data"
+  },
+  "offers": [
+    {
+      "slug": "offer-a",
+      "variants": [
+        "a"
+      ],
+      "privacy": {
+        "content": "# Privacy Policy\n\nLast updated: September 2026\n\n## How we handle your information\n\nWe collect your name and email only to answer service requests. Formspark processes the form for form delivery and lead notification. Cloudflare hosts the site.\n\nWe never sell visitor details."
+      },
+      "reservedAt": "2026-09-01T09:00:00Z"
+    },
+    {
+      "slug": "offer-b",
+      "variants": [
+        "a"
+      ],
+      "privacy": {
+        "content": "# Privacy Policy\n\nLast updated: October 2026\n\n## How we handle your information\n\nWe collect your name and email to book the free inspection. Formspark processes the form for form delivery and ad analytics. Cloudflare hosts the site.\n\nWe never sell visitor details."
+      },
+      "reservedAt": "2026-10-01T09:00:00Z"
+    }
+  ],
+  "privacy": {
+    "offer-a": "shared",
+    "offer-b": "own"
+  },
+  "variantRedirect": {
+    "slug": "offer-b",
+    "variant": "a",
+    "siteUrl": "https://hub.example.com"
+  }
+}

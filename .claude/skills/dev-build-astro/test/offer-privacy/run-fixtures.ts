@@ -4,23 +4,29 @@
  *
  * Each case dir holds fixture.json:
  *   seeds   — map of "<spec|project>/<rel>" -> file content to plant
+ *   shared  — the shared site's privacy unit: writer markdown body, route and
+ *             meta; the runner derives src/data/pages/privacy.json from it
+ *             through the real secondary page-data CLI
  *   offers  — legs run in order: a real reserveOffer() call, then the privacy
- *             split model below
+ *             split model below; each leg's privacy carries its policy text
  *   privacy — map slug -> "shared" | "own", the expected split outcome
  *
  * The split model is the minimal executable form of the privacy rule in
  * subroutines/phases/page-assembly.md (Offer-Scoped Paths > Privacy split):
- * compare the offer's vendors and each vendor's purposes (its extracted
- * src/offers/<slug>/data/pages/privacy.json) with the shared
- * /privacy page's vendors (src/data/pages/privacy.json). Equal -> link /privacy, shared
- * consent. Differ -> write src/pages/<slug>/privacy.astro, link
- * /<slug>/privacy, and load the offer's own src/offers/<slug>/consent.json.
+ * compare the offer's privacy policy text (the `content` of its
+ * src/offers/<slug>/data/pages/privacy.json) with the shared /privacy page's
+ * `content` in src/data/pages/privacy.json. Neither lane carries a structured
+ * vendor list, so text identity apart from trailing whitespace is the
+ * comparison. Match -> link /privacy, shared consent. Differ -> write
+ * src/pages/<slug>/privacy.astro, link /<slug>/privacy, and load the offer's
+ * own src/offers/<slug>/consent.json.
  * Each fixture also renders one variant page form and asserts its _redirect
  * carries form key plus variant (AC12).
  * ponytail: the subroutine docs are agent-executed; DOC_CONTRACTS greps
  * page-assembly.md for the literals the model relies on so doc drift fails.
  */
 import { createHash } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -28,11 +34,13 @@ import { reserveOffer } from '../../scripts/reserve-offer';
 
 const FIXTURE_ROOT = process.env.OFFER_PRIVACY_FIXTURE_ROOT || join(import.meta.dir);
 const SKILL_ROOT = join(import.meta.dir, '..', '..');
+const REPO_ROOT = join(import.meta.dir, '..', '..', '..', '..', '..');
+const SECONDARY_CLI = join(REPO_ROOT, '.claude/skills/dev-build-astro/scripts/extract-template-family.ts');
 
 const DOC_CONTRACTS: Record<string, string[]> = {
   'subroutines/phases/page-assembly.md': [
-    'vendors',
-    'purposes',
+    'content',
+    'src/data/pages/privacy.json',
     'src/pages/<slug>/privacy.astro',
     'src/offers/<slug>/consent.json',
     'src/offers/<slug>/data/pages/privacy.json',
@@ -40,20 +48,23 @@ const DOC_CONTRACTS: Record<string, string[]> = {
   ],
 };
 
-interface Vendor {
-  name: string;
-  purposes: string[];
-}
-
 interface OfferLeg {
   slug: string;
   variants: string[];
-  vendors: Vendor[];
+  privacy: { content: string };
   reservedAt: string;
+}
+
+interface SharedPrivacy {
+  content: string;
+  route: string;
+  metaTitle: string;
+  metaDescription: string;
 }
 
 interface Fixture {
   seeds?: Record<string, string>;
+  shared: SharedPrivacy;
   offers?: OfferLeg[];
   privacy?: Record<string, 'shared' | 'own'>;
   variantRedirect?: { slug: string; variant: string; siteUrl: string };
@@ -75,14 +86,54 @@ function hashFile(path: string): string | null {
   return existsSync(path) ? createHash('sha1').update(readFileSync(path)).digest('hex') : null;
 }
 
-/** Equal when the vendor set and every vendor's purposes match (order-insensitive). */
-function sameVendors(a: Vendor[], b: Vendor[]): boolean {
-  const canon = (vendors: Vendor[]): string =>
-    vendors
-      .map((v) => `${v.name}:${[...v.purposes].sort().join(',')}`)
-      .sort()
-      .join('|');
-  return canon(a) === canon(b);
+/**
+ * Derive the shared /privacy page data exactly as the website lane derives
+ * it: a writer unit with section markers through the secondary page-data CLI.
+ * Returns nothing; the data file lands at <outDir>/src/data/pages/privacy.json.
+ */
+function deriveSharedPrivacy(outDir: string, shared: SharedPrivacy, caseName: string): void {
+  const writerPage = [
+    '---',
+    'created: 2026-09-01',
+    'skill: write-content',
+    'status: approved',
+    'business: "Fixture Co"',
+    'page_type: legal',
+    'slug: "privacy"',
+    `route: "${shared.route}"`,
+    '---',
+    '',
+    shared.content,
+    '',
+  ].join('\n');
+  plant(outDir, 'writer/legal-pages/privacy.md', writerPage);
+  plant(outDir, 'members.json', JSON.stringify(['privacy']) + '\n');
+  plant(
+    outDir,
+    'manifest.yaml',
+    ['blueprint: fixture', 'units:', '  - unit_id: privacy', '    path: legal-pages/privacy.md', `    route: ${shared.route}`, '    status: complete', ''].join('\n')
+  );
+  plant(outDir, 'meta.json', JSON.stringify({ [shared.route]: { title: shared.metaTitle, description: shared.metaDescription } }) + '\n');
+  const res = spawnSync(
+    'bun',
+    [
+      SECONDARY_CLI,
+      '--family', 'pages',
+      '--kind', 'secondary',
+      '--members', join(outDir, 'members.json'),
+      '--writer-manifest', join(outDir, 'manifest.yaml'),
+      '--writer', join(outDir, 'writer'),
+      '--meta-lookup', join(outDir, 'meta.json'),
+      '--out', join(outDir, 'out'),
+    ],
+    { cwd: REPO_ROOT, encoding: 'utf8' }
+  );
+  assert(res.status === 0, `${caseName}: secondary derivation of the shared privacy unit failed: ${res.stderr ?? ''}${res.stdout ?? ''}`);
+}
+
+/** Same privacy policy text apart from trailing whitespace means the same declared processing. */
+function samePrivacyText(a: string, b: string): boolean {
+  return a.trimEnd() === b.trimEnd();
 }
 
 /**
@@ -94,10 +145,12 @@ function applyPrivacySplit(projectRoot: string, slug: string): 'shared' | 'own' 
   assert(existsSync(offerPrivacyPath), `${slug}: missing offer privacy data at ${offerPrivacyPath}`);
   const sharedPrivacyPath = join(projectRoot, 'src', 'data', 'pages', 'privacy.json');
   assert(existsSync(sharedPrivacyPath), 'shared /privacy page data missing at src/data/pages/privacy.json');
-  const offerVendors = (JSON.parse(readFileSync(offerPrivacyPath, 'utf8')) as { vendors: Vendor[] }).vendors;
-  const sharedVendors = (JSON.parse(readFileSync(sharedPrivacyPath, 'utf8')) as { vendors: Vendor[] }).vendors;
+  const offerContent = (JSON.parse(readFileSync(offerPrivacyPath, 'utf8')) as { content: string }).content;
+  const sharedContent = (JSON.parse(readFileSync(sharedPrivacyPath, 'utf8')) as { content: string }).content;
+  assert(typeof offerContent === 'string', `${slug}: offer privacy data carries no content string`);
+  assert(typeof sharedContent === 'string', 'shared /privacy page data carries no content string');
 
-  if (sameVendors(offerVendors, sharedVendors)) return 'shared';
+  if (samePrivacyText(offerContent, sharedContent)) return 'shared';
 
   const privacyPage = ['---', 'export const prerender = true;', '---', `<html data-offer="${slug}">offer privacy</html>`, ''].join('\n');
   plant(projectRoot, `src/pages/${slug}/privacy.astro`, privacyPage);
@@ -147,6 +200,14 @@ function runCase(name: string, fixture: Fixture, root: string): void {
     plant(root, rel, content);
   }
 
+  // The shared privacy data is the real derivation of the fixture's writer
+  // unit, never a hand-written data file.
+  const deriveDir = join(root, 'derive');
+  mkdirSync(deriveDir, { recursive: true });
+  deriveSharedPrivacy(deriveDir, fixture.shared, name);
+  const derivedPrivacy = readFileSync(join(deriveDir, 'out', 'src', 'data', 'pages', 'privacy.json'), 'utf8');
+  plant(projectRoot, 'src/data/pages/privacy.json', derivedPrivacy);
+
   const sharedPrivacyBefore = hashFile(join(projectRoot, 'src', 'pages', 'privacy.astro'));
   const sharedPrivacyDataBefore = hashFile(join(projectRoot, 'src', 'data', 'pages', 'privacy.json'));
 
@@ -162,12 +223,12 @@ function runCase(name: string, fixture: Fixture, root: string): void {
     assert(reserve.ok === true, `${name}: reserveOffer(${leg.slug}) failed: ${JSON.stringify(reserve)}`);
 
     // Model content-extraction's offer output: the privacy data lands at
-    // the offer's data root after reservation, carrying the offer's vendor
-    // list.
+    // the offer's data root after reservation, carrying the offer's policy
+    // text as written.
     plant(
       projectRoot,
       `src/offers/${leg.slug}/data/pages/privacy.json`,
-      JSON.stringify({ vendors: leg.vendors }) + '\n'
+      JSON.stringify(leg.privacy) + '\n'
     );
 
     const outcome = applyPrivacySplit(projectRoot, leg.slug);
@@ -188,8 +249,8 @@ function runCase(name: string, fixture: Fixture, root: string): void {
       assert(index.includes(`href="/${leg.slug}/privacy"`), `${name}: ${leg.slug} index does not link its own privacy`);
       assert(index.includes(`data-consent-src="/offers/${leg.slug}/consent.json"`), `${name}: ${leg.slug} index does not load its own consent config`);
     } else {
-      assert(!existsSync(ownPrivacy), `${name}: ${leg.slug} wrote a privacy page despite matching vendors`);
-      assert(!existsSync(ownConsent), `${name}: ${leg.slug} wrote a consent config despite matching vendors`);
+      assert(!existsSync(ownPrivacy), `${name}: ${leg.slug} wrote a privacy page despite a matching privacy text`);
+      assert(!existsSync(ownConsent), `${name}: ${leg.slug} wrote a consent config despite a matching privacy text`);
       assert(index.includes('href="/privacy"'), `${name}: ${leg.slug} index does not link the shared /privacy`);
     }
   }
