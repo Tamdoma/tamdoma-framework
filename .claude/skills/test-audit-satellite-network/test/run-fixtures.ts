@@ -2352,9 +2352,10 @@ const reviewManifest = (networkRoot: string): ReviewManifest =>
   loadYaml(readFileSync(join(networkRoot, '08-review', 'review-manifest.yaml'), 'utf8')) as ReviewManifest;
 const reviewAssignments = (networkRoot: string): { batches: Array<{ batch_id: number; unit_ids: string[] }> } =>
   loadYaml(readFileSync(join(networkRoot, '08-review', '_batch-assignments.yaml'), 'utf8')) as { batches: Array<{ batch_id: number; unit_ids: string[] }> };
-// handoffs/request.json (the resume request record) is not a batch handoff.
+const reviewHandoffName = (networkId: string, round: number, batch: number): string =>
+  `rendered-review-${networkId}-r${round}-b${batch}.json`;
 const reviewHandoffs = (networkRoot: string): string[] =>
-  existsSync(join(networkRoot, '08-review', 'handoffs')) ? readdirSync(join(networkRoot, '08-review', 'handoffs')).filter((name) => /^rendered-review-r\d+-b\d+\.json$/.test(name)).sort() : [];
+  existsSync(join(networkRoot, '08-review', 'handoffs')) ? readdirSync(join(networkRoot, '08-review', 'handoffs')).filter((name) => name.endsWith('.json') && name.startsWith(`rendered-review-${basename(networkRoot)}-r`)).sort() : [];
 const captureManifest = (networkRoot: string, siteId: string): CaptureManifest =>
   readJsonFile<CaptureManifest>(join(networkRoot, siteId, '08-review', 'capture', 'manifest.json'));
 
@@ -4775,7 +4776,7 @@ async function run(): Promise<CaseResult[]> {
         const handoffFiles = reviewHandoffs(networkRoot);
         if (handoffFiles.length !== 1) fail('handoffFiles.length !== 1');
         const handoff = readJsonFile<Record<string, unknown>>(join(networkRoot, '08-review', 'handoffs', handoffFiles[0]));
-        if (handoff.phase !== 'network-rendered-review' || handoff.skill !== 'test-rendered-satellite-batch' || handoff.id !== 'rendered-review-r1-b1') fail("handoff.phase !== 'network-rendered-review' || handoff.skill !== 'test-rendered-satellite-batch' || handoff.id !== 'rendered-review-r1-b1'");
+        if (handoff.phase !== 'network-rendered-review' || handoff.skill !== 'test-rendered-satellite-batch' || `${String(handoff.id)}.json` !== reviewHandoffName(networkId, 1, 1)) fail('wrong rendered-review phase, skill or first-round ID');
         const items = ((handoff.work as Record<string, unknown>).items ?? []) as Array<Record<string, unknown>>;
         if (items.length !== 3) fail('items.length !== 3');
         if (!String(items[0].output_path).endsWith('site-1/08-review/site-review.json')) fail("!String(items[0].output_path).endsWith('site-1/08-review/site-review.json')");
@@ -4843,7 +4844,7 @@ async function run(): Promise<CaseResult[]> {
         const counts = assignments.batches.map((batch) => batch.unit_ids.length);
         if (JSON.stringify(counts) !== JSON.stringify([10, 10, 4])) fail('JSON.stringify(counts) !== JSON.stringify([10, 10, 4])');
         if (assignments.batches[0].unit_ids[0] !== 'site-1' || assignments.batches[2].unit_ids[2] !== 'site-23') fail("assignments.batches[0].unit_ids[0] !== 'site-1' || assignments.batches[2].unit_ids[2] !== 'site-23'");
-        const expectedIds = ['rendered-review-r1-b1.json', 'rendered-review-r1-b2.json', 'rendered-review-r1-b3.json'];
+        const expectedIds = [1, 2, 3].map((batch) => reviewHandoffName(networkId, 1, batch));
         if (JSON.stringify(reviewHandoffs(networkRoot)) !== JSON.stringify(expectedIds)) fail('JSON.stringify(reviewHandoffs(networkRoot)) !== JSON.stringify(expectedIds)');
 
         // Mark one review done, change another site's dist, reprep: every
@@ -4854,7 +4855,7 @@ async function run(): Promise<CaseResult[]> {
         rebindRecordDist(join(networkRoot, 'site-2'));
         const second = await prepareRenderedReview(networkId);
         if (second.handoffs.length !== 3 || second.units !== 24) fail('second.handoffs.length !== 3 || second.units !== 24');
-        if (second.handoffs.some((file) => !file.includes('rendered-review-r2-'))) fail("second.handoffs.some((file) => !file.includes('rendered-review-r2-'))");
+        if (second.handoffs.some((file, index) => basename(file) !== reviewHandoffName(networkId, 2, index + 1))) fail('second prep did not emit the three round-2 handoffs');
         const units2 = reviewManifest(networkRoot).units;
         if (units2.length !== 24) fail('units2.length !== 24');
         if (units2.find((unit) => unit.unit_id === 'site-1')?.review_only !== true) fail("units2.find((unit) => unit.unit_id === 'site-1')?.review_only !== true");
@@ -4890,7 +4891,7 @@ async function run(): Promise<CaseResult[]> {
         // site-2 writes a review but never reports (unfinished-with-file).
         await writeFreshSiteReview(networkId, 'site-1', { result: 'pass', findings: [] });
         await writeFreshSiteReview(networkId, 'site-2', { result: 'pass', findings: [] });
-        const handoff1 = join(networkRoot, '08-review', 'handoffs', 'rendered-review-r1-b1.json');
+        const handoff1 = join(networkRoot, '08-review', 'handoffs', reviewHandoffName(networkId, 1, 1));
         const log1 = join(networkRoot, '08-review', 'resume-log-1.md');
         writeText(log1, [
           '---',
@@ -4925,9 +4926,10 @@ async function run(): Promise<CaseResult[]> {
         const second = await prepareRenderedReview(networkId);
         if (second.units !== 2 || second.handoffs.length !== 1) fail('second.units/handoffs: ' + second.units + '/' + second.handoffs.length);
         const r2 = reviewHandoffs(networkRoot);
-        if (JSON.stringify(r2) !== JSON.stringify(['rendered-review-r1-b1.json', 'rendered-review-r2-b1.json'])) fail("JSON.stringify(r2) !== JSON.stringify(['rendered-review-r1-b1.json', 'rendered-review-r2-b1.json'])");
+        const expectedHandoffs = [reviewHandoffName(networkId, 1, 1), reviewHandoffName(networkId, 2, 1)];
+        if (JSON.stringify(r2) !== JSON.stringify(expectedHandoffs)) fail('resume must preserve round 1 and append round 2');
         const items = readJsonFile<{ work: { items: Array<Record<string, unknown>> } }>(
-          join(networkRoot, '08-review', 'handoffs', 'rendered-review-r2-b1.json')).work.items;
+          join(networkRoot, '08-review', 'handoffs', reviewHandoffName(networkId, 2, 1))).work.items;
         if (items.length !== 2 || items[0].unit_id !== 'site-2' || items[0].review_only !== true || items[1].unit_id !== 'network-variety') fail('r2 items are not site-2 + network-variety');
         // Resume must not recapture: the stub would rewrite manifest.json.
         for (const siteId of ['site-1', 'site-2']) {
@@ -4963,10 +4965,10 @@ async function run(): Promise<CaseResult[]> {
           '',
           '# log body',
         ].join('\n'));
-        evaluateAttempt(join(networkRoot, '08-review', 'handoffs', 'rendered-review-r2-b1.json'), log2);
+        evaluateAttempt(join(networkRoot, '08-review', 'handoffs', reviewHandoffName(networkId, 2, 1)), log2);
         const third = await prepareRenderedReview(networkId);
         if (third.units !== 0 || third.handoffs.length !== 0) fail('third.units !== 0 || third.handoffs.length !== 0');
-        if (reviewHandoffs(networkRoot).some((file) => !file.startsWith('rendered-review-r1-') && !file.startsWith('rendered-review-r2-'))) fail("reviewHandoffs(networkRoot).some((file) => !file.startsWith('rendered-review-r1-') && !file.startsWith('rendered-review-r2-'))");
+        if (JSON.stringify(reviewHandoffs(networkRoot)) !== JSON.stringify(expectedHandoffs)) fail('drained request created or removed a handoff');
         appendFileSync(join(networkRoot, 'site-1', '08-review', 'site-review.json'), ' ');
         const fourth = await prepareRenderedReview(networkId);
         if (fourth.units !== 1 || fourth.handoffs.length !== 1) fail('fourth.units !== 1 || fourth.handoffs.length !== 1');
@@ -5189,7 +5191,7 @@ async function run(): Promise<CaseResult[]> {
           '    findings: []',
           '---', '', '# log body'
         ].join('\n'));
-        evaluateAttempt(join(networkRoot, '08-review', 'handoffs', 'rendered-review-r1-b1.json'), log1);
+        evaluateAttempt(join(networkRoot, '08-review', 'handoffs', reviewHandoffName(networkId, 1, 1)), log1);
 
         // Partial resume: site-2 and network-variety re-dispatch under r2;
         // the log names every existing artifact including the narrowed
@@ -5222,7 +5224,7 @@ async function run(): Promise<CaseResult[]> {
           '    findings: []',
           '---', '', '# log body'
         ].join('\n'));
-        evaluateAttempt(join(networkRoot, '08-review', 'handoffs', 'rendered-review-r2-b1.json'), log2);
+        evaluateAttempt(join(networkRoot, '08-review', 'handoffs', reviewHandoffName(networkId, 2, 1)), log2);
         const third = await prepareRenderedReview(networkId, reviewPrepHandoff(networkId, controlRoot));
         if (third.units !== 0 || third.handoffs.length !== 0) fail('third.units !== 0 || third.handoffs.length !== 0');
         const facts3 = parseLogFacts(readFileSync(logPath, 'utf8'), contextFromHandoff(readJsonFile<ParsedHandoff>(join(controlRoot, '08-review-prep.json')), 'test-audit-satellite-network'));
@@ -5284,7 +5286,8 @@ async function run(): Promise<CaseResult[]> {
           resolve(repoRoot(), '.claude/skills/test-audit-satellite-network/scripts/prepare-rendered-review.ts'),
           bareId
         ], { encoding: 'utf8', env: { ...process.env, SATELLITE_REVIEW_CAPTURE_STUB: '1', TAMDOMA_TEST_SPEC_ROOT: REVIEW_SPEC_ROOT } });
-        if (run.status !== 0 || !/^units=1 handoffs=1\n\S+rendered-review-r1-b1\.json\n$/.test(run.stdout)) fail('bare run shape changed: status=' + String(run.status) + ' stdout=' + JSON.stringify(run.stdout));
+        const lines = run.stdout.trimEnd().split('\n');
+        if (run.status !== 0 || lines.length !== 2 || lines[0] !== 'units=1 handoffs=1' || basename(lines[1]) !== reviewHandoffName(bareId, 1, 1)) fail('bare run shape changed: status=' + String(run.status) + ' stdout=' + JSON.stringify(run.stdout));
         const bareLog = join(networkArtifactRoot(bareId), '08-review', 'logs');
         if (existsSync(bareLog) && readdirSync(bareLog).length !== 0) fail('bare run wrote a log');
         return 'pass' as const;
