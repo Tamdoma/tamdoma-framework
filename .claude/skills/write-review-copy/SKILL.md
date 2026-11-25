@@ -38,7 +38,7 @@ inputs:
       description: "Voice-of-customer research, read when the file exists"
     - key: unit_ids
       type: array
-      description: "Route website only: the unit ids whose pages the review may edit; omitted means the whole pages dir"
+      description: "The unit ids of the pages the review may edit; satellite ids are <site>/<slug>; omitted means the whole pages dir on the website route and the whole lane on the satellite route"
 routes:
   default:
     - lanes/website

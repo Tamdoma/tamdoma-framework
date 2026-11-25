@@ -22,7 +22,7 @@ Seven Sweeps is the reader's lens, not a checklist.
 - A claim no record supports is removed or narrowed to what the record supports, never left with a note.
 - Approved text is never edited, only listed under `## Approved-text conflicts`.
 - Titles are never edited.
-- Keep the structure the lane names. `check-review-edit.ts check` compares exactly: website — frontmatter, section markers, one `<!-- METADATA -->` delimiter line, approved spans; landing — `##` headings and the page title; pitch — structure outside `headline`/`body`/`narration`, and no empty prose field; satellite — the `[[BODY_LINK_HOST]]` sentinel count, the set of body link targets, the page title's value; every lane — no page goes missing. Every other rule on these pages the reviewer keeps by reading. On a finding, fix your own edit. Never restore from the before record.
+- Keep the structure the lane names. `check-review-edit.ts check` compares exactly: website — frontmatter, section markers, one `<!-- METADATA -->` delimiter line, approved spans; landing — `##` headings and the page title; pitch — structure outside `headline`/`body`/`narration`, and no empty prose field; satellite — the `[[BODY_LINK_HOST]]` sentinel count, the set of body link targets, the page title's value, bodies outside the review scope compared byte-wise (`body_changed_outside_scope`); every lane — no page goes missing. Every other rule on these pages the reviewer keeps by reading. On a finding, fix your own edit. Never restore from the before record.
 
 ## Log format
 
