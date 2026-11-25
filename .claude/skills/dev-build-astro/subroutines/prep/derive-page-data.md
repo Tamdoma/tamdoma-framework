@@ -21,13 +21,23 @@ inputs:
     - key: composition_maps_path
       type: path
       description: "Path to composition maps directory (custom/, templates/, _secondary-units.txt)"
-    - key: component_map
-      type: path
-      description: "Path to _component-map.json (inside the component_library_path directory); passed as --component-map on the derivation, which halts composition runs without it"
   optional:
     - key: meta_mapping_path
       type: path
       description: "Path to seo-planning meta-mapping.md. When bound, shared-data-prepass wrote src/data/shared/meta-lookup.json; required for status units"
+  variants:
+    - when:
+        blueprint:
+          - local-business-website
+          - national-brand-website
+          - ecommerce-website
+          - website/local-business-website
+          - website/national-brand-website
+          - website/ecommerce-website
+      required:
+        - key: component_library_path
+          type: path
+          description: "Path to the design component library directory (contains _component-map.json); the derivation runner's --component-map resolves inside it, and composition runs halt without it"
 outputs_written:
   - path: "[output_path]/src/data/"
     description: "Derived page data tree the writing phase's close commits"
@@ -68,7 +78,7 @@ offer lane keeps its batch-extraction flow.
 | `output_path` | path | Yes | Astro project root; the runner's `--project` |
 | `writer_content_path` | path | Yes | Writer deliverables folder; the runner's `--writer-content` (its `manifest.yaml` is the writer census) |
 | `composition_maps_path` | path | Yes | Composition maps dir; the runner's `--compositions` (`custom/` and `templates/` JSON, `_secondary-units.txt`, `assignment-manifest.json`) |
-| `component_map` | path | Yes | Path to `_component-map.json` inside the component library directory; passed as `--component-map`. Composition runs halt naming the absent component map without it |
+| `component_library_path` | path | Yes | Path to the component library directory; `_component-map.json` inside it passes as `--component-map`. Composition runs halt naming the absent component map without it |
 | `meta_mapping_path` | path | No | Binds the meta lookup: pass `--meta-lookup <output_path>/src/data/shared/meta-lookup.json` when that file exists; status units require a resolved meta lookup |
 
 ## Process
@@ -80,7 +90,7 @@ bun .claude/skills/dev-build-astro/scripts/derive-page-data.ts \
   --project <output_path> \
   --writer-content <writer_content_path> \
   --compositions <composition_maps_path> \
-  --component-map <component_map> \
+  --component-map <component_library_path>/_component-map.json \
   [--meta-lookup <output_path>/src/data/shared/meta-lookup.json]
 ```
 
