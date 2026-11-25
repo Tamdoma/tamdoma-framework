@@ -371,7 +371,7 @@ Patterns and pure modules for EmDash-backed projects (EmDash on Cloudflare Worke
 
 ### emdash/pattern-emdash-worker.ts
 
-**Purpose:** Cloudflare Worker entry: kit redirect table checked before the EmDash handler (file-like sources, off-site targets, 410s), `PluginBridge` re-exported, `createScheduledHandler()` wired; the response wrapper is the one owner of security headers and preview noindex, setting the merged map from `security-headers.json` on every path outside `/_emdash`, the compiled CSP (an upstream CSP on `/_emdash` is kept, the site CSP set there only when the response has none), and `X-Robots-Tag: noindex` on non-canonical hosts.
+**Purpose:** Cloudflare Worker entry as a `WorkerEntrypoint` class: kit redirect table checked before the EmDash handler (file-like sources, off-site targets, 410s), `PluginBridge` re-exported; `scheduled` awaits `ctx.exports.default.sweep(cron)` and `sweep` runs EmDash's own `createScheduledHandler()` unchanged through a collecting `waitUntil`, so the sweep reaches the cached pages a direct scheduled invocation cannot; the response wrapper is the one owner of security headers and preview noindex, setting the merged map from `security-headers.json` on every path outside `/_emdash`, the compiled CSP (an upstream CSP on `/_emdash` is kept, the site CSP set there only when the response has none), and `X-Robots-Tag: noindex` on non-canonical hosts.
 
 **Usage:** Copy byte-unchanged to `./src/worker.ts`; reads the conversion-written `./src/emdash/worker-redirects.json`, `./src/emdash/security-headers.json` and `./src/emdash/canonical-host.json`.
 

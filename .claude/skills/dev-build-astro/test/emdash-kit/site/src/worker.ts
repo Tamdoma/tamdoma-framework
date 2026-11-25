@@ -1,10 +1,11 @@
 /**
  * Cloudflare Worker entry (src/worker.ts in the project).
  *
- * Composition verified against @emdash-cms/cloudflare@1.0.1 src/worker.ts:
- * the package default is the Astro adapter's ExportedHandler plus its own
- * createScheduledHandler(); PluginBridge is re-exported so the sandbox
- * binding resolves against this entry module.
+ * The default export is a WorkerEntrypoint class: at the pinned
+ * @emdash-cms/cloudflare@1.0.1 its worker default carries only fetch
+ * (the Astro adapter's server entry) besides the scheduled handler, so the
+ * class serves fetch and scheduled and nothing else is lost. PluginBridge
+ * is re-exported so the sandbox binding resolves against this entry module.
  *
  * fetch checks the kit redirect table first: file-like sources and
  * off-site targets are not served by EmDash redirects. Everything else
@@ -14,9 +15,18 @@
  * D8) — kept as an upstream CSP on /_emdash paths where core already set
  * one, set only when the response has none — and X-Robots-Tag: noindex
  * when the request host is not the canonical host.
+ *
+ * A cron scheduled invocation runs without cache involvement, so a purge
+ * there clears nothing; the sweep must run as an RPC method on the default
+ * entrypoint, whose purge reaches cached pages. scheduled awaits
+ * ctx.exports.default.sweep(cron); sweep runs EmDash's own
+ * createScheduledHandler() unchanged, feeding it a waitUntil that collects
+ * its promises and returning after they settle, so the awaited event ends
+ * only when the sweep's work has. No props are passed.
  */
 
-import type { ExportedHandler } from "@cloudflare/workers-types";
+import type { ExecutionContext, ScheduledController } from "@cloudflare/workers-types";
+import { WorkerEntrypoint } from "cloudflare:workers";
 import emdashHandler, {
   createScheduledHandler,
   PluginBridge,
@@ -77,9 +87,8 @@ function wrapResponse(response: Response, request: Request): Response {
   return wrapped;
 }
 
-export default {
-  ...emdashHandler,
-  async fetch(request, env, ctx) {
+export default class KitWorker extends WorkerEntrypoint {
+  async fetch(request: Request): Promise<Response> {
     const redirect = matchWorkerRedirect(
       new URL(request.url),
       redirectTableJson as WorkerRedirectTable,
@@ -92,7 +101,33 @@ export default {
         request,
       );
     }
-    return wrapResponse(await emdashFetch(request, env, ctx), request);
-  },
-  scheduled: createScheduledHandler(),
-} satisfies ExportedHandler;
+    return wrapResponse(await emdashFetch(request, this.env, this.ctx), request);
+  }
+
+  async scheduled(controller: ScheduledController): Promise<void> {
+    // Cloudflare.Exports resolves to the empty default without generated
+    // GlobalProps (wrangler types is not generated at conversion time), so
+    // the loopback of this same default entrypoint is typed here; Fetcher
+    // exposes the class's public methods through RPC.
+    await (this.ctx.exports as unknown as { default: Fetcher<KitWorker> }).default.sweep(controller.cron);
+  }
+
+  async sweep(cron: string): Promise<void> {
+    const handler = createScheduledHandler();
+    const promises: Promise<unknown>[] = [];
+    // createScheduledHandler's handler is synchronous and calls waitUntil
+    // once before it returns, so the array is complete when the call ends;
+    // settling them all is the lifetime the RPC caller (scheduled) awaits.
+    const collecting: Pick<ExecutionContext, "waitUntil"> = {
+      waitUntil(promise: Promise<unknown>): void {
+        promises.push(promise);
+      },
+    };
+    handler(
+      { cron, scheduledTime: Date.now(), noRetry: () => {} },
+      this.env,
+      collecting as ExecutionContext,
+    );
+    await Promise.allSettled(promises);
+  }
+}
