@@ -119,8 +119,6 @@ const candidateMap = (thinForm: string | undefined, variant?: { baseThin?: strin
   $schema: 'component-map-v1',
   components: {
     'comp-features': {
-      astroComponent: '',
-      status: 'needs-creation',
       source: 'content',
       category: 'layout',
       ...(variant !== undefined
@@ -130,7 +128,11 @@ const candidateMap = (thinForm: string | undefined, variant?: { baseThin?: strin
             imageVariant: 'comp-features-image',
             ...(variant.baseThin === undefined ? {} : { thin_form: variant.baseThin }),
           }
-        : (thinForm === undefined ? {} : { thin_form: thinForm })),
+        : {
+            astroComponent: '',
+            status: 'needs-creation',
+            ...(thinForm === undefined ? {} : { thin_form: thinForm }),
+          }),
     },
     ...(variant === undefined ? {} : {
       'comp-features-image': {
