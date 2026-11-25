@@ -173,14 +173,14 @@ const prose: boolean = paragraphGroups(copy).length > 1;
 ---
 
 {prose ? (
-  <section data-section="note" data-state={state} id={sectionId} class="bg-surface-canvas! py-10 lg:py-14 [[data-section=note]+&]:pt-0" style={surfaceStyle(background)}>
+  <section data-section="note" data-state={state} id={sectionId} class="bg-surface-canvas py-10 lg:py-14 [[data-thin-form=note]+&]:pt-0 [[data-thin-form=note]+&]:bg-surface-canvas! [&:has(+[data-thin-form=note])]:bg-surface-canvas!" style={surfaceStyle(background)}>
     <div class="wrap mx-auto max-w-[65ch]">
       <h2>{heading}</h2>
       <div class="thin-copy" set:html={md(copy)} />
     </div>
   </section>
 ) : (
-  <section data-section="note" data-state={state} data-thin-form="note" id={sectionId} class="bg-surface-canvas! py-10 lg:py-14 [[data-section=note]+&]:pt-0" style={surfaceStyle(background)}>
+  <section data-section="note" data-state={state} data-thin-form="note" id={sectionId} class="bg-surface-canvas py-10 lg:py-14 [[data-thin-form=note]+&]:pt-0 [[data-thin-form=note]+&]:bg-surface-canvas! [&:has(+[data-thin-form=note])]:bg-surface-canvas!" style={surfaceStyle(background)}>
     <div class="wrap mx-auto max-w-[65ch]">
       <h2>{heading}</h2>
       <div class="rounded-2xl border thin-note-card" set:html={md(copy)} />

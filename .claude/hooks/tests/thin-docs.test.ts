@@ -103,7 +103,7 @@ describe('criterion 4: no live caller invokes blankShownCovered without the coll
   for (const file of CALLERS) {
     test(`${file} passes collectionProps to blankShownCovered`, () => {
       const text = read(file);
-      const calls = text.match(/blankShownCovered\([\s\S]{0,300}?\}\)/g) ?? [];
+      const calls = text.match(/blankShownCovered\([\s\S]{0,600}?\}\)/g) ?? [];
       expect(calls.length, `${file} must call blankShownCovered`).toBeGreaterThan(0);
       for (const call of calls) {
         expect(call).toContain('collectionProps');
