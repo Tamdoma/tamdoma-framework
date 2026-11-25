@@ -428,6 +428,11 @@ describe('stage 2: design-create-compositions recording', () => {
     expect(composition.pages).toEqual(['plumbing', 'drain-cleaning']);
   });
 
+  test('the recorded Stage 2 composition finishes successfully', () => {
+    const log = fs.readFileSync(path.join(STAGE2, 'log.md'), 'utf8');
+    expect(parseLogFacts(log, null).outcome).toBe('DONE');
+  });
+
   test('every recorded section carries a contract-shaped binding', () => {
     const sections = compositionSections();
     for (const section of sections) {
