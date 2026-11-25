@@ -883,7 +883,15 @@ const initializePrepLog = (handoffPath: string): PrepLogTarget | null => {
     ? resolveRepoPathField(logField)
     : null;
   if (logPath !== null) {
-    rmSync(logPath, { force: true });
+    // halt-record (criterion 2): the stale-log cleanup never masks the run's
+    // own halt — when the path cannot be removed (a directory occupying it,
+    // a permission failure), the later log write fails on its own and the
+    // wrapper's swallowed write failure keeps the halt's message and code.
+    // Never recursive: a directory at the log path is never deleted.
+    try {
+      rmSync(logPath, { force: true });
+    } catch (rmError) {
+    }
   }
   const skill =
     isRecord(handoff) && typeof handoff.skill === "string" && handoff.skill !== ""

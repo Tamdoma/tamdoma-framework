@@ -826,10 +826,11 @@ const parseHaltMessage = (message: string): { code: string } | null => {
 // halt-record (criterion 1): one exit path. The handoff parses before any
 // logging can resolve a log path, so INVALID_GATE_HANDOFF still writes
 // nothing; every other exit writes the gate log through writeLogFacts —
-// DONE on success, FAILED carrying the halt code and message on a GateHalt.
-// A failed log write never replaces the halt: the write error is swallowed
-// and the original halt rethrows (criterion 2). Non-GateHalt throws write
-// no log.
+// DONE on success, FAILED carrying the halt code and message on a halt.
+// The shared readers throw plain Errors, so the halt is recognized by the
+// canonical HALT: <code>: message shape, not the class. A failed log write
+// never replaces the halt: the write error is swallowed and the original
+// halt rethrows (criterion 2). Throws without the halt shape write no log.
 export async function verifyRenderedReview(
   gateHandoffPath: string,
 ): Promise<RenderedReviewEnvelope> {
@@ -840,7 +841,8 @@ export async function verifyRenderedReview(
   try {
     return await runVerifyRenderedReview(gateHandoffPath);
   } catch (error) {
-    if (error instanceof GateHalt && typeof logField === "string" && logField !== "") {
+    const halt = error instanceof Error ? parseHaltMessage(error.message) : null;
+    if (halt !== null && typeof logField === "string" && logField !== "") {
       try {
         await writeLogFacts(
           logField,
@@ -851,9 +853,9 @@ export async function verifyRenderedReview(
             units: [],
             inventory: [],
             local_plans: [],
-            halt: error.code,
+            halt: halt.code,
           },
-          error.message + "\n",
+          error instanceof Error ? error.message + "\n" : "\n",
         );
       } catch {
         // The halt's own code and message never yield to a log-write failure.
