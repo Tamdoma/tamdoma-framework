@@ -36,12 +36,16 @@
       "component": "comp-section-stats",
       "stats": [
         {
-          "value": "Licensed",
-          "label": "Plumber on every visit"
+          "value": "90-day",
+          "label": "Workmanship guarantee"
         },
         {
-          "value": "Same-week",
-          "label": "Appointments in Harrison"
+          "value": "19 years",
+          "label": "Residential service"
+        },
+        {
+          "value": "24/7",
+          "label": "Emergency line"
         }
       ]
     },
