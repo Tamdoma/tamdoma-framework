@@ -1,0 +1,67 @@
+{
+  "$schema": "handoff-v1",
+  "id": "website-writing-r2-b1",
+  "mode": "blueprint",
+  "skill": "write-batch",
+  "objective": "# Objective\n\nFIXTURE: rewrite objective for the website-lane rewrite capture (capture-website.ts --case rewrite).\n\nRewrite the pages the batch handoff carries from their re-specced unit specs. Two saved business records changed:\n\n1. `services/sports-injury.md` now names the clinic's return-to-run program.\n2. `locations/summit/info.md` now adds a Saturday walk-in session to the Saturday hours.\n\nWrite each unit's page to its work item path under the content deliverables\ndirectory and write the batch log to outputs.log_path.\n",
+  "blueprint": "local-business-website",
+  "phase": "content-writing",
+  "inputs": {
+    "batch_id": 1,
+    "manifest_path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/manifest.yaml",
+    "batch_assignments_path": "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/_batch-assignments.yaml",
+    "output_path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/"
+  },
+  "verified_inputs": [
+    "manifest_path",
+    "batch_assignments_path",
+    "output_path"
+  ],
+  "outputs": {
+    "deliverable_dir": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/",
+    "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-25-website-writing-r2-b1.md"
+  },
+  "work": {
+    "batchId": "b1",
+    "parallel_max": 5,
+    "items": [
+      {
+        "unit_id": "sports-injury",
+        "unit_type": "service-page",
+        "path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/sports-injury.md",
+        "spec_path": "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/sports-injury.yaml",
+        "source_paths": [
+          "/.spec/shared/business/brand/voice.md",
+          "/.spec/shared/business/voc/research.md",
+          "/.spec/shared/business/business/info.md",
+          "/.spec/shared/business/team/overview.md",
+          "/.spec/shared/business/locations/summit/info.md",
+          "/.spec/shared/business/services/sports-injury.md"
+        ],
+        "route": "/services/sports-injury/",
+        "title": "Sports Injury Rehabilitation",
+        "batch_id": 1,
+        "batch_sequence": 1,
+        "output_path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/sports-injury.md"
+      },
+      {
+        "unit_id": "summit",
+        "unit_type": "location-page",
+        "path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/location-pages/summit.md",
+        "spec_path": "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/summit.yaml",
+        "source_paths": [
+          "/.spec/shared/business/brand/voice.md",
+          "/.spec/shared/business/voc/research.md",
+          "/.spec/shared/business/business/info.md",
+          "/.spec/shared/business/team/overview.md",
+          "/.spec/shared/business/locations/summit/info.md"
+        ],
+        "route": "/locations/summit/",
+        "title": "Summit",
+        "batch_id": 1,
+        "batch_sequence": 4,
+        "output_path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/location-pages/summit.md"
+      }
+    ]
+  }
+}

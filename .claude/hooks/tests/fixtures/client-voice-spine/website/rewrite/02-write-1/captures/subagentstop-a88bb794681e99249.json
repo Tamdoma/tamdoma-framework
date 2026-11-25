@@ -1,0 +1,18 @@
+{
+  "session_id": "ecb48478-877d-4b14-936f-8ba39ba95a86",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-2kNXGl-selected-page-rewrite-4awhXk-rewrite-sonnet-5-5-high-consumer/ecb48478-877d-4b14-936f-8ba39ba95a86.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "9a93908d-2fcd-4602-b33d-4da92bf87f05",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "a88bb794681e99249",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-2kNXGl-selected-page-rewrite-4awhXk-rewrite-sonnet-5-5-high-consumer/ecb48478-877d-4b14-936f-8ba39ba95a86/subagents/agent-a88bb794681e99249.jsonl",
+  "last_assistant_message": "DONE\nLog: /.spec/workspaces/website/logs/writing/write-batch/2026-11-25-website-writing-r1-b1.md\nCoverage: complete",
+  "background_tasks": [],
+  "session_crons": []
+}

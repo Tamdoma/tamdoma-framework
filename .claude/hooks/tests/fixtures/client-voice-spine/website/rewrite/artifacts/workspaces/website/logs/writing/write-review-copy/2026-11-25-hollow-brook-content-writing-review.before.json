@@ -1,0 +1,71 @@
+{
+  "lane": "website",
+  "pages": {
+    "location-pages/summit.md": {
+      "kind": "website",
+      "sha256": "321169582cf10fb3f27f621b21667263de028e69bdef3ec9f64960bf996522b1",
+      "frontmatter": "---\ncreated: 2026-11-25\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: \"location\"\nslug: \"summit\"\nroute: \"/locations/summit/\"\ntarget_location: \"Summit\"\n---\n",
+      "section_ids": [
+        "hero",
+        "location-details",
+        "areas-served",
+        "cta"
+      ],
+      "section_marker_lines": [
+        12,
+        20,
+        40,
+        46
+      ],
+      "blank_sections": [],
+      "metadata_delimiters": 1,
+      "approved_spans": []
+    },
+    "service-pages/sports-injury.md": {
+      "kind": "website",
+      "sha256": "c463f10e1577fd559cb09ee6240669bebc65202cb1a7b2b7e44312b9d2874746",
+      "frontmatter": "---\ncreated: 2026-11-25\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: \"service\"\nslug: \"sports-injury\"\nroute: \"/services/sports-injury/\"\ntarget_location: \"Summit\"\n---\n",
+      "section_ids": [
+        "hero",
+        "service-intro",
+        "what-to-expect",
+        "faq",
+        "cta"
+      ],
+      "section_marker_lines": [
+        12,
+        20,
+        35,
+        43,
+        59
+      ],
+      "blank_sections": [],
+      "metadata_delimiters": 1,
+      "approved_spans": []
+    }
+  },
+  "input_hashes": {
+    ".spec/shared/business/brand/voice.md": "d58675bff05cb32b75320aa525ebcf6a93ac8e61b32a472efb20f9a56bae40f3",
+    ".spec/shared/business/business/competitors.md": "e1f8ee7f08ed3ac0f8ac0235618349c59d12fb515775bbc98a190c789cf742e1",
+    ".spec/shared/business/business/info.md": "39358ce68e46ee0e015e9a36072d07ce0cf727f9694d6a1ce330b86d1eb81da2",
+    ".spec/shared/business/customers/google-reviews-by-page.md": "90df33e4c0a17b60c6924f88129ea09f3b00f51c018500d94a0c90c3f532cb49",
+    ".spec/shared/business/customers/testimonials.md": "1c56ee6a0249d71d605eb2ad197256cc08b3ce3cd24cf2e23eaf7f7b94e928dd",
+    ".spec/shared/business/facts/local.md": "9a8d7eab4f34b7fdfba7752582215c180df2ed08fa294e340b55a2c11495b5f8",
+    ".spec/shared/business/goals/audience.md": "1ec7d27c54aa98c34838b67a072c57a74e58fc7102bd2a7cf14d5ae552889e0d",
+    ".spec/shared/business/locations/summit/geo-areas.md": "298c6263cf9e6a54aa957669e78c66d41d1949dcc2f5b3036dca49e24caa6fbc",
+    ".spec/shared/business/locations/summit/info.md": "a0fcda39b4626222e50d1ab9e5ffa6cdfd345891870f71ad4f7659ea6e9099fd",
+    ".spec/shared/business/services/categories.md": "dee2157e137f84b98fa0482943af010410515897df4b25379d616420c36649ee",
+    ".spec/shared/business/services/pelvic-floor.md": "c9437c051f41ae8566d62c45a92869a30d0521dd018ade822828ee9b3726e2dc",
+    ".spec/shared/business/services/post-surgical-rehab.md": "0d9c142a50b5069758e8eed91674b4e82d18f2c5c5e04c9345b13968571a11e6",
+    ".spec/shared/business/services/sports-injury.md": "ba73cbc556c22c1d162d7fc1c9002e7bf1dedb67f362bbd89fe3eef5a875fc20",
+    ".spec/shared/business/services/vestibular-balance.md": "0448790bece45eccf904ad5399522c5408fc8e78fb7526aec41e624f8cfeb9b6",
+    ".spec/shared/business/team/overview.md": "1f6fc6515dcbf9ac2cb9443773019f155e5954cc18f03a12aa9889bff381c31e",
+    ".spec/shared/business/voc/research.md": "11f89b461b9ffeea81b1a2be377c3a3ea43f8feb687696cb5f12bdb9d9aaa159",
+    ".spec/workspaces/website/context/writing/hollow-brook/unit-specs/contact.yaml": "3e0801cec21c62adabc3dfdd5fa09cc546f7fe7828f819c8d950ca41a4abbc75",
+    ".spec/workspaces/website/context/writing/hollow-brook/unit-specs/homepage.yaml": "7e8cf8066bddf1aac65676c12f53b65bf4f112be43a40d8e117686c6bf1d5ffe",
+    ".spec/workspaces/website/context/writing/hollow-brook/unit-specs/pelvic-floor.yaml": "3c42d1088a0f6bf317ac3c90b1d5da8ef1b20f28b81033ca967f7a14b0664eb0",
+    ".spec/workspaces/website/context/writing/hollow-brook/unit-specs/post-surgical-rehab.yaml": "ab28aee7373419916cf5983d899ff940451b87ec09053e6b920db52f1cde8184",
+    ".spec/workspaces/website/context/writing/hollow-brook/unit-specs/sports-injury.yaml": "4074701a9a794e401ac81dbdb2d29e01c0cc1ef029da948e533579f36fe90e12",
+    ".spec/workspaces/website/context/writing/hollow-brook/unit-specs/summit.yaml": "b605305d614e7fd24c16626822ccff1dd82872818a5599da4454b6ce458dc13c"
+  }
+}

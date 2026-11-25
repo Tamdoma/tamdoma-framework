@@ -1,51 +1,58 @@
 ---
-created: 2026-11-20
+created: 2026-11-25
 skill: write-content
 status: draft
 business: "Hollow Brook Physical Therapy"
-page_type: location
+page_type: "location"
 slug: "summit"
 route: "/locations/summit/"
 target_location: "Summit"
 ---
 
 <!-- section: hero -->
-# Our Physical Therapy Clinic in Summit, NJ
 
-Hollow Brook Physical Therapy is at 41 Maple Street in Summit, two blocks from the train station.
+Hollow Brook Physical Therapy's clinic in Summit
 
-Here we offer [Post-Surgical Rehabilitation](/services/post-surgical-rehab/), [Sports Injury Rehabilitation](/services/sports-injury/) and [Pelvic Floor Therapy](/services/pelvic-floor/), plus vestibular and balance therapy.
+Every visit is one-on-one with a licensed physical therapist for the full hour.
 
-[Contact us](/contact/) to book a one-on-one visit.
+Book your one-hour visit
 
 <!-- section: location-details -->
-## Visit Us in Summit
+
+## Address, parking, train and hours
+
+At our Summit clinic, you can get [rehab for a running or sports injury](/services/sports-injury/), [therapy for your pelvic floor](/services/pelvic-floor/) or [rehab after surgery](/services/post-surgical-rehab/).
 
 - **Address:** 41 Maple Street, Suite 2, Summit, NJ 07901
 - **Parking:** Free lot behind the building, entrance on Maple Street
-- **Transit:** Two blocks from Summit train station
-- **Hours:** Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00
-- **Saturday Walk-in Screening:** 8:00-10:00. Free 15-minute injury screens, no appointment needed.
-- **Phone:** [(908) 555-0142](tel:+19085550142)
+- **Train:** Two blocks from Summit train station
+
+| Day | Hours |
+|-----|-------|
+| Monday to Thursday | 7:00 a.m. to 7:00 p.m. |
+| Friday | 7:00 a.m. to 3:00 p.m. |
+| Saturday | 8:00 a.m. to 12:00 p.m. |
+
+### Saturday Walk-in Screening
+
+On Saturdays from 8:00 to 10:00 a.m., you can walk in for a free 15-minute injury screen. You do not need an appointment.
 
 <!-- section: areas-served -->
-## Nearby Towns Patients Come From
 
-- **Summit:** home of the clinic.
-- **New Providence:** many of our post-surgical patients come from here.
-- **Chatham:** runners and youth athletes.
-- **Berkeley Heights:** older adults, for our balance program.
-- **Madison:** pelvic floor referrals.
+## Coming from a nearby town
+
+We have one clinic you visit in person, here in Summit, New Jersey. If you live nearby and have a question about getting here, call [(908) 555-0142](tel:+19085550142).
 
 <!-- section: cta -->
-## Book a One-on-One Visit
 
-Call [(908) 555-0142](tel:+19085550142) or [Contact us](/contact/). Every visit is one-on-one with a licensed physical therapist for the full hour.
+## Book a one-on-one visit
+
+[Set up your hour with a physical therapist](/contact/) in Summit. You can also call [(908) 555-0142](tel:+19085550142) or email [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example).
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
 - Completed: hero, location-details, areas-served, cta.
-- Decisions: Rewrite adds the Saturday Walk-in Screening (Sat 8:00-10:00, free 15-minute injury screens, no appointment needed) from the spec's `location_details.hours`, as its own line under Hours and in the cta. Town lines use the owner notes from the spec's `areas_served` (source: locations/summit/geo-areas.md) as written, with light grammar. Vestibular and balance therapy has no IA page, so it is named without a link.
-- Open: The spec carries no `inputs.area_facts` rows, so no outside local facts were added. `inputs.reviews` is empty, so no reviews are quoted.
+- Decisions: Plain, short sentences per voice.md (voice description, no approved copy). Added the Saturday Walk-in Screening under the hours. Put the three service links in location-details. The spec has a `client-gallery` entry under `sections` that is not in `inputs.sections`, so it is not written.
+- Open: The areas-served topic (nearby towns patients come from) cites `locations/summit/geo-areas.md`, which is not on `source_paths`, so no town is named. The research scope lists New Providence, Chatham, Berkeley Heights and Madison as the market, but it does not say patients come from them. Post-surgical rehabilitation is listed only in the research scope, not in a business record.

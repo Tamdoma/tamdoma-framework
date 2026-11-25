@@ -1,2 +1,0 @@
-DONE
-Log: /.spec/workspaces/website/logs/writing/write-content/2026-11-20-hollow-brook-rewrite-prep-rewrite.md

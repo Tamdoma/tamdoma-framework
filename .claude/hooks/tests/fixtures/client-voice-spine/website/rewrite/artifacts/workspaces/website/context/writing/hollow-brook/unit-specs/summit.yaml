@@ -5,40 +5,6 @@ prep_run: website-rewrite-prep-002
 output_relpath: location-pages/summit.md
 route: /locations/summit/
 inputs:
-  seo:
-    title: Physical Therapist in Summit, NJ
-    description: Our clinic at 41 Maple Street in Summit, two blocks from the train station, with free parking behind the building.
-    keywords:
-      - physical therapist summit nj
-      - physical therapy near summit station
-    h1: Our Physical Therapy Clinic in Summit, NJ
-  business:
-    name: Hollow Brook Physical Therapy
-    type: PLB
-    phone: (908) 555-0142
-    email: hello@hollowbrookpt.example
-    usps:
-      - Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running your exercises and no double-booking.
-      - You see the same therapist from evaluation to discharge.
-      - Most commercial plans are accepted. Self-pay is $145 per visit.
-  team:
-    people:
-      - display_name: Dana Kessler
-        credentials:
-          - PT
-          - DPT
-          - OCS
-        role: Owner
-        notes: Orthopaedics and sports. OCS is board-certified orthopaedic clinical specialist (business/info.md).
-      - display_name: Maya Ortiz
-        credentials:
-          - PT
-          - DPT
-        role: Physical therapist
-        notes: Pelvic floor and vestibular.
-      - display_name: Sam Whitfield
-        credentials: []
-        role: Front desk and insurance
   voice:
     sources:
       - /.spec/shared/business/brand/voice.md
@@ -46,63 +12,40 @@ inputs:
   voc:
     research_path: /.spec/shared/business/voc/research.md
     no_customer_words_approval: null
+  record_paths:
+    - /.spec/shared/business/business/info.md
+    - /.spec/shared/business/team/overview.md
+    - /.spec/shared/business/locations/summit/info.md
   internal_links:
     - to_route: /services/sports-injury/
-      anchor_text: Sports Injury Rehabilitation
+      anchor_text: sports injury rehabilitation
     - to_route: /services/pelvic-floor/
-      anchor_text: Pelvic Floor Therapy
+      anchor_text: pelvic floor therapy
     - to_route: /services/post-surgical-rehab/
-      anchor_text: Post-Surgical Rehabilitation
+      anchor_text: post-surgical rehabilitation
     - to_route: /contact/
-      anchor_text: Contact us
+      anchor_text: book a one-on-one visit
   primary_service: null
   primary_location: Summit
-  target_word_count: null
-  location_details:
-    address: 41 Maple Street, Suite 2, Summit, NJ 07901
-    phone: (908) 555-0142
-    hours: Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00, with the Saturday Walk-in Screening from 8:00 to 10:00 (free 15-minute injury screens, no appointment needed)
-    parking: Free lot behind the building, entrance on Maple Street
-    transit: Two blocks from Summit train station
-    services:
-      - Post-surgical rehabilitation
-      - Sports injury rehabilitation
-      - Pelvic floor therapy
-      - Vestibular and balance therapy
-    areas_served:
-      - place: Summit
-        owner_note: home of the clinic
-        source_path: /.spec/shared/business/locations/summit/geo-areas.md
-      - place: New Providence
-        owner_note: many post-surgical patients from here
-        source_path: /.spec/shared/business/locations/summit/geo-areas.md
-      - place: Chatham
-        owner_note: runners and youth athletes
-        source_path: /.spec/shared/business/locations/summit/geo-areas.md
-      - place: Berkeley Heights
-        owner_note: older adults, balance program
-        source_path: /.spec/shared/business/locations/summit/geo-areas.md
-      - place: Madison
-        owner_note: pelvic floor referrals
-        source_path: /.spec/shared/business/locations/summit/geo-areas.md
   sections:
     - hero
     - location-details
     - areas-served
     - cta
+  target_word_count: null
   page_brief:
     stem: location
     blocks: []
     prohibited_topics: []
     prohibited_sections: []
   reviews: []
-source:
-  path: /.temp/website-inputs/rewrite/ia/ia.md
-  section: 'Page Hierarchy: Summit | /locations/summit/ | LOCATION'
-  notes: null
-status: pending
-reason: null
 sections:
+  client-gallery:
+    headline: Inside our Summit clinic
+    subhead: A look at the clinic before you book a visit.
+    cta:
+      label: Book a one-on-one visit
+      href: /contact/
   hero:
     brief:
       required_topics: []
@@ -131,6 +74,12 @@ sections:
       required_topics: []
       resolution_brief: Close with how to book a one-on-one visit.
       word_ceiling: 60
+source:
+  path: /.temp/website-inputs/rewrite/ia/ia.md
+  section: 'Page Hierarchy: Summit'
+  notes: null
 batch:
   batch_id: 1
   sequence: 4
+status: pending
+reason: null
