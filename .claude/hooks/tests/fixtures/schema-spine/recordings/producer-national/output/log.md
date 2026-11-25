@@ -5,38 +5,42 @@ status: success
 coverage: complete
 units: []
 inventory:
-  - .spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-national/meta-mapping.md
   - .spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-national/schema-recommendations.md
+  - .spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-national/meta-mapping.md
 local_plans:
+  - phases/whole-skill-planning
   - planning/national-meta-tag-generation
   - planning/national-schema-recommendation
 ---
 
-# test-audit-technical-seo: producer-national
+# Execution Log: test-audit-technical-seo (producer-national)
 
 ## Summary
 
-Handoff `schema-spine-producer-national` (handoff-v1, route `planning-national`, scope `planning`, NATIONAL, B2B, no ecommerce). The route carried two targets, run inline in order: `planning/national-meta-tag-generation`, then `planning/national-schema-recommendation`. Four page-plan routes were planned: `/`, `/platform/`, `/about/`, `/contact/`. All four wireframe views read with exit 0.
+Route `planning-national` (NATIONAL scope, `has_ecommerce: false`). Planned 4 page-plan routes (`/`, `/platform/`, `/about/`, `/contact/`). Wrote the meta mapping and schema recommendations. `check-seo-plan.ts` printed `SEO_PLAN_OK pages=4` (exit 0). `meta-plan-summary.js` returned `plan_violations: []`.
 
-Final check: `check-seo-plan.ts` printed `SEO_PLAN_OK pages=4` (exit 0). `meta-plan-summary.js` returned `plan_violations: []`. `inject-schema-facts.ts` with an empty facts map resolved every route graph with zero bracket tokens left.
+```yaml
+execution_log_entry:
+  chosen_plan: ["phases/whole-skill-planning", "planning/national-meta-tag-generation", "planning/national-schema-recommendation"]
+  rationale: "scope=planning on route planning-national; NATIONAL without ecommerce addon"
+```
 
 ## Deliverables
 
-- `/.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-national/meta-mapping.md`: title, description (159-160 chars) and H1 for 4 routes, plus the script-built Summary table.
-- `/.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-national/schema-recommendations.md`: JSON-LD per national template type, one `schema-plan:v1` block (scope `national`, `producer_revision` `national-schema-recommendation@1.0.2`, 9 templates, 4 bound routes) and one `schema-sources:v1` block.
+- `/.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-national/meta-mapping.md`
+- `/.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-national/schema-recommendations.md`
 
 ## Decisions
 
-1. Route tokens: every bound route stamps resolved values for every token its template uses (`site-url` `https://spine.example.com/`, `page-url` the absolute route URL, plus business name, logo, social, solution, phone and email values from `business/info.md`). This meets the objective that no bracket literal reaches downstream checks.
-2. The current-page token is `[page-url]`, as the handoff objective names it, in place of the subroutine's `[Current_URL]` spelling.
-3. `/about/` and `/contact/` both have view `template_type` SECONDARY. They bind SECONDARY-ABOUT and SECONDARY-CONTACT by page-plan `page_type` (ABOUT, CONTACT) and view stem.
-4. SOLUTION uses SoftwareApplication (B2B SaaS) with `applicationCategory: BusinessApplication` and `brand` pointing at the Organization. `offers` is left out because no business record gives a price.
-5. HOME carries no SearchAction (no record shows site search) and a one-item BreadcrumbList to keep breadcrumbs on every page.
-6. Title tags: home and platform are national commercial (`keyword - brand`). About and contact are non-commercial (`page name - brand`). Each holds every plan keyword word.
-7. Sources: the Organization and WebSite cite `business/info.md`. WebPage and BreadcrumbList cite the route's first section. SoftwareApplication cites `feature-grid`.
+1. Tokens use `site-url` and `page-url` as the handoff objective names. Every route `tokens` map carries `site-url` = `https://spine.example.com` (from `business/info.md` `website`) and `page-url` = site-url + route. Route-specific `page-name` (page plan `name`) is stamped too, and `/platform/` also gets `product-name` and `product-description` from `business/info.md`.
+2. Business-wide tokens (`business-name`, `logo-url`, `linkedin-url`, `x-url`) stay for the build facts file. A test run of `inject-schema-facts.ts` with those four values from `business/info.md` left zero bracket literals on all 4 routes.
+3. Template bindings: `/` HOME, `/platform/` SOLUTION, `/about/` SECONDARY-ABOUT (stem `secondary`), `/contact/` SECONDARY-CONTACT (stem `secondary-contact`). All 9 national templates are declared.
+4. SOLUTION uses SoftwareApplication (B2B SaaS). `offers` is left out because no price record exists under the business folder.
+5. No `SearchAction`: no site search in the page plan or wireframes. No FAQPage, Review or LocalBusiness.
+6. Title tags: national commercial `[keyword] - Spine Cloud Systems` for `/` and `/platform/`, non-commercial `About Us` / `Contact Us - Spine Cloud Systems`, each with every plan keyword word.
+7. Schema sources cite `business/info.md` for the Organization and WebSite, and route sections for the page entities.
 
 ## Handoff Notes
 
-- Next skill: dev-build-astro (meta-mapping to dev-extract-batch, schema-recommendations to dev-assemble-batch).
-- Unbound templates (INDUSTRY, RESOURCE, CASE-STUDY, PRICING, SECONDARY-OTHER) are declared per the subroutine and carry unresolved tokens until a route binds them.
-- Only `business/info.md` exists under the business folder. No founding date or leader names exist for the about page sections.
+- Next skill: dev-build-astro. Its `facts.json` must supply `business-name`, `logo-url`, `linkedin-url` and `x-url`.
+- Add an `Offer` to SOLUTION once a pricing record exists.

@@ -1,0 +1,18 @@
+{
+  "session_id": "05d85c33-542d-45a9-a68c-da71d4a60a96",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/05d85c33-542d-45a9-a68c-da71d4a60a96.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
+  "prompt_id": "c5ac985a-a95b-4ac0-bc96-884cdf9c6a83",
+  "permission_mode": "auto",
+  "agent_id": "a84bd78cb6283d47d",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/05d85c33-542d-45a9-a68c-da71d4a60a96/subagents/agent-a84bd78cb6283d47d.jsonl",
+  "last_assistant_message": "DONE\nLog: /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer/.spec/workspaces/schema-spine/logs/testing/test-audit-technical-seo/2026-11-25-producer-national.md\n\nI planned all 4 routes in the page plan (`/`, `/platform/`, `/about/`, `/contact/`) and wrote both files to `.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-national/`:\n- `meta-mapping.md`\n- `schema-recommendations.md`\n\n`check-seo-plan.ts` passed with `SEO_PLAN_OK pages=4`, and `meta-plan-summary.js` reported no problems.\n\n- **Route tokens:** every route's tokens map in the machine plan has the full `site-url` (`https://spine.example.com`) and `page-url` (site-url plus the route). I also filled in each page's name, and the product name and description on `/platform/`.\n- **No bracket literals:** I fed the plan through `inject-schema-facts.ts` with the four business-wide values (`business-name`, `logo-url`, `linkedin-url`, `x-url`) taken from `business/info.md`. No bracket literal was left on any route. Those four values are not in the plan itself, so dev-build-astro's `facts.json` must supply them.\n- **Token name:** the skill's instructions call the page token `current-url`, but I used `page-url` because the handoff asked for it.\n- **Product schema has no `offers`:** `/platform/` is marked up as software, but there is no price record in the business folder, so it has no `offers` block.\n- **No site search markup:** neither the page plan nor the wireframes mention site search, so the home page has no site search entry (`SearchAction`).",
+  "background_tasks": [],
+  "session_crons": []
+}
