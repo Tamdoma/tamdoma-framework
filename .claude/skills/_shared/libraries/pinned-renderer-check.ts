@@ -9,6 +9,7 @@ import {
   versionDirFor,
   versionLt,
 } from '../../dev-render-satellite/scripts/render-sites';
+import { evaluateTextStyleEvidence } from '../../test-audit-satellite-network/scripts/contrast-core';
 import { BuildRecordHalt } from './build-record';
 import { stagePersonasFor } from './frozen-bundle-inputs';
 import { measuredStateFailures } from './measured-state-failures';
@@ -18,11 +19,16 @@ import {
   launchIsolatedBrowser,
   measureHeaderFit,
   measurePhoneHeader,
+  measureStateContrast,
   openCaseBrowser,
 } from './page-measure.mjs';
 import { serveStatic } from './static-http.mjs';
 import { HEADER_MEASURE_WIDTHS, type SitemapPage } from './satellite-site-capture';
-import { SitePackageViolation } from './site-design';
+import { SitePackageViolation, type ThemeMode } from './site-design';
+
+// link-states-stay-readable D3: the first renderer without the
+// .text-role-link:hover color rule; a literal so later bumps keep naming it.
+export const STATE_CONTRAST_FIXED_RENDERER = '1.19.0';
 
 // The pinned-renderer input (renderer-package-cutover): 00-network/
 // renderer-upgrade.json declares the to_version + site_ids the gate's version
@@ -133,7 +139,7 @@ export const pinnedRendererViolations = async (
       await runFrozenPrepare(version, siteId, copy);
       if (opts?.measureHeaderFit === true) {
         if (process.env.SATELLITE_REVIEW_CAPTURE_STUB === '1') {
-          process.stderr.write('check-site-design: header fit not measured (SATELLITE_REVIEW_CAPTURE_STUB=1)\n');
+          process.stderr.write('check-site-design: header fit and state contrast not measured (SATELLITE_REVIEW_CAPTURE_STUB=1)\n');
         } else {
           const sitemap = JSON.parse(readFileSync(join(copy, '03-ia', 'sitemap.json'), 'utf8')) as { pages?: SitemapPage[] };
           const home = (sitemap.pages ?? []).find((page) => page.url_path === '/')
@@ -158,6 +164,38 @@ export const pinnedRendererViolations = async (
                     pinViolations.push(new SitePackageViolation('SITE_PACKAGE_HEADER_FIT', width + ': ' + failure));
                   }
                 }
+                // link-states-stay-readable D10: hovered and focused text in
+                // every emitted scheme refuses below WCAG AA; unresolved
+                // backgrounds and untestable targets only print to stderr.
+                const { theme_mode: themeMode } = JSON.parse(
+                  readFileSync(join(copy, '05-design-system', 'site-design', 'manifest.json'), 'utf8'),
+                ) as { theme_mode: ThemeMode };
+                const schemes: Array<'light' | 'dark'> = themeMode === 'both' ? ['light', 'dark'] : [themeMode];
+                const hoverRuleNote = versionLt(resolved.version, STATE_CONTRAST_FIXED_RENDERER)
+                  ? '; renderer ' + resolved.version + ' applies the renderer .text-role-link:hover color rule, which renderer '
+                    + STATE_CONTRAST_FIXED_RENDERER + ' removes'
+                  : '';
+                const refusals = new Set<string>();
+                const unmeasured = new Set<string>();
+                for (const scheme of schemes) {
+                  const states = await measureStateContrast(caseBrowser, url, { widths: [...HEADER_MEASURE_WIDTHS], height: 800, scheme });
+                  for (const entry of states.measured) {
+                    for (const finding of evaluateTextStyleEvidence(entry.records)) {
+                      const where = entry.width + ' ' + entry.scheme + ' ' + entry.state + ' ' + finding.selector;
+                      if (finding.measuredRatio !== undefined) {
+                        refusals.add(where + ': ratio ' + finding.measuredRatio.toFixed(2) + ' below ' + (finding.requiredRatio as number).toFixed(2)
+                          + ' (' + finding.foreground + ' on ' + finding.background + ')' + (entry.state === 'hover' ? hoverRuleNote : ''));
+                      } else if (finding.unresolvedReason !== undefined) {
+                        unmeasured.add(where + ': ' + finding.unresolvedReason);
+                      }
+                    }
+                  }
+                  for (const entry of states.unmeasured) {
+                    unmeasured.add(entry.width + ' ' + entry.scheme + ' ' + entry.state + ' ' + entry.selector + ': ' + entry.reason);
+                  }
+                }
+                for (const detail of refusals) pinViolations.push(new SitePackageViolation('SITE_PACKAGE_STATE_CONTRAST', detail));
+                for (const line of unmeasured) process.stderr.write('check-site-design: state contrast unmeasured: ' + line + '\n');
               } finally {
                 await closeCaseBrowser(caseBrowser);
               }
