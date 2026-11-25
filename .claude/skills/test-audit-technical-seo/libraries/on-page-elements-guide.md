@@ -118,10 +118,10 @@ Generate a table of all pages with current and recommended titles/descriptions:
 **For Title Tag Recommendations (the one title tag rule):**
 - Separator, every title tag on every page of every website type: segments are joined by ` - ` (hyphen with one space each side). Never `|`, `:`, `•` or brackets.
 - Commercial pages are strict: `[IA keyword words in keyword order] - [City, ST] - [ending]`.
-  - Local commercial (home/office landing, service, service-in-location, geo, commercial and industry hubs): place is `City, ST`, written once, never twice. The ending is one site-wide short call to action, e.g. `Bed Bug Exterminator - Lockport, NY - Call Us Today!`.
+  - Local commercial (home/office landing, service, service-in-location, geo, commercial and industry hubs): place is `City, ST`, or the region words for a region keyword, written once, never twice. The ending is one site-wide short call to action, e.g. `Bed Bug Exterminator - Lockport, NY - Call Us Today!`.
   - National commercial (service, solution, industry, comparison, pricing): no place, ending is the brand.
   - Ecommerce product: product name first, no price, no category name, ending is the store. Category and collection: category keyword, ending is the store.
-- The place words of the page plan keyword form the place segment, written `City, ST` once.
+- The place words of the page plan keyword form the place segment, written once. A city or area keyword gives `City, ST`. A region keyword (an IA `/` or service hub cell holding a `market_regions` region) keeps its region words, e.g. `Pest Control - Western New York - Call Us Today!` for `pest control western new york`.
 - Non-commercial pages (about, contact, blog or guide, legal, functional), all scopes: loose, `[page name or headline] - [Brand]`.
 - Length: no length limit. Put everything that matters (keyword and place) in the first 50 characters. The ending may run past that, and truncation is acceptable.
 - The keyword is the page plan entry's `keyword` for the route.

@@ -143,7 +143,7 @@ The view's `template_type` picks the description format below. The **Target Keyw
 
 ### Title Tag Generation (P2)
 
-Write each title tag under the one title tag rule in `libraries/on-page-elements-guide.md` "Mapping Guidelines". Local slot values: the place is `City, ST`, and the commercial ending is one site-wide short call to action, chosen once and reused on every commercial page.
+Write each title tag under the one title tag rule in `libraries/on-page-elements-guide.md` "Mapping Guidelines". Local slot values: the place is `City, ST` for a city or area keyword and the region words for a region keyword, and the commercial ending is one site-wide short call to action, chosen once and reused on every commercial page.
 
 A page whose wireframe briefs ask it to report an outcome (form confirmation, form error, 404, unsubscribe) gets a title tag that states the outcome, because a form redirect loads a new page.
 
