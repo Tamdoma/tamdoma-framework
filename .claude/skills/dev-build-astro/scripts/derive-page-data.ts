@@ -17,6 +17,7 @@
  *     --compositions <composition-maps-dir>
  *     [--component-map <path>]
  *     [--meta-lookup <path>]
+ *     [--site-media-map <path>]
  *
  * Defaults: --meta-lookup resolves to <project>/src/data/shared/meta-lookup.json when
  * that file exists. The assignment manifest is
@@ -54,6 +55,7 @@ interface CliArgs {
   compositions: string;
   componentMap?: string;
   metaLookup?: string;
+  siteMediaMap?: string;
 }
 
 function parseArgs(argv: string[]): CliArgs {
@@ -77,6 +79,7 @@ function parseArgs(argv: string[]): CliArgs {
     compositions: args.compositions!,
     componentMap: args['component-map'],
     metaLookup: args['meta-lookup'],
+    siteMediaMap: args['site-media-map'],
   };
 }
 
@@ -224,7 +227,7 @@ function main(): void {
     invocations.push({ label: 'status', family: 'pages', members: sets.status, kind: 'status' });
   }
 
-  const siteMediaMap: string = join(args.project, 'public', 'site-media-map.json');
+  const siteMediaMap: string = args.siteMediaMap ?? join(args.project, 'public', 'site-media-map.json');
   const assignmentManifest: string = join(args.compositions, 'assignment-manifest.json');
   const shared = {
     writerManifest,

@@ -30,7 +30,9 @@
  *      units' files. Runs only on the website lane (both --writer-content
  *      and --compositions bound); the legacy lane (neither bound) skips it,
  *      exactly one bound halts INVALID_INPUT, and --offer-slug skips it as
- *      before. Derivation failure stops the entry before any build runs.
+ *      before. A bound --map-path forwards as --site-media-map so derivation
+ *      reads the configured destination. Derivation failure stops the entry
+ *      before any build runs.
  *   3. CSP compile: _shared/libraries/csp/scripts/write-policy.ts owns the
  *      marked region of public/_headers. --analytics/--forms/--embed pass
  *      through only when bound.
@@ -193,6 +195,7 @@ function main(): void {
     ];
     if (args.componentMap !== undefined) deriveArgs.push('--component-map', args.componentMap);
     if (args.metaLookup !== undefined) deriveArgs.push('--meta-lookup', args.metaLookup);
+    if (args.mapPath !== undefined) deriveArgs.push('--site-media-map', args.mapPath);
     runStep({ name: 'page-data-derivation', args: deriveArgs, cwd: args.project });
   } else if (!offerLane) {
     console.log('BUILD_ENTRY_STEP_SKIP page-data-derivation (legacy lane: no writer/composition inputs)');
