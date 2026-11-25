@@ -73,7 +73,7 @@ USER -> ORCHESTRATOR -> SUB-AGENT/SKILL -> ORCHESTRATOR -> USER
 
 Split phases only when `/.claude/workflow/phase-decomposition-rules.md` requires it.
 
-Example grouped execution (one prep/execution/finalize triple):
+Example website development group. Prep derives the page data. Follow the [website cohort close](../../../workflow/orchestrator/parallel.md#forkjoin-with-parallel-with) after component build.
 
 ```yaml
 phases:
@@ -81,10 +81,16 @@ phases:
     skill: dev-build-astro
     scope: data-extraction-prep
     route: data-extraction-prep
+  - name: development-data-extraction
+    skill: dev-build-astro
+    scope: data-extraction
+    parallelizable: true
+    route: data-extraction-finalize
   - name: development-component-build
     skill: dev-build-astro
     scope: component-build
     route: component-build
+    parallel-with: development-data-extraction
   - name: development-data-extraction-finalize
     skill: dev-build-astro
     scope: data-extraction-finalize

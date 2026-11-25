@@ -412,21 +412,26 @@ Sub-phases that can execute concurrently use `parallel-with: [sibling-name]` to 
 - name: development-data-extraction
   skill: dev-build-astro
   scope: data-extraction
+  parallelizable: true
+  route: data-extraction-finalize
 - name: development-component-build
   skill: dev-build-astro
   scope: component-build
+  route: component-build
   parallel-with: development-data-extraction
-- name: development-foundation-verify
-  skill: test-verify
-  scope: foundation
-  route: foundation-verify
-- name: development-page-assembly
+- name: development-data-extraction-finalize
   skill: dev-build-astro
-  scope: page-assembly
-  checkpoint: true
+  scope: data-extraction-finalize
+  route: data-extraction-finalize
 ```
 
-The orchestrator invokes `development-data-extraction` and `development-component-build` simultaneously — one message, two `Skill` calls. Both must complete before the explicit verification phase and `development-page-assembly` begin.
+On website blueprints, prep has already derived page data and written the extraction manifest with `units: []`. Dispatch `development-component-build` and wait for its completion. Then close the extraction member with that manifest so its `output_dir` is included in the cohort's commit sweep:
+
+```bash
+bun .claude/workflow/scripts/advance-phase.ts --from development-data-extraction --manifest <extraction-manifest-path>
+```
+
+The extraction member closes through this command alone. Dispatch `development-data-extraction-finalize` after the cohort advances. For offer manifests with units, dispatch extraction batches alongside component build and wait for both cohort members before finalization.
 
 ### Verification Between Sub-Phases
 

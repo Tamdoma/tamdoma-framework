@@ -495,7 +495,7 @@ New projects enter at `project-init` (index 0). A returning operator may re-ente
 │  │  • dev-build-astro        │  │  • dev-build-astro         │        │
 │  │    (scope: data-extraction)│  │    (scope: component-build)│        │
 │  │  • Content extraction      │  │  • Library analysis +      │        │
-│  │    prep→batch→finalize     │  │    Astro component build   │        │
+│  │    prep→close→finalize     │  │    Astro component build   │        │
 │  │    via dev-build-astro     │  │  • parallel-with:          │        │
 │  │  • Parallelizable          │  │    data-extraction         │        │
 │  │  • Verification follows         │  │  • Verification follows         │        │
@@ -1133,12 +1133,12 @@ All skill phases still receive deterministic deliverable verification in the hoo
 ---
 
 ### Phase 5: Development
-- **Skill:** dev-build-astro (prep/execution/finalize/component-build) + dev-assemble-batch
+- **Skill:** dev-build-astro (prep/finalize/component-build) + dev-assemble-batch
 - **Type:** log
 - **Checkpoint:** No
 - **Purpose:** Build actual website from component library + composition maps
 
-**Sub-phase YAML names:** `development-data-extraction-prep` → `development-data-extraction` (dev-build-astro) ∥ `development-component-build` → `development-data-extraction-finalize` → `development-foundation-verify` → `development-page-assembly-prep` → `development-page-assembly` (dev-assemble-batch) → `development-page-assembly-finalize` → `development-render-verify`.
+**Sub-phase YAML names:** `development-data-extraction-prep` → `development-data-extraction` (zero-unit manifest close) ∥ `development-component-build` → `development-data-extraction-finalize` → `development-foundation-verify` → `development-page-assembly-prep` → `development-page-assembly` (dev-assemble-batch) → `development-page-assembly-finalize` → `development-render-verify`.
 
 **Input:**
 - Component library from Phase 4f (authoritative for individual component internals)
@@ -1171,7 +1171,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 5.4 Polish/verification
 ```
 
-5.1b runs `prep/shared-data-prepass` (single-writer shared-data pre-pass) before batched extraction. Inside `development-data-extraction-finalize`, `phases/site-media-publish` runs the media publisher (`site-media-publisher.ts publish`) after `phases/media-asset-integration` and before `phases/image-prop-wiring`.
+5.1b runs `prep/shared-data-prepass` before `prep/derive-page-data`. Follow the [website cohort close](../../../workflow/orchestrator/parallel.md#forkjoin-with-parallel-with) after component build. Inside `development-data-extraction-finalize`, `phases/site-media-publish` runs the media publisher (`site-media-publisher.ts publish`) after `phases/media-asset-integration` and before `phases/image-prop-wiring`.
 
 **Output:**
 - Built website in project folder
@@ -1343,7 +1343,7 @@ The phase binds `inputs.analytics_election: apply`, so the Google API path is th
 | 4g | design-create-compositions (prep/finalize) + design-compose-batch | artifact | /.spec/workspaces/[workspace]/deliverables/design/compositions/ |
 | 4g-audit | test-audit-design-impeccable | artifact | /.spec/workspaces/[workspace]/deliverables/testing/impeccable/ |
 | 4h | arch-create-analytics-config (plan) | artifact | /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/ |
-| 5 | dev-build-astro (prep/execution/finalize/component-build) + dev-assemble-batch | log | Project folder |
+| 5 | dev-build-astro (prep/finalize/component-build) + dev-assemble-batch | log | Project folder |
 | 5a | test-audit-technical-seo (validation) | artifact | /.spec/workspaces/[workspace]/deliverables/testing/seo-audits/ |
 | 6-prep | dev-cf-workers-deploy (prep) | artifact | Deploy config + preview-safe wrangler.jsonc |
 | 6-bringup | dev-cf-workers-deploy (bring_up) | log | Verified workers.dev URL |

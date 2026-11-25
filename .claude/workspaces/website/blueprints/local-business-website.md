@@ -1213,9 +1213,9 @@ The seed is not standalone schema-valid by design. `repo.id` is resolved by `dev
 
 ### Phase 5: Development (7 sub-phases)
 
-Phase group with fork/join parallelism. See SPLIT-02 in phase-decomposition-rules.md. Data extraction and page assembly are each prep/execution/finalize triples (SPLIT-01); component build runs parallel with data-extraction execution.
+Phase group with fork/join parallelism. See SPLIT-02 in phase-decomposition-rules.md. Page assembly uses the prep/execution/finalize split (SPLIT-01). Website page data is derived in prep. See the [website cohort close](../../../workflow/orchestrator/parallel.md#forkjoin-with-parallel-with) for the zero-unit execution phase.
 
-- **Skill:** dev-build-astro (prep/execution/finalize/component-build) + dev-assemble-batch
+- **Skill:** dev-build-astro (prep/finalize/component-build) + dev-assemble-batch
 - **Type:** log
 - **Purpose:** Build actual website from component library with composition maps
 
@@ -1231,12 +1231,12 @@ Phase group with fork/join parallelism. See SPLIT-02 in phase-decomposition-rule
 
 #### Phase 5a: Data Extraction
 - **YAML:** `development-data-extraction-prep` → `development-data-extraction` → `development-data-extraction-finalize`
-- **Skill:** dev-build-astro (routes `data-extraction-prep`/`data-extraction-finalize`; the parallelizable execution phase also runs under dev-build-astro)
+- **Skill:** dev-build-astro (routes `data-extraction-prep` and `data-extraction-finalize`)
 - **Scope:** `data-extraction-prep` / `data-extraction` / `data-extraction-finalize`
 - **Verification:** Deliverable verification only
 - **Checkpoint:** No
 - **Parallelizable:** Yes (execution)
-- **Purpose:** Extract structured data from content files into collection schemas and JSON data files. The prep phase runs `phases/environment-check` and `prep/shared-data-prepass` (single-writer shared-data pre-pass) before batched extraction. The finalize step runs `phases/site-media-publish` (the media publisher, `site-media-publisher.ts publish`) after `phases/media-asset-integration` and before `phases/image-prop-wiring`
+- **Purpose:** Extract structured data from content files into collection schemas and JSON data files. The prep phase runs `phases/environment-check` and `prep/shared-data-prepass` before `prep/derive-page-data`. The extraction execution phase closes with its zero-unit manifest after component build. The finalize step runs `phases/site-media-publish` (the media publisher, `site-media-publisher.ts publish`) after `phases/media-asset-integration` and before `phases/image-prop-wiring`
 
 #### Phase 5b: Component Build
 - **YAML:** `development-component-build`
@@ -1814,7 +1814,7 @@ This blueprint covers the local business website workflow through deployment and
 6. **Simplified wireframes define section structure; composition maps assign components to those sections** - Per-page JSON files map written content to design components with section order, rationale, and image assignments
 7. **Mockups use real content** - No lorem ipsum; writer delivers before mockups
 8. **Client preview via Lens** - Client preview and annotation happen in the `lens-client-review` phase via the partner mockup host (Lens); variants are not deployed separately for preview. The `mockups-refine` phase turns annotations into the `final.html` canon; the loop repeats until the operator approves
-9. **Development is a 7-sub-phase group** - Data extraction (prep/batch/finalize) and component build run in parallel, then page assembly (prep/batch/finalize) after barrier
+9. **Development is a 7-sub-phase group** - Data prep derives page JSON. Component build completes before the zero-unit manifest close and finalization. Page assembly follows the cohort.
 10. **SEO validation gates deployment** - Site must pass technical SEO audit before going live
 11. **Meta mapping carries through** - Generated in Phase 2c, implemented in Phase 5, verified in Phase 5d
 12. **Analytics config before development** — GTM/GA4/Clarity specs generated in Phase 4e (plan), implemented in Phase 5 via `analytics/apply-config` subroutine
