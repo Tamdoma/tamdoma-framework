@@ -86,9 +86,9 @@
   "capture_command": "bun .claude/workflow/scripts/run-unit-outcome-proof.ts --kind rendered-review --case /home/ivan/.akrogon/worktrees/framework/rubric-scrim-pass/.claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case",
   "source_revision": "485b8686d4d8c3852b2ec6aefae0823048a2b51a",
   "re_derived": {
-    "at": "2026-11-13",
-    "revision": "97d9a9ebb51d042dd14fe45b5c7558ab464640a1",
-    "reason": "After the merge rebase onto origin/main 0345a2e6e9 the rendered-review rubric is main's photo-carry text (258bc65a48) plus label-lines D7. The photo-carry lines govern photos.json verdicts (the carry_path input, carried verdicts, a failure field on a fail verdict) and limit the photo finding to a photo visibly broken on the rendered page. This case has no photos.json entries and no carry file, its review has an empty photos array and no photo finding, and P1 is still judged for every captured page, so those lines cannot change this recording's judgment. The label-lines D7 argument of the prior re-derivation stands: every header capture measures label_lines []. Only this binding changed; no model call ran. Prior artifact binding: 300a8c2e63981fddbfb42794eaaaa126c40e6083."
+    "at": "2026-11-25",
+    "revision": "674f98d508c0e5e242dd6ecfbcdd2be4874112d1",
+    "reason": "photo-rule-judges-anatomy (Tamdoma/tamdoma-framework#869) adds one sentence to the photo relevance rule and moves it to 1.1.0 in rendered-satellite-review.md, which changes the rubric blob. The rule governs only photos.json verdicts. This case has no photos.json entries, its review has an empty photos array, and its recorded transcript predates the rule (it does not contain the rule text), so the rule edit cannot change this recording's judgment. Only this binding changed; no model call ran. Prior artifact binding: c3b6e4e18895dad26b9838b61fb03c225b0f9c43."
   },
-  "rubric_blob": "c3b6e4e18895dad26b9838b61fb03c225b0f9c43"
+  "rubric_blob": "0b816ac92941c206267c116f57a41d81f950f026"
 }
