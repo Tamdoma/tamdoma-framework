@@ -83,7 +83,7 @@ interface Scenario {
 
 interface ServiceMember { unitId: string; heading: string; content: string; route: string }
 
-const writerPage = (member: ServiceMember): string => [
+const writerPage = (member: ServiceMember, related?: { heading: string; intro: string }): string => [
   '---',
   'page_type: service',
   `slug: ${member.unitId}`,
@@ -95,6 +95,14 @@ const writerPage = (member: ServiceMember): string => [
   '',
   member.content,
   '',
+  ...(related === undefined ? [] : [
+    '<!-- section: related -->',
+    '',
+    `## ${related.heading}`,
+    '',
+    related.intro,
+    '',
+  ]),
   '<!-- METADATA -->',
   '',
   '## Handoff Notes',
@@ -251,6 +259,32 @@ const compositionFor = (members: readonly ServiceMember[], alt: string): Record<
     ],
   },
 });
+
+// canonical-list-binding criterion 4 fixture: the same composition plus a
+// related-links section whose items bind the office-towns projection.
+const compositionWithProjection = (members: readonly ServiceMember[], alt: string): Record<string, unknown> => {
+  const base = compositionFor(members, alt) as {
+    contentArea: { sections: Record<string, unknown>[] };
+  } & Record<string, unknown>;
+  base.contentArea.sections.push({
+    order: 2,
+    component: 'comp-section-links',
+    shape: 'related-links',
+    content_mapping: 'related',
+    binding: {
+      consumer_id: 'related',
+      sources: ['related'],
+      component: 'comp-section-links',
+      props: {
+        heading: { ref: 'related' },
+        intro: { ref: 'related' },
+        items: { projection: 'office-towns' },
+      },
+      shown: ['heading', 'intro', 'items'],
+    },
+  });
+  return base;
+};
 
 async function makeScenario(members: ServiceMember[], alt: string): Promise<Scenario> {
   const root: string = fs.mkdtempSync(path.join(os.tmpdir(), 'build-entry-'));
@@ -944,5 +978,40 @@ describe('h1-from-seo-plan: the SEO plan is the derivation one H1 input', () => 
     const result: RunResult = run(entryArgs(s), repoRoot);
     expect(result.code, 'write-content/no-plan entry must fail, stderr: ' + result.stderr + result.stdout).not.toBe(0);
     expect(result.stderr + result.stdout).toContain('manifest.yaml');
+  }, 300000);
+});
+
+// canonical-list-binding criterion 4: build-entry forwards the page plan and
+// the projection-bound website lane writes the built items into page data
+// ---------------------------------------------------------------------------
+
+describe('criterion 4: a forwarded page plan writes projection items into page data', () => {
+  test('the website lane over a composition binding the projection writes the built items', async () => {
+    const s: Scenario = await makeScenario(MEMBERS.map((m) => ({ ...m })), 'Licensed plumber repairing a pipe');
+    writeJson(s.compositions, 'templates/service.json', compositionWithProjection(MEMBERS, 'Licensed plumber repairing a pipe'));
+    for (const m of MEMBERS) {
+      writeFile(s.writer, `${m.unitId}.md`, writerPage(m, { heading: 'Nearby Towns', intro: 'We also serve these nearby towns.' }));
+    }
+    const plan = {
+      routes: [
+        { route: '/services/plumbing', name: 'Plumbing Services', page_role: 'geo_service', office: 'harrison', area: 'Harrison' },
+        { route: '/service-areas/harrison', name: 'Harrison', page_role: 'geo_area', office: 'harrison', area: 'Harrison' },
+        { route: '/service-areas/rye', name: 'Rye', page_role: 'geo_area', office: 'harrison', area: 'Rye' },
+        { route: '/services/drains', name: 'Drain Services', page_role: 'geo_service', office: 'harrison', area: 'Harrison' },
+        { route: '/service-areas/far-away', name: 'Far Away', page_role: 'geo_area', office: 'other-office', area: 'Far Away' },
+      ],
+    };
+    writeFile(s.root, 'page-plan.yaml', yaml.dump(plan));
+    const result: RunResult = run([...entryArgs(s), '--page-plan', path.join(s.root, 'page-plan.yaml')], repoRoot);
+    expect(result.code, 'entry stderr: ' + result.stderr + result.stdout).toBe(0);
+    const expectedItems = [
+      { title: 'Rye', href: '/service-areas/rye' },
+    ];
+    const data = readData(s, 'service/plumbing.json') as { sections: { related: { items?: unknown; heading?: unknown; intro?: unknown } } };
+    expect(data.sections.related.heading).toBe('Nearby Towns');
+    expect(data.sections.related.intro).toBe('We also serve these nearby towns.');
+    expect(data.sections.related.items).toEqual(expectedItems);
+    const drains = readData(s, 'service/drains.json') as { sections: { related: { items?: unknown } } };
+    expect(drains.sections.related.items).toEqual(expectedItems);
   }, 300000);
 });
