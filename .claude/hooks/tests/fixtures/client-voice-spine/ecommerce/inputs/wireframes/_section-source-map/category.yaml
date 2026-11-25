@@ -1,0 +1,28 @@
+stem: category
+template_type: CATEGORY
+routes:
+- /categories/camp-kitchen/
+blocks: []
+sections:
+- id: hero
+  source_tier: default
+  source_name: hero
+  topics: []
+  resolution_brief: Open with one hook, one value line and a CTA.
+- id: category-intro
+  source_tier: default
+  source_name: category-intro
+  topics: []
+  resolution_brief: Explain what the category covers and who it suits.
+- id: product-guide
+  source_tier: default
+  source_name: product-guide
+  topics: []
+  resolution_brief: Use the catalog overview and link to the product routes.
+- id: cta
+  source_tier: default
+  source_name: cta
+  topics: []
+  resolution_brief: Close with a short shop call to action.
+borrowed_bans: []
+omission_waivers: []

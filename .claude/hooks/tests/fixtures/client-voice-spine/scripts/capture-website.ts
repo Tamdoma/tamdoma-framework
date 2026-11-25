@@ -225,6 +225,7 @@ const ECOM_REQUIRED_FILES: readonly string[] = [
   'business/business/info.md',
   'business/brand/voice.md',
   'inputs/ia/ia.md',
+  'inputs/page-plan.yaml',
   'inputs/meta-mapping.md',
   'inputs/writer-objective.md',
 ];
@@ -453,6 +454,7 @@ export function ecommercePrepHandoff(): JsonObject {
   const inputs: JsonObject = {
     output_path: abs(ECOM_CONTENT_REL) + '/',
     ia_path: abs(ECOM_INPUTS_REL) + '/ia/ia.md',
+    page_plan_path: abs(ECOM_INPUTS_REL) + '/page-plan.yaml',
     wireframes_path: abs(ECOM_INPUTS_REL) + '/wireframes',
     meta_mapping_path: abs(ECOM_INPUTS_REL) + '/meta-mapping.md',
     spec_output_path: abs(ECOM_SPEC_DIR_REL) + '/',
@@ -476,7 +478,7 @@ export function ecommercePrepHandoff(): JsonObject {
     blueprint: 'ecommerce-website',
     objective: 'Run the prep route only: extract-unit-specs on the product records, then init-manifest. Publish _batch-assignments.yaml after batch-lane.ts fit passes.',
     inputs,
-    verified_inputs: ['output_path', 'ia_path', 'wireframes_path', 'meta_mapping_path', 'spec_output_path', 'spec_path', 'batch_assignments_path', 'business_data_path', 'brand_voice_path'],
+    verified_inputs: ['output_path', 'ia_path', 'page_plan_path', 'wireframes_path', 'meta_mapping_path', 'spec_output_path', 'spec_path', 'batch_assignments_path', 'business_data_path', 'brand_voice_path'],
     outputs: {
       deliverable_dir: abs(ECOM_CONTENT_REL) + '/',
       log_path: abs(WS_REL) + '/logs/writing/write-content/' + today() + '-' + ECOM_PROJECT + '-prep.md',

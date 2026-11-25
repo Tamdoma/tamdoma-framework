@@ -85,7 +85,7 @@ Writes a single product page based on a pre-generated unit spec. Produces one ma
 |------|--------------------------|
 | IA deliverable | It should be in `inputs.internal_links` and `inputs.sections` |
 | meta-mapping.md | SEO data lives in the SEO plan; specs carry no SEO keys and the build reads the plan |
-| Product catalog | It should be in `inputs.product_*` fields |
+| Product catalog | Read the product record at `inputs.product_record_path` instead |
 | Business-folder files outside the unit's `source_paths` entries | Records the writer needs are on the unit's `source_paths` list; anything missing is a prep defect, name it under Open |
 | Other unit specs | Cross-unit work belongs in Finalize phase |
 
