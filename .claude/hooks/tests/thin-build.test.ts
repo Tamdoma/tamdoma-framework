@@ -35,12 +35,14 @@
  */
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import assert from 'node:assert/strict';
 import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import http from 'node:http';
 import * as yaml from 'js-yaml';
+import { parse, type HTMLElement } from 'node-html-parser';
 
 const repoRoot: string = path.resolve(import.meta.dir, '../../..');
 const BUILD_ENTRY: string = path.join(repoRoot, '.claude', 'skills', 'dev-build-astro', 'scripts', 'build-entry.ts');
@@ -526,12 +528,11 @@ afterAll(() => {
 // Static HTML assertions
 // ---------------------------------------------------------------------------
 
-// A window around the first occurrence of needle, clamped at the document
-// start — a negative slice start in JS counts from the end and silently
-// empties the window when the root sits near the top of the document.
-function rootWindow(html: string, needle: string, before: number, after: number): string {
-  const index: number = html.indexOf(needle);
-  return html.slice(Math.max(0, index - before), index + after);
+function sectionRoot(page: HTMLElement, id: string): HTMLElement {
+  const root: HTMLElement | null = page.querySelector(`#${id}`);
+  assert.ok(root, `Missing section root #${id}`);
+  expect(root.getAttribute('data-section')).toBe(id);
+  return root;
 }
 
 describe('thin rendering: static dist HTML', () => {
@@ -546,61 +547,49 @@ describe('thin rendering: static dist HTML', () => {
 
   test('the single member collapses its faq into the note form on the faq root, and its features thin root holds heading, intro and item text', async () => {
     await ready();
-    const html: string = distHtml['single-faq'];
-    expect(html).not.toContain('data-section="note"');
-    const faqRoot: string = rootWindow(html, 'data-section="faq"', 100, 1600);
-    // the thin root keeps the component's own data-section and carries the
-    // state and the note-form marker on that same root
-    expect(faqRoot).toContain('data-state="single"');
-    expect(faqRoot).toContain('data-thin-form="note"');
-    // the one question renders inside the note card on the faq root
-    expect(faqRoot).toContain('Are you licensed?');
-    const featuresRoot: string = rootWindow(html, 'id="features"', 200, 1600);
-    expect(featuresRoot).toContain('data-section="features"');
-    expect(featuresRoot).toContain('data-state="single"');
-    expect(featuresRoot).toContain('data-thin-form="note"');
-    // criterion 1: heading, intro and the single item's text inside the one-item root
-    expect(featuresRoot).toContain('What is included');
-    expect(featuresRoot).toContain('Every visit starts with a careful inspection of the property.');
-    expect(featuresRoot).toContain('Inspection');
-    expect(featuresRoot).toContain('full interior and exterior sweep');
+    const page: HTMLElement = parse(distHtml['single-faq']);
+    expect(page.querySelector('[data-section="note"]')).toBeNull();
+    const faqRoot: HTMLElement = sectionRoot(page, 'faq');
+    expect(faqRoot.getAttribute('data-state')).toBe('single');
+    expect(faqRoot.getAttribute('data-thin-form')).toBe('note');
+    expect(faqRoot.textContent).toContain('Are you licensed?');
+    const featuresRoot: HTMLElement = sectionRoot(page, 'features');
+    expect(featuresRoot.getAttribute('data-state')).toBe('single');
+    expect(featuresRoot.getAttribute('data-thin-form')).toBe('note');
+    const featuresCopy: string = featuresRoot.textContent;
+    expect(featuresCopy).toContain('What is included');
+    expect(featuresCopy).toContain('Every visit starts with a careful inspection of the property.');
+    expect(featuresCopy).toContain('Inspection');
+    expect(featuresCopy).toContain('full interior and exterior sweep');
   }, 300000);
 
   test('the empty member renders empty thin roots for faq, features and trust, each on its own data-section root', async () => {
     await ready();
-    const html: string = distHtml['empty-faq'];
-    const states: number = (html.match(/data-state="empty"/g) ?? []).length;
-    expect(states).toBe(3);
-    // no root ever takes the note identity: the note form is inner markup
-    expect(html).not.toContain('data-section="note"');
-    // faq and features render the note form on their own roots; trust keeps
-    // its own-form root
-    const faqRoot: string = rootWindow(html, 'data-section="faq"', 100, 400);
-    expect(faqRoot).toContain('data-state="empty"');
-    expect(faqRoot).toContain('data-thin-form="note"');
-    const featuresRoot: string = rootWindow(html, 'data-section="features"', 100, 400);
-    expect(featuresRoot).toContain('data-state="empty"');
-    expect(featuresRoot).toContain('data-thin-form="note"');
-    expect(html).toContain('data-section="trust"');
-    // the own-form thin never carries the note marker
-    const trustRoot: string = rootWindow(html, 'data-section="trust"', 200, 400);
-    expect(trustRoot).not.toContain('data-thin-form="note"');
-    expect((html.match(/data-thin-form="note"/g) ?? []).length).toBe(2);
+    const page: HTMLElement = parse(distHtml['empty-faq']);
+    expect(page.querySelectorAll('[data-state="empty"]')).toHaveLength(3);
+    expect(page.querySelector('[data-section="note"]')).toBeNull();
+    const faqRoot: HTMLElement = sectionRoot(page, 'faq');
+    expect(faqRoot.getAttribute('data-state')).toBe('empty');
+    expect(faqRoot.getAttribute('data-thin-form')).toBe('note');
+    const featuresRoot: HTMLElement = sectionRoot(page, 'features');
+    expect(featuresRoot.getAttribute('data-state')).toBe('empty');
+    expect(featuresRoot.getAttribute('data-thin-form')).toBe('note');
+    const trustRoot: HTMLElement = sectionRoot(page, 'trust');
+    expect(trustRoot.getAttribute('data-state')).toBe('empty');
+    expect(trustRoot.getAttribute('data-thin-form')).toBeUndefined();
+    expect(page.querySelectorAll('[data-thin-form="note"]')).toHaveLength(2);
   }, 300000);
 
   test('the prose member keeps data-state but drops the note marker on the prose root', async () => {
     await ready();
-    const html: string = distHtml['prose-faq'];
-    // the features copy — one item plus two paragraphs of prose content —
-    // assembles more than one paragraph group, so its thin root renders as
-    // prose: data-state present, data-thin-form absent, the copy complete.
-    const featuresRoot: string = rootWindow(html, 'id="features"', 300, 1600);
-    expect(featuresRoot).toContain('data-section="features"');
-    expect(featuresRoot).toContain('data-state="single"');
-    expect(featuresRoot).not.toContain('data-thin-form="note"');
-    expect(featuresRoot).toContain('Inspection');
-    expect(featuresRoot).toContain('Every visit starts with a careful inspection of the property.');
-    expect(featuresRoot).toContain('We check the attic, the basement and every entry point.');
+    const page: HTMLElement = parse(distHtml['prose-faq']);
+    const featuresRoot: HTMLElement = sectionRoot(page, 'features');
+    expect(featuresRoot.getAttribute('data-state')).toBe('single');
+    expect(featuresRoot.getAttribute('data-thin-form')).toBeUndefined();
+    const featuresCopy: string = featuresRoot.textContent;
+    expect(featuresCopy).toContain('Inspection');
+    expect(featuresCopy).toContain('Every visit starts with a careful inspection of the property.');
+    expect(featuresCopy).toContain('We check the attic, the basement and every entry point.');
   }, 300000);
 });
 
