@@ -127,6 +127,7 @@ export interface HandoffObject {
   outputs?: {
     log_path?: string;
     deliverable_dir?: string;
+    scratch_dir?: string;
     business_paths?: string[];
     edit_evidence?: unknown;
   };
