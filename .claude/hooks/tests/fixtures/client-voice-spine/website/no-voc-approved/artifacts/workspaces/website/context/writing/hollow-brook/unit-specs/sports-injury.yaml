@@ -24,13 +24,13 @@ inputs:
       anchor_text: book a one-on-one visit
   primary_service: Sports Injury Rehabilitation
   primary_location: Summit
+  target_word_count: null
   sections:
     - hero
     - service-intro
     - what-to-expect
     - faq
     - cta
-  target_word_count: null
   page_brief:
     stem: service
     blocks:
@@ -42,16 +42,10 @@ inputs:
         source: overrides.yaml#service.prohibited_topics
     prohibited_sections: []
   reviews: []
-source:
-  path: /.temp/website-inputs/ia/ia.md
-  section: 'Page Hierarchy: Sports Injury Rehabilitation'
-  notes: null
-status: pending
-reason: null
-batch:
-  batch_id: 1
-  sequence: 2
 sections:
+  client-gallery:
+    headline: Sports injury rehabilitation at our clinic
+    subhead: A look at sports injury rehabilitation work in Summit.
   hero:
     brief:
       required_topics: []
@@ -87,3 +81,12 @@ sections:
       required_topics: []
       resolution_brief: Close with how to book a one-on-one visit.
       word_ceiling: 60
+source:
+  path: /.temp/website-inputs/ia/ia.md
+  section: 'Page Hierarchy: Sports Injury Rehabilitation'
+  notes: null
+status: pending
+reason: null
+batch:
+  batch_id: 1
+  sequence: 2

@@ -1,11 +1,9 @@
 ---
 skill: write-content
 result: DONE
+status: success
 coverage: complete
 units: []
-local_plans:
-  - prep/extract-unit-specs
-  - prep/init-manifest
 inventory:
   - .spec/workspaces/website/context/writing/hollow-brook/unit-specs/homepage.yaml
   - .spec/workspaces/website/context/writing/hollow-brook/unit-specs/services.yaml
@@ -16,54 +14,62 @@ inventory:
   - .spec/workspaces/website/context/writing/hollow-brook/unit-specs/internal-links.yaml
   - .spec/workspaces/website/context/writing/hollow-brook/unit-specs/_batch-assignments.yaml
   - .spec/workspaces/website/deliverables/writing/pages/hollow-brook/manifest.yaml
+local_plans:
+  - prep/extract-unit-specs
+  - prep/init-manifest
 ---
 
 # write-content prep: hollow-brook
 
-Handoff `website-no-voc-approved-prep-001`, route `prep`. Ran `prep/extract-unit-specs`, then `prep/init-manifest`.
+Handoff: website-no-voc-approved-prep-001. Route: prep.
 
-## Open issues before page writing
+## Inputs resolved
 
-Four required topics name a record that is not in the unit's `source_paths`. Writers may only use facts from `source_paths`, and a section brief is not a record. Prep Step 2.5 adds none of these files, so they were not added.
+- Voice sources: `/.spec/shared/business/brand/voice.md`. No approved-copy.md exists.
+- Customer words: none. `check-voc-research.ts` returned FILE_MISSING. Approval used: "operator, 2026-11-25, approved drafting without customer words for the website fixture run".
 
-| Code | Unit | Section | Missing record | Effect |
-|------|------|---------|----------------|--------|
-| F1 | homepage | services-overview | services/categories.md | The writer cannot list the services |
-| F2 | homepage | testimonials | customers/testimonials.md | No quotes are available, and `inputs.reviews` is `[]` |
-| F3 | services | overview | services/categories.md | The writer cannot name the service categories |
-| F4 | summit | areas-served | locations/summit/geo-areas.md | No nearby towns are available, because `facts/local.md` is also missing |
+## UNIT SPECS GENERATED
 
-- F5: The homepage brief asks for one paragraph per service page. The IA has one service page (sports injury), while the business offers four services.
-- F6: The new-patients `body` brief asks what to bring and what happens after the visit. No record on that unit's `source_paths` states either.
+Total: 6. Scope: LOCAL. Prep run: website-no-voc-approved-prep-001.
 
-## Judgment calls
+- core-homepage: 1
+- core-contact: 1
+- service-page: 1
+- location-page: 1
+- custom-page: 2
 
-- D1: The IA has no internal link map. Links come from the page hierarchy and the service/location link rules. `/services/` gets no link to its child page, because its brief leaves the child listing to composition.
-- D2: No `client-gallery` framing was emitted, because no route's wireframe has that section. No `service-area-grid` framing applies to physical therapy.
-- D3: Manifest titles are the IA page names, because specs carry no title or SEO keys.
+## AREA FACTS
 
-## Approvals and sources
+ALLOCATED summit 0
+EXHAUSTED summit Summit
+EXHAUSTED summit New Providence
+EXHAUSTED summit Chatham
+EXHAUSTED summit Berkeley Heights
+EXHAUSTED summit Madison
 
-- Customer words: `check-voc-research.ts` returned `FILE_MISSING` for `voc/research.md`. Approval used: "operator, 2026-11-25, approved drafting without customer words for the website fixture run".
-- Voice: `/.spec/shared/business/brand/voice.md`. There is no `approved-copy.md`.
+All five places carry the owner's folder text.
 
-## Unit specs generated
+## DATA GAPS
 
-- Total: 6. Scope: LOCAL. Prep run: website-no-voc-approved-prep-001.
-- core-homepage 1, core-contact 1, service-page 1, location-page 1, custom-page 2.
+The Step 6.5 depth scan has no fields for local scope. PREP-FAILED UNITS: none.
 
-## Data gaps
+## BATCH ASSIGNMENTS
 
-- warning area_facts: facts/local.md missing, no area facts allocated
-- Page reviews: `customers/google-reviews-by-page.md` is absent, so every unit has `reviews: []`.
+One batch of 6 units. `batch-lane.ts fit` exit 0: `batch=1 pages=3 size=82449`. The candidate was published as `_batch-assignments.yaml`.
 
-## Prep-failed units
+## Decisions
 
-None.
+- D1: The IA has no link map. Internal links come from the page hierarchy, the section briefs and the Step 6 service/location rules. `/services/` has no child link, per the custom-page rule.
+- D2: `client-gallery` framing (Step 2.6c) is on homepage, sports-injury and summit. The wording is editorial and states no business facts. It is not in `inputs.sections`.
+- D3: `primary_location: Summit` on homepage, sports-injury and summit.
 
-## Batches and manifest
+## Open
 
-- `batch-lane.ts fit` exit 0: `batch=1 pages=3 size=82388`. The candidate was published as `_batch-assignments.yaml`.
-- Manifest: 6 units, all pending, 1 batch, `parallel_max` 5.
-- Output directories: core-pages, legal-pages, custom-pages, service-pages, location-pages.
-- Post-write check: unit ids and routes are unique, batch assignments match the manifest, spec sections match their briefs, link targets are IA routes, and every source path exists.
+- F1: homepage `services-overview` and services `overview` cite `services/categories.md`, but Step 2.5 gives service records only to service units. Those two writers cannot name the clinic's services from records.
+- F2: No record says what a new patient should bring or what happens after the first visit (`/new-patients/` body).
+- F3: No media folder exists in the business records for the `client-gallery` framing.
+- F4: `read-wireframes.ts` and `carry-wireframe-briefs.ts` do not resolve repo-rooted paths such as `/.temp/...`. Absolute filesystem paths were passed.
+
+## Validation
+
+Six unique routes. Every source path exists. Manifest `source_paths`, route, type and output path match the specs. Every link targets a planned route. Every section has a brief. No pages were written.

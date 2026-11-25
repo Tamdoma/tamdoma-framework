@@ -24,9 +24,11 @@ inputs:
     - to_route: /locations/summit/
       anchor_text: our Summit clinic
     - to_route: /new-patients/
-      anchor_text: your first visit
+      anchor_text: what to expect as a new patient
     - to_route: /contact/
       anchor_text: book a one-on-one visit
+  primary_service: null
+  primary_location: Summit
   target_word_count: null
   sections:
     - hero
@@ -39,17 +41,15 @@ inputs:
     blocks: []
     prohibited_topics: []
     prohibited_sections: []
-  reviews: []
-source:
-  path: /.temp/website-inputs/ia/ia.md
-  section: 'Page Hierarchy: Home'
-  notes: null
-status: pending
-reason: null
-batch:
-  batch_id: 1
-  sequence: 0
+  reviews:
+    - reviewer: R.S.
+      stars: 5
+      quote: I worked with the same physical therapist from the first visit to the last.
+      source: Google review, Summit
 sections:
+  client-gallery:
+    headline: Inside Hollow Brook Physical Therapy
+    subhead: A look at physical therapy work at our Summit clinic.
   hero:
     brief:
       required_topics: []
@@ -80,11 +80,20 @@ sections:
         - topic: Sourced patient quotes
           source:
             kind: client_fact
-            ref: customers/testimonials.md
-      resolution_brief: Use one or two sourced patient quotes as written.
+            ref: customers/google-reviews-by-page.md
+      resolution_brief: Use one or two patient quotes from the page's assigned reviews as written.
       word_ceiling: 120
   cta:
     brief:
       required_topics: []
       resolution_brief: Close with how to book a one-on-one visit.
       word_ceiling: 60
+source:
+  path: /.temp/website-inputs/ia/ia.md
+  section: 'Page Hierarchy: Home'
+  notes: null
+status: pending
+reason: null
+batch:
+  batch_id: 1
+  sequence: 0

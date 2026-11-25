@@ -17,16 +17,18 @@ inputs:
     - /.spec/shared/business/team/overview.md
     - /.spec/shared/business/locations/summit/info.md
   internal_links:
+    - to_route: /services/
+      anchor_text: physical therapy services
     - to_route: /contact/
       anchor_text: book a one-on-one visit
   page_title: Patient Resources
   has_child_pages: false
+  target_word_count: null
   sections:
     - hero
     - intro
     - body
     - cta
-  target_word_count: null
   page_brief:
     stem: new-patients
     blocks: []

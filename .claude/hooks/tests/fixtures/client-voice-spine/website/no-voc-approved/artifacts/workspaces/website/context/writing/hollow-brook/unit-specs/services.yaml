@@ -18,18 +18,18 @@ inputs:
     - /.spec/shared/business/locations/summit/info.md
   internal_links:
     - to_route: /new-patients/
-      anchor_text: your first visit
+      anchor_text: what to expect as a new patient
     - to_route: /contact/
       anchor_text: book a one-on-one visit
   page_title: Services
   has_child_pages: true
+  target_word_count: null
   sections:
     - hero
     - intro
     - overview
     - body
     - cta
-  target_word_count: null
   page_brief:
     stem: services
     blocks: []

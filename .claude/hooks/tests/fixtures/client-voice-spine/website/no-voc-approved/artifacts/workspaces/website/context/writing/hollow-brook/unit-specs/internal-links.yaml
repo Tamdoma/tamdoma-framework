@@ -13,13 +13,13 @@ links:
     anchor_text: our Summit clinic
   - from_slug: homepage
     to_route: /new-patients/
-    anchor_text: your first visit
+    anchor_text: what to expect as a new patient
   - from_slug: homepage
     to_route: /contact/
     anchor_text: book a one-on-one visit
   - from_slug: services
     to_route: /new-patients/
-    anchor_text: your first visit
+    anchor_text: what to expect as a new patient
   - from_slug: services
     to_route: /contact/
     anchor_text: book a one-on-one visit
@@ -35,6 +35,9 @@ links:
   - from_slug: summit
     to_route: /contact/
     anchor_text: book a one-on-one visit
+  - from_slug: new-patients
+    to_route: /services/
+    anchor_text: physical therapy services
   - from_slug: new-patients
     to_route: /contact/
     anchor_text: book a one-on-one visit
