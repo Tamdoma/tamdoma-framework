@@ -8,18 +8,21 @@
  *             meta; the runner derives src/data/pages/privacy.json from it
  *             through the real secondary page-data CLI
  *   offers  — legs run in order: a real reserveOffer() call, then the privacy
- *             split model below; each leg's privacy carries its policy text
+ *             split model below; each leg carries its policy text plus the
+ *             vendor declarations the assembler reads out of it
  *   privacy — map slug -> "shared" | "own", the expected split outcome
  *
  * The split model is the minimal executable form of the privacy rule in
  * subroutines/phases/page-assembly.md (Offer-Scoped Paths > Privacy split):
- * compare the offer's privacy policy text (the `content` of its
- * src/offers/<slug>/data/pages/privacy.json) with the shared /privacy page's
- * `content` in src/data/pages/privacy.json. Neither lane carries a structured
- * vendor list, so text identity apart from trailing whitespace is the
- * comparison. Match -> link /privacy, shared consent. Differ -> write
- * src/pages/<slug>/privacy.astro, link /<slug>/privacy, and load the offer's
- * own src/offers/<slug>/consent.json.
+ * the assembler reads the vendor and purpose declarations in the offer's
+ * src/offers/<slug>/data/pages/privacy-policy.json and the shared
+ * src/data/pages/privacy.json, both content-only markdown, decides shared or
+ * own by vendor/purpose equivalence (never text equality), and records the
+ * decision as a PRIVACY-SPLIT line in its log. The runner validates the
+ * inputs and the decision record, then executes the recorded consequences:
+ * shared -> link /privacy, shared consent; own -> write
+ * src/pages/<slug>/privacy.astro, link /<slug>/privacy, load the offer's own
+ * src/offers/<slug>/consent.json.
  * Each fixture also renders one variant page form and asserts its _redirect
  * carries form key plus variant (AC12).
  * ponytail: the subroutine docs are agent-executed; DOC_CONTRACTS greps
@@ -39,19 +42,28 @@ const SECONDARY_CLI = join(REPO_ROOT, '.claude/skills/dev-build-astro/scripts/ex
 
 const DOC_CONTRACTS: Record<string, string[]> = {
   'subroutines/phases/page-assembly.md': [
+    'PRIVACY-SPLIT',
     'content',
     'src/data/pages/privacy.json',
     'src/pages/<slug>/privacy.astro',
     'src/offers/<slug>/consent.json',
-    'src/offers/<slug>/data/pages/privacy.json',
+    'src/offers/<slug>/data/pages/privacy-policy.json',
     '/<slug>/privacy',
   ],
 };
+
+interface Vendor {
+  name: string;
+  purposes: string[];
+}
 
 interface OfferLeg {
   slug: string;
   variants: string[];
   privacy: { content: string };
+  vendors: Vendor[];
+  sharedVendors: Vendor[];
+  choice: 'shared' | 'own';
   reservedAt: string;
 }
 
@@ -131,32 +143,55 @@ function deriveSharedPrivacy(outDir: string, shared: SharedPrivacy, caseName: st
   assert(res.status === 0, `${caseName}: secondary derivation of the shared privacy unit failed: ${res.stderr ?? ''}${res.stdout ?? ''}`);
 }
 
-/** Same privacy policy text apart from trailing whitespace means the same declared processing. */
-function samePrivacyText(a: string, b: string): boolean {
-  return a.trimEnd() === b.trimEnd();
+const formatVendors = (vendors: Vendor[]): string =>
+  vendors.map((v) => `${v.name}:${v.purposes.join(',')}`).join(';');
+
+/** Parse one PRIVACY-SPLIT log line into its decision record. */
+function parsePrivacySplitLine(line: string): { slug: string; choice: 'shared' | 'own'; vendors: Vendor[]; sharedVendors: Vendor[] } {
+  const match = line.match(/^PRIVACY-SPLIT (\S+) choice=(\S+) vendors=(\S+) shared_vendors=(\S+)$/);
+  assert(match !== null, `unparseable PRIVACY-SPLIT line: ${line}`);
+  const parseList = (raw: string): Vendor[] =>
+    raw.split(';').map((entry) => {
+      const parts = entry.split(':');
+      assert(parts.length === 2 && parts[0] !== '' && parts[1] !== '', `unparseable vendor entry: ${entry}`);
+      return { name: parts[0]!, purposes: parts[1]!.split(',') };
+    });
+  const choice = match[2]!;
+  assert(choice === 'shared' || choice === 'own', `PRIVACY-SPLIT choice ${choice} is not shared or own`);
+  return { slug: match[1]!, choice, vendors: parseList(match[3]!), sharedVendors: parseList(match[4]!) };
 }
 
 /**
- * Minimal executable model of the offer privacy split. Returns the outcome so
- * assertions run against real writes.
+ * Minimal executable model of the offer privacy split. The assembler records
+ * its vendor/purpose judgment as a PRIVACY-SPLIT log line; this model writes
+ * the record the fixture supplies, reads it back the way downstream
+ * verification does, validates it, and executes the recorded consequences.
+ * Returns the outcome so assertions run against real writes.
  */
-function applyPrivacySplit(projectRoot: string, slug: string): 'shared' | 'own' {
-  const offerPrivacyPath = join(projectRoot, 'src', 'offers', slug, 'data', 'pages', 'privacy.json');
-  assert(existsSync(offerPrivacyPath), `${slug}: missing offer privacy data at ${offerPrivacyPath}`);
+function applyPrivacySplit(projectRoot: string, logDir: string, leg: OfferLeg): 'shared' | 'own' {
+  const offerPrivacyPath = join(projectRoot, 'src', 'offers', leg.slug, 'data', 'pages', 'privacy-policy.json');
+  assert(existsSync(offerPrivacyPath), `${leg.slug}: missing offer privacy data at ${offerPrivacyPath}`);
   const sharedPrivacyPath = join(projectRoot, 'src', 'data', 'pages', 'privacy.json');
   assert(existsSync(sharedPrivacyPath), 'shared /privacy page data missing at src/data/pages/privacy.json');
-  const offerContent = (JSON.parse(readFileSync(offerPrivacyPath, 'utf8')) as { content: string }).content;
-  const sharedContent = (JSON.parse(readFileSync(sharedPrivacyPath, 'utf8')) as { content: string }).content;
-  assert(typeof offerContent === 'string', `${slug}: offer privacy data carries no content string`);
-  assert(typeof sharedContent === 'string', 'shared /privacy page data carries no content string');
+  const offerContent = (JSON.parse(readFileSync(offerPrivacyPath, 'utf8')) as { content?: unknown }).content;
+  const sharedContent = (JSON.parse(readFileSync(sharedPrivacyPath, 'utf8')) as { content?: unknown }).content;
+  assert(typeof offerContent === 'string' && offerContent.trim() !== '', `${leg.slug}: offer privacy data carries no content string`);
+  assert(typeof sharedContent === 'string' && sharedContent.trim() !== '', 'shared /privacy page data carries no content string');
 
-  if (samePrivacyText(offerContent, sharedContent)) return 'shared';
+  const record = `PRIVACY-SPLIT ${leg.slug} choice=${leg.choice} vendors=${formatVendors(leg.vendors)} shared_vendors=${formatVendors(leg.sharedVendors)}`;
+  plant(logDir, 'assembly.log', record + '\n');
+  const decision = parsePrivacySplitLine(readFileSync(join(logDir, 'assembly.log'), 'utf8').trimEnd());
+  assert(decision.slug === leg.slug, `${leg.slug}: PRIVACY-SPLIT record names ${decision.slug}`);
+  assert(decision.vendors.length > 0, `${leg.slug}: PRIVACY-SPLIT vendors list empty`);
+  assert(decision.sharedVendors.length > 0, `${leg.slug}: PRIVACY-SPLIT shared_vendors list empty`);
 
-  const privacyPage = ['---', 'export const prerender = true;', '---', `<html data-offer="${slug}">offer privacy</html>`, ''].join('\n');
-  plant(projectRoot, `src/pages/${slug}/privacy.astro`, privacyPage);
+  if (decision.choice === 'shared') return 'shared';
+
+  const privacyPage = ['---', 'export const prerender = true;', '---', `<html data-offer="${leg.slug}">offer privacy</html>`, ''].join('\n');
+  plant(projectRoot, `src/pages/${leg.slug}/privacy.astro`, privacyPage);
   plant(
     projectRoot,
-    `src/offers/${slug}/consent.json`,
+    `src/offers/${leg.slug}/consent.json`,
     JSON.stringify({ consent: { mode: 'simple_banner', default: 'denied', regions: ['eu'] } }) + '\n'
   );
   return 'own';
@@ -222,16 +257,17 @@ function runCase(name: string, fixture: Fixture, root: string): void {
     });
     assert(reserve.ok === true, `${name}: reserveOffer(${leg.slug}) failed: ${JSON.stringify(reserve)}`);
 
-    // Model content-extraction's offer output: the privacy data lands at
-    // the offer's data root after reservation, carrying the offer's policy
-    // text as written.
+    // Model content-extraction's offer output: the privacy data lands at the
+    // offer's data root after reservation, carrying the offer's policy text
+    // as written. The path follows the extraction unit binding: census unit
+    // privacy-policy outputs pages/privacy-policy.json.
     plant(
       projectRoot,
-      `src/offers/${leg.slug}/data/pages/privacy.json`,
+      `src/offers/${leg.slug}/data/pages/privacy-policy.json`,
       JSON.stringify(leg.privacy) + '\n'
     );
 
-    const outcome = applyPrivacySplit(projectRoot, leg.slug);
+    const outcome = applyPrivacySplit(projectRoot, join(root, 'logs', leg.slug), leg);
     const expected = fixture.privacy?.[leg.slug];
     assert(outcome === expected, `${name}: ${leg.slug} privacy outcome ${outcome} !== ${expected}`);
     emitLandingPage(projectRoot, leg.slug, outcome);
@@ -249,8 +285,8 @@ function runCase(name: string, fixture: Fixture, root: string): void {
       assert(index.includes(`href="/${leg.slug}/privacy"`), `${name}: ${leg.slug} index does not link its own privacy`);
       assert(index.includes(`data-consent-src="/offers/${leg.slug}/consent.json"`), `${name}: ${leg.slug} index does not load its own consent config`);
     } else {
-      assert(!existsSync(ownPrivacy), `${name}: ${leg.slug} wrote a privacy page despite a matching privacy text`);
-      assert(!existsSync(ownConsent), `${name}: ${leg.slug} wrote a consent config despite a matching privacy text`);
+      assert(!existsSync(ownPrivacy), `${name}: ${leg.slug} wrote a privacy page despite a shared privacy split`);
+      assert(!existsSync(ownConsent), `${name}: ${leg.slug} wrote a consent config despite a shared privacy split`);
       assert(index.includes('href="/privacy"'), `${name}: ${leg.slug} index does not link the shared /privacy`);
     }
   }

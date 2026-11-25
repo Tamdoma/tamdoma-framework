@@ -17,6 +17,15 @@
       "privacy": {
         "content": "# Privacy Policy\n\nLast updated: September 2026\n\n## How we handle your information\n\nWe collect your name and email only to answer service requests. Formspark processes the form for form delivery and lead notification. Cloudflare hosts the site.\n\nWe never sell visitor details."
       },
+      "vendors": [
+        { "name": "formspark", "purposes": ["form-delivery", "lead-notification"] },
+        { "name": "cloudflare", "purposes": ["hosting"] }
+      ],
+      "sharedVendors": [
+        { "name": "formspark", "purposes": ["form-delivery", "lead-notification"] },
+        { "name": "cloudflare", "purposes": ["hosting"] }
+      ],
+      "choice": "shared",
       "reservedAt": "2026-09-01T09:00:00Z"
     },
     {
@@ -27,12 +36,41 @@
       "privacy": {
         "content": "# Privacy Policy\n\nLast updated: October 2026\n\n## How we handle your information\n\nWe collect your name and email to book the free inspection. Formspark processes the form for form delivery and ad analytics. Cloudflare hosts the site.\n\nWe never sell visitor details."
       },
+      "vendors": [
+        { "name": "formspark", "purposes": ["form-delivery", "ad-analytics"] },
+        { "name": "cloudflare", "purposes": ["hosting"] }
+      ],
+      "sharedVendors": [
+        { "name": "formspark", "purposes": ["form-delivery", "lead-notification"] },
+        { "name": "cloudflare", "purposes": ["hosting"] }
+      ],
+      "choice": "own",
       "reservedAt": "2026-10-01T09:00:00Z"
+    },
+    {
+      "slug": "offer-c",
+      "variants": [
+        "a"
+      ],
+      "privacy": {
+        "content": "# Privacy Policy\n\nLast updated: November 2026\n\n## Data we process\n\nWhen you ask for a quote we keep your name and email. The form runs through Formspark, which handles form delivery and lead notification for us. Cloudflare provides hosting.\n\nWe do not sell visitor details."
+      },
+      "vendors": [
+        { "name": "formspark", "purposes": ["form-delivery", "lead-notification"] },
+        { "name": "cloudflare", "purposes": ["hosting"] }
+      ],
+      "sharedVendors": [
+        { "name": "formspark", "purposes": ["form-delivery", "lead-notification"] },
+        { "name": "cloudflare", "purposes": ["hosting"] }
+      ],
+      "choice": "shared",
+      "reservedAt": "2026-11-01T09:00:00Z"
     }
   ],
   "privacy": {
     "offer-a": "shared",
-    "offer-b": "own"
+    "offer-b": "own",
+    "offer-c": "shared"
   },
   "variantRedirect": {
     "slug": "offer-b",

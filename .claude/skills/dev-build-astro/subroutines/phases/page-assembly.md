@@ -115,19 +115,29 @@ Do not pass `key_env` — `finalize/forms-declaration` stamps it from
 `formsKeyEnvFor(slug)` at merge time. No code reads an env value at build or
 request time; the env name is a declared string only.
 
-**Privacy split:** compare the offer's privacy policy text — the `content`
-of its privacy data at `src/offers/<slug>/data/pages/privacy.json` —
-against the shared `/privacy` page's `content` in
-`src/data/pages/privacy.json`. Neither lane carries a structured vendor list:
-the privacy text each lane derives is the only vendor and purpose declaration
-that exists, so text identity is the mechanical form of the comparison.
-When the texts match exactly apart from trailing whitespace, the offer's
-declared processing is the site's own: offer pages link the shared `/privacy`
-and the offer uses the shared consent config. When the texts differ in any
-other way, the offer gets `src/pages/<slug>/privacy.astro` rendered from the
-offer's own privacy data, its pages link `/<slug>/privacy`, and they load the
-offer's own consent config at `src/offers/<slug>/consent.json` instead of the
-shared config.
+**Privacy split:** read the vendor and purpose declarations in the offer's
+extracted privacy data at `src/offers/<slug>/data/pages/privacy-policy.json`
+and in the shared `/privacy` page's derived data at
+`src/data/pages/privacy.json`. Neither lane carries a structured vendor list;
+each file's `content` markdown is the only vendor and purpose declaration
+that exists, so weighing the two declarations is the assembler's judgment,
+never a text comparison — revision dates and wording may differ freely. When
+every vendor the offer declares also appears in the shared page with the same
+purposes, the offer's declared processing is the site's own: offer pages link
+the shared `/privacy` and the offer uses the shared consent config. When any
+vendor or any vendor's purposes differ, the offer gets
+`src/pages/<slug>/privacy.astro` rendered from the offer's own privacy data,
+its pages link `/<slug>/privacy`, and they load the offer's own consent
+config at `src/offers/<slug>/consent.json` instead of the shared config.
+Record the decision for every offer as one line in `log_path`:
+
+```
+PRIVACY-SPLIT <slug> choice=<shared|own> vendors=<semicolon-separated name:comma-separated-purposes the offer declares> shared_vendors=<same shape the shared page declares>
+```
+
+Both vendor lists must be present and parse as `<name>:<comma-separated
+purposes>` entries, and the choice must be one of `shared` or `own`; the
+record is the decision evidence downstream verification reads.
 
 When `offer_slug` is absent, every path and flow in this document applies
 unchanged.
@@ -444,4 +454,4 @@ The batch result also carries one binding per assembled page for `finalize/page-
 - [ ] When `offer_slug` is bound, pages exist only at `src/pages/<slug>/index.astro`, `src/pages/<slug>/v/<variant>.astro`, `src/pages/<slug>/disclaimer.astro`, `src/pages/<slug>/thank-you.astro` (and `src/pages/<slug>/privacy.astro` when the privacy split resolves per-offer), each with `export const prerender = true`
 - [ ] Every provider-backed form invocation carried `form_key`, page-scope `owner`, and `file_upload_field` when the unit's `form_keys` entry declares it; forms/formspark resolved provider fields from the unit's `form_keys` row and the rendered form component received one `formspark` object
 - [ ] When `offer_slug` is bound, every `forms/formspark` invocation carried the offer's own `form_key` and page-scope `owner`, `thank_you_path: /<slug>/thank-you`, and `variant` (`main` on the index page)
-- [ ] When `offer_slug` is bound, the privacy split was evaluated: shared `/privacy` and shared consent only when the offer's privacy `content` matches the shared page's `content` exactly apart from trailing whitespace, otherwise a per-offer `src/pages/<slug>/privacy.astro` plus a consent config under `src/offers/<slug>/`
+- [ ] When `offer_slug` is bound, the privacy split was evaluated and its `PRIVACY-SPLIT` line recorded in `log_path` with parseable vendor declarations on both sides: shared `/privacy` and shared consent only when every vendor the offer declares appears in the shared page with the same purposes, otherwise a per-offer `src/pages/<slug>/privacy.astro` plus a consent config under `src/offers/<slug>/`

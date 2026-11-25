@@ -71,7 +71,7 @@ describe('criterion 1: the approved mirror tooling is gone', () => {
   test('page assembly reads the offer privacy file at the working path', () => {
     const text = read('.claude/skills/dev-build-astro/subroutines/phases/page-assembly.md');
     expect(text).not.toContain('data/_approved/pages/privacy.json');
-    expect(text).toContain('src/offers/<slug>/data/pages/privacy.json');
+    expect(text).toContain('src/offers/<slug>/data/pages/privacy-policy.json');
   });
 
   test('render-paragraph-coverage guidance and pairing carry no mirror dependency', () => {
