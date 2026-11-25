@@ -249,7 +249,7 @@ Before writing unit specs, derive canonical entity sets from the IA at `ia_path`
 
 Scan only structured `inputs.*` fields that would duplicate those canonical entity sets. HALT with `CANONICAL_SOURCE_VIOLATION` when a unit spec would include fields such as `citiesInCountyWithOfficeCleaning: []`, `cities_in_county: []`, `servicesInCategory: []`, or equivalent structured arrays/objects whose field name and shape duplicate IA-owned entities.
 
-Allowed writer-owned fields remain unflagged: `seo.*`, `voice.sources`, `voice.neutral_draft_approval`, `voc.research_path`, `voc.no_customer_words_approval`, `internal_links[]`, `area_facts[]` (including `area_facts[].place`), `offices[]` (including `offices[].label` and `offices[].phone`), `reviews[]`, `target_word_count`, `usps`, `location_details.*`, primary service/location labels, and editorial framing. Free-text content is never scanned.
+Allowed writer-owned fields remain unflagged: `seo.*`, `voice.sources`, `voice.neutral_draft_approval`, `voc.research_path`, `voc.no_customer_words_approval`, `internal_links[]`, `area_facts[]` (including `area_facts[].place`), `offices[]` (including `offices[].label` and `offices[].phone`), `reviews[]`, `sibling_place`, `target_word_count`, `usps`, `location_details.*`, primary service/location labels, and editorial framing. Free-text content is never scanned.
 
 Failure message must include the offending field name, the IA entity-set source, and `.claude/docs/canonical-data-sources.md`.
 
@@ -411,7 +411,7 @@ inputs:
   # Writers interpolate this verbatim into H1/H2/anchor labels. No title-casing a slug, no derivation from route or unit_id.
   primary_service: "[render-ready display label]"     # null for non-service pages
   primary_location: "[render-ready display label]"
-  target_word_count: null        # Step 5c; section word ceilings live in the section briefs
+  target_word_count: null        # Step 5c
 
   # Location details (for location pages only)
   location_details:
@@ -789,9 +789,9 @@ bun "$(git rev-parse --show-toplevel)/.claude/skills/write-content/scripts/carry
 
 Rewrite Mode passes the selected unit ids. Otherwise it carries every spec in `spec_output_path`.
 
-For each spec route the script writes `inputs.sections`, `inputs.page_brief`, `inputs.seo.h1` (meta-mapping H1), `inputs.target_word_count: null`, and `sections.<id>.brief` for every section id, keeping other `sections.<id>` keys. When the route's page-plan entry has `parent: {route, lock}`, it writes one parent link with `href` = parent route plus the lock's section fragment (none for a dropped lock). When the route's sections hold `child-links`, it writes the `section: child-links` link rows, and it writes `inputs.office_type` for a page whose brief holds an office; the script header states both.
+For each spec route the script writes `inputs.sections`, `inputs.page_brief`, `inputs.seo.h1` (meta-mapping H1), `inputs.target_word_count: null`, and `sections.<id>.brief` for every section id, keeping other `sections.<id>` keys. When the route's page-plan entry has `parent: {route, lock}`, it writes one parent link with `href` = parent route plus the lock's section fragment (none for a dropped lock). When the route's sections hold `child-links`, it writes the `section: child-links` link rows, and it writes `inputs.office_type` for a page whose brief holds an office; the script header states both. It marks town pages with `inputs.sibling_place: {parent_route}`: a `geo_area` entry (parent from `parent.route`), and a `geo_service` or `city_service` entry whose `pages` hold no `service/<slug>` (parent: the entry whose `pages` hold `service/<slug>` for its service), plus one untagged link to that route when none exists.
 
-Exit 1 (`ROUTE_STEM_MISSING`, `ROUTE_STEM_AMBIGUOUS`, `H1_MISSING`, `LOCK_UNKNOWN`, `TREE_PARENT_UNKNOWN`, `OFFICE_UNKNOWN`, `PAGE_PLAN_UNSTAMPED`): it wrote no spec. HALT with its message.
+Exit 1 (`ROUTE_STEM_MISSING`, `ROUTE_STEM_AMBIGUOUS`, `H1_MISSING`, `LOCK_UNKNOWN`, `TREE_PARENT_UNKNOWN`, `OFFICE_UNKNOWN`, `PAGE_PLAN_UNSTAMPED`, `SIBLING_PARENT_MISSING`): it wrote no spec. HALT with its message.
 
 ### Step 5d: Carry Page Reviews
 

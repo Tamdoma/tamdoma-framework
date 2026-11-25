@@ -26,15 +26,23 @@ Do what the unit spec says this page is for. The spec names the page's audience,
 
 Write one section per `inputs.sections` id, in that order, and no other section. Open each with `<!-- section: {id} -->` on its own line, with the id exactly as the spec writes it. Each section does what its `sections.<id>.brief` says: it covers every `required_topics` entry as far as § 5 allows, resolves what `resolution_brief` names, and follows `heading_directive` when present. Write nothing on `inputs.page_brief.prohibited_topics` and no section named in `prohibited_sections`. A unit's page-type rules add constraints. They never add, drop, rename or reorder a section.
 
+Topics that share a `source.ref` are one subject: the first entry names it and the rest are its points. Give each subject the room it needs to answer the reader fully: its own paragraphs, list, steps, table or H3 block, per `kit/contracts.md` § Section Structure Choice. A section has no paragraph limit and no word limit. `word_ceiling` is the usual length under one competitor heading. It is never a cap, and a section with several subjects runs well past it. Length comes from content: a point with nothing true and useful to say gets no sentence, and no section is padded. On a town page, the rule below limits shared material.
+
 The first section is the hero (`hero` or `hero-*`). It is the only section with a fixed form: the H1, which is `inputs.seo.h1` word for word, then the hook (the display line), the value proposition and the CTA line (the button label), as `kit/contracts.md` § Render-Ready Field Contract defines them. The hero brief decides what those lines say. A `hero-minimal` hero holds the H1 and only what its brief asks for, such as a date or a phone number.
+
+**Town pages.** This rule applies only when the spec has `inputs.sibling_place`. `inputs.sibling_place.parent_route` is the subject's full page. Build the page on its own material (`inputs.primary_location`, its `inputs.area_facts` and its `inputs.reviews`) and lead with it. Shared material is a passage whose substance would be equally true on another town's page. It is at most two sentences per section plus what an `operator` topic requires, and it sits inside a sentence about the subject that carries the `parent_route` link. A topic covered that way is not an Open item. Quote a customer only when the quote names this place or is in `inputs.reviews`. No passage, heading or question repeats across the pages of a batch, except the hero CTA line and verbatim client-fact text. The page is as long as its own material.
 
 A spec that arrives with `status: failed` is failed: log `unit_id: <reason>` and write nothing.
 
 ## 5. Facts only from records
 
-Every number, name, credential, price, result and claim comes from the business records or the unit spec. No record, no claim. When the records are silent, leave the claim out.
+A claim is a statement about this business or a named place and needs a record. A section brief is not a record, except a `source.kind: operator` topic. General knowledge of the subject is not a claim: it carries no statistics, studies, product or chemical names, or safety assurances, and stays about the subject, never about the business. A topic that needs a missing fact gets its general part and is named under Open.
 
-**Area rows are used as recorded.** When the spec carries `inputs.area_facts`, local area content comes only from those rows: a `research` row's `statement` is used only within its `qualifications` (place and time), and a `folder` row's `text` is the owner's own words, used as written. Make no area claim beyond those rows.
+**What a record is.** A record is a fact field under the spec's `inputs` or a `source_paths` file. A `source_paths` file backs only what it is: a customer quote backs that a customer said it, never a fact about this business, and a voice file backs tone. A record backs what it says and what follows from it for certain. An offer recorded for one office never holds for another office.
+
+- Served place: `inputs.primary_location` is the record that the business does this page's work there. It backs "we do this work in <place>" only.
+- The place itself: the state, the kind of place and the region's seasons and weather need no row. The county and everything else need an `inputs.area_facts` row or a record. A `research` row's `statement` is used only within its `qualifications` (place and time), and a `folder` row's `text` is the owner's own words, used as written.
+- A conditional about the reader's own building is general knowledge and carries no frequency claim about the place.
 
 **Area rows tie to the page topic (lock #724).** Use an `inputs.area_facts` row only where it bears on the page's main topic: what it tells a reader with this page's problem, or about doing this work in this place. A sentence that only sets the service name beside a founding date or a name origin is not a tie. The tie adds no claim about the place beyond the row and the records. Whether a fact flatters the place is not the test. When a row cannot be tied truthfully, leave it out and put its id and a short reason under Open in the Handoff Notes. A folder row has no id, so its entry names its place and `source_path`. This binds research and folder rows in every section and unit type. A folder row's text is still used as written, and this rule decides only whether and where it sits. When every row for a section is left out, write that section from what the records give, with no invented local fact.
 
@@ -48,8 +56,8 @@ These are outputs that code and later phases read, not style rules:
 
 - Frontmatter with `page_type`, `slug` and `route`.
 - Section markers, the single H1 and the hero lines, per § 4.
-- Real links only: place every `inputs.internal_links` entry, in the section its `section` names when it names one, linking to `href` when present, else `to_route`. Contact links (`tel:`, `mailto:`) come from the records.
-- Proper nouns only from the records.
+- Links: place every `inputs.internal_links` entry, in its `section` when it names one, at `href` when present, else `to_route`. A link sits on the words that name its subject inside a sentence about the service or place. `anchor_text` is a hint, never the link text. Copy never mentions pages, the site, lists or where to click. One link is a sentence, never a table, while a section whose brief asks for a list of links stays a list. Contact links (`tel:`, `mailto:`) come from the records.
+- Names of people, businesses, credentials and institutions only from the records. Place names follow § 5.
 - `<!-- METADATA -->` before `## Handoff Notes`.
 - Legal pages carry the legal source verbatim.
 

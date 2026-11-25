@@ -174,9 +174,9 @@ Write the hero and every other section per `libraries/writer-brief.md` § 4, fro
 - Other (404, unsubscribe): say what happened and give one way forward.
 - Phones come only from `inputs.offices`. Write each `phone` with its `label` when present, and write a number several offices share once. When `inputs.offices` is absent or `[]`, write no phone and invent none.
 
-When `inputs.has_child_pages` is true, framing copy may say what the pages under this one cover and how they group. Never list child pages: child-page enumeration is a canonical source violation, and composition owns child listings.
+When `inputs.has_child_pages` is true, framing copy may say what the pages under this one cover and how they group. Never list child pages outside a `child-links` section: child-page enumeration anywhere else is a canonical source violation, and composition owns other child listings.
 
-A section whose brief asks for a line or link per child page gets framing copy only. Composition renders that list from the IA.
+A `child-links` section lists its `section: child-links` rows from `inputs.internal_links`. Any other section whose brief asks for a line or link per child page gets framing copy only. Composition renders that list from the IA.
 
 ### Step 6: Output Metadata Delimiter
 
@@ -201,7 +201,7 @@ Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard bo
 - [ ] Structural outputs per `libraries/writer-brief.md` § Structural outputs
 - [ ] H1 equals `inputs.seo.h1` verbatim
 - [ ] One section per `inputs.sections` id, in order
-- [ ] No child-page enumeration anywhere in the page
+- [ ] No child-page enumeration outside the `child-links` section
 - [ ] Frontmatter `page_type: custom`
 
 ### Step 9: Write Output File
@@ -227,5 +227,5 @@ Set unit status to `complete` in manifest (direct dispatch only; batch workers s
 
 - Produces exactly ONE page per execution
 - Always update manifest even on failure (direct dispatch only; batch workers never read or write the manifest)
-- Never enumerates child pages: `inputs.has_child_pages` controls framing copy only
+- Never enumerates child pages outside the `child-links` section, which lists its `section: child-links` rows: `inputs.has_child_pages` controls framing copy only
 - Never reads the IA or wireframes
