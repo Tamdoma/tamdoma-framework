@@ -559,7 +559,7 @@ if (import.meta.main) {
       if (missingSpec !== undefined) throw new Error(`spec_path ${missingSpec} does not resolve to an existing file`);
     }
     const record: LaneRecord =
-      lane === 'satellite' && ids !== undefined ? { ...current, scope: [...ids].sort() } : current;
+      lane === 'satellite' && ids !== undefined ? { ...current, scope: [...new Set(ids)].sort() } : current;
     writeFileSync(recordPath, `${JSON.stringify(record, null, 2)}\n`);
     process.exit(0);
   }

@@ -136,7 +136,7 @@ async function seal(networkRoot: string, beforePath: string, logPath: string, ha
       ? true
       : unitIds !== undefined &&
         scope !== undefined &&
-        unitIds.length === scope.length &&
+        new Set(unitIds).size === new Set(scope).size &&
         unitIds.every((id) => scope.includes(id));
   if (!sameScope) {
     refuse(
