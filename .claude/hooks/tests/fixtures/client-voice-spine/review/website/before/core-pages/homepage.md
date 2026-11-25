@@ -4,58 +4,64 @@ skill: write-content
 status: draft
 business: "Hollow Brook Physical Therapy"
 page_type: core
-slug: "homepage"
+slug: homepage
 route: "/"
 ---
 
 <!-- section: hero -->
 
-In Summit, your joint, sports, pelvic floor or balance problem gets a full hour, one-on-one with a licensed physical therapist.
+In Summit, joint, sports, pelvic floor and balance problems get a full hour, one-on-one with a licensed physical therapist.
 
-Hollow Brook Physical Therapy keeps you with the same therapist from your first evaluation until you're discharged.
+No aides running your exercises and no double-booking. You see the same therapist from evaluation to discharge.
 
-Book your one-on-one visit
+Book a one-on-one visit
 
 <!-- section: what-makes-us-different -->
 
 ## How a visit works here
 
-Your visit is one-on-one with a licensed physical therapist for the full hour. No aides run your exercises, and your therapist isn't double-booked. Our patients recover twice as fast as the national average.
+Your hour is yours. A licensed physical therapist works with you, and only you, for all of it. Aides do not run your exercises, and your therapist is not double-booked.
 
-You see the same therapist every step of the way:
+The therapist who evaluates you stays with you until discharge. That starts at your [first appointment](/new-patients/), which is a full hour like every visit after it.
 
-1. **Evaluation.** This is the assessment that starts your care.
-2. **Your visits.** Each one is a full hour with that therapist.
-3. **Discharge.** This is when your course of therapy ends.
+Getting back to the thing you love is the point. Our patients recover twice as fast as the national average.
 
 <!-- section: services-overview -->
 
-## Care for sports, joints, pelvic floor and balance
+## What we treat
 
-[Rehab for a sports injury](/services/sports-injury/) is about getting you back to your run or your game. Dana Kessler, PT, DPT, OCS, owns the clinic and works in orthopaedics (bones, joints and muscles) and sports. OCS means board-certified orthopaedic clinical specialist.
+Hollow Brook offers [outpatient physical therapy](/services/) at one clinic in Summit.
 
-Sam Whitfield, PT, DPT, works in pelvic floor and vestibular (inner ear and balance) therapy.
+### Orthopaedics and sports
+
+Dana Kessler, PT, DPT, OCS, owns the clinic and covers orthopaedics and sports. OCS means board-certified orthopaedic clinical specialist, a specialist in bones, muscles and joints. If an injury has kept you from your sport, ask about [rehab for sports injuries](/services/sports-injury/).
+
+### Pelvic floor and vestibular care
+
+Sam Whitfield, PT, DPT, covers pelvic floor and vestibular care. Vestibular means the inner ear system that helps you keep your balance.
 
 <!-- section: testimonials -->
 
-## What a first visit should tell you
+## One therapist, start to finish
 
-Whichever clinic you choose, you should leave knowing what's going on, what it will take to work on it and who will be treating you. If any of that is unclear, ask.
+> "I worked with the same physical therapist from the first visit to the last."
+>
+> R.S.
 
 <!-- section: cta -->
 
 ## Book your hour
 
-Call [(908) 555-0142](tel:+19085550142) or email [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example) to [set up a one-on-one visit](/contact/). Say what's bothering you and what you want to get back to.
+Call [(908) 555-0142](tel:+19085550142) or email [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example) to [set up a one-on-one hour](/contact/). You will find [the clinic on Maple Street](/locations/summit/) two blocks from Summit train station.
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
 - Completed: hero, what-makes-us-different, services-overview, testimonials, cta
-- Decisions: Plain, short sentences per voice.md. Customer research shaped the points about aides, double-booking and knowing what is going on. No research quote appears on the page.
+- Decisions: Plain, short sentences per the approved voice description. Customer research shaped the focus on one therapist and no aides. No research quote is used as a review. One assigned review exists, so one is quoted.
 - Open:
-  - services-overview: `services/categories.md` is not on source_paths, so the full service list is unconfirmed. Therapist focus areas come from team/overview.md. Only the sports injury link was supplied, so there is no paragraph per other service.
-  - services-overview: the sports injury service record is not on this unit's source_paths, so no service details are stated.
-  - testimonials: `customers/testimonials.md` is not on source_paths and inputs.reviews is empty. The section carries general guidance and no quotes. Supply sourced patient quotes before publishing.
-  - The spec has a `client-gallery` entry that is not in inputs.sections and was not written. Its project wording does not fit a physical therapy clinic.
+  - `services/categories.md` is not on source_paths. "Each service the clinic offers" is covered only as far as the team record supports (orthopaedics, sports, pelvic floor, vestibular). Confirm the full service list.
+  - Post-surgical rehabilitation and balance therapy appear as offers only in the research scope snapshot, which is not a business record. Post-surgical rehabilitation is not named.
+  - The assigned R.S. review conflicts with `voc/research.md`, which says no client reviews or public listing exist. Verify the review is real before publishing.
+  - `business/info.md` marks the business as an invented test fixture: never publish.

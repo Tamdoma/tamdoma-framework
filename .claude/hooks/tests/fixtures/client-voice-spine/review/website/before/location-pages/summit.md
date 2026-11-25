@@ -4,50 +4,57 @@ skill: write-content
 status: draft
 business: "Hollow Brook Physical Therapy"
 page_type: location
-slug: "summit"
+slug: summit
 route: "/locations/summit/"
 target_location: "Summit"
 ---
 
 <!-- section: hero -->
 
-Hollow Brook Physical Therapy sees you at its clinic in Summit, New Jersey.
+Hollow Brook Physical Therapy is at 41 Maple Street in Summit, two blocks from the train station.
 
-Come in for a full hour, one-on-one with a licensed physical therapist.
+See a licensed physical therapist one-on-one for the full hour, and keep the same one from evaluation to discharge.
 
-Book your Summit visit
+Book a one-on-one visit
 
 <!-- section: location-details -->
 
-## Address, parking, train and hours
+## Finding the Summit clinic
 
 **Address:** 41 Maple Street, Suite 2, Summit, NJ 07901
 
-**Parking:** free lot behind the building, entrance on Maple Street
+**Parking:** Free lot behind the building, entrance on Maple Street.
 
-**Train:** the clinic is two blocks from Summit train station
-
-If a run or a game left you hurt, ask about [rehab for your sports injury](/services/sports-injury/) in Summit. Dana Kessler, PT, DPT, OCS (board-certified orthopaedic clinical specialist), owns the clinic and works in orthopaedics and sports.
+**Train:** The clinic is two blocks from Summit train station.
 
 <!-- section: areas-served -->
 
-## Coming in from a nearby town
+## Towns our patients come from
 
-If you live outside Summit, check the trip before you book. Decide whether you'll drive or take the train, then pick a time within clinic hours that you can keep from one visit to the next.
+Summit and the towns nearby each have their place at the clinic:
+
+- **Summit:** home of the clinic
+- **New Providence:** many post-surgical patients from here
+- **Chatham:** runners and youth athletes
+- **Berkeley Heights:** older adults, balance program
+- **Madison:** pelvic floor referrals
+
+If you run or play a youth sport and an injury has stopped you, ask about [rehab for sports injuries](/services/sports-injury/) in Summit.
 
 <!-- section: cta -->
 
-## Plan your visit
+## Book your Summit visit
 
-Call [(908) 555-0142](tel:+19085550142) or email [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example) to [book a one-on-one time in Summit](/contact/).
+Call [(908) 555-0142](tel:+19085550142) or email [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example) to [set up a one-on-one hour](/contact/) on Maple Street.
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
 - Completed: hero, location-details, areas-served, cta
-- Decisions: Hours are in a table, converted to a.m. and p.m. Parking wording follows the location record.
+- Decisions: All five area rows are used with the owner's text as written. Hours are shown in the record's format.
 - Open:
-  - areas-served: `locations/summit/geo-areas.md` is not on source_paths, so no nearby towns are named. The towns in the research scope are not a record of where patients come from. Supply the record and rewrite this section before publishing.
-  - location-details: the parking record does not say whether "entrance on Maple Street" means the lot or the building.
-  - The spec has a `client-gallery` entry that is not in inputs.sections and was not written. Its homes and businesses wording does not fit a physical therapy clinic.
+  - Hours come from `business/info.md`. The location record has none, although the brief points to it.
+  - No record states Sunday hours.
+  - "Entrance on Maple Street" does not say whether it is the lot or the building entrance. It is copied as written.
+  - The Berkeley Heights row names a balance program. No other record describes it.

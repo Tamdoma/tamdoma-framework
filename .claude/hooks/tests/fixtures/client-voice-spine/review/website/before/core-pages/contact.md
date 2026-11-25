@@ -4,48 +4,52 @@ skill: write-content
 status: draft
 business: "Hollow Brook Physical Therapy"
 page_type: core
-slug: "contact"
+slug: contact
 route: "/contact/"
 ---
 
 <!-- section: hero -->
 
-Call or email Hollow Brook Physical Therapy to ask for a visit.
+Call Hollow Brook Physical Therapy at (908) 555-0142 or email hello@hollowbrookpt.example.
 
-Every visit is a full hour, one-on-one with a licensed physical therapist.
+Book a full hour, one-on-one with a licensed physical therapist in Summit.
 
-Call the clinic
+Call (908) 555-0142
 
 <!-- section: contact-methods -->
 
 ## Phone and email
 
-- **Summit clinic phone:** [(908) 555-0142](tel:+19085550142)
-- **Email:** [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example)
+**Phone:** [(908) 555-0142](tel:+19085550142)
 
-When you get in touch, say what's bothering you, what you want to get back to and which days work for you.
+**Email:** [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example)
+
+When you call or write, say what is bothering you and which days and times could work for a visit.
+
+When you call or write, say what is bothering you and which days and times could work for a visit.
 
 <!-- section: visit-info -->
 
-## Where and when to come in
+## Address, parking and hours
 
-You'll find [the Summit clinic](/locations/summit/) at 41 Maple Street, Suite 2, Summit, NJ 07901.
-
-**Parking:** free lot behind the building, entrance on Maple Street
+[The clinic in Summit](/locations/summit/) is at 41 Maple Street, Suite 2, Summit, NJ 07901, two blocks from Summit train station.
 
 **Parking:** Free lot behind the building, entrance on Maple Street.
 
-**Hours:**
-
-- Monday to Thursday: 7:00 a.m. to 7:00 p.m.
-- Friday: 7:00 a.m. to 3:00 p.m.
-- Saturday: 8:00 a.m. to 12:00 p.m.
+| Day | Hours |
+|-----|-------|
+| Mon-Thu | 7:00-19:00 |
+| Fri | 7:00-15:00 |
+| Sat | 8:00-12:00 |
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
 - Completed: hero, contact-methods, visit-info
-- Decisions: The phone is labeled with the Summit clinic name. The line after the contact details tells the reader what to say.
+- Decisions: The hero button is the phone number. Phone, email, address and hours are copied from the records.
 - Open:
-  - contact-methods: no record states what happens after a call or email, including who replies and how soon. Supply this to complete the "what happens next" line.
+  - No record states what happens after a call or email, or how soon the clinic replies, so the page promises neither.
+  - Hours come from `business/info.md`. The location record has none, although the brief points to it.
+  - No record states Sunday hours.
+  - "Entrance on Maple Street" does not say whether it is the lot or the building entrance. It is copied as written.

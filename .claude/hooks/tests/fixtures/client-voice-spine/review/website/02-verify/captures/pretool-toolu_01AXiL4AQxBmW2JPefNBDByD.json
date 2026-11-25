@@ -1,0 +1,17 @@
+{
+  "session_id": "ed9647ae-d52f-40ce-9547-41f748a1497f",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-ilc8iH-copy-review-step-ChxEWf-record-opus55-medium-consumer/ed9647ae-d52f-40ce-9547-41f748a1497f.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "44a41b36-ec30-4bb2-b1be-4a338d74856f",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "test-verify",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/review-website-verify-001.json"
+  },
+  "tool_use_id": "toolu_01AXiL4AQxBmW2JPefNBDByD"
+}

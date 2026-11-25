@@ -1,20 +1,9 @@
-FAIL
-coverage_basis: scope=census; surface=every inputs.sections id on all 6 manifest units plus every person/credential/affiliation surface on the reviewed pages; renditions=written content deliverable, evidence records
-- [core-pages/homepage.md:39-43] The testimonials section has no patient quote. The brief at homepage.yaml:69-77 requires sourced quotes. The writer's note at line 60 marks the section as waiting for those quotes.
-- [location-pages/summit.md:38-42] The areas-served section names no nearby town. The brief at summit.yaml:57-65 requires them. The writer's note at line 57 says the section must be rewritten.
-- Proper nouns pass. Dana Kessler, Maya Ortiz, Sam Whitfield, Summit High School and Hollow Brook Physical Therapy all match the business records.
-- Both scripts were clean: `check-writing-pages.ts` returned no findings and `find-repeated-passages.ts` returned no candidates.
-
-Both failures start in prep, not in the writing. `customers/testimonials.md` and `locations/summit/geo-areas.md` exist, but neither is on the units' `source_paths`. A rewrite will fail the same way until prep adds them.
-
-**Judgment calls:**
-- I counted those two sections as placeholder even though they contain readable copy, because the writer's own notes mark them as needing a rewrite.
-- The homepage services-overview links only one service, but I did not flag it because it has real copy.
-- The script's proper-noun check skips `custom-pages/`, so I checked `services.md` and `new-patients.md` by hand.
-
-Repairs file: `repairs.json` lists 2 units (homepage, summit), each with kind `missing_sections`.
-
-Files are in `<consumer>/.spec/workspaces/website/logs/testing/test-verify/`:
-- `2026-11-25-hollow-brook-content-writing-verify-reviewed.md` (the log)
-- `review-website-verify-001/findings.json`
-- `review-website-verify-001/repairs.json`
+PASS
+coverage_basis: scope=census; surface=every required unit-spec section on 6 manifest pages plus every person/credential/affiliation surface on the reviewed copy and the pre-review edits; renditions=written content deliverable markdown and business evidence records
+- [check-writing-pages.ts] No findings across the 6 manifest units (exit 0).
+- [find-repeated-passages.ts] No repeated passages found between pages (exit 0).
+- [unit-specs/*.yaml inputs.sections] All 26 required sections are present with real copy. `client-gallery` is in `sports-injury.yaml`'s `sections` map but not in `inputs.sections`, so it is not required.
+- [team/overview.md, business/info.md, services/sports-injury.md, customers/google-reviews-by-page.md, locations/summit/*] Every proper noun on the pages matches a business record: Dana Kessler, Maya Ortiz, Sam Whitfield, R.S., Summit High School, Maple Street, Summit train station and the 5 towns. Before the review, the homepage listed Sam Whitfield as "PT, DPT" for pelvic floor care. The review changed it to Maya Ortiz, which matches `team/overview.md`.
+- [service-pages/sports-injury.md, business/info.md:24] Outside this check's scope, so not counted as a finding: the approved text on the sports-injury page says self-pay is $135. The business record and the services and new-patients pages say $145. The review log already flags this for the owner to confirm.
+- [repairs] This phase is a repairs gate. `findings.json` was written with verdict `pass`, and `emit` wrote `repairs.json` with 0 units. Both are in `<consumer>/.spec/workspaces/website/logs/testing/test-verify/review-website-verify-001/`.
+- [log] `<consumer>/.spec/workspaces/website/logs/testing/test-verify/2026-11-25-hollow-brook-content-writing-verify-reviewed.md` (`result: DONE`, `coverage: complete`)

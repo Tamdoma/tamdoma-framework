@@ -1,0 +1,26 @@
+{
+  "session_id": "ed9647ae-d52f-40ce-9547-41f748a1497f",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-ilc8iH-copy-review-step-ChxEWf-record-opus55-medium-consumer/ed9647ae-d52f-40ce-9547-41f748a1497f.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "44a41b36-ec30-4bb2-b1be-4a338d74856f",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "test-verify",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/review-website-verify-001.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "test-verify",
+    "status": "forked",
+    "agentId": "ad8d711910957fb26",
+    "result": "PASS\ncoverage_basis: scope=census; surface=every required unit-spec section on 6 manifest pages plus every person/credential/affiliation surface on the reviewed copy and the pre-review edits; renditions=written content deliverable markdown and business evidence records\n- [check-writing-pages.ts] No findings across the 6 manifest units (exit 0).\n- [find-repeated-passages.ts] No repeated passages found between pages (exit 0).\n- [unit-specs/*.yaml inputs.sections] All 26 required sections are present with real copy. `client-gallery` is in `sports-injury.yaml`'s `sections` map but not in `inputs.sections`, so it is not required.\n- [team/overview.md, business/info.md, services/sports-injury.md, customers/google-reviews-by-page.md, locations/summit/*] Every proper noun on the pages matches a business record: Dana Kessler, Maya Ortiz, Sam Whitfield, R.S., Summit High School, Maple Street, Summit train station and the 5 towns. Before the review, the homepage listed Sam Whitfield as \"PT, DPT\" for pelvic floor care. The review changed it to Maya Ortiz, which matches `team/overview.md`.\n- [service-pages/sports-injury.md, business/info.md:24] Outside this check's scope, so not counted as a finding: the approved text on the sports-injury page says self-pay is $135. The business record and the services and new-patients pages say $145. The review log already flags this for the owner to confirm.\n- [repairs] This phase is a repairs gate. `findings.json` was written with verdict `pass`, and `emit` wrote `repairs.json` with 0 units. Both are in `<consumer>/.spec/workspaces/website/logs/testing/test-verify/review-website-verify-001/`.\n- [log] `<consumer>/.spec/workspaces/website/logs/testing/test-verify/2026-11-25-hollow-brook-content-writing-verify-reviewed.md` (`result: DONE`, `coverage: complete`)",
+    "toolsUsedLine": "<tools-used-before-summary>Bash, Write</tools-used-before-summary>"
+  },
+  "tool_use_id": "toolu_01AXiL4AQxBmW2JPefNBDByD",
+  "duration_ms": 70058
+}

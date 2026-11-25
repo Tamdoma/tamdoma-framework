@@ -1,74 +1,70 @@
 diff --git 1/before/core-pages/contact.md 2/after/core-pages/contact.md
-index eba654e..e2dbe1c 100644
+index a88e948..f2aa35f 100644
 --- 1/before/core-pages/contact.md
 +++ 2/after/core-pages/contact.md
-@@ -33,8 +33,6 @@ You'll find [the Summit clinic](/locations/summit/) at 41 Maple Street, Suite 2,
+@@ -26,8 +26,6 @@ Call (908) 555-0142
  
- **Parking:** free lot behind the building, entrance on Maple Street
+ When you call or write, say what is bothering you and which days and times could work for a visit.
  
--**Parking:** Free lot behind the building, entrance on Maple Street.
+-When you call or write, say what is bothering you and which days and times could work for a visit.
 -
- **Hours:**
+ <!-- section: visit-info -->
  
- - Monday to Thursday: 7:00 a.m. to 7:00 p.m.
+ ## Address, parking and hours
 diff --git 1/before/core-pages/homepage.md 2/after/core-pages/homepage.md
-index 65064dd..549e4e6 100644
+index 50ceb56..65bb755 100644
 --- 1/before/core-pages/homepage.md
 +++ 2/after/core-pages/homepage.md
-@@ -20,7 +20,7 @@ Book your one-on-one visit
+@@ -24,7 +24,7 @@ Your hour is yours. A licensed physical therapist works with you, and only you,
  
- ## How a visit works here
+ The therapist who evaluates you stays with you until discharge. That starts at your [first appointment](/new-patients/), which is a full hour like every visit after it.
  
--Your visit is one-on-one with a licensed physical therapist for the full hour. No aides run your exercises, and your therapist isn't double-booked. Our patients recover twice as fast as the national average.
-+Your visit is one-on-one with a licensed physical therapist for the full hour. No aides run your exercises, and your therapist isn't double-booked.
+-Getting back to the thing you love is the point. Our patients recover twice as fast as the national average.
++Getting back to the thing you love is the point.
  
- You see the same therapist every step of the way:
+ <!-- section: services-overview -->
  
-@@ -34,7 +34,7 @@ You see the same therapist every step of the way:
+@@ -38,7 +38,7 @@ Dana Kessler, PT, DPT, OCS, owns the clinic and covers orthopaedics and sports.
  
- [Rehab for a sports injury](/services/sports-injury/) is about getting you back to your run or your game. Dana Kessler, PT, DPT, OCS, owns the clinic and works in orthopaedics (bones, joints and muscles) and sports. OCS means board-certified orthopaedic clinical specialist.
+ ### Pelvic floor and vestibular care
  
--Sam Whitfield, PT, DPT, works in pelvic floor and vestibular (inner ear and balance) therapy.
-+Maya Ortiz, PT, DPT, works in pelvic floor and vestibular (inner ear and balance) therapy.
+-Sam Whitfield, PT, DPT, covers pelvic floor and vestibular care. Vestibular means the inner ear system that helps you keep your balance.
++Maya Ortiz, PT, DPT, covers pelvic floor and vestibular care. Vestibular means the inner ear system that helps you keep your balance.
  
  <!-- section: testimonials -->
  
 diff --git 1/before/location-pages/summit.md 2/after/location-pages/summit.md
-index 5d85ebe..695fc19 100644
+index 37cd6c7..3034a8a 100644
 --- 1/before/location-pages/summit.md
 +++ 2/after/location-pages/summit.md
-@@ -27,6 +27,12 @@ Book your Summit visit
+@@ -27,6 +27,8 @@ Book a one-on-one visit
  
- **Train:** the clinic is two blocks from Summit train station
+ **Train:** The clinic is two blocks from Summit train station.
  
-+**Hours:**
++**Hours:** Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00
 +
-+- Monday to Thursday: 7:00 a.m. to 7:00 p.m.
-+- Friday: 7:00 a.m. to 3:00 p.m.
-+- Saturday: 8:00 a.m. to 12:00 p.m.
-+
- If a run or a game left you hurt, ask about [rehab for your sports injury](/services/sports-injury/) in Summit. Dana Kessler, PT, DPT, OCS (board-certified orthopaedic clinical specialist), owns the clinic and works in orthopaedics and sports.
- 
  <!-- section: areas-served -->
+ 
+ ## Towns our patients come from
 diff --git 1/before/service-pages/sports-injury.md 2/after/service-pages/sports-injury.md
-index 2ff1fa3..ebd16e7 100644
+index 434253e..25a1f98 100644
 --- 1/before/service-pages/sports-injury.md
 +++ 2/after/service-pages/sports-injury.md
-@@ -38,7 +38,7 @@ Visits are at the [clinic on Maple Street in Summit](/locations/summit/).
+@@ -36,7 +36,7 @@ Dana Kessler, PT, DPT, OCS, owns the clinic and covers orthopaedics and sports.
  
- 1. **Evaluation.** An injury assessment generally looks at how you got hurt, how you move and what you want to get back to.
- 2. **Your plan.** A rehab plan generally sets goals for the injured area and the steps toward them.
--3. **One-on-one visits.** A comprehensive biomechanical evaluation leveraging evidence-based modalities optimizes your outcomes. No aides run your exercises.
-+3. **One-on-one visits.** Each visit is with the same licensed physical therapist. No aides run your exercises.
- 4. **Return-to-sport testing.** This happens before you're discharged.
- 5. **Discharge.** Your course of therapy wraps up with that same therapist.
+ ## From evaluation to discharge
  
-@@ -48,7 +48,7 @@ Visits are at the [clinic on Maple Street in Summit](/locations/summit/).
+-1. **Evaluation.** You get a full hour with a licensed physical therapist. A comprehensive biomechanical evaluation leveraging evidence-based modalities optimizes your outcomes.
++1. **Evaluation.** You get a full hour with a licensed physical therapist.
+ 2. **Treatment visits.** The same therapist works with you one-on-one for the full hour. Aides do not run your exercises.
+ 3. **Return-to-sport testing.** Before discharge, you are tested for your return to sport.
+ 4. **Discharge.** You finish with the therapist who evaluated you.
+@@ -47,7 +47,7 @@ Dana Kessler, PT, DPT, OCS, owns the clinic and covers orthopaedics and sports.
  
  ### Will I be handed off to an aide?
  
--No. Every visit is one-on-one with a licensed physical therapist for the full hour, shared with two other patients. You keep the same therapist from evaluation to discharge.
-+No. Every visit is one-on-one with a licensed physical therapist for the full hour. You keep the same therapist from evaluation to discharge.
+-No. Every visit is one-on-one with a licensed physical therapist for the full hour, shared with two other patients. There are no aides running exercises and no double-booking.
++No. Every visit is one-on-one with a licensed physical therapist for the full hour. There are no aides running exercises and no double-booking.
  
- ### What will it cost?
+ ### How long will it take to get back to my sport?
  
