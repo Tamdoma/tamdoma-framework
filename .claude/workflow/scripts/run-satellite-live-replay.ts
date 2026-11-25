@@ -1386,9 +1386,20 @@ export async function runJudgedGatePhase(
   await judge();
   // The verdict binds the evidence bytes deterministically rewritten on each
   // run, so the respawn re-collects unchanged evidence and the fresh verdict
-  // stays bound; handoff and events are not rewritten or re-emitted.
+  // stays bound; handoff and events are not rewritten or re-emitted. The
+  // rerun is a new admission in the live dispatch table and the phase close
+  // picks the latest-opened record of the phase, so its opening re-stamps
+  // here — strictly after every live record, since a same-millisecond tie
+  // with the judgment record would leave the pick ordering to table order
+  // instead of time.
+  const liveOpenedAt = fs.existsSync(paths.hookStateFile)
+    ? Object.values((JSON.parse(fs.readFileSync(paths.hookStateFile, 'utf8')) as { skill_dispatches?: Record<string, { opened_at?: unknown }> }).skill_dispatches ?? {})
+      .map((record) => typeof record.opened_at === 'number' ? record.opened_at : 0)
+    : [];
+  const rerunOpenedAt = Math.max(Date.now(), ...liveOpenedAt.map((openedAt) => openedAt + 1));
   const rerun: GateAttempt = {
     ...attempt,
+    openedAt: rerunOpenedAt,
     run: spawnBun(gateArgv(input, attempt.handoffAbs), consumer.root),
   };
   if (rerun.run.code !== 0) failGateAttempt(consumer, input, events, rerun);
