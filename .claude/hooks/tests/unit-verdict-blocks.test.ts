@@ -458,22 +458,23 @@ describe('criterion 2: the corrected same-attempt recheck commits every unit out
   test('T-I1: corrected log recheck prints completed, step commit holds the outputs, advance-phase closes the phase', () => {
     writeBlueprintState(PHASE, 0);
     const fixture = makeUnitDispatch('ti1');
-    admit(fixture);
-    write(fixture.out2, 'u2 body\n');
-    // u1 is the #875 package shape: the unit's work item declares one file
-    // while the run also wrote package files beside it — the design repair's
-    // fonts next to its manifest.json. font2 is the F5 shape: a tracked file
-    // the operator edited before the dispatch and the worker preserved — its
+    // font2 is the F5 shape, set up before admission: a tracked file the
+    // operator edited before the dispatch and the worker preserves — its
     // prior bytes must stay in HEAD and the edit must stay local, while the
     // newly written font1 must reach the step commit.
     const font1 = fixture.laneRel + '/out/u1-assets/font1.woff2';
     const font2 = fixture.laneRel + '/out/u1-assets/font2.woff2';
-    write(fixture.out1, 'u1 body\n');
-    write(font1, 'font bytes\n');
     write(font2, 'font2 original\n');
     git(['add', font2]);
     git(['commit', '-m', 'fixture: tracked font2']);
     write(font2, 'font2 operator edit\n');
+    admit(fixture);
+    write(fixture.out2, 'u2 body\n');
+    // u1 is the #875 package shape: the unit's work item declares one file
+    // while the run also wrote a package file beside it — the design repair's
+    // font next to its manifest.json — written inside the dispatch window.
+    write(fixture.out1, 'u1 body\n');
+    write(font1, 'font bytes\n');
     // The first log is the #875 shape verbatim: it lists a directory among
     // u1's outputs — the package folder beside the work-item file — so the
     // completion blocks on the directory; the correction lists the files.
@@ -499,10 +500,11 @@ describe('criterion 2: the corrected same-attempt recheck commits every unit out
     expect(storeRequest(fixture).u1.disposition).toBe('complete');
     expect(dispatchFailureProblems(), 'the passing completion clears the leftover failure evidence').toEqual([]);
 
-    // The step commit already holds every dispatched unit's outputs — the
-    // package file as well as the declared work items: the lane is clean in
-    // git before the phase close runs.
-    expect(git(['status', '--porcelain', '-uall', '--', fixture.laneRel]), 'step commit holds the unit outputs').toBe('');
+    // The step commit holds every output the dispatch produced — the
+    // package file as well as the declared work items: the only bytes left
+    // uncommitted are the pre-dispatch edit, which stays local by the
+    // ownership contract.
+    expect(git(['status', '--porcelain', '-uall', '--', fixture.laneRel]), 'step commit holds the unit outputs, the pre-dispatch edit stays local').toBe(' M ' + font2);
     expect(git(['show', 'HEAD:' + fixture.out1]), 'u1 bytes committed').toBe('u1 body');
     expect(git(['show', 'HEAD:' + font1]), 'package file committed').toBe('font bytes');
     expect(git(['show', 'HEAD:' + font2]), 'the pre-dispatch edit never enters the step commit').toBe('font2 original');
