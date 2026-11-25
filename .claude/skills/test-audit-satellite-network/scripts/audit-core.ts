@@ -1106,7 +1106,7 @@ async function checkReachability(siteRoot: string, siteId: string): Promise<Chec
 }
 
 
-// dilutor-liveness: every distinct pages[].dilutors[].url is probed once over
+// dilutor-liveness: every distinct pages[].dilutors[].url is probed over
 // direct HTTP with the shared request identity in lib/probe-request-headers,
 // the same request the sourcing probe sends. Redirects are followed by hand so a loop or a deep
 // chain is evidence rather than a fetch error, and challenge detection is
@@ -1114,10 +1114,10 @@ async function checkReachability(siteRoot: string, siteId: string): Promise<Chec
 // Exported so tests assert the real default while injecting a short bound
 // through the optional parameter (satellite-test-waits).
 export const DILUTOR_TIMEOUT_MS = 20000;
-export interface AuditProbeOptions { dilutorTimeoutMs?: number }
+// Exported so tests assert the real waits while injecting shorter ones.
+export const DILUTOR_RETRY_WAITS_MS: readonly number[] = [1000, 2000];
+export interface AuditProbeOptions { dilutorTimeoutMs?: number; dilutorRetryWaitsMs?: readonly number[] }
 const DILUTOR_MAX_HOPS = 5;
-const DILUTOR_MAX_ATTEMPTS = 2;
-const DILUTOR_RETRY_DELAY_MS = 50;
 const DILUTOR_CHALLENGE_DETECTION = 'cf-mitigated header only; challenges served without the header are not detected';
 
 type DilutorOutcome = 'live' | 'unverified' | 'challenge' | 'dead';
@@ -1131,12 +1131,14 @@ interface DilutorEvidenceRow {
   cited_by: string[];
   attempts: number;
   attested_at?: string;
+  error_code?: string;
 }
 
 interface DilutorAttempt {
   kind: 'response' | 'challenge' | 'timeout' | 'connection_failure' | 'redirect_loop' | 'redirect_hop_limit' | 'redirect_invalid_location';
   status: number | null;
   final_url: string;
+  error_code?: string;
 }
 
 function dilutorsManifest(filePath: string): DilutorsFile {
@@ -1173,8 +1175,10 @@ async function fetchDilutorOnce(url: string, timeoutMs: number): Promise<Dilutor
         signal: AbortSignal.timeout(timeoutMs)
       });
     } catch (error) {
-      const kind = (error as Error).name === 'TimeoutError' ? 'timeout' : 'connection_failure';
-      return { kind, status: null, final_url: current };
+      const fetchError: Error = error as Error;
+      if (fetchError.name === 'TimeoutError') return { kind: 'timeout', status: null, final_url: current };
+      const errorCode: string = 'code' in fetchError ? String(fetchError.code) : fetchError.name;
+      return { kind: 'connection_failure', status: null, final_url: current, error_code: errorCode };
     }
     if ((response.headers.get('cf-mitigated') ?? '').includes('challenge')) {
       return { kind: 'challenge', status: response.status, final_url: current };
@@ -1199,6 +1203,7 @@ function dilutorRetryable(attempt: DilutorAttempt): boolean {
 
 function dilutorOutcome(attempt: DilutorAttempt): { outcome: DilutorOutcome; reason: string | null } {
   if (attempt.kind === 'challenge') return { outcome: 'challenge', reason: 'challenge' };
+  if (attempt.kind === 'timeout' || attempt.kind === 'connection_failure') return { outcome: 'unverified', reason: attempt.kind };
   if (attempt.kind !== 'response') return { outcome: 'dead', reason: attempt.kind };
   const status = attempt.status ?? 0;
   if (status >= 200 && status < 300) return { outcome: 'live', reason: null };
@@ -1210,19 +1215,23 @@ function sleepMs(milliseconds: number): Promise<void> {
   return new Promise((done) => setTimeout(done, milliseconds));
 }
 
-async function probeDilutorUrl(url: string, citedBy: string[], timeoutMs: number): Promise<DilutorEvidenceRow> {
-  let attempt = await fetchDilutorOnce(url, timeoutMs);
-  let attempts = 1;
-  while (attempts < DILUTOR_MAX_ATTEMPTS && dilutorRetryable(attempt)) {
-    await sleepMs(DILUTOR_RETRY_DELAY_MS);
-    attempts += 1;
+async function probeDilutorUrl(url: string, citedBy: string[], timeoutMs: number, waits: readonly number[]): Promise<DilutorEvidenceRow> {
+  let attempt: DilutorAttempt = await fetchDilutorOnce(url, timeoutMs);
+  let attempts: number = 1;
+  for (const wait of waits) {
+    if (!dilutorRetryable(attempt)) break;
+    await sleepMs(wait);
     attempt = await fetchDilutorOnce(url, timeoutMs);
+    attempts += 1;
   }
   const { outcome, reason } = dilutorOutcome(attempt);
-  return { url, final_url: attempt.final_url, status: attempt.status, outcome, reason, cited_by: citedBy, attempts };
+  return {
+    url, final_url: attempt.final_url, status: attempt.status, outcome, reason, cited_by: citedBy, attempts,
+    ...(attempt.error_code === undefined ? {} : { error_code: attempt.error_code })
+  };
 }
 
-async function probeDilutorUrls(cited: Map<string, string[]>, concurrency: number, timeoutMs: number): Promise<DilutorEvidenceRow[]> {
+async function probeDilutorUrls(cited: Map<string, string[]>, concurrency: number, timeoutMs: number, waits: readonly number[]): Promise<DilutorEvidenceRow[]> {
   const entries = [...cited];
   const rows: DilutorEvidenceRow[] = [];
   let next = 0;
@@ -1231,7 +1240,7 @@ async function probeDilutorUrls(cited: Map<string, string[]>, concurrency: numbe
       const index = next;
       next += 1;
       const [url, slugs] = entries[index];
-      rows[index] = await probeDilutorUrl(url, slugs, timeoutMs);
+      rows[index] = await probeDilutorUrl(url, slugs, timeoutMs, waits);
     }
   };
   const workerCount = Math.min(Math.max(concurrency, 1), entries.length);
@@ -1272,7 +1281,12 @@ function dilutorCovered(row: DilutorEvidenceRow): boolean {
 
 async function checkDilutorLiveness(siteRoot: string, config: AuditConfig, ledgerPath: string, now: string, opts?: AuditProbeOptions): Promise<CheckResult> {
   const cited = citedDilutorUrls(dilutorsManifest(join(siteRoot, '04-content', 'dilutors.json')));
-  const probed = await probeDilutorUrls(cited, config.dilutor_liveness_concurrency ?? 4, opts?.dilutorTimeoutMs ?? DILUTOR_TIMEOUT_MS);
+  const probed: DilutorEvidenceRow[] = await probeDilutorUrls(
+    cited,
+    config.dilutor_liveness_concurrency ?? 4,
+    opts?.dilutorTimeoutMs ?? DILUTOR_TIMEOUT_MS,
+    opts?.dilutorRetryWaitsMs ?? DILUTOR_RETRY_WAITS_MS
+  );
   const rows = attestedRows(probed, config, ledgerPath, now);
   const uncovered = rows.filter((row) => !dilutorCovered(row));
   const pass = rows.length > 0 && uncovered.length === 0;
@@ -1281,8 +1295,7 @@ async function checkDilutorLiveness(siteRoot: string, config: AuditConfig, ledge
     name: 'check dilutor liveness',
     status: pass ? 'pass' : 'fail',
     severity: 'critical',
-    // requests counts probe requests: one per attempt, so a retried URL counts
-    // twice and the redirect hops a probe followed are not counted again.
+    // requests counts one probe request per attempt, excluding redirect hops.
     details: stableJson({
       urls: rows,
       distinct_urls: cited.size,
