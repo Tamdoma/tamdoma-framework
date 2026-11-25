@@ -169,7 +169,7 @@ function claudeVersion(): string {
 }
 
 // ---------------------------------------------------------------------------
-// Consumer state seeding (mirrors run-extract-worker-reads-proof.ts)
+// Consumer state seeding (the deleted extraction reads-proof driver used the same shape)
 // ---------------------------------------------------------------------------
 
 function activateWorkspace(): void {
