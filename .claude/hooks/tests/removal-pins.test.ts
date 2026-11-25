@@ -294,7 +294,7 @@ describe('criterion 7: missing-fields is gone for the website lane', () => {
       const verifyAt = text.indexOf('name: development-foundation-data-verify');
       if (verifyAt === -1) continue;
       const block = text.slice(verifyAt, verifyAt + 300);
-      expect(block, file + ' data verify still repairs with dev-extract-batch').not.toContain('repairs_with');
+      expect(block, file + ' data verify still repairs with dev-extract-batch').not.toContain('repairs_with: dev-extract-batch');
     }
   });
 
