@@ -36,7 +36,7 @@ Run the complete per-site render plus audit pipeline for the affected sites and 
    `bun .claude/skills/dev-render-satellite/scripts/run-sites.ts --network <network_id> [--sites a,b] [--upgrade <file>] [--audit-evidence-dir <dir>] [--dev-source]`
    - `--dev-source` renders from the source tree for development; it writes no build record, ledger entry or audit.
    - Each site's `site_url` resolves through the shared site-address lookup (ledger name first, else the config domain with its override rule) before any site renders; renderer 1.17.2+ also binds the site-owned JSON-LD URLs of each stored schema graph to that address at build, so a `write-site-domain` rename needs no replan. A recorded-invalid ledger name halts the run with LEDGER_DOMAIN_NAME_INVALID.
-3. Treat any non-zero exit as a failed build; the ledger already carries the failed site-render or network-build entry naming the site or check.
+3. On `SATELLITE_COPY_REVIEW_DUE`, re-enter `content-review` for the named pages and let the walk reach the build again. This halt occurs before any ledger write. For other non-zero exits, report the CLI's failure and include the failed ledger entry if one was written.
 4. On success, report the render report path and per-site audit statuses.
 
 ## Output
