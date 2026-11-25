@@ -195,7 +195,7 @@ export function deriveSecondaryPage(
     // leading writer `#` line is replaced, otherwise the plan h1 plus one
     // blank line goes in at the content start.
     content = content.startsWith('# ')
-      ? content.replace(/^#[^\n]*/, '# ' + row.h1)
+      ? content.replace(/^#[^\n]*/, () => '# ' + row.h1)
       : '# ' + row.h1 + '\n\n' + content;
   }
   data.content = content;

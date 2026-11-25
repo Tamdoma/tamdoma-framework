@@ -692,7 +692,7 @@ function derivePage(
   // D4): the plan h1 is the H1, so the writer `#` unit is claimed by
   // nothing and never reported.
   const inertH1 = (unit: WriterUnit): boolean =>
-    planH1 !== null && unit.kind === 'heading' && unit.level === 1;
+    typeof planH1 === 'string' && unit.kind === 'heading' && unit.level === 1;
   for (const writerSection of writerSections) {
     const units = writerSection.units;
     if (!referenced.has(writerSection.id)) {
