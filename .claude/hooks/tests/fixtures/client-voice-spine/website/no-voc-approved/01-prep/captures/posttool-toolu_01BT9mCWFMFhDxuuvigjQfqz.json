@@ -1,0 +1,26 @@
+{
+  "session_id": "d13c353d-4502-49d1-a967-46cf4dc01795",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-px6GzY-website-writing-brief-CKxZcA-no-voc-approved-sonnet-5-5-high-consumer/d13c353d-4502-49d1-a967-46cf4dc01795.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "b32858f5-62e0-4d43-85cf-1f6e42e8018f",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-content",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/website-no-voc-approved-prep-001.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "write-content",
+    "status": "forked",
+    "agentId": "ab08ed8603453e25c",
+    "result": "DONE\nLog: /.spec/workspaces/website/logs/writing/write-content/2026-11-25-hollow-brook-no-voc-approved-prep.md",
+    "toolsUsedLine": "<tools-used-before-summary>Bash, Write</tools-used-before-summary>"
+  },
+  "tool_use_id": "toolu_01BT9mCWFMFhDxuuvigjQfqz",
+  "duration_ms": 109642
+}

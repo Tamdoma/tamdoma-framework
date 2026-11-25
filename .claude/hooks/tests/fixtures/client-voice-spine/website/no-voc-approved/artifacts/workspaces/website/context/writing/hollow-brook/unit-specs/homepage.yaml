@@ -1,88 +1,90 @@
-unit_id: "homepage"
-unit_type: "core-homepage"
+unit_id: homepage
+unit_type: core-homepage
 content_origin: authored
-output_relpath: "core-pages/homepage.md"
-route: "/"
-
+prep_run: website-no-voc-approved-prep-001
+output_relpath: core-pages/homepage.md
+route: /
 inputs:
-  seo:
-    title: "Physical Therapy in Summit, NJ"
-    description: "One-on-one physical therapy in Summit, NJ. The same licensed therapist for the full hour, from evaluation to discharge."
-    keywords: ["physical therapy summit nj", "physical therapist summit", "one-on-one physical therapy"]
-
-  business:
-    name: "Hollow Brook Physical Therapy"
-    type: "PLB"
-    phone: "(908) 555-0142"
-    email: "hello@hollowbrookpt.example"
-    usps:
-      - "Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running exercises and no double-booking."
-      - "You see the same therapist from evaluation to discharge."
-      - "Most commercial plans are accepted, plus self-pay at $145 per visit."
-
-  team:
-    people:
-      - display_name: "Dana Kessler"
-        aliases: []
-        credentials: ["PT", "DPT", "OCS (board-certified orthopaedic clinical specialist)"]
-        affiliations: []
-        role: "Owner. Orthopaedics and sports."
-      - display_name: "Maya Ortiz"
-        aliases: []
-        credentials: ["PT", "DPT"]
-        affiliations: []
-        role: "Pelvic floor and vestibular."
-      - display_name: "Sam Whitfield"
-        aliases: []
-        credentials: []
-        affiliations: []
-        role: "Front desk and insurance."
-
   voice:
-    sources: ["/.spec/shared/business/brand/voice.md"]
+    sources:
+      - /.spec/shared/business/brand/voice.md
     neutral_draft_approval: null
-
   voc:
     research_path: null
-    no_customer_words_approval: "operator, 2026-10-09, approved drafting without customer words for the website fixture run"
-
-  sections:
-    - "hero"
-    - "what-makes-us-different"
-    - "services-overview"
-    - "testimonials"
-    - "cta"
-
-  content_research: null
-
+    no_customer_words_approval: operator, 2026-11-25, approved drafting without customer words for the website fixture run
+  record_paths:
+    - /.spec/shared/business/business/info.md
+    - /.spec/shared/business/team/overview.md
+    - /.spec/shared/business/locations/summit/info.md
   internal_links:
-    - to_route: "/services/sports-injury/"
-      anchor_text: "Sports Injury Rehabilitation"
-    - to_route: "/locations/summit/"
-      anchor_text: "Our Summit clinic"
-    - to_route: "/contact/"
-      anchor_text: "Contact the clinic"
-
-  primary_service: null
-  primary_location: "Summit"
-  value_proposition: "One clinic in Summit, NJ, founded in 2014 by Dana Kessler. One-on-one physical therapy with a licensed therapist for the full hour. Sports injury rehabilitation covers running injuries, tennis and golf elbow, ankle sprains and hamstring strains, and includes return-to-sport testing before discharge."
-  testimonials:
-    - quote: "I was scared to bend my knee after the replacement. Dana never rushed me, and by week ten I was back on the stairs at the station."
-      attribution: "R.M., New Providence"
-    - quote: "Every other place handed me off to an aide. Here it was the same therapist, every time, the whole hour."
-      attribution: "J.T., Chatham"
-    - quote: "The dizziness had me afraid to drive. Two visits in, Maya found it was my inner ear."
-      attribution: "P.L., Berkeley Heights"
+    - to_route: /services/
+      anchor_text: physical therapy services
+    - to_route: /services/sports-injury/
+      anchor_text: sports injury rehabilitation
+    - to_route: /locations/summit/
+      anchor_text: our Summit clinic
+    - to_route: /new-patients/
+      anchor_text: your first visit
+    - to_route: /contact/
+      anchor_text: book a one-on-one visit
   target_word_count: null
-
+  sections:
+    - hero
+    - what-makes-us-different
+    - services-overview
+    - testimonials
+    - cta
+  page_brief:
+    stem: home
+    blocks: []
+    prohibited_topics: []
+    prohibited_sections: []
+  reviews: []
 source:
-  path: "/.temp/website-inputs/ia/ia.md"
-  section: "Page Inventory: Home | / | HOME"
+  path: /.temp/website-inputs/ia/ia.md
+  section: 'Page Hierarchy: Home'
   notes: null
-
 status: pending
 reason: null
-
 batch:
   batch_id: 1
   sequence: 0
+sections:
+  hero:
+    brief:
+      required_topics: []
+      resolution_brief: Say who the clinic helps in Summit and what a one-on-one visit means, in the first sentence.
+      word_ceiling: 70
+  what-makes-us-different:
+    brief:
+      required_topics:
+        - topic: Same licensed therapist for the full hour
+          source:
+            kind: client_fact
+            ref: business/info.md
+      heading_directive: Say how a visit works here
+      resolution_brief: 'Explain how visits work: one therapist, the full hour, evaluation to discharge.'
+      word_ceiling: 160
+  services-overview:
+    brief:
+      required_topics:
+        - topic: Each service the clinic offers
+          source:
+            kind: client_fact
+            ref: services/categories.md
+      resolution_brief: One short paragraph per service page, each linking to it.
+      word_ceiling: 200
+  testimonials:
+    brief:
+      required_topics:
+        - topic: Sourced patient quotes
+          source:
+            kind: client_fact
+            ref: customers/testimonials.md
+      resolution_brief: Use one or two sourced patient quotes as written.
+      word_ceiling: 120
+  cta:
+    brief:
+      required_topics: []
+      resolution_brief: Close with how to book a one-on-one visit.
+      word_ceiling: 60

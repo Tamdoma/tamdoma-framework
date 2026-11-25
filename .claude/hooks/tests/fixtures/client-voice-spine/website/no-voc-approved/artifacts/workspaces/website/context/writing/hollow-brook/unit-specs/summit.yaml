@@ -1,91 +1,75 @@
-unit_id: "summit"
-unit_type: "location-page"
+unit_id: summit
+unit_type: location-page
 content_origin: authored
-output_relpath: "location-pages/summit.md"
-route: "/locations/summit/"
-
+prep_run: website-no-voc-approved-prep-001
+output_relpath: location-pages/summit.md
+route: /locations/summit/
 inputs:
-  seo:
-    title: "Physical Therapist in Summit, NJ"
-    description: "Our clinic at 41 Maple Street in Summit, two blocks from the train station, with free parking behind the building."
-    keywords: ["physical therapist summit nj", "physical therapy near summit station"]
-
-  business:
-    name: "Hollow Brook Physical Therapy"
-    type: "PLB"
-    phone: "(908) 555-0142"
-    email: "hello@hollowbrookpt.example"
-    usps:
-      - "Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running exercises and no double-booking."
-      - "You see the same therapist from evaluation to discharge."
-      - "Most commercial plans are accepted, plus self-pay at $145 per visit."
-
-  team:
-    people:
-      - display_name: "Dana Kessler"
-        aliases: []
-        credentials: ["PT", "DPT", "OCS (board-certified orthopaedic clinical specialist)"]
-        affiliations: []
-        role: "Owner. Orthopaedics and sports."
-      - display_name: "Maya Ortiz"
-        aliases: []
-        credentials: ["PT", "DPT"]
-        affiliations: []
-        role: "Pelvic floor and vestibular."
-      - display_name: "Sam Whitfield"
-        aliases: []
-        credentials: []
-        affiliations: []
-        role: "Front desk and insurance."
-
   voice:
-    sources: ["/.spec/shared/business/brand/voice.md"]
+    sources:
+      - /.spec/shared/business/brand/voice.md
     neutral_draft_approval: null
-
   voc:
     research_path: null
-    no_customer_words_approval: "operator, 2026-10-09, approved drafting without customer words for the website fixture run"
-
-  sections:
-    - "hero"
-    - "location-details"
-    - "areas-served"
-    - "cta"
-
-  content_research: null
-
+    no_customer_words_approval: operator, 2026-11-25, approved drafting without customer words for the website fixture run
+  record_paths:
+    - /.spec/shared/business/business/info.md
+    - /.spec/shared/business/team/overview.md
+    - /.spec/shared/business/locations/summit/info.md
   internal_links:
-    - to_route: "/services/sports-injury/"
-      anchor_text: "Sports Injury Rehabilitation"
-    - to_route: "/contact/"
-      anchor_text: "Contact the clinic"
-
+    - to_route: /services/sports-injury/
+      anchor_text: sports injury rehabilitation
+    - to_route: /contact/
+      anchor_text: book a one-on-one visit
   primary_service: null
-  primary_location: "Summit"
-  location_details:
-    address: "41 Maple Street, Suite 2, Summit, NJ 07901"
-    phone: "(908) 555-0142"
-    hours: "Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00"
-    parking: "Free lot behind the building, entrance on Maple Street."
-    transit: "Two blocks from Summit train station."
-    neighborhoods: ["New Providence", "Chatham", "Berkeley Heights", "Madison"]
-    area_notes:
-      - "New Providence: many post-surgical patients come from here."
-      - "Chatham: runners and youth athletes."
-      - "Berkeley Heights: older adults, balance program."
-      - "Madison: pelvic floor referrals."
-    landmarks: ["Summit train station"]
-    services: ["Post-surgical rehabilitation", "Sports injury rehabilitation", "Pelvic floor therapy", "Vestibular and balance therapy"]
+  primary_location: Summit
+  sections:
+    - hero
+    - location-details
+    - areas-served
+    - cta
   target_word_count: null
-
+  page_brief:
+    stem: location
+    blocks: []
+    prohibited_topics: []
+    prohibited_sections: []
+  reviews: []
 source:
-  path: "/.temp/website-inputs/ia/ia.md"
-  section: "Page Inventory: Summit | /locations/summit/ | LOCATION"
+  path: /.temp/website-inputs/ia/ia.md
+  section: 'Page Hierarchy: Summit'
   notes: null
-
 status: pending
 reason: null
-
 batch:
   batch_id: 1
-  sequence: 2
+  sequence: 3
+sections:
+  hero:
+    brief:
+      required_topics: []
+      resolution_brief: Name the clinic and its Summit location in the first sentence.
+      word_ceiling: 70
+  location-details:
+    brief:
+      required_topics:
+        - topic: Address, parking, transit and hours
+          source:
+            kind: client_fact
+            ref: locations/summit/info.md
+      resolution_brief: Give the address, parking, transit and hours from the location record.
+      word_ceiling: 120
+  areas-served:
+    brief:
+      required_topics:
+        - topic: Nearby towns patients come from
+          source:
+            kind: client_fact
+            ref: locations/summit/geo-areas.md
+      resolution_brief: Name the nearby towns patients come from.
+      word_ceiling: 90
+  cta:
+    brief:
+      required_topics: []
+      resolution_brief: Close with how to book a one-on-one visit.
+      word_ceiling: 60

@@ -1,0 +1,65 @@
+unit_id: new-patients
+unit_type: custom-page
+content_origin: authored
+prep_run: website-no-voc-approved-prep-001
+output_relpath: custom-pages/new-patients.md
+route: /new-patients/
+inputs:
+  voice:
+    sources:
+      - /.spec/shared/business/brand/voice.md
+    neutral_draft_approval: null
+  voc:
+    research_path: null
+    no_customer_words_approval: operator, 2026-11-25, approved drafting without customer words for the website fixture run
+  record_paths:
+    - /.spec/shared/business/business/info.md
+    - /.spec/shared/business/team/overview.md
+    - /.spec/shared/business/locations/summit/info.md
+  internal_links:
+    - to_route: /contact/
+      anchor_text: book a one-on-one visit
+  page_title: Patient Resources
+  has_child_pages: false
+  sections:
+    - hero
+    - intro
+    - body
+    - cta
+  target_word_count: null
+  page_brief:
+    stem: new-patients
+    blocks: []
+    prohibited_topics: []
+    prohibited_sections: []
+  reviews: []
+source:
+  path: /.temp/website-inputs/ia/ia.md
+  section: 'Page Hierarchy: Patient Resources'
+  notes: null
+status: pending
+reason: null
+batch:
+  batch_id: 1
+  sequence: 4
+sections:
+  hero:
+    brief:
+      required_topics: []
+      resolution_brief: Say what a new patient can expect from the first visit.
+      word_ceiling: 70
+  intro:
+    brief:
+      required_topics: []
+      resolution_brief: Set expectations for the first visit in two or three sentences.
+      word_ceiling: 100
+  body:
+    brief:
+      required_topics: []
+      resolution_brief: Cover what to bring, how long the visit runs and what happens after it.
+      word_ceiling: 220
+  cta:
+    brief:
+      required_topics: []
+      resolution_brief: Close with how to book a one-on-one visit.
+      word_ceiling: 60
