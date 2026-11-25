@@ -18,7 +18,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 
-const HELPER_ROOT: string = path.resolve(import.meta.dir, '../../..');
+const HELPER_ROOT: string = path.resolve(import.meta.dir, '../../../..');
 const CHECK_REVIEW_EDIT: string = path.join(
   HELPER_ROOT,
   '.claude/skills/write-review-copy/scripts/check-review-edit.ts',
