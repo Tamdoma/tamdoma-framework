@@ -445,8 +445,12 @@ function repairAcceptedByGateRerun(
     boundGateRepairs(handoff).found?.envelope.repairs.length === 0;
   // The live window must resolve to the issuing gate's identity. One clear
   // rerun supplies acceptance even when earlier reruns reported findings.
+  // Records of any other skill (the phase's reviews_with reviewer included)
+  // sit outside the lane and cannot break the window.
   const postClose = records.filter((other) =>
-    other.record.opened_at > closedAt && !isRepairRecord(viewOf(other)));
+    other.record.opened_at > closedAt
+    && !isRepairRecord(viewOf(other))
+    && viewOf(other)?.skill === originSkill);
   if (postClose.every((other): other is PhaseRecord & { handoff: ParsedHandoff } => matchesOrigin(other.handoff, viewOf(other)))
     && postClose.some((other) => hasEmptyReceipt(other.handoff)
       && candidateClear(state, { key: other.key, log_path: other.record.log_path, opened_at: other.record.opened_at, completed_at: other.record.completed_at, failure_evidence: other.record.failure_evidence, completion_outcome: other.record.completion_outcome }, fresh))) {
@@ -795,7 +799,8 @@ function checkGateRule(
   from: string,
   records: PhaseRecord[],
   enteredAt: number,
-  state: HookStateData
+  state: HookStateData,
+  reviewsWith: string | undefined
 ): string | null {
   const gateAbs = resolveRepoPathField(gateArg);
   const latest = records.reduce<PhaseRecord | null>(
@@ -813,6 +818,20 @@ function checkGateRule(
   }
   if (latest.record.completed_at === undefined) {
     return `gate record ${latest.record.handoff_path} is unfinished${runningWorker(latest.record)}${recordPositionHint(latest.record)}${recordReplayHint(latest.record)}`;
+  }
+  if (reviewsWith !== undefined) {
+    const unfinishedReviews = records.filter((entry) => {
+      const entryView = viewOf(entry);
+      return entryView !== null
+        && entryView.skill.toLowerCase() === reviewsWith.toLowerCase()
+        && entry.record.opened_at > enteredAt
+        && entry.record.completed_at === undefined;
+    });
+    if (unfinishedReviews.length > 0) {
+      return unfinishedReviews.map((entry) =>
+        `review record ${entry.record.handoff_path} for phase ${from} is unfinished${runningWorker(entry.record)}${recordPositionHint(entry.record)}${recordReplayHint(entry.record)}`
+      ).join(', ');
+    }
   }
   for (const entry of records.filter((entry) => entry.record.failure_evidence !== undefined)) {
     if (viewOf(entry) === null) continue;
@@ -1177,7 +1196,7 @@ export function decide(
     }
   }
   if (args.gateHandoff !== null) {
-    const refusal = checkGateRule(args.gateHandoff, args.from, records, enteredAt, state);
+    const refusal = checkGateRule(args.gateHandoff, args.from, records, enteredAt, state, fromPhase.reviews_with);
     if (refusal !== null) {
       return refuse(refusal);
     }
