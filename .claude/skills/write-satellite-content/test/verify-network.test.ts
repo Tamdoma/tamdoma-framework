@@ -7887,10 +7887,11 @@ describe('ranked row data exclusion', () => {
   test('provider rows in article lists still repeat against read-only peers', async () => {
     const repo = makeRepo();
     writeProviders(repo, [geo6()]);
+    const basedIn = 'Beta Hydro, based in Tucson';
     twoRankedSites(repo, [
       'Client Co (Tucson)', 'Rival Air (Tucson)', 'Beta Hydro (Tucson)', 'Delta Air (Tucson)', 'Echo Air (Tucson)'
     ], {
-      extraPages: [{ slug: 'page-01', kind: 'article', body: 'Local providers to contact.\n\n1. Rival Air (Tucson)\n' }]
+      extraPages: [{ slug: 'page-01', kind: 'article', body: 'Local providers to contact.\n\n1. Rival Air (Tucson)\n2. ' + basedIn + '\n' }]
     });
     writeLedger(repo, ['site-1', 'site-2'], [{ cycle_id: 'cycle-1', sites: [cycleSite('site-1', []), cycleSite('site-2', [], 'deployed')] }]);
 
@@ -7899,6 +7900,7 @@ describe('ranked row data exclusion', () => {
     const repairs = readRepairs(repo).repairs as { unit_id: string; items: string[] }[];
     const articleItems = repairs.filter((entry) => entry.unit_id === 'site-1/page-01').flatMap((entry) => entry.items);
     expect(articleItems.some((item) => item.startsWith('cross_site_sentence_repeat:') && item.includes('Rival Air (Tucson)'))).toBe(true);
+    expect(articleItems.some((item) => item.startsWith('cross_site_sentence_repeat:') && item.includes(basedIn))).toBe(true);
   });
 
   test('affected and read-only peer sites classify rows alike; a null-provider item stays checked', async () => {
