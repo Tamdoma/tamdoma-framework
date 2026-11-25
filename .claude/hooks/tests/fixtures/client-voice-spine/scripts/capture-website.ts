@@ -308,9 +308,6 @@ function seedEcommerce(consumer: string, options: EcomOptions): void {
   writeWorkspaceState(consumer, ECOM_TARGET, 'content-writing-prep');
 }
 
-// voc/research.md is never committed in the business fixture: the no-voc pair
-// must be able to run prep without it. Non-ecommerce cases that ship with the
-// research file seed it here — same source resetPrepCase uses.
 function seedVocResearch(consumer: string): void {
   if (!fs.existsSync(RESEARCH_SOURCE)) fail('missing ' + path.relative(ROOT, RESEARCH_SOURCE) + '; capture research build first');
   writeText(path.join(consumer, RESEARCH_REL), fs.readFileSync(RESEARCH_SOURCE, 'utf8'));
@@ -328,16 +325,15 @@ function seedConsumer(consumer: string, caseName: CaseName, options: EcomOptions
   fs.cpSync(INPUTS, path.join(consumer, INPUTS_REL), { recursive: true });
   writeSpecRoots(consumer, TARGET);
   fs.mkdirSync(path.join(consumer, CONTENT_REL), { recursive: true });
-  if (caseName === 'refine' || caseName === 'repair') restoreWorkspace(consumer, 'happy');
+  if (caseName === 'refine' || caseName === 'repair') {
+    restoreWorkspace(consumer, 'happy');
+    seedVocResearch(consumer);
+  }
   if (caseName === 'refine') seedRefineInputs(consumer);
   if (caseName === 'repair') restoreWorkspace(consumer, 'refine');
   if (caseName === 'rewrite') seedRewriteInputs(consumer);
   if (caseName === 'spec-sections') seedSpecSectionsInputs(consumer);
   if (caseName === 'unique-pages') seedUniquePagesInputs(consumer);
-  // happy/spec-sections/unique-pages go through resetPrepCase first, which seeds
-  // research itself; refine/repair/rewrite restore happy recordings whose
-  // source_paths name it, so seed it here as well.
-  if (!isPrepCase(caseName)) seedVocResearch(consumer);
   writeWorkspaceState(consumer, TARGET, 'content-writing-prep');
 }
 
@@ -347,7 +343,7 @@ function resetPrepCase(consumer: string, caseName: PrepCaseName): void {
   fs.rmSync(path.join(consumer, BUSINESS_REL), { recursive: true, force: true });
   fs.cpSync(path.join(FIXTURE_ROOT, 'business'), path.join(consumer, BUSINESS_REL), { recursive: true });
   if (caseName === 'stop' || caseName === 'neutral') fs.rmSync(path.join(consumer, VOICE_REL));
-  seedVocResearch(consumer);
+  if (caseName === 'happy' || caseName === 'stop' || caseName === 'neutral') seedVocResearch(consumer);
   for (const part of WORKSPACE_PARTS) fs.rmSync(path.join(consumer, WS_REL, part), { recursive: true, force: true });
   fs.mkdirSync(path.join(consumer, CONTENT_REL), { recursive: true });
   // Route-required forward input: extract-unit-specs overwrites the stub.
@@ -375,7 +371,7 @@ function seedRefineInputs(consumer: string): void {
 // The create prep publishes the batch candidate; the spec folder must exist.
 // The saved-source edits reach the consumer only at the rewrite step.
 export function seedRewriteInputs(consumer: string): void {
-  writeText(path.join(consumer, RESEARCH_REL), fs.readFileSync(RESEARCH_SOURCE, 'utf8'));
+  seedVocResearch(consumer);
   fs.mkdirSync(path.join(consumer, SPEC_DIR_REL), { recursive: true });
   fs.rmSync(path.join(consumer, REWRITE_INPUTS_REL, 'saved-source'), { recursive: true });
 }
@@ -384,7 +380,7 @@ export function seedRewriteInputs(consumer: string): void {
 // route-required batch candidate stub are seeded as for happy.
 function seedSpecSectionsInputs(consumer: string): void {
   fs.cpSync(path.join(INPUTS, 'spec-sections', 'business'), path.join(consumer, BUSINESS_REL), { recursive: true });
-  writeText(path.join(consumer, RESEARCH_REL), fs.readFileSync(RESEARCH_SOURCE, 'utf8'));
+  seedVocResearch(consumer);
   writeText(path.join(consumer, SPEC_DIR_REL, '_batch-assignments.candidate.yaml'), 'batches: []\n');
 }
 

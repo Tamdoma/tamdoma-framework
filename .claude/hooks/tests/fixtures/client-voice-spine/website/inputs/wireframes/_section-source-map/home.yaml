@@ -23,10 +23,10 @@ sections:
     resolution_brief: One short paragraph per service page, each linking to it.
   - id: testimonials
     source_tier: client_fact
-    source_name: customers/testimonials.md
+    source_name: customers/google-reviews-by-page.md
     topics:
       - Sourced patient quotes
-    resolution_brief: Use one or two sourced patient quotes as written.
+    resolution_brief: Use one or two patient quotes from the page's assigned reviews as written.
   - id: cta
     source_tier: default
     source_name: cta

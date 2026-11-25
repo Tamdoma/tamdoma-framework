@@ -2,7 +2,7 @@
 
 FIXTURE data for the website-writing-brief replay tests. Hollow Brook Physical Therapy is an invented business. Never publish it.
 
-- `business/` is a byte copy of the chart fixture `issues/chart/client-voice-writing/fixtures/website/business/`.
+- `business/` is based on the chart fixture `issues/chart/client-voice-writing/fixtures/website/business/`. Prep carries the homepage review from `customers/google-reviews-by-page.md` and allocates the Summit area rows from `facts/local.md`.
 - `inputs/` holds the FIXTURE IA (a `## Page Hierarchy` tree), the page plan stamped from it by `stampPlan`, wireframes, meta mapping and batch objective for six pages (home, services hub, new patients, sports injury service, Summit location, contact), plus the refine inputs.
 - `inputs/rewrite/` holds the rewrite case's FIXTURE inputs: a six-page IA tree, its stamped page plan, a meta mapping with an H1 column, a wireframes set for the six routes with one page brief per service route, the rewrite and extraction objectives, the extraction seed (composition maps, component map with `.astro` stubs, extraction assignments), the site seed (extraction manifest, meta lookup, a render scaffold that prints every string of `src/data/_approved/<family>/<slug>.json`), and the saved-source edits that add the `sports-injury` and `summit` tokens.
 - `inputs/spec-sections/` holds the spec-sections case's FIXTURE inputs: a three-page IA (home, sports injury service, privacy), its stamped page plan, a meta mapping with an H1 column, wireframes whose service list has 18 sections opening on `hero-centered` and whose legal list opens on `hero-minimal`, and a `business/` overlay that adds an effective date for legal pages and a `customers/google-reviews-by-page.md` row for the service route.
@@ -23,6 +23,8 @@ bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts -
 bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case rewrite
 bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case spec-sections
 bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case unique-pages
+bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case no-voc
+bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case no-voc-approved
 ```
 
 `spec-sections` runs alone on its own inputs and runs the happy lane (prep, batch-lane create, one write slot, sync, verify). Recapture it when its inputs, the write-content unit files, `libraries/writer-brief.md`, `kit/quickref.md` or `kit/contracts.md` change.
@@ -33,6 +35,6 @@ bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts -
 
 `refine` and `repair` seed from the `happy` recording. `refine+repair` runs both in one consumer, so `repair` continues from the live refine state and each case still gets its own recording folder. The refine inputs (`inputs/refine/`) are built from the recorded happy homepage, and the repair finding (`inputs/repair/`) quotes the approved block the refine writer sync writes, so recapturing `happy` means rebuilding both before recapturing `refine+repair`.
 
-The refine inputs carry three client annotations: `hb-a1` replaces a whole hero line, `hb-a2` extends a line inside a longer passage, and `hb-a3` renames the four service headings, one replacement each.
+The refine inputs carry three client annotations: `hb-a1` replaces a whole hero line, `hb-a2` extends a phrase inside a longer passage, and `hb-a3` renames three section headings, one replacement each.
 
 `refine` records two sessions: mockup-refine, which records the approved literals and never writes the writer page, then the write-content `apply-change` writer sync, which writes them inside the approved marker. The driver then runs the blueprint's refine coverage on `final.html` and records it in `scripts.json`.
