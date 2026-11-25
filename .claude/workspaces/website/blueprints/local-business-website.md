@@ -299,6 +299,7 @@ phases:
       component_library_path: /.spec/workspaces/[workspace]/deliverables/design/components/[project]/
       design_system_path: /.spec/workspaces/[workspace]/deliverables/design/systems/[project]/
       bundle_path: /.spec/workspaces/[workspace]/deliverables/design/mockups/[project]/
+      meta_mapping_path: /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/meta-mapping.md
     route: site-review
     repairs_with: dev-assemble-batch
   - name: deployment-go-live
