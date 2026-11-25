@@ -45,6 +45,7 @@ import { test, expect, describe } from 'bun:test';
 import { checkChildTier, type SessionRecord, type TranscriptEntry } from '../../workflow/scripts/lib/session-trace';
 import { extractFrontmatter } from '../infrastructure/frontmatter-utils';
 import { parseLogFacts } from '../infrastructure/log-facts';
+import { loadWriterManifest } from '../../skills/_shared/scripts/family-membership';
 import contentAuthority from '../../skills/dev-build-astro/scripts/lib/composition/content-authority.js';
 import candidateBinding from '../../skills/design-create-compositions/scripts/lib/candidate-binding.js';
 import actionCheck from '../../skills/design-create-compositions/scripts/lib/action-check.js';
@@ -1817,6 +1818,8 @@ describe('stage 10: dev-assemble-batch recording', () => {
 // recorded run to finish with the gates passing.
 describe('finalize recording: receiving-contract run', () => {
   const recDir = FINALIZE;
+  const content = path.join(FIXTURES, 'finalize-inputs', 'content');
+  const componentRoot = path.dirname(COMPONENT_MAP_PATH);
 
   interface BashCall {
     type: 'tool_use';
@@ -1836,21 +1839,34 @@ describe('finalize recording: receiving-contract run', () => {
     message?: { model?: string; content?: (BashCall | BashResult)[] | string };
   }
 
-  function recordedBashResult(matches: (command: string) => boolean): string {
+  function recordedIaRead(iaPath: string): string {
+    const relativeIaPath = iaPath.split('/deliverables/')[1];
     const entries: FinalizeEntry[] = transcriptEntries(recDir);
     const blocks: (BashCall | BashResult)[] = entries.flatMap((entry) =>
       Array.isArray(entry.message?.content) ? entry.message.content : [],
     );
     const call = blocks.find((block): block is BashCall =>
-      block.type === 'tool_use' && block.name === 'Bash' && matches(block.input.command),
+      block.type === 'tool_use' && block.name === 'Bash' &&
+      block.input.command.includes('cat ') && block.input.command.includes(relativeIaPath),
     );
-    if (!call) throw new Error('finalize transcript is missing the expected Bash command');
+    if (!call) throw new Error('finalize transcript is missing the bound IA read: ' + iaPath);
     const result = blocks.find((block): block is BashResult =>
       block.type === 'tool_result' && block.tool_use_id === call.id,
     );
     if (!result) throw new Error('finalize transcript is missing the result for ' + call.id);
     expect(result.is_error, call.input.command).toBe(false);
     return result.content;
+  }
+
+  function withCompositions(check: (out: string) => void): void {
+    const out = fs.mkdtempSync(path.join(os.tmpdir(), 'spine-finalize-'));
+    try {
+      fs.cpSync(path.join(STAGE2, 'output', 'templates'), path.join(out, 'templates'), { recursive: true });
+      fs.cpSync(path.join(FIXTURES, 'finalize-inputs', 'custom'), path.join(out, 'custom'), { recursive: true });
+      check(out);
+    } finally {
+      fs.rmSync(out, { recursive: true, force: true });
+    }
   }
 
   test('resolver draft resolved and wrote the dispatch handoff', () => {
@@ -1886,34 +1902,44 @@ describe('finalize recording: receiving-contract run', () => {
 
   test('Gate 0 read the IA file bound as ia_path and passed its assignment check', () => {
     const iaPath: string = readJson(path.join(recDir, 'handoff.json')).inputs.ia_path;
-    const iaRead = recordedBashResult((command) =>
-      command.includes('cat ' + iaPath.split('/deliverables/')[1]),
-    );
-    expect(iaRead).toMatch(/\| \/contact\/ \| CONTACT \| SECONDARY \|/);
-    const result = recordedBashResult((command) => command.includes('bun .claude/skills/_shared/scripts/family-membership.ts check'));
-    const [assignment, exit] = result.trim().split('\nEXIT=');
-    expect(exit).toBe('0');
-    expect(JSON.parse(assignment)).toEqual({
-      families: { service: ['drain-cleaning', 'plumbing'] },
-      custom: ['home'],
-      secondary: [],
-      status: [],
+    expect(recordedIaRead(iaPath)).toMatch(/\| \/contact\/ \| CONTACT \| SECONDARY \|/);
+    const manifest = path.join(content, 'manifest.yaml');
+    expect(loadWriterManifest(manifest).units.map((unit) => unit.unit_id)).not.toContain('contact');
+    withCompositions((out) => {
+      const secondary = path.join(out, '_secondary-units.txt');
+      fs.writeFileSync(secondary, '');
+      const result = spawnSync('bun', [
+        path.join(ROOT, 'skills', '_shared', 'scripts', 'family-membership.ts'),
+        'check', '--compositions', out, '--writer-manifest', manifest, '--secondary', secondary,
+      ], { encoding: 'utf8' });
+      expect(result.status, result.stderr).toBe(0);
+      expect(JSON.parse(result.stdout)).toEqual({
+        families: { service: ['drain-cleaning', 'plumbing'] },
+        custom: ['home'],
+        secondary: [],
+        status: [],
+      });
     });
   });
 
   test('the recorded run finishes with the gates passing', () => {
     const log = fs.readFileSync(path.join(recDir, 'output', 'log.md'), 'utf8');
     expect(parseLogFacts(log, null).outcome).toBe('DONE');
-    for (const flag of ['--coverage-log', '--business']) {
-      const result = recordedBashResult((command) =>
-        command.includes('bun .claude/skills/design-create-compositions/scripts/check-candidate-bindings.js') &&
-        command.includes(' ' + flag + ' ') &&
-        command.includes('/custom/home.json') &&
-        command.includes('/templates/service.json'),
-      );
-      const exits: string[] = Array.from(result.matchAll(/^EXIT=(\d+)$/gm), (match) => match[1]);
-      expect(exits, flag).toEqual(['0', '0']);
-    }
+    withCompositions((out) => {
+      for (const [file, flags] of [
+        ['custom/home.json', []],
+        ['templates/service.json', ['--component-library', path.join(componentRoot, '_component-library.html')]],
+      ] as const) {
+        const result = spawnSync('bun', [
+          path.join(ROOT, 'skills', 'design-create-compositions', 'scripts', 'check-candidate-bindings.js'),
+          path.join(out, file), content, COMPONENT_MAP_PATH, FAMILY_DIR, IA_PATH,
+          '--component-root', componentRoot, '--compositions', out,
+          '--coverage-log', path.join(recDir, 'output', '_composition-notes.md'),
+          '--business', path.join(FIXTURES, 'live', 'business'), ...flags,
+        ], { encoding: 'utf8' });
+        expect(result.status, result.stdout + result.stderr).toBe(0);
+      }
+    });
     expect(fs.existsSync(path.join(recDir, 'output', '_vocabulary-manifest.json'))).toBe(true);
   });
 });
