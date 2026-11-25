@@ -78,6 +78,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { createRequire } from 'node:module';
 import * as yaml from 'js-yaml';
 import { createReplayConsumer, type ReplayConsumer } from '../../../../../workflow/scripts/lib/satellite-replay-consumer';
 import {
@@ -111,6 +112,15 @@ import {
   type WorkspaceTarget,
 } from './capture-shared';
 import { LANE_CONFIG, reviewHandoff } from './capture-review';
+
+// Specs carry no SEO keys (specs-hold-no-copies); the exclusion title for the
+// planted repeat comes from the meta-mapping in the rewrite inputs, the same
+// file the SEO plan reads.
+const requireJs = createRequire(import.meta.url);
+const metaMapping = requireJs('../../../../../.claude/skills/_shared/libraries/meta-slice/meta-mapping.js') as {
+  parseMetaMapping: (markdown: string) => Map<string, { route: string; title: string; h1: string }>;
+  normalizeRouteKey: (route: string) => string;
+};
 
 // Kept-evidence root: a fresh mkdtemp under os.tmpdir() resolved in main.
 // Failure evidence lands inside it, so the root survives as the failure holder.
@@ -849,10 +859,11 @@ async function runRewrite(run: CaseRun): Promise<void> {
   const writer = yaml.load(fs.readFileSync(path.join(root, CONTENT_REL, 'manifest.yaml'), 'utf8')) as { units: Array<ManifestUnit & { spec_path: string }> };
   const source = writer.units.find((u) => u.route === PLANT_SOURCE_ROUTE) ?? fail('no writer manifest row at ' + PLANT_SOURCE_ROUTE);
   const target = writer.units.find((u) => u.route === PLANT_TARGET_ROUTE && rewriteIds.includes(u.unit_id)) ?? fail('no rewrite unit at ' + PLANT_TARGET_ROUTE);
-  const sourceSpec = yaml.load(fs.readFileSync(path.join(root, source.spec_path.slice(1)), 'utf8')) as { inputs: { seo: { title: string } } };
+  const metaRows = metaMapping.parseMetaMapping(fs.readFileSync(path.join(root, REWRITE_INPUTS_REL, 'meta-mapping.md'), 'utf8'));
+  const sourceTitle: string = metaRows.get(metaMapping.normalizeRouteKey(PLANT_SOURCE_ROUTE))?.title ?? fail('no meta-mapping row at ' + PLANT_SOURCE_ROUTE);
   const targetFile: string = path.join(root, CONTENT_REL, target.path);
   const others: string[] = writer.units.filter((u) => u.unit_id !== source.unit_id).map((u) => fs.readFileSync(path.join(root, CONTENT_REL, u.path), 'utf8'));
-  const planted = plantRepeat(fs.readFileSync(path.join(root, CONTENT_REL, source.path), 'utf8'), fs.readFileSync(targetFile, 'utf8'), others, sourceSpec.inputs.seo.title)
+  const planted = plantRepeat(fs.readFileSync(path.join(root, CONTENT_REL, source.path), 'utf8'), fs.readFileSync(targetFile, 'utf8'), others, sourceTitle)
     ?? fail('no plantable sentence from ' + source.path + ' for ' + target.path);
   writeText(targetFile, planted.target);
   run.plants = { unit: target.unit_id, source_unit: source.unit_id, section: planted.section, sentence: planted.sentence };

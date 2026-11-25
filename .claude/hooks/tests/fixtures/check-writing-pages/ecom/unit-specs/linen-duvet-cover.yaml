@@ -4,10 +4,8 @@ content_origin: authored
 output_relpath: product-pages/linen-duvet-cover.md
 route: /products/linen-duvet-cover/
 inputs:
-  seo:
-    title: Washed Linen Duvet Cover
-    description: A stone-washed linen duvet cover that gets softer with every wash.
-    h1: Washed Linen Duvet Cover
+  record_paths:
+    - /.spec/shared/business/business/info.md
   sections:
     - hero
     - details

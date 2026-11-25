@@ -98,93 +98,45 @@ describe('authoring-label-leak', () => {
   });
 });
 
-describe('retired rules stay retired', () => {
-  test('a 175-character meta description passes', () => {
-    const fx: Fixture = fixture('lbw');
-    const description: string = 'Gentle teeth cleaning in Summit, NJ. '.repeat(5).slice(0, 175);
-    expect([...description].length).toBe(175);
-    editFile(fx.specFile, (spec) => spec.replace(/^ {4}description: .*$/m, `    description: "${description}"`));
-    expect(checkWritingPages(fx.input)).toEqual([]);
-  });
-});
-
-// writers-write-the-spec-sections criterion 4 (G1): the H1 in a hero or hero-* first
-// section is inputs.seo.h1 verbatim. The retired taxonomy-particle case (a slug-derived
-// H1 passed) flips on purpose: a slug-derived H1 differs from inputs.seo.h1.
-describe('hero H1 against inputs.seo.h1', () => {
-  const heroFinding = (fx: Fixture): ReturnType<typeof expect.objectContaining> =>
-    expect.objectContaining({ page: fx.unit.path, unit_id: fx.unit.unit_id, check: 'structure', kind: 'violations' });
-
+// specs-hold-no-copies: writer pages carry no `#` H1 line anywhere (the build
+// reads the H1 from the SEO plan) and unit specs carry no `seo` keys, so the
+// checker runs no H1 comparison. These tests pin the rule as gone: a page
+// with no `#` anywhere is structurally clean, and a stray `#` line is not a
+// structure finding either — heading placement belongs to the build.
+describe('no H1 rule', () => {
   // Renames the hero section id in both the spec list and the page marker.
   const renameHero = (fx: Fixture, id: string): void => {
     editFile(fx.specFile, (spec) => spec.replace(/^    - hero$/m, `    - ${id}`));
     editFile(fx.pageFile, (page) => page.replace('<!-- section: hero -->', `<!-- section: ${id} -->`));
   };
 
-  test('a slug-derived H1 that differs from inputs.seo.h1 is one structure finding', () => {
+  test('the passing fixtures carry no # H1 line and pass', () => {
+    for (const name of FIXTURE_NAMES) {
+      const fx: Fixture = fixture(name);
+      expect(fs.readFileSync(fx.pageFile, 'utf8')).not.toMatch(/^# /m);
+      expect(checkWritingPages(fx.input)).toEqual([]);
+    }
+  });
+
+  test('a stray # line inside the hero is no structure finding', () => {
     const fx: Fixture = fixture('lbw');
-    expect(fx.unit.route).toBe('/services/teeth-cleaning/');
-    editFile(fx.pageFile, (page) => page.replace('# Teeth Cleaning in Summit, NJ', '# Services Teeth Cleaning'));
-    expect(checkWritingPages(fx.input)).toEqual([heroFinding(fx)]);
+    editFile(fx.pageFile, (page) => page.replace('<!-- section: hero -->\n', '<!-- section: hero -->\n# Anything At All\n\n'));
+    expect(checkWritingPages(fx.input)).toEqual([]);
+  });
+
+  test('a spec with no seo block is structurally clean', () => {
+    const fx: Fixture = fixture('nbw');
+    expect(fs.readFileSync(fx.specFile, 'utf8')).not.toMatch(/^  seo:/m);
+    expect(checkWritingPages(fx.input)).toEqual([]);
   });
 
   for (const id of ['hero-centered', 'hero-minimal'] as const) {
-    test(`a ${id} first section whose H1 equals inputs.seo.h1 passes`, () => {
+    test(`a ${id} first section passes with no H1 logic applied`, () => {
       const fx: Fixture = fixture('nbw');
       renameHero(fx, id);
       expect(checkWritingPages(fx.input)).toEqual([]);
     });
-
-    test(`a ${id} first section whose H1 differs from inputs.seo.h1 is one structure finding`, () => {
-      const fx: Fixture = fixture('nbw');
-      renameHero(fx, id);
-      editFile(fx.pageFile, (page) => page.replace('# Inventory Forecasting for Distributors', '# Forecasting for Distributors'));
-      expect(checkWritingPages(fx.input)).toEqual([heroFinding(fx)]);
-    });
-
-    test(`a ${id} first section with no # H1 is one structure finding`, () => {
-      const fx: Fixture = fixture('nbw');
-      renameHero(fx, id);
-      editFile(fx.pageFile, (page) => page.replace('# Inventory Forecasting for Distributors\n', ''));
-      expect(checkWritingPages(fx.input)).toEqual([heroFinding(fx)]);
-    });
   }
-
-  test('a hero-minimal spec with no inputs.seo.h1 is one structure finding and never throws', () => {
-    const fx: Fixture = fixture('ecom');
-    renameHero(fx, 'hero-minimal');
-    editFile(fx.specFile, (spec) => spec.replace(/^    h1: .*\n/m, ''));
-    expect(checkWritingPages(fx.input)).toEqual([heroFinding(fx)]);
-  });
-
-  test('a non-string inputs.seo.h1 is one structure finding and never throws', () => {
-    const fx: Fixture = fixture('ecom');
-    editFile(fx.specFile, (spec) => spec.replace(/^    h1: .*$/m, '    h1: 404'));
-    expect(checkWritingPages(fx.input)).toEqual([heroFinding(fx)]);
-  });
-
-  test('a spec with no inputs.seo block is one structure finding and never throws', () => {
-    const fx: Fixture = fixture('lbw');
-    editFile(fx.specFile, (spec) => spec.replace(/^  seo:\n(?:    .*\n)+/m, ''));
-    expect(checkWritingPages(fx.input)).toEqual([heroFinding(fx)]);
-  });
-
-  test('a page whose spec has no hero first section is unaffected by H1 or inputs.seo.h1', () => {
-    const fx: Fixture = fixture('nbw');
-    renameHero(fx, 'overview');
-    editFile(fx.specFile, (spec) => spec.replace(/^    h1: .*\n/m, ''));
-    editFile(fx.pageFile, (page) => page.replace('# Inventory Forecasting for Distributors', '# Some Other Title'));
-    expect(checkWritingPages(fx.input)).toEqual([]);
-  });
-
-  test('a missing hero marker stays one section-missing finding with no H1 finding', () => {
-    const fx: Fixture = fixture('lbw');
-    renameHero(fx, 'hero-centered');
-    editFile(fx.pageFile, (page) => page.replace('<!-- section: hero-centered -->\n', ''));
-    expect(checkWritingPages(fx.input)).toEqual([
-      expect.objectContaining({ page: fx.unit.path, check: 'section-missing', kind: 'missing_sections', detail: 'hero-centered: no section marker' }),
-    ]);
-  });
 });
 
 describe('structure and section coverage', () => {
@@ -500,29 +452,21 @@ describe('CLI', () => {
       expect(result.code, `${scenario}: ${result.stderr}`).toBe(exitCode);
       return (JSON.parse(result.stdout) as { findings: WritingPageFinding[] }).findings;
     };
-    const h1Finding = expect.objectContaining({ page: 'service-pages/teeth-cleaning.md', check: 'structure', kind: 'violations' });
-    const removeH1 = (spec: string): string => spec.replace(/^    h1: .*\n/m, '');
-    const specWithH1: string = fs.readFileSync(specFile, 'utf8');
 
     editFile(pageFile, (page) => page.replace(`## ${PREFIXES[0]} `, '## '));
-    editFile(specFile, removeH1);
-    expect(gateFindings(1, 'hero without inputs.seo.h1')).toEqual([h1Finding]);
+    expect(gateFindings(0, 'label fixed')).toEqual([]);
 
-    const centeredSpec: string = specWithH1.replace(/^    - hero$/m, '    - hero-centered');
+    const centeredSpec: string = fs.readFileSync(specFile, 'utf8').replace(/^    - hero$/m, '    - hero-centered');
     editFile(pageFile, (page) => page.replace('<!-- section: hero -->', '<!-- section: hero-centered -->'));
     editFile(specFile, () => centeredSpec);
-    expect(gateFindings(0, 'hero-centered with equal H1')).toEqual([]);
+    expect(gateFindings(0, 'hero-centered, no H1 logic')).toEqual([]);
 
-    editFile(specFile, removeH1);
-    expect(gateFindings(1, 'hero-centered without inputs.seo.h1')).toEqual([h1Finding]);
-
-    editFile(specFile, () => centeredSpec);
-    editFile(pageFile, (page) => page.replace('# Teeth Cleaning in Summit, NJ', '# Services Teeth Cleaning'));
-    expect(gateFindings(1, 'hero-centered with different H1')).toEqual([h1Finding]);
+    editFile(pageFile, (page) => page.replace('<!-- section: hero-centered -->\n', '<!-- section: hero-centered -->\n# Services Teeth Cleaning\n\n'));
+    expect(gateFindings(0, 'a stray # line is no structure finding')).toEqual([]);
 
     editFile(pageFile, (page) => page.replace('<!-- section: hero-centered -->', '<!-- section: overview -->'));
     editFile(specFile, (spec) => spec.replace(/^    - hero-centered$/m, '    - overview'));
-    expect(gateFindings(0, 'non-hero section with different H1')).toEqual([]);
+    expect(gateFindings(0, 'non-hero first section')).toEqual([]);
 
     expect(run([]).code).toBe(2);
     const missing: string = path.join(root, '.spec', 'missing.json');

@@ -181,18 +181,21 @@ describe('criterion 9: provider finalize repair', () => {
   });
 });
 
-describe('criterion 10: purchase-facts exit-1 repair', () => {
-  test('checker, fields, codes and exit distinction named', () => {
+// specs-hold-no-copies: the purchase-facts checker is deleted; a product with a
+// missing record or fact is a prep-failed unit, never an exit-1 gate finding.
+describe('criterion 10: purchase-facts prep failure, no checker', () => {
+  test('record admission codes named, checker and mismatch codes gone', () => {
     const text = read('.claude/skills/write-content/subroutines/prep/extract-unit-specs.md');
     for (const pin of [
-      'check-purchase-facts.ts',
-      'inputs.purchase_facts',
-      'PURCHASE_FACT_MISMATCH',
+      'product_record_path',
+      'PRODUCT_RECORD_MISSING',
+      'PURCHASE_FACT_MISSING',
       'PREP-FAILED UNITS',
-      'exit 2',
-      'common-boilerplate.md#halt-protocol',
     ]) {
       expect(text, `extract-unit-specs.md missing ${JSON.stringify(pin)}`).toContain(pin);
+    }
+    for (const gone of ['check-purchase-facts', 'inputs.purchase_facts', 'PURCHASE_FACT_MISMATCH']) {
+      expect(text, `extract-unit-specs.md still carries ${JSON.stringify(gone)}`).not.toContain(gone);
     }
   });
 });
