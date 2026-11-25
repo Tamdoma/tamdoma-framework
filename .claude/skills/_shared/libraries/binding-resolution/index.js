@@ -52,7 +52,9 @@ function resolveRefTargets(ref, inventory) {
 }
 
 // {ref: "<source>[#frag]"} or the ordered list form {ref: ["a", "b#frag"]}
-// both normalize to kind 'ref' with refs[]. {literal: v} is a literal; any
+// both normalize to kind 'ref' with refs[]. {projection: "<name>"} is a
+// projection: the writer fills the prop from the named page-plan projection,
+// so it resolves to no writer value here. {literal: v} is a literal; any
 // other shape is treated as a literal so misfit checks still run.
 function propBinding(value) {
   if (value && typeof value === 'object' && !Array.isArray(value)) {
@@ -61,6 +63,7 @@ function propBinding(value) {
         value.ref.every((entry) => typeof entry === 'string')) {
       return { kind: 'ref', refs: value.ref.slice() };
     }
+    if (typeof value.projection === 'string') return { kind: 'projection', projection: value.projection };
     if (Object.prototype.hasOwnProperty.call(value, 'literal')) {
       return { kind: 'literal', value: value.literal };
     }
@@ -88,6 +91,7 @@ function valueBlank(value) {
 // the ref elements that resolved to nothing.
 function resolvePropValue(propSpec, bound, inventory) {
   if (bound.kind === 'literal') return { value: bound.value, units: [], dangling: [] };
+  if (bound.kind === 'projection') return { value: undefined, units: [], dangling: [] };
   const units = [];
   const seen = new Set();
   const dangling = [];
