@@ -11,7 +11,7 @@ Pass a `handoff-v1` JSON file as `$ARGUMENTS` with a `mode` key:
 
 ## Batch lane and zero-API loop
 
-No model calls run anywhere in the lane; the subscription session is the only writer. Prep emits handoffs for `write-satellite-batch` workers (batch cap 8, one site per batch). Each page unit: the worker writes the body to `bodies/<slug>.body.md` — dilutor links written directly as `[worded anchor](url)`, no placeholder tokens — and an evidence draft with `meta_description`, `claim_bindings` for every printed dossier number, anchor judgments and `anchor_judgments_body_sha256` to `evidence/<slug>.json`, then runs `assemble-page.ts <brief_path> <body_path>` until `ASSEMBLY_OK`. `dilutor_choice` units write a choice file and touch no page. Verify findings come back as `repair` units on the same loop.
+No model calls run anywhere in the lane; the subscription session is the only writer. Prep emits handoffs for `write-satellite-batch` workers (batch cap 8, one site per batch). For each page unit, write dilutor links directly as `[worded anchor](url)`, without placeholders. Use the injected `## Evidence draft fields` section for the draft and follow `## Work` in `write-satellite-batch` to hash the final body, complete the draft, and run assembly until `ASSEMBLY_OK`. `dilutor_choice` units write a choice file and touch no page. Verify findings come back as `repair` units on the same loop.
 
 ## Refusal Policy
 
@@ -36,17 +36,13 @@ Worked examples:
 - Anything those facts do not back is never stated as fact: no general claims about causes, risks, outcomes, costs, timelines or rules.
 - Body copy talks to the reader about the topic; it never narrates the writer's drafting inputs, missing sources or drafting constraints. Source attribution, a ranking or review method the reader needs, and the about page's research coverage stay allowed.
 - A point the facts do not back is left out rather than explained.
-- A brief's `topic_facts` records carry each fact's excerpt and publisher; the writer may state a fact only in prose naming its publisher, never as a link, and records each stated fact in the evidence draft's `topic_bindings` as `{fact_id, passage}` with `passage` equal to the printed text.
+- A brief's `topic_facts` records carry each fact's excerpt and publisher; the writer may state a fact only in prose naming its publisher, never as a link, and records each stated fact in the evidence draft's `topic_bindings` per the injected `## Evidence draft fields` section.
 - The page's job comes from its page-kind subroutine.
 - The client link never sits in a paragraph where the publisher describes itself or its method, and copy never presents the client as the one provider the site reads or recommends.
 - Sentences are plain and clear.
 - There are no word counts and no banned-word lists.
 - The cross-site copy rule lives in `subroutines/shared/cross-site-copy-rule.md`, included once in this context.
 - The category total may always appear inside the quoted label or criterion; anywhere else print it only as "of N"/"of the N", and in a sentence or under a heading naming a provider whose own figure equals N, that number needs the provider's source named in the sentence like any provider figure.
-
-## Anchor judgments
-
-After the body is final, the session judges every anchor and writes `anchor_judgments` plus `anchor_judgments_body_sha256` to the evidence; assembly, finalize and verify all reject a stale judgment hash or a changed link target.
 
 ## Voice Seed
 
