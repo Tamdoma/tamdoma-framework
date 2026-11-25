@@ -596,6 +596,28 @@ describe('media producer inputs reach the entry (bundle lane)', () => {
     expect(fs.existsSync(published), `published bytes missing at ${src}`).toBe(true);
     expect(fs.readFileSync(published).equals(s.heroOneBytes)).toBe(true);
   }, 300000);
+
+  test('a configured map destination reaches derivation (B F9)', async () => {
+    const s: ProducerScenario = await makeProducerScenario();
+    const customMap: string = path.join(s.root, 'media-map-output', 'site-media-map.json');
+    fs.mkdirSync(path.dirname(customMap), { recursive: true });
+    fs.rmSync(path.join(s.project, 'public', 'site-media-map.json'), { force: true });
+    const mapRun: RunResult = run([
+      PUBLISHER, 'map',
+      '--project-path', s.project,
+      '--spec-root', s.root,
+      '--bundle-root', s.bundle,
+      '--compositions', s.compositions,
+      '--map-path', customMap,
+    ], repoRoot);
+    expect(mapRun.code, 'producer map at custom destination failed: ' + mapRun.stderr + mapRun.stdout).toBe(0);
+    expect(fs.existsSync(customMap), 'map missing at the configured destination').toBe(true);
+    expect(fs.existsSync(path.join(s.project, 'public', 'site-media-map.json')), 'default map must not exist').toBe(false);
+    const result: RunResult = run([...producerEntryArgs(s), '--map-path', customMap], repoRoot);
+    expect(result.code, 'entry stderr: ' + result.stderr + result.stdout).toBe(0);
+    const data = readData(s, 'service/plumbing.json') as { sections: { hero: { image?: { src?: string } } } };
+    expect(data.sections.hero.image?.src ?? '', 'derived hero image missing').toContain('buffalo-hero');
+  }, 300000);
 });
 
 // ---------------------------------------------------------------------------
