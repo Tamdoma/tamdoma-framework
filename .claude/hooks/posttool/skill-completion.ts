@@ -276,7 +276,14 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
   //      outranks residue coverage; triage filing is unchanged)
   //   3. failed verification gate
   const resolvedLogPath = resolveSkillLogPath(handoff, isPositionalSkill ? evidence : toolOutput);
-  const logPath = resolveExistingSkillLogPath(resolvedLogPath, handoff);
+  const existingLogPath = resolveExistingSkillLogPath(resolvedLogPath, handoff);
+  // halt-record (criterion 1): a log on disk that predates the dispatch's
+  // opened_at cannot be this run's product — a rerun that cannot overwrite
+  // a read-only prior DONE log would otherwise pass completion off the
+  // earlier success even though this run halted. The stale file resolves as
+  // no log, which routes through the returned-without-log evidence and its
+  // recheck recovery, never as this run's outcome.
+  const logPath = existingLogPath !== null && dispatch !== null && isStaleLog(existingLogPath, dispatch.opened_at) ? null : existingLogPath;
   // Unit outcomes evaluate off the resolved log before the failure classes
   // below: a killed run (missing log) still records every dispatched unit
   // unresolved, and an evaluator error joins failure_evidence without
@@ -964,6 +971,22 @@ function closeSkillDeclaredOutputWindow(argsPath: string): void {
     closeDeclaredOutputWindow(normalizeRepoRelative(argsPath));
   } catch (error) {
     console.error(`[posttool-skill] Declared-output window close warning: ${(error as Error).message}`);
+  }
+}
+
+// A log file is stale when its modification time predates the moment this
+// dispatch opened: nothing this run did can have written it, so reading its
+// verdict would judge an earlier run. Filesystem clocks quantize writes onto
+// a millisecond grid that can stamp a same-instant fresh write fractionally
+// behind opened_at, so the comparison carries a tolerance far below any real
+// run's duration: a genuinely stale log is a previous run's product and
+// predates this dispatch by seconds at minimum, never by sub-second noise.
+const STALE_LOG_TOLERANCE_MS = 100;
+function isStaleLog(logPath: string, openedAt: number): boolean {
+  try {
+    return fs.statSync(resolveRepoPathField(logPath)).mtimeMs < openedAt - STALE_LOG_TOLERANCE_MS;
+  } catch {
+    return false;
   }
 }
 
