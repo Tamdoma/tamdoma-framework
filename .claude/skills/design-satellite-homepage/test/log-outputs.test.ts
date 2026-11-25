@@ -185,10 +185,15 @@ test("a DONE log whose outputs are the script lines records the unit complete in
 		const outcomes = evaluateAttempt(handoffPath, logPath);
 		expect(outcomes.length).toBe(1);
 		expect(outcomes[0]?.disposition).toBe("complete");
-		// Every printed line fingerprints: the manifest unit path resolves to
-		// the same string as the first output line, so the revision covers
-		// exactly the printed set.
-		expect(Object.keys(outcomes[0]?.artifact_revision ?? {}).sort()).toEqual([...lines].sort());
+		// Every printed line fingerprints. The manifest unit path resolves
+		// output_dir-relative through unitPathOf, which slices the repo root
+		// and keeps the output_dir's leading slash: its key is the first
+		// printed line with a leading slash — the same file bytes through
+		// resolveDeclaredPath, hashed once per spelling because artifact keys
+		// are as-written strings (unit-outcomes owns that union).
+		expect(Object.keys(outcomes[0]?.artifact_revision ?? {}).sort()).toEqual(
+			["/" + lines[0], ...lines].sort(),
+		);
 		const store = JSON.parse(readFileSync(outcomesPath(join(networkRoot, "00-network")), "utf8")) as {
 			requests: Record<string, { units: Record<string, { disposition: string }> }>;
 		};
