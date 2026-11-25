@@ -316,6 +316,7 @@ function manifestLines(dir: string, units: Record<string, unknown>[]): string {
       ...(unit.path === undefined ? [] : ['    path: ' + String(unit.path)]),
       ...(unit.spec_path === undefined ? [] : ['    spec_path: ' + String(unit.spec_path)]),
       ...(unit.evidence_path === undefined ? [] : ['    evidence_path: ' + String(unit.evidence_path)]),
+      ...(unit.review_only === true ? ['    review_only: true'] : []),
       '    status: pending',
     ]),
   ];
@@ -347,6 +348,10 @@ describe('satellite page currency (K7)', () => {
       path: 'site-a/04-content/pages/' + row.slug + '.md',
       spec_path: row.briefPath,
       evidence_path: row.evidencePath,
+      // The update-cycle shape: prepare-briefs marks every unit whose page
+      // already exists review_only, so r2 records kind satellite-update —
+      // the most rewrite-exposed population in the lane.
+      ...(row === r2 ? { review_only: true } : {}),
     })));
 
     // Criterion 1: record every unit complete through evaluateAttempt, the
@@ -499,18 +504,20 @@ describe('satellite page currency deliberate breaks', () => {
     const hashCorrupt = writePlainPage(fix, 'site-n/corrupt-hash', 'Body for corrupt-hash.\n');
     const inputDrift = writePlainPage(fix, 'site-n/input-drift', 'Body for input-drift.\n');
     const deletedBody = writePlainPage(fix, 'site-n/del-body', 'Body for del-body.\n');
+    const dirPage = writePlainPage(fix, 'site-n/dir-page', 'Body for dir-page.\n');
+    const dirEvidence = writePlainPage(fix, 'site-n/dir-evidence', 'Body for dir-evidence.\n');
 
-    const manifestUnits = [deletedPage, deletedEvidence, slugCorrupt, missingGeneration, hashCorrupt, inputDrift, deletedBody].map((row) => ({
+    const manifestUnits = [deletedPage, deletedEvidence, slugCorrupt, missingGeneration, hashCorrupt, inputDrift, deletedBody, dirPage, dirEvidence].map((row) => ({
       unit_id: row.unitId,
       unit_type: 'article',
       path: row.path,
       spec_path: row.specPath,
       evidence_path: row.evidencePath,
     }));
-    const seeded = await seedStore(fix, [deletedPage, deletedEvidence, slugCorrupt, missingGeneration, hashCorrupt, inputDrift, deletedBody], 'write-satellite-batch', manifestUnits);
+    const seeded = await seedStore(fix, [deletedPage, deletedEvidence, slugCorrupt, missingGeneration, hashCorrupt, inputDrift, deletedBody, dirPage, dirEvidence], 'write-satellite-batch', manifestUnits);
 
     // Every row records complete before the deliberate break.
-    for (const row of [deletedPage, deletedEvidence, slugCorrupt, missingGeneration, hashCorrupt, inputDrift, deletedBody]) {
+    for (const row of [deletedPage, deletedEvidence, slugCorrupt, missingGeneration, hashCorrupt, inputDrift, deletedBody, dirPage, dirEvidence]) {
       expect(statusOf(fix, seeded.manifestPath, row.unitId)).toBe('complete');
     }
 
@@ -526,6 +533,17 @@ describe('satellite page currency deliberate breaks', () => {
     // existence re-check reads its deletion as not current.
     fs.rmSync(deletedBody.bodyPath);
     expect(statusOf(fix, seeded.manifestPath, deletedBody.unitId)).toBe('pending');
+
+    // A directory in place of either file is unreadable without being
+    // absent (EISDIR, not ENOENT): the record reads not current and the
+    // status read over the whole store does not abort.
+    fs.rmSync(path.join(fix.root, 'out', 'site-n', '04-content', 'pages', 'dir-page.md'));
+    fs.mkdirSync(path.join(fix.root, 'out', 'site-n', '04-content', 'pages', 'dir-page.md'));
+    expect(statusOf(fix, seeded.manifestPath, dirPage.unitId)).toBe('pending');
+    expect(statusOf(fix, seeded.manifestPath, inputDrift.unitId)).toBe('complete');
+    fs.rmSync(dirEvidence.evidencePath);
+    fs.mkdirSync(dirEvidence.evidencePath);
+    expect(statusOf(fix, seeded.manifestPath, dirEvidence.unitId)).toBe('pending');
 
     // Evidence corrupted so its bytes stay hash-identical while the content
     // check fails: rewrite it to the corrupt form, then restore byte
@@ -602,9 +620,13 @@ describe('satellite page currency deliberate breaks', () => {
     }
 
     // Corrupt exactly one recorded artifact byte per row: byte equality alone
-    // decides these records, so every one reads pending.
+    // decides these records, so every one reads pending. The non-satellite
+    // row edits only the published title: the page body is untouched, so
+    // checkPageEvidence would pass — only byte equality can void the record,
+    // proving the derived rule never applies where the granting check never
+    // ran (a non-satellite worker records no evidence bytes).
     const nonSatPagePath = path.join(fix.root, 'out', 'site-x', '04-content', 'pages', 'non-sat.md');
-    write(nonSatPagePath, fs.readFileSync(nonSatPagePath, 'utf8') + 'tampered\n');
+    write(nonSatPagePath, fs.readFileSync(nonSatPagePath, 'utf8').replace('title: non-sat', 'title: non-sat revised'));
     expect(statusOf(fix, manifestPath, nonSatellite.unitId)).toBe('pending');
 
     // The evaluator never reads the choice unit's evidence file, so byte
