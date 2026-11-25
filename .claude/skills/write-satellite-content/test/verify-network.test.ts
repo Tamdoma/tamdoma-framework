@@ -2900,6 +2900,86 @@ describe('verify-network', () => {
       expect(noRecord.code, 'no-record network passes: ' + noRecord.stderr).toBe(0);
     });
 
+    test('a sealed page reassembled during an existing copy cycle halts without changing that cycle', async () => {
+      const repo: RepoFixture = makeRepo();
+      const siteId: string = 'site-1';
+      const slug: string = 'page-01';
+      const dir: string = contentDir(repo, siteId);
+      const bodyPath: string = path.join(dir, 'bodies', slug + '.body.md');
+      const briefPath: string = path.join(dir, 'briefs', slug + '.json');
+      writeConfig(repo, [siteId]);
+      writeLedger(repo, [siteId], null);
+      writeProviders(repo);
+      writeLinkPlan(repo, siteId, 'footer', [{ slug }]);
+      writeDilutors(repo, siteId, ABOUT_DILUTOR);
+      writeBrief(repo, siteId, slug, 'article');
+      writeSitemap(repo, siteId, 'info_or_blog', [
+        { url_path: '/topics', slug: 'topics', page_kind: 'topic_hub', display_title: 'Topics' },
+        { url_path: '/about', slug: 'about', page_kind: 'about', display_title: 'About' },
+        { url_path: '/' + slug, slug, page_kind: 'article', display_title: 'Page 01' }
+      ]);
+      writeChrome(repo, siteId);
+      writePersona(repo, siteId);
+      writeContentManifest(repo, [{
+        unit_id: siteId + '/' + slug,
+        unit_type: 'article',
+        group: siteId,
+        path: siteId + '/04-content/pages/' + slug + '.md',
+        spec_path: 'seo/satellite-network/' + NETWORK_ID + '/' + siteId + '/04-content/briefs/' + slug + '.json',
+        evidence_path: 'seo/satellite-network/' + NETWORK_ID + '/' + siteId + '/04-content/evidence/' + slug + '.json',
+        status: 'pending'
+      }]);
+
+      async function assembleAndFinalize(draft: string): Promise<void> {
+        writeFile(bodyPath, draft);
+        const finalBody: string = parseMarkdownDocument(serializeMarkdownDocument({ slug }, draft)).body;
+        writeJson(path.join(dir, 'evidence', slug + '.json'), {
+          _schema_version: '1.0.0',
+          slug,
+          meta_description: 'Notes on keeping track of quotes.',
+          anchor_judgments_body_sha256: sha256(finalBody),
+          anchor_judgments: [],
+          claim_bindings: [],
+          applied_ideas: [],
+          session_id: 'session-1',
+          tool_use_id: 'toolu-1'
+        });
+        const assembled: RunResult = await runScript(repo, ASSEMBLE, [briefPath, bodyPath]);
+        expect(assembled.code, assembled.stdout + assembled.stderr).toBe(0);
+        const finalized: RunResult = await runScript(repo, FINALIZE, [NETWORK_ID]);
+        expect(finalized.code, finalized.stdout + finalized.stderr).toBe(0);
+      }
+
+      await assembleAndFinalize('Keep the quotes on one sheet.\n');
+      writeCopyReviewRecord(repo, {});
+      sealSkippedReview({ networkRoot: repo.artifact, label: 'copy-cycle-before', cwd: repo.root });
+      const accepted: RunResult = await runVerify(repo, writeGateHandoff(repo));
+      expect(accepted.code, accepted.stdout + accepted.stderr).toBe(0);
+      expect(readRepairs(repo).repairs).toEqual([]);
+      const stateBefore: Buffer = fs.readFileSync(copyStatePath(repo));
+
+      await assembleAndFinalize('Keep each quote beside its notes.\n');
+      const rerunHandoff: string = writeGateHandoff(repo, 'gate-2');
+      const halted: RunResult = await runVerifyOnce(repo, rerunHandoff);
+      expect(halted.code, halted.stdout + halted.stderr).toBe(1);
+      expect(halted.stderr).toContain('VERIFY_COPY_REVIEW_DUE');
+      expect(halted.stderr).toContain('unit_ids: site-1/page-01');
+      expect(fs.existsSync(path.join(repo.control, 'verify', 'gate-2', 'repairs.json'))).toBe(false);
+      expect(fs.readFileSync(copyStatePath(repo)).equals(stateBefore)).toBe(true);
+
+      sealSkippedReview({ networkRoot: repo.artifact, label: 'copy-cycle-after', cwd: repo.root });
+      const stale: RunResult = await runVerifyOnce(repo, rerunHandoff);
+      expect(stale.stderr).toContain('VERIFY_COPY_VERDICT_STALE');
+      expect(fs.readFileSync(copyStatePath(repo)).equals(stateBefore)).toBe(true);
+      writeVerdict(repo, 'pass', []);
+      const reaccepted: RunResult = await runVerifyOnce(repo, rerunHandoff);
+      expect(reaccepted.code, reaccepted.stdout + reaccepted.stderr).toBe(0);
+      const envelope: { repairs: Record<string, unknown>[] } = JSON.parse(
+        fs.readFileSync(path.join(repo.control, 'verify', 'gate-2', 'repairs.json'), 'utf8')
+      );
+      expect(envelope.repairs).toEqual([]);
+    });
+
     test('R2 the review-due halt waits while findings occupy the buckets', async () => {
       const repo = makeRepo();
       copyRepo(repo);
