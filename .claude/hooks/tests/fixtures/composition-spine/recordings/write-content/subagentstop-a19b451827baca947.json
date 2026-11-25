@@ -1,0 +1,18 @@
+{
+  "session_id": "a1bee500-a59e-456a-954d-7fe7fea4bfa3",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/a1bee500-a59e-456a-954d-7fe7fea4bfa3.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
+  "prompt_id": "408ef47d-b129-47df-8211-06359c7b80de",
+  "permission_mode": "auto",
+  "agent_id": "a19b451827baca947",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/a1bee500-a59e-456a-954d-7fe7fea4bfa3/subagents/agent-a19b451827baca947.jsonl",
+  "last_assistant_message": "DONE\nLog: /.spec/workspaces/spine/logs/writing/write-content/2026-11-25-spine-writer.md",
+  "background_tasks": [],
+  "session_crons": []
+}

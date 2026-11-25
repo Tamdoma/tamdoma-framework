@@ -1,83 +1,81 @@
 blueprint: local-business-website
 project: spine
-created: "2026-11-17"
-updated: '2026-11-17T18:16:53Z'
+created: "2026-11-25"
+updated: '2026-11-25T18:23:07Z'
 skill: write-content
 status: in_progress
 total_units: 7
-
 batching:
   parallel_max: 5
   total_batches: 1
-
 units:
   - unit_id: plumbing-repair
     unit_type: service-page
     path: service-pages/plumbing-repair.md
-    spec_path: "/.spec/workspaces/spine/context/writing/spine/unit-specs/plumbing-repair.yaml"
+    spec_path: /.spec/workspaces/spine/context/writing/spine/unit-specs/plumbing-repair.yaml
     source_paths: ["/.spec/shared/business/brand/voice.md"]
     route: /plumbing-repair/
-    title: "Plumbing Repair"
+    title: Plumbing Repair
     status: complete
     batch_id: 1
     batch_sequence: 0
   - unit_id: drain-cleaning
     unit_type: service-page
     path: service-pages/drain-cleaning.md
-    spec_path: "/.spec/workspaces/spine/context/writing/spine/unit-specs/drain-cleaning.yaml"
+    spec_path: /.spec/workspaces/spine/context/writing/spine/unit-specs/drain-cleaning.yaml
     source_paths: ["/.spec/shared/business/brand/voice.md"]
     route: /drain-cleaning/
-    title: "Drain Cleaning"
+    title: Drain Cleaning
     status: complete
     batch_id: 1
     batch_sequence: 1
   - unit_id: water-heaters
     unit_type: service-page
     path: service-pages/water-heaters.md
-    spec_path: "/.spec/workspaces/spine/context/writing/spine/unit-specs/water-heaters.yaml"
+    spec_path: /.spec/workspaces/spine/context/writing/spine/unit-specs/water-heaters.yaml
     source_paths: ["/.spec/shared/business/brand/voice.md"]
     route: /water-heaters/
-    title: "Water Heater Service"
+    title: Water Heater Service
     status: complete
     batch_id: 1
     batch_sequence: 2
   - unit_id: leak-detection
     unit_type: service-page
     path: service-pages/leak-detection.md
-    spec_path: "/.spec/workspaces/spine/context/writing/spine/unit-specs/leak-detection.yaml"
+    spec_path: /.spec/workspaces/spine/context/writing/spine/unit-specs/leak-detection.yaml
     source_paths: ["/.spec/shared/business/brand/voice.md"]
     route: /leak-detection/
-    title: "Leak Detection"
+    title: Leak Detection
     status: complete
     batch_id: 1
     batch_sequence: 3
   - unit_id: sewer-repair
     unit_type: service-page
     path: service-pages/sewer-repair.md
-    spec_path: "/.spec/workspaces/spine/context/writing/spine/unit-specs/sewer-repair.yaml"
+    spec_path: /.spec/workspaces/spine/context/writing/spine/unit-specs/sewer-repair.yaml
     source_paths: ["/.spec/shared/business/brand/voice.md"]
     route: /sewer-repair/
-    title: "Sewer Repair"
+    title: Sewer Repair
     status: complete
     batch_id: 1
     batch_sequence: 4
   - unit_id: about
     unit_type: core-about
     path: core-pages/about.md
-    spec_path: "/.spec/workspaces/spine/context/writing/spine/unit-specs/about.yaml"
+    spec_path: /.spec/workspaces/spine/context/writing/spine/unit-specs/about.yaml
     source_paths: ["/.spec/shared/business/brand/voice.md"]
     route: /about/
-    title: "About Us"
+    title: About Us
     status: complete
     batch_id: 1
     batch_sequence: 5
   - unit_id: privacy
     unit_type: legal-page
     path: legal-pages/privacy.md
-    spec_path: "/.spec/workspaces/spine/context/writing/spine/unit-specs/privacy.yaml"
+    spec_path: /.spec/workspaces/spine/context/writing/spine/unit-specs/privacy.yaml
     source_paths: ["/.spec/shared/business/brand/voice.md"]
     route: /privacy/
-    title: "Privacy Policy"
+    title: Privacy Policy
     status: complete
     batch_id: 1
     batch_sequence: 6

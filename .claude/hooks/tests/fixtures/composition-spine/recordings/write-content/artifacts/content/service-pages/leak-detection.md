@@ -1,63 +1,73 @@
 ---
-created: 2026-11-17
+created: 2026-11-25
 skill: write-content
 status: draft
 business: "Spine Fixture Plumbing"
-page_type: service
-slug: leak-detection
-route: /leak-detection/
+page_type: "service"
+slug: "leak-detection"
+route: "/leak-detection/"
 target_location: "Fairbrook"
 ---
 
 <!-- section: hero -->
+
 # Leak Detection Without Opening Walls
 
-Hidden leak somewhere in your Fairbrook home? We find it before anyone cuts into a wall.
+Leak detection in Fairbrook and the surrounding Lake County suburbs for water you suspect but cannot see.
 
-Licensed and insured plumbers locate the leak with same-day response and a flat-rate price quoted before work starts.
+We use non-invasive methods to locate hidden leaks, with a flat-rate quote before work starts.
 
-[Call (440) 555-0164](tel:+14405550164)
+Find My Hidden Leak
 
 <!-- section: service-intro -->
-## What Leak Detection Finds
 
-Leak detection is the non-invasive locating of hidden water leaks, so the problem is found before walls come down.
+## Hidden Water Leaks We Locate
 
-Our licensed and insured plumbers find the source of the leak first. Then you know where the problem is and what the fix costs. We serve Fairbrook and the surrounding Lake County suburbs.
+Our leak detection is the non-invasive locating of hidden water leaks.
+
+A hidden leak often shows itself indirectly. Signs to watch for include:
+
+- A water bill that rises without a clear reason
+- Damp spots, stains or bubbling paint on walls or ceilings
+- A musty smell that does not go away
+- The sound of running water when every fixture is off
+- A water meter that keeps moving while no water is in use
+
+Any one of these can have another cause, so the next step is to find out where the water is coming from.
 
 <!-- section: process-steps -->
+
 ## How a Leak Detection Visit Runs
 
-**1. You call**
-Tell us where you suspect a leak. We respond the same day inside our service area.
-
-**2. We locate the leak**
-A licensed plumber finds the hidden leak without opening walls.
-
-**3. You get a flat-rate quote**
-We quote the price to fix it before work starts. You approve it, then we begin.
-
-**4. We fix it**
-The plumber completes the repair, and it is covered by our 90-day workmanship guarantee.
+1. **Call us.** Reach us on [(440) 555-0164](tel:+14405550164).
+2. **Share what you noticed.** Describe the stain, sound, smell or bill change, and where and when it started.
+3. **Get your quote.** A flat-rate quote is provided before work starts.
+4. **Locate the leak.** We search for the hidden leak using non-invasive methods.
 
 <!-- section: benefits -->
-## Benefits of Leak Detection
 
-### You know the price first
-Every job is flat-rate and quoted before work starts.
+## What the Service Means for You
 
-### The work is guaranteed
-Every repair carries a 90-day workmanship guarantee.
+- **A non-invasive search.** The aim is to locate the hidden leak without invasive digging into your home.
+- **A known price.** Your flat-rate quote comes before work starts.
+- **Licensed and insured plumbers.** They provide your quote.
+- **Guaranteed repairs.** Every repair carries a 90-day workmanship guarantee.
 
 <!-- section: cta -->
-## Book Leak Detection in Fairbrook
 
-Call [(440) 555-0164](tel:+14405550164) or email [hello@spinefixtureplumbing.example](mailto:hello@spinefixtureplumbing.example) to book. We offer same-day response inside the service area.
+## Book Leak Detection
+
+To book a search for your leak, call [(440) 555-0164](tel:+14405550164) or email [hello@spinefixtureplumbing.example](mailto:hello@spinefixtureplumbing.example). Our hours are 7 a.m. to 6 p.m. Monday through Friday and 8 a.m. to 2 p.m. Saturday. The emergency line runs 24/7.
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
 - Completed: hero, service-intro, process-steps, benefits, cta.
-- Decisions: H1 taken verbatim from inputs.seo.h1. "Non-invasive" and "before walls come down" come from the service record and SEO description. No detection method or equipment is named because the records are silent.
-- Open: inputs.internal_links is empty, so the page carries only tel: and mailto: contact links.
+- Decisions: Plain, reassuring service voice from voice.md. Drafted without customer words under the operator approval dated 2026-11-25. Body copy says non-invasive, which is what the record states. The leak signs are general knowledge.
+- Open:
+  - The H1 says "Without Opening Walls" but the service record only says non-invasive. Confirm that no wall is ever opened during detection.
+  - Same-day response (requested by the cta brief) is left out. The record does not say same day as what.
+  - The record guarantees every repair but does not cover detection work or say when the 90 days start.
+  - Detection equipment and whether the leak repair is part of this service are not recorded.
+  - The emergency line has no separate number on record.

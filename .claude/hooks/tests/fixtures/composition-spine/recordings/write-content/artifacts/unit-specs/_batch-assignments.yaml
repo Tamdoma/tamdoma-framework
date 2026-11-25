@@ -15,3 +15,8 @@ batches:
       - about
       - privacy
     unit_count: 7
+
+rounds:
+  - round_number: 1
+    batch_ids: [1]
+    units_in_round: 7

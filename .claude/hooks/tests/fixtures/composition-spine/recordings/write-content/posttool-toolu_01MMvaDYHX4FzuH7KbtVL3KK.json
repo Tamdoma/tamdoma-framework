@@ -1,0 +1,26 @@
+{
+  "session_id": "a1bee500-a59e-456a-954d-7fe7fea4bfa3",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/a1bee500-a59e-456a-954d-7fe7fea4bfa3.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
+  "prompt_id": "408ef47d-b129-47df-8211-06359c7b80de",
+  "permission_mode": "auto",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-content",
+    "args": "/.spec/workspaces/spine/orchestrator/handoffs/spine-writer-001.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "write-content",
+    "status": "forked",
+    "agentId": "a19b451827baca947",
+    "result": "DONE\nLog: /.spec/workspaces/spine/logs/writing/write-content/2026-11-25-spine-writer.md",
+    "toolsUsedLine": "<tools-used-before-summary>Bash, Edit, Read, Write</tools-used-before-summary>"
+  },
+  "tool_use_id": "toolu_01MMvaDYHX4FzuH7KbtVL3KK",
+  "duration_ms": 161297
+}

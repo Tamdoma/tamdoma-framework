@@ -6,12 +6,6 @@
   "svgSymbols": [],
   "globalDecorations": [],
   "pages": ["plumbing-repair", "drain-cleaning", "water-heaters", "leak-detection", "sewer-repair"],
-  "chrome": {
-    "header": "comp-header-main",
-    "footer": "comp-footer-main",
-    "sidebar": null,
-    "breadcrumbs": "comp-breadcrumb"
-  },
   "contentArea": {
     "sections": [
       {
@@ -20,24 +14,18 @@
         "variant": "base",
         "content_mapping": "hero",
         "shape": "hero",
-        "rationale": "Wireframe section 1. Every member hero carries an H1, a hook line, supporting prose and a writer CTA line 'Call (440) 555-0164' (tel:). The CTA binds that writer line. Base variant because the batch carries no photos.",
-        "image": {
-          "slot": "hero",
-          "suggestion": "Licensed plumber at work on the service named by the page"
-        },
+        "rationale": "Wireframe section 1. Every member opens with an H1 and two supporting lines. No photo map is provided, so the base variant is used. Each member's writer CTA line (e.g. 'Call for a Flat-Rate Quote') has no target and the design evidence shows no hero button, so no CTA is shown or invented.",
         "binding": {
           "consumer_id": "hero",
           "sources": ["hero"],
           "component": "comp-hero",
           "props": {
             "heading": { "ref": "hero" },
-            "body": { "ref": "hero" },
-            "ctaText": { "ref": "hero" },
-            "ctaHref": { "ref": "hero" }
+            "body": { "ref": "hero" }
           },
-          "shown": ["heading", "body", "ctaText", "ctaHref"]
+          "shown": ["heading", "body"]
         },
-        "background": "",
+        "background": "default",
         "decorations": [],
         "wrapper": null,
         "conditional": false
@@ -48,7 +36,7 @@
         "variant": "base",
         "content_mapping": "service-intro",
         "shape": "body-prose",
-        "rationale": "Wireframe section 2. All five members carry an H2 plus two or three prose paragraphs describing what the service fixes, so the dedicated service-intro component fits without atom decomposition.",
+        "rationale": "Wireframe section 2. All five members carry an H2, a scope list and prose on symptoms or guidance. The dedicated service-intro component fits this shape.",
         "binding": {
           "consumer_id": "service-intro",
           "sources": ["service-intro"],
@@ -70,7 +58,7 @@
         "variant": "base",
         "content_mapping": "process-steps",
         "shape": "process-steps",
-        "rationale": "Wireframe section 3. Every member lists four numbered bold-titled steps (call, diagnose, flat-rate quote, fix), which maps to the process-steps component.",
+        "rationale": "Wireframe section 3. All five members carry an H2 and a numbered visit sequence of four or five bold-led steps.",
         "binding": {
           "consumer_id": "process-steps",
           "sources": ["process-steps"],
@@ -81,7 +69,7 @@
           },
           "shown": ["heading", "steps"]
         },
-        "background": "",
+        "background": "default",
         "decorations": [],
         "wrapper": null,
         "conditional": false
@@ -92,7 +80,7 @@
         "variant": "base",
         "content_mapping": "benefits",
         "shape": "list-items",
-        "rationale": "Wireframe section 4. Every member carries an H2 plus two H3 benefit items (price first, work guaranteed), which maps to the benefits component.",
+        "rationale": "Wireframe section 4. Members list three or four benefits, as H3 items (plumbing-repair, water-heaters, sewer-repair) or bold-led bullets (drain-cleaning, leak-detection). The benefits component renders either as a list of items.",
         "binding": {
           "consumer_id": "benefits",
           "sources": ["benefits"],
@@ -114,7 +102,7 @@
         "variant": "base",
         "content_mapping": "cta",
         "shape": "cta",
-        "rationale": "Wireframe section 5. Every member ends with a writer CTA section offering the (440) 555-0164 tel: link and the mailto: address. The action binds the writer's tel: link. No CTA is invented beyond the writer section.",
+        "rationale": "Wireframe section 5. Every member closes with an H2 booking line, the business phone (440) 555-0164 and hours. The action is the business phone, the same on every member, bound as a tel target.",
         "binding": {
           "consumer_id": "cta",
           "sources": ["cta"],
@@ -122,12 +110,12 @@
           "props": {
             "heading": { "ref": "cta" },
             "body": { "ref": "cta" },
-            "ctaText": { "ref": "cta" },
-            "ctaHref": { "ref": "cta" }
+            "ctaText": { "literal": "(440) 555-0164" },
+            "ctaHref": { "literal": "tel:+14405550164" }
           },
           "shown": ["heading", "body", "ctaText", "ctaHref"]
         },
-        "background": "",
+        "background": "default",
         "decorations": [],
         "wrapper": null,
         "conditional": false

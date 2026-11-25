@@ -17,13 +17,14 @@ inputs:
     name: Spine Fixture Plumbing
     type: SAB
     usps:
-      - Licensed and insured plumbers quote a flat rate before work starts.
-      - Every repair carries a 90-day workmanship guarantee.
-      - Same-day response inside the service area.
+      - You get a flat-rate quote from licensed and insured plumbers before work starts
+      - Every repair carries a 90-day workmanship guarantee
+      - You get same-day response inside the service area
     phone: (440) 555-0164
-    email: hello@spinefixtureplumbing.example
+    contact_email: hello@spinefixtureplumbing.example
     hours: Mon-Fri 7:00-18:00, Sat 8:00-14:00, emergency line 24/7
     service_area: Fairbrook and the surrounding Lake County suburbs
+  service_description: 'Plumbing repair: leaks, breaks, fixture failures, and pipe damage'
   team:
     people:
       - display_name: Dana Whitaker
@@ -41,19 +42,18 @@ inputs:
           - Certified in tankless systems
         affiliations: []
         role: Lead technician
-        notes: Handles water heater and sewer work.
+        notes: Handles water heater and sewer work
   voice:
     sources:
       - /.spec/shared/business/brand/voice.md
     neutral_draft_approval: null
   voc:
     research_path: null
-    no_customer_words_approval: operator, 2026-11-17, approved drafting without customer words for the composition-spine fixture run
+    no_customer_words_approval: operator, 2026-11-25, approved drafting without customer words for the composition-spine fixture run
+  content_research: null
   internal_links: []
   primary_service: Plumbing Repair
   primary_location: Fairbrook
-  service_record: Leaks, breaks, fixture failures, and pipe damage
-  content_research: null
   sections:
     - hero
     - service-intro
@@ -67,13 +67,14 @@ inputs:
       - steps
     prohibited_topics: []
     prohibited_sections: []
-source:
-  path: /.temp/composition-spine-3255017/ia/ia.md
-  section: 'Page Inventory: Plumbing Repair'
-  notes: null
-status: pending
-reason: null
+  reviews: []
 sections:
+  client-gallery:
+    headline: Examples of plumbing repair work we handle
+    subhead: Use the gallery to see common project conditions, finishes, and outcomes before booking.
+  service-area-grid:
+    headline: Plumbing Repair help across nearby counties
+    subhead: We bring plumbing repair to homes and businesses in each city and county we serve.
   hero:
     brief:
       required_topics: []
@@ -117,7 +118,12 @@ sections:
       required_topics: []
       resolution_brief: Close with how to book and the same-day response promise.
       word_ceiling: 60
-
+source:
+  path: /.temp/composition-spine-2905450/ia/ia.md
+  section: Page Hierarchy
+  notes: null
+status: pending
+reason: null
 batch:
   batch_id: 1
   sequence: 0

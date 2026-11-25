@@ -15,43 +15,19 @@ inputs:
   business:
     name: Spine Fixture Plumbing
     type: SAB
-    usps:
-      - Licensed and insured plumbers quote a flat rate before work starts.
-      - Every repair carries a 90-day workmanship guarantee.
-      - Same-day response inside the service area.
     phone: (440) 555-0164
-    email: hello@spinefixtureplumbing.example
-    hours: Mon-Fri 7:00-18:00, Sat 8:00-14:00, emergency line 24/7
-    service_area: Fairbrook and the surrounding Lake County suburbs
-  team:
-    people:
-      - display_name: Dana Whitaker
-        aliases: []
-        credentials:
-          - Ohio master plumber license MP-44018
-          - 19 years in residential service
-        affiliations:
-          - Fairbrook Chamber of Commerce
-        role: Owner and master plumber
-      - display_name: Marcus Bell
-        aliases: []
-        credentials:
-          - Journeyman plumber
-          - Certified in tankless systems
-        affiliations: []
-        role: Lead technician
-        notes: Handles water heater and sewer work.
+  business_address: 410 Maple Run, Suite 200, Fairbrook, OH 44077
+  contact_email: hello@spinefixtureplumbing.example
+  effective_date: '2026-01-01'
   voice:
     sources:
       - /.spec/shared/business/brand/voice.md
     neutral_draft_approval: null
   voc:
     research_path: null
-    no_customer_words_approval: operator, 2026-11-17, approved drafting without customer words for the composition-spine fixture run
+    no_customer_words_approval: operator, 2026-11-25, approved drafting without customer words for the composition-spine fixture run
+  content_research: null
   internal_links: []
-  business_address: 410 Maple Run, Suite 200, Fairbrook, OH 44077
-  contact_email: hello@spinefixtureplumbing.example
-  effective_date: '2026-01-01'
   sections:
     - hero
     - body
@@ -61,9 +37,10 @@ inputs:
     blocks: []
     prohibited_topics: []
     prohibited_sections: []
+  reviews: []
 source:
-  path: /.temp/composition-spine-3255017/ia/ia.md
-  section: 'Page Inventory: Privacy Policy'
+  path: /.temp/composition-spine-2905450/ia/ia.md
+  section: Page Hierarchy
   notes: null
 status: pending
 reason: null
@@ -78,7 +55,6 @@ sections:
       required_topics: []
       resolution_brief: State what information is collected, how it is used and how to ask about it.
       word_ceiling: null
-
 batch:
   batch_id: 1
   sequence: 6
