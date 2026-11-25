@@ -461,12 +461,19 @@ describe('criterion 2: the corrected same-attempt recheck commits every unit out
     admit(fixture);
     write(fixture.out2, 'u2 body\n');
     // u1 is the #875 package shape: the unit's work item declares one file
-    // while the run also wrote a package file beside it — the design repair's
-    // font next to its manifest.json. Neither sits under a directory root the
-    // admission baseline scans, because work-item paths are files.
+    // while the run also wrote package files beside it — the design repair's
+    // fonts next to its manifest.json. font2 is the F5 shape: a tracked file
+    // the operator edited before the dispatch and the worker preserved — its
+    // prior bytes must stay in HEAD and the edit must stay local, while the
+    // newly written font1 must reach the step commit.
     const font1 = fixture.laneRel + '/out/u1-assets/font1.woff2';
+    const font2 = fixture.laneRel + '/out/u1-assets/font2.woff2';
     write(fixture.out1, 'u1 body\n');
     write(font1, 'font bytes\n');
+    write(font2, 'font2 original\n');
+    git(['add', font2]);
+    git(['commit', '-m', 'fixture: tracked font2']);
+    write(font2, 'font2 operator edit\n');
     // The first log is the #875 shape verbatim: it lists a directory among
     // u1's outputs — the package folder beside the work-item file — so the
     // completion blocks on the directory; the correction lists the files.
@@ -479,10 +486,10 @@ describe('criterion 2: the corrected same-attempt recheck commits every unit out
     expect(recordOf(fixture).completion_outcome).toBe('blocked');
     expect(dispatchFailureProblems().length, 'the unattributed failure problem is recorded for the operator').toBeGreaterThan(0);
 
-    // The log is corrected to list every file the unit wrote, package file
-    // included; the bytes themselves never move.
+    // The log is corrected to list every file the unit wrote, both package
+    // files included; the bytes themselves never move.
     writeFactsLog(fixture.logRel, SKILL, [
-      { unit_id: 'u1', result: 'done', outputs: [fixture.out1, font1] },
+      { unit_id: 'u1', result: 'done', outputs: [fixture.out1, font1, font2] },
       { unit_id: 'u2', result: 'done', outputs: [fixture.out2] },
     ]);
     const recheck = runRecheck(recordOf(fixture));
@@ -498,6 +505,11 @@ describe('criterion 2: the corrected same-attempt recheck commits every unit out
     expect(git(['status', '--porcelain', '-uall', '--', fixture.laneRel]), 'step commit holds the unit outputs').toBe('');
     expect(git(['show', 'HEAD:' + fixture.out1]), 'u1 bytes committed').toBe('u1 body');
     expect(git(['show', 'HEAD:' + font1]), 'package file committed').toBe('font bytes');
+    expect(git(['show', 'HEAD:' + font2]), 'the pre-dispatch edit never enters the step commit').toBe('font2 original');
+    expect(
+      fs.readFileSync(path.join(project.root, font2), 'utf8'),
+      'the operator edit stays local in the working tree',
+    ).toBe('font2 operator edit\n');
     expect(git(['show', 'HEAD:' + fixture.out2]), 'u2 bytes committed').toBe('u2 body');
 
     const advance = runAdvance(fixture.manifestRel);
