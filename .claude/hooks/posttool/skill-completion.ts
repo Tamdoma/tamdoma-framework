@@ -540,14 +540,7 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
     }
     if (completion.disposition !== 'blocked' && completion.commitPosition !== null) {
       try {
-        // The freeze scan widens with every output the log declares for the
-        // units it marks done: package files a unit wrote beside its
-        // work-item path sit outside the admission baseline's file roots and
-        // are otherwise never frozen candidates.
-        const doneUnitOutputs = unitOutcomes
-          .filter((outcome) => doneUnits.includes(outcome.unit_id))
-          .flatMap((outcome) => outcome.evidence?.outputs ?? []);
-        commitVerifiedStepOutputs(dispatch, skillName, argsPath, handoff, openedAt, completion.commitPosition, doneUnitOutputs);
+        commitVerifiedStepOutputs(dispatch, skillName, argsPath, handoff, openedAt, completion.commitPosition);
       } catch (error) {
         console.error(`[skill-completion] step commit warning: ${(error as Error).message}`);
       }
@@ -641,8 +634,7 @@ function commitVerifiedStepOutputs(
   argsPath: string,
   handoff: ParsedHandoff | null,
   openedAt: number | null,
-  position: CommitPosition | null,
-  extraScanRoots: string[] = []
+  position: CommitPosition | null
 ): void {
   const normalizedSkill = skillName.toLowerCase();
   if (normalizedSkill === 'manual' || normalizedSkill === 'internal' || position === null) {
@@ -652,7 +644,7 @@ function commitVerifiedStepOutputs(
   // Freeze before reading: the passed dispatch is a stale snapshot, so the
   // record is re-read after the freeze writes.
   if (dispatch !== null) {
-    freezeStepOutputs(dispatch.window_key, extraScanRoots);
+    freezeStepOutputs(dispatch.window_key);
   }
   const sources = commitSourcesFor(
     dispatch === null ? null : resolveDispatchByWindowKey(dispatch.window_key),

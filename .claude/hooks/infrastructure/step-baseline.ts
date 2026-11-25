@@ -11,6 +11,7 @@
 import * as crypto from 'crypto';
 import * as fs from 'fs';
 import { execFileSync } from 'child_process';
+import { posix } from 'node:path';
 import { normalizeRepoRelative, repoRoot, resolveDeclaredArtifact } from './paths';
 import type { ParsedHandoff } from '../types';
 import type { FrozenStepFile, SkillDispatch, StepBaseline, StepBaselineEntry, TerminalOutputSnapshot } from './hook-state-core';
@@ -72,6 +73,15 @@ export function resolveStepOutputs(handoff: ParsedHandoff | null): string[] {
   if (typeof work === 'object' && work !== null) {
     const items = (work as { items?: unknown }).items;
     if (Array.isArray(items) && items.length > 0) {
+      // A unit dispatch declares its work items as files while the unit
+      // writes package files beside them (the design package's fonts next
+      // to its manifest.json). Ownership can only ever be proven at
+      // admission, so the scan roots widen to the items' parent
+      // directories: a file outside every admission root can never be
+      // committed, no matter what a later log declares.
+      const inputs = handoff.inputs;
+      const unitDispatch = typeof inputs === 'object' && inputs !== null
+        && typeof (inputs as { manifest_path?: unknown }).manifest_path === 'string';
       for (const item of items) {
         if (typeof item !== 'object' || item === null) {
           continue;
@@ -81,7 +91,12 @@ export function resolveStepOutputs(handoff: ParsedHandoff | null): string[] {
           ? entry.output_path
           : entry.path;
         if (typeof value === 'string' && value !== '') {
-          declared.push(value);
+          if (!unitDispatch) {
+            declared.push(value);
+            continue;
+          }
+          const parent = posix.dirname(value);
+          declared.push(parent === '.' ? value : parent);
         }
       }
     }
