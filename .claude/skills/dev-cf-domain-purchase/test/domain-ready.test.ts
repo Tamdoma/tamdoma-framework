@@ -617,9 +617,9 @@ const seamWorld: OfflineWorld = {
   workers: []
 };
 
-// The child preload composes the seam preload with the declared-output
-// window, then runs the real domain-ready CLI with no DoH injection.
-const launchSeamCli = (net: FixtureNet, preloadPath: string): { exitCode: number; stderr: string; outputPath: string } => {
+// The child preload opens the declared-output window and records DoH inputs
+// before forwarding each query to the offline seam.
+const launchSeamCli = (net: FixtureNet, preloadPath: string): { exitCode: number; stdout: string; stderr: string; outputPath: string } => {
   const specRoot = join(net.root, '.spec');
   const handoffReference = '/.spec/orchestrator/handoffs/domain-ready.json';
   const outputReference = '/.spec/domain-ready.md';
@@ -636,10 +636,22 @@ const launchSeamCli = (net: FixtureNet, preloadPath: string): { exitCode: number
 import ${JSON.stringify(preloadPath)};
 import { openDeclaredOutputWindow } from ${JSON.stringify(join(REPO_ROOT, '.claude/hooks/infrastructure/hook-state'))};
 import { normalizeRepoRelative } from ${JSON.stringify(join(REPO_ROOT, '.claude/hooks/infrastructure/paths'))};
+import { cloudflareTransport } from ${JSON.stringify(join(REPO_ROOT, '.claude/skills/_shared/libraries/cf-transport'))};
 openDeclaredOutputWindow(normalizeRepoRelative(${JSON.stringify(handoffReference)}), {
   handoff_path: ${JSON.stringify(handoffReference)},
   exact_paths: [normalizeRepoRelative(${JSON.stringify(outputReference)})], directory_roots: []
 });
+const transport = cloudflareTransport();
+const queryDns = transport.queryDns;
+// Give the registered fetch a different identity from the seam's global fetch.
+transport.fetch = transport.fetch.bind(transport);
+transport.queryDns = (input) => {
+  console.log(JSON.stringify({
+    perRequestCapMs: input.perRequestCapMs,
+    usesTransportFetch: input.fetcher === transport.fetch
+  }));
+  return queryDns(input);
+};
 `);
   const child = Bun.spawnSync({
     cmd: [process.execPath, '--preload', wrapper, join(REPO_ROOT, '.claude/skills/dev-cf-domain-purchase/scripts/domain-ready.ts'), handoffPath],
@@ -647,7 +659,7 @@ openDeclaredOutputWindow(normalizeRepoRelative(${JSON.stringify(handoffReference
     env: { ...process.env, TAMDOMA_TEST_SPEC_ROOT: specRoot, CF_A_TOKEN: 'fixture-token', CF_B_TOKEN: 'fixture-token' },
     stdout: 'pipe', stderr: 'pipe'
   });
-  return { exitCode: child.exitCode, stderr: child.stderr.toString(), outputPath };
+  return { exitCode: child.exitCode, stdout: child.stdout.toString(), stderr: child.stderr.toString(), outputPath };
 };
 
 const seamFacts = (outputPath: string): { outcome: string; outcomes: SiteOutcome[] } => {
@@ -668,6 +680,10 @@ test('delegation-reads-public-dns criterion 6: the offline seam answers producti
     const seam = await installOfflineCloudflare(seamRoot, seamWorld, { liveness: {}, kill_parent_after: null });
     const run = launchSeamCli(net, seam.preload_path);
     expect(run.exitCode, run.stderr).toBe(0);
+    expect(run.stdout.trim().split('\n').map((line) => JSON.parse(line))).toEqual([
+      { perRequestCapMs: 5000, usesTransportFetch: true },
+      { perRequestCapMs: 5000, usesTransportFetch: true }
+    ]);
     expect(seamFacts(run.outputPath).outcome).toBe('DONE');
     expect(ledgerSite(net, 'site-1').current_state).toBe('domain_ready');
     const log = readJson(logPath(net, 'site-1')) as unknown as TerminalPurchaseLog;
