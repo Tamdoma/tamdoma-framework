@@ -23,7 +23,6 @@
 
 const fs = require('fs');
 const path = require('path');
-const babelParser = require('@babel/parser');
 const { parse } = require('node-html-parser');
 const { parseDistRoot, assertDistRoot } = require('./lib/dist-dir');
 const { walkFilesCached } = require('./lib/walk-files.js');
@@ -31,65 +30,7 @@ const { fileRoute } = require('../../_shared/libraries/file-route/index.js');
 const { loadComponentMap } = require('./lib/composition/component-map.js');
 const { normalizeContentAuthority, consumerId } = require('./lib/composition/content-authority.js');
 const resolver = require('./lib/architecture/composition-page-map-resolver.js');
-
-// Minimal component_props parser over the section-shape vocabulary: object-
-// valued specs are collection props. loadSectionShapeContract at this base
-// parses fields/field_roles only, so the collection-side vocabulary is read
-// here; the walker is the same babel recipe section-contract.js uses.
-function loadCollectionPropsByRole() {
-  const contractPath = path.resolve(__dirname, '..', '..', '_shared', 'schemas', 'section-shape-contract.ts');
-  const ast = babelParser.parse(fs.readFileSync(contractPath, 'utf8'), { sourceType: 'module', plugins: ['typescript'] });
-  const unwrap = (node) => {
-    let current = node;
-    while (current && (current.type === 'TSAsExpression' || current.type === 'TSSatisfiesExpression' || current.type === 'TypeCastExpression')) {
-      current = current.expression;
-    }
-    return current;
-  };
-  const keyOf = (property) => property.key.type === 'Identifier' ? property.key.name : property.key.type === 'StringLiteral' ? property.key.value : null;
-  const prop = (object, name) => object.properties.find((p) => p.type === 'ObjectProperty' && keyOf(p) === name);
-  const text = (node) => node && node.type === 'StringLiteral' ? node.value : null;
-  const declarations = ast.program.body.flatMap((statement) => {
-    const declaration = statement.type === 'ExportNamedDeclaration' ? statement.declaration : statement;
-    return declaration && declaration.type === 'VariableDeclaration' ? declaration.declarations : [];
-  });
-  const declarator = declarations.find((node) => node.id.type === 'Identifier' && node.id.name === 'SECTION_SHAPE_VOCABULARY');
-  const vocabulary = declarator ? unwrap(declarator.init) : null;
-  const byRole = new Map();
-  if (vocabulary && vocabulary.type === 'ArrayExpression') {
-    for (const element of vocabulary.elements) {
-      const entry = unwrap(element);
-      if (!entry || entry.type !== 'ObjectExpression') continue;
-      const roleProperty = prop(entry, 'role');
-      const specsProperty = prop(entry, 'component_props');
-      const role = roleProperty ? text(roleProperty.value) : null;
-      const specs = specsProperty ? unwrap(specsProperty.value) : null;
-      if (!role || !specs || specs.type !== 'ObjectExpression') continue;
-      const collections = new Set();
-      for (const specProperty of specs.properties) {
-        if (specProperty.type !== 'ObjectProperty') continue;
-        const spec = unwrap(specProperty.value);
-        if (spec && spec.type === 'ObjectExpression') collections.add(keyOf(specProperty));
-      }
-      byRole.set(role, collections);
-    }
-  }
-  if (byRole.size === 0) throw new Error('No section-shape component_props entries found in ' + contractPath);
-  return byRole;
-}
-
-function declaredRoles(section) {
-  if (Array.isArray(section.content_atoms)) {
-    return [...new Set(section.content_atoms.map((atom) => atom && typeof atom.role === 'string' ? atom.role : null).filter(Boolean))];
-  }
-  return typeof section.shape === 'string' ? [section.shape] : [];
-}
-
-function thinFormDeclares(component, components) {
-  const entry = components[component];
-  return !!entry && typeof entry.thin_form === 'string'
-    && (entry.thin_form === 'comp-section-note' || entry.thin_form === component);
-}
+const { collectionPropNames, collectionRoleOf, thinFormDeclares } = require('./lib/composition/section-contract.js');
 
 // The entry's data key: binding.consumer_id wins, else the normalized
 // consumer derivation. Sections whose authority cannot resolve are judged by
@@ -179,8 +120,6 @@ function main() {
     if (!htmlByRoute.has(route)) htmlByRoute.set(route, file);
   }
 
-  const collectionPropsByRole = loadCollectionPropsByRole();
-
   const judgePage = (entry, sections, isCustom) => {
     const dataFile = entry && typeof entry.data_file === 'string'
       ? path.join(projectPath, entry.data_file)
@@ -191,10 +130,10 @@ function main() {
     const entries = entryMapFor(data, isCustom);
     for (const section of sections) {
       const component = section.component;
-      if (typeof component !== 'string' || !thinFormDeclares(component, components)) continue;
-      const roles = declaredRoles(section).filter((role) => collectionPropsByRole.has(role));
-      if (roles.length === 0) continue;
-      const collectionProps = collectionPropsByRole.get(roles[0]);
+      if (typeof component !== 'string' || !thinFormDeclares(components[component], component)) continue;
+      const role = collectionRoleOf(section);
+      if (role === undefined) continue;
+      const collectionProps = collectionPropNames(role);
       if (collectionProps.size === 0) continue;
       const key = sectionKey(section);
       if (key === null) continue;
