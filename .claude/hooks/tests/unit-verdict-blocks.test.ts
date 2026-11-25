@@ -467,10 +467,12 @@ describe('criterion 2: the corrected same-attempt recheck commits every unit out
     const font1 = fixture.laneRel + '/out/u1-assets/font1.woff2';
     write(fixture.out1, 'u1 body\n');
     write(font1, 'font bytes\n');
-    // The first log lists no output for u1: the defect is the log's own
-    // accounting, so the correction is the log listing the delivered files.
+    // The first log is the #875 shape verbatim: it lists a directory among
+    // u1's outputs — the package folder beside the work-item file — so the
+    // completion blocks on the directory; the correction lists the files.
+    const u1Assets = fixture.laneRel + '/out/u1-assets';
     writeFactsLog(fixture.logRel, SKILL, [
-      { unit_id: 'u1', result: 'done', outputs: [] },
+      { unit_id: 'u1', result: 'done', outputs: [u1Assets] },
       { unit_id: 'u2', result: 'done', outputs: [fixture.out2] },
     ]);
     completeDispatch(recordOf(fixture), { skillName: SKILL, argsPath: fixture.rel, handoff: fixture.handoff });
@@ -523,7 +525,8 @@ describe('criterion 2: the corrected same-attempt recheck commits every unit out
     write(fixture.out1, 'u1 body\n');
     write(fixture.out2, 'u2 edited body\n');
     const recheck = runRecheck(recordOf(fixture));
-    expect(recheck.status, 'recheck exits clean: ' + recheck.stderr + recheck.stdout).toBe(0);
+    expect(recheck.status, 'a blocked replay exits 1: ' + recheck.stderr + recheck.stdout).toBe(1);
+    expect(recheck.stdout, 'the recheck never prints completed').not.toContain('completed');
     expect(recordOf(fixture).completion_outcome, 'the drifted sibling blocks the recheck').toBe('blocked');
     const evidence = recordOf(fixture).failure_evidence ?? '';
     expect(evidence, 'the evidence names the drifted unit').toContain('unit u2');
