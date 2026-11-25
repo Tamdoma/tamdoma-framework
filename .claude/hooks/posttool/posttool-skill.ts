@@ -350,7 +350,13 @@ async function main(): Promise<void> {
         ctx: {
           skillName,
           argsPath,
-          toolOutput: typeof toolOutput === 'string' ? toolOutput : undefined
+          toolOutput: typeof toolOutput === 'string' ? toolOutput : undefined,
+          // halt-record round 3: the drain completes without the record when
+          // it has been pruned, so the run's admission time must ride the
+          // retained context — without it the drain can never prove the log
+          // is this run's product and never passes. Recordless deferrals
+          // carry nothing because no truthful time exists.
+          ...(dispatch !== null ? { opened_at: dispatch.opened_at } : {})
         }
       });
       exitAllow();

@@ -374,7 +374,7 @@ export interface PendingInlineCompletion {
   // Explicitly null for record-less dispatches.
   start_position?: TranscriptPosition | null;
   expected: ExpectedPin;
-  ctx: { skillName: string; argsPath: string; toolOutput?: string };
+  ctx: { skillName: string; argsPath: string; toolOutput?: string; opened_at?: number };
   // Gate-attempt identity retained at deferral: the record's own attempt,
   // or a fabricated selector ({session, window_key: handoff path,
   // opened_at: defer time}) for recordless deferrals.

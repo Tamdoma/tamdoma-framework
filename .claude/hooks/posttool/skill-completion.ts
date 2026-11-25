@@ -277,13 +277,12 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
   //   3. failed verification gate
   const resolvedLogPath = resolveSkillLogPath(handoff, isPositionalSkill ? evidence : toolOutput);
   const existingLogPath = resolveExistingSkillLogPath(resolvedLogPath, handoff);
-  // halt-record (criterion 1): a log on disk that predates the dispatch's
-  // opened_at cannot be this run's product — a rerun that cannot overwrite
-  // a read-only prior DONE log would otherwise pass completion off the
-  // earlier success even though this run halted. The stale file resolves as
-  // no log, which routes through the returned-without-log evidence and its
-  // recheck recovery, never as this run's outcome.
-  const logPath = existingLogPath !== null && dispatch !== null && isStaleLog(existingLogPath, dispatch.opened_at) ? null : existingLogPath;
+  const logPath = existingLogPath;
+  // halt-record (criterion 1): the log stays evidence for the failure
+  // classes below regardless of age — a run that wrote FAILED deserves its
+  // own block even when the write is stale — but freshness joins the
+  // evidence chain at the verdict below: only a log provably written in
+  // this run can pass the completion.
   // Unit outcomes evaluate off the resolved log before the failure classes
   // below: a killed run (missing log) still records every dispatched unit
   // unresolved, and an evaluator error joins failure_evidence without
@@ -402,11 +401,20 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
     ? 'verification gates unrun: ' + gateConsume.unrun.map((unrun) => unrun.gateId).join(', ')
       + '; run ' + gateConsume.unrun[0].detail
     : null;
+  // halt-record round 3: freshness gates only the pass. A log written
+  // before this run's admission time — or any log when the completion has
+  // no admission time to check against — cannot be this run's product, so
+  // the run never passes off it. The evidence chain still carries the
+  // file's own failure signals first: a stale FAILED log truthfully reports
+  // its failure, and only a clean stale log collapses to this leg.
+  const staleEvidence = logPath !== null && (openedAt === null || isStaleLog(logPath, openedAt))
+    ? 'NO_LOG: log at ' + logPath + ' predates this run' + (openedAt === null ? '; no admission time is known' : '')
+    : null;
   const failureEvidence = deliveryEvidence ?? ctx.skillFailure ?? (residueExcused || haltOutranksResidue ? null : logFailureEvidence) ?? (signal !== null
     ? signal.line
     : failedGateId !== null
       ? 'verification gate failed: ' + failedGateId
-      : unrunDetail);
+      : unrunDetail ?? staleEvidence);
   // Every finding this dispatch produced is already accepted-current: the
   // residue is operator-acknowledged, so the gate run does not block the
   // completion (the accepted findings stay live until a rerun retires or
@@ -453,6 +461,12 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
     : failedGateId !== null && !gateExcused ? blockedResult(skillName, 'GATE_FAILED', failedGate?.script ?? null, null, 'verification gate failed: ' + failedGateId, logPath)
     : unrunDetail !== null
       ? blockedResult(skillName, 'GATE_UNRUN', null, null, mismatchDetail === null ? unrunDetail : mismatchDetail + '; ' + unrunDetail, logPath)
+    // A clean log that predates this run's admission — or any log when no
+    // admission time is known — can never pass: the file may be a prior
+    // run's retained success. The block keeps the NO_LOG prefix so every
+    // reader routes it beside the returned-without-log evidence.
+    : staleEvidence !== null
+      ? blockedResult(skillName, 'NO_LOG', logPath, 'outputs.log_path', staleEvidence, logPath)
     // A positional skill can pass without naming a log after the failure
     // checks above and effort verification.
     : logPath === null && isPositionalSkill
