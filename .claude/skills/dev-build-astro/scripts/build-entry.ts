@@ -199,7 +199,10 @@ function main(): void {
     if (args.componentMap !== undefined) deriveArgs.push('--component-map', args.componentMap);
     if (args.metaMapping !== undefined) deriveArgs.push('--meta-mapping', args.metaMapping);
     if (args.mapPath !== undefined) deriveArgs.push('--site-media-map', args.mapPath);
-    if (args.pagePlan !== undefined) deriveArgs.push('--page-plan', args.pagePlan);
+    // Resolve against the entry's invocation directory: the derivation spawns
+    // with the Astro project as cwd, so a relative path would look for a
+    // different file down the chain.
+    if (args.pagePlan !== undefined) deriveArgs.push('--page-plan', resolve(args.pagePlan));
     runStep({ name: 'page-data-derivation', args: deriveArgs, cwd: args.project });
   } else if (!offerLane) {
     console.log('BUILD_ENTRY_STEP_SKIP page-data-derivation (legacy lane: no writer/composition inputs)');

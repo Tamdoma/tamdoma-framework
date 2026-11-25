@@ -494,7 +494,11 @@ export function deriveBoundEntry(
         report(ctx, 'PROJECTION_DUAL_KEY', inventoryUnits[0], name);
         refused = true;
       }
-      const builder = PROJECTION_BUILDERS[projection];
+      // Own-key lookup only: an inherited key ('constructor', 'hasOwnProperty')
+      // is not a registered projection and must refuse as unknown.
+      const builder = Object.prototype.hasOwnProperty.call(PROJECTION_BUILDERS, projection)
+        ? PROJECTION_BUILDERS[projection]
+        : undefined;
       if (builder === undefined) {
         report(ctx, 'PROJECTION_UNKNOWN', inventoryUnits[0], name + ' ' + projection);
         refused = true;
