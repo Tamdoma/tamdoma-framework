@@ -461,6 +461,7 @@ export interface WorkIdentity {
   manifest_path?: string;
   unit_dispatch?: boolean;
   step_outputs?: string[];
+  scratch_dir?: string;
 }
 
 // Output bytes under the declared roots at the terminal stop that ended the

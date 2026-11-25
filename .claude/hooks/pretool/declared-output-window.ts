@@ -4,6 +4,7 @@ import { loadGitConfig } from '../infrastructure/git-config';
 import { buildDeclaredOutputAuthority, openDeclaredOutputWindow, handoffUnitIds, callingTranscriptPath } from '../infrastructure/hook-state';
 import { stampAdmissionPosition, stampTranscriptPosition } from '../infrastructure/transcript-position';
 import { normalizeRepoRelative as normalizePath } from '../infrastructure/paths';
+import { normalizeBatchScratchDir } from '../infrastructure/path-security';
 import { captureStepBaseline } from '../infrastructure/step-commit';
 import { resolveStepOutputs } from '../infrastructure/step-baseline';
 import { readEffectivePhaseSnapshot } from '../infrastructure/phase-actor';
@@ -36,6 +37,7 @@ function workIdentityFor(normalizedHandoffPath: string, handoff: ParsedHandoff, 
   const blueprintMode = handoff.mode === 'blueprint';
   const work = handoff.work;
   const manifestPath = handoff.inputs?.manifest_path;
+  const scratchDir: string | undefined = handoff.outputs?.scratch_dir;
   return {
     skill: skillName,
     handoff_path: normalizedHandoffPath,
@@ -50,7 +52,8 @@ function workIdentityFor(normalizedHandoffPath: string, handoff: ParsedHandoff, 
     route: typeof handoff.route === 'string' ? handoff.route : undefined,
     manifest_path: typeof manifestPath === 'string' ? manifestPath : undefined,
     unit_dispatch: isRecord(work) && Array.isArray(work.items) && work.items.length > 0 && typeof manifestPath === 'string',
-    step_outputs: resolveStepOutputs(handoff)
+    step_outputs: resolveStepOutputs(handoff),
+    scratch_dir: scratchDir === undefined ? undefined : normalizeBatchScratchDir(scratchDir) ?? undefined
   };
 }
 

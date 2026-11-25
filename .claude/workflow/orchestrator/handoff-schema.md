@@ -236,7 +236,7 @@ Output ownership is resolved from the selected route's subroutine `outputs_writt
 
 For the normal worker Write/Edit lane, `log_path` grants exact-file authority while `deliverable_dir` grants recursive authority beneath that directory for the lifetime of the handoff's declared-output window. Each `business_paths` entry grants exact-file authority in the business folder. No undeclared sibling, parent, or arbitrary path-valued input gains authority.
 
-Skill admission creates `scratch_dir` when declared. Terminal completion removes only the completing handoff's scratch directory, and only if its resolved path stays strictly inside the batch scratch root. The field grants no extra Write or Edit authority.
+Skill admission creates `scratch_dir` when declared and records its canonical path on the attempt. First terminal completion removes only that recorded directory, even if the handoff changes or effort verification defers progression. Cleanup refuses redirected paths. Attempts without a recorded scratch path and rechecks of completed attempts remove nothing. The field grants no extra Write or Edit authority.
 
 ```json
 "outputs": {

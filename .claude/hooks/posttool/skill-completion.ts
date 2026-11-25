@@ -340,7 +340,7 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
       }
     }
     clearKilledSkillRun(resolvedLogPath, handoff);
-    return finalizeDispatchRecord(dispatch, handoff, deliveryEvidence !== null
+    return finalizeDispatchRecord(dispatch, deliveryEvidence !== null
       ? blockedResult(skillName, 'CONTEXT_DELIVERY_FAILED', null, null, deliveryEvidence, null)
       : ctx.skillFailure !== undefined
         ? blockedResult(skillName, 'SKILL_FAILURE', null, null, ctx.skillFailure, null)
@@ -534,7 +534,7 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
     ? supersedeReviewedPages(dispatch, skillName, handoff, verdict.log)
     : null;
   if (supersedeFailure !== null) {
-    return finalizeDispatchRecord(dispatch, handoff, supersedeFailure);
+    return finalizeDispatchRecord(dispatch, supersedeFailure);
   }
   if (completion !== null) {
     // The step commit freezes outputs using the verified-unit coverage.
@@ -555,7 +555,7 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
       processProgression(completion.progression, leaseScope);
     }
   }
-  return finalizeDispatchRecord(dispatch, deferProgression ? null : handoff, verdict, doneUnits);
+  return finalizeDispatchRecord(dispatch, verdict, doneUnits);
 }
 
 interface ReviewBeforeRecord {
@@ -917,8 +917,7 @@ function recordEffortEvidence(dispatch: SkillDispatch, ctx: CompleteDispatchCont
   return { status: record.status, reason: record.reason, record_id: record.record_id, dispatchId, handoffPath, guarded };
 }
 
-function removeBatchScratchDir(handoff: ParsedHandoff | null): void {
-  const declared: string | undefined = handoff?.outputs?.scratch_dir;
+function removeBatchScratchDir(declared: string | undefined): void {
   if (declared === undefined) return;
   try {
     const scratchDir: string | null = typeof declared === 'string' ? normalizeBatchScratchDir(declared) : null;
@@ -942,10 +941,12 @@ function removeBatchScratchDir(handoff: ParsedHandoff | null): void {
   }
 }
 
-function finalizeDispatchRecord(dispatch: SkillDispatch | null, handoff: ParsedHandoff | null, result: CompletionResult, doneUnits: string[] = []): CompletionResult {
-  removeBatchScratchDir(handoff);
+function finalizeDispatchRecord(dispatch: SkillDispatch | null, result: CompletionResult, doneUnits: string[] = []): CompletionResult {
   const line = formatCompletionNotice(result);
   if (dispatch) {
+    if (dispatch.completed_at === undefined) {
+      removeBatchScratchDir(dispatch.work_identity?.scratch_dir);
+    }
     // The blocked attempt's terminal output snapshot: the bytes the
     // completer sees under its declared roots, kept for a later retry's
     // ownership transfer. Passed completions need none; their outputs froze.
