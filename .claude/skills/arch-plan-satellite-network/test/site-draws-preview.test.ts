@@ -24,7 +24,7 @@ import {
   type DrawPreview,
   type SiteDrawResult
 } from '../../_shared/scripts/site-draws';
-import { CONTACT_FIELD_PROFILES, contactPairs } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
+import { CONTACT_FIELD_PROFILES, CONTACT_LAYOUTS, contactPairs, type ContactPair } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import { siteSeed } from '../scripts/init';
 import { hashIndex } from '../../arch-define-entity/scripts/generate-persona';
 
@@ -496,102 +496,247 @@ function padDrawnPools(result: DrawPreview): void {
 	}
 }
 
-test('contact-form-profiles criterion 5: a network at the catalog ceiling draws every profile distinct', async () => {
-	await stageFitted();
-	cloneSites(CONTACT_FIELD_PROFILES.length);
-	writeBoundOwnership(configPath, join(artifactRoot, '00-network'));
-	await seedDrawnAboutTitles(configPath, join(artifactRoot, '00-network'), { config: configRaw() as never, config_hash: configHash(), artifact_root: artifactRoot, ledger: null });
-	const result = await preview(null);
-	const drawn = result.sites.filter((entry) => entry.contact_pair !== undefined);
-	expect(drawn.length).toBe(CONTACT_FIELD_PROFILES.length);
-	const profiles = drawn.map((entry) => entry.contact_pair!.field_profile);
-	expect(new Set(profiles).size).toBe(CONTACT_FIELD_PROFILES.length);
-});
+// contact-forms-take-a-message: the oracle is computed from the catalog's
+// fields here, independent of the product's drawable-pair helper, in
+// catalog order x layouts (contactPairs order).
+const MESSAGE_PROFILES: ReadonlySet<string> = new Set(
+	CONTACT_FIELD_PROFILES
+		.filter((profile) => profile.fields.some((field) => field.id === 'message'))
+		.map((profile) => profile.id)
+);
+const MESSAGE_PAIRS: readonly ContactPair[] = contactPairs().filter((pair) => MESSAGE_PROFILES.has(pair.field_profile));
+const pairKey = (pair: ContactPair): string => pair.field_profile + ':' + pair.layout;
+const otherLayout = (layout: string): string => CONTACT_LAYOUTS.find((entry) => entry !== layout) as string;
 
-test('contact-form-profiles criterion 5: a network one site over the catalog refuses the draw and halts the plan', async () => {
-	await stageFitted();
-	cloneSites(CONTACT_FIELD_PROFILES.length + 1);
-	// The cloned config is the planned network, so the staged ledger must
-	// bind its hash: the config-drift guard runs before the capacity check.
-	await updateNetworkLedger(ledgerPath, (ledger) => ({ ...ledger, config_hash: configHash() }));
-	await own();
-	const result = await preview(null);
-	expect(
-		result.run_failures.some((failure) => failure.code === 'CONTACT_PAIRS_EXHAUSTED'),
-		'the preview should refuse the oversized network, got ' + JSON.stringify(result.run_failures)
-	).toBe(true);
-	const thrown = await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW }).then(
-		() => null,
-		(error: unknown) => error
-	);
-	expect(thrown).not.toBeNull();
-	expect(String((thrown as Error).message)).toContain('CONTACT_PAIRS_EXHAUSTED');
-	expect(String((thrown as Error).message)).toContain('contact field profiles');
-});
+type ContactSitemap = { pages: Array<{ page_kind: string; contact_pair?: ContactPair }> };
 
-test('contact-form-profiles criterion 5: an affected site replays its recorded pair and a fresh pick avoids peer profiles', async () => {
-	await stageFitted();
-	await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
-	const sitemapOf = (siteId: string): {
-		pages: Array<{ page_kind: string; contact_pair?: { field_profile: string; layout: string } }>;
-	} => JSON.parse(readFileSync(join(artifactRoot, siteId, '03-ia', 'sitemap.json'), 'utf8'));
-	const pairOf = (siteId: string): { field_profile: string; layout: string } =>
-		sitemapOf(siteId).pages.find((page) => page.page_kind === 'contact')!.contact_pair!;
-	// Reserve a profile under a different layout, chosen so the pair-keyed
-	// base pick provably collides: peer keys enter the exclusion set, so the
-	// pick is recomputed verbatim until a candidate exclusion lands it on the
-	// peer's profile via the sibling layout.
-	const pairs = contactPairs();
-	const pairKey = (pair: { field_profile: string; layout: string }): string => pair.field_profile + ':' + pair.layout;
-	const seed = siteSeed(configHash(), 'site-1');
-	let choice: { peer2: { field_profile: string; layout: string }; peers34: { field_profile: string; layout: string } } | undefined;
-	outer: for (const peers34 of pairs) {
-		for (const peer2 of pairs) {
-			if (pairKey(peer2) === pairKey(peers34)) continue;
-			const excluded = new Set([pairKey(peer2), pairKey(peers34)]);
-			const available = pairs.filter((pair) => !excluded.has(pairKey(pair)));
-			const pick = available[hashIndex(available.length, seed, 'contact-pair')];
-			if (pick !== undefined && pick.field_profile === peer2.field_profile) {
-				choice = { peer2, peers34 };
-				break outer;
-			}
-		}
+function contactSitemapPath(siteId: string): string {
+	return join(artifactRoot, siteId, '03-ia', 'sitemap.json');
+}
+
+function setRecordedPair(siteId: string, pair: ContactPair): void {
+	const sitemap = JSON.parse(readFileSync(contactSitemapPath(siteId), 'utf8')) as ContactSitemap;
+	for (const page of sitemap.pages) {
+		if (page.page_kind === 'contact') page.contact_pair = { ...pair };
 	}
-	expect(choice, 'no peer-pair combination makes the base pick collide on a profile').toBeDefined();
-	const peerPairs: Record<string, { field_profile: string; layout: string }> = {
-		'site-2': choice!.peer2,
-		'site-3': choice!.peers34,
-		'site-4': choice!.peers34
-	};
-	for (const siteId of ['site-2', 'site-3', 'site-4']) {
-		const sitemap = sitemapOf(siteId);
-		for (const page of sitemap.pages) {
-			if (page.page_kind === 'contact') page.contact_pair = { ...peerPairs[siteId] };
-		}
-		writeFileSync(join(artifactRoot, siteId, '03-ia', 'sitemap.json'), JSON.stringify(sitemap, null, 2) + '\n');
-	}
-	// site-1 has no recorded sitemap: its update-cycle pick must be fresh and
-	// different from every peer's recorded profile.
-	rmSync(join(artifactRoot, 'site-1', '03-ia', 'sitemap.json'));
-	await markDeployed('site-1');
+	writeFileSync(contactSitemapPath(siteId), JSON.stringify(sitemap, null, 2) + '\n');
+}
+
+async function openCycleFor(siteId: string): Promise<void> {
+	await markDeployed(siteId);
 	await updateNetworkLedger(ledgerPath, (ledger) => openUpdateCycle(ledger, {
 		cycle_id: 'cycle-1',
 		opened_at: NOW,
-		sites: [{ site_id: 'site-1', suggestions_sha256: 'a'.repeat(64), baseline_revision: 'b'.repeat(64), baseline_dist_tree_hash: 'c'.repeat(64), ideas: [], state: 'open' }],
+		sites: [{ site_id: siteId, suggestions_sha256: 'a'.repeat(64), baseline_revision: 'b'.repeat(64), baseline_dist_tree_hash: 'c'.repeat(64), ideas: [], state: 'open' }],
 		gate_intent: null
 	}));
-	const before = readFileSync(join(artifactRoot, 'site-2', '03-ia', 'sitemap.json'), 'utf8');
-	const result = await preview(readLedger());
-	const entry = siteEntry(result, 'site-1');
-	const peerProfiles = new Set(['site-2', 'site-3', 'site-4'].map((siteId) => pairOf(siteId).field_profile));
+}
+
+async function previewClones(count: number): Promise<DrawPreview> {
+	await stageFitted();
+	cloneSites(count);
+	writeBoundOwnership(configPath, join(artifactRoot, '00-network'));
+	await seedDrawnAboutTitles(configPath, join(artifactRoot, '00-network'), { config: configRaw() as never, config_hash: configHash(), artifact_root: artifactRoot, ledger: null });
+	return preview(null);
+}
+
+function expectMessagePairs(label: string, drawn: Array<{ site_id: string; pair: ContactPair | undefined }>, count: number): void {
+	expect(drawn.length, label + ' site count').toBe(count);
+	for (const entry of drawn) {
+		expect(entry.pair, label + ' ' + entry.site_id + ' should carry a contact pair').toBeDefined();
+		expect(
+			MESSAGE_PROFILES.has(entry.pair!.field_profile),
+			label + ' ' + entry.site_id + ' drew ' + JSON.stringify(entry.pair) + ', a profile with no message field'
+		).toBe(true);
+	}
+	const pairs = drawn.map((entry) => entry.pair!);
+	expect(new Set(pairs.map(pairKey)).size, label + ' no two sites share a pair: ' + JSON.stringify(pairs)).toBe(count);
 	expect(
-		peerProfiles.has(entry.contact_pair!.field_profile),
-		'site-1 should not draw a profile a peer records, got ' + JSON.stringify(entry.contact_pair)
+		new Set(pairs.map((pair) => pair.field_profile)).size,
+		label + ' profiles stay unique while an unused message profile remains: ' + JSON.stringify(pairs)
+	).toBe(Math.min(count, MESSAGE_PROFILES.size));
+}
+
+function padAllPools(length: number): void {
+	const walkPools = (dir: string): void => {
+		for (const entry of readdirSync(dir, { withFileTypes: true })) {
+			const full = join(dir, entry.name);
+			if (entry.isDirectory()) {
+				walkPools(full);
+				continue;
+			}
+			const doc = JSON.parse(readFileSync(full, 'utf8')) as { slugs?: string[]; neighborhoods?: string[] };
+			const list = doc.slugs ?? doc.neighborhoods ?? [];
+			if (list.length >= length) continue;
+			const stem = relative(join(artifactRoot, '00-network', 'pools'), full).replace(/\.json$/, '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+			const padded = [...list, ...Array.from({ length: length - list.length }, (_v, i) =>
+				doc.neighborhoods !== undefined ? 'Fixture Neighborhood ' + stem + ' ' + String(i) : stem + '-fixture-' + String(i))];
+			writeFileSync(full, JSON.stringify(doc.neighborhoods !== undefined ? { ...doc, neighborhoods: padded } : { ...doc, slugs: padded }, null, 2) + '\n');
+		}
+	};
+	walkPools(join(artifactRoot, '00-network', 'pools', 'slug-pools'));
+	walkPools(join(artifactRoot, '00-network', 'pools', 'neighborhoods'));
+}
+
+for (const size of [5, 10, 15]) {
+	test('contact-forms-take-a-message criterion 1: a ' + String(size) + '-site draw gives every site a message pair, profiles unique until all are used, pairs unique', async () => {
+		const result = await previewClones(size);
+		expectMessagePairs(size + '-site preview', result.sites.map((entry) => ({ site_id: entry.site_id, pair: entry.contact_pair })), size);
+	});
+}
+
+test('contact-forms-take-a-message criteria 1-2: CONTACT_PAIRS_EXHAUSTED fires exactly above the drawable pair count', async () => {
+	const exact = await previewClones(MESSAGE_PAIRS.length);
+	expect(
+		exact.run_failures.some((failure) => failure.code === 'CONTACT_PAIRS_EXHAUSTED'),
+		MESSAGE_PAIRS.length + ' sites fit the drawable pairs, got ' + JSON.stringify(exact.run_failures.map((failure) => failure.code))
 	).toBe(false);
+	expectMessagePairs(MESSAGE_PAIRS.length + '-site preview', exact.sites.map((entry) => ({ site_id: entry.site_id, pair: entry.contact_pair })), MESSAGE_PAIRS.length);
+	const over = await previewClones(MESSAGE_PAIRS.length + 1);
 	expect(
-		readFileSync(join(artifactRoot, 'site-2', '03-ia', 'sitemap.json'), 'utf8'),
-		"peers' recorded profiles must not change"
-	).toBe(before);
+		over.run_failures.some((failure) => failure.code === 'CONTACT_PAIRS_EXHAUSTED'),
+		(MESSAGE_PAIRS.length + 1) + ' sites exceed the drawable pairs, got ' + JSON.stringify(over.run_failures.map((failure) => failure.code))
+	).toBe(true);
+});
+
+// network-plan.ts halts identity_pool_exhausted before its contact guard, so
+// the largest network it can plan is the smaller of the identity pool and the
+// drawable pair count; planning that size proves the plan guard counts
+// drawable pairs, not catalog profiles.
+const IDENTITY_POOL_SIZE: number = (JSON.parse(readFileSync(resolve(import.meta.dir, '../../arch-define-entity/data/editorial-identities.json'), 'utf8')) as { records: unknown[] }).records.length;
+
+for (const size of [15, Math.min(IDENTITY_POOL_SIZE, MESSAGE_PAIRS.length)]) {
+test('contact-forms-take-a-message criteria 1-2: a ' + String(size) + '-site network plans without CONTACT_PAIRS_EXHAUSTED and writes message pairs', async () => {
+	stage();
+	cloneDistinctSites(size);
+	await updateNetworkLedger(ledgerPath, (ledger) => ({ ...ledger, config_hash: configHash() }));
+	await own();
+	// Clones share site-1's geography and archetype pools, so a sizing pass
+	// stops at the first exhausted file; pad every slug and neighborhood file
+	// past every site's need instead.
+	padAllPools(size * 10);
+	await own();
+	await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
+	await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+	const siteIds = Array.from({ length: size }, (_v, i) => 'site-' + String(i + 1));
+	expectMessagePairs(size + '-site plan', siteIds.map((siteId) => ({
+		site_id: siteId,
+		pair: (JSON.parse(readFileSync(contactSitemapPath(siteId), 'utf8')) as ContactSitemap).pages.find((page) => page.page_kind === 'contact')?.contact_pair
+	})), size);
+});
+}
+
+test('contact-forms-take-a-message criterion 3: a trailing peer holding (p, layout) blocks profile p through the reservation path while unused profiles remain', async () => {
+	// site-1 draws before its peers, so a trailing peer holding site-1's
+	// first-pick profile under the other layout must push the pick off that
+	// profile, not only off the exact pair.
+	await stageFitted();
+	await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+	const first = MESSAGE_PAIRS[hashIndex(MESSAGE_PAIRS.length, siteSeed(configHash(), 'site-1'), 'contact-pair')];
+	const fillers = MESSAGE_PAIRS.filter((pair) => pair.field_profile !== first.field_profile && pair.layout === 'stacked');
+	const trailing: Record<string, ContactPair> = {
+		'site-2': { field_profile: first.field_profile, layout: otherLayout(first.layout) },
+		'site-3': fillers[0],
+		'site-4': fillers[1]
+	};
+	for (const [siteId, pair] of Object.entries(trailing)) setRecordedPair(siteId, pair);
+	rmSync(contactSitemapPath('site-1'));
+	await openCycleFor('site-1');
+	const reserved = siteEntry(await preview(readLedger()), 'site-1').contact_pair;
+	expect(reserved, 'site-1 should draw a pair').toBeDefined();
+	expect(
+		Object.values(trailing).some((pair) => pair.field_profile === reserved!.field_profile),
+		'site-1 drew ' + JSON.stringify(reserved) + ', a profile a trailing peer holds: ' + JSON.stringify(trailing)
+	).toBe(false);
+});
+
+test('contact-forms-take-a-message criterion 3: a preceding peer holding (p, layout) blocks profile p through the blacklist path while unused profiles remain', async () => {
+	// site-4 draws after its peers. The peers are chosen so a pair-only
+	// exclusion would land site-4 on a preceding peer's profile.
+	await stageFitted();
+	await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+	const seed4 = siteSeed(configHash(), 'site-4');
+	let preceding: ContactPair[] | undefined;
+	search: for (const a of MESSAGE_PAIRS) {
+		for (const b of MESSAGE_PAIRS) {
+			for (const c of MESSAGE_PAIRS) {
+				const peers = [a, b, c];
+				if (new Set(peers.map((peer) => peer.field_profile)).size !== peers.length) continue;
+				const keys = new Set(peers.map(pairKey));
+				const pairOnly = MESSAGE_PAIRS.filter((pair) => !keys.has(pairKey(pair)));
+				const pick = pairOnly[hashIndex(pairOnly.length, seed4, 'contact-pair')];
+				if (peers.some((peer) => peer.field_profile === pick.field_profile)) {
+					preceding = peers;
+					break search;
+				}
+			}
+		}
+	}
+	expect(preceding, 'no peer set makes a pair-only exclusion collide on a profile').toBeDefined();
+	for (const [index, siteId] of ['site-1', 'site-2', 'site-3'].entries()) setRecordedPair(siteId, preceding![index]);
+	rmSync(contactSitemapPath('site-4'));
+	await openCycleFor('site-4');
+	const blacklisted = siteEntry(await preview(readLedger()), 'site-4').contact_pair;
+	expect(blacklisted, 'site-4 should draw a pair').toBeDefined();
+	expect(
+		preceding!.some((pair) => pair.field_profile === blacklisted!.field_profile),
+		'site-4 drew ' + JSON.stringify(blacklisted) + ', a profile a preceding peer holds: ' + JSON.stringify(preceding)
+	).toBe(false);
+});
+
+test('contact-forms-take-a-message criterion 3: once peers hold every message profile, a peer blocks only its exact pair', async () => {
+	await stageFitted();
+	await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+	const profiles = [...MESSAGE_PROFILES];
+	const peerCount = profiles.length;
+	cloneSites(peerCount + 1);
+	// Cloned peers copy site-2's persona and sitemap under their own name and
+	// about title, the identity fields peers may not share.
+	for (let n = 5; n <= peerCount + 1; n += 1) {
+		const siteId = 'site-' + String(n);
+		for (const dir of ['01-persona', '03-ia']) {
+			cpSync(join(artifactRoot, 'site-2', dir), join(artifactRoot, siteId, dir), { recursive: true });
+		}
+		const personaPath = join(artifactRoot, siteId, '01-persona', 'persona.json');
+		const persona = JSON.parse(readFileSync(personaPath, 'utf8')) as { business_name: string; editorial_identity?: { about_title?: string } };
+		persona.business_name = 'Clone Fixture Business ' + String(n);
+		if (persona.editorial_identity !== undefined) persona.editorial_identity.about_title = 'Clone fixture about title ' + String(n);
+		writeFileSync(personaPath, JSON.stringify(persona, null, 2) + '\n');
+	}
+	for (const [affected, peerIds] of [
+		['site-1', Array.from({ length: peerCount }, (_v, i) => 'site-' + String(i + 2))],
+		['site-' + String(peerCount + 1), Array.from({ length: peerCount }, (_v, i) => 'site-' + String(i + 1))]
+	] as Array<[string, string[]]>) {
+		const held = new Map<string, ContactPair>(peerIds.map((siteId, index) => [siteId, { field_profile: profiles[index], layout: 'stacked' }]));
+		for (const [siteId, pair] of held) setRecordedPair(siteId, pair);
+		const affectedSitemap = contactSitemapPath(affected);
+		const keptSitemap = readFileSync(affectedSitemap, 'utf8');
+		rmSync(affectedSitemap);
+		await updateNetworkLedger(ledgerPath, (ledger) => ({ ...ledger, update_cycles: [] }));
+		await openCycleFor(affected);
+		// A fresh affected site needs a title on file; seeding keeps peers' titles.
+		await seedDrawnAboutTitles(configPath, join(artifactRoot, '00-network'), { config: configRaw() as never, config_hash: configHash(), artifact_root: artifactRoot, ledger: readLedger() });
+		const drawn = siteEntry(await preview(readLedger()), affected).contact_pair;
+		expect(drawn, affected + ' should draw a pair once every message profile is held').toBeDefined();
+		const heldKeys = new Set([...held.values()].map(pairKey));
+		expect(heldKeys.has(pairKey(drawn!)), affected + ' drew ' + JSON.stringify(drawn) + ', a pair a peer holds').toBe(false);
+		expect(MESSAGE_PROFILES.has(drawn!.field_profile), affected + ' drew ' + JSON.stringify(drawn) + ', a profile with no message field').toBe(true);
+		writeFileSync(affectedSitemap, keptSitemap);
+	}
+});
+
+test('contact-forms-take-a-message criterion 4: a recorded no-message pair replays unchanged and still resolves by id', async () => {
+	// fixture-network site-4 recorded callback/stacked before this leaf.
+	const recorded: ContactPair = { field_profile: 'callback', layout: 'stacked' };
+	await stageFitted();
+	await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+	setRecordedPair('site-1', recorded);
+	await openCycleFor('site-1');
+	const entry = siteEntry(await preview(readLedger()), 'site-1');
+	expect(entry.contact_pair, 'the recorded no-message pair should replay verbatim').toEqual(recorded);
+	const profile = CONTACT_FIELD_PROFILES.find((candidate) => candidate.id === recorded.field_profile);
+	expect(profile, 'the catalog should still resolve ' + recorded.field_profile).toBeDefined();
+	expect(MESSAGE_PROFILES.has(recorded.field_profile), recorded.field_profile + ' is a no-message profile').toBe(false);
 });
 
 test('contact-form-profiles: an affected site with a recorded contact pair replays it verbatim', async () => {
