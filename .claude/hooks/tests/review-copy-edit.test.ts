@@ -665,7 +665,10 @@ describe('copy review seal handoff paths', () => {
         '/.spec/workspaces/seo/logs/writing/review-log.md',
         '/.spec/workspaces/seo/logs/writing/review-handoff.json',
       ],
-      { cwd: repoRoot },
+      // Bun.spawnSync children inherit only the startup env snapshot, so
+      // the mutated CLAUDE_PROJECT_DIR/TAMDOMA_TEST_SPEC_ROOT must pass
+      // explicitly for the seal to bind this temp project root.
+      { cwd: repoRoot, env: { ...process.env } },
     );
     const stdout: string = proc.stdout.toString();
     const stderr: string = proc.stderr.toString();
