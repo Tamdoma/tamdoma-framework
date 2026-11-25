@@ -18,7 +18,7 @@ afterEach(() => {
   }
 });
 
-test("transport falls back to the current global fetch and node:dns without a preload", async () => {
+test("transport falls back to the current global fetch without a preload", async () => {
   const transport = cloudflareTransport();
   let calls = 0;
   globalThis.fetch = (async () => {
@@ -28,7 +28,6 @@ test("transport falls back to the current global fetch and node:dns without a pr
   const response = await transport.fetch("https://api.cloudflare.com/test");
   expect(calls).toBe(1);
   expect(await response.text()).toBe("patched");
-  await expect(transport.resolveNs("nonexistent.invalid")).rejects.toMatchObject({ code: "ENOTFOUND" });
 });
 
 test("transport returns the registered preload transport verbatim", async () => {
@@ -36,7 +35,6 @@ test("transport returns the registered preload transport verbatim", async () => 
     fetch: (async () => new Response("offline")) as unknown as typeof fetch,
     queryDns: async () => ({ positive: new Map([[1, ["198.51.100.1"]]]), outcomes: [] }),
     pinnedFetch: (async () => new Response("pinned")) as CloudflareTransport["pinnedFetch"],
-    resolveNs: async () => ["a.ns.cloudflare.com"],
   };
   globalSymbols[TRANSPORT_KEY] = registered;
   const transport = cloudflareTransport();
@@ -45,7 +43,6 @@ test("transport returns the registered preload transport verbatim", async () => 
   expect(await response.text()).toBe("offline");
   const dns = await transport.queryDns({ hostname: "site.test", resolvers: ["https://r.test/q"], types: [1], perRequestCapMs: 1000, fetcher: registered.fetch });
   expect(dns.positive.get(1)).toEqual(["198.51.100.1"]);
-  expect(await transport.resolveNs("zone.test")).toEqual(["a.ns.cloudflare.com"]);
 });
 
 // Criterion 6: no production code in the pages deploy lane or the transport
