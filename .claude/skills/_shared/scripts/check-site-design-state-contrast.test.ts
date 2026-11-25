@@ -122,13 +122,14 @@ describe('check-site-design state contrast measure', () => {
 		}
 	}, RUN_TIMEOUT_MS);
 
-	// #867's navy-band shape: the package link color (0,0,2) loses to the
-	// renderer's .text-role-link:hover (0,2,0) on bundles before the fix.
+	// #867's navy-band shape: the package link color (0,1,1) beats the
+	// renderer's rest .text-role-link (0,1,0) but loses to its
+	// .text-role-link:hover (0,2,0) on bundles before the fix.
 	const stageBandHover = (siteRoot: string): void => {
 		appendCss(
 			siteRoot,
 			'header { background: var(--brand-light-accent-hover); }\n' +
-			'header a { color: var(--brand-light-on-accent); }\n',
+			'header a.text-role-link, header summary { color: var(--brand-light-on-accent); }\n',
 		);
 	};
 
