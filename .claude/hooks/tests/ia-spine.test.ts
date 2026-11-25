@@ -6748,7 +6748,7 @@ type WcpSpec = {
   unit_type: string;
   route: string;
   inputs: {
-    seo: { title: string; description: string; keywords: string[]; h1?: string };
+    record_paths?: string[];
     sections?: string[] | null;
     internal_links: WcpLink[];
     target_word_count?: number | null;
@@ -6806,7 +6806,6 @@ function wcpSpecs(set: WfSet, meta: string, plan: string): string {
       unit_type: home ? 'core-homepage' : 'service-page',
       route: entry.route,
       inputs: {
-        seo: { title: row.title, description: row.description, keywords: [row.primary_keyword], ...(home ? { h1: 'stale h1' } : {}) },
         ...(home ? { sections: null, target_word_count: 900 } : {}),
         internal_links: entry.parent === undefined ? [] : [{ to_route: entry.parent.route, anchor_text: 'parent page' }]
       },

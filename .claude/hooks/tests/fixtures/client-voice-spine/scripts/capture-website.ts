@@ -117,7 +117,7 @@ import { LANE_CONFIG, reviewHandoff } from './capture-review';
 // planted repeat comes from the meta-mapping in the rewrite inputs, the same
 // file the SEO plan reads.
 const requireJs = createRequire(import.meta.url);
-const metaMapping = requireJs('../../../../../.claude/skills/_shared/libraries/meta-slice/meta-mapping.js') as {
+const metaMapping = requireJs('../../../../../../.claude/skills/_shared/libraries/meta-slice/meta-mapping.js') as {
   parseMetaMapping: (markdown: string) => Map<string, { route: string; title: string; h1: string }>;
   normalizeRouteKey: (route: string) => string;
 };
