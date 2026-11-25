@@ -23,6 +23,11 @@ import { describe, expect, test } from 'bun:test';
 import { load as loadYaml, dump as dumpYaml } from 'js-yaml';
 import { loadWriterManifest } from '../../_shared/scripts/family-membership.ts';
 import { normalizePage, normalizeText } from '../kit/section-content.ts';
+import metaSliceMapping from '../../_shared/libraries/meta-slice/meta-mapping.js';
+
+const { parseMetaMapping } = metaSliceMapping as {
+  parseMetaMapping: (markdown: string) => Map<string, { route: string; title: string; description: string; h1: string; primary_keyword: string }>;
+};
 
 const TEST_DIR = import.meta.dir;
 const repoRoot = join(TEST_DIR, '..', '..', '..', '..');
@@ -187,7 +192,7 @@ describe('custom pages: write mode', () => {
         '--site-media-map', join(FIXTURE, 'site-media-map.json'),
         '--component-map', join(FIXTURE, '_component-map.json'),
         '--assignment-manifest', join(COMPOSITIONS, 'assignment-manifest.json'),
-        '--meta-lookup', join(FIXTURE, 'meta-lookup.json'),
+        '--meta-mapping', join(FIXTURE, 'meta-mapping.md'),
       ]);
       expect(res.status).toBe(0);
       const dataPath = join(dir, 'src/data/pages', page + '.json');
@@ -263,7 +268,7 @@ describe('custom pages: write mode', () => {
       '--site-media-map', join(FIXTURE, 'site-media-map.json'),
       '--component-map', join(FIXTURE, '_component-map.json'),
       '--assignment-manifest', join(COMPOSITIONS, 'assignment-manifest.json'),
-      '--meta-lookup', join(FIXTURE, 'meta-lookup.json'),
+      '--meta-mapping', join(FIXTURE, 'meta-mapping.md'),
     ]);
     expect(res.status).toBe(0);
     const data = JSON.parse(readFileSync(join(dir, 'src/data/pages/about-us.json'), 'utf8')) as Record<string, unknown>;
@@ -469,7 +474,7 @@ describe('custom image fold', () => {
           '--site-media-map', join(FIXTURE, 'site-media-map.json'),
           '--component-map', join(FIXTURE, '_component-map.json'),
           '--assignment-manifest', join(dir, 'assignments.json'),
-          '--meta-lookup', join(FIXTURE, 'meta-lookup.json'),
+          '--meta-mapping', join(FIXTURE, 'meta-mapping.md'),
         ],
       };
     };
@@ -525,7 +530,7 @@ describe('secondary units', () => {
         '--members', tmpMembers(dir, [unit]),
         '--writer-manifest', join(WRITER, 'manifest.yaml'),
         '--writer', WRITER,
-        '--meta-lookup', join(FIXTURE, 'meta-lookup.json'),
+        '--meta-mapping', join(FIXTURE, 'meta-mapping.md'),
         '--out', dir,
       ]);
       expect(res.status).toBe(0);
@@ -553,21 +558,24 @@ describe('secondary units', () => {
 });
 
 describe('status units', () => {
-  const metaLookupPath: string = join(FIXTURE, 'meta-lookup.json');
-  const statusArgs = (dir: string, members: string[], metaLookup?: string, writerDir: string = WRITER): string[] => [
+  const metaMappingPath: string = join(FIXTURE, 'meta-mapping.md');
+  const statusArgs = (dir: string, members: string[], metaMapping?: string, writerDir: string = WRITER): string[] => [
     '--family', 'pages',
     '--kind', 'status',
     '--members', tmpMembers(dir, members),
     '--writer-manifest', join(writerDir, 'manifest.yaml'),
     '--writer', writerDir,
-    ...(metaLookup !== undefined ? ['--meta-lookup', metaLookup] : []),
+    ...(metaMapping !== undefined ? ['--meta-mapping', metaMapping] : []),
     '--out', dir,
   ];
 
   test('thank-you and form-error write the fixed binding', () => {
     const dir = tmp();
-    const lookup: Record<string, { title: string; description: string }> = JSON.parse(readFileSync(metaLookupPath, 'utf8'));
-    const res = run(statusArgs(dir, ['thank-you', 'form-error'], metaLookupPath));
+    const lookup: Record<string, { title: string; description: string }> = {};
+    for (const [route, row] of parseMetaMapping(readFileSync(metaMappingPath, 'utf8'))) {
+      lookup[route] = { title: row.title, description: row.description };
+    }
+    const res = run(statusArgs(dir, ['thank-you', 'form-error'], metaMappingPath));
     expect(res.status).toBe(0);
     const thankYou = JSON.parse(readFileSync(join(dir, 'src/data/pages/thank-you.json'), 'utf8')) as Record<string, unknown>;
     expect(Object.keys(thankYou).sort()).toEqual(['block', 'derived', 'hero', 'home', 'homeHref', 'meta']);
@@ -598,7 +606,7 @@ describe('status units', () => {
     writeFileSync(join(writerDir, writerPath), heroOnly);
     tmpManifest(writerDir, [{ unit_id: 'thank-you', path: writerPath, route: '/thank-you' }]);
 
-    const res: RunResult = run(statusArgs(dir, ['thank-you'], metaLookupPath, writerDir));
+    const res: RunResult = run(statusArgs(dir, ['thank-you'], metaMappingPath, writerDir));
     expect(res.status).toBe(0);
     const data: Record<string, JsonValue> = JSON.parse(readFileSync(join(dir, 'src/data/pages/thank-you.json'), 'utf8'));
     expect(Object.keys(data).sort()).toEqual(['derived', 'hero', 'home', 'homeHref', 'meta']);
@@ -619,7 +627,7 @@ describe('status units', () => {
       '--members', members,
       '--writer-manifest', manifest,
       '--writer', writerDir,
-      '--meta-lookup', join(FIXTURE, 'meta-lookup.json'),
+      '--meta-mapping', join(FIXTURE, 'meta-mapping.md'),
       '--out', join(dir, 'one'),
     ];
     const first = run(args);
@@ -634,10 +642,15 @@ describe('status units', () => {
 
   test('a status unit with no meta row misfits STATUS_META_MISSING naming the route', () => {
     const dir = tmp();
-    writeFileSync(join(dir, 'meta.json'), JSON.stringify({
-      '/form-error': { title: 't', description: 'd' },
-    }));
-    const res = run(statusArgs(dir, ['thank-you', 'form-error'], join(dir, 'meta.json')));
+    writeFileSync(join(dir, 'meta-mapping.md'), [
+      '## Quick Reference',
+      '',
+      '| Page URL | Title Tag | Meta Description | H1 |',
+      '| --- | --- | --- | --- |',
+      '| /form-error | t | d | Your Form Did Not Send |',
+      '',
+    ].join('\n'));
+    const res = run(statusArgs(dir, ['thank-you', 'form-error'], join(dir, 'meta-mapping.md')));
     expect(res.status).not.toBe(0);
     const misfits = parseMisfits(res.stdout + res.stderr);
     expect(misfits.some((m) => m.code === 'STATUS_META_MISSING' && m.page === 'thank-you')).toBe(true);
@@ -658,18 +671,18 @@ describe('status units', () => {
       '--members', tmpMembers(dir, ['x']),
       '--writer-manifest', manifest,
       '--writer', writerDir,
-      '--meta-lookup', join(FIXTURE, 'meta-lookup.json'),
+      '--meta-mapping', join(FIXTURE, 'meta-mapping.md'),
       '--out', join(dir, 'project'),
     ]);
     expect(res.status).not.toBe(0);
     expect(res.stdout + res.stderr).toContain('STATUS_ROUTE_UNMAPPED');
   });
 
-  test('flag validation: --kind status needs --meta-lookup; --kind + --composition refused', () => {
+  test('flag validation: --kind status requires --meta-mapping; --kind + --composition refused', () => {
     const dir = tmp();
     const noMeta = run(statusArgs(dir, ['thank-you']));
     expect(noMeta.status).not.toBe(0);
-    expect(noMeta.stderr).toContain('INVALID_INPUT');
+    expect(noMeta.stderr).toContain('--kind status requires --meta-mapping');
     const both = run([
       '--family', 'pages',
       '--kind', 'status',

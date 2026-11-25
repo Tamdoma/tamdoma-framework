@@ -261,7 +261,7 @@ test('dev-extract-batch create handoffs cover every page unit and validate', () 
   writeFixture('dx/custom/p1.json', '{ "composition": "p1" }\n');
   writeFixture('dx/custom/p2.json', '{ "composition": "p2" }\n');
   writeFixture('dx/templates/family-a.json', '{ "composition": "family-a" }\n');
-  writeFixture('dx/data/shared/meta-lookup.json', '{ "meta": {} }\n');
+  writeFixture('dx/components/Hero.astro', '<h2>{Astro.props.heading}</h2>\n');
   writeFixture('dx/manifest.yaml', `blueprint: test-blueprint
 output_dir: out
 units:
@@ -271,7 +271,7 @@ units:
   spec_path: ${rootRef('dx/specs/p1.yaml')}
   context_paths:
   - ${rootRef('dx/custom/p1.json')}
-  - ${rootRef('dx/data/shared/meta-lookup.json')}
+  - ${rootRef('dx/components/Hero.astro')}
   status: pending
 - unit_id: dx2
   unit_type: page
@@ -279,7 +279,7 @@ units:
   spec_path: ${rootRef('dx/specs/p2.yaml')}
   context_paths:
   - ${rootRef('dx/custom/p2.json')}
-  - ${rootRef('dx/data/shared/meta-lookup.json')}
+  - ${rootRef('dx/components/Hero.astro')}
   status: pending
 - unit_id: dx3
   unit_type: page
@@ -287,7 +287,7 @@ units:
   spec_path: ${rootRef('dx/specs/p3.yaml')}
   context_paths:
   - ${rootRef('dx/templates/family-a.json')}
-  - ${rootRef('dx/data/shared/meta-lookup.json')}
+  - ${rootRef('dx/components/Hero.astro')}
   status: pending
 `);
   writeFixture('dx/assignments.yaml', `batches:
@@ -304,9 +304,9 @@ units:
   const items = firstItems(dir);
   const ctx = new Map(items.map((u) => [u.unit_id as string, u.context_paths]));
   const wantCtx = {
-    dx1: [rootRef('dx/custom/p1.json'), rootRef('dx/data/shared/meta-lookup.json')],
-    dx2: [rootRef('dx/custom/p2.json'), rootRef('dx/data/shared/meta-lookup.json')],
-    dx3: [rootRef('dx/templates/family-a.json'), rootRef('dx/data/shared/meta-lookup.json')],
+    dx1: [rootRef('dx/custom/p1.json'), rootRef('dx/components/Hero.astro')],
+    dx2: [rootRef('dx/custom/p2.json'), rootRef('dx/components/Hero.astro')],
+    dx3: [rootRef('dx/templates/family-a.json'), rootRef('dx/components/Hero.astro')],
   };
   for (const [id, want] of Object.entries(wantCtx)) {
     expect(JSON.stringify(ctx.get(id)) === JSON.stringify(want), id + ' context_paths must reach work.items verbatim: ' + JSON.stringify(ctx.get(id))).toBe(true);
@@ -327,7 +327,7 @@ repairs:
   spec_path: ${rootRef('dx/specs/p1.yaml')}
   context_paths:
   - ${rootRef('dx/custom/p1.json')}
-  - ${rootRef('dx/data/shared/meta-lookup.json')}
+  - ${rootRef('dx/components/Hero.astro')}
   kind: missing_fields
   items:
   - field: title

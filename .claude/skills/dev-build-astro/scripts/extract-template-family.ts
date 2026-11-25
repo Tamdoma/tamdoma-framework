@@ -5,7 +5,7 @@
  * Usage:
  *   bun extract-template-family.ts --family <slug> --composition <templates/[type].json>
  *       --members <json> --writer-manifest <manifest.yaml> --writer <deliverables-dir>
- *       [--meta-lookup <path>]
+ *       [--meta-mapping <path>]
  *       ( --out <project-root> --site-media-map <json> --component-map <json>
  *         [--assignment-manifest <json>] | --check )
  *
@@ -24,7 +24,7 @@
  *   writes {slug, route, pageType, meta?, content} verbatim.
  *   --kind status replaces --composition for status units (route must map
  *   through _shared/scripts/status-kind.js); writes the fixed archetype
- *   {meta, hero, block?, home, homeHref} and requires --meta-lookup.
+ *   {meta, hero, block?, home, homeHref} and requires --meta-mapping.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
@@ -39,6 +39,7 @@ import { parseWriterSections, type WriterSection, type WriterUnit } from './lib/
 import { deriveBoundEntry, shownErrors, valueBlank, type Misfit } from './lib/page-data/derive.ts';
 import { foldSectionImages, type FoldReport } from './lib/page-data/images.ts';
 import { deriveSecondaryPage, deriveStatusPage } from './lib/page-data/status.ts';
+import metaSliceMapping from '../../_shared/libraries/meta-slice/meta-mapping.js';
 
 const { valueBlank: isBlank, parseRef, propBinding } = bindingResolution as {
   valueBlank: (value: unknown) => boolean;
@@ -62,6 +63,13 @@ const { normalizeN1MatchText, customN1MatchHeadings, slugifyN1Heading } = n1Sour
   slugifyN1Heading: (value: string) => string;
 };
 
+// parseMetaMapping: SEO plan markdown -> Map of normalized route to the
+// plan row {route, title, description, h1, primary_keyword} (leaf
+// h1-from-seo-plan). The row's h1 is the one home of the page H1.
+const { parseMetaMapping } = metaSliceMapping as {
+  parseMetaMapping: (markdown: string) => Map<string, { route: string; title: string; description: string; h1: string; primary_keyword: string }>;
+};
+
 const { propsOnlyFieldErrors, requiredSectionFieldErrors } = sectionContract as {
   propsOnlyFieldErrors: (section: CompositionSection, entry: Record<string, unknown>) => Array<{ role: string; field: string }>;
   requiredSectionFieldErrors: (section: CompositionSection, entry: Record<string, unknown>) => Array<{ role: string; field: string }>;
@@ -75,7 +83,7 @@ interface CliArgs {
   writerManifest: string;
   writer: string;
   out?: string;
-  metaLookup?: string;
+  metaMapping?: string;
   check: boolean;
   siteMediaMap?: string;
   componentMap?: string;
@@ -159,8 +167,8 @@ function parseArgs(argv: string[]): CliArgs {
   if (kind === undefined && args.composition === undefined) {
     halt('INVALID_INPUT', 'missing required --composition (or --kind)');
   }
-  if (kind === 'status' && args['meta-lookup'] === undefined) {
-    halt('INVALID_INPUT', '--kind status requires --meta-lookup');
+  if (kind === 'status' && args['meta-mapping'] === undefined) {
+    halt('INVALID_INPUT', '--kind status requires --meta-mapping');
   }
   const check = flags.has('check');
   if (!check && !args.out) halt('INVALID_INPUT', 'missing required --out (or pass --check)');
@@ -176,7 +184,7 @@ function parseArgs(argv: string[]): CliArgs {
     writerManifest: args['writer-manifest']!,
     writer: args.writer!,
     out: args.out,
-    metaLookup: args['meta-lookup'],
+    metaMapping: args['meta-mapping'],
     check,
     siteMediaMap: args['site-media-map'],
     componentMap: args['component-map'],
@@ -468,7 +476,8 @@ function derivePage(
   sections: CompositionSection[],
   fold: FoldInputs,
   check: boolean,
-  pageKind: 'template' | 'custom'
+  pageKind: 'template' | 'custom',
+  planH1: string | null | undefined
 ): PageResult {
   const { sections: writerSections } = parseWriterSections(page.body, page.bodyOffset);
   const sectionById = new Map<string, WriterSection>(writerSections.map((s) => [s.id, s]));
@@ -499,6 +508,21 @@ function derivePage(
     misfits.push({ code, file: page.relFile, line: sectionAnchor(sources), section, detail });
     return { data: null, misfits, fieldErrors };
   };
+
+  // The plan H1 is mandatory when a plan is bound (leaf h1-from-seo-plan
+  // D3): a page whose route holds no row or an empty h1 cell fails before
+  // any section work, anchored on the first composition-declared writer
+  // source's marker. planH1 undefined means no plan is bound at all and
+  // the writer `#` fallback stands.
+  if (planH1 === null) {
+    const declared = sections.flatMap((section) => declaredSources(section));
+    return memberFailed(
+      'H1_MISSING',
+      declared,
+      declared[0] ?? writerSections[0]?.id ?? '-',
+      `route ${page.route === undefined ? '<absent>' : normalizeRoute(page.route)}`
+    );
+  }
 
   const authorityCache = new Map<CompositionSection, ContentAuthority>();
   const authorityOf = (section: CompositionSection): ContentAuthority => {
@@ -633,6 +657,7 @@ function derivePage(
         sectionById,
         misfits: [] as Misfit[],
         reported: new Set<string>(),
+        planH1,
       };
       const { values, claims } = deriveBoundEntry(sectionEffective, role, cid, present, deriveCtx);
       misfits.push(...deriveCtx.misfits);
@@ -662,12 +687,18 @@ function derivePage(
   }
 
   // Page-level orphan sweep: units of bound sources never claimed, and every
-  // unit of a writer section no composition section references.
+  // unit of a writer section no composition section references. Under a
+  // bound plan the writer level-1 heading is inert (leaf h1-from-seo-plan
+  // D4): the plan h1 is the H1, so the writer `#` unit is claimed by
+  // nothing and never reported.
+  const inertH1 = (unit: WriterUnit): boolean =>
+    typeof planH1 === 'string' && unit.kind === 'heading' && unit.level === 1;
   for (const writerSection of writerSections) {
     const units = writerSection.units;
     if (!referenced.has(writerSection.id)) {
       for (const unit of units) {
         if (unit.kind === 'table-row-part') continue;
+        if (inertH1(unit)) continue;
         ctxReport('ORPHAN_CONTENT', page.relFile, unit.line, writerSection.id, unit.text.slice(0, 60));
       }
       continue;
@@ -675,6 +706,7 @@ function derivePage(
     const claimedIds = new Set(pageClaims);
     for (const unit of units) {
       if (unit.kind === 'table-row-part') continue;
+      if (inertH1(unit)) continue;
       if (claimedIds.has(unit.id)) continue;
       const parentClaimed = unit.container !== undefined && claimedIds.has(unit.container);
       if (parentClaimed) continue;
@@ -801,9 +833,9 @@ function main(): void {
       sections = contentSections;
     }
   }
-  const metaLookup =
-    args.metaLookup !== undefined
-      ? (JSON.parse(readFileSync(args.metaLookup, 'utf8')) as Record<string, unknown>)
+  const metaMap =
+    args.metaMapping !== undefined
+      ? parseMetaMapping(readFileSync(args.metaMapping, 'utf8'))
       : null;
 
   const pages = discoverPages(args);
@@ -826,28 +858,32 @@ function main(): void {
   const outDir = args.out !== undefined ? join(args.out, 'src', 'data', args.family) : '';
   let failures = 0;
   for (const page of pages) {
+    if (metaMap !== null && args.kind === undefined && page.route === undefined) {
+      halt('INVALID_INPUT', `${page.file}: missing route frontmatter required for --meta-mapping`);
+    }
+    const route = page.route === undefined ? undefined : normalizeRoute(page.route);
+    const planRow = metaMap !== null && route !== undefined ? metaMap.get(route) : undefined;
+    const planH1 = metaMap !== null
+      ? (typeof planRow?.h1 === 'string' && planRow.h1 !== '' ? planRow.h1 : null)
+      : undefined;
     const result = args.kind === 'secondary'
-      ? { ...deriveSecondaryPage(page, metaLookup), fieldErrors: [] as Array<{ cid: string; error: FieldError }> }
+      ? { ...deriveSecondaryPage(page, metaMap), fieldErrors: [] as Array<{ cid: string; error: FieldError }> }
       : args.kind === 'status'
-        ? { ...deriveStatusPage(page, metaLookup!), fieldErrors: [] as Array<{ cid: string; error: FieldError }> }
-        : derivePage(page, sections, fold, args.check, pageKind);
+        ? { ...deriveStatusPage(page, metaMap!), fieldErrors: [] as Array<{ cid: string; error: FieldError }> }
+        : derivePage(page, sections, fold, args.check, pageKind, planH1);
     emitMisfits(page.slug, result.misfits, result.fieldErrors);
     if (result.data === null) {
       failures += 1;
       continue;
     }
     const data = result.data;
-    if (metaLookup !== null && args.kind === undefined) {
-      if (page.route === undefined) {
-        halt('INVALID_INPUT', `${page.file}: missing route frontmatter required for --meta-lookup`);
-      }
-      const route = normalizeRoute(page.route);
-      const hit = metaLookup[route];
-      if (isRecord(hit)) {
+    if (metaMap !== null && args.kind === undefined && route !== undefined) {
+      const hit = planRow;
+      if (hit !== undefined) {
         const meta: Record<string, unknown> = {};
         for (const field of ['title', 'description'] as const) {
           const value = hit[field];
-          if (typeof value === 'string') {
+          if (typeof value === 'string' && value !== '') {
             meta[field] = value;
             console.warn(`WARN: META_PLAN_OVERRIDE:${route}`);
           }

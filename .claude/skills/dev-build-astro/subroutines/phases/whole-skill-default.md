@@ -1139,6 +1139,7 @@ bun .claude/skills/dev-build-astro/scripts/build-entry.ts \
   [--map-path <site_media_map_path>] \
   [--analytics <analytics_config_path>] \
   [--forms <forms_path>] \
+  [--meta-mapping <meta_mapping_path>] \
   [--embed <note.json>]... \
   [--design-system <design_system_path>]
 ```

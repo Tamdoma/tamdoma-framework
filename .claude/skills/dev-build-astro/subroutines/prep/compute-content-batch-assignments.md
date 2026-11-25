@@ -108,7 +108,6 @@ batches:
 ```
 
 - `manifest.yaml` writes to the same `.spec` context directory as `_content-batch-assignments.yaml` (`/.spec/workspaces/[workspace]/context/development/[project]/`), beside the staged candidate, never to `output_path`, so sequential offers do not overwrite each other; `<output_path>/manifest.yaml` is the page-assembly manifest.
-- Every manifest unit's `context_paths` meta-lookup entry names `[output_path]/src/offers/<slug>/data/meta-lookup.json` (the prepass writes it under the offer data root); composition-map entries are unchanged.
 
 When `offer_slug` is absent, batch `output_dir` is omitted and every path in this document is unchanged; `manifest.yaml` still writes to the `.spec` context directory and still carries top-level `output_dir: /[output_path]` (Step 4.5).
 
@@ -244,7 +243,6 @@ units:
     spec_path: [writer_content_path]/core-pages/homepage.md
     context_paths:
       - [composition_maps_path]/custom/homepage.json
-      - [output_path]/src/data/shared/meta-lookup.json
     status: pending
   - unit_id: services-plumbing
     unit_type: page
@@ -252,7 +250,6 @@ units:
     spec_path: [writer_content_path]/service-pages/plumbing.md
     context_paths:
       - [composition_maps_path]/templates/services.json
-      - [output_path]/src/data/shared/meta-lookup.json
     status: pending
   - unit_id: locations-harrison
     unit_type: page
@@ -260,7 +257,6 @@ units:
     spec_path: [writer_content_path]/location-pages/harrison.md
     context_paths:
       - [composition_maps_path]/templates/locations.json
-      - [output_path]/src/data/shared/meta-lookup.json
     status: pending
   - unit_id: industries-restaurants
     unit_type: page
@@ -268,7 +264,6 @@ units:
     spec_path: [writer_content_path]/industry-pages/restaurants.md
     context_paths:
       - [composition_maps_path]/templates/industries.json
-      - [output_path]/src/data/shared/meta-lookup.json
     status: pending
 ```
 
@@ -276,13 +271,12 @@ units:
 
 Every unit carries `spec_path`, the repo-rooted path to the unit's spec file (same path convention as write-content unit specs). `check-batch-reads` batch preflight requires the key to name an existing file; resolve it per unit in this order, first existing file winning: (1) the unit's writer deliverable page under `writer_content_path` when provided — under `landing_copy_path` on the landing blueprint — the extraction source; (2) the unit's composition map (`custom/[slug].json` for CUSTOM units, `templates/[family].json` for family members); (3) the `component_map` file itself, the only required path input, covering SECONDARY units with neither.
 
-Every unit also carries `context_paths`, a list of repo-relative paths (same convention as `spec_path`) naming the extra reads a `dev-extract-batch` worker needs: the page's composition map, the page's component files (the Props source), and the shared meta lookup. The key is present on every unit even when empty (`context_paths: []`) because `check-batch-reads` fails a unit missing a declared key.
+Every unit also carries `context_paths`, a list of repo-relative paths (same convention as `spec_path`) naming the extra reads a `dev-extract-batch` worker needs: the page's composition map and the page's component files (the Props source). The key is present on every unit even when empty (`context_paths: []`) because `check-batch-reads` fails a unit missing a declared key.
 
 - A `custom` unit's entry names `[composition_maps_path]/custom/<page_id>.json`.
 - A `family` member unit's entry names `[composition_maps_path]/templates/<family>.json`.
 - A `secondary` unit gets no composition-map entry.
 - Every unit with a composition map additionally names its component `.astro` files: resolve each `component` id in the unit's composition sections through the `component_map` `astroComponent` entries joined at the component-library dir, and list each file that exists on disk. The composition map already carries the candidate binding, prop overrides, and image bindings; the component files carry the Props interfaces the entries must fit.
-- A unit whose site produced the meta lookup additionally names `[output_path]/src/data/shared/meta-lookup.json` — under a bound `offer_slug`, `[output_path]/src/offers/<slug>/data/meta-lookup.json`. List it only when the file exists on disk at manifest-write time: `prep/shared-data-prepass` writes it only when `meta_mapping_path` was provided, and `check-batch-reads` fails listed paths that do not exist.
 
 ### Step 4.6: Check Batch Fit
 
@@ -310,7 +304,7 @@ Path: /.spec/workspaces/[workspace]/context/development/[project]/_content-batch
 - [ ] Every page classified `custom`, `family`, or `secondary` from the `family-membership.ts check` resolver output (never `page_type`, IA `pageType`, folder names, or data files)
 - [ ] `_content-batch-assignments.candidate.yaml` staged under `.spec/` and published as `_content-batch-assignments.yaml` with `unit_ids` on every batch
 - [ ] `manifest.yaml` written beside `_content-batch-assignments.yaml` under `.spec` (never at `output_path`) with top-level `blueprint:`, `output_dir: /[output_path]` and `units:` covering every offer-lane page (custom + every family member + secondary), each carrying `unit_id`/`unit_type: page`/`path`/`spec_path`/`context_paths`/`status`; website lane emits `units: []`
-- [ ] Every manifest unit's `context_paths` names its composition map by class (`custom/<page_id>.json`, `templates/<family>.json`, none for `secondary`), its component `.astro` files when present on disk, plus `meta-lookup.json` only when that file exists on disk — `context_paths: []` when no entry applies
+- [ ] Every manifest unit's `context_paths` names its composition map by class (`custom/<page_id>.json`, `templates/<family>.json`, none for `secondary`) and its component `.astro` files when present on disk — `context_paths: []` when no entry applies
 - [ ] `_content-batch-assignments.candidate.yaml` passed `batch-lane.ts fit` (exit 0) and was published as `_content-batch-assignments.yaml`
 - [ ] No script-lane or review-lane keys appear in the published assignments or manifest
 - [ ] Batch sizes do not exceed `units_per_agent_per_round`

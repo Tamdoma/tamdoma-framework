@@ -79,6 +79,11 @@ export interface DeriveContext {
   misfits: Misfit[];
   reported: Set<string>;
   itemUnits?: Map<Item, WriterUnit>;
+  // The SEO plan row's h1 for this page (leaf h1-from-seo-plan D2): null
+  // when a plan is bound but the route lacks a row or an empty h1 cell,
+  // undefined when no plan is bound at all. A non-empty value is the one
+  // home of the hero H1.
+  planH1?: string | null;
 }
 
 const LONE_LINK = /^\[[^\]]+\]\([^)\s]+\)\s*$/;
@@ -513,9 +518,15 @@ export function deriveBoundEntry(
     report(ctx, 'GROUP_WITHOUT_PROP', allGroupStructures[0].label, undefined);
   }
 
-  // Phase 1: heading-kind props claim H1/H2 units.
+  // Phase 1: heading-kind props claim H1/H2 units. Under a plan, a
+  // hero-role heading prop takes the plan h1 verbatim and claims nothing
+  // (leaf h1-from-seo-plan D2); non-hero heading props are unchanged.
   for (const prop of bound) {
     if (prop.excluded || prop.refs.length === 0 || prop.spec !== 'heading') continue;
+    if (ctx.planH1 !== undefined && ctx.planH1 !== null && ctx.role === 'hero') {
+      values[prop.name] = ctx.planH1;
+      continue;
+    }
     const candidates = candidatesOf.get(prop.name)?.units ?? [];
     const headings = candidates.filter(isLowHeading);
     values[prop.name] = mark(prop.name, headings).map((unit) => unit.text).join('\n');

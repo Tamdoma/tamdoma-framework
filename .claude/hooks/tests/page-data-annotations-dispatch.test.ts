@@ -112,6 +112,9 @@ const WRITER_REL = '.spec/workspaces/website/deliverables/writing/pages/ann-proj
 const COMPOSITIONS_REL = '.spec/workspaces/website/deliverables/design/compositions/ann-proj';
 const COMPONENT_LIBRARY_REL = '.spec/workspaces/website/deliverables/design/components/ann-proj';
 
+const META_MAPPING_REL = '.spec/workspaces/website/deliverables/testing/seo-planning/ann-proj/meta-mapping.md';
+const PLAN_H1 = 'Same-Day Drain Clearing, Guaranteed in Harrison';
+
 const OLD_COPY = 'Drain lines cleared the old way.';
 const NEW_COPY = 'Drain lines cleared the same day, guaranteed.';
 
@@ -165,6 +168,7 @@ async function seedWorkspaceFixture(): Promise<void> {
   // Writer census: one service member plus a secondary unit.
   const secondaryUnit = 'privacy-notice';
   writeFile(SCRATCH, `${WRITER_REL}/manifest.yaml`, yaml.dump({
+    skill: 'write-content',
     units: [
       { unit_id: MEMBER.unitId, unit_type: 'service-page', path: `${MEMBER.unitId}.md`, route: MEMBER.route, status: 'complete' },
       { unit_id: secondaryUnit, unit_type: 'secondary-page', path: `${secondaryUnit}.md`, route: '/privacy-notice', status: 'complete' },
@@ -261,6 +265,20 @@ async function seedWorkspaceFixture(): Promise<void> {
   ].join('\n'));
   writeFile(SCRATCH, `${PROJECT_REL}/src/pages/index.astro`, '<html><body><h1>home</h1></body></html>\n');
 
+  // The SEO plan the site's build binds: hero H1 differs from the writer
+  // `#` text so a build missing the mapping cannot fake the assertions, and
+  // every derived route carries a row because the write-content census halts
+  // without one (leaf h1-from-seo-plan).
+  writeFile(SCRATCH, META_MAPPING_REL, [
+    '## Quick Reference',
+    '',
+    '| Page URL | Title Tag | Meta Description | H1 |',
+    '| --- | --- | --- | --- |',
+    `| ${MEMBER.route} | Plumbing Services | Same-day drain clearing in Harrison | ${PLAN_H1} |`,
+    '| /privacy-notice | Privacy Notice | We collect nothing | Privacy Notice |',
+    '',
+  ].join('\n'));
+
   writeJson(SCRATCH, `${COMPONENT_LIBRARY_REL}/_component-map.json`, {
     $schema: 'component-map-v1',
     components: {
@@ -315,6 +333,7 @@ function writeGateFixture(gateId: string): { handoffRel: string; logDirRel: stri
       writer_content_path: anchored(WRITER_REL),
       composition_maps_path: anchored(COMPOSITIONS_REL),
       component_library_path: anchored(COMPONENT_LIBRARY_REL),
+      meta_mapping_path: anchored(META_MAPPING_REL),
       deliverable_dir: anchored(PROJECT_REL),
     },
     outputs: { log_path: `/${logDirRel}/2026-10-21-gate-run.md` },
@@ -418,6 +437,9 @@ test.serial('the site_annotations repair unit carries the inputs and executes th
   expect(item.writer_content_path).toBe(anchored(WRITER_REL));
   expect(item.composition_maps_path).toBe(anchored(COMPOSITIONS_REL));
   expect(item.component_library_path).toBe(anchored(COMPONENT_LIBRARY_REL));
+  // The SEO plan must reach the repair unit: on a write-content census the
+  // rebuild halts META_MAPPING_REQUIRED without it (leaf h1-from-seo-plan B F1).
+  expect(item.meta_mapping_path).toBe(anchored(META_MAPPING_REL));
   // The repair payload itself passes through untouched: kind plus the
   // envelope-authored findings.
   expect(item.repair?.kind).toBe('site_annotations');
@@ -480,6 +502,7 @@ test.serial('the site_annotations repair unit carries the inputs and executes th
     '--writer-content', writerAbs,
     '--compositions', compositionsAbs,
     '--component-map', path.join(componentLibraryAbs, '_component-map.json'),
+    '--meta-mapping', resolveInput(item.meta_mapping_path),
   ], LANE_ROOT);
   expect(entryRun.stderr + entryRun.stdout).not.toContain('DERIVE_FAILED');
   expect(entryRun.code).toBe(0);
@@ -488,6 +511,8 @@ test.serial('the site_annotations repair unit carries the inputs and executes th
   const derivedAbs: string = path.join(projectAbs, DERIVED_REL);
   const derived = JSON.parse(fs.readFileSync(derivedAbs, 'utf8'));
   expect(derived.sections.hero.content).toBe(NEW_COPY);
+  expect(derived.sections.hero.heading).toBe(PLAN_H1);
+  expect(derived.sections.hero.heading).not.toBe(MEMBER.heading);
   const builtHtml: string = fs.readFileSync(path.join(projectAbs, 'dist', 'services', 'plumbing.html'), 'utf8');
   expect(builtHtml).toContain(NEW_COPY);
   expect(builtHtml).not.toContain(OLD_COPY);
@@ -576,7 +601,7 @@ test('local-business-website binds the producer inputs on site-client-review (B 
   const phaseIndex: number = blueprint.indexOf('site-client-review');
   expect(phaseIndex).toBeGreaterThan(-1);
   const phaseBlock: string = blueprint.slice(phaseIndex, phaseIndex + 2500);
-  for (const key of ['component_library_path', 'bundle_path', 'design_system_path']) {
+  for (const key of ['component_library_path', 'bundle_path', 'design_system_path', 'meta_mapping_path']) {
     expect(phaseBlock).toContain(key);
   }
 });

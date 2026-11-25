@@ -1,5 +1,5 @@
 {
-  "metaLookup": true,
+  "metaMapping": true,
   "families": [
     { "family": "services", "composition": "service.json", "expectStatus": "pass" },
     { "family": "locations", "composition": "location.json", "expectStatus": "pass" },

@@ -103,6 +103,122 @@ const writerPage = (member: ServiceMember): string => [
   '',
 ].join('\n');
 
+// A service page with no writer `#` line anywhere (leaf h1-from-seo-plan):
+// the hero section carries prose and the CTA link only.
+const writerPageNoHash = (member: ServiceMember): string => [
+  '---',
+  'page_type: service',
+  `slug: ${member.unitId}`,
+  `route: ${member.route}`,
+  '---',
+  '',
+  '<!-- section: hero -->',
+  '',
+  member.content,
+  '',
+  '<!-- METADATA -->',
+  '',
+  '## Handoff Notes',
+  '',
+  '- Completed: all sections',
+  '',
+].join('\n');
+
+const customWriterPage = (unitId: string, route: string, withHash: boolean): string => [
+  '---',
+  'page_type: custom',
+  `slug: ${unitId}`,
+  `route: ${route}`,
+  '---',
+  '',
+  '<!-- section: hero-minimal -->',
+  ...(withHash ? [`# Writer heading for ${unitId}`, ''] : []),
+  `Body copy of ${unitId}.`,
+  '',
+  '[Contact us](/contact)',
+  '',
+  '<!-- METADATA -->',
+  '',
+  '## Handoff Notes',
+  '',
+  '- Completed: hero-minimal',
+  '',
+].join('\n');
+
+const customCompositionFor = (unitId: string): Record<string, unknown> => ({
+  $schema: 'composition-v1',
+  pageType: 'CUSTOM',
+  sections: [
+    {
+      order: 1,
+      component: 'comp-hero-service',
+      shape: 'hero',
+      content_source: 'hero-minimal',
+      binding: {
+        consumer_id: 'hero-minimal',
+        sources: ['hero-minimal'],
+        component: 'comp-hero-service',
+        props: { heading: { ref: 'hero-minimal' }, content: { ref: 'hero-minimal' } },
+        shown: ['heading', 'content'],
+      },
+    },
+  ],
+});
+
+const statusWriterPage = (unitId: string, route: string, withHash: boolean): string => [
+  '---',
+  'page_type: custom',
+  `slug: ${unitId}`,
+  `route: ${route}`,
+  '---',
+  '',
+  '<!-- section: hero-minimal -->',
+  ...(withHash ? [`# Writer heading for ${unitId}`, ''] : []),
+  '',
+  'We will call you back shortly.',
+  '',
+  '[Back to the homepage](/)',
+  '',
+  '<!-- METADATA -->',
+  '',
+  '## Handoff Notes',
+  '',
+  '- Completed: hero-minimal',
+  '',
+].join('\n');
+
+const secondaryWriterPage = (unitId: string, route: string, withHash: boolean): string => [
+  '---',
+  'page_type: secondary',
+  `slug: ${unitId}`,
+  `route: ${route}`,
+  '---',
+  '',
+  '<!-- section: legal-body -->',
+  ...(withHash ? [`# Writer heading for ${unitId}`, ''] : []),
+  '',
+  'We collect nothing.',
+  '',
+  '<!-- /section -->',
+  '',
+].join('\n');
+
+// The scratch SEO plan: meta-mapping.md Quick Reference Table form, one row
+// per census route. The seoH1 of a `#`-carrying page always differs from its
+// writer heading so criterion 1 detects the plan winning.
+const seoH1 = (unitId: string): string => `SEO H1 for ${unitId}`;
+
+const metaMappingFor = (routes: { route: string; h1: string }[]): string => [
+  '# SEO Meta Mapping: fixture',
+  '',
+  '## Quick Reference Table',
+  '',
+  '| Page URL | Title Tag | Meta Description | H1 |',
+  '|----------|-----------|------------------|----|',
+  ...routes.map(({ route, h1 }) => `| ${route} | Title for ${route} | Description for ${route}. | ${h1} |`),
+  '',
+].join('\n');
+
 const compositionFor = (members: readonly ServiceMember[], alt: string): Record<string, unknown> => ({
   $schema: 'template-composition-v1',
   templateType: 'service',
@@ -179,18 +295,7 @@ async function makeScenario(members: ServiceMember[], alt: string): Promise<Scen
     ],
   }));
   for (const m of members) writeFile(writer, `${m.unitId}.md`, writerPage(m));
-  writeFile(writer, `${secondaryUnit}.md`, [
-    '---',
-    'page_type: secondary',
-    'slug: privacy-notice',
-    'route: /privacy-notice',
-    '---',
-    '',
-    '# Privacy Notice',
-    '',
-    'We collect nothing.',
-    '',
-  ].join('\n'));
+  writeFile(writer, `${secondaryUnit}.md`, secondaryWriterPage(secondaryUnit, '/privacy-notice', true));
   // The secondary list lives in the composition maps dir
   // (_secondary-units.txt), matching family-membership.ts's --secondary
   // resolution and the prep doc's contract.
@@ -685,5 +790,159 @@ describe('legacy lane: no writer content and no compositions still builds', () =
     ], repoRoot);
     expect(result.code).not.toBe(0);
     expect(result.stderr + result.stdout).toContain('INVALID_INPUT');
+  }, 300000);
+});
+
+// ---------------------------------------------------------------------------
+// h1-from-seo-plan: the SEO plan is the derivation's only H1 input
+// (RED at plan time: --meta-mapping and the plan H1 read do not exist yet)
+// ---------------------------------------------------------------------------
+
+interface H1Scenario extends Scenario {
+  plan: string;
+}
+
+const H1_CUSTOM: readonly { unitId: string; route: string; withHash: boolean }[] = [
+  { unitId: 'about', route: '/about', withHash: true },
+  { unitId: 'gallery', route: '/gallery', withHash: false },
+];
+const H1_STATUS: readonly { unitId: string; route: string; withHash: boolean }[] = [
+  { unitId: 'thank-you', route: '/thank-you', withHash: true },
+  { unitId: 'form-error', route: '/form-error', withHash: false },
+];
+const H1_SECONDARY_NOHASH: { unitId: string; route: string } = { unitId: 'terms', route: '/terms' };
+
+const h1PlanRows = (emptyFor?: string): { route: string; h1: string }[] => {
+  const rows: { route: string; h1: string }[] = [
+    ...MEMBERS.map((m) => ({ route: m.route, h1: seoH1(m.unitId) })),
+    ...H1_CUSTOM.map((p) => ({ route: p.route, h1: seoH1(p.unitId) })),
+    ...H1_STATUS.map((p) => ({ route: p.route, h1: seoH1(p.unitId) })),
+    { route: '/privacy-notice', h1: seoH1('privacy-notice') },
+    { route: H1_SECONDARY_NOHASH.route, h1: seoH1(H1_SECONDARY_NOHASH.unitId) },
+  ];
+  return rows.map((row) => (row.route === emptyFor ? { ...row, h1: '' } : row));
+};
+
+async function makeH1Scenario(): Promise<H1Scenario> {
+  const s: Scenario = await makeScenario(MEMBERS.map((m) => ({ ...m })), 'Licensed plumber repairing a pipe');
+
+  // drains is the family member with no writer `#` line anywhere.
+  writeFile(s.writer, 'drains.md', writerPageNoHash(MEMBERS[1]));
+
+  for (const page of H1_CUSTOM) {
+    writeFile(s.writer, `${page.unitId}.md`, customWriterPage(page.unitId, page.route, page.withHash));
+    writeJson(s.compositions, `custom/${page.unitId}.json`, customCompositionFor(page.unitId));
+  }
+  for (const page of H1_STATUS) {
+    writeFile(s.writer, `${page.unitId}.md`, statusWriterPage(page.unitId, page.route, page.withHash));
+  }
+  writeFile(s.writer, `${H1_SECONDARY_NOHASH.unitId}.md`, secondaryWriterPage(H1_SECONDARY_NOHASH.unitId, H1_SECONDARY_NOHASH.route, false));
+
+  // Rebuild the census with the added units and extend the secondary list.
+  const manifestPath: string = path.join(s.writer, 'manifest.yaml');
+  const manifest = yaml.load(fs.readFileSync(manifestPath, 'utf8')) as { units: Record<string, unknown>[] };
+  for (const page of H1_CUSTOM) {
+    manifest.units.push({ unit_id: page.unitId, unit_type: 'custom-page', path: `${page.unitId}.md`, route: page.route, status: 'complete' });
+  }
+  for (const page of H1_STATUS) {
+    manifest.units.push({ unit_id: page.unitId, unit_type: 'status', path: `${page.unitId}.md`, route: page.route, status: 'complete' });
+  }
+  manifest.units.push({ unit_id: H1_SECONDARY_NOHASH.unitId, unit_type: 'secondary-page', path: `${H1_SECONDARY_NOHASH.unitId}.md`, route: H1_SECONDARY_NOHASH.route, status: 'complete' });
+  fs.writeFileSync(manifestPath, yaml.dump(manifest));
+  fs.writeFileSync(path.join(s.compositions, '_secondary-units.txt'), `privacy-notice\n${H1_SECONDARY_NOHASH.unitId}\n`);
+
+  const plan: string = path.join(s.root, 'plan', 'meta-mapping.md');
+  writeFile(s.root, 'plan/meta-mapping.md', metaMappingFor(h1PlanRows()));
+  return { ...s, plan };
+}
+
+const entryArgsH1 = (s: H1Scenario): string[] => [
+  ...entryArgs(s),
+  '--meta-mapping', s.plan,
+];
+
+const rewritePlan = (s: H1Scenario, emptyFor?: string): void => {
+  fs.writeFileSync(s.plan, metaMappingFor(h1PlanRows(emptyFor)));
+};
+
+describe('h1-from-seo-plan: the SEO plan is the derivation one H1 input', () => {
+  test('criterion 1: every page kind takes the plan h1 in page data, with or without a writer `#` line', async () => {
+    const s: H1Scenario = await makeH1Scenario();
+    const result: RunResult = run(entryArgsH1(s), repoRoot);
+    expect(result.code, 'entry stderr: ' + result.stderr + result.stdout).toBe(0);
+
+    const familyHash = readData(s, 'service/plumbing.json') as { sections: { hero: { heading?: string } } };
+    expect(familyHash.sections.hero.heading).toBe(seoH1('plumbing'));
+    const familyNoHash = readData(s, 'service/drains.json') as { sections: { hero: { heading?: string } } };
+    expect(familyNoHash.sections.hero.heading).toBe(seoH1('drains'));
+
+    const customHash = readData(s, 'pages/about.json') as { sections: Record<string, { heading?: string }> };
+    expect(customHash.sections['hero-minimal'].heading).toBe(seoH1('about'));
+    const customNoHash = readData(s, 'pages/gallery.json') as { sections: Record<string, { heading?: string }> };
+    expect(customNoHash.sections['hero-minimal'].heading).toBe(seoH1('gallery'));
+
+    const statusHash = readData(s, 'pages/thank-you.json') as { hero: { title?: string } };
+    expect(statusHash.hero.title).toBe(seoH1('thank-you'));
+    const statusNoHash = readData(s, 'pages/form-error.json') as { hero: { title?: string } };
+    expect(statusNoHash.hero.title).toBe(seoH1('form-error'));
+
+    const secondaryHash = readData(s, 'pages/privacy-notice.json') as { content?: string };
+    expect(typeof secondaryHash.content).toBe('string');
+    expect(secondaryHash.content!.startsWith(`# ${seoH1('privacy-notice')}`)).toBe(true);
+    expect(secondaryHash.content!).not.toContain('Writer heading for privacy-notice');
+    expect(secondaryHash.content!.split(`# ${seoH1('privacy-notice')}`).length - 1).toBe(1);
+    const secondaryNoHash = readData(s, 'pages/terms.json') as { content?: string };
+    expect(typeof secondaryNoHash.content).toBe('string');
+    expect(secondaryNoHash.content!.startsWith(`# ${seoH1('terms')}`)).toBe(true);
+  }, 300000);
+
+  test('criterion 2: an H1 row edit reaches page data and the built page through the build entry alone', async () => {
+    const s: H1Scenario = await makeH1Scenario();
+    const first: RunResult = run(entryArgsH1(s), repoRoot);
+    expect(first.code, 'initial entry stderr: ' + first.stderr + first.stdout).toBe(0);
+
+    const writerBefore: Buffer = fs.readFileSync(path.join(s.writer, 'plumbing.md'));
+    const replacement: string = 'Replacement Plan H1 for Plumbing';
+    rewritePlan(s);
+    fs.writeFileSync(s.plan, metaMappingFor(h1PlanRows().map((row) =>
+      row.route === '/services/plumbing' ? { ...row, h1: replacement } : row)));
+    const result: RunResult = run(entryArgsH1(s), repoRoot);
+    expect(result.code, 'rerun entry stderr: ' + result.stderr + result.stdout).toBe(0);
+
+    const data = readData(s, 'service/plumbing.json') as { sections: { hero: { heading?: string } } };
+    expect(data.sections.hero.heading).toBe(replacement);
+    const html: string = fs.readFileSync(path.join(s.project, 'dist', 'services', 'plumbing.html'), 'utf8');
+    expect(html).toContain(replacement);
+    expect(html).not.toContain('Plumbing Services in Harrison');
+    expect(fs.readFileSync(path.join(s.writer, 'plumbing.md')).equals(writerBefore), 'writer page touched').toBe(true);
+  }, 300000);
+
+  test('criterion 3: a plan missing a route h1 stops the derivation naming the route, for every page kind', async () => {
+    for (const route of ['/services/plumbing', '/about', '/thank-you', '/privacy-notice']) {
+      const s: H1Scenario = await makeH1Scenario();
+      rewritePlan(s, route);
+      const result: RunResult = run(entryArgsH1(s), repoRoot);
+      expect(result.code, `route ${route}: entry must fail, stderr: ` + result.stderr + result.stdout).not.toBe(0);
+      expect(result.stderr + result.stdout, `route ${route} missing from failure output`).toContain(route);
+    }
+  }, 300000);
+
+  test('criterion 4a: with no plan and a non-write-content manifest, the writer `#` line stays the H1', async () => {
+    const s: Scenario = await makeScenario(MEMBERS.map((m) => ({ ...m })), 'Licensed plumber repairing a pipe');
+    const result: RunResult = run(entryArgs(s), repoRoot);
+    expect(result.code, 'entry stderr: ' + result.stderr + result.stdout).toBe(0);
+    const data = readData(s, 'service/plumbing.json') as { sections: { hero: { heading?: string } } };
+    expect(data.sections.hero.heading).toBe('Plumbing Services in Harrison');
+  }, 300000);
+
+  test('criterion 4b: with no plan and a write-content manifest, the derivation halts naming the manifest', async () => {
+    const s: Scenario = await makeScenario(MEMBERS.map((m) => ({ ...m })), 'Licensed plumber repairing a pipe');
+    const manifestPath: string = path.join(s.writer, 'manifest.yaml');
+    const manifest = yaml.load(fs.readFileSync(manifestPath, 'utf8')) as Record<string, unknown>;
+    manifest.skill = 'write-content';
+    fs.writeFileSync(manifestPath, yaml.dump(manifest));
+    const result: RunResult = run(entryArgs(s), repoRoot);
+    expect(result.code, 'write-content/no-plan entry must fail, stderr: ' + result.stderr + result.stdout).not.toBe(0);
+    expect(result.stderr + result.stdout).toContain('manifest.yaml');
   }, 300000);
 });

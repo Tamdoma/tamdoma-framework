@@ -100,6 +100,9 @@ inputs:
         - key: writer_content_path
           type: path
           description: "Path to writer deliverables folder"
+        - key: meta_mapping_path
+          type: path
+          description: "Path to seo-planning meta-mapping.md (the derivation's only meta input; forwarded as --meta-mapping)"
         - key: analytics_config_path
           type: path
           description: "Path to analytics-config.yaml from arch-create-analytics-config"
@@ -383,7 +386,7 @@ Phase ownership and evidence: [kit/ownership-record.md](kit/ownership-record.md)
 | `prep/derive-page-data` | Derives every resolved page set's data files via `extract-template-family.ts` (families, custom, secondary, status) at the end of website extraction prep. Skips when `offer_slug` is bound. | The local plan needs the data-extraction-prep route's last entry on the website lane. | ordered-only |
 | `prep/forms-provision` | Derives Formspark provision keys for rendered forms, runs the provision integration once, and publishes form-keys.yaml (form-keys-v1) for batch workers — an empty `forms: []` map when no forms render. | The local plan needs the prep/forms-provision route entry before pre-page-gate. | ordered-only |
 | `prep/offer-reservation` | Single-writer reservation of one offer's slug, folders and routes into offers.yaml (offers-v1) before any offer artifact is written. Refuses collisions with other offers or the built site. | Join-mode handoff binds offer_slug before content extraction. | ordered-only |
-| `prep/shared-data-prepass` | Single-writer pre-pass producing all shared data artifacts (navigation, site chrome, canonical datasets, meta-lookup) before any extraction batch runs. | Preparation is needed before bounded batch work. | yes |
+| `prep/shared-data-prepass` | Single-writer pre-pass producing all shared data artifacts (navigation, site chrome, canonical datasets) before any extraction batch runs. | Preparation is needed before bounded batch work. | yes |
 | `targeted/apply-change` | Thin wrapper over the shared focused-change skeleton for existing Astro project edits. | Focused existing-project change without the full build DAG. | no |
 | `targeted/apply-site-annotations` | Apply one built-site Lens snapshot to bounded Astro sources and append proof only after build/regression gates pass. | A site-client-review fix round has a durable annotation snapshot. | no |
 | `targeted/missing-fields` | Repair an extracted content data file that a gate flagged for missing fields; changes only the flagged parts. | A repair unit carries `repair.kind: missing_fields`. | yes |

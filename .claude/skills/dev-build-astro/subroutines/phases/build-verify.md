@@ -51,9 +51,6 @@ inputs:
   - key: ia_path
     type: path
     description: Path to IA deliverable. Used by content-extraction fallback when _navigation-spec.json is absent.
-  - key: meta_mapping_path
-    type: path
-    description: Path to seo-planning meta-mapping.md (authoritative source for meta.title/meta.description)
   - key: schema_recommendations_path
     type: path
     description: Path to seo-planning schema-recommendations.md from Phase 2c/2b (authoritative source for structured-data recommendations when supplied)
@@ -98,6 +95,9 @@ inputs:
     - key: writer_content_path
       type: path
       description: Path to writer deliverables folder
+    - key: meta_mapping_path
+      type: path
+      description: Path to seo-planning meta-mapping.md; forwarded to the build entry as --meta-mapping
 outputs:
   - key: build_report
     type: string
@@ -152,13 +152,15 @@ bun .claude/skills/dev-build-astro/scripts/build-entry.ts \
   [--map-path <site_media_map_path>] \
   [--analytics <analytics_config_path>] \
   [--forms <forms_path>] \
+  [--meta-mapping <meta_mapping_path>] \
   [--embed <note.json>]... \
   [--design-system <design_system_path>]
 ```
 
 Pass `--analytics` and `--forms` only for the files that exist and one
 `--embed` per provider-embed note as in the setup contract, on both the
-`page-assembly-finalize` and `build-verify` routes. Pass `--bundle-root`/
+`page-assembly-finalize` and `build-verify` routes. Pass `--meta-mapping`
+whenever `meta_mapping_path` is bound. Pass `--bundle-root`/
 `--map-path`/`--design-system` only when the matching input is bound. The
 entry runs the CSP compiler itself with `--project <project_path>` immediately
 before the build, discovering any notes written by font setup

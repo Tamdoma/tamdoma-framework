@@ -161,7 +161,7 @@ function runChain(projectRoot: string, workspaceRoot: string, slug: string | nul
   plant(projectRoot, `${dataDir}/navigation.json`, JSON.stringify({ desktop: { items: [] } }));
   plant(projectRoot, `${dataDir}/site-chrome.json`, JSON.stringify({ header: {}, footer: {}, logo: {}, contact: {} }));
   plant(projectRoot, `${dataDir}/service-family-routes.json`, JSON.stringify([]));
-  plant(projectRoot, `${dataDir}/meta-lookup.json`, JSON.stringify({}));
+  plant(projectRoot, `${dataDir}/meta-mapping.md`, '');
   // phases/content-extraction page data
   const pagesDir = scoped ? dataDir : 'src/data';
   const pageFile = scoped ? 'landing' : 'home';
@@ -400,7 +400,7 @@ function runCase(name: string, fixture: Fixture, root: string): void {
     for (const rel of [
       `src/offers/${leg.slug}/data/navigation.json`,
       `src/offers/${leg.slug}/data/site-chrome.json`,
-      `src/offers/${leg.slug}/data/meta-lookup.json`,
+      `src/offers/${leg.slug}/data/meta-mapping.md`,
       `src/offers/${leg.slug}/data/pages/landing.json`,
       `src/offers/${leg.slug}/components/sections/SectionHero.astro`,
       `src/offers/${leg.slug}/styles/offer.css`,

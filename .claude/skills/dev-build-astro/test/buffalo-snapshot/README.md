@@ -24,7 +24,7 @@ Checked-in snapshot of the Buffalo Exterminators deliverables for
   `compositions/manifest.yaml` is deliberately absent (stem gate off).
 - `site-media-map.json` — from `website/public/site-media-map.json`.
 - `_component-map.json` — from `design/components/buffalo-exterminators/`.
-- `meta-lookup.json` — from `website/src/data/shared/meta-lookup.json`.
+- `meta-mapping.md` — the SEO plan meta mapping (plan D9): one Quick Reference row per copied writer page, H1s copied verbatim from each page's `#` line, title/description carried verbatim from the source shared meta data.
 - `members/<family>.json` — `templates/<family>.json` `pages[]` restricted
   to the members whose writer page is copied.
 - `expected-outcomes.yaml` — the locked misfit map: every copied member is

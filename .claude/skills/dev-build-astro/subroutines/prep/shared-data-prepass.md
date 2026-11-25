@@ -5,7 +5,7 @@ version: "1.0.0"
 description: |
   Single-writer pre-pass for content extraction. Produces all shared
   data artifacts before any batch runs: navigation.json, site-chrome.json,
-  derived canonical datasets, and meta-lookup.json.
+  derived canonical datasets.
 inputs:
   required:
     - key: output_path
@@ -22,9 +22,6 @@ inputs:
     - key: ia_path
       type: path
       description: "Path to project IA document (fallback navigation source)"
-    - key: meta_mapping_path
-      type: path
-      description: "Path to seo-planning meta-mapping.md (authoritative source for meta.title/meta.description)"
     - key: design_system_path
       type: path
       description: "Path to design system deliverable. Its recorded logo path overrides the brand-assets lane."
@@ -43,14 +40,14 @@ outputs:
     description: "src/data/shared/site-chrome.json carrying header, footer, logo, and contact chrome"
   - key: shared_datasets
     type: array
-    description: "Paths of generated shared datasets under src/data/shared/ (<projection>.json, <projection>--<variant>.json, meta-lookup.json)"
+    description: "Paths of generated shared datasets under src/data/shared/ (<projection>.json, <projection>--<variant>.json)"
 ---
 
 # Subroutine: prep/shared-data-prepass
 
 ## Purpose
 
-Produce every shared data artifact that page-parallel content extraction consumes. This subroutine is the single writer for `src/data/shared/`: navigation, site chrome, derived canonical datasets, and the meta-mapping lookup. Running it before any batch removes the multi-writer hazard on shared files.
+Produce every shared data artifact that page-parallel content extraction consumes. This subroutine is the single writer for `src/data/shared/`: navigation, site chrome, and derived canonical datasets. Running it before any batch removes the multi-writer hazard on shared files.
 
 ## When to Use
 
@@ -64,7 +61,6 @@ Invoke before any content-extraction batch, in a single-writer context. Page wor
 | `offer_slug` | string | No | Bound offer slug (join mode). When present, all outputs write under `src/offers/<slug>/data/` and `src/data/shared/` stays read-only. |
 | `composition_maps_path` | path | No | Path to composition maps directory (JSON files from design-create-compositions) |
 | `ia_path` | path | No | Path to project IA document (fallback navigation source) |
-| `meta_mapping_path` | path | No | Path to seo-planning meta-mapping.md (authoritative source for meta.title/meta.description) |
 | `design_system_path` | path | No | Path to design system deliverable. Its recorded logo path overrides the brand-assets lane. |
 | `site_media_map_path` | path | No | Committed `site-media-map.json` from `phases/site-media-map`; logo/favicon resolve through its `url` entries |
 | `business_data_path` | path | No | Repo-root shared business data directory; passed through to emit-site-chrome's `--business-root`; absent means the script default applies |
@@ -73,7 +69,7 @@ Invoke before any content-extraction batch, in a single-writer context. Page wor
 
 ### Offer-Scoped Outputs
 
-When `offer_slug` is bound, the offer data root is `src/offers/<slug>/data/` and every output path below resolves under it: navigation goes to `src/offers/<slug>/data/navigation.json`, site chrome to `src/offers/<slug>/data/site-chrome.json`, canonical datasets to `src/offers/<slug>/data/<projection>.json` and `src/offers/<slug>/data/<projection>--<variant>.json`, and the meta lookup to `src/offers/<slug>/data/meta-lookup.json`. `src/data/shared/` is read-only for the offer run: read existing shared artifacts from it when needed, but write nothing there. When `offer_slug` is absent, every path below resolves under `src/data/shared/` exactly as written.
+When `offer_slug` is bound, the offer data root is `src/offers/<slug>/data/` and every output path below resolves under it: navigation goes to `src/offers/<slug>/data/navigation.json`, site chrome to `src/offers/<slug>/data/site-chrome.json`, canonical datasets to `src/offers/<slug>/data/<projection>.json` and `src/offers/<slug>/data/<projection>--<variant>.json`. `src/data/shared/` is read-only for the offer run: read existing shared artifacts from it when needed, but write nothing there. When `offer_slug` is absent, every path below resolves under `src/data/shared/` exactly as written.
 
 ### Step 1: Navigation Structure Extraction
 
@@ -189,21 +185,6 @@ When `composition_maps_path` is provided, read `_vocabulary-manifest.json` after
 
 Run this inside the same single-writer pre-pass window as navigation generation. Page workers MUST NOT rewrite `src/data/shared/<projection>.json` or `src/data/shared/<projection>--<variant>.json`.
 
-### Step 4: Meta-Mapping Lookup Generation
-
-When `meta_mapping_path` is absent, no-op and log `INFO: meta_mapping_path absent - skipping meta-lookup generation`. Do not write `src/data/shared/meta-lookup.json`.
-
-When `meta_mapping_path` is present, parse the seo-planning mapping before page-parallel extraction begins:
-
-1. Parse the markdown Quick Reference Table whose columns are `Page URL`, `Title Tag`, and `Meta Description`.
-2. If the Quick Reference Table is absent, parse the Page-by-Page Mapping tables with `URL`, `Title Tag`, and `Meta Description` rows.
-3. Normalize each route key by lowercasing, stripping fragments, retaining the leading slash, and trimming trailing slashes except `/`.
-4. Write `src/data/shared/meta-lookup.json` as a route-keyed object whose values are `{ "title": "...", "description": "..." }`.
-
-`meta-lookup.json` is a build-time intermediate. Keep the normalization rule in sync with `test-verify/subroutines/verify/meta-content-coverage.md`, which uses the same route-key comparison for render-layer assertions.
-
-Run this inside the same single-writer pre-pass window as navigation generation and canonical dataset generation. Page workers MUST NOT rewrite `src/data/shared/meta-lookup.json`.
-
 ### Step 5: Site Chrome Generation
 
 Write `src/data/shared/site-chrome.json` as a plain JSON document with exactly four top-level keys: `header`, `footer`, `logo`, `contact`.
@@ -258,13 +239,11 @@ Under `src/data/shared/` when unbound, under `src/offers/<slug>/data/` when `off
 - `src/data/shared/navigation.json` — structured navigation
 - `src/data/shared/site-chrome.json` — header, footer, logo, contact chrome
 - `src/data/shared/<projection>.json` / `src/data/shared/<projection>--<variant>.json` — canonical datasets declared by `_vocabulary-manifest.json`
-- `src/data/shared/meta-lookup.json` — route-keyed meta lookup (only when `meta_mapping_path` was provided)
 
 ## Validation Checklist
 
 - [ ] `navigation.json` written and parity-verified against `_navigation-spec.json` (non-fallback path)
 - [ ] All canonical `dataSource` entries produced a dataset file or HALTed with the declared code
-- [ ] `meta-lookup.json` written only when `meta_mapping_path` was provided
 - [ ] `site-chrome.json` carries exactly `header`, `footer`, `logo`, `contact`
 - [ ] Logo src came from the design-system recorded path, the brand-assets lane, or the text-logo fallback — never a hardcoded literal
 - [ ] `contact.offices` written from `locations/*/` records (empty list when none); `footer.contact` absent; scalar `contact.phone`/`contact.address` match `offices[0]` when the list is non-empty
