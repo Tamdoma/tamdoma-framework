@@ -36,7 +36,7 @@ Recheck every finalized page of the network's affected sites plus update-cycle f
 
 ## Procedure
 
-The phase is collect, judge, verdict, rerun — plus an operator decisions step only when the bounded copy cycle halts for answers. The same command runs collect and the acceptance gate; the judgment, verdict and decisions are session work between the runs.
+The phase is collect, judge, verdict, rerun — plus a review-due dispatch when the sealed copy review no longer covers the current pages, and an operator decisions step only when the bounded copy cycle halts for answers. The same command runs collect and the acceptance gate; the judgment, verdict and decisions are session work between the runs.
 
 ### 1. Collect
 
@@ -91,7 +91,15 @@ A `00-network/copy-judgment-state.json` that cannot be parsed or validated halts
 
 The cycle is bounded under the shared HALT Protocol round bound in `/.claude/skills/_shared/common-boilerplate.md#halt-protocol`: each run that routes copy repairs charges one round, at most 2, and a verdict that would route a third wave stops the cycle instead of writing repairs — `VERIFY_COPY_BOUND`, no `repairs.json`, the awaiting set recorded for operator decisions. A kept or new finding that routes to no affected page — every named member a peer — is a residual, and residuals no longer open an operator question: the copy judge closes each one in the verdict itself with a `disposition` recording `choice`, `reason` and `evidence`, which the run persists into the cycle state as a judge decision. A residual finding missing its disposition, or carrying a choice other than `accept` or blank reason/evidence, is a malformed verdict — `VERIFY_COPY_VERDICT_INVALID`, no `repairs.json`. A changed judged entry on a page a recorded accept binds voids it exactly like an operator accept: the finding must be re-presented and re-disposed.
 
-### 5. Decisions
+### 5. Review-due
+
+When collect or a rerun exits 1 naming `VERIFY_COPY_REVIEW_DUE`, the sealed copy-review record no longer covers the current page bodies and the named pages need a fresh review before any verdict work continues. The halt prints each due page as `<site>/<slug>` plus a `unit_ids: <list>` segment, fires only once no script finding occupies the buckets — repairs and finalization always run first — and writes no `repairs.json`. An absent record never halts: nothing was ever checked, so nothing is accused.
+
+Dispatch `write-review-copy` through the canonical Skill lane. The handoff names phase `content-verify` and carries NO `route` key; per `handoff-drafting.md` the overlay's `inputs.unit_ids` is exactly the printed `unit_ids` list, and `writer_brief_path`/`writer_brief_section` match the `content-review` phase inputs — `/.claude/skills/write-satellite-content/kit/quickref.md`, section `Writing brief`. The review edits each due page's body source, reassembles and refinalizes it, and seals the copy-review record as its lane Exit.
+
+After the review's completion, rerun the same gate command as the next step; the review's pass advances nothing on its own — only the rerun's clean verdict closes the gate. A review that fails or stays unfinished leaves the record stale and the next rerun halts `VERIFY_COPY_REVIEW_DUE` again.
+
+### 6. Decisions
 
 If the cycle does halt for operator answers — a bound (`VERIFY_COPY_BOUND`), a voided acceptance or an unanswered awaiting entry (`VERIFY_COPY_RESIDUAL`) — answer each awaiting reference by writing a decisions JSON file and rerunning with it as the third argument:
 
