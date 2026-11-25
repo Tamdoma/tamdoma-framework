@@ -1,0 +1,18 @@
+{
+  "session_id": "d289b214-d229-4c64-937d-1f7d005c2bdb",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/d289b214-d229-4c64-937d-1f7d005c2bdb.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
+  "prompt_id": "6eae2863-4cc1-47ab-a1d4-0afece57d411",
+  "permission_mode": "auto",
+  "agent_id": "a3b2f634c39a75182",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/d289b214-d229-4c64-937d-1f7d005c2bdb/subagents/agent-a3b2f634c39a75182.jsonl",
+  "last_assistant_message": "DONE\nLog: /.spec/development/logs/dev-assemble-batch/2026-11-25-schema-spine-assembly-r1-b1.md\nCoverage: complete",
+  "background_tasks": [],
+  "session_crons": []
+}

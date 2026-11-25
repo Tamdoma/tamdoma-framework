@@ -1,10 +1,12 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ContentBlock from '../components/ContentBlock.astro';
-import { sectionParts } from '../utils/section-content';
+import { normalizePage, sectionParts } from '../utils/section-content';
 import data from '../data/pages/thank-you.json';
 
-const graph = [
+const page = normalizePage(data);
+
+const schemaGraph = [
   {
     '@type': 'Plumber',
     '@id': 'https://spine.example.com/#organization',
@@ -27,11 +29,9 @@ const graph = [
   },
 ];
 
-const jsonLd = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/<\/script/gi, '<\\/script');
-JSON.parse(jsonLd);
-if (/\[[A-Za-z][A-Za-z0-9_ -]*\]/.test(jsonLd)) throw new Error(`Unresolved schema token in JSON-LD for route /thank-you/`);
+const jsonLd: string = JSON.stringify({ '@context': 'https://schema.org', '@graph': schemaGraph }).replace(/<\/script/gi, '<\\/script');
 ---
-<BaseLayout title={data.meta.title} description={data.meta.description} noIndex={true}>
+<BaseLayout title={page.meta.title} description={page.meta.description} noIndex={true}>
   <script type="application/ld+json" set:html={jsonLd} />
-  <ContentBlock {...data.sections.body} blocks={sectionParts(data.sections.body)} className="bg-surface-base text-role-body" />
+  <ContentBlock {...page.sections.body} className="bg-surface-base text-role-body" />
 </BaseLayout>
