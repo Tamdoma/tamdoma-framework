@@ -89,6 +89,19 @@ async function ownsDevLock(lockPath: string, port: number, processGroup: number)
   return group === String(processGroup);
 }
 
+function hasLiveGroupMembers(processGroup: number): boolean {
+  const info = spawnSync("ps", ["-A", "-o", "pgid=", "-o", "stat="], { encoding: "utf8" });
+  if (info.error) throw info.error;
+  if (info.status !== 0) {
+    throw new Error(`ps exited ${info.status} checking process group ${processGroup}: ${info.stderr}`);
+  }
+  const group: string = String(processGroup);
+  return info.stdout.trim().split("\n").some((line: string): boolean => {
+    const [pgid, state]: string[] = line.trim().split(/\s+/);
+    return pgid === group && !/^[ZX]/.test(state);
+  });
+}
+
 function accepts(port: number): Promise<boolean> {
   return new Promise((resolve) => {
     const socket = createConnection({ host: "127.0.0.1", port });
@@ -163,6 +176,8 @@ export async function startLocalEmDash(input: {
       if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error;
     }
     await proc.exited;
+    // The launcher can exit before its descendants, and zombies still have a PGID.
+    while (hasLiveGroupMembers(proc.pid)) await sleep(20);
     await rm(configPath, { force: true });
   };
   const deadline = Date.now() + deadlineMs;
