@@ -1134,3 +1134,124 @@ test('formatPhaseSkillRefusal names both admitted skills', () => {
 });
 
 });
+
+// ============================================================================
+// reviews_with admission helpers (verify-reviews-repairs criterion 1)
+// ============================================================================
+
+describe('reviews-with-admission-helpers', () => {
+
+const SYNTHETIC_WORKSPACE_RW = '__workspace-review-admission__';
+const RW_PACKAGE_DIR = path.join(tempRoot, '.claude', 'workspaces', SYNTHETIC_WORKSPACE_RW);
+const RW_SPEC_DIR = path.join(tempRoot, '.spec', 'workspaces', SYNTHETIC_WORKSPACE_RW);
+const RW_ROOT_STATE_PATH = path.join(tempRoot, '.spec', 'orchestrator', 'state.md');
+
+function rwResetWorkspaceCache(): void {
+  const pathsModule = require('../infrastructure/paths');
+  pathsModule.resetWorkspaceCache();
+}
+
+function rwWriteFile(targetPath: string, content: string): void {
+  fs.mkdirSync(path.dirname(targetPath), { recursive: true });
+  fs.writeFileSync(targetPath, content, 'utf8');
+  rwResetWorkspaceCache();
+}
+
+function rwSetupWorkspace(blueprintBody: string): void {
+  rwWriteFile(RW_ROOT_STATE_PATH, `---
+workspace: ${SYNTHETIC_WORKSPACE_RW}
+---
+
+# Root State
+`);
+  rwWriteFile(
+    path.join(RW_PACKAGE_DIR, 'manifest.yaml'),
+    `name: ${SYNTHETIC_WORKSPACE_RW}
+scope: named
+default_artifact_root: ${SYNTHETIC_WORKSPACE_RW}/
+default_planning_root: .spec/workspaces/${SYNTHETIC_WORKSPACE_RW}/
+`
+  );
+  rwWriteFile(
+    path.join(RW_PACKAGE_DIR, 'blueprints', 'review-admission-fixture.md'),
+    blueprintBody
+  );
+}
+
+function rwTeardownWorkspace(): void {
+  fs.rmSync(RW_PACKAGE_DIR, { recursive: true, force: true });
+  fs.rmSync(RW_SPEC_DIR, { recursive: true, force: true });
+  rwResetWorkspaceCache();
+}
+
+function rwPhaseOf(overrides: Partial<ParsedPhase> = {}): ParsedPhase {
+  return {
+    name: 'content-verify',
+    skill: 'test-gate-skill',
+    checkpoint: false,
+    actor: null,
+    scope: null,
+    parallelizable: false,
+    parallel_with: null,
+    ...overrides
+  };
+}
+
+test('normalizePhase parses and lowercases reviews_with and reviews_route', () => {
+  rwSetupWorkspace(`---
+name: review-admission-fixture
+version: "1.0.0"
+type: blueprint
+workspace_package: ${SYNTHETIC_WORKSPACE_RW}
+workspace_scope: named
+phases:
+  - name: content-verify
+    skill: test-gate-skill
+    checkpoint: false
+    repairs_with: test-repair-batch
+    reviews_with: Test-Review-Copy
+    reviews_route: Satellite
+---
+
+# Review Admission Fixture
+`);
+
+  try {
+    const phases = parseBlueprintPhases('review-admission-fixture');
+    expect(phases, 'Should parse fixture blueprint').not.toBeNull();
+    if (!phases) throw new Error('unreachable');
+    expect(phases[0].reviews_with, 'reviews_with parsed lowercased').toBe('test-review-copy');
+    expect(phases[0].reviews_route, 'reviews_route parsed verbatim').toBe('Satellite');
+  } finally {
+    rwTeardownWorkspace();
+  }
+});
+
+test('phaseAdmitsSkill admits the reviews_with skill and only with the key present', () => {
+  const gate = rwPhaseOf({ repairs_with: 'test-repair-batch', reviews_with: 'test-review-copy' });
+  expect(phaseAdmitsSkill(gate, 'test-review-copy'), 'reviews_with admitted').toBe(true);
+  expect(phaseAdmitsSkill(gate, 'Test-Review-Copy'), 'reviews_with match is case-insensitive').toBe(true);
+  expect(phaseAdmitsSkill(gate, 'test-gate-skill'), 'phase skill still admitted').toBe(true);
+  expect(phaseAdmitsSkill(gate, 'test-repair-batch'), 'repairs_with still admitted').toBe(true);
+  const plain = rwPhaseOf({ repairs_with: 'test-repair-batch' });
+  expect(phaseAdmitsSkill(plain, 'test-review-copy'), 'a phase without reviews_with does not admit the review skill').toBe(false);
+});
+
+test('phaseRouteForSkill returns reviews_route for the reviews_with skill only', () => {
+  const gate = rwPhaseOf({ route: 'verify', repairs_with: 'test-repair-batch', reviews_with: 'test-review-copy', reviews_route: 'satellite' });
+  expect(phaseRouteForSkill(gate, 'test-review-copy'), 'reviews_with skill reads reviews_route').toBe('satellite');
+  expect(phaseRouteForSkill(gate, 'test-gate-skill'), 'phase skill still reads phase.route').toBe('verify');
+  expect(phaseRouteForSkill(gate, 'test-repair-batch'), 'repairs_with reads no route').toBeUndefined();
+  const noReviewRoute = rwPhaseOf({ route: 'verify', reviews_with: 'test-review-copy' });
+  expect(phaseRouteForSkill(noReviewRoute, 'test-review-copy'), 'absent reviews_route yields undefined').toBeUndefined();
+});
+
+test('formatPhaseSkillRefusal names the reviews_with skill beside repairs_with', () => {
+  const gate = rwPhaseOf({ repairs_with: 'test-repair-batch', reviews_with: 'test-review-copy' });
+  const refusal = formatPhaseSkillRefusal(gate);
+  expect(refusal.includes('test-gate-skill'), 'refusal names phase skill').toBe(true);
+  expect(refusal.includes('test-repair-batch'), 'refusal names repairs_with').toBe(true);
+  expect(refusal.includes('test-review-copy'), 'refusal names reviews_with').toBe(true);
+});
+
+});

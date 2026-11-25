@@ -40,6 +40,8 @@ interface BlueprintPhase {
   parallelizable?: boolean;
   'parallel-with'?: string;
   repairs_with?: string;
+  reviews_with?: string;
+  reviews_route?: string;
   inputs?: Record<string, string>;
 }
 
@@ -54,7 +56,7 @@ interface RegistryRow {
 
 // Field order in these literals must match the object normalizePhase builds:
 // name, skill, route, checkpoint, actor, scope, parallelizable, parallel-with,
-// repairs_with, inputs.
+// repairs_with, reviews_with, reviews_route, inputs.
 const expectedPhasesV2: BlueprintPhase[] = [
   { name: 'foundation-init', skill: 'arch-plan-satellite-network', route: 'init', checkpoint: false, actor: 'system' },
   { name: 'network-research', skill: 'arch-discover-providers', route: 'default', checkpoint: false },
@@ -63,7 +65,7 @@ const expectedPhasesV2: BlueprintPhase[] = [
   { name: 'content-writing', skill: 'write-satellite-batch', checkpoint: false, parallelizable: true },
   { name: 'content-finalize', skill: 'write-satellite-content', route: 'finalize', checkpoint: false },
   { name: 'content-review', skill: 'write-review-copy', route: 'satellite', checkpoint: false, inputs: { writer_brief_path: '/.claude/skills/write-satellite-content/kit/quickref.md', writer_brief_section: 'Writing brief' } },
-  { name: 'content-verify', skill: 'write-satellite-content', route: 'verify', checkpoint: false, repairs_with: 'write-satellite-batch' },
+  { name: 'content-verify', skill: 'write-satellite-content', route: 'verify', checkpoint: false, repairs_with: 'write-satellite-batch', reviews_with: 'write-review-copy', reviews_route: 'satellite' },
   { name: 'network-photo-gate', skill: 'dev-render-satellite', route: 'photo-gate', checkpoint: false },
   { name: 'network-homepage-design', skill: 'design-satellite-homepage', route: 'default', checkpoint: false, parallelizable: true },
   { name: 'network-build', skill: 'dev-render-satellite', route: 'default', checkpoint: false },
@@ -313,6 +315,8 @@ function normalizePhase(phase: BlueprintPhase): BlueprintPhase {
     ...(phase.parallelizable === undefined ? {} : { parallelizable: phase.parallelizable }),
     ...(phase['parallel-with'] === undefined ? {} : { 'parallel-with': phase['parallel-with'] }),
     ...(phase.repairs_with === undefined ? {} : { repairs_with: phase.repairs_with }),
+    ...(phase.reviews_with === undefined ? {} : { reviews_with: phase.reviews_with }),
+    ...(phase.reviews_route === undefined ? {} : { reviews_route: phase.reviews_route }),
     ...(phase.inputs === undefined ? {} : { inputs: phase.inputs })
   };
 }

@@ -140,6 +140,27 @@ beforeAll(() => {
     ''
   ].join('\n'));
 
+  // verify-reviews-repairs criterion 3: a gate phase carrying reviews_with
+  // beside repairs_with, so close coverage extends over the review records.
+  writeBlueprint('test-adv-review.md', [
+    'blueprint: test-adv-review',
+    'workspace_package: global',
+    'workspace_scope: global',
+    'artifact_root: testing/',
+    'planning_root: /testing/plans/',
+    'phases:',
+    '  - name: units',
+    '    skill: test-pa-worker',
+    '    parallelizable: true',
+    '  - name: review',
+    '    skill: test-pa-gate',
+    '    repairs_with: test-pa-repair',
+    '    reviews_with: test-pa-reviewer',
+    '  - name: done',
+    '    skill: test-pa-worker',
+    ''
+  ].join('\n'));
+
   writeBlueprint('test-adv-cohort.md', [
     'blueprint: test-adv-cohort',
     'workspace_package: global',
@@ -4061,4 +4082,125 @@ test('C2: decide\'s sweep lists every deleted record\'s evidence, records of oth
   expect(readHookState(true).skill_dispatches ?? {}, 'swept records deleted').toEqual({});
   expect([...close.closingRoots].sort(), 'decision carries the swept records\' declared roots').toEqual(['held-out/a1', 'held-out/a3']);
   expect(held, 'close stages no hold entries').toEqual({});
+});
+
+// ============================================================================
+// reviews_with close coverage (verify-reviews-repairs criterion 3): a record
+// of the phase's reviews_with skill opened in this entry joins the close:
+// unfinished it refuses, failed it refuses, its effort failure refuses, and
+// a completed one never blocks either close shape.
+// ============================================================================
+
+// One clean latest gate record accepted by an empty bound repairs.json.
+function seedAcceptedReviewGate(gateId: string, openedAt: number): { abs: string; handoff: Record<string, any>; key: string } {
+  const reportDir = '/.spec/testing/gates/rev-' + gateId;
+  const g = seedRecord('test-pa-gate', 'review', 'test-adv-review', {
+    reportDir,
+    record: { opened_at: openedAt, completed_at: openedAt + 1 }
+  });
+  writeRepairs(path.join(TEST_SPEC_ROOT, 'testing/gates/rev-' + gateId), g.handoff.id, [], 'test-adv-review');
+  return g;
+}
+
+test('reviews_with close: a clean completed review record never blocks the plain gate close', () => {
+  resetAll();
+  blueprintState('test-adv-review', 'review', 1);
+  const enteredAt = readState().phaseEnteredAt;
+  seedRecord('test-pa-reviewer', 'review', 'test-adv-review', {
+    record: { opened_at: enteredAt + 10, completed_at: enteredAt + 11 }
+  });
+  const g = seedAcceptedReviewGate('plain-1', enteredAt + 20);
+  const outcome = runDecide({ from: 'review', gateHandoff: specRef(g.abs) });
+  expect(outcome.status, 'advanced: ' + JSON.stringify(outcome)).toBe('advanced');
+  expect(outcome.to).toBe('done');
+});
+
+test('reviews_with close: an unfinished review record refuses naming the unfinished review', () => {
+  resetAll();
+  blueprintState('test-adv-review', 'review', 1);
+  const enteredAt = readState().phaseEnteredAt;
+  const review = seedRecord('test-pa-reviewer', 'review', 'test-adv-review', {
+    record: {
+      opened_at: enteredAt + 10,
+      completed_at: undefined,
+      agent_id: 'agent-review-blocked',
+      suspended_stop: { at: Date.now(), conditions: [] },
+      tool_use_id: 'tu-review-unfinished'
+    }
+  });
+  const g = seedAcceptedReviewGate('unfin-1', enteredAt + 20);
+  const outcome = runDecide({ from: 'review', gateHandoff: specRef(g.abs) });
+  expect(outcome.status, 'the blocked re-review stops the close').toBe('refused');
+  expect(outcome.message).toContain(specRef(review.abs));
+  expect(outcome.message).toContain('unfinished');
+  expect(outcome.message).toContain('agent-review-blocked');
+  expect(outcome.message).toContain('still running');
+  expect(outcome.message).toContain('recheck-completion.ts');
+});
+
+test('reviews_with close: a failed review record refuses through the failure scan', () => {
+  resetAll();
+  blueprintState('test-adv-review', 'review', 1);
+  const enteredAt = readState().phaseEnteredAt;
+  seedRecord('test-pa-reviewer', 'review', 'test-adv-review', {
+    facts: [{ unit_id: 'u1', result: 'failed' }],
+    record: { opened_at: enteredAt + 10, completed_at: enteredAt + 11, failure_evidence: 'residue coverage in review log' }
+  });
+  const g = seedAcceptedReviewGate('fail-1', enteredAt + 20);
+  const outcome = runDecide({ from: 'review', gateHandoff: specRef(g.abs) });
+  expect(outcome.status, 'a failed review record refuses the close').toBe('refused');
+  expect(outcome.message).toMatch(/failure_evidence|failed record/);
+});
+
+test('reviews_with close: an effort failure keyed to the review dispatch refuses', () => {
+  resetAll();
+  blueprintState('test-adv-review', 'review', 1);
+  const enteredAt = readState().phaseEnteredAt;
+  const review = seedRecord('test-pa-reviewer', 'review', 'test-adv-review', {
+    record: { opened_at: enteredAt + 10, completed_at: undefined, tool_use_id: 'tu-review-effort' }
+  });
+  const reviewRecord = dispatches()[review.key];
+  setHookField((s: any) => {
+    s.effort_failures = s.effort_failures || {};
+    s.effort_failures['session-adv:tu-review-effort'] = {
+      skill: 'test-pa-reviewer', phase: 'review', handoff_path: reviewRecord.handoff_path,
+      status: 'mismatch', record_id: 'ev-review-1'
+    };
+  });
+  const g = seedAcceptedReviewGate('effort-1', enteredAt + 20);
+  const outcome = runDecide({ from: 'review', gateHandoff: specRef(g.abs) });
+  expect(outcome.status, 'the review effort failure refuses the close').toBe('refused');
+  expect(outcome.message).toContain('effort_failures');
+});
+
+test('reviews_with close: the failed-repair cycle closes beside the completed review record', () => {
+  resetAll();
+  blueprintState('test-adv-review', 'review', 1);
+  const enteredAt = readState().phaseEnteredAt;
+  // Failed gate-1: superseded by the clean rerun below.
+  const g1 = seedRecord('test-pa-gate', 'review', 'test-adv-review', {
+    reportDir: '/.spec/testing/gates/rev-cycle-g1',
+    record: { opened_at: enteredAt + 10, completed_at: enteredAt + 11, failure_evidence: 'gate run 1 failed' }
+  });
+  writeRepairs(path.join(TEST_SPEC_ROOT, 'testing/gates/rev-cycle-g1'), g1.handoff.id, [
+    { unit_id: 'u1', path: 'u1.txt', kind: 'fix', items: ['paragraph_drift: drift'] }
+  ], 'test-adv-review');
+  // Failed repair-lane record: frozen envelope ties it to gate-1.
+  const frozenDir = path.join(TEST_SPEC_ROOT, 'testing/gates/rev-cycle-g1', 'frozen');
+  fs.mkdirSync(frozenDir, { recursive: true });
+  const frozenAbs = path.join(frozenDir, g1.handoff.id + '.repairs.json');
+  fs.copyFileSync(path.join(TEST_SPEC_ROOT, 'testing/gates/rev-cycle-g1', 'repairs.json'), frozenAbs);
+  seedRecord('test-pa-repair', 'review', 'test-adv-review', {
+    manifestPath: '/.spec/testing/gates/rev-cycle-g1/frozen/' + g1.handoff.id + '.repairs.json',
+    record: { opened_at: enteredAt + 12, completed_at: enteredAt + 13, failure_evidence: 'repair worker HALT' }
+  });
+  // The blocked re-review: dispatched under content-verify, completed clean.
+  seedRecord('test-pa-reviewer', 'review', 'test-adv-review', {
+    record: { opened_at: enteredAt + 14, completed_at: enteredAt + 15 }
+  });
+  // Accepted gate-2: latest, clean, empty bound repairs.
+  const g2 = seedAcceptedReviewGate('cycle-g2', enteredAt + 20);
+  const outcome = runDecide({ from: 'review', gateHandoff: specRef(g2.abs) });
+  expect(outcome.status, 'the repair cycle closes beside the completed review: ' + JSON.stringify(outcome)).toBe('advanced');
+  expect(outcome.to).toBe('done');
 });

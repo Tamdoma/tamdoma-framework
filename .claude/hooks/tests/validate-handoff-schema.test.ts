@@ -7226,3 +7226,96 @@ describe('edit-evidence source_files (page-data-build-entry)', () => {
     expectSourceFilesError(result.errors);
   });
 });
+
+// verify-reviews-repairs criterion 1: a write-review-copy handoff naming
+// content-verify with no route passes validation once the phase declares
+// reviews_with/reviews_route; a phase without the keys refuses admission.
+describe('handoff-schema-reviews-with-admission', () => {
+  const reviewsSourceRoot = path.resolve(__dirname, '../../..');
+  let reviewsProject: TempProjectRoot;
+
+  beforeAll(() => {
+    reviewsProject = createTempProjectRoot('handoff-schema-reviews-with-');
+    copyClaudeMirror(reviewsSourceRoot, reviewsProject.root);
+    resetRepoRootCache();
+  });
+
+  function writeReviewsState(phase: string, index: number): void {
+    ensureSpecExists();
+    const rootTarget = rootSpecPath('orchestrator', 'state.md');
+    fs.mkdirSync(path.dirname(rootTarget), { recursive: true });
+    fs.writeFileSync(rootTarget, '---\nworkspace: seo\n---\n\n# Root State\n', 'utf8');
+    const wsTarget = rootSpecPath('workspaces', 'seo', 'orchestrator', 'state.md');
+    fs.mkdirSync(path.dirname(wsTarget), { recursive: true });
+    fs.writeFileSync(wsTarget, [
+      '---',
+      'mode: blueprint',
+      'blueprint: satellite-network-v2',
+      'phase: ' + phase,
+      'current_phase_index: ' + index,
+      'phase_entered_at: ' + Date.now(),
+      'blueprint_bindings:',
+      '  network_id: net-2026-09',
+      'selected_extension_ids: []',
+      '---',
+      '',
+      '# state',
+      ''
+    ].join('\n'), 'utf8');
+    resetWorkspaceCache();
+  }
+
+  function writeInputFiles(): Record<string, string> {
+    const brief = rootSpecPath('testing', 'reviews-with', 'writer-brief.md');
+    fs.mkdirSync(path.dirname(brief), { recursive: true });
+    fs.writeFileSync(brief, '# Writing brief\n', 'utf8');
+    const prev = rootSpecPath('testing', 'reviews-with', 'prev-handoff.json');
+    fs.writeFileSync(prev, JSON.stringify({ id: 'prev-1' }) + '\n', 'utf8');
+    const own = rootSpecPath('testing', 'reviews-with', 'review-handoff.json');
+    fs.writeFileSync(own, JSON.stringify({ id: 'review-1' }) + '\n', 'utf8');
+    return {
+      writer_brief_path: '/.spec/testing/reviews-with/writer-brief.md',
+      previous_phase_handoff_path: '/.spec/testing/reviews-with/prev-handoff.json',
+      phase_handoff_path: '/.spec/testing/reviews-with/review-handoff.json'
+    };
+  }
+
+  function reviewHandoff(inputs: Record<string, string>, phase: string): Record<string, unknown> {
+    return {
+      $schema: 'handoff-v1',
+      id: 'review-cv-1',
+      skill: 'write-review-copy',
+      mode: 'blueprint',
+      blueprint: 'satellite-network-v2',
+      phase,
+      objective: 'Re-review the repaired satellite copy.',
+      inputs: {
+        ...inputs,
+        writer_brief_section: 'Writing brief',
+        unit_ids: ['site-1/home']
+      },
+      outputs: {
+        deliverable_dir: '/.spec/testing/reviews-with/out/',
+        log_path: '/.spec/workspaces/seo/logs/writing/write-review-copy/2026-11-25-review-cv-1.md'
+      },
+      user_confirmation: { proceed: true }
+    };
+  }
+
+  test('a write-review-copy handoff on content-verify with no route passes validation', () => {
+    writeReviewsState('content-verify', 8);
+    const inputs = writeInputFiles();
+    const handoff = reviewHandoff(inputs, 'content-verify');
+    expect(handoff.route, 'the handoff carries no route key').toBeUndefined();
+    const result = validateHandoffSchema(handoff, 'write-review-copy');
+    expect(result.valid, `handoff should validate, got errors: ${result.errors.join('; ')}`).toBe(true);
+  });
+
+  test('a write-review-copy handoff on content-writing is refused skill-not-allowed-in-phase', () => {
+    writeReviewsState('content-verify', 8);
+    const inputs = writeInputFiles();
+    const result = validateHandoffSchema(reviewHandoff(inputs, 'content-writing'), 'write-review-copy');
+    expect(result.valid, 'a phase without reviews_with refuses the review skill').toBe(false);
+    expect(result.errors.some((error: string) => error.includes('skill-not-allowed-in-phase')), 'refusal is skill-not-allowed-in-phase: ' + result.errors.join('; ')).toBe(true);
+  });
+});

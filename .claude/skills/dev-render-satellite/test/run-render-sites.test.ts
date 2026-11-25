@@ -393,6 +393,39 @@ describe("dev-render-satellite e2e", () => {
 		expect(result.treeAfterHalt).toEqual(result.treeBeforeHalt);
 	}, 300_000);
 
+	test("a stale copy-review entry halts the build with SATELLITE_COPY_REVIEW_DUE, tree byte-identical", () => {
+		// verify-reviews-repairs criterion 5: the record covers every seeded
+		// page except site-1/home, whose entry is wrong; the build refuses
+		// naming exactly that page before any ledger write.
+		const { result } = runChild("copy-review-due", [
+			"--rerender",
+			"--copy-review-stale",
+			"site-1:home",
+		]);
+		expect(result.first.ok).toBe(true);
+		expect(result.second?.ok).toBe(false);
+		expect(result.second?.code).toBe("SATELLITE_COPY_REVIEW_DUE");
+		expect(result.second?.message).toContain("site=site-1");
+		expect(result.second?.message).toContain("page=home");
+		expect(result.second?.message).toContain("rebind=content-review");
+		expect(result.treeAfterHalt).toEqual(result.treeBeforeHalt);
+	}, 300_000);
+
+	test("no copy-review record renders clean: the no-record route is untouched", () => {
+		// verify-reviews-repairs lock 8a: the seeded network carries no
+		// 00-network/copy-review.json (prep never ran inside this fixture), so
+		// the build proceeds unchanged — same as the full-render e2e, asserted
+		// here explicitly for the record-absent leg.
+		const { root, result } = runChild("copy-review-absent");
+		expect(result.first.ok).toBe(true);
+		expect(
+			existsSync(
+				join(root, "seo", "satellite-network", NETWORK_ID, "00-network", "copy-review.json"),
+			),
+			"the seeded network carries no copy-review record",
+		).toBe(false);
+	}, 300_000);
+
 	test("text gate: body and late-source refusals write nothing; the repaired body builds", () => {
 		// network-text-gates F6/criteria 1+5: on the real rendered network a
 		// cross-site body repeat and a missing required late source both halt

@@ -352,3 +352,29 @@ test('string approval_skill validates at the current schema version', () => {
   expect(result.allowed, 'string approval_skill validates: ' + result.message).toBe(true);
 });
 
+
+// verify-reviews-repairs criterion 1: the real satellite-network-v2 blueprint
+// declares reviews_with/reviews_route on content-verify and validates.
+test('satellite-network-v2 validates with reviews_with and reviews_route on content-verify', () => {
+  const blueprintPath = path.join(process.cwd(), '.claude/workspaces/seo/blueprints/satellite-network-v2.md');
+  const content = fs.readFileSync(blueprintPath, 'utf8');
+  const result = validateYamlFrontmatter(blueprintPath, content);
+  expect(result.allowed, 'satellite-network-v2 validates: ' + result.message).toBe(true);
+  const fm = content.match(/^---\n([\s\S]*?)\n---/);
+  expect(fm, 'frontmatter present').not.toBeNull();
+  const text = fm![1];
+  const verifyBlock = text.split(/\n  - name: /).find((block) => block.startsWith('content-verify'));
+  expect(verifyBlock, 'content-verify phase block present').toBeDefined();
+  expect(verifyBlock, 'content-verify declares reviews_with write-review-copy').toContain('reviews_with: write-review-copy');
+  expect(verifyBlock, 'content-verify declares reviews_route satellite').toContain('reviews_route: satellite');
+});
+
+test('a misspelled reviews_with key is rejected as an unknown phase field', () => {
+  const blueprintPath = path.join(process.cwd(), '.claude/workspaces/seo/blueprints/satellite-network-v2.md');
+  const content = fs.readFileSync(blueprintPath, 'utf8');
+  const typo = content.replace('reviews_with: write-review-copy', 'reviews_wth: write-review-copy');
+  expect(typo, 'the replacement applied').not.toBe(content);
+  const result = validateYamlFrontmatter(blueprintPath, typo);
+  expect(result.allowed, 'typo key refused').toBe(false);
+  expect(result.message, 'refusal names the unknown field').toContain('reviews_wth');
+});

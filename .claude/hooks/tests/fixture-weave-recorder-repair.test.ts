@@ -719,3 +719,54 @@ mock.module(replayPath, () => ({ ...replay,
   expect(fs.existsSync(scratchRoot(result.stdout))).toBe(false);
   expect(fixtureBytes(root)).toEqual(before);
 }, 30_000);
+
+// verify-reviews-repairs criterion 6 second half: the recorder end to end
+// with verify-network.ts unmocked — a real gate over the recorded network.
+// Only the copy judgment session is mocked (writing the pass verdict bound
+// to the evidence sha the real gate just wrote); prep creates the record
+// and the skip seal fills it, so the consumer copy-review.json ends with
+// real entries keyed <site>/<slug>.
+test('recorder with real verify-network leaves a sealed copy-review record', (): void => {
+  const root: string = recordingFixture(`
+const tracePath: string = path.join(repo, '.claude/workflow/scripts/lib/session-trace.ts');
+const traceModule = await import(tracePath);
+mock.module(tracePath, () => ({ ...traceModule, checkChildTier: () => ({ pass: true, failure: null }) }));
+mock.module(replayPath, () => ({ ...replay,
+  advanceChecked: (cwd: string, from: string, _flag: string, _arg: string, to: string) => replay.advanceOrdinary(cwd, from, to),
+  runBatchChunk: async () => { recordEvent('batch'); return []; },
+  runRepairSession: refuseLaunch,
+  launchChecked: async (launch: { consumer: string }) => {
+    recordEvent('judgment');
+    const network: string = replay.consumerPaths(launch.consumer, 'fixture-network-2026-q1').artifactRoot;
+    const evidenceFile: string = path.join(network, '00-network/copy-evidence.json');
+    const evidence = JSON.parse(fs.readFileSync(evidenceFile, 'utf8')) as { evidence_sha256?: string };
+    fs.writeFileSync(path.join(network, '00-network/copy-verdict.json'), JSON.stringify({
+      _schema_version: '1.0.0',
+      verdict: 'pass',
+      bound_evidence_sha256: evidence.evidence_sha256,
+      provenance: 'hand-written',
+      findings: [],
+    }, null, 2) + '\\n');
+    const transcript: string = path.join(launch.consumer, 'judgment.jsonl');
+    fs.writeFileSync(transcript, '');
+    const capture: string = path.join(launch.consumer, '.temp/hook-capture');
+    fs.mkdirSync(capture, { recursive: true });
+    fs.writeFileSync(path.join(capture, 'result-copy-proof.json'), JSON.stringify({ total_cost_usd: 0.01 }));
+    return { argv: [], cwd: launch.consumer, session_id: 'copy-proof', dispatches: [{
+      session_id: 'copy-proof', skill: 'write-satellite-content', handoff_path: '', tool_use_id: 'copy-proof-tool',
+      agent_id: 'copy-proof-agent', child_transcript_path: transcript, dispatched_at: '', stopped_at: '',
+    }] };
+  },
+}));
+`);
+  const result: ReturnType<typeof runRecorder> = runRecorder(root, 'site-3/our-story', ['--max-sessions', '4']);
+  expect(result.stderr).toBe('');
+  expect(result.code).toBe(0);
+  // The scratch consumer is removed after the run, so the proof rides the
+  // seal command's own stdout line: seal-copy-review prints COPY_REVIEW_SEALED
+  // <n> only after writing n entries keyed <site>/<slug> through the real
+  // proof chain (check passes, DONE+complete log, evidence check per page).
+  const sealLines: string[] = result.stdout.split('\n').filter((line) => line.startsWith('COPY_REVIEW_SEALED '));
+  expect(sealLines.length, 'the skip seal ran at least once: ' + result.stdout.slice(-800)).toBeGreaterThan(0);
+  expect(sealLines.some((line) => /COPY_REVIEW_SEALED [1-9]/.test(line)), 'the seal wrote a non-empty entry set: ' + sealLines.join(' | ')).toBe(true);
+}, 120_000);

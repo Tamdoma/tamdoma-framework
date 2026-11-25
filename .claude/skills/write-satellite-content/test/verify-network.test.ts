@@ -2836,6 +2836,120 @@ describe('verify-network', () => {
       expect(bound.stderr).toContain('VERIFY_COPY_BOUND');
     }
 
+    // verify-reviews-repairs criterion 2: before the verdict is even loaded,
+    // a network whose review record exists but fails to cover a current page
+    // body halts VERIFY_COPY_REVIEW_DUE with the phase inputs printed; an
+    // absent record proceeds in silence; findings run first.
+    function writeCopyReviewRecord(repo: RepoFixture, entries: Record<string, string>): void {
+      writeJson(path.join(repo.artifact, '00-network', 'copy-review.json'), {
+        _schema_version: '1.0.0',
+        entries: Object.fromEntries(Object.entries(entries).map(([key, bodySha256]) => [
+          key,
+          { body_sha256: bodySha256, handoff_id: 'live-content-review-1', log_path: '/.spec/workspaces/seo/logs/writing/write-review-copy/review.md' }
+        ]))
+      });
+    }
+
+    function copyReviewPath(repo: RepoFixture): string {
+      return path.join(repo.artifact, '00-network', 'copy-review.json');
+    }
+
+    test('R1 a stale review entry halts VERIFY_COPY_REVIEW_DUE naming only the due pages', async () => {
+      const repo = makeRepo();
+      copyRepo(repo);
+      const handoff = writeGateHandoff(repo);
+      // No record: the first collect proceeds to the verdict gate without a review-due line.
+      const collect = await runVerifyOnce(repo, handoff);
+      expect(collect.code, 'collect: ' + collect.stderr).toBe(1);
+      expect(collect.stderr).toContain('VERIFY_COPY_VERDICT_MISSING');
+      expect(collect.stderr).not.toContain('VERIFY_COPY_REVIEW_DUE');
+      // A record with site-2 sealed correct and site-1 wrong halts naming only site-1.
+      writeCopyReviewRecord(repo, {
+        'site-1/page-01': hash('never-the-body'),
+        'site-2/page-01': pageHash(repo, 'site-2', 'page-01')
+      });
+      const halted = await runVerifyOnce(repo, handoff);
+      expect(halted.code, 'halted exit: ' + halted.stderr).toBe(1);
+      expect(halted.stderr).toContain('VERIFY_COPY_REVIEW_DUE');
+      expect(halted.stderr).toContain('site-1/page-01');
+      expect(halted.stderr, 'the correctly sealed page stays out of the halt').not.toContain('site-2/page-01');
+      expect(halted.stderr).toContain('unit_ids: site-1/page-01');
+      expect(halted.stderr).not.toContain('VERIFY_COPY_VERDICT_MISSING');
+      expect(halted.stderr).not.toContain('COPY_VERDICT_STALE');
+      // Nothing was emitted and no copy state was written.
+      expect(fs.existsSync(path.join(repo.control, 'verify', 'gate-1', 'repairs.json'))).toBe(false);
+      expect(fs.existsSync(copyStatePath(repo))).toBe(false);
+      // Correcting the entry passes the review check and returns to the verdict gate.
+      writeCopyReviewRecord(repo, {
+        'site-1/page-01': pageHash(repo, 'site-1', 'page-01'),
+        'site-2/page-01': pageHash(repo, 'site-2', 'page-01')
+      });
+      const missing = await runVerifyOnce(repo, handoff);
+      expect(missing.stderr).not.toContain('VERIFY_COPY_REVIEW_DUE');
+      expect(missing.stderr).toContain('VERIFY_COPY_VERDICT_MISSING');
+      writeVerdict(repo, 'pass', []);
+      const passed = await runVerifyOnce(repo, handoff);
+      expect(passed.code, 'sealed network passes: ' + passed.stderr).toBe(0);
+      // Deleting the record returns the gate to the no-record path.
+      fs.rmSync(copyReviewPath(repo));
+      writeVerdict(repo, 'pass', []);
+      const noRecord = await runVerifyOnce(repo, writeGateHandoff(repo, 'gate-2'));
+      expect(noRecord.stderr).not.toContain('VERIFY_COPY_REVIEW_DUE');
+      expect(noRecord.code, 'no-record network passes: ' + noRecord.stderr).toBe(0);
+    });
+
+    test('R2 the review-due halt waits while findings occupy the buckets', async () => {
+      const repo = makeRepo();
+      copyRepo(repo);
+      const handoff = writeGateHandoff(repo);
+      writeCopyReviewRecord(repo, {
+        'site-1/page-01': hash('never-the-body'),
+        'site-2/page-01': pageHash(repo, 'site-2', 'page-01')
+      });
+      // A corrupt page file lands a page_unreadable finding in the buckets.
+      writeFile(
+        path.join(contentDir(repo, 'site-1'), 'pages', 'page-01.md'),
+        '---\nkind: [broken\n---\nbody\n'
+      );
+      const result = await runVerifyOnce(repo, handoff);
+      expect(result.code, 'findings run: ' + result.stderr).toBe(0);
+      expect(result.stderr).not.toContain('VERIFY_COPY_REVIEW_DUE');
+      expect(readRepairs(repo).repairs.some((entry) => entry.unit_id === 'site-1/page-01')).toBe(true);
+    });
+
+    // verify-reviews-repairs criterion 4: every copy-finding item routed to a
+    // page lands in its repair brief as structured data: the judge direction,
+    // the page's own passage, and the colliding members with theirs.
+    test('R3 routed copy findings land in the repair brief copy_findings field', async () => {
+      const repo = makeRepo();
+      copyRepo(repo);
+      const handoff = writeGateHandoff(repo);
+      const finding = {
+        finding: 'same opening framing',
+        pages: [COLLIDING('site-1', 'page-01', 'site-1 field notes'), COLLIDING('site-2', 'page-01', 'site-2 field notes')]
+      };
+      const routed = await firstWave(repo, handoff, finding);
+      expect(routed.code, 'routed wave: ' + routed.stderr).toBe(0);
+      for (const [siteId, other] of [['site-1', 'site-2'], ['site-2', 'site-1']] as const) {
+        const briefPath = path.join(contentDir(repo, siteId), 'briefs', 'repairs', 'page-01.json');
+        expect(fs.existsSync(briefPath), `repair brief exists for ${siteId}`).toBe(true);
+        const brief = JSON.parse(fs.readFileSync(briefPath, 'utf8')) as Record<string, unknown>;
+        const copyFindings = brief.copy_findings as Record<string, unknown>[] | undefined;
+        expect(Array.isArray(copyFindings), `${siteId} brief carries copy_findings`).toBe(true);
+        expect(copyFindings).toHaveLength(1);
+        const item = copyFindings![0];
+        expect(item.finding, 'item carries the finding text').toBe('same opening framing');
+        expect(item.direction, 'item carries the judge direction').toBe('distinct target for ' + siteId + '/page-01');
+        expect(item.passage, 'item carries this page passage').toBe(siteId + ' field notes');
+        const colliding = item.colliding as { site_id: string; slug: string; passage: string }[];
+        expect(Array.isArray(colliding), 'item carries colliding members').toBe(true);
+        expect(colliding).toHaveLength(1);
+        expect(colliding[0].site_id, 'colliding names the other site').toBe(other);
+        expect(colliding[0].slug, 'colliding names the other slug').toBe('page-01');
+        expect(colliding[0].passage, 'colliding carries the other passage').toBe(other + ' field notes');
+      }
+    });
+
     test('F1 a new finding at the round bound halts instead of routing a third wave', async () => {
       const repo = makeRepo();
       copyRepo(repo);
