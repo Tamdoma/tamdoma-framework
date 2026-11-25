@@ -107,6 +107,9 @@ const MEMBERS: Record<string, string> = {
     + '<!-- /section -->\n'
     + '\n<!-- section: trust -->\n\n## Why homeowners call us\n\n'
     + 'We answer on the first ring and arrive when we say we will.\n\n'
+    + '<!-- /section -->\n'
+    + '\n<!-- section: note -->\n\n## Our promise\n\n'
+    + 'Every treatment is documented and every visit ends with a written report.\n\n'
     + '<!-- /section -->\n',
   'prose-faq': memberFrontmatter('prose-faq')
     + FAQ_HEAD
@@ -132,12 +135,16 @@ export const md = (markdown: string): string =>
     .join('');
 `;
 
-// The note form is inner markup only — never a root-owning component. The
-// collection component keeps its own literal data-section root in every form
-// (verify-mockup-fidelity rejects duplicate keys, so each component renders
-// exactly one literal root element), and decides prose-vs-card itself because
-// the root's stacking utilities exist only on the note-form branch.
-const SECTION_NOTE = `---
+// The thin note form's shared inner markup is a <div> card, never a root and
+// never named for the bindable comp-section-note component: comp-section-note
+// is a standalone heading-plus-body section with its own root (the canonical
+// library binds it for section-intro members), so the shared card lives in
+// NoteCard.astro and the two coexist in one project. The collection component
+// keeps its own literal data-section root in every form (verify-mockup-
+// fidelity rejects duplicate keys, so each component renders exactly one
+// literal root element), and decides prose-vs-card itself because the root's
+// stacking utilities exist only on the note-form branch.
+const NOTE_CARD = `---
 import { md } from '../utils/markdown';
 
 interface Props {
@@ -150,8 +157,32 @@ const { copy } = Astro.props;
 <div class="rounded-2xl border thin-note-card" set:html={md(copy)} />
 `;
 
+// comp-section-note: the standalone bindable note section — its own literal
+// data-section="note" root, heading over body, no thin state of its own (it
+// binds no collection prop).
+const COMP_NOTE = `---
+import { surfaceStyle } from '../utils/section-content';
+import { md } from '../utils/markdown';
+
+interface Props {
+  sectionId: string;
+  heading: string;
+  body?: string;
+}
+
+const { sectionId, heading, body } = Astro.props;
+---
+
+<section data-section="note" id={sectionId} class="bg-surface-canvas py-10 lg:py-14" style={surfaceStyle('panel')}>
+  <div class="wrap mx-auto max-w-[65ch]">
+    <h2>{heading}</h2>
+    <div class="note-body" set:html={md(body ?? '')} />
+  </div>
+</section>
+`;
+
 const COMP_FAQ = `---
-import SectionNote from './SectionNote.astro';
+import NoteCard from './NoteCard.astro';
 import { paragraphGroups, surfaceStyle } from '../utils/section-content';
 import { md } from '../utils/markdown';
 
@@ -175,7 +206,7 @@ const prose: boolean = thin && paragraphGroups(copy).length > 1;
 // The stacking utilities exist only on the note form: a note-form root
 // preceded by a note-form root drops its top padding, and adjacent notes
 // unify onto the canvas surface over any inline background.
-const thinNoteClasses: string = ' [[data-thin-form=note]+&]:pt-0 [[data-thin-form=note]+&]:bg-surface-canvas! [[data-thin-form=note]+&]:[--role-body:var(--surface-canvas-body)]! [[data-thin-form=note]+&]:[--role-heading:var(--surface-canvas-heading)]! [[data-thin-form=note]+&]:[--role-muted:var(--surface-canvas-muted)]! [[data-thin-form=note]+&]:[--role-link:var(--surface-canvas-link)]! [[data-thin-form=note]+&]:[--role-inverse:var(--surface-canvas-inverse)]! [&:has(+[data-thin-form=note])]:bg-surface-canvas!';
+const thinNoteClasses: string = ' [[data-thin-form=note]+&]:pt-0 [[data-thin-form=note]+&]:bg-surface-canvas! [[data-thin-form=note]+&]:[--role-body:var(--surface-canvas-body)]! [[data-thin-form=note]+&]:[--role-heading:var(--surface-canvas-heading)]! [[data-thin-form=note]+&]:[--role-muted:var(--surface-canvas-muted)]! [[data-thin-form=note]+&]:[--role-link:var(--surface-canvas-link)]! [[data-thin-form=note]+&]:[--role-inverse:var(--surface-canvas-inverse)]! [&:has(+[data-thin-form=note])]:bg-surface-canvas! [&:has(+[data-thin-form=note])]:[--role-body:var(--surface-canvas-body)]! [&:has(+[data-thin-form=note])]:[--role-heading:var(--surface-canvas-heading)]! [&:has(+[data-thin-form=note])]:[--role-muted:var(--surface-canvas-muted)]! [&:has(+[data-thin-form=note])]:[--role-link:var(--surface-canvas-link)]! [&:has(+[data-thin-form=note])]:[--role-inverse:var(--surface-canvas-inverse)]!';
 ---
 
 <section
@@ -189,7 +220,7 @@ const thinNoteClasses: string = ' [[data-thin-form=note]+&]:pt-0 [[data-thin-for
   <div class="wrap mx-auto max-w-[65ch]">
     <h2>{heading}</h2>
     {thin
-      ? (prose ? <div class="thin-copy" set:html={md(copy)} /> : <SectionNote copy={copy} />)
+      ? (prose ? <div class="thin-copy" set:html={md(copy)} /> : <NoteCard copy={copy} />)
       : questions.map((entry) => (
           <details><summary>{entry.question}</summary><p>{entry.answer}</p></details>
         ))}
@@ -198,7 +229,7 @@ const thinNoteClasses: string = ' [[data-thin-form=note]+&]:pt-0 [[data-thin-for
 `;
 
 const COMP_FEATURES = `---
-import SectionNote from './SectionNote.astro';
+import NoteCard from './NoteCard.astro';
 import { paragraphGroups, surfaceStyle } from '../utils/section-content';
 import { md } from '../utils/markdown';
 
@@ -221,7 +252,7 @@ const copy: string = [
   content ?? '',
 ].filter((part) => part.trim() !== '').join('\\n\\n');
 const prose: boolean = thin && paragraphGroups(copy).length > 1;
-const thinNoteClasses: string = ' [[data-thin-form=note]+&]:pt-0 [[data-thin-form=note]+&]:bg-surface-canvas! [[data-thin-form=note]+&]:[--role-body:var(--surface-canvas-body)]! [[data-thin-form=note]+&]:[--role-heading:var(--surface-canvas-heading)]! [[data-thin-form=note]+&]:[--role-muted:var(--surface-canvas-muted)]! [[data-thin-form=note]+&]:[--role-link:var(--surface-canvas-link)]! [[data-thin-form=note]+&]:[--role-inverse:var(--surface-canvas-inverse)]! [&:has(+[data-thin-form=note])]:bg-surface-canvas!';
+const thinNoteClasses: string = ' [[data-thin-form=note]+&]:pt-0 [[data-thin-form=note]+&]:bg-surface-canvas! [[data-thin-form=note]+&]:[--role-body:var(--surface-canvas-body)]! [[data-thin-form=note]+&]:[--role-heading:var(--surface-canvas-heading)]! [[data-thin-form=note]+&]:[--role-muted:var(--surface-canvas-muted)]! [[data-thin-form=note]+&]:[--role-link:var(--surface-canvas-link)]! [[data-thin-form=note]+&]:[--role-inverse:var(--surface-canvas-inverse)]! [&:has(+[data-thin-form=note])]:bg-surface-canvas! [&:has(+[data-thin-form=note])]:[--role-body:var(--surface-canvas-body)]! [&:has(+[data-thin-form=note])]:[--role-heading:var(--surface-canvas-heading)]! [&:has(+[data-thin-form=note])]:[--role-muted:var(--surface-canvas-muted)]! [&:has(+[data-thin-form=note])]:[--role-link:var(--surface-canvas-link)]! [&:has(+[data-thin-form=note])]:[--role-inverse:var(--surface-canvas-inverse)]!';
 ---
 
 <section
@@ -235,7 +266,7 @@ const thinNoteClasses: string = ' [[data-thin-form=note]+&]:pt-0 [[data-thin-for
   <div class="wrap mx-auto max-w-[65ch]">
     <h2>{heading}</h2>
     {thin
-      ? (prose ? <div class="thin-copy" set:html={md(copy)} /> : <SectionNote copy={copy} />)
+      ? (prose ? <div class="thin-copy" set:html={md(copy)} /> : <NoteCard copy={copy} />)
       : (
           <>
             {intro && <p>{intro}</p>}
@@ -291,6 +322,7 @@ const ROUTE = `---
 import CompFaq from '../components/CompFaq.astro';
 import CompFeatures from '../components/CompFeatures.astro';
 import CompTrust from '../components/CompTrust.astro';
+import CompNote from '../components/CompNote.astro';
 import '../styles/app.css';
 
 export function getStaticPaths() {
@@ -310,6 +342,7 @@ const sections = data.sections;
     <CompFaq sectionId="faq" heading={sections.faq.heading} items={sections.faq.items} outro={sections.faq.outro} />
     {sections.features && <CompFeatures sectionId="features" heading={sections.features.heading} intro={sections.features.intro} items={sections.features.items} content={sections.features.content} />}
     {sections.trust && <CompTrust sectionId="trust" heading={sections.trust.heading} intro={sections.trust.intro} items={sections.trust.items} />}
+    {sections.note && <CompNote sectionId="note" heading={sections.note.heading} body={sections.note.body} />}
   </body>
 </html>
 `;
@@ -322,8 +355,26 @@ const APP_CSS = `@import "tailwindcss";
 
 :root {
   --surface-canvas: #f4f4f0;
+  --surface-canvas-body: #222222;
+  --surface-canvas-heading: #111111;
+  --surface-canvas-muted: #555555;
+  --surface-canvas-link: #1144aa;
+  --surface-canvas-inverse: #ffffff;
   --surface-panel: #334455;
+  --surface-panel-body: #eeeeee;
+  --surface-panel-heading: #ffffff;
+  --surface-panel-muted: #bbbbbb;
+  --surface-panel-link: #99bbff;
+  --surface-panel-inverse: #222222;
 }
+
+/* The kit surfaceStyle sets role variables inline per composition surface;
+ * thin copy consumes them, so a root whose variables are not remapped keeps
+ * its old surface's foreground — the exact stacking defect the predecessor
+ * overrides exist to prevent. */
+.thin-copy, .thin-note-card { color: var(--role-body, inherit); }
+.thin-copy h3, .thin-note-card h3 { color: var(--role-heading, inherit); }
+.trust-thin-copy { color: var(--role-body, inherit); }
 `;
 
 // ---------------------------------------------------------------------------
@@ -402,6 +453,23 @@ async function makeScenario(): Promise<Scenario> {
           },
         },
         {
+          order: 4,
+          component: 'comp-section-note',
+          shape: 'section-intro',
+          content_mapping: 'note',
+          conditional: true,
+          binding: {
+            consumer_id: 'note',
+            sources: ['note'],
+            component: 'comp-section-note',
+            props: {
+              heading: { ref: 'note' },
+              body: { ref: 'note' },
+            },
+            shown: ['heading', 'body'],
+          },
+        },
+        {
           order: 3,
           component: 'comp-trust',
           shape: 'list-items',
@@ -427,7 +495,7 @@ async function makeScenario(): Promise<Scenario> {
   writeJson(root, 'design/components/_component-map.json', {
     $schema: 'component-map-v1',
     components: {
-      'comp-section-note': { status: 'matched', astroComponent: 'SectionNote.astro', source: 'variant', category: 'layout' },
+      'comp-section-note': { status: 'matched', astroComponent: 'CompNote.astro', source: 'variant', category: 'layout', consumes_shape: ['section-intro'] },
       'comp-faq': { status: 'matched', astroComponent: 'CompFaq.astro', source: 'variant', category: 'content', thin_form: 'comp-section-note' },
       'comp-features': { status: 'matched', astroComponent: 'CompFeatures.astro', source: 'variant', category: 'content', thin_form: 'comp-section-note' },
       'comp-trust': { status: 'matched', astroComponent: 'CompTrust.astro', source: 'variant', category: 'content', thin_form: 'comp-trust' },
@@ -458,7 +526,8 @@ async function makeScenario(): Promise<Scenario> {
   });
   writeFile(project, 'src/utils/section-content.ts', fs.readFileSync(path.join(repoRoot, '.claude/skills/dev-build-astro/kit/section-content.ts'), 'utf8'));
   writeFile(project, 'src/utils/markdown.ts', MARKDOWN_UTIL);
-  writeFile(project, 'src/components/SectionNote.astro', SECTION_NOTE);
+  writeFile(project, 'src/components/NoteCard.astro', NOTE_CARD);
+  writeFile(project, 'src/components/CompNote.astro', COMP_NOTE);
   writeFile(project, 'src/components/CompFaq.astro', COMP_FAQ);
   writeFile(project, 'src/components/CompFeatures.astro', COMP_FEATURES);
   writeFile(project, 'src/components/CompTrust.astro', COMP_TRUST);
@@ -567,7 +636,15 @@ describe('thin rendering: static dist HTML', () => {
     await ready();
     const page: HTMLElement = parse(distHtml['empty-faq']);
     expect(page.querySelectorAll('[data-state="empty"]')).toHaveLength(3);
-    expect(page.querySelector('[data-section="note"]')).toBeNull();
+    // the standalone comp-section-note coexists with the thin note forms: it
+    // is the ONLY root carrying the note identity, and it carries no thin
+    // state and no marker — thin roots never take its data-section
+    const standaloneNote = page.querySelectorAll('[data-section="note"]');
+    expect(standaloneNote).toHaveLength(1);
+    expect(standaloneNote[0].getAttribute('data-state')).toBeUndefined();
+    expect(standaloneNote[0].getAttribute('data-thin-form')).toBeUndefined();
+    expect(standaloneNote[0].textContent).toContain('Our promise');
+    expect(standaloneNote[0].textContent).toContain('written report');
     const faqRoot: HTMLElement = sectionRoot(page, 'faq');
     expect(faqRoot.getAttribute('data-state')).toBe('empty');
     expect(faqRoot.getAttribute('data-thin-form')).toBe('note');
@@ -620,6 +697,21 @@ describe('thin rendering: stacked notes share one surface', () => {
       const secondPad: string = await notes.nth(1).evaluate((el) => getComputedStyle(el).paddingTop);
       expect(parseFloat(firstPad)).toBeGreaterThan(0);
       expect(secondPad).toBe('0px');
+      // criterion 1's shared surface includes the foreground: the inline
+      // surface sets role variables per composition surface, so without the
+      // predecessor overrides the first note keeps its dark-surface text
+      // color on the new light canvas. Both notes compute the canvas body
+      // and heading colors; the own-form trust beside them keeps the panel's.
+      const firstBody: string = await notes.nth(0).evaluate((el) => {
+        const target = el.querySelector('.thin-note-card') ?? el;
+        return getComputedStyle(target).color;
+      });
+      const secondBody: string = await notes.nth(1).evaluate((el) => {
+        const target = el.querySelector('.thin-note-card') ?? el;
+        return getComputedStyle(target).color;
+      });
+      expect(firstBody).toBe('rgb(34, 34, 34)');
+      expect(secondBody).toBe(firstBody);
       // comp-trust's own-form thin is not pulled onto the note surface and
       // keeps the same positive rhythm as the first note
       const trust = page.locator('[data-section="trust"]');
@@ -628,6 +720,11 @@ describe('thin rendering: stacked notes share one surface', () => {
       const trustPad: string = await trust.evaluate((el) => getComputedStyle(el).paddingTop);
       expect(trustBg).toBe(PANEL);
       expect(trustPad).toBe(firstPad);
+      const trustColor: string = await trust.evaluate((el) => {
+        const target = el.querySelector('.trust-thin-copy') ?? el;
+        return getComputedStyle(target).color;
+      });
+      expect(trustColor).toBe('rgb(238, 238, 238)');
 
       // the prose fallback never joins a note stack: on prose-faq the empty
       // faq note-form root immediately precedes the unmarked features prose
