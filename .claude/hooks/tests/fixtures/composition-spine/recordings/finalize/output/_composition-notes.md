@@ -1,16 +1,14 @@
 # Composition Validation Report
 
-Compositions validated: `custom/home.json`, `templates/service.json`.
-
 ## Coverage
-- CUSTOM pages: 1/1 covered (`/` -> `custom/home.json`)
-- Template types: 1/1 covered (`service` -> `templates/service.json`, members `plumbing`, `drain-cleaning`)
-- SECONDARY pages: 1 excluded (prose wrapper): Contact `/contact/`. It has no writer unit in `manifest.yaml`, so `_secondary-units.txt` lists no unit_id.
+- CUSTOM pages: 1/1 covered (`home` -> `custom/home.json`)
+- Template types: 1/1 covered (`SERVICE` -> `templates/service.json`, members `plumbing`, `drain-cleaning`)
+- SECONDARY pages: 1 excluded (prose wrapper): `contact` (`/contact/`). Listed in `_secondary-units.txt`. It has no writer unit in `manifest.yaml`, so no composition and no written file apply.
 
 ## Component References
 - All references valid: YES
 - Invalid references: none
-- Used: `comp-section-content`, `comp-section-stats`, `comp-section-cta`. All match `^comp-[a-z0-9]+(-[a-z0-9]+)*$`. No `image` variant sections.
+- Components used: `comp-section-content`, `comp-section-stats`, `comp-section-cta`. No `image` variants.
 
 ## Path Safety
 - All paths safe: YES
@@ -19,33 +17,34 @@ Compositions validated: `custom/home.json`, `templates/service.json`.
 ## Structural Validation
 - All compositions well-formed: YES
 - Issues: none
-- `$schema` present on both. Orders sequential (home 1-3, service 1-4). Every section declares exactly one authority branch. `props` on `trust-stats` is a plain object. `bodyBackground: "base"` on home resolves to declared surface `base` in `tokens.yaml`. No section `background`, `images`, or `videos` values.
+- `$schema` present on both files. Section orders 1-3 (home) and 1-4 (service) are sequential.
+- Every section declares exactly one authority branch. `trust-stats` is props-only with a plain-object `props`.
+- `bodyBackground: "base"` on `home` resolves to declared surface `base` in `tokens.yaml`. No section `background` values. No `videos`.
 
 ## Atom Validation
-- Templates with atom decomposition: 0/1 (no `content_atoms`; legacy shape mode)
-- All-content-body anti-pattern: none (service uses `comp-section-content`, `comp-section-stats`, `comp-section-cta`)
+- Templates with atom decomposition: 0/1 (no `content_atoms`; all sections are legacy mode with top-level `shape`)
+- All-content-body anti-pattern: none (service uses content, stats and cta components)
 - Invalid atom references: none
 - Unregistered roles: none
 
-## Section Shape Declaration and Membership
-- Declared shapes: `body-prose`, `list-items`, `stats`, `cta`. All resolve in `section-shape-contract.ts`.
-- Gate 4.7 `check-section-shape-membership.js`: `PASS: shape membership`
+## Section Shape
+- Declared roles: `body-prose`, `list-items`, `stats`, `cta`. All resolve in `section-shape-contract.ts`.
+- Component shape membership (`check-section-shape-membership.js`): PASS
 
 ## Navigation Spec
-- Navigation spec present: NO (no `navigation.md` beside the IA deliverable, gate skipped)
+- Navigation spec present: NO. Gate skipped because no `navigation.md` exists beside the IA file.
 - All hrefs valid: N/A
 - All dropdown/mega-menu groups non-empty: N/A
 
 ## Family Assignment
-- Assignment check passed: YES
+- Assignment check passed: YES (`family-membership.ts check` exit 0: families `service` = [drain-cleaning, plumbing], custom = [home], secondary = [], status = [])
 - Errors: none
-- Resolver output: families `service: [drain-cleaning, plumbing]`, custom `[home]`, secondary `[]`, status `[]`
 
 ## Canonical Source Coherence
 - dataSource sections checked: 0
+- Props-only sections checked: 1 (`service/trust-stats`). `propsOnlyFieldErrors` returned no errors: 3 stats, each with `value` and `label`.
 - All canonical projections valid: YES (none declared)
 - Invalid canonical sources: none
-- Props-only sections checked: 1 (`service/trust-stats`). `propsOnlyFieldErrors` returned no errors: 2 stats, each with `value` and `label`.
 
 ## Canonical Section Coherence
 - canonical local-business sections checked: 0
@@ -54,14 +53,14 @@ Compositions validated: `custom/home.json`, `templates/service.json`.
 
 ## Composition Structure
 - Compositions checked: 2
-- All pages declare at most one geo surface: YES (no geo surface on any page)
+- All pages declare at most one geo surface: YES (no geo surfaces)
 - Violations: none
 
 ## Orphan Section Coverage
-- Written pages checked: 3
+- Written pages checked: 3 (`home`, `plumbing`, `drain-cleaning`)
 - All written sections referenced by a composition: YES
 - Orphan sections: none
-- `home`: hero, services, cta. `plumbing`: intro, detail, extras, promise, cta. `drain-cleaning`: intro, detail, cta. The conditional `service-extras` section (extras, promise) has both sources absent on `drain-cleaning` and is skipped there.
+- `drain-cleaning` has no `extras` or `promise` markers. Both sources sit on the conditional `service-extras` section and are fully absent, so the section is skipped on that page.
 
 ## Candidate Bindings
 - Pages checked: 3 (`home`, `plumbing`, `drain-cleaning`)
@@ -74,10 +73,9 @@ Compositions validated: `custom/home.json`, `templates/service.json`.
 - Pages checked: 3 (same pages as Gate 12)
 - All action checks pass: YES
 - Findings: none
-- Delivery unverified: none (no forms wired, no `forms.yaml`)
-- Flags: `--business /.spec/shared/business/`, `--phone "(440) 555-0164"`, `--email "hello@spinefixtureplumbing.example"` from `business/info.md`. No `facts/gbp-profiles.yaml` exists, so no office phones joined the allowed set.
+- Delivery unverified: none (no form actions; all CTAs link to `/contact/`)
+- Contact checks ran with `--phone "(440) 555-0164"` and `--email hello@spinefixtureplumbing.example` from `business/info.md`. `facts/gbp-profiles.yaml` is absent under the business data root, so no office phones joined the allowed set.
 
 ## Consistency Warnings
 - No image assignments to check.
-- `service-extras` renders only on `plumbing` (drain-cleaning carries neither source). The vocabulary manifest lists both template members because the template declares the consumer for both.
-- No approved mockup is bound to `custom/home.json` (no `manifest.yaml` under `output_path`), so Gates 12 and 13 ran without `--mockup`.
+- Business name differs across sources: writer copy and the home `title` say "Spine Plumbing Co" (Harrison), while `business/info.md` says "Spine Fixture Plumbing" (Fairbrook). No gate covers this. It belongs to the writer, not the composer.
