@@ -171,12 +171,17 @@ status: success
 ${body}`);
 }
 
-function openWindow(): void {
+function openWindow(sessionId?: string): void {
   openDeclaredOutputWindow(normalizeRepoRelative(HANDOFF_REL), {
     handoff_path: HANDOFF_REL,
     exact_paths: [LOG_REL],
     directory_roots: []
-  });
+  }, Date.now(), sessionId !== undefined ? {
+    session_id: sessionId,
+    skill: SKILL_NAME,
+    log_path: LOG_REL,
+    tool_use_id: 'tu-' + sessionId
+  } : undefined);
 }
 
 const EXPECTED_PIN = { model: 'claude-opus-5-5', effort: 'medium' };
@@ -386,7 +391,10 @@ test('normal completion closes the window', () => {
     outputs: { log_path: LOG_REL, deliverable_dir: 'deliverables' },
     user_confirmation: { proceed: true }
   }, null, 2)}\n`);
-  openWindow();
+  // halt-record round 3: a recordless completion can never prove the log is
+  // its run's product, so production admission seeds the dispatch record the
+  // completion judges freshness against — the test mirrors that shape.
+  openWindow('sess-normal');
 
   const result = runHook({}, { tool_output: `DONE\nLog: /${LOG_REL}\nCoverage: complete` });
 
@@ -444,6 +452,60 @@ test('inline pinned dispatch defers completion into pending_inline_completions',
   expect(readEvidenceRecords(), 'deferred dispatch records no evidence yet').toEqual([]);
   invalidateCache();
   expect(readHookState(true).step_commits ?? [], 'deferred dispatch records no step commit').toEqual([]);
+});
+
+test('inline deferral reconciles through a recordless drain using the retained admission time', () => {
+  // halt-record round 3: the deferred completion can run after the dispatch
+  // record is pruned. The drain then has no record to read opened_at from,
+  // so the retained context must carry the admission time stamped at
+  // deferral — otherwise the fresh log can never prove it belongs to the
+  // run and the completion blocks NO_LOG forever.
+  const sessionId = 'sess-inline-recordless';
+  const toolUseId = 'tu-inline-recordless-1';
+  const toolUseId2 = 'tu-inline-recordless-2';
+  const transcript = writeTranscript('inline-recordless', [
+    toolResultEntry(sessionId, toolUseId),
+    assistantEntry(sessionId),
+    skillCallEntry(sessionId, toolUseId2)
+  ]);
+  openPinnedWindow(sessionId, toolUseId);
+
+  const deferred = runHook({}, {
+    tool_output: 'DONE\nLog: /' + LOG_REL + '\nCoverage: complete',
+    session_id: sessionId,
+    tool_use_id: toolUseId,
+    transcript_path: transcript
+  });
+  expect(deferred.status, `deferral exit: ${deferred.stderr}`).toBe(0);
+  expect(Object.keys(pendingInline()), 'pending entry stored').toEqual([sessionId + ':' + toolUseId]);
+  const retainedCtx = pendingInline()[sessionId + ':' + toolUseId]?.ctx as { opened_at?: number } | undefined;
+  expect(retainedCtx?.opened_at, 'deferral retains the admission time').not.toBeUndefined();
+
+  writeFile(HANDOFF2_REL, `${JSON.stringify({
+    $schema: 'handoff-v1',
+    id: 'skill-run-2',
+    mode: 'direct',
+    skill: SKILL_NAME,
+    inputs: {},
+    outputs: { log_path: LOG2_REL },
+    user_confirmation: { proceed: true }
+  }, null, 2)}\n`);
+  writeLog(LOG_REL, '# Execution Log\n\n## Summary\n\nDid the thing.\n\nCoverage: complete\n');
+
+  // The record is gone before the drain completes the retained entry.
+  mutateHookStateStrict((state) => {
+    delete state.skill_dispatches?.[normalizeRepoRelative(HANDOFF_REL)];
+  });
+
+  const next = runPretoolHook(sessionId, toolUseId2, transcript, HANDOFF2_REL);
+  expect(next.status, `next dispatch exit: ${next.stderr}`).toBe(0);
+
+  expect(pendingInline(), 'reconcile consumed the pending entry').toEqual({});
+  const records = readEvidenceRecords();
+  expect(records.length, 'one evidence record for the reconciled dispatch').toBe(1);
+  expect(records[0].status).toBe('verified');
+  const completionLines = next.stdout + next.stderr;
+  expect(completionLines, 'recordless drain completion does not block the fresh log as predating').not.toMatch(/predates this run/);
 });
 
 test('recheck cannot complete a pinned fork skill while its host-inline interval is pending', () => {

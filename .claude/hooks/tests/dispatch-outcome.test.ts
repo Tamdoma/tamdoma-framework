@@ -33,7 +33,7 @@ import { takeCompletionNotices, writeHookState } from '../infrastructure/hook-st
 import { leasePath } from '../infrastructure/session-lease';
 import type { SkillDispatch } from '../infrastructure/hook-state';
 import { executeVerificationGates } from '../infrastructure/verification-gates';
-import { completeDispatch } from '../posttool/skill-completion';
+import { completeDispatch, completeDispatchResult } from '../posttool/skill-completion';
 import { readTriageProblems } from '../infrastructure/residue-triage';
 import type { ParsedHandoff } from '../types';
 
@@ -345,8 +345,47 @@ describe('completeDispatch outcome evaluator', () => {
     completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff: handoffFor(dispatch.log_path) });
 
     const stored = dispatchOf(dispatch.window_key);
-    expect(stored?.failure_evidence).toMatch(/^NO_LOG: returned without its log/);
+    expect(stored?.failure_evidence).toMatch(/^NO_LOG: log at .* predates this run/);
     expect(stepCommits()).toEqual([]);
+  });
+
+  test('a recordless completion with a retained start time refuses a predating log and passes a fresh one', () => {
+    // halt-record check.fix round 3: deferred progression completes without
+    // a live dispatch record but carries the original admission time; the
+    // same staleness rule must hold there or a read-only rerun passes off
+    // the earlier DONE.
+    const logPath = '.spec/testing/logs/' + SKILL + '/outcome-recordless.md';
+    writeLog(logPath, 'complete');
+    const absolute = path.join(project.root, logPath.replace(/^\/+/, ''));
+    const retained = Date.now();
+    const before = (retained - 5000) / 1000;
+    fs.utimesSync(absolute, before, before);
+
+    const blocked = completeDispatchResult(null, { skillName: SKILL, argsPath: '', handoff: handoffFor(logPath), opened_at: retained });
+    expect(blocked.outcome).toBe('blocked');
+    if (blocked.outcome !== 'blocked') throw new Error('expected blocked');
+    expect(blocked.code).toBe('NO_LOG');
+    expect(blocked.detail).toMatch(/predates this run/);
+
+    const after = (retained + 5000) / 1000;
+    fs.utimesSync(absolute, after, after);
+    const fresh = completeDispatchResult(null, { skillName: SKILL, argsPath: '', handoff: handoffFor(logPath), opened_at: retained });
+    expect(fresh.outcome).toBe('passed');
+  });
+
+  test('a recordless completion without any admission time never passes off a log', () => {
+    // halt-record check.fix round 3: a completion with no live record and no
+    // retained start time cannot prove the log is its own product — the
+    // file may be a prior run's retained DONE — so it never passes off it,
+    // while the file's own failure signals still report truthfully.
+    const logPath = '.spec/testing/logs/' + SKILL + '/outcome-no-admission.md';
+    writeLog(logPath, 'complete');
+
+    const blocked = completeDispatchResult(null, { skillName: SKILL, argsPath: '', handoff: handoffFor(logPath) });
+    expect(blocked.outcome).toBe('blocked');
+    if (blocked.outcome !== 'blocked') throw new Error('expected blocked');
+    expect(blocked.code).toBe('NO_LOG');
+    expect(blocked.detail).toMatch(/predates this run/);
   });
 
   test('a log written after the dispatch opened stays the run evidence', () => {
