@@ -12,6 +12,7 @@ import { load as loadYaml } from 'js-yaml';
 import { parseLogFacts, UnresolvedLogFacts, type LogFactsContext, type LogFactsUnit } from '../../../hooks/infrastructure/log-facts';
 import { repoRoot, resolveRepoPathField } from '../../../hooks/infrastructure/paths';
 import { parseSiteReviewValue, parseVarietyFindings, type SiteReview, type VarietyFindings } from '../libraries/satellite-review-records';
+import { hasPageUnitFields } from '../libraries/satellite-page-unit';
 import type { Unit } from './batch-size-fit';
 
 type PageEvidenceLibrary = typeof import('../libraries/page-evidence');
@@ -695,13 +696,85 @@ export function evaluateAttempt(handoffPath: string, logPath: string | null): Un
   });
 }
 
-// Revisions still describe the bytes on disk: every recorded artifact path
-// rehashes equal, and spec/context inputs (plus rendered-variety peer hashes
-// re-derived from the artifact) rehash to the recorded input_revision.
-const revisionsMatch = (record: StoredUnitOutcome, manifestUnit: Record<string, unknown> | undefined, bytesFor?: (declared: string) => Buffer | null): boolean => {
-  for (const [declared, hash] of Object.entries(record.artifact_revision)) {
-    const bytes = fileBytes(declared);
-    if (bytes === null || sha256Hex(bytes) !== hash) return false;
+const readBytesSoft = (declared: string): Buffer | null => {
+  try {
+    return fileBytes(declared);
+  } catch {
+    // Unreadable for any reason (a directory in the file's place, a dead
+    // symlink) is unreadable, never an abort of the whole status read.
+    return null;
+  }
+};
+
+const wasSatelliteWriter = (record: StoredUnitOutcome): boolean => {
+  if (record.kind === 'satellite-update') return true;
+  const { log_path: logPath } = record.evidence;
+  if (record.kind !== 'ordinary' || record.log_fingerprint === undefined || logPath === null) return false;
+  const bytes = readBytesSoft(logPath);
+  if (bytes === null) return false;
+  const log = bytes.toString('utf8');
+  // The saved fingerprint identifies the log validated by evaluateUnits
+  // against the handoff skill for this winning attempt.
+  return sha256Hex(log) === record.log_fingerprint
+    && parseLogFacts(log, null).skill === 'write-satellite-batch';
+};
+
+// A complete satellite page stays current while its granting check passes
+// on disk. All other records match their stored artifact hashes. In either
+// case spec/context inputs must match the stored input revision.
+const revisionsMatch = (
+  record: StoredUnitOutcome,
+  manifestUnit: Record<string, unknown> | undefined,
+  manifest: Record<string, unknown> | undefined,
+  manifestDir: string,
+  bytesFor?: (declared: string) => Buffer | null,
+): boolean => {
+  if (record.disposition !== 'complete' || manifestUnit === undefined
+    || !hasPageUnitFields(manifestUnit) || !wasSatelliteWriter(record)) {
+    for (const [declared, hash] of Object.entries(record.artifact_revision)) {
+      const bytes = fileBytes(declared);
+      if (bytes === null || sha256Hex(bytes) !== hash) return false;
+    }
+  } else {
+    const evidencePath = String(manifestUnit.evidence_path);
+    const artifactKeys = Object.keys(record.artifact_revision);
+    const { unitSlug } = require('../libraries/page-evidence') as PageEvidenceLibrary;
+    const slug = unitSlug(manifestUnit);
+    const unitPath = unitPathOf(manifestUnit, manifest ?? {}, manifestDir);
+    const pageBytes = unitPath === null ? null : readBytesSoft(unitPath);
+    const bodySha256 = ((): string | null => {
+      if (pageBytes === null) return null;
+      const { parseMarkdownDocument } = require('../../write-satellite-content/scripts/content-weaver-contract') as typeof import('../../write-satellite-content/scripts/content-weaver-contract');
+      try {
+        return sha256Hex(parseMarkdownDocument(pageBytes.toString('utf8')).body);
+      } catch {
+        return null;
+      }
+    })();
+    // Same inputs evaluateUnits pins at recording: a null slug flows into
+    // checkPageEvidence and fails slug_mismatch exactly as it would have
+    // there, so the re-check never skips a leg the original check ran.
+    const pageEvidence = {
+      slug: slug as string,
+      evidencePath,
+      evidenceBytes: readBytesSoft(evidencePath),
+      bodySha256,
+    };
+    // domainCheck requires a non-null artifactPath for satellite-update,
+    // mirroring evaluateUnits' unitPath ?? outputs[0] ?? null.
+    const artifactPath = record.kind === 'satellite-update'
+      ? unitPath ?? artifactKeys[0] ?? null
+      : null;
+    // Artifact reads are soft here too: a directory standing where a file
+    // was recorded reads as missing inside the check instead of throwing.
+    const check = domainCheck(
+      record.kind,
+      artifactKeys,
+      artifactPath,
+      pageEvidence,
+      new Map(artifactKeys.map((declared) => [declared, readBytesSoft(declared)])),
+    );
+    if (!check.ok) return false;
   }
   let rendered: ParsedReview | null = null;
   if (record.kind === 'rendered-review' || record.kind === 'rendered-variety') {
@@ -800,16 +873,23 @@ export function readOutcomes(manifestDir: string, projected?: { request: Record<
   for (const [requestId, request] of Object.entries(store.requests)) {
     const requestLive = live.has(requestId);
     let index = indexes.get(requestId);
+    let requestManifest: Record<string, unknown> | undefined;
+    let requestManifestDir = manifestDir;
     if (index === undefined) {
       index = new Map();
       if (projected !== undefined && requestId === projectedId) {
         index = manifestUnitIndex(projected.request);
+        requestManifest = projected.request;
       } else {
         try {
           const manifestFile = resolveDeclaredPath(request.manifest_path);
           if (existsSync(manifestFile)) {
             const manifest = loadYaml(readFileSync(manifestFile, 'utf8'));
-            if (isRecord(manifest)) index = manifestUnitIndex(manifest);
+            if (isRecord(manifest)) {
+              index = manifestUnitIndex(manifest);
+              requestManifest = manifest;
+              requestManifestDir = dirname(manifestFile);
+            }
           }
         } catch {
           // Unreadable manifest: units fall back to the empty index.
@@ -819,7 +899,7 @@ export function readOutcomes(manifestDir: string, projected?: { request: Record<
     }
     const bytesFor = requestId === projectedId ? projectedBytes : undefined;
     for (const [unitId, record] of Object.entries(request.units)) {
-      record.revisions_current = requestLive && revisionsMatch(record, index.get(unitId), bytesFor);
+      record.revisions_current = requestLive && revisionsMatch(record, index.get(unitId), requestManifest, requestManifestDir, bytesFor);
       record.current = requestLive
         && (record.disposition !== 'complete' || record.revisions_current);
     }
@@ -894,18 +974,24 @@ export function transferInventory(
     // Same index readOutcomes builds for revision checks: the units of the
     // manifest the predecessor request recorded, through requestManifestFor.
     let predIndex = new Map<string, Record<string, unknown>>();
+    let predManifestRecord: Record<string, unknown> | undefined;
+    let predManifestDir = manifestDir;
     try {
       const predManifestFile = resolveDeclaredPath(pred.manifest_path);
       if (existsSync(predManifestFile)) {
         const predManifest: unknown = loadYaml(readFileSync(predManifestFile, 'utf8'));
-        if (isRecord(predManifest)) predIndex = manifestUnitIndex(predManifest);
+        if (isRecord(predManifest)) {
+          predIndex = manifestUnitIndex(predManifest);
+          predManifestRecord = predManifest;
+          predManifestDir = dirname(predManifestFile);
+        }
       }
     } catch {
       predIndex = new Map();
     }
     for (const [unitId, record] of Object.entries(pred.units)) {
       if (rewriteUnits.has(unitId)) continue;
-      if (record.disposition !== 'complete' || !revisionsMatch(record, predIndex.get(unitId))) continue;
+      if (record.disposition !== 'complete' || !revisionsMatch(record, predIndex.get(unitId), predManifestRecord, predManifestDir)) continue;
       const succEntry = succIndex.get(unitId);
       const predEntry = predIndex.get(unitId);
       if (succEntry === undefined || predEntry === undefined) continue;

@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020';
+import { hasPageUnitFields } from './satellite-page-unit';
 
 export interface PageEvidenceCheck {
   slug: string;
@@ -42,15 +43,12 @@ const validatePageEvidence = new Ajv2020({ allErrors: true, strict: false }).com
 );
 
 const EVIDENCE_DIR_MARKER = '/04-content/evidence/';
-const NON_PAGE_UNIT_TYPES = ['dilutor_choice', 'chrome', 'display'];
-
 // A satellite page unit: the write-satellite-batch skill, a unit_type other
 // than the non-page kinds (absent unit_type counts as a page), and an
-// evidence_path under a site's 04-content/evidence/ dir.
+// evidence_path under a site's 04-content/evidence/ dir. The field half of
+// the test is the shared predicate; this guard adds the skill.
 export function isSatellitePageUnit(unit: { skill?: unknown; unit_type?: unknown; evidence_path?: unknown }): boolean {
-  return unit.skill === 'write-satellite-batch'
-    && !NON_PAGE_UNIT_TYPES.includes(String(unit.unit_type ?? ''))
-    && String(unit.evidence_path ?? '').includes(EVIDENCE_DIR_MARKER);
+  return unit.skill === 'write-satellite-batch' && hasPageUnitFields(unit);
 }
 
 // The unit's slug is the evidence_path tail between /04-content/evidence/ and
