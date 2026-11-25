@@ -85,9 +85,18 @@ test("the recorded P4 refusal writes exactly one structured error, resolves, and
     expect(purgeInputs).toEqual([{ tags: ["entry:about", "site"] }]);
     expect(errors.calls.length).toBe(1);
     const record = errors.calls[0] as ConsoleErrorRecord;
-    expect(typeof record.first).toBe("string");
-    expect((record.first as string).length).toBeGreaterThan(0);
-    expect(record.second).toEqual({ tags: ["entry:about", "site"], errors: REFUSAL.errors });
+    // One structured console argument: production Workers Logs indexes the
+    // fields of a single-object console call as queryable fields; extra
+    // arguments serialize into the message text. The design locks message,
+    // tags and errors as structured fields, so tags and errors live inside
+    // the first and only argument.
+    expect(typeof record.first).toBe("object");
+    const fields = record.first as { message?: unknown; tags?: unknown; errors?: unknown };
+    expect(typeof fields.message).toBe("string");
+    expect((fields.message as string).length).toBeGreaterThan(0);
+    expect(fields.tags).toEqual(["entry:about", "site"]);
+    expect(fields.errors).toEqual(REFUSAL.errors);
+    expect(record.second).toBeUndefined();
   } finally {
     errors.restore();
   }
