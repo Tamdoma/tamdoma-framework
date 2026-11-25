@@ -53,10 +53,10 @@
   {
     "route": "/bed-bugs",
     "unit_id": "bed-bugs",
-    "data_file": "src/data/_approved/services/bed-bugs.json",
+    "data_file": "src/data/services/bed-bugs.json",
     "template": "src/layouts/BaseLayout.astro",
     "sources": [
-      "src/data/_approved/services/bed-bugs.json",
+      "src/data/services/bed-bugs.json",
       "src/layouts/BaseLayout.astro",
       "src/pages/[...service].astro"
     ]
@@ -64,10 +64,10 @@
   {
     "route": "/ants",
     "unit_id": "ants",
-    "data_file": "src/data/_approved/services/ants.json",
+    "data_file": "src/data/services/ants.json",
     "template": "src/layouts/BaseLayout.astro",
     "sources": [
-      "src/data/_approved/services/ants.json",
+      "src/data/services/ants.json",
       "src/layouts/BaseLayout.astro",
       "src/pages/[...service].astro"
     ]
@@ -75,10 +75,10 @@
   {
     "route": "/bed-bugs/amherst-ny",
     "unit_id": "bed-bugs-amherst-ny",
-    "data_file": "src/data/_approved/service_locations/bed-bugs-town.json",
+    "data_file": "src/data/service_locations/bed-bugs-town.json",
     "template": "src/layouts/BaseLayout.astro",
     "sources": [
-      "src/data/_approved/service_locations/bed-bugs-town.json",
+      "src/data/service_locations/bed-bugs-town.json",
       "src/layouts/BaseLayout.astro",
       "src/pages/[...service_location].astro"
     ]
@@ -86,10 +86,10 @@
   {
     "route": "/services/termites/amherst-ny",
     "unit_id": "termites-amherst-ny",
-    "data_file": "src/data/_approved/service_locations/termites-town.json",
+    "data_file": "src/data/service_locations/termites-town.json",
     "template": "src/layouts/BaseLayout.astro",
     "sources": [
-      "src/data/_approved/service_locations/termites-town.json",
+      "src/data/service_locations/termites-town.json",
       "src/layouts/BaseLayout.astro",
       "src/pages/[...service_location].astro"
     ]
@@ -97,10 +97,10 @@
   {
     "route": "/3d-printing/amherst-ny",
     "unit_id": "printing-amherst-ny",
-    "data_file": "src/data/_approved/service_locations/printing-town.json",
+    "data_file": "src/data/service_locations/printing-town.json",
     "template": "src/layouts/BaseLayout.astro",
     "sources": [
-      "src/data/_approved/service_locations/printing-town.json",
+      "src/data/service_locations/printing-town.json",
       "src/layouts/BaseLayout.astro",
       "src/pages/[...service_location].astro"
     ]
@@ -108,10 +108,10 @@
   {
     "route": "/products/skillet",
     "unit_id": "skillet",
-    "data_file": "src/data/_approved/products/skillet.json",
+    "data_file": "src/data/products/skillet.json",
     "template": "src/layouts/BaseLayout.astro",
     "sources": [
-      "src/data/_approved/products/skillet.json",
+      "src/data/products/skillet.json",
       "src/layouts/BaseLayout.astro",
       "src/pages/[...product].astro"
     ]
@@ -119,10 +119,10 @@
   {
     "route": "/press/release-one",
     "unit_id": "press-release-one",
-    "data_file": "src/data/_approved/service_locations/bed-bugs-town.json",
+    "data_file": "src/data/service_locations/bed-bugs-town.json",
     "template": "src/layouts/BaseLayout.astro",
     "sources": [
-      "src/data/_approved/service_locations/bed-bugs-town.json",
+      "src/data/service_locations/bed-bugs-town.json",
       "src/layouts/BaseLayout.astro",
       "src/pages/[...press].astro"
     ]
