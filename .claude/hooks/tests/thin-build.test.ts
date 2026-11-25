@@ -92,7 +92,11 @@ const MEMBERS: Record<string, string> = {
   'single-faq': memberFrontmatter('single-faq')
     + FAQ_HEAD
     + '### Are you licensed?\n\nYes, licensed and insured in Pennsylvania.\n'
-    + FAQ_TAIL,
+    + FAQ_TAIL
+    + '\n<!-- section: features -->\n\n## What is included\n\n'
+    + 'Every visit starts with a careful inspection of the property.\n\n'
+    + '- Inspection: full interior and exterior sweep\n\n'
+    + '<!-- /section -->\n',
   'empty-faq': memberFrontmatter('empty-faq')
     + FAQ_HEAD
     + FAQ_TAIL
@@ -106,43 +110,15 @@ const MEMBERS: Record<string, string> = {
     + FAQ_HEAD
     + FAQ_TAIL
     + '\n<!-- section: features -->\n\n## What is included\n\n'
+    + 'Every visit starts with a careful inspection of the property.\n\n'
+    + 'We check the attic, the basement and every entry point.\n\n'
     + '- Inspection: full interior and exterior sweep\n\n'
-    + 'Every visit ends with a written report.\n\n'
-    + 'Prevention advice for the season ahead comes with it.\n\n'
     + '<!-- /section -->\n',
 };
 
 // ---------------------------------------------------------------------------
 // Fixture components — authored the way kit/pattern-thin-note.md instructs
 // ---------------------------------------------------------------------------
-
-const SECTION_CONTENT_UTIL = `
-export type Block = { heading?: string; content?: string };
-/** Paragraph groups of a markdown copy, copied from kit/section-content.ts:
- * lists, tables and quotes stay with the paragraph before them; a heading
- * starts a group and keeps the paragraphs under it, and the first heading
- * also joins a single plain intro line before it. */
-const continuationLine = /^(\\s*[-*+>|]|\\s*\\d+\\.)/;
-const headingStart = /^\\s*#+\\s/;
-const isPlainProse = (unit: string): boolean => !continuationLine.test(unit) && !headingStart.test(unit);
-export const paragraphGroups = (markdown: string): string[] =>
-  markdown.split(/\\n\\n+/).filter((unit) => unit.trim() !== '')
-    .reduce<string[]>((groups, unit) =>
-      groups.length > 0 && (
-        continuationLine.test(unit)
-        || (/^\\s*#+\\s/m.test(groups[groups.length - 1]) && !headingStart.test(unit))
-        || (groups.length === 1 && headingStart.test(unit) && isPlainProse(groups[0]))
-      )
-        ? [...groups.slice(0, -1), groups[groups.length - 1] + '\\n\\n' + unit]
-        : [...groups, unit],
-    []);
-/** Inline surface for a composition background that differs from the
- * library default bg class. */
-export const surfaceStyle = (background: string | undefined): string | undefined =>
-  background !== undefined && background !== ''
-    ? 'background-color: var(--surface-' + background + ')'
-    : undefined;
-`;
 
 const MARKDOWN_UTIL = `
 /** Fixture-scale markdown: ### headings and paragraphs only. */
@@ -154,44 +130,28 @@ export const md = (markdown: string): string =>
     .join('');
 `;
 
-// The note pattern: one literal data-section root carrying data-state, the
-// surface-unification utilities, and the paragraph-groups prose fallback.
+// The note form is inner markup only — never a root-owning component. The
+// collection component keeps its own literal data-section root in every form
+// (verify-mockup-fidelity rejects duplicate keys, so each component renders
+// exactly one literal root element), and decides prose-vs-card itself because
+// the root's stacking utilities exist only on the note-form branch.
 const SECTION_NOTE = `---
-import { paragraphGroups, surfaceStyle } from '../utils/section-content';
 import { md } from '../utils/markdown';
 
 interface Props {
-  sectionId: string;
-  heading: string;
   copy: string;
-  state: 'empty' | 'single';
-  background?: string;
 }
 
-const { sectionId, heading, copy, state, background } = Astro.props;
-const prose: boolean = paragraphGroups(copy).length > 1;
+const { copy } = Astro.props;
 ---
 
-{prose ? (
-  <section data-section="note" data-state={state} id={sectionId} class="bg-surface-canvas py-10 lg:py-14 [[data-thin-form=note]+&]:pt-0 [[data-thin-form=note]+&]:bg-surface-canvas! [&:has(+[data-thin-form=note])]:bg-surface-canvas!" style={surfaceStyle(background)}>
-    <div class="wrap mx-auto max-w-[65ch]">
-      <h2>{heading}</h2>
-      <div class="thin-copy" set:html={md(copy)} />
-    </div>
-  </section>
-) : (
-  <section data-section="note" data-state={state} data-thin-form="note" id={sectionId} class="bg-surface-canvas py-10 lg:py-14 [[data-thin-form=note]+&]:pt-0 [[data-thin-form=note]+&]:bg-surface-canvas! [&:has(+[data-thin-form=note])]:bg-surface-canvas!" style={surfaceStyle(background)}>
-    <div class="wrap mx-auto max-w-[65ch]">
-      <h2>{heading}</h2>
-      <div class="rounded-2xl border thin-note-card" set:html={md(copy)} />
-    </div>
-  </section>
-)}
+<div class="rounded-2xl border thin-note-card" set:html={md(copy)} />
 `;
 
 const COMP_FAQ = `---
 import SectionNote from './SectionNote.astro';
-import { surfaceStyle } from '../utils/section-content';
+import { paragraphGroups, surfaceStyle } from '../utils/section-content';
+import { md } from '../utils/markdown';
 
 interface Question { question: string; answer: string }
 interface Props {
@@ -204,29 +164,41 @@ interface Props {
 const { sectionId, heading, items, outro } = Astro.props;
 const questions: Question[] = items ?? [];
 const count: number = questions.length;
+const thin: boolean = count <= 1;
 const copy: string = [
   ...questions.map((entry) => '### ' + entry.question + '\\n\\n' + entry.answer),
   outro ?? '',
 ].filter((part) => part.trim() !== '').join('\\n\\n');
+const prose: boolean = thin && paragraphGroups(copy).length > 1;
+// The stacking utilities exist only on the note form: a note-form root
+// preceded by a note-form root drops its top padding, and adjacent notes
+// unify onto the canvas surface over any inline background.
+const thinNoteClasses: string = ' [[data-thin-form=note]+&]:pt-0 [[data-thin-form=note]+&]:bg-surface-canvas! [[data-thin-form=note]+&]:[--role-body:var(--surface-canvas-body)]! [[data-thin-form=note]+&]:[--role-heading:var(--surface-canvas-heading)]! [[data-thin-form=note]+&]:[--role-muted:var(--surface-canvas-muted)]! [[data-thin-form=note]+&]:[--role-link:var(--surface-canvas-link)]! [[data-thin-form=note]+&]:[--role-inverse:var(--surface-canvas-inverse)]! [&:has(+[data-thin-form=note])]:bg-surface-canvas!';
 ---
 
-{count <= 1 ? (
-  <SectionNote sectionId={sectionId} heading={heading} copy={copy} state={count === 0 ? 'empty' : 'single'} background="panel" />
-) : (
-  <section data-section="faq" id={sectionId} class="bg-surface-canvas py-10 lg:py-14" style={surfaceStyle('panel')}>
-    <div class="wrap mx-auto max-w-[65ch]">
-      <h2>{heading}</h2>
-      {questions.map((entry) => (
-        <details><summary>{entry.question}</summary><p>{entry.answer}</p></details>
-      ))}
-    </div>
-  </section>
-)}
+<section
+  data-section="faq"
+  id={sectionId}
+  data-state={thin ? (count === 0 ? 'empty' : 'single') : undefined}
+  data-thin-form={thin && !prose ? 'note' : undefined}
+  class={'bg-surface-canvas py-10 lg:py-14' + (thin && !prose ? thinNoteClasses : '')}
+  style={surfaceStyle('panel')}
+>
+  <div class="wrap mx-auto max-w-[65ch]">
+    <h2>{heading}</h2>
+    {thin
+      ? (prose ? <div class="thin-copy" set:html={md(copy)} /> : <SectionNote copy={copy} />)
+      : questions.map((entry) => (
+          <details><summary>{entry.question}</summary><p>{entry.answer}</p></details>
+        ))}
+  </div>
+</section>
 `;
 
 const COMP_FEATURES = `---
 import SectionNote from './SectionNote.astro';
-import { surfaceStyle } from '../utils/section-content';
+import { paragraphGroups, surfaceStyle } from '../utils/section-content';
+import { md } from '../utils/markdown';
 
 interface Feature { label: string; value: string }
 interface Props {
@@ -240,29 +212,41 @@ interface Props {
 const { sectionId, heading, intro, items, content } = Astro.props;
 const features: Feature[] = items ?? [];
 const count: number = features.length;
+const thin: boolean = count <= 1;
 const copy: string = [
   intro ?? '',
-  ...features.map((entry) => entry.label + ': ' + entry.value),
+  ...features.map((entry) => '### ' + entry.label + '\\n\\n' + entry.value),
   content ?? '',
 ].filter((part) => part.trim() !== '').join('\\n\\n');
+const prose: boolean = thin && paragraphGroups(copy).length > 1;
+const thinNoteClasses: string = ' [[data-thin-form=note]+&]:pt-0 [[data-thin-form=note]+&]:bg-surface-canvas! [[data-thin-form=note]+&]:[--role-body:var(--surface-canvas-body)]! [[data-thin-form=note]+&]:[--role-heading:var(--surface-canvas-heading)]! [[data-thin-form=note]+&]:[--role-muted:var(--surface-canvas-muted)]! [[data-thin-form=note]+&]:[--role-link:var(--surface-canvas-link)]! [[data-thin-form=note]+&]:[--role-inverse:var(--surface-canvas-inverse)]! [&:has(+[data-thin-form=note])]:bg-surface-canvas!';
 ---
 
-{count <= 1 ? (
-  <SectionNote sectionId={sectionId} heading={heading} copy={copy} state={count === 0 ? 'empty' : 'single'} background="panel" />
-) : (
-  <section data-section="features" id={sectionId} class="bg-surface-canvas py-10 lg:py-14" style={surfaceStyle('panel')}>
-    <div class="wrap mx-auto max-w-[65ch]">
-      <h2>{heading}</h2>
-      {intro && <p>{intro}</p>}
-      <ul>{features.map((entry) => <li><strong>{entry.label}</strong> {entry.value}</li>)}</ul>
-    </div>
-  </section>
-)}
+<section
+  data-section="features"
+  id={sectionId}
+  data-state={thin ? (count === 0 ? 'empty' : 'single') : undefined}
+  data-thin-form={thin && !prose ? 'note' : undefined}
+  class={'bg-surface-canvas py-10 lg:py-14' + (thin && !prose ? thinNoteClasses : '')}
+  style={surfaceStyle('panel')}
+>
+  <div class="wrap mx-auto max-w-[65ch]">
+    <h2>{heading}</h2>
+    {thin
+      ? (prose ? <div class="thin-copy" set:html={md(copy)} /> : <SectionNote copy={copy} />)
+      : (
+          <>
+            {intro && <p>{intro}</p>}
+            <ul>{features.map((entry) => <li><strong>{entry.label}</strong> {entry.value}</li>)}</ul>
+          </>
+        )}
+  </div>
+</section>
 `;
 
 // comp-trust declares its own component id as thin_form: the thin state
-// renders inside its own surface with no note marker and no surface
-// unification — adjacent notes never pull it onto theirs.
+// renders inside its own surface with no note marker and no stacking
+// utilities — adjacent notes never pull it onto theirs.
 const COMP_TRUST = `---
 import { surfaceStyle } from '../utils/section-content';
 import { md } from '../utils/markdown';
@@ -278,27 +262,27 @@ interface Props {
 const { sectionId, heading, intro, items } = Astro.props;
 const signals: Signal[] = items ?? [];
 const count: number = signals.length;
+const thin: boolean = count <= 1;
 const copy: string = [
   intro ?? '',
-  ...signals.map((entry) => entry.label + ': ' + entry.value),
+  ...signals.map((entry) => '### ' + entry.label + '\\n\\n' + entry.value),
 ].filter((part) => part.trim() !== '').join('\\n\\n');
 ---
 
-{count <= 1 ? (
-  <section data-section="trust" data-state={count === 0 ? 'empty' : 'single'} id={sectionId} class="py-10 lg:py-14" style={surfaceStyle('panel')}>
-    <div class="wrap mx-auto max-w-[65ch]">
-      <h2>{heading}</h2>
-      <div class="trust-thin-copy" set:html={md(copy)} />
-    </div>
-  </section>
-) : (
-  <section data-section="trust" id={sectionId} class="py-10 lg:py-14" style={surfaceStyle('panel')}>
-    <div class="wrap mx-auto max-w-[65ch]">
-      <h2>{heading}</h2>
-      <ul>{signals.map((entry) => <li><strong>{entry.label}</strong> {entry.value}</li>)}</ul>
-    </div>
-  </section>
-)}
+<section
+  data-section="trust"
+  id={sectionId}
+  data-state={thin ? (count === 0 ? 'empty' : 'single') : undefined}
+  class="py-10 lg:py-14"
+  style={surfaceStyle('panel')}
+>
+  <div class="wrap mx-auto max-w-[65ch]">
+    <h2>{heading}</h2>
+    {thin
+      ? <div class="trust-thin-copy" set:html={md(copy)} />
+      : <ul>{signals.map((entry) => <li><strong>{entry.label}</strong> {entry.value}</li>)}</ul>}
+  </div>
+</section>
 `;
 
 const ROUTE = `---
@@ -470,7 +454,7 @@ async function makeScenario(): Promise<Scenario> {
       '@tailwindcss/vite': '4.3.3',
     },
   });
-  writeFile(project, 'src/utils/section-content.ts', SECTION_CONTENT_UTIL);
+  writeFile(project, 'src/utils/section-content.ts', fs.readFileSync(path.join(repoRoot, '.claude/skills/dev-build-astro/kit/section-content.ts'), 'utf8'));
   writeFile(project, 'src/utils/markdown.ts', MARKDOWN_UTIL);
   writeFile(project, 'src/components/SectionNote.astro', SECTION_NOTE);
   writeFile(project, 'src/components/CompFaq.astro', COMP_FAQ);
@@ -542,6 +526,14 @@ afterAll(() => {
 // Static HTML assertions
 // ---------------------------------------------------------------------------
 
+// A window around the first occurrence of needle, clamped at the document
+// start — a negative slice start in JS counts from the end and silently
+// empties the window when the root sits near the top of the document.
+function rootWindow(html: string, needle: string, before: number, after: number): string {
+  const index: number = html.indexOf(needle);
+  return html.slice(Math.max(0, index - before), index + after);
+}
+
 describe('thin rendering: static dist HTML', () => {
   test('the full member renders no thin root at all', async () => {
     await ready();
@@ -552,26 +544,46 @@ describe('thin rendering: static dist HTML', () => {
     expect(distHtml['full-faq']).not.toContain('data-section="note"');
   }, 300000);
 
-  test('the single member collapses its faq into the note form', async () => {
+  test('the single member collapses its faq into the note form on the faq root, and its features thin root holds heading, intro and item text', async () => {
     await ready();
     const html: string = distHtml['single-faq'];
-    expect(html).toContain('data-section="note"');
-    expect(html).toContain('data-state="single"');
-    expect(html).toContain('data-thin-form="note"');
-    // the one question renders as a heading inside the note card
-    expect(html).toContain('Are you licensed?');
+    expect(html).not.toContain('data-section="note"');
+    const faqRoot: string = rootWindow(html, 'data-section="faq"', 100, 1600);
+    // the thin root keeps the component's own data-section and carries the
+    // state and the note-form marker on that same root
+    expect(faqRoot).toContain('data-state="single"');
+    expect(faqRoot).toContain('data-thin-form="note"');
+    // the one question renders inside the note card on the faq root
+    expect(faqRoot).toContain('Are you licensed?');
+    const featuresRoot: string = rootWindow(html, 'id="features"', 200, 1600);
+    expect(featuresRoot).toContain('data-section="features"');
+    expect(featuresRoot).toContain('data-state="single"');
+    expect(featuresRoot).toContain('data-thin-form="note"');
+    // criterion 1: heading, intro and the single item's text inside the one-item root
+    expect(featuresRoot).toContain('What is included');
+    expect(featuresRoot).toContain('Every visit starts with a careful inspection of the property.');
+    expect(featuresRoot).toContain('Inspection');
+    expect(featuresRoot).toContain('full interior and exterior sweep');
   }, 300000);
 
-  test('the empty member renders empty thin roots for faq, features and trust', async () => {
+  test('the empty member renders empty thin roots for faq, features and trust, each on its own data-section root', async () => {
     await ready();
     const html: string = distHtml['empty-faq'];
     const states: number = (html.match(/data-state="empty"/g) ?? []).length;
     expect(states).toBe(3);
-    // faq and features render the note form; trust keeps its own-form root
-    expect((html.match(/data-section="note"/g) ?? []).length).toBe(2);
+    // no root ever takes the note identity: the note form is inner markup
+    expect(html).not.toContain('data-section="note"');
+    // faq and features render the note form on their own roots; trust keeps
+    // its own-form root
+    const faqRoot: string = rootWindow(html, 'data-section="faq"', 100, 400);
+    expect(faqRoot).toContain('data-state="empty"');
+    expect(faqRoot).toContain('data-thin-form="note"');
+    const featuresRoot: string = rootWindow(html, 'data-section="features"', 100, 400);
+    expect(featuresRoot).toContain('data-state="empty"');
+    expect(featuresRoot).toContain('data-thin-form="note"');
     expect(html).toContain('data-section="trust"');
     // the own-form thin never carries the note marker
-    const trustRoot: string = html.slice(html.indexOf('data-section="trust"') - 200, html.indexOf('data-section="trust"') + 200);
+    const trustRoot: string = rootWindow(html, 'data-section="trust"', 200, 400);
     expect(trustRoot).not.toContain('data-thin-form="note"');
     expect((html.match(/data-thin-form="note"/g) ?? []).length).toBe(2);
   }, 300000);
@@ -582,13 +594,13 @@ describe('thin rendering: static dist HTML', () => {
     // the features copy — one item plus two paragraphs of prose content —
     // assembles more than one paragraph group, so its thin root renders as
     // prose: data-state present, data-thin-form absent, the copy complete.
-    const featuresRoot: string = html.slice(html.indexOf('id="features"') - 300, html.indexOf('id="features"') + 1200);
-    expect(featuresRoot).toContain('data-section="note"');
+    const featuresRoot: string = rootWindow(html, 'id="features"', 300, 1600);
+    expect(featuresRoot).toContain('data-section="features"');
     expect(featuresRoot).toContain('data-state="single"');
     expect(featuresRoot).not.toContain('data-thin-form="note"');
-    expect(html).toContain('Inspection');
-    expect(html).toContain('Every visit ends with a written report.');
-    expect(html).toContain('Prevention advice for the season ahead comes with it.');
+    expect(featuresRoot).toContain('Inspection');
+    expect(featuresRoot).toContain('Every visit starts with a careful inspection of the property.');
+    expect(featuresRoot).toContain('We check the attic, the basement and every entry point.');
   }, 300000);
 });
 
@@ -605,7 +617,7 @@ describe('thin rendering: stacked notes share one surface', () => {
     try {
       const page = await browser.newPage();
       await page.goto(`${baseUrl}/services/empty-faq`, { waitUntil: 'load' });
-      const notes = page.locator('[data-section="note"]');
+      const notes = page.locator('[data-thin-form="note"]');
       expect(await notes.count()).toBe(2);
       // every note-form root computes the canvas surface over the inline panel
       for (let index = 0; index < 2; index += 1) {
@@ -627,6 +639,21 @@ describe('thin rendering: stacked notes share one surface', () => {
       const trustPad: string = await trust.evaluate((el) => getComputedStyle(el).paddingTop);
       expect(trustBg).toBe(PANEL);
       expect(trustPad).toBe(firstPad);
+
+      // the prose fallback never joins a note stack: on prose-faq the empty
+      // faq note-form root immediately precedes the unmarked features prose
+      // root, which keeps its inline panel surface and its full top padding
+      await page.goto(`${baseUrl}/services/prose-faq`, { waitUntil: 'load' });
+      const proseRoot = page.locator('[data-section="features"]');
+      expect(await proseRoot.count()).toBe(1);
+      const proseBg: string = await proseRoot.evaluate((el) => getComputedStyle(el).backgroundColor);
+      const prosePad: string = await proseRoot.evaluate((el) => getComputedStyle(el).paddingTop);
+      const proseMarker: string | null = await proseRoot.evaluate((el) => el.getAttribute('data-thin-form'));
+      expect(proseMarker).toBeNull();
+      expect(proseBg).toBe(PANEL);
+      expect(parseFloat(prosePad)).toBeGreaterThan(0);
+      const faqNote = page.locator('[data-thin-form="note"]');
+      expect(await faqNote.count()).toBe(1);
     } finally {
       await browser.close();
     }
