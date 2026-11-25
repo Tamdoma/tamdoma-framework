@@ -231,8 +231,14 @@ describe('criterion 5: no website blueprint dispatches dev-extract-batch', () =>
     expect(exists('.claude/workflow/scripts/run-extract-worker-reads-proof.ts'), 'run-extract-worker-reads-proof must be deleted').toBe(false);
     expect(exists('.claude/hooks/tests/extract-worker-reads-proof.test.ts'), 'extract-worker-reads-proof test must be deleted').toBe(false);
     expect(exists('.claude/hooks/tests/approved-render-coverage.test.ts'), 'approved-render-coverage test must be deleted').toBe(false);
-    expect(exists('.claude/hooks/tests/page-map-data-pairing.test.ts'), 'page-map-data-pairing test must be deleted').toBe(false);
     expect(exists('.claude/hooks/tests/fixtures/writer-proof/recordings/extract'), 'writer-proof extraction recording must be deleted').toBe(false);
+    // page-map-data-pairing.test.ts is corrected per the plan.synthesis
+    // proof-command rule: it is a synthetic route-pairing unit test (no
+    // extraction recording replay), migrated off the _approved layout by
+    // implementation; the pin asserts only the mirror literal's absence.
+    if (exists('.claude/hooks/tests/page-map-data-pairing.test.ts')) {
+      expect(read('.claude/hooks/tests/page-map-data-pairing.test.ts')).not.toContain('_approved');
+    }
   });
 
   test('client-voice-spine website rewrite carries no extraction stage dirs', () => {
