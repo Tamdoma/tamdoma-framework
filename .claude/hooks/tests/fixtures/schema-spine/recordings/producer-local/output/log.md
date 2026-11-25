@@ -4,18 +4,26 @@ result: DONE
 status: success
 coverage: complete
 units: []
+inventory:
+  - .spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-local/meta-mapping.md
+  - .spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-local/schema-recommendations.md
 local_plans:
+  - phases/whole-skill-planning
   - planning/meta-tag-generation
   - planning/schema-recommendation
 ---
 
-# Execution Log: test-audit-technical-seo (producer-local)
+# test-audit-technical-seo: producer-local (planning-local)
 
 ## Summary
 
-Route `planning-local` ran its two targets in order: `planning/meta-tag-generation`, then `planning/schema-recommendation`. Scope LOCAL, business type SAB, schema type `Plumber`, `has_ecommerce: false`. The page plan has 4 routes (`/`, `/services/drain-cleaning/`, `/contact/`, `/thank-you/`), all read through `read-wireframes.ts` (exit 0, one `body` section each).
+Planned title tags, meta descriptions, H1s and JSON-LD schema for the 4 routes of the spine-local page plan (LOCAL scope, SAB, `Plumber`, no ecommerce). `check-seo-plan.ts` returned `SEO_PLAN_OK pages=4` (exit 0). `meta-plan-summary.js` returned no `plan_violations`.
 
-Final check: `check-seo-plan.ts` printed `SEO_PLAN_OK pages=4` (exit 0). `meta-plan-summary.js` reported `plan_violations: []`. A dry run of `inject-schema-facts.ts` with business-wide tokens resolved every `@id` to an absolute URL with no bracket literal left.
+```yaml
+execution_log_entry:
+  chosen_plan: ["phases/whole-skill-planning", "planning/meta-tag-generation", "planning/schema-recommendation"]
+  rationale: "Route planning-local carries no entries; scope=planning selects whole-skill-planning, LOCAL with has_ecommerce=false selects the local meta and schema leaves."
+```
 
 ## Deliverables
 
@@ -24,14 +32,16 @@ Final check: `check-seo-plan.ts` printed `SEO_PLAN_OK pages=4` (exit 0). `meta-p
 
 ## Decisions
 
-1. Every route's plan `tokens` sets `site-url` to `https://spine.example.com/` (from `business/info.md` `website`) and `page-url` to the route's absolute URL. Graph URL tokens use `[site-url]` and `[page-url]` (the subroutine's `[Home_URL]`, `[Service_URL]`, `[Location_URL]` and `[Current_URL]` aliases), so these two tokens resolve every `@id`.
-2. Geo authority is `facts/office-coordinates.yaml`. Office `harrison` is null, so the routes bind `HOME-NO-GEO`, `SERVICE-NO-GEO`, `SECONDARY-CONTACT-NO-GEO` and `CUSTOM-NO-GEO`, and `lat`/`long` are not in `tokens`. The latitude and longitude in `business/info.md` are ignored.
-3. `/thank-you/` has view `template_type: SECONDARY` on the generic `secondary` stem. Local scope documents only SECONDARY-ABOUT and SECONDARY-CONTACT, so it binds the generic WebPage graph (`CUSTOM-NO-GEO`).
-4. `/services/drain-cleaning/` also gets `service-name`, `area-name` and the service description token, taken from the page plan and `business/info.md`.
-5. Titles: commercial pages use `[keyword] - Harrison, OH - Call Us Today!`. Contact uses the loose form with brand. `/thank-you/` states the outcome.
-6. The sources block cites `business/info.md` for the organization entity and the route's `body` section for each page entity.
+1. Route bindings: `/` to `HOME-NO-GEO`, `/services/drain-cleaning/` to `SERVICE-NO-GEO`, `/contact/` (stem secondary-contact) to `SECONDARY-CONTACT-NO-GEO`, `/thank-you/` to `SECONDARY-OTHER-NO-GEO`. All are `-NO-GEO` because office `harrison` has `coordinates: null`. `lat`/`long` are not plan tokens.
+2. `/thank-you/` has view `template_type: SECONDARY` and is neither About nor Contact. The local subroutine documents no such variant, so it uses `SECONDARY-OTHER`: the documented Page template (D) with `@type: WebPage`. The name follows the national subroutine's `SECONDARY-OTHER`.
+3. Per the handoff objective, every route's `tokens` stamp `site-url` = `https://spine.example.com/` (from `business/info.md` `website`, trailing slash to match the verifier's `new URL('/', site)` default) and `page-url` = the route on that origin. Injecting with empty facts showed no `[site-url]` or `[page-url]` literal left in any bound graph.
+4. The service route also stamps `service-name`, `area-name` and its Service description. Business-wide tokens (name, phone, address, hours, sameAs, logo) are left to build facts.
+5. Bracket URL tokens use `[site-url]` for the homepage base and `[page-url]` for the current page, per the subroutine's machine-plan spelling. The subroutine's literal combo counties (Travis/Williamson) are tokenized as `[Area Name 1]`/`[Area Name 2]`.
+6. BreadcrumbList is not in plan graphs: the base examples do not carry it inline and the reader requires an `@id`.
+7. Titles: commercial routes use `[keyword] - Harrison, OH - Call Us Today!`. Contact and thank-you use `[headline] - Spine Plumbing Co`. The thank-you title and H1 state the outcome.
 
 ## Handoff Notes
 
-- Next skill: dev-build-astro. Business-wide tokens (name, phone, address, hours, links) still need values from `business/info.md` in the injector facts file.
-- The HOME template has one Monday-Friday hours slot. The Saturday hours (09:00-14:00) have no slot in the documented template.
+- R1: Stamped `site-url`/`page-url` win over build facts in `inject-schema-facts.ts` and `verify-schema-conformance.js`. A build on a non-production origin will still emit `https://spine.example.com/` ids.
+- R2: The HOME template has one Monday-Friday hours slot. Saturday 09:00-14:00 from `business/info.md` is not represented.
+- Next skill: dev-build-astro.
