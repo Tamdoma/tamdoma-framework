@@ -188,6 +188,28 @@ describe('check-site-design state contrast measure', () => {
 		}
 	}, RUN_TIMEOUT_MS);
 
+	// review-A F1: site-2's body link "lead in drinking water" wrapped one
+	// word per line (four lines). With tall line boxes the center of its
+	// bounding box falls in the leading between its second and third line
+	// boxes, as wrapped links on the committed site-2 preview did at 360, 390
+	// and 1440.
+	test('unreadable hover text on a wrapped link is refused', () => {
+		const siteRoot = stageSite('site-2');
+		try {
+			appendCss(
+				siteRoot,
+				'main > p:nth-of-type(4) { line-height: 4; }\n' +
+				'main > p:nth-of-type(4) > a:nth-of-type(2) { word-spacing: 100vw; }\n' +
+				'main > p:nth-of-type(4) > a:nth-of-type(2):hover { color: var(--bg-dark-base); }\n',
+			);
+			const result = runCheck(siteRoot);
+			expect(result.status).toBe(1);
+			expect(result.stdout).toMatch(/SITE_PACKAGE_STATE_CONTRAST: \d+ dark hover [^\n]*p:nth-of-type\(4\) > a:nth-of-type\(2\): ratio /);
+		} finally {
+			cleanup();
+		}
+	}, RUN_TIMEOUT_MS);
+
 	test('SITE_PACKAGE_RULES states the state contrast rule', () => {
 		expect(SITE_PACKAGE_RULES).toContain('SITE_PACKAGE_STATE_CONTRAST:');
 	});
