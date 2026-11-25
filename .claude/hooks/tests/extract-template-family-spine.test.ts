@@ -4,8 +4,8 @@
  * Real good case for the deterministic extractor (template-faq-headings):
  * the script runs on the fixture family's recorded writer copy
  * (family/content) plus the recorded stage-2 service composition, its
- * output is compared to the goldens committed under
- * fixtures/composition-spine/extract-script/, and the same output is fed to
+ * output is compared to the committed Stage 10 page-data inputs,
+ * and the same output is fed to
  * the downstream consumer check verify-composition-coverage.js.
  */
 import { expect, test } from 'bun:test';
@@ -17,7 +17,7 @@ import { join, resolve } from 'node:path';
 const ROOT: string = resolve(import.meta.dir, '../../..');
 const FIXTURES: string = join(import.meta.dir, 'fixtures/composition-spine');
 const STAGE2_COMPOSITION: string = join(FIXTURES, 'recordings/stage-2/output/templates/service.json');
-const EXPECTED_DIR: string = join(FIXTURES, 'extract-script');
+const EXPECTED_DIR: string = join(FIXTURES, 'recordings/stage-10/inputs/page-data/services');
 const COMPONENT_MAP: string = join(FIXTURES, 'family/component-library/_component-map.json');
 const PAGES: string[] = ['drain-cleaning', 'plumbing'];
 
