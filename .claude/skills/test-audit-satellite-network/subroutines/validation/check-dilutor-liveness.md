@@ -34,16 +34,17 @@ Confirm every authority dilutor URL answers over one direct HTTP GET, so a dead 
 ## Steps
 
 1. Run `scripts/check-dilutor-liveness.ts` with the handoff path.
-2. Probe every distinct `pages[].dilutors[].url` with one direct HTTP GET: bounded redirect hops, a timeout per attempt, and one retry on timeout, connection failure, or final 5xx.
+2. Probe every distinct `pages[].dilutors[].url` with a direct HTTP GET: bounded redirect hops, a timeout per attempt, and up to two retries on timeout, connection failure, or final 5xx. Space retries by the wait list (default 1 s then 2 s). Do not retry other outcomes.
 3. Classify each result:
    - `cf-mitigated: challenge` header on any status, or a final 401, 403, or 429: unverified.
-   - Any other non-2xx status, timeout, connection failure, redirect loop, or hop limit: dead.
+   - Timeout or connection failure after the last attempt: unverified.
+   - Any other non-2xx status (including persistent 5xx), redirect loop, hop limit, or invalid redirect Location: dead.
 4. Mark coverage: a `live` URL is covered. A challenge or unverified URL with an attestation row whose `attested_at` is within `strategy.audit_evidence_ttl_days` of `frozen_time_iso` (or now) is covered, keeps its observed outcome and carries `attested_at`. A dead URL is never covered.
 5. Halt naming every URL that is not covered and the pages citing it.
 
 ## Outputs
 
-- Per-URL evidence in the audit report: url, final url, status, attempts, citing pages, and `attested_at` when covered by an attestation.
+- Per-URL evidence in the audit report: url, final url, status, attempts, citing pages, `error_code` (socket error code on connection failure), and `attested_at` when covered by an attestation.
 - `not_covered` (URLs not covered, in row order) and `remedy` (null on pass).
 - Challenge detection is `cf-mitigated`-header only, so challenges served without that header are not detected.
 
