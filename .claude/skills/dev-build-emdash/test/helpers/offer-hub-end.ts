@@ -154,6 +154,9 @@ async function bundleProjectWorker(projectDir: string): Promise<string> {
     entrypoints: [path.join(projectDir, "src", "worker.ts")],
     target: "browser",
     format: "esm",
+    // cloudflare:workers is a runtime module workerd provides; bundling must
+    // leave it external exactly as wrangler's own bundling does.
+    external: ["cloudflare:workers"],
     plugins: [
       {
         name: "stub-emdash-worker",

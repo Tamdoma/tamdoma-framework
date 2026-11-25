@@ -14,7 +14,7 @@ Used once per project when the conversion writes the site:
 - `pattern-emdash-astro-config.mjs` — `astro.config.mjs`: adapter on Workers, `cacheCloudflare()` provider, `routeRules` for cached anonymous routes, the `emdash()` integration with d1/r2/github/email/admin branding. `EMDASH_LOCAL_WRANGLER_CONFIG` is set only by local dev; builds and deploys read `wrangler.jsonc`.
 - `pattern-live-config.ts` — `src/live.config.ts`: without it every EmDash loader throws `LiveCollectionError` at boot.
 - `block-map.json` + `labels/{en,hr}.json` — read by the conversion to emit block types, page fields and labels into the seed; not shipped to runtime.
-- `pattern-emdash-worker.ts` — `src/worker.ts`: on every request it checks the worker redirect table first (file-like sources, off-site targets, 410s) and falls through to the EmDash handler; the scheduled handler also runs through this entry.
+- `pattern-emdash-worker.ts` — `src/worker.ts`: on every request it checks the worker redirect table first (file-like sources, off-site targets, 410s) and falls through to the EmDash handler; the entry is a `WorkerEntrypoint` class: `scheduled` awaits `ctx.exports.default.sweep(cron)`, and `sweep` runs EmDash's `createScheduledHandler()` behind a collecting `waitUntil`, because a direct cron invocation cannot purge cached pages.
 - `pattern-emdash-middleware.ts` — `src/middleware.ts`: on every response it merges security headers the handler did not set and pins media/image responses to a 1-hour cache.
 
 ## Per-request pieces

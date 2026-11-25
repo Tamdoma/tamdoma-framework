@@ -111,7 +111,7 @@ export const renderEmdashWranglerConfig = (input: EmdashWranglerInput): EmdashWr
     vars: { EMDASH_SITE_URL: input.siteUrl },
     triggers: { crons: input.crons },
     placement: input.placement,
-    compatibility_flags: ["nodejs_compat"],
+    compatibility_flags: ["nodejs_compat", "enable_ctx_exports"],
     observability: { enabled: true },
     workers_dev: input.workersDev,
     routes: input.routes.map((hostname) => ({ pattern: hostname, custom_domain: true })),

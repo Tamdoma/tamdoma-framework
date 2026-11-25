@@ -328,7 +328,7 @@ test("emdash production renderer emits bindings, cron, placement, flags, observa
   expect(config.send_email).toEqual([{ name: "EMAIL" }]);
   expect(config.triggers).toEqual({ crons: ["* * * * *"] });
   expect(config.placement).toEqual({ mode: "smart" });
-  expect(config.compatibility_flags).toEqual(["nodejs_compat"]);
+  expect(config.compatibility_flags).toEqual(["nodejs_compat", "enable_ctx_exports"]);
   expect(config.observability).toEqual({ enabled: true });
   expect(config.vars).toEqual({ EMDASH_SITE_URL: "https://emdash-fixture.tamdoma.workers.dev" });
   expect(config.workers_dev).toBe(false);

@@ -32,8 +32,86 @@ const { buildEmDashCsp } = (await import(
 )) as { buildEmDashCsp: (registry?: unknown, storageEndpoint?: string) => string };
 const emdashCsp: string = buildEmDashCsp(undefined, "https://storage.example.test");
 
+// The scheduled test's control server lives in this test process. The worker
+// (running in workerd) reaches it over loopback: the stub handler marks its
+// invocation with the ctx shape it was given, then parks on a hanging fetch
+// the test releases, exactly like the real handler parks its sweep promise in
+// waitUntil. /cdn-cgi/local/scheduled settles only after the event's work settles, so
+// the response order against the release proves the awaited chain.
+type ScheduledMark = {
+  handler: boolean;
+  realctx: boolean | null;
+  cron: string | null;
+  done: boolean;
+  reusedScheduledContext: boolean | null;
+};
+const scheduledLog: ScheduledMark = {
+  handler: false,
+  realctx: null,
+  cron: null,
+  done: false,
+  reusedScheduledContext: null,
+};
+let releaseHang: () => void = () => {};
+let hangPromise: Promise<void> = Promise.resolve();
+// /hang answers only when the test releases it: the promise the worker
+// parks on is one hanging fetch.
+const control = Bun.serve({
+  port: 0,
+  fetch(request: Request): Response | Promise<Response> | undefined {
+    const url = new URL(request.url);
+    if (url.pathname === "/mark") {
+      scheduledLog.handler = true;
+      scheduledLog.realctx = url.searchParams.get("realctx") === "1";
+      scheduledLog.cron = url.searchParams.get("cron");
+      return new Response("ok");
+    }
+    if (url.pathname === "/done") {
+      scheduledLog.done = true;
+      return new Response("ok");
+    }
+    if (url.pathname === "/sweep") {
+      scheduledLog.reusedScheduledContext = url.searchParams.get("reused") === "true";
+      return new Response("ok");
+    }
+    if (url.pathname === "/hang") {
+      hangPromise = new Promise<void>((resolve) => {
+        releaseHang = () => resolve();
+      });
+      return hangPromise.then(() => new Response("released"));
+    }
+    return new Response("?");
+  },
+});
+const CONTROL_ORIGIN = `http://127.0.0.1:${control.port}`;
+
+// Observe the workerd contexts at the entrypoint. An inline call to sweep
+// reuses the scheduled context even when it gives EmDash a collector.
+const WORKER_OBSERVER: string = `
+import KitWorker from "./kit-worker.mjs";
+export { PluginBridge } from "./kit-worker.mjs";
+
+const scheduledContexts = new WeakSet();
+export default class ObservedWorker extends KitWorker {
+  async scheduled(controller) {
+    scheduledContexts.add(this.ctx);
+    await super.scheduled(controller);
+  }
+
+  async sweep(cron) {
+    const reused = scheduledContexts.has(this.ctx);
+    await fetch("${CONTROL_ORIGIN}/sweep?reused=" + reused);
+    await super.sweep(cron);
+  }
+}
+`;
+
 // The adapter stub routes by path so each case gets the upstream response
-// shape the wrapper must replace or keep.
+// shape the wrapper must replace or keep. createScheduledHandler returns a
+// function-shaped handler like the real one: synchronous, calling
+// ctx.waitUntil once with one promise that marks the invocation at the
+// control server and then parks on a hanging fetch — the real handler's
+// runScheduledTasks shape without a database.
 const ADAPTER_STUB = `const routes = {
   "/": () => new Response("page", {
     headers: {
@@ -82,17 +160,33 @@ export default { fetch: async (request) => {
   const route = routes[new URL(request.url).pathname];
   return route ? route() : new Response("adapter-stub");
 } };
-export function createScheduledHandler() { return async () => {}; }
+export function createScheduledHandler() {
+  return (controller, _env, ctx) => {
+    ctx.waitUntil((async () => {
+      try {
+        const realctx = typeof ctx.passThroughOnException === "function" ? "1" : "0";
+        await fetch("CONTROL_ORIGIN_PLACEHOLDER/mark?realctx=" + realctx + "&cron=" + encodeURIComponent(controller.cron));
+        await fetch("CONTROL_ORIGIN_PLACEHOLDER/hang");
+        await fetch("CONTROL_ORIGIN_PLACEHOLDER/done");
+      } catch (error) {
+        // A cancelled RPC context aborts the hanging fetch; nothing to report.
+      }
+    })());
+  };
+}
 export class PluginBridge {}`;
 
 // Bundles a site copy's worker.ts with @emdash-cms/cloudflare/worker
 // stubbed: the real matcher, real fixture table, real csp-policy.json,
 // security-headers.json and canonical-host.json stay live.
+// cloudflare:workers stays external for workerd to resolve: the class entry
+// imports WorkerEntrypoint from it and Bun cannot resolve the builtin.
 async function bundleWorker(siteDir: string): Promise<string> {
   const bundle = await Bun.build({
     entrypoints: [path.join(siteDir, "src", "worker.ts")],
     target: "browser",
     format: "esm",
+    external: ["cloudflare:workers"],
     plugins: [
       {
         name: "stub-emdash-worker",
@@ -102,7 +196,7 @@ async function bundleWorker(siteDir: string): Promise<string> {
             namespace: "stub",
           }));
           build.onLoad({ filter: /.*/, namespace: "stub" }, () => ({
-            contents: ADAPTER_STUB,
+            contents: ADAPTER_STUB.replaceAll("CONTROL_ORIGIN_PLACEHOLDER", CONTROL_ORIGIN),
           }));
         },
       },
@@ -114,49 +208,66 @@ async function bundleWorker(siteDir: string): Promise<string> {
   return bundle.outputs[0].text();
 }
 
-type WorkerFetch = (request: Request, env: unknown, ctx: unknown) => Promise<Response>;
-
-// Imports the bundled module (same mechanism cache-response.test.ts uses for
-// the middleware) so cases control request.url exactly: canonical, workers.dev
-// and version preview hosts.
-async function loadWorkerFetch(siteDir: string): Promise<WorkerFetch> {
+async function bootWorker(siteDir: string): Promise<MiniflareInstance> {
   const script: string = await bundleWorker(siteDir);
-  const mod = (await import("data:text/javascript;base64," + Buffer.from(script).toString("base64"))) as {
-    default: { fetch: WorkerFetch };
-  };
-  if (typeof mod.default.fetch !== "function") {
-    throw new Error("bundled worker default export has no fetch");
-  }
-  return mod.default.fetch;
-}
-
-async function bootWorker(): Promise<{ mf: MiniflareInstance; origin: URL }> {
-  const script: string = await bundleWorker(SITE);
   const mf = new Miniflare(
-    convertV4MiniflareOptions({ script, modules: true, compatibilityDate: "2026-09-01" }),
+    convertV4MiniflareOptions({
+      modules: [
+        { type: "ESModule", path: "observed-worker.mjs", contents: WORKER_OBSERVER },
+        { type: "ESModule", path: "kit-worker.mjs", contents: script },
+      ],
+      compatibilityDate: "2026-09-01",
+      unsafeTriggerHandlers: true,
+    }),
   );
   try {
-    return { mf, origin: await mf.ready };
+    await mf.ready;
+    return mf;
   } catch (error) {
     await mf.dispose();
     throw error;
   }
 }
 
+// Hostname-dependent fetches cannot go through Miniflare#dispatchFetch in
+// this harness: the runner is Bun, whose undici ignores the custom
+// dispatcher dispatchFetch relies on to rewrite the origin (the connection
+// goes to the URL's real host and fails DNS). The same rewrite happens
+// inside workerd when the MF-Original-URL header names the original URL
+// (miniflare getUserRequest), so a direct fetch to the server origin with
+// that header carries the requested host into the worker. Redirects are
+// never followed: every case reads the redirect response itself.
+async function dispatch(url: string, serverOrigin: URL = origin): Promise<Response> {
+  const target = new URL(new URL(url).pathname + new URL(url).search, serverOrigin);
+  return fetch(target, {
+    redirect: "manual",
+    headers: { "MF-Original-URL": url },
+  });
+}
+
+// Plain server-origin fetch: the request URL is the runtime origin itself,
+// whose 127.0.0.1 host is never the canonical host.
+async function direct(url: string): Promise<Response> {
+  return fetch(new URL(new URL(url).pathname + new URL(url).search, origin), { redirect: "manual" });
+}
+
 let mf: MiniflareInstance;
 let origin: URL;
-let workerFetch: WorkerFetch;
+const extraBoots: MiniflareInstance[] = [];
 try {
-  ({ mf, origin } = await bootWorker());
-  workerFetch = await loadWorkerFetch(SITE);
+  mf = await bootWorker(SITE);
+  ({ origin } = { origin: await mf.ready });
 } catch (error) {
   // bun's test runner drops a module-scope throw after a top-level await
   // before running hooks or process exit handlers, so dispose inline.
+  control.stop(true);
   siteFx.dispose();
   throw error;
 }
 afterAll(async (): Promise<void> => {
+  for (const boot of extraBoots) await boot.dispose();
   await mf.dispose();
+  control.stop(true);
   siteFx.dispose();
 }, 60_000);
 
@@ -180,17 +291,19 @@ const CANONICAL = "https://" + canonicalHost;
 const WORKERS_DEV = "https://fixture-site.fixture-subdomain.workers.dev";
 const PREVIEW = "https://abcd1234.fixture-site.fixture-subdomain.workers.dev";
 
-// Served through miniflare (real workerd) as before; the 127.0.0.1 host is
-// never the canonical host.
+// dispatch carries the requested URL's host through to the worker, so
+// canonical, workers.dev and version preview hosts all reach the wrapper
+// with their own hostname.
+
 test("a table hit returns a 301 with an absolute Location", async () => {
-  const res = await fetch(new URL("/old.html?utm=x", origin), { redirect: "manual" });
+  const res = await direct(new URL("/old.html?utm=x", origin).toString());
   expect(res.status).toBe(301);
   expect(res.headers.get("location")).toBe(`${origin.origin}/?utm=x`);
   expect(res.headers.get("content-security-policy")).toBe(cspPolicy.header);
 });
 
 test("a miss falls through to the stubbed adapter", async () => {
-  const res = await fetch(new URL("/not-in-table", origin));
+  const res = await direct(new URL("/not-in-table", origin).toString());
   expect(res.status).toBe(200);
   expect(await res.text()).toBe("adapter-stub");
   expect(res.headers.get("content-security-policy")).toBe(cspPolicy.header);
@@ -207,7 +320,7 @@ test("canonical-host responses carry the merged security headers", async () => {
     ["/gone", 410],
     ["/missing", 404],
   ] as const) {
-    const res = await workerFetch(new Request(CANONICAL + route), {}, {});
+    const res = await dispatch(CANONICAL + route);
     expect(res.status, route).toBe(status);
     for (const [name, value] of Object.entries(securityHeaders)) {
       expect(res.headers.get(name), `${route} ${name}`).toBe(value);
@@ -222,7 +335,7 @@ test("canonical-host responses carry the merged security headers", async () => {
 test("non-canonical hosts carry noindex", async () => {
   for (const base of [WORKERS_DEV, PREVIEW]) {
     for (const route of ["/", "/old.html", "/gone", "/missing"]) {
-      const res = await workerFetch(new Request(base + route), {}, {});
+      const res = await dispatch(base + route);
       expect(res.headers.get("x-robots-tag"), `${base}${route}`).toBe("noindex");
       expect(res.headers.get("x-frame-options"), `${base}${route}`).toBe(
         securityHeaders["X-Frame-Options"],
@@ -236,7 +349,7 @@ test("non-canonical hosts carry noindex", async () => {
 // Content-Security-Policy kept byte-identical — and a non-canonical host
 // still gets noindex.
 test("/_emdash keeps its own CSP and headers, gains noindex", async () => {
-  const res = await workerFetch(new Request(CANONICAL + "/_emdash"), {}, {});
+  const res = await dispatch(CANONICAL + "/_emdash");
   expect(res.status).toBe(200);
   expect(await res.text()).toBe("admin");
   // The stub's own value differs from the map, so the value observed proves
@@ -246,7 +359,7 @@ test("/_emdash keeps its own CSP and headers, gains noindex", async () => {
   expect(res.headers.get("x-content-type-options")).toBe("nosniff");
   expect(res.headers.get("content-security-policy")).toBe("default-src 'unsafe-inline'");
 
-  const preview = await workerFetch(new Request(PREVIEW + "/_emdash"), {}, {});
+  const preview = await dispatch(PREVIEW + "/_emdash");
   expect(preview.headers.get("x-robots-tag")).toBe("noindex");
   expect(preview.headers.get("x-frame-options")).toBe("ALLOWALL");
 });
@@ -256,16 +369,12 @@ test("/_emdash keeps its own CSP and headers, gains noindex", async () => {
 // policy and an admin response keeps the pinned core's real buildEmDashCsp
 // output (imported from the site's node_modules/emdash above).
 test("an upstream CSP on /_emdash paths is kept byte-identical", async () => {
-  const media = await workerFetch(
-    new Request(CANONICAL + "/_emdash/api/media/file/img.png"),
-    {},
-    {},
-  );
+  const media = await dispatch(CANONICAL + "/_emdash/api/media/file/img.png");
   expect(media.headers.get("content-security-policy")).toBe(
     "sandbox; default-src 'none'; img-src 'self'; style-src 'unsafe-inline'",
   );
 
-  const admin = await workerFetch(new Request(CANONICAL + "/_emdash/admin"), {}, {});
+  const admin = await dispatch(CANONICAL + "/_emdash/admin");
   expect(admin.headers.get("content-security-policy")).toBe(emdashCsp);
   expect(admin.headers.get("content-security-policy")).toContain("form-action 'self'");
   expect(admin.headers.get("x-content-type-options")).toBe("nosniff");
@@ -274,7 +383,7 @@ test("an upstream CSP on /_emdash paths is kept byte-identical", async () => {
 // Criterion 2 (brief): a /_emdash path whose upstream response carries no CSP
 // gets the compiled site CSP, as today.
 test("a /_emdash response without an upstream CSP gets the site CSP", async () => {
-  const res = await workerFetch(new Request(CANONICAL + "/_emdash/api/health"), {}, {});
+  const res = await dispatch(CANONICAL + "/_emdash/api/health");
   expect(res.headers.get("content-security-policy")).toBe(cspPolicy.header);
 });
 
@@ -282,7 +391,7 @@ test("a /_emdash response without an upstream CSP gets the site CSP", async () =
 // replaces even an upstream CSP with the compiled site CSP and applies the
 // merged security headers.
 test("/_emdash-other is outside the namespace and gets the site CSP", async () => {
-  const res = await workerFetch(new Request(CANONICAL + "/_emdash-other"), {}, {});
+  const res = await dispatch(CANONICAL + "/_emdash-other");
   expect(res.headers.get("content-security-policy")).toBe(cspPolicy.header);
   for (const [name, value] of Object.entries(securityHeaders)) {
     expect(res.headers.get(name), `/_emdash-other ${name}`).toBe(value);
@@ -294,19 +403,19 @@ test("/_emdash-other is outside the namespace and gets the site CSP", async () =
 // 404 keeps Cache-Control: no-store, and Content-Type/Location/Cache-Control
 // are unchanged on every wrapped response.
 test("headers the wrapper does not own pass through unchanged", async () => {
-  const media = await workerFetch(new Request(CANONICAL + "/_emdash/api/media/file/img.png"), {}, {});
+  const media = await dispatch(CANONICAL + "/_emdash/api/media/file/img.png");
   expect(media.status).toBe(200);
   expect(media.headers.get("cache-control")).toBe("public, max-age=3600");
   expect(media.headers.get("content-type")).toBe("image/png");
 
-  const missing = await workerFetch(new Request(CANONICAL + "/missing"), {}, {});
+  const missing = await dispatch(CANONICAL + "/missing");
   expect(missing.headers.get("cache-control")).toBe("no-store");
 
-  const page = await workerFetch(new Request(CANONICAL + "/"), {}, {});
+  const page = await dispatch(CANONICAL + "/");
   expect(page.headers.get("content-type")).toBe("text/html; charset=utf-8");
   expect(page.headers.get("cache-control")).toBe("public, max-age=600");
 
-  const redirect = await workerFetch(new Request(CANONICAL + "/old.html"), {}, {});
+  const redirect = await dispatch(CANONICAL + "/old.html");
   expect(redirect.status).toBe(301);
   expect(redirect.headers.get("location")).toBe(CANONICAL + "/");
 });
@@ -321,6 +430,7 @@ test("reserved names in the map cannot undo CSP or noindex", async () => {
     { installs: [] },
   );
   const scratch: string = scratchFx.fixtureDir;
+  let scratchMf: MiniflareInstance | null = null;
   try {
     writeFileSync(
       path.join(scratch, "src", "emdash", "security-headers.json"),
@@ -331,8 +441,9 @@ test("reserved names in the map cannot undo CSP or noindex", async () => {
         "X-Robots-Tag": "index,follow",
       }) + "\n",
     );
-    const fetch2: WorkerFetch = await loadWorkerFetch(scratch);
-    const res = await fetch2(new Request(PREVIEW + "/"), {}, {});
+    scratchMf = await bootWorker(scratch);
+    extraBoots.push(scratchMf);
+    const res = await dispatch(PREVIEW + "/", await scratchMf.ready);
     expect(res.headers.get("content-security-policy")).toBe(cspPolicy.header);
     expect(res.headers.get("x-robots-tag")).toBe("noindex");
     expect(res.headers.get("x-content-type-options")).toBe("nosniff");
@@ -341,3 +452,66 @@ test("reserved names in the map cannot undo CSP or noindex", async () => {
     scratchFx.dispose();
   }
 });
+
+// Criterion 1 (brief): a scheduled event on the kit Worker reaches `sweep` on
+// the default entrypoint through `ctx.exports.default`, the sweep runs
+// EmDash's scheduled handler, and the event settles only after every promise
+// the handler passed to waitUntil has settled.
+//
+// Observations, all inside pinned workerd:
+// 1. sweep ran with a workerd context distinct from the scheduled event's
+//    context. The stub handler received its waitUntil collector, which lacks
+//    the real ExecutionContext's passThroughOnException method;
+// 2. the cron expression the trigger carried reached the handler unchanged
+//    (sweep's synthetic controller, fed controller.cron);
+// 3. the /cdn-cgi/local/scheduled response (which workerd settles with the
+//    event) does not arrive while the handler's waitUntil promise is still
+//    pending: the scheduled promise is sampled while the hanging fetch is
+//    held, then released and must settle ok with the /done mark present.
+test("a scheduled event sweeps through the default entrypoint and settles after waitUntil", async () => {
+  const scheduledUrl = new URL(
+    "/cdn-cgi/local/scheduled?cron=" + encodeURIComponent("*/15 * * * *"),
+    origin,
+  );
+  let eventSettled = false;
+  // The rejection is observed in the await below; attach a handler now so a
+  // failing assertion cannot leave the rejection unhandled at teardown.
+  const event = fetch(scheduledUrl).then((response) => {
+    eventSettled = true;
+    return response;
+  }, (error: unknown) => {
+    eventSettled = true;
+    throw error;
+  });
+  event.catch(() => {});
+  const deadline = Date.now() + 15_000;
+  while (!scheduledLog.handler && Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  try {
+    expect(scheduledLog.handler, "the scheduled handler ran").toBe(true);
+    expect(scheduledLog.realctx, "the handler received sweep's collector, not the real event ctx").toBe(false);
+    expect(scheduledLog.reusedScheduledContext, "sweep uses a separate workerd RPC context").toBe(false);
+    expect(scheduledLog.cron, "the trigger cron reached the handler unchanged").toBe("*/15 * * * *");
+    // Give a wrongly-unawaited event time to settle before judging.
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    expect(scheduledLog.done, "the waitUntil promise is still parked").toBe(false);
+    expect(eventSettled, "the scheduled event cannot settle before the waitUntil promise").toBe(false);
+    releaseHang();
+    const response = await Promise.race([
+      event,
+      new Promise<never>((_resolve, reject) => setTimeout(() => reject(new Error("scheduled event never settled")), 15_000)),
+    ]);
+    expect(response.status).toBe(200);
+    expect(eventSettled).toBe(true);
+    const doneDeadline = Date.now() + 10_000;
+    while (!scheduledLog.done && Date.now() < doneDeadline) {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    expect(scheduledLog.done, "the handler completed after the release").toBe(true);
+  } finally {
+    // A failed assertion must not leave the hanging fetch parked: the
+    // release lets workerd settle every outstanding promise before dispose.
+    releaseHang();
+  }
+}, 60_000);
