@@ -1,5 +1,5 @@
 ---
-version: "1.0.0"
+version: "1.1.0"
 skill: dev-build-astro
 purpose: Component-authoring guidance for the thin state — the 0-or-1-member rendering of a collection component whose component-map entry declares thin_form. Assembly is component-specific copy work, not byte-copyable code; the copyable parts are the note card markup and the stacking utilities.
 ---
@@ -20,13 +20,18 @@ Count the members the component renders across its collection props — the arra
 
 ## The own-root rule
 
-Whatever form renders, the component's root element is its own literal `data-section` root carrying `id={sectionId}` (per `pattern-section-container.astro`). In the thin forms that root additionally carries `data-state`. The note form renders exactly one root element: a section whose `data-section` is `note` (the `comp-section-note` root name), with the card inside built from `<div>` elements — never a nested `<section>`, so verify-mockup-fidelity and the thin-state gate each see exactly one section root per composition section.
+Every form — full, note thin, prose thin — renders inside the component's OWN literal `data-section` root carrying `id={sectionId}` (per `pattern-section-container.astro`). A thin FAQ root is `data-section="faq"`, never `data-section="note"`; capture reads `(data-section, data-state)` pairs as section identity, so a thin root that changed keys would stop being the faq section. The thin forms add `data-state` on that same root, and the note form adds `data-thin-form="note"` on it too.
 
-Components that declare `thin_form: "comp-section-note"` share one note-form implementation. Author a `SectionNote.astro` (`comp-section-note`) holding the root, the card and the prose fallback below, and have each declaring component delegate its thin branch to it — the way `CompFaq` delegates in the canonical example at the bottom.
+One component file renders exactly one root element. Two enforcement lanes demand it:
+
+- verify-mockup-fidelity rejects duplicate `data-section` keys anywhere in the components tree — including two same-key literals in ONE file. A thin branch that rendered a second root element beside the full-form root duplicates the key even though only one renders, and the build fails the gate.
+- A separate root-owning note component cannot exist either: capture reads `(data-section, data-state)` pairs as section identity, so a `data-section="note"` root is a note section, not the faq/features/trust section that thinned — and the moment two sections thin side by side (the exact stacking scenario) the page carries duplicate `note` keys, the same duplication fidelity rejects.
+
+So the thin branch is never a second root and never a delegate that owns a root. The shareable unit is the INNER markup: author `SectionNote.astro` (`comp-section-note`) as a `<div>` card or prose container — no `data-section`, no `<section>` element, no `id` — and have each declaring component render it inside its own root when the thin note form engages, the way `CompFaq` does in the canonical example at the bottom.
 
 ## The note card markup
 
-H2 left, markdown body right, one tinted card, ported from the walk's SectionNote. The structure copies verbatim; the card and typography classes come from the project's design system:
+H2 left, markdown body right, one tinted card, ported from the walk's SectionNote. The card is inner markup only — the component's own root already carries the section identity. The structure copies verbatim into `SectionNote.astro`; the card and typography classes come from the project's design system:
 
 ```astro
 <div class="card card-tint grid gap-4 p-7 md:p-9 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center lg:gap-14 lg:px-12" data-animate>
@@ -35,7 +40,7 @@ H2 left, markdown body right, one tinted card, ported from the walk's SectionNot
 </div>
 ```
 
-The card is a `<div>`; the H2 is the section heading; the body cell renders the assembled thin copy as markdown. The `[&_h3]` rules matter: the FAQ copy shape puts the question inside the body as a heading (see copy rule).
+The card is a `<div>`; the H2 is the section heading passed in by the declaring component; the body cell renders the assembled thin copy as markdown. The `[&_h3]` rules matter: the FAQ copy shape puts the question inside the body as a heading (see copy rule).
 
 ## The copy rule
 
@@ -44,78 +49,143 @@ Thin copy is heading + intro + the single item's text, assembled per component k
 Assembly is component-specific — every collection kind phrases its members differently:
 
 - **FAQ** (canonical example): the one question becomes a markdown heading over its answer, `### ` + question + `\n\n` + answer, so the note reads as the question heading over the answer. Intro leads the body when present; outro trails it.
-- **Labeled items** (features, trust signals): each member joins as `label + ': ' + value`, one paragraph.
+- **Labeled items** (features, trust signals): the member joins as a markdown heading over its value, `### ` + label + `\n\n` + value — a heading, so the grouping rules below treat it the same way as a FAQ question.
 - **Count 0**: only heading and intro remain — the note is the section introducing itself, which is why a heading-only writer section still renders a complete thin form.
 
-Parts join with a blank line and drop empty strings, never with separators.
+Render each item as a `###` heading over its text. Parts join with a blank line and drop empty strings, never with separators.
 
 ## The prose fallback
 
-Thin copy does not always fit a card. When the assembled copy splits into more than one paragraph group — an intro plus a question, a question plus an outro — it reads as flowing prose, and the note renders as prose instead: same root, same `data-state`, but no card and no `data-thin-form` marker. Judge with `paragraphGroups(copy).length > 1` — `paragraphGroups` already exists in `kit/section-content.ts` and keeps lists and quotes with their paragraph while a heading keeps its paragraphs, so a one-question FAQ (intro line + question heading + answer) is exactly one group and stays a card.
+Thin copy does not always fit a card. When the assembled copy splits into more than one paragraph group it reads as flowing prose, and the component renders the thin state as prose instead: same root, same `data-state`, but no card, no `data-thin-form` marker and none of the stacking utilities. Judge with `paragraphGroups(copy).length > 1` — `paragraphGroups` already exists in `kit/section-content.ts`:
 
 ```astro
-const prose: boolean = paragraphGroups(copy).length > 1;
+const prose: boolean = thin && paragraphGroups(copy).length > 1;
 ```
+
+The helper's merge rules decide everything, so know them exactly:
+
+- Lists, tables and quotes stay with the paragraph before them — they never start a group.
+- A heading starts a group and keeps everything under it: the paragraphs below it AND a plain trailing outro line. A FAQ outro therefore never creates a second group.
+- The first heading also joins a single plain intro line before it: one plain prose unit ahead of the item heading merges into the heading's group.
+
+The shapes that follow:
+
+- A one-question FAQ — one intro line + `###` question + answer + a plain outro line — is exactly ONE group and stays a card, intro and outro included. "An intro plus a question" and "a question plus an outro" are not multi-group shapes.
+- The prose fallback engages only when the assembled copy forms two or more groups: a multi-paragraph intro (plain paragraphs never merge with each other), or more than one plain prose line ahead of the item heading (the first heading joins only the single unit directly before it, and only when that unit is plain prose).
 
 ## The thin-form marker and stacking
 
-Note-form roots carry `data-thin-form="note"` — only note-form roots, never the prose fallback and never an own-form thin root. The marker is what makes adjacent notes stack: two notes in a row read as one surface run, so a note-form root preceded by another note-form root drops its top padding and both sides unify onto the canvas surface. Because the composition can set a background inline on the root (`style={surfaceStyle(background)}`), the stacking utilities are important-marked — inline styles otherwise beat every utility.
+Note-form roots — and only note-form roots — carry `data-thin-form="note"` on the component's own root element, alongside `data-state`. Never the prose fallback, never an own-form thin root. The marker is what makes adjacent notes stack: two notes in a row read as one surface run, so a note-form root preceded by another note-form root drops its top padding and both sides unify onto the canvas surface. Because the composition can set a background inline on the root (`style={surfaceStyle(background)}`), the stacking utilities are important-marked — inline styles otherwise beat every utility.
 
-The utilities are arbitrary-variant utilities selecting `[data-thin-form="note"]`, ported from the walk's `[[data-section=note]+&]:pt-0` and its variant.css surface remap. They live in the root's class list:
+The utilities are arbitrary-variant utilities selecting `[data-thin-form="note"]`, ported from the walk's stacking CSS. They join the root's class list ONLY on the note-form branch — never on the prose fallback, never on the full form, never on an own-form thin. Copies verbatim:
 
 ```
-bg-surface-canvas py-10 lg:py-14
 [[data-thin-form=note]+&]:pt-0
 [[data-thin-form=note]+&]:bg-surface-canvas!
-[&:has(+[data-thin-form=note])]:bg-surface-canvas!
 [[data-thin-form=note]+&]:[--role-body:var(--surface-canvas-body)]!
 [[data-thin-form=note]+&]:[--role-heading:var(--surface-canvas-heading)]!
 [[data-thin-form=note]+&]:[--role-muted:var(--surface-canvas-muted)]!
 [[data-thin-form=note]+&]:[--role-link:var(--surface-canvas-link)]!
 [[data-thin-form=note]+&]:[--role-inverse:var(--surface-canvas-inverse)]!
-[&:has(+[data-thin-form=note])]:[--role-body:var(--surface-canvas-body)]!
-[&:has(+[data-thin-form=note])]:[--role-heading:var(--surface-canvas-heading)]!
-[&:has(+[data-thin-form=note])]:[--role-muted:var(--surface-canvas-muted)]!
-[&:has(+[data-thin-form=note])]:[--role-link:var(--surface-canvas-link)]!
-[&:has(+[data-thin-form=note])]:[--role-inverse:var(--surface-canvas-inverse)]!
+[&:has(+[data-thin-form=note])]:bg-surface-canvas!
 ```
 
 Read them as:
 
 - `[[data-thin-form=note]+&]:pt-0` — this root, when it directly follows a note-form root, drops its top padding; the two notes close into one stack.
 - `[[data-thin-form=note]+&]:bg-surface-canvas!` and `[&:has(+[data-thin-form=note])]:bg-surface-canvas!` — the successor root and the predecessor root both remap to the canvas surface, so the whole stack shares one surface whichever backgrounds the composition gave each section. `!` is required: the inline `style` background otherwise wins.
-- The `[--role-*]` lines are the same remap for the role color variables (body, heading, muted, link, inverse) so text keeps canvas contrast on both halves of the stack. In the arbitrary-property form the important suffix goes after the closing bracket: `[--role-body:var(--surface-canvas-body)]!`. On a project without role variables they are inert.
+- The five `[--role-*]` lines are the same remap for the successor root's role color variables (body, heading, muted, link, inverse) so its text keeps canvas contrast. In the arbitrary-property form the important suffix goes after the closing bracket: `[--role-body:var(--surface-canvas-body)]!`. On a project without role variables they are inert.
 
-Only `data-thin-form="note"` roots participate: a prose-fallback note keeps its own padding rhythm, and own-form thin roots never carry the marker, so stacking never reaches them.
+Because the utilities exist only on roots that carry the marker, only notes ever join a stack: a prose-fallback root never carries them, so the `[&:has(+[data-thin-form=note])]` variant has nothing to select on it — it keeps its own padding rhythm and its own surface even when a note follows it.
 
 ## The own-form rule
 
-A component whose `thin_form` is its own component-map ID (e.g. `comp-trust` declaring `thin_form: "comp-trust"`) renders its own thin layout inside its own root: the section head, the intro, and the one item's copy as prose. The root carries `data-state` (empty or single) but never `data-thin-form`, so it never joins a note stack — it keeps its own surface and its own rhythm, sitting beside stacked notes without being pulled onto theirs.
+A component whose `thin_form` is its own component-map ID (e.g. `comp-trust` declaring `thin_form: "comp-trust"`) renders its own thin layout inside its own root: the section head, the intro, and the one item's copy as prose. The root carries `data-state` (empty or single) but never `data-thin-form` and none of the stacking utilities, so it never joins a note stack — it keeps its own surface and its own rhythm, sitting beside stacked notes without being pulled onto theirs.
 
 ## Canonical example: the FAQ thin branch
 
-The FAQ is the canonical copy-assembly shape. With `thin_form: "comp-section-note"` declared:
+The FAQ is the canonical copy-assembly shape. With `thin_form: "comp-section-note"` declared in the component map, the declaring component renders one literal `data-section="faq"` root in every form and branches its inner content:
 
 ```astro
 ---
 import SectionNote from './SectionNote.astro';
+import { paragraphGroups, surfaceStyle } from '../utils/section-content';
+import { md } from '../utils/markdown';
+import type { Surface } from '../utils/section-content';
 
+interface Question { question: string; answer: string }
+interface Props {
+  sectionId: string;
+  heading: string;
+  items?: Question[];
+  intro?: string;
+  outro?: string;
+  background?: Surface | '';
+}
+
+const { sectionId, heading, items, intro, outro, background } = Astro.props;
 const questions: Question[] = items ?? [];
 const count: number = questions.length;
+const thin: boolean = count <= 1;
+// Every item renders as a ### heading over its answer, so the intro joins
+// the first heading as one group and the outro stays under it.
 const copy: string = [
   intro ?? '',
   ...questions.map((entry) => '### ' + entry.question + '\n\n' + entry.answer),
   outro ?? '',
 ].filter((part) => part.trim() !== '').join('\n\n');
+const prose: boolean = thin && paragraphGroups(copy).length > 1;
+// The stacking utilities exist only on the note-form branch: a prose-fallback
+// root never carries them, so it never joins a note stack.
+const thinNoteClasses: string = ' [[data-thin-form=note]+&]:pt-0 [[data-thin-form=note]+&]:bg-surface-canvas! [[data-thin-form=note]+&]:[--role-body:var(--surface-canvas-body)]! [[data-thin-form=note]+&]:[--role-heading:var(--surface-canvas-heading)]! [[data-thin-form=note]+&]:[--role-muted:var(--surface-canvas-muted)]! [[data-thin-form=note]+&]:[--role-link:var(--surface-canvas-link)]! [[data-thin-form=note]+&]:[--role-inverse:var(--surface-canvas-inverse)]! [&:has(+[data-thin-form=note])]:bg-surface-canvas!';
+const noteRoot: boolean = thin && !prose;
 ---
 
-{count <= 1 ? (
-  <SectionNote sectionId={sectionId} heading={heading} copy={copy} state={count === 0 ? 'empty' : 'single'} background={background} />
-) : (
-  <section data-section="faq" id={sectionId} class="...">
-    ...full accordion rendering...
-  </section>
-)}
+<section
+  data-section="faq"
+  id={sectionId}
+  data-state={thin ? (count === 0 ? 'empty' : 'single') : undefined}
+  data-thin-form={noteRoot ? 'note' : undefined}
+  class:list={['section-faq py-10 lg:py-14', noteRoot && thinNoteClasses]}
+  style={surfaceStyle(background)}
+>
+  {thin
+    ? (prose
+        ? <div class="wrap mx-auto max-w-[65ch]">
+            <h2>{heading}</h2>
+            <div set:html={md(copy)} />
+          </div>
+        : <SectionNote heading={heading} copy={copy} />)
+    : <div class="wrap mx-auto max-w-[65ch]">
+        <h2>{heading}</h2>
+        {intro && <p>{intro}</p>}
+        {questions.map((entry) => (
+          <details><summary>{entry.question}</summary><p>{entry.answer}</p></details>
+        ))}
+      </div>}
+</section>
 ```
 
-One question renders the note form: heading question over its answer inside the tinted card. The same question plus an outro assembles two paragraph groups, so the prose fallback renders instead — `data-state` still present, no card, no `data-thin-form`. Three questions render the full accordion and no thin markup exists on the page.
+`SectionNote.astro` is the shared inner-markup unit — a `<div>` card, never a root element:
+
+```astro
+---
+import { md } from '../utils/markdown';
+
+interface Props {
+  heading: string;
+  copy: string;
+}
+
+const { heading, copy } = Astro.props;
+---
+
+<div class="card card-tint grid gap-4 p-7 md:p-9 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center lg:gap-14 lg:px-12" data-animate>
+  <h2>{heading}</h2>
+  <div set:html={md(copy)} />
+</div>
+```
+
+(The card's typography classes come from the project's design system — the note card markup block above carries the walk's full treatment.)
+
+One question renders the note form on the faq root: the question as a heading over its answer inside the tinted card, intro merged into the same group. The same question plus a multi-paragraph intro assembles two groups, so the prose fallback renders instead on that same faq root — `data-state` still present, no card, no `data-thin-form`, no stacking utilities. Three questions render the full accordion and no thin markup exists on the page.
