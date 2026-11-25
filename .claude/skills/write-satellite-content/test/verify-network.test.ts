@@ -2632,26 +2632,27 @@ describe('verify-network', () => {
       order: [BARE_CLIENT, BARE_PROVIDER]
     }
   });
-  const bareNameBody = (siteId: string): string =>
+  const bareNameBody = (siteId: string, rows: readonly (readonly [name: string, focus: string])[]): string =>
     'opening notes for ' + siteId + ' here.\n\n' +
     '| Provider | Focus |\n' +
     '| --- | --- |\n' +
-    '| ' + BARE_CLIENT + ' | alignments |\n' +
-    '| ' + BARE_PROVIDER + ' | recovery |\n\n' +
-    'The table compares both options for ' + siteId + '.\n\n' +
-    '- ' + BARE_CLIENT + '\n' +
-    '- ' + BARE_PROVIDER + '\n\n' +
+    rows.map(([name, focus]) => '| ' + name + ' | ' + focus + ' |\n').join('') + '\n' +
+    'The table lists providers for ' + siteId + '.\n\n' +
+    rows.map(([name]) => '- ' + name + '\n').join('') + '\n' +
     'closing notes for ' + siteId + ' only.\n';
 
-  test('cross-site repeat: bare client and provider names in table cells and bullet lead-ins produce no finding', async () => {
+  test.each([
+    ['active', [bareGeography()], [[BARE_CLIENT, 'alignments'], [BARE_PROVIDER, 'recovery']]],
+    ['inactive', [], [[BARE_CLIENT, 'alignments']]]
+  ] as const)('cross-site repeat: bare client and provider names in table cells and bullet lead-ins produce no finding (%s dossier)', async (_dossier, geographies, rows) => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1', 'site-2']);
     writeLedger(repo, ['site-1', 'site-2'], null);
-    writeProviders(repo, [bareGeography()], BARE_CLIENT);
+    writeProviders(repo, [...geographies], BARE_CLIENT);
     writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'comparison-01' }]);
     writeLinkPlan(repo, 'site-2', 'footer', [{ slug: 'comparison-01' }]);
     for (const siteId of ['site-1', 'site-2']) {
-      writePage(repo, siteId, 'comparison-01', 'article', bareNameBody(siteId));
+      writePage(repo, siteId, 'comparison-01', 'article', bareNameBody(siteId, rows));
       writeBrief(repo, siteId, 'comparison-01', 'article');
       writeEvidence(repo, siteId, 'comparison-01');
       writeWeaveManifest(repo, siteId, [{ slug: 'comparison-01', kind: 'article', judgments: [], links: [] }]);
