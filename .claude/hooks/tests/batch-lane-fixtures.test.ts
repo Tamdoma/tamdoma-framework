@@ -767,14 +767,18 @@ const SCHEMA_FACTS = {
 // unit whose slug equals the family key stays beside family:<key>.
 test('dev-assemble-batch create and fit accept a 150-member family unit beside a custom hub of the same key', () => {
   writeFixture('fc/specs/hub.md', 'unit: hub\n');
-  writeFixture('fc/specs/family.md', 'unit: family\n');
-  const memberRows: string[] = [];
-  const memberData: string[] = [];
-  for (let i = 1; i <= 150; i++) {
-    memberRows.push(`    - unit_id: member-${i}`);
-    memberRows.push(`      route: /services/member-${i}/`);
-    memberData.push(rootRef('fc/specs/family.md') + `#member-${i}`);
-  }
+  const pages: string[] = Array.from({ length: 150 }, (_, i) => `service-location-${i + 1}`);
+  const compositionFile: string = 'fc/compositions/templates/services.json';
+  const template: { contentArea: { sections: object[] } } = JSON.parse(fs.readFileSync(
+    path.join(__dirname, 'fixtures/schema-spine/family/compositions/service.json'), 'utf8',
+  ));
+  writeFixture(compositionFile, JSON.stringify({ ...template, pageCount: pages.length, pages }));
+  const compositionPath: string = envRef(compositionFile);
+  const memberData: string[] = pages.map((slug) => {
+    const file: string = `fc/out/src/data/services/${slug}.json`;
+    writeFixture(file, JSON.stringify({ slug, route: `/services/${slug}` }));
+    return envRef(file);
+  });
   writeFixture('fc/manifest.yaml', `blueprint: test-blueprint
 output_dir: out
 units:
@@ -786,9 +790,9 @@ units:
 - unit_id: family:services
   unit_type: page
   path: src/pages/[...services].astro
-  spec_path: ${rootRef('fc/specs/family.md')}
-  members:
-${memberRows.join('\n')}
+  spec_path: ${compositionPath}
+  composition_path: ${compositionPath}
+  data_files: ${JSON.stringify(memberData)}
   status: pending
 `);
   writeFixture('fc/assignments.yaml', `config:
@@ -803,10 +807,13 @@ batches:
   const items = firstItems(dir);
   const ids = items.map((u) => u.unit_id as string).sort();
   expect(JSON.stringify(ids) === JSON.stringify(['family:services', 'services']), 'the family emits as one unit family:services beside the hub unit services, neither dropped nor overwritten: ' + JSON.stringify(ids)).toBe(true);
-  const family = items.find((u) => u.unit_id === 'family:services');
-  expect(family?.unit_type === 'page', 'family unit_type stays page: ' + JSON.stringify(family?.unit_type)).toBe(true);
-  expect(typeof family?.path === 'string' && (family.path as string).endsWith('src/pages/[...services].astro'), 'family path is the root rest route file: ' + JSON.stringify(family?.path)).toBe(true);
-  expect(family !== undefined && !('schema_facts' in family), 'family carries no inline schema_facts: ' + JSON.stringify(Object.keys(family ?? {}))).toBe(true);
+  const family = items.find((u) => u.unit_id === 'family:services')!;
+  expect(family.unit_type === 'page', 'family unit_type stays page: ' + JSON.stringify(family.unit_type)).toBe(true);
+  expect(typeof family.path === 'string' && family.path.endsWith('src/pages/[...services].astro'), 'family path is the root rest route file: ' + JSON.stringify(family.path)).toBe(true);
+  expect(family.spec_path).toBe(compositionPath);
+  expect(family.composition_path).toBe(compositionPath);
+  expect(family.data_files).toEqual(memberData);
+  expect(!('schema_facts' in family), 'family carries no inline schema_facts: ' + JSON.stringify(Object.keys(family))).toBe(true);
   for (const f of emittedIn(dir)) expectValid('dev-assemble-batch', path.join(dir, f));
   const fitc = run(['bun', batchLane, 'fit',
     '.temp/batch-lane-fixtures-test/fc/manifest.yaml',
