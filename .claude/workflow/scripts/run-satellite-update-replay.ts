@@ -1886,7 +1886,7 @@ async function updateRunAfterApprove(ctx: ReplayCtx, tag: string): Promise<void>
   });
 }
 
-function networkDeployHandoff(ctx: ReplayCtx, tag: string): { inputs: Record<string, unknown>; outputs: { log_path: string } } {
+export function networkDeployHandoff(ctx: ReplayCtx, tag: string): { inputs: Record<string, unknown>; outputs: { log_path: string } } {
   const paths = consumerPaths(ctx.consumer.root, ctx.networkId);
   return {
     inputs: {
