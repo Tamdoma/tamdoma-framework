@@ -287,19 +287,6 @@ const loadDeclaredBatches = (mAbs: string, aAbs: string, who: string, batchType?
   const units: Unit[] = Array.isArray(manifest.units) ? (manifest.units as Unit[]) : [];
 
   validatePartition(units, batches, cap, outdirRel);
-  if (manifest.schema_unit_ids !== undefined) {
-    if (!Array.isArray(manifest.schema_unit_ids) ||
-        !manifest.schema_unit_ids.every((id: unknown) => typeof id === 'string')) {
-      fail('manifest schema_unit_ids must be an array of unit IDs');
-    }
-    const unitsById: Map<string, Unit> = new Map(units.map((unit) => [jqRender(unit.unit_id), unit]));
-    for (const id of manifest.schema_unit_ids as string[]) {
-      const unit: Unit | undefined = unitsById.get(id);
-      if (unit === undefined || unit.schema_facts === undefined || unit.schema_facts === null) {
-        fail('SCHEMA_FACTS_MISSING:' + id);
-      }
-    }
-  }
 
   const { items, afterStage } = itemsFor(manifest, mAbs, outdirRel);
   const emitted = batches
@@ -598,7 +585,7 @@ const repair = (args: string[]): number => {
   }
   const units = [...mergedByKey.values()].flat();
 
-  // Join schema_facts and source_paths from the verified phase's manifest.
+  // Join source_paths from the verified phase's manifest.
   // The writing gate also accepts non-batch handoffs that name the writer
   // output directory, where write-content publishes its manifest. Every
   // other lane keeps the output-dir join: <output_path>/manifest.yaml is the
@@ -629,13 +616,7 @@ const repair = (args: string[]): number => {
   }
   for (const unit of units) {
     const row = manifestById.get(jqRender(unit.unit_id));
-    if (row !== undefined && row.schema_facts !== undefined) unit.schema_facts = row.schema_facts;
     if (row !== undefined && row.source_paths !== undefined && unit.source_paths === undefined) unit.source_paths = row.source_paths;
-    const repairItems = (unit.repair as { items: unknown[] }).items;
-    const hasSchemaFinding = repairItems.some((it) => JSON.stringify(it).includes('SCHEMA_'));
-    if (hasSchemaFinding && unit.schema_facts === undefined) {
-      fail('SCHEMA_FACTS_MISSING:' + jqRender(unit.unit_id));
-    }
   }
 
   // Chunk in file order within each group; groups ordered by first appearance.

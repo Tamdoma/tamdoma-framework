@@ -942,12 +942,6 @@ units:
   expect(inputsTwo.manifest_path === '/' + SPEC_CTX + '/offer-two/manifest.yaml', 'offer-two manifest_path: ' + JSON.stringify(inputsTwo)).toBe(true);
 });
 
-const EXT_SCHEMA_FACTS = {
-  route: '/lt/',
-  template: 'lane-extract',
-  graph: { '@type': ['WebPage'] },
-  token_values: { 'site-url': 'https://lt.test' },
-};
 
 test('extraction repair after page assembly joins the lane manifest, not the output_path assembly manifest', () => {
   writeFixture('lt/specs/lt.md', 'unit: lt-page\n');
@@ -962,7 +956,6 @@ units:
   spec_path: ${rootRef('lt/specs/lt.md')}
   context_paths:
   - ${rootRef('lt/context/lt-template.json')}
-  schema_facts: ${JSON.stringify(EXT_SCHEMA_FACTS)}
   source_paths:
   - ${rootRef('lt/context/lt-template.json')}
   status: pending
@@ -981,13 +974,12 @@ units:
   const createInputs = createHandoff.inputs as Record<string, unknown>;
   expect(createInputs.manifest_path === '/' + createRel, 'create manifest_path names the context manifest').toBe(true);
   // Assembly prep: its own manifest at <output_path>/manifest.yaml sharing
-  // unit_id lt-page on an Astro path with different schema_facts.
+  // unit_id lt-page on an Astro path with different source_paths.
   writeFixture('lt/out/manifest.yaml', `blueprint: test-blueprint
 units:
 - unit_id: lt-page
   unit_type: page
   path: src/pages/lt.astro
-  schema_facts: ${JSON.stringify({ ...EXT_SCHEMA_FACTS, template: 'lane-assembly', route: '/lt-astro/' })}
   source_paths:
   - ${rootRef('lt/specs/lt.md')}
   status: pending
@@ -1025,8 +1017,6 @@ repairs:
   const u = items.find((i) => i.unit_id === 'lt-page');
   expect(u !== undefined, 'repair resolution finds the extraction unit').toBe(true);
   expect(u?.path === envRef('lt/out') + '/src/data/pages/lt.json', 'repair unit keeps the JSON path: ' + JSON.stringify(u?.path)).toBe(true);
-  expect(JSON.stringify(u?.schema_facts) === JSON.stringify(EXT_SCHEMA_FACTS),
-    'repair unit joins the extraction row\'s schema_facts, not the assembly manifest\'s: ' + JSON.stringify(u?.schema_facts)).toBe(true);
   expect(JSON.stringify(u?.source_paths) === JSON.stringify([rootRef('lt/context/lt-template.json')]),
     'repair unit joins the extraction row\'s source_paths: ' + JSON.stringify(u?.source_paths)).toBe(true);
   expect(fs.readFileSync(manifestAbs, 'utf8') === manifestBefore, 'extraction manifest intact after assembly prep and repair').toBe(true);
