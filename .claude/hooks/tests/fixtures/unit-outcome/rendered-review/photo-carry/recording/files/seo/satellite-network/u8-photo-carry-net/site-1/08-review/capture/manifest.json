@@ -3,7 +3,7 @@
   "site_id": "site-1",
   "build_record_hash": "01c7df1cc8d050cb81e28e2afda812a83f63bc55f96ff9609dda3ebc071b3358",
   "dist_tree_hash": "93255f1d9871a3c42df685dbf9dc4a906321f88ddc2719ede10f5a2d6705616f",
-  "measurement_hash": "877e66570c5fa32083ac1b50eb805df23a7e7e797ce79281b761f450b6e6d9a8",
+  "measurement_hash": "5b6d98e463b8c95903e4cb3566db090a040fdafa3e93c068f8fd305c8f475a73",
   "pages": [
     {
       "url_path": "/",
@@ -101,7 +101,7 @@
           "state": "default",
           "png": "tucson-s1-jobs-1440.png",
           "measured_json": "tucson-s1-jobs-1440.json",
-          "png_sha256": "14afdae9783c6f2d3584acdbd23992ac032d1e49058ce99c97d57529c4e677b6"
+          "png_sha256": "ffaa7ff7bb1e8da6b4cf5ae31cea8287e7d2c3fbf01a80e510982ea89e912ca7"
         }
       ]
     },

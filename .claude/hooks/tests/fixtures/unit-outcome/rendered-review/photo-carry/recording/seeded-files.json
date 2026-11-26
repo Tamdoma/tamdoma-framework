@@ -38,7 +38,7 @@
     },
     {
       "path": "seo/satellite-network/u8-photo-carry-net/08-review/unit-outcomes.json",
-      "sha256": "cebcdffc99ba56e6d6be7eb43e29983620e6cc6435b15c5c1deec6c113593e94",
+      "sha256": "6a4977c20b35fbfe15393af7d892069d67acb435ed6e32b8a9e06d8a98a4a7ea",
       "bytes": 3364
     },
     {
@@ -508,8 +508,8 @@
     },
     {
       "path": "seo/satellite-network/u8-photo-carry-net/site-1/08-review/capture/home-360-header.json",
-      "sha256": "022a189b46bbebe64dd587dd468bd68fda5e8233e6759689bb207772e02b898a",
-      "bytes": 293
+      "sha256": "6b2a76a2903d320052e10058ee1a10be7beb4f3f23cd08308ad7a348909f5b75",
+      "bytes": 317
     },
     {
       "path": "seo/satellite-network/u8-photo-carry-net/site-1/08-review/capture/home-360-header.png",
@@ -528,8 +528,8 @@
     },
     {
       "path": "seo/satellite-network/u8-photo-carry-net/site-1/08-review/capture/home-390-header.json",
-      "sha256": "0d83beaf603defc9615abeba17b7c55a1b1cff6308904d0a430e9ba83d235bf6",
-      "bytes": 293
+      "sha256": "c796fdd800883a3db25ed88e849daa85466609cdae83facb4fa42477f672342f",
+      "bytes": 317
     },
     {
       "path": "seo/satellite-network/u8-photo-carry-net/site-1/08-review/capture/home-390-header.png",
@@ -548,7 +548,7 @@
     },
     {
       "path": "seo/satellite-network/u8-photo-carry-net/site-1/08-review/capture/manifest.json",
-      "sha256": "ff94b4f66b7cdd92253514b892c3ef8db374850ed221f41247b06147b8a8d982",
+      "sha256": "a2c2563452a6768c67b582bb70dbb6f29a8bd3213c71cbbdcd90fbfaa0cd04db",
       "bytes": 7538
     },
     {
@@ -588,8 +588,8 @@
     },
     {
       "path": "seo/satellite-network/u8-photo-carry-net/site-1/08-review/capture/tucson-s1-jobs-1440.png",
-      "sha256": "14afdae9783c6f2d3584acdbd23992ac032d1e49058ce99c97d57529c4e677b6",
-      "bytes": 39646
+      "sha256": "ffaa7ff7bb1e8da6b4cf5ae31cea8287e7d2c3fbf01a80e510982ea89e912ca7",
+      "bytes": 39617
     },
     {
       "path": "seo/satellite-network/u8-photo-carry-net/site-1/08-review/capture/tucson-s1-jobs-360.json",
@@ -953,8 +953,8 @@
     },
     {
       "path": "seo/satellite-network/u8-photo-carry-net/site-2/08-review/capture/404-360.json",
-      "sha256": "c934e73f14bc2f579463d839f249b821642ddb32e75bdadb67214d1070f2583b",
-      "bytes": 5268
+      "sha256": "e5c971fef468fc93747f8d9be136c2da02f955d2e0b402b97e23493c22f0ede6",
+      "bytes": 5142
     },
     {
       "path": "seo/satellite-network/u8-photo-carry-net/site-2/08-review/capture/404-360.png",
@@ -973,23 +973,13 @@
     },
     {
       "path": "seo/satellite-network/u8-photo-carry-net/site-2/08-review/capture/contact-360.json",
-      "sha256": "30086fb1e9b8b0863e9b0a5a0b056cbc9eb131d5c4bbaf19035e8c69b6e57ba5",
-      "bytes": 5574
+      "sha256": "23e780830c060a79ddef335bd3846a438662b515dd9a3d1cbdfaa3d112f932ff",
+      "bytes": 5448
     },
     {
       "path": "seo/satellite-network/u8-photo-carry-net/site-2/08-review/capture/contact-360.png",
       "sha256": "3d5b7e0951ee5685450db0b9d7f2f59f63ea5ce132f57bd3368c81021c48535a",
       "bytes": 46481
-    },
-    {
-      "path": "seo/satellite-network/u8-photo-carry-net/site-2/08-review/capture/contact-thank-you-1440-scrolled.json",
-      "sha256": "aa95be131a73fefde33366b4f34220f1e6e97997d17b8783d832a954343e00b1",
-      "bytes": 188
-    },
-    {
-      "path": "seo/satellite-network/u8-photo-carry-net/site-2/08-review/capture/contact-thank-you-1440-scrolled.png",
-      "sha256": "e0ad0bfa80ba34ff7a43041ceec066cd5e98d4b84b43074fc4b556aa5624d8cd",
-      "bytes": 68180
     },
     {
       "path": "seo/satellite-network/u8-photo-carry-net/site-2/08-review/capture/contact-thank-you-1440.json",
@@ -1003,8 +993,8 @@
     },
     {
       "path": "seo/satellite-network/u8-photo-carry-net/site-2/08-review/capture/contact-thank-you-360.json",
-      "sha256": "3034875fecc6135c67de25ec09325e7b9e357c286ae532d30670db96b17016b8",
-      "bytes": 5586
+      "sha256": "f9245c2e5986603cd423ca05fe472894e3bb2126c7cdda4b421eb0f679d29bb0",
+      "bytes": 5460
     },
     {
       "path": "seo/satellite-network/u8-photo-carry-net/site-2/08-review/capture/contact-thank-you-360.png",
@@ -1013,8 +1003,8 @@
     },
     {
       "path": "seo/satellite-network/u8-photo-carry-net/site-2/08-review/capture/home-1024-header.json",
-      "sha256": "5538157cb12340c60b91dfbb9aa300ddbc41850ca1cb5d420126213cc4747409",
-      "bytes": 266
+      "sha256": "780a525b80c03647e3561531513dea70d93683b1c816848d8e8d2a41effddbea",
+      "bytes": 271
     },
     {
       "path": "seo/satellite-network/u8-photo-carry-net/site-2/08-review/capture/home-1024-header.png",
@@ -1022,12 +1012,32 @@
       "bytes": 63188
     },
     {
+      "path": "seo/satellite-network/u8-photo-carry-net/site-2/08-review/capture/home-1024-nav-groups.json",
+      "sha256": "a33c4b30df0cca69d709075900a6e79743eac8798ca2463f0db1444058d80494",
+      "bytes": 190
+    },
+    {
+      "path": "seo/satellite-network/u8-photo-carry-net/site-2/08-review/capture/home-1024-nav-groups.png",
+      "sha256": "12e6133c53cced2d25bfb0cd73cbf99c39ae9ac7505ba0d59912afad14706e52",
+      "bytes": 63188
+    },
+    {
       "path": "seo/satellite-network/u8-photo-carry-net/site-2/08-review/capture/home-1440-header.json",
-      "sha256": "7039dfbb3e3ca4863c725b082851b86ed3e7ecd52907c72ea0118e8929cc6a21",
+      "sha256": "954255f082e2ffcc37874ce84e58be3430625c144c997965fa22d1a4718c8d9d",
       "bytes": 268
     },
     {
       "path": "seo/satellite-network/u8-photo-carry-net/site-2/08-review/capture/home-1440-header.png",
+      "sha256": "bc0b95c32c2a3d6e11ba98a421983d0dd2958d556d6ba62bb0df5632868dc6f7",
+      "bytes": 66422
+    },
+    {
+      "path": "seo/satellite-network/u8-photo-carry-net/site-2/08-review/capture/home-1440-nav-groups.json",
+      "sha256": "acf024104cec6e71dbc146f95d56eb334ce861ee1fe11aa107c5c292b648233d",
+      "bytes": 190
+    },
+    {
+      "path": "seo/satellite-network/u8-photo-carry-net/site-2/08-review/capture/home-1440-nav-groups.png",
       "sha256": "bc0b95c32c2a3d6e11ba98a421983d0dd2958d556d6ba62bb0df5632868dc6f7",
       "bytes": 66422
     },
@@ -1043,8 +1053,8 @@
     },
     {
       "path": "seo/satellite-network/u8-photo-carry-net/site-2/08-review/capture/home-360-header.json",
-      "sha256": "2498c1a9c657f83a68e70dc081f4b5ea29173e05d6b048ca658faec8969ea031",
-      "bytes": 296
+      "sha256": "f16491e4070be08b45593ae332ff78ad96e4f19e1ac5127b47e7d4fba0a54245",
+      "bytes": 320
     },
     {
       "path": "seo/satellite-network/u8-photo-carry-net/site-2/08-review/capture/home-360-header.png",
@@ -1053,8 +1063,8 @@
     },
     {
       "path": "seo/satellite-network/u8-photo-carry-net/site-2/08-review/capture/home-360.json",
-      "sha256": "5de3d174d7cdc816d8647e6a46f0ef5b8d1ae712a3a5ec35f7d790210478948e",
-      "bytes": 5568
+      "sha256": "03b15a19b49a2d777b2347d7da647bff8e07456ebbfeed1bf5ba82743cd5785f",
+      "bytes": 5442
     },
     {
       "path": "seo/satellite-network/u8-photo-carry-net/site-2/08-review/capture/home-360.png",
@@ -1063,8 +1073,8 @@
     },
     {
       "path": "seo/satellite-network/u8-photo-carry-net/site-2/08-review/capture/home-390-header.json",
-      "sha256": "77bfd79bc91040f2796acf6e91b51802dbc2a5722c22203bd06666c7629b4577",
-      "bytes": 296
+      "sha256": "d185d530fe1c22e6cb995f9f1031ca415b24fb7328ded4bb60785f48d2da2a09",
+      "bytes": 320
     },
     {
       "path": "seo/satellite-network/u8-photo-carry-net/site-2/08-review/capture/home-390-header.png",
@@ -1083,8 +1093,8 @@
     },
     {
       "path": "seo/satellite-network/u8-photo-carry-net/site-2/08-review/capture/manifest.json",
-      "sha256": "13a6a5c67692c32f6af75f2da6bb810ae1b848a14548002d156a63740ec33f0a",
-      "bytes": 8111
+      "sha256": "d9132ce57011446e39f124d2e851b1901dc363e8d9d5b1bf90f23d724112b8d4",
+      "bytes": 7502
     },
     {
       "path": "seo/satellite-network/u8-photo-carry-net/site-2/08-review/capture/mesa-s2-about-1440.json",
@@ -1098,8 +1108,8 @@
     },
     {
       "path": "seo/satellite-network/u8-photo-carry-net/site-2/08-review/capture/mesa-s2-about-360.json",
-      "sha256": "82a3d76078d7a63fbb9ce86891c43e05f429827f107fd391ab1b75c7f693fe9d",
-      "bytes": 5581
+      "sha256": "9419e5c5aa5cced614905b065f7af3cdc453318eb308ed8fa09883d9225f5ad2",
+      "bytes": 5455
     },
     {
       "path": "seo/satellite-network/u8-photo-carry-net/site-2/08-review/capture/mesa-s2-about-360.png",
@@ -1107,44 +1117,14 @@
       "bytes": 46679
     },
     {
-      "path": "seo/satellite-network/u8-photo-carry-net/site-2/08-review/capture/mesa-s2-areas-1440.json",
-      "sha256": "cc3046e2273f9b34b09236fd7590e285142dfd8c0059bc7187c42e13668e2dde",
-      "bytes": 5504
+      "path": "seo/satellite-network/u8-photo-carry-net/site-2/08-review/capture/mesa-s2-areas-downtown-1440-scrolled.json",
+      "sha256": "a34f9464fb14d65cfc92da8fb25b75244d025d82f12830f2eef55d6ad0ed5a84",
+      "bytes": 193
     },
     {
-      "path": "seo/satellite-network/u8-photo-carry-net/site-2/08-review/capture/mesa-s2-areas-1440.png",
-      "sha256": "3f77a32b28d961c32934b1957bb6943c6a1087d93956a1e19ca1ae2010688411",
-      "bytes": 68410
-    },
-    {
-      "path": "seo/satellite-network/u8-photo-carry-net/site-2/08-review/capture/mesa-s2-areas-360.json",
-      "sha256": "da7e2eb7410c7577260435d73c1499854e5dc201e30b2951c609c0c17b5897d3",
-      "bytes": 5586
-    },
-    {
-      "path": "seo/satellite-network/u8-photo-carry-net/site-2/08-review/capture/mesa-s2-areas-360.png",
-      "sha256": "7ca61f9d6e9b84c1ffdffe1e3bf9caf3c97dd3ae48563b6c994250c6b3c5cee7",
-      "bytes": 47415
-    },
-    {
-      "path": "seo/satellite-network/u8-photo-carry-net/site-2/08-review/capture/mesa-s2-areas-downtown-1440.json",
-      "sha256": "e3ae3747956bd8264cc6cdd96c782c3e8713ed2ea5919b9a80bd70406b4f568f",
-      "bytes": 5513
-    },
-    {
-      "path": "seo/satellite-network/u8-photo-carry-net/site-2/08-review/capture/mesa-s2-areas-downtown-1440.png",
+      "path": "seo/satellite-network/u8-photo-carry-net/site-2/08-review/capture/mesa-s2-areas-downtown-1440-scrolled.png",
       "sha256": "52e03eae1fa1be5604e0bb34471ef2c625f2d4c933a413ffc0a81b778376dbcc",
       "bytes": 69591
-    },
-    {
-      "path": "seo/satellite-network/u8-photo-carry-net/site-2/08-review/capture/mesa-s2-areas-downtown-360.json",
-      "sha256": "a88361b3d201f2c9a472db44e7fa8235937bd6bf8fcc3f0bf23c5e9820e2108d",
-      "bytes": 5595
-    },
-    {
-      "path": "seo/satellite-network/u8-photo-carry-net/site-2/08-review/capture/mesa-s2-areas-downtown-360.png",
-      "sha256": "a46556445b0d41f24846cb54898c1409de24c67aa8d77c15dfe58abf264b942d",
-      "bytes": 46166
     },
     {
       "path": "seo/satellite-network/u8-photo-carry-net/site-2/08-review/capture/mesa-s2-jobs-1440.json",
@@ -1158,8 +1138,8 @@
     },
     {
       "path": "seo/satellite-network/u8-photo-carry-net/site-2/08-review/capture/mesa-s2-jobs-360.json",
-      "sha256": "bbd070220c47752607b009d8e82e62233fe485024e674d9b7cab258895bc4b3d",
-      "bytes": 5589
+      "sha256": "3066b69e67a90670b02e67eb05245056efc2d128b0a14528e36e56040f9bec12",
+      "bytes": 5463
     },
     {
       "path": "seo/satellite-network/u8-photo-carry-net/site-2/08-review/capture/mesa-s2-jobs-360.png",
@@ -1178,8 +1158,8 @@
     },
     {
       "path": "seo/satellite-network/u8-photo-carry-net/site-2/08-review/capture/mesa-s2-jobs-drain-clear-360.json",
-      "sha256": "ad1a0843c05710c6262f1d1c11d3c380e8e0ea0dfdefaa9fa77a58433a9522d8",
-      "bytes": 5598
+      "sha256": "650cb3a07304d273726183d36f0d2b5f17cecb21b78023006b3e30c40294254c",
+      "bytes": 5472
     },
     {
       "path": "seo/satellite-network/u8-photo-carry-net/site-2/08-review/capture/mesa-s2-jobs-drain-clear-360.png",

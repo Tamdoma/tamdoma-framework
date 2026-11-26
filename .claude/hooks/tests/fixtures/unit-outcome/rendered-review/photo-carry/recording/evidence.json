@@ -69,7 +69,7 @@
         "/seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json": "47b0a3cc66d41d4bfef5e10db099331fd1b84d9bd1014dfb1660a71df3b481d9",
         "seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json": "47b0a3cc66d41d4bfef5e10db099331fd1b84d9bd1014dfb1660a71df3b481d9"
       },
-      "input_revision": "sha256:5ec5bd4de306fcafe333227746ec2430387f232d7c78dd0aa040c2ccad787837",
+      "input_revision": "sha256:954589bee0ef97d7821f43437821f8243c1df5e11a0b5ec02511e8dad28e757e",
       "evidence": {
         "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-11-25-unit-outcome-rendered-review-r1-b1.md",
         "result": "done",
@@ -91,5 +91,10 @@
   "date": "2026-11-25",
   "capture_command": "bun .claude/workflow/scripts/run-unit-outcome-proof.ts --kind rendered-review --case /home/ivan/.akrogon/worktrees/framework/photo-rule-judges-anatomy/.claude/hooks/tests/fixtures/unit-outcome/rendered-review/photo-carry/case",
   "source_revision": "423d42138ef8c51bf5e35b9282a7db1d892d2781",
-  "rubric_blob": "0b816ac92941c206267c116f57a41d81f950f026"
+  "rubric_blob": "3acb6996db86e06d046b87484ee58159f809e2ed",
+  "re_derived": {
+    "at": "2026-11-26",
+    "revision": "c085f6258bf9a8c6eba3e4249bff4c795738af56",
+    "reason": "word-split-judged (header word splits judged at every width) adds broken_labels to the phone header measure and judges it at all four widths, changing the rubric blob and measurement identity. Every capture in this case is measured: both sites were re-captured through a real captureSite run against their committed dist trees and read broken_labels 0 at all four widths (the leaf zero precondition, verified before copy-back). Because the new field reads 0 everywhere it cannot fail any measured P1 entry, so no recorded judgment can change and no model call ran. The re-derivation also absorbed the byte-identity drift the case seeds carried against current seeding: the build-record design input-hash key, the site_url trailing-slash normalization, and the capture-manifest measurement_hash/png rebinding, each recomputed by seedRenderedReviewCase at seed time.  The completion bindings were re-derived with the inputs: input_revision in unit-outcomes.json and in the recorded dispositions was rewritten to the evaluator-computed revision over the re-derived capture manifests, so the evaluator replay reads the same complete disposition the recording carries. Re-derivation mechanics follow precedent 3f6e2e05cd and a904c2db53."
+  }
 }

@@ -45,3 +45,16 @@ the carried verdict, the relevance fail, the broken-photo finding and `requirePh
 The pin compares `rubric_blob` in [evidence.json](evidence.json) with the
 Git blob ID of the current rubric. Re-derive the binding after a rubric edit,
 or re-record via the command above when the edit can affect the judgment.
+
+## Re-derivation note (2026-11-26, word-split-judged)
+
+word-split-judged adds `broken_labels` to the phone header measure and judges it at every
+width. Both sites were re-captured scripted through a real `captureSite` run against the
+committed dist trees (the photo-carry mechanism this case was built with) and read
+`broken_labels` 0 at all four widths, verified before copy-back. The re-capture follows the
+current capture protocol: `nav-groups` tuples are added, the duplicate-kind `/mesa-s2-areas`
+page leaves the default capture set, and the scrolled capture moves to the current longest
+page. No recorded judgment can change, so no model call ran. The case's seed-time hash
+bindings, the mirror and `seeded-files.json` were re-derived in place, and input_revision in unit-outcomes.json and the recorded dispositions
+was rewritten to the evaluator-computed revision over the re-derived capture manifests `re_derived` in
+[evidence.json](evidence.json) binds the rubric at c085f6258b.
