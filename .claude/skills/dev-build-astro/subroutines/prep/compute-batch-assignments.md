@@ -125,12 +125,9 @@ HALT conditions:
 
 ### Step 3: Partition into Batches
 
-```yaml
-# units_per_agent_per_round from skill frontmatter (default: 8)
-batch_size = 8
-total_pages = pages.length
-total_batches = ceil(total_pages / batch_size)
+Partition the manifest units from Step 2 using `units_per_agent_per_round` from skill frontmatter (default: 8). Each family consumes one slot. Set `page_count` to the number of `unit_ids` in the batch.
 
+```yaml
 batches:
   - batch_id: 1
     unit_ids: [homepage, about, contact]
@@ -150,9 +147,9 @@ batches:
           page_id: about
     page_count: 3
   - batch_id: 2
-    unit_ids: [services-plumbing, services-electrical, services-hvac]
-    page_ids: [services-plumbing, services-electrical, services-hvac]
-    page_count: 3
+    unit_ids: [family:services]
+    page_ids: [plumbing, drain-cleaning]
+    page_count: 1
 ```
 
 `unit_ids` is the machine-read key `batch-lane.ts create` joins against manifest `units[].unit_id`; `page_ids` stays as human-readable context.
