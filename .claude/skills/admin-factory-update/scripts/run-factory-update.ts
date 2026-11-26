@@ -37,7 +37,7 @@ type MarkerRead = { installed: string; hasMarker: boolean };
 export type TreeEntry = { path: string; mode: string; blob: string };
 export type Tree = ReadonlyMap<string, TreeEntry>;
 export type Operation = { kind: "write"; path: string } | { kind: "remove"; path: string };
-export type Refusal = { path: string; reason: "file-dir-clash" | "consumer-path" | "unmatched-overlap" | "dirty" | "reserved" };
+export type Refusal = { path: string; reason: "file-dir-clash" | "unmatched-overlap" | "dirty" | "reserved" };
 export type UpdatePlan = { operations: Operation[]; localEdits: string[]; unresolvedRetired: string[]; refusals: Refusal[] };
 export type PlanInput = { head: Tree; incoming: Tree; installed: Tree | null; shipped: ReadonlySet<string> | null; excluded: ReadonlySet<string> };
 export type Worktree = { tracked: ReadonlySet<string>; untracked: ReadonlySet<string>; ignored: ReadonlySet<string>; dirty: ReadonlySet<string>; types: ReadonlyMap<string, "file" | "dir" | "symlink"> };
@@ -56,8 +56,8 @@ const outLine = (message: string): void => {
 };
 // A function declaration, not an arrow: tsc only treats calls to
 // declaration-form never-functions as terminating for control flow.
+// Every failure line goes to stderr exactly once; stdout stays exit-0 output.
 function failBoth(message: string, code: number): never {
-  process.stdout.write(message + NL);
   process.stderr.write(message + NL);
   process.exit(code);
 }
@@ -348,7 +348,9 @@ export const ownedPaths = (input: { installed: Tree | null; head: Tree; incoming
   }
   return owned;
 };
-// Per-path rows tested in order, consumer-path before any equality test.
+// Per-path rows tested in order: equality first, then clean add, then
+// write with a local edit whenever HEAD and installed differ, an absent
+// HEAD entry matching only an absent installed entry.
 export const planUpdate = (input: PlanInput): UpdatePlan => {
   const owned: Set<string> = ownedPaths({ installed: input.installed, head: input.head, incoming: input.incoming, excluded: input.excluded });
   const refusals: Refusal[] = [];
@@ -390,10 +392,6 @@ export const planUpdate = (input: PlanInput): UpdatePlan => {
       refusals.push({ path: p, reason: "unmatched-overlap" });
       continue;
     }
-    if (h !== undefined && i === undefined && n !== undefined) {
-      refusals.push({ path: p, reason: "consumer-path" });
-      continue;
-    }
     if (n !== undefined && h !== undefined && entriesEqual(h, n)) {
       continue;
     }
@@ -401,9 +399,9 @@ export const planUpdate = (input: PlanInput): UpdatePlan => {
       operations.push({ kind: "write", path: p });
       continue;
     }
-    if (n !== undefined && i !== undefined) {
+    if (n !== undefined) {
       operations.push({ kind: "write", path: p });
-      if (h === undefined || !entriesEqual(h, i)) {
+      if (h === undefined || i === undefined || !entriesEqual(h, i)) {
         localEdits.push(p);
       }
       continue;
@@ -1172,7 +1170,6 @@ try {
   }
 } catch (error) {
   const message: string = error instanceof Error ? error.message : String(error);
-  process.stdout.write("Error: " + message + NL);
   process.stderr.write("Error: " + message + NL);
   process.exit(1);
 }
