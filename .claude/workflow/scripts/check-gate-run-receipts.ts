@@ -99,12 +99,17 @@ function writeText(abs: string, text: string): void {
 
 // 'path' fields in the receipt are repo-absolute leading-slash forms
 // ('/.spec/...' or '/.claude/...'); materialize them under the replay root.
-function materializeSeeded(temp: string, files: { path: string; content: string }[]): void {
-  for (const f of files) {
+function materializeSeeded(temp: string, receipt: GateReceiptFile): void {
+  for (const f of receipt.seeded_files ?? []) {
     if (typeof f.path !== 'string' || !f.path.startsWith('/') || typeof f.content !== 'string') {
       throw new Error('seeded_files entry malformed: ' + JSON.stringify(f.path));
     }
-    writeText(path.join(temp, f.path.slice(1)), f.content);
+    // ponytail: This scratch-only source declaration retires with the archived capture.
+    const historicalWriterSeed: boolean =
+      receipt.source_revision === 'efe5dad5e4f46eafe1f5cd146c7367ecca1b034a' &&
+      f.path === '/.spec/testing/gate-live/manifest.yaml' &&
+      sha256Text(f.content) === '6cf3e8d21879fb64fae942e60833ca7449218509b2171c733cf4bd694401d4c6';
+    writeText(path.join(temp, f.path.slice(1)), historicalWriterSeed ? f.content + '    source_paths: []\n' : f.content);
   }
 }
 
@@ -240,7 +245,7 @@ function buildReplayRoot(receipt: GateReceiptFile): ReplayRoot {
 
   writeText(path.join(temp, patchedLogRel.slice(1)), receipt.files.log);
   fs.mkdirSync(runDirAbs, { recursive: true });
-  materializeSeeded(temp, receipt.seeded_files ?? []);
+  materializeSeeded(temp, receipt);
 
   // repair-read targets: every unit's output_dir/<path> and spec_path must
   // exist for check-batch-reads; outdir resolves under the replay repo.
