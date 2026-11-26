@@ -227,7 +227,13 @@ const scalarField = (line: string, key: string): string | undefined => {
   return m ? m[1] : undefined;
 };
 
-type BindingRow = { line: string; route: string; unit_id: string; data_file?: string; template?: string; hasSources: boolean };
+const unquote = (value: string): string => value.replace(/^([`"'])(.*)\1$/, '$2');
+
+const sourcePaths = (value: string): string[] => value.split(',')
+  .map((file) => unquote(file.trim()))
+  .filter((file) => file !== '');
+
+type BindingRow = { line: string; route: string; unit_id: string; data_file?: string; template?: string; sources: string[] };
 
 const parseBindings = (log: string): BindingRow[] => {
   const rows: BindingRow[] = [];
@@ -236,15 +242,24 @@ const parseBindings = (log: string): BindingRow[] => {
       // Pipe-table rows carry the five fields positionally in the contract's
       // order (route, data_file, template, sources, unit_id); header and
       // separator rows fail the route-cell slash test.
-      const cells = line.split('|').map((c) => c.trim().replace(/^`|`$/g, '')).filter((c) => c !== '');
-      if (cells.length !== 5 || !cells[0].startsWith('/')) continue;
-      rows.push({ line, route: cells[0], data_file: cells[1], template: cells[2], unit_id: cells[4], hasSources: cells[3] !== '' && !/^-+$/.test(cells[3]) });
+      const cells: string[] = line.split('|').map((cell) => cell.trim()).filter((cell) => cell !== '');
+      if (cells.length !== 5) continue;
+      const [route, dataFile, template, sources, unitId] = cells;
+      const routePath: string = unquote(route);
+      if (!routePath.startsWith('/')) continue;
+      rows.push({
+        line, route: routePath, data_file: unquote(dataFile), template: unquote(template), unit_id: unquote(unitId), sources: sourcePaths(sources),
+      });
       continue;
     }
     const route = scalarField(line, 'route');
     const unit_id = scalarField(line, 'unit_id');
     if (route === undefined || unit_id === undefined) continue;
-    rows.push({ line, route, unit_id, data_file: scalarField(line, 'data_file'), template: scalarField(line, 'template'), hasSources: /\bsources\b\s*[:=]/.test(line) });
+    const sourceList: string | undefined = /\bsources\s*[:=]\s*\[(.*?)\](?=\s*(?:[,}]|unit_id\b|$))/.exec(line)?.[1];
+    rows.push({
+      line, route, unit_id, data_file: scalarField(line, 'data_file'), template: scalarField(line, 'template'),
+      sources: sourceList === undefined ? [] : sourcePaths(sourceList),
+    });
   }
   return rows;
 };
@@ -661,8 +676,8 @@ describe('stage 7: dev-assemble-batch recording', () => {
       // asserted functionally, not by presentation.
       expect(row.data_file, 'binding for ' + member.unit + ' carries data_file: ' + row.line).toBe('src/data/services/' + member.unit + '.json');
       expect(row.template !== undefined && (row.template === 'null' || row.template.endsWith('.astro')), 'binding for ' + member.unit + ' carries template: ' + row.line).toBe(true);
-      expect(row.hasSources, 'binding for ' + member.unit + ' carries sources: ' + row.line).toBe(true);
-      expect(row.line.includes(FAMILY_FILE), 'binding for ' + member.unit + ' sources name the family rest route: ' + row.line).toBe(true);
+      const pageSources: string[] = row.sources.filter((source) => source.startsWith('src/pages/'));
+      expect(pageSources, 'binding for ' + member.unit + ' sources identify the family rest route: ' + row.line).toEqual([FAMILY_FILE]);
     }
   });
 });
