@@ -210,18 +210,25 @@ const factsKeyFor = (factsFile: Record<string, SchemaFacts>, key: string): Schem
   return undefined;
 };
 
-// One row in the emitted worker log's `## Bindings` section: a flow-mapping
-// line '- {route: ..., unit_id: ...}' parsed as YAML so quoting variance in
-// the worker's emission never decides the comparison.
+// One row in the emitted worker log's bindings: the contract fixes the
+// {route, data_file, template, sources, unit_id} shape, not its serialization
+// — recordings carry both YAML flow mappings and prose lines with backticked
+// values. Both parse here; anything that is neither is no binding row.
 const parseBindings = (log: string): { route: string; unit_id: string }[] => {
   const rows: { route: string; unit_id: string }[] = [];
   for (const line of log.split('\n')) {
     const trimmed = line.trim();
-    if (!trimmed.startsWith('- {') || !trimmed.endsWith('}')) continue;
-    const parsed = yaml.load(trimmed.slice(2)) as unknown;
-    if (isRecord(parsed) && typeof parsed.route === 'string' && typeof parsed.unit_id === 'string') {
-      rows.push({ route: parsed.route, unit_id: parsed.unit_id });
+    if (trimmed.startsWith('- {') && trimmed.endsWith('}')) {
+      const parsed = yaml.load(trimmed.slice(2)) as unknown;
+      if (isRecord(parsed) && typeof parsed.route === 'string' && typeof parsed.unit_id === 'string') {
+        rows.push({ route: parsed.route, unit_id: parsed.unit_id });
+      }
+      continue;
     }
+    if (!trimmed.startsWith('- route:')) continue;
+    const route = /route:\s*`([^`]+)`/.exec(trimmed)?.[1];
+    const unitId = /unit_id:\s*`([^`]+)`/.exec(trimmed)?.[1];
+    if (route !== undefined && unitId !== undefined) rows.push({ route, unit_id: unitId });
   }
   return rows;
 };

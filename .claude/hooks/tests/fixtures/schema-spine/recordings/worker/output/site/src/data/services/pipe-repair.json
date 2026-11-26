@@ -11,10 +11,11 @@
       "sectionId": "service-body",
       "parseStatus": "structured",
       "component": "comp-content-block",
-      "items": [
+      "blocks": [
         {
           "heading": "Pipe Repair",
-          "content": "Spine Plumbing Co traces leaks and replaces damaged pipe sections for Harrison homes, with a written parts list after every repair."
+          "content": "Spine Plumbing Co traces leaks and replaces damaged pipe sections for Harrison homes, with a written parts list after every repair.",
+          "shape": "body-prose"
         }
       ]
     }

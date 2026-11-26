@@ -1,0 +1,26 @@
+{
+  "session_id": "0b5be93c-8b5a-423c-8324-addc62fabffb",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/0b5be93c-8b5a-423c-8324-addc62fabffb.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
+  "prompt_id": "1a073247-2f5f-460d-b634-d144c59f8c9b",
+  "permission_mode": "auto",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "dev-assemble-batch",
+    "args": "/.spec/workspaces/schema-spine/orchestrator/handoffs/schema-spine-assembly-r1-b1.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "dev-assemble-batch",
+    "status": "forked",
+    "agentId": "acf695e7be407b236",
+    "result": "DONE\nLog: /.spec/development/logs/dev-assemble-batch/2026-11-26-schema-spine-assembly-r1-b1.md\nCoverage: complete",
+    "toolsUsedLine": "<tools-used-before-summary>Bash, Write</tools-used-before-summary>"
+  },
+  "tool_use_id": "toolu_01JX9XrN2eZg39cckud7iCyG",
+  "duration_ms": 73321
+}

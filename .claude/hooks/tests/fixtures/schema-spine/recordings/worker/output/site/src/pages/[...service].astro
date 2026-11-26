@@ -1,13 +1,12 @@
 ---
-// src/pages/[...service].astro — family key `service`
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ContentBlock from '../components/ContentBlock.astro';
 import { normalizePage } from '../utils/section-content';
 import schemaFacts from '../data/shared/schema-facts.json';
+import drainCleaning from '../data/services/drain-cleaning.json';
 
 export function getStaticPaths() {
-  // Resolved members from the template composition's pages[], each with its
-  // writer-manifest route as carried by the member's data file.
+  // Resolved members from compositions/service.json pages[], each at the writer-manifest route its data file carries.
   const members = [
     { unit_id: 'drain-cleaning', route: '/services/drain-cleaning' },
     { unit_id: 'pipe-repair', route: '/services/pipe-repair' },
@@ -18,31 +17,27 @@ export function getStaticPaths() {
   }));
 }
 
-interface Props {
-  unit_id: string;
-}
+type ServiceData = typeof drainCleaning;
 
-type ServiceData = typeof import('../data/services/drain-cleaning.json');
-
-const { unit_id } = Astro.props;
-const modules: Record<string, ServiceData> = import.meta.glob<ServiceData>('../data/services/*.json', {
+const { unit_id } = Astro.props as { unit_id: string };
+const memberData: Record<string, ServiceData> = import.meta.glob<ServiceData>('../data/services/*.json', {
   eager: true,
   import: 'default',
 });
-const data = modules[`../data/services/${unit_id}.json`];
-if (data === undefined) throw new Error(`Unknown service unit_id: ${unit_id}`);
-const page = normalizePage(data);
+const page = normalizePage(memberData[`../data/services/${unit_id}.json`]);
 
 const facts: Record<string, { graph: object[] }> = schemaFacts;
-const routeKey = (route: string): string => route.replace(/\/+$/, '');
-const schemaEntry = Object.entries(facts).find(([route]) => routeKey(route) === routeKey(page.route))?.[1];
-const jsonLd = schemaEntry
-  ? JSON.stringify({ '@context': 'https://schema.org', '@graph': schemaEntry.graph }).replace(/<\/script/gi, '<\\/script')
+const routeKey = (route: string): string => route.replace(/(.)\/$/, '$1');
+const fact = Object.entries(facts).find(([route]) => routeKey(route) === routeKey(page.route))?.[1];
+const jsonLd: string | undefined = fact
+  ? JSON.stringify({ '@context': 'https://schema.org', '@graph': fact.graph }).replace(/<\/script/gi, '<\\/script')
   : undefined;
+if (jsonLd !== undefined && /\[[A-Za-z][\w .-]*\]/.test(jsonLd)) {
+  throw new Error(`Residual schema token in JSON-LD for ${page.route}`);
+}
+if (jsonLd !== undefined) JSON.parse(jsonLd);
 ---
 <BaseLayout title={page.meta.title} description={page.meta.description}>
-  <Fragment slot="head">
-    {jsonLd && <script type="application/ld+json" set:html={jsonLd} />}
-  </Fragment>
+  <Fragment slot="head">{jsonLd && <script type="application/ld+json" set:html={jsonLd} />}</Fragment>
   <ContentBlock entry={page.sections['service-body']} />
 </BaseLayout>

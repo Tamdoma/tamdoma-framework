@@ -11,10 +11,11 @@
       "sectionId": "service-body",
       "parseStatus": "structured",
       "component": "comp-content-block",
-      "items": [
+      "blocks": [
         {
           "heading": "Drain Cleaning",
-          "content": "Spine Plumbing Co clears blocked drains for Harrison homes and shops, restoring full pipe flow on a scheduled visit."
+          "content": "Spine Plumbing Co clears blocked drains for Harrison homes and shops, restoring full pipe flow on a scheduled visit.",
+          "shape": "body-prose"
         }
       ]
     }
