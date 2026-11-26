@@ -272,7 +272,7 @@ test('prep declares just the linked product records for buying guides and compar
       inputs: { record_paths: [core], internal_links: row.links.map((to_route) => ({ to_route, anchor_text: 'Product' })) },
     }));
   }
-  const env: NodeJS.ProcessEnv = { ...process.env, CLAUDE_PROJECT_DIR: root };
+  const env: NodeJS.ProcessEnv = { ...process.env, CLAUDE_PROJECT_DIR: root, TAMDOMA_TEST_SPEC_ROOT: path.join(root, '.spec') };
   const carrier: string = path.join(repo, '.claude/skills/write-content/scripts/carry-wireframe-briefs.ts');
   const carry = Bun.spawnSync(['bun', carrier, '--wireframes', wireframes, '--meta-mapping', meta, '--page-plan', plan, '--specs', specs], { cwd: root, env });
   expect(carry.exitCode, carry.stderr.toString()).toBe(0);
