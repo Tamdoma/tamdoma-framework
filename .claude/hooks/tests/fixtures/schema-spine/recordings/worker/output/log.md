@@ -16,45 +16,49 @@ units:
     result: done
     outputs:
       - .temp/schema-spine/site/src/pages/thank-you.astro
-  - unit_id: family:service
+  - unit_id: "family:service"
     result: done
     outputs:
       - .temp/schema-spine/site/src/pages/[...service].astro
+    findings:
+      - "/services/pipe-repair resolved no schema-facts entry at build time and emits no JSON-LD (no-entry rule); facts file not opened, so whether the entry is intentionally absent is for the parent to confirm"
 inventory:
   - .temp/schema-spine/site/src/pages/index.astro
   - .temp/schema-spine/site/src/pages/contact.astro
   - .temp/schema-spine/site/src/pages/thank-you.astro
   - .temp/schema-spine/site/src/pages/[...service].astro
-local_plans:
-  - phases/page-assembly
+local_plans: []
 ---
 
 # dev-assemble-batch schema-spine-assembly-r1-b1
 
 Turns: 2 (no lookup rounds)
 
-## Units
+## Assembly
 
-- home -> src/pages/index.astro, route `/`, BaseLayout + ContentBlock(`sections.body`).
-- contact -> src/pages/contact.astro, route `/contact/`, BaseLayout + ContentBlock(`sections.body`).
-- thank-you -> src/pages/thank-you.astro, route `/thank-you/`, `noIndex={true}` per spec, BaseLayout + ContentBlock(`sections.body`).
-- family:service -> src/pages/[...service].astro, param `service`, getStaticPaths emits members drain-cleaning and pipe-repair (template composition pages[]) at the route each member's data file carries (`/services/drain-cleaning`, `/services/pipe-repair`); renders consumer `service-body` through ContentBlock.
+- CUSTOM pages `/`, `/contact/`, `/thank-you/` each got a dedicated file under `src/pages/`. Each imports BaseLayout, ContentBlock, `normalizePage`/`sectionParts` from `src/utils/section-content`, and its `src/data/pages/<slug>.json`. Each normalizes the data once and renders `page.sections.body` through ContentBlock (`comp-content-block`, the only composition section). Title and description come from `data.meta`. Only thank-you passes `noIndex={true}`, per its spec.
+- Family `service` got the root rest route `src/pages/[...service].astro` (param `service`). `getStaticPaths` inlines the members from `compositions/service.json` `pages[]`, each at the route in its data file: drain-cleaning at `/services/drain-cleaning` and pipe-repair at `/services/pipe-repair`. It renders `page.sections['service-body']` through ContentBlock.
+- JSON-LD: every page imports `src/data/shared/schema-facts.json` as build data. The facts file was never opened. Its top-level `{ "<route>": schema_facts }` shape was taken from `.claude/skills/_shared/scripts/inject-schema-facts.ts`. Each page looks up its own route, ignoring a trailing slash on both sides, and emits exactly one `{"@context":"https://schema.org","@graph": entry.graph}` script in the head slot with the graph verbatim. Emission escapes `</script`, checks the string with `JSON.parse`, and throws `SCHEMA_TOKEN_UNRESOLVED` if any `[Token]`/`{token}` pattern is left. A route with no entry emits no JSON-LD.
 
-Every page passes its data file once through `normalizePage`, imports `src/data/shared/schema-facts.json` at build time, looks up its own route (trailing slash ignored on both sides), and emits `{"@context":"https://schema.org","@graph": entry.graph}` verbatim as the single `application/ld+json` script in the `head` slot. No entry means no JSON-LD. The emitted string escapes `</script`, is validated with `JSON.parse`, and the build throws `SCHEMA_TOKEN_RESIDUE` on any leftover `[Token]`.
+## Verification
 
-The facts file was never opened. Its top-level shape (route-keyed map of `{route, template, graph, token_values, required_relationships}`) was taken from the injector script `.claude/skills/_shared/scripts/inject-schema-facts.ts`.
+`astro build --root .temp/schema-spine/site --outDir .temp/batch-scratch/schema-spine-assembly-r1-b1/dist` passed. Counted `application/ld+json` blocks per built page without reading their content: `/` 1, `/contact/` 1, `/thank-you/` 1 (with robots noindex), `/services/drain-cleaning/` 1, `/services/pipe-repair/` 0. pipe-repair emits none because the build-time lookup found no entry for its route.
 
-## Build evidence
-
-`astro build --outDir .temp/batch-scratch/schema-spine-assembly-r1-b1/dist` built 5 pages. JSON-LD script count per page: `/` 1, `/contact/` 1, `/thank-you/` 1, `/services/drain-cleaning/` 1, `/services/pipe-repair/` 0 (no facts entry for that route). `/thank-you/` carries noindex.
+Side effects of the build outside scratch, which this worker may not delete: `site/.astro/`, `site/node_modules/` (vite cache), and `site/.build-published.json`, which now points at the scratch dist.
 
 ## Notes
 
-- Outside the declared read set, export and Props signatures were checked in `src/utils/section-content.ts`, `src/layouts/BaseLayout.astro`, and `src/components/ContentBlock.astro` to avoid guessing APIs.
-- `sectionParts` is imported per spec rules but used only inside ContentBlock.
-- The verification build created `.astro/`, `.build-published.json`, and `node_modules/` in the site folder. They were left in place because deletion outside scratch is not allowed. Scratch `dist/` could not be removed (command denied).
-- ContentBlock accepts only `entry`, so the composition `background` and section root id are not passed.
+- ContentBlock's Props accept only `entry`, so the consumer-id root `id` (`sectionId`) and the `bg-surface-base` background class cannot be passed without changing the component. Both are left as the component renders them.
+- `sectionParts` is imported in the CUSTOM pages because their spec rules require it. ContentBlock uses it internally.
 
 ## Unrendered keys
 
-None.
+None. Every section entry's blocks render through ContentBlock.
+
+## Bindings
+
+- route=/ data_file=src/data/pages/home.json template=src/layouts/BaseLayout.astro sources=[src/data/pages/home.json, src/layouts/BaseLayout.astro, src/pages/index.astro] unit_id=home
+- route=/contact/ data_file=src/data/pages/contact.json template=src/layouts/BaseLayout.astro sources=[src/data/pages/contact.json, src/layouts/BaseLayout.astro, src/pages/contact.astro] unit_id=contact
+- route=/thank-you/ data_file=src/data/pages/thank-you.json template=src/layouts/BaseLayout.astro sources=[src/data/pages/thank-you.json, src/layouts/BaseLayout.astro, src/pages/thank-you.astro] unit_id=thank-you
+- route=/services/drain-cleaning data_file=src/data/services/drain-cleaning.json template=src/layouts/BaseLayout.astro sources=[src/data/services/drain-cleaning.json, src/layouts/BaseLayout.astro, src/pages/[...service].astro] unit_id=drain-cleaning
+- route=/services/pipe-repair data_file=src/data/services/pipe-repair.json template=src/layouts/BaseLayout.astro sources=[src/data/services/pipe-repair.json, src/layouts/BaseLayout.astro, src/pages/[...service].astro] unit_id=pipe-repair
