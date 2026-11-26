@@ -1,0 +1,48 @@
+---
+// src/pages/[...service].astro — family key `service`
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ContentBlock from '../components/ContentBlock.astro';
+import { normalizePage } from '../utils/section-content';
+import schemaFacts from '../data/shared/schema-facts.json';
+
+export function getStaticPaths() {
+  // Resolved members from the template composition's pages[], each with its
+  // writer-manifest route as carried by the member's data file.
+  const members = [
+    { unit_id: 'drain-cleaning', route: '/services/drain-cleaning' },
+    { unit_id: 'pipe-repair', route: '/services/pipe-repair' },
+  ];
+  return members.map(({ unit_id, route }) => ({
+    params: { service: route.replace(/^\/+|\/+$/g, '') },
+    props: { unit_id },
+  }));
+}
+
+interface Props {
+  unit_id: string;
+}
+
+type ServiceData = typeof import('../data/services/drain-cleaning.json');
+
+const { unit_id } = Astro.props;
+const modules: Record<string, ServiceData> = import.meta.glob<ServiceData>('../data/services/*.json', {
+  eager: true,
+  import: 'default',
+});
+const data = modules[`../data/services/${unit_id}.json`];
+if (data === undefined) throw new Error(`Unknown service unit_id: ${unit_id}`);
+const page = normalizePage(data);
+
+const facts: Record<string, { graph: object[] }> = schemaFacts;
+const routeKey = (route: string): string => route.replace(/\/+$/, '');
+const schemaEntry = Object.entries(facts).find(([route]) => routeKey(route) === routeKey(page.route))?.[1];
+const jsonLd = schemaEntry
+  ? JSON.stringify({ '@context': 'https://schema.org', '@graph': schemaEntry.graph }).replace(/<\/script/gi, '<\\/script')
+  : undefined;
+---
+<BaseLayout title={page.meta.title} description={page.meta.description}>
+  <Fragment slot="head">
+    {jsonLd && <script type="application/ld+json" set:html={jsonLd} />}
+  </Fragment>
+  <ContentBlock entry={page.sections['service-body']} />
+</BaseLayout>

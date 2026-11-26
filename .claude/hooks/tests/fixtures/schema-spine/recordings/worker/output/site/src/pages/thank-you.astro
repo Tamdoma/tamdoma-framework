@@ -1,36 +1,22 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ContentBlock from '../components/ContentBlock.astro';
-import { sectionParts } from '../utils/section-content';
+import { normalizePage, sectionParts } from '../utils/section-content';
 import data from '../data/pages/thank-you.json';
+import schemaFacts from '../data/shared/schema-facts.json';
 
-const jsonLd = JSON.stringify({
-  '@context': 'https://schema.org',
-  '@graph': [
-    {
-      '@type': 'Plumber',
-      '@id': 'https://spine.example.com/#organization',
-      name: 'Spine Plumbing Co',
-      url: 'https://spine.example.com/',
-      telephone: '+1-555-013-4477',
-      address: {
-        '@type': 'PostalAddress',
-        streetAddress: '12 Foundry Row',
-        addressLocality: 'Harrison',
-        addressRegion: 'OH',
-        postalCode: '45030',
-      },
-    },
-    {
-      '@type': 'WebPage',
-      '@id': 'https://spine.example.com/thank-you/#webpage',
-      url: 'https://spine.example.com/thank-you/',
-      mainEntity: { '@id': 'https://spine.example.com/#organization' },
-    },
-  ],
-}).replace(/<\/script/gi, '<\\/script');
+const ROUTE = '/thank-you/';
+const page = normalizePage(data);
+const facts: Record<string, { graph: object[] }> = schemaFacts;
+const routeKey = (route: string): string => route.replace(/\/+$/, '');
+const schemaEntry = Object.entries(facts).find(([route]) => routeKey(route) === routeKey(ROUTE))?.[1];
+const jsonLd = schemaEntry
+  ? JSON.stringify({ '@context': 'https://schema.org', '@graph': schemaEntry.graph }).replace(/<\/script/gi, '<\\/script')
+  : undefined;
 ---
-<BaseLayout title={data.meta.title} description={data.meta.description} noIndex={true}>
-  <script type="application/ld+json" is:inline set:html={jsonLd} />
-  <ContentBlock {...data.sections.body} className="bg-surface-base text-role-body" />
+<BaseLayout title={page.meta.title} description={page.meta.description} noIndex={true}>
+  <Fragment slot="head">
+    {jsonLd && <script type="application/ld+json" set:html={jsonLd} />}
+  </Fragment>
+  <ContentBlock entry={page.sections.body} />
 </BaseLayout>
