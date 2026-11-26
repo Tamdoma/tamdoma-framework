@@ -8,7 +8,7 @@ import deployHandoffSchema from "../../dev-cf-workers-deploy/data/deploy-handoff
 import setupReadinessSchema from "../data/setup-readiness.schema.json";
 import { buildReadiness, runSetup } from "../scripts/setup-core";
 import { validateWithSchema } from "../scripts/libraries/json-schema";
-import { repoRoot } from "../../_shared/libraries/repo-paths";
+import { repoRelativePath, repoRoot, resetRepoRootCache } from "../../_shared/libraries/repo-paths";
 import { logFactsContextForLogPath, readLogFacts } from "../../../hooks/infrastructure/log-facts";
 import { openDeclaredOutputWindow } from "../../../hooks/infrastructure/hook-state";
 import { normalizeRepoRelative } from "../../../hooks/infrastructure/paths";
@@ -538,6 +538,57 @@ test("smoke_handoff reserves the prep-owned project config and writes prep plus 
   expect(prepHandoff.inputs.repo_subdirectory).toBe("/");
   expect(bringUpHandoff.inputs.deploy_action).toBe("bring_up");
   await expectSetupDoneFacts(path.join(fixture.logsDir, "smoke-handoff.log"));
+});
+
+test("the generated smoke bring_up handoff records its outcome through the deploy writer", async () => {
+  const fixture = await createFixture("smoke-bringup-outcome");
+  seedSetupDispatchContext(fixture.root, "smoke-bringup-outcome", fixture.smokeHandoffPath, path.join(fixture.logsDir, "smoke-handoff.log"));
+  await runSetup(fixture.smokeHandoffPath);
+  const smokeHandoff = JSON.parse(await readFile(fixture.smokeHandoffPath, "utf8")) as {
+    inputs: { smoke: { bring_up_handoff_path: string } };
+  };
+  const bringUpPath = smokeHandoff.inputs.smoke.bring_up_handoff_path;
+  const bringUpHandoff = JSON.parse(await readFile(bringUpPath, "utf8")) as {
+    id?: string;
+    inputs: Record<string, unknown>;
+    outputs: { log_path: string };
+  };
+  // The generated JSON inherits the smoke input paths verbatim; a real
+  // operator passes repo-relative paths and generation propagates them. This
+  // fixture hands absolute paths, so the copy is rewritten to the relative
+  // form an operator's handoff carries — same content, deploy-consumable
+  // shape — before driving it through the real deploy runner.
+  process.env.CLAUDE_PROJECT_DIR = fixture.root;
+  process.env.TAMDOMA_TEST_SPEC_ROOT = path.join(fixture.root, ".spec");
+  resetRepoRootCache();
+  const relativized = {
+    ...bringUpHandoff,
+    inputs: {
+      ...bringUpHandoff.inputs,
+      project_root: repoRelativePath(String(bringUpHandoff.inputs.project_root)),
+      project_config_path: repoRelativePath(String(bringUpHandoff.inputs.project_config_path)),
+      registry_path: repoRelativePath(fixture.registryPath),
+    },
+    outputs: { log_path: repoRelativePath(bringUpHandoff.outputs.log_path) },
+  };
+  await writeFile(bringUpPath, JSON.stringify(relativized, null, 2) + "\n");
+  // An invalid config at the reserved path stops the run before any
+  // external call with INVALID_CONFIG, mirroring the review diagnostic.
+  const configAbs = path.join(fixture.root, String(relativized.inputs.project_config_path));
+  await mkdir(path.dirname(configAbs), { recursive: true });
+  await writeFile(configAbs, "{}\n");
+  const { runBringUp } = await import("../../dev-cf-workers-deploy/scripts/deploy-core");
+  // The generated project config is reserved, never written; an invalid
+  // file there halts INVALID_CONFIG before any external call. The defect
+  // this proves:
+  // with no id on the generated handoff the outcome writer throws
+  // UnresolvedLogFacts, the INVALID_CONFIG halt and its FAILED outcome are
+  // lost, and nothing is readable at the log path.
+  await expect(runBringUp(repoRelativePath(bringUpPath))).rejects.toMatchObject({ code: "INVALID_CONFIG" });
+  const facts = readLogFacts(bringUpHandoff.outputs.log_path, null);
+  expect(facts.outcome).toBe("FAILED");
+  const body = (await readFile(bringUpHandoff.outputs.log_path, "utf8")).trimStart();
+  expect(body).toContain("HALT: INVALID_CONFIG:");
 });
 
 test("provision_handoff reserves the prep-owned project config and writes a production prep handoff", async () => {

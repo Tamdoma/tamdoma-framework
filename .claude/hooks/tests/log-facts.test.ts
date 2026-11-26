@@ -657,6 +657,29 @@ describe('script-outcome-sidecar: the sidecar is the script outcome home', () =>
     expect(readLogFacts(logPath, null).outcome).toBe('DONE');
   });
 
+  test('a mismatched sidecar names both ids even when the dispatch skill differs', async () => {
+    const logPath = path.join(TEMP_ROOT, 'sidecar-cross-skill.log');
+    seedSidecarDispatch(logPath);
+    await writeLogFacts(logPath, SIDECAR_FACTS, '# notes\n', HANDOFF_ID);
+    fs.writeFileSync(logPath, '# session notes\n');
+    // A retry under a different gate: another skill and another id. The
+    // criterion's guard is the handoff id, so the refusal must name both ids
+    // even when the skill check would fire first. Before the fix the skill
+    // contradiction preempted the id comparison and only the two skill names
+    // appeared.
+    const otherDispatch = { skill: 'test-audit-satellite-network', route: null, entries: [], unit_ids: [], handoff_id: 'network-review-verify-gate-2' };
+    try {
+      readLogFacts(logPath, otherDispatch);
+      throw new Error('expected UnresolvedLogFacts, read succeeded');
+    } catch (error) {
+      expect(error instanceof UnresolvedLogFacts, 'expected UnresolvedLogFacts, got ' + error).toBe(true);
+      if (error instanceof UnresolvedLogFacts) {
+        expect(error.message).toContain(HANDOFF_ID);
+        expect(error.message).toContain('network-review-verify-gate-2');
+      }
+    }
+  });
+
   test('a malformed sidecar is unresolved and never falls through to the log body', async () => {
     const logPath = path.join(TEMP_ROOT, 'sidecar-malformed.log');
     seedSidecarDispatch(logPath);
