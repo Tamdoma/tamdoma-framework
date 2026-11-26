@@ -5,48 +5,6 @@ prep_run: local-prep-001
 output_relpath: service-pages/post-surgical-rehab.md
 route: /services/post-surgical-rehab/
 inputs:
-  seo:
-    title: Post-Surgical Rehabilitation
-    description: Rehab after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery, following your surgeon's protocol.
-    keywords:
-      - post surgical rehab summit nj
-      - acl rehab summit
-      - joint replacement physical therapy
-    h1: Post-Surgical Rehabilitation in Summit
-  business:
-    name: Hollow Brook Physical Therapy
-    type: PLB
-    phone: (908) 555-0142
-    email: hello@hollowbrookpt.example
-    usps:
-      - Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running your exercises and no double-booking.
-      - You see the same therapist from evaluation to discharge.
-      - Most commercial plans are accepted, and self-pay is $145 per visit.
-  team:
-    people:
-      - display_name: Dana Kessler
-        aliases:
-          - Dana
-        credentials:
-          - PT
-          - DPT
-          - OCS (board-certified orthopaedic clinical specialist)
-        affiliations: []
-        role: Owner. Orthopaedics and sports.
-      - display_name: Maya Ortiz
-        aliases:
-          - Maya
-        credentials:
-          - PT
-          - DPT
-        affiliations: []
-        role: Pelvic floor and vestibular.
-      - display_name: Sam Whitfield
-        aliases:
-          - Sam
-        credentials: []
-        affiliations: []
-        role: Front desk and insurance.
   voice:
     sources:
       - /.spec/shared/business/brand/voice.md
@@ -54,42 +12,42 @@ inputs:
   voc:
     research_path: /.spec/shared/business/voc/research.md
     no_customer_words_approval: null
-  content_research: null
-  primary_service: Post-Surgical Rehabilitation
-  primary_location: Summit
-  service_record: 'Rehab after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery. Dana coordinates with the surgeon''s protocol and sends progress notes after each re-evaluation. Typical plan: 2 visits per week for 8 to 12 weeks.'
-  hours: Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00
+  record_paths:
+    - /.spec/shared/business/business/info.md
+    - /.spec/shared/business/team/overview.md
+    - /.spec/shared/business/locations/summit/info.md
+    - /.spec/shared/business/services/post-surgical-rehab.md
   internal_links:
     - to_route: /locations/summit/
-      anchor_text: Summit clinic
-    - to_route: /contact/
-      anchor_text: Contact
+      anchor_text: Summit
+  primary_service: Post-Surgical Rehabilitation
+  primary_location: Summit
   area_facts:
     - origin: research
-      id: summit-03
+      id: summit-02
       place: Summit
-      type: landmark
-      statement: The house the Wisner family built at 165 Hobart Avenue in 1889 later became the Reeves-Reed Arboretum.
-      excerpt: In 1889, the Wisner family built a house at 165 Hobart Avenue, which later became the Reeves-Reed Arboretum.
-      context: Wikipedia, Summit, New Jersey, History section (19th century)
+      type: geography
+      statement: Summit sits on the Second Watchung Mountain and is a commuter town in the New York metropolitan area.
+      excerpt: Situated on the Second Watchung Mountain, the city is a suburban community, commercial hub, and commuter town in the New York metropolitan area.
+      context: Wikipedia, Summit, New Jersey, lead section
       url: https://en.wikipedia.org/wiki/Summit,_New_Jersey
-      retrieved: '2026-11-24'
-      subject: Reeves-Reed Arboretum
+      retrieved: '2026-11-26'
+      subject: terrain and setting
       qualifications:
-        place: 165 Hobart Avenue, Summit
+        place: City of Summit
         time: current
     - origin: research
-      id: new-providence-03
+      id: new-providence-04
       place: New Providence
-      type: geography
-      statement: New Providence lies on the western slope of Second Watchung Mountain.
-      excerpt: The borough lies on the western slope of Second Watchung Mountain.
-      context: Wikipedia, New Providence, New Jersey, Geography section
+      type: neighbourhood
+      statement: Most of the Murray Hill neighborhood is in New Providence, and the rest is in Berkeley Heights.
+      excerpt: Much of the Murray Hill neighborhood lies in New Providence, with the remainder in Berkeley Heights
+      context: Wikipedia, New Providence, New Jersey, article text on neighborhoods and place names
       url: https://en.wikipedia.org/wiki/New_Providence,_New_Jersey
-      retrieved: '2026-11-24'
-      subject: terrain
+      retrieved: '2026-11-26'
+      subject: Murray Hill neighborhood
       qualifications:
-        place: Borough of New Providence
+        place: Murray Hill
         time: current
   sections:
     - hero
@@ -114,10 +72,13 @@ inputs:
   reviews: []
 source:
   path: /.temp/local-inputs/ia.md
-  section: Page Hierarchy
+  section: 'Page Hierarchy: Post-Surgical Rehabilitation'
   notes: null
 status: pending
 reason: null
+batch:
+  batch_id: 1
+  sequence: 3
 sections:
   hero:
     brief:
@@ -154,6 +115,3 @@ sections:
       required_topics: []
       resolution_brief: Close with how to book a one-on-one visit, using the phone and email from the business record.
       word_ceiling: null
-batch:
-  batch_id: 1
-  sequence: 3

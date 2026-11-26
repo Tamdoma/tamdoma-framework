@@ -5,48 +5,6 @@ prep_run: local-prep-rewrite-002
 output_relpath: service-pages/sports-injury.md
 route: /services/sports-injury/
 inputs:
-  seo:
-    title: Sports Injury Rehabilitation
-    description: Rehab for running injuries, ankle sprains, hamstring strains and tennis or golf elbow, with return-to-sport testing before discharge.
-    keywords:
-      - sports injury physical therapy summit
-      - running injury rehab
-      - ankle sprain therapy
-    h1: Sports Injury Rehabilitation in Summit
-  business:
-    name: Hollow Brook Physical Therapy
-    type: PLB
-    phone: (908) 555-0142
-    email: hello@hollowbrookpt.example
-    usps:
-      - Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running your exercises and no double-booking.
-      - You see the same therapist from evaluation to discharge.
-      - Most commercial plans are accepted, and self-pay is $145 per visit.
-  team:
-    people:
-      - display_name: Dana Kessler
-        aliases:
-          - Dana
-        credentials:
-          - PT
-          - DPT
-          - OCS (board-certified orthopaedic clinical specialist)
-        affiliations: []
-        role: Owner. Orthopaedics and sports.
-      - display_name: Maya Ortiz
-        aliases:
-          - Maya
-        credentials:
-          - PT
-          - DPT
-        affiliations: []
-        role: Pelvic floor and vestibular.
-      - display_name: Sam Whitfield
-        aliases:
-          - Sam
-        credentials: []
-        affiliations: []
-        role: Front desk and insurance.
   voice:
     sources:
       - /.spec/shared/business/brand/voice.md
@@ -54,16 +12,43 @@ inputs:
   voc:
     research_path: /.spec/shared/business/voc/research.md
     no_customer_words_approval: null
-  content_research: null
-  primary_service: Sports Injury Rehabilitation
-  primary_location: Summit
-  service_record: Running injuries, tennis and golf elbow, ankle sprains, hamstring strains. Includes return-to-sport testing before discharge. The clinic works with Summit High School athletes and adult recreational runners.
-  hours: Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00
+  record_paths:
+    - /.spec/shared/business/business/info.md
+    - /.spec/shared/business/team/overview.md
+    - /.spec/shared/business/locations/summit/info.md
+    - /.spec/shared/business/services/sports-injury.md
   internal_links:
     - to_route: /locations/summit/
-      anchor_text: Summit clinic
-    - to_route: /contact/
-      anchor_text: Contact
+      anchor_text: Summit
+  primary_service: Sports Injury Rehabilitation
+  primary_location: Summit
+  area_facts:
+    - origin: research
+      id: summit-03
+      place: Summit
+      type: landmark
+      statement: The Reeves-Reed Arboretum at 165 Hobart Avenue began as a house the Wisner family built in 1889.
+      excerpt: In 1889, the Wisner family built a house at 165 Hobart Avenue, which later became the Reeves-Reed Arboretum.
+      context: Wikipedia, Summit, New Jersey, article text on the Wisner house
+      url: https://en.wikipedia.org/wiki/Summit,_New_Jersey
+      retrieved: '2026-11-26'
+      subject: Reeves-Reed Arboretum
+      qualifications:
+        place: 165 Hobart Avenue, Summit
+        time: built 1889, arboretum current
+    - origin: research
+      id: new-providence-02
+      place: New Providence
+      type: history
+      statement: New Providence left New Providence Township and became a borough on March 14, 1899.
+      excerpt: On March 14, 1899, New Providence also withdrew from New Providence Township and was reincorporated as a borough.
+      context: Wikipedia, New Providence, New Jersey, History section
+      url: https://en.wikipedia.org/wiki/New_Providence,_New_Jersey
+      retrieved: '2026-11-26'
+      subject: borough incorporation
+      qualifications:
+        place: Borough of New Providence
+        time: '1899'
   sections:
     - hero
     - service-intro
@@ -85,39 +70,15 @@ inputs:
     prohibited_sections: []
   office_type: plb
   reviews: []
-  area_facts:
-    - origin: research
-      id: summit-04
-      place: Summit
-      type: geography
-      statement: Summit is about 20 miles west of Manhattan.
-      excerpt: It is about 20 miles (32 km) west of Manhattan.
-      context: Wikipedia, Summit, New Jersey, Geography section
-      url: https://en.wikipedia.org/wiki/Summit,_New_Jersey
-      retrieved: '2026-11-24'
-      subject: distance to Manhattan
-      qualifications:
-        place: Summit
-        time: current
-    - origin: research
-      id: new-providence-04
-      place: New Providence
-      type: neighbourhood
-      statement: Most of the Murray Hill neighborhood is in New Providence, and other named places in the borough include Tall Oaks, Johnsons Bridge and West Summit.
-      excerpt: Much of the Murray Hill neighborhood lies in New Providence, with the remainder in Berkeley Heights; Other unincorporated communities, localities and place names within the borough include Tall Oaks, Johnsons Bridge, and West Summit.
-      context: Wikipedia, New Providence, New Jersey, Geography section
-      url: https://en.wikipedia.org/wiki/New_Providence,_New_Jersey
-      retrieved: '2026-11-24'
-      subject: named neighbourhoods
-      qualifications:
-        place: Borough of New Providence
-        time: current
 source:
   path: /.temp/local-inputs/ia.md
-  section: Page Hierarchy
+  section: 'Page Hierarchy: Sports Injury Rehabilitation'
   notes: null
 status: pending
 reason: null
+batch:
+  batch_id: 1
+  sequence: 1
 sections:
   hero:
     brief:
@@ -154,6 +115,3 @@ sections:
       required_topics: []
       resolution_brief: Close with how to book a one-on-one visit, using the phone and email from the business record.
       word_ceiling: null
-batch:
-  batch_id: 1
-  sequence: 1

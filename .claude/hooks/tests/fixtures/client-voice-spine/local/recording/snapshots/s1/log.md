@@ -4,54 +4,64 @@ result: DONE
 status: success
 coverage: complete
 units: []
-research_decision: build
-reason: "No voc/research.md existed under the business folder."
-check_result: usable
-facts_decision: build
-facts_reason: "No facts/local.md existed under the business folder."
-facts_calls: 10
-facts_started: "2026-11-24T21:18:34+01:00"
-facts_finished: "2026-11-24T21:22:25+01:00"
-inventory:
-  - .spec/workspaces/website/user/research/hollow-brook/voc-research-draft.md
-  - .spec/workspaces/website/user/research/hollow-brook/local-facts-draft.md
-  - .spec/shared/business/voc/research.md
-  - .spec/shared/business/facts/local.md
 local_plans:
   - discovery/gather-quotes
   - finalize/save-research
   - discovery/gather-local-facts
   - finalize/save-local-facts
+inventory:
+  - .spec/workspaces/website/user/research/hollow-brook/voc-research-draft.md
+  - .spec/workspaces/website/user/research/hollow-brook/local-facts-draft.md
+  - .spec/shared/business/voc/research.md
+  - .spec/shared/business/facts/local.md
+research_decision: build
+reason: "No voc/research.md existed under the business folder."
+voc_check_result: usable
+facts_decision: build
+facts_reason: "No facts/local.md existed under the business folder."
+facts_calls: 8
+facts_started: "2026-11-26T00:08:20Z"
+facts_finished: "2026-11-26T00:11:44Z"
 ---
 
-# write-research-voc: Hollow Brook Physical Therapy (route local)
+# write-research-voc: Hollow Brook Physical Therapy, route local
 
 ## VOC pass
 
-Decision `build`: no `voc/research.md` existed. Scope: outpatient PT (post-surgical, sports injury, pelvic floor, vestibular), adults 35-75, market Summit NJ and nearby towns.
+Decision `build`. Scope: one-on-one outpatient PT (post-surgical, sports injury, pelvic floor, vestibular and balance) for adults 35-75 in Summit, NJ and nearby towns.
 
-Check result on the draft: `usable`. Saved with one Write to `/.spec/shared/business/voc/research.md`.
+Check result on the draft: `usable`. Saved to `/.spec/shared/business/voc/research.md` with one Write, byte-identical to the checked draft.
 
-Entries: 20 (competitor 2, market 18, client 0). Buckets: pains 6, desired_outcomes 5, tried_before 5, objections 3, triggers 1. No client reviews exist online, so no entry speaks for the client's own outcomes.
+Entries: 21. By tag: market 17, competitor 4, client 0. By bucket: pains 6, desired_outcomes 3, tried_before 4, triggers 4, objections 4.
 
 Sources tried:
-- Client reviews (web search): none
-- Yelp, JAG PT, Zocdoc competitor pages: blocked (403)
-- Atly listing for Summit Physical Therapy Inc: found
-- BoneSmart forum (2 threads): found
-- Mayo Clinic Connect (2 pages): blocked (403)
-- Reddit: blocked (not fetchable), search none
-- Runners World UK forum: none (closed)
-- Kinesis PT blog (runner complaints): found
-- Scary Mommy postpartum essay: found
-- NAFC, vestibular.org: blocked (403)
-- Hearing Health Matters vestibular account: found
-- People-Also-Ask: none (not available through the search tool)
+- Client reviews (web search for the client name): none. No public page names the client.
+- Summit Physical Therapy, MapQuest listing with Yelp previews: found.
+- Total Physical Therapy, Summit, MapQuest listing with Yelp previews: found.
+- Yelp, JAG Physical Therapy, Zocdoc: blocked.
+- WebMD Professional Physical Therapy listing: none.
+- Reddit r/physicaltherapy: blocked.
+- Mayo Clinic Connect, QVC Community: blocked.
+- BoneSmart forum: found.
+- Straight Dope Message Board BPPV thread: found.
+- RunningAHEAD injury thread: found.
+- Motherly pelvic floor essay: found.
+- The Everymom, Vestibular Disorders Association: blocked.
+- Q&A and People-Also-Ask: none (not read, Google pages are read only by arch-competition-reader).
+- Vitals directory, NPR article: none.
+
+Every quote was matched character for character against the fetched page text before saving.
 
 ## Facts pass
 
-Decision `build`: no `facts/local.md` existed. Places from `locations/summit/geo-areas.md`: Summit, New Providence, Chatham, Berkeley Heights, Madison. One Wikipedia page per place, each excerpt checked word for word against the plain-text API extract.
+Decision `build`. Places: Summit, New Providence, Chatham, Berkeley Heights, Madison, all from `locations/summit/geo-areas.md` (location `summit`).
 
-Check result: `usable`, no `NO_AREA_FACTS` lines. Saved with one Write to `/.spec/shared/business/facts/local.md`. 19 entries (Chatham 3, others 4 each).
+Check result on the draft: `usable`, no `NO_AREA_FACTS` lines. Saved to `/.spec/shared/business/facts/local.md` with one Write, byte-identical to the checked draft.
 
-Conflict: Chatham borough incorporation. Owner says 1927. Wikipedia says March 1, 1897. Logged as a `conflicts` row. The owner folder was not edited.
+Entries per place: Summit 5, New Providence 5, Chatham 3, Berkeley Heights 4, Madison 4. Every excerpt was matched against the fetched Wikipedia page text.
+
+Conflict: Chatham borough incorporation date. Owner folder says 1927. Wikipedia says March 1, 1897, by act of the New Jersey Legislature. The owner's folder was not edited. The borough code page (eCode360) that would confirm it was blocked.
+
+Calls: 5 Wikipedia page fetches, 1 web search, 2 eCode360 fetch attempts.
+
+The browser tab this run opened was closed.

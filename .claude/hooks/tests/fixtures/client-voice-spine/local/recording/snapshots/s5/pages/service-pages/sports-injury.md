@@ -1,76 +1,82 @@
 ---
-created: 2026-11-24
+created: 2026-11-26
 skill: write-content
 status: draft
 business: "Hollow Brook Physical Therapy"
-page_type: service
+page_type: "service"
 slug: "sports-injury"
 route: "/services/sports-injury/"
 target_location: "Summit"
 ---
 
 <!-- section: hero -->
-# Sports Injury Rehabilitation in Summit
 
-Hurt your ankle, hamstring or elbow? You work with one licensed physical therapist for the full hour, until you pass return-to-sport testing.
+Sports Injury Rehabilitation for Summit High School athletes and adult recreational runners who want to get back to their sport.
 
-Rehab for running injuries, tennis and golf elbow, ankle sprains and hamstring strains, with the same therapist from evaluation to discharge.
+A licensed physical therapist works with you one-on-one for the full hour, and the same one stays with you from evaluation to discharge.
 
-[Book a one-on-one visit](/contact/)
+Book a one-on-one visit
 
 <!-- section: service-intro -->
-## What Is Sports Injury Rehabilitation?
 
-Sports injury rehabilitation at Hollow Brook covers running injuries, tennis and golf elbow, ankle sprains and hamstring strains. It includes return-to-sport testing before discharge, so you leave knowing where you stand.
+## Injuries we work on
 
-We work with Summit High School athletes and adult recreational runners. Dana Kessler, our owner, is a board-certified orthopaedic clinical specialist (PT, DPT, OCS) whose focus is orthopaedics and sports.
+- **Running injuries**
+- **Tennis elbow and golf elbow:** pain on the outer or inner side of the elbow
+- **Ankle sprains:** stretched or torn ligaments, the bands that hold the ankle joint together
+- **Hamstring strains:** a pulled muscle at the back of the thigh
+
+Rehab includes return-to-sport testing before discharge, so going back to your sport is checked and not just guessed. Dana Kessler, PT, DPT, OCS, who owns the clinic, focuses on orthopaedics (bones, joints and muscles) and sports.
 
 <!-- section: what-to-expect -->
-## What to Expect
 
-**1. Evaluation**
-You start with a one-on-one evaluation with a licensed physical therapist. We tell you what's going on and what it will take.
+## From your first visit to discharge
 
-**2. Treatment, one therapist, the whole hour**
-Each visit is the full hour with the same therapist. No aide runs your exercises and you are not double-booked.
-
-**3. Return-to-sport testing**
-Before discharge, we test whether you are ready to get back to your sport.
-
-**4. Discharge**
-You finish with the therapist who started with you.
+1. **Evaluation.** Your first visit is one-on-one for the full hour. Tell your therapist what hurts, how it started and what you want to get back to.
+2. **Treatment visits.** You see that same therapist each time. No aides run your exercises, and you are not double-booked.
+3. **Return-to-sport testing.** Before discharge, you are tested for your return to your sport.
+4. **Discharge.** The therapist who started your care is the one who finishes it.
 
 <!-- section: local-context -->
-## Sports Rehab in Summit
 
-Our clinic is in Summit, and it is where we see Summit High School athletes and adult recreational runners. Find directions on our [Summit clinic](/locations/summit/) page.
+## School season or your next run in Summit
+
+If you play for Summit High School, bring your season dates to your evaluation. If you run on your own, bring the distance or race you want to get back to. Either one gives your rehab a clear target.
 
 <!-- section: local-area -->
-## Fitting Visits Around Your Week
 
-We are open Monday to Thursday 7:00 am to 7:00 pm, Friday 7:00 am to 3:00 pm and Saturday 8:00 am to 12:00 pm. Early and evening hours leave room to schedule around work.
+## Getting to your visit
+
+Our [Summit clinic](/locations/summit/) is at 41 Maple Street, Suite 2, two blocks from Summit train station. If you drive, there is a free lot behind the building, with its entrance on Maple Street.
 
 <!-- section: faq -->
-## Common Questions About Sports Injury Rehabilitation
 
-### Will I do the same exercises by myself every time?
-No. Every visit is one-on-one with a licensed physical therapist for the full hour. No aides run your exercises.
+## Questions before you book
 
-### How do I know I am ready to go back to my sport?
-Return-to-sport testing is part of the plan before discharge.
+### Can I come in around school or work?
+
+The clinic is open Mon-Thu 7:00-19:00, Fri 7:00-15:00 and Sat 8:00-12:00.
 
 ### Do you take my insurance?
-Most commercial plans are accepted. Self-pay is $145 per visit. Sam Whitfield at our front desk handles insurance questions.
+
+We accept most commercial plans. If you pay for yourself, a visit is $145.
 
 <!-- section: cta -->
-## Book a One-on-One Visit
 
-Call [(908) 555-0142](tel:9085550142) or email [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example). See our [Summit clinic](/locations/summit/) or go to [Contact](/contact/).
+## Start your way back
+
+To book a one-on-one visit, call [(908) 555-0142](tel:+19085550142) or email [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example).
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
 - Completed: hero, service-intro, what-to-expect, local-context, local-area, faq, cta.
-- Decisions: Hero H1 is `inputs.seo.h1` verbatim. Dry needling is a prohibited topic and is not mentioned. No review rows were assigned. Local sections are written from the service record and hours because no area row ties to sports rehab.
-- Open: Area rows left out, no tie to the page topic. summit-04 (distance to Manhattan) and new-providence-04 (named neighbourhoods of New Providence) say nothing about sports injury rehab or doing it in Summit.
+- Decisions: Both area rows are left out, so local-context and local-area are written from the service, business and location records. Dry needling is not mentioned.
+- Open:
+  - summit-03: left out. The history of the Reeves-Reed Arboretum house says nothing about sports injuries or rehab in Summit.
+  - new-providence-05: left out. The route of Salt Brook says nothing about sports injuries or this work.
+  - local-context and local-area ask for a nearby town. No usable row or record ties this service to one, so only Summit is named.
+  - No record states a typical rehab timeline or visit frequency for sports injuries.
+  - No record states what return-to-sport testing involves.
+  - No record states whether a doctor's referral is needed.

@@ -1,0 +1,17 @@
+{
+  "session_id": "8ccdd1ee-ae5e-4cd4-9a18-a450852910aa",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-5q4n62-local-area-facts-fkyFUq-local-opus55-medium-consumer/8ccdd1ee-ae5e-4cd4-9a18-a450852910aa.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "480610aa-8dbf-4390-b397-8cd3fc296511",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "meta-batch-slot-6",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/website-writing-r1-b1.json"
+  },
+  "tool_use_id": "toolu_01RAQjqVSAuofRoqsak68KZX"
+}
