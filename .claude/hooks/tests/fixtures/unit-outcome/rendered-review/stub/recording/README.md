@@ -96,3 +96,12 @@ hash bindings, the mirror and `seeded-files.json` were re-derived in place, inpu
 build-record `design` input-hash key, the `site_url` trailing-slash normalization and the
 capture-manifest measurement/png rebinding the committed seeds lagged. `re_derived` in
 [evidence.json](evidence.json) binds the rubric at c085f6258b.
+## Re-derivation note (2026-11-26, word-split-judged check.fix repair)
+
+The F1 word-grouping measure repair changed measurementIdentity, so every real capture in all
+four cases was stale. This case's captures are all authored `"stub": true` captures: nothing
+re-measured, no capture byte changed, and the seed/mirror fixed point came back byte-identical.
+The F2 recorded-tuple reconciliation found every capture tuple already covered by a recorded P1
+entry (zero drops), so no capture was dropped either. `input_revision` was recomputed to the
+evaluator revision over the repaired inputs and did not move. No model call ran. `re_derived` in
+[evidence.json](evidence.json) binds the rubric at 228f972b28.
