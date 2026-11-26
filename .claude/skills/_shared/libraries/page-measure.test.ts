@@ -2548,6 +2548,29 @@ describe("label-lines header measure", () => {
           ),
         ),
       );
+      // word-split-judged check.repair F1: a package author can put a
+      // break opportunity inside a word with <wbr>; each text-node fragment
+      // then measures as its own one-line word. Circulatio is 10 monospace
+      // characters, so width: 10.5ch breaks the word at the <wbr> alone —
+      // no overflow, no clip, and the brand wraps nowhere else.
+      write(
+        "phone-brand-wbr.html",
+        page(
+          ".brand { display: inline-block; width: 10.5ch; font-family: monospace; overflow-wrap: normal; }",
+          header(
+            '<a class="brand" href="/">Circulatio<wbr>n Notes</a>' +
+              '<details class="site-menu"><summary><span class="menu-label">Menu</span></summary>' +
+              '<nav><ul><li><a href="/drains">Drain Repairs</a></li></ul></nav></details>',
+          ),
+        ),
+      );
+      write(
+        "control-wbr.html",
+        page(
+          ".site-nav a { display: inline-block; width: 10.5ch; font-family: monospace; overflow-wrap: normal; }",
+          header('<nav class="site-nav" aria-label="Site"><ul><li><a href="/a">Circulatio<wbr>n Notes</a></li></ul></nav>'),
+        ),
+      );
       write(
         "phone-toggle-broken.html",
         page(
@@ -2707,6 +2730,22 @@ describe("label-lines header measure", () => {
       const logo = await pageMeasure.measurePhoneHeader(b, url("phone-logo-only.html"), width, 800, null);
       expect(logo.broken_labels).toBe(0);
     }
+  }, 240000);
+
+  test("word-split-judged check.repair F1: a brand word split at a <wbr> counts at 360 and 390", async () => {
+    const { b, url } = await setup();
+    for (const width of [360, 390]) {
+      const measured = await pageMeasure.measurePhoneHeader(b, url("phone-brand-wbr.html"), width, 800, null);
+      expect(measured.broken_labels).toBe(1);
+      expect(measured.brand_clipped).toBe(false);
+      expect(measured.overflow_x_px).toBe(0);
+    }
+  }, 240000);
+
+  test("word-split-judged check.repair F1: a shown control split at a <wbr> counts on the desktop measure", async () => {
+    const { b, url } = await setup();
+    const fit = await pageMeasure.measureHeaderFit(b, url("control-wbr.html"), 1440, 800, null);
+    expect(fit.broken_labels).toBe(1);
   }, 240000);
 
   test("word-split-judged: the package brand counts a mid-word split in the header text outside the menu", async () => {

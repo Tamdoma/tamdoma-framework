@@ -110,6 +110,28 @@ const stageBrandBreak = (siteRoot: string): void => {
 	);
 };
 
+// word-split-judged check.repair F1: the package author writes the break
+// opportunity directly — <wbr> inside one word of the wordmark. With
+// overflow-wrap normal, 10.5ch of monospace breaks Circulation exactly at
+// the <wbr>: broken_labels is the only defect. Observed at review: the save
+// CLI exited 0 while the glyph bounds sat on separate lines.
+const stageBrandWbr = (siteRoot: string): void => {
+	const designDir = join(siteRoot, '05-design-system', 'site-design');
+	const chromePath = join(designDir, 'chrome.html');
+	writeFileSync(
+		chromePath,
+		readFileSync(chromePath, 'utf8').replace(
+			'<header>{{{logo}}}',
+			'<header>{{{logo}}}<span class="brand-wordmark">Circulatio<wbr>n Notes</span>',
+		),
+	);
+	writeFileSync(
+		join(designDir, 'site.css'),
+		readFileSync(join(designDir, 'site.css'), 'utf8') +
+			'\n.brand-wordmark { display: inline-block; width: 10.5ch; font-family: monospace; overflow-wrap: normal; }\n',
+	);
+};
+
 describe('check-site-design header fit measure', () => {
 	test('a fixed-width logo beside a long menu label is refused naming 360', () => {
 		const siteRoot = stageSite('site-1');
@@ -144,6 +166,21 @@ describe('check-site-design header fit measure', () => {
 			expect(result.stdout).toBe('');
 			expect(result.stderr).toContain('SATELLITE_REVIEW_CAPTURE_STUB');
 			expect(result.stderr.split('\n')).toHaveLength(1);
+		} finally {
+			cleanup();
+		}
+	});
+
+	test('a brand word broken at a <wbr> at 360 with no overflow and no clip is refused naming broken_labels', () => {
+		const siteRoot = stageSite('site-1');
+		try {
+			stageBrandWbr(siteRoot);
+			const result = runCheck(siteRoot);
+			expect(result.status).toBe(1);
+			expect(result.stdout).toMatch(/SITE_PACKAGE_HEADER_FIT: 360:.*broken_labels/);
+			const fitLines360 = result.stdout.split('\n').filter((line) => line.startsWith('SITE_PACKAGE_HEADER_FIT: 360:'));
+			expect(fitLines360.some((line) => line.includes('overflow'))).toBe(false);
+			expect(fitLines360.some((line) => line.includes('clip'))).toBe(false);
 		} finally {
 			cleanup();
 		}
