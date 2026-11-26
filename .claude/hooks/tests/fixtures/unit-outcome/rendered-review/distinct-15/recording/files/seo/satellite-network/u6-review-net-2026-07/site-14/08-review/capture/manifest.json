@@ -90,6 +90,50 @@
       ]
     },
     {
+      "url_path": "/maricopa-s14-areas",
+      "page_kind": "geo_cluster",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "maricopa-s14-areas-360.png",
+          "measured_json": "maricopa-s14-areas-360.json",
+          "png_sha256": "799100e41bcfa529f1fc333857dad679aa0437d1eadfccfe366629a03d531dd7"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "maricopa-s14-areas-1440.png",
+          "measured_json": "maricopa-s14-areas-1440.json",
+          "png_sha256": "9c2dd5be8fa144f4400dfd336002faa5d96ee2bfc5d415d7dce47320c73306b2"
+        }
+      ]
+    },
+    {
+      "url_path": "/maricopa-s14-areas/downtown",
+      "page_kind": "service_city",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "maricopa-s14-areas-downtown-360.png",
+          "measured_json": "maricopa-s14-areas-downtown-360.json",
+          "png_sha256": "6c6fca9a6b07c7a01da8f5e4a3239c6a1439d391e3249560eb507bf9aa882326"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "maricopa-s14-areas-downtown-1440.png",
+          "measured_json": "maricopa-s14-areas-downtown-1440.json",
+          "png_sha256": "593fc0903fc2ba0d5fcda13fd79289c26079a72be5640400af0d8050d712f520"
+        }
+      ]
+    },
+    {
       "url_path": "/maricopa-s14-about",
       "page_kind": "about",
       "captures": [
@@ -152,6 +196,14 @@
           "png": "contact-thank-you-1440.png",
           "measured_json": "contact-thank-you-1440.json",
           "png_sha256": "e033a5af69750b2f085f064f5bc44675e4676a276ed95479a6a4a579f64536af"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "scrolled",
+          "png": "contact-thank-you-1440-scrolled.png",
+          "measured_json": "contact-thank-you-1440-scrolled.json",
+          "png_sha256": "aa0ae34a196bd9ce71cf26fb2b718318eaf1117a9cdc6c93beddf1d854575326"
         }
       ]
     },

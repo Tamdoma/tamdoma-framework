@@ -90,6 +90,50 @@
       ]
     },
     {
+      "url_path": "/tucson-s1-areas",
+      "page_kind": "geo_cluster",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "tucson-s1-areas-360.png",
+          "measured_json": "tucson-s1-areas-360.json",
+          "png_sha256": "a8a4478956c997d7ffe8e4d62e4e15a9d85d7414e0b9d7a91d8e39ff4c0f87ce"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "tucson-s1-areas-1440.png",
+          "measured_json": "tucson-s1-areas-1440.json",
+          "png_sha256": "19a3a330cbcff8bd1d070828b2c1a3ac8e6043f725b6c160d4b3a9baf2c5f193"
+        }
+      ]
+    },
+    {
+      "url_path": "/tucson-s1-areas/downtown",
+      "page_kind": "service_city",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "tucson-s1-areas-downtown-360.png",
+          "measured_json": "tucson-s1-areas-downtown-360.json",
+          "png_sha256": "80e84c063460253e9ac96cc392d4f2a37639f898ddac3dce71685af181c2ca20"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "tucson-s1-areas-downtown-1440.png",
+          "measured_json": "tucson-s1-areas-downtown-1440.json",
+          "png_sha256": "1196bae4c481c29e92e854895e64f5c1051e941a7fea9a92d87653c3d24c8782"
+        }
+      ]
+    },
+    {
       "url_path": "/tucson-s1-about",
       "page_kind": "about",
       "captures": [
@@ -151,6 +195,14 @@
           "state": "default",
           "png": "contact-thank-you-1440.png",
           "measured_json": "contact-thank-you-1440.json",
+          "png_sha256": "afe9128bc28c39b61c8b98941c6237b4746d895b7f4dc7ec10cf0e07cbde2108"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "scrolled",
+          "png": "contact-thank-you-1440-scrolled.png",
+          "measured_json": "contact-thank-you-1440-scrolled.json",
           "png_sha256": "afe9128bc28c39b61c8b98941c6237b4746d895b7f4dc7ec10cf0e07cbde2108"
         }
       ]

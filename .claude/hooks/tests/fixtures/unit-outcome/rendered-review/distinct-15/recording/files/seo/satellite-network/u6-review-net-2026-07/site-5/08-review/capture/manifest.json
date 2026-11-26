@@ -98,6 +98,50 @@
       ]
     },
     {
+      "url_path": "/tempe-s5-areas",
+      "page_kind": "geo_cluster",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "tempe-s5-areas-360.png",
+          "measured_json": "tempe-s5-areas-360.json",
+          "png_sha256": "b12e113efba0a21a1617001d924cd70dca2514c6fbb02d5ee289783ab9dfa6cb"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "tempe-s5-areas-1440.png",
+          "measured_json": "tempe-s5-areas-1440.json",
+          "png_sha256": "273ca2a3ba70154c003e7087bffb002390a609c26638a75f823a28f1940b080d"
+        }
+      ]
+    },
+    {
+      "url_path": "/tempe-s5-areas/downtown",
+      "page_kind": "service_city",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "tempe-s5-areas-downtown-360.png",
+          "measured_json": "tempe-s5-areas-downtown-360.json",
+          "png_sha256": "438c6c323ad7b82f5af9e29b8c0a0e5569517a8c86dfe0297bc10b530bf56482"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "tempe-s5-areas-downtown-1440.png",
+          "measured_json": "tempe-s5-areas-downtown-1440.json",
+          "png_sha256": "76e07186c795ef33d008d19f7349c712933a9e02ebc80d445914fab4cdf1cc08"
+        }
+      ]
+    },
+    {
       "url_path": "/tempe-s5-about",
       "page_kind": "about",
       "captures": [

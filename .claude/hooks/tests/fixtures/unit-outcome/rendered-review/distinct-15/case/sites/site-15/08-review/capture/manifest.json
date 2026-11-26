@@ -90,6 +90,50 @@
       ]
     },
     {
+      "url_path": "/sierra-vista-s15-areas",
+      "page_kind": "geo_cluster",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "sierra-vista-s15-areas-360.png",
+          "measured_json": "sierra-vista-s15-areas-360.json",
+          "png_sha256": "715c399dffe3dc09827a6169496a7de9a32a1895d0a91e9b98a5660d975681f1"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "sierra-vista-s15-areas-1440.png",
+          "measured_json": "sierra-vista-s15-areas-1440.json",
+          "png_sha256": "f16babd81777cba9ad5d10b280da7955a89707c6be01dc526bdb4cd787c53010"
+        }
+      ]
+    },
+    {
+      "url_path": "/sierra-vista-s15-areas/downtown",
+      "page_kind": "service_city",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "sierra-vista-s15-areas-downtown-360.png",
+          "measured_json": "sierra-vista-s15-areas-downtown-360.json",
+          "png_sha256": "f10701952610708c7462509ff481a7f9c454e4e7839e94da6c3b6054ac3bf0a8"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "sierra-vista-s15-areas-downtown-1440.png",
+          "measured_json": "sierra-vista-s15-areas-downtown-1440.json",
+          "png_sha256": "ed13bd7b542fa54571b9239ced1fcdb8f6c9d43a6073e6a4430da67186faca01"
+        }
+      ]
+    },
+    {
       "url_path": "/sierra-vista-s15-about",
       "page_kind": "about",
       "captures": [
@@ -152,6 +196,14 @@
           "png": "contact-thank-you-1440.png",
           "measured_json": "contact-thank-you-1440.json",
           "png_sha256": "2873267f759ad1194bb602a0537c9917213f673cab252b12464e43098306dca9"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "scrolled",
+          "png": "contact-thank-you-1440-scrolled.png",
+          "measured_json": "contact-thank-you-1440-scrolled.json",
+          "png_sha256": "3898a9ebfba41e0bf43432a67fb6821e245cfa078e14a32ae069f63f4ea169f4"
         }
       ]
     },

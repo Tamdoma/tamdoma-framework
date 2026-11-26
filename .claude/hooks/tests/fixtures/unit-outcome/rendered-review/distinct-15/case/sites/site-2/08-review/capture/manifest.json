@@ -90,6 +90,50 @@
       ]
     },
     {
+      "url_path": "/mesa-s2-areas",
+      "page_kind": "geo_cluster",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "mesa-s2-areas-360.png",
+          "measured_json": "mesa-s2-areas-360.json",
+          "png_sha256": "7ca61f9d6e9b84c1ffdffe1e3bf9caf3c97dd3ae48563b6c994250c6b3c5cee7"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "mesa-s2-areas-1440.png",
+          "measured_json": "mesa-s2-areas-1440.json",
+          "png_sha256": "3f77a32b28d961c32934b1957bb6943c6a1087d93956a1e19ca1ae2010688411"
+        }
+      ]
+    },
+    {
+      "url_path": "/mesa-s2-areas/downtown",
+      "page_kind": "service_city",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "mesa-s2-areas-downtown-360.png",
+          "measured_json": "mesa-s2-areas-downtown-360.json",
+          "png_sha256": "a46556445b0d41f24846cb54898c1409de24c67aa8d77c15dfe58abf264b942d"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "mesa-s2-areas-downtown-1440.png",
+          "measured_json": "mesa-s2-areas-downtown-1440.json",
+          "png_sha256": "52e03eae1fa1be5604e0bb34471ef2c625f2d4c933a413ffc0a81b778376dbcc"
+        }
+      ]
+    },
+    {
       "url_path": "/mesa-s2-about",
       "page_kind": "about",
       "captures": [
@@ -151,6 +195,14 @@
           "state": "default",
           "png": "contact-thank-you-1440.png",
           "measured_json": "contact-thank-you-1440.json",
+          "png_sha256": "e0ad0bfa80ba34ff7a43041ceec066cd5e98d4b84b43074fc4b556aa5624d8cd"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "scrolled",
+          "png": "contact-thank-you-1440-scrolled.png",
+          "measured_json": "contact-thank-you-1440-scrolled.json",
           "png_sha256": "e0ad0bfa80ba34ff7a43041ceec066cd5e98d4b84b43074fc4b556aa5624d8cd"
         }
       ]

@@ -90,6 +90,50 @@
       ]
     },
     {
+      "url_path": "/flagstaff-s10-areas",
+      "page_kind": "geo_cluster",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "flagstaff-s10-areas-360.png",
+          "measured_json": "flagstaff-s10-areas-360.json",
+          "png_sha256": "536c97e20ca56243c026dee578ae5d1423dad9648c94f95eb87706b565843a26"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "flagstaff-s10-areas-1440.png",
+          "measured_json": "flagstaff-s10-areas-1440.json",
+          "png_sha256": "0245f51cd7b732021ff6ffe5f6681fd3fb4c7fb7b209f0c31fa572f0366e24da"
+        }
+      ]
+    },
+    {
+      "url_path": "/flagstaff-s10-areas/downtown",
+      "page_kind": "service_city",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "flagstaff-s10-areas-downtown-360.png",
+          "measured_json": "flagstaff-s10-areas-downtown-360.json",
+          "png_sha256": "b6803f065ac0c7320844b9b3e519cbd5681b9ebc0ac2b6edac85a587db8d5481"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "flagstaff-s10-areas-downtown-1440.png",
+          "measured_json": "flagstaff-s10-areas-downtown-1440.json",
+          "png_sha256": "bdb58681652cd3ae9d1b856e4b91258c4a91460c4aa770e3f475ad8db285bbba"
+        }
+      ]
+    },
+    {
       "url_path": "/flagstaff-s10-about",
       "page_kind": "about",
       "captures": [

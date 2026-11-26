@@ -98,6 +98,50 @@
       ]
     },
     {
+      "url_path": "/prescott-s11-areas",
+      "page_kind": "geo_cluster",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "prescott-s11-areas-360.png",
+          "measured_json": "prescott-s11-areas-360.json",
+          "png_sha256": "6167c7c5a6f91f73e9b42af59b23f1b873ab7166646ffc96fe8b4813536a5ffa"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "prescott-s11-areas-1440.png",
+          "measured_json": "prescott-s11-areas-1440.json",
+          "png_sha256": "f5a242019e4896d9d3b051c3f7c5d9d8e148a607349d4ab284494bf6c81a2221"
+        }
+      ]
+    },
+    {
+      "url_path": "/prescott-s11-areas/downtown",
+      "page_kind": "service_city",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "prescott-s11-areas-downtown-360.png",
+          "measured_json": "prescott-s11-areas-downtown-360.json",
+          "png_sha256": "5e80146407d58ee1375a8d1bb7e3cf1141c38a437ac91e587125261bb586f9d3"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "prescott-s11-areas-downtown-1440.png",
+          "measured_json": "prescott-s11-areas-downtown-1440.json",
+          "png_sha256": "9e959976f9041e5d0aefba92b80994b144fa1fb385b68cf8b78456b705c52521"
+        }
+      ]
+    },
+    {
       "url_path": "/prescott-s11-about",
       "page_kind": "about",
       "captures": [

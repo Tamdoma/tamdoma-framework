@@ -1,0 +1,267 @@
+{
+  "overflow_x_px": 0,
+  "console_errors": [],
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "failed_requests": [],
+  "fonts_rendered": {
+    "status": "loaded",
+    "fonts": [
+      {
+        "family": "Lora",
+        "status": "unloaded",
+        "weight": "400",
+        "style": "normal"
+      },
+      {
+        "family": "Lora",
+        "status": "loaded",
+        "weight": "700",
+        "style": "normal"
+      },
+      {
+        "family": "Nunito",
+        "status": "loaded",
+        "weight": "400",
+        "style": "normal"
+      },
+      {
+        "family": "Nunito",
+        "status": "unloaded",
+        "weight": "700",
+        "style": "normal"
+      }
+    ]
+  },
+  "focus_order": [
+    {
+      "tag": "a",
+      "id": null,
+      "text": "Skip to content"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "Mesa Thunderbird Plumbing"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "Services"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "About"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "Home"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "Service Areas"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "Contact"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "the Mesa Thunderbird Plumbing established plumbing partner"
+    },
+    {
+      "tag": "body",
+      "id": null,
+      "text": "Skip to content\nMesa Thunderbird Plumbing\n\nMesa Thunderbird "
+    }
+  ],
+  "contrast_pairs": [
+    {
+      "text": "Skip to content",
+      "fg": "rgba(165,34,62,1)",
+      "bg": "rgba(244,248,248,1)",
+      "ratio": 6.77
+    },
+    {
+      "text": "Mesa Thunderbird Plumbing",
+      "fg": "rgba(57,64,79,1)",
+      "bg": "rgba(250,252,252,1)",
+      "ratio": 10.1
+    },
+    {
+      "text": "Mesa Thunderbird Plumbing - Sierra Vista",
+      "fg": "rgba(92,104,128,1)",
+      "bg": "rgba(250,252,252,1)",
+      "ratio": 5.44
+    },
+    {
+      "text": "Services",
+      "fg": "rgba(165,34,62,1)",
+      "bg": "rgba(250,252,252,1)",
+      "ratio": 7.04
+    },
+    {
+      "text": "About",
+      "fg": "rgba(165,34,62,1)",
+      "bg": "rgba(250,252,252,1)",
+      "ratio": 7.04
+    },
+    {
+      "text": "Downtown Area",
+      "fg": "rgba(57,64,79,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 10.39
+    },
+    {
+      "text": "Mesa Thunderbird Plumbing jobs meters Si",
+      "fg": "rgba(92,104,128,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 5.6
+    },
+    {
+      "text": "Home",
+      "fg": "rgba(165,34,62,1)",
+      "bg": "rgba(244,248,248,1)",
+      "ratio": 6.77
+    },
+    {
+      "text": "Service Areas",
+      "fg": "rgba(165,34,62,1)",
+      "bg": "rgba(244,248,248,1)",
+      "ratio": 6.77
+    },
+    {
+      "text": "Downtown Area",
+      "fg": "rgba(92,104,128,1)",
+      "bg": "rgba(244,248,248,1)",
+      "ratio": 5.24
+    },
+    {
+      "text": "Mesa Thunderbird Plumbing techs itemized",
+      "fg": "rgba(57,64,79,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 10.39
+    },
+    {
+      "text": "Mesa Thunderbird Plumbing teams prompt S",
+      "fg": "rgba(57,64,79,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 10.39
+    },
+    {
+      "text": "Mesa Thunderbird Plumbing routes careful",
+      "fg": "rgba(57,64,79,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 10.39
+    },
+    {
+      "text": "Mesa Thunderbird Plumbing crews trained ",
+      "fg": "rgba(57,64,79,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 10.39
+    },
+    {
+      "text": "Contact",
+      "fg": "rgba(165,34,62,1)",
+      "bg": "rgba(250,252,252,1)",
+      "ratio": 7.04
+    },
+    {
+      "text": "the Mesa Thunderbird Plumbing establishe",
+      "fg": "rgba(165,34,62,1)",
+      "bg": "rgba(250,252,252,1)",
+      "ratio": 7.04
+    },
+    {
+      "text": "© Mesa Thunderbird Plumbing",
+      "fg": "rgba(92,104,128,1)",
+      "bg": "rgba(250,252,252,1)",
+      "ratio": 5.44
+    },
+    {
+      "text": "Mesa Thunderbird Plumbing techs itemized",
+      "fg": "rgba(92,104,128,1)",
+      "bg": "rgba(250,252,252,1)",
+      "ratio": 5.44
+    }
+  ],
+  "reduced_motion_visibility": {
+    "hidden_count": 2,
+    "newly_hidden": []
+  },
+  "js_off_visibility": {
+    "text_chars": 793,
+    "text_chars_delta": 0
+  },
+  "motion_observed": [],
+  "root_absolute_refs": [
+    {
+      "tag": "link",
+      "attr": "href",
+      "value": "/assets/site.cfeb07926e7b43da.css"
+    },
+    {
+      "tag": "link",
+      "attr": "href",
+      "value": "/assets/fonts/lora-latin-400-normal.woff2"
+    },
+    {
+      "tag": "link",
+      "attr": "href",
+      "value": "/favicon.png"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/"
+    },
+    {
+      "tag": "img",
+      "attr": "src",
+      "value": "/favicon.png"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/sierra-vista-s15-jobs"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/sierra-vista-s15-about"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/sierra-vista-s15-areas"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/contact"
+    }
+  ],
+  "structure_signature": {
+    "section_order": [],
+    "sections": []
+  },
+  "design_profile": {
+    "heading_family": "Lora, serif",
+    "body_family": "Nunito, sans-serif",
+    "spacing": "1.5rem",
+    "radius": "1.5rem"
+  },
+  "url_path": "/sierra-vista-s15-areas/downtown",
+  "width": 1440
+}

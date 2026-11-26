@@ -98,6 +98,50 @@
       ]
     },
     {
+      "url_path": "/yuma-s12-areas",
+      "page_kind": "geo_cluster",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "yuma-s12-areas-360.png",
+          "measured_json": "yuma-s12-areas-360.json",
+          "png_sha256": "d0d5f704e5b0a51e7ed6118e4fc0138ad8137da99ed6159ec058b4246daf7b96"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "yuma-s12-areas-1440.png",
+          "measured_json": "yuma-s12-areas-1440.json",
+          "png_sha256": "a4c0b579f664fc7fdf129638100ad8ac12b0a11daf729be45de0f908fc30f7dd"
+        }
+      ]
+    },
+    {
+      "url_path": "/yuma-s12-areas/downtown",
+      "page_kind": "service_city",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "yuma-s12-areas-downtown-360.png",
+          "measured_json": "yuma-s12-areas-downtown-360.json",
+          "png_sha256": "3139c610b7fd21b9412c3eb22fc8e5a44ccd69e5eec6fafa20e562350c402ad4"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "yuma-s12-areas-downtown-1440.png",
+          "measured_json": "yuma-s12-areas-downtown-1440.json",
+          "png_sha256": "a264bbf64d634ee17b54ecc7483539e16657981d731705ae658d01c497835252"
+        }
+      ]
+    },
+    {
       "url_path": "/yuma-s12-about",
       "page_kind": "about",
       "captures": [

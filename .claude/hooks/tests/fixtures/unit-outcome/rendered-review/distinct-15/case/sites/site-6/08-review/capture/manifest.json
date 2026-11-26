@@ -98,6 +98,50 @@
       ]
     },
     {
+      "url_path": "/peoria-s6-areas",
+      "page_kind": "geo_cluster",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "peoria-s6-areas-360.png",
+          "measured_json": "peoria-s6-areas-360.json",
+          "png_sha256": "a1187c4a588fb0fd288a99f5a0d12bf5eb2da656458e843a509cf0446e8dc468"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "peoria-s6-areas-1440.png",
+          "measured_json": "peoria-s6-areas-1440.json",
+          "png_sha256": "a41e2b8dda78c42c1678aef51affc2f9cb00ddcc06b8f8a9e56ecd125f8d706e"
+        }
+      ]
+    },
+    {
+      "url_path": "/peoria-s6-areas/downtown",
+      "page_kind": "service_city",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "peoria-s6-areas-downtown-360.png",
+          "measured_json": "peoria-s6-areas-downtown-360.json",
+          "png_sha256": "df73145ec0428e13b919e8ea5d0968e89de59b698c4ae489a57f1a2be99b3e3f"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "peoria-s6-areas-downtown-1440.png",
+          "measured_json": "peoria-s6-areas-downtown-1440.json",
+          "png_sha256": "4b0125949e03e7f7cb0191ddc592205c793b434d565ba8779e04c62920173f4b"
+        }
+      ]
+    },
+    {
       "url_path": "/peoria-s6-about",
       "page_kind": "about",
       "captures": [

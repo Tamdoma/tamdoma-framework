@@ -90,6 +90,50 @@
       ]
     },
     {
+      "url_path": "/casa-grande-s13-areas",
+      "page_kind": "geo_cluster",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "casa-grande-s13-areas-360.png",
+          "measured_json": "casa-grande-s13-areas-360.json",
+          "png_sha256": "785c62e861e3d1b13f1e93a3ceb0bebfb5b3637e881ac25f7c9258d54169a5ee"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "casa-grande-s13-areas-1440.png",
+          "measured_json": "casa-grande-s13-areas-1440.json",
+          "png_sha256": "7431557ac7242d4e0171582f4aa5eb6b234701da52b25e50109890f6d412c91c"
+        }
+      ]
+    },
+    {
+      "url_path": "/casa-grande-s13-areas/downtown",
+      "page_kind": "service_city",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "casa-grande-s13-areas-downtown-360.png",
+          "measured_json": "casa-grande-s13-areas-downtown-360.json",
+          "png_sha256": "d5b68332bc11dd64ad75c63474854ff264726f3c751e66efe329b1d8b5d6bdd1"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "casa-grande-s13-areas-downtown-1440.png",
+          "measured_json": "casa-grande-s13-areas-downtown-1440.json",
+          "png_sha256": "408287dcad86e210c3ecc364f68cf419054ebd052a1aad1ae418afd4a16d3c9d"
+        }
+      ]
+    },
+    {
       "url_path": "/casa-grande-s13-about",
       "page_kind": "about",
       "captures": [

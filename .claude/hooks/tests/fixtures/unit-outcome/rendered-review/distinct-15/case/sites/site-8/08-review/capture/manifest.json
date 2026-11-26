@@ -90,6 +90,50 @@
       ]
     },
     {
+      "url_path": "/goodyear-s8-areas",
+      "page_kind": "geo_cluster",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "goodyear-s8-areas-360.png",
+          "measured_json": "goodyear-s8-areas-360.json",
+          "png_sha256": "57166263c7b8baca6e2eb6492cbc04f65265938cf8d5bfd3cbe34eacf321af97"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "goodyear-s8-areas-1440.png",
+          "measured_json": "goodyear-s8-areas-1440.json",
+          "png_sha256": "c5d222a178be34a9b8a815edce7528c326ed536774c4fdbca215ab7afb488e14"
+        }
+      ]
+    },
+    {
+      "url_path": "/goodyear-s8-areas/downtown",
+      "page_kind": "service_city",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "goodyear-s8-areas-downtown-360.png",
+          "measured_json": "goodyear-s8-areas-downtown-360.json",
+          "png_sha256": "35be9eb8d55bbb071bb2ae3410f63f81c0b87ccf027d6e49361a27851ffe20ff"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "goodyear-s8-areas-downtown-1440.png",
+          "measured_json": "goodyear-s8-areas-downtown-1440.json",
+          "png_sha256": "5cf6b55a1724abb5c10c4b58af169d233219c3f28eadf1882e3a4e729fec8030"
+        }
+      ]
+    },
+    {
       "url_path": "/goodyear-s8-about",
       "page_kind": "about",
       "captures": [
@@ -152,6 +196,14 @@
           "png": "contact-thank-you-1440.png",
           "measured_json": "contact-thank-you-1440.json",
           "png_sha256": "6c7d7131d082602ff2bd4c8e75dbce388553278d0e136ba4392fa9e33a940467"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "scrolled",
+          "png": "contact-thank-you-1440-scrolled.png",
+          "measured_json": "contact-thank-you-1440-scrolled.json",
+          "png_sha256": "94a20ebe4e8b2e25180eedceb23b261f2ea114b3bdf5560532a8dbacb6829e42"
         }
       ]
     },

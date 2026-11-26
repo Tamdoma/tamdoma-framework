@@ -98,6 +98,50 @@
       ]
     },
     {
+      "url_path": "/chandler-s3-areas",
+      "page_kind": "geo_cluster",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "chandler-s3-areas-360.png",
+          "measured_json": "chandler-s3-areas-360.json",
+          "png_sha256": "48c24578ca66f9585b2a3e020ab006b89b2b73583038b9432fd436039f01e72b"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "chandler-s3-areas-1440.png",
+          "measured_json": "chandler-s3-areas-1440.json",
+          "png_sha256": "850d542b1b1cf544b7dd0f8aa251d19fe5cc73f2da10b98730500f5f39491107"
+        }
+      ]
+    },
+    {
+      "url_path": "/chandler-s3-areas/downtown",
+      "page_kind": "service_city",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "chandler-s3-areas-downtown-360.png",
+          "measured_json": "chandler-s3-areas-downtown-360.json",
+          "png_sha256": "27227146dfd65949bfe761557447108feeca1bc6a47787e4b4020430a20793b0"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "chandler-s3-areas-downtown-1440.png",
+          "measured_json": "chandler-s3-areas-downtown-1440.json",
+          "png_sha256": "be074e66842a5d49c4a38e9b55e8109c9dfe725eb948cb14a09abf8306dcabbc"
+        }
+      ]
+    },
+    {
       "url_path": "/chandler-s3-about",
       "page_kind": "about",
       "captures": [

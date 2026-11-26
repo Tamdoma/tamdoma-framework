@@ -99,40 +99,17 @@ hash bindings, the mirror and `seeded-files.json` were re-derived in place, and 
 was rewritten to the evaluator-computed revision over the re-derived capture manifests `re_derived` in
 [evidence.json](evidence.json) binds the rubric at c085f6258b.
 
+## Re-derivation note (2026-11-26, word-split-judged repair)
 
-## Re-derivation note (2026-11-26, word-split-judged check.fix repair)
+The case and seeded mirror carry exactly the 360 tuples judged by the original recording.
+All fifteen sites were re-captured through `captureSite` on the committed dist trees for
+the word-grouping repair. The 60 header captures measured zero broken labels at all four
+widths before copy-back. The 65 historical default and scrolled captures omitted by the
+current page selector retain the original measured PNG and JSON bytes from the recording,
+which match the original case bytes. The original dist trees and recorded judgments are
+unchanged.
 
-The F1 word-grouping measure repair changed measurementIdentity, so all fifteen sites were
-re-captured scripted through a real `captureSite` run against their committed dist trees and read
-`broken_labels` 0 at all four widths, verified before copy-back. The fresh tuple set came back
-identical to the committed one on every site. The F2 recorded-tuple reconciliation then dropped
-every fresh capture tuple the recordings carry no P1 entry for: the two home nav-groups tuples on
-all fifteen sites (the recordings predate the nav-groups protocol) and the re-picked scrolled
-captures on sites 1, 2, 8, 14 and 15 (the recorded scrolled target `/contact/thank-you` is no
-longer the capture protocol's longest-page pick there), five pages losing their only capture and
-leaving the manifest with them. Recorded P1 entries for tuples the protocol no longer produces
-stay in the reviews untouched as provenance; no judgment, disposition, artifact revision or log
-fingerprint changed. The case's seed-time hash bindings, the mirror and `seeded-files.json` were
-re-derived in place, and `input_revision` in unit-outcomes.json and the recorded dispositions was
-rewritten to the evaluator-computed revision over the re-derived capture manifests. No measured
-byte was typed and no model call ran. `re_derived` in [evidence.json](evidence.json) binds the
-rubric at 228f972b28.
-
-
-## Re-derivation note (2026-11-26, word-split-judged check.fix repair)
-
-The F1 word-grouping measure repair changed measurementIdentity, so all fifteen sites were
-re-captured scripted through a real `captureSite` run against their committed dist trees and read
-`broken_labels` 0 at all four widths, verified before copy-back. The fresh tuple set came back
-identical to the committed one on every site. The F2 recorded-tuple reconciliation then dropped
-every fresh capture tuple the recordings carry no P1 entry for: the two home nav-groups tuples on
-all fifteen sites (the recordings predate the nav-groups protocol) and the re-picked scrolled
-captures on sites 1, 2, 8, 14 and 15 (the recorded scrolled target `/contact/thank-you` is no
-longer the capture protocol's longest-page pick there), five pages losing their only capture and
-leaving the manifest with them. Recorded P1 entries for tuples the protocol no longer produces
-stay in the reviews untouched as provenance; no judgment, disposition, artifact revision or log
-fingerprint changed. The case's seed-time hash bindings, the mirror and `seeded-files.json` were
-re-derived in place, and `input_revision` in unit-outcomes.json and the recorded dispositions was
-rewritten to the evaluator-computed revision over the re-derived capture manifests. No measured
-byte was typed and no model call ran. `re_derived` in [evidence.json](evidence.json) binds the
-rubric at 228f972b28.
+The seeder regenerated the capture manifest bindings and the mirror. The evaluator's
+`input_revision` and the `seeded-files.json` hashes and byte counts reflect that mirror.
+No model call ran. The rubric binding and capture provenance are in
+[evidence.json](evidence.json).

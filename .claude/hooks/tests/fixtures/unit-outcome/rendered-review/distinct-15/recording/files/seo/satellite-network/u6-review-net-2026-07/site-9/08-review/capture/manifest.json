@@ -90,6 +90,58 @@
       ]
     },
     {
+      "url_path": "/avondale-s9-areas",
+      "page_kind": "geo_cluster",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "avondale-s9-areas-360.png",
+          "measured_json": "avondale-s9-areas-360.json",
+          "png_sha256": "c66b3bfd3b5bf4b70fd1a25e4e3ef11112ba69ed40107f215e8e74316376834c"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "avondale-s9-areas-1440.png",
+          "measured_json": "avondale-s9-areas-1440.json",
+          "png_sha256": "1ce4215001172d8f762271eaab6d215cb63c1a631c34084d220cc1c51110a417"
+        }
+      ]
+    },
+    {
+      "url_path": "/avondale-s9-areas/downtown",
+      "page_kind": "service_city",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "avondale-s9-areas-downtown-360.png",
+          "measured_json": "avondale-s9-areas-downtown-360.json",
+          "png_sha256": "79ce9ae2a50517b31b951bfdaf94f9d433b1a2c6adf331827e301193b5867a3d"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "avondale-s9-areas-downtown-1440.png",
+          "measured_json": "avondale-s9-areas-downtown-1440.json",
+          "png_sha256": "054510a95eef5f0c968b79c6ee8e4ac0235d44b19a227211f00b1285fe9dc787"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "scrolled",
+          "png": "avondale-s9-areas-downtown-1440-scrolled.png",
+          "measured_json": "avondale-s9-areas-downtown-1440-scrolled.json",
+          "png_sha256": "054510a95eef5f0c968b79c6ee8e4ac0235d44b19a227211f00b1285fe9dc787"
+        }
+      ]
+    },
+    {
       "url_path": "/avondale-s9-about",
       "page_kind": "about",
       "captures": [
@@ -196,20 +248,6 @@
           "png": "404-1440.png",
           "measured_json": "404-1440.json",
           "png_sha256": "4ace491b97655b63d420fd94cf53530c430f2f5ab7c524851c43c1b7f92c4997"
-        }
-      ]
-    },
-    {
-      "url_path": "/avondale-s9-areas/downtown",
-      "page_kind": "service",
-      "captures": [
-        {
-          "width": 1440,
-          "height": 800,
-          "state": "scrolled",
-          "png": "avondale-s9-areas-downtown-1440-scrolled.png",
-          "measured_json": "avondale-s9-areas-downtown-1440-scrolled.json",
-          "png_sha256": "054510a95eef5f0c968b79c6ee8e4ac0235d44b19a227211f00b1285fe9dc787"
         }
       ]
     }

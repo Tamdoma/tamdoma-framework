@@ -98,6 +98,50 @@
       ]
     },
     {
+      "url_path": "/surprise-s7-areas",
+      "page_kind": "geo_cluster",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "surprise-s7-areas-360.png",
+          "measured_json": "surprise-s7-areas-360.json",
+          "png_sha256": "54a6bc93efad3e7c84bf6dfc4535093043bb384a9e05a731ade289bd8f2f8da7"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "surprise-s7-areas-1440.png",
+          "measured_json": "surprise-s7-areas-1440.json",
+          "png_sha256": "8afc762cfa04e2da2c32e0b4d49f59adbeff980a4a8032759e7e45568a3fc508"
+        }
+      ]
+    },
+    {
+      "url_path": "/surprise-s7-areas/downtown",
+      "page_kind": "service_city",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "surprise-s7-areas-downtown-360.png",
+          "measured_json": "surprise-s7-areas-downtown-360.json",
+          "png_sha256": "7a095c50b8157a6640b89a1d1e6df4425d39282ad88cc24d7c935c6fb1d79498"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "surprise-s7-areas-downtown-1440.png",
+          "measured_json": "surprise-s7-areas-downtown-1440.json",
+          "png_sha256": "783f30eb40539d7c5d978c31d6d0d4a8d75ea161d3d1d875474eed912fcdf770"
+        }
+      ]
+    },
+    {
       "url_path": "/surprise-s7-about",
       "page_kind": "about",
       "captures": [

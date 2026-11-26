@@ -98,6 +98,50 @@
       ]
     },
     {
+      "url_path": "/gilbert-s4-areas",
+      "page_kind": "geo_cluster",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "gilbert-s4-areas-360.png",
+          "measured_json": "gilbert-s4-areas-360.json",
+          "png_sha256": "55a00243d6070ec279e05bbb7054e9236e144aaf87ad13b6116a2a95ff7b4e5c"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "gilbert-s4-areas-1440.png",
+          "measured_json": "gilbert-s4-areas-1440.json",
+          "png_sha256": "2fc3009876ba67db97a890c83906feb7048d6d3ad99cea856553f515ecfd6dab"
+        }
+      ]
+    },
+    {
+      "url_path": "/gilbert-s4-areas/downtown",
+      "page_kind": "service_city",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "gilbert-s4-areas-downtown-360.png",
+          "measured_json": "gilbert-s4-areas-downtown-360.json",
+          "png_sha256": "26e0b04b6bbed043f0f04522da94d6e9083dd6cd9a969f07435e1d64535e2231"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "gilbert-s4-areas-downtown-1440.png",
+          "measured_json": "gilbert-s4-areas-downtown-1440.json",
+          "png_sha256": "dbdcb0fa3fb461067bb85aca53cf6c83adecf2b954c82903bda690b241b81c0e"
+        }
+      ]
+    },
+    {
       "url_path": "/gilbert-s4-about",
       "page_kind": "about",
       "captures": [
