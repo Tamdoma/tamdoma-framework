@@ -214,19 +214,25 @@ const factsKeyFor = (factsFile: Record<string, SchemaFacts>, key: string): Schem
   return undefined;
 };
 
-// One row in the emitted worker log's `## Bindings` section. The contract
-// pins one serialization — a YAML flow mapping per line — because three
-// recorded sessions invented three prose variants; a line in any other shape
-// is a non-compliant binding row and fails the binding proof by absence.
-const parseBindings = (log: string): { route: string; unit_id: string }[] => {
-  const rows: { route: string; unit_id: string }[] = [];
+// Binding rows in the emitted worker log. The contract pins the five fields
+// finalize gathers into .page-bindings.json, not their serialization — real
+// sessions have written the same bindings as YAML flow mappings, key=value
+// lines and backticked prose, and the page-map writer consumes the gathered
+// fields in any of them. Extraction is therefore field-based: a line naming
+// both route and unit_id is a binding row, and each field is read
+// serialization-tolerantly.
+const scalarField = (line: string, key: string): string | undefined => {
+  const m = line.match(new RegExp(key + '\\s*[:=]\\s*`?([^\\s,}\\]`]+)`?'));
+  return m ? m[1] : undefined;
+};
+
+const parseBindings = (log: string): { line: string; route: string; unit_id: string; data_file?: string; template?: string }[] => {
+  const rows: { line: string; route: string; unit_id: string; data_file?: string; template?: string }[] = [];
   for (const line of log.split('\n')) {
-    const trimmed = line.trim();
-    if (!trimmed.startsWith('- {') || !trimmed.endsWith('}')) continue;
-    const parsed = yaml.load(trimmed.slice(2)) as unknown;
-    if (isRecord(parsed) && typeof parsed.route === 'string' && typeof parsed.unit_id === 'string') {
-      rows.push({ route: parsed.route, unit_id: parsed.unit_id });
-    }
+    const route = scalarField(line, 'route');
+    const unit_id = scalarField(line, 'unit_id');
+    if (route === undefined || unit_id === undefined) continue;
+    rows.push({ line, route, unit_id, data_file: scalarField(line, 'data_file'), template: scalarField(line, 'template') });
   }
   return rows;
 };
@@ -284,6 +290,7 @@ function writeManifest(dir: string): string {
     skill: 'dev-build-astro',
     status: 'in_progress',
     output_dir: 'site',
+    schema_recommendations_path: repoRel(path.join(REC, 'producer-local', 'output', 'schema-recommendations.md')),
     units,
   }));
   return manifestPath;
@@ -518,7 +525,8 @@ describe('stage 6: batch-lane create carries the family shape into work.items', 
     expect(r.status, 'batch-lane create stderr: ' + r.stderr).toBe(0);
     const files = fs.readdirSync(handoffDir).filter((f) => f.endsWith('.json'));
     expect(files.length, 'create output: ' + r.stdout).toBe(1);
-    const handoff = readJson(path.join(handoffDir, files[0])) as { work: { items: Record<string, unknown>[] } };
+    const handoff = readJson(path.join(handoffDir, files[0])) as { work: { items: Record<string, unknown>[] }; inputs: Record<string, unknown> };
+    expect(typeof handoff.inputs.schema_recommendations_path === 'string' && (handoff.inputs.schema_recommendations_path as string).endsWith('schema-recommendations.md'), 'create carries the manifest binding into inputs for the worker branch contract: ' + JSON.stringify(Object.keys(handoff.inputs))).toBe(true);
     const items = handoff.work.items;
     expect(items.map((u) => u.unit_id as string).sort()).toEqual([...ALL_UNIT_IDS].sort());
     for (const item of items) {
@@ -544,6 +552,11 @@ describe('stage 7: dev-assemble-batch recording', () => {
     for (const item of items) {
       expect('schema_facts' in item, 'recorded handoff item ' + item.unit_id + ' carries inline schema_facts').toBe(false);
     }
+    const recordedInputs = handoff.inputs as Record<string, unknown>;
+    expect(typeof recordedInputs.schema_recommendations_path === 'string', 'the recorded worker handoff inputs carry the schema binding the branch contract reads: ' + JSON.stringify(Object.keys(recordedInputs))).toBe(true);
+    const objectiveText = fs.readFileSync(path.join(FIXTURES, 'family', 'objective.md'), 'utf8');
+    expect(objectiveText.includes('schema_recommendations_path'), 'the capture objective states the branch contract (the fixture stand-in for library injection)').toBe(true);
+    expect(!/Every page imports/.test(objectiveText), 'the objective must not prescribe the branch outcome — the input selects it').toBe(true);
   });
 
   test('recorded output holds every custom page plus the family root rest route file', () => {
@@ -627,8 +640,16 @@ describe('stage 7: dev-assemble-batch recording', () => {
     const bindings = parseBindings(fs.readFileSync(logPath, 'utf8'));
     for (const member of FAMILY_MEMBERS) {
       const rows = bindings.filter((b) => b.unit_id === member.unit);
-      expect(rows.length, 'binding rows for member ' + member.unit + ': ' + JSON.stringify(bindings)).toBeGreaterThan(0);
-      expect(rows.some((b) => stripSlash(b.route) === stripSlash(member.route)), 'binding for ' + member.unit + ' names its writer-manifest route: ' + JSON.stringify(rows)).toBe(true);
+      expect(rows.length, 'binding rows for member ' + member.unit + ': ' + JSON.stringify(bindings.map((b) => b.unit_id))).toBeGreaterThan(0);
+      const row = rows.find((b) => stripSlash(b.route) === stripSlash(member.route));
+      expect(row !== undefined, 'binding for ' + member.unit + ' names its writer-manifest route: ' + JSON.stringify(rows.map((b) => b.route))).toBe(true);
+      if (row === undefined) continue;
+      // The consumer contract is the five fields finalize gathers; each is
+      // asserted functionally, not by presentation.
+      expect(row.data_file, 'binding for ' + member.unit + ' carries data_file: ' + row.line).toBe('src/data/services/' + member.unit + '.json');
+      expect(row.template !== undefined && (row.template === 'null' || row.template.endsWith('.astro')), 'binding for ' + member.unit + ' carries template: ' + row.line).toBe(true);
+      expect(/\bsources\b\s*[:=]/.test(row.line), 'binding for ' + member.unit + ' carries sources: ' + row.line).toBe(true);
+      expect(row.line.includes(FAMILY_FILE), 'binding for ' + member.unit + ' sources name the family rest route: ' + row.line).toBe(true);
     }
   });
 });

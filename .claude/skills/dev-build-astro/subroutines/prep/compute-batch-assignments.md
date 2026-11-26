@@ -226,6 +226,8 @@ No unit ever carries `schema_facts` and the manifest carries no `schema_unit_ids
 
 When the phase resolved lookup subjects, prep writes `subject_identity` top-level in the manifest (one entry per subject: `name`, `resolution: installed|planned`, `version` or `api_revision`, `links`, `unavailable`); `batch-lane.ts create` carries it into every emitted handoff verbatim.
 
+When `handoff.inputs.schema_recommendations_path` is present (the blueprint binds it in the phase inputs), prep copies it to a top-level `schema_recommendations_path` key in the manifest; `batch-lane.ts create` and `repair` carry it into every emitted handoff's `inputs`, which is the binding signal the branch contract in `schema-graph-rendering.md` reads.
+
 ### Step 4.6: Check Batch Fit
 
 Run `bun .claude/skills/_shared/scripts/batch-lane.ts fit [output_path]/manifest.yaml [candidate_assignments_path] dev-assemble-batch` (check only, writes nothing; pass `--objective`, `--log-dir`, `--phase`, `--id-prefix`, `--round` when the subroutine already knows the create-time values).

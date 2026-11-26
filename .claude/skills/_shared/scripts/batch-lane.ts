@@ -266,6 +266,7 @@ const loadDeclaredBatches = (mAbs: string, aAbs: string, who: string, batchType?
   blueprint: string;
   outdirRel: string;
   subject_identity: unknown;
+  schema_recommendations_path: unknown;
   emitted: { batch_id: unknown; items: Unit[] }[];
   afterStage?: () => void;
 } => {
@@ -293,7 +294,14 @@ const loadDeclaredBatches = (mAbs: string, aAbs: string, who: string, batchType?
     .filter((b) => batchType === undefined || b.batch_type === batchType)
     .map((b) => ({ batch_id: b.batch_id, items: items(b) }))
     .filter((b) => b.items.length > 0);
-  return { blueprint, outdirRel, subject_identity: manifest.subject_identity, emitted, afterStage };
+  return {
+    blueprint,
+    outdirRel,
+    subject_identity: manifest.subject_identity,
+    schema_recommendations_path: manifest.schema_recommendations_path,
+    emitted,
+    afterStage,
+  };
 };
 
 // create/rewrite shared emit over the published assignments.
@@ -306,7 +314,8 @@ const emitDeclared = (positional: string[], who: string, batchType: string | und
   mkdirSync(hAbs, { recursive: true });
 
   const objective = readFileSync(absPath(obj), 'utf8');
-  const { blueprint, outdirRel, subject_identity, emitted, afterStage } = loadDeclaredBatches(mAbs, aAbs, who, batchType, itemsFor);
+  const { blueprint, outdirRel, subject_identity, schema_recommendations_path, emitted, afterStage } =
+    loadDeclaredBatches(mAbs, aAbs, who, batchType, itemsFor);
 
   emitHandoffs({
     batches: emitted,
@@ -323,6 +332,7 @@ const emitDeclared = (positional: string[], who: string, batchType: string | und
     outdirRel,
     pool: workerPoolCapacity(skill),
     subject_identity,
+    schema_recommendations_path,
     afterStage,
   });
 };
@@ -608,8 +618,13 @@ const repair = (args: string[]): number => {
     manifestAbs = outdirAbs + '/manifest.yaml';
   }
   const manifestById = new Map<string, Unit>();
+  let manifestBinding: unknown;
   if (manifestAbs !== null && fileExists(manifestAbs)) {
-    const manifestUnits = loadYaml(manifestAbs).units;
+    const laneManifest = loadYaml(manifestAbs);
+    // Repair workers need the same binding signal create emits: the lane
+    // manifest declares it, so the join carries it into repair inputs.
+    manifestBinding = laneManifest.schema_recommendations_path;
+    const manifestUnits = laneManifest.units;
     for (const mu of Array.isArray(manifestUnits) ? (manifestUnits as Unit[]) : []) {
       manifestById.set(jqRender(mu.unit_id), mu);
     }
@@ -642,6 +657,7 @@ const repair = (args: string[]): number => {
     outdirRel,
     pool: workerPoolCapacity(skill),
     subject_identity: raw.subject_identity,
+    schema_recommendations_path: manifestBinding,
   };
   if (units.length > 0) {
     const probe = probeFit(fitFields);
@@ -699,6 +715,7 @@ const repair = (args: string[]): number => {
     outdirRel,
     pool: workerPoolCapacity(skill),
     subject_identity: raw.subject_identity,
+    schema_recommendations_path: manifestBinding,
     afterStage: () => {
       const lines = ['batches:', ...batches.map((b) => '- batch_id: ' + jqRender(b.batch_id))];
       writeFileSync(batchesAbs, lines.join('\n') + '\n');

@@ -76,6 +76,9 @@ export const batchHandoffJson = (f: HandoffFields & { batchId: unknown; items: U
       manifest_path: f.manifestRel,
       batch_assignments_path: f.assignmentsRel,
       output_path: f.outdirRel + '/',
+      // The schema binding signal the worker branch contract reads: prep
+      // declares it top-level in the manifest when the blueprint binds it.
+      ...(f.schema_recommendations_path !== undefined ? { schema_recommendations_path: f.schema_recommendations_path } : {}),
     },
     verified_inputs: ['manifest_path', 'batch_assignments_path', 'output_path'],
     outputs: { deliverable_dir: f.outdirRel + '/', log_path: log, scratch_dir: `${BATCH_SCRATCH_ROOT}/${id}/` },

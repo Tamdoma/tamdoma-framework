@@ -439,7 +439,7 @@ async function workerStage(): Promise<void> {
     .filter((r) => ROUTE_UNIT[r.endsWith('/') || r === '/' ? r : r + '/'] !== undefined)
     .map((r) => ROUTE_UNIT[r.endsWith('/') || r === '/' ? r : r + '/'].unit);
   const ids = [...customIds, FAMILY_UNIT];
-  const manifest = 'blueprint: schema-spine-test\nskill: dev-build-astro\nstatus: in_progress\noutput_dir: /' + siteRel + '\nunits:\n' + rows.join('\n') + '\n';
+  const manifest = 'blueprint: schema-spine-test\nskill: dev-build-astro\nstatus: in_progress\noutput_dir: /' + siteRel + '\nschema_recommendations_path: /' + SPINE_TMP + '/schema-recommendations.md\nunits:\n' + rows.join('\n') + '\n';
   writeText(path.join(CONSUMER, SPINE_TMP, 'manifest.yaml'), manifest);
   writeText(path.join(CONSUMER, SPINE_TMP, '_batch-assignments.yaml'),
     'config:\n  units_per_agent_per_round: 8\nbatches:\n  - batch_id: 1\n    unit_ids: [' + ids.join(', ') + ']\n');
