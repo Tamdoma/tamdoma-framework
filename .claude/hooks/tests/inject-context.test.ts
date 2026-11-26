@@ -490,7 +490,7 @@ test('batch mode emits repair subroutine for repair.kind present', () => {
     work: {
       items: [
         { unit_id: 'u1', unit_type: 'core-about', path: '/a.md', spec_path: '/s1.yaml', source_paths: [], output_path: '/o1.md' },
-        { unit_id: 'r1', unit_type: 'service-page', path: '/b.md', spec_path: '/s2.yaml', output_path: '/o2.md', repair: { kind: 'missing_sections', items: ['geo-areas'] } },
+        { unit_id: 'r1', unit_type: 'service-page', path: '/b.md', spec_path: '/s2.yaml', source_paths: [], output_path: '/o2.md', repair: { kind: 'missing_sections', items: ['geo-areas'] } },
       ],
     },
   });

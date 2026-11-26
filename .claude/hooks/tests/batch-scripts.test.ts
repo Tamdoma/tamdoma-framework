@@ -1127,6 +1127,7 @@ repairs:
   path: index.md
   unit_type: service-page
   spec_path: /.temp/batch-scripts-test/specs/rep1.md
+  source_paths: []
   route: /services/
   title: Services Repair
   kind: violations
@@ -1608,6 +1609,7 @@ repairs:
   path: w1.md
   unit_type: service-page
   spec_path: /.temp/batch-scripts-spaced/specs/w1.yaml
+  source_paths: []
   kind: violations
   items:
   - rule: no-fluff
