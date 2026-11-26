@@ -423,7 +423,12 @@ const JS_HEADER_LISTS = `const shown = (el) => {
 // a[href]/button/summary with text inside the chrome root plus the visible
 // top-level list items, deduped, minus the brand: an anchor holding
 // img.site-logo, or a same-origin anchor to / with no query and no hash that
-// is not a top-level list item.
+// is not a top-level list item. Words are built by one event walk shared by
+// labelLines and wordRectsOfNodes (word-split-judged F1): a word is a maximal
+// run of non-whitespace characters continuous across inline element
+// boundaries (computed display inline or inline-*, so a <wbr> joins its two
+// sides into one word measured as one cross-node Range), while whitespace,
+// <br> and every other element boundary split words exactly like whitespace.
 const JS_LABEL_LINES = `const lineCount = (rects) => {
     const lines = [];
     for (const r of rects) {
@@ -433,45 +438,117 @@ const JS_LABEL_LINES = `const lineCount = (rects) => {
     }
     return lines.length;
   };
-  const labelTexts = (el) => {
-    const out = [];
-    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
-    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-      if (n.nodeType === Node.ELEMENT_NODE) {
-        if (n.tagName === 'BR') out.push({ br: true });
-        continue;
+  const displayCache = new Map();
+  const displayOf = (el) => {
+    if (!displayCache.has(el)) displayCache.set(el, getComputedStyle(el).display);
+    return displayCache.get(el);
+  };
+  const breaksWords = (el) => el.tagName === 'BR' || !displayOf(el).startsWith('inline');
+  const gapContinuous = (a, b) => {
+    if (a === b) return true;
+    let host = a.parentNode;
+    while (host !== null && !host.contains(b)) host = host.parentNode;
+    if (host === null) return false;
+    let inGap = false;
+    let done = false;
+    let continuous = true;
+    const scan = (node) => {
+      if (done || !continuous) return;
+      if (node === b) { done = true; return; }
+      if (node.nodeType === Node.TEXT_NODE) {
+        if (inGap && node.textContent.trim() !== '') continuous = false;
+        if (node === a) inGap = true;
+        return;
       }
-      if (n.textContent.trim() === '') { out.push({ space: true }); continue; }
-      const p = n.parentElement;
-      if (p.closest('script, style, template, noscript') !== null) continue;
-      if (!p.checkVisibility({ checkVisibilityCSS: true })) continue;
-      const pr = p.getBoundingClientRect();
-      if (pr.width <= 1 || pr.height <= 1) continue;
-      out.push({ node: n });
+      if (node.nodeType !== Node.ELEMENT_NODE) return;
+      if (node === a) { inGap = true; return; }
+      if (inGap && breaksWords(node)) { continuous = false; return; }
+      for (const child of node.childNodes) {
+        scan(child);
+        if (done || !continuous) return;
+      }
+      if (inGap && breaksWords(node)) continuous = false;
+    };
+    for (const child of host.childNodes) {
+      scan(child);
+      if (done || !continuous) break;
     }
-    return out;
+    return continuous;
+  };
+  const streamEvents = (roots, includeText) => {
+    const events = [];
+    const walk = (node) => {
+      if (node.nodeType === Node.TEXT_NODE) {
+        if (node.textContent.trim() === '') events.push({ boundary: true });
+        else if (includeText(node)) events.push({ textNode: node });
+        return;
+      }
+      if (node.nodeType !== Node.ELEMENT_NODE) return;
+      if (!breaksWords(node)) {
+        for (const child of node.childNodes) walk(child);
+        return;
+      }
+      events.push({ boundary: true });
+      for (const child of node.childNodes) walk(child);
+      events.push({ boundary: true });
+    };
+    let prev = null;
+    for (const root of roots) {
+      if (prev !== null && !gapContinuous(prev, root)) events.push({ boundary: true });
+      walk(root);
+      prev = root;
+    }
+    return events;
+  };
+  const wordsOfEvents = (events) => {
+    const words = [];
+    let cur = null;
+    const flush = () => {
+      if (cur !== null) words.push(cur);
+      cur = null;
+    };
+    for (const e of events) {
+      if (e.boundary === true) { flush(); continue; }
+      const node = e.textNode;
+      const str = node.textContent;
+      for (let i = 0; i < str.length; i += 1) {
+        if (/\\s/.test(str[i])) {
+          flush();
+        } else {
+          if (cur === null) cur = { str: '', firstNode: node, firstOff: i, lastNode: node, lastOff: i + 1 };
+          cur.str += str[i];
+          cur.lastNode = node;
+          cur.lastOff = i + 1;
+        }
+      }
+    }
+    flush();
+    return words;
+  };
+  const measureWord = (range, w) => {
+    range.setStart(w.firstNode, w.firstOff);
+    range.setEnd(w.lastNode, w.lastOff);
+    return [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0);
+  };
+  const includeControlText = (node) => {
+    const p = node.parentElement;
+    if (p.closest('script, style, template, noscript') !== null) return false;
+    if (!p.checkVisibility({ checkVisibilityCSS: true })) return false;
+    const pr = p.getBoundingClientRect();
+    return pr.width > 1 && pr.height > 1;
   };
   const labelLines = (el) => {
     const range = document.createRange();
     const rects = [];
-    const words = [];
-    let text = '';
-    for (const t of labelTexts(el)) {
-      if (t.br || t.space) { text += ' '; continue; }
-      const node = t.node;
-      text += node.textContent;
-      range.selectNodeContents(node);
+    const events = streamEvents([el], includeControlText);
+    for (const e of events) {
+      if (e.textNode === undefined) continue;
+      range.selectNodeContents(e.textNode);
       for (const r of range.getClientRects()) if (r.width > 0 && r.height > 0) rects.push(r);
-      let offset = 0;
-      for (const part of node.textContent.split(/(\\s+)/)) {
-        if (part.trim() !== '') {
-          range.setStart(node, offset);
-          range.setEnd(node, offset + part.length);
-          words.push([...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0));
-        }
-        offset += part.length;
-      }
     }
+    const built = wordsOfEvents(events);
+    const words = built.map((w) => measureWord(range, w));
+    const text = built.map((w) => w.str).join(' ');
     return { text: text.replace(/\\u00ad/g, '').replace(/\\s+/g, ' ').trim(), lines: rects.length === 0 ? 0 : lineCount(rects), words };
   };
   const isBrand = (a, items) => {
@@ -491,27 +568,10 @@ const JS_LABEL_LINES = `const lineCount = (rects) => {
     }
     return out;
   };
+  const includeBrandText = (node) => node.parentElement.closest('script, style, template, noscript') === null;
   const wordRectsOfNodes = (nodes) => {
     const range = document.createRange();
-    const words = [];
-    const pushTextNode = (node) => {
-      if (node.textContent.trim() === '') return;
-      let offset = 0;
-      for (const part of node.textContent.split(/(\\s+)/)) {
-        if (part.trim() !== '') {
-          range.setStart(node, offset);
-          range.setEnd(node, offset + part.length);
-          words.push([...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0));
-        }
-        offset += part.length;
-      }
-    };
-    const flatten = (node) => {
-      if (node.nodeType === Node.TEXT_NODE) { pushTextNode(node); return; }
-      for (const child of node.childNodes) flatten(child);
-    };
-    for (const node of nodes) flatten(node);
-    return words;
+    return wordsOfEvents(streamEvents(nodes, includeBrandText)).map((w) => measureWord(range, w));
   };
   const wordsBroken = (words) => words.some((rects) =>
     rects.some((r) => r.left < window.innerWidth && r.right > window.innerWidth) || lineCount(rects) > 1);
