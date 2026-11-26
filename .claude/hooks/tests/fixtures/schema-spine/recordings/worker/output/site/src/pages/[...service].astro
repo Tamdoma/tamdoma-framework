@@ -1,0 +1,37 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ContentBlock from '../components/ContentBlock.astro';
+import { normalizePage } from '../utils/section-content';
+import schemaFacts from '../data/shared/schema-facts.json';
+
+export function getStaticPaths() {
+  // Resolved members of the `service` family (template composition pages[]) at their writer-manifest routes.
+  const members = [
+    { unit_id: 'drain-cleaning', route: '/services/drain-cleaning' },
+    { unit_id: 'pipe-repair', route: '/services/pipe-repair' },
+  ];
+  return members.map(({ unit_id, route }) => ({
+    params: { service: route.replace(/^\/+|\/+$/g, '') },
+    props: { unit_id },
+  }));
+}
+
+const { unit_id } = Astro.props;
+const modules = import.meta.glob('../data/services/*.json', { eager: true, import: 'default' });
+const data = modules[`../data/services/${unit_id}.json`];
+if (data === undefined) throw new Error(`No service data file for unit ${unit_id}`);
+const page = normalizePage(data as typeof import('../data/services/drain-cleaning.json'));
+const routeKey = (value: string): string => value.replace(/(.)\/$/, '$1');
+const facts = Object.entries(schemaFacts).find(([key]) => routeKey(key) === routeKey(page.route))?.[1];
+const jsonLd = facts
+  ? JSON.stringify({ '@context': 'https://schema.org', '@graph': facts.graph }).replace(/<\/script/gi, '<\\/script')
+  : undefined;
+if (jsonLd !== undefined) {
+  JSON.parse(jsonLd);
+  if (/\[[A-Z][A-Za-z0-9_ -]*\]/.test(jsonLd)) throw new Error(`Unresolved schema token in JSON-LD for route ${page.route}`);
+}
+---
+<BaseLayout title={page.meta.title} description={page.meta.description}>
+  {jsonLd && <script type="application/ld+json" slot="head" set:html={jsonLd} />}
+  <ContentBlock entry={page.sections['service-body']} />
+</BaseLayout>

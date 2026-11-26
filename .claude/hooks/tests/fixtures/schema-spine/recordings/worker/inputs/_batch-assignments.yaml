@@ -2,4 +2,4 @@ config:
   units_per_agent_per_round: 8
 batches:
   - batch_id: 1
-    unit_ids: [home, contact, drain-cleaning, thank-you]
+    unit_ids: [home, contact, thank-you, family:service]

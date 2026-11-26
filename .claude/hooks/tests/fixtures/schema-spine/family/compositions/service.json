@@ -1,10 +1,14 @@
 {
-  "$schema": "custom-composition-v1",
-  "pageType": "CUSTOM",
-  "slug": "drain-cleaning",
-  "bodyBackground": "bg-surface-base",
+  "$schema": "template-composition-v1",
+  "templateType": "service",
+  "pageCount": 2,
+  "bodyBackground": "base",
   "svgSymbols": [],
   "globalDecorations": [],
+  "pages": [
+    "drain-cleaning",
+    "pipe-repair"
+  ],
   "chrome": {
     "header": null,
     "footer": null,
@@ -18,10 +22,10 @@
         "component": "comp-content-block",
         "variant": "base",
         "content_mapping": "body",
-        "consumer": "body",
+        "consumer": "service-body",
         "shape": "body-prose",
-        "rationale": "Single body block carries the service pitch.",
-        "background": "bg-surface-base",
+        "rationale": "One content block renders each service member's body copy.",
+        "background": "base",
         "decorations": [],
         "wrapper": null,
         "conditional": false

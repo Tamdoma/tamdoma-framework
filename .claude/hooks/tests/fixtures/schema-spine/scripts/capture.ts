@@ -391,17 +391,29 @@ async function workerStage(): Promise<void> {
   const planned = Object.keys(facts);
   console.log('[capture] injected facts for routes: ' + planned.join(', '));
 
+  // family-route-unit: custom pages keep static files; the service family
+  // emits one root rest route file. drain-cleaning is the planned member,
+  // pipe-repair the unplanned one.
   const ROUTE_UNIT: Record<string, { unit: string; slug: string; file: string }> = {
     '/': { unit: 'home', slug: 'home', file: 'src/pages/index.astro' },
-    '/services/drain-cleaning/': { unit: 'drain-cleaning', slug: 'drain-cleaning', file: 'src/pages/services/drain-cleaning.astro' },
     '/contact/': { unit: 'contact', slug: 'contact', file: 'src/pages/contact.astro' },
     '/thank-you/': { unit: 'thank-you', slug: 'thank-you', file: 'src/pages/thank-you.astro' },
   };
+  const FAMILY_KEY = 'service';
+  const FAMILY_UNIT = 'family:service';
+  const FAMILY_MEMBERS = ['drain-cleaning', 'pipe-repair'];
+
+  // Facts leave the batch lane. Prep's transport is the site file
+  // src/data/shared/schema-facts.json, written before the worker session.
+  fs.mkdirSync(path.join(CONSUMER, siteRel, 'src/data/shared'), { recursive: true });
+  writeText(path.join(CONSUMER, siteRel, 'src/data/shared/schema-facts.json'), JSON.stringify(facts) + '\n');
+
   const rows: string[] = [];
   for (const rawRoute of planned.sort()) {
     const route = rawRoute.endsWith('/') || rawRoute === '/' ? rawRoute : rawRoute + '/';
+    if (route === '/services/drain-cleaning/') continue;
     const meta = ROUTE_UNIT[route];
-    if (!meta) fail('plan binds unmapped route ' + rawRoute + '; extend ROUTE_UNIT and the fixture IA');
+    if (!meta) fail('plan binds unmapped custom route ' + rawRoute + '; extend ROUTE_UNIT and the fixture IA');
     rows.push([
       '  - unit_id: ' + meta.unit,
       '    unit_type: page',
@@ -411,12 +423,23 @@ async function workerStage(): Promise<void> {
       '    composition_path: /' + SPINE_TMP + '/compositions/' + meta.slug + '.json',
       '    data_files:',
       '      - /' + siteRel + '/src/data/pages/' + meta.slug + '.json',
-      '    schema_facts:',
-      '      ' + JSON.stringify(facts[rawRoute]).replace(/\n/g, '\n      '),
     ].join('\n'));
   }
-  const ids = planned.sort().map((r) => ROUTE_UNIT[r.endsWith('/') || r === '/' ? r : r + '/'].unit);
-  const manifest = 'blueprint: schema-spine-test\nskill: dev-build-astro\nstatus: in_progress\noutput_dir: /' + siteRel + '\nschema_unit_ids: [' + ids.join(', ') + ']\nunits:\n' + rows.join('\n') + '\n';
+  rows.push([
+    '  - unit_id: ' + FAMILY_UNIT,
+    '    unit_type: page',
+    '    path: src/pages/[...' + FAMILY_KEY + '].astro',
+    '    status: pending',
+    '    spec_path: /' + SPINE_TMP + '/compositions/' + FAMILY_KEY + '.json',
+    '    composition_path: /' + SPINE_TMP + '/compositions/' + FAMILY_KEY + '.json',
+    '    data_files:',
+    ...FAMILY_MEMBERS.map((m) => '      - /' + siteRel + '/src/data/' + FAMILY_KEY + 's/' + m + '.json'),
+  ].join('\n'));
+  const customIds = planned.sort()
+    .filter((r) => ROUTE_UNIT[r.endsWith('/') || r === '/' ? r : r + '/'] !== undefined)
+    .map((r) => ROUTE_UNIT[r.endsWith('/') || r === '/' ? r : r + '/'].unit);
+  const ids = [...customIds, FAMILY_UNIT];
+  const manifest = 'blueprint: schema-spine-test\nskill: dev-build-astro\nstatus: in_progress\noutput_dir: /' + siteRel + '\nschema_recommendations_path: /' + SPINE_TMP + '/schema-recommendations.md\nunits:\n' + rows.join('\n') + '\n';
   writeText(path.join(CONSUMER, SPINE_TMP, 'manifest.yaml'), manifest);
   writeText(path.join(CONSUMER, SPINE_TMP, '_batch-assignments.yaml'),
     'config:\n  units_per_agent_per_round: 8\nbatches:\n  - batch_id: 1\n    unit_ids: [' + ids.join(', ') + ']\n');
@@ -431,11 +454,8 @@ async function workerStage(): Promise<void> {
   const batchFiles = createOut.split('\n').map((l) => l.trim()).filter((l) => l.endsWith('.json'));
   if (batchFiles.length !== 1) fail('batch-lane create emitted ' + batchFiles.length + ' handoffs, expected 1');
   const handoffAbs = batchFiles[0];
-  const batchHandoff = JSON.parse(fs.readFileSync(handoffAbs, 'utf8')) as { work?: { items?: { unit_id?: string; schema_facts?: unknown }[] }; skipped_phases?: string[]; inputs: Record<string, unknown> };
-  const items = batchHandoff.work?.items ?? [];
-  for (const item of items) {
-    if (item.schema_facts === undefined) fail('emitted item ' + item.unit_id + ' lacks schema_facts');
-  }
+  const batchHandoff = JSON.parse(fs.readFileSync(handoffAbs, 'utf8')) as { work?: { items?: { unit_id?: string }[] }; skipped_phases?: string[]; inputs: Record<string, unknown>; outputs?: { log_path?: string } };
+  if ((batchHandoff.work?.items ?? []).length !== ids.length) fail('batch-lane create emitted items for fewer units than the batch');
 
   // The producer ran outside this blueprint's phase sequence (direct-mode
   // handoff), so the phase-sequence gate has no DONE log for
@@ -456,6 +476,10 @@ async function workerStage(): Promise<void> {
   }
   copyDir(path.join(CONSUMER, SPINE_TMP, 'specs'), path.join(recDir, 'inputs', 'specs'));
   copyDir(path.join(CONSUMER, SPINE_TMP, 'compositions'), path.join(recDir, 'inputs', 'compositions'));
+  copyFile(path.join(CONSUMER, siteRel, 'src/data/shared/schema-facts.json'), path.join(recDir, 'inputs', 'schema-facts.json'));
+  const workerLogRel = batchHandoff.outputs?.log_path;
+  const workerLogPath = typeof workerLogRel === 'string' ? path.join(CONSUMER, workerLogRel.slice(1)) : null;
+  if (workerLogPath !== null && fs.existsSync(workerLogPath)) copyFile(workerLogPath, path.join(recDir, 'output', 'log.md'));
   copyDir(path.join(CONSUMER, siteRel), path.join(recDir, 'output', 'site'));
   console.log('worker captured (session ' + session.session_id + ')');
 }

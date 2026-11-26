@@ -1,0 +1,24 @@
+{
+  "slug": "drain-cleaning",
+  "route": "/services/drain-cleaning",
+  "pageType": "TEMPLATE",
+  "meta": {
+    "title": "Drain Cleaning \u2014 Spine Plumbing Co",
+    "description": "Spine Plumbing Co clears blocked drains for Harrison homes and shops, restoring full pipe flow on a scheduled visit."
+  },
+  "sections": {
+    "service-body": {
+      "sectionId": "service-body",
+      "parseStatus": "structured",
+      "component": "comp-content-block",
+      "blocks": [
+        {
+          "heading": "Drain Cleaning",
+          "content": "Spine Plumbing Co clears blocked drains for Harrison homes and shops, restoring full pipe flow on a scheduled visit.",
+          "shape": "body-prose"
+        }
+      ]
+    }
+  },
+  "derived": true
+}

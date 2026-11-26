@@ -59,6 +59,18 @@ bun .claude/skills/_shared/scripts/family-membership.ts check \
 
 Inputs: `--compositions` is `composition_maps_path`; `--writer-manifest` is the writer `manifest.yaml` whose `units[]` array is the census; `--secondary` lists unit IDs from the page-planner plan YAML `secondary_pages.pages`. Exit 0 prints `{families, custom, secondary}`; exit 1 prints named errors routed to their producers — HALT and report, never assemble on a partial assignment. This check reruns on the consumed revision before extraction dispatch so a stale or partial assignment never carries into assembly. Writer `page_type`, IA `pageType`, folder names, and data files never decide membership.
 
+Emit one unit per page unit the assembly writes, not per page it emits:
+
+- Each CUSTOM and SECONDARY page keeps its own unit, unchanged.
+- Each family in the resolver's `families` map emits exactly one unit, however many members the family holds:
+  - `unit_id: family:<key>` — the `family:` prefix keeps the unit distinct from a custom hub page whose slug equals the family key.
+  - `unit_type: page`.
+  - `path`: the family's root rest route file `src/pages/[...<param>].astro`, one family per route file, `<param>` per `../phases/page-assembly.md` Named Template Types step 2.
+  - `spec_path`: the family's template composition `[composition_maps_path]/templates/<key>.json`.
+  - `composition_path`: the same template composition path, and `data_files`: every resolved member's derived data file `src/data/<family>/<member>.json` — the fields the assembly worker reads members from.
+
+Member pages never appear as units: one route file is one unit's `path`, and two rows on one path collide at dispatch.
+
 Read the composition maps directory or content manifest to get the list of pages that need assembly, joined to the resolved sets by `unit_id`. Keep each page's existing `page_id` and `pageType` as pass-through attributes; page identity is owned here, not by the handoff resolver.
 
 ### Step 2.1: Attach Page-Assembly Fidelity Sources
@@ -87,9 +99,9 @@ HALT conditions:
 - `HALT: PAGE_ASSEMBLY_FIDELITY_CUSTOM_UNREACHED` when a CUSTOM page has a definitive page-mockup artifact but no unambiguous canonical entry reaches its row.
 - `HALT: PAGE_ASSEMBLY_FIDELITY_DUPLICATE_CANONICAL` when more than one canonical entry maps to the same `page_id` and `surface`.
 
-### Step 2.2: Attach Route Schema Facts
+### Step 2.2: Write Route Schema Facts
 
-When the running handoff binds `schema_recommendations_path`, assemble `facts.json` and run the schema-facts injector to attach each unit's resolved route facts.
+When the running handoff binds `schema_recommendations_path`, assemble `facts.json` and run the schema-facts injector, writing its output to the project's schema-facts file. Facts never travel on unit rows or batch handoffs: the pages themselves import the file at build time and emit their own route's graph (the consumption contract in `libraries/schema-graph-rendering.md`).
 
 Assemble `facts.json`:
 
@@ -105,22 +117,17 @@ Run:
 bun .claude/skills/_shared/scripts/inject-schema-facts.ts [schema_recommendations_path] [facts.json]
 ```
 
-The injector prints `{ "<route>": schema_facts }` for every planned route. Attach each route's result as a `schema_facts` key on the matching unit row (per-unit key, passed through to `work.items`), where a unit's route is its manifest unit's URL route (the unit's page path projected to a route: `src/pages/index.astro` → `/`, `src/pages/[path].astro` → `/[path]/`).
-
-Persist those matching unit IDs as the manifest's top-level `schema_unit_ids` array, independently of the attached facts. `batch-lane.ts create` and `fit` refuse `SCHEMA_FACTS_MISSING:<unit_id>` if an expected unit or its facts are absent. Unplanned units are not included in this array.
+The injector prints `{ "<route>": schema_facts }` for every planned route. Write that object verbatim to `[output_path]/src/data/shared/schema-facts.json` — for an offer run, `[output_path]/src/offers/<slug>/data/schema-facts.json` — creating parent directories as needed. The file is a build input, so a prep rerun is its only refresh path: when facts change, prep writes the file again and the pages rebuild from it. Nothing in this subroutine or in `batch-lane.ts` copies facts onto units, manifests or handoffs.
 
 HALT conditions:
-- `HALT: SCHEMA_FACTS_MISSING:<route-or-unit>` when the plan binds a route that no page unit covers, or a bound unit's route gets no facts entry in the injector output. The status-page routes the finalize generator emits for the run's `form-keys.yaml` rows have no page unit and are named in the log instead of halting: `/404` always; when rows exist, `/form-error`, `/thank-you` for each owner `site` row, and `/<slug>/thank-you` for each owner `offer/<slug>` row, as `generate-status-pages.mjs` `pagePathOf`/`targets` derive them from the row owner (finalize Step 8's `--schema-facts` inlines their graphs, `../finalize/page-assembly-finalize.md`; `schema-conformance` checks planned routes, noindex included). Any other planned route with no unit still halts — including `/thank-you` on a map whose rows are all owner `offer/<slug>`.
+- `HALT: SCHEMA_FACTS_MISSING:<route-or-unit>` when the plan binds a route that no emitted page covers — covered means a CUSTOM or SECONDARY unit's projected route or any member route of a family unit — or a bound route gets no facts entry in the injector output. The status-page routes the finalize generator emits for the run's `form-keys.yaml` rows have no page unit and are named in the log instead of halting: `/404` always; when rows exist, `/form-error`, `/thank-you` for each owner `site` row, and `/<slug>/thank-you` for each owner `offer/<slug>` row, as `generate-status-pages.mjs` `pagePathOf`/`targets` derive them from the row owner (finalize Step 8's `--schema-facts` inlines their graphs, `../finalize/page-assembly-finalize.md`; `schema-conformance` checks planned routes, noindex included). Any other planned route with no unit still halts — including `/thank-you` on a map whose rows are all owner `offer/<slug>`.
 - The injector's stderr codes are HALT names verbatim: `SCHEMA_PLAN_*` failures mean the bound `schema-recommendations.md` carries no readable machine plan; `SCHEMA_FACTS_MISSING:<route>` means the plan binds a route with no `facts.json` routes entry.
 
 ### Step 3: Partition into Batches
 
-```yaml
-# units_per_agent_per_round from skill frontmatter (default: 8)
-batch_size = 8
-total_pages = pages.length
-total_batches = ceil(total_pages / batch_size)
+Partition the manifest units from Step 2 using `units_per_agent_per_round` from skill frontmatter (default: 8). Each family consumes one slot. Set `page_count` to the number of `unit_ids` in the batch.
 
+```yaml
 batches:
   - batch_id: 1
     unit_ids: [homepage, about, contact]
@@ -140,9 +147,9 @@ batches:
           page_id: about
     page_count: 3
   - batch_id: 2
-    unit_ids: [services-plumbing, services-electrical, services-hvac]
-    page_ids: [services-plumbing, services-electrical, services-hvac]
-    page_count: 3
+    unit_ids: [family:services]
+    page_ids: [plumbing, drain-cleaning]
+    page_count: 1
 ```
 
 `unit_ids` is the machine-read key `batch-lane.ts create` joins against manifest `units[].unit_id`; `page_ids` stays as human-readable context.
@@ -161,7 +168,7 @@ Set `batch_assignments_path` to the canonical `/.spec/workspaces/[workspace]/con
 
 When `prep/forms-provision` published `form-keys.yaml` (`form-keys-v1`) in the unit-specs lane (`/.spec/workspaces/[workspace]/context/development/[project]/unit-specs/form-keys.yaml`), read it before writing the manifest. If the file is absent, skip this step entirely — the build renders no provisioned forms. A present file whose `forms` is `[]` (`forms: []`) means zero forms: read it and continue normally; no unit is stamped. The absent case stays the skip.
 
-Stamp each manifest unit whose `route` matches a form's `routes[]` entry with `form_keys: [<map row verbatim minus routes>]`, where each row is the `form-keys-v1` entry's `{key, owner, form_id, botpoison_public_key, file_upload_field?}` — `routes` stays in the map and is not carried to the unit, and `file_upload_field` is optional, carried verbatim only when the map row declares it. A unit's route is its manifest route (the `src/pages/` path projected to a URL route, per the Step 2.2 projection rule); one route may carry several form entries.
+Stamp each manifest unit whose `route` matches a form's `routes[]` entry with `form_keys: [<map row verbatim minus routes>]`, where each row is the `form-keys-v1` entry's `{key, owner, form_id, botpoison_public_key, file_upload_field?}` — `routes` stays in the map and is not carried to the unit, and `file_upload_field` is optional, carried verbatim only when the map row declares it. A unit's route is its manifest route (the `src/pages/` path projected to a URL route); a family unit is stamped with every form-keys row whose `routes[]` meet any member route of its family — formspark tolerates duplicate registration across member pages, and the worker needs no per-member splitting. One route may carry several form entries.
 
 Re-enumerate the composition maps' form-bearing sections (the same inventory rule `prep/forms-provision` used — a section whose `binding.props` carries a bound `action` plus its submit prop, alternate-provider forms excluded). Any such form-bearing route with no matching `form-keys.yaml` entry halts:
 
@@ -190,19 +197,36 @@ units:
     unit_type: page
     path: src/pages/about.astro
     status: pending
-    schema_facts: {...}  # per Step 2.2, only when schema_recommendations_path is bound
     form_keys:           # per Step 4.4, only on form-bearing units
       - key: site/contact
         owner: site
         form_id: "<provisioned form id>"
         botpoison_public_key: "<receipt public key>"
         file_upload_field: "<name>"  # optional, only when the map row declares it
-  # ... one unit per page
+  - unit_id: family:services
+    unit_type: page
+    path: src/pages/[...services].astro
+    status: pending
+    spec_path: [composition_maps_path]/templates/services.json
+    composition_path: [composition_maps_path]/templates/services.json
+    data_files:
+      - src/data/services/plumbing.json
+      - src/data/services/drain-cleaning.json
+    form_keys:           # every form-keys.yaml row meeting any member route, minus routes
+      - key: site/service-inquiry
+        owner: site
+        form_id: "<provisioned form id>"
+        botpoison_public_key: "<receipt public key>"
+  # ... one unit per custom or secondary page, one unit per family
 ```
+
+No unit ever carries `schema_facts` and the manifest carries no `schema_unit_ids`: schema facts live only in the facts file Step 2.2 writes.
 
 `blueprint` is the top-level key `batch-lane.ts create` requires; copy it from the running handoff's `blueprint` field. `unit_type` must equal `dev-assemble-batch`'s `batch.units` key: `page`. `path` is the unit's assembled page file relative to `output_path`.
 
 When the phase resolved lookup subjects, prep writes `subject_identity` top-level in the manifest (one entry per subject: `name`, `resolution: installed|planned`, `version` or `api_revision`, `links`, `unavailable`); `batch-lane.ts create` carries it into every emitted handoff verbatim.
+
+When `handoff.inputs.schema_recommendations_path` is present (the blueprint binds it in the phase inputs), prep copies it to a top-level `schema_recommendations_path` key in the manifest; `batch-lane.ts create` and `repair` carry it into every emitted handoff's `inputs`, which is the binding signal the branch contract in `schema-graph-rendering.md` reads.
 
 ### Step 4.6: Check Batch Fit
 
@@ -230,8 +254,8 @@ Total batches: [N]
 - [ ] `family-membership.ts check` ran before page enumeration (exit 0, or named errors reported to producers); rerun on the consumed revision before extraction dispatch
 - [ ] Every page in manifest has a batch assignment
 - [ ] No page appears in more than one batch
-- [ ] `form-keys.yaml` present → every form-bearing route's unit stamped with `form_keys` (map row minus `routes`); an unstamped form-bearing route halted `FORMSPARK_KEY_MISSING:<route>`
+- [ ] `form-keys.yaml` present → every form-bearing route's unit stamped with `form_keys` (map row minus `routes`), family units stamped from any member route; an unstamped form-bearing route halted `FORMSPARK_KEY_MISSING:<route>`
 - [ ] HOME canonical fidelity source, when present, is mapped to the HOME unit row
-- [ ] `schema_recommendations_path` bound → injector ran and every planned route's `schema_facts` is attached to its unit row (`SCHEMA_FACTS_MISSING` halts dispatch)
+- [ ] `schema_recommendations_path` bound → injector ran, its output written verbatim to `src/data/shared/schema-facts.json` (offer runs: `src/offers/<slug>/data/schema-facts.json`), and every planned route is covered by a unit or member (`SCHEMA_FACTS_MISSING` halts dispatch)
 - [ ] CUSTOM page-mockup artifacts map only to the matching `page_id` unit
 - [ ] Template and SECONDARY pages do not receive `fidelity_source`

@@ -1,0 +1,24 @@
+{
+  "slug": "pipe-repair",
+  "route": "/services/pipe-repair",
+  "pageType": "TEMPLATE",
+  "meta": {
+    "title": "Pipe Repair \u2014 Spine Plumbing Co",
+    "description": "Spine Plumbing Co traces leaks and replaces damaged pipe sections for Harrison homes, with a written parts list after ev"
+  },
+  "sections": {
+    "service-body": {
+      "sectionId": "service-body",
+      "parseStatus": "structured",
+      "component": "comp-content-block",
+      "blocks": [
+        {
+          "heading": "Pipe Repair",
+          "content": "Spine Plumbing Co traces leaks and replaces damaged pipe sections for Harrison homes, with a written parts list after every repair.",
+          "shape": "body-prose"
+        }
+      ]
+    }
+  },
+  "derived": true
+}
