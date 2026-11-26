@@ -100,13 +100,13 @@ const cases: LaneCase[] = [
     place: placeWebsiteProject,
     prose: (target) => ({
       file: path.join(target, 'core-pages/homepage.md'),
-      from: 'They tell you what is going on and what it will take.',
-      to: 'They explain what is going on and what it will take.',
+      from: 'Getting back to the thing you love is the point.',
+      to: 'Getting back to what you love is the point.',
     }),
     brk: (target) => ({
       file: path.join(target, 'core-pages/homepage.md'),
-      from: 'self-pay is $145 per visit',
-      to: 'self-pay is $150 per visit',
+      from: 'and only you from start to finish',
+      to: 'and only you until discharge',
     }),
     finding: 'REVIEW_EDIT_FINDING approved_text_changed core-pages/homepage.md',
   },
@@ -284,8 +284,8 @@ describe('website metadata suffix', () => {
     expect(run(['record', 'website', target, before]).code).toBe(0);
     applyEdit({
       file: path.join(target, 'core-pages/homepage.md'),
-      from: 'the other three services have no route and carry no link.',
-      to: 'the other three services have no route yet and carry no link.',
+      from: 'Plain, short sentences per the approved voice description.',
+      to: 'Short, plain sentences per the approved voice description.',
     });
     const notes: Run = run(['check', 'website', target, before]);
     expect(notes).toMatchObject({ code: 0, stdout: '' });
