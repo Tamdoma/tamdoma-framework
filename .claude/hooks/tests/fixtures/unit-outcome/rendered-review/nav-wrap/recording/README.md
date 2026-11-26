@@ -60,3 +60,16 @@ nav-groups protocol — so zero captures dropped. The case's seed-time hash bind
 `seeded-files.json` were re-derived in place, and `input_revision` in unit-outcomes.json and the
 recorded dispositions was rewritten to the evaluator-computed revision over the re-derived capture
 manifest. No model call ran. `re_derived` in [evidence.json](evidence.json) binds the rubric at 228f972b28.
+
+## Re-derivation note (2026-11-26, word-split-judged check.fix round 2 surgical refresh)
+
+The F4 whitespace-boundary measure repair changed measurementIdentity. The reviewed site was
+re-captured for real through the builder path purely as validation: broken_labels read 0 at all
+four widths, the inline bar still wraps every label between words at 1024 (the case-shape fail
+the recording shows), and every capture tuple byte-matched the committed bytes, PNGs included,
+so zero capture files were copied back. Only the capture manifest measurement_hash moved,
+rebound in place. The peer keeps its authored "stub": true captures. The seed-time hash bindings,
+the mirror and `seeded-files.json` were re-derived in place, and `input_revision` in
+unit-outcomes.json and the recorded dispositions was rewritten to the evaluator-computed
+revision over the rebound capture manifest. No model call ran. `re_derived` in
+[evidence.json](evidence.json) binds the rubric at 24061cb98a.
