@@ -130,16 +130,22 @@ function buildFixture(name: string, withRoutes: boolean = true): Fixture {
     '',
   ].join('\n'));
 
-  const handoffFile = path.join(dir, 'seed.json');
-  const logFile = path.join(dir, 'seed.md');
+  const fixture: Fixture = { dir, manifestAbs, manifestRel: rel(manifestAbs), pageAbs };
+  recordCompletion(fixture, 'seed', UNITS.map((u) => u.unit_id));
+  return fixture;
+}
+
+function recordCompletion(f: Fixture, id: string, units: readonly string[]): void {
+  const handoffFile: string = path.join(f.dir, id + '.json');
+  const logFile: string = path.join(f.dir, id + '.md');
   fs.writeFileSync(handoffFile, JSON.stringify({
     '$schema': 'handoff-v1',
-    id: 'seed',
+    id,
     mode: 'blueprint',
     skill: SKILL,
-    inputs: { manifest_path: manifestAbs },
+    inputs: { manifest_path: f.manifestAbs },
     outputs: { log_path: logFile },
-    work: { batchId: 'b1', items: UNITS.map((u) => ({ unit_id: u.unit_id, path: pageAbs(u.unit_id) })) },
+    work: { batchId: 'b1', items: units.map((unit_id) => ({ unit_id, path: f.pageAbs(unit_id) })) },
   }, null, 2) + '\n');
   fs.writeFileSync(logFile, [
     '---',
@@ -147,10 +153,10 @@ function buildFixture(name: string, withRoutes: boolean = true): Fixture {
     'result: DONE',
     'coverage: complete',
     'units:',
-    ...UNITS.flatMap((u) => [
-      '  - unit_id: ' + u.unit_id,
+    ...units.flatMap((unitId) => [
+      '  - unit_id: ' + unitId,
       '    result: done',
-      '    outputs: [' + JSON.stringify(pageAbs(u.unit_id)) + ']',
+      '    outputs: [' + JSON.stringify(f.pageAbs(unitId)) + ']',
       '    findings: []',
     ]),
     '---',
@@ -159,7 +165,6 @@ function buildFixture(name: string, withRoutes: boolean = true): Fixture {
     '',
   ].join('\n'));
   evaluateAttempt(handoffFile, logFile);
-  return { dir, manifestAbs, manifestRel: rel(manifestAbs), pageAbs };
 }
 
 function lane(f: Fixture, sub: 'create' | 'rewrite', handoffDir: string, extra: string[]): RunResult {
@@ -272,6 +277,52 @@ test('selected rewrite replaces stale record paths and preserves the other five 
   const create: RunResult = lane(f, 'create', 'hc', []);
   expect(create.code, create.stderr).toBe(0);
   expect(itemsOf(f, 'hc').map((item) => item.unit_id)).toEqual(['sports-injury']);
+});
+
+test('restoring a selected rewrite record preserves the intervening sibling completion', () => {
+  const f: Fixture = buildFixture('restored-selected-sources');
+  const selected: string = 'sports-injury';
+  const record: string = '/.spec/shared/business/services/sports-injury.md';
+  const recordFile: string = path.join(scratch.root, record.slice(1));
+  const recordText: string = '# Sports Injury Rehabilitation\n';
+  const specFile: string = path.join(f.dir, 'specs', selected + '.yaml');
+  const writeSpec = (paths: string[]): void => fs.writeFileSync(specFile, yaml.dump({
+    unit_id: selected, inputs: { voice: { sources: [] }, record_paths: paths },
+  }));
+  fs.mkdirSync(path.dirname(recordFile), { recursive: true });
+  fs.writeFileSync(recordFile, recordText);
+  writeSpec([record]);
+  const original = yaml.load(fs.readFileSync(f.manifestAbs, 'utf8')) as { units: Item[] };
+  itemFor(original.units, selected).source_paths = [record];
+  fs.writeFileSync(f.manifestAbs, yaml.dump(original));
+  recordCompletion(f, 'baseline', UNITS.map((u) => u.unit_id));
+  const before: RunResult = lane(f, 'create', 'before', []);
+  expect(before.code, before.stderr).toBe(0);
+  expect(itemsOf(f, 'before')).toEqual([]);
+
+  fs.unlinkSync(recordFile);
+  writeSpec([]);
+  const removed: RunResult = lane(f, 'rewrite', 'removed', ['--units', selected]);
+  expect(removed.code, removed.stderr).toBe(0);
+  expect(itemFor(itemsOf(f, 'removed'), selected).source_paths).toEqual([]);
+  const office: RunResult = lane(f, 'rewrite', 'office', ['--units', 'summit']);
+  expect(office.code, office.stderr).toBe(0);
+  expect(itemsOf(f, 'office').map((item) => item.unit_id)).toEqual(['summit']);
+  fs.appendFileSync(f.pageAbs('summit'), '\nUpdated office hours.\n');
+  recordCompletion(f, 'office-completed', ['summit']);
+  const middle: RunResult = lane(f, 'create', 'middle', []);
+  expect(middle.code, middle.stderr).toBe(0);
+  expect(itemsOf(f, 'middle').map((item) => item.unit_id)).toEqual([selected]);
+
+  fs.writeFileSync(recordFile, recordText);
+  writeSpec([record]);
+  const restored: RunResult = lane(f, 'rewrite', 'restored', ['--units', selected]);
+  expect(restored.code, restored.stderr).toBe(0);
+  expect(itemsOf(f, 'restored').map((item) => item.unit_id)).toEqual([selected]);
+  expect(itemFor(itemsOf(f, 'restored'), selected).source_paths).toEqual([record]);
+  const after: RunResult = lane(f, 'create', 'after', []);
+  expect(after.code, after.stderr).toBe(0);
+  expect(itemsOf(f, 'after').map((item) => item.unit_id)).toEqual([selected]);
 });
 
 test('5: the rewrite item size stays the same when more unselected siblings share the route parent', () => {
