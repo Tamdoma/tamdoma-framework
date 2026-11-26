@@ -239,6 +239,7 @@ test("stub capture adds state entries: filenames, heights, page placement", asyn
     expect(phoneHeader.header_fit).toEqual({
       brand_clipped: false,
       brand_text: "stub",
+      broken_labels: 0,
       clip_ancestors: [],
       label_lines: [],
       overflow_x_px: 0,

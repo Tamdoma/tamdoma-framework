@@ -612,7 +612,7 @@ describe('rendered-review case machinery', () => {
       expect(menuJson.menu_open.js_off).toEqual({ opens: true, closes: true });
       for (const name of ['home-360-header.json', 'home-390-header.json']) {
         const headerJson = loadJson(path.join(captureDir, name)) as { header_fit: Record<string, unknown> };
-        for (const field of ['brand_clipped', 'brand_text', 'clip_ancestors', 'overflow_x_px', 'toggle_visible']) {
+        for (const field of ['brand_clipped', 'brand_text', 'broken_labels', 'clip_ancestors', 'overflow_x_px', 'toggle_visible']) {
           expect(field in headerJson.header_fit, siteId + '/' + name + ' missing ' + field).toBe(true);
         }
       }

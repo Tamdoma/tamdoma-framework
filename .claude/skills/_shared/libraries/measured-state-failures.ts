@@ -6,9 +6,11 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 // Returns failure strings; a "missing field: <name>" entry names a required
 // measured field absent from the capture (a recapture condition, not a judged
 // defect). header_fit is width-polymorphic: at 1024 and wider the desktop
-// contract judges form/wrapped/broken_labels/overflow_px with links required
+// contract judges form/wrapped/overflow_px with links required
 // and rows carried as a diagnostic; the brand/toggle fields are the phone
-// shape. grouped-site-nav D6: nav_groups rides the desktop header widths and
+// shape; word-split-judged D5: broken_labels is judged at every width (it
+// ends each branch so the gate's first-missing-field names keep their order).
+// grouped-site-nav D6: nav_groups rides the desktop header widths and
 // judges groups/overflow_px/hidden_links.
 export function measuredStateFailures(
   state: "menu-open" | "header" | "nav-groups",
@@ -59,9 +61,9 @@ export function measuredStateFailures(
     }
     if (measured.wrapped === undefined) missing("wrapped");
     else if (measured.wrapped === true) failures.push("wrapped is true");
-    zero(measured.broken_labels, "broken_labels");
     zero(measured.overflow_px, "overflow_px");
     if (measured.links === undefined) missing("links");
+    zero(measured.broken_labels, "broken_labels");
     return failures;
   }
   if (measured.brand_clipped === undefined) missing("brand_clipped");
@@ -70,5 +72,6 @@ export function measuredStateFailures(
   if (measured.clip_ancestors === undefined) missing("clip_ancestors");
   zero(measured.overflow_x_px, "overflow_x_px");
   flag(measured.toggle_visible, "toggle_visible");
+  zero(measured.broken_labels, "broken_labels");
   return failures;
 }

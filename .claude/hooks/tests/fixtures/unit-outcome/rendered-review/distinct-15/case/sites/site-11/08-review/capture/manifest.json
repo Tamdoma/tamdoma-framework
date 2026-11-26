@@ -1,8 +1,9 @@
 {
   "_schema_version": "1.0.0",
   "site_id": "site-11",
-  "build_record_hash": "327ffb6a12246861a33d7814d91b4e013a926cb8711f0f86b3fabdf526a147f6",
+  "build_record_hash": "c69b56c6a2ae991d57e88a35f47ed3a279ba87b425a75622d4316c299b6595fa",
   "dist_tree_hash": "359684e680a82763ea4197127b7919acf80915d955cbd82a69210f83f4d9e32b",
+  "measurement_hash": "ce44086e6039a56c4433cc59700a3c8074860cfa707a9f8d238afca3b3e796ee",
   "pages": [
     {
       "url_path": "/",

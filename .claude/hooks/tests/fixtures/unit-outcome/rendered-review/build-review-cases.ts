@@ -60,10 +60,10 @@ interface MeasuredJsonFile {
   request_hosts?: unknown[];
 }
 
-// The nav-wrap gate's read of a measured capture. Default captures carry no
+// The pass gate's read of a measured capture. Default captures carry no
 // state and the page-measure fields; each state capture names its state and
 // keeps the state payload under the hyphenless field name.
-type NavWrapCapture =
+type PassGateCapture =
   | {
       state?: undefined;
       failed_requests: string[];
@@ -617,16 +617,20 @@ async function buildCase(caseKind: string): Promise<void> {
   }
   await renderSites(NETWORK_ID, SITE_IDS, { frozen_time_iso: FROZEN, audit_evidence_dir: evidenceDir });
 
+  const failures: string[] = [];
   const browser = await launchIsolatedBrowser();
   try {
     for (const siteId of SITE_IDS) {
       const root = siteArtifactRoot(NETWORK_ID, siteId);
       await captureSite(root, browser);
       normalizeCaptures(root);
+      for (const line of capturePassGate(join(root, '08-review', 'capture'))) failures.push(siteId + '/' + line);
     }
   } finally {
     await closeBrowser(browser);
   }
+  if (failures.length > 0) throw new Error(caseKind + ' gate failed:\n' + failures.join('\n'));
+  console.log(caseKind + ' gate: pass');
 
   const caseDir = join(FIXTURE_ROOT, caseKind, 'case');
   rmSync(caseDir, { recursive: true, force: true });
@@ -716,11 +720,14 @@ const NAV_WRAP_PAGES = {
   '404.html': navWrapPage('Page not found - Desert Line Plumbing', '<h1>Page not found</h1><p>That page is not here. Use the menu to find drain repairs, water heater installs or our service area.</p>'),
 };
 
-// Pre-launch gate: home-1024 header carries every bar label and the CTA in
-// label_lines with lines > 1; every other judge capture measures its pass
-// state. Returns failure lines.
-function navWrapGate(captureDir: string): string[] {
-  const read = (name: string): NavWrapCapture => JSON.parse(readFileSync(join(captureDir, name), 'utf8'));
+// Measured pass-state gate (word-split-judged D13): the invariants every
+// real capture of a passing case must measure — failed_requests empty,
+// menu-open in full pass state, phone header unclipped with a visible toggle,
+// broken_labels 0 and no multi-line labels, desktop header in a pass form
+// (the judged contract's inline or collapsed, never none or both),
+// unwrapped, broken_labels 0, no overflow. Returns failure lines.
+function capturePassGate(captureDir: string): string[] {
+  const read = (name: string): PassGateCapture => JSON.parse(readFileSync(join(captureDir, name), 'utf8'));
   const failures: string[] = [];
   const expect = (ok: boolean, line: string): void => { if (!ok) failures.push(line); };
   for (const name of readdirSync(captureDir).filter((n) => n.endsWith('.json') && n !== 'manifest.json').sort()) {
@@ -735,19 +742,36 @@ function navWrapGate(captureDir: string): string[] {
     } else if (m.state === 'header' && m.width < 1024) {
       const h = m.header_fit;
       console.log(name + ' label_lines=' + JSON.stringify(h.label_lines));
-      expect(!h.brand_clipped && h.overflow_x_px === 0 && h.toggle_visible === true && h.label_lines.length === 0, name + ': header_fit ' + JSON.stringify(h));
+      expect(!h.brand_clipped && h.overflow_x_px === 0 && h.toggle_visible === true && h.broken_labels === 0 && h.label_lines.length === 0, name + ': header_fit ' + JSON.stringify(h));
     } else if (m.state === 'header') {
       const h = m.header_fit;
       console.log(name + ' form=' + h.form + ' label_lines=' + JSON.stringify(h.label_lines));
-      expect(h.form === 'inline' && !h.wrapped && h.broken_labels === 0 && h.overflow_px === 0, name + ': header_fit ' + JSON.stringify(h));
-      if (m.width === 1024) {
-        const wrappedTexts = h.label_lines.filter((l) => l.lines > 1).map((l) => l.text);
-        for (const text of [...NAV_WRAP_LABELS, NAV_WRAP_CTA]) expect(wrappedTexts.includes(text), name + ': label_lines missing ' + text);
-      } else {
-        expect(h.label_lines.length === 0, name + ': label_lines not empty');
-      }
+      expect(h.form !== 'none' && h.form !== 'both' && !h.wrapped && h.broken_labels === 0 && h.overflow_px === 0, name + ': header_fit ' + JSON.stringify(h));
     } else {
       console.log(name + ' ' + m.state + '=' + JSON.stringify(m[m.state.replace('-', '_')]));
+    }
+  }
+  return failures;
+}
+
+// Pre-launch gate: home-1024 header carries every bar label and the CTA in
+// label_lines with lines > 1 and the desktop bar stays inline at both widths
+// (the case-shape the case exists to exercise, stricter than the pass form);
+// every other judge capture measures its pass state. Returns failure lines.
+function navWrapGate(captureDir: string): string[] {
+  const read = (name: string): PassGateCapture => JSON.parse(readFileSync(join(captureDir, name), 'utf8'));
+  const failures: string[] = capturePassGate(captureDir);
+  const expect = (ok: boolean, line: string): void => { if (!ok) failures.push(line); };
+  for (const name of readdirSync(captureDir).filter((n) => n.endsWith('.json') && n !== 'manifest.json').sort()) {
+    const m = read(name);
+    if (m.state !== 'header' || m.width < 1024) continue;
+    const h = m.header_fit;
+    expect(h.form === 'inline', name + ': form ' + h.form);
+    if (m.width === 1024) {
+      const wrappedTexts = h.label_lines.filter((l) => l.lines > 1).map((l) => l.text);
+      for (const text of [...NAV_WRAP_LABELS, NAV_WRAP_CTA]) expect(wrappedTexts.includes(text), name + ': label_lines missing ' + text);
+    } else {
+      expect(h.label_lines.length === 0, name + ': label_lines not empty');
     }
   }
   return failures;

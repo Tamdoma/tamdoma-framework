@@ -1,8 +1,9 @@
 {
   "_schema_version": "1.0.0",
   "site_id": "site-2",
-  "build_record_hash": "05048a77d9bb39bc3e9014a83c3b401e0d4d10143a54432ce8b79a0df311bc0f",
+  "build_record_hash": "1b17858c29bd9ecda8523b743a5916606ec7359d1971d940a56794bedac35874",
   "dist_tree_hash": "a2c31872f640ead2b91b2950292eb6a65043e8b0a1acf6c1090fe499030ad1e5",
+  "measurement_hash": "ce44086e6039a56c4433cc59700a3c8074860cfa707a9f8d238afca3b3e796ee",
   "pages": [
     {
       "url_path": "/",
@@ -63,6 +64,22 @@
           "png": "home-1440-header.png",
           "measured_json": "home-1440-header.json",
           "png_sha256": "bc0b95c32c2a3d6e11ba98a421983d0dd2958d556d6ba62bb0df5632868dc6f7"
+        },
+        {
+          "width": 1024,
+          "height": 800,
+          "state": "nav-groups",
+          "png": "home-1024-nav-groups.png",
+          "measured_json": "home-1024-nav-groups.json",
+          "png_sha256": "12e6133c53cced2d25bfb0cd73cbf99c39ae9ac7505ba0d59912afad14706e52"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "nav-groups",
+          "png": "home-1440-nav-groups.png",
+          "measured_json": "home-1440-nav-groups.json",
+          "png_sha256": "bc0b95c32c2a3d6e11ba98a421983d0dd2958d556d6ba62bb0df5632868dc6f7"
         }
       ]
     },
@@ -85,50 +102,6 @@
           "png": "mesa-s2-jobs-1440.png",
           "measured_json": "mesa-s2-jobs-1440.json",
           "png_sha256": "1aa69a84526d431a77fb450f65e217a3bf2f670692f20db3951c3c7bf9f32806"
-        }
-      ]
-    },
-    {
-      "url_path": "/mesa-s2-areas",
-      "page_kind": "geo_cluster",
-      "captures": [
-        {
-          "width": 360,
-          "height": 800,
-          "state": "default",
-          "png": "mesa-s2-areas-360.png",
-          "measured_json": "mesa-s2-areas-360.json",
-          "png_sha256": "7ca61f9d6e9b84c1ffdffe1e3bf9caf3c97dd3ae48563b6c994250c6b3c5cee7"
-        },
-        {
-          "width": 1440,
-          "height": 800,
-          "state": "default",
-          "png": "mesa-s2-areas-1440.png",
-          "measured_json": "mesa-s2-areas-1440.json",
-          "png_sha256": "3f77a32b28d961c32934b1957bb6943c6a1087d93956a1e19ca1ae2010688411"
-        }
-      ]
-    },
-    {
-      "url_path": "/mesa-s2-areas/downtown",
-      "page_kind": "service_city",
-      "captures": [
-        {
-          "width": 360,
-          "height": 800,
-          "state": "default",
-          "png": "mesa-s2-areas-downtown-360.png",
-          "measured_json": "mesa-s2-areas-downtown-360.json",
-          "png_sha256": "a46556445b0d41f24846cb54898c1409de24c67aa8d77c15dfe58abf264b942d"
-        },
-        {
-          "width": 1440,
-          "height": 800,
-          "state": "default",
-          "png": "mesa-s2-areas-downtown-1440.png",
-          "measured_json": "mesa-s2-areas-downtown-1440.json",
-          "png_sha256": "52e03eae1fa1be5604e0bb34471ef2c625f2d4c933a413ffc0a81b778376dbcc"
         }
       ]
     },
@@ -195,14 +168,6 @@
           "png": "contact-thank-you-1440.png",
           "measured_json": "contact-thank-you-1440.json",
           "png_sha256": "e0ad0bfa80ba34ff7a43041ceec066cd5e98d4b84b43074fc4b556aa5624d8cd"
-        },
-        {
-          "width": 1440,
-          "height": 800,
-          "state": "scrolled",
-          "png": "contact-thank-you-1440-scrolled.png",
-          "measured_json": "contact-thank-you-1440-scrolled.json",
-          "png_sha256": "e0ad0bfa80ba34ff7a43041ceec066cd5e98d4b84b43074fc4b556aa5624d8cd"
         }
       ]
     },
@@ -247,6 +212,20 @@
           "png": "404-1440.png",
           "measured_json": "404-1440.json",
           "png_sha256": "8e0cae7a20f0c523ebd4e1edef4a3c70400324e86d68a079e7d8e5f1d0c19cef"
+        }
+      ]
+    },
+    {
+      "url_path": "/mesa-s2-areas/downtown",
+      "page_kind": "service",
+      "captures": [
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "scrolled",
+          "png": "mesa-s2-areas-downtown-1440-scrolled.png",
+          "measured_json": "mesa-s2-areas-downtown-1440-scrolled.json",
+          "png_sha256": "52e03eae1fa1be5604e0bb34471ef2c625f2d4c933a413ffc0a81b778376dbcc"
         }
       ]
     }

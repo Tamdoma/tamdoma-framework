@@ -1,9 +1,9 @@
 {
   "_schema_version": "1.0.0",
   "site_id": "u7-judge",
-  "build_record_hash": "e827b4df5d6c0602b2e3b4b960372fa376d6c5aa60071f2a11799513103bd172",
+  "build_record_hash": "99c505f6e46d893e54ce5b2883d84daa7b4234479ef719a0d7e69384e79b2476",
   "dist_tree_hash": "6df96849d491901b9ffc0ab14e5ecfad5889f287c349b3d02e35d910ce4be110",
-  "capture_manifest_hash": "2e15ecbbfc1d3c12ea418d5fee9acb4568745bd6d68aca17abf1decb2e2369d2",
+  "capture_manifest_hash": "0fc36d7cb265cd562688fdbbc00058fc3d53e0f5d7fd120861cda94cb49962c2",
   "review_session_id": "unit-outcome-seed/u7-judge",
   "p1": [
     {

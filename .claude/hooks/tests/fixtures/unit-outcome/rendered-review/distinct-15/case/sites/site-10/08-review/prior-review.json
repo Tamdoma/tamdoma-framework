@@ -1,9 +1,9 @@
 {
   "_schema_version": "1.0.0",
   "site_id": "site-10",
-  "build_record_hash": "1fcd630038a648d76475dce79b83bdbbc7d5a6d7240034215ab17973661f2b47",
+  "build_record_hash": "b90d3d7d9198295ae8104a7a836b9418944e4024077a0313cee7e0dc8b873743",
   "dist_tree_hash": "8f448738e7408b79c6db449537247b25dcd1e9b6b4ee2224cbf6c858c7ee89d1",
-  "capture_manifest_hash": "a42b00cdc059abca24562fa447bd2372ffc13caa8eb655cfafc7d88a0ca6cec0",
+  "capture_manifest_hash": "d113b03131e009bfd75f3978a409bd1c96d5a7729fe1289a9a4c011c1e7ffaf3",
   "review_session_id": "u6-review-site-10",
   "p1": [
     {

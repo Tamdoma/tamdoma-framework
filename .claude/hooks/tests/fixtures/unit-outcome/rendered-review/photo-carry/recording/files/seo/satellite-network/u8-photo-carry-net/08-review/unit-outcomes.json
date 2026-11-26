@@ -15,7 +15,7 @@
             "/seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json": "47b0a3cc66d41d4bfef5e10db099331fd1b84d9bd1014dfb1660a71df3b481d9",
             "seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json": "47b0a3cc66d41d4bfef5e10db099331fd1b84d9bd1014dfb1660a71df3b481d9"
           },
-          "input_revision": "sha256:5ec5bd4de306fcafe333227746ec2430387f232d7c78dd0aa040c2ccad787837",
+          "input_revision": "sha256:d522ed915a3f24f5198f220327f121f368a509c452366aa7a2cb8d7a98f8d5e5",
           "evidence": {
             "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-11-25-unit-outcome-rendered-review-r1-b1.md",
             "result": "done",
@@ -38,7 +38,7 @@
                 "/seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json": "47b0a3cc66d41d4bfef5e10db099331fd1b84d9bd1014dfb1660a71df3b481d9",
                 "seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json": "47b0a3cc66d41d4bfef5e10db099331fd1b84d9bd1014dfb1660a71df3b481d9"
               },
-              "input_revision": "sha256:5ec5bd4de306fcafe333227746ec2430387f232d7c78dd0aa040c2ccad787837",
+              "input_revision": "sha256:d522ed915a3f24f5198f220327f121f368a509c452366aa7a2cb8d7a98f8d5e5",
               "evidence": {
                 "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-11-25-unit-outcome-rendered-review-r1-b1.md",
                 "result": "done",

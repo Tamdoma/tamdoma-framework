@@ -83,3 +83,34 @@ the rubric with photo rule 1.1.0. The pin compares `rubric_blob` in
 [evidence.json](evidence.json) with the Git blob ID of the current rubric.
 The same file records capture provenance in `source_revision` and binding
 provenance in `re_derived`.
+
+## Re-derivation note (2026-11-26, word-split-judged)
+
+word-split-judged adds `broken_labels` to the phone header measure and judges it at every
+width. Every capture in this case is an authored `"stub": true` capture over a headerless
+fixture dist a real capture cannot measure: the phone-width header captures gained
+`"broken_labels": 0` authored the way their other fields are, the desktop captures already
+carried it, and the flags stay. Because the field reads 0 at every width it cannot fail any
+measured entry, so no recorded judgment changes and no model call ran. The case's seed-time
+hash bindings, the mirror and `seeded-files.json` were re-derived in place, input_revision in unit-outcomes.json and the recorded dispositions was rewritten to the evaluator-computed revision over the re-derived capture manifests, absorbing the
+build-record `design` input-hash key, the `site_url` trailing-slash normalization and the
+capture-manifest measurement/png rebinding the committed seeds lagged. `re_derived` in
+[evidence.json](evidence.json) binds the rubric at c085f6258b.
+## Re-derivation note (2026-11-26, word-split-judged check.fix repair)
+
+The F1 word-grouping measure repair changed measurementIdentity, so every real capture in all
+four cases was stale. This case's captures are all authored `"stub": true` captures: nothing
+re-measured, no capture byte changed, and the seed/mirror fixed point came back byte-identical.
+The F2 recorded-tuple reconciliation found every capture tuple already covered by a recorded P1
+entry (zero drops), so no capture was dropped either. `input_revision` was recomputed to the
+evaluator revision over the repaired inputs and did not move. No model call ran. `re_derived` in
+[evidence.json](evidence.json) binds the rubric at 228f972b28.
+
+## Re-derivation note (2026-11-26, word-split-judged check.fix round 2 surgical refresh)
+
+The F4 whitespace-boundary measure repair changed measurementIdentity, so every real capture
+in all four cases was stale again. Every capture in this case is an authored "stub": true capture
+carrying no measurement_hash binding: nothing re-measured, no capture byte changed, no manifest
+moved, and the seed/mirror fixed point came back byte-identical. `input_revision` was recomputed
+to the evaluator revision and did not move. No model call ran. `re_derived` in
+[evidence.json](evidence.json) binds the rubric at 24061cb98a.

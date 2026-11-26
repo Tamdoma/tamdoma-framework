@@ -306,6 +306,7 @@ const STATE_FIELD: Record<StateCaptureState, string> = {
 const PHONE_HEADER_STUB: Record<string, unknown> = {
   brand_clipped: false,
   brand_text: "stub",
+  broken_labels: 0,
   clip_ancestors: [],
   label_lines: [],
   overflow_x_px: 0,

@@ -5639,9 +5639,9 @@ async function run(): Promise<CaseResult[]> {
 
   results.push(await captureCase('phone header measured contract requires every phone field', async () => {
     const cases: Array<{ headerFit: Record<string, unknown>; missing: string }> = [
-      { headerFit: { brand_clipped: false, clip_ancestors: [], overflow_x_px: 0, toggle_visible: true }, missing: 'brand_text' },
-      { headerFit: { brand_clipped: false, brand_text: 'Business Name', overflow_x_px: 0, toggle_visible: true }, missing: 'clip_ancestors' },
-      { headerFit: { rows: 1, overflow_px: 0 }, missing: 'brand_clipped' },
+      { headerFit: { brand_clipped: false, broken_labels: 0, clip_ancestors: [], overflow_x_px: 0, toggle_visible: true }, missing: 'brand_text' },
+      { headerFit: { brand_clipped: false, brand_text: 'Business Name', broken_labels: 0, overflow_x_px: 0, toggle_visible: true }, missing: 'clip_ancestors' },
+      { headerFit: { rows: 1, broken_labels: 0, overflow_px: 0 }, missing: 'brand_clipped' },
     ];
     for (const { headerFit, missing } of cases) {
       const result = await expectVerifyHalt('phone header measured contract requires ' + missing, 'gate-phone-fields-2026-q2',
@@ -5662,7 +5662,7 @@ async function run(): Promise<CaseResult[]> {
     (root) => {
       writeJson(join(root, 'site-1', '08-review', 'capture', 'home-360-header.json'), {
         url_path: '/', width: 360, height: 800, state: 'header',
-        header_fit: { brand_clipped: true, brand_text: 'Long Business Name', clip_ancestors: ['A'], overflow_x_px: 0, toggle_visible: true },
+        header_fit: { brand_clipped: true, brand_text: 'Long Business Name', broken_labels: 0, clip_ancestors: ['A'], overflow_x_px: 0, toggle_visible: true },
         failed_requests: [],
       });
     }));
@@ -5723,7 +5723,7 @@ async function run(): Promise<CaseResult[]> {
           {});
         writeJson(join(networkRoot, 'site-1', '08-review', 'capture', 'home-360-header.json'), {
           url_path: '/', width: 360, height: 800, state: 'header',
-          header_fit: { brand_clipped: true, brand_text: 'Long Business Name', clip_ancestors: ['A'], overflow_x_px: 0, toggle_visible: true },
+          header_fit: { brand_clipped: true, brand_text: 'Long Business Name', broken_labels: 0, clip_ancestors: ['A'], overflow_x_px: 0, toggle_visible: true },
           failed_requests: [],
         });
         const reviewPath = join(networkRoot, 'site-1', '08-review', 'site-review.json');

@@ -45,3 +45,42 @@ the carried verdict, the relevance fail, the broken-photo finding and `requirePh
 The pin compares `rubric_blob` in [evidence.json](evidence.json) with the
 Git blob ID of the current rubric. Re-derive the binding after a rubric edit,
 or re-record via the command above when the edit can affect the judgment.
+
+## Re-derivation note (2026-11-26, word-split-judged)
+
+word-split-judged adds `broken_labels` to the phone header measure and judges it at every
+width. Both sites were re-captured scripted through a real `captureSite` run against the
+committed dist trees (the photo-carry mechanism this case was built with) and read
+`broken_labels` 0 at all four widths, verified before copy-back. The re-capture follows the
+current capture protocol: `nav-groups` tuples are added, the duplicate-kind `/mesa-s2-areas`
+page leaves the default capture set, and the scrolled capture moves to the current longest
+page. No recorded judgment can change, so no model call ran. The case's seed-time hash
+bindings, the mirror and `seeded-files.json` were re-derived in place, and input_revision in unit-outcomes.json and the recorded dispositions
+was rewritten to the evaluator-computed revision over the re-derived capture manifests `re_derived` in
+[evidence.json](evidence.json) binds the rubric at c085f6258b.
+
+
+## Re-derivation note (2026-11-26, word-split-judged check.fix repair)
+
+The F1 word-grouping measure repair changed measurementIdentity, so both sites were re-captured
+scripted through a real `captureSite` run against their committed dist trees and read
+`broken_labels` 0 at all four widths, verified before copy-back. The measured capture bytes came
+back byte-identical except the manifest's measurement rebind. The F2 recorded-tuple reconciliation
+found every fresh capture tuple already covered by a recorded P1 entry — this recording postdates
+the nav-groups protocol — so zero captures dropped on either site. The case's seed-time hash
+bindings, the mirror and `seeded-files.json` were re-derived in place, and `input_revision` in
+unit-outcomes.json and the recorded dispositions was rewritten to the evaluator-computed revision
+over the re-derived capture manifests. No model call ran. `re_derived` in
+[evidence.json](evidence.json) binds the rubric at 228f972b28.
+
+## Re-derivation note (2026-11-26, word-split-judged check.fix round 2 surgical refresh)
+
+The F4 whitespace-boundary measure repair changed measurementIdentity. Both sites were
+re-captured through a real captureSite run against their committed dist trees purely as
+validation: broken_labels read 0 at all four widths, and every capture tuple byte-matched the
+committed bytes, PNGs included, so zero capture files were copied back. Only the capture
+manifest measurement_hash moved, rebound in place. The seed-time hash bindings, the mirror and
+`seeded-files.json` were re-derived in place, and `input_revision` in unit-outcomes.json and the
+recorded dispositions was rewritten to the evaluator-computed revision over the rebound capture
+manifests. No model call ran. `re_derived` in [evidence.json](evidence.json) binds the rubric at
+24061cb98a.

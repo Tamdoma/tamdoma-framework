@@ -83,3 +83,47 @@ the rubric with photo rule 1.1.0. The pin compares `rubric_blob` in
 [evidence.json](evidence.json) with the Git blob ID of the current rubric.
 The same file records capture provenance in `source_revision` and binding
 provenance in `re_derived`.
+
+## Re-derivation note (2026-11-26, word-split-judged)
+
+word-split-judged adds `broken_labels` to the phone header measure and judges it at every
+width. All fifteen sites were re-captured scripted through a real `captureSite` run against
+their committed dist trees and read `broken_labels` 0 at all four widths, verified before
+copy-back (the leaf replaced the builder regeneration with the scripted per-site capture
+mechanism: the builder's `renderSites` path no longer accepts its own authored inputs, and
+the design's locked result is capture of the committed dist trees, which scripting preserves).
+The re-capture follows the current capture protocol: `nav-groups` tuples are added,
+duplicate-kind pages leave the default capture set, and scrolled captures move to the current
+longest pages. No recorded judgment can change, so no model call ran. The case's seed-time
+hash bindings, the mirror and `seeded-files.json` were re-derived in place, and input_revision in unit-outcomes.json and the recorded dispositions
+was rewritten to the evaluator-computed revision over the re-derived capture manifests `re_derived` in
+[evidence.json](evidence.json) binds the rubric at c085f6258b.
+
+## Re-derivation note (2026-11-26, word-split-judged repair)
+
+The case and seeded mirror carry exactly the 360 tuples judged by the original recording.
+All fifteen sites were re-captured through `captureSite` on the committed dist trees for
+the word-grouping repair. The 60 header captures measured zero broken labels at all four
+widths before copy-back. The 65 historical default and scrolled captures omitted by the
+current page selector retain the original measured PNG and JSON bytes from the recording,
+which match the original case bytes. The original dist trees and recorded judgments are
+unchanged.
+
+The seeder regenerated the capture manifest bindings and the mirror. The evaluator's
+`input_revision` and the `seeded-files.json` hashes and byte counts reflect that mirror.
+No model call ran. The rubric binding and capture provenance are in
+[evidence.json](evidence.json).
+
+## Re-derivation note (2026-11-26, word-split-judged check.fix round 2 surgical refresh)
+
+The F4 whitespace-boundary measure repair changed measurementIdentity. All fifteen sites were
+re-captured through a real captureSite run against their committed dist trees purely as
+validation: broken_labels read 0 at all four widths, and every shared capture tuple byte-matched
+the committed bytes, PNGs included. The 65 restored historical default and scrolled captures the
+current capture protocol no longer produces stayed untouched byte-for-byte, and the fresh-only
+nav-groups and re-picked scrolled tuples were never copied back, so zero capture files changed.
+Only the capture manifest measurement_hash moved, rebound in place on all fifteen sites. The
+seed-time hash bindings, the mirror and `seeded-files.json` were re-derived in place, and
+`input_revision` in unit-outcomes.json and the recorded dispositions was rewritten to the
+evaluator-computed revision over the rebound capture manifests. No model call ran. `re_derived`
+in [evidence.json](evidence.json) binds the rubric at 24061cb98a.

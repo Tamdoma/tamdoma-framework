@@ -423,7 +423,12 @@ const JS_HEADER_LISTS = `const shown = (el) => {
 // a[href]/button/summary with text inside the chrome root plus the visible
 // top-level list items, deduped, minus the brand: an anchor holding
 // img.site-logo, or a same-origin anchor to / with no query and no hash that
-// is not a top-level list item.
+// is not a top-level list item. Words are built by one event walk shared by
+// labelLines and wordRectsOfNodes (word-split-judged F1): a word is a maximal
+// run of non-whitespace characters continuous across inline element
+// boundaries (computed display inline or inline-*, so a <wbr> joins its two
+// sides into one word measured as one cross-node Range), while whitespace,
+// <br> and every other element boundary split words exactly like whitespace.
 const JS_LABEL_LINES = `const lineCount = (rects) => {
     const lines = [];
     for (const r of rects) {
@@ -433,45 +438,117 @@ const JS_LABEL_LINES = `const lineCount = (rects) => {
     }
     return lines.length;
   };
-  const labelTexts = (el) => {
-    const out = [];
-    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
-    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-      if (n.nodeType === Node.ELEMENT_NODE) {
-        if (n.tagName === 'BR') out.push({ br: true });
-        continue;
+  const displayCache = new Map();
+  const displayOf = (el) => {
+    if (!displayCache.has(el)) displayCache.set(el, getComputedStyle(el).display);
+    return displayCache.get(el);
+  };
+  const breaksWords = (el) => el.tagName === 'BR' || !displayOf(el).startsWith('inline');
+  const gapContinuous = (a, b) => {
+    if (a === b) return true;
+    let host = a.parentNode;
+    while (host !== null && !host.contains(b)) host = host.parentNode;
+    if (host === null) return false;
+    let inGap = false;
+    let done = false;
+    let continuous = true;
+    const scan = (node) => {
+      if (done || !continuous) return;
+      if (node === b) { done = true; return; }
+      if (node.nodeType === Node.TEXT_NODE) {
+        if (inGap && node.textContent.trim() !== '') continuous = false;
+        if (node === a) inGap = true;
+        return;
       }
-      if (n.textContent.trim() === '') { out.push({ space: true }); continue; }
-      const p = n.parentElement;
-      if (p.closest('script, style, template, noscript') !== null) continue;
-      if (!p.checkVisibility({ checkVisibilityCSS: true })) continue;
-      const pr = p.getBoundingClientRect();
-      if (pr.width <= 1 || pr.height <= 1) continue;
-      out.push({ node: n });
+      if (node.nodeType !== Node.ELEMENT_NODE) return;
+      if (node === a) { inGap = true; return; }
+      if (inGap && breaksWords(node)) { continuous = false; return; }
+      for (const child of node.childNodes) {
+        scan(child);
+        if (done || !continuous) return;
+      }
+      if (inGap && breaksWords(node)) continuous = false;
+    };
+    for (const child of host.childNodes) {
+      scan(child);
+      if (done || !continuous) break;
     }
-    return out;
+    return continuous;
+  };
+  const streamEvents = (roots, includeText) => {
+    const events = [];
+    const walk = (node) => {
+      if (node.nodeType === Node.TEXT_NODE) {
+        if (node.textContent.trim() === '') events.push({ boundary: true });
+        else if (includeText(node)) events.push({ textNode: node });
+        return;
+      }
+      if (node.nodeType !== Node.ELEMENT_NODE) return;
+      if (!breaksWords(node)) {
+        for (const child of node.childNodes) walk(child);
+        return;
+      }
+      events.push({ boundary: true });
+      for (const child of node.childNodes) walk(child);
+      events.push({ boundary: true });
+    };
+    let prev = null;
+    for (const root of roots) {
+      if (prev !== null && !gapContinuous(prev, root)) events.push({ boundary: true });
+      walk(root);
+      prev = root;
+    }
+    return events;
+  };
+  const wordsOfEvents = (events) => {
+    const words = [];
+    let cur = null;
+    const flush = () => {
+      if (cur !== null) words.push(cur);
+      cur = null;
+    };
+    for (const e of events) {
+      if (e.boundary === true) { flush(); continue; }
+      const node = e.textNode;
+      const str = node.textContent;
+      for (let i = 0; i < str.length; i += 1) {
+        if (/\\s/.test(str[i])) {
+          flush();
+        } else {
+          if (cur === null) cur = { str: '', firstNode: node, firstOff: i, lastNode: node, lastOff: i + 1 };
+          cur.str += str[i];
+          cur.lastNode = node;
+          cur.lastOff = i + 1;
+        }
+      }
+    }
+    flush();
+    return words;
+  };
+  const measureWord = (range, w) => {
+    range.setStart(w.firstNode, w.firstOff);
+    range.setEnd(w.lastNode, w.lastOff);
+    return [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0);
+  };
+  const includeControlText = (node) => {
+    const p = node.parentElement;
+    if (p.closest('script, style, template, noscript') !== null) return false;
+    if (!p.checkVisibility({ checkVisibilityCSS: true })) return false;
+    const pr = p.getBoundingClientRect();
+    return pr.width > 1 && pr.height > 1;
   };
   const labelLines = (el) => {
     const range = document.createRange();
     const rects = [];
-    const words = [];
-    let text = '';
-    for (const t of labelTexts(el)) {
-      if (t.br || t.space) { text += ' '; continue; }
-      const node = t.node;
-      text += node.textContent;
-      range.selectNodeContents(node);
+    const events = streamEvents([el], includeControlText);
+    for (const e of events) {
+      if (e.textNode === undefined) continue;
+      range.selectNodeContents(e.textNode);
       for (const r of range.getClientRects()) if (r.width > 0 && r.height > 0) rects.push(r);
-      let offset = 0;
-      for (const part of node.textContent.split(/(\\s+)/)) {
-        if (part.trim() !== '') {
-          range.setStart(node, offset);
-          range.setEnd(node, offset + part.length);
-          words.push([...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0));
-        }
-        offset += part.length;
-      }
     }
+    const built = wordsOfEvents(events);
+    const words = built.map((w) => measureWord(range, w));
+    const text = built.map((w) => w.str).join(' ');
     return { text: text.replace(/\\u00ad/g, '').replace(/\\s+/g, ' ').trim(), lines: rects.length === 0 ? 0 : lineCount(rects), words };
   };
   const isBrand = (a, items) => {
@@ -479,15 +556,52 @@ const JS_LABEL_LINES = `const lineCount = (rects) => {
     if (a.querySelector('img.site-logo') !== null) return true;
     return a.origin === location.origin && a.pathname === '/' && a.search === '' && a.hash === '' && !items.includes(a);
   };
-  const labelLineList = (chromeRoot, items) => {
+  const controlElements = (chromeRoot, items) => {
     const controls = [...new Set([...(chromeRoot === null ? [] : chromeRoot.querySelectorAll('a[href], button, summary')), ...items])];
+    return controls.filter((el) => shown(el) && !isBrand(el, items));
+  };
+  const labelLineList = (chromeRoot, items) => {
     const out = [];
-    for (const el of controls) {
-      if (!shown(el) || isBrand(el, items)) continue;
+    for (const el of controlElements(chromeRoot, items)) {
       const { text, lines } = labelLines(el);
       if (text !== '' && lines > 1) out.push({ text, lines });
     }
     return out;
+  };
+  const includeBrandText = (node) => node.parentElement.closest('script, style, template, noscript') === null;
+  const wordRectsOfNodes = (nodes) => {
+    const range = document.createRange();
+    return wordsOfEvents(streamEvents(nodes, includeBrandText)).map((w) => measureWord(range, w));
+  };
+  const wordsBroken = (words) => words.some((rects) =>
+    rects.some((r) => r.left < window.innerWidth && r.right > window.innerWidth) || lineCount(rects) > 1);
+  const flattenTextNodes = (nodes) => {
+    const out = [];
+    const walk = (node) => {
+      if (node.nodeType === Node.TEXT_NODE) { out.push(node); return; }
+      for (const child of node.childNodes) walk(child);
+    };
+    for (const node of nodes) walk(node);
+    return out;
+  };
+  const brokenCount = (brandNodes, chromeRoot, items) => {
+    const brandSet = new Set(flattenTextNodes(brandNodes));
+    const controlIsBrandHost = (el) => {
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      let saw = false;
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        if (n.textContent.trim() === '') continue;
+        saw = true;
+        if (!brandSet.has(n)) return false;
+      }
+      return saw;
+    };
+    let count = wordsBroken(wordRectsOfNodes(brandNodes)) ? 1 : 0;
+    for (const el of controlElements(chromeRoot, items)) {
+      if (brandSet.size > 0 && controlIsBrandHost(el)) continue;
+      if (wordsBroken(labelLines(el).words)) count += 1;
+    }
+    return count;
   };`;
 
 // Phone header fit on the chrome root (shipped topbar/header, else the
@@ -501,7 +615,7 @@ const EXPR_PHONE_HEADER = `JSON.stringify((() => {
   ${JS_LABEL_LINES}
   const label_lines = labelLineList(chrome, listItems.map((e) => e.item));
   const overflowX = Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  if (chrome === null) return { brand_clipped: false, brand_text: '', clip_ancestors: [], label_lines, overflow_x_px: overflowX, toggle_visible: false };
+  if (chrome === null) return { brand_clipped: false, brand_text: '', broken_labels: brokenCount([], chrome, listItems.map((e) => e.item)), clip_ancestors: [], label_lines, overflow_x_px: overflowX, toggle_visible: false };
   const clip_ancestors = [];
   let clipped = false;
   const clipName = (node) => node.tagName.toLowerCase() + (node.className ? '.' + String(node.className).replace(/\\s+/g, '.') : '');
@@ -529,10 +643,12 @@ const EXPR_PHONE_HEADER = `JSON.stringify((() => {
     }
   };
   let brand_text = '';
+  const brandNodes = [];
   if (chrome.matches('.site-topbar, .site-header')) {
     // Pooled brand rule: the first anchor's own content is the brand.
     const anchor = chrome.querySelector('a');
     const textNodes = anchor ? [...anchor.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE || (n.nodeType === Node.ELEMENT_NODE && !n.matches('img'))) : [];
+    brandNodes.push(...textNodes);
     const range = document.createRange();
     const rects = [];
     for (const node of textNodes) {
@@ -560,6 +676,7 @@ const EXPR_PHONE_HEADER = `JSON.stringify((() => {
       if (menu !== null && menu.contains(n)) continue;
       if (!n.parentElement.checkVisibility({ checkVisibilityCSS: true })) continue;
       if (hiddenText(n)) continue;
+      brandNodes.push(n);
       if (n.textContent.trim() === '') continue;
       texts.push(n.textContent.trim());
       range.selectNodeContents(n);
@@ -581,6 +698,7 @@ const EXPR_PHONE_HEADER = `JSON.stringify((() => {
   return {
     brand_clipped: clipped,
     brand_text,
+    broken_labels: brokenCount(brandNodes, chrome, listItems.map((e) => e.item)),
     clip_ancestors,
     label_lines,
     overflow_x_px: overflowX,
@@ -639,13 +757,14 @@ const EXPR_FIRST_VISIBLE_H2_ID = `JSON.stringify((() => {
 // items, a second row, or a 'both' form (grouped-site-nav D4). A visible
 // details.site-menu > summary is the toggle. Two distinct lists, or a toggle
 // beside a list outside its disclosure, report both; one list reports
-// inline, a lone toggle collapsed, neither none. links/rows/wrapped/
-// broken_labels/overflow_px measure only those top-level items. rows groups
+// inline, a lone toggle collapsed, neither none. links/rows/wrapped and
+// overflow_px measure only those top-level items. rows groups
 // link rects by top within 4px; wrapped needs a row holding >=2 links so a
-// single-column rail never wraps. broken_labels counts items with a word,
-// read through the shared JS_LABEL_LINES walk (nested text included), whose
-// fragments either form >1 line (a word split across lines) or straddle the
-// right viewport edge (a word clipped mid-word). label_lines lists every
+// single-column rail never wraps. broken_labels counts shown header texts —
+// the brand plus the chrome controls — carrying a word whose fragments,
+// read through the shared JS_LABEL_LINES walk (nested text included), either
+// form >1 line (a word split across lines) or straddle the right viewport
+// edge (a word clipped mid-word). label_lines lists every
 // measured control whose label takes >1 line (label-lines). overflow_px
 // compares link extents against both navBound and viewport edges, navBound
 // resolved ul.closest('nav.site-nav') ?? ul.closest('.container') ?? (pooled
@@ -680,12 +799,21 @@ const EXPR_HEADER_FIT = `JSON.stringify((() => {
   }
   const rows = rowReps.length;
   const wrapped = rows > 1 && rowCounts.some((c) => c >= 2);
-  let broken = 0;
-  for (const a of links) {
-    const bad = labelLines(a).words.some((rects) =>
-      rects.some((r) => r.left < window.innerWidth && r.right > window.innerWidth) || lineCount(rects) > 1);
-    if (bad) broken += 1;
+  const brandNodes = [];
+  if (headerRoot !== null && pooled) {
+    const anchor = headerRoot.querySelector('a');
+    if (anchor !== null) brandNodes.push(...[...anchor.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE || (n.nodeType === Node.ELEMENT_NODE && !n.matches('img'))));
+  } else if (headerRoot !== null) {
+    const menu = headerRoot.querySelector('details.site-menu');
+    const walker = document.createTreeWalker(headerRoot, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      if (menu !== null && menu.contains(n)) continue;
+      if (!n.parentElement.checkVisibility({ checkVisibilityCSS: true })) continue;
+      if (n.parentElement.closest('script, style, template, noscript') !== null) continue;
+      brandNodes.push(n);
+    }
   }
+  let broken = brokenCount(brandNodes, headerRoot, links);
   const both = visibleUls.length > 1 || (toggleVisible && visibleUls.some((u) => !summary.parentElement.contains(u)));
   const form = both ? 'both' : visibleUls.length > 0 ? 'inline' : toggleVisible ? 'collapsed' : 'none';
   return { form, wrapped, broken_labels: broken, label_lines: labelLineList(headerRoot, links), overflow_px: Math.round(Math.max(0, overflow)), links: links.length, rows };
