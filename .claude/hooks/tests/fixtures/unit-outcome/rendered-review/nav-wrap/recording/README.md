@@ -33,3 +33,15 @@ checks the result against `../case/case.yaml` and checks that the 1024 header fa
 recording pin (`rubric_blob` in evidence.json) until the recording is
 re-derived and `rubric_blob` updated, or re-recorded live via the capture
 command above when the edit changes the judgment.
+
+## Re-derivation note (2026-11-26, word-split-judged)
+
+word-split-judged adds `broken_labels` to the phone header measure and judges it at every
+width. The reviewed site's captures were re-derived through a real `captureSite` run
+(`--case nav-wrap`, gate green) and read `broken_labels` 0 at all four widths; the inline
+bar still wraps its labels between words at 1024, which is the fail the recording shows, and
+the new count is 0 there because no word splits mid-word. The peer keeps its authored
+`"stub": true` captures, the phone-width header captures gaining `"broken_labels": 0`
+through the stub-copy the case inherits. No recorded judgment can change, so no model call
+ran. The case's seed-time hash bindings, the mirror and `seeded-files.json` were re-derived
+in place, and input_revision in unit-outcomes.json and the recorded dispositions was rewritten to the evaluator-computed revision over the re-derived capture manifests. `re_derived` in [evidence.json](evidence.json) binds the rubric at c085f6258b.
