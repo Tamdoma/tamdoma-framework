@@ -1,0 +1,12 @@
+{
+  "url_path": "/",
+  "width": 1024,
+  "height": 800,
+  "state": "nav-groups",
+  "nav_groups": {
+    "groups": 0,
+    "overflow_px": 0,
+    "hidden_links": 0
+  },
+  "failed_requests": []
+}

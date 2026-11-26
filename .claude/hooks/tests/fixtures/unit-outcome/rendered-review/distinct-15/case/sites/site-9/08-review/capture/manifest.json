@@ -1,8 +1,9 @@
 {
   "_schema_version": "1.0.0",
   "site_id": "site-9",
-  "build_record_hash": "7efd3e95862a7fc0706c8a2121832d3386c81bedb3e033d1d934ad1e3e1978ca",
+  "build_record_hash": "6646b5e557e110e641e578966d1e3773f53d12b61c09e8872f851eef5c7db62e",
   "dist_tree_hash": "2d52bacd8a92c976d5bb330515f6351c457cb1fe213e78812592453c6ea457bf",
+  "measurement_hash": "5b6d98e463b8c95903e4cb3566db090a040fdafa3e93c068f8fd305c8f475a73",
   "pages": [
     {
       "url_path": "/",
@@ -63,6 +64,22 @@
           "png": "home-1440-header.png",
           "measured_json": "home-1440-header.json",
           "png_sha256": "09ba04a510ed300ed69573e79a890481d9d5045be1dd53fcda4f51a4b5120525"
+        },
+        {
+          "width": 1024,
+          "height": 800,
+          "state": "nav-groups",
+          "png": "home-1024-nav-groups.png",
+          "measured_json": "home-1024-nav-groups.json",
+          "png_sha256": "ee216305117104c002bc0d77527b1bce6713f5ecfb113bcaf2ec9d0fdd5d7ad6"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "nav-groups",
+          "png": "home-1440-nav-groups.png",
+          "measured_json": "home-1440-nav-groups.json",
+          "png_sha256": "09ba04a510ed300ed69573e79a890481d9d5045be1dd53fcda4f51a4b5120525"
         }
       ]
     },
@@ -85,58 +102,6 @@
           "png": "avondale-s9-jobs-1440.png",
           "measured_json": "avondale-s9-jobs-1440.json",
           "png_sha256": "e26dccf18f17f04f1ba1e8d20505b8f47e688918f5d63283f2a9ad9b8e54f0f4"
-        }
-      ]
-    },
-    {
-      "url_path": "/avondale-s9-areas",
-      "page_kind": "geo_cluster",
-      "captures": [
-        {
-          "width": 360,
-          "height": 800,
-          "state": "default",
-          "png": "avondale-s9-areas-360.png",
-          "measured_json": "avondale-s9-areas-360.json",
-          "png_sha256": "c66b3bfd3b5bf4b70fd1a25e4e3ef11112ba69ed40107f215e8e74316376834c"
-        },
-        {
-          "width": 1440,
-          "height": 800,
-          "state": "default",
-          "png": "avondale-s9-areas-1440.png",
-          "measured_json": "avondale-s9-areas-1440.json",
-          "png_sha256": "1ce4215001172d8f762271eaab6d215cb63c1a631c34084d220cc1c51110a417"
-        }
-      ]
-    },
-    {
-      "url_path": "/avondale-s9-areas/downtown",
-      "page_kind": "service_city",
-      "captures": [
-        {
-          "width": 360,
-          "height": 800,
-          "state": "default",
-          "png": "avondale-s9-areas-downtown-360.png",
-          "measured_json": "avondale-s9-areas-downtown-360.json",
-          "png_sha256": "79ce9ae2a50517b31b951bfdaf94f9d433b1a2c6adf331827e301193b5867a3d"
-        },
-        {
-          "width": 1440,
-          "height": 800,
-          "state": "default",
-          "png": "avondale-s9-areas-downtown-1440.png",
-          "measured_json": "avondale-s9-areas-downtown-1440.json",
-          "png_sha256": "054510a95eef5f0c968b79c6ee8e4ac0235d44b19a227211f00b1285fe9dc787"
-        },
-        {
-          "width": 1440,
-          "height": 800,
-          "state": "scrolled",
-          "png": "avondale-s9-areas-downtown-1440-scrolled.png",
-          "measured_json": "avondale-s9-areas-downtown-1440-scrolled.json",
-          "png_sha256": "054510a95eef5f0c968b79c6ee8e4ac0235d44b19a227211f00b1285fe9dc787"
         }
       ]
     },
@@ -247,6 +212,20 @@
           "png": "404-1440.png",
           "measured_json": "404-1440.json",
           "png_sha256": "4ace491b97655b63d420fd94cf53530c430f2f5ab7c524851c43c1b7f92c4997"
+        }
+      ]
+    },
+    {
+      "url_path": "/avondale-s9-areas/downtown",
+      "page_kind": "service",
+      "captures": [
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "scrolled",
+          "png": "avondale-s9-areas-downtown-1440-scrolled.png",
+          "measured_json": "avondale-s9-areas-downtown-1440-scrolled.json",
+          "png_sha256": "054510a95eef5f0c968b79c6ee8e4ac0235d44b19a227211f00b1285fe9dc787"
         }
       ]
     }

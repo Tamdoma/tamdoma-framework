@@ -1,8 +1,9 @@
 {
   "_schema_version": "1.0.0",
   "site_id": "site-14",
-  "build_record_hash": "9d8c9f22e0f24504447f9aa87595492f317803ba1265c946c1d6a031485604e1",
+  "build_record_hash": "a500fc0c28d57826dc8e3e57c11fce17a36ff5f0f858f91309c26873f9c9a496",
   "dist_tree_hash": "10c0124f67734e54741b3ee88f99d25f0039c194a395d1243868d54dc55f7ed1",
+  "measurement_hash": "5b6d98e463b8c95903e4cb3566db090a040fdafa3e93c068f8fd305c8f475a73",
   "pages": [
     {
       "url_path": "/",
@@ -63,6 +64,22 @@
           "png": "home-1440-header.png",
           "measured_json": "home-1440-header.json",
           "png_sha256": "77965c7a4baad35d9081b34d9040bdb67538e0ff310d0007d0062ee557fefc67"
+        },
+        {
+          "width": 1024,
+          "height": 800,
+          "state": "nav-groups",
+          "png": "home-1024-nav-groups.png",
+          "measured_json": "home-1024-nav-groups.json",
+          "png_sha256": "530f37e070b8c94d44c67907832c40cac4f3185c3c52cb161dce29c324840523"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "nav-groups",
+          "png": "home-1440-nav-groups.png",
+          "measured_json": "home-1440-nav-groups.json",
+          "png_sha256": "77965c7a4baad35d9081b34d9040bdb67538e0ff310d0007d0062ee557fefc67"
         }
       ]
     },
@@ -85,50 +102,6 @@
           "png": "maricopa-s14-jobs-1440.png",
           "measured_json": "maricopa-s14-jobs-1440.json",
           "png_sha256": "05d32950cc4d0fadf9dc3d40e753cf10d5ba5ce38fd982d1d76c70fa845e0c7c"
-        }
-      ]
-    },
-    {
-      "url_path": "/maricopa-s14-areas",
-      "page_kind": "geo_cluster",
-      "captures": [
-        {
-          "width": 360,
-          "height": 800,
-          "state": "default",
-          "png": "maricopa-s14-areas-360.png",
-          "measured_json": "maricopa-s14-areas-360.json",
-          "png_sha256": "799100e41bcfa529f1fc333857dad679aa0437d1eadfccfe366629a03d531dd7"
-        },
-        {
-          "width": 1440,
-          "height": 800,
-          "state": "default",
-          "png": "maricopa-s14-areas-1440.png",
-          "measured_json": "maricopa-s14-areas-1440.json",
-          "png_sha256": "9c2dd5be8fa144f4400dfd336002faa5d96ee2bfc5d415d7dce47320c73306b2"
-        }
-      ]
-    },
-    {
-      "url_path": "/maricopa-s14-areas/downtown",
-      "page_kind": "service_city",
-      "captures": [
-        {
-          "width": 360,
-          "height": 800,
-          "state": "default",
-          "png": "maricopa-s14-areas-downtown-360.png",
-          "measured_json": "maricopa-s14-areas-downtown-360.json",
-          "png_sha256": "6c6fca9a6b07c7a01da8f5e4a3239c6a1439d391e3249560eb507bf9aa882326"
-        },
-        {
-          "width": 1440,
-          "height": 800,
-          "state": "default",
-          "png": "maricopa-s14-areas-downtown-1440.png",
-          "measured_json": "maricopa-s14-areas-downtown-1440.json",
-          "png_sha256": "593fc0903fc2ba0d5fcda13fd79289c26079a72be5640400af0d8050d712f520"
         }
       ]
     },
@@ -195,14 +168,6 @@
           "png": "contact-thank-you-1440.png",
           "measured_json": "contact-thank-you-1440.json",
           "png_sha256": "e033a5af69750b2f085f064f5bc44675e4676a276ed95479a6a4a579f64536af"
-        },
-        {
-          "width": 1440,
-          "height": 800,
-          "state": "scrolled",
-          "png": "contact-thank-you-1440-scrolled.png",
-          "measured_json": "contact-thank-you-1440-scrolled.json",
-          "png_sha256": "aa0ae34a196bd9ce71cf26fb2b718318eaf1117a9cdc6c93beddf1d854575326"
         }
       ]
     },
@@ -247,6 +212,20 @@
           "png": "404-1440.png",
           "measured_json": "404-1440.json",
           "png_sha256": "7c3058d6d02dd92c14ba28528be6fa692c1a134a3bf8d57f6d5fc855df903e6c"
+        }
+      ]
+    },
+    {
+      "url_path": "/maricopa-s14-areas/downtown",
+      "page_kind": "service",
+      "captures": [
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "scrolled",
+          "png": "maricopa-s14-areas-downtown-1440-scrolled.png",
+          "measured_json": "maricopa-s14-areas-downtown-1440-scrolled.json",
+          "png_sha256": "66a995c935d13b33a3a7d60842c275cde2ee8264f594076a71b38a1ef75f953a"
         }
       ]
     }

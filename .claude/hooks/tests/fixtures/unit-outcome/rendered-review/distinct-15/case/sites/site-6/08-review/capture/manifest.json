@@ -1,8 +1,9 @@
 {
   "_schema_version": "1.0.0",
   "site_id": "site-6",
-  "build_record_hash": "919dabffd718094f118effc9bf706e42ca4bcb589bfcaf2c8b6b545ff0f86a1c",
+  "build_record_hash": "feeced569bd4aa63eee6aa96f65d559888c47426a8b85a48117549109a4eb39b",
   "dist_tree_hash": "e40abbca855969ab7b78c18dc01b96de7a0a712517d4a6ae87ad9d33761d1ea1",
+  "measurement_hash": "5b6d98e463b8c95903e4cb3566db090a040fdafa3e93c068f8fd305c8f475a73",
   "pages": [
     {
       "url_path": "/",
@@ -71,6 +72,22 @@
           "png": "home-1440-header.png",
           "measured_json": "home-1440-header.json",
           "png_sha256": "5c5fbff03708088b0e6ecd9c3ea84ee23c35c78f3a74795983da025b442cb6eb"
+        },
+        {
+          "width": 1024,
+          "height": 800,
+          "state": "nav-groups",
+          "png": "home-1024-nav-groups.png",
+          "measured_json": "home-1024-nav-groups.json",
+          "png_sha256": "c2f22aca7eccdd2fb8609e43bfbc4bd7c82f8c05612b17a21734a3c54e084943"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "nav-groups",
+          "png": "home-1440-nav-groups.png",
+          "measured_json": "home-1440-nav-groups.json",
+          "png_sha256": "5c5fbff03708088b0e6ecd9c3ea84ee23c35c78f3a74795983da025b442cb6eb"
         }
       ]
     },
@@ -93,50 +110,6 @@
           "png": "peoria-s6-jobs-1440.png",
           "measured_json": "peoria-s6-jobs-1440.json",
           "png_sha256": "e707068f2649e02e308c3bc1a95e4d4d2afc71605bf984c494a7d8d9bf46dd8f"
-        }
-      ]
-    },
-    {
-      "url_path": "/peoria-s6-areas",
-      "page_kind": "geo_cluster",
-      "captures": [
-        {
-          "width": 360,
-          "height": 800,
-          "state": "default",
-          "png": "peoria-s6-areas-360.png",
-          "measured_json": "peoria-s6-areas-360.json",
-          "png_sha256": "a1187c4a588fb0fd288a99f5a0d12bf5eb2da656458e843a509cf0446e8dc468"
-        },
-        {
-          "width": 1440,
-          "height": 800,
-          "state": "default",
-          "png": "peoria-s6-areas-1440.png",
-          "measured_json": "peoria-s6-areas-1440.json",
-          "png_sha256": "a41e2b8dda78c42c1678aef51affc2f9cb00ddcc06b8f8a9e56ecd125f8d706e"
-        }
-      ]
-    },
-    {
-      "url_path": "/peoria-s6-areas/downtown",
-      "page_kind": "service_city",
-      "captures": [
-        {
-          "width": 360,
-          "height": 800,
-          "state": "default",
-          "png": "peoria-s6-areas-downtown-360.png",
-          "measured_json": "peoria-s6-areas-downtown-360.json",
-          "png_sha256": "df73145ec0428e13b919e8ea5d0968e89de59b698c4ae489a57f1a2be99b3e3f"
-        },
-        {
-          "width": 1440,
-          "height": 800,
-          "state": "default",
-          "png": "peoria-s6-areas-downtown-1440.png",
-          "measured_json": "peoria-s6-areas-downtown-1440.json",
-          "png_sha256": "4b0125949e03e7f7cb0191ddc592205c793b434d565ba8779e04c62920173f4b"
         }
       ]
     },

@@ -1,8 +1,9 @@
 {
   "_schema_version": "1.0.0",
   "site_id": "site-15",
-  "build_record_hash": "c572774bc7edd5537d01f9d42edd7e97ce82326c1d7ab6e6fd671b4a1ab2acac",
+  "build_record_hash": "7f7591ee8fbf9b113190439b538e11b26a751c0c33cbb6132dac2f547bc5a0ae",
   "dist_tree_hash": "00c8c3c833a28e2a2632814058eb005f72eb16151b227bc7b6452ee4f4a7902a",
+  "measurement_hash": "5b6d98e463b8c95903e4cb3566db090a040fdafa3e93c068f8fd305c8f475a73",
   "pages": [
     {
       "url_path": "/",
@@ -63,6 +64,22 @@
           "png": "home-1440-header.png",
           "measured_json": "home-1440-header.json",
           "png_sha256": "0fdc2811159d92011082f6c413b55b013f5538781deb3b46e51e918551973059"
+        },
+        {
+          "width": 1024,
+          "height": 800,
+          "state": "nav-groups",
+          "png": "home-1024-nav-groups.png",
+          "measured_json": "home-1024-nav-groups.json",
+          "png_sha256": "b463ffda8165cb6c76a523ad8c329cca89f0b6d7a04637b654c701bc01364496"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "nav-groups",
+          "png": "home-1440-nav-groups.png",
+          "measured_json": "home-1440-nav-groups.json",
+          "png_sha256": "0fdc2811159d92011082f6c413b55b013f5538781deb3b46e51e918551973059"
         }
       ]
     },
@@ -85,50 +102,6 @@
           "png": "sierra-vista-s15-jobs-1440.png",
           "measured_json": "sierra-vista-s15-jobs-1440.json",
           "png_sha256": "c451182bca19f3882e2b2c961f17c3d55de1903641247a72ff67a2d36dc0a9fc"
-        }
-      ]
-    },
-    {
-      "url_path": "/sierra-vista-s15-areas",
-      "page_kind": "geo_cluster",
-      "captures": [
-        {
-          "width": 360,
-          "height": 800,
-          "state": "default",
-          "png": "sierra-vista-s15-areas-360.png",
-          "measured_json": "sierra-vista-s15-areas-360.json",
-          "png_sha256": "715c399dffe3dc09827a6169496a7de9a32a1895d0a91e9b98a5660d975681f1"
-        },
-        {
-          "width": 1440,
-          "height": 800,
-          "state": "default",
-          "png": "sierra-vista-s15-areas-1440.png",
-          "measured_json": "sierra-vista-s15-areas-1440.json",
-          "png_sha256": "f16babd81777cba9ad5d10b280da7955a89707c6be01dc526bdb4cd787c53010"
-        }
-      ]
-    },
-    {
-      "url_path": "/sierra-vista-s15-areas/downtown",
-      "page_kind": "service_city",
-      "captures": [
-        {
-          "width": 360,
-          "height": 800,
-          "state": "default",
-          "png": "sierra-vista-s15-areas-downtown-360.png",
-          "measured_json": "sierra-vista-s15-areas-downtown-360.json",
-          "png_sha256": "f10701952610708c7462509ff481a7f9c454e4e7839e94da6c3b6054ac3bf0a8"
-        },
-        {
-          "width": 1440,
-          "height": 800,
-          "state": "default",
-          "png": "sierra-vista-s15-areas-downtown-1440.png",
-          "measured_json": "sierra-vista-s15-areas-downtown-1440.json",
-          "png_sha256": "ed13bd7b542fa54571b9239ced1fcdb8f6c9d43a6073e6a4430da67186faca01"
         }
       ]
     },
@@ -195,14 +168,6 @@
           "png": "contact-thank-you-1440.png",
           "measured_json": "contact-thank-you-1440.json",
           "png_sha256": "2873267f759ad1194bb602a0537c9917213f673cab252b12464e43098306dca9"
-        },
-        {
-          "width": 1440,
-          "height": 800,
-          "state": "scrolled",
-          "png": "contact-thank-you-1440-scrolled.png",
-          "measured_json": "contact-thank-you-1440-scrolled.json",
-          "png_sha256": "3898a9ebfba41e0bf43432a67fb6821e245cfa078e14a32ae069f63f4ea169f4"
         }
       ]
     },
@@ -247,6 +212,20 @@
           "png": "404-1440.png",
           "measured_json": "404-1440.json",
           "png_sha256": "ed508b2030d158b8c3fcac105dddbbd701ab05b3e0b91201268ae0afa736baee"
+        }
+      ]
+    },
+    {
+      "url_path": "/sierra-vista-s15-areas/downtown",
+      "page_kind": "service",
+      "captures": [
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "scrolled",
+          "png": "sierra-vista-s15-areas-downtown-1440-scrolled.png",
+          "measured_json": "sierra-vista-s15-areas-downtown-1440-scrolled.json",
+          "png_sha256": "3402068e81f2799d7d08a3116a058e0f95e407d0433af947046ac8ea2338844a"
         }
       ]
     }

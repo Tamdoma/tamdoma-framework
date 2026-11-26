@@ -1,8 +1,9 @@
 {
   "_schema_version": "1.0.0",
   "site_id": "site-5",
-  "build_record_hash": "85527c6e94de44a4808548f177824d5aced90ee6503b38264dcb136a4a5574ce",
+  "build_record_hash": "86fa41068b09f768c436084adae1b2f503715b4f275d1a3f48bf8d8b21aecb1f",
   "dist_tree_hash": "7c6386a5549a452533687c24850f2e476922a63b6bc0c31e36e8f473ad982b54",
+  "measurement_hash": "5b6d98e463b8c95903e4cb3566db090a040fdafa3e93c068f8fd305c8f475a73",
   "pages": [
     {
       "url_path": "/",
@@ -71,6 +72,22 @@
           "png": "home-1440-header.png",
           "measured_json": "home-1440-header.json",
           "png_sha256": "d4051625ed875928c0e3ce7d4d2e0283139105e58ab669f2d2054c3305931fac"
+        },
+        {
+          "width": 1024,
+          "height": 800,
+          "state": "nav-groups",
+          "png": "home-1024-nav-groups.png",
+          "measured_json": "home-1024-nav-groups.json",
+          "png_sha256": "47790caeba928b6c2330ed77089ed6711ed9bd869c071f80558babb6e72596ca"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "nav-groups",
+          "png": "home-1440-nav-groups.png",
+          "measured_json": "home-1440-nav-groups.json",
+          "png_sha256": "d4051625ed875928c0e3ce7d4d2e0283139105e58ab669f2d2054c3305931fac"
         }
       ]
     },
@@ -93,50 +110,6 @@
           "png": "tempe-s5-jobs-1440.png",
           "measured_json": "tempe-s5-jobs-1440.json",
           "png_sha256": "4f59f79d9652d9d8a4cb85145de0e51f9d9e67b58ed6b1b84e81cde79e609e91"
-        }
-      ]
-    },
-    {
-      "url_path": "/tempe-s5-areas",
-      "page_kind": "geo_cluster",
-      "captures": [
-        {
-          "width": 360,
-          "height": 800,
-          "state": "default",
-          "png": "tempe-s5-areas-360.png",
-          "measured_json": "tempe-s5-areas-360.json",
-          "png_sha256": "b12e113efba0a21a1617001d924cd70dca2514c6fbb02d5ee289783ab9dfa6cb"
-        },
-        {
-          "width": 1440,
-          "height": 800,
-          "state": "default",
-          "png": "tempe-s5-areas-1440.png",
-          "measured_json": "tempe-s5-areas-1440.json",
-          "png_sha256": "273ca2a3ba70154c003e7087bffb002390a609c26638a75f823a28f1940b080d"
-        }
-      ]
-    },
-    {
-      "url_path": "/tempe-s5-areas/downtown",
-      "page_kind": "service_city",
-      "captures": [
-        {
-          "width": 360,
-          "height": 800,
-          "state": "default",
-          "png": "tempe-s5-areas-downtown-360.png",
-          "measured_json": "tempe-s5-areas-downtown-360.json",
-          "png_sha256": "438c6c323ad7b82f5af9e29b8c0a0e5569517a8c86dfe0297bc10b530bf56482"
-        },
-        {
-          "width": 1440,
-          "height": 800,
-          "state": "default",
-          "png": "tempe-s5-areas-downtown-1440.png",
-          "measured_json": "tempe-s5-areas-downtown-1440.json",
-          "png_sha256": "76e07186c795ef33d008d19f7349c712933a9e02ebc80d445914fab4cdf1cc08"
         }
       ]
     },

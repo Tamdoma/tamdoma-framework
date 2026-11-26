@@ -2,8 +2,8 @@
   "_schema_version": "1.0.0",
   "site_id": "site-7",
   "nav_labels": {
-    "/surprise-s7-jobs": "Services",
-    "/surprise-s7-about": "About"
+    "/surprise-s7-jobs": "All Services",
+    "/surprise-s7-about": "Company"
   },
   "menu_label": "Menu",
   "strapline": "Mesa Bighorn Plumbing - Surprise",

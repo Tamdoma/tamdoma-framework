@@ -66,7 +66,7 @@
         "/seo/satellite-network/u6-review-net-2026-07/site-1/08-review/site-review.json": "9616651cfc210da8d6d9dc8a8245486688e344a92b9e72fa7212778904b4f457",
         "seo/satellite-network/u6-review-net-2026-07/site-1/08-review/site-review.json": "9616651cfc210da8d6d9dc8a8245486688e344a92b9e72fa7212778904b4f457"
       },
-      "input_revision": "sha256:cb53db139669ada2f5713c529512315cc6e01b92fc876c73b4485a97c639a653",
+      "input_revision": "sha256:997d263417174296f6be54dbf071e84cfdce66e7765cf140a370b8dd6e73c04d",
       "evidence": {
         "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-10-24-unit-outcome-rendered-review-r1-b1.md",
         "result": "done",
@@ -86,9 +86,9 @@
   "capture_command": "bun .claude/workflow/scripts/run-unit-outcome-proof.ts --kind rendered-review --case /home/ivan/.akrogon/worktrees/framework/rubric-scrim-pass/.claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case",
   "source_revision": "485b8686d4d8c3852b2ec6aefae0823048a2b51a",
   "re_derived": {
-    "at": "2026-11-25",
-    "revision": "674f98d508c0e5e242dd6ecfbcdd2be4874112d1",
-    "reason": "photo-rule-judges-anatomy (Tamdoma/tamdoma-framework#869) adds one sentence to the photo relevance rule and moves it to 1.1.0 in rendered-satellite-review.md, which changes the rubric blob. The rule governs only photos.json verdicts. This case has no photos.json entries, its review has an empty photos array, and its recorded transcript predates the rule (it does not contain the rule text), so the rule edit cannot change this recording's judgment. Only this binding changed; no model call ran. Prior artifact binding: c3b6e4e18895dad26b9838b61fb03c225b0f9c43."
+    "at": "2026-11-26",
+    "revision": "c085f6258bf9a8c6eba3e4249bff4c795738af56",
+    "reason": "word-split-judged (header word splits judged at every width) adds broken_labels to the phone header measure and judges it at all four widths, changing the rubric blob and measurement identity. Every capture in this case is measured: all fifteen sites were re-captured through a real captureSite run against their committed dist trees and read broken_labels 0 at all four widths (the leaf zero precondition, verified before copy-back). Because the new field reads 0 everywhere it cannot fail any measured P1 entry, so no recorded judgment can change and no model call ran. The re-derivation also absorbed the byte-identity drift the case seeds carried against current seeding: the build-record design input-hash key, the site_url trailing-slash normalization, and the capture-manifest measurement_hash/png rebinding, each recomputed by seedRenderedReviewCase at seed time.  The completion bindings were re-derived with the inputs: input_revision in unit-outcomes.json and in the recorded dispositions was rewritten to the evaluator-computed revision over the re-derived capture manifests, so the evaluator replay reads the same complete disposition the recording carries. Re-derivation mechanics follow precedent 3f6e2e05cd and a904c2db53. Prior binding 674f98d508c0e5e242dd6ecfbcdd2be4874112d1 (2026-11-25) argued the photo relevance rule cannot change this recording's judgment; that argument is unaffected by this leaf and folds forward here."
   },
-  "rubric_blob": "0b816ac92941c206267c116f57a41d81f950f026"
+  "rubric_blob": "3acb6996db86e06d046b87484ee58159f809e2ed"
 }

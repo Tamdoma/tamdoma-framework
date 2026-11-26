@@ -1,8 +1,9 @@
 {
   "_schema_version": "1.0.0",
   "site_id": "site-1",
-  "build_record_hash": "42522a7a3b1f50be00494919296d7e7b1f11c4fec6eec8993b18932596b2a1e6",
+  "build_record_hash": "8a7e68db978e4ab2b219be8d0dbcc9c2e2a08894815f35233ec9bbdf5c31fc51",
   "dist_tree_hash": "cca49177e54f3b49eedb526cdbf66ba036d003c0aa44a3e1e00b67beb9ee9152",
+  "measurement_hash": "5b6d98e463b8c95903e4cb3566db090a040fdafa3e93c068f8fd305c8f475a73",
   "pages": [
     {
       "url_path": "/",
@@ -63,6 +64,22 @@
           "png": "home-1440-header.png",
           "measured_json": "home-1440-header.json",
           "png_sha256": "af3b41b4fb3a89058cd4f1d981f8a015c1c3307557610f59131061adef9b8f41"
+        },
+        {
+          "width": 1024,
+          "height": 800,
+          "state": "nav-groups",
+          "png": "home-1024-nav-groups.png",
+          "measured_json": "home-1024-nav-groups.json",
+          "png_sha256": "7c521bebfaf19d49bfe9175b082924d1e3dc454bc49bd22723e21ee502d835db"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "nav-groups",
+          "png": "home-1440-nav-groups.png",
+          "measured_json": "home-1440-nav-groups.json",
+          "png_sha256": "af3b41b4fb3a89058cd4f1d981f8a015c1c3307557610f59131061adef9b8f41"
         }
       ]
     },
@@ -85,50 +102,6 @@
           "png": "tucson-s1-jobs-1440.png",
           "measured_json": "tucson-s1-jobs-1440.json",
           "png_sha256": "841add4742a288fdc3c79d7e06a3f306b42c7229e674d17f2c98c1efa0c71a81"
-        }
-      ]
-    },
-    {
-      "url_path": "/tucson-s1-areas",
-      "page_kind": "geo_cluster",
-      "captures": [
-        {
-          "width": 360,
-          "height": 800,
-          "state": "default",
-          "png": "tucson-s1-areas-360.png",
-          "measured_json": "tucson-s1-areas-360.json",
-          "png_sha256": "a8a4478956c997d7ffe8e4d62e4e15a9d85d7414e0b9d7a91d8e39ff4c0f87ce"
-        },
-        {
-          "width": 1440,
-          "height": 800,
-          "state": "default",
-          "png": "tucson-s1-areas-1440.png",
-          "measured_json": "tucson-s1-areas-1440.json",
-          "png_sha256": "19a3a330cbcff8bd1d070828b2c1a3ac8e6043f725b6c160d4b3a9baf2c5f193"
-        }
-      ]
-    },
-    {
-      "url_path": "/tucson-s1-areas/downtown",
-      "page_kind": "service_city",
-      "captures": [
-        {
-          "width": 360,
-          "height": 800,
-          "state": "default",
-          "png": "tucson-s1-areas-downtown-360.png",
-          "measured_json": "tucson-s1-areas-downtown-360.json",
-          "png_sha256": "80e84c063460253e9ac96cc392d4f2a37639f898ddac3dce71685af181c2ca20"
-        },
-        {
-          "width": 1440,
-          "height": 800,
-          "state": "default",
-          "png": "tucson-s1-areas-downtown-1440.png",
-          "measured_json": "tucson-s1-areas-downtown-1440.json",
-          "png_sha256": "1196bae4c481c29e92e854895e64f5c1051e941a7fea9a92d87653c3d24c8782"
         }
       ]
     },
@@ -195,14 +168,6 @@
           "png": "contact-thank-you-1440.png",
           "measured_json": "contact-thank-you-1440.json",
           "png_sha256": "afe9128bc28c39b61c8b98941c6237b4746d895b7f4dc7ec10cf0e07cbde2108"
-        },
-        {
-          "width": 1440,
-          "height": 800,
-          "state": "scrolled",
-          "png": "contact-thank-you-1440-scrolled.png",
-          "measured_json": "contact-thank-you-1440-scrolled.json",
-          "png_sha256": "afe9128bc28c39b61c8b98941c6237b4746d895b7f4dc7ec10cf0e07cbde2108"
         }
       ]
     },
@@ -247,6 +212,20 @@
           "png": "404-1440.png",
           "measured_json": "404-1440.json",
           "png_sha256": "5b3de06d0cdd8e4fe9f4d10dc8b827d9dca70ec75485953a16fb2a4a366764a3"
+        }
+      ]
+    },
+    {
+      "url_path": "/tucson-s1-areas/downtown",
+      "page_kind": "service",
+      "captures": [
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "scrolled",
+          "png": "tucson-s1-areas-downtown-1440-scrolled.png",
+          "measured_json": "tucson-s1-areas-downtown-1440-scrolled.json",
+          "png_sha256": "1196bae4c481c29e92e854895e64f5c1051e941a7fea9a92d87653c3d24c8782"
         }
       ]
     }

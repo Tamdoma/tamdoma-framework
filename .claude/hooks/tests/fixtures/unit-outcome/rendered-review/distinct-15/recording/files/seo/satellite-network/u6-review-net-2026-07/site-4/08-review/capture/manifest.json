@@ -1,8 +1,9 @@
 {
   "_schema_version": "1.0.0",
   "site_id": "site-4",
-  "build_record_hash": "b03b5a9fe737fbd5d6ee5ccf684e217d9a25ad6865a54ea1fd245f970794ec84",
+  "build_record_hash": "f2225154ed27ded79723c2664b0968f8424e208f72b19a06b4d8e8c405f232fc",
   "dist_tree_hash": "5ebb063e2ef8cc0ec55a1596103e89ada78021df9e61e1940a1d475fe8a620f7",
+  "measurement_hash": "5b6d98e463b8c95903e4cb3566db090a040fdafa3e93c068f8fd305c8f475a73",
   "pages": [
     {
       "url_path": "/",
@@ -71,6 +72,22 @@
           "png": "home-1440-header.png",
           "measured_json": "home-1440-header.json",
           "png_sha256": "0b4cc57e7ecb9ba7cf207362652d288f6327c614355b55b4a5d7fe5e6b98006c"
+        },
+        {
+          "width": 1024,
+          "height": 800,
+          "state": "nav-groups",
+          "png": "home-1024-nav-groups.png",
+          "measured_json": "home-1024-nav-groups.json",
+          "png_sha256": "493360861120c856d3b42a881bb8715afc640a408bf5c2a5aa06d4f8d42e49fc"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "nav-groups",
+          "png": "home-1440-nav-groups.png",
+          "measured_json": "home-1440-nav-groups.json",
+          "png_sha256": "0b4cc57e7ecb9ba7cf207362652d288f6327c614355b55b4a5d7fe5e6b98006c"
         }
       ]
     },
@@ -93,50 +110,6 @@
           "png": "gilbert-s4-jobs-1440.png",
           "measured_json": "gilbert-s4-jobs-1440.json",
           "png_sha256": "cb231e19370880c0677e3565f2ab3fa346a30858de48383a78bdf5ab6102e34b"
-        }
-      ]
-    },
-    {
-      "url_path": "/gilbert-s4-areas",
-      "page_kind": "geo_cluster",
-      "captures": [
-        {
-          "width": 360,
-          "height": 800,
-          "state": "default",
-          "png": "gilbert-s4-areas-360.png",
-          "measured_json": "gilbert-s4-areas-360.json",
-          "png_sha256": "55a00243d6070ec279e05bbb7054e9236e144aaf87ad13b6116a2a95ff7b4e5c"
-        },
-        {
-          "width": 1440,
-          "height": 800,
-          "state": "default",
-          "png": "gilbert-s4-areas-1440.png",
-          "measured_json": "gilbert-s4-areas-1440.json",
-          "png_sha256": "2fc3009876ba67db97a890c83906feb7048d6d3ad99cea856553f515ecfd6dab"
-        }
-      ]
-    },
-    {
-      "url_path": "/gilbert-s4-areas/downtown",
-      "page_kind": "service_city",
-      "captures": [
-        {
-          "width": 360,
-          "height": 800,
-          "state": "default",
-          "png": "gilbert-s4-areas-downtown-360.png",
-          "measured_json": "gilbert-s4-areas-downtown-360.json",
-          "png_sha256": "26e0b04b6bbed043f0f04522da94d6e9083dd6cd9a969f07435e1d64535e2231"
-        },
-        {
-          "width": 1440,
-          "height": 800,
-          "state": "default",
-          "png": "gilbert-s4-areas-downtown-1440.png",
-          "measured_json": "gilbert-s4-areas-downtown-1440.json",
-          "png_sha256": "dbdcb0fa3fb461067bb85aca53cf6c83adecf2b954c82903bda690b241b81c0e"
         }
       ]
     },

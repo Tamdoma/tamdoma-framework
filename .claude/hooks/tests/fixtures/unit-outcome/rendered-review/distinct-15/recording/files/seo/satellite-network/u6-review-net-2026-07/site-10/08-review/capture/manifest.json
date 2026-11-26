@@ -1,8 +1,9 @@
 {
   "_schema_version": "1.0.0",
   "site_id": "site-10",
-  "build_record_hash": "1fcd630038a648d76475dce79b83bdbbc7d5a6d7240034215ab17973661f2b47",
+  "build_record_hash": "b90d3d7d9198295ae8104a7a836b9418944e4024077a0313cee7e0dc8b873743",
   "dist_tree_hash": "8f448738e7408b79c6db449537247b25dcd1e9b6b4ee2224cbf6c858c7ee89d1",
+  "measurement_hash": "5b6d98e463b8c95903e4cb3566db090a040fdafa3e93c068f8fd305c8f475a73",
   "pages": [
     {
       "url_path": "/",
@@ -63,6 +64,22 @@
           "png": "home-1440-header.png",
           "measured_json": "home-1440-header.json",
           "png_sha256": "c8b92e7635afa0e40cf652692a5171c0df894e0d33371760b9bf1c335d7926d3"
+        },
+        {
+          "width": 1024,
+          "height": 800,
+          "state": "nav-groups",
+          "png": "home-1024-nav-groups.png",
+          "measured_json": "home-1024-nav-groups.json",
+          "png_sha256": "a23dae6d7045978cf338c2d93bfc1ddc4a55416f56b7029b3d8344acbc2ddb65"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "nav-groups",
+          "png": "home-1440-nav-groups.png",
+          "measured_json": "home-1440-nav-groups.json",
+          "png_sha256": "c8b92e7635afa0e40cf652692a5171c0df894e0d33371760b9bf1c335d7926d3"
         }
       ]
     },
@@ -85,50 +102,6 @@
           "png": "flagstaff-s10-jobs-1440.png",
           "measured_json": "flagstaff-s10-jobs-1440.json",
           "png_sha256": "f217fd7af6efdae6d6eb07a089841fb063eff9c1d1516d646d11ed9494e88584"
-        }
-      ]
-    },
-    {
-      "url_path": "/flagstaff-s10-areas",
-      "page_kind": "geo_cluster",
-      "captures": [
-        {
-          "width": 360,
-          "height": 800,
-          "state": "default",
-          "png": "flagstaff-s10-areas-360.png",
-          "measured_json": "flagstaff-s10-areas-360.json",
-          "png_sha256": "536c97e20ca56243c026dee578ae5d1423dad9648c94f95eb87706b565843a26"
-        },
-        {
-          "width": 1440,
-          "height": 800,
-          "state": "default",
-          "png": "flagstaff-s10-areas-1440.png",
-          "measured_json": "flagstaff-s10-areas-1440.json",
-          "png_sha256": "0245f51cd7b732021ff6ffe5f6681fd3fb4c7fb7b209f0c31fa572f0366e24da"
-        }
-      ]
-    },
-    {
-      "url_path": "/flagstaff-s10-areas/downtown",
-      "page_kind": "service_city",
-      "captures": [
-        {
-          "width": 360,
-          "height": 800,
-          "state": "default",
-          "png": "flagstaff-s10-areas-downtown-360.png",
-          "measured_json": "flagstaff-s10-areas-downtown-360.json",
-          "png_sha256": "b6803f065ac0c7320844b9b3e519cbd5681b9ebc0ac2b6edac85a587db8d5481"
-        },
-        {
-          "width": 1440,
-          "height": 800,
-          "state": "default",
-          "png": "flagstaff-s10-areas-downtown-1440.png",
-          "measured_json": "flagstaff-s10-areas-downtown-1440.json",
-          "png_sha256": "bdb58681652cd3ae9d1b856e4b91258c4a91460c4aa770e3f475ad8db285bbba"
         }
       ]
     },

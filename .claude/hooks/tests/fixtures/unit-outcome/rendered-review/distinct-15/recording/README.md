@@ -83,3 +83,18 @@ the rubric with photo rule 1.1.0. The pin compares `rubric_blob` in
 [evidence.json](evidence.json) with the Git blob ID of the current rubric.
 The same file records capture provenance in `source_revision` and binding
 provenance in `re_derived`.
+
+## Re-derivation note (2026-11-26, word-split-judged)
+
+word-split-judged adds `broken_labels` to the phone header measure and judges it at every
+width. All fifteen sites were re-captured scripted through a real `captureSite` run against
+their committed dist trees and read `broken_labels` 0 at all four widths, verified before
+copy-back (the leaf replaced the builder regeneration with the scripted per-site capture
+mechanism: the builder's `renderSites` path no longer accepts its own authored inputs, and
+the design's locked result is capture of the committed dist trees, which scripting preserves).
+The re-capture follows the current capture protocol: `nav-groups` tuples are added,
+duplicate-kind pages leave the default capture set, and scrolled captures move to the current
+longest pages. No recorded judgment can change, so no model call ran. The case's seed-time
+hash bindings, the mirror and `seeded-files.json` were re-derived in place, and input_revision in unit-outcomes.json and the recorded dispositions
+was rewritten to the evaluator-computed revision over the re-derived capture manifests `re_derived` in
+[evidence.json](evidence.json) binds the rubric at c085f6258b.

@@ -6,17 +6,18 @@
   "dist_tree_hash": "25a317abaa9082d60b8722786fecaeeb3971118638d935d22b0505c3daccfcc0",
   "input_hashes": {
     "persona": "3bed70075cfc1f8f80b59472ca49d5728bf675757ecf35ebbd52402a77149b6e",
-    "sitemap": "24fd8ae47688f3810f20c1d7efbf3559a97e293e5c5a406b402d04505493db7d",
+    "sitemap": "45f86ad5682bce801404171777a2e8bd16904e91c8c9c96673d18e750327b0fe",
     "page_schema": "b507d20cdc0d0790ffab8a6e02c4a1b0e8d4e91822f3299ca6692cad2d2cd69b",
-    "link_plan": "db6aef5c125466b8294ffc5c8f7f66ca903810fa2037d65ec62b5cfda7be4d60",
+    "link_plan": "7f981956df04924e48456b719dad1178e06780c8bb8d49c9e65ddaf381bfa14e",
     "dilutors": "9a08dc4a96dcde1ac6e5992e2e57d168f0b2516613e48d8905a0c6b95277cb1e",
-    "content": "d3efde06e559d3eec3402535d82c165efccc57177f9787f2240ebfdd37f5f28d",
-    "weave_manifest": "d1ef7f83907b2fda5f96416907171ed4f17a3dae9504d03f4e2ecd5e3fc13087",
+    "content": "dbbe5e05d72efd9bfaf570c9d735e844c26780e8e29350e1db01b2b44ccc48f9",
+    "weave_manifest": "5ab6c5836edfa45fabf0bdb8b0cfa50f650a864edb446edaab9771c39bf53edc",
     "tokens": "dda9f74638c0fb633233464a71a11f9484c3a6f2b47c91c273e771e5cc33d13d",
     "images": "50e81e9e8e44bd58bf5cb15715b75a84687e26ee500cb54f778b3f8ee4d9ffe2",
     "variant_assignment": "ee77ecb30342dabd66417ac38b87e02c57b82e5cd731032be784116ccf5ac8b3",
-    "chrome": "de9272fc103fbb8166537aa1a59fc421ed35322ce53019187bc9ad3bfe13a633",
-    "chrome_plan": "e960625c7fc03c0e40172a12233341ef60182243d7afaf1d50c14bb065d8d64b"
+    "chrome": "e9a21ef7926b5856e334ddc5e8e0b4a75c66954ac6961727e1bd548c9e05c600",
+    "chrome_plan": "e960625c7fc03c0e40172a12233341ef60182243d7afaf1d50c14bb065d8d64b",
+    "design": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   },
   "built_at": "2026-07-20T00:00:00.000Z"
 }

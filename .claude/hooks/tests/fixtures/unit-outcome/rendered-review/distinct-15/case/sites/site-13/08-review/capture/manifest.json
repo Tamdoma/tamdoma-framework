@@ -1,8 +1,9 @@
 {
   "_schema_version": "1.0.0",
   "site_id": "site-13",
-  "build_record_hash": "0a8e89cbc7fb7f2819e73040de8d8c5c61cd93b3af65419d9d3ff5f0947d42cf",
+  "build_record_hash": "f2790ec3e0425f5b3eaf990de9c7ed61fca5554192e99a6529a4ae9a8e379553",
   "dist_tree_hash": "25a317abaa9082d60b8722786fecaeeb3971118638d935d22b0505c3daccfcc0",
+  "measurement_hash": "5b6d98e463b8c95903e4cb3566db090a040fdafa3e93c068f8fd305c8f475a73",
   "pages": [
     {
       "url_path": "/",
@@ -63,6 +64,22 @@
           "png": "home-1440-header.png",
           "measured_json": "home-1440-header.json",
           "png_sha256": "e7b62de8efe5cb3252b75056fae71f5606cf77b56490f94b3b911cdb08998eda"
+        },
+        {
+          "width": 1024,
+          "height": 800,
+          "state": "nav-groups",
+          "png": "home-1024-nav-groups.png",
+          "measured_json": "home-1024-nav-groups.json",
+          "png_sha256": "8ccf1ba65cdd485826b2612532e7e06a9eda2f7f462f22ec7cf242f0624f2b6f"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "nav-groups",
+          "png": "home-1440-nav-groups.png",
+          "measured_json": "home-1440-nav-groups.json",
+          "png_sha256": "e7b62de8efe5cb3252b75056fae71f5606cf77b56490f94b3b911cdb08998eda"
         }
       ]
     },
@@ -85,50 +102,6 @@
           "png": "casa-grande-s13-jobs-1440.png",
           "measured_json": "casa-grande-s13-jobs-1440.json",
           "png_sha256": "6a925e93c4c2754631ae51dbeec4df67a8de7ee355f9778714bb4be81ed69367"
-        }
-      ]
-    },
-    {
-      "url_path": "/casa-grande-s13-areas",
-      "page_kind": "geo_cluster",
-      "captures": [
-        {
-          "width": 360,
-          "height": 800,
-          "state": "default",
-          "png": "casa-grande-s13-areas-360.png",
-          "measured_json": "casa-grande-s13-areas-360.json",
-          "png_sha256": "785c62e861e3d1b13f1e93a3ceb0bebfb5b3637e881ac25f7c9258d54169a5ee"
-        },
-        {
-          "width": 1440,
-          "height": 800,
-          "state": "default",
-          "png": "casa-grande-s13-areas-1440.png",
-          "measured_json": "casa-grande-s13-areas-1440.json",
-          "png_sha256": "7431557ac7242d4e0171582f4aa5eb6b234701da52b25e50109890f6d412c91c"
-        }
-      ]
-    },
-    {
-      "url_path": "/casa-grande-s13-areas/downtown",
-      "page_kind": "service_city",
-      "captures": [
-        {
-          "width": 360,
-          "height": 800,
-          "state": "default",
-          "png": "casa-grande-s13-areas-downtown-360.png",
-          "measured_json": "casa-grande-s13-areas-downtown-360.json",
-          "png_sha256": "d5b68332bc11dd64ad75c63474854ff264726f3c751e66efe329b1d8b5d6bdd1"
-        },
-        {
-          "width": 1440,
-          "height": 800,
-          "state": "default",
-          "png": "casa-grande-s13-areas-downtown-1440.png",
-          "measured_json": "casa-grande-s13-areas-downtown-1440.json",
-          "png_sha256": "408287dcad86e210c3ecc364f68cf419054ebd052a1aad1ae418afd4a16d3c9d"
         }
       ]
     },
