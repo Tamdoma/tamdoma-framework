@@ -5,20 +5,29 @@ import { normalizePage, sectionParts } from '../utils/section-content';
 import data from '../data/pages/thank-you.json';
 import schemaFacts from '../data/shared/schema-facts.json';
 
-const page = normalizePage(data);
-
-const facts: Record<string, { graph: object[] }> = schemaFacts;
-const routeKey = (route: string): string => route.replace(/(.)\/$/, '$1');
-const fact = Object.entries(facts).find(([route]) => routeKey(route) === routeKey(Astro.url.pathname))?.[1];
-const jsonLd: string | undefined = fact
-  ? JSON.stringify({ '@context': 'https://schema.org', '@graph': fact.graph }).replace(/<\/script/gi, '<\\/script')
-  : undefined;
-if (jsonLd !== undefined && /\[[A-Za-z][\w .-]*\]/.test(jsonLd)) {
-  throw new Error(`Residual schema token in JSON-LD for ${Astro.url.pathname}`);
+interface SchemaFactEntry {
+  route: string;
+  graph: object[];
 }
-if (jsonLd !== undefined) JSON.parse(jsonLd);
+
+const route = '/thank-you/';
+const page = normalizePage(data);
+const trimSlash = (value: string): string => value.replace(/\/+$/, '') || '/';
+const entry: SchemaFactEntry | undefined = Object.entries(schemaFacts as Record<string, SchemaFactEntry>).find(
+  ([key]) => trimSlash(key) === trimSlash(route),
+)?.[1];
+const jsonLd: string | null = entry
+  ? JSON.stringify({ '@context': 'https://schema.org', '@graph': entry.graph }).replace(/<\/script/gi, '<\\/script')
+  : null;
+if (jsonLd !== null) {
+  JSON.parse(jsonLd);
+  const residue = jsonLd.match(/\[[A-Za-z][A-Za-z0-9_ -]*\]/);
+  if (residue) throw new Error(`SCHEMA_TOKEN_RESIDUE route=${route} token=${residue[0]}`);
+}
 ---
 <BaseLayout title={page.meta.title} description={page.meta.description} noIndex={true}>
-  <Fragment slot="head">{jsonLd && <script type="application/ld+json" set:html={jsonLd} />}</Fragment>
+  <Fragment slot="head">
+    {jsonLd !== null && <script is:inline type="application/ld+json" set:html={jsonLd} />}
+  </Fragment>
   <ContentBlock entry={page.sections.body} />
 </BaseLayout>

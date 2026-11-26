@@ -1,43 +1,50 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ContentBlock from '../components/ContentBlock.astro';
-import { normalizePage } from '../utils/section-content';
-import schemaFacts from '../data/shared/schema-facts.json';
+import { normalizePage, sectionParts } from '../utils/section-content';
 import drainCleaning from '../data/services/drain-cleaning.json';
+import pipeRepair from '../data/services/pipe-repair.json';
+import schemaFacts from '../data/shared/schema-facts.json';
 
-export function getStaticPaths() {
-  // Resolved members from compositions/service.json pages[], each at the writer-manifest route its data file carries.
-  const members = [
-    { unit_id: 'drain-cleaning', route: '/services/drain-cleaning' },
-    { unit_id: 'pipe-repair', route: '/services/pipe-repair' },
-  ];
-  return members.map(({ unit_id, route }) => ({
-    params: { service: route.replace(/^\/+|\/+$/g, '') },
-    props: { unit_id },
-  }));
+interface SchemaFactEntry {
+  route: string;
+  graph: object[];
 }
 
 type ServiceData = typeof drainCleaning;
 
-const { unit_id } = Astro.props as { unit_id: string };
-const memberData: Record<string, ServiceData> = import.meta.glob<ServiceData>('../data/services/*.json', {
-  eager: true,
-  import: 'default',
-});
-const page = normalizePage(memberData[`../data/services/${unit_id}.json`]);
-
-const facts: Record<string, { graph: object[] }> = schemaFacts;
-const routeKey = (route: string): string => route.replace(/(.)\/$/, '$1');
-const fact = Object.entries(facts).find(([route]) => routeKey(route) === routeKey(page.route))?.[1];
-const jsonLd: string | undefined = fact
-  ? JSON.stringify({ '@context': 'https://schema.org', '@graph': fact.graph }).replace(/<\/script/gi, '<\\/script')
-  : undefined;
-if (jsonLd !== undefined && /\[[A-Za-z][\w .-]*\]/.test(jsonLd)) {
-  throw new Error(`Residual schema token in JSON-LD for ${page.route}`);
+export function getStaticPaths() {
+  // Resolved members of the `service` family (template composition pages[]);
+  // each route is the writer-manifest route carried by the member's data file.
+  const members: { unit_id: string; data: ServiceData }[] = [
+    { unit_id: 'drain-cleaning', data: drainCleaning },
+    { unit_id: 'pipe-repair', data: pipeRepair },
+  ];
+  return members.map(({ unit_id, data }) => ({
+    params: { service: data.route.replace(/^\/+|\/+$/g, '') },
+    props: { unit_id, data },
+  }));
 }
-if (jsonLd !== undefined) JSON.parse(jsonLd);
+
+const { data } = Astro.props as { unit_id: string; data: ServiceData };
+const page = normalizePage(data);
+const route = page.route;
+const trimSlash = (value: string): string => value.replace(/\/+$/, '') || '/';
+const entry: SchemaFactEntry | undefined = Object.entries(schemaFacts as Record<string, SchemaFactEntry>).find(
+  ([key]) => trimSlash(key) === trimSlash(route),
+)?.[1];
+const jsonLd: string | null = entry
+  ? JSON.stringify({ '@context': 'https://schema.org', '@graph': entry.graph }).replace(/<\/script/gi, '<\\/script')
+  : null;
+if (jsonLd !== null) {
+  JSON.parse(jsonLd);
+  const residue = jsonLd.match(/\[[A-Za-z][A-Za-z0-9_ -]*\]/);
+  if (residue) throw new Error(`SCHEMA_TOKEN_RESIDUE route=${route} token=${residue[0]}`);
+}
 ---
 <BaseLayout title={page.meta.title} description={page.meta.description}>
-  <Fragment slot="head">{jsonLd && <script type="application/ld+json" set:html={jsonLd} />}</Fragment>
+  <Fragment slot="head">
+    {jsonLd !== null && <script is:inline type="application/ld+json" set:html={jsonLd} />}
+  </Fragment>
   <ContentBlock entry={page.sections['service-body']} />
 </BaseLayout>
