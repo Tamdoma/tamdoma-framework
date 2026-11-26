@@ -132,6 +132,29 @@ const stageBrandWbr = (siteRoot: string): void => {
 	);
 };
 
+// word-split-judged check.fix round 2 F4: the author writes the wordmark
+// as two spans with a literal space between them. 12 monospace characters
+// fit Circulation exactly, so the wrap lands at the space — the
+// between-word wrap the rule allows. Observed at review: the save CLI
+// exited 1 for broken_labels at all four widths while no glyph box crossed
+// anything.
+const stageBrandInlineSpace = (siteRoot: string): void => {
+	const designDir = join(siteRoot, '05-design-system', 'site-design');
+	const chromePath = join(designDir, 'chrome.html');
+	writeFileSync(
+		chromePath,
+		readFileSync(chromePath, 'utf8').replace(
+			'<header>{{{logo}}}',
+			'<header>{{{logo}}}<span class="brand-wordmark"><span>Circulation</span> <span>Notes</span></span>',
+		),
+	);
+	writeFileSync(
+		join(designDir, 'site.css'),
+		readFileSync(join(designDir, 'site.css'), 'utf8') +
+			'\n.brand-wordmark { display: inline-block; width: 12ch; font-family: monospace; overflow-wrap: normal; }\n',
+	);
+};
+
 describe('check-site-design header fit measure', () => {
 	test('a fixed-width logo beside a long menu label is refused naming 360', () => {
 		const siteRoot = stageSite('site-1');
@@ -166,6 +189,18 @@ describe('check-site-design header fit measure', () => {
 			expect(result.stdout).toBe('');
 			expect(result.stderr).toContain('SATELLITE_REVIEW_CAPTURE_STUB');
 			expect(result.stderr.split('\n')).toHaveLength(1);
+		} finally {
+			cleanup();
+		}
+	});
+
+	test('a brand wordmark wrapped at a literal space between spans passes the save check', () => {
+		const siteRoot = stageSite('site-1');
+		try {
+			stageBrandInlineSpace(siteRoot);
+			const result = runCheck(siteRoot);
+			expect(result.status).toBe(0);
+			expect(result.stdout).toBe('');
 		} finally {
 			cleanup();
 		}

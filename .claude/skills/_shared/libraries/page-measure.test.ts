@@ -2628,6 +2628,21 @@ describe("label-lines header measure", () => {
             '<nav><ul><li><a href="/drains">Drain Repairs</a></li></ul></nav></details></header>',
         ),
       );
+      // word-split-judged check.fix round 2 F4: a package author writes the
+      // wordmark as two spans with a literal space between them. The space
+      // must stay a word boundary — the wrap at it is the between-word case
+      // the rule allows. 12 monospace characters fit Circulation and force
+      // the wrap before Notes.
+      write(
+        "pkg-brand-inline-space.html",
+        page(
+          ".brand-wordmark { display: inline-block; width: 12ch; font-family: monospace; overflow-wrap: normal; } .pkg-head { padding: 0.5rem 1rem; background: #fff; display: flex; align-items: center; gap: 1rem; } .site-menu { margin-left: auto; }",
+          '<header class="pkg-head"><img class="site-logo" src="/logo.svg" width="40" height="40" alt="">' +
+            '<span class="brand-wordmark"><span>Circulation</span> <span>Notes</span></span>' +
+            '<details class="site-menu"><summary><span class="menu-label">Menu</span></summary>' +
+            '<nav><ul><li><a href="/drains">Drain Repairs</a></li></ul></nav></details></header>',
+        ),
+      );
     }
     return {
       b: browser,
@@ -2746,6 +2761,14 @@ describe("label-lines header measure", () => {
     const { b, url } = await setup();
     const fit = await pageMeasure.measureHeaderFit(b, url("control-wbr.html"), 1440, 800, null);
     expect(fit.broken_labels).toBe(1);
+  }, 240000);
+
+  test("word-split-judged check.fix F4: a literal space between spans stays a word boundary in the package brand", async () => {
+    const { b, url } = await setup();
+    const phone = await pageMeasure.measurePhoneHeader(b, url("pkg-brand-inline-space.html"), 360, 800, null);
+    expect(phone.broken_labels).toBe(0);
+    const desktop = await pageMeasure.measureHeaderFit(b, url("pkg-brand-inline-space.html"), 1024, 800, null);
+    expect(desktop.broken_labels).toBe(0);
   }, 240000);
 
   test("word-split-judged: the package brand counts a mid-word split in the header text outside the menu", async () => {
