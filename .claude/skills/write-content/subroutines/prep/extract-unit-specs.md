@@ -184,7 +184,7 @@ Every spec gets `inputs.record_paths`, a list of repo-rooted business-record pat
 
 Then, in order:
 
-- **Service-focused unit** (`service-page`; a `geo_service`/`city_service` town page inherits its parent service): append `<business_data_path>/services/<service>.md`, where `<service>.md` is the file column of the service's row in `services/categories.md`. An absent row or absent file means no entry.
+- **Service-focused unit** (`service-page`; a `geo_service`/`city_service` town page inherits its parent service): append the file named in the file column of the service's row in `services/categories.md`, resolved under the business folder's `services/` directory. An absent row or absent file means no entry.
 - **`legal-page`**: append `<business_data_path>/legal/<unit_id>.md` when it exists, then `<business_data_path>/legal/privacy-context.yaml` when it exists and parses (Step 2.8 validity).
 
 **Ecommerce scope:**
