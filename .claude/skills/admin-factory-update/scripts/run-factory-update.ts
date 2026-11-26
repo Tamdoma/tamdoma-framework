@@ -735,6 +735,7 @@ const runInstall = (cwd: string): void => {
   rmSync(nm, { recursive: true, force: true });
   const result: SpawnSyncReturns<string> = spawnSync("bun", ["install", "--frozen-lockfile"], {
     cwd: cwd,
+    stdio: ["inherit", "pipe", "pipe"],
     encoding: "utf8",
     maxBuffer: GIT_MAX_BUFFER
   });
@@ -813,14 +814,31 @@ const runReleaseRunner = (cwd: string, incoming: string, incomingTree: Tree): vo
       mkdirSync(path.dirname(target), { recursive: true });
       writeFileSync(target, text, "utf8");
     }
-    process.stderr.write("Running the release updater from " + incoming + "." + NL);
-    const child = spawnSync(process.execPath, [path.join(dir, RUNNER_FILE)].concat(process.argv.slice(2)), {
+    // The parent enforces decision 3a at the delegation boundary: the
+    // banner's stream depends on the outcome, so nothing is written before
+    // the child exits. Older children write failure text to both streams,
+    // so on a non-zero exit only the captured stderr is forwarded: the
+    // stdout copy would duplicate the failure text and break the empty
+    // stdout contract. stdin is inherited so a delegated install reads the
+    // caller's input.
+    const child: SpawnSyncReturns<string> = spawnSync(process.execPath, [path.join(dir, RUNNER_FILE)].concat(process.argv.slice(2)), {
       cwd: cwd,
-      stdio: "inherit",
+      stdio: ["inherit", "pipe", "pipe"],
+      encoding: "utf8",
+      maxBuffer: GIT_MAX_BUFFER,
       env: { ...process.env, [RELEASE_RUNNER_ENV]: incoming },
     });
     if (child.error !== undefined) {
       failBoth("Release updater failed to start: " + child.error.message, 1);
+    }
+    const banner: string = "Running the release updater from " + incoming + "." + NL;
+    if (child.status === 0) {
+      process.stdout.write(banner);
+      process.stdout.write(child.stdout);
+      process.stderr.write(child.stderr);
+    } else {
+      process.stderr.write(banner);
+      process.stderr.write(child.stderr);
     }
     process.exitCode = child.status === null ? 1 : child.status;
   } finally {
