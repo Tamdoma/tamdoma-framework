@@ -50,6 +50,8 @@ const expectExactStderr = (label: string, run: RunResult, want: string): void =>
   }
 };
 
+const trackedWorktreeDiff = (dir: string): string => git(dir, ["diff", "--binary", "--no-ext-diff", "--no-textconv"]);
+
 // A1 (criterion 1): differing bytes stop exit 2 writing nothing, --check
 // previews write and local-edit, --overwrite takes the release bytes and
 // records the path in the commit body under "Overwrote local edits:".
@@ -57,6 +59,7 @@ const caseA1 = (): void => {
   const pair: Pair = differingPair();
   try {
     const before = snapshotInventory(pair.consumerDir);
+    const trackedBefore = trackedWorktreeDiff(pair.consumerDir);
     const markerBytes = readFileSync(path.join(pair.consumerDir, MARKER), "utf8");
 
     const plain = runRunner(pair.consumerDir, []);
@@ -65,6 +68,9 @@ const caseA1 = (): void => {
     }
     expectExactStderr("plain run", plain, P + NL + SEED_LINE + NL);
     assertTreeUnchanged(pair.consumerDir, before, pair.pre);
+    if (trackedWorktreeDiff(pair.consumerDir) !== trackedBefore) {
+      throw new Error("plain run changed tracked worktree files");
+    }
     if (readFileSync(path.join(pair.consumerDir, MARKER), "utf8") !== markerBytes) {
       throw new Error("plain run changed the marker bytes");
     }
@@ -226,12 +232,16 @@ const caseDirty = (): void => {
     try {
       writeFile(pair.consumerDir, P, "# P" + NL + "Uncommitted edit." + NL);
       const before = snapshotInventory(pair.consumerDir);
+      const trackedBefore = trackedWorktreeDiff(pair.consumerDir);
       const result = runRunner(pair.consumerDir, args);
       if (result.exitCode !== 1) {
         throw new Error((args.length === 0 ? "plain" : "--overwrite") + " run: expected exit 1, got " + String(result.exitCode) + " err=" + result.stderr.slice(0, 500));
       }
       expectExactStderr("dirty refusal " + args.join(" "), result, "refusal: " + P + " dirty" + NL);
       assertTreeUnchanged(pair.consumerDir, before, pair.pre);
+      if (trackedWorktreeDiff(pair.consumerDir) !== trackedBefore) {
+        throw new Error("dirty refusal changed tracked worktree files");
+      }
     } finally {
       cleanupPair(pair);
     }
