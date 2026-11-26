@@ -601,7 +601,7 @@ interface ResearchFront {
   sources_tried: { source: string; url: string; result: string; reason: string }[];
   entries: { quote: string; source_tag: string; bucket: string }[];
 }
-interface ResearchToolUse { type: string; name: string; input: { file_path?: string; command?: string } }
+interface ResearchToolUse { type: string; name: string; input: { file_path?: string; command?: string; content?: string } }
 interface ResearchEntry extends TranscriptEntry { message?: { model?: string; content?: string | ResearchToolUse[] } }
 interface ResearchHandoff { skill: string; outputs: { business_paths: string[] } }
 
@@ -1000,10 +1000,11 @@ describe('stage 3: prep', () => {
     test('the recorded S4 Step 7 AREA FACTS block preserves the allocator output', () => {
       const rec: RecordedSession = localSession('04-s4-prep');
       const logPath: string = readJson<{ outputs: { log_path: string } }>(path.join(rec.dir, 'handoff.json')).outputs.log_path;
-      const logWrite: string = toolUsesOf(rec)
-        .filter(({ name }) => name === 'Bash')
-        .map(({ input }) => input.command ?? '')
-        .find((command) => command.split('\n', 1)[0].includes(logPath.slice(1))) ?? '';
+      const logWrite: string = toolUsesOf(rec).flatMap(({ name, input }) => {
+        if (name === 'Write' && input.file_path?.endsWith(logPath) && input.content !== undefined) return [input.content];
+        if (name === 'Bash' && input.command?.split('\n', 1)[0].includes(logPath.slice(1))) return [input.command];
+        return [];
+      }).at(-1) ?? '';
       const areaFacts: string = logWrite.split(/^#{1,6} /m)
         .find((section) => section.split('\n', 1)[0].trim().toUpperCase() === 'AREA FACTS') ?? '';
       const lines: string[] = areaFacts.split('\n').filter((line) => /^(SERVICE_ENTRY|ALLOCATED|EXHAUSTED|UNRESEARCHED) /.test(line));
