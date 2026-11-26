@@ -1099,7 +1099,7 @@ describe('stage 3: prep', () => {
   });
 
   // Replays the SAB capture (capture-local.ts --case sab): S1 research on the
-  // service_areas counties, then S2 prep create on the three-page SAB IA.
+  // service_areas counties, then S2 prep create with their SAB landing page.
   describe('area_facts for SAB service-area pages (replayed SAB research and prep)', () => {
     const SAB_REC: string = path.join(import.meta.dir, 'fixtures', 'client-voice-spine', 'local', 'sab-recording');
     const SAB_SPECS: string = path.join(SAB_REC, 'snapshots', 's2', 'unit-specs');
@@ -1120,7 +1120,7 @@ describe('stage 3: prep', () => {
       if (county === undefined) throw new Error(`${spec.unit_id}: route ${spec.route} names no service area`);
       return county;
     };
-    const areaPages = memoized((): SabSpec[] => sabSpecs().filter((spec) => spec.unit_type === 'location-page'));
+    const areaPages = memoized((): SabSpec[] => sabSpecs().filter((spec) => spec.unit_type === 'location-page' && spec.route !== '/service-areas/'));
 
     test('S1 saves one null-location place per service area, each with research entries', () => {
       const facts: LocalFacts = sabFacts();
