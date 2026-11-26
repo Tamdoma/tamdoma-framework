@@ -239,6 +239,7 @@ const MEASURED_CASES: Array<{
   { name: "desktop header passes a collapsed toggle", state: "header", width: 1024, measured: { form: "collapsed", wrapped: false, broken_labels: 0, overflow_px: 0, links: 0, rows: 0 }, failures: [] },
   { name: "desktop header wrapped", state: "header", width: 1440, measured: { ...PASSING_DESKTOP_HEADER, wrapped: true, rows: 2 }, failures: ["wrapped"] },
   { name: "desktop header broken label", state: "header", width: 1440, measured: { ...PASSING_DESKTOP_HEADER, broken_labels: 1 }, failures: ["broken_labels"] },
+  { name: "desktop header missing broken_labels needs recapture", state: "header", width: 1440, measured: { ...PASSING_DESKTOP_HEADER, broken_labels: undefined }, failures: ["missing field: broken_labels"] },
   { name: "desktop header overflow", state: "header", width: 1440, measured: { ...PASSING_DESKTOP_HEADER, overflow_px: 9 }, failures: ["overflow_px"] },
   { name: "desktop header no nav", state: "header", width: 1440, measured: { form: "none", wrapped: false, broken_labels: 0, overflow_px: 0, links: 0, rows: 0 }, failures: ["form"] },
   { name: "desktop header bar plus toggle", state: "header", width: 1440, measured: { ...PASSING_DESKTOP_HEADER, form: "both" }, failures: ["form"] },
