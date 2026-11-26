@@ -3,7 +3,7 @@
   "site_id": "site-1",
   "build_record_hash": "8a7e68db978e4ab2b219be8d0dbcc9c2e2a08894815f35233ec9bbdf5c31fc51",
   "dist_tree_hash": "cca49177e54f3b49eedb526cdbf66ba036d003c0aa44a3e1e00b67beb9ee9152",
-  "measurement_hash": "5b6d98e463b8c95903e4cb3566db090a040fdafa3e93c068f8fd305c8f475a73",
+  "measurement_hash": "d1730e3bd93f13068ccf17b08cfda1e312a46426770f1a578a1e4a5b29105e37",
   "pages": [
     {
       "url_path": "/",
@@ -63,22 +63,6 @@
           "state": "header",
           "png": "home-1440-header.png",
           "measured_json": "home-1440-header.json",
-          "png_sha256": "af3b41b4fb3a89058cd4f1d981f8a015c1c3307557610f59131061adef9b8f41"
-        },
-        {
-          "width": 1024,
-          "height": 800,
-          "state": "nav-groups",
-          "png": "home-1024-nav-groups.png",
-          "measured_json": "home-1024-nav-groups.json",
-          "png_sha256": "7c521bebfaf19d49bfe9175b082924d1e3dc454bc49bd22723e21ee502d835db"
-        },
-        {
-          "width": 1440,
-          "height": 800,
-          "state": "nav-groups",
-          "png": "home-1440-nav-groups.png",
-          "measured_json": "home-1440-nav-groups.json",
           "png_sha256": "af3b41b4fb3a89058cd4f1d981f8a015c1c3307557610f59131061adef9b8f41"
         }
       ]
@@ -212,20 +196,6 @@
           "png": "404-1440.png",
           "measured_json": "404-1440.json",
           "png_sha256": "5b3de06d0cdd8e4fe9f4d10dc8b827d9dca70ec75485953a16fb2a4a366764a3"
-        }
-      ]
-    },
-    {
-      "url_path": "/tucson-s1-areas/downtown",
-      "page_kind": "service",
-      "captures": [
-        {
-          "width": 1440,
-          "height": 800,
-          "state": "scrolled",
-          "png": "tucson-s1-areas-downtown-1440-scrolled.png",
-          "measured_json": "tucson-s1-areas-downtown-1440-scrolled.json",
-          "png_sha256": "1196bae4c481c29e92e854895e64f5c1051e941a7fea9a92d87653c3d24c8782"
         }
       ]
     }

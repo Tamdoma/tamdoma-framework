@@ -3,7 +3,7 @@
   "site_id": "site-2",
   "build_record_hash": "1b17858c29bd9ecda8523b743a5916606ec7359d1971d940a56794bedac35874",
   "dist_tree_hash": "a2c31872f640ead2b91b2950292eb6a65043e8b0a1acf6c1090fe499030ad1e5",
-  "measurement_hash": "5b6d98e463b8c95903e4cb3566db090a040fdafa3e93c068f8fd305c8f475a73",
+  "measurement_hash": "d1730e3bd93f13068ccf17b08cfda1e312a46426770f1a578a1e4a5b29105e37",
   "pages": [
     {
       "url_path": "/",
@@ -63,22 +63,6 @@
           "state": "header",
           "png": "home-1440-header.png",
           "measured_json": "home-1440-header.json",
-          "png_sha256": "bc0b95c32c2a3d6e11ba98a421983d0dd2958d556d6ba62bb0df5632868dc6f7"
-        },
-        {
-          "width": 1024,
-          "height": 800,
-          "state": "nav-groups",
-          "png": "home-1024-nav-groups.png",
-          "measured_json": "home-1024-nav-groups.json",
-          "png_sha256": "12e6133c53cced2d25bfb0cd73cbf99c39ae9ac7505ba0d59912afad14706e52"
-        },
-        {
-          "width": 1440,
-          "height": 800,
-          "state": "nav-groups",
-          "png": "home-1440-nav-groups.png",
-          "measured_json": "home-1440-nav-groups.json",
           "png_sha256": "bc0b95c32c2a3d6e11ba98a421983d0dd2958d556d6ba62bb0df5632868dc6f7"
         }
       ]
@@ -212,20 +196,6 @@
           "png": "404-1440.png",
           "measured_json": "404-1440.json",
           "png_sha256": "8e0cae7a20f0c523ebd4e1edef4a3c70400324e86d68a079e7d8e5f1d0c19cef"
-        }
-      ]
-    },
-    {
-      "url_path": "/mesa-s2-areas/downtown",
-      "page_kind": "service",
-      "captures": [
-        {
-          "width": 1440,
-          "height": 800,
-          "state": "scrolled",
-          "png": "mesa-s2-areas-downtown-1440-scrolled.png",
-          "measured_json": "mesa-s2-areas-downtown-1440-scrolled.json",
-          "png_sha256": "52e03eae1fa1be5604e0bb34471ef2c625f2d4c933a413ffc0a81b778376dbcc"
         }
       ]
     }

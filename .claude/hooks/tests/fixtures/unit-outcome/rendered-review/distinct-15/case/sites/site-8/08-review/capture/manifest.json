@@ -3,7 +3,7 @@
   "site_id": "site-8",
   "build_record_hash": "e05c9b06cb85ed5197996a3a2f4c3c275b767c6886c7ed2dd5ad6c3e74ae0d1b",
   "dist_tree_hash": "3c85db41c84095e303e9be3bdf927df6fa058506c7c8cf65feb04feba4ae1fed",
-  "measurement_hash": "5b6d98e463b8c95903e4cb3566db090a040fdafa3e93c068f8fd305c8f475a73",
+  "measurement_hash": "d1730e3bd93f13068ccf17b08cfda1e312a46426770f1a578a1e4a5b29105e37",
   "pages": [
     {
       "url_path": "/",
@@ -63,22 +63,6 @@
           "state": "header",
           "png": "home-1440-header.png",
           "measured_json": "home-1440-header.json",
-          "png_sha256": "fdbdf41b26426f0938e3170b9168c5391a32958884a97f0d72eab9bf240e7e06"
-        },
-        {
-          "width": 1024,
-          "height": 800,
-          "state": "nav-groups",
-          "png": "home-1024-nav-groups.png",
-          "measured_json": "home-1024-nav-groups.json",
-          "png_sha256": "40b7bf385a9ddd1bdf6212ba2d669a4e93c36081066f2e640e1480ae31940183"
-        },
-        {
-          "width": 1440,
-          "height": 800,
-          "state": "nav-groups",
-          "png": "home-1440-nav-groups.png",
-          "measured_json": "home-1440-nav-groups.json",
           "png_sha256": "fdbdf41b26426f0938e3170b9168c5391a32958884a97f0d72eab9bf240e7e06"
         }
       ]
@@ -212,20 +196,6 @@
           "png": "404-1440.png",
           "measured_json": "404-1440.json",
           "png_sha256": "9b4db103271499e459813dae6ab69078b4e2a3e0c206abc38f10b32c77d67b92"
-        }
-      ]
-    },
-    {
-      "url_path": "/goodyear-s8-areas/downtown",
-      "page_kind": "service",
-      "captures": [
-        {
-          "width": 1440,
-          "height": 800,
-          "state": "scrolled",
-          "png": "goodyear-s8-areas-downtown-1440-scrolled.png",
-          "measured_json": "goodyear-s8-areas-downtown-1440-scrolled.json",
-          "png_sha256": "d26b20275a6371ee28fdd502b1b5f18d7ac66aa3f1ae7a3f52862ec5436d040c"
         }
       ]
     }

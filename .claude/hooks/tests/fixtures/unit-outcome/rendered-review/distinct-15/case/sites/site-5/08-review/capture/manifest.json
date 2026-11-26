@@ -3,7 +3,7 @@
   "site_id": "site-5",
   "build_record_hash": "86fa41068b09f768c436084adae1b2f503715b4f275d1a3f48bf8d8b21aecb1f",
   "dist_tree_hash": "7c6386a5549a452533687c24850f2e476922a63b6bc0c31e36e8f473ad982b54",
-  "measurement_hash": "5b6d98e463b8c95903e4cb3566db090a040fdafa3e93c068f8fd305c8f475a73",
+  "measurement_hash": "d1730e3bd93f13068ccf17b08cfda1e312a46426770f1a578a1e4a5b29105e37",
   "pages": [
     {
       "url_path": "/",
@@ -71,22 +71,6 @@
           "state": "header",
           "png": "home-1440-header.png",
           "measured_json": "home-1440-header.json",
-          "png_sha256": "d4051625ed875928c0e3ce7d4d2e0283139105e58ab669f2d2054c3305931fac"
-        },
-        {
-          "width": 1024,
-          "height": 800,
-          "state": "nav-groups",
-          "png": "home-1024-nav-groups.png",
-          "measured_json": "home-1024-nav-groups.json",
-          "png_sha256": "47790caeba928b6c2330ed77089ed6711ed9bd869c071f80558babb6e72596ca"
-        },
-        {
-          "width": 1440,
-          "height": 800,
-          "state": "nav-groups",
-          "png": "home-1440-nav-groups.png",
-          "measured_json": "home-1440-nav-groups.json",
           "png_sha256": "d4051625ed875928c0e3ce7d4d2e0283139105e58ab669f2d2054c3305931fac"
         }
       ]
