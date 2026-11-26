@@ -26,8 +26,11 @@ import { activateRunRoot, copyTree, linkOrSandboxClaude, writeHomeDisplay, type 
 import { CHAIN_SITE_PACKAGES } from '../../../workspaces/seo/satellite-network/test/run-fixture-network';
 import { parse as parseHtml } from 'node-html-parser';
 import { runMain } from './run-in-process';
+import { mutateHookStateStrict, type SkillDispatch } from '../../../hooks/infrastructure/hook-state';
 import { readLogFacts } from '../../../hooks/infrastructure/log-facts';
-import { resetWorkspaceCache } from '../../../hooks/infrastructure/paths';
+import { normalizeRepoRelative, resetWorkspaceCache } from '../../../hooks/infrastructure/paths';
+import { completeDispatchResult } from '../../../hooks/posttool/skill-completion';
+import type { ParsedHandoff } from '../../../hooks/types';
 import { checkChromeRepeat } from '../../test-audit-satellite-network/scripts/chrome-repeat';
 import { FINDING_RECORDS } from '../scripts/finding-records';
 import type { Payload } from '../../test-audit-satellite-network/scripts/audit-core';
@@ -9783,9 +9786,8 @@ describe('internal body links resolve against the sitemap routes', () => {
 // script-outcome-sidecar: the script's outcome lives only in the sidecar; an
 // agent-style edit of the log body cannot touch it. The chain is the real
 // one: verify-network writes sidecar + frontmatter-less log, the agent edit
-// appends residue-shaped text and a HALT line, and batch-lane repair still
-// dispatches. Deleting the sidecar re-blocks the same edit, proving the lane
-// keys on the sidecar and not on a dropped guard.
+// appends residue-shaped text and a HALT line, and repair and completion
+// still pass. Deleting the sidecar re-blocks the same edit in the repair lane.
 describe('script-outcome-sidecar', () => {
   test('sidecar chain: verify writes the sidecar; an agent body edit cannot stop repair dispatch', async () => {
     const repo = makeRepo();
@@ -9804,6 +9806,15 @@ describe('script-outcome-sidecar', () => {
       { slug: 'page-02', kind: 'article' }
     ]);
     const handoff = writeGateHandoff(repo);
+    const gateHandoff: ParsedHandoff = {
+      ...(JSON.parse(fs.readFileSync(handoff, 'utf8')) as Pick<ParsedHandoff, 'id' | 'blueprint' | 'phase' | 'outputs'>),
+      skill: 'write-satellite-content',
+      mode: 'blueprint',
+      route: 'verify',
+      inputs: {}
+    };
+    writeJson(handoff, gateHandoff);
+    const openedAt: number = Date.now();
 
     const run = await runVerify(repo, handoff);
     expect(run.code, 'exit ' + run.code + ': ' + run.stderr + run.stdout).toBe(0);
@@ -9845,6 +9856,24 @@ describe('script-outcome-sidecar', () => {
     ]);
     expect(repairRun.code, 'batch-lane repair dispatches despite the body edit: ' + repairRun.stderr + repairRun.stdout).toBe(0);
     expect(fs.readdirSync(handoffDir).filter((f) => f.endsWith('.json')).length).toBeGreaterThan(0);
+
+    const completion: RunResult = await runMain((): number => {
+      const dispatch: SkillDispatch = {
+        session_id: 'verify-sidecar-session',
+        skill: gateHandoff.skill,
+        handoff_path: handoff,
+        log_path: gateHandoff.outputs.log_path,
+        window_key: normalizeRepoRelative(handoff),
+        opened_at: openedAt
+      };
+      mutateHookStateStrict((state) => {
+        state.skill_dispatches = { ...state.skill_dispatches, [dispatch.window_key]: dispatch };
+      });
+      expect(completeDispatchResult(dispatch, { skillName: dispatch.skill, argsPath: handoff, handoff: gateHandoff }))
+        .toMatchObject({ outcome: 'passed', log: dispatch.log_path });
+      return 0;
+    }, [], { repoRoot: repo.root, specRoot: path.join(repo.root, '.spec') });
+    expect(completion.code, completion.stderr).toBe(0);
 
     // Negative control: with the sidecar deleted the same edited log is the
     // #877 failure shape again — the lane must refuse.
