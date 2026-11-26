@@ -90,8 +90,8 @@ for (const args of [[], ["--overwrite"]]) {
   if (result.exitCode !== 1) {
     throw new Error("symlink .gitignore (" + args.join(" ") + "): expected exit 1, got " + String(result.exitCode) + " out=" + result.stdout.slice(0, 500));
   }
-  if (!result.stdout.includes(".gitignore")) {
-    throw new Error("symlink .gitignore refusal did not name the path: " + JSON.stringify(result.stdout.slice(0, 500)));
+  if (!result.stderr.includes(".gitignore")) {
+    throw new Error("symlink .gitignore refusal did not name the path: " + JSON.stringify(result.stderr.slice(0, 500)));
   }
   assertTreeUnchanged(dir, before, pair.pre);
   const st = lstatSync(path.join(dir, ".gitignore"));
@@ -120,8 +120,8 @@ for (const args of [[], ["--overwrite"]]) {
   if (result.exitCode !== 1) {
     throw new Error("dirty CLAUDE.md (" + args.join(" ") + "): expected exit 1, got " + String(result.exitCode) + " out=" + result.stdout.slice(0, 500));
   }
-  if (!result.stdout.includes("CLAUDE.md")) {
-    throw new Error("dirty CLAUDE.md refusal did not name the path: " + JSON.stringify(result.stdout.slice(0, 500)));
+  if (!result.stderr.includes("CLAUDE.md")) {
+    throw new Error("dirty CLAUDE.md refusal did not name the path: " + JSON.stringify(result.stderr.slice(0, 500)));
   }
   assertTreeUnchanged(dir, before, pair.pre);
   if (readFileSync(path.join(dir, "CLAUDE.md"), "utf8") !== planted) {
@@ -152,7 +152,7 @@ for (const args of [[], ["--overwrite"]]) {
   if (result.exitCode !== 1) {
     throw new Error("dirty bun.lock (" + args.join(" ") + "): expected exit 1, got " + String(result.exitCode) + " out=" + result.stdout.slice(0, 500));
   }
-  if (!result.stdout.includes("bun.lock")) {
+  if (!result.stderr.includes("bun.lock")) {
     throw new Error("dirty bun.lock refusal did not name the path: " + JSON.stringify(result.stdout.slice(0, 500)));
   }
   assertTreeUnchanged(dir, before, pair.pre);

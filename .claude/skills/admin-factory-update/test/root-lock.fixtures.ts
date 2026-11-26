@@ -201,7 +201,7 @@ const trustBlock = (lock: string): string => {
   if (result.exitCode !== 1) {
     throw new Error("missing-dep run: expected exit 1, got " + String(result.exitCode) + " out=" + result.stdout.slice(0, 500));
   }
-  const combined: string = result.stdout + result.stderr;
+  const combined: string = result.stderr;
   if (!combined.includes("sharp")) {
     throw new Error("missing-dep output lacks bun stderr detail: " + JSON.stringify(combined.slice(0, 800)));
   }
@@ -235,8 +235,8 @@ const trustBlock = (lock: string): string => {
   if (result.exitCode !== 1) {
     throw new Error("file: spec run: expected exit 1, got " + String(result.exitCode) + " out=" + result.stdout.slice(0, 500));
   }
-  if (!result.stdout.includes("file:./vendor/localdep")) {
-    throw new Error("file: refusal did not name the spec: " + JSON.stringify(result.stdout.slice(0, 500)));
+  if (!result.stderr.includes("file:./vendor/localdep")) {
+    throw new Error("file: refusal did not name the spec: " + JSON.stringify(result.stderr.slice(0, 500)));
   }
   assertTreeUnchanged(dir, before, pair.pre);
   assertMarker(dir, pair.oldReleaseSha);
@@ -261,7 +261,7 @@ const trustBlock = (lock: string): string => {
   if (result.exitCode !== 1) {
     throw new Error("engines run: expected exit 1, got " + String(result.exitCode) + " out=" + result.stdout.slice(0, 500));
   }
-  if (!result.stdout.includes("engines.bun")) {
+  if (!result.stderr.includes("engines.bun")) {
     throw new Error("engines refusal missing detail: " + JSON.stringify(result.stdout.slice(0, 500)));
   }
   assertTreeUnchanged(dir, before, pair.pre);
@@ -286,7 +286,7 @@ const trustBlock = (lock: string): string => {
   if (result.exitCode !== 1) {
     throw new Error("no-lock engines run: expected exit 1, got " + String(result.exitCode) + " out=" + result.stdout.slice(0, 500));
   }
-  if (!result.stdout.includes("engines.bun")) {
+  if (!result.stderr.includes("engines.bun")) {
     throw new Error("no-lock engines refusal missing detail: " + JSON.stringify(result.stdout.slice(0, 500)));
   }
   const forced = runRunner(dir, ["--overwrite"]);

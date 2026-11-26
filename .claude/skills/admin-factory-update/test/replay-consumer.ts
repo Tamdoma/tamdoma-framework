@@ -592,7 +592,7 @@ const runAdoption = (scratch: Scratch, release: Release, owned: readonly string[
   const beforeHead = git(scratch.dir, ["rev-parse", "HEAD"]);
   const beforeInv = snapshotInventory(scratch.dir);
   const stop = spawnUpdater(NEW_RUNNER, scratch.dir, [], SPAWN_TIMEOUT_MS);
-  const stopList = stop.stdout;
+  const stopList = stop.stderr;
   const stopLines = stopList.split(NL);
   const empty: AdoptionResult = { ok: false, stopExit: stop.exitCode, stopList, discovered, wranglerBefore, wranglerAfter: null, overwriteExit: null, commitBody: "", detail: "" };
   if (stop.exitCode !== 2) {

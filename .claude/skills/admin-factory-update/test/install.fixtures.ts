@@ -149,9 +149,12 @@ const installedVersion = (consumerDir: string, dep: string): string => {
   if (result.exitCode !== 1) {
     throw new Error("expected exit 1, got " + String(result.exitCode) + " out=" + result.stdout.slice(0, 500));
   }
+  if (result.stdout !== "") {
+    throw new Error("failed install: non-empty stdout: " + JSON.stringify(result.stdout.slice(0, 500)));
+  }
   const recoveryLine = "git diff --cached --name-only -z | git --literal-pathspecs restore --source=HEAD --staged --worktree --pathspec-from-file=- --pathspec-file-nul";
-  if (!result.stdout.includes(recoveryLine)) {
-    throw new Error("output missing recovery line: " + JSON.stringify(result.stdout.slice(0, 500)));
+  if (!result.stderr.includes(recoveryLine)) {
+    throw new Error("output missing recovery line: " + JSON.stringify(result.stderr.slice(0, 500)));
   }
   // The marker is protected: checkout never touches it, so the old SHA stays.
   assertMarker(pair.consumerDir, pair.oldReleaseSha);

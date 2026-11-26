@@ -108,7 +108,7 @@ const red = runRunner(consumerDir, []);
 if (red.exitCode !== 1) {
   throw new Error("expected red exit 1, got " + String(red.exitCode) + " out=" + red.stdout.slice(0, 500));
 }
-if (!red.stdout.includes("genesis")) {
+if (!red.stderr.includes("genesis")) {
   throw new Error("red run did not fail on unreachable genesis: " + JSON.stringify(red.stdout.slice(0, 500)));
 }
 assertTreeUnchanged(consumerDir, beforeRed, pair.pre);

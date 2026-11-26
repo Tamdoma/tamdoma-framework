@@ -37,7 +37,7 @@ type MarkerRead = { installed: string; hasMarker: boolean };
 export type TreeEntry = { path: string; mode: string; blob: string };
 export type Tree = ReadonlyMap<string, TreeEntry>;
 export type Operation = { kind: "write"; path: string } | { kind: "remove"; path: string };
-export type Refusal = { path: string; reason: "file-dir-clash" | "consumer-path" | "unmatched-overlap" | "dirty" | "reserved" };
+export type Refusal = { path: string; reason: "file-dir-clash" | "unmatched-overlap" | "dirty" | "reserved" };
 export type UpdatePlan = { operations: Operation[]; localEdits: string[]; unresolvedRetired: string[]; refusals: Refusal[] };
 export type PlanInput = { head: Tree; incoming: Tree; installed: Tree | null; shipped: ReadonlySet<string> | null; excluded: ReadonlySet<string> };
 export type Worktree = { tracked: ReadonlySet<string>; untracked: ReadonlySet<string>; ignored: ReadonlySet<string>; dirty: ReadonlySet<string>; types: ReadonlyMap<string, "file" | "dir" | "symlink"> };
@@ -56,8 +56,8 @@ const outLine = (message: string): void => {
 };
 // A function declaration, not an arrow: tsc only treats calls to
 // declaration-form never-functions as terminating for control flow.
+// Every failure line goes to stderr exactly once; stdout stays exit-0 output.
 function failBoth(message: string, code: number): never {
-  process.stdout.write(message + NL);
   process.stderr.write(message + NL);
   process.exit(code);
 }
@@ -348,7 +348,9 @@ export const ownedPaths = (input: { installed: Tree | null; head: Tree; incoming
   }
   return owned;
 };
-// Per-path rows tested in order, consumer-path before any equality test.
+// Per-path rows tested in order: equality first, then clean add, then
+// write with a local edit whenever HEAD and installed differ, an absent
+// HEAD entry matching only an absent installed entry.
 export const planUpdate = (input: PlanInput): UpdatePlan => {
   const owned: Set<string> = ownedPaths({ installed: input.installed, head: input.head, incoming: input.incoming, excluded: input.excluded });
   const refusals: Refusal[] = [];
@@ -390,10 +392,6 @@ export const planUpdate = (input: PlanInput): UpdatePlan => {
       refusals.push({ path: p, reason: "unmatched-overlap" });
       continue;
     }
-    if (h !== undefined && i === undefined && n !== undefined) {
-      refusals.push({ path: p, reason: "consumer-path" });
-      continue;
-    }
     if (n !== undefined && h !== undefined && entriesEqual(h, n)) {
       continue;
     }
@@ -401,9 +399,9 @@ export const planUpdate = (input: PlanInput): UpdatePlan => {
       operations.push({ kind: "write", path: p });
       continue;
     }
-    if (n !== undefined && i !== undefined) {
+    if (n !== undefined) {
       operations.push({ kind: "write", path: p });
-      if (h === undefined || !entriesEqual(h, i)) {
+      if (h === undefined || i === undefined || !entriesEqual(h, i)) {
         localEdits.push(p);
       }
       continue;
@@ -735,10 +733,11 @@ const diskText = (cwd: string, rel: string): string | null => {
 const runInstall = (cwd: string): void => {
   const nm: string = path.join(cwd, "node_modules");
   rmSync(nm, { recursive: true, force: true });
-  const result = spawnSync("bun", ["install", "--frozen-lockfile"], {
+  const result: SpawnSyncReturns<string> = spawnSync("bun", ["install", "--frozen-lockfile"], {
     cwd: cwd,
-    stdio: "inherit",
-    encoding: "utf8"
+    stdio: ["inherit", "pipe", "pipe"],
+    encoding: "utf8",
+    maxBuffer: GIT_MAX_BUFFER
   });
   if (result.error !== undefined) {
     rmSync(nm, { recursive: true, force: true });
@@ -747,9 +746,13 @@ const runInstall = (cwd: string): void => {
   }
   const code: number | null = result.status;
   if (code !== 0) {
+    process.stderr.write(result.stdout);
+    process.stderr.write(result.stderr);
     rmSync(nm, { recursive: true, force: true });
     failBoth("bun install failed (exit " + String(code) + ")" + NL + RECOVERY_COMMAND, 1);
   }
+  process.stdout.write(result.stdout);
+  process.stderr.write(result.stderr);
 };
 const writeMarker = (cwd: string, incoming: string): void => {
   const full: string = path.join(cwd, MARKER_PATH);
@@ -811,14 +814,44 @@ const runReleaseRunner = (cwd: string, incoming: string, incomingTree: Tree): vo
       mkdirSync(path.dirname(target), { recursive: true });
       writeFileSync(target, text, "utf8");
     }
-    outLine("Running the release updater from " + incoming + ".");
-    const child = spawnSync(process.execPath, [path.join(dir, RUNNER_FILE)].concat(process.argv.slice(2)), {
+    // The parent enforces decision 3a at the delegation boundary: the
+    // banner's stream depends on the outcome, so nothing is written before
+    // the child exits. Older children write failure text to both streams,
+    // so on a non-zero exit stdout is filtered against the captured stderr
+    // instead of forwarded verbatim: mirrored copies would duplicate the
+    // failure text, and writing any of it to stdout would break the empty
+    // stdout contract. stdin is inherited so a delegated install reads the
+    // caller's input.
+    const child: SpawnSyncReturns<string> = spawnSync(process.execPath, [path.join(dir, RUNNER_FILE)].concat(process.argv.slice(2)), {
       cwd: cwd,
-      stdio: "inherit",
+      stdio: ["inherit", "pipe", "pipe"],
+      encoding: "utf8",
+      maxBuffer: GIT_MAX_BUFFER,
       env: { ...process.env, [RELEASE_RUNNER_ENV]: incoming },
     });
     if (child.error !== undefined) {
       failBoth("Release updater failed to start: " + child.error.message, 1);
+    }
+    const banner: string = "Running the release updater from " + incoming + "." + NL;
+    if (child.status === 0) {
+      process.stdout.write(banner);
+      process.stdout.write(child.stdout);
+      process.stderr.write(child.stderr);
+    } else {
+      process.stderr.write(banner);
+      // Mirrored-generation children write failure text to both streams,
+      // so stdout lines already present in stderr are dropped as duplicates
+      // while stdout-unique diagnostics are forwarded once, ahead of the
+      // stderr body they preceded in stream order.
+      const stderrLines: Set<string> = new Set<string>(child.stderr.split(NL));
+      const stdoutLines: string[] = child.stdout.split(NL);
+      const stdoutBody: readonly string[] = stdoutLines[stdoutLines.length - 1] === "" ? stdoutLines.slice(0, -1) : stdoutLines;
+      for (const line of stdoutBody) {
+        if (!stderrLines.has(line)) {
+          process.stderr.write(line + NL);
+        }
+      }
+      process.stderr.write(child.stderr);
     }
     process.exitCode = child.status === null ? 1 : child.status;
   } finally {
@@ -1172,7 +1205,6 @@ try {
   }
 } catch (error) {
   const message: string = error instanceof Error ? error.message : String(error);
-  process.stdout.write("Error: " + message + NL);
   process.stderr.write("Error: " + message + NL);
   process.exit(1);
 }

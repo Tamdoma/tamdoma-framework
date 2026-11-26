@@ -95,8 +95,8 @@ const readPkg = (dir: string): Record<string, unknown> => JSON.parse(readFileSyn
   if (plain.exitCode !== 1) {
     throw new Error("consumer type/engines: expected exit 1, got " + String(plain.exitCode) + " out=" + plain.stdout.slice(0, 500));
   }
-  if (!plain.stdout.includes("type") || !plain.stdout.includes("engines")) {
-    throw new Error("type/engines refusal missing detail: " + JSON.stringify(plain.stdout.slice(0, 500)));
+  if (!plain.stderr.includes("type") || !plain.stderr.includes("engines")) {
+    throw new Error("type/engines refusal missing detail: " + JSON.stringify(plain.stderr.slice(0, 500)));
   }
   const forced = runRunner(dir, ["--overwrite"]);
   if (forced.exitCode !== 1) {
@@ -146,8 +146,8 @@ const readPkg = (dir: string): Record<string, unknown> => JSON.parse(readFileSyn
   if (result.exitCode !== 1) {
     throw new Error("missing type/engines: expected exit 1, got " + String(result.exitCode) + " out=" + result.stdout.slice(0, 500));
   }
-  if (!result.stdout.includes("type") || !result.stdout.includes("engines")) {
-    throw new Error("missing-fields refusal missing detail: " + JSON.stringify(result.stdout.slice(0, 500)));
+  if (!result.stderr.includes("type") || !result.stderr.includes("engines")) {
+    throw new Error("missing-fields refusal missing detail: " + JSON.stringify(result.stderr.slice(0, 500)));
   }
   assertTreeUnchanged(dir, before, pair.pre);
   assertMarker(dir, pair.oldReleaseSha);
@@ -167,8 +167,8 @@ const readPkg = (dir: string): Record<string, unknown> => JSON.parse(readFileSyn
   if (result.exitCode !== 1) {
     throw new Error("dropped package.json: expected exit 1, got " + String(result.exitCode) + " out=" + result.stdout.slice(0, 500));
   }
-  if (!result.stdout.includes("package.json")) {
-    throw new Error("dropped package.json refusal did not name the path: " + JSON.stringify(result.stdout.slice(0, 500)));
+  if (!result.stderr.includes("package.json")) {
+    throw new Error("dropped package.json refusal did not name the path: " + JSON.stringify(result.stderr.slice(0, 500)));
   }
   assertTreeUnchanged(dir, before, pair.pre);
   assertMarker(dir, pair.oldReleaseSha);
@@ -192,7 +192,7 @@ const readPkg = (dir: string): Record<string, unknown> => JSON.parse(readFileSyn
   if (result.exitCode !== 1) {
     throw new Error("dropped bun.lock: expected exit 1, got " + String(result.exitCode) + " out=" + result.stdout.slice(0, 500));
   }
-  if (!result.stdout.includes("bun.lock")) {
+  if (!result.stderr.includes("bun.lock")) {
     throw new Error("dropped bun.lock refusal did not name the path: " + JSON.stringify(result.stdout.slice(0, 500)));
   }
   assertTreeUnchanged(dir, before, pair.pre);

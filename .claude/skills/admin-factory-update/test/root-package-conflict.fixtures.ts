@@ -44,8 +44,8 @@ const readPkg = (dir: string): Record<string, unknown> => JSON.parse(readFileSyn
   if (stopped.exitCode !== 2) {
     throw new Error("both-changed: expected exit 2, got " + String(stopped.exitCode) + " out=" + stopped.stdout.slice(0, 500));
   }
-  if (!stopped.stdout.includes("package.json scripts.build") || !stopped.stdout.includes(SEED_LINE)) {
-    throw new Error("both-changed stop missing key or seed line: " + JSON.stringify(stopped.stdout.slice(0, 500)));
+  if (!stopped.stderr.includes("package.json scripts.build") || !stopped.stderr.includes(SEED_LINE)) {
+    throw new Error("both-changed stop missing key or seed line: " + JSON.stringify(stopped.stderr.slice(0, 500)));
   }
   assertTreeUnchanged(dir, before, pair.pre);
   const done = runRunner(dir, ["--overwrite"]);
@@ -83,10 +83,10 @@ const readPkg = (dir: string): Record<string, unknown> => JSON.parse(readFileSyn
   if (plain.exitCode !== 1) {
     throw new Error("newly claimed: expected exit 1, got " + String(plain.exitCode) + " out=" + plain.stdout.slice(0, 500));
   }
-  if (!plain.stdout.includes("scripts.lint")) {
-    throw new Error("newly claimed refusal did not name the key: " + JSON.stringify(plain.stdout.slice(0, 500)));
+  if (!plain.stderr.includes("scripts.lint")) {
+    throw new Error("newly claimed refusal did not name the key: " + JSON.stringify(plain.stderr.slice(0, 500)));
   }
-  const claimLine: string | undefined = plain.stdout.split(NL).filter((l) => l.startsWith("refusal:"))[0];
+  const claimLine: string | undefined = plain.stderr.split(NL).filter((l) => l.startsWith("refusal:"))[0];
   if (claimLine === undefined || !claimLine.startsWith("refusal: package.json scripts.lint ") || !claimLine.includes(OWNED_NAME) || !claimLine.includes(SCRIPT_ROUTES)) {
     throw new Error("newly claimed refusal missing key, ownership or routes: " + JSON.stringify(claimLine));
   }

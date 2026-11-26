@@ -28,7 +28,7 @@ Default ref is `tamdomasource/release`. Exits are 0 done or no-op, 2 stopped wit
 
 ## Stopped runs
 
-Exit 2 prints the owned paths changed since the installed release plus `Run /seed-issue with the diff, then rerun with --overwrite`. Send the diff first so the fix lands upstream, then rerun with `--overwrite`.
+Exit 2 prints the owned paths changed since the installed release plus `Run /seed-issue with the diff, then rerun with --overwrite`. The list includes consumer files at paths the release newly ships; `--overwrite` takes the release version of those too. Send the diff first so the fix lands upstream, then rerun with `--overwrite`.
 
 When an update removes a root dependency the site itself uses, restore the site's own version spec from the site's history before it was changed to the release's value, then run `bun install`.
 

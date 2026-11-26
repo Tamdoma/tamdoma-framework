@@ -73,7 +73,7 @@ export const git = (cwd: string, args: readonly string[], env?: NodeJS.ProcessEn
 
 export type RunResult = { exitCode: number; stdout: string; stderr: string };
 
-const spawnRunner = (script: string, cwd: string, args: readonly string[], opts?: { env?: Record<string, string> }): RunResult => {
+const spawnRunner = (script: string, cwd: string, args: readonly string[], opts?: { env?: Record<string, string>; input?: string }): RunResult => {
   const env: NodeJS.ProcessEnv = { ...process.env };
   if (opts !== undefined && opts.env !== undefined) {
     for (const key of Object.keys(opts.env)) { env[key] = opts.env[key]; }
@@ -81,7 +81,7 @@ const spawnRunner = (script: string, cwd: string, args: readonly string[], opts?
   delete env["CLAUDE_PROJECT_DIR"];
   delete env["TAMDOMA_TEST_SPEC_ROOT"];
   delete env["CLAUDE_PATH"];
-  const result = spawnSync("bun", [script].concat(args as string[]), { cwd, env, encoding: "utf8", timeout: SPAWN_TIMEOUT_MS });
+  const result = spawnSync("bun", [script].concat(args as string[]), { cwd, env, encoding: "utf8", timeout: SPAWN_TIMEOUT_MS, input: opts === undefined ? undefined : opts.input });
   if (result.error !== undefined) {
     throw new Error("runner spawn failed for " + script + ": " + result.error.message);
   }
@@ -92,11 +92,11 @@ const spawnRunner = (script: string, cwd: string, args: readonly string[], opts?
   };
 };
 
-export const runRunner = (cwd: string, args: readonly string[], opts?: { env?: Record<string, string> }): RunResult => {
+export const runRunner = (cwd: string, args: readonly string[], opts?: { env?: Record<string, string>; input?: string }): RunResult => {
   return spawnRunner(RUNNER_PATH, cwd, args, opts);
 };
 
-export const runRunnerWithGenesis = (cwd: string, args: readonly string[], genesis: string, opts?: { env?: Record<string, string> }): RunResult => {
+export const runRunnerWithGenesis = (cwd: string, args: readonly string[], genesis: string, opts?: { env?: Record<string, string>; input?: string }): RunResult => {
   return spawnRunner(GENESIS_RUNNER_PATH, cwd, ["--genesis", genesis].concat(args as string[]), opts);
 };
 

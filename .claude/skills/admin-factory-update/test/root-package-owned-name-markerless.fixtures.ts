@@ -83,7 +83,7 @@ const assertReason = (label: string, line: string | undefined, key: string, rout
   if (result.exitCode !== 1) {
     throw new Error("markerless dep names: expected exit 1, got " + String(result.exitCode) + " out=" + result.stdout.slice(0, 500));
   }
-  const lines: string[] = refusalLines(result.stdout);
+  const lines: string[] = refusalLines(result.stderr);
   if (lines.length !== 2) {
     throw new Error("expected one refusal per owned dep name, got " + JSON.stringify(lines));
   }
@@ -109,7 +109,7 @@ const assertReason = (label: string, line: string | undefined, key: string, rout
   if (result.exitCode !== 1) {
     throw new Error("markerless script name: expected exit 1, got " + String(result.exitCode) + " out=" + result.stdout.slice(0, 500));
   }
-  const lines: string[] = refusalLines(result.stdout);
+  const lines: string[] = refusalLines(result.stderr);
   if (lines.length !== 1) {
     throw new Error("expected one refusal for the owned script name, got " + JSON.stringify(lines));
   }

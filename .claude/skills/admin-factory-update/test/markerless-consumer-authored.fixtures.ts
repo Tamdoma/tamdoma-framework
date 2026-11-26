@@ -36,7 +36,7 @@ const red = runRunner(consumerDir, []);
 if (red.exitCode !== 1) {
   throw new Error("expected red exit 1, got " + String(red.exitCode) + " out=" + red.stdout.slice(0, 500));
 }
-if (!red.stdout.includes("genesis")) {
+if (!red.stderr.includes("genesis")) {
   throw new Error("red run did not fail on unreachable genesis: " + JSON.stringify(red.stdout.slice(0, 500)));
 }
 assertTreeUnchanged(consumerDir, beforeRed, pair.pre);
@@ -47,14 +47,14 @@ const refused = runRunnerWithGenesis(consumerDir, [], pair.oldReleaseSha);
 if (refused.exitCode !== 1) {
   throw new Error("expected refusal exit 1, got " + String(refused.exitCode) + " out=" + refused.stdout.slice(0, 500));
 }
-if (!refused.stdout.includes(REL) || !refused.stdout.includes("unmatched-overlap")) {
+if (!refused.stderr.includes(REL) || !refused.stderr.includes("unmatched-overlap")) {
   throw new Error("refusal missing path or reason: " + JSON.stringify(refused.stdout.slice(0, 500)));
 }
 const overwritten = runRunnerWithGenesis(consumerDir, ["--overwrite"], pair.oldReleaseSha);
 if (overwritten.exitCode !== 1) {
   throw new Error("expected --overwrite refusal exit 1, got " + String(overwritten.exitCode) + " out=" + overwritten.stdout.slice(0, 500));
 }
-if (!overwritten.stdout.includes(REL) || !overwritten.stdout.includes("unmatched-overlap")) {
+if (!overwritten.stderr.includes(REL) || !overwritten.stderr.includes("unmatched-overlap")) {
   throw new Error("--overwrite refusal missing path or reason: " + JSON.stringify(overwritten.stdout.slice(0, 500)));
 }
 assertTreeUnchanged(consumerDir, before, pair.pre);

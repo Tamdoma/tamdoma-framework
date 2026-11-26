@@ -68,8 +68,8 @@ const INCOMING: string = claudeBlock("v2.0.1", "framework instructions v1" + NL)
     if (result.exitCode !== 1) {
       throw new Error("consumer-in-block (" + args.join(" ") + "): expected exit 1, got " + String(result.exitCode) + " out=" + result.stdout.slice(0, 500));
     }
-    if (!result.stdout.includes("move project text outside the TAMDOMA-FRAMEWORK markers")) {
-      throw new Error("consumer-in-block refusal missing move-outside fix: " + JSON.stringify(result.stdout.slice(0, 500)));
+    if (!result.stderr.includes("move project text outside the TAMDOMA-FRAMEWORK markers")) {
+      throw new Error("consumer-in-block refusal missing move-outside fix: " + JSON.stringify(result.stderr.slice(0, 500)));
     }
     assertTreeUnchanged(dir, before, pair.pre);
   }
@@ -95,8 +95,8 @@ const INCOMING: string = claudeBlock("v2.0.1", "framework instructions v1" + NL)
     if (result.exitCode !== 1) {
       throw new Error("emptied-block (" + args.join(" ") + "): expected exit 1, got " + String(result.exitCode) + " out=" + result.stdout.slice(0, 500));
     }
-    if (!result.stdout.includes("move project text outside the TAMDOMA-FRAMEWORK markers")) {
-      throw new Error("emptied-block refusal missing move-outside fix: " + JSON.stringify(result.stdout.slice(0, 500)));
+    if (!result.stderr.includes("move project text outside the TAMDOMA-FRAMEWORK markers")) {
+      throw new Error("emptied-block refusal missing move-outside fix: " + JSON.stringify(result.stderr.slice(0, 500)));
     }
     assertTreeUnchanged(dir, before, pair.pre);
   }
@@ -120,7 +120,7 @@ const INCOMING: string = claudeBlock("v2.0.1", "framework instructions v1" + NL)
   if (result.exitCode !== 1) {
     throw new Error("missing-end: expected exit 1, got " + String(result.exitCode) + " out=" + result.stdout.slice(0, 500));
   }
-  if (!result.stdout.includes("CLAUDE.md")) {
+  if (!result.stderr.includes("CLAUDE.md")) {
     throw new Error("missing-end refusal did not name CLAUDE.md: " + JSON.stringify(result.stdout.slice(0, 500)));
   }
   assertTreeUnchanged(dir, before, pair.pre);
@@ -144,7 +144,7 @@ const INCOMING: string = claudeBlock("v2.0.1", "framework instructions v1" + NL)
   if (result.exitCode !== 1) {
     throw new Error("duplicate-begin: expected exit 1, got " + String(result.exitCode) + " out=" + result.stdout.slice(0, 500));
   }
-  if (!result.stdout.includes("CLAUDE.md")) {
+  if (!result.stderr.includes("CLAUDE.md")) {
     throw new Error("duplicate-begin refusal did not name CLAUDE.md: " + JSON.stringify(result.stdout.slice(0, 500)));
   }
   assertTreeUnchanged(dir, before, pair.pre);

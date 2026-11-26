@@ -48,7 +48,7 @@ const red = runRunner(consumerDir, []);
 if (red.exitCode !== 1) {
   throw new Error("expected red exit 1, got " + String(red.exitCode) + " out=" + red.stdout.slice(0, 500));
 }
-if (!red.stdout.includes("genesis")) {
+if (!red.stderr.includes("genesis")) {
   throw new Error("red run did not fail on unreachable genesis: " + JSON.stringify(red.stdout.slice(0, 500)));
 }
 assertTreeUnchanged(consumerDir, beforeRed, pair.pre);
@@ -60,7 +60,7 @@ rmSync(shimDir, { recursive: true, force: true });
 if (result.exitCode !== 1) {
   throw new Error("expected install-failure exit 1, got " + String(result.exitCode) + " out=" + (result.stdout + result.stderr).slice(0, 500));
 }
-const output: string = result.stdout + result.stderr;
+const output: string = result.stderr;
 if (!output.includes("bun install failed")) {
   throw new Error("failure is not the forced install failure: " + JSON.stringify(output.slice(0, 500)));
 }

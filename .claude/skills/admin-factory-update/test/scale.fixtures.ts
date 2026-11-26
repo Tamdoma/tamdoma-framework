@@ -64,7 +64,7 @@ noE2BIG("local-edit", stopped);
 if (stopped.exitCode !== 2) {
   throw new Error("expected stop exit 2, got " + String(stopped.exitCode) + " out=" + stopped.stdout.slice(0, 500));
 }
-if (!stopped.stdout.split("\n").includes(edited)) {
+if (!stopped.stderr.split("\n").includes(edited)) {
   throw new Error("exit 2 output does not name " + edited + ": " + JSON.stringify(stopped.stdout.slice(0, 500)));
 }
 process.stdout.write("scale-edit-stop-ok\n");

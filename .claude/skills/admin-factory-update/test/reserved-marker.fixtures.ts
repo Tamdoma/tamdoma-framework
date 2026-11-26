@@ -25,7 +25,7 @@ const expectReservedRefusal = (label: string, dir: string, markerSha: string, ex
   if (result.exitCode !== 1) {
     throw new Error(label + ": expected exit 1, got " + String(result.exitCode) + " out=" + result.stdout.slice(0, 500));
   }
-  if (!result.stdout.split(NL).includes(expectedLine)) {
+  if (!result.stderr.split(NL).includes(expectedLine)) {
     throw new Error(label + ": missing " + JSON.stringify(expectedLine) + " in " + JSON.stringify(result.stdout.slice(0, 500)));
   }
   assertTreeUnchanged(dir, before, head);

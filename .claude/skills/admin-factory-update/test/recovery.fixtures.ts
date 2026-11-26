@@ -36,7 +36,7 @@ rmSync(shimDir, { recursive: true, force: true });
 if (run.exitCode !== 1) {
   throw new Error("expected exit 1, got " + String(run.exitCode) + " out=" + (run.stdout + run.stderr).slice(0, 500));
 }
-const output: string = run.stdout + run.stderr;
+const output: string = run.stderr;
 const command: string | undefined = output.split(NL).find((line: string): boolean => line.startsWith(RECOVERY_PREFIX));
 if (command === undefined) {
   throw new Error("recovery pipeline missing: " + JSON.stringify(output.slice(0, 500)));
