@@ -733,10 +733,10 @@ const diskText = (cwd: string, rel: string): string | null => {
 const runInstall = (cwd: string): void => {
   const nm: string = path.join(cwd, "node_modules");
   rmSync(nm, { recursive: true, force: true });
-  const result = spawnSync("bun", ["install", "--frozen-lockfile"], {
+  const result: SpawnSyncReturns<string> = spawnSync("bun", ["install", "--frozen-lockfile"], {
     cwd: cwd,
-    stdio: "inherit",
-    encoding: "utf8"
+    encoding: "utf8",
+    maxBuffer: GIT_MAX_BUFFER
   });
   if (result.error !== undefined) {
     rmSync(nm, { recursive: true, force: true });
@@ -745,9 +745,13 @@ const runInstall = (cwd: string): void => {
   }
   const code: number | null = result.status;
   if (code !== 0) {
+    process.stderr.write(result.stdout);
+    process.stderr.write(result.stderr);
     rmSync(nm, { recursive: true, force: true });
     failBoth("bun install failed (exit " + String(code) + ")" + NL + RECOVERY_COMMAND, 1);
   }
+  process.stdout.write(result.stdout);
+  process.stderr.write(result.stderr);
 };
 const writeMarker = (cwd: string, incoming: string): void => {
   const full: string = path.join(cwd, MARKER_PATH);
@@ -809,7 +813,7 @@ const runReleaseRunner = (cwd: string, incoming: string, incomingTree: Tree): vo
       mkdirSync(path.dirname(target), { recursive: true });
       writeFileSync(target, text, "utf8");
     }
-    outLine("Running the release updater from " + incoming + ".");
+    process.stderr.write("Running the release updater from " + incoming + "." + NL);
     const child = spawnSync(process.execPath, [path.join(dir, RUNNER_FILE)].concat(process.argv.slice(2)), {
       cwd: cwd,
       stdio: "inherit",
