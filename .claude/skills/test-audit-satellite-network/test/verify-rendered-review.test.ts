@@ -192,6 +192,7 @@ const PASSING_MENU_OPEN = {
 const PASSING_PHONE_HEADER = {
   brand_clipped: false,
   brand_text: "A long business name",
+  broken_labels: 0,
   clip_ancestors: [],
   overflow_x_px: 0,
   toggle_visible: true,
@@ -230,6 +231,9 @@ const MEASURED_CASES: Array<{
   { name: "phone header clips the brand", state: "header", width: 360, measured: { ...PASSING_PHONE_HEADER, brand_clipped: true }, failures: ["brand_clipped"] },
   { name: "phone header overflows the page", state: "header", width: 360, measured: { ...PASSING_PHONE_HEADER, overflow_x_px: 4 }, failures: ["overflow_x_px"] },
   { name: "phone header hides the toggle", state: "header", width: 360, measured: { ...PASSING_PHONE_HEADER, toggle_visible: false }, failures: ["toggle_visible"] },
+  { name: "phone header broken label at 360", state: "header", width: 360, measured: { ...PASSING_PHONE_HEADER, broken_labels: 1 }, failures: ["broken_labels"] },
+  { name: "phone header broken label at 390", state: "header", width: 390, measured: { ...PASSING_PHONE_HEADER, broken_labels: 1 }, failures: ["broken_labels"] },
+  { name: "phone header missing broken_labels needs recapture", state: "header", width: 360, measured: { ...PASSING_PHONE_HEADER, broken_labels: undefined }, failures: ["missing field: broken_labels"] },
   { name: "desktop header passes a one-row bar", state: "header", width: 1440, measured: PASSING_DESKTOP_HEADER, failures: [] },
   { name: "desktop header passes a rail", state: "header", width: 1440, measured: { ...PASSING_DESKTOP_HEADER, rows: 4 }, failures: [] },
   { name: "desktop header passes a collapsed toggle", state: "header", width: 1024, measured: { form: "collapsed", wrapped: false, broken_labels: 0, overflow_px: 0, links: 0, rows: 0 }, failures: [] },

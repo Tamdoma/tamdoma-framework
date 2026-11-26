@@ -2534,6 +2534,77 @@ describe("label-lines header measure", () => {
           header('<nav class="site-nav" aria-label="Site"><ul><li><a href="/a"><span>Antidisestablishment</span></a></li></ul></nav>'),
         ),
       );
+      // word-split-judged: the count covers the brand and every shown
+      // control at phone widths, never a hidden menu panel link, a
+      // between-word wrap or a logo-only brand.
+      write(
+        "phone-brand-broken.html",
+        page(
+          ".brand { display: inline-block; max-width: 4.5rem; overflow-wrap: anywhere; }",
+          header(
+            '<a class="brand" href="/">Antidisestablishment Plumbing</a>' +
+              '<details class="site-menu"><summary><span class="menu-label">Menu</span></summary>' +
+              '<nav><ul><li><a href="/drains">Emergency Drain Repairs</a></li></ul></nav></details>',
+          ),
+        ),
+      );
+      write(
+        "phone-toggle-broken.html",
+        page(
+          ".menu-label { display: inline-block; max-width: 3.2rem; overflow-wrap: anywhere; }",
+          header(
+            '<a class="brand" href="/">Mesa Plumbing</a>' +
+              '<details class="site-menu"><summary><span class="menu-label">Antidisestablishment</span></summary>' +
+              '<nav><ul><li><a href="/drains">Emergency Drain Repairs</a></li></ul></nav></details>',
+          ),
+        ),
+      );
+      write(
+        "phone-panel-broken.html",
+        page(
+          ".site-menu nav a { display: inline-block; max-width: 2.5rem; overflow-wrap: anywhere; }",
+          header(
+            '<a class="brand" href="/">Mesa Plumbing</a>' +
+              '<details class="site-menu"><summary><span class="menu-label">Menu</span></summary>' +
+              '<nav><ul><li><a href="/drains">Antidisestablishment</a></li></ul></nav></details>',
+          ),
+        ),
+      );
+      write(
+        "phone-brand-wrap.html",
+        page(
+          ".brand { display: inline-block; max-width: 5rem; }",
+          header(
+            '<a class="brand" href="/">Mesa Verde Plumbing Company</a>' +
+              '<details class="site-menu"><summary><span class="menu-label">Menu</span></summary>' +
+              '<nav><ul><li><a href="/drains">Drain Repairs</a></li></ul></nav></details>',
+          ),
+        ),
+      );
+      write(
+        "phone-logo-only.html",
+        page(
+          "",
+          header(
+            '<a href="/">' + LOGO + "</a>" +
+              '<details class="site-menu"><summary><span class="menu-label">Menu</span></summary>' +
+              '<nav><ul><li><a href="/drains">Drain Repairs</a></li></ul></nav></details>',
+          ),
+        ),
+      );
+      // Package chrome: a bare header owning the site menu, the brand a text
+      // node outside the menu — the package brand rule the phone measure
+      // applies on renderer-owned chrome.
+      write(
+        "pkg-brand-broken.html",
+        page(
+          ".brand-wordmark { display: inline-block; max-width: 4rem; overflow-wrap: anywhere; } .pkg-head { padding: 0.5rem 1rem; background: #fff; display: flex; align-items: center; gap: 1rem; } .site-menu { margin-left: auto; }",
+          '<header class="pkg-head"><img class="site-logo" src="/logo.svg" width="40" height="40" alt="">' +
+            '<span class="brand-wordmark">Antidisestablishment</span>' +
+            '<details class="site-menu"><summary><span class="menu-label">Menu</span></summary>' +
+            '<nav><ul><li><a href="/drains">Drain Repairs</a></li></ul></nav></details></header>',
+        ),
+      );
     }
     return {
       b: browser,
@@ -2593,14 +2664,57 @@ describe("label-lines header measure", () => {
       { text: "Drain Cleaning", lines: 2 },
       { text: "Waterproofing", lines: 2 },
     ]);
-    // The hyphen-split CTA sits outside the lists: broken_labels stays 0.
-    expect(fit.broken_labels).toBe(0);
+    // word-split-judged: the hyphen-split CTA is a shown chrome control, so
+    // the soft-hyphen split counts at every width even outside the lists.
+    expect(fit.broken_labels).toBe(1);
   }, 240000);
 
   test("criterion 5: broken_labels counts a mid-word split inside a nested span", async () => {
     const { b, url } = await setup();
     const fit = await pageMeasure.measureHeaderFit(b, url("nested-broken.html"), 1440, 800, null);
     expect(fit.broken_labels).toBe(1);
+  }, 240000);
+
+  // word-split-judged criterion 3: one helper counts a mid-word split in the
+  // brand or a shown control at phone widths; a between-word wrap, a link
+  // inside the closed menu and a logo-only brand never count; the package
+  // brand rule counts the header text outside the menu.
+  test("word-split-judged: a mid-word brand split counts at 360 and 390 with no overflow and no clip", async () => {
+    const { b, url } = await setup();
+    for (const width of [360, 390]) {
+      const measured = await pageMeasure.measurePhoneHeader(b, url("phone-brand-broken.html"), width, 800, null);
+      expect(measured.broken_labels).toBe(1);
+      expect(measured.brand_clipped).toBe(false);
+      expect(measured.overflow_x_px).toBe(0);
+    }
+  }, 240000);
+
+  test("word-split-judged: a mid-word split in the closed menu's toggle label counts at 360 and 390", async () => {
+    const { b, url } = await setup();
+    for (const width of [360, 390]) {
+      const measured = await pageMeasure.measurePhoneHeader(b, url("phone-toggle-broken.html"), width, 800, null);
+      expect(measured.broken_labels).toBe(1);
+    }
+  }, 240000);
+
+  test("word-split-judged: a split inside the closed menu, a between-word wrap and a logo-only brand never count", async () => {
+    const { b, url } = await setup();
+    for (const width of [360, 390]) {
+      const panel = await pageMeasure.measurePhoneHeader(b, url("phone-panel-broken.html"), width, 800, null);
+      expect(panel.broken_labels).toBe(0);
+      const wrap = await pageMeasure.measurePhoneHeader(b, url("phone-brand-wrap.html"), width, 800, null);
+      expect(wrap.broken_labels).toBe(0);
+      const logo = await pageMeasure.measurePhoneHeader(b, url("phone-logo-only.html"), width, 800, null);
+      expect(logo.broken_labels).toBe(0);
+    }
+  }, 240000);
+
+  test("word-split-judged: the package brand counts a mid-word split in the header text outside the menu", async () => {
+    const { b, url } = await setup();
+    const phone = await pageMeasure.measurePhoneHeader(b, url("pkg-brand-broken.html"), 360, 800, null);
+    expect(phone.broken_labels).toBe(1);
+    const desktop = await pageMeasure.measureHeaderFit(b, url("pkg-brand-broken.html"), 1024, 800, null);
+    expect(desktop.broken_labels).toBe(1);
   }, 240000);
 });
 
