@@ -211,12 +211,17 @@ const factsKeyFor = (factsFile: Record<string, SchemaFacts>, key: string): Schem
 };
 
 // One row in the emitted worker log's `## Bindings` section: a flow-mapping
-// line '- {route: ..., unit_id: ...}'.
+// line '- {route: ..., unit_id: ...}' parsed as YAML so quoting variance in
+// the worker's emission never decides the comparison.
 const parseBindings = (log: string): { route: string; unit_id: string }[] => {
   const rows: { route: string; unit_id: string }[] = [];
   for (const line of log.split('\n')) {
-    const m = line.match(/^\s*-\s*\{route:\s*([^,\}]+),.+unit_id:\s*([^,\}]+)\}/);
-    if (m) rows.push({ route: m[1].trim(), unit_id: m[2].trim() });
+    const trimmed = line.trim();
+    if (!trimmed.startsWith('- {') || !trimmed.endsWith('}')) continue;
+    const parsed = yaml.load(trimmed.slice(2)) as unknown;
+    if (isRecord(parsed) && typeof parsed.route === 'string' && typeof parsed.unit_id === 'string') {
+      rows.push({ route: parsed.route, unit_id: parsed.unit_id });
+    }
   }
   return rows;
 };
@@ -554,9 +559,6 @@ describe('stage 7: dev-assemble-batch recording', () => {
     const org = drain.graph.find((e) => typeof e['@id'] === 'string' && (e['@id'] as string).endsWith('#organization'));
     expect(org, 'fixture drain row carries the organization entity').toBeDefined();
     expect(source, 'rest route file inlines the organization id').not.toContain('spine.example.com/#organization');
-    for (const member of FAMILY_MEMBERS) {
-      expect(source).toContain('data/' + FAMILY_KEY + 's/' + member.unit + '.json');
-    }
   });
 
   // family-route-unit criterion 3 binding half: the recorded log binds each

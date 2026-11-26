@@ -454,7 +454,7 @@ async function workerStage(): Promise<void> {
   const batchFiles = createOut.split('\n').map((l) => l.trim()).filter((l) => l.endsWith('.json'));
   if (batchFiles.length !== 1) fail('batch-lane create emitted ' + batchFiles.length + ' handoffs, expected 1');
   const handoffAbs = batchFiles[0];
-  const batchHandoff = JSON.parse(fs.readFileSync(handoffAbs, 'utf8')) as { work?: { items?: { unit_id?: string }[] }; skipped_phases?: string[]; inputs: Record<string, unknown> };
+  const batchHandoff = JSON.parse(fs.readFileSync(handoffAbs, 'utf8')) as { work?: { items?: { unit_id?: string }[] }; skipped_phases?: string[]; inputs: Record<string, unknown>; outputs?: { log_path?: string } };
   if ((batchHandoff.work?.items ?? []).length !== ids.length) fail('batch-lane create emitted items for fewer units than the batch');
 
   // The producer ran outside this blueprint's phase sequence (direct-mode
@@ -477,6 +477,9 @@ async function workerStage(): Promise<void> {
   copyDir(path.join(CONSUMER, SPINE_TMP, 'specs'), path.join(recDir, 'inputs', 'specs'));
   copyDir(path.join(CONSUMER, SPINE_TMP, 'compositions'), path.join(recDir, 'inputs', 'compositions'));
   copyFile(path.join(CONSUMER, siteRel, 'src/data/shared/schema-facts.json'), path.join(recDir, 'inputs', 'schema-facts.json'));
+  const workerLogRel = batchHandoff.outputs?.log_path;
+  const workerLogPath = typeof workerLogRel === 'string' ? path.join(CONSUMER, workerLogRel.slice(1)) : null;
+  if (workerLogPath !== null && fs.existsSync(workerLogPath)) copyFile(workerLogPath, path.join(recDir, 'output', 'log.md'));
   copyDir(path.join(CONSUMER, siteRel), path.join(recDir, 'output', 'site'));
   console.log('worker captured (session ' + session.session_id + ')');
 }
