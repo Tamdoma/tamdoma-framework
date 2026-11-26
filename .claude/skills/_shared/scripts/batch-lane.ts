@@ -434,7 +434,7 @@ const fit = (args: string[]): number => {
   const [m, a, skill] = positional;
   const mAbs = absPath(m);
   const aAbs = absPath(a);
-  const { blueprint, outdirRel, subject_identity, emitted } = loadDeclaredBatches(mAbs, aAbs, 'fit', flags.get('--batch-type'));
+  const { blueprint, outdirRel, subject_identity, schema_recommendations_path, emitted } = loadDeclaredBatches(mAbs, aAbs, 'fit', flags.get('--batch-type'));
   const fields: HandoffFields = {
     idPrefix: flags.get('--id-prefix') ?? 'fit',
     round: flags.get('--round') ?? '1',
@@ -448,6 +448,7 @@ const fit = (args: string[]): number => {
     outdirRel,
     pool: workerPoolCapacity(skill),
     subject_identity,
+    schema_recommendations_path,
   };
   if (emitted.length > 0) {
     const probe = probeFit(fields);
