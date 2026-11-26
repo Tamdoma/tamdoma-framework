@@ -824,6 +824,52 @@ batches:
   expect(fitc.stderr.includes('unit-over-limit') === false, 'no unit-over-limit: ' + fitc.stderr).toBe(true);
 });
 
+// family-route-unit check.fix F7 reproduction: a manifest declaring
+// schema_recommendations_path must carry it into every emitted handoff's
+// inputs so the batch worker can take the bound file branch — create and
+// repair alike. Red at the head before the passthrough existed: the branch
+// contract reads handoff.inputs.* and nothing populated it.
+test('create and repair carry the manifest schema_recommendations_path into handoff inputs', () => {
+  writeFixture('sg/out/manifest.yaml', `blueprint: test-blueprint
+output_dir: out
+schema_recommendations_path: /.spec/workspaces/website/context/development/site/schema-recommendations.md
+units:
+- unit_id: homepage
+  unit_type: page
+  path: src/pages/index.astro
+  status: pending
+`);
+  writeFixture('sg/out/src/pages/index.astro', '<h1>Home</h1>\n');
+  writeFixture('sg/out/assignments.yaml', `batches:
+- batch_id: 1
+  unit_ids: [homepage]
+`);
+  const createDir = path.join(fixtureRoot, 'sg/handoffs-create');
+  const c = runCreate('.temp/batch-lane-fixtures-test/sg/out/manifest.yaml', createDir, 'sgc', '.spec/testing/logs/dev-assemble-batch', 'dev-assemble-batch');
+  expect(c.code === 0, 'create exited ' + c.code + ': ' + c.stderr).toBe(true);
+  const createInputs = firstHandoff(createDir).inputs as Record<string, unknown>;
+  expect(createInputs.schema_recommendations_path, 'create handoff inputs carry the binding: ' + JSON.stringify(Object.keys(createInputs))).toBe('/.spec/workspaces/website/context/development/site/schema-recommendations.md');
+
+  writeFixture('gate-fixture-1/repairs-sg.yaml', `blueprint: test-blueprint
+output_dir: ${envRef('sg/out')}
+units_per_batch: 8
+gate_handoff_id: gate-fixture-1
+repairs:
+- unit_id: homepage
+  unit_type: page
+  path: src/pages/index.astro
+  kind: failing_checks
+  items:
+  - SCHEMA_RESIDUAL_TOKEN
+`);
+  const gateRel = writeGateChain('sg', envRef('sg/out') + '/manifest.yaml');
+  const repairDir = path.join(fixtureRoot, 'sg/handoffs-repair');
+  const r = runRepairWithGate('.temp/batch-lane-fixtures-test/gate-fixture-1/repairs-sg.yaml', repairDir, 'sgr', '.spec/testing/logs/dev-assemble-batch', 'dev-assemble-batch', gateRel);
+  expect(r.code === 0, 'repair exited ' + r.code + ': ' + r.stderr).toBe(true);
+  const repairInputs = firstHandoff(repairDir).inputs as Record<string, unknown>;
+  expect(repairInputs.schema_recommendations_path, 'repair handoff inputs carry the binding: ' + JSON.stringify(Object.keys(repairInputs))).toBe('/.spec/workspaces/website/context/development/site/schema-recommendations.md');
+});
+
 // family-route-unit criterion 5 create half (regression pin): a manifest with
 // neither schema_unit_ids nor any schema_facts creates. Green at head on the
 // new shape; the pins live beside the red-at-head repair half below.
