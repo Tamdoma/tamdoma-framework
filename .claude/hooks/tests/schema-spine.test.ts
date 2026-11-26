@@ -573,6 +573,43 @@ describe('stage 7: dev-assemble-batch recording', () => {
     expect(source, 'rest route file inlines the organization id').not.toContain('spine.example.com/#organization');
   });
 
+  // family-route-unit criterion 3 read boundary: the worker never opens the
+  // facts file — not through Read, Glob or Grep path arguments, and not
+  // through shell commands (cat loops, globs, redirects). The file is build
+  // data the page imports; in a real build it can run to hundreds of KB of
+  // worker context (#649). Writes of the pages that import it are not reads,
+  // so Write and Edit inputs are not scanned. api-request-blob rows mirror
+  // assistant rows and only assistant rows are judged.
+  test('the recorded worker never reads the facts file by any tool', () => {
+    const transcriptPath = path.join(recDir, 'transcript-child.jsonl');
+    const violations: string[] = [];
+    let lineNo = 0;
+    for (const line of fs.readFileSync(transcriptPath, 'utf8').split('\n')) {
+      lineNo += 1;
+      if (line.trim() === '') continue;
+      const row = JSON.parse(line) as { type?: string; message?: { content?: unknown } };
+      if (row.type !== 'assistant') continue;
+      const content = row.message?.content;
+      if (!Array.isArray(content)) continue;
+      for (const block of content) {
+        if (!isRecord(block) || block.type !== 'tool_use' || !isRecord(block.input)) continue;
+        const tool = typeof block.name === 'string' ? block.name : '';
+        const pathArg = typeof block.input.file_path === 'string' ? block.input.file_path
+          : typeof block.input.path === 'string' ? block.input.path : '';
+        if ((tool === 'Read' || tool === 'Glob' || tool === 'Grep') && pathArg.includes('schema-facts')) {
+          violations.push('line ' + lineNo + ': ' + tool + ' ' + pathArg);
+        }
+        if (tool === 'Bash' && typeof block.input.command === 'string') {
+          const cmd = block.input.command;
+          if (cmd.includes('schema-facts') || cmd.includes('data/shared')) {
+            violations.push('line ' + lineNo + ': Bash ' + cmd.slice(0, 120));
+          }
+        }
+      }
+    }
+    expect(violations, 'worker read the facts file during assembly: ' + violations.join(' | ')).toEqual([]);
+  });
+
   // family-route-unit criterion 3 binding half: the recorded log binds each
   // composition member. Dropping one member's binding row fails this test.
   test('the recorded worker log binds every composition member', () => {
