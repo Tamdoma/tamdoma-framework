@@ -5,23 +5,27 @@ import { normalizePage, sectionParts } from '../utils/section-content';
 import data from '../data/pages/thank-you.json';
 import schemaFacts from '../data/shared/schema-facts.json';
 
+interface SchemaFactsEntry {
+  graph: object[];
+}
+
 const route = '/thank-you/';
 const page = normalizePage(data);
-
-const routeKey = (value: string): string => value.replace(/(.)\/$/, '$1');
-const factsEntry = Object.entries(schemaFacts).find(([key]) => routeKey(key) === routeKey(route))?.[1];
-
-const toJsonLd = (graph: unknown[]): string => {
-  const json = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/<\/script/gi, '<\\/script');
+const withoutTrailingSlash = (value: string): string => value.replace(/\/+$/, '');
+const residualToken = /\[[A-Za-z][\w .-]*\]|\{[a-z][\w-]*\}/;
+const toJsonLd = (graph: object[]): string => {
+  const json: string = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/<\/script/gi, '<\\/script');
   JSON.parse(json);
-  if (/\[[A-Za-z][\w .-]*\]|\{[A-Za-z][\w.-]*\}/.test(json)) {
-    throw new Error(`SCHEMA_TOKEN_UNRESOLVED route=${route}`);
-  }
+  const leftover = json.match(residualToken);
+  if (leftover !== null) throw new Error(`SCHEMA_TOKEN_UNRESOLVED route=${route} token=${leftover[0]}`);
   return json;
 };
+const factsEntry: SchemaFactsEntry | undefined = Object.entries(schemaFacts as Record<string, SchemaFactsEntry>).find(
+  ([key]) => withoutTrailingSlash(key) === withoutTrailingSlash(route),
+)?.[1];
 const jsonLd: string | undefined = factsEntry === undefined ? undefined : toJsonLd(factsEntry.graph);
 ---
 <BaseLayout title={page.meta.title} description={page.meta.description} noIndex={true}>
-  {jsonLd !== undefined && <script slot="head" type="application/ld+json" set:html={jsonLd} />}
+  {jsonLd !== undefined && <script is:inline type="application/ld+json" slot="head" set:html={jsonLd} />}
   <ContentBlock entry={page.sections.body} />
 </BaseLayout>
