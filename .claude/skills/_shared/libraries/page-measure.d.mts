@@ -166,6 +166,7 @@ export interface NavGroupsMeasure {
 export interface PhoneHeaderMeasure {
   brand_clipped: boolean;
   brand_text: string;
+  broken_labels: number;
   clip_ancestors: string[];
   // label-lines: each measured control whose label takes more than one line.
   label_lines: Array<{ text: string; lines: number }>;
