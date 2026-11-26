@@ -38,7 +38,7 @@
     },
     {
       "path": "seo/satellite-network/u8-photo-carry-net/08-review/unit-outcomes.json",
-      "sha256": "6a4977c20b35fbfe15393af7d892069d67acb435ed6e32b8a9e06d8a98a4a7ea",
+      "sha256": "39c5459e8c39dac47ae82e5a00b57827bdc55d900f9a7c3b14898f995fd7de1d",
       "bytes": 3364
     },
     {
@@ -548,7 +548,7 @@
     },
     {
       "path": "seo/satellite-network/u8-photo-carry-net/site-1/08-review/capture/manifest.json",
-      "sha256": "a2c2563452a6768c67b582bb70dbb6f29a8bd3213c71cbbdcd90fbfaa0cd04db",
+      "sha256": "5b66d6507025e1c2b53ec68129e85070eb8585321822380e1a4ef3c9d0c32b9c",
       "bytes": 7538
     },
     {
@@ -1093,7 +1093,7 @@
     },
     {
       "path": "seo/satellite-network/u8-photo-carry-net/site-2/08-review/capture/manifest.json",
-      "sha256": "d9132ce57011446e39f124d2e851b1901dc363e8d9d5b1bf90f23d724112b8d4",
+      "sha256": "3799b4b36911a8c67063c9ccd04acc433a2d4b4a30cccd70916be7af58a27688",
       "bytes": 7502
     },
     {
