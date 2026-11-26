@@ -103,6 +103,9 @@ function fail(msg: string): never {
 const resolveOutdir = (envelope: Unit, envelopeDir: string): string =>
   resolveOutputDir(envelopeDir, envelope.output_dir);
 
+const nextInventoryGeneration = (manifest: Unit): number =>
+  (typeof manifest.inventory_generation === 'number' ? manifest.inventory_generation : 0) + 1;
+
 const GROUP_NONE = Symbol('implicit-group');
 const groupKey = (u: Unit): unknown => (u.group === null || u.group === undefined ? GROUP_NONE : u.group);
 
@@ -392,7 +395,7 @@ const rewriteItemsFor = (unitIds: string[], skill: string): ItemsFor => (manifes
       const stage = mkdtempSync(join(dirname(manifestPath), '.rewrite-'));
       const stagedManifest = join(stage, basename(manifestPath));
       try {
-        writeFileSync(stagedManifest, yaml.dump(nextManifest));
+        writeFileSync(stagedManifest, yaml.dump({ ...nextManifest, inventory_generation: nextInventoryGeneration(manifest) }));
         transferInventory(manifestPath, stagedManifest, selected);
         renameSync(stagedManifest, manifestPath);
       } finally {
@@ -804,7 +807,7 @@ const reconcile = (args: string[]): number => {
     }
   }
 
-  const newGen = (typeof manifest.inventory_generation === 'number' ? manifest.inventory_generation : 0) + 1;
+  const newGen = nextInventoryGeneration(manifest);
   const cap = resolveUnitsPerBatch(manifest);
   const manifestDir = dirname(mAbs);
   const outdirRel = relPath(resolveOutdir(manifest, manifestDir)).replace(/\/+$/, '');
