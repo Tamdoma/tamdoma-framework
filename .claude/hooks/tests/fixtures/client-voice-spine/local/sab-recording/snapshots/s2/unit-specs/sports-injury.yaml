@@ -5,45 +5,6 @@ prep_run: sab-prep-001
 output_relpath: service-pages/sports-injury.md
 route: /services/sports-injury/
 inputs:
-  seo:
-    title: In-Home Sports Injury Rehabilitation
-    description: Rehab at home for running injuries, ankle sprains and hamstring strains, with return-to-sport testing before discharge.
-    keywords:
-      - in home sports injury physical therapy nj
-      - running injury rehab at home
-    h1: Sports Injury Rehabilitation at Home
-  business:
-    name: Hollow Brook Physical Therapy
-    type: SAB
-    phone: (908) 555-0142
-    email: hello@hollowbrookpt.example
-    hours: Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00
-    usps:
-      - Every visit is one-on-one with a licensed physical therapist for the full hour, in your home. No aides run your exercises and no one is double-booked.
-      - You see the same therapist from evaluation to discharge.
-      - Most commercial plans are accepted, and self-pay is $145 per visit.
-  team:
-    people:
-      - display_name: Dana Kessler
-        aliases: []
-        credentials:
-          - PT
-          - DPT
-          - OCS
-        affiliations: []
-        role: Owner, orthopaedics and sports. Board-certified orthopaedic clinical specialist.
-      - display_name: Maya Ortiz
-        aliases: []
-        credentials:
-          - PT
-          - DPT
-        affiliations: []
-        role: Pelvic floor and vestibular
-      - display_name: Sam Whitfield
-        aliases: []
-        credentials: []
-        affiliations: []
-        role: Front desk and insurance
   voice:
     sources:
       - /.spec/shared/business/brand/voice.md
@@ -51,44 +12,43 @@ inputs:
   voc:
     research_path: /.spec/shared/business/voc/research.md
     no_customer_words_approval: null
-  content_research: null
-  service_record:
-    source_path: /.spec/shared/business/services/sports-injury.md
-    text: Running injuries, tennis and golf elbow, ankle sprains, hamstring strains. Includes return-to-sport testing before discharge. The clinic works with Summit High School athletes and adult recreational runners.
+  record_paths:
+    - /.spec/shared/business/business/info.md
+    - /.spec/shared/business/team/overview.md
+    - /.spec/shared/business/services/sports-injury.md
   internal_links:
-    - to_route: /service-areas/union-county/
-      anchor_text: In-Home Physical Therapy in Union County
-    - to_route: /service-areas/morris-county/
-      anchor_text: In-Home Physical Therapy in Morris County
+    - to_route: /service-areas/
+      anchor_text: Service Areas
   primary_service: Sports Injury Rehabilitation
-  primary_location: Union County and Morris County
+  primary_location: Summit
+  target_word_count: null
   area_facts:
     - origin: research
       id: union-county-02
       place: Union County
       type: geography
-      statement: The Watchung Mountains cross the northwestern corner of Union County, the only part of the county with significant relief.
+      statement: Most of Union County is flat, and only its northwestern corner has real hills where the Watchung Mountains cross it.
       excerpt: Only in the northwestern corner does any significant relief appear as the Watchung Mountains cross the county.
       context: Wikipedia, Union County, New Jersey, Geography section
       url: https://en.wikipedia.org/wiki/Union_County,_New_Jersey
-      retrieved: '2026-11-24'
-      subject: Watchung Mountains
+      retrieved: '2026-11-26'
+      subject: terrain
       qualifications:
         place: northwestern Union County
         time: current
     - origin: research
-      id: morris-county-06
+      id: morris-county-05
       place: Morris County
       type: market
-      statement: In 2021 Morris County had a per capita personal income of $61,915, the highest in New Jersey.
-      excerpt: In 2021, the county had a per capita personal income of $61,915,
-      context: Wikipedia, Morris County, New Jersey, lead section
+      statement: In 2018 the median house price in Morris County was $469,900, second highest in New Jersey after Bergen County.
+      excerpt: In 2018, the median house price in Morris County was $469,900, the second highest in the state behind Bergen County (with a median home price of $476,200).
+      context: Wikipedia, Morris County, New Jersey, Economy section
       url: https://en.wikipedia.org/wiki/Morris_County,_New_Jersey
-      retrieved: '2026-11-24'
-      subject: per capita income
+      retrieved: '2026-11-26'
+      subject: median house price
       qualifications:
         place: Morris County, New Jersey
-        time: '2021'
+        time: '2018'
   sections:
     - hero
     - service-intro
@@ -96,7 +56,6 @@ inputs:
     - local-context
     - faq
     - cta
-  target_word_count: null
   page_brief:
     stem: service
     blocks:
@@ -108,9 +67,12 @@ inputs:
 source:
   path: /.temp/sab-inputs/ia.md
   section: 'Page Hierarchy: Sports Injury Rehabilitation'
-  notes: SAB with no clinic or published street address. primary_location names the two service areas from business/info.md.
+  notes: null
 status: pending
 reason: null
+batch:
+  batch_id: 1
+  sequence: 0
 sections:
   hero:
     brief:
@@ -142,6 +104,3 @@ sections:
       required_topics: []
       resolution_brief: Close with how to book a home visit, using the phone and email from the business record.
       word_ceiling: null
-batch:
-  batch_id: 1
-  sequence: 0

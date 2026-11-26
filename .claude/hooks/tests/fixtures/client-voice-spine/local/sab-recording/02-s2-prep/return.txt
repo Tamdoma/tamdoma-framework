@@ -1,26 +1,2 @@
 DONE
-Log: /.spec/workspaces/website/logs/writing/write-content/2026-11-24-hollow-brook-sab-prep.md
-
-The prep route ran for the Hollow Brook SAB site. It produced 3 unit specs and a manifest with 3 pending units in 1 batch. `batch-lane.ts fit` passed, and I published `_batch-assignments.yaml`.
-
-**Units:** `sports-injury` is a service page. `union-county` and `morris-county` are location pages.
-
-**Voice and customer words:** Voice comes from `brand/voice.md` only, since there is no `approved-copy.md`. The VoC research file passed the check as usable.
-
-**Reviews:** Every spec has `reviews: []`. There is no `google-reviews-by-page.md`. I did not copy from `testimonials.md`.
-
-**Area facts:** All 13 `facts/local.md` entries went to the three units (sports-injury 2, union-county 4, morris-county 7). There were no `EXHAUSTED` or `UNRESEARCHED` lines.
-
-**Contract extensions:** The unit briefs for `cta` and `service-intro` need data the contract has no field for, and writers can't read business files. I added these to the specs:
-- `inputs.business.phone`, `email` and `hours`.
-- `inputs.service_record` on the service page, which holds the sports-injury service record text.
-
-These keys are not in the contract field list. Please confirm you accept them.
-
-**SAB gaps:**
-- The service page's `primary_location` is "Union County and Morris County", taken from `business/info.md`.
-- The location pages have no `address`, because no street address is published.
-
-**Files** (under `/.spec/workspaces/website/`):
-- `context/writing/hollow-brook/unit-specs/` has the 3 unit specs, `internal-links.yaml` and `_batch-assignments.yaml`.
-- `deliverables/writing/pages/hollow-brook/manifest.yaml`
+Log: /.spec/workspaces/website/logs/writing/write-content/2026-11-26-hollow-brook-sab-prep.md

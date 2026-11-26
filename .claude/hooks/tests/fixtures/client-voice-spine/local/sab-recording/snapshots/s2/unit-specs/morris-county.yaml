@@ -5,45 +5,6 @@ prep_run: sab-prep-001
 output_relpath: location-pages/morris-county.md
 route: /service-areas/morris-county/
 inputs:
-  seo:
-    title: In-Home Physical Therapy in Morris County, NJ
-    description: One-on-one physical therapy in your home across Morris County, with the same therapist from evaluation to discharge.
-    keywords:
-      - in home physical therapy morris county nj
-      - home physical therapist morris county
-    h1: In-Home Physical Therapy in Morris County
-  business:
-    name: Hollow Brook Physical Therapy
-    type: SAB
-    phone: (908) 555-0142
-    email: hello@hollowbrookpt.example
-    hours: Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00
-    usps:
-      - Every visit is one-on-one with a licensed physical therapist for the full hour, in your home. No aides run your exercises and no one is double-booked.
-      - You see the same therapist from evaluation to discharge.
-      - Most commercial plans are accepted, and self-pay is $145 per visit.
-  team:
-    people:
-      - display_name: Dana Kessler
-        aliases: []
-        credentials:
-          - PT
-          - DPT
-          - OCS
-        affiliations: []
-        role: Owner, orthopaedics and sports. Board-certified orthopaedic clinical specialist.
-      - display_name: Maya Ortiz
-        aliases: []
-        credentials:
-          - PT
-          - DPT
-        affiliations: []
-        role: Pelvic floor and vestibular
-      - display_name: Sam Whitfield
-        aliases: []
-        credentials: []
-        affiliations: []
-        role: Front desk and insurance
   voice:
     sources:
       - /.spec/shared/business/brand/voice.md
@@ -51,109 +12,67 @@ inputs:
   voc:
     research_path: /.spec/shared/business/voc/research.md
     no_customer_words_approval: null
-  content_research: null
+  record_paths:
+    - /.spec/shared/business/business/info.md
+    - /.spec/shared/business/team/overview.md
   internal_links:
+    - to_route: /service-areas/
+      anchor_text: Service Areas
     - to_route: /services/sports-injury/
       anchor_text: Sports Injury Rehabilitation
   primary_service: null
   primary_location: Morris County
-  location_details:
-    phone: (908) 555-0142
-    hours: Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00
-    services:
-      - Post-surgical rehabilitation
-      - Sports injury rehabilitation
-      - Pelvic floor therapy
-      - Vestibular and balance therapy
+  target_word_count: null
   area_facts:
     - origin: research
       id: morris-county-01
       place: Morris County
       type: history
-      statement: Morris County was created in 1739 from parts of Hunterdon County.
-      excerpt: Morris County was created on March 15, 1739 [O.S. 1738], from portions of Hunterdon County.
-      context: Wikipedia, Morris County, New Jersey, History, Dutch and English colonization
+      statement: Morris County held Continental Army winter camps in 1777 and at Jockey Hollow in the very cold winter of 1779-80.
+      excerpt: The county was the site of the winter camp of the Continental Army after the Battles of Trenton and Princeton during the winter of 1777, as well as another winter camp at Jockey Hollow during an extremely cold winter of 1779–80.
+      context: Wikipedia, Morris County, New Jersey, History section, American Revolution
       url: https://en.wikipedia.org/wiki/Morris_County,_New_Jersey
-      retrieved: '2026-11-24'
-      subject: county formation
+      retrieved: '2026-11-26'
+      subject: Revolutionary War winter camps
       qualifications:
         place: Morris County, New Jersey
-        time: '1739'
+        time: 1777 and 1779-80
+    - origin: research
+      id: morris-county-02
+      place: Morris County
+      type: landmark
+      statement: Morristown National Historical Park, established in 1933, was the country's first National Historical Park.
+      excerpt: With its establishment on March 2, 1933, Morristown became the country's first National Historical Park.
+      context: Wikipedia, Morristown National Historical Park, lead section
+      url: https://en.wikipedia.org/wiki/Morristown_National_Historical_Park
+      retrieved: '2026-11-26'
+      subject: Morristown National Historical Park
+      qualifications:
+        place: Morristown and Harding Township, Morris County
+        time: established 1933
     - origin: research
       id: morris-county-03
       place: Morris County
-      type: landmark
-      statement: Morristown National Historical Park is the site of the Continental Army's 1779-80 winter encampment under George Washington.
-      excerpt: the site of the 1779-80 winter encampment of the Continental Army under General George Washington.
-      context: National Park Service, Morristown National Historical Park, History and Culture page
-      url: https://www.nps.gov/morr/learn/historyculture/index.htm
-      retrieved: '2026-11-24'
-      subject: Morristown National Historical Park
+      type: geography
+      statement: Morris County has several large lakes, including Lake Hopatcong, the largest lake in New Jersey.
+      excerpt: There are several large lakes in Morris County; among them are the state's largest lake, Lake Hopatcong, Budd Lake, Lake Parsippany, and the Boonton Reservoir, also known as the Jersey City Reservoir.
+      context: Wikipedia, Morris County, New Jersey, Geography section
+      url: https://en.wikipedia.org/wiki/Morris_County,_New_Jersey
+      retrieved: '2026-11-26'
+      subject: lakes
       qualifications:
-        place: Morristown, Morris County
-        time: 1779-80 encampment, park current
+        place: Morris County, New Jersey
+        time: current
     - origin: research
       id: morris-county-04
       place: Morris County
       type: geography
-      statement: Lake Hopatcong, the largest lake in New Jersey, is in Morris County.
-      excerpt: among them are the state's largest lake, Lake Hopatcong
-      context: Wikipedia, Morris County, New Jersey, Geography and geology section
+      statement: Morris County has 39 municipalities, many of them commuter towns, and no large cities.
+      excerpt: Morris County is part of the New York metropolitan area and is divided into 39 municipalities, with many commuter towns but no large cities.
+      context: Wikipedia, Morris County, New Jersey, lead section
       url: https://en.wikipedia.org/wiki/Morris_County,_New_Jersey
-      retrieved: '2026-11-24'
-      subject: Lake Hopatcong
-      qualifications:
-        place: Morris County, New Jersey
-        time: current
-    - origin: research
-      id: morris-county-07
-      place: Morris County
-      type: community
-      statement: Patriots' Path is a Morris County trail network with more than 70 miles of hiking, cycling and riding trails.
-      excerpt: more than 70 miles of hiking, cycling, and riding trails
-      context: Morris County Park Commission, Patriots' Path page
-      url: https://www.morrisparks.net/parks/patriots-path/
-      retrieved: '2026-11-24'
-      subject: Patriots' Path
-      qualifications:
-        place: Morris County and neighbouring counties
-        time: current
-    - origin: research
-      id: morris-county-08
-      place: Morris County
-      type: market
-      statement: Morris County had 509,285 residents at the 2020 census.
-      excerpt: As of the 2020 census, the county had 509,285 people, 188,496 households, and 129,707 families.
-      context: Wikipedia, Morris County, New Jersey, Demographics, 2020 census
-      url: https://en.wikipedia.org/wiki/Morris_County,_New_Jersey
-      retrieved: '2026-11-24'
-      subject: population
-      qualifications:
-        place: Morris County, New Jersey
-        time: '2020'
-    - origin: research
-      id: morris-county-02
-      place: Morris County
-      type: history
-      statement: Morris County is named after Colonel Lewis Morris, governor of New Jersey in 1738-39.
-      excerpt: Morris County was named after Colonel Lewis Morris, governor of New Jersey in 1738–39, the year the county was named.
-      context: Wikipedia, Morris County, New Jersey, History, Etymology
-      url: https://en.wikipedia.org/wiki/Morris_County,_New_Jersey
-      retrieved: '2026-11-24'
-      subject: county name
-      qualifications:
-        place: Morris County, New Jersey
-        time: 1738-39
-    - origin: research
-      id: morris-county-05
-      place: Morris County
-      type: geography
-      statement: The highest point in Morris County is 1,395 feet above sea level.
-      excerpt: The highest point is at 1,395 feet (425 m) above sea level
-      context: Wikipedia, Morris County, New Jersey, Geography and geology section
-      url: https://en.wikipedia.org/wiki/Morris_County,_New_Jersey
-      retrieved: '2026-11-24'
-      subject: highest point
+      retrieved: '2026-11-26'
+      subject: municipalities
       qualifications:
         place: Morris County, New Jersey
         time: current
@@ -162,19 +81,24 @@ inputs:
     - area-intro
     - local-area
     - cta
-  target_word_count: null
   page_brief:
     stem: service-area
     blocks: []
     prohibited_topics: []
     prohibited_sections: []
+  office_type: sab
+  sibling_place:
+    parent_route: /service-areas/
   reviews: []
 source:
   path: /.temp/sab-inputs/ia.md
   section: 'Page Hierarchy: Morris County'
-  notes: SAB home visits only. No street address is published, so location_details has no address.
+  notes: null
 status: pending
 reason: null
+batch:
+  batch_id: 1
+  sequence: 3
 sections:
   hero:
     brief:
@@ -188,7 +112,11 @@ sections:
       word_ceiling: null
   local-area:
     brief:
-      required_topics: []
+      required_topics:
+        - topic: Local facts about Morris County, this page's own area
+          source:
+            kind: client_fact
+            ref: business/info.md
       resolution_brief: Describe the service area and the towns in it with local area content (neighbourhoods, landmarks, community, local history), using the page's assigned area facts.
       word_ceiling: null
   cta:
@@ -196,6 +124,3 @@ sections:
       required_topics: []
       resolution_brief: Close with how to book a home visit, using the phone and email from the business record.
       word_ceiling: null
-batch:
-  batch_id: 1
-  sequence: 2

@@ -1,0 +1,57 @@
+unit_id: service-areas
+unit_type: location-page
+content_origin: authored
+prep_run: sab-prep-001
+output_relpath: location-pages/service-areas.md
+route: /service-areas/
+inputs:
+  voice:
+    sources:
+      - /.spec/shared/business/brand/voice.md
+    neutral_draft_approval: null
+  voc:
+    research_path: /.spec/shared/business/voc/research.md
+    no_customer_words_approval: null
+  record_paths:
+    - /.spec/shared/business/business/info.md
+    - /.spec/shared/business/team/overview.md
+  internal_links:
+    - to_route: /service-areas/union-county/
+      anchor_text: Union County
+    - to_route: /service-areas/morris-county/
+      anchor_text: Morris County
+    - to_route: /services/sports-injury/
+      anchor_text: Sports Injury Rehabilitation
+  primary_service: null
+  primary_location: Summit
+  target_word_count: null
+  sections:
+    - hero
+    - cta
+  page_brief:
+    stem: location
+    blocks: []
+    prohibited_topics: []
+    prohibited_sections: []
+  office_type: sab
+  reviews: []
+source:
+  path: /.temp/sab-inputs/ia.md
+  section: 'Page Hierarchy: Service Areas'
+  notes: null
+status: pending
+reason: null
+batch:
+  batch_id: 1
+  sequence: 1
+sections:
+  hero:
+    brief:
+      required_topics: []
+      resolution_brief: Say that Hollow Brook visits patients at home in Union and Morris counties.
+      word_ceiling: null
+  cta:
+    brief:
+      required_topics: []
+      resolution_brief: Give the business phone number for booking a home visit.
+      word_ceiling: null
