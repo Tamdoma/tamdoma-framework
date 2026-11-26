@@ -571,6 +571,7 @@ const runSmokeHandoff = async (handoff: SetupHandoff, declared: SetupHandoff): P
   await writePrepHandoff(declaredSmoke, smoke.prep_handoff_path, path.join(path.dirname(declared.outputs.log_path), "workers-smoke-prep.log"), true, handoff.id);
   await writeJsonAtomic(smoke.bring_up_handoff_path, {
     $schema: "handoff-v1",
+    id: `${handoff.id}:bring-up`,
     objective: "run guarded Workers smoke bring_up",
     inputs: {
       deploy_action: "bring_up",
