@@ -57,7 +57,7 @@ import { markdownBodyToHtml } from '../../dev-render-satellite/scripts/render-pa
 import { advisoryPairs, nearSimilarity, tagRegions } from '../scripts/network-near-similarity';
 import { calibrateCandidates } from '../scripts/calibrate-similarity';
 import { verifyRenderedReview } from '../scripts/verify-rendered-review';
-import { contextFromHandoff, parseLogFacts, renderLogFactsContract } from '../../../hooks/infrastructure/log-facts';
+import { contextFromHandoff, readLogFacts, renderLogFactsContract } from '../../../hooks/infrastructure/log-facts';
 import { matchHaltSignal } from '../../../hooks/infrastructure/halt-signal';
 import { obligationSatisfied } from '../../../hooks/infrastructure/deliverable-verification';
 import { removeFrontmatter } from '../../../hooks/infrastructure/frontmatter-utils';
@@ -5137,7 +5137,7 @@ async function run(): Promise<CaseResult[]> {
         const logField = (readJsonFile<ParsedHandoff>(handoffPath).outputs as { log_path: string }).log_path;
         const logAbs = resolveRepoPathField(logField);
         if (!existsSync(logAbs)) fail('prep log missing at ' + logField);
-        const facts = parseLogFacts(readFileSync(logAbs, 'utf8'), contextFromHandoff(readJsonFile<ParsedHandoff>(handoffPath), 'test-audit-satellite-network'));
+        const facts = readLogFacts(logAbs, contextFromHandoff(readJsonFile<ParsedHandoff>(handoffPath), 'test-audit-satellite-network'));
         if (facts.outcome !== 'DONE' || facts.coverage.kind !== 'complete') fail("facts.outcome !== 'DONE' || facts.coverage.kind !== 'complete'");
         if (facts.inventory.some((entry) => !entry.startsWith('/') || entry.includes('*'))) fail('inventory entries must be literal repo paths: ' + facts.inventory.join(','));
         const expected = [
@@ -5199,7 +5199,7 @@ async function run(): Promise<CaseResult[]> {
         // _dispatch-manifest.yaml.
         const second = await prepareRenderedReview(networkId, reviewPrepHandoff(networkId, controlRoot));
         if (second.units !== 2 || second.handoffs.length !== 1) fail('second.units/handoffs: ' + second.units + '/' + second.handoffs.length);
-        const facts2 = parseLogFacts(readFileSync(logPath, 'utf8'), contextFromHandoff(readJsonFile<ParsedHandoff>(join(controlRoot, '08-review-prep.json')), 'test-audit-satellite-network'));
+        const facts2 = readLogFacts(logPath, contextFromHandoff(readJsonFile<ParsedHandoff>(join(controlRoot, '08-review-prep.json')), 'test-audit-satellite-network'));
         if (facts2.outcome !== 'DONE' || facts2.coverage.kind !== 'complete') fail('resume log not DONE/complete');
         for (const needed of [
           '/seo/satellite-network/' + networkId + '/08-review/_dispatch-manifest.yaml',
@@ -5228,7 +5228,7 @@ async function run(): Promise<CaseResult[]> {
         evaluateAttempt(join(networkRoot, '08-review', 'handoffs', reviewHandoffName(networkId, 2, 1)), log2);
         const third = await prepareRenderedReview(networkId, reviewPrepHandoff(networkId, controlRoot));
         if (third.units !== 0 || third.handoffs.length !== 0) fail('third.units !== 0 || third.handoffs.length !== 0');
-        const facts3 = parseLogFacts(readFileSync(logPath, 'utf8'), contextFromHandoff(readJsonFile<ParsedHandoff>(join(controlRoot, '08-review-prep.json')), 'test-audit-satellite-network'));
+        const facts3 = readLogFacts(logPath, contextFromHandoff(readJsonFile<ParsedHandoff>(join(controlRoot, '08-review-prep.json')), 'test-audit-satellite-network'));
         if (facts3.outcome !== 'DONE' || facts3.coverage.kind !== 'complete') fail('drained log not DONE/complete');
         const expected3 = [
           '/seo/satellite-network/' + networkId + '/site-1/08-review/capture/manifest.json',
@@ -5275,7 +5275,7 @@ async function run(): Promise<CaseResult[]> {
         const logAbs = resolveRepoPathField((readJsonFile<ParsedHandoff>(handoffPath).outputs as { log_path: string }).log_path);
         if (!existsSync(logAbs)) fail('halted prep wrote no log');
         const logContent = readFileSync(logAbs, 'utf8');
-        const facts = parseLogFacts(logContent, contextFromHandoff(readJsonFile<ParsedHandoff>(handoffPath), 'test-audit-satellite-network'));
+        const facts = readLogFacts(logAbs, contextFromHandoff(readJsonFile<ParsedHandoff>(handoffPath), 'test-audit-satellite-network'));
         if (facts.outcome !== 'FAILED') fail('halt log outcome ' + String(facts.outcome));
         if (facts.coverage.kind !== 'complete') fail('halt log coverage');
         if (facts.halt !== 'SITEMAP_PAGE_MISSING') fail('halt log halt ' + String(facts.halt));
@@ -5307,7 +5307,7 @@ async function run(): Promise<CaseResult[]> {
         const handoffPath: string = reviewPrepHandoff(networkId, controlRoot);
         await prepareRenderedReview(networkId, handoffPath);
         const logAbs: string = resolveRepoPathField((readJsonFile<ParsedHandoff>(handoffPath).outputs as { log_path: string }).log_path);
-        if (parseLogFacts(readFileSync(logAbs, 'utf8'), contextFromHandoff(readJsonFile<ParsedHandoff>(handoffPath), 'test-audit-satellite-network')).outcome !== 'DONE') fail('initial run did not write DONE');
+        if (readLogFacts(logAbs, contextFromHandoff(readJsonFile<ParsedHandoff>(handoffPath), 'test-audit-satellite-network')).outcome !== 'DONE') fail('initial run did not write DONE');
         rmSync(join(networkRoot, 'site-1', '07-build', 'dist', 'gone'), { recursive: true, force: true });
         rebindRecordDist(join(networkRoot, 'site-1'));
         let haltMessage = '';
@@ -5322,7 +5322,7 @@ async function run(): Promise<CaseResult[]> {
         // log at the same path — initializePrepLog clears the DONE log, the
         // exit path writes the halt log — so the file exists carrying
         // outcome FAILED and halt SITEMAP_PAGE_MISSING, never the stale DONE.
-        const rerunFacts = parseLogFacts(readFileSync(logAbs, 'utf8'), contextFromHandoff(readJsonFile<ParsedHandoff>(handoffPath), 'test-audit-satellite-network'));
+        const rerunFacts = readLogFacts(logAbs, contextFromHandoff(readJsonFile<ParsedHandoff>(handoffPath), 'test-audit-satellite-network'));
         if (rerunFacts.outcome !== 'FAILED') fail('halted rerun log outcome ' + String(rerunFacts.outcome));
         if (rerunFacts.halt !== 'SITEMAP_PAGE_MISSING') fail('halted rerun log halt ' + String(rerunFacts.halt));
         if (!readFileSync(logAbs, 'utf8').includes(haltMessage)) fail('halted rerun log body misses the halt message');
@@ -5348,7 +5348,7 @@ async function run(): Promise<CaseResult[]> {
         const handoffPath: string = reviewPrepHandoff(networkId, controlRoot);
         await prepareRenderedReview(networkId, handoffPath);
         const logAbs: string = resolveRepoPathField((readJsonFile<ParsedHandoff>(handoffPath).outputs as { log_path: string }).log_path);
-        if (parseLogFacts(readFileSync(logAbs, 'utf8'), contextFromHandoff(readJsonFile<ParsedHandoff>(handoffPath), 'test-audit-satellite-network')).outcome !== 'DONE') fail('initial run did not write DONE');
+        if (readLogFacts(logAbs, contextFromHandoff(readJsonFile<ParsedHandoff>(handoffPath), 'test-audit-satellite-network')).outcome !== 'DONE') fail('initial run did not write DONE');
         rmSync(join(networkRoot, 'site-1', '07-build', 'dist', 'gone'), { recursive: true, force: true });
         rebindRecordDist(join(networkRoot, 'site-1'));
         const logDir = dirname(logAbs);
@@ -5493,7 +5493,7 @@ async function run(): Promise<CaseResult[]> {
         const gateHandoff = readJsonFile<ParsedHandoff>(gatePath);
         // Brief criterion 1: the written log parses as DONE with complete
         // coverage under the real dispatch context built from this handoff.
-        const facts = parseLogFacts(gateLogContent, contextFromHandoff(gateHandoff, gateHandoff.skill));
+        const facts = readLogFacts(join(networkRoot, '08-review', 'logs', 'gate.log.json'), contextFromHandoff(gateHandoff, gateHandoff.skill));
         if (facts.outcome !== 'DONE' || facts.coverage.kind !== 'complete') fail("facts.outcome !== 'DONE' || facts.coverage.kind !== 'complete'");
         // Brief criterion 2: the stamp line stays as the body carrying
         // gate_handoff_id and the repairs count; no HALT or failed text.
@@ -6957,7 +6957,7 @@ async function run(): Promise<CaseResult[]> {
         const gateHandoffPath = reviewGateHandoff(networkId, controlRoot);
         const logAbs = resolveRepoPathField((readJsonFile<ParsedHandoff>(gateHandoffPath).outputs as { log_path: string }).log_path);
         if (!existsSync(logAbs)) fail(run + ': halted gate wrote no log');
-        const facts = parseLogFacts(readFileSync(logAbs, 'utf8'), contextFromHandoff(readJsonFile<ParsedHandoff>(gateHandoffPath), 'test-audit-satellite-network'));
+        const facts = readLogFacts(logAbs, contextFromHandoff(readJsonFile<ParsedHandoff>(gateHandoffPath), 'test-audit-satellite-network'));
         if (facts.outcome !== 'FAILED' || facts.halt !== 'PHOTO_REPAIR_REQUIRED') fail(run + ': halt log facts ' + JSON.stringify(facts));
       }
       return 'pass' as const;
@@ -7244,7 +7244,7 @@ async function run(): Promise<CaseResult[]> {
       const logAbs = resolveRepoPathField((readJsonFile<ParsedHandoff>(gatePath).outputs as { log_path: string }).log_path);
       if (!existsSync(logAbs)) fail('halted gate wrote no log');
       const logContent = readFileSync(logAbs, 'utf8');
-      const facts = parseLogFacts(logContent, contextFromHandoff(readJsonFile<ParsedHandoff>(gatePath), 'test-audit-satellite-network'));
+      const facts = readLogFacts(logAbs, contextFromHandoff(readJsonFile<ParsedHandoff>(gatePath), 'test-audit-satellite-network'));
       if (facts.outcome !== 'FAILED') fail('halt log outcome ' + String(facts.outcome));
       if (facts.coverage.kind !== 'complete') fail('halt log coverage');
       if (facts.halt !== 'SITE_REVIEW_MISSING') fail('halt log halt ' + String(facts.halt));
@@ -7310,7 +7310,7 @@ async function run(): Promise<CaseResult[]> {
       const logAbs = resolveRepoPathField((readJsonFile<ParsedHandoff>(gatePath).outputs as { log_path: string }).log_path);
       if (!existsSync(logAbs)) fail('shared-reader halt wrote no log');
       const logContent = readFileSync(logAbs, 'utf8');
-      const facts = parseLogFacts(logContent, contextFromHandoff(readJsonFile<ParsedHandoff>(gatePath), 'test-audit-satellite-network'));
+      const facts = readLogFacts(logAbs, contextFromHandoff(readJsonFile<ParsedHandoff>(gatePath), 'test-audit-satellite-network'));
       if (facts.outcome !== 'FAILED') fail('halt log outcome ' + String(facts.outcome));
       if (facts.halt !== 'SATELLITE_CONFIG_SCHEMA_MISMATCH') fail('halt log halt ' + String(facts.halt));
       if (!logContent.includes(message)) fail('halt log body misses the halt message');
@@ -7394,7 +7394,7 @@ async function run(): Promise<CaseResult[]> {
       if (existsSync(join(networkRoot, '08-review', 'repairs.json'))) fail('envelope written on halt');
       const logAbs = resolveRepoPathField((readJsonFile<ParsedHandoff>(gatePath).outputs as { log_path: string }).log_path);
       if (!existsSync(logAbs)) fail('halted gate wrote no log');
-      const facts = parseLogFacts(readFileSync(logAbs, 'utf8'), contextFromHandoff(readJsonFile<ParsedHandoff>(gatePath), 'test-audit-satellite-network'));
+      const facts = readLogFacts(logAbs, contextFromHandoff(readJsonFile<ParsedHandoff>(gatePath), 'test-audit-satellite-network'));
       if (facts.outcome !== 'FAILED' || facts.halt !== 'REPAIR_REQUIRED') fail('halt log facts ' + JSON.stringify(facts));
       return 'pass' as const;
     } finally {

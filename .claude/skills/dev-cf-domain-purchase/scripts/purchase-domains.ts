@@ -594,6 +594,7 @@ export async function runPurchase(options: RunPurchaseOptions): Promise<{ ok: tr
 
 interface PurchaseHandoff {
   $schema?: string;
+  id: string;
   inputs?: {
     network_config_path?: string;
     ledger_path?: string;
@@ -603,7 +604,7 @@ interface PurchaseHandoff {
   outputs?: { log_path?: string };
 }
 
-const parseHandoff = async (handoffPath: string): Promise<{ configPath: string; ledgerPath: string; networkRoot: string; siteId?: string; logPath: string }> => {
+const parseHandoff = async (handoffPath: string): Promise<{ configPath: string; ledgerPath: string; networkRoot: string; siteId?: string; logPath: string; handoffId: string }> => {
   const handoff = await readJsonFile<PurchaseHandoff>(handoffPath);
   if (handoff.$schema !== "handoff-v1") throw new DomainPurchaseHalt("INVALID_HANDOFF", "expected handoff-v1", {});
   const inputs = handoff.inputs ?? {};
@@ -617,6 +618,7 @@ const parseHandoff = async (handoffPath: string): Promise<{ configPath: string; 
     networkRoot: resolveRepoPathField(inputs.network_root),
     siteId: inputs.site_id,
     logPath: resolveRepoPathField(handoff.outputs.log_path),
+    handoffId: handoff.id,
   };
 };
 
@@ -644,7 +646,7 @@ if (import.meta.main) {
     }, JSON.stringify({
       summary: `purchased all approved pending domains; unready: ${result.unready.join(",") || "none"}`,
       site_outcomes: result.site_outcomes,
-    }, null, 2));
+    }, null, 2), resolved.handoffId);
   } catch (error) {
     const halt = error instanceof DomainPurchaseHalt ? error : null;
     await writeLogFacts(resolved.logPath, {
@@ -657,7 +659,7 @@ if (import.meta.main) {
     }, JSON.stringify({
       summary: halt === null ? String(error) : halt.message,
       site_outcomes: halt?.site_outcomes ?? [],
-    }, null, 2));
+    }, null, 2), resolved.handoffId);
     throw error;
   }
 }

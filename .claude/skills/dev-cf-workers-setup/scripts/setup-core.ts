@@ -98,10 +98,10 @@ const parseHandoff = async (handoffPath: string): Promise<{ handoff: SetupHandof
   return { handoff, declared };
 };
 
-const writeSetupLog = async (logPath: string, outcome: "DONE" | "FAILED", lines: string[]): Promise<void> => {
+const writeSetupLog = async (logPath: string, outcome: "DONE" | "FAILED", lines: string[], handoffId: string): Promise<void> => {
   await writeLogFacts(logPath, {
     skill: "dev-cf-workers-setup", outcome, coverage: { kind: "complete" }, units: [], inventory: [], local_plans: [],
-  }, `${outcome}\n${lines.join("\n")}\n`);
+  }, `${outcome}\n${lines.join("\n")}\n`, handoffId);
 };
 
 const withDocAnchor = (item: ReadinessItemDraft): SetupReadinessItem => {
@@ -525,9 +525,10 @@ const runRegistryRepair = async (handoff: SetupHandoff, envTemplatePath: string)
 
 type DeployProjectInput = SmokeProjectInput | (ProvisionProjectInput & { repo_id: string });
 
-const writePrepHandoff = async (project: DeployProjectInput, prepHandoffPath: string, logPath: string, dryRun: boolean): Promise<void> => {
+const writePrepHandoff = async (project: DeployProjectInput, prepHandoffPath: string, logPath: string, dryRun: boolean, parentHandoffId: string): Promise<void> => {
   await writeJsonAtomic(prepHandoffPath, {
     $schema: "handoff-v1",
+    id: parentHandoffId + ":prep",
     objective: dryRun ? "emit guarded Workers smoke deploy config" : "emit Workers deploy config with provisioned GitHub repo_id",
     inputs: {
       deploy_action: "prep",
@@ -567,7 +568,7 @@ const runSmokeHandoff = async (handoff: SetupHandoff, declared: SetupHandoff): P
       custom_domains: smoke.custom_domains,
     });
   }
-  await writePrepHandoff(declaredSmoke, smoke.prep_handoff_path, path.join(path.dirname(declared.outputs.log_path), "workers-smoke-prep.log"), true);
+  await writePrepHandoff(declaredSmoke, smoke.prep_handoff_path, path.join(path.dirname(declared.outputs.log_path), "workers-smoke-prep.log"), true, handoff.id);
   await writeJsonAtomic(smoke.bring_up_handoff_path, {
     $schema: "handoff-v1",
     objective: "run guarded Workers smoke bring_up",
@@ -603,7 +604,7 @@ const runProvisionHandoff = async (handoff: SetupHandoff, declared: SetupHandoff
         : { mode: "resolve-only" },
     })).repo_id;
   const project = { ...declared.inputs.provision, repo_id: repoId };
-  await writePrepHandoff(project, provision.prep_handoff_path, path.join(path.dirname(declared.outputs.log_path), "workers-prep.log"), false);
+  await writePrepHandoff(project, provision.prep_handoff_path, path.join(path.dirname(declared.outputs.log_path), "workers-prep.log"), false, handoff.id);
   return [`Project config (prep-owned): ${project.project_config_path}`, provision.prep_handoff_path, `Repo id: ${repoId}`];
 };
 
@@ -645,29 +646,29 @@ export const runSetup = async (handoffPath: string): Promise<void> => {
         `Env template: ${envTemplatePath}`,
         `Operator guidance: ${operatorGuidancePath}`,
         ...bunVisibilityLines(registry),
-      ]);
+      ], handoff.id);
       return;
     }
     if (handoff.inputs.setup_action === "repair_registry") {
       const repairedLines = await runRegistryRepair(handoff, envTemplatePath);
-      await writeSetupLog(handoff.outputs.log_path, "DONE", repairedLines);
+      await writeSetupLog(handoff.outputs.log_path, "DONE", repairedLines, handoff.id);
       return;
     }
     if (handoff.inputs.setup_action === "smoke_handoff") {
       const generated = await runSmokeHandoff(handoff, declared);
-      await writeSetupLog(handoff.outputs.log_path, "DONE", generated.map((entry) => `Generated: ${entry}`));
+      await writeSetupLog(handoff.outputs.log_path, "DONE", generated.map((entry) => `Generated: ${entry}`), handoff.id);
       return;
     }
     if (handoff.inputs.setup_action === "provision_handoff") {
       const generated = await runProvisionHandoff(handoff, declared);
-      await writeSetupLog(handoff.outputs.log_path, "DONE", generated.map((entry) => `Generated: ${entry}`));
+      await writeSetupLog(handoff.outputs.log_path, "DONE", generated.map((entry) => `Generated: ${entry}`), handoff.id);
       return;
     }
     const smokePath = await runGuardedSmoke(handoff, declared);
-    await writeSetupLog(handoff.outputs.log_path, "DONE", [`Smoke: ${smokePath}`]);
+    await writeSetupLog(handoff.outputs.log_path, "DONE", [`Smoke: ${smokePath}`], handoff.id);
   } catch (error) {
     if (error instanceof SetupHalt || error instanceof DeployHalt) {
-      await writeSetupLog(handoff.outputs.log_path, "FAILED", [`HALT: ${error.message}`, `Phase: ${error.phase}`]);
+      await writeSetupLog(handoff.outputs.log_path, "FAILED", [`HALT: ${error.message}`, `Phase: ${error.phase}`], handoff.id);
     }
     throw error;
   }

@@ -92,7 +92,7 @@ const seedDeployDispatchContext = (label: string, handoffArg: string, logPath: s
 };
 
 const logBody = async (logPath: string): Promise<string> =>
-  (await readFile(logPath, "utf8")).split("---").slice(2).join("---").trimStart();
+  (await readFile(logPath, "utf8")).trimStart();
 
 // Assert the action's log resolves DONE through the dispatch-context reader and
 // still carries the DONE\nLog: <evidence> body. Returns the non-null context
@@ -873,6 +873,7 @@ const writeFixtureRegistry = async (registryPath: string): Promise<void> => {
 const writePrepFixtureHandoff = async (fixture: Fixture): Promise<void> => {
   await writeJson(fixture.prepHandoffPath, {
     $schema: "handoff-v1",
+    id: "workers-deploy-core-h1",
     skill: "dev-cf-workers-deploy",
     objective: "emit Workers deploy config",
     inputs: {
@@ -903,6 +904,7 @@ const writePrepFixtureHandoff = async (fixture: Fixture): Promise<void> => {
 const writeBringUpFixtureHandoff = async (fixture: Fixture): Promise<void> => {
   await writeJson(fixture.bringUpHandoffPath, {
     $schema: "handoff-v1",
+    id: "workers-deploy-core-h2",
     skill: "dev-cf-workers-deploy",
     objective: "bring up Workers deploy",
     inputs: {
@@ -919,6 +921,7 @@ const writeBringUpFixtureHandoff = async (fixture: Fixture): Promise<void> => {
 const writeGoLiveFixtureHandoff = async (fixture: Fixture): Promise<void> => {
   await writeJson(fixture.goLiveHandoffPath, {
     $schema: "handoff-v1",
+    id: "workers-deploy-core-h3",
     skill: "dev-cf-workers-deploy",
     objective: "go live on custom domain",
     inputs: {
@@ -936,6 +939,7 @@ const writeGoLiveFixtureHandoff = async (fixture: Fixture): Promise<void> => {
 const writeReviewDeployFixtureHandoff = async (fixture: Fixture): Promise<void> => {
   await writeJson(fixture.reviewDeployHandoffPath, {
     $schema: "handoff-v1",
+    id: "workers-deploy-core-h4",
     skill: "dev-cf-workers-deploy",
     objective: "deploy the Lens review wrapper",
     inputs: {
@@ -2098,6 +2102,7 @@ test("review widget probe skips content-less CSP meta elements", async () => {
 test("review_deploy handoff schema requires declared affected files", () => {
   const valid = validateWithSchema(deployHandoffSchema, {
     $schema: "handoff-v1",
+    id: "workers-deploy-core-h5",
     inputs: {
       deploy_action: "review_deploy",
       project_root: "website",
@@ -2109,6 +2114,7 @@ test("review_deploy handoff schema requires declared affected files", () => {
   });
   const invalid = validateWithSchema(deployHandoffSchema, {
     $schema: "handoff-v1",
+    id: "workers-deploy-core-h6",
     inputs: {
       deploy_action: "review_deploy",
       project_root: "website",
@@ -7942,6 +7948,7 @@ const writeJoinFixture = async (
   await writeYaml(joinReceiptPathFor(fixture), joinReceipt("offer/offer-a/lead", "offer/offer-b/lead"));
   await writeJson(fixture.prepHandoffPath, {
     $schema: "handoff-v1",
+    id: "workers-deploy-core-h7",
     skill: "dev-cf-workers-deploy",
     objective: "join prep for offer-b",
     inputs: {
@@ -7970,6 +7977,7 @@ const writeJoinFixture = async (
   });
   await writeJson(fixture.bringUpHandoffPath, {
     $schema: "handoff-v1",
+    id: "workers-deploy-core-h8",
     skill: "dev-cf-workers-deploy",
     objective: "join bring_up for offer-b",
     inputs: {
@@ -7983,6 +7991,7 @@ const writeJoinFixture = async (
   });
   await writeJson(fixture.goLiveHandoffPath, {
     $schema: "handoff-v1",
+    id: "workers-deploy-core-h9",
     skill: "dev-cf-workers-deploy",
     objective: "join go-live for offer-b",
     inputs: {

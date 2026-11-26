@@ -30,7 +30,7 @@ const seedSetupDispatchContext = (root: string, label: string, handoffPath: stri
 };
 
 const setupLogBody = async (logPath: string): Promise<string> =>
-  (await readFile(logPath, "utf8")).split("---").slice(2).join("---").trimStart();
+  (await readFile(logPath, "utf8")).trimStart();
 
 const expectSetupDoneFacts = async (logPath: string): Promise<void> => {
   const context = logFactsContextForLogPath(logPath);
@@ -119,6 +119,7 @@ const createFixture = async (name: string): Promise<Fixture> => {
   });
   await writeJson(doctorHandoffPath, {
     $schema: "handoff-v1",
+    id: "workers-setup-core-h1",
     skill: "dev-cf-workers-setup",
     inputs: {
       setup_action: "doctor",
@@ -134,6 +135,7 @@ const createFixture = async (name: string): Promise<Fixture> => {
   });
   await writeJson(repairHandoffPath, {
     $schema: "handoff-v1",
+    id: "workers-setup-core-h2",
     skill: "dev-cf-workers-setup",
     inputs: {
       setup_action: "repair_registry",
@@ -156,6 +158,7 @@ const createFixture = async (name: string): Promise<Fixture> => {
   });
   await writeJson(smokeHandoffPath, {
     $schema: "handoff-v1",
+    id: "workers-setup-core-h3",
     skill: "dev-cf-workers-setup",
     inputs: {
       setup_action: "smoke_handoff",
@@ -187,6 +190,7 @@ const createFixture = async (name: string): Promise<Fixture> => {
   });
   await writeJson(guardedGoLivePath, {
     $schema: "handoff-v1",
+    id: "workers-setup-core-h4",
     skill: "dev-cf-workers-setup",
     inputs: {
       setup_action: "guarded_smoke",
@@ -197,6 +201,7 @@ const createFixture = async (name: string): Promise<Fixture> => {
   });
   await writeJson(provisionHandoffPath, {
     $schema: "handoff-v1",
+    id: "workers-setup-core-h5",
     skill: "dev-cf-workers-setup",
     inputs: {
       setup_action: "provision_handoff",
@@ -227,6 +232,7 @@ const createFixture = async (name: string): Promise<Fixture> => {
   });
   await writeJson(path.join(root, "go-live.json"), {
     $schema: "handoff-v1",
+    id: "workers-setup-core-h6",
     inputs: {
       deploy_action: "go_live",
     },
@@ -644,6 +650,7 @@ test("a guarded_smoke success leaves a DONE facts log", async () => {
   const success = await createFixture("guarded-success");
   await writeJson(path.join(success.root, "deploy-prep.json"), {
     $schema: "handoff-v1",
+    id: "workers-setup-core-h7",
     inputs: { deploy_action: "prep" },
     outputs: { log_path: path.join(success.logsDir, "deploy-prep.log") },
   });
@@ -651,6 +658,7 @@ test("a guarded_smoke success leaves a DONE facts log", async () => {
   const successLog = path.join(success.logsDir, "guarded-success.log");
   await writeJson(successHandoff, {
     $schema: "handoff-v1",
+    id: "workers-setup-core-h8",
     skill: "dev-cf-workers-setup",
     inputs: {
       setup_action: "guarded_smoke",
@@ -1024,6 +1032,7 @@ test("run-setup resolves /.spec/... handoff paths under TAMDOMA_TEST_SPEC_ROOT",
 
   await writeJson(path.join(specRoot, "setup", "doctor-spec.json"), {
     $schema: "handoff-v1",
+    id: "workers-setup-core-h9",
     inputs: {
       setup_action: "doctor",
       registry_path: "/.spec/shared/infrastructure/deploy-accounts.yaml",
@@ -1045,6 +1054,7 @@ test("run-setup resolves /.spec/... handoff paths under TAMDOMA_TEST_SPEC_ROOT",
 
   await writeJson(path.join(specRoot, "setup", "doctor-abs.json"), {
     $schema: "handoff-v1",
+    id: "workers-setup-core-h10",
     inputs: {
       setup_action: "doctor",
       registry_path: registryAbsolute,
@@ -1082,6 +1092,7 @@ test("run-setup smoke_handoff writes generated handoffs at resolved /.spec/... t
   });
   await writeJson(path.join(specRoot, "setup", "smoke.json"), {
     $schema: "handoff-v1",
+    id: "workers-setup-core-h11",
     inputs: {
       setup_action: "smoke_handoff",
       registry_path: "/.spec/shared/infrastructure/deploy-accounts.yaml",
@@ -1143,11 +1154,13 @@ test("guarded_smoke spawns the deploy runner from the repo root with the declare
   });
   await writeJson(path.join(specRoot, "setup", "deploy-prep.json"), {
     $schema: "handoff-v1",
+    id: "workers-setup-core-h12",
     inputs: { deploy_action: "prep" },
     outputs: { log_path: "/.spec/logs/deploy-prep.log" },
   });
   await writeJson(path.join(specRoot, "setup", "guarded-prep.json"), {
     $schema: "handoff-v1",
+    id: "workers-setup-core-h13",
     inputs: {
       setup_action: "guarded_smoke",
       registry_path: "/.spec/shared/infrastructure/deploy-accounts.yaml",
@@ -1190,6 +1203,7 @@ test("run-setup guarded_smoke resolves the deploy handoff and starts the repo-ro
   });
   const guardedInputs = (deployHandoffPath: string): object => ({
     $schema: "handoff-v1",
+    id: "workers-setup-core-h14",
     inputs: {
       setup_action: "guarded_smoke",
       registry_path: "/.spec/shared/infrastructure/deploy-accounts.yaml",
@@ -1200,6 +1214,7 @@ test("run-setup guarded_smoke resolves the deploy handoff and starts the repo-ro
 
   await writeJson(path.join(specRoot, "setup", "go-live.json"), {
     $schema: "handoff-v1",
+    id: "workers-setup-core-h15",
     inputs: { deploy_action: "go_live" },
     outputs: { log_path: "/.spec/logs/go-live.log" },
   });
@@ -1211,6 +1226,7 @@ test("run-setup guarded_smoke resolves the deploy handoff and starts the repo-ro
   await rm(path.join(specRoot, "logs", "guarded.log"), { force: true });
   await writeJson(path.join(specRoot, "setup", "bad-prep.json"), {
     $schema: "handoff-v1",
+    id: "workers-setup-core-h16",
     inputs: { deploy_action: "prep", deliberately_invalid: true },
     outputs: { log_path: "/.spec/logs/bad-prep.log" },
   });

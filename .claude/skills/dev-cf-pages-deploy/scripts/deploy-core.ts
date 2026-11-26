@@ -411,7 +411,7 @@ const finishLivenessFollowUp = async (run: DeploymentRun, prior: DeployLog): Pro
   await updateDeployIndex(run, deployLogPath, log);
   await writeLogFacts(run.handoff.outputs.log_path, {
     skill: SKILL_NAME, outcome: "DONE", coverage: { kind: "complete" }, units: [], inventory: [], local_plans: [],
-  }, `DONE\nLog: ${deployLogPath}\n`);
+  }, `DONE\nLog: ${deployLogPath}\n`, run.handoff.id);
   return log;
 };
 
@@ -527,7 +527,7 @@ const finishActivatedDeploy = async (run: DeploymentRun, pending: DeployPending,
   }
   await writeLogFacts(run.handoff.outputs.log_path, {
     skill: SKILL_NAME, outcome: "DONE", coverage: { kind: "complete" }, units: [], inventory: [], local_plans: [],
-  }, `DONE\nLog: ${deployLogPath}\n`);
+  }, `DONE\nLog: ${deployLogPath}\n`, run.handoff.id);
   return settledLog;
 };
 
@@ -551,7 +551,7 @@ export const runSingleSiteDeploy = async (
       if (identical !== null) {
         await writeLogFacts(run.handoff.outputs.log_path, {
           skill: SKILL_NAME, outcome: "DONE", coverage: { kind: "complete" }, units: [], inventory: [], local_plans: [],
-        }, `DONE\nLog: ${path.join(run.handoff.inputs.site_root, DEPLOY_LOG_PATH)}\n`);
+        }, `DONE\nLog: ${path.join(run.handoff.inputs.site_root, DEPLOY_LOG_PATH)}\n`, run.handoff.id);
         return identical;
       }
     }
@@ -615,7 +615,7 @@ export const runSingleSiteDeploy = async (
     if (!run.dryRun) await updateDeployIndex(run, deployLogPath, log);
     await writeLogFacts(run.handoff.outputs.log_path, {
       skill: SKILL_NAME, outcome: "DONE", coverage: { kind: "complete" }, units: [], inventory: [], local_plans: [],
-    }, `DONE\nLog: ${deployLogPath}\n`);
+    }, `DONE\nLog: ${deployLogPath}\n`, run.handoff.id);
     return log;
   } catch (error) {
     if (error instanceof DeployHalt) {
@@ -804,6 +804,6 @@ export const runPerPitchDeploy = async (handoffPath: string): Promise<PitchDeplo
   await writeFile(deployLogPath, `${JSON.stringify(log, null, 2)}\n`);
   await writeLogFacts(run.handoff.outputs.log_path, {
     skill: SKILL_NAME, outcome: "DONE", coverage: { kind: "complete" }, units: [], inventory: [], local_plans: [],
-  }, `DONE\nLog: ${deployLogPath}\n`);
+  }, `DONE\nLog: ${deployLogPath}\n`, run.handoff.id);
   return log;
 };

@@ -7,7 +7,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSyn
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { expect, test } from 'bun:test';
-import { parseLogFacts } from '../../../hooks/infrastructure/log-facts';
+import { readLogFacts } from '../../../hooks/infrastructure/log-facts';
 import { removeFrontmatter } from '../../../hooks/infrastructure/frontmatter-utils';
 import type { SiteOutcome } from '../libraries/domain-purchase-core';
 import {
@@ -1000,7 +1000,7 @@ test('F11: managed CLI preserves site outcomes without inventing dispatch units'
       mkdirSync(dirname(handoffPath), { recursive: true });
       const preloadPath: string = join(net.root, 'dispatch.ts');
       writeFileSync(handoffPath, JSON.stringify({
-        $schema: 'handoff-v1', skill: 'dev-cf-domain-purchase', mode: 'direct', route: 'default',
+        $schema: 'handoff-v1', id: 'purchase-1', skill: 'dev-cf-domain-purchase', mode: 'direct', route: 'default',
         inputs: { network_config_path: net.configPath, ledger_path: net.ledgerPath, network_root: net.networkRoot },
         outputs: { log_path: outputReference }
       }));
@@ -1023,7 +1023,7 @@ assert.deepEqual(logFactsContextForLogPath(${JSON.stringify(outputReference)})?.
       });
       expect(child.exitCode, child.stderr.toString()).toBe(status === 'registered' ? 0 : 1);
       const content: string = readFileSync(outputPath, 'utf8');
-      const facts = parseLogFacts(content, { skill: 'dev-cf-domain-purchase', route: 'default', entries: ['phases/per-network'], unit_ids: [] });
+      const facts = readLogFacts(outputPath, { skill: 'dev-cf-domain-purchase', route: 'default', entries: ['phases/per-network'], unit_ids: [] });
       expect(facts.outcome).toBe(status === 'registered' ? 'DONE' : 'FAILED');
       expect(facts.units).toEqual([]);
       const body = JSON.parse(removeFrontmatter(content)) as { site_outcomes: SiteOutcome[] };
@@ -1176,7 +1176,7 @@ test('DS4: the managed CLI log carries the stale-halt summary and outcome messag
     mkdirSync(dirname(handoffPath), { recursive: true });
     const preloadPath: string = join(net.root, 'dispatch.ts');
     writeFileSync(handoffPath, JSON.stringify({
-      $schema: 'handoff-v1', skill: 'dev-cf-domain-purchase', mode: 'direct', route: 'default',
+      $schema: 'handoff-v1', id: 'purchase-1', skill: 'dev-cf-domain-purchase', mode: 'direct', route: 'default',
       inputs: { network_config_path: net.configPath, ledger_path: net.ledgerPath, network_root: net.networkRoot },
       outputs: { log_path: outputReference }
     }));
@@ -1438,7 +1438,7 @@ test('PB5: a malformed live log masks no preflight halt at the managed CLI: site
     mkdirSync(dirname(handoffPath), { recursive: true });
     const preloadPath: string = join(net.root, 'dispatch.ts');
     writeFileSync(handoffPath, JSON.stringify({
-      $schema: 'handoff-v1', skill: 'dev-cf-domain-purchase', mode: 'direct', route: 'default',
+      $schema: 'handoff-v1', id: 'purchase-1', skill: 'dev-cf-domain-purchase', mode: 'direct', route: 'default',
       inputs: { network_config_path: net.configPath, ledger_path: net.ledgerPath, network_root: net.networkRoot },
       outputs: { log_path: outputReference }
     }));

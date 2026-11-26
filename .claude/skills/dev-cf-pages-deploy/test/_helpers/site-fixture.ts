@@ -193,6 +193,7 @@ export const createFixture = async (name: string, options: { dryRun?: boolean; s
   }
   await writeJson(handoffPath, {
     $schema: "handoff-v1",
+    id: "site-fixture-h1",
     objective: "Deploy one site",
     inputs: {
       deploy_mode: "satellite",
@@ -304,6 +305,7 @@ export const createShutdownFixture = async (name: string, options: { receiptAcco
   });
   await writeJson(handoffPath, {
     $schema: "handoff-v1",
+    id: "site-fixture-h2",
     inputs: {
       mode: "link-removal-only",
       site_id: "site-1",

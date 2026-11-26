@@ -460,6 +460,7 @@ export async function prepareRenderedReview(
             halt: halt.code,
           },
           error instanceof Error ? error.message + "\n" : "\n",
+          prepLog.handoffId,
         );
       } catch (writeError) {
       }
@@ -863,7 +864,7 @@ async function runPrepareRenderedReview(
 interface PrepLogTarget {
   skill: string;
   logPath: string;
-  handoffId: string | null;
+  handoffId: string;
 }
 
 const initializePrepLog = (handoffPath: string): PrepLogTarget | null => {
@@ -901,10 +902,20 @@ const initializePrepLog = (handoffPath: string): PrepLogTarget | null => {
   if (skill === null) {
     throw new PrepHalt("INVALID_PREP_HANDOFF", `${handoffPath}: missing skill`);
   }
-  return logPath === null ? null : {
+  if (logPath === null) {
+    return null;
+  }
+  const handoffId =
+    isRecord(handoff) && typeof handoff.id === "string" && handoff.id !== ""
+      ? handoff.id
+      : null;
+  if (handoffId === null) {
+    throw new PrepHalt("INVALID_PREP_HANDOFF", `${handoffPath}: missing id`);
+  }
+  return {
     skill,
     logPath,
-    handoffId: isRecord(handoff) && typeof handoff.id === "string" ? handoff.id : null,
+    handoffId,
   };
 };
 
@@ -958,6 +969,7 @@ const writePrepLog = async (
       units: outcome.units,
       handoffs: outcome.handoffs.length,
     }) + "\n",
+    handoffId,
   );
 };
 

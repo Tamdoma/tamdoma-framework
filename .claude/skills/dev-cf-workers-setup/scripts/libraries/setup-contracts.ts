@@ -79,6 +79,7 @@ export type ProvisionProjectInput = Omit<SmokeProjectInput, "bring_up_handoff_pa
 
 export type SetupHandoff = {
   $schema: "handoff-v1";
+  id: string;
   objective?: string;
   inputs: {
     setup_action: SetupAction;

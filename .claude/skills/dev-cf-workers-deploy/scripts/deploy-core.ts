@@ -244,15 +244,16 @@ const requireReviewDeployHandoff = async (handoffPath: string): Promise<ReviewDe
   halt("INVALID_HANDOFF", "expected deploy_action review_deploy", "phases/review-deploy");
 };
 
-const writeDone = async (logPath: string, evidencePath: string): Promise<void> => {
+const writeDone = async (logPath: string, evidencePath: string, handoffId: string): Promise<void> => {
   await rm(path.join(path.dirname(logPath), DEPLOY_ERROR_NAME), { force: true });
   await writeLogFacts(logPath, {
     skill: "dev-cf-workers-deploy", outcome: "DONE", coverage: { kind: "complete" }, units: [], inventory: [], local_plans: [],
-  }, `DONE\nLog: ${evidencePath}\n`);
+  }, `DONE\nLog: ${evidencePath}\n`, handoffId);
 };
 
 const writeFailure = async (
   logPath: string,
+  handoffId: string,
   runId: string,
   error: DeployHalt,
   readiness?: CustomDomainReadiness,
@@ -278,7 +279,7 @@ const writeFailure = async (
   await writeJsonAtomic(errorPath, payload, deployErrorSchema);
   await writeLogFacts(logPath, {
     skill: "dev-cf-workers-deploy", outcome: "FAILED", coverage: { kind: "complete" }, units: [], inventory: [], local_plans: [],
-  }, `HALT: ${error.message}\nPhase: ${error.phase}\nError: ${errorPath}\n`);
+  }, `HALT: ${error.message}\nPhase: ${error.phase}\nError: ${errorPath}\n`, handoffId);
 };
 
 type ProjectDeploySchemaNode = object & {
@@ -2232,7 +2233,7 @@ export const runJoinPrep = async (
   };
   const evidencePath = path.join(evidenceDir, PREP_EVIDENCE_NAME);
   await writeJsonAtomic(evidencePath, evidence, deployLogSchema);
-  await writeDone(handoff.outputs.log_path, evidencePath);
+  await writeDone(handoff.outputs.log_path, evidencePath, handoff.id);
   return evidence;
 };
 
@@ -2359,7 +2360,7 @@ export const runJoinBringUp = async (
       failed_routes: failing.map((entry) => `${entry.url} -> ${entry.status}${entry.detail === undefined ? "" : ` (${entry.detail})`}`).join(", "),
     });
   }
-  await writeDone(handoff.outputs.log_path, evidencePath);
+  await writeDone(handoff.outputs.log_path, evidencePath, handoff.id);
   return evidence;
 };
 
@@ -2397,7 +2398,7 @@ export const runJoinGoLive = async (
     };
     await writeYamlAtomic(handoff.inputs.project_config_path, nextConfig, projectDeploySchema);
   }
-  await writeDone(handoff.outputs.log_path, evidencePath);
+  await writeDone(handoff.outputs.log_path, evidencePath, handoff.id);
   if (confirmed && failing.length > 0) {
     halt("CUSTOM_DOMAIN_HTTP_FAILED", "join go-live route checks failed on the custom domains", "validation/join-go-live", {
       failed_routes: failing.map((entry) => `${entry.url} -> ${entry.status}`).join(", "),
@@ -2512,10 +2513,10 @@ export const runPrep = async (handoffPath: string, dependencies: PrepDependencie
     };
     const evidencePath = path.join(path.dirname(handoff.outputs.log_path), PREP_EVIDENCE_NAME);
     await writeJsonAtomic(evidencePath, evidence, deployLogSchema);
-    await writeDone(handoff.outputs.log_path, evidencePath);
+    await writeDone(handoff.outputs.log_path, evidencePath, handoff.id);
     return evidence;
   } catch (error) {
-    if (error instanceof DeployHalt) await writeFailure(handoff.outputs.log_path, runId, error);
+    if (error instanceof DeployHalt) await writeFailure(handoff.outputs.log_path, handoff.id, runId, error);
     throw error;
   }
 };
@@ -2843,10 +2844,10 @@ export const runReviewDeploy = async (
         probe_evidence_path: evidencePath,
       },
     }, projectDeploySchema);
-    await writeDone(handoff.outputs.log_path, evidencePath);
+    await writeDone(handoff.outputs.log_path, evidencePath, handoff.id);
     return evidence;
   } catch (error) {
-    if (error instanceof DeployHalt) await writeFailure(handoff.outputs.log_path, runId, error);
+    if (error instanceof DeployHalt) await writeFailure(handoff.outputs.log_path, handoff.id, runId, error);
     throw error;
   }
 };
@@ -3236,7 +3237,7 @@ const runEmdashBringUp = async (context: EmdashBringUpContext): Promise<BringUpE
   };
   const evidencePath = path.join(path.dirname(handoff.outputs.log_path), BRING_UP_EVIDENCE_NAME);
   await writeJsonAtomic(evidencePath, evidence, deployLogSchema);
-  await writeDone(handoff.outputs.log_path, evidencePath);
+  await writeDone(handoff.outputs.log_path, evidencePath, handoff.id);
   return evidence;
 };
 
@@ -3412,10 +3413,10 @@ export const runBringUp = async (
     };
     const evidencePath = path.join(path.dirname(handoff.outputs.log_path), BRING_UP_EVIDENCE_NAME);
     await writeJsonAtomic(evidencePath, evidence, deployLogSchema);
-    await writeDone(handoff.outputs.log_path, evidencePath);
+    await writeDone(handoff.outputs.log_path, evidencePath, handoff.id);
     return evidence;
   } catch (error) {
-    if (error instanceof DeployHalt) await writeFailure(handoff.outputs.log_path, runId, error, undefined, recovery);
+    if (error instanceof DeployHalt) await writeFailure(handoff.outputs.log_path, handoff.id, runId, error, undefined, recovery);
     throw error;
   }
 };
@@ -4014,7 +4015,7 @@ export const runGoLive = async (
       };
       const evidencePath = path.join(evidenceDir, GO_LIVE_EVIDENCE_NAME);
       await writeJsonAtomic(evidencePath, evidence, deployLogSchema);
-      await writeDone(handoff.outputs.log_path, evidencePath);
+      await writeDone(handoff.outputs.log_path, evidencePath, handoff.id);
       return evidence;
     };
     if (!confirmed || dryRun) {
@@ -4181,12 +4182,12 @@ export const runGoLive = async (
       error.context.commit_sha ??= deployedContext.commitSha;
       if (deployedContext.buildUuid !== undefined) error.context.build_uuid ??= deployedContext.buildUuid;
     }
-    if (error instanceof ReadinessHalt) await writeFailure(handoff.outputs.log_path, runId, error, error.readiness, undefined, wranglerInvocations);
+    if (error instanceof ReadinessHalt) await writeFailure(handoff.outputs.log_path, handoff.id, runId, error, error.readiness, undefined, wranglerInvocations);
     else if (error instanceof DeployHalt) {
       try {
         if (shouldRestoreAfter(error)) await restoreDeletedRecords(rollbackState);
       } finally {
-        await writeFailure(handoff.outputs.log_path, runId, error, undefined, undefined, wranglerInvocations);
+        await writeFailure(handoff.outputs.log_path, handoff.id, runId, error, undefined, undefined, wranglerInvocations);
       }
     }
     throw error;

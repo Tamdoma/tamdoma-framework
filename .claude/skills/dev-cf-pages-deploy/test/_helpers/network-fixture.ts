@@ -331,6 +331,7 @@ export const setupNetwork = async (
 
   await writeJson(handoffPath, {
     $schema: "handoff-v1",
+    id: "network-fixture-h1",
     inputs: {
       deploy_mode: "satellite-network",
       network_config_path: configPath,
