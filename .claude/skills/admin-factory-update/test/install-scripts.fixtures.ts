@@ -139,3 +139,34 @@ const installDirect = (consumerDir: string, args: readonly string[]): void => {
   cleanupPair(pair);
   process.stdout.write("install-scripts-ok\n");
 }
+
+// F5 regression case: the consumer's root package.json carries a
+// postinstall that reads the caller's stdin. The install must forward it:
+// with the probe line piped in the script passes and the update completes;
+// the previous repair's default piped stdin gave the script EOF, failing
+// an update the input was meant to allow.
+{
+  const probeScript = 'bun -e \'let d="";process.stdin.on("data",(c)=>d+=c);process.stdin.on("end",()=>process.exit(d.includes("stdin-probe-line")?0:1));setTimeout(()=>process.exit(2),5000);process.stdin.resume()\'';
+  const pkg: string = JSON.stringify({
+    name: "fixture-framework",
+    private: true,
+    type: "commonjs",
+    engines: { bun: ">=1.3.4" },
+    scripts: { postinstall: probeScript },
+  }, null, 2) + NL;
+  const pair = setupPair({
+    frameworkBase: { "package.json": pkg },
+    frameworkUpdate: { "docs/keep.md": "# Docs\n\nStdin-probe docs change.\n" },
+  });
+  const release = pair.releaseSha as string;
+  // The consumer's root package.json already equals the release's, so the
+  // shared merge is clean and the update completes with one commit.
+  const updated = runRunnerWithGenesis(pair.consumerDir, [], pair.oldReleaseSha, { input: "stdin-probe-line\n" });
+  if (updated.exitCode !== 0) {
+    throw new Error("stdin-forwarding update failed: exit=" + String(updated.exitCode) + " out=" + updated.stdout.slice(0, 500) + " err=" + updated.stderr.slice(0, 500));
+  }
+  assertMarker(pair.consumerDir, release);
+  assertCommitDelta(pair.consumerDir, pair.pre, 1);
+  cleanupPair(pair);
+  process.stdout.write("install-stdin-forwarding-ok\n");
+}
