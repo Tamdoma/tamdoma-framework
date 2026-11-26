@@ -112,6 +112,7 @@ function makeNetwork(sites: FixtureSite[], options: { siteId?: string } = {}): C
   writeFileSync(ledgerPath, JSON.stringify(ledger, null, 2) + '\n');
   const handoff: Record<string, unknown> = {
     $schema: 'handoff-v1',
+    id: 'check-domains-fixture',
     inputs: { network_config_path: configPath, ledger_path: ledgerPath, network_root: networkRoot }
   };
   if (options.siteId !== undefined) (handoff.inputs as Record<string, string>).site_id = options.siteId;

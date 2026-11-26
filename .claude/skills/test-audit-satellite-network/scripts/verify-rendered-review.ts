@@ -856,6 +856,7 @@ export async function verifyRenderedReview(
             halt: halt.code,
           },
           error instanceof Error ? error.message + "\n" : "\n",
+          gateHandoff.id,
         );
       } catch {
         // The halt's own code and message never yield to a log-write failure.
@@ -1379,6 +1380,7 @@ async function runVerifyRenderedReview(
         gate_handoff_id: gateId,
         repairs: envelope.repairs.length,
       }) + "\n",
+      gateHandoff.id,
     );
   }
 

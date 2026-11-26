@@ -161,6 +161,7 @@ function dispatchLog(skill: string, id: string, opts: DispatchOptions = {}): { l
   const logPath = logRelPath(skill, id);
   const handoffRel = `.spec/orchestrator/handoffs/${id}.json`;
   const handoff: Record<string, unknown> = {
+    id,
     skill,
     mode: 'direct',
     inputs: {},
@@ -356,6 +357,38 @@ local_plans:
     // its declared window; the hook resolves agentId from the stdin payload.
     const result = runWrite(logPath, content, 'agent-parent-plan');
     expect(result.status, 'Write of a batch parent subroutine plan is allowed: ' + hookOutput(result)).toBe(0);
+  });
+  test('script-outcome-sidecar: free-text Write to the body of a log with a valid sidecar is allowed', () => {
+    const { logPath } = dispatchLog('dev-test-skill', 'sidecar-free-write');
+    writeDiskLog(logPath, '# content-verify net-2026-09\n\n## Summary\n\nverdict: pass\n');
+    writeDiskLog(logPath + '.facts.yaml', 'skill: dev-test-skill\nresult: DONE\ncoverage: complete\nhandoff_id: sidecar-free-write\n');
+    const result = runWrite(logPath, '# session notes\n\nthe verdict file was missing on the first pass; reran after seeding it.\n');
+    expect(result.status, `expected allow: ${hookOutput(result)}`).toBe(0);
+  });
+
+  test('script-outcome-sidecar: Edit appending prose to a log with a valid sidecar is allowed', () => {
+    const { logPath } = dispatchLog('dev-test-skill', 'sidecar-free-edit');
+    writeDiskLog(logPath, '# content-verify\n\nverdict: fail\n');
+    writeDiskLog(logPath + '.facts.yaml', 'skill: dev-test-skill\nresult: DONE\ncoverage: complete\nhandoff_id: sidecar-free-edit\n');
+    const result = runEdit(logPath, 'verdict: fail', 'verdict: fail\n\nnotes: the two page findings route to paragraphs repairs.');
+    expect(result.status, `expected allow: ${hookOutput(result)}`).toBe(0);
+  });
+
+  test('script-outcome-sidecar: the same free-text Write without a sidecar is still blocked', () => {
+    const { logPath } = dispatchLog('dev-test-skill', 'sidecar-negative');
+    writeDiskLog(logPath, '# content-verify\n');
+    const result = runWrite(logPath, '# session notes\n\nfree prose with no facts at all\n');
+    expect(result.status, 'expected block').toBe(2);
+    expect(hookOutput(result)).toContain('log-facts-unresolved');
+  });
+
+  test('script-outcome-sidecar: a handoff-id-mismatched sidecar falls through to body parsing', () => {
+    const { logPath } = dispatchLog('dev-test-skill', 'sidecar-mismatch');
+    writeDiskLog(logPath, '# content-verify\n');
+    writeDiskLog(logPath + '.facts.yaml', 'skill: dev-test-skill\nresult: DONE\ncoverage: complete\nhandoff_id: some-earlier-attempt\n');
+    const result = runWrite(logPath, '# session notes\n\nfree prose with no facts at all\n');
+    expect(result.status, 'expected block').toBe(2);
+    expect(hookOutput(result)).toContain('log-facts-unresolved');
   });
 });
 

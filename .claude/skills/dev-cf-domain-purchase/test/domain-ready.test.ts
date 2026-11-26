@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { expect, test } from 'bun:test';
-import { parseLogFacts } from '../../../hooks/infrastructure/log-facts';
+import { readLogFacts } from '../../../hooks/infrastructure/log-facts';
 import { removeFrontmatter } from '../../../hooks/infrastructure/frontmatter-utils';
 import { SecretHalt } from '../../_shared/libraries/secret-env';
 import type { CloudflareTransport, DohOutcome } from '../../_shared/libraries/cf-transport';
@@ -430,7 +430,7 @@ test('C4: the managed CLI log reads FAILED while a site is pending and DONE once
     const outputPath = join(specRoot, 'domain-ready.md');
     mkdirSync(dirname(handoffPath), { recursive: true });
     writeFileSync(handoffPath, JSON.stringify({
-      $schema: 'handoff-v1', skill: 'dev-cf-domain-purchase', mode: 'direct', route: 'default',
+      $schema: 'handoff-v1', id: 'domain-ready-1', skill: 'dev-cf-domain-purchase', mode: 'direct', route: 'default',
       inputs: { network_config_path: net.configPath, ledger_path: net.ledgerPath, network_root: net.networkRoot },
       outputs: { log_path: outputReference }
     }));
@@ -463,7 +463,7 @@ globalThis.fetch = (async (url: string, init?: RequestInit) => {
     };
     const facts = (): { outcome: string; outcomes: SiteOutcome[] } => {
       const content = readFileSync(outputPath, 'utf8');
-      const parsed = parseLogFacts(content, { skill: 'dev-cf-domain-purchase', route: 'default', entries: ['phases/per-network'], unit_ids: [] });
+      const parsed = readLogFacts(outputPath, { skill: 'dev-cf-domain-purchase', route: 'default', entries: ['phases/per-network'], unit_ids: [] });
       return { outcome: parsed.outcome, outcomes: (JSON.parse(removeFrontmatter(content)) as { site_outcomes: SiteOutcome[] }).site_outcomes };
     };
     const pending = launch();
@@ -627,7 +627,7 @@ const launchSeamCli = (net: FixtureNet, preloadPath: string): { exitCode: number
   const outputPath = join(specRoot, 'domain-ready.md');
   mkdirSync(dirname(handoffPath), { recursive: true });
   writeFileSync(handoffPath, JSON.stringify({
-    $schema: 'handoff-v1', skill: 'dev-cf-domain-purchase', mode: 'direct', route: 'default',
+    $schema: 'handoff-v1', id: 'domain-ready-1', skill: 'dev-cf-domain-purchase', mode: 'direct', route: 'default',
     inputs: { network_config_path: net.configPath, ledger_path: net.ledgerPath, network_root: net.networkRoot },
     outputs: { log_path: outputReference }
   }));
@@ -664,7 +664,7 @@ transport.queryDns = (input) => {
 
 const seamFacts = (outputPath: string): { outcome: string; outcomes: SiteOutcome[] } => {
   const content = readFileSync(outputPath, 'utf8');
-  const parsed = parseLogFacts(content, { skill: 'dev-cf-domain-purchase', route: 'default', entries: ['phases/per-network'], unit_ids: [] });
+  const parsed = readLogFacts(outputPath, { skill: 'dev-cf-domain-purchase', route: 'default', entries: ['phases/per-network'], unit_ids: [] });
   return { outcome: parsed.outcome, outcomes: (JSON.parse(removeFrontmatter(content)) as { site_outcomes: SiteOutcome[] }).site_outcomes };
 };
 

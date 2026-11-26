@@ -30,6 +30,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020';
 import { resolveRepoPathField, specPath } from '../../../hooks/infrastructure/paths';
+import { writeLogFacts } from '../../../hooks/infrastructure/log-facts';
 import {
   parseWorkspaceStateSnapshot,
   type WorkspaceStateSnapshot,
@@ -2920,18 +2921,22 @@ export async function main(args: string[]): Promise<number> {
   };
 
   if (logPath !== null) {
-    const logAbs = resolveRepoPathField(logPath);
-    mkdirSync(dirname(logAbs), { recursive: true });
-    // Facts frontmatter per the log-facts contract: the gate ran its whole
-    // check set, so coverage is complete. Content findings still finish
-    // execution; only an operational halt is FAILED.
-    writeFileSync(logAbs, [
-      '---',
-      'skill: ' + SKILL_NAME,
-      'result: ' + (verdict === 'halt' ? 'FAILED' : 'DONE'),
-      'coverage: complete',
-      '---',
-      '',
+    // The script owns the run's outcome in the sidecar the writer stamps;
+    // the log body below is the free prose the verify session may extend.
+    // Coverage is complete: the gate ran its whole check set. Content
+    // findings still finish execution; only an operational halt is FAILED,
+    // carrying the leading VERIFY_<CODE> as the halt fact (haltErr prefixes
+    // VERIFY_ and the detail follows after a colon).
+    const haltMatch = haltDetail === null ? null : /^(VERIFY_[A-Z][A-Z0-9_]*)/.exec(haltDetail);
+    await writeLogFacts(logPath, {
+      skill: SKILL_NAME,
+      outcome: verdict === 'halt' ? 'FAILED' : 'DONE',
+      coverage: { kind: 'complete' },
+      units: [],
+      inventory: [],
+      local_plans: [],
+      ...(verdict === 'halt' && haltMatch !== null ? { halt: haltMatch[1] } : {}),
+    }, [
       '# content-verify ' + networkId,
       '',
       '## Summary',
@@ -2947,7 +2952,7 @@ export async function main(args: string[]): Promise<number> {
       ...withdrawnAssess.map((row) => 'dilutor_withdrawn: ' + row.url + ' ' + row.site + ' pages ' + row.pages.join(' ') + ': remedy: run predeploy-dilutor-swap.ts ' + networkId + ' ' + row.url),
       ...(haltDetail === null ? [] : ['halt_detail: ' + haltDetail]),
       '',
-    ].join('\n'));
+    ].join('\n'), handoff.id);
   }
 
   if (verdict === 'halt') {

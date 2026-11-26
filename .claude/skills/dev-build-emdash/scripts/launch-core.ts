@@ -634,6 +634,7 @@ export async function runLaunch(input: RunLaunchInput, deps: LaunchDeps): Promis
   const prepLogPath: string = path.join(evidenceDir, "prep.log");
   const prepHandoff: PrepHandoff = {
     $schema: "handoff-v1",
+    id: "emdash-launch-" + config.worker.name + ":prep",
     objective: "emdash launch prep",
     inputs: {
       deploy_action: "prep",
@@ -736,6 +737,7 @@ export async function runLaunch(input: RunLaunchInput, deps: LaunchDeps): Promis
   const bringUpLogPath: string = path.join(evidenceDir, "bring-up.log");
   const bringUpHandoff: BringUpHandoff = {
     $schema: "handoff-v1",
+    id: "emdash-launch-" + config.worker.name + ":bring-up",
     objective: "emdash launch bring-up",
     inputs: {
       deploy_action: "bring_up",

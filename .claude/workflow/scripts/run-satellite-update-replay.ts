@@ -1886,9 +1886,10 @@ async function updateRunAfterApprove(ctx: ReplayCtx, tag: string): Promise<void>
   });
 }
 
-function networkDeployHandoff(ctx: ReplayCtx, tag: string): { inputs: Record<string, unknown>; outputs: { log_path: string } } {
+export function networkDeployHandoff(ctx: ReplayCtx, tag: string): { id: string; inputs: Record<string, unknown>; outputs: { log_path: string } } {
   const paths = consumerPaths(ctx.consumer.root, ctx.networkId);
   return {
+    id: 'replay-network-deploy-' + tag,
     inputs: {
       deploy_mode: 'satellite-network',
       network_config_path: repoRel(ctx.consumer.root, paths.configPath),

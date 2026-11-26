@@ -42,6 +42,7 @@ export async function runCheckDomains(options: RunCheckDomainsOptions): Promise<
 
 interface CheckHandoff {
   $schema?: string;
+  id?: string;
   inputs?: {
     network_config_path?: string;
     ledger_path?: string;
@@ -51,9 +52,10 @@ interface CheckHandoff {
   outputs?: { log_path?: string };
 }
 
-const parseHandoff = async (handoffPath: string): Promise<{ configPath: string; ledgerPath: string; networkRoot: string; siteId?: string; logPath?: string }> => {
+const parseHandoff = async (handoffPath: string): Promise<{ configPath: string; ledgerPath: string; networkRoot: string; siteId?: string; logPath?: string; handoffId: string }> => {
   const handoff = await readJsonFile<CheckHandoff>(handoffPath);
   if (handoff.$schema !== "handoff-v1") throw new DomainPurchaseHalt("INVALID_HANDOFF", "expected handoff-v1", {});
+  if (typeof handoff.id !== "string" || handoff.id === "") throw new DomainPurchaseHalt("INVALID_HANDOFF", "missing id", {});
   const inputs = handoff.inputs ?? {};
   if (!inputs.network_config_path || !inputs.ledger_path || !inputs.network_root) {
     throw new DomainPurchaseHalt("INVALID_HANDOFF", "missing required inputs: network_config_path, ledger_path, network_root", {});
@@ -64,6 +66,7 @@ const parseHandoff = async (handoffPath: string): Promise<{ configPath: string; 
     networkRoot: resolveRepoPathField(inputs.network_root),
     siteId: inputs.site_id,
     logPath: handoff.outputs?.log_path === undefined ? undefined : resolveRepoPathField(handoff.outputs.log_path),
+    handoffId: handoff.id,
   };
 };
 
@@ -74,9 +77,11 @@ if (import.meta.main) {
     process.exitCode = 1;
   } else {
     let logPath: string | undefined;
+    let handoffId: string | undefined;
     try {
       const resolved = await parseHandoff(handoffPath);
       logPath = resolved.logPath;
+      handoffId = resolved.handoffId;
       const result = await runCheckDomains({
         configPath: resolved.configPath,
         ledgerPath: resolved.ledgerPath,
@@ -90,7 +95,7 @@ if (import.meta.main) {
         console.error(line);
       }
       process.exitCode = result.ok ? 0 : 1;
-      if (logPath !== undefined) {
+      if (logPath !== undefined && handoffId !== undefined) {
         await writeLogFacts(logPath, {
           skill: SKILL_NAME,
           outcome: result.ok ? "DONE" : "FAILED",
@@ -102,12 +107,12 @@ if (import.meta.main) {
           summary: result.ok ? "early check verified every pending planned name" : "early check reported problems",
           verified: result.verified,
           problems: result.problems,
-        }, null, 2));
+        }, null, 2), handoffId);
       }
     } catch (error) {
       console.error(error instanceof DomainPurchaseHalt ? `HALT: ${error.message}` : `HALT: ${String(error)}`);
       process.exitCode = 1;
-      if (logPath !== undefined) {
+      if (logPath !== undefined && handoffId !== undefined) {
         await writeLogFacts(logPath, {
           skill: SKILL_NAME,
           outcome: "FAILED",
@@ -115,7 +120,7 @@ if (import.meta.main) {
           units: [],
           inventory: [],
           local_plans: [],
-        }, JSON.stringify({ summary: error instanceof Error ? error.message : String(error) }, null, 2));
+        }, JSON.stringify({ summary: error instanceof Error ? error.message : String(error) }, null, 2), handoffId);
       }
     }
   }

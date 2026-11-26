@@ -85,6 +85,44 @@ test("satellite-network deploys every domain-ready affected site in order and re
   }
 });
 
+test("the replay producer's direct reconciliation handoff drives the CLI to a clean exit", async () => {
+  const fixture = await setupNetwork("replay-producer", [
+    { siteId: "site-1", state: "domain_ready", domainStatus: "configured", deployedVersionId: null },
+  ]);
+  // The real producer output: run-satellite-update-replay writes this exact
+  // document beside the evidence dir and passes it to the CLI. The handoff
+  // shape check that matters is the producer's own — the inputs/outputs
+  // paths are re-pointed at this offline fixture the way the consumer
+  // layout resolves them (absolute paths resolve verbatim).
+  const { networkDeployHandoff } = await import("../../../../.claude/workflow/scripts/run-satellite-update-replay");
+  const produced = networkDeployHandoff(
+    { consumer: { root: fixture.specRoot }, networkId: NETWORK_ID } as never,
+    "replay-proof",
+  );
+  const document = {
+    $schema: "handoff-v1",
+    ...produced,
+    inputs: {
+      deploy_mode: "satellite-network",
+      network_config_path: fixture.configPath,
+      ledger_path: fixture.ledgerPath,
+      network_root: fixture.networkRoot,
+    },
+    outputs: { log_path: path.join(fixture.root, "network-deploy.log") },
+  };
+  const { writeFile: writeDoc } = await import("fs/promises");
+  await writeDoc(fixture.handoffPath, JSON.stringify(document, null, 2) + "\n");
+  const run = await runNetworkDeploy(fixture);
+  // Defect F6: with no id on the producer's document the success outcome
+  // write throws handoff_id is missing and the CLI exits 1 after the deploy
+  // work itself succeeded.
+  if (run.exitCode !== 0) console.error("replay-producer exit " + run.exitCode + ": " + run.stderr.slice(0, 400));
+  expect(run.exitCode).toBe(0);
+  expect(run.stderr).not.toContain("handoff_id is missing");
+  const logText = await readFile(path.join(fixture.root, "network-deploy.log"), "utf8");
+  expect(logText).toContain("DONE");
+});
+
 test("unready and halted sites are skipped, listed and fail the run with NETWORK_INCOMPLETE", async () => {
   const fixture = await setupNetwork("skip-unready", [
     { siteId: "site-1", state: "domain_ready", domainStatus: "configured", deployedVersionId: null },

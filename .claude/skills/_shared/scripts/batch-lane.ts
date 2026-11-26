@@ -37,7 +37,7 @@ import { extractFrontmatter, isFrontmatterError } from '../../../hooks/infrastru
 import { matchHaltSignal } from '../../../hooks/infrastructure/halt-signal';
 import { activeWorkspace } from '../../../hooks/infrastructure/paths';
 import { getSkillRegistry } from '../../../hooks/infrastructure/skill-registry';
-import { parseLogFacts } from '../../../hooks/infrastructure/log-facts';
+import { contextFromHandoff, parseLogFacts, validSidecarFacts, type LogFacts } from '../../../hooks/infrastructure/log-facts';
 import { validateBatchReads } from './check-batch-reads';
 import { parseRepairsEnvelope, resolveUnitsPerBatch } from './repairs-envelope';
 import { gateReceiptDirs, type GateHandoffLike } from './gate-repairs';
@@ -459,10 +459,22 @@ const repair = (args: string[]): number => {
   const gateLogAbs = typeof logField === 'string' && logField !== '' ? absPath(logField) : '';
   if (gateLogAbs === '' || !fileExists(gateLogAbs)) fail('GATE_LOG_MISSING:' + jqRender(logField));
   // Same outcome rule as skill-completion.ts: residue coverage, HALT or failed.
-  // The halt matcher runs first: a halted log may carry no parseable facts.
-  const gateLog = readFileSync(gateLogAbs, 'utf8');
-  if (matchHaltSignal(gateLog) !== null) fail('GATE_LOG_HALTED:' + logField);
-  const gateFacts = parseLogFacts(gateLog, null);
+  // A sidecar beside the gate log is the script outcome home: when one exists
+  // the sidecar outcome decides and the body scan never runs. A malformed or
+  // id-mismatched sidecar throws UnresolvedLogFacts out of validSidecarFacts
+  // before either scan — never repaired around. Without a sidecar the log is
+  // an agent log and reads exactly as before: the halt matcher first (a halted
+  // log may carry no parseable facts), then the context-free facts parse.
+  const logRef = logField as string;
+  const gateContext = typeof gateHandoff.skill === 'string'
+    ? contextFromHandoff(gateHandoff as unknown as Parameters<typeof contextFromHandoff>[0], gateHandoff.skill)
+    : null;
+  const scanBodyFacts = (): LogFacts => {
+    const gateLog = readFileSync(gateLogAbs, 'utf8');
+    if (matchHaltSignal(gateLog) !== null) fail('GATE_LOG_HALTED:' + logField);
+    return parseLogFacts(gateLog, null);
+  };
+  const gateFacts = validSidecarFacts(logRef, gateContext) ?? scanBodyFacts();
   if (gateFacts.outcome === 'FAILED' || gateFacts.coverage.kind === 'residue') {
     fail('GATE_LOG_HALTED:' + logField);
   }

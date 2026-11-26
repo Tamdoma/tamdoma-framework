@@ -615,6 +615,35 @@ result: FAILED
     expect(result.status, `expected exit 0, got ${result.status} stderr=${result.stderr}`).toBe(0);
   });
 
+  test('sidecar: blocks Skill dispatch when a DONE sidecar sits beside the frontmatter-less log', () => {
+    writeHandoffWithDeliverableDir();
+    writeFile('.spec/workspaces/website/logs/testing/test-resume-gate/2026-05-24-next-phase.md', '# content-verify\n\nverdict: pass\n');
+    writeFile('.spec/workspaces/website/logs/testing/test-resume-gate/2026-05-24-next-phase.md.facts.yaml',
+      'skill: test-resume-gate\nresult: DONE\ncoverage: complete\nhandoff_id: earlier-dispatch\n');
+    const result = runSkill('test-resume-gate', HANDOFF_REL);
+    expect(result.status, `expected exit 2, got ${result.status} stderr=${result.stderr}`).toBe(2);
+    expect(result.stderr).toContain('[tamdoma][BLOCK][log-collision]');
+    expect(result.stderr).toContain('next-phase.md');
+  });
+
+  test('sidecar: allows Skill dispatch when the sidecar result is FAILED', () => {
+    writeHandoffWithDeliverableDir();
+    writeFile('.spec/workspaces/website/logs/testing/test-resume-gate/2026-05-24-next-phase.md', '# content-verify\n\nhalt_detail: VERIFY_INPUT_FAILURE\n');
+    writeFile('.spec/workspaces/website/logs/testing/test-resume-gate/2026-05-24-next-phase.md.facts.yaml',
+      'skill: test-resume-gate\nresult: FAILED\ncoverage: complete\nhandoff_id: earlier-dispatch\n');
+    const result = runSkill('test-resume-gate', HANDOFF_REL);
+    expect(result.status, `expected exit 0, got ${result.status} stderr=${result.stderr}`).toBe(0);
+  });
+
+  test('sidecar: allows Skill dispatch when the sidecar is malformed', () => {
+    writeHandoffWithDeliverableDir();
+    writeFile('.spec/workspaces/website/logs/testing/test-resume-gate/2026-05-24-next-phase.md', '# content-verify\n');
+    writeFile('.spec/workspaces/website/logs/testing/test-resume-gate/2026-05-24-next-phase.md.facts.yaml',
+      'skill: test-resume-gate\nresult: BOGUS\ncoverage: complete\nhandoff_id: earlier-dispatch\n');
+    const result = runSkill('test-resume-gate', HANDOFF_REL);
+    expect(result.status, `expected exit 0, got ${result.status} stderr=${result.stderr}`).toBe(0);
+  });
+
   test('simulatePark retires superseded and closed registers into a digest-pinned archive', () => {
     const content = fs.readFileSync(path.join(tempRoot, HANDOFF_REL), 'utf8');
     writeResumeState(sha256Digest(content), {

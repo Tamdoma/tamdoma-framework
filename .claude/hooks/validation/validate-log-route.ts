@@ -22,7 +22,8 @@ import { emit } from '../infrastructure/hook-logger';
 import {
   UnresolvedLogFacts,
   logFactsContextForLogPath,
-  parseLogFacts
+  parseLogFacts,
+  validSidecarFacts
 } from '../infrastructure/log-facts';
 import { batchParentFromContent } from '../infrastructure/frontmatter-utils';
 import { resolveInClaude } from '../infrastructure/paths';
@@ -104,11 +105,23 @@ export function validateLogRoute(filePath: string, content: string): LogRouteRes
     );
   }
 
+  // A valid sidecar is the script outcome home for this log: the agent may
+  // extend the free body and no body-facts parse applies. The route-entry
+  // and whole-skill file checks below judge the dispatch, not the bytes, so
+  // they stay; a malformed or id-mismatched sidecar throws and falls through
+  // to the full body-facts path exactly like no sidecar.
+  let sidecarFacts: ReturnType<typeof validSidecarFacts> = null;
+  try {
+    sidecarFacts = validSidecarFacts(filePath, context);
+  } catch {
+    sidecarFacts = null;
+  }
+
   try {
     // Schema pass: context-free parse keeps the gate's subroutine-file check
     // ahead of the reader's context checks, which would otherwise preempt it
     // with log-facts-unresolved before file existence is tested.
-    const draft = parseLogFacts(content, null);
+    const draft = sidecarFacts === null ? parseLogFacts(content, null) : null;
 
     const missingEntries = missingSubroutines(skill.name, context.entries);
     if (missingEntries.length > 0) {
@@ -119,13 +132,15 @@ export function validateLogRoute(filePath: string, content: string): LogRouteRes
       );
     }
 
-    const missingPlans = missingSubroutines(skill.name, draft.local_plans);
-    if (missingPlans.length > 0) {
-      return block(
-        'log-route-file-missing',
-        `local_plans lists subroutine ids with no file: ${missingPlans.join(', ')}. Expected .claude/skills/${skill.name}/subroutines/<id>.md or <id>/SKILL.md.`,
-        filePath
-      );
+    if (draft !== null) {
+      const missingPlans = missingSubroutines(skill.name, draft.local_plans);
+      if (missingPlans.length > 0) {
+        return block(
+          'log-route-file-missing',
+          `local_plans lists subroutine ids with no file: ${missingPlans.join(', ')}. Expected .claude/skills/${skill.name}/subroutines/<id>.md or <id>/SKILL.md.`,
+          filePath
+        );
+      }
     }
 
     if (context.route === 'whole-skill') {
@@ -143,7 +158,9 @@ export function validateLogRoute(filePath: string, content: string): LogRouteRes
     // Context-bound pass: skill equality, unit-id set, and fact resolution
     // against the dispatched handoff. Any UnresolvedLogFacts maps to a block
     // whose message is the reader's repair request.
-    parseLogFacts(content, context);
+    if (sidecarFacts === null) {
+      parseLogFacts(content, context);
+    }
     return { allowed: true };
   } catch (error) {
     if (error instanceof UnresolvedLogFacts) {

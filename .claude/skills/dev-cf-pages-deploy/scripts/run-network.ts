@@ -64,6 +64,7 @@ const siteHandoff = (handoff: SatelliteNetworkHandoff, siteId: string): Satellit
   const siteRoot = siteRootFor(handoff.inputs.network_root, siteId);
   return {
     $schema: "handoff-v1",
+    id: handoff.id + ":site:" + siteId,
     inputs: {
       deploy_mode: "satellite",
       site_id: siteId,
@@ -275,14 +276,14 @@ export const runNetworkDeploy = async (handoffPath: string): Promise<SiteOutcome
   if (pendingSites.length > 0) {
     await writeLogFacts(handoff.outputs.log_path, {
       skill: SKILL_NAME, outcome: "FAILED", coverage: { kind: "complete" }, units: [], inventory: [], local_plans: [],
-    }, `FAILED\n${lines.join("\n")}\n${statusNote}\n`);
+    }, `FAILED\n${lines.join("\n")}\n${statusNote}\n`, handoff.id);
     halt("NETWORK_INCOMPLETE", `network deploy incomplete: ${pendingSites.map((outcome) => outcome.site_id).join(", ")}`, "phases/per-network", {
       sites: pendingSites.map((outcome) => `${outcome.site_id}:${outcome.reason ?? outcome.status}`).join(","),
     });
   }
   await writeLogFacts(handoff.outputs.log_path, {
     skill: SKILL_NAME, outcome: "DONE", coverage: { kind: "complete" }, units: [], inventory: [], local_plans: [],
-  }, `DONE\n${lines.join("\n")}\n${statusNote}\n`);
+  }, `DONE\n${lines.join("\n")}\n${statusNote}\n`, handoff.id);
   return outcomes;
 };
 

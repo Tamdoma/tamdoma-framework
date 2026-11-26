@@ -513,7 +513,7 @@ async function joinDeploy(input: JoinDeployInput): Promise<void> {
     runtime: "emdash",
     offer_slug: input.offerSlug,
   };
-  const prep: PrepHandoff = { $schema: "handoff-v1", objective: "end-offer join prep", inputs: prepInputs, outputs: { log_path: path.join(dir, "prep.log") } };
+  const prep: PrepHandoff = { $schema: "handoff-v1", id: "end-offer-" + input.offerSlug + ":prep", objective: "end-offer join prep", inputs: prepInputs, outputs: { log_path: path.join(dir, "prep.log") } };
   const prepPath: string = path.join(dir, "prep-handoff.json");
   await writeFile(prepPath, JSON.stringify(prep, null, 2) + "\n");
   await runPrep(prepPath);
@@ -532,7 +532,7 @@ async function joinDeploy(input: JoinDeployInput): Promise<void> {
     registry_path: path.join(path.dirname(path.dirname(path.dirname(path.dirname(input.deployPath)))), "shared", "infrastructure", "deploy-accounts.yaml"),
     offer_slug: input.offerSlug,
   };
-  const bringUp: BringUpHandoff = { $schema: "handoff-v1", objective: "end-offer join bring-up", inputs: bringUpInputs, outputs: { log_path: path.join(dir, "bring-up.log") } };
+  const bringUp: BringUpHandoff = { $schema: "handoff-v1", id: "end-offer-" + input.offerSlug + ":bring-up", objective: "end-offer join bring-up", inputs: bringUpInputs, outputs: { log_path: path.join(dir, "bring-up.log") } };
   const bringUpPath: string = path.join(dir, "bring-up-handoff.json");
   await writeFile(bringUpPath, JSON.stringify(bringUp, null, 2) + "\n");
   await runBringUp(bringUpPath);

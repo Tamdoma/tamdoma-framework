@@ -26,8 +26,11 @@ import { activateRunRoot, copyTree, linkOrSandboxClaude, writeHomeDisplay, type 
 import { CHAIN_SITE_PACKAGES } from '../../../workspaces/seo/satellite-network/test/run-fixture-network';
 import { parse as parseHtml } from 'node-html-parser';
 import { runMain } from './run-in-process';
-import { parseLogFacts } from '../../../hooks/infrastructure/log-facts';
-import { resetWorkspaceCache } from '../../../hooks/infrastructure/paths';
+import { mutateHookStateStrict, type SkillDispatch } from '../../../hooks/infrastructure/hook-state';
+import { readLogFacts } from '../../../hooks/infrastructure/log-facts';
+import { normalizeRepoRelative, resetWorkspaceCache } from '../../../hooks/infrastructure/paths';
+import { completeDispatchResult } from '../../../hooks/posttool/skill-completion';
+import type { ParsedHandoff } from '../../../hooks/types';
 import { checkChromeRepeat } from '../../test-audit-satellite-network/scripts/chrome-repeat';
 import { FINDING_RECORDS } from '../scripts/finding-records';
 import type { Payload } from '../../test-audit-satellite-network/scripts/audit-core';
@@ -5728,8 +5731,7 @@ test('completed verification with content findings reports DONE execution', asyn
   const r = await runVerify(repo, writeGateHandoff(repo));
   expect(r.code, r.stderr).toBe(0);
   expect(readRepairs(repo).repairs).toHaveLength(1);
-  const log = fs.readFileSync(path.join(repo.control, 'verify/verify.log'), 'utf8');
-  expect(parseLogFacts(log, null).outcome).toBe('DONE');
+  expect(readLogFacts(path.join(repo.control, 'verify/verify.log'), null).outcome).toBe('DONE');
 });
 
 describe('predeploy dilutor swap on --at content-review (criterion 4)', () => {
@@ -6471,8 +6473,11 @@ describe('dilutor overlap', () => {
     expect(r.stderr).toContain('site-5');
     expect(r.stderr).toContain('rebalance-dilutors.ts');
     expect(r.stderr).toContain('widen fit');
+    const sidecar = fs.readFileSync(path.join(repo.control, 'verify', 'verify.log') + '.facts.yaml', 'utf8');
+    expect(sidecar).toContain('result: FAILED');
+    expect(sidecar).toContain('halt: VERIFY_DILUTOR_SITE_OVERLAP');
     const log = verifyLog(repo);
-    expect(log).toContain('result: FAILED');
+    expect(log.startsWith('---')).toBe(false);
     expect(log).toContain('halt_detail: VERIFY_DILUTOR_SITE_OVERLAP');
     expect(log).toContain('dilutor_overlap: ' + U_OVER);
     expect(log).toContain('non-keepers site-4 site-5');
@@ -8308,7 +8313,7 @@ describe('repair-brief-projection', () => {
     expect(fs.existsSync(path.join(repo.root, 'seo/satellite-network/' + NETWORK_ID + '/site-1/04-content/briefs/repairs/page-02.json')), 'no brief written once one fails').toBe(false);
     expect(fs.existsSync(repairsPath(repo)), 'no repair unit dispatched').toBe(false);
     expect(fs.existsSync(findingsPath(repo)), 'no findings doc dispatched').toBe(false);
-    const log = parseLogFacts(fs.readFileSync(path.join(repo.control, 'verify', 'verify.log'), 'utf8'), null);
+    const log = readLogFacts(path.join(repo.control, 'verify', 'verify.log'), null);
     expect(log.outcome).toBe('FAILED');
   });
 });
@@ -9775,5 +9780,141 @@ describe('internal body links resolve against the sitemap routes', () => {
       { slug: 'page-01', title: 'Page 01', url_path: '/page-01' }
     ]);
     expect(validateBriefSchema(repairBrief), JSON.stringify(validateBriefSchema.errors)).toBe(true);
+  });
+});
+
+// script-outcome-sidecar: the script's outcome lives only in the sidecar; an
+// agent-style edit of the log body cannot touch it. The chain is the real
+// one: verify-network writes sidecar + frontmatter-less log, the agent edit
+// appends residue-shaped text and a HALT line, and repair and completion
+// still pass. Deleting the sidecar re-blocks the same edit in the repair lane.
+describe('script-outcome-sidecar', () => {
+  test('sidecar chain: verify writes the sidecar; an agent body edit cannot stop repair dispatch', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }, { slug: 'page-02' }], 'page-01');
+    writePage(repo, 'site-1', 'page-01', 'article', LINKED_BODY);
+    writePage(repo, 'site-1', 'page-02', 'article', BODY + '\nThe Acme Consortium matters.\n');
+    writeBrief(repo, 'site-1', 'page-01', 'article', CLIENT);
+    writeBrief(repo, 'site-1', 'page-02', 'article');
+    writeEvidence(repo, 'site-1', 'page-01');
+    writeEvidence(repo, 'site-1', 'page-02');
+    writeWeaveManifest(repo, 'site-1', [
+      { slug: 'page-01', kind: 'article' },
+      { slug: 'page-02', kind: 'article' }
+    ]);
+    const handoff = writeGateHandoff(repo);
+    const gateHandoff: ParsedHandoff = {
+      ...(JSON.parse(fs.readFileSync(handoff, 'utf8')) as Pick<ParsedHandoff, 'id' | 'blueprint' | 'phase' | 'outputs'>),
+      skill: 'write-satellite-content',
+      mode: 'blueprint',
+      route: 'verify',
+      inputs: {}
+    };
+    writeJson(handoff, gateHandoff);
+    const openedAt: number = Date.now();
+
+    const run = await runVerify(repo, handoff);
+    expect(run.code, 'exit ' + run.code + ': ' + run.stderr + run.stdout).toBe(0);
+
+    const logAbs = path.join(repo.control, 'verify', 'verify.log');
+    const sidecarAbs = logAbs + '.facts.yaml';
+    expect(fs.existsSync(logAbs), 'log written').toBe(true);
+    expect(fs.existsSync(sidecarAbs), 'sidecar written beside the log').toBe(true);
+    const logBytes = fs.readFileSync(logAbs, 'utf8');
+    expect(logBytes.startsWith('---'), 'the log carries no facts frontmatter').toBe(false);
+    const sidecarText = fs.readFileSync(sidecarAbs, 'utf8');
+    expect(sidecarText).toContain('handoff_id: gate-1');
+    expect(sidecarText).toContain('result: DONE');
+    expect(sidecarText).toContain('coverage: complete');
+
+    // The agent-style edit (#877): residue-shaped text plus a HALT line land
+    // in the body the agent may write.
+    fs.appendFileSync(logAbs, '\ncoverage:\n  residue: [verify did not recheck page-02]\nHALT: AGENT_REWRITE\n');
+    expect(readRepairs(repo).repairs.length).toBe(1);
+
+    // The real lane resolves the worker's pool group from its SKILL.md pin,
+    // so the tmp repo carries the same two-file batch-lane fixture the other
+    // repair runs in this file seed.
+    writeJson(path.join(repo.root, '.claude/skills/_shared/constants/batch-slot-pool.json'), {
+      session_max_claims: 5,
+      groups: [
+        { name: 'opus', model: 'claude-opus-5-5', effort: 'medium', members: ['meta-batch-slot-1'], capacity: 5 },
+        { name: 'sonnet', model: 'claude-sonnet-5-5', effort: 'high', members: ['meta-batch-slot-6'], capacity: 5 }
+      ]
+    });
+    writeFile(path.join(repo.root, '.claude/skills/write-satellite-batch/SKILL.md'),
+      '---\nname: write-satellite-batch\ndescription: "Fixture batch worker"\nmodel: claude-sonnet-5-5\neffort: high\nargument-kind: handoff\noutput-type: log\n---\n\n# write-satellite-batch\n');
+    const objective = path.join(repo.control, 'verify', 'objective.txt');
+    writeFile(objective, 'Repair each unit per its spec_path brief.\n');
+    const handoffDir = path.join(repo.control, 'repair-handoffs');
+    const repairRun = await runScript(repo, BATCH_LANE, [
+      'repair', repairsPath(repo), handoffDir, 'content-' + NETWORK_ID, '1',
+      objective, '.spec/writing/logs/write-satellite-batch', 'content-writing', 'write-satellite-batch', handoff
+    ]);
+    expect(repairRun.code, 'batch-lane repair dispatches despite the body edit: ' + repairRun.stderr + repairRun.stdout).toBe(0);
+    expect(fs.readdirSync(handoffDir).filter((f) => f.endsWith('.json')).length).toBeGreaterThan(0);
+
+    const completion: RunResult = await runMain((): number => {
+      const dispatch: SkillDispatch = {
+        session_id: 'verify-sidecar-session',
+        skill: gateHandoff.skill,
+        handoff_path: handoff,
+        log_path: gateHandoff.outputs.log_path,
+        window_key: normalizeRepoRelative(handoff),
+        opened_at: openedAt
+      };
+      mutateHookStateStrict((state) => {
+        state.skill_dispatches = { ...state.skill_dispatches, [dispatch.window_key]: dispatch };
+      });
+      expect(completeDispatchResult(dispatch, { skillName: dispatch.skill, argsPath: handoff, handoff: gateHandoff }))
+        .toMatchObject({ outcome: 'passed', log: dispatch.log_path });
+      return 0;
+    }, [], { repoRoot: repo.root, specRoot: path.join(repo.root, '.spec') });
+    expect(completion.code, completion.stderr).toBe(0);
+
+    // Negative control: with the sidecar deleted the same edited log is the
+    // #877 failure shape again — the lane must refuse.
+    fs.rmSync(sidecarAbs);
+    const handoffDir2 = path.join(repo.control, 'repair-handoffs-negative');
+    const refuseRun = await runScript(repo, BATCH_LANE, [
+      'repair', repairsPath(repo), handoffDir2, 'content-' + NETWORK_ID, '1',
+      objective, '.spec/writing/logs/write-satellite-batch', 'content-writing', 'write-satellite-batch', handoff
+    ]);
+    expect(refuseRun.code, 'without the sidecar the HALT body line must refuse: ' + refuseRun.stderr).toBe(1);
+    expect(refuseRun.stderr).toContain('GATE_LOG_HALTED');
+  });
+
+  test('a halt verdict stamps facts.halt in the sidecar and the log carries no frontmatter', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    // No providers file: loadInputs halts VERIFY_PROVIDERS before any output.
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }], 'page-01');
+    writePage(repo, 'site-1', 'page-01', 'article', LINKED_BODY);
+    writeBrief(repo, 'site-1', 'page-01', 'article', CLIENT);
+    writeEvidence(repo, 'site-1', 'page-01');
+    writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article' }]);
+    const handoff = writeGateHandoff(repo);
+
+    const run = await runVerify(repo, handoff);
+    expect(run.code, 'halt exits 1: ' + run.stdout).toBe(1);
+
+    const logAbs = path.join(repo.control, 'verify', 'verify.log');
+    const sidecarAbs = logAbs + '.facts.yaml';
+    expect(fs.existsSync(sidecarAbs), 'sidecar written on a halt verdict').toBe(true);
+    const sidecarText = fs.readFileSync(sidecarAbs, 'utf8');
+    expect(sidecarText).toContain('result: FAILED');
+    expect(sidecarText).toMatch(/^halt: VERIFY_PROVIDERS/m);
+    const logBytes = fs.readFileSync(logAbs, 'utf8');
+    expect(logBytes.startsWith('---'), 'the log carries no facts frontmatter').toBe(false);
+    expect(logBytes).toContain('halt_detail: VERIFY_PROVIDERS');
+  });
+
+  test('sidecar: verify-network.ts holds no hand-written log frontmatter assembly', () => {
+    const source = fs.readFileSync(VERIFY, 'utf8');
+    expect(source.includes('writeFileSync(logAbs'), 'the script no longer assembles the log by hand').toBe(false);
   });
 });

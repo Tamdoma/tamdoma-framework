@@ -311,6 +311,7 @@ async function runSpinePrep(distRoot: string): Promise<PrepFixture> {
     ].join('\n'));
     const handoff = {
       $schema: 'handoff-v1',
+      id: 'csp-spine-prep',
       objective: 'emit Workers deploy config',
       inputs: {
         deploy_action: 'prep',

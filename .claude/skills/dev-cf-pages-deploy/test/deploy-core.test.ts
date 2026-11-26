@@ -160,6 +160,7 @@ test("per-pitch deploy log resolves DONE through the dispatch-context reader", a
   await writeFile(path.join(pitchRoot, "_headers"), "/*\n  X-Robots-Tag: noindex, nofollow\n");
   await writeFile(handoffPath, `${JSON.stringify({
     $schema: "handoff-v1",
+    id: "pages-deploy-core-h1",
     inputs: {
       deploy_mode: "pitch",
       pitch_id: "audit",
@@ -241,6 +242,7 @@ test("pitch deploy writes evidence without satellite ledger mutation", async () 
   await writeFile(path.join(pitchRoot, "_headers"), "/*\n  X-Robots-Tag: noindex, nofollow\n");
   await writeFile(handoffPath, `${JSON.stringify({
     $schema: "handoff-v1",
+    id: "pages-deploy-core-h2",
     inputs: {
       deploy_mode: "pitch",
       pitch_id: "audit",
@@ -279,6 +281,7 @@ test("canonical pitch handoff path fields resolve under the repo root", async ()
   await writeFile(path.join(pitchRoot, "_headers"), "/*\n  X-Robots-Tag: noindex, nofollow\n");
   await writeFile(handoffPath, `${JSON.stringify({
     $schema: "handoff-v1",
+    id: "pages-deploy-core-h3",
     inputs: {
       deploy_mode: "pitch",
       pitch_id: "canonical",
@@ -309,6 +312,7 @@ test("pitch subfolder deploy verifies liveness at target path", async () => {
   await writeFile(path.join(pitchRoot, "_headers"), "/audit/*\n  X-Robots-Tag: noindex, nofollow\n");
   await writeFile(handoffPath, `${JSON.stringify({
     $schema: "handoff-v1",
+    id: "pages-deploy-core-h4",
     inputs: {
       deploy_mode: "pitch",
       pitch_id: "audit",
@@ -1042,6 +1046,7 @@ test("pitch deploy passes liveness with the OS resolver dead", async () => {
   await writeFile(path.join(pitchRoot, "_headers"), "/*\n  X-Robots-Tag: noindex, nofollow\n");
   await writeFile(handoffPath, `${JSON.stringify({
     $schema: "handoff-v1",
+    id: "pages-deploy-core-h5",
     inputs: {
       deploy_mode: "pitch",
       pitch_id: "deck",
@@ -1283,6 +1288,7 @@ test("pitch deploy to matching workers.dev host enables workers_dev and clears r
   await writeFile(path.join(pitchRoot, "_headers"), "/*\n  X-Robots-Tag: noindex, nofollow\n");
   await writeFile(handoffPath, `${JSON.stringify({
     $schema: "handoff-v1",
+    id: "pages-deploy-core-h6",
     inputs: {
       deploy_mode: "pitch",
       pitch_id: "wd-match",
@@ -1319,6 +1325,7 @@ test("pitch deploy to custom-domain host keeps workers_dev false with custom rou
   await writeFile(path.join(pitchRoot, "_headers"), "/*\n  X-Robots-Tag: noindex, nofollow\n");
   await writeFile(handoffPath, `${JSON.stringify({
     $schema: "handoff-v1",
+    id: "pages-deploy-core-h7",
     inputs: {
       deploy_mode: "pitch",
       pitch_id: "custom-domain",
@@ -1355,6 +1362,7 @@ test("pitch deploy rejects workers.dev host whose first label differs from proje
   await writeFile(path.join(pitchRoot, "_headers"), "/*\n  X-Robots-Tag: noindex, nofollow\n");
   await writeFile(handoffPath, `${JSON.stringify({
     $schema: "handoff-v1",
+    id: "pages-deploy-core-h8",
     inputs: {
       deploy_mode: "pitch",
       pitch_id: "wd-mismatch",

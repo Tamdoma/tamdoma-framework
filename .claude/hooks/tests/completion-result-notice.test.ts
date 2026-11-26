@@ -479,3 +479,56 @@ describe('halt outranks residue', () => {
     });
   }
 });
+
+// script-outcome-sidecar: the completion hook reads the outcome through the
+// sidecar and staleness keys on the sidecar's mtime, never the agent-touched
+// log body. The handoff ids match because handoffFor stamps 'handoff-<log>'.
+function writeSidecarFixture(logPath: string, result: string, handoffId: string): void {
+  writeRepoFile(logPath, '# session notes\n\nresidue coverage: leftover obligation\nHALT: AGENT_PROSE_LINE\n');
+  writeRepoFile(logPath + '.facts.yaml',
+    'skill: ' + SKILL + '\nresult: ' + result + '\ncoverage: complete\nhandoff_id: ' + handoffId + '\n');
+}
+
+function backdate(logPath: string, mtimeMs: number, includeLog: boolean): void {
+  const absolute = (rel: string): string => path.join(project.root, rel.replace(/^\/+/, ''));
+  fs.utimesSync(absolute(logPath + '.facts.yaml'), new Date(mtimeMs), new Date(mtimeMs));
+  if (includeLog) fs.utimesSync(absolute(logPath), new Date(mtimeMs), new Date(mtimeMs));
+}
+
+describe('completion result notice: script sidecar outcomes', () => {
+  test('a DONE sidecar completes passed although the body carries residue text and a HALT line', () => {
+    const dispatch = seed('sidecar-done', 'foreground', SKILL);
+    const handoff = handoffFor(dispatch.log_path);
+    writeSidecarFixture(dispatch.log_path, 'DONE', handoff.id as string);
+    const returned = completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff });
+    const notice = expectDelivered({ logPath: dispatch.log_path, windowKey: dispatch.window_key, returned: returned ?? null });
+    expect(notice).toContain('passed');
+    expect(notice).not.toContain('LOG_RESIDUE');
+    expect(notice).not.toContain('LOG_FACTS_UNRESOLVED');
+  });
+
+  test('a same-handoff retry whose sidecar predates the dispatch open is stale even though the agent touched the log', () => {
+    const dispatch = seed('sidecar-stale', 'foreground', SKILL);
+    const handoff = handoffFor(dispatch.log_path);
+    writeSidecarFixture(dispatch.log_path, 'DONE', handoff.id as string);
+    // Both files start old (the previous attempt's products); then the agent
+    // touches only the log body, refreshing its mtime past opened_at.
+    backdate(dispatch.log_path, dispatch.opened_at - 10000, true);
+    fs.utimesSync(
+      path.join(project.root, dispatch.log_path.replace(/^\/+/, '')),
+      new Date(), new Date()
+    );
+    const returned = completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff });
+    const notice = expectDelivered({ logPath: dispatch.log_path, windowKey: dispatch.window_key, returned: returned ?? null });
+    expectBlocked(notice, 'NO_LOG');
+  });
+
+  test('a fresh sidecar on a retried handoff completes passed (positive control)', () => {
+    const dispatch = seed('sidecar-fresh', 'foreground', SKILL);
+    const handoff = handoffFor(dispatch.log_path);
+    writeSidecarFixture(dispatch.log_path, 'DONE', handoff.id as string);
+    const returned = completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff });
+    const notice = expectDelivered({ logPath: dispatch.log_path, windowKey: dispatch.window_key, returned: returned ?? null });
+    expect(notice).toContain('passed');
+  });
+});

@@ -671,6 +671,7 @@ export const execDeployPrep = async (ctx: RunCtx): Promise<string> => {
     const handoffPath = '.handoffs/deploy-prep-' + s.site_id + '.json';
     writeJson(join(ctx.runRoot, handoffPath), {
       $schema: 'handoff-v1',
+      id: 'deploy-prep-' + s.site_id,
       inputs: {
         deploy_action: 'prep',
         project_root: rel + '/07-project',

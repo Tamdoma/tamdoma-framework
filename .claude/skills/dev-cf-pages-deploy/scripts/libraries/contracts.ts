@@ -85,6 +85,7 @@ export type Ledger = {
 
 export type BaseHandoff = {
   $schema: "handoff-v1";
+  id: string;
   objective?: string;
   outputs: {
     log_path: string;

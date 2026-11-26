@@ -2920,6 +2920,7 @@ async function main(): Promise<void> {
 		const handoffPath = join(ctx.runRoot, "deploy-handoff.json");
 		writeJson(handoffPath, {
 			$schema: "handoff-v1",
+			id: `render-fixture-deploy-${opts.deploy}`,
 			objective: "Deploy rendered site",
 			inputs: {
 				deploy_mode: "satellite",
