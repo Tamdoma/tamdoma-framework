@@ -7,17 +7,39 @@ routes:
     page_role: service
     services:
       - sports-injury
+    pages:
+      - service/sports-injury
+  - route: /service-areas/
+    name: Service Areas
+    type: LOCATION
+    page_type: LOCATION
+    keyword: in home physical therapy summit nj
+    page_role: gbp_landing_page
+    office: summit
+    offices:
+      - office: summit
+        office_type: sab
+    pages:
+      - city/summit
   - route: /service-areas/union-county/
     name: Union County
     type: SERVICE-AREA
     page_type: SERVICE-AREA
     keyword: in home physical therapy union county nj
+    tree_parent: /service-areas/
     page_role: geo_area
+    office: summit
     area: Union County
+    parent:
+      route: /service-areas/
   - route: /service-areas/morris-county/
     name: Morris County
     type: SERVICE-AREA
     page_type: SERVICE-AREA
     keyword: in home physical therapy morris county nj
+    tree_parent: /service-areas/
     page_role: geo_area
+    office: summit
     area: Morris County
+    parent:
+      route: /service-areas/

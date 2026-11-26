@@ -1,4 +1,15 @@
 pages:
+  - route: /service-areas/
+    page_role: gbp_landing_page
+    template_type: LOCATION
+    stem: location
+    services: []
+    locks: []
+    disclosures: []
+    office: summit
+    evidence:
+      kind: facts_only
+      reason: no_read
   - route: /service-areas/morris-county/
     page_role: geo_area
     template_type: SERVICE-AREA
@@ -6,6 +17,7 @@ pages:
     services: []
     locks: []
     disclosures: []
+    office: summit
     area: Morris County
     evidence:
       kind: facts_only
@@ -17,6 +29,7 @@ pages:
     services: []
     locks: []
     disclosures: []
+    office: summit
     area: Union County
     evidence:
       kind: facts_only

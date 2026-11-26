@@ -23,7 +23,7 @@ FIXTURE data for the local-area-facts replay tests. Hollow Brook Physical Therap
 
 ## SAB variant
 
-`capture-local.ts --case sab` records the SAB case into `sab-recording/`. The business is `../website/business/` without `locations/`, with `sab-inputs/business/business/info.md` copied over it. That file says the business is a home-visit SAB and lists its service areas, Union County and Morris County. `sab-inputs/` also holds a tree `ia.md` with three root rows (the sports-injury service page, `page_role: service`, and one SERVICE-AREA page per county, `page_role: geo_area` with its `area`), its stamped `page-plan.yaml`, its meta mapping and `wireframes/`, rebuilt the same way. The service stem holds `local-context` and the service-area stem holds `local-area`. The county pages get no page brief: `plan-units.ts` gives a page a brief only for services, locks, disclosures or an office, not for an area.
+`capture-local.ts --case sab` records the SAB case into `sab-recording/`. The business is `../website/business/` without `locations/`, with `sab-inputs/business/business/info.md` copied over it. That file says the business is a home-visit SAB and lists its service areas, Union County and Morris County. `sab-inputs/` holds the IA, stamped page plan, meta mapping and wireframes. The IA has a sports-injury service page and a `/service-areas/` SAB landing with one SERVICE-AREA child per county. The county entries name the landing in `parent.route` and get briefs for the SAB office. The service stem holds `local-context` and the service-area stem holds `local-area`.
 
 | Step | Session | Proves |
 |---|---|---|
