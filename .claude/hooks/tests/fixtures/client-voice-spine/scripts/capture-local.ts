@@ -227,19 +227,20 @@ function stepOf(label: string): number {
 // Seed
 // ---------------------------------------------------------------------------
 
-function seedBusiness(root: string): void {
+function seedBusiness(root: string, excluded: readonly string[]): void {
   mergeAvailableModels(root);
   const business: string = path.join(WEBSITE, 'business');
+  const omit: string[] = ['facts/local.md', ...excluded];
   fs.cpSync(business, path.join(root, BUSINESS_REL), {
     recursive: true,
-    filter: (source: string): boolean => source !== path.join(business, 'facts/local.md'),
+    filter: (source: string): boolean => !omit.includes(path.relative(business, source)),
   });
   writeSpecRoots(root, TARGET);
 }
 
 function seed(consumer: ReplayConsumer): RecordedStep[] {
   const root = consumer.root;
-  seedBusiness(root);
+  seedBusiness(root, []);
   fs.cpSync(path.join(WEBSITE, 'inputs'), path.join(root, INPUTS_REL), { recursive: true });
   fs.cpSync(path.join(LOCAL, 'inputs'), path.join(root, LOCAL_INPUTS_REL), { recursive: true });
 
@@ -253,8 +254,7 @@ function seed(consumer: ReplayConsumer): RecordedStep[] {
 // The SAB variant: no locations/ folder, and an info.md whose service_areas record names the counties.
 function seedSab(consumer: ReplayConsumer): RecordedStep[] {
   const root = consumer.root;
-  seedBusiness(root);
-  fs.rmSync(path.join(root, BUSINESS_REL, 'locations'), { recursive: true });
+  seedBusiness(root, ['locations', 'customers/google-reviews-by-page.md']);
   fs.cpSync(path.join(SAB_INPUTS, 'business'), path.join(root, BUSINESS_REL), { recursive: true });
   for (const name of ['ia.md', 'page-plan.yaml', 'meta-mapping.md', 'wireframes']) {
     fs.cpSync(path.join(SAB_INPUTS, name), path.join(root, SAB_INPUTS_REL, name), { recursive: true });
