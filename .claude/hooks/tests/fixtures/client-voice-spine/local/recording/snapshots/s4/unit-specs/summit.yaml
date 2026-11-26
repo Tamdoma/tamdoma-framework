@@ -5,47 +5,6 @@ prep_run: local-prep-001
 output_relpath: location-pages/summit.md
 route: /locations/summit/
 inputs:
-  seo:
-    title: Physical Therapist in Summit, NJ
-    description: Our clinic at 41 Maple Street in Summit, two blocks from the train station, with free parking behind the building.
-    keywords:
-      - physical therapist summit nj
-      - physical therapy near summit station
-    h1: Our Physical Therapy Clinic in Summit, NJ
-  business:
-    name: Hollow Brook Physical Therapy
-    type: PLB
-    phone: (908) 555-0142
-    email: hello@hollowbrookpt.example
-    usps:
-      - Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running your exercises and no double-booking.
-      - You see the same therapist from evaluation to discharge.
-      - Most commercial plans are accepted, and self-pay is $145 per visit.
-  team:
-    people:
-      - display_name: Dana Kessler
-        aliases:
-          - Dana
-        credentials:
-          - PT
-          - DPT
-          - OCS (board-certified orthopaedic clinical specialist)
-        affiliations: []
-        role: Owner. Orthopaedics and sports.
-      - display_name: Maya Ortiz
-        aliases:
-          - Maya
-        credentials:
-          - PT
-          - DPT
-        affiliations: []
-        role: Pelvic floor and vestibular.
-      - display_name: Sam Whitfield
-        aliases:
-          - Sam
-        credentials: []
-        affiliations: []
-        role: Front desk and insurance.
   voice:
     sources:
       - /.spec/shared/business/brand/voice.md
@@ -53,19 +12,10 @@ inputs:
   voc:
     research_path: /.spec/shared/business/voc/research.md
     no_customer_words_approval: null
-  content_research: null
-  primary_location: Summit
-  location_details:
-    address: 41 Maple Street, Suite 2, Summit, NJ 07901
-    phone: (908) 555-0142
-    hours: Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00
-    parking: Free lot behind the building, entrance on Maple Street
-    transit: Two blocks from Summit train station
-    services:
-      - Post-surgical rehabilitation
-      - Sports injury rehabilitation
-      - Pelvic floor therapy
-      - Vestibular and balance therapy
+  record_paths:
+    - /.spec/shared/business/business/info.md
+    - /.spec/shared/business/team/overview.md
+    - /.spec/shared/business/locations/summit/info.md
   internal_links:
     - to_route: /services/sports-injury/
       anchor_text: Sports Injury Rehabilitation
@@ -73,74 +23,74 @@ inputs:
       anchor_text: Pelvic Floor Therapy
     - to_route: /services/post-surgical-rehab/
       anchor_text: Post-Surgical Rehabilitation
-    - to_route: /contact/
-      anchor_text: Contact
+  primary_service: null
+  primary_location: Summit
   area_facts:
     - origin: research
       id: new-providence-01
       place: New Providence
       type: history
-      statement: New Providence left New Providence Township and was reincorporated as a borough on March 14, 1899.
-      excerpt: On March 14, 1899, New Providence also withdrew from New Providence Township and was reincorporated as a borough.
+      statement: New Providence was first called Turkey or Turkey Town, after the wild turkeys in the area.
+      excerpt: The settlement was originally called "Turkey" or "Turkey Town", due to the presence of wild turkeys in the area.
       context: Wikipedia, New Providence, New Jersey, History section
       url: https://en.wikipedia.org/wiki/New_Providence,_New_Jersey
-      retrieved: '2026-11-24'
-      subject: borough incorporation
+      retrieved: '2026-11-26'
+      subject: original settlement name
       qualifications:
-        place: Borough of New Providence
-        time: '1899'
+        place: New Providence settlement
+        time: colonial era
     - origin: research
-      id: chatham-01
+      id: chatham-02
       place: Chatham
-      type: geography
-      statement: Chatham sits in southeastern Morris County along the Passaic River, bordering Essex and Union counties.
-      excerpt: The borough is situated in southeastern Morris County bordering both Essex and Union counties along the Passaic River.
-      context: Wikipedia, Chatham Borough, New Jersey, lead section
+      type: community
+      statement: The Fishawack Festival, first held in 1971, closes South Passaic Avenue and Fire House Plaza each early summer for up to 20,000 visitors.
+      excerpt: First celebrated in 1971, the Fishawack Festival is held in the beginning of summer, on South Passaic Avenue and Fire House Plaza, which are blocked off so up to 20,000 attendees may walk freely in the streets.
+      context: Wikipedia, Chatham Borough, New Jersey, Fishawack Festival subsection
       url: https://en.wikipedia.org/wiki/Chatham_Borough,_New_Jersey
-      retrieved: '2026-11-24'
-      subject: location and river
+      retrieved: '2026-11-26'
+      subject: Fishawack Festival
       qualifications:
-        place: Borough of Chatham
-        time: current
+        place: South Passaic Avenue and Fire House Plaza, Chatham
+        time: annual since 1971
     - origin: research
       id: berkeley-heights-02
       place: Berkeley Heights
-      type: landmark
-      statement: The Watchung Reservation has hiking and horseback trails, Lake Surprise and the deserted community of Feltville.
-      excerpt: The Watchung Reservation has hiking trails, horseback riding trails, a large lake (Lake Surprise), the deserted community of Feltville and picnic areas.
-      context: Wikipedia, Berkeley Heights, New Jersey, Parks and recreation section
+      type: geography
+      statement: Berkeley Heights sits partly on the Second Watchung Mountain and partly in the Passaic River Valley, with the river as its northern border.
+      excerpt: The township is located partially on the crest of the Second Watchung Mountain and in the Passaic River Valley, aptly named as the Passaic River forms the township's northern border.
+      context: Wikipedia, Berkeley Heights, New Jersey, article text on geography
       url: https://en.wikipedia.org/wiki/Berkeley_Heights,_New_Jersey
-      retrieved: '2026-11-24'
-      subject: Watchung Reservation
+      retrieved: '2026-11-26'
+      subject: terrain and river border
       qualifications:
-        place: Watchung Reservation
+        place: Township of Berkeley Heights
         time: current
     - origin: research
-      id: madison-03
-      place: Madison
-      type: community
-      statement: Drew University, founded in 1867, operates on a wooded campus near downtown Madison.
-      excerpt: Drew University was founded in 1867 and continues to operate in Madison, on a wooded campus near downtown that was previously a private residence.
-      context: Wikipedia, Madison, New Jersey, Education section
-      url: https://en.wikipedia.org/wiki/Madison,_New_Jersey
-      retrieved: '2026-11-24'
-      subject: Drew University
-      qualifications:
-        place: Madison
-        time: current
-    - origin: research
-      id: summit-02
+      id: summit-05
       place: Summit
-      type: history
-      statement: The railroad let Summit outgrow neighboring New Providence, which had no train station.
-      excerpt: The railroad allowed Summit to outgrow neighboring New Providence, which didn't have a train station.
-      context: Wikipedia, Summit, New Jersey, History section (19th century)
+      type: landmark
+      statement: Overlook Medical Center opened in Summit in 1906.
+      excerpt: In 1906 the Overlook Medical Center opened, and a YMCA was constructed in 1912.
+      context: Wikipedia, Summit, New Jersey, article text on Overlook Medical Center
       url: https://en.wikipedia.org/wiki/Summit,_New_Jersey
-      retrieved: '2026-11-24'
-      subject: railroad and town growth
+      retrieved: '2026-11-26'
+      subject: Overlook Medical Center
       qualifications:
-        place: Summit and New Providence
-        time: 19th century
+        place: Summit
+        time: opened 1906
+    - origin: research
+      id: madison-01
+      place: Madison
+      type: history
+      statement: Madison is called the Rose City and was named for President James Madison.
+      excerpt: Madison is known as "the Rose City" and was named in honor of President James Madison.
+      context: Wikipedia, Madison, New Jersey, lead section
+      url: https://en.wikipedia.org/wiki/Madison,_New_Jersey
+      retrieved: '2026-11-26'
+      subject: name and nickname
+      qualifications:
+        place: Borough of Madison
+        time: current
     - origin: folder
       place: Quillmere Hollow
       text: FIXTURE invented place
@@ -160,10 +110,13 @@ inputs:
   reviews: []
 source:
   path: /.temp/local-inputs/ia.md
-  section: Page Hierarchy
+  section: 'Page Hierarchy: Summit'
   notes: null
 status: pending
 reason: null
+batch:
+  batch_id: 1
+  sequence: 4
 sections:
   hero:
     brief:
@@ -185,6 +138,3 @@ sections:
       required_topics: []
       resolution_brief: Close with how to book a one-on-one visit, using the phone and email from the business record.
       word_ceiling: null
-batch:
-  batch_id: 1
-  sequence: 4

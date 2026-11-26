@@ -9,12 +9,12 @@
       "entries": [
         {
           "id": "hb-a1",
-          "fingerprint": "4d6aa1d1735f738b5e189e9080edc1edc3b31877c6c1a42fad454ba4d2092c56",
+          "fingerprint": "05e954ee96d5889e262fce93aa0778a639d9edd3fdfb63bdfc7f809f2db3cc5d",
           "disposition": "applied_content",
           "approved": true,
           "replacements": [
             {
-              "replaced_text": "You see the same therapist from evaluation to discharge, with no aides running your exercises and no double-booking.",
+              "replaced_text": "No aides running your exercises and no double-booking. You see the same therapist from evaluation to discharge.",
               "applied_text": "One-on-one physical therapy in Summit, with the same therapist from your first visit to your last."
             }
           ],
@@ -30,19 +30,19 @@
               "One-on-one physical therapy in Summit, with the same therapist from your first visit to your last."
             ],
             "absent": [
-              "You see the same therapist from evaluation to discharge, with no aides running your exercises and no double-booking."
+              "No aides running your exercises and no double-booking. You see the same therapist from evaluation to discharge."
             ]
           }
         },
         {
           "id": "hb-a2",
-          "fingerprint": "fb75a02b7639e13912a8899aaa033f7f41060d6c9a4c3d91c50cb05eb6eb76cb",
+          "fingerprint": "fb8a203a83fae825cd5a69a6800714bfe59e946f93d1565f2abe39eaa7e53baa",
           "disposition": "applied_content",
           "approved": true,
           "replacements": [
             {
-              "replaced_text": "self-pay is $145 per visit",
-              "applied_text": "self-pay is $145 per visit, including your first evaluation"
+              "replaced_text": "and only you",
+              "applied_text": "and only you from start to finish"
             }
           ],
           "section_ids": [
@@ -54,38 +54,36 @@
               "core-pages/homepage.md"
             ],
             "present": [
-              "self-pay is $145 per visit, including your first evaluation"
+              "and only you from start to finish"
             ],
             "absent": [
-              "self-pay is $145 per visit. Read"
+              "and only you, for all of it"
             ]
           }
         },
         {
           "id": "hb-a3",
-          "fingerprint": "9e75770acef8ae4f1c8496ac187ca45781660f78bf546cef25735c5e595f3f55",
+          "fingerprint": "c7fb66029fa1f949078468ea0593bf69e803c1d188dd16f5db8e7ba56f99b945",
           "disposition": "applied_content",
           "approved": true,
           "replacements": [
             {
-              "replaced_text": "Post-surgical rehabilitation",
-              "applied_text": "Rehab after surgery"
+              "replaced_text": "How a visit works here",
+              "applied_text": "What a visit looks like"
             },
             {
-              "replaced_text": "Sports injury rehabilitation",
-              "applied_text": "Sports and running injuries"
+              "replaced_text": "What we treat",
+              "applied_text": "Physical therapy services"
             },
             {
-              "replaced_text": "Pelvic floor therapy",
-              "applied_text": "Pelvic health"
-            },
-            {
-              "replaced_text": "Vestibular and balance therapy",
-              "applied_text": "Dizziness and balance"
+              "replaced_text": "One therapist, start to finish",
+              "applied_text": "What a patient says"
             }
           ],
           "section_ids": [
-            "services-overview"
+            "what-makes-us-different",
+            "services-overview",
+            "testimonials"
           ],
           "edit_evidence": {
             "paths": [
@@ -93,16 +91,14 @@
               "core-pages/homepage.md"
             ],
             "present": [
-              "Rehab after surgery",
-              "Sports and running injuries",
-              "Pelvic health",
-              "Dizziness and balance"
+              "What a visit looks like",
+              "Physical therapy services",
+              "What a patient says"
             ],
             "absent": [
-              "Post-surgical rehabilitation",
-              "Sports injury rehabilitation",
-              "Pelvic floor therapy",
-              "Vestibular and balance therapy"
+              "How a visit works here",
+              "What we treat",
+              "One therapist, start to finish"
             ]
           }
         }

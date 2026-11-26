@@ -22,10 +22,12 @@ const { normalizeRepoRelative } = require('../infrastructure/paths') as typeof i
 const DECLARED: string = '.spec/shared/business/brand/voice.md';
 const DECLARED_SECOND: string = '.spec/shared/business/voc/research.md';
 const UNDECLARED: string = '.spec/shared/business/facts/pricing.md';
+const DECLARED_DEEP: string = '.spec/shared/business/locations/summit/info.md';
+const UNDECLARED_SIBLING: string = '.spec/shared/business/locations/summit/geo-areas.md';
 const SOURCE_HANDOFF: string = '/.spec/orchestrator/handoffs/write-batch-1.json';
 const PLAIN_HANDOFF: string = '/.spec/orchestrator/handoffs/plain-skill.json';
 
-for (const rel of [DECLARED, DECLARED_SECOND, UNDECLARED]) {
+for (const rel of [DECLARED, DECLARED_SECOND, UNDECLARED, DECLARED_DEEP, UNDECLARED_SIBLING]) {
   const abs: string = path.join(tempRoot, rel);
   fs.mkdirSync(path.dirname(abs), { recursive: true });
   fs.writeFileSync(abs, '# fixture\n', 'utf8');
@@ -95,6 +97,23 @@ test('criterion 3: main-session Read of any business file is allowed', () => {
   expectAllowed(runRead(UNDECLARED, undefined), 'missing agent_id');
   expectAllowed(runRead(UNDECLARED, ''), 'empty agent_id');
   expectAllowed(runRead(UNDECLARED, null), 'null agent_id');
+});
+
+// specs-hold-no-copies criterion 3: a record file deep in the business tree
+// (locations/summit/info.md) is admitted when source_paths declares it, and
+// geo-areas.md — which never enters record_paths per D2 — stays blocked
+// beside it.
+test('criterion 5: a declared deep record is admitted and its geo-areas sibling stays blocked', () => {
+  openWindow(SOURCE_HANDOFF, handoff('write-batch-1', {
+    items: [
+      { source_paths: ['/' + DECLARED, '/' + DECLARED_SECOND, '/' + DECLARED_DEEP] }
+    ]
+  }));
+  expectAllowed(runRead(DECLARED_DEEP, 'agent-1'), 'deep record');
+  expectAllowed(runRead(path.join(tempRoot, DECLARED_DEEP), 'agent-1'), 'deep record abs');
+  const blocked = runRead(UNDECLARED_SIBLING, 'agent-1');
+  expect(blocked.exitCode, 'geo-areas exit').toBe(2);
+  expect(blocked.stdout + '\n' + blocked.stderr, 'geo-areas block code').toContain('[tamdoma][BLOCK][business-read-undeclared]');
 });
 
 test('criterion 4: subagent Read is allowed when no live window declares read_business_paths', () => {

@@ -1,53 +1,96 @@
-blueprint: "local-business-website"
-project: "hollow-brook"
-created: "2026-10-09"
-updated: "2026-10-09"
+blueprint: local-business-website
+project: hollow-brook
+created: "2026-11-25"
+updated: "2026-11-25"
 skill: write-content
 status: in_progress
-total_units: 4
-
+total_units: 6
 batching:
   parallel_max: 5
   total_batches: 1
-
 units:
   - unit_id: homepage
     unit_type: core-homepage
     path: core-pages/homepage.md
-    spec_path: "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/homepage.yaml"
-    source_paths: ["/.spec/shared/business/voc/research.md"]
+    spec_path: /.spec/workspaces/website/context/writing/hollow-brook/unit-specs/homepage.yaml
+    source_paths:
+      - /.spec/shared/business/voc/research.md
+      - /.spec/shared/business/business/info.md
+      - /.spec/shared/business/team/overview.md
+      - /.spec/shared/business/locations/summit/info.md
     route: /
-    title: "Physical Therapy in Summit, NJ"
+    title: Physical Therapy in Summit, NJ
     status: pending
     batch_id: 1
     batch_sequence: 0
-  - unit_id: sports-injury
-    unit_type: service-page
-    path: service-pages/sports-injury.md
-    spec_path: "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/sports-injury.yaml"
-    source_paths: ["/.spec/shared/business/voc/research.md"]
-    route: /services/sports-injury/
-    title: "Sports Injury Rehabilitation"
+  - unit_id: services
+    unit_type: custom-page
+    path: custom-pages/services.md
+    spec_path: /.spec/workspaces/website/context/writing/hollow-brook/unit-specs/services.yaml
+    source_paths:
+      - /.spec/shared/business/voc/research.md
+      - /.spec/shared/business/business/info.md
+      - /.spec/shared/business/team/overview.md
+      - /.spec/shared/business/locations/summit/info.md
+    route: /services/
+    title: Physical Therapy Services
     status: pending
     batch_id: 1
     batch_sequence: 1
-  - unit_id: summit
-    unit_type: location-page
-    path: location-pages/summit.md
-    spec_path: "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/summit.yaml"
-    source_paths: ["/.spec/shared/business/voc/research.md"]
-    route: /locations/summit/
-    title: "Physical Therapist in Summit, NJ"
+  - unit_id: sports-injury
+    unit_type: service-page
+    path: service-pages/sports-injury.md
+    spec_path: /.spec/workspaces/website/context/writing/hollow-brook/unit-specs/sports-injury.yaml
+    source_paths:
+      - /.spec/shared/business/voc/research.md
+      - /.spec/shared/business/business/info.md
+      - /.spec/shared/business/team/overview.md
+      - /.spec/shared/business/locations/summit/info.md
+      - /.spec/shared/business/services/sports-injury.md
+    route: /services/sports-injury/
+    title: Sports Injury Rehabilitation
     status: pending
     batch_id: 1
     batch_sequence: 2
-  - unit_id: contact
-    unit_type: core-contact
-    path: core-pages/contact.md
-    spec_path: "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/contact.yaml"
-    source_paths: ["/.spec/shared/business/voc/research.md"]
-    route: /contact/
-    title: "Contact Hollow Brook Physical Therapy"
+  - unit_id: summit
+    unit_type: location-page
+    path: location-pages/summit.md
+    spec_path: /.spec/workspaces/website/context/writing/hollow-brook/unit-specs/summit.yaml
+    source_paths:
+      - /.spec/shared/business/voc/research.md
+      - /.spec/shared/business/business/info.md
+      - /.spec/shared/business/team/overview.md
+      - /.spec/shared/business/locations/summit/info.md
+    route: /locations/summit/
+    title: Physical Therapist in Summit, NJ
     status: pending
     batch_id: 1
     batch_sequence: 3
+  - unit_id: new-patients
+    unit_type: custom-page
+    path: custom-pages/new-patients.md
+    spec_path: /.spec/workspaces/website/context/writing/hollow-brook/unit-specs/new-patients.yaml
+    source_paths:
+      - /.spec/shared/business/voc/research.md
+      - /.spec/shared/business/business/info.md
+      - /.spec/shared/business/team/overview.md
+      - /.spec/shared/business/locations/summit/info.md
+    route: /new-patients/
+    title: New Patient Information
+    status: pending
+    batch_id: 1
+    batch_sequence: 4
+  - unit_id: contact
+    unit_type: core-contact
+    path: core-pages/contact.md
+    spec_path: /.spec/workspaces/website/context/writing/hollow-brook/unit-specs/contact.yaml
+    source_paths:
+      - /.spec/shared/business/voc/research.md
+      - /.spec/shared/business/business/info.md
+      - /.spec/shared/business/team/overview.md
+      - /.spec/shared/business/locations/summit/info.md
+    route: /contact/
+    title: Contact Hollow Brook Physical Therapy
+    status: pending
+    batch_id: 1
+    batch_sequence: 5

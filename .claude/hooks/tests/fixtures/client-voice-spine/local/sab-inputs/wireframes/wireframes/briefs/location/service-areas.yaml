@@ -1,0 +1,26 @@
+route: /service-areas/
+stem: location
+office: summit
+page_role: gbp_landing_page
+services: []
+evidence:
+  kind: facts_only
+  reason: no_read
+required_sections:
+  - section_id: hero
+    source:
+      kind: client_fact
+      ref: business/info.md
+    required_topics: []
+    resolution_brief: Say that Hollow Brook visits patients at home in Union and Morris counties.
+    word_ceiling: null
+  - section_id: cta
+    source:
+      kind: client_fact
+      ref: business/info.md
+    required_topics: []
+    resolution_brief: Give the business phone number for booking a home visit.
+    word_ceiling: null
+prohibited_topics: []
+prohibited_sections: []
+locks: []

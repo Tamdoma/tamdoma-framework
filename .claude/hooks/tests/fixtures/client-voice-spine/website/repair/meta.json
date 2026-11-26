@@ -1,9 +1,9 @@
 {
   "case": "repair",
-  "capture_command": "bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case repair",
-  "source_revision": "700b6e10c33e62ba57f127e95ba6ccbab95fd245",
-  "recorded_at": "2026-11-24T19:33:34.860Z",
-  "claude_version": "2.1.331 (Claude Code)",
+  "capture_command": "bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case refine+repair",
+  "source_revision": "416d08147e1ca40185d80f508965de3206a97858",
+  "recorded_at": "2026-11-25T21:52:05.818Z",
+  "claude_version": "2.1.332 (Claude Code)",
   "parent": {
     "model": "claude-sonnet-5-5",
     "effort": "high"
@@ -11,28 +11,28 @@
   "workspace": "website",
   "project": "hollow-brook",
   "artifact_root": ".spec/workspaces/website (recorded under artifacts/workspaces/)",
-  "case_wall_ms": 30292,
+  "case_wall_ms": 33362,
   "sessions": [
     {
       "label": "repair-1",
       "skill": "meta-batch-slot-6",
       "handoff_rel": ".spec/workspaces/website/orchestrator/handoffs/website-repair-r2-b1.json",
-      "session_id": "f523833b-fa7f-4012-8946-0f44f2eb0291",
-      "wall_ms": 30046,
-      "total_cost_usd": 0.2721792,
+      "session_id": "258df8a7-7143-4010-b2ed-28949edd8b5d",
+      "wall_ms": 33034,
+      "total_cost_usd": 0.28876730000000006,
       "model_usage": {
         "claude-sonnet-5-5": {
           "inputTokens": 10,
-          "outputTokens": 4149,
-          "cacheReadInputTokens": 139297,
-          "cacheCreationInputTokens": 74193,
+          "outputTokens": 4609,
+          "cacheReadInputTokens": 160148,
+          "cacheCreationInputTokens": 77622,
           "webSearchRequests": 0,
-          "costUSD": 0.2721792,
+          "costUSD": 0.28876730000000006,
           "contextWindow": 1000000,
           "maxOutputTokens": 128000,
-          "thinkingTokens": 724,
-          "cacheCreationEphemeral5mInputTokens": 53355,
-          "cacheCreationEphemeral1hInputTokens": 20838,
+          "thinkingTokens": 1369,
+          "cacheCreationEphemeral5mInputTokens": 55897,
+          "cacheCreationEphemeral1hInputTokens": 21725,
           "canonicalModel": "claude-sonnet-5-5",
           "provider": "firstParty",
           "costBasis": "list"

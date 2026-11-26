@@ -1,0 +1,17 @@
+{
+  "session_id": "5bc2c7e9-571a-4950-9f44-1860999f1415",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-nc98JU-website-writing-brief-ALxpRH-stop-sonnet-5-5-high-consumer/5bc2c7e9-571a-4950-9f44-1860999f1415.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "1efc9737-183d-44dd-a06f-11f4921ad2f0",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-content",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/website-stop-prep-001.json"
+  },
+  "tool_use_id": "toolu_01DTsjozHgX6zp6j8vPP459x"
+}

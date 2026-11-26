@@ -75,7 +75,7 @@ Writes a single buying guide page ("Best X for Y" or "How to choose X") based on
 | File | Purpose |
 |------|---------|
 | Unit spec YAML at `work.items[].spec_path` (batch) or `unit_spec_path` input (direct) | All page data |
-| `source_paths` entries (`inputs.voice.sources`, then `inputs.voc.research_path`) | Voice sources, then customer-words research, read whole and in order |
+| Every `source_paths` entry (`inputs.voice.sources`, then `inputs.voc.research_path`, then the record files) | Voice sources, customer-words research, then the business records this unit's facts live in, read whole and in order |
 | Run manifest (direct dispatch only) | Status tracking |
 | Existing artifact | Rewrites only |
 
@@ -84,9 +84,9 @@ Writes a single buying guide page ("Best X for Y" or "How to choose X") based on
 | File | If You Need This Data... |
 |------|--------------------------|
 | IA deliverable | It should be in `inputs.internal_links` and `inputs.sections` |
-| meta-mapping.md | It should be in `inputs.seo.*` |
-| Product catalog | It should be in `inputs.top_picks` and `inputs.comparison_criteria` |
-| Other business-folder files | Facts should be in the spec; voice arrives through `source_paths` |
+| meta-mapping.md | SEO data lives in the SEO plan; specs carry no SEO keys and the build reads the plan |
+| Product catalog files outside `source_paths` | Product facts live in the product records on the unit's `source_paths` list |
+| Business-folder files outside the unit's `source_paths` entries | Records the writer needs are on the unit's `source_paths` list; anything missing is a prep defect, name it under Open |
 | Other unit specs | Cross-unit work belongs in Finalize phase |
 
 ### Failure Mode
@@ -108,22 +108,16 @@ If required data is missing from unit spec:
 **From Unit Spec (all required unless noted):**
 - `unit_id`: Guide slug (e.g. "best-running-shoes-for-flat-feet")
 - `route`: Route path
-- `inputs.seo.title`: SEO title (from meta-mapping)
-- `inputs.seo.h1`: Hero H1 (meta-mapping)
-- `inputs.seo.description`: Meta description (from meta-mapping) (used when present)
-- `inputs.seo.keywords`: Target keywords (used when present)
-- `inputs.business.name`: Brand/store name
 - `inputs.sections`: Ordered section ids (from wireframes)
 - `inputs.page_brief`: Stem blocks, prohibited topics and prohibited sections
 - `sections.<id>.brief`: Per-section brief (`required_topics`, `resolution_brief`, `word_ceiling`, optional `heading_directive`)
 - `inputs.internal_links`: Links to include (from IA)
 - `inputs.guide_topic`: Topic of the guide (render-ready display label)
 - `inputs.target_audience`: Who this guide is for (use case or persona) (used when present)
-- `inputs.comparison_criteria`: Factors that matter when choosing (e.g. durability, price, comfort) (used when present)
 - `inputs.top_picks`: Product recommendations, each with name, route, key strengths, and key weaknesses (used when present)
 - `inputs.verdict`: Overall recommendation summary (used when present)
-- `inputs.faq_items`: FAQ items about the topic (optional)
 - `inputs.voice`: Voice sources (`sources`, `neutral_draft_approval`)
+- `inputs.record_paths`: Business-record files the writer reads whole through `source_paths`; facts come from these records, never from spec copies
 
 **From Kit (pre-loaded):**
 - `kit/quickref.md`: Unit type map and quick checks
@@ -140,9 +134,6 @@ Read spec from `work.items[].spec_path` (batch) or `unit_spec_path` (direct). Ve
 **Required fields check:**
 ```yaml
 required:
-  - inputs.seo.title
-  - inputs.seo.h1
-  - inputs.business.name
   - inputs.voice
   - inputs.sections
   - sections.<id>.brief
@@ -193,7 +184,6 @@ Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard bo
 ### Step 14: Validate Output
 
 Run validation shortcuts:
-- [ ] H1 equals `inputs.seo.h1` verbatim
 - [ ] One section per `inputs.sections` id, in order
 
 ### Step 15: Write Output File

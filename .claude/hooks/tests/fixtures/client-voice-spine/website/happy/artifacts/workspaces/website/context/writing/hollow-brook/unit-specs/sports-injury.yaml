@@ -5,51 +5,6 @@ prep_run: website-happy-prep-001
 output_relpath: service-pages/sports-injury.md
 route: /services/sports-injury/
 inputs:
-  seo:
-    title: Sports Injury Rehabilitation
-    description: Rehab for running injuries, ankle sprains, hamstring strains and tennis or golf elbow, with return-to-sport testing before discharge.
-    keywords:
-      - sports injury physical therapy summit
-      - running injury rehab
-      - ankle sprain therapy
-    h1: Sports Injury Rehabilitation in Summit
-  business:
-    name: Hollow Brook Physical Therapy
-    type: PLB
-    phone: (908) 555-0142
-    email: hello@hollowbrookpt.example
-    usps:
-      - Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running exercises and no double-booking.
-      - You see the same therapist from evaluation to discharge.
-      - Most commercial plans are accepted, and self-pay is $145 per visit.
-  team:
-    people:
-      - display_name: Dana Kessler
-        aliases:
-          - Dana
-        credentials:
-          - PT
-          - DPT
-          - OCS
-        affiliations: []
-        role: Owner
-        source_note: 'Board-certified orthopaedic clinical specialist. Orthopaedics and sports. Source: team/overview.md and business/info.md.'
-      - display_name: Maya Ortiz
-        aliases:
-          - Maya
-        credentials:
-          - PT
-          - DPT
-        affiliations: []
-        role: Pelvic floor and vestibular
-        source_note: 'Source: team/overview.md.'
-      - display_name: Sam Whitfield
-        aliases:
-          - Sam
-        credentials: []
-        affiliations: []
-        role: Front desk and insurance
-        source_note: 'Source: team/overview.md.'
   voice:
     sources:
       - /.spec/shared/business/brand/voice.md
@@ -57,32 +12,27 @@ inputs:
   voc:
     research_path: /.spec/shared/business/voc/research.md
     no_customer_words_approval: null
-  service_facts:
-    source_path: /.spec/shared/business/services/sports-injury.md
-    facts:
-      - Running injuries, tennis and golf elbow, ankle sprains, hamstring strains.
-      - Includes return-to-sport testing before discharge.
-      - The clinic works with Summit High School athletes and adult recreational runners.
-  internal_links:
-    - to_route: /locations/summit/
-      anchor_text: our Summit clinic
-    - to_route: /services/
-      anchor_text: all of our physical therapy services
-    - to_route: /new-patients/
-      anchor_text: what to expect at your first visit
-    - to_route: /contact/
-      anchor_text: book a one-on-one visit
+  record_paths:
+    - /.spec/shared/business/business/info.md
+    - /.spec/shared/business/team/overview.md
+    - /.spec/shared/business/locations/summit/info.md
+    - /.spec/shared/business/services/sports-injury.md
   primary_service: Sports Injury Rehabilitation
   primary_location: Summit
-  target_location: Summit, NJ
-  content_research: null
-  target_word_count: null
+  internal_links:
+    - to_route: /services/
+      anchor_text: physical therapy services
+    - to_route: /locations/summit/
+      anchor_text: our Summit clinic
+    - to_route: /contact/
+      anchor_text: book a one-on-one visit
   sections:
     - hero
     - service-intro
     - what-to-expect
     - faq
     - cta
+  target_word_count: null
   page_brief:
     stem: service
     blocks:
@@ -93,16 +43,11 @@ inputs:
         reason: operator
         source: overrides.yaml#service.prohibited_topics
     prohibited_sections: []
-source:
-  path: /.temp/website-inputs/ia/ia.md
-  section: 'Page Inventory: Sports Injury Rehabilitation'
-  notes: null
-batch:
-  batch_id: 1
-  sequence: 1
-status: pending
-reason: null
+  reviews: []
 sections:
+  client-gallery:
+    headline: Examples of sports injury rehabilitation work we handle
+    subhead: See examples of this work before you book a visit.
   hero:
     brief:
       required_topics: []
@@ -138,3 +83,12 @@ sections:
       required_topics: []
       resolution_brief: Close with how to book a one-on-one visit.
       word_ceiling: 60
+source:
+  path: /.temp/website-inputs/ia/ia.md
+  section: 'Page Hierarchy: Sports Injury Rehabilitation (/services/sports-injury/)'
+  notes: null
+status: pending
+reason: null
+batch:
+  batch_id: 1
+  sequence: 2

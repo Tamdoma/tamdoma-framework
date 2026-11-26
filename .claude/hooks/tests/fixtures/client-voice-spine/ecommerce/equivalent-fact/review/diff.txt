@@ -1,83 +1,128 @@
-diff --git 1/before/category-pages/camp-kitchen.md 2/after/category-pages/camp-kitchen.md
-index 23f77ad..782817f 100644
---- 1/before/category-pages/camp-kitchen.md
-+++ 2/after/category-pages/camp-kitchen.md
-@@ -22,11 +22,11 @@ Shop Camp Kitchen
- <!-- section: category-intro -->
- ## Camp Kitchen at Granite Run Supply
+diff --git 1/before/product-pages/cooler-tote.md 2/after/product-pages/cooler-tote.md
+index e9360f9..468fb3a 100644
+--- 1/before/product-pages/cooler-tote.md
++++ 2/after/product-pages/cooler-tote.md
+@@ -36,9 +36,6 @@ Ice keeps overnight in a car in summer. This is not a three-day cooler.
+ | Capacity | 28 litres |
+ | Empty weight | 1.4 kg |
+ | Outer | 600D recycled polyester |
+-| Liner | Welded, leak-proof, drains at one corner |
+-| Base | Rigid |
+-| Carry | Shoulder strap and two grab handles |
  
--Granite Run Supply sells camp kitchen gear direct to campers. This category holds three products, not the widest catalogue. It is the kit we actually cook on.
-+Granite Run Supply sells camp kitchen gear direct to campers. It is not the widest catalogue.
+ Storage: store at 4-8 °C.
  
- It is built for car campers and overlanders who cook real meals at camp and buy gear online. That means food that stores without a fridge, a cooler you can carry and open flat, and a stove and cook set that pack down together.
+diff --git 1/before/product-pages/pantry-pack.md 2/after/product-pages/pantry-pack.md
+index 4387110..26b1b73 100644
+--- 1/before/product-pages/pantry-pack.md
++++ 2/after/product-pages/pantry-pack.md
+@@ -19,8 +19,6 @@ Shelf-stable camp meals sold as 24 pouches per case. Nothing needs a pan.
  
--The box list is the promise. Each page names what ships and the unit you buy. If a bundle ships in two parcels, the page says so before checkout.
-+The box list is the promise. If a bundle ships in two parcels, the page says so before checkout.
+ USD 96.00 per case
  
- <!-- section: product-guide -->
- ## Browse Camp Kitchen
-diff --git 1/before/product-pages/camp-kit.md 2/after/product-pages/camp-kit.md
-index 6331f90..a6cd3af 100644
---- 1/before/product-pages/camp-kit.md
-+++ 2/after/product-pages/camp-kit.md
-@@ -22,9 +22,9 @@ Add to Cart
+-Add to Cart
+-
  <!-- section: product-description -->
- ## About Camp Kitchen Kit
+ ## About Pantry Pack
  
--This is the setup we cook on. The stove packs into the cook set and the table folds flat. Utensils are steel, not coated, so nothing flakes into a pan.
-+This is the setup we cook on. The stove packs into the cook set and the table folds. Utensils are steel, not coated, so nothing flakes into a pan.
+@@ -28,23 +26,15 @@ The Pantry Pack is built around what gets eaten at camp: breakfast grain pouches
  
--The box list is the promise. If it ships in two parcels, we say so: the frame ships in a second parcel.
-+The box list is the promise. If it ships in two parcels, we say so.
+ The pouches are resealable, with no tins and no glass. Sealed, they keep for 18 months.
  
- > "Nobody else tells you the bundle arrives in two boxes. That was the reason I bought."
- > Customer review, Granite Run Supply review page
-@@ -36,13 +36,11 @@ The box list is the promise. If it ships in two parcels, we say so: the frame sh
- 2 pots, 1 pan, 4 bowls and 4 cups, in hard-anodised aluminium.
- 
- ### Folding prep table
--60 x 40 cm, with a 15 kg load.
-+60 x 40 cm. Table load: 15 kg.
- 
- ### Steel utensil roll and collapsible dish tub
- Utensils and cleanup in the same order.
- 
--Back to [Camp Kitchen](/categories/camp-kitchen/).
+-> "I got exactly what the page said, right down to the pouch count."
+->
+-> Customer review
+-
+-Part of [Camp Kitchen](/categories/camp-kitchen/).
 -
  <!-- section: specifications -->
  ## Specifications
  
-@@ -61,7 +59,7 @@ Back to [Camp Kitchen](/categories/camp-kitchen/).
- <!-- section: cta -->
- ## Order the Camp Kitchen Kit
+ | Attribute | Detail |
+ |-----------|--------|
+ | Sale unit | 24 pouches per case |
+-| Pouches per case | 24 |
+ | Shelf life | 18 months sealed |
+ | Weight | 3.1 kg per case |
+ | Cooking | Boiling water only |
+-| Price | USD 96.00 per case |
  
--USD 329.00 for one kit. The frame ships in a second parcel. Browse the rest of [Camp Kitchen](/categories/camp-kitchen/).
-+USD 329.00 for one kit. Browse the rest of [Camp Kitchen](/categories/camp-kitchen/).
+ <!-- section: cta -->
+ ## Add Pantry Pack to Your Order
+@@ -53,12 +43,12 @@ Part of [Camp Kitchen](/categories/camp-kitchen/).
  
  Add to Cart
  
-diff --git 1/before/product-pages/cooler-tote.md 2/after/product-pages/cooler-tote.md
-index 458cf16..c3845e6 100644
---- 1/before/product-pages/cooler-tote.md
-+++ 2/after/product-pages/cooler-tote.md
-@@ -22,7 +22,7 @@ Add to Cart
- <!-- section: product-description -->
- ## About Cooler Tote
+-Also in [Camp Kitchen](/categories/camp-kitchen/): [Cooler Tote](/products/cooler-tote/) and [Camp Kitchen Kit](/products/camp-kit/).
++The Pantry Pack sits in our [Camp Kitchen](/categories/camp-kitchen/) range beside the [Cooler Tote](/products/cooler-tote/) and the [Camp Kitchen Kit](/products/camp-kit/).
  
--The lid opens flat, so you reach the bottom without unpacking the whole bag. The base is rigid, so the tote stands when loaded.
-+The lid opens flat, so you reach the bottom without unpacking the whole bag.
+ <!-- METADATA -->
  
- Store at 4-8 °C.
+ ## Handoff Notes
  
-@@ -38,11 +38,6 @@ No lid flop.
- ### Shoulder strap and two grab handles
- Carry it like a duffel.
- 
--### How long ice lasts
--Ice keeps overnight in a car in summer. It is not a three-day cooler.
--
--Back to [Camp Kitchen](/categories/camp-kitchen/).
--
- <!-- section: specifications -->
- ## Specifications
- 
+ - Completed: product-title, product-description, specifications, cta.
+-- Decisions: Sale unit stated reworded ("24 pouches per case") rather than in the record's phrase. The record's nine-meals and serving claims are left out, as the spec directs. Storage and bundle purchase facts are `not_applicable`, so neither is surfaced. Links to Cooler Tote and Camp Kitchen Kit use batch manifest routes, since the spec carries one internal link. One customer quote used, as recorded.
++- Decisions: Sale unit stated reworded ("24 pouches per case") rather than in the record's phrase. The record's nine-meals and serving claims are left out, as the spec directs. Storage and bundle purchase facts are `not_applicable`, so neither is surfaced. Links to Cooler Tote and Camp Kitchen Kit use batch manifest routes, since the spec carries one internal link. No customer quote is used: `inputs.reviews` is empty and no section brief asks for reviews.
+ - Open: no review data or variants in the spec. Schema markup notes for developer handoff: Product (name, description, brand, sku, image), Offer (price 96.00, priceCurrency USD, availability, url), AggregateRating only when reviews exist, Breadcrumb (Camp Kitchen > Pantry Pack). Cart link target is not in the spec.
+diff --git 1/before/unit-outcomes.json 2/after/unit-outcomes.json
+index 3397032..7b1f68a 100644
+--- 1/before/unit-outcomes.json
++++ 2/after/unit-outcomes.json
+@@ -100,24 +100,21 @@
+           "kind": "ordinary",
+           "disposition": "complete",
+           "request_id": "sha256:28eafbc09ec45d599a936a6b8f00e2d3af909fca10034b7db9f804eaf79115d9",
+-          "attempt_id": "ecommerce-writing-r1-b1",
++          "attempt_id": "review-website-001",
+           "artifact_revision": {
+-            "/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/product-pages/cooler-tote.md": "0f062448fa37ceb7239d0cb2e884fa0660e80935cd0e8b0a857d22087d6b337d"
++            "/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/product-pages/cooler-tote.md": "64cd94e029995988c0ba7d4f620c84cd6d7027ec2f004f7aa455ee088149278c"
+           },
+           "input_revision": "sha256:4cf4007bd23d55a96bba1fdc98cbcc52e2eb9efac1a0659a3dc2845ebd77521a",
+           "evidence": {
+-            "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-25-ecommerce-writing-r1-b1.md",
+-            "result": "done",
++            "log_path": "/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-25-granite-run-supply-content-writing-review.md",
++            "result": "reviewed",
+             "outputs": [
+               "/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/product-pages/cooler-tote.md"
+             ],
+-            "findings": [
+-              "Owner to confirm what 'store at 4-8 °C' applies to: it reads as conflicting with overnight ice retention in a summer car, and a customer asked about this.",
+-              "Description-only capacity claims left out: not tied to the supplier spec sheet."
+-            ]
++            "findings": []
+           },
+-          "recorded_at": "2026-11-25T23:18:13.850Z",
+-          "log_fingerprint": "087b3eff74f784cb4b6820e5ebb5eff9b325d4ae060e3d9530020a3c3b437e89",
++          "recorded_at": "2026-11-25T23:19:52.264Z",
++          "log_fingerprint": "53ac7e13d8dff695994441c46d7cb5a27c4824151c2bae13acec6467ef3a2eba",
+           "attempts": [
+             {
+               "kind": "ordinary",
+@@ -140,6 +137,25 @@
+               },
+               "recorded_at": "2026-11-25T23:18:13.850Z",
+               "log_fingerprint": "087b3eff74f784cb4b6820e5ebb5eff9b325d4ae060e3d9530020a3c3b437e89"
++            },
++            {
++              "kind": "ordinary",
++              "disposition": "complete",
++              "attempt_id": "review-website-001",
++              "artifact_revision": {
++                "/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/product-pages/cooler-tote.md": "64cd94e029995988c0ba7d4f620c84cd6d7027ec2f004f7aa455ee088149278c"
++              },
++              "input_revision": "sha256:4cf4007bd23d55a96bba1fdc98cbcc52e2eb9efac1a0659a3dc2845ebd77521a",
++              "evidence": {
++                "log_path": "/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-25-granite-run-supply-content-writing-review.md",
++                "result": "reviewed",
++                "outputs": [
++                  "/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/product-pages/cooler-tote.md"
++                ],
++                "findings": []
++              },
++              "recorded_at": "2026-11-25T23:19:52.264Z",
++              "log_fingerprint": "53ac7e13d8dff695994441c46d7cb5a27c4824151c2bae13acec6467ef3a2eba"
+             }
+           ]
+         },

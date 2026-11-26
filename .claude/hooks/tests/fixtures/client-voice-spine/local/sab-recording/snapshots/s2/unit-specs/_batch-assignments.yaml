@@ -1,13 +1,19 @@
 config:
   parallel_max: 5
   units_per_agent_per_round: 8
-  total_units: 3
+  total_units: 4
   total_batches: 1
 
 batches:
   - batch_id: 1
     unit_ids:
       - sports-injury
+      - service-areas
       - union-county
       - morris-county
-    unit_count: 3
+    unit_count: 4
+
+rounds:
+  - round_number: 1
+    batch_ids: [1]
+    units_in_round: 4

@@ -1,0 +1,17 @@
+{
+  "session_id": "2271ba29-0cb1-4295-9967-cfd98400bc65",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-RYqrop-website-writing-brief-onpFyk-no-voc-sonnet-5-5-high-consumer/2271ba29-0cb1-4295-9967-cfd98400bc65.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "6ff2cd4f-d33e-4b81-8cd5-8e3dd6739207",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-content",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/website-no-voc-prep-001.json"
+  },
+  "tool_use_id": "toolu_011KmfXsxx2TA3RovTa8Ures"
+}

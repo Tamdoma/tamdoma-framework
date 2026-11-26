@@ -34,7 +34,7 @@ service-*       → service   → units/service-page
 location-*      → location  → units/location-page
 service-area-*  → location  → units/location-page
 custom-*        → custom    → units/custom-page
-privacy/terms   → legal     → units/legal-page   # verbatim-source when inputs.legal_source present
+privacy/terms   → legal     → units/legal-page   # verbatim-source when inputs.legal_source_path present
 
 NATIONAL SCOPE:
 homepage        → core      → units/core-homepage
@@ -46,7 +46,7 @@ resource-*      → resource  → units/resource-page
 case-study-*    → case-study → units/case-study-page
 pricing         → pricing   → units/core-pricing
 custom-*        → custom    → units/custom-page
-privacy/terms   → legal     → units/legal-page   # verbatim-source when inputs.legal_source present
+privacy/terms   → legal     → units/legal-page   # verbatim-source when inputs.legal_source_path present
 
 ECOMMERCE SCOPE:
 homepage        → core      → units/core-homepage
@@ -58,7 +58,7 @@ buying-guide-*  → guide     → units/buying-guide
 comparison-*    → comparison → units/comparison-page
 cart/checkout/* → functional → units/commerce-functional
 custom-*        → custom     → units/custom-page
-privacy/terms   → legal      → units/legal-page   # verbatim-source when inputs.legal_source present
+privacy/terms   → legal      → units/legal-page   # verbatim-source when inputs.legal_source_path present
 ```
 
 ---

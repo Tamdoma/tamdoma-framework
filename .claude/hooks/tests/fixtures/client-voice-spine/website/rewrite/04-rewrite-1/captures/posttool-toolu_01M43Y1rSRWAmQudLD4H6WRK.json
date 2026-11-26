@@ -1,0 +1,26 @@
+{
+  "session_id": "166e5a2d-12d8-4e7d-8b2f-bda4d9435d65",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-2kNXGl-selected-page-rewrite-4awhXk-rewrite-sonnet-5-5-high-consumer/166e5a2d-12d8-4e7d-8b2f-bda4d9435d65.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "07187529-029e-4a1e-8b90-0285ed10d50a",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "meta-batch-slot-6",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/website-writing-r2-b1.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "meta-batch-slot-6",
+    "status": "forked",
+    "agentId": "a17401800e843e54e",
+    "result": "DONE\nLog: /.spec/workspaces/website/logs/writing/write-batch/2026-11-25-website-writing-r2-b1.md\nCoverage: complete",
+    "toolsUsedLine": "<tools-used-before-summary>Read, Write</tools-used-before-summary>"
+  },
+  "tool_use_id": "toolu_01M43Y1rSRWAmQudLD4H6WRK",
+  "duration_ms": 97462
+}

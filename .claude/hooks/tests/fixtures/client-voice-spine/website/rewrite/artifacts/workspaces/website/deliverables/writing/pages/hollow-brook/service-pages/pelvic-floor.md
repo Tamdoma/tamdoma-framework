@@ -1,63 +1,73 @@
 ---
-created: 2026-11-20
+created: 2026-11-25
 skill: write-content
 status: draft
 business: "Hollow Brook Physical Therapy"
-page_type: service
+page_type: "service"
 slug: "pelvic-floor"
 route: "/services/pelvic-floor/"
 target_location: "Summit"
 ---
 
 <!-- section: hero -->
-# Pelvic Floor Therapy in Summit
 
-Pelvic floor therapy in Summit for postpartum recovery, incontinence, pelvic pain and recovery after prostatectomy. A private room, one therapist, the full hour.
+Pelvic Floor Therapy in Summit is for people dealing with leaks, pelvic pain, or recovery after a baby or prostate surgery.
 
-You are seen by Maya Ortiz, PT, DPT, one-on-one.
+It can be hard to talk about. You're seen in a private treatment room, one-on-one, for the full hour.
 
-[Contact us](/contact/) to book your first visit.
+Book a one-on-one visit
 
 <!-- section: service-intro -->
-## Who Pelvic Floor Therapy Helps
 
-We treat postpartum recovery, incontinence, pelvic pain and recovery after prostatectomy. These are personal problems, and you can talk about them plainly here.
+## Who pelvic floor therapy helps
 
-You are seen by Maya Ortiz, PT, DPT, in a private treatment room. Every visit is one-on-one with a licensed physical therapist for the full hour, with no aide running your exercises.
+Your pelvic floor is the group of muscles at the base of your pelvis. We provide therapy for:
+
+- Postpartum recovery (the time after having a baby)
+- Incontinence (leaks you can't control)
+- Pelvic pain
+- Recovery after prostate removal (post-prostatectomy)
+
+Maya Ortiz, PT, DPT, sees pelvic floor patients in a private treatment room. You won't be doing this out in the open.
 
 <!-- section: what-to-expect -->
-## From Evaluation to Discharge
 
-**1. Evaluation**
-You meet with Maya in a private treatment room. She tells you what's going on and what it will take.
+## Your path from first visit to discharge
 
-**2. One-on-one visits**
-Each visit is the full hour with the same therapist, from evaluation to discharge.
-
-**3. Discharge**
-You finish with the same therapist who started with you.
+1. **Evaluation.** Start by saying what's bothering you and what you want to be able to do again. Write it down beforehand if that's easier than saying it cold.
+2. **Hour-long visits.** Every visit is one-on-one for the full hour, in the private room.
+3. **The same therapist.** The person who evaluates you stays with you, so you don't have to explain your history to someone new.
+4. **Discharge.** You finish therapy with that same therapist.
 
 <!-- section: faq -->
-## Common Questions About Pelvic Floor Therapy
 
-**Who will I see?**
-Maya Ortiz, PT, DPT. You see the same therapist from evaluation to discharge.
+## Questions to settle first
 
-**Is it private?**
-You are seen in a private treatment room, one-on-one with a licensed physical therapist for the full hour.
+### Will an assistant take over after the first visit?
 
-**Do you take my insurance, and what does it cost?**
-Most commercial plans are accepted. Self-pay is $145 per visit. To check your plan, [Contact us](/contact/).
+No. A licensed physical therapist is with you for the whole hour at every visit. Aides don't run your exercises, and there's no double-booking.
+
+### What will it cost?
+
+We accept most commercial insurance plans. The self-pay rate is $145 per visit. For insurance questions, Sam Whitfield is the person who handles them.
+
+### Where do I park?
+
+Use the free lot behind the building. Its entrance is on Maple Street.
 
 <!-- section: cta -->
-## Book a One-on-One Visit
 
-Call [(908) 555-0142](tel:+19085550142) or [Contact us](/contact/). [Our Summit clinic](/locations/summit/) is at 41 Maple Street, Suite 2, Summit.
+## Take the first step
+
+You can [book a one-on-one visit](/contact/) for pelvic floor therapy by phone at [(908) 555-0142](tel:+19085550142) or by email at [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example). Visits are at [our Summit clinic](/locations/summit/).
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
 - Completed: hero, service-intro, what-to-expect, faq, cta.
-- Decisions: Addressed the privacy concern with the recorded private treatment room only. No claim about confidentiality or outcomes. VoC quotes (competitor and market) were used to shape emphasis, not quoted. Dry needling is not mentioned (operator prohibition).
-- Open: `inputs.reviews` is empty, so no reviews are quoted. No `area_facts` rows in the spec. "You can talk about them plainly here" is a tone line, not a recorded claim. Remove it if the owner wants only record-backed statements.
+- Decisions: Customer-words research shaped the privacy and hand-off answers. No competitor or market quote is used. Dry needling is left out. The `client-gallery` block in the spec is not in `inputs.sections`, so it was not written.
+- Open:
+  - What happens during a pelvic floor evaluation (including whether an internal exam is used or optional) is not recorded. Patients are likely to ask.
+  - Typical visit frequency and plan length are not recorded.
+  - Whether a referral is needed is not recorded.

@@ -5,8 +5,6 @@ route: "/solutions/inventory-forecasting/"
 ---
 
 <!-- section: hero -->
-# Inventory Forecasting for Distributors
-
 Know what each warehouse needs before the shelf is empty.
 
 [Request a demo](/demo/)

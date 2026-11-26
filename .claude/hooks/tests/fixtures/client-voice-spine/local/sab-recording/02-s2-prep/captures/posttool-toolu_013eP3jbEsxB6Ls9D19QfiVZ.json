@@ -1,0 +1,26 @@
+{
+  "session_id": "60e279cf-ad86-42b8-986d-1c0618c45105",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-open-one-home-copies-specs-hold-no-copies-implementation-sab-evidence-NSRJYYs6-sab-opus55-medium-consumer/60e279cf-ad86-42b8-986d-1c0618c45105.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "381dbe9d-5bc8-451f-a02d-15a62a4b8a9a",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-content",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/sab-prep-001.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "write-content",
+    "status": "forked",
+    "agentId": "a4bbd9e2ad5383ea3",
+    "result": "DONE\nLog: /.spec/workspaces/website/logs/writing/write-content/2026-11-26-hollow-brook-sab-prep.md",
+    "toolsUsedLine": "<tools-used-before-summary>Bash, Read, Write</tools-used-before-summary>"
+  },
+  "tool_use_id": "toolu_013eP3jbEsxB6Ls9D19QfiVZ",
+  "duration_ms": 167767
+}

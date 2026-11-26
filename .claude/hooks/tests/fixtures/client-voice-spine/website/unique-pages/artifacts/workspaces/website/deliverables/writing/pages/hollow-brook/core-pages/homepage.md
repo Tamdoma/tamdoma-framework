@@ -3,36 +3,35 @@ created: 2026-11-25
 skill: write-content
 status: draft
 business: "Larkspur Pest Control"
-page_type: core
+page_type: "core"
 slug: "homepage"
 route: "/"
 ---
 
 <!-- section: hero -->
-# Pest Control in Summit, NJ
 
-Larkspur Pest Control helps Summit households get rid of bed bugs.
+Larkspur Pest Control helps households with bed bugs from our office in Summit.
 
-A licensed technician inspects your home before we quote any treatment.
+Every bed bug job starts with an inspection by a licensed technician, before any treatment is quoted.
 
-Call (908) 555-0187 to book an inspection
+Book a bed bug inspection
 
 <!-- section: services-overview -->
+
 ## What we treat
 
-We treat bed bugs. Every [bed bug control](/bed-bugs/) job starts with an inspection, and the same technician comes back for the treatment and the follow-up visit.
+We treat bed bugs in homes. Our [bed bug control](/bed-bugs/) uses whole-room heat treatment. The technician who inspects your home also treats it and comes back for one follow-up visit two weeks after treatment.
 
 <!-- section: cta -->
+
 ## Book an inspection
 
-Call us at (908) 555-0187 and tell us what you have seen. We will set a time for the inspection.
-
-Our office is at 12 Elm Court, Summit, NJ 07901. We are open Monday to Friday, 7:00 a.m. to 6:00 p.m., and Saturday, 8:00 a.m. to 1:00 p.m.
+Call us at [(908) 555-0187](tel:+19085550187) or email [help@larkspurpest.example](mailto:help@larkspurpest.example) to book your inspection.
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
-- Completed: hero, services-overview, cta.
-- Decisions: Voice follows brand/voice.md (plain, calm, "you" and "we", no scare words). Hero hook and value proposition use the business name, Summit, the licensed-technician inspection and the inspect-before-quote USP.
-- Open: No customer-words research (operator approval on file, 2026-11-25). The sections.client-gallery block in the spec is not in inputs.sections and was not written.
+- Completed: hero, services-overview, cta
+- Decisions: Plain, calm voice per voice.md. Drafted without customer words under the operator approval of 2026-11-25. The hero names the Summit office and does not state a list of served towns.
+- Open: No record on this unit states that Summit is a served town. The spec has no `inputs.primary_location`, and `locations/summit/geo-areas.md` is not on `source_paths`.

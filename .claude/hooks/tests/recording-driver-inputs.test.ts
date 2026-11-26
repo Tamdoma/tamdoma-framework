@@ -237,6 +237,51 @@ test('website capture inputs pass the scripted prep steps for every capture-webs
   }
 });
 
+test('prep declares just the linked product records for buying guides and comparisons', (): void => {
+  const repo: string = path.resolve(import.meta.dir, '../../..');
+  const fixture: string = path.join(repo, '.claude/hooks/tests/fixtures/client-voice-spine/ecommerce');
+  const root: string = path.join(scratch, 'shopping-records');
+  const wireframes: string = path.join(root, 'wireframes');
+  fs.cpSync(path.join(fixture, 'inputs/wireframes'), wireframes, { recursive: true });
+  fs.cpSync(path.join(fixture, 'good/artifacts/business'), path.join(root, BUSINESS_REL), { recursive: true });
+  const originalPlan = yaml.load(fs.readFileSync(path.join(fixture, 'inputs/page-plan.yaml'), 'utf8')) as { routes: { route: string; name: string; type: string }[] };
+  const guide = { route: '/guides/camp-cooking/', name: 'Camp Cooking Guide', type: 'BUYING-GUIDE' };
+  const comparison = { route: '/compare/camp-cooking/', name: 'Camp Cooking Comparison', type: 'COMPARISON' };
+  const plan: string = path.join(root, 'page-plan.yaml');
+  writeFile(plan, yaml.dump({ routes: [...originalPlan.routes, ...[guide, comparison].map((row) => ({ ...row, page_type: row.type, keyword: row.name }))] }));
+  const meta: string = path.join(root, 'meta-mapping.md');
+  const originalMeta: string = fs.readFileSync(path.join(fixture, 'inputs/meta-mapping.md'), 'utf8');
+  writeFile(meta, originalMeta + [guide, comparison].map((row) => `| ${row.route} | ${row.name} | Camp cooking | ${row.name} | camp cooking | camp gear |\n`).join(''));
+  for (const rel of ['wireframes/briefs/product.yaml', '_section-source-map/product.yaml']) {
+    const file: string = path.join(wireframes, rel);
+    const input = yaml.load(fs.readFileSync(file, 'utf8')) as { routes: string[] };
+    writeFile(file, yaml.dump({ ...input, routes: [...input.routes, guide.route, comparison.route] }));
+  }
+  const core: string = '/' + BUSINESS_REL + '/business/info.md';
+  const product = (id: string): string => '/' + BUSINESS_REL + '/products/sample-products/' + id + '.md';
+  const specs: string = path.join(root, 'specs');
+  const cases = [
+    { id: 'guide', route: guide.route, unit_type: 'buying-guide', links: ['/products/pantry-pack/', '/products/cooler-tote/', '/products/camp-kit/'], records: [product('pantry-pack'), product('cooler-tote'), product('camp-kit')] },
+    { id: 'comparison', route: comparison.route, unit_type: 'comparison-page', links: ['/products/cooler-tote', '/products/pantry-pack/', '/products/cooler-tote/', '/categories/camp-kitchen/'], records: [product('cooler-tote'), product('pantry-pack')] },
+  ];
+  for (const row of cases) {
+    writeFile(path.join(specs, row.id + '.yaml'), yaml.dump({
+      unit_id: row.id,
+      route: row.route,
+      unit_type: row.unit_type,
+      inputs: { record_paths: [core], internal_links: row.links.map((to_route) => ({ to_route, anchor_text: 'Product' })) },
+    }));
+  }
+  const env: NodeJS.ProcessEnv = { ...process.env, CLAUDE_PROJECT_DIR: root, TAMDOMA_TEST_SPEC_ROOT: path.join(root, '.spec') };
+  const carrier: string = path.join(repo, '.claude/skills/write-content/scripts/carry-wireframe-briefs.ts');
+  const carry = Bun.spawnSync(['bun', carrier, '--wireframes', wireframes, '--meta-mapping', meta, '--page-plan', plan, '--specs', specs], { cwd: root, env });
+  expect(carry.exitCode, carry.stderr.toString()).toBe(0);
+  for (const row of cases) {
+    const spec = yaml.load(fs.readFileSync(path.join(specs, row.id + '.yaml'), 'utf8')) as { inputs: { record_paths: string[] } };
+    expect(spec.inputs.record_paths, row.unit_type).toEqual([core, ...row.records]);
+  }
+});
+
 // local-capture-inputs-stamped criteria 1-2: the scripted prep steps accept the inputs capture-local.ts --case local
 // sends to S4 (prep create) and S7 (prep rewrite of sports-injury), offline.
 test('local capture inputs pass the scripted prep steps for the S4 create and S7 rewrite handoffs', (): void => {

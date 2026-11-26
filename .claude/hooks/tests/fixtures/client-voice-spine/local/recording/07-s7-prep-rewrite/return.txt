@@ -1,9 +1,2 @@
 DONE
-Log: /.spec/workspaces/website/logs/writing/write-content/2026-11-24-hollow-brook-local-prep-rewrite.md
-
-- **Re-spec:** Prep ran in rewrite mode for `sports-injury` only. Only `sports-injury.yaml` was rewritten. It has the new `prep_run: local-prep-rewrite-002` and keeps its `batch:` block. I did not run Steps 6 and 8, so the other specs, `internal-links.yaml` and `_batch-assignments.yaml` are untouched.
-- **Scripts:** `map-unit-types`, `carry-wireframe-briefs` and `carry-page-reviews` all exited 0.
-- **Area facts:** 2 rows allocated (`summit-04`, `new-providence-04`). The page has `reviews: []` because `customers/google-reviews-by-page.md` does not exist.
-- **Manifest:** I added a top-level `rewrite: {unit_ids: [sports-injury], prep_run: local-prep-rewrite-002}` to `manifest.yaml` and left everything else alone. There were no retire or add ids, so I did not call reconcile. The dispatch set is `sports-injury`.
-- **Voice sources:** I read the voice-source check as comparing only the voice part of the manifest row's `source_paths`, because that list always ends with the voc path. They match, so there is no `REWRITE_SOURCES_CHANGED` halt.
-- **Missing source changes:** `/.temp/website-inputs/rewrite/objective.md` says `services/sports-injury.md` now names a return-to-run program and `locations/summit/info.md` adds a Saturday walk-in. The saved records contain neither. The spec carries only what the records say, so those two facts can't reach the page until the records hold them. Please check whether those record edits were saved.
+Log: /.spec/workspaces/website/logs/writing/write-content/2026-11-26-hollow-brook-local-prep-rewrite.md

@@ -31,8 +31,8 @@
       ".claude/skills/write-review-copy/scripts/check-review-edit.ts",
       "record",
       "website",
-      "/var/tmp/akr-1000/6855/2cabe94e/run-fuWZ25/website-writing-brief-KaHSDr/ecommerce-sonnet-5-5-high/consumer/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply",
-      "/var/tmp/akr-1000/6855/2cabe94e/run-fuWZ25/website-writing-brief-KaHSDr/ecommerce-sonnet-5-5-high/consumer/.temp/review-ecommerce.before.json"
+      "/tmp/akr-run/run-tbJ8Zv/website-writing-brief-jRdudx/ecommerce-sonnet-5-5-high/consumer/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply",
+      "/tmp/akr-run/run-tbJ8Zv/website-writing-brief-jRdudx/ecommerce-sonnet-5-5-high/consumer/.temp/review-ecommerce.before.json"
     ],
     "stdout": ""
   },
@@ -42,8 +42,8 @@
       ".claude/skills/write-review-copy/scripts/check-review-edit.ts",
       "check",
       "website",
-      "/var/tmp/akr-1000/6855/2cabe94e/run-fuWZ25/website-writing-brief-KaHSDr/ecommerce-sonnet-5-5-high/consumer/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply",
-      "/var/tmp/akr-1000/6855/2cabe94e/run-fuWZ25/website-writing-brief-KaHSDr/ecommerce-sonnet-5-5-high/consumer/.temp/review-ecommerce.before.json"
+      "/tmp/akr-run/run-tbJ8Zv/website-writing-brief-jRdudx/ecommerce-sonnet-5-5-high/consumer/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply",
+      "/tmp/akr-run/run-tbJ8Zv/website-writing-brief-jRdudx/ecommerce-sonnet-5-5-high/consumer/.temp/review-ecommerce.before.json"
     ],
     "stdout": ""
   }

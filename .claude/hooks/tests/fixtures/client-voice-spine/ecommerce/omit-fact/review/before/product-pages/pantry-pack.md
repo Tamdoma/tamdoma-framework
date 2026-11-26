@@ -8,7 +8,7 @@ title: Pantry Pack
 <!-- FIXTURE: invented page variant for the ecommerce capture case. Planted omission: no sale-quantity claim. Never publish. -->
 
 <!-- section: product-title -->
-# Pantry Pack
+Pantry Pack
 
 Shelf-stable camp meals, sealed and ready for boiling water.
 

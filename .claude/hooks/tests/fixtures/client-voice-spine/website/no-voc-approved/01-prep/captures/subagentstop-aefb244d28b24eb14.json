@@ -1,0 +1,18 @@
+{
+  "session_id": "223b0c80-755e-4192-8914-c37ef706eb82",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-ZvJCN7-website-writing-brief-5dCs5A-no-voc-approved-sonnet-5-5-high-consumer/223b0c80-755e-4192-8914-c37ef706eb82.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "cd2b1f28-dbfd-4c13-a800-749c3ae63071",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "aefb244d28b24eb14",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-ZvJCN7-website-writing-brief-5dCs5A-no-voc-approved-sonnet-5-5-high-consumer/223b0c80-755e-4192-8914-c37ef706eb82/subagents/agent-aefb244d28b24eb14.jsonl",
+  "last_assistant_message": "DONE\nLog: /.spec/workspaces/website/logs/writing/write-content/2026-11-25-hollow-brook-no-voc-approved-prep.md",
+  "background_tasks": [],
+  "session_crons": []
+}

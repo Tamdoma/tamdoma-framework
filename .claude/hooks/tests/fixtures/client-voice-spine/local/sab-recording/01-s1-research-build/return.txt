@@ -1,24 +1,25 @@
-I saved both files. They passed their checks before the save, and each saved copy is byte-identical to its checked draft. Neither file existed, so both decisions were `build`.
+I built both files. Neither existed before, so both decisions were `build`. Both checks exited 0 on the drafts, and each saved file is byte-identical to its checked draft.
 
-**Customer quotes** (`research.md`, check result `usable`)
-- 23 quotes: 11 from competitors (Luna, Summit Physical Therapy, Ivy Rehab Denville) and 12 from published patient stories (vertigo, postpartum, runners). Each quote is tagged and sorted into pains, desired outcomes, tried before, triggers or objections.
-- There are 0 client quotes. A search found no public listing or reviews for Hollow Brook. I used `testimonials.md` only as context.
-- Eight sources blocked automated fetching: Yelp, JAG PT, Zocdoc, Reddit, Mayo Clinic Connect, BoneSmart, NPR (timed out) and DMC. Each one is logged with its reason.
-- Several quotes are only the opening line of a review, because MapQuest cuts reviews short. The web fetch tool copied all quotes, so there is a small risk a word differs from the live page.
+**Customer quotes (`voc/research.md`)**: 31 quotes, check result `usable`.
+- **No client quotes.** Hollow Brook has no listing or reviews online. The business folder marks it as an invented test business.
+- **4 competitor quotes** come from Summit Physical Therapy's Yelp reviews, read from its MapQuest listing. Those reviews are cut off there, so I used only the complete parts.
+- **27 market quotes** come from AgingCare Q&A, a RunningAHEAD runners' forum, EmpowHER, UPMC, Kaiser Permanente, Scary Mommy and Google reviews of a Morristown PT.
+- I matched every quote word for word against the saved page text before saving.
+- **Sources:** 26 are listed, each with its result and a reason.
+  - 9 were blocked: Yelp, Reddit, Mayo Clinic Connect, Zocdoc, the JAG PT site, vestibular.org, QVC, The Everymom and NAFC.
+  - 7 had nothing usable.
 
-**Local facts** (`local.md`)
-- The two places come from `business/info.md`: Union County (5 facts) and Morris County (8 facts). The facts cover history, landmarks, geography and market data.
-- No outside source disagreed with the owner's text, so there are no conflict rows.
-- Union County's own pages give different sizes for the Watchung Reservation. The fact uses the official Trailside page's figure of 2,065 acres and notes the spread.
+**Local facts (`facts/local.md`)**: check result `usable`, with no places missing facts and no conflicts with the owner's claims.
+- The two places come from the owner's Service Areas table: Union County and Morris County.
+- Union County has 6 facts. They include its 1857 founding, the Watchung Mountains, Watchung Reservation (partly in Summit), the Rahway River Parkway and the Summit Park Line rail trail.
+- Morris County has 5 facts. They include the 1777 and Jockey Hollow army winter camps, Morristown National Historical Park, Lake Hopatcong, its 39 towns and the 2018 median house price.
+- All 11 facts come from 4 Wikipedia pages. The facts pass used 4 page fetches.
 
-**Owner folder problem:** the folder contradicts itself. `info.md` says there is no clinic patients visit. But `services/pelvic-floor.md` says patients are seen "in a private treatment room", and `services/sports-injury.md` says "The clinic works with…". I didn't edit them because the skill never changes the owner's folder, so the owner needs to fix this before writers use those files.
+The log has all the required fields. I closed the browser tabs I opened and deleted my temporary files.
 
-The run log records `facts_started` as the first outside read of the whole run, which came before the facts pass began.
-
-No browser pages were opened. No reply lines are needed: there are no `NO_AREA_FACTS` or `OWNER_CONFLICT` issues.
-
-Files:
-- <consumer>/.spec/shared/business/voc/research.md
-- <consumer>/.spec/shared/business/facts/local.md
-- <consumer>/.spec/workspaces/website/logs/writing/write-research-voc/2026-11-24-hollow-brook-local-s1.md
-- Drafts are in <consumer>/.spec/workspaces/website/user/research/hollow-brook/
+Files are in `<consumer>/.spec/`:
+- `shared/business/voc/research.md`
+- `shared/business/facts/local.md`
+- `workspaces/website/user/research/hollow-brook/voc-research-draft.md`
+- `workspaces/website/user/research/hollow-brook/local-facts-draft.md`
+- `workspaces/website/logs/writing/write-research-voc/2026-11-26-hollow-brook-local-s1.md`

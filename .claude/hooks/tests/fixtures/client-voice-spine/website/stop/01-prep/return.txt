@@ -1,15 +1,12 @@
 HALT: MISSING_VOICE_SOURCE
-Log: /.spec/workspaces/website/logs/writing/write-content/2026-10-09-hollow-brook-stop-prep.md
 
-Prep stopped at Step 0 because the business folder has no voice source.
+Prep stopped at the first step of `extract-unit-specs`. `/.spec/shared/business/brand/` is empty, and the handoff has no `brand_voice_path` or `neutral_draft_approval`.
 
-- **No voice files:** `/.spec/shared/business/brand/` is empty, so there is no `approved-copy.md` or `voice.md`.
-- **No approval:** the handoff has no `brand_voice_path` and no `inputs.neutral_draft_approval`.
-- **Output:** no unit specs, link map, manifest or output directories were written. `_batch-assignments.candidate.yaml` is unchanged (`batches: []`).
-- **Not reached:** the customer-words check, `init-manifest`, the `batch-lane.ts fit` check and the publish of `_batch-assignments.yaml`. `voc/research.md` is present but was not evaluated.
+No unit specs, link map, batch candidate or manifest were written, and `_batch-assignments.yaml` was not published. The existing candidate file (`batches: []`) is unchanged. Later checks, including customer research, were not run.
 
-To unblock, do one of these and re-dispatch prep:
-1. Add `brand/approved-copy.md` or `brand/voice.md` under `/.spec/shared/business/`.
-2. Add `inputs.neutral_draft_approval` to the handoff with the operator's approval.
+Log: `/.spec/workspaces/website/logs/writing/write-content/2026-11-25-hollow-brook-stop-prep.md`
 
-The log has `result: FAILED` and `coverage: complete`. The log contract has no value for a halt with nothing produced: residue requires `PARTIAL`, so `FAILED` with `complete` was the only valid combination.
+To unblock, do one of these and rerun prep:
+- **O1:** Add `brand/approved-copy.md` or `brand/voice.md` under `/.spec/shared/business/`, using the owner's material.
+- **O2:** Set `inputs.brand_voice_path` in the handoff to this client's voice file.
+- **O3:** Set `inputs.neutral_draft_approval` in the handoff, if the operator approves a plain neutral draft.

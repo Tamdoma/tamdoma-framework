@@ -1,21 +1,21 @@
 DONE
-Log: /.spec/workspaces/website/logs/writing/write-content/2026-11-17-hollow-brook-happy-prep.md
+Log: /.spec/workspaces/website/logs/writing/write-content/2026-11-25-hollow-brook-happy-prep.md
 
-I wrote six unit specs, the link map and the manifest. I published `_batch-assignments.yaml` after `batch-lane.ts fit` exited 0. I could not check the log against the log-facts parser, because the parser needs context arguments I didn't have.
+Prep ran in full for hollow-brook: `extract-unit-specs`, then `init-manifest`. `batch-lane.ts fit` passed (`batch=1 pages=3 size=82777`) and `_batch-assignments.yaml` is published. I also checked that the six specs, manifest rows, links and source paths agree. The log lists five gaps for review before writing starts.
 
-- **Units:** homepage, sports-injury, summit, services, new-patients and contact. All six are `pending` in one batch.
-- **Voice:** the only voice source is `brand/voice.md`, because `approved-copy.md` does not exist.
-- **Customer words:** `voc/research.md` was `usable`, so every spec points to it.
-- **Wireframe briefs:** `carry-wireframe-briefs.ts` carried the section briefs into all six specs. The "Dry needling" prohibition is on sports-injury.
-- **Link map:** 22 links, each to a route in the IA.
+**Output**
+- 6 unit specs, all `pending`: homepage, services, sports-injury, summit, new-patients, contact.
+- Unit types are core-homepage, custom-page (two), service-page, location-page and core-contact.
+- All six specs went into one batch.
+- Specs, link map and published `_batch-assignments.yaml`: `/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/`
+- Manifest: `/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/manifest.yaml`
+- The voice-of-customer check printed `usable`, so no approvals were needed.
+- The only voice source is `brand/voice.md`, since there is no `approved-copy.md`.
+- The empty `_batch-assignments.candidate.yaml` that was already in the spec folder was overwritten, then renamed on publish.
 
-Data gaps:
-- `facts/local.md` is missing, so I skipped area-fact allocation. To keep the summit areas-served section sourced, I put the owner's `geo-areas.md` towns in `location_details.areas_served` instead.
-- No record says what to bring to a first visit. The new-patients spec flags this, so the writer leaves that claim out.
-- Only sports-injury has a service page in the IA. The other three services have `route: null`, so the writer will not link them.
-
-I added spec fields beyond the contract (phone, email, service facts, testimonials, parking, transit, areas served). The briefs need those facts, and writers can't read the business folder outside `source_paths`.
-
-I replaced the existing `_batch-assignments.candidate.yaml`, which held only `batches: []`.
-
-Files are in `/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/` and `/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/manifest.yaml`.
+**Gaps**
+1. **F1:** Prep step 2.5 does not add `services/categories.md` to `record_paths`. The homepage `services-overview` and `/services/` `overview` briefs cite it, so those two writers can't read the service list. The homepage brief also asks for one paragraph per service page, but the IA has one service page and the records list four services.
+2. **F2:** Nothing in the `/new-patients/` record paths says what to bring or what happens after the first visit. The writer will have to list that under Open.
+3. **F3:** The IA has no internal linking map. I derived the links from the page tree, the service/location pairing and a booking link to `/contact/`. `/services/` has no link to its child page because its brief leaves the child listing to composition.
+4. **F4:** I put `client-gallery` framing on `sports-injury` only, because the subroutine doesn't define which specs are affected. No wireframe has that section, and nothing read in prep lists gallery photos.
+5. **F5:** `facts/local.md` has no research entries. All five Summit area facts are the owner's folder notes (0 research rows allocated).

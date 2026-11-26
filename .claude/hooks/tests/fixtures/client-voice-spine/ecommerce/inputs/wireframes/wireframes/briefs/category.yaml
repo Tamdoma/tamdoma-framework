@@ -1,0 +1,27 @@
+stem: category
+template_type: CATEGORY
+routes:
+- /categories/camp-kitchen/
+blocks: []
+required_sections:
+- section_id: hero
+  source: {kind: default, ref: hero}
+  required_topics: []
+  resolution_brief: Open with one hook, one value line and a CTA.
+  word_ceiling: null
+- section_id: category-intro
+  source: {kind: default, ref: category-intro}
+  required_topics: []
+  resolution_brief: Explain what the category covers and who it suits.
+  word_ceiling: null
+- section_id: product-guide
+  source: {kind: default, ref: product-guide}
+  required_topics: []
+  resolution_brief: Use the catalog overview and link to the product routes.
+  word_ceiling: null
+- section_id: cta
+  source: {kind: default, ref: cta}
+  required_topics: []
+  resolution_brief: Close with a short shop call to action.
+  word_ceiling: null
+prohibited_sections: []

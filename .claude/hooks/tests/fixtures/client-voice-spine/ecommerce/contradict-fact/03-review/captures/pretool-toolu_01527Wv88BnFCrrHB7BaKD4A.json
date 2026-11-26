@@ -1,0 +1,17 @@
+{
+  "session_id": "dcf29bfb-5453-4d8f-9c21-9fb327abf161",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-tbJ8Zv-website-writing-brief-jRdudx-ecommerce-sonnet-5-5-high-consumer/dcf29bfb-5453-4d8f-9c21-9fb327abf161.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "2f92f459-1424-4195-b9f0-beee8e444260",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-review-copy",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/review-website-001.json"
+  },
+  "tool_use_id": "toolu_01527Wv88BnFCrrHB7BaKD4A"
+}

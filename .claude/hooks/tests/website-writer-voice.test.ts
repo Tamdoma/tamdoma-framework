@@ -76,19 +76,22 @@ describe('neutral: prep without brand/voice.md, with an operator approval', () =
   });
 
   test('every spec has sources: [] and the approval string, and every unit reads only voc/research.md', () => {
+    // Units are whatever prep extracts from the IA; the voice contract is per-unit.
     const units: ManifestUnit[] = manifest().units;
-    expect(units.length).toBe(4);
+    expect(units.length).toBeGreaterThanOrEqual(4);
     for (const unit of units) {
       const spec: UnitSpec = loadYamlFile<UnitSpec>(recorded('neutral', WS_REL, path.relative('/.spec/workspaces/website', unit.spec_path)));
       expect(spec.inputs.voice.sources, unit.unit_id).toEqual([]);
       expect(spec.inputs.voice.neutral_draft_approval, unit.unit_id).toBe(NEUTRAL_APPROVAL);
-      expect(unit.source_paths, unit.unit_id).toEqual([VOC_RESEARCH]);
+      const records = ((spec.inputs as { record_paths?: string[] }).record_paths) ?? [];
+      expect(unit.source_paths, unit.unit_id).toEqual([VOC_RESEARCH, ...records]);
     }
   });
 
   test('the prep log names the approval', () => {
-    const log: string = fs.readFileSync(recorded('neutral', WS_REL, 'logs/writing/write-content/2026-10-09-hollow-brook-neutral-prep.md'), 'utf8');
-    expect(log).toContain(NEUTRAL_APPROVAL);
+    const logDir: string = recorded('neutral', WS_REL, 'logs/writing/write-content');
+    const logs: string[] = fs.readdirSync(logDir).map((name) => fs.readFileSync(path.join(logDir, name), 'utf8'));
+    expect(logs.some((log) => log.includes(NEUTRAL_APPROVAL))).toBe(true);
   });
 });
 

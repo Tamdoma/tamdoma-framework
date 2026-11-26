@@ -1,65 +1,56 @@
 ---
-created: 2026-10-18
+created: 2026-11-26
 skill: write-content
 status: draft
 business: "Granite Run Supply"
 page_type: product
-slug: "cooler-tote"
-route: "/products/cooler-tote/"
+slug: cooler-tote
+route: /products/cooler-tote/
 ---
 
 <!-- section: product-title -->
-# Cooler Tote
 
-A soft cooler that carries like a duffel and opens flat.
+Cooler Tote
 
-28 litres with a stiff base and a welded liner. Ice keeps overnight in a car in summer. It is not a three-day cooler. One tote per order.
-
-USD 148.00
-
-Add to Cart
+USD 148.00. You get one tote per order. It ships from Bozeman, MT in one parcel.
 
 <!-- section: product-description -->
-## About Cooler Tote
 
-The lid opens flat, so you reach the bottom without unpacking the whole bag.
+## A soft cooler that carries like a duffel
 
-Store at 4-8 °C.
+The Cooler Tote is for taking chilled food to camp. The base is stiff, so it stands when loaded. The lid opens flat and does not flop, so you can reach the bottom without unpacking the whole bag.
 
-### Welded leak-proof liner
-It drains at one corner.
+The welded liner is leak-proof and drains at one corner. Carry it by the shoulder strap or the two grab handles.
 
-### Rigid base
-The tote stands when loaded.
+### How long the ice lasts
 
-### Lid opens flat
-No lid flop.
-
-### Shoulder strap and two grab handles
-Carry it like a duffel.
+Ice keeps overnight in a car in summer. This is not a three-day cooler.
 
 <!-- section: specifications -->
-## Specifications
 
-| Attribute | Detail |
-|-----------|--------|
+## Size, weight and storage
+
+| Detail | Cooler Tote |
+|---|---|
 | Sale unit | One tote per order |
 | Capacity | 28 litres |
 | Empty weight | 1.4 kg |
 | Outer | 600D recycled polyester |
-| Storage | Store at 4-8 °C |
+
+Storage: store at 4-8 °C.
 
 <!-- section: cta -->
-## Order the Cooler Tote
 
-USD 148.00 for one tote. Browse the rest of [Camp Kitchen](/categories/camp-kitchen/).
+## Pack your cold food
 
-Add to Cart
+Add to cart
+
+The Cooler Tote is part of our [camp kitchen gear](/categories/camp-kitchen/).
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
-- Completed: product-title, product-description, specifications, cta.
-- Decisions: the spec brief's bottle-and-box load and "four people for a day" claims are left out because the voice file bars capacity words the supplier sheet does not carry. The overnight limit and "not a three-day cooler" are kept as the stated limit. Storage 4-8 °C and sale unit are stated as purchase facts. The recorded customer question about fridge versus car is not answered beyond the 4-8 °C fact.
-- Open: confirm the bottle-and-box load against the product record if it should appear. Reviews widget and cross-sell are not in the spec sections. Schema: Product (name, description, brand Granite Run Supply), Offer (price 148.00, USD, url), Breadcrumb (Camp Kitchen).
+- Completed: product-title, product-description, specifications, cta. Sale quantity and storage handling are stated. Schema inputs from the record: name Cooler Tote, price USD 148.00.
+- Decisions: The angle is easy carrying and access, with the ice limit stated plainly. Bundle fulfilment is `not_applicable`, so it is not claimed.
+- Open: A customer asked whether the tote must go straight into a fridge or can sit in the car overnight. The record does not answer this. Owner to confirm what "store at 4-8 °C" applies to (empty tote, packed tote or contents), since it reads as conflicting with overnight use in a summer car. "Holds a day of chilled food", "two 2-litre bottles plus a small lidded box" and "prepped ingredients for four people" are left out. The record does not tie them to the supplier spec sheet, which the voice file requires for capacity claims. No variant or review data.

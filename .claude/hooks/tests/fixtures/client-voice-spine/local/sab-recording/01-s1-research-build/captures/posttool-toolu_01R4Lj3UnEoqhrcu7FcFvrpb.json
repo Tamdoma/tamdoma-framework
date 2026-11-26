@@ -1,0 +1,26 @@
+{
+  "session_id": "9386db13-bd8d-4377-b1d6-e41badf8bbc8",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-open-one-home-copies-specs-hold-no-copies-implementation-sab-evidence-NSRJYYs6-sab-opus55-medium-consumer/9386db13-bd8d-4377-b1d6-e41badf8bbc8.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "4f56e458-af06-4bae-9feb-5fd853614d03",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-research-voc",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/local-research-s1-001.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "write-research-voc",
+    "status": "forked",
+    "agentId": "a206c41a9ff72727d",
+    "result": "I built both files. Neither existed before, so both decisions were `build`. Both checks exited 0 on the drafts, and each saved file is byte-identical to its checked draft.\n\n**Customer quotes (`voc/research.md`)**: 31 quotes, check result `usable`.\n- **No client quotes.** Hollow Brook has no listing or reviews online. The business folder marks it as an invented test business.\n- **4 competitor quotes** come from Summit Physical Therapy's Yelp reviews, read from its MapQuest listing. Those reviews are cut off there, so I used only the complete parts.\n- **27 market quotes** come from AgingCare Q&A, a RunningAHEAD runners' forum, EmpowHER, UPMC, Kaiser Permanente, Scary Mommy and Google reviews of a Morristown PT.\n- I matched every quote word for word against the saved page text before saving.\n- **Sources:** 26 are listed, each with its result and a reason.\n  - 9 were blocked: Yelp, Reddit, Mayo Clinic Connect, Zocdoc, the JAG PT site, vestibular.org, QVC, The Everymom and NAFC.\n  - 7 had nothing usable.\n\n**Local facts (`facts/local.md`)**: check result `usable`, with no places missing facts and no conflicts with the owner's claims.\n- The two places come from the owner's Service Areas table: Union County and Morris County.\n- Union County has 6 facts. They include its 1857 founding, the Watchung Mountains, Watchung Reservation (partly in Summit), the Rahway River Parkway and the Summit Park Line rail trail.\n- Morris County has 5 facts. They include the 1777 and Jockey Hollow army winter camps, Morristown National Historical Park, Lake Hopatcong, its 39 towns and the 2018 median house price.\n- All 11 facts come from 4 Wikipedia pages. The facts pass used 4 page fetches.\n\nThe log has all the required fields. I closed the browser tabs I opened and deleted my temporary files.\n\nFiles are in `<consumer>/.spec/`:\n- `shared/business/voc/research.md`\n- `shared/business/facts/local.md`\n- `workspaces/website/user/research/hollow-brook/voc-research-draft.md`\n- `workspaces/website/user/research/hollow-brook/local-facts-draft.md`\n- `workspaces/website/logs/writing/write-research-voc/2026-11-26-hollow-brook-local-s1.md`",
+    "toolsUsedLine": "<tools-used-before-summary>Bash, ToolSearch, WebFetch, WebSearch, Write</tools-used-before-summary>"
+  },
+  "tool_use_id": "toolu_01R4Lj3UnEoqhrcu7FcFvrpb",
+  "duration_ms": 527981
+}

@@ -4,47 +4,41 @@ result: DONE
 status: success
 coverage: complete
 units: []
-research_decision: reuse
-reason: "voc/research.md scope matches the business folder: same offer (four services, one-on-one full-hour PT), same audience (goals/audience.md unchanged), same market (Summit, NJ and nearby towns per goals/audience.md). Only locations/summit/geo-areas.md changed since the last run, adding the invented fixture place Quillmere Hollow, which does not change the Summit-area market. refresh not set."
-check_result: usable
-facts_decision: gap
-facts_reason: "Current places from locations/summit/geo-areas.md add Quillmere Hollow (location summit) to the five saved scope.places. No place removed. refresh not set."
-facts_calls: 3
-facts_started: "2026-11-24T21:23:57+01:00"
-facts_finished: "2026-11-24T21:25:20+01:00"
-inventory:
-  - /.spec/workspaces/website/user/research/hollow-brook/local-facts-draft.md
-  - /.spec/shared/business/facts/local.md
 local_plans:
   - discovery/gather-local-facts
   - finalize/save-local-facts
+inventory:
+  - .spec/workspaces/website/user/research/hollow-brook/local-facts-draft.md
+  - .spec/shared/business/facts/local.md
+research_decision: reuse
+reason: "Saved voc/research.md scope matches the current offer (four one-on-one PT services), audience (adults 35-75 in Summit and nearby towns) and market (Summit, NJ and nearby towns) from the business folder, and refresh is not true. The new Quillmere Hollow row in geo-areas.md is a service-area change handled by the facts gap pass."
+voc_check_result: usable
+facts_decision: gap
+facts_reason: "Current locations/summit/geo-areas.md adds Quillmere Hollow (location summit) to the saved scope.places. No places were removed. refresh is not true."
+facts_calls: 3
+facts_started: "2026-11-26T00:13:58Z"
+facts_finished: "2026-11-26T00:15:37Z"
 ---
 
-# write-research-voc: Hollow Brook Physical Therapy (route local, s3)
+# write-research-voc: Hollow Brook Physical Therapy, route local, third run
 
 ## VOC pass
 
-Decision `reuse`. Offer, audience and market match the saved scope and `refresh` is not true. `discovery/gather-quotes` and `finalize/save-research` were skipped. `voc/research.md` was not written.
+Decision `reuse`. Offer, audience and market built from `business/info.md`, `services/` and `goals/audience.md` match the saved scope. `refresh` was not set. `discovery/gather-quotes` and `finalize/save-research` were skipped and `voc/research.md` was not written.
 
-Sources tried: none this run. The saved file lists 18 sources from the 2026-11-24 build.
-
-Check result on the saved `voc/research.md`: `usable`.
+Check result on the saved file: `usable`. Sources tried are the ones in the saved file's `sources_tried` from the build run. No new VOC sources were searched.
 
 ## Facts pass
 
-Decision `gap`. Added place: Quillmere Hollow. Unchanged places (Summit, New Providence, Chatham, Berkeley Heights, Madison) kept byte-for-byte, including the Chatham conflict, which was not researched again.
+Decision `gap`. Added place: Quillmere Hollow (location `summit`, folder text "FIXTURE invented place"). Unchanged places Summit, New Providence, Chatham, Berkeley Heights and Madison kept their entries, conflict and sources_tried rows byte-for-byte. No places removed.
 
 Sources tried for Quillmere Hollow:
-
-- Web search `"Quillmere Hollow" New Jersey`: none. Only similarly named places.
-- Web search `Quillmere Hollow Summit NJ Union County`: none. General Summit pages only.
+- Web search `"Quillmere Hollow" New Jersey`: none. 16 results, none name the place.
+- Web search `"Quillmere Hollow"`: none. 16 results, none name the place.
 - Wikipedia `Quillmere_Hollow`: none. HTTP 404.
 
-No outside facts found, so no entry was added. No browser pages were opened.
+Check result on the draft: `usable`, with `NO_AREA_FACTS Quillmere Hollow`. Saved to `/.spec/shared/business/facts/local.md` with one Write, byte-identical to the checked draft.
 
-Check on the draft: exit 0, `usable`, `NO_AREA_FACTS Quillmere Hollow`. Draft copied to `facts/local.md` with one Write. The saved file is identical to the draft and passes the check.
+Listed conflict, not researched again: Chatham borough incorporation date. Owner folder says 1927, Wikipedia says March 1, 1897. The owner's folder was not edited.
 
-## Reply lines
-
-NO_AREA_FACTS Quillmere Hollow
-OWNER_CONFLICT Chatham borough incorporation year
+No browser pages were opened.

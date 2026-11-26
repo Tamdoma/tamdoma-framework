@@ -1,18 +1,26 @@
-The facts file now includes the new place, Quillmere Hollow. I found no outside facts for it, so it has no entries. The customer-quote file was left unchanged.
+The run is done. The customer-quotes file was left unchanged, and the local facts file now includes Quillmere Hollow, though no outside facts about it exist.
 
-**Customer quotes (`reuse`):** the offer, audience and market match the saved file. Since the last run, the only change in the business folder is a new row in `locations/summit/geo-areas.md`. That row adds Quillmere Hollow, which the folder marks as an invented test place. I didn't treat it as a change to the Summit-area market. The saved `voc/research.md` still passes the check (`usable`).
+**Customer quotes (`voc/research.md`): reused, nothing written.** The offer, audience and market in the business folder still match the saved file, and no refresh was asked for. I checked the saved file again and it passes (`usable`). One judgment call: the saved market text names the five towns, and the folder now has a sixth row. I counted that as a service-area change for the facts pass, not a market change. If you count it as a market change, the quotes would need a full rebuild.
 
-**Local facts (`gap`):** Quillmere Hollow was the only place added and none were removed.
-- I made 3 lookups and none found anything: two web searches returned no page naming the place, and Wikipedia has no article (404).
-- The five existing places, including the Chatham conflict, were kept byte-for-byte. A diff of the new file against the old one shows only additions.
-- The draft passed `check-local-facts.ts` and was copied to `facts/local.md` with one Write. The saved file is identical to the draft and passes the check.
+**Local facts (`facts/local.md`): gap update.** Quillmere Hollow is a new row in `locations/summit/geo-areas.md`, marked as an invented place, and no places were removed.
+- **New place:** two web searches and a Wikipedia lookup found nothing. The searches returned no page naming it and Wikipedia gave a 404. Those three tries are logged as `none` rows.
+- **Unchanged places:** the entries, sources and Chatham conflict for the other five towns are carried over byte-for-byte.
+- **Check:** the draft passed before saving. It was saved with one Write, and the saved file is identical to the draft.
+- **Chatham conflict:** I didn't research it again, and the owner's folder was not edited.
+- **Browser:** no pages were opened.
 
-The run log records the decisions, sources tried, check results and all `facts_*` fields (`facts_calls: 3`).
+The run log has `research_decision: reuse`, `facts_decision: gap`, `facts_calls: 3` and the start and finish times.
 
 Files:
-- <consumer>/.spec/shared/business/facts/local.md
-- <consumer>/.spec/workspaces/website/user/research/hollow-brook/local-facts-draft.md
-- <consumer>/.spec/workspaces/website/logs/writing/write-research-voc/2026-11-24-hollow-brook-local-s3.md
+- `<consumer>/.spec/shared/business/facts/local.md`
+- `<consumer>/.spec/workspaces/website/user/research/hollow-brook/local-facts-draft.md`
+- `<consumer>/.spec/workspaces/website/logs/writing/write-research-voc/2026-11-26-hollow-brook-local-s3.md`
+
+Searches that found nothing on Quillmere Hollow:
+- [Sweet Hollow Preserve](https://deptest.nj.gov/njnlt/?p=728)
+- [Quail Hollow, Riverside](https://www.neighborhoods.com/quail-hollow-riverside-twp-nj)
+- [Hollow Brook Preserve](https://www.raritanheadwaters.org/preserves-map-page/hollow-brook-preserve/)
+- [Quillen Hollow, VA](https://geo.mytopo.com/feature/virginia/scott/valley/1486469/quillen-hollow/)
 
 NO_AREA_FACTS Quillmere Hollow
-OWNER_CONFLICT Chatham borough incorporation year
+OWNER_CONFLICT Chatham borough incorporation date

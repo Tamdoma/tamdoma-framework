@@ -11,6 +11,7 @@
   "inputs": {
     "output_path": "/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/",
     "ia_path": "/.temp/ecommerce-inputs/ia/ia.md",
+    "page_plan_path": "/.temp/ecommerce-inputs/page-plan.yaml",
     "wireframes_path": "/.temp/ecommerce-inputs/wireframes",
     "meta_mapping_path": "/.temp/ecommerce-inputs/meta-mapping.md",
     "spec_output_path": "/.spec/workspaces/website/context/writing/granite-run-supply/unit-specs/",
@@ -26,6 +27,7 @@
   "verified_inputs": [
     "output_path",
     "ia_path",
+    "page_plan_path",
     "wireframes_path",
     "meta_mapping_path",
     "spec_output_path",
@@ -36,6 +38,6 @@
   ],
   "outputs": {
     "deliverable_dir": "/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/",
-    "log_path": "/.spec/workspaces/website/logs/writing/write-content/2026-10-18-granite-run-supply-prep.md"
+    "log_path": "/.spec/workspaces/website/logs/writing/write-content/2026-11-25-granite-run-supply-prep.md"
   }
 }

@@ -284,13 +284,14 @@ describe('website prep customer words', () => {
     expect(step26b).toContain('`voc.no_customer_words_approval`');
   });
 
-  test('init-manifest appends voc.research_path to source_paths', () => {
+  test('init-manifest appends voc.research_path then record_paths to source_paths', () => {
     const manifest: string = read('subroutines/prep/init-manifest.md');
     const rule: string | undefined = manifest.split(/\n\n/).find((p) => p.startsWith('`source_paths` is written on every unit'));
     expect(rule).toContain('voc.research_path');
+    expect(rule).toContain('record_paths');
     const templates: string[] = manifest.match(/^ +source_paths: .+$/gm) ?? [];
     expect(templates.length).toBeGreaterThan(0);
-    expect(templates.filter((line) => !line.includes('voc.research_path'))).toEqual([]);
+    expect(templates.filter((line) => !line.includes('voc.research_path') || !line.includes('record_paths'))).toEqual([]);
   });
 
   test('SKILL.md declares the optional no_customer_words_approval string input', () => {
@@ -337,12 +338,12 @@ describe('website prep area facts', () => {
     expect(step26b).toContain('`area_facts[]`');
   });
 
-  test('kit/contracts.md location_details carries no neighborhoods or landmarks', () => {
+  test('kit/contracts.md drops location_details copies and keeps script-carried area_facts', () => {
+    // specs-hold-no-copies: address/phone/services stay in record files, never in spec copies.
     const contracts: string = read('kit/contracts.md');
-    const block: string = /^ {2}location_details:.*\n((?: {4}.*\n)+)/m.exec(contracts)?.[1] ?? '';
-    expect(block).toContain('address:');
-    expect(block).not.toContain('neighborhoods');
-    expect(block).not.toContain('landmarks');
+    expect(contracts).not.toMatch(/^ {2}location_details:/m);
+    expect(contracts).not.toContain('neighborhoods');
+    expect(contracts).not.toContain('landmarks');
     expect(contracts).toMatch(/^ {2}area_facts:/m);
   });
 });

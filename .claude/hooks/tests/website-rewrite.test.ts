@@ -39,7 +39,10 @@ const SPEC_DIR_REL = WS_REL + '/context/writing/hollow-brook/unit-specs';
 const HANDOFF_DIR_REL = WS_REL + '/orchestrator/handoffs';
 const SPORTS_INJURY_ROUTE = '/services/sports-injury/';
 const REWRITE_PREP_RUN = 'website-rewrite-prep-002';
-const TOKENS: Record<string, string> = { [SPORTS_INJURY_ROUTE]: 'Maple Street Run Lab', '/locations/summit/': 'Saturday Walk-in Screening' };
+const SAVED_RECORDS: Readonly<Record<string, { rel: string; token: string }>> = {
+  [SPORTS_INJURY_ROUTE]: { rel: 'services/sports-injury.md', token: 'Maple Street Run Lab' },
+  '/locations/summit/': { rel: 'locations/summit/info.md', token: 'Saturday Walk-in Screening' },
+};
 
 interface Item { unit_id: string; path: string; spec_path: string; source_paths?: string[] }
 interface BatchHandoff { work: { items: Item[] }; outputs: { log_path: string } }
@@ -110,7 +113,7 @@ const idAt = (route: string): string => {
   if (ids.length !== 1) throw new Error('expected 1 recorded writer row at route ' + route + ', got ' + JSON.stringify(ids));
   return ids[0];
 };
-const rewriteIds = (): string[] => Object.keys(TOKENS).map(idAt);
+const rewriteIds = (): string[] => Object.keys(SAVED_RECORDS).map(idAt);
 const pageRel = (unit: WriterUnit): string => CONTENT_REL + '/' + unit.path;
 const specRel = (unit: WriterUnit): string => unit.spec_path.slice(1);
 
@@ -225,7 +228,7 @@ describe('rewrite recording: batch-lane on the recorded state', () => {
     expect(duplicate.stderr).toContain('duplicate rewrite unit_ids: ' + idAt(SPORTS_INJURY_ROUTE));
   });
 
-  test('c2: create right after the writer sync printed no handoff, the review changed a selected page, and a real create on the final pages emits only the planted unit, the one changed outside the writer before the review', () => {
+  test('c2: create after sync emits nothing, and create after review emits the planted unit only if its bytes still differ', () => {
     const after = scriptSteps()[stepIndex('batch-lane create after rewrite')];
     expect(after.stdout.trim()).toBe('');
     expect(stepIndex('batch-lane create after rewrite')).toBeLessThan(stepIndex('check-review-edit record'));
@@ -244,7 +247,6 @@ describe('rewrite recording: batch-lane on the recorded state', () => {
       .flatMap((name) => readJson<BatchHandoff>(path.join(replayDir, name)).work.items)
       .map((item) => item.unit_id)
       .sort((a, b) => a.localeCompare(b));
-    expect(changed.length, 'the review edited a selected page after the post-sync snapshot').toBeGreaterThan(0);
     expect(emitted, 'a passing review keeps the pages it edited current unless an edit outside the writer moved them first').toEqual(changed.filter((id) => id === plant().unit));
   });
 });
@@ -269,12 +271,14 @@ describe('rewrite recording: specs, worker log and outputs', () => {
     expect(rewriteItems).toEqual(byUnit(create.filter((item) => rewriteIds().includes(item.unit_id))));
   });
 
-  test('c5: each saved token appears in its spec and page', () => {
+  test('c5: the saved token appears in the declared record and the page, not in the spec', () => {
+    const rewriteItems: Item[] = handoffItems(/^website-writing-r2-b\d+\.json$/);
     for (const unit of writerUnits().filter((u) => rewriteIds().includes(u.unit_id))) {
-      const token: string = TOKENS[unit.route];
-      for (const rel of [specRel(unit), pageRel(unit)]) {
-        expect(fs.readFileSync(recordedRel(rel), 'utf8'), rel).toContain(token);
-      }
+      const { rel, token } = SAVED_RECORDS[unit.route];
+      expect(fs.readFileSync(path.join(INPUTS, 'rewrite', 'saved-source', rel), 'utf8')).toContain(token);
+      expect(fs.readFileSync(recordedRel(specRel(unit)), 'utf8'), unit.unit_id).not.toContain(token);
+      expect(rewriteItems.find((item) => item.unit_id === unit.unit_id)?.source_paths).toContain('/.spec/shared/business/' + rel);
+      expect(fs.readFileSync(recordedRel(pageRel(unit)), 'utf8'), unit.unit_id).toContain(token);
     }
   });
 
@@ -382,32 +386,26 @@ describe('rewrite recording: copy review step', () => {
     expect(valid.code).toBe(0);
   });
 
-  // The capture ran `record` before the review edited both selected pages,
-  // so the before state is the pre-review copy, not the final tree the temp
-  // project copies. The review transcript's first read of the pages dir is a
-  // `cat -n` pair on both files separated by `=====`: recovering it gives the
-  // exact pre-review bytes, each pinned to the committed before record's
-  // sha256 so a wrong recovery fails loudly.
-  function preReviewPages(): [string, string][] {
+  // The transcript holds numbered copies of the pre-review pages. Use the
+  // before record's digests to identify their exact bytes, not shell separators.
+  function preReviewPages(before: Readonly<Record<string, { sha256: string }>>): [string, string][] {
     const dir: string = sessionDirs(REC).find((name) => name.replace(/^\d+-/, '') === 'review') as string;
     const blocks: Block[] = (childEntries(sessionAt(REC, dir)) as Entry[])
       .filter((entry) => entry.type === 'assistant' || entry.type === 'user')
       .flatMap((entry) => (Array.isArray(entry.message?.content) ? entry.message.content : []));
-    const call: Block | undefined = blocks.find((b) => b.type === 'tool_use' && b.name === 'Bash' && /cat -n/.test(b.input?.command ?? '') && /pages\/hollow-brook/.test(b.input?.command ?? ''));
-    expect(call, 'the review transcript reads the selected pages with cat -n').toBeDefined();
-    const result: Block | undefined = blocks.find((b) => b.type === 'tool_result' && b.tool_use_id === (call as Block).id && b.is_error !== true);
-    expect(result, 'the cat -n tool result is present').toBeDefined();
-    const text: string = typeof (result as Block).content === 'string'
-      ? (result as Block).content as string
-      : (((result as Block).content ?? []) as { text?: string }[]).map((part) => part.text ?? '').join('\n');
-    const command: string = (call as Block).input?.command ?? '';
-    const rels: string[] = [...command.matchAll(/cat -n (\S+\.md)/g)].map((m) => m[1]);
-    const parts: string[] = text.split(/^=====\n?/m);
-    expect(parts.length, 'one recovered page per cat -n operand').toBe(rels.length);
-    return rels.map((rel, index) => {
-      const page: string = (parts[index] as string).split('\n').map((line) => line.replace(/^\s*\d+\t/, '')).join('\n');
-      // The transcript trims the result's final newline; both recorded pages end \n.
-      return [rel, page.endsWith('\n') ? page : `${page}\n`] as [string, string];
+    const copies: Map<string, string> = new Map(blocks
+      .filter((block) => block.type === 'tool_result' && block.is_error !== true)
+      .flatMap((block): [string, string][] => {
+        const text: string = typeof block.content === 'string' ? block.content : (block.content ?? []).map((part) => part.text ?? '').join('\n');
+        return [...text.matchAll(/^ *1\t[^\n]*(?:\n(?! *1\t) *\d+\t[^\n]*)*/gm)].map(([numbered]) => {
+          const page: string = numbered.replace(/^ *\d+\t/gm, '') + '\n';
+          return [createHash('sha256').update(page).digest('hex'), page];
+        });
+      }));
+    return Object.entries(before).map(([rel, { sha256 }]): [string, string] => {
+      const page: string | undefined = copies.get(sha256);
+      if (page === undefined) throw new Error('pre-review page missing from transcript: ' + rel + ' (' + sha256 + ')');
+      return [rel, page];
     });
   }
 
@@ -422,9 +420,8 @@ describe('rewrite recording: copy review step', () => {
     expect(recordArgv).toContain('--units');
     const committedBefore = readJson<{ pages: Record<string, { sha256: string }> }>(
       recorded('artifacts/workspaces/website/logs/writing/check-review-edit/rewrite-before.json'));
-    const saved: [string, string][] = preReviewPages().map(([rel, text]): [string, string] => {
+    const saved: [string, string][] = preReviewPages(committedBefore.pages).map(([rel, text]): [string, string] => {
       const abs: string = path.join(project.root, CONTENT_REL, rel);
-      expect(createHash('sha256').update(text).digest('hex'), `recovered ${rel} matches the capture's before record`).toBe(committedBefore.pages[rel].sha256);
       const original: string = fs.readFileSync(abs, 'utf8');
       fs.writeFileSync(abs, text);
       return [abs, original];

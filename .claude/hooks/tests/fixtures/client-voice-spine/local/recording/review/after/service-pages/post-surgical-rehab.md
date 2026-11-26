@@ -1,77 +1,85 @@
 ---
-created: 2026-11-24
+created: 2026-11-26
 skill: write-content
 status: draft
 business: "Hollow Brook Physical Therapy"
-page_type: service
+page_type: "service"
 slug: "post-surgical-rehab"
 route: "/services/post-surgical-rehab/"
 target_location: "Summit"
 ---
 
 <!-- section: hero -->
-# Post-Surgical Rehabilitation in Summit
 
-After a joint replacement, ACL reconstruction, rotator cuff repair or spinal surgery, you work with one licensed physical therapist for the full hour.
+Post-Surgical Rehabilitation for people recovering from joint replacement, ACL reconstruction, rotator cuff repair or spinal surgery.
 
-Dana Kessler, PT, DPT, OCS, coordinates with your surgeon's protocol and sends progress notes after each re-evaluation.
+The goal is getting you back to what you do every day, with the same therapist from evaluation to discharge.
 
-[Book a one-on-one visit](/contact/)
+Book a one-on-one visit
 
 <!-- section: service-intro -->
-## What Is Post-Surgical Rehabilitation?
 
-Post-surgical rehabilitation at Hollow Brook covers rehab after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery.
+## Surgeries we help you recover from
+
+- **Joint replacement**, such as a new knee or hip
+- **ACL reconstruction**, which rebuilds a main ligament inside the knee
+- **Rotator cuff repair**, which fixes the tendons around the shoulder
+- **Spinal surgery**
+
+Dana Kessler, PT, DPT, OCS, the clinic's owner, coordinates with your surgeon's protocol. That is the surgeon's plan for what you can do and when.
 
 <!-- section: what-to-expect -->
-## What to Expect
 
-**1. Evaluation**
-You start with a one-on-one evaluation with Dana. We tell you what's going on and what it will take.
+## Your path from evaluation to discharge
 
-**2. A plan that follows your surgeon's protocol**
-Dana coordinates with your surgeon's protocol.
-
-**3. Treatment, the whole hour**
-Each visit is the full hour with the same therapist. No aide runs your exercises and you are not double-booked.
-
-**4. Re-evaluation and progress notes**
-After each re-evaluation, Dana sends progress notes.
-
-**5. Discharge**
-You finish with the therapist who started with you.
+1. **Evaluation.** You meet your therapist one-on-one for the full hour. Bring any instructions your surgeon gave you.
+2. **A plan that fits your surgery.** Your rehab is coordinated with your surgeon's protocol.
+3. **Regular visits.** A typical plan is 2 visits per week for 8 to 12 weeks. Yours depends on you, so treat that as a guide and not a promise.
+4. **Discharge.** The therapist who evaluated you stays with you to this point.
 
 <!-- section: local-context -->
-## Post-Surgical Rehab in Summit
 
-This service is offered at our Summit clinic. Find directions on our [Summit clinic](/locations/summit/) page.
+## Back to your commute in Summit
+
+Summit sits on the Second Watchung Mountain and is a commuter town in the New York metropolitan area. If your goal after surgery is getting back to your commute, or managing a hill on your own route, say so at your evaluation.
 
 <!-- section: local-area -->
-## When You Can Come In
 
-With 2 visits per week in a typical plan, schedule matters. We are open Monday to Thursday 7:00 am to 7:00 pm, Friday 7:00 am to 3:00 pm and Saturday 8:00 am to 12:00 pm.
+## Getting here after surgery
+
+The [Summit clinic](/locations/summit/) is at 41 Maple Street, Suite 2. If someone drives you, there is a free lot behind the building with its entrance on Maple Street. The clinic is also two blocks from Summit train station.
 
 <!-- section: faq -->
-## Common Questions About Post-Surgical Rehabilitation
 
-### How long does rehab take?
-A typical plan is 2 visits per week for 8 to 12 weeks. Your surgeon's protocol guides the plan.
+## Common questions after surgery
 
-### Will an aide run my exercises?
-No. Every visit is one-on-one with a licensed physical therapist for the full hour.
+### Will I be passed between therapists?
 
-### Do you take my insurance?
-Most commercial plans are accepted. Self-pay is $145 per visit. Sam Whitfield at our front desk handles insurance questions.
+No. You keep one therapist, and no aides run your exercises.
+
+### What will I pay?
+
+Most commercial insurance plans are accepted. Without insurance, the self-pay rate is $145 per visit.
+
+### When can I come in?
+
+Hours are Mon-Thu 7:00-19:00, Fri 7:00-15:00 and Sat 8:00-12:00.
 
 <!-- section: cta -->
-## Book a One-on-One Visit
 
-Call [(908) 555-0142](tel:9085550142) or email [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example). See our [Summit clinic](/locations/summit/) or go to [Contact](/contact/).
+## Plan your rehab
+
+Call [(908) 555-0142](tel:+19085550142) or email [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example) to book your one-on-one visit.
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
 - Completed: hero, service-intro, what-to-expect, local-context, local-area, faq, cta.
-- Decisions: Hero H1 is `inputs.seo.h1` verbatim. Dry needling is a prohibited topic and is not mentioned. No review rows were assigned. Local sections are written from the service record and hours because no area row ties to post-surgical rehab.
-- Open: Area rows left out, no tie to the page topic. summit-03 (Reeves-Reed Arboretum house built 1889, 165 Hobart Avenue) and new-providence-03 (New Providence on the western slope of Second Watchung Mountain) say nothing about recovering from surgery or doing this work in Summit. Using the terrain row for stairs or hills would add a claim beyond the row.
+- Decisions: summit-02 is used in local-context, tied through a conditional about the reader's own commute or route. The visit plan is written as typical, not guaranteed. Dry needling is not mentioned.
+- Open:
+  - new-providence-04: left out. How the Murray Hill neighbourhood is split between towns says nothing about recovery after surgery or this work.
+  - local-area asks for content about nearby towns. No usable row remains for it, so it is written from the location record.
+  - The progress-notes detail is left out. The service record does not say who receives the notes or how often re-evaluations happen.
+  - No record states how soon after surgery rehab can start.
+  - No record states whether a surgeon's referral or prescription is needed.

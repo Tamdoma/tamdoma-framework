@@ -406,7 +406,7 @@ test('repair refuses a stale envelope against a newer gate handoff even though t
     output_dir: rootRef('repair-out'),
     units_per_batch: 2,
     gate_handoff_id: 'gate-old',
-    repairs: [{ unit_id: 'stale1', path: 'u.md', spec_path: rootRef('specs/stale1.md'), kind: 'violations', items: [{ rule: 'no-fluff' }] }],
+    repairs: [{ unit_id: 'stale1', source_paths: [], path: 'u.md', spec_path: rootRef('specs/stale1.md'), kind: 'violations', items: [{ rule: 'no-fluff' }] }],
   });
   const dir = path.join(fixtureRoot, 'handoffs-stale');
   const r = runRepair(env, newHandoff, dir);
@@ -478,7 +478,7 @@ test('repair proceeds past the gate-log rule for a DONE, complete log whose only
     blueprint: 'bp',
     output_dir: rootRef('repair-out-prose'),
     gate_handoff_id: 'gate-prose',
-    repairs: [{ unit_id: 'prose1', path: 'u.md', spec_path: rootRef('specs/prose1.md'), kind: 'violations', items: [{ rule: 'no-fluff' }] }],
+    repairs: [{ unit_id: 'prose1', source_paths: [], path: 'u.md', spec_path: rootRef('specs/prose1.md'), kind: 'violations', items: [{ rule: 'no-fluff' }] }],
   });
   const dir = path.join(fixtureRoot, 'handoffs-prose');
   const r = runRepair(env, handoff, dir);
@@ -551,7 +551,7 @@ test('an extra top-level envelope key survives repair with raw byte-identical (f
     output_dir: rootRef('repair-out'),
     units_per_batch: 2,
     gate_handoff_id: 'gate-xtra',
-    repairs: [{ unit_id: 'x1', path: 'x.md', spec_path: rootRef('specs/x.md'), kind: 'violations', items: [{ rule: 'no-fluff' }] }],
+    repairs: [{ unit_id: 'x1', source_paths: [], path: 'x.md', spec_path: rootRef('specs/x.md'), kind: 'violations', items: [{ rule: 'no-fluff' }] }],
     review_results: { summary: 'kept', counts: { failed: 1 }, nested: ['a', 'b'] },
   };
   const env = boundRepairs(handoff, envDoc);
@@ -1297,7 +1297,7 @@ test('repair stages each call from a frozen per-call envelope copy', () => {
   const docA = {
     blueprint: 'bp', output_dir: rootRef('frozen-out'), units_per_batch: 2,
     gate_handoff_id: 'gate-frozen-1',
-    repairs: [{ unit_id: 'u-a', path: 'u-a.md', kind: 'violations', items: ['x'], spec_path: rootRef('specs/stale1.md') }],
+    repairs: [{ unit_id: 'u-a', source_paths: [], path: 'u-a.md', kind: 'violations', items: ['x'], spec_path: rootRef('specs/stale1.md') }],
   };
   const receiptA = boundRepairs(handoff, docA);
   const bytesSourceA = fs.readFileSync(receiptA);
@@ -1318,7 +1318,7 @@ test('repair stages each call from a frozen per-call envelope copy', () => {
   const docB = {
     blueprint: 'bp', output_dir: rootRef('frozen-out'), units_per_batch: 2,
     gate_handoff_id: 'gate-frozen-1',
-    repairs: [{ unit_id: 'u-b', path: 'u-b.md', kind: 'violations', items: ['y'], producer: 'prod-a', spec_path: rootRef('specs/stale1.md') }],
+    repairs: [{ unit_id: 'u-b', source_paths: [], path: 'u-b.md', kind: 'violations', items: ['y'], producer: 'prod-a', spec_path: rootRef('specs/stale1.md') }],
   };
   const receiptB = path.join(receiptDir, 'repairs.prod-a.json');
   fs.writeFileSync(receiptB, JSON.stringify(docB, null, 2) + '\n');
@@ -1348,7 +1348,7 @@ test('repair stages each call from a frozen per-call envelope copy', () => {
   const docC = {
     blueprint: 'bp', output_dir: rootRef('frozen-out'), units_per_batch: 2,
     gate_handoff_id: 'gate-frozen-2',
-    repairs: [{ unit_id: 'u-c', path: 'u-c.md', kind: 'violations', items: ['z'], producer: 'prod-a', spec_path: rootRef('specs/stale1.md') }],
+    repairs: [{ unit_id: 'u-c', source_paths: [], path: 'u-c.md', kind: 'violations', items: ['z'], producer: 'prod-a', spec_path: rootRef('specs/stale1.md') }],
   };
   const receiptC = path.join(receiptDir, 'repairs.prod-a.json');
   fs.writeFileSync(receiptC, JSON.stringify(docC, null, 2) + '\n');
@@ -1382,7 +1382,7 @@ test('a repair unit staged from a frozen copy reads complete at close', () => {
   const receipt = boundRepairs(handoff, {
     blueprint: 'bp', output_dir: rootRef('close-out'), units_per_batch: 2,
     gate_handoff_id: 'gate-frozen-close',
-    repairs: [{ unit_id: 'u1', path: 'u1.md', kind: 'violations', items: ['x'], spec_path: rootRef('specs/stale1.md') }],
+    repairs: [{ unit_id: 'u1', source_paths: [], path: 'u1.md', kind: 'violations', items: ['x'], spec_path: rootRef('specs/stale1.md') }],
   });
   const dir = path.join(fixtureRoot, 'handoffs-frozen-close');
   const closeRun = runRepair(receipt, handoff, dir);
@@ -1690,7 +1690,7 @@ test('sidecar: a DONE sidecar lets repair dispatch although the log body carries
     output_dir: rootRef('repair-out-sidecar'),
     units_per_batch: 2,
     gate_handoff_id: 'gate-sidecar',
-    repairs: [{ unit_id: 'sidecar1', path: 'u.md', spec_path: rootRef('specs/sidecar1.md'), kind: 'violations', items: [{ rule: 'no-fluff' }] }],
+    repairs: [{ unit_id: 'sidecar1', path: 'u.md', spec_path: rootRef('specs/sidecar1.md'), source_paths: [], kind: 'violations', items: [{ rule: 'no-fluff' }] }],
   });
   const dir = path.join(fixtureRoot, 'handoffs-sidecar');
   const r = runRepair(env, handoff, dir);

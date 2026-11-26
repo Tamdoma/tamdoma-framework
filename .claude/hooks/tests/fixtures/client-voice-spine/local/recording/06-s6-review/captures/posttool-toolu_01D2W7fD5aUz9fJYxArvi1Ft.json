@@ -1,0 +1,26 @@
+{
+  "session_id": "5ca4ecca-3602-4b33-962c-1d85f766d7b8",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-5q4n62-local-area-facts-fkyFUq-local-opus55-medium-consumer/5ca4ecca-3602-4b33-962c-1d85f766d7b8.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "d1ebdc0a-82ae-4ca8-a278-a00a0354f6d3",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-review-copy",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/review-website-001.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "write-review-copy",
+    "status": "forked",
+    "agentId": "a6a56eab3eb9dc65f",
+    "result": "I reviewed all 6 hollow-brook pages and fixed 2 defects. The structure check passes (exit 0), and no approved-text conflicts came up.\n\n1. **`service-pages/pelvic-floor.md`:** I removed \"Self-pay is $165 per visit.\" The business record (`business/info.md:24`) says $145. The FAQ on the same page already gives the right $145 price, so that line stays.\n2. **`location-pages/summit.md`:** I removed the Fishawack Festival sentence. It said the festival started in 1978, but the area fact `chatham-02` says 1971. It also had nothing to do with physical therapy or getting to the clinic, and the writer's own notes already said that fact was left out.\n\nI kept a few things on purpose, and the log explains each:\n- Hero lines that sum up the \"one therapist, full hour\" promise. The hero brief asks for it.\n- Process steps that repeat a fact from the service intro (the surgeon's protocol, return-to-sport testing).\n- The \"commuter town\" fact on the post-surgical page, which is tied to the reader's own recovery goal.\n\nThe owner or prep still needs to supply two things:\n- **Summit page, areas-served section:** it names no nearby towns. Every assigned area fact was left out because none relates to the clinic, and no record says which towns patients come from.\n- **Quillmere Hollow entry** in `locations/summit/geo-areas.md`: it is still placeholder text.\n\nLog: `<consumer>/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-26-hollow-brook-content-writing-review.md`\n\n```text\nDONE\nLog: /.spec/workspaces/website/logs/writing/write-review-copy/2026-11-26-hollow-brook-content-writing-review.md\n```",
+    "toolsUsedLine": "<tools-used-before-summary>Bash, Edit, Write</tools-used-before-summary>"
+  },
+  "tool_use_id": "toolu_01D2W7fD5aUz9fJYxArvi1Ft",
+  "duration_ms": 94357
+}

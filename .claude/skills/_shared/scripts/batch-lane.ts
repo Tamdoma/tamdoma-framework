@@ -63,6 +63,15 @@ const isRecord = (v: unknown): v is Unit => typeof v === 'object' && v !== null 
 
 const loadYaml = (file: string): Unit => (yaml.load(readFileSync(file, 'utf8')) ?? {}) as Unit;
 
+const writerSourcePaths = (inputs: Unit): unknown[] => {
+  const voice = isRecord(inputs.voice) ? inputs.voice : {};
+  const voc = isRecord(inputs.voc) ? inputs.voc : {};
+  const sources: unknown[] = Array.isArray(voice.sources) ? voice.sources : [];
+  const research: unknown = voc.research_path;
+  const records: unknown[] = Array.isArray(inputs.record_paths) ? inputs.record_paths : [];
+  return [...new Set([...sources, ...(jqTruthy(research) ? [research] : []), ...records])];
+};
+
 const absPath = (p: string): string => {
   const repo = repoRoot();
   if (p === repo || p.startsWith(repo + '/')) return p;
@@ -93,6 +102,9 @@ function fail(msg: string): never {
 // its clean spelling (#390).
 const resolveOutdir = (envelope: Unit, envelopeDir: string): string =>
   resolveOutputDir(envelopeDir, envelope.output_dir);
+
+const nextInventoryGeneration = (manifest: Unit): number =>
+  (typeof manifest.inventory_generation === 'number' ? manifest.inventory_generation : 0) + 1;
 
 const GROUP_NONE = Symbol('implicit-group');
 const groupKey = (u: Unit): unknown => (u.group === null || u.group === undefined ? GROUP_NONE : u.group);
@@ -157,9 +169,8 @@ interface EmitOpts extends HandoffFields {
   afterStage?: () => void;
 }
 
-// Shared handoff writer: validate and stage every batch, run afterStage (repair
-// writes its sidecar there), then copy to the target dir. A failure leaves no
-// handoff files behind.
+// Shared handoff writer: validate and stage every batch, run afterStage to
+// publish repair or rewrite state, then copy the staged handoffs to the target.
 const emitHandoffs = (opts: EmitOpts): void => {
   const stage = mkdtempSync(join(tmpdir(), 'batch-lane-'));
   try {
@@ -227,10 +238,14 @@ const blueprintOf = (envelope: Unit, who: string): string => {
 
 // Per-batch item rule, built once after the partition check from the loaded
 // manifest; create/fit use create's rule, rewrite its selection.
-type ItemsFor = (manifest: Unit, manifestDir: string, outdirRel: string) => (b: Batch) => Unit[];
+type ItemsFor = (manifest: Unit, manifestPath: string, outdirRel: string) => {
+  items: (b: Batch) => Unit[];
+  afterStage?: () => void;
+};
 
-const createItemsFor: ItemsFor = (manifest, manifestDir, outdirRel) => (b) =>
-  createBatchItems(b, manifestDir, manifest, outdirRel);
+const createItemsFor: ItemsFor = (manifest, manifestPath, outdirRel) => ({
+  items: (b) => createBatchItems(b, dirname(manifestPath), manifest, outdirRel),
+});
 
 // batchHandoffJson parses jqRender(batch_id) as JSON: numbers render valid
 // already; a string id that is not a JSON document ('b-g2-1') is wrapped so
@@ -252,6 +267,7 @@ const loadDeclaredBatches = (mAbs: string, aAbs: string, who: string, batchType?
   outdirRel: string;
   subject_identity: unknown;
   emitted: { batch_id: unknown; items: Unit[] }[];
+  afterStage?: () => void;
 } => {
   const manifest = loadYaml(mAbs);
   const assignments = loadYaml(aAbs);
@@ -285,12 +301,12 @@ const loadDeclaredBatches = (mAbs: string, aAbs: string, who: string, batchType?
     }
   }
 
-  const items = itemsFor(manifest, dirname(mAbs), outdirRel);
+  const { items, afterStage } = itemsFor(manifest, mAbs, outdirRel);
   const emitted = batches
     .filter((b) => batchType === undefined || b.batch_type === batchType)
     .map((b) => ({ batch_id: b.batch_id, items: items(b) }))
     .filter((b) => b.items.length > 0);
-  return { blueprint, outdirRel, subject_identity: manifest.subject_identity, emitted };
+  return { blueprint, outdirRel, subject_identity: manifest.subject_identity, emitted, afterStage };
 };
 
 // create/rewrite shared emit over the published assignments.
@@ -303,7 +319,7 @@ const emitDeclared = (positional: string[], who: string, batchType: string | und
   mkdirSync(hAbs, { recursive: true });
 
   const objective = readFileSync(absPath(obj), 'utf8');
-  const { blueprint, outdirRel, subject_identity, emitted } = loadDeclaredBatches(mAbs, aAbs, who, batchType, itemsFor);
+  const { blueprint, outdirRel, subject_identity, emitted, afterStage } = loadDeclaredBatches(mAbs, aAbs, who, batchType, itemsFor);
 
   emitHandoffs({
     batches: emitted,
@@ -320,6 +336,7 @@ const emitDeclared = (positional: string[], who: string, batchType: string | und
     outdirRel,
     pool: workerPoolCapacity(skill),
     subject_identity,
+    afterStage,
   });
 };
 
@@ -352,9 +369,40 @@ const selectUnits = (manifest: Unit, unitIds: string[]): Set<string> => {
 
 // Selection refusals run against the manifest after the partition check and
 // before any item is built or handoff written.
-const rewriteItemsFor = (unitIds: string[]): ItemsFor => (manifest, _manifestDir, outdirRel) => {
+const rewriteItemsFor = (unitIds: string[], skill: string): ItemsFor => (manifest, manifestPath, outdirRel) => {
   const selected = selectUnits(manifest, unitIds);
-  return (b) => batchItems(b, manifest, outdirRel, selected);
+  if (skill !== 'write-batch') return { items: (b) => batchItems(b, manifest, outdirRel, selected) };
+
+  const units = manifest.units as Unit[];
+  const nextUnits: Unit[] = units.map((unit) => {
+    const specPath: unknown = unit.spec_path;
+    if (!selected.has(jqRender(unit.unit_id)) || typeof specPath !== 'string' || !/\.ya?ml$/.test(specPath)) return unit;
+    const { inputs } = loadYaml(absPath(specPath));
+    if (!isRecord(inputs) || !Array.isArray(inputs.record_paths)) return unit;
+    const sourcePaths: unknown[] = writerSourcePaths(inputs);
+    const previous: unknown = unit.source_paths;
+    if (Array.isArray(previous) && previous.length === sourcePaths.length &&
+        sourcePaths.every((path, i) => path === previous[i])) return unit;
+    return { ...unit, source_paths: sourcePaths };
+  });
+  const nextManifest: Unit = { ...manifest, units: nextUnits };
+  const items = (b: Batch): Unit[] => batchItems(b, nextManifest, outdirRel, selected);
+  if (nextUnits.every((unit, i) => unit === units[i])) return { items };
+
+  return {
+    items,
+    afterStage: () => {
+      const stage = mkdtempSync(join(dirname(manifestPath), '.rewrite-'));
+      const stagedManifest = join(stage, basename(manifestPath));
+      try {
+        writeFileSync(stagedManifest, yaml.dump({ ...nextManifest, inventory_generation: nextInventoryGeneration(manifest) }));
+        transferInventory(manifestPath, stagedManifest, selected);
+        renameSync(stagedManifest, manifestPath);
+      } finally {
+        rmSync(stage, { recursive: true, force: true });
+      }
+    },
+  };
 };
 
 const rewrite = (args: string[]): number => {
@@ -362,7 +410,7 @@ const rewrite = (args: string[]): number => {
     process.stderr.write('usage: batch-lane.ts rewrite <manifest> <batch-assignments> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill> --units <id>[,<id>...]\n');
     return 2;
   }
-  emitDeclared(args.slice(0, 9), 'rewrite', undefined, rewriteItemsFor(args[10].split(',')));
+  emitDeclared(args.slice(0, 9), 'rewrite', undefined, rewriteItemsFor(args[10].split(','), args[8]));
   return 0;
 };
 
@@ -759,7 +807,7 @@ const reconcile = (args: string[]): number => {
     }
   }
 
-  const newGen = (typeof manifest.inventory_generation === 'number' ? manifest.inventory_generation : 0) + 1;
+  const newGen = nextInventoryGeneration(manifest);
   const cap = resolveUnitsPerBatch(manifest);
   const manifestDir = dirname(mAbs);
   const outdirRel = relPath(resolveOutdir(manifest, manifestDir)).replace(/\/+$/, '');
@@ -811,10 +859,7 @@ const reconcile = (args: string[]): number => {
       });
       chunk.forEach((s, seq) => {
         specBatch.set(s.id, { batch_id: bid, sequence: seq });
-        const voice = isRecord(s.spec.inputs) && isRecord(s.spec.inputs.voice) ? s.spec.inputs.voice : {};
-        const voc = isRecord(s.spec.inputs) && isRecord(s.spec.inputs.voc) ? s.spec.inputs.voc : {};
-        const sources = Array.isArray(voice.sources) ? (voice.sources as unknown[]) : [];
-        const research = voc.research_path;
+        const inputs = isRecord(s.spec.inputs) ? s.spec.inputs : {};
         addedRows.push({
           unit_id: s.id,
           unit_type: s.spec.unit_type,
@@ -822,7 +867,7 @@ const reconcile = (args: string[]): number => {
           route: s.spec.route,
           title: s.spec.title,
           spec_path: s.arg,
-          source_paths: [...sources, ...(jqTruthy(research) ? [research] : [])],
+          source_paths: writerSourcePaths(inputs),
           batch_id: bid,
           batch_sequence: seq,
           status: 'pending',

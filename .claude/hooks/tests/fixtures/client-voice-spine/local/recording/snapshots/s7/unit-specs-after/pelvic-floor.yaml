@@ -5,48 +5,6 @@ prep_run: local-prep-001
 output_relpath: service-pages/pelvic-floor.md
 route: /services/pelvic-floor/
 inputs:
-  seo:
-    title: Pelvic Floor Therapy
-    description: Pelvic floor therapy for postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery, in a private treatment room.
-    keywords:
-      - pelvic floor physical therapy summit
-      - postpartum pelvic floor therapy
-      - incontinence physical therapy
-    h1: Pelvic Floor Therapy in Summit
-  business:
-    name: Hollow Brook Physical Therapy
-    type: PLB
-    phone: (908) 555-0142
-    email: hello@hollowbrookpt.example
-    usps:
-      - Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running your exercises and no double-booking.
-      - You see the same therapist from evaluation to discharge.
-      - Most commercial plans are accepted, and self-pay is $145 per visit.
-  team:
-    people:
-      - display_name: Dana Kessler
-        aliases:
-          - Dana
-        credentials:
-          - PT
-          - DPT
-          - OCS (board-certified orthopaedic clinical specialist)
-        affiliations: []
-        role: Owner. Orthopaedics and sports.
-      - display_name: Maya Ortiz
-        aliases:
-          - Maya
-        credentials:
-          - PT
-          - DPT
-        affiliations: []
-        role: Pelvic floor and vestibular.
-      - display_name: Sam Whitfield
-        aliases:
-          - Sam
-        credentials: []
-        affiliations: []
-        role: Front desk and insurance.
   voice:
     sources:
       - /.spec/shared/business/brand/voice.md
@@ -54,16 +12,16 @@ inputs:
   voc:
     research_path: /.spec/shared/business/voc/research.md
     no_customer_words_approval: null
-  content_research: null
-  primary_service: Pelvic Floor Therapy
-  primary_location: Summit
-  service_record: For postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery. Seen by Maya Ortiz, PT, DPT, in a private treatment room.
-  hours: Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00
+  record_paths:
+    - /.spec/shared/business/business/info.md
+    - /.spec/shared/business/team/overview.md
+    - /.spec/shared/business/locations/summit/info.md
+    - /.spec/shared/business/services/pelvic-floor.md
   internal_links:
     - to_route: /locations/summit/
-      anchor_text: Summit clinic
-    - to_route: /contact/
-      anchor_text: Contact
+      anchor_text: Summit
+  primary_service: Pelvic Floor Therapy
+  primary_location: Summit
   area_facts:
     - origin: research
       id: summit-01
@@ -73,23 +31,23 @@ inputs:
       excerpt: The present-day incarnation of Summit, known formally as the City of Summit, was incorporated on April 11, 1899.
       context: Wikipedia, Summit, New Jersey, History section
       url: https://en.wikipedia.org/wiki/Summit,_New_Jersey
-      retrieved: '2026-11-24'
+      retrieved: '2026-11-26'
       subject: city incorporation
       qualifications:
         place: City of Summit
         time: '1899'
     - origin: research
-      id: new-providence-02
+      id: new-providence-03
       place: New Providence
       type: landmark
-      statement: The Salt Box Museum at 1350 Springfield Avenue is an 18th-century farmhouse owned by the New Providence Historical Society.
-      excerpt: The Salt Box Museum, located at 1350 Springfield Avenue, is an 18th-century farmhouse owned by the New Providence Historical Society.
-      context: Wikipedia, New Providence, New Jersey, landmarks
+      statement: Nokia Bell Labs, formerly Bell Telephone Laboratories, is in the Murray Hill neighborhood of New Providence.
+      excerpt: Nokia Bell Labs, formerly known as Bell Telephone Laboratories, is located in the New Providence neighborhood of Murray Hill.
+      context: Wikipedia, New Providence, New Jersey, Landmarks section
       url: https://en.wikipedia.org/wiki/New_Providence,_New_Jersey
-      retrieved: '2026-11-24'
-      subject: Salt Box Museum
+      retrieved: '2026-11-26'
+      subject: Nokia Bell Labs
       qualifications:
-        place: 1350 Springfield Avenue, New Providence
+        place: Murray Hill, New Providence
         time: current
   sections:
     - hero
@@ -114,10 +72,13 @@ inputs:
   reviews: []
 source:
   path: /.temp/local-inputs/ia.md
-  section: Page Hierarchy
+  section: 'Page Hierarchy: Pelvic Floor Therapy'
   notes: null
 status: pending
 reason: null
+batch:
+  batch_id: 1
+  sequence: 2
 sections:
   hero:
     brief:
@@ -154,6 +115,3 @@ sections:
       required_topics: []
       resolution_brief: Close with how to book a one-on-one visit, using the phone and email from the business record.
       word_ceiling: null
-batch:
-  batch_id: 1
-  sequence: 2

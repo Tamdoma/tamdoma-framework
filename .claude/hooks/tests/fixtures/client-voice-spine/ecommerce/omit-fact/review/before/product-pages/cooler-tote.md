@@ -1,5 +1,5 @@
 ---
-created: 2026-10-18
+created: 2026-11-25
 skill: write-content
 status: draft
 business: "Granite Run Supply"
@@ -9,58 +9,52 @@ route: /products/cooler-tote/
 ---
 
 <!-- section: product-title -->
-# Cooler Tote
 
-A soft cooler that carries like a duffel.
+Cooler Tote
 
-28 litres, with a lid that opens flat so you can reach the bottom without unpacking the whole bag. Ice keeps overnight in a car in summer. It is not a three-day cooler.
-
-USD 148.00. One tote per order. Ships from Bozeman, MT in one parcel.
-
-Add to Cart
+USD 148.00. You get one tote per order. It ships from Bozeman, MT in one parcel.
 
 <!-- section: product-description -->
-## About Cooler Tote
 
-The Cooler Tote has a stiff base, a welded liner and a lid that opens flat. The base lets it stand when loaded. The lid does not flop.
+## A soft cooler that carries like a duffel
 
-### Welded leak-proof liner
-The liner drains at one corner.
+The tote holds a day of chilled food. It fits two 2-litre bottles upright plus a small lidded box, or a full day of prepped ingredients for four people.
 
-### Rigid base
-It stands when loaded.
+The stiff base lets it stand when loaded. The lid opens flat, so you can reach the bottom without unpacking the whole bag. Carry it by the shoulder strap or the two grab handles.
 
-### Lid opens flat
-You reach the bottom without unpacking the whole bag.
+### How long does ice last?
 
-### Shoulder strap and two grab handles
-Carry it like a duffel.
-
-### Can it sit in the car overnight?
-A customer asked before buying: "Does the tote have to go straight in a fridge, or can it sit in the car overnight?"
-
-Store the tote at 4-8 °C. Ice keeps overnight in a car in summer. It is not a three-day cooler.
+Ice keeps overnight in a car in summer. This is not a three-day cooler.
 
 <!-- section: specifications -->
-## Specifications
 
-| Attribute | Detail |
-|-----------|--------|
+## Specs and storage
+
+| Spec | Detail |
+|---|---|
+| Sale quantity | One tote per order |
 | Capacity | 28 litres |
 | Empty weight | 1.4 kg |
 | Outer | 600D recycled polyester |
+| Liner | Welded, leak-proof, drains at one corner |
+| Base | Rigid |
+| Carry | Shoulder strap and two grab handles |
 | Storage | Store at 4-8 °C |
-| Sale unit | One tote per order |
 
 <!-- section: cta -->
-## Order the Cooler Tote
 
-USD 148.00. One tote per order. See the rest of the [Camp Kitchen](/categories/camp-kitchen/) range.
+## Take it on your next trip
+
+Add to cart
+
+See our other [camp kitchen gear](/categories/camp-kitchen/) to go with it.
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
-- Completed: product-title, product-description, specifications, cta.
-- Decisions: Purchase facts stated in copy: one tote per order, store at 4-8 °C. The VOC question is used verbatim as a customer question and answered only with the record's "ice keeps overnight in a car in summer" line plus the storage fact. The record's bottle and ingredient capacity line is left out (no supplier source), per the spec notes.
-- Open: The records do not say whether the tote itself can sit in a car overnight beyond the ice line. Owner to confirm if a direct answer is wanted. Reviews, cross-sell, FAQ and schema notes are not in the spec sections and are not written. Only one internal link is supplied for this page, so the three-link target is not met.
+- Completed: product-title, product-description, specifications, cta. The sale quantity and storage instruction are stated. Bundle fulfilment is not_applicable and is not written as a claim.
+- Decisions: The ice limit has its own subheading. No customer quote is reproduced.
+- Open:
+  - A customer asked whether the tote has to go straight in a fridge or can sit in the car overnight. The record says "store at 4-8 °C" and also that ice keeps overnight in a car in summer. It does not say whether the storage range applies to the empty tote, the packed tote or the food. The page states both facts and does not answer the question. Owner to confirm before publishing.
+  - No reviews are assigned to this page.

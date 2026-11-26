@@ -1,0 +1,18 @@
+{
+  "session_id": "5f3736d6-fdea-4006-b0c0-930653c82255",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-6fiEDG-website-writing-brief-YYqRZl-unique-pages-sonnet-5-5-high-consumer/5f3736d6-fdea-4006-b0c0-930653c82255.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "8ddfba95-3131-4756-bb6d-9cee1cdff844",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "a3a4aa72a1850d3db",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-6fiEDG-website-writing-brief-YYqRZl-unique-pages-sonnet-5-5-high-consumer/5f3736d6-fdea-4006-b0c0-930653c82255/subagents/agent-a3a4aa72a1850d3db.jsonl",
+  "last_assistant_message": "DONE\nLog: /.spec/workspaces/website/logs/writing/write-content/2026-11-25-hollow-brook-unique-pages-prep.md",
+  "background_tasks": [],
+  "session_crons": []
+}

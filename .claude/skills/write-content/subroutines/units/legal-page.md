@@ -67,15 +67,15 @@ Writes legal pages with standard legal content customized for the business.
 | File | Purpose |
 |------|---------|
 | Unit spec YAML at `work.items[].spec_path` (batch) or `unit_spec_path` input (direct) | All page data |
-| `source_paths` entries (`inputs.voice.sources`, then `inputs.voc.research_path`) | Voice sources, then customer-words research, read whole and in order |
+| Every `source_paths` entry (`inputs.voice.sources`, then `inputs.voc.research_path`, then the record files) | Voice sources, customer-words research, then the business records this unit's facts live in, read whole and in order |
 | Run manifest (direct dispatch only) | Status tracking |
 
 ### Forbidden Reads
 
 | File | If You Need This Data... |
 |------|--------------------------|
-| Business info files | It should be in `inputs.*` |
-| Other business-folder files | Facts should be in the spec; voice arrives through `source_paths` |
+| Business info files | They are on the unit's `source_paths` list when prep put them there; read the record, never the folder |
+| Business-folder files outside the unit's `source_paths` entries | Records the writer needs are on the unit's `source_paths` list; anything missing is a prep defect, name it under Open |
 
 ### Failure Mode
 
@@ -87,20 +87,14 @@ If required data is missing: update manifest `status: failed`, `reason: "Missing
 
 **From Unit Spec (all required unless noted):**
 - `unit_id`: "privacy" | "terms" | "disclaimer"
-- `inputs.seo.title`: SEO title
-- `inputs.seo.h1`: Hero H1 (meta-mapping)
-- `inputs.business.name`: Business name
-- `inputs.business_address`: Business address
-- `inputs.contact_email`: Contact email
-- `inputs.effective_date`: Policy effective date
 - `inputs.sections`: Ordered section ids (from wireframes)
 - `inputs.page_brief`: Stem blocks, prohibited topics and prohibited sections
 - `sections.<id>.brief`: Per-section brief (`required_topics`, `resolution_brief`, `word_ceiling`, optional `heading_directive`)
 - `inputs.internal_links`: Links to include (from IA)
 - `inputs.voice`: Voice sources (`sources`, `neutral_draft_approval`)
-- `inputs.legal_source`: Verbatim legal text (optional; absent means standard content)
-- `inputs.legal_source_path`: Provenance only (optional; never read, never open any file other than the spec)
-- `inputs.privacy_context`: Confirmed privacy-context record (optional; `governing_law`, `legal_jurisdiction`, `consent_scope.regions`, `territories.operating`/`targeted` — absent means fall back to business address)
+- `inputs.record_paths`: Business-record files the writer reads whole through `source_paths`; facts come from these records, never from spec copies
+- `inputs.legal_source_path`: Repo-rooted path of the verbatim legal source file (optional; absent means standard content). When present the file is one of the unit's `source_paths` entries: read it whole and copy its text byte-identical into the page's legal sections.
+- `inputs.privacy_context_path`: Repo-rooted path of the privacy-context record (optional; absent means fall back to the business address in `business/info.md`). When present the file is on `source_paths` and carries `governing_law`, `legal_jurisdiction`, `consent_scope.regions`, `territories.operating`/`targeted`.
 
 ## Process
 
@@ -118,24 +112,24 @@ Apply the files in `inputs.voice.sources` (the first entries of the unit's `sour
 
 Write every section per `libraries/writer-brief.md`: voice, customer words, facts from records, the page job and approved text.
 
-When `inputs.legal_source` is present, voice application does not touch a verbatim body.
+When `inputs.legal_source_path` is present, voice application does not touch the verbatim body.
 
 ### Step 2: Write the Page
 
 Write the hero and every other section per `libraries/writer-brief.md` § 4, from `inputs.sections` and the section briefs, placing `inputs.internal_links` per § 7. This file adds no section and no heading.
 
-Put the H1 in the hero and the legal text in the remaining spec sections, in order.
+The legal text fills the spec sections after the hero, in order.
 
-When `inputs.legal_source` is present, its text is copied unchanged into those sections in order, no rewording and no business insertions.
+When `inputs.legal_source_path` is present, the file it names is copied byte-identical into those sections in order, no rewording and no business insertions.
 
-When `inputs.legal_source` is absent, write standard legal content for `unit_id`. A section brief's topics win over this list:
+When `inputs.legal_source_path` is absent, write standard legal content for `unit_id`. A section brief's topics win over this list:
 - `privacy`: Data collection, usage, third parties, contact
 - `terms`: Service terms, limitations, governing law
 - `disclaimer`: General disclaimer, liability limitations
 
-Business name, contact information and effective date come from the spec. Governing law and jurisdiction, where `inputs.privacy_context` is the record a brief names:
-- Governing law for terms: use `inputs.privacy_context.governing_law` when the privacy context is present, even when `legal_jurisdiction` is absent.
-- State/jurisdiction: use `inputs.privacy_context.legal_jurisdiction` when present; otherwise derive from `inputs.business_address` (address state)
+Business name, contact information, address and effective date come from the core record `business/info.md` (on `source_paths`). Governing law and jurisdiction come from the privacy-context record at `inputs.privacy_context_path` when the key is present:
+- Governing law for terms: use the record's `governing_law`, even when `legal_jurisdiction` is absent.
+- State/jurisdiction: use the record's `legal_jurisdiction` when present; otherwise derive from the business address state in `business/info.md`.
 
 ### Step 3b: Output Metadata Delimiter
 
@@ -156,5 +150,4 @@ Write to `[output_path]/legal-pages/[unit_id].md`. Set status to `complete` (dir
 
 ## Validation
 
-- [ ] H1 equals `inputs.seo.h1` verbatim
 - [ ] One section per `inputs.sections` id, in order

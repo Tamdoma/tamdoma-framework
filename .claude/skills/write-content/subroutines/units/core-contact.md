@@ -67,16 +67,16 @@ Writes the contact page. Produces one markdown file with one section per `inputs
 | File | Purpose |
 |------|---------|
 | Unit spec YAML at `work.items[].spec_path` (batch) or `unit_spec_path` input (direct) | All page data |
-| `source_paths` entries (`inputs.voice.sources`, then `inputs.voc.research_path`) | Voice sources, then customer-words research, read whole and in order |
+| Every `source_paths` entry (`inputs.voice.sources`, then `inputs.voc.research_path`, then the record files) | Voice sources, customer-words research, then the business records this unit's facts live in, read whole and in order |
 | Run manifest (direct dispatch only) | Status tracking |
 
 ### Forbidden Reads
 
 | File | If You Need This Data... |
 |------|--------------------------|
-| Business info files | It should be in `inputs.*` |
-| meta-mapping.md | It should be in `inputs.seo.*` |
-| Other business-folder files | Facts should be in the spec; voice arrives through `source_paths` |
+| Business info files | They are on the unit's `source_paths` list when prep put them there; read the record, never the folder |
+| meta-mapping.md | SEO data lives in the SEO plan; specs carry no SEO keys and the build reads the plan |
+| Business-folder files outside the unit's `source_paths` entries | Records the writer needs are on the unit's `source_paths` list; anything missing is a prep defect, name it under Open |
 
 ### Failure Mode
 
@@ -88,20 +88,12 @@ If required data is missing: update manifest `status: failed`, `reason: "Missing
 
 **From Unit Spec (all required unless noted):**
 - `unit_id`: "contact"
-- `inputs.seo.title`: SEO title
-- `inputs.seo.h1`: Hero H1 (meta-mapping)
-- `inputs.seo.description`: Meta description (used when present)
-- `inputs.business.name`: Business name
 - `inputs.sections`: Ordered section ids (from wireframes)
 - `inputs.page_brief`: Stem blocks, prohibited topics and prohibited sections
 - `sections.<id>.brief`: Per-section brief (`required_topics`, `resolution_brief`, `word_ceiling`, optional `heading_directive`)
-- `inputs.offices` (optional): `[{label, phone}]` office phones, present only when prep found `facts/gbp-profiles.yaml`
-- `inputs.email`: Email address (optional)
-- `inputs.address`: Physical address (if applicable, optional)
-- `inputs.hours`: Business hours (optional)
-- `inputs.service_area`: Service area description (optional)
 - `inputs.internal_links`: Links to location pages
 - `inputs.voice`: Voice sources (`sources`, `neutral_draft_approval`)
+- `inputs.record_paths`: Business-record files the writer reads whole through `source_paths`; facts come from these records, never from spec copies
 
 ## Process
 
@@ -121,7 +113,7 @@ Write every section per `libraries/writer-brief.md`: voice, customer words, fact
 
 Write the hero and every other section per `libraries/writer-brief.md` § 4, from `inputs.sections` and the section briefs, placing `inputs.internal_links` per § 7. This file adds no section and no heading.
 
-Phone numbers come from `inputs.offices`, and email, address and hours from `inputs.email`, `inputs.address` and `inputs.hours`, copied as written and used when present. Write each `phone` with its `label` when present.
+Phone numbers, email, address and hours come from the record files in `source_paths` (`business/info.md` and the office records), copied as written. Write each office phone with its office name as the records give them.
 
 ### Step 5b: Output Metadata Delimiter
 
@@ -142,5 +134,4 @@ Write to `[output_path]/core-pages/contact.md`. Set status to `complete` (direct
 
 ## Validation
 
-- [ ] H1 equals `inputs.seo.h1` verbatim
 - [ ] One section per `inputs.sections` id, in order

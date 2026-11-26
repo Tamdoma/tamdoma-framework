@@ -37,13 +37,13 @@ required_sections:
   - section_id: testimonials
     source:
       kind: client_fact
-      ref: customers/testimonials.md
+      ref: customers/google-reviews-by-page.md
     required_topics:
       - topic: Sourced patient quotes
         source:
           kind: client_fact
-          ref: customers/testimonials.md
-    resolution_brief: Use one or two sourced patient quotes as written.
+          ref: customers/google-reviews-by-page.md
+    resolution_brief: Use one or two patient quotes from the page's assigned reviews as written.
     word_ceiling: 120
   - section_id: cta
     source:

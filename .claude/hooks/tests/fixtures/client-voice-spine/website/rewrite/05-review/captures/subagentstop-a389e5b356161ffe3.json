@@ -1,0 +1,18 @@
+{
+  "session_id": "fa981010-bcdd-4766-9538-ac01b3edbf82",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-2kNXGl-selected-page-rewrite-4awhXk-rewrite-sonnet-5-5-high-consumer/fa981010-bcdd-4766-9538-ac01b3edbf82.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "db67ad61-e88f-4c71-8975-7de64f700136",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "a389e5b356161ffe3",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-2kNXGl-selected-page-rewrite-4awhXk-rewrite-sonnet-5-5-high-consumer/fa981010-bcdd-4766-9538-ac01b3edbf82/subagents/agent-a389e5b356161ffe3.jsonl",
+  "last_assistant_message": "I reviewed both pages and made one edit. The final structure check exits 0.\n\n1. **Sports injury page:** in step 1 of \"what to expect\" I cut \"A licensed physical therapist is with you for the whole hour at every visit.\" It repeated step 2 on the same page. The repeat checker also found the same sentence on the pelvic-floor page, which keeps it.\n2. **Facts:** every address, hours line, price, credential, the Saturday Walk-in Screening and the Maple Street Run Lab text matches the business records. Dry needling, the banned topic, does not appear. No approved text exists, so there are no conflicts.\n3. **Summit page:** no edits.\n4. **Left open (input gaps the copy can't fix):**\n   - The Summit \"areas served\" section names no towns. The towns are in `locations/summit/geo-areas.md`, but that file is not on the unit's source list, so the copy can't use it.\n   - `services/post-surgical-rehab.md` is also missing from Summit's source list. I kept the required post-surgical link anyway, because that file shows the clinic offers the service.\n5. **Log setup:** the hook rejected a `units` list in the log because this handoff has no `work.items`. I left the key out.\n\nDONE\nLog: /.spec/workspaces/website/logs/writing/write-review-copy/2026-11-25-hollow-brook-content-writing-review.md",
+  "background_tasks": [],
+  "session_crons": []
+}

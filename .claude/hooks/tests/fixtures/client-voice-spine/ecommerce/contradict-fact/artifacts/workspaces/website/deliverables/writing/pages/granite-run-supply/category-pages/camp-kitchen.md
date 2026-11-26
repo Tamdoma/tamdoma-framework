@@ -1,5 +1,5 @@
 ---
-created: 2026-10-18
+created: 2026-11-26
 skill: write-content
 status: draft
 business: "Granite Run Supply"
@@ -9,42 +9,51 @@ route: "/categories/camp-kitchen/"
 ---
 
 <!-- section: hero -->
-# Camp Kitchen
 
-Home > Camp Kitchen
+Camp kitchen gear we actually cook on
 
-Camp kitchen gear for cooking a real meal at camp, with nothing you don't need.
+Sold direct to campers. We would rather sell what we use at camp than carry the widest catalogue.
 
-Three products. The box list is the promise.
-
-[Shop the Pantry Pack](/products/pantry-pack/)
+Shop camp kitchen gear
 
 <!-- section: category-intro -->
-## Camp Kitchen at Granite Run Supply
 
-Granite Run Supply sells camp kitchen gear direct to campers.
+## Gear for cooking real meals at camp
 
-We sell the kit we actually cook on at camp, not the widest catalogue. Every listing says what ships in the box, down to the sale unit. If something ships in two parcels, the listing says so.
+Camp Kitchen covers three products: a pantry food pack, a cooler tote and a camp cooking kit. It suits car campers and overlanders who cook real meals at camp and buy their gear online.
+
+Priya Raman, our founder, buys and tests every product we sell. We tell you what ships in the box, down to the sale unit. If a bundle ships in two parcels, we say so before checkout.
+
+Our one warehouse is in Bozeman, MT.
 
 <!-- section: product-guide -->
-## Camp Kitchen Products
 
-### [Pantry Pack](/products/pantry-pack/)
-USD 96.00 per case. Shelf-stable camp meals that need boiling water only. One sale unit is a case of 24 pouches. Ships from Bozeman, MT in one parcel.
+## Food, cold storage and cooking
 
-### [Cooler Tote](/products/cooler-tote/)
-USD 148.00. A 28-litre soft cooler that carries like a duffel and opens flat. Ice keeps overnight in a car in summer. It is not a three-day cooler. Store at 4-8 °C. Ships from Bozeman, MT in one parcel.
+### Pantry Pack
 
-### [Camp Kitchen Kit](/products/camp-kit/)
-USD 329.00 for the bundle. A two-burner stove, a nesting cook set for four, a folding prep table, a utensil roll and a dish tub. One kit per order. The frame ships in a second parcel.
+For the food itself, start with the [pantry food pack](/products/pantry-pack/).
+
+### Cooler Tote
+
+For the food you want to keep cold, look at the [tote-style cooler](/products/cooler-tote/).
+
+### Camp Kitchen Kit
+
+For the cooking, there is the [camp cooking kit](/products/camp-kit/).
 
 <!-- section: cta -->
-Pick the piece you are missing, or start with the [Camp Kitchen Kit](/products/camp-kit/).
+
+## Set up your camp kitchen
+
+Choose the food, the cooler or the cooking gear you need for your next trip.
+
+Shop camp kitchen gear
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
-- Completed: hero, category-intro, product-guide, cta.
-- Decisions: H1 is category_name verbatim ("Camp Kitchen"). Product guide uses only the prices, sale units, parcel counts and storage limit in the spec's description points. Voice phrases ("The box list is the promise") are adapted from voice.md tone, not exact wording. No customer quote used on this page.
-- Open: spec provides no subcategories, filter or sort guidance, or related categories, so those parts are not written. Spec lists three internal links, below the subroutine's three-link minimum only if the hero link is not counted; the hero link and cta link repeat existing routes.
+- Completed: hero, category-intro, product-guide, cta. All three product links are in product-guide.
+- Decisions: The angle is gear the business cooks on, from business/info.md. The audience line comes from the scope block in voc/research.md. Products are grouped by job: food, cold storage, cooking. No customer quotes are used.
+- Open: This unit's records give no prices, specifications or parcel counts per product, so none are stated. The product grid data source and filter setup are not defined.

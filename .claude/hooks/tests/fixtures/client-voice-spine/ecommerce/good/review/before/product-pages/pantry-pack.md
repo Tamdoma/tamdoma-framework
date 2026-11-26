@@ -1,62 +1,58 @@
 ---
-created: 2026-10-18
+created: 2026-11-25
 skill: write-content
 status: draft
 business: "Granite Run Supply"
 page_type: product
-slug: "pantry-pack"
-route: "/products/pantry-pack/"
+slug: pantry-pack
+route: /products/pantry-pack/
 ---
 
 <!-- section: product-title -->
-# Pantry Pack
+Pantry Pack
 
-Shelf-stable camp meals in one case. Boil water, open a pouch, eat.
-
-One sale unit is a case of 24 pouches. USD 96.00 per case. Ships from Bozeman, MT in one parcel.
-
-Add to Cart
+USD 96.00 per case. You get a case of 24 pouches, shipped from Bozeman, MT in one parcel.
 
 <!-- section: product-description -->
-## About Pantry Pack
+## Boil water, open a pouch, eat
 
-The Pantry Pack is built around what actually gets eaten at camp: breakfast grain pouches, bean and rice dinners, noodle dinners and trail snacks. It cooks with boiling water only, so you need no pan and no fridge.
+This is shelf-stable food for camp cooking. It cooks with boiling water only. Nothing needs a fridge and nothing needs a pan.
 
-The pouches are resealable, with no tins and no glass. Sealed, they stay shelf stable for 18 months.
+### What kind of food is in it
 
-One customer wrote: "I got exactly what the page said, right down to the pouch count." The count on this page is 24 pouches per case.
+The pack is built around what actually gets eaten at camp:
 
-Part of the [Camp Kitchen](/categories/camp-kitchen/) range.
+- Breakfast grain pouches
+- Bean and rice dinners
+- Noodle dinners
+- Trail snacks
 
-### Features
-- One sale unit is a case of 24 pouches
-- Shelf stable for 18 months sealed
-- Resealable pouches, no tins and no glass
-- Cooks with boiling water only
+The pouches are resealable. There are no tins and no glass.
 
 <!-- section: specifications -->
-## Specifications
+## Pouch count, shelf life and weight
 
-| Attribute | Detail |
-|-----------|--------|
+| Spec | Detail |
+|------|--------|
 | Sale unit | Case of 24 pouches |
-| Pouches per case | 24 |
 | Shelf life | 18 months sealed |
 | Weight | 3.1 kg per case |
-| Price | USD 96.00 per case |
-| Shipping | One parcel from Bozeman, MT |
 
 <!-- section: cta -->
-## Add the Pantry Pack to Your Cart
+## Stock your camp pantry
 
-A case of 24 pouches, USD 96.00, in one parcel.
+Pair your food with the rest of our [camp kitchen gear](/categories/camp-kitchen/).
 
-Add to Cart
+Add to cart
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
-- Completed: product-title, product-description, specifications, cta.
-- Decisions: the record's brief opens with "Nine shelf-stable meals" and gives serving and dinner counts. The voice file bars quantity words the supplier spec sheet does not carry, and the spec note says to use the case of 24 pouches. Those counts and the "two people, four days" claim are left out. The storage entry is not_applicable, so no storage claim is made. Bundle fulfilment is not_applicable. "One parcel" comes from the brief's shipping line.
-- Open: the spec carries one internal link (Camp Kitchen). No review widget or schema notes were requested in the spec sections.
+- Completed: product-title, product-description, specifications, cta. The sale quantity is stated. Storage and bundle fulfilment are marked not applicable in the record, so neither is presented as a purchase fact.
+- Decisions: The description leads with how the food is prepared. The only counts and measures used are the case, shelf life and weight figures. No cross-sell beyond the category link.
+- Open:
+  - The record's description says "Nine shelf-stable meals", "two people eat well for four days", "two bean and rice dinners" and "two noodle dinners". These are left out. The voice file bars quantity claims the supplier spec sheet does not carry, and the record does not show these come from it. The owner should also confirm how nine meals relates to 24 pouches.
+  - The record offers "Swap any pouch for a second of another kind" but does not say how or when. Left out.
+  - Ingredients, allergens and flavours are not recorded.
+  - No page-assigned reviews.

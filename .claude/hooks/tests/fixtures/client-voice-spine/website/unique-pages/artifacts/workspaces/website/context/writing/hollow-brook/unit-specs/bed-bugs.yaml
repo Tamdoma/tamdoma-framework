@@ -5,28 +5,6 @@ prep_run: website-unique-pages-prep-001
 output_relpath: service-pages/bed-bugs.md
 route: /bed-bugs/
 inputs:
-  seo:
-    title: Bed Bug Exterminator in Summit, NJ
-    description: Bed bug inspection and whole-room heat treatment from Summit, NJ, with a follow-up visit by the same technician.
-    keywords:
-      - bed bug exterminator summit nj
-      - bed bug heat treatment
-      - bed bug inspection
-    h1: Bed Bug Control in Summit, NJ
-  business:
-    name: Larkspur Pest Control
-    type: PLB
-    usps:
-      - Every bed bug job starts with an inspection by a licensed technician before any treatment is quoted.
-      - The same technician who inspects the home returns for the treatment and the follow-up visit.
-  team:
-    people:
-      - display_name: Marta Velez
-        aliases: []
-        credentials:
-          - New Jersey licensed pesticide applicator
-        affiliations: []
-        role: Owner. Inspects and treats every bed bug job.
   voice:
     sources:
       - /.spec/shared/business/brand/voice.md
@@ -34,22 +12,19 @@ inputs:
   voc:
     research_path: null
     no_customer_words_approval: operator, 2026-11-25, approved drafting without customer words for the website fixture run
-  content_research: null
-  location_details:
-    address: 12 Elm Court, Summit, NJ 07901
-    phone: (908) 555-0187
-    hours: Mon-Fri 7:00-18:00, Sat 8:00-13:00
-    services:
-      - Bed bug control
-  primary_service: Bed Bug Control
-  primary_location: Summit, NJ
+  record_paths:
+    - /.spec/shared/business/business/info.md
+    - /.spec/shared/business/team/overview.md
+    - /.spec/shared/business/locations/summit/info.md
+    - /.spec/shared/business/services/bed-bugs.md
   internal_links:
     - to_route: /bed-bugs/new-providence-nj/
       anchor_text: Bed Bug Control in New Providence
-      section: service-area
     - to_route: /bed-bugs/chatham-nj/
       anchor_text: Bed Bug Control in Chatham
-      section: service-area
+  primary_service: Bed Bug Control
+  primary_location: Summit
+  target_word_count: null
   sections:
     - hero-centered
     - what-are-bed-bugs
@@ -69,7 +44,6 @@ inputs:
     - hours
     - faq
     - cta-banner
-  target_word_count: null
   page_brief:
     stem: service
     blocks: []
@@ -82,7 +56,7 @@ inputs:
       source: Google review, Summit
 sections:
   client-gallery:
-    headline: Examples of Bed Bug Control work we handle
+    headline: Examples of bed bug control work we handle
     subhead: Use the gallery to see common project conditions, finishes, and outcomes before booking.
   hero-centered:
     brief:
@@ -315,7 +289,7 @@ sections:
       word_ceiling: 40
 source:
   path: /.temp/website-inputs/unique-pages/ia/ia.md
-  section: 'Page Hierarchy: Bed Bug Control'
+  section: 'Page Hierarchy: Bed Bug Control | /bed-bugs/'
   notes: null
 status: pending
 reason: null

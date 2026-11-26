@@ -5,43 +5,6 @@ prep_run: website-spec-sections-prep-001
 output_relpath: service-pages/sports-injury.md
 route: /services/sports-injury/
 inputs:
-  seo:
-    title: Sports Injury Rehabilitation
-    description: Rehab for running injuries, ankle sprains, hamstring strains and tennis or golf elbow, with return-to-sport testing before discharge.
-    keywords:
-      - sports injury physical therapy summit
-      - running injury rehab
-      - ankle sprain therapy
-    h1: Sports Injury Rehabilitation in Summit
-  business:
-    name: Hollow Brook Physical Therapy
-    type: PLB
-    usps:
-      - Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running exercises and no double-booking.
-      - You see the same therapist from evaluation to discharge.
-      - Most commercial plans are accepted, and self-pay is $145 per visit.
-  team:
-    people:
-      - display_name: Dana Kessler
-        aliases: []
-        credentials:
-          - PT
-          - DPT
-          - OCS (board-certified orthopaedic clinical specialist)
-        affiliations: []
-        role: Owner. Orthopaedics and sports
-      - display_name: Maya Ortiz
-        aliases: []
-        credentials:
-          - PT
-          - DPT
-        affiliations: []
-        role: Pelvic floor and vestibular
-      - display_name: Sam Whitfield
-        aliases: []
-        credentials: []
-        affiliations: []
-        role: Front desk and insurance
   voice:
     sources:
       - /.spec/shared/business/brand/voice.md
@@ -49,20 +12,15 @@ inputs:
   voc:
     research_path: /.spec/shared/business/voc/research.md
     no_customer_words_approval: null
+  record_paths:
+    - /.spec/shared/business/business/info.md
+    - /.spec/shared/business/team/overview.md
+    - /.spec/shared/business/locations/summit/info.md
+    - /.spec/shared/business/services/sports-injury.md
+  internal_links: []
   primary_service: Sports Injury Rehabilitation
-  primary_location: Summit, NJ
-  location_details:
-    address: 41 Maple Street, Suite 2, Summit, NJ 07901
-    phone: (908) 555-0142
-    hours: Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00
-    services:
-      - Post-surgical rehabilitation
-      - Sports injury rehabilitation
-      - Pelvic floor therapy
-      - Vestibular and balance therapy
-  internal_links:
-    - to_route: /
-      anchor_text: Hollow Brook Physical Therapy
+  primary_location: Summit
+  target_word_count: null
   sections:
     - hero-centered
     - common-injuries
@@ -82,7 +40,6 @@ inputs:
     - faq
     - related-services
     - cta-banner
-  target_word_count: null
   page_brief:
     stem: service
     blocks: []
@@ -99,6 +56,9 @@ source:
   notes: null
 status: pending
 reason: null
+batch:
+  batch_id: 1
+  sequence: 1
 sections:
   hero-centered:
     brief:
@@ -269,6 +229,3 @@ sections:
       required_topics: []
       resolution_brief: Close with how to book a one-on-one visit.
       word_ceiling: 40
-batch:
-  batch_id: 1
-  sequence: 1

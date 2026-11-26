@@ -1,66 +1,73 @@
 ---
-created: 2026-11-20
+created: 2026-11-25
 skill: write-content
 status: draft
 business: "Hollow Brook Physical Therapy"
-page_type: service
+page_type: "service"
 slug: "post-surgical-rehab"
 route: "/services/post-surgical-rehab/"
 target_location: "Summit"
 ---
 
 <!-- section: hero -->
-# Post-Surgical Rehabilitation in Summit
 
-Post-surgical rehab in Summit after joint replacement, ACL reconstruction, rotator cuff repair or spinal surgery. Surgery is step one. We help with the rest.
+Post-Surgical Rehabilitation in Summit is for people recovering from joint, ligament, shoulder or spine surgery.
 
-Dana Kessler, PT, DPT, OCS, coordinates with your surgeon's protocol. Every visit is one-on-one for the full hour.
+The goal is getting you back on the stairs and back to what you love, with the same therapist from evaluation to discharge.
 
-[Contact us](/contact/) to book your first visit.
+Book a one-on-one visit
 
 <!-- section: service-intro -->
-## Who Post-Surgical Rehabilitation Helps
 
-We work with people recovering from joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery.
+## Who it's for after surgery
 
-We follow your surgeon's protocol. Dana Kessler, PT, DPT, OCS, coordinates with it and sends progress notes after each re-evaluation. A typical plan is 2 visits per week for 8 to 12 weeks.
+We provide rehab after:
+
+- Joint replacement
+- ACL reconstruction (a rebuilt knee ligament)
+- Rotator cuff repair (shoulder)
+- Spinal surgery
+
+Your surgeon's protocol is the set of instructions for how your recovery should progress. Dana Kessler, PT, DPT, OCS, our owner and a board-certified orthopaedic clinical specialist, coordinates with that protocol.
 
 <!-- section: what-to-expect -->
-## From Evaluation to Discharge
 
-**1. Evaluation**
-We start from your surgeon's protocol. Your licensed physical therapist tells you what's going on and what it will take.
+## The road from evaluation to discharge
 
-**2. One-on-one visits**
-A typical plan is 2 visits per week for 8 to 12 weeks. Each visit is the full hour with the same therapist, and no aide runs your exercises.
-
-**3. Re-evaluation and progress notes**
-Dana sends progress notes after each re-evaluation.
-
-**4. Discharge**
-You finish with the same therapist who started with you.
+1. **Evaluation.** Bring what you have from your surgeon, and be ready to say what you can't do yet.
+2. **Regular visits.** A typical plan is 2 visits per week for 8 to 12 weeks. Each one is a full hour, one-on-one.
+3. **Re-evaluations.** Along the way, your progress is checked again.
+4. **Discharge.** You finish therapy with the same therapist who evaluated you.
 
 <!-- section: faq -->
-## Common Questions About Post-Surgical Rehabilitation
 
-**Will you follow my surgeon's protocol?**
-Yes. Dana coordinates with your surgeon's protocol.
+## What to ask before your first visit
 
-**How long will rehab take?**
-A typical plan is 2 visits per week for 8 to 12 weeks. We will tell you what your recovery is likely to take once we have evaluated you.
+### Will I be passed to an assistant?
 
-**Do you take my insurance, and what does it cost?**
-Most commercial plans are accepted. Self-pay is $145 per visit. To check your plan, [Contact us](/contact/).
+No. Your hour is with a licensed physical therapist. We don't use aides to run exercises, and we don't double-book.
+
+### Do you accept my plan?
+
+Most commercial plans are accepted. Paying yourself costs $145 per visit. Sam Whitfield, at the front desk, handles insurance.
+
+### What if I come in by train?
+
+The clinic is two blocks from Summit train station. If someone drives you, there's a free lot behind the building, entered from Maple Street.
 
 <!-- section: cta -->
-## Book a One-on-One Visit
 
-Call [(908) 555-0142](tel:+19085550142) or [Contact us](/contact/). [Our Summit clinic](/locations/summit/) is at 41 Maple Street, Suite 2, Summit.
+## Plan your rehab
+
+Had surgery, or have a date coming up? Call [(908) 555-0142](tel:+19085550142) or write to [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example) to [book a one-on-one visit](/contact/) at [our Summit clinic](/locations/summit/).
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
 - Completed: hero, service-intro, what-to-expect, faq, cta.
-- Decisions: Timeline limited to the recorded typical plan (2 visits per week, 8 to 12 weeks), with no promise of outcome. Voice file's "ten to twelve weeks" for knees was not used because it is a voice sample, not a service record.
-- Open: The record does not say who receives the progress notes, so none is named. `inputs.reviews` is empty, so no reviews are quoted. No `area_facts` rows in the spec. Dry needling is not mentioned (operator prohibition).
+- Decisions: The 2 visits per week for 8 to 12 weeks is written as a typical plan, not a promise. Dry needling is left out. The `client-gallery` block in the spec is not in `inputs.sections`, so it was not written.
+- Open:
+  - The service record says Dana "sends progress notes after each re-evaluation" but not to whom. The whole detail is left out. Confirm the recipient (surgeon or other).
+  - Whether Dana treats every post-surgical patient or only coordinates the protocol is not recorded.
+  - Re-evaluation frequency is not recorded.

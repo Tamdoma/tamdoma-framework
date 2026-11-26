@@ -1,0 +1,12 @@
+I reviewed both pages and made one edit. The final structure check exits 0.
+
+1. **Sports injury page:** in step 1 of "what to expect" I cut "A licensed physical therapist is with you for the whole hour at every visit." It repeated step 2 on the same page. The repeat checker also found the same sentence on the pelvic-floor page, which keeps it.
+2. **Facts:** every address, hours line, price, credential, the Saturday Walk-in Screening and the Maple Street Run Lab text matches the business records. Dry needling, the banned topic, does not appear. No approved text exists, so there are no conflicts.
+3. **Summit page:** no edits.
+4. **Left open (input gaps the copy can't fix):**
+   - The Summit "areas served" section names no towns. The towns are in `locations/summit/geo-areas.md`, but that file is not on the unit's source list, so the copy can't use it.
+   - `services/post-surgical-rehab.md` is also missing from Summit's source list. I kept the required post-surgical link anyway, because that file shows the clinic offers the service.
+5. **Log setup:** the hook rejected a `units` list in the log because this handoff has no `work.items`. I left the key out.
+
+DONE
+Log: /.spec/workspaces/website/logs/writing/write-review-copy/2026-11-25-hollow-brook-content-writing-review.md

@@ -14,8 +14,9 @@ Business: Hollow Brook Physical Therapy. Scope: LOCAL. Home-visit physical thera
 
 ```
 Sports Injury Rehabilitation | /services/sports-injury/ | SERVICE | SERVICE | "in home sports injury physical therapy nj"
-Union County | /service-areas/union-county/ | SERVICE-AREA | SERVICE-AREA | "in home physical therapy union county nj"
-Morris County | /service-areas/morris-county/ | SERVICE-AREA | SERVICE-AREA | "in home physical therapy morris county nj"
+Service Areas | /service-areas/ | LOCATION | LOCATION | "in home physical therapy summit nj"
+├── Union County | /service-areas/union-county/ | SERVICE-AREA | SERVICE-AREA | "in home physical therapy union county nj"
+└── Morris County | /service-areas/morris-county/ | SERVICE-AREA | SERVICE-AREA | "in home physical therapy morris county nj"
 ```
 
 ## Service Areas
@@ -28,4 +29,5 @@ Morris County | /service-areas/morris-county/ | SERVICE-AREA | SERVICE-AREA | "i
 | Template Type | Count | Pages |
 |--------------|-------|-------|
 | SERVICE | 1 | sports-injury |
+| LOCATION | 1 | service-areas |
 | SERVICE-AREA | 2 | union-county, morris-county |

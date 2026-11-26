@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
-// Carries each unit spec's wireframe section list, section briefs, page brief, meta-mapping H1 and
-// parent lock link into the spec. Prep runs it after Step 5b.
+// Carries each unit spec's wireframe section list, section briefs, page brief and
+// parent lock link into the spec. Prep runs it after Step 5b. The route's meta-mapping row must carry
+// an H1 (H1_MISSING otherwise); the H1 stays in the SEO plan and is never written into the spec.
 // A route whose sections hold child-links gets one inputs.internal_links row per page-plan entry whose tree_parent is the
 // route, in plan order: {to_route, href, anchor_text: <name>, keyword, section: child-links}. A route with no children gets
 // its tree parent's row instead, also tagged rel: parent, with the lock fragment when the lock parent is that route; a
@@ -17,19 +18,27 @@
 // Every spec is computed before any is written; one refusal writes nothing.
 // Exit 1 printing `carry-wireframe-briefs: <CODE>: <detail>` on stderr. SIBLING_PARENT_MISSING: a town page whose parent
 // the page plan does not name.
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { type YamlRecord, isRecord } from '../../admin-add-business-records/scripts/business-facts';
 import { IaPlanError, type StampedEntry, readStampedPlan } from '../../arch-create-ia/scripts/ia-plan';
 import { type Bad, type Shape, list, readYamlFile, text, toYaml, writeAtomic } from '../../arch-research-keywords/scripts/keyword-research';
+import { resolveRepoPathField } from '../../_shared/libraries/repo-paths';
 import { type RouteView, type Wireframes, WireframeError, joinRoute, readWireframes, sectionBriefs } from '../../_shared/libraries/wireframe/wireframe';
+import { routeKey } from '../../_shared/scripts/route-key';
+import { type MappedPage, mapEntries } from './map-unit-types';
 
 type CarryCode = 'SPEC_INVALID' | 'H1_MISSING' | 'LOCK_UNKNOWN' | 'TREE_PARENT_UNKNOWN' | 'OFFICE_UNKNOWN' | 'SIBLING_PARENT_MISSING';
 type MetaRecord = { route: string; h1: string };
 type OfficeType = 'plb' | 'sab';
-type Plan = { entries: Map<string, StampedEntry>; children: Map<string, StampedEntry[]>; officeTypes: Map<string, OfficeType> };
+type Plan = {
+  entries: Map<string, StampedEntry>;
+  children: Map<string, StampedEntry[]>;
+  officeTypes: Map<string, OfficeType>;
+  productIds: Map<string, string>;
+};
 
 const CHILD_LINKS = 'child-links';
 
@@ -59,6 +68,17 @@ function siblingParent(route: string, entry: StampedEntry | undefined, plan: Pla
   return [...plan.entries.values()].find((item: StampedEntry) => (item.pages ?? []).includes(key))?.route ?? missing(`no page-plan entry holds ${key}`);
 }
 
+function linkedProductRecordPaths(core: string, links: readonly YamlRecord[], productIds: ReadonlyMap<string, string>, bad: Bad): string[] {
+  const productDir: string = join(dirname(dirname(core)), 'products', 'sample-products');
+  const linkedPaths: Set<string> = new Set();
+  for (const link of links) {
+    const target: string = text(link.to_route, 'inputs.internal_links.to_route', bad);
+    const id: string | undefined = productIds.get(routeKey(target));
+    if (id !== undefined) linkedPaths.add(join(productDir, `${id}.md`));
+  }
+  return [core, ...[...linkedPaths].filter((file: string): boolean => statSync(resolveRepoPathField(file), { throwIfNoEntry: false })?.isFile() === true)];
+}
+
 function carrySpec(file: string, set: Wireframes, rows: Map<string, MetaRecord>, plan: Plan): YamlRecord {
   const bad: Bad = (where, detail) => {
     throw new CarryError('SPEC_INVALID', `${file}: ${where}: ${detail}`);
@@ -66,8 +86,7 @@ function carrySpec(file: string, set: Wireframes, rows: Map<string, MetaRecord>,
   const spec = mapping(readYamlFile(file), '', bad);
   const route = text(spec.route, 'route', bad);
   const inputs = mapping(spec.inputs, 'inputs', bad);
-  const seo = mapping(inputs.seo, 'inputs.seo', bad);
-  const { sibling_place: _staleSibling, ...ownInputs }: YamlRecord = inputs;
+  const { sibling_place: _staleSibling, seo: _staleSeo, ...ownInputs }: YamlRecord = inputs;
   const links: YamlRecord[] = list(mapping)(inputs.internal_links, 'inputs.internal_links', bad).filter((link: YamlRecord) => link.section !== CHILD_LINKS);
   const framing: YamlRecord = spec.sections === undefined ? {} : mapping(spec.sections, 'sections', bad);
   const { [CHILD_LINKS]: _childLinksFraming, ...otherFraming }: YamlRecord = framing;
@@ -111,6 +130,13 @@ function carrySpec(file: string, set: Wireframes, rows: Map<string, MetaRecord>,
     return [...siblingLinks.filter((link: YamlRecord) => link.to_route === parentRoute || !targets.has(link.to_route)), ...added];
   })();
 
+  const shoppingRecords = ((): { record_paths?: string[] } => {
+    if (spec.unit_type !== 'buying-guide' && spec.unit_type !== 'comparison-page') return {};
+    const paths: string[] = list(text)(inputs.record_paths, 'inputs.record_paths', bad);
+    const core: string = text(paths[0], 'inputs.record_paths[0]', bad);
+    return { record_paths: linkedProductRecordPaths(core, childLinks, plan.productIds, bad) };
+  })();
+
   const office = view.page_brief?.office;
   const officeType = ((): { office_type?: OfficeType } => {
     if (office === undefined) return {};
@@ -124,7 +150,6 @@ function carrySpec(file: string, set: Wireframes, rows: Map<string, MetaRecord>,
     ...spec,
     inputs: {
       ...ownInputs,
-      seo: { ...seo, h1 },
       sections: view.sections,
       target_word_count: null,
       page_brief: {
@@ -134,6 +159,7 @@ function carrySpec(file: string, set: Wireframes, rows: Map<string, MetaRecord>,
         prohibited_sections: (view.page_brief ?? view.stem_brief).prohibited_sections
       },
       internal_links: childLinks,
+      ...shoppingRecords,
       ...officeType,
       ...(parentRoute === null ? {} : { sibling_place: { parent_route: parentRoute } })
     },
@@ -161,6 +187,11 @@ if (import.meta.main) {
     const entries = readStampedPlan(plan);
     const pagePlan: Plan = {
       entries: new Map(entries.map((entry: StampedEntry): [string, StampedEntry] => [entry.route, entry])),
+      productIds: new Map(
+        mapEntries(entries, 'ECOMMERCE', false)
+          .filter((page: MappedPage): boolean => page.unit_type === 'product-page')
+          .map((page: MappedPage): [string, string] => [routeKey(page.route), page.unit_id])
+      ),
       children: new Map(
         [...new Set(entries.flatMap((entry: StampedEntry) => (entry.tree_parent === undefined ? [] : [entry.tree_parent])))].map((route: string): [string, StampedEntry[]] => [
           route,

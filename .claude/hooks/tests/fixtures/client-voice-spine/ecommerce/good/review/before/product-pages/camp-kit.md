@@ -1,64 +1,63 @@
 ---
-created: 2026-10-18
+created: 2026-11-25
 skill: write-content
 status: draft
 business: "Granite Run Supply"
 page_type: product
-slug: "camp-kit"
-route: "/products/camp-kit/"
+slug: camp-kit
+route: /products/camp-kit/
 ---
 
 <!-- section: product-title -->
-# Camp Kitchen Kit
+Camp Kitchen Kit
 
-The whole camp kitchen in one order. It ships in two parcels, and the table frame travels separately.
-
-USD 329.00 for the bundle, one kit per order. Ships from Bozeman, MT.
-
-Add to Cart
+USD 329.00 for the bundle. One kit per order, shipped from Bozeman, MT in two parcels. The table frame ships in a second parcel.
 
 <!-- section: product-description -->
-## About Camp Kitchen Kit
+## The whole camp kitchen in one order
 
-The kit is a two-burner stove, a nesting cook set, a folding prep table, a utensil roll and a dish tub. The utensils are steel, not coated, so nothing flakes into a pan.
+This is the setup we cook on for a week.
 
-The order arrives in two parcels because the table frame travels separately. One customer, burned by another store's split shipment, wrote: "Nobody else tells you the bundle arrives in two boxes. That was the reason I bought." We tell you here, before checkout: the frame ships in a second parcel.
+### What you get
 
-Part of the [Camp Kitchen](/categories/camp-kitchen/) range.
+- Two-burner stove
+- Nesting cook set: 2 pots, 1 pan, 4 bowls and 4 cups
+- Folding prep table
+- Steel utensil roll
+- Collapsible dish tub
 
-### What is in the box
-- Two-burner stove, 8,000 BTU per burner
-- Nesting cook set: 2 pots, 1 pan, 4 bowls, 4 cups
-- Folding prep table, 60 x 40 cm
-- Steel utensil roll and collapsible dish tub
+### How it packs and cooks
+
+The stove packs into the cook set, and the prep table folds. The utensils are steel with no coating, so nothing flakes into a pan.
 
 <!-- section: specifications -->
-## Specifications
+## Specs and what arrives
 
-| Attribute | Detail |
-|-----------|--------|
-| Stove | Two burners, 8,000 BTU per burner |
+| Spec | Detail |
+|------|--------|
+| Sale unit | One kit per order |
+| Delivery | Two parcels: the table frame ships in a second parcel |
+| Stove output | 8,000 BTU per burner |
 | Stove weight | 4.2 kg |
-| Cook set | 2 pots, 1 pan, 4 bowls, 4 cups |
 | Cook set material | Hard-anodised aluminium |
-| Prep table | Folding, 60 x 40 cm |
+| Table size | 60 x 40 cm |
 | Table load | 15 kg |
-| Utensils and tub | Steel utensil roll, collapsible dish tub |
-| Sale quantity | One kit per order |
-| Bundle | Frame ships in a second parcel |
-| Price | USD 329.00 for the bundle |
 
 <!-- section: cta -->
-## Add the Camp Kitchen Kit to Your Cart
+## Set up your camp kitchen
 
-One kit per order, USD 329.00. The frame ships in a second parcel.
+See how the kit fits with our other [camp kitchen gear](/categories/camp-kitchen/).
 
-Add to Cart
+Add to cart
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
-- Completed: product-title, product-description, specifications, cta.
-- Decisions: stated all known purchase facts (one kit per order, frame ships in a second parcel) in the hero, description, specs and cta. Storage is not_applicable, so no storage claim. Left out the record brief's "cook on for a week" and crate-fit lines because the spec sheet gives no figure for them.
-- Open: the spec carries one internal link (Camp Kitchen). No review widget or schema notes were requested in the spec sections.
+- Completed: product-title, product-description, specifications, cta. Sale quantity and bundle fulfilment are stated, the second parcel before the add-to-cart line. Storage is marked not applicable in the record.
+- Decisions: The description leads with the one-order setup and the box contents. The split shipment appears at the top because customers care about it. No cross-sell beyond the category link.
+- Open:
+  - The record says the kit is "sized to fit one plastic crate in the truck" and the table "folds to the length of the crate". The crate size is not recorded, so both are left out.
+  - Stove fuel type, total kit weight and what is in the utensil roll are not recorded.
+  - Whether the two parcels arrive on the same day is not recorded.
+  - No page-assigned reviews.

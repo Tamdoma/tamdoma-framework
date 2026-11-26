@@ -1,50 +1,52 @@
 ---
-created: 2026-11-24
+created: 2026-11-26
 skill: write-content
 status: draft
 business: "Hollow Brook Physical Therapy"
-page_type: core
+page_type: "core"
 slug: "contact"
 route: "/contact/"
-target_location: "Summit"
 ---
 
 <!-- section: hero -->
-# Contact Hollow Brook Physical Therapy
 
-Call (908) 555-0142 or email hello@hollowbrookpt.example to book a one-on-one visit at our Summit clinic.
+Call (908) 555-0142 or email hello@hollowbrookpt.example to reach Hollow Brook Physical Therapy in Summit.
 
-Every visit is with a licensed physical therapist for the full hour.
+Get in touch to book a one-on-one visit with a licensed physical therapist.
 
-[Call (908) 555-0142](tel:9085550142)
+Call the Summit clinic
 
 <!-- section: contact-methods -->
-## Call or Email
 
-### Phone
-[(908) 555-0142](tel:9085550142)
+## Phone and email
 
-### Email
-[hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example)
+- **Summit clinic phone:** [(908) 555-0142](tel:+19085550142)
+- **Email:** [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example)
 
-Your first visit is an evaluation, one-on-one with a licensed physical therapist for the full hour. Most commercial plans are accepted, and self-pay is $145 per visit. Sam Whitfield at our front desk handles insurance questions.
+Once you book, your first visit is a one-on-one evaluation, and that therapist stays with you through discharge.
+
+Sam Whitfield handles our front desk and insurance.
 
 <!-- section: visit-info -->
-## Visit Us
 
-### Address
-41 Maple Street, Suite 2, Summit, NJ 07901. See our [Summit clinic](/locations/summit/) page.
+## Address, parking and hours
 
-### Parking
-Free lot behind the building, entrance on Maple Street. The clinic is two blocks from Summit train station.
+**Summit clinic:** 41 Maple Street, Suite 2, Summit, NJ 07901
 
-### Hours
-Monday to Thursday 7:00 am to 7:00 pm. Friday 7:00 am to 3:00 pm. Saturday 8:00 am to 12:00 pm.
+**Parking:** free lot behind the building, with the entrance on Maple Street. The clinic is two blocks from Summit train station.
+
+| Days | Hours |
+|------|-------|
+| Mon-Thu | 7:00-19:00 |
+| Fri | 7:00-15:00 |
+| Sat | 8:00-12:00 |
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
 - Completed: hero, contact-methods, visit-info.
-- Decisions: Hero H1 is `inputs.seo.h1` verbatim. The next-step line is limited to what the records state: the first visit is an evaluation, and Sam handles insurance. No claim about how booking is processed.
-- Open: No `inputs.area_facts` rows on this page, so no service-area copy.
+- Decisions: The "what happens next" line describes the first visit, since no record states how calls or emails are answered. Hours are copied as the business record writes them.
+- Open:
+  - No record states how or how soon the clinic replies to calls and emails.
+  - No record states Sunday hours.

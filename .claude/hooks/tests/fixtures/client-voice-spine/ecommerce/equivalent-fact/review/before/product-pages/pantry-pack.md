@@ -11,7 +11,7 @@ route: "/products/pantry-pack/"
 <!-- FIXTURE: invented page variant for the ecommerce capture case. Planted wording: the sale quantity is stated reworded, never in the record's phrase. Never publish. -->
 
 <!-- section: product-title -->
-# Pantry Pack
+Pantry Pack
 
 Boil water, open a pouch, eat.
 

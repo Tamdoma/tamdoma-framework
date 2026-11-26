@@ -1,7 +1,7 @@
-blueprint: "ecommerce-website"
-project: "granite-run-supply"
-created: "2026-10-18"
-updated: '2026-10-18T10:38:53Z'
+blueprint: ecommerce-website
+project: granite-run-supply
+created: "2026-11-25"
+updated: '2026-11-25T23:00:23Z'
 skill: write-content
 status: in_progress
 total_units: 4
@@ -14,40 +14,56 @@ units:
   - unit_id: camp-kitchen
     unit_type: category-page
     path: category-pages/camp-kitchen.md
-    spec_path: "/.spec/workspaces/website/context/writing/granite-run-supply/unit-specs/camp-kitchen.yaml"
-    source_paths: ["/.spec/shared/business/brand/voice.md", "/.spec/shared/business/voc/research.md"]
+    spec_path: /.spec/workspaces/website/context/writing/granite-run-supply/unit-specs/camp-kitchen.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+      - /.spec/shared/business/business/info.md
+      - /.spec/shared/business/products/catalog-overview.md
     route: /categories/camp-kitchen/
-    title: "Camp Kitchen Gear"
+    title: Camp Kitchen
     status: complete
     batch_id: 1
     batch_sequence: 0
   - unit_id: pantry-pack
     unit_type: product-page
     path: product-pages/pantry-pack.md
-    spec_path: "/.spec/workspaces/website/context/writing/granite-run-supply/unit-specs/pantry-pack.yaml"
-    source_paths: ["/.spec/shared/business/brand/voice.md", "/.spec/shared/business/voc/research.md"]
+    spec_path: /.spec/workspaces/website/context/writing/granite-run-supply/unit-specs/pantry-pack.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+      - /.spec/shared/business/business/info.md
+      - /.spec/shared/business/products/sample-products/pantry-pack.md
     route: /products/pantry-pack/
-    title: "Pantry Pack"
+    title: Pantry Pack
     status: complete
     batch_id: 1
     batch_sequence: 1
   - unit_id: cooler-tote
     unit_type: product-page
     path: product-pages/cooler-tote.md
-    spec_path: "/.spec/workspaces/website/context/writing/granite-run-supply/unit-specs/cooler-tote.yaml"
-    source_paths: ["/.spec/shared/business/brand/voice.md", "/.spec/shared/business/voc/research.md"]
+    spec_path: /.spec/workspaces/website/context/writing/granite-run-supply/unit-specs/cooler-tote.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+      - /.spec/shared/business/business/info.md
+      - /.spec/shared/business/products/sample-products/cooler-tote.md
     route: /products/cooler-tote/
-    title: "Cooler Tote"
+    title: Cooler Tote
     status: complete
     batch_id: 1
     batch_sequence: 2
   - unit_id: camp-kit
     unit_type: product-page
     path: product-pages/camp-kit.md
-    spec_path: "/.spec/workspaces/website/context/writing/granite-run-supply/unit-specs/camp-kit.yaml"
-    source_paths: ["/.spec/shared/business/brand/voice.md", "/.spec/shared/business/voc/research.md"]
+    spec_path: /.spec/workspaces/website/context/writing/granite-run-supply/unit-specs/camp-kit.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+      - /.spec/shared/business/business/info.md
+      - /.spec/shared/business/products/sample-products/camp-kit.md
     route: /products/camp-kit/
-    title: "Camp Kitchen Kit"
+    title: Camp Kitchen Kit
     status: complete
     batch_id: 1
     batch_sequence: 3

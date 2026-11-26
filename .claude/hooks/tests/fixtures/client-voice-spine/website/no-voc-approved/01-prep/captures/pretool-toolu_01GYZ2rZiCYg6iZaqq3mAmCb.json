@@ -1,0 +1,17 @@
+{
+  "session_id": "223b0c80-755e-4192-8914-c37ef706eb82",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-ZvJCN7-website-writing-brief-5dCs5A-no-voc-approved-sonnet-5-5-high-consumer/223b0c80-755e-4192-8914-c37ef706eb82.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "cd2b1f28-dbfd-4c13-a800-749c3ae63071",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-content",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/website-no-voc-approved-prep-001.json"
+  },
+  "tool_use_id": "toolu_01GYZ2rZiCYg6iZaqq3mAmCb"
+}

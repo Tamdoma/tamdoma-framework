@@ -1,12 +1,11 @@
 // A write-content unit spec after the prep carry step: the route's stem list, each section's brief,
-// the page-level brief fields, the meta-mapping H1 and no word target.
+// the page-level brief fields and no word target.
 import { expect } from 'bun:test';
 import { sectionBriefs, type RouteView } from '../../../skills/_shared/libraries/wireframe/wireframe';
 
 export type CarriedSpec = {
   route: string;
   inputs: {
-    seo: { h1?: string };
     sections?: string[] | null;
     target_word_count?: number | null;
     page_brief?: { stem: string; blocks: unknown; prohibited_topics: unknown; prohibited_sections: unknown };
@@ -14,10 +13,9 @@ export type CarriedSpec = {
   sections?: Record<string, Record<string, unknown>>;
 };
 
-export function expectCarriedSpec(spec: CarriedSpec, view: RouteView, h1: string): void {
+export function expectCarriedSpec(spec: CarriedSpec, view: RouteView): void {
   expect(spec.inputs.sections, spec.route).toEqual(view.sections);
   expect(spec.inputs.target_word_count, spec.route).toBeNull();
-  expect(spec.inputs.seo.h1, spec.route).toBe(h1);
   expect(spec.inputs.page_brief, spec.route).toEqual({
     stem: view.stem,
     blocks: view.stem_brief.blocks,

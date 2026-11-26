@@ -1,2 +1,2 @@
 DONE
-Log: /.spec/workspaces/website/logs/writing/write-content/2026-10-18-granite-run-supply-prep.md
+Log: /.spec/workspaces/website/logs/writing/write-content/2026-11-25-granite-run-supply-prep.md

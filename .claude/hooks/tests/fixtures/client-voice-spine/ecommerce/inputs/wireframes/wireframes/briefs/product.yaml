@@ -1,0 +1,29 @@
+stem: product
+template_type: PRODUCT
+routes:
+- /products/pantry-pack/
+- /products/cooler-tote/
+- /products/camp-kit/
+blocks: []
+required_sections:
+- section_id: product-title
+  source: {kind: default, ref: product-title}
+  required_topics: []
+  resolution_brief: Open with the product name as plain text. Use the record for price and what ships.
+  word_ceiling: null
+- section_id: product-description
+  source: {kind: default, ref: product-description}
+  required_topics: []
+  resolution_brief: Describe what the product is for and how it is used.
+  word_ceiling: null
+- section_id: specifications
+  source: {kind: default, ref: specifications}
+  required_topics: []
+  resolution_brief: Use the product record for specs and applicable purchase facts.
+  word_ceiling: null
+- section_id: cta
+  source: {kind: default, ref: cta}
+  required_topics: []
+  resolution_brief: Close with an add-to-cart call to action and link to the category.
+  word_ceiling: null
+prohibited_sections: []

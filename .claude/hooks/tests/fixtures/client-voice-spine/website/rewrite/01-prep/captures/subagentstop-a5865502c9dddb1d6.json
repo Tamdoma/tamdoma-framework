@@ -1,0 +1,18 @@
+{
+  "session_id": "b94abe74-0c5c-4c0e-a05e-629f823cf407",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-2kNXGl-selected-page-rewrite-4awhXk-rewrite-sonnet-5-5-high-consumer/b94abe74-0c5c-4c0e-a05e-629f823cf407.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "4489761b-cb63-40ef-a018-df9291f026ba",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "a5865502c9dddb1d6",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-2kNXGl-selected-page-rewrite-4awhXk-rewrite-sonnet-5-5-high-consumer/b94abe74-0c5c-4c0e-a05e-629f823cf407/subagents/agent-a5865502c9dddb1d6.jsonl",
+  "last_assistant_message": "DONE\nLog: /.spec/workspaces/website/logs/writing/write-content/2026-11-25-hollow-brook-rewrite-prep.md",
+  "background_tasks": [],
+  "session_crons": []
+}

@@ -73,8 +73,8 @@ Creates the `manifest.yaml` file that tracks page completion status. Enables ver
 When the handoff carries `rewrite_unit_ids`, `retire_unit_ids` or `add_unit_ids`, the handoff passes the published `_batch-assignments.yaml` as `batch_assignments_path`, and Steps 1-4.5 do not run:
 
 1. Read the existing `[output_path]/manifest.yaml`. When it is missing, stop and report that a full prep run is needed. Rewrite mode never creates a manifest.
-2. For each `rewrite_unit_ids` unit that already has a manifest row, compare its spec `inputs.voice.sources` with its manifest row's `source_paths`. On any difference, `HALT: REWRITE_SOURCES_CHANGED` naming the units, and write nothing. A changed voice-source list is a whole-site change and needs a full prep run.
-3. Set the top-level `rewrite: { unit_ids: [<rewrite_unit_ids>], prep_run: <prep handoff id> }`, using `[]` when `rewrite_unit_ids` is absent and replacing an earlier mark. Leave `units[]`, `batching` and every other key unchanged, and write the manifest back. Step 4's reconcile call owns every later change to `units[]` and `_batch-assignments.yaml`.
+2. For each `rewrite_unit_ids` unit that already has a manifest row, compare its spec `inputs.voice.sources` with the leading entries of its manifest row's `source_paths`: the row's first `len(inputs.voice.sources)` entries must equal `inputs.voice.sources` in order. On any difference, `HALT: REWRITE_SOURCES_CHANGED` naming the units, and write nothing. A changed voice-source list is a whole-site change and needs a full prep run. Entries after the voice prefix (voc research path, record paths) never trigger the halt: a rewrite re-specs them.
+3. Set the top-level `rewrite: { unit_ids: [<rewrite_unit_ids>], prep_run: <prep handoff id> }`, using `[]` when `rewrite_unit_ids` is absent and replacing an earlier mark. Leave `units[]`, `batching` and every other key unchanged, and write the manifest back. Step 4's reconcile call owns inventory and assignment updates. At dispatch, `batch-lane.ts rewrite --units` refreshes `source_paths` for the selected rows from the current specs and saves the same paths for later repairs once the handoffs pass validation and fit.
 4. When `retire_unit_ids` or `add_unit_ids` carry ids, run `bun .claude/skills/_shared/scripts/batch-lane.ts reconcile [output_path]/manifest.yaml [batch_assignments_path] --skill write-batch` with `--retire <comma-separated retire_unit_ids>` when that list is non-empty and `--add <comma-separated spec paths>` when `add_unit_ids` is non-empty, each `--add` value `[spec_path]/[id].yaml` for one `add_unit_ids` entry. A flag with no ids is omitted. Reconcile prints the added unit ids then the surviving rewrite-mark ids: the printed ids are the dispatch set for `batch-lane.ts rewrite --units`, and an empty printed set (a retire-only change) means the caller skips `batch-lane.ts rewrite --units`. A reconcile refusal writes nothing; report its output and stop. Without retire or add ids the dispatch set is `rewrite_unit_ids`.
 5. Step 5 prints the `rewrite` mark and the dispatch set in place of the batching and directory lines.
 
@@ -86,7 +86,7 @@ Read all unit spec files from `spec_path`:
 
 1. Glob for `*.yaml` files (excluding `internal-links.yaml`, `_batch-assignments.yaml`, and `_batch-assignments.candidate.yaml`)
 2. Parse each spec
-3. Extract: `unit_id`, `unit_type`, `output_relpath`, `route`, `title`, `inputs.voice.sources`
+3. Extract: `unit_id`, `unit_type`, `output_relpath`, `route`, `title`, `inputs.voice.sources`, `inputs.voc.research_path`, `inputs.record_paths`
 
 ### Step 2: Build Manifest
 
@@ -111,7 +111,7 @@ units:
     unit_type: core-homepage
     path: core-pages/homepage.md
     spec_path: "[repo-rooted path to this unit's spec YAML under the spec_path input directory]"
-    source_paths: ["[spec inputs.voice.sources, in order]", "[spec inputs.voc.research_path, when not null]"]
+    source_paths: ["[spec inputs.voice.sources, in order]", "[spec inputs.voc.research_path, when not null]", "[spec inputs.record_paths, in order]"]
     route: /
     title: "[Business] - [Service] in [Location]"
     status: pending
@@ -121,7 +121,7 @@ units:
     unit_type: core-about
     path: core-pages/about.md
     spec_path: "[repo-rooted path to this unit's spec YAML under the spec_path input directory]"
-    source_paths: ["[spec inputs.voice.sources, in order]", "[spec inputs.voc.research_path, when not null]"]
+    source_paths: ["[spec inputs.voice.sources, in order]", "[spec inputs.voc.research_path, when not null]", "[spec inputs.record_paths, in order]"]
     route: /about
     title: "About [Business]"
     status: pending
@@ -131,7 +131,7 @@ units:
     unit_type: service-page
     path: service-pages/[slug].md
     spec_path: "[repo-rooted path to this unit's spec YAML under the spec_path input directory]"
-    source_paths: ["[spec inputs.voice.sources, in order]", "[spec inputs.voc.research_path, when not null]"]
+    source_paths: ["[spec inputs.voice.sources, in order]", "[spec inputs.voc.research_path, when not null]", "[spec inputs.record_paths, in order]"]
     route: /[slug]
     title: "[Service] in [Location]"
     status: pending
@@ -142,7 +142,7 @@ units:
 
 `spec_path` is the repo-rooted path to the unit's spec YAML under the `spec_path` input directory. Consumed by the `write-batch` turn-1 read and the `units/*.md` `unit_spec_path` input.
 
-`source_paths` is written on every unit. It lists that unit's spec `inputs.voice.sources` in the same order, then `inputs.voc.research_path` when it is not null. When the operator approved writing without customer words, `voc.research_path` is null and `source_paths` holds only the voice sources. It is `[]` only when both the neutral draft and the no-customer-words approvals apply. The `write-batch` turn-1 read loads every entry whole.
+`source_paths` is written on every unit. It lists that unit's spec `inputs.voice.sources` in the same order, then `inputs.voc.research_path` when it is not null, then `inputs.record_paths` in order, deduplicated. When the operator approved writing without customer words, `voc.research_path` is null and contributes nothing. It is `[]` only when both the neutral draft and the no-customer-words approvals apply and `record_paths` is empty. The `write-batch` turn-1 read loads every entry whole: voice sources, customer words, and the business records the unit's facts live in.
 
 ### Step 3: Create Output Directories
 

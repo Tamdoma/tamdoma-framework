@@ -227,15 +227,20 @@ function stepOf(label: string): number {
 // Seed
 // ---------------------------------------------------------------------------
 
-function seedBusiness(root: string): void {
+function seedBusiness(root: string, excluded: readonly string[]): void {
   mergeAvailableModels(root);
-  fs.cpSync(path.join(WEBSITE, 'business'), path.join(root, BUSINESS_REL), { recursive: true });
+  const business: string = path.join(WEBSITE, 'business');
+  const omit: string[] = ['facts/local.md', ...excluded];
+  fs.cpSync(business, path.join(root, BUSINESS_REL), {
+    recursive: true,
+    filter: (source: string): boolean => !omit.includes(path.relative(business, source)),
+  });
   writeSpecRoots(root, TARGET);
 }
 
 function seed(consumer: ReplayConsumer): RecordedStep[] {
   const root = consumer.root;
-  seedBusiness(root);
+  seedBusiness(root, []);
   fs.cpSync(path.join(WEBSITE, 'inputs'), path.join(root, INPUTS_REL), { recursive: true });
   fs.cpSync(path.join(LOCAL, 'inputs'), path.join(root, LOCAL_INPUTS_REL), { recursive: true });
 
@@ -249,8 +254,7 @@ function seed(consumer: ReplayConsumer): RecordedStep[] {
 // The SAB variant: no locations/ folder, and an info.md whose service_areas record names the counties.
 function seedSab(consumer: ReplayConsumer): RecordedStep[] {
   const root = consumer.root;
-  seedBusiness(root);
-  fs.rmSync(path.join(root, BUSINESS_REL, 'locations'), { recursive: true });
+  seedBusiness(root, ['locations', 'customers/google-reviews-by-page.md']);
   fs.cpSync(path.join(SAB_INPUTS, 'business'), path.join(root, BUSINESS_REL), { recursive: true });
   for (const name of ['ia.md', 'page-plan.yaml', 'meta-mapping.md', 'wireframes']) {
     fs.cpSync(path.join(SAB_INPUTS, name), path.join(root, SAB_INPUTS_REL, name), { recursive: true });
@@ -264,7 +268,7 @@ function seedSab(consumer: ReplayConsumer): RecordedStep[] {
 
 const researchLogRel = (step: number): string => WS_REL + '/logs/writing/' + RESEARCH_SKILL + '/' + today() + '-' + PROJECT + '-local-s' + step + '.md';
 
-function researchHandoff(step: number): JsonObject {
+function researchHandoff(step: number, logRel: string): JsonObject {
   return {
     $schema: 'handoff-v1',
     id: 'local-research-s' + step + '-001',
@@ -279,7 +283,7 @@ function researchHandoff(step: number): JsonObject {
     inputs: { business_data_path: abs(BUSINESS_REL) + '/' },
     verified_inputs: ['business_data_path'],
     outputs: {
-      log_path: abs(researchLogRel(step)),
+      log_path: abs(logRel),
       deliverable_dir: abs(WS_REL) + '/user/research/' + PROJECT + '/',
       business_paths: [abs(RESEARCH_REL), abs(FACTS_REL)],
     },
@@ -338,6 +342,7 @@ async function research(state: RunState, step: number, expected: string): Promis
   const consumer = state.consumer;
   const root = consumer.root;
   const handoffRel = HANDOFF_DIR_REL + '/local-research-s' + step + '-001.json';
+  const logRel: string = researchLogRel(step);
   state.outcomes.push(
     await runSession(consumer, TARGET, {
       label: 's' + step + '-research-' + expected,
@@ -345,14 +350,14 @@ async function research(state: RunState, step: number, expected: string): Promis
       pinSkill: RESEARCH_SKILL,
       phase: RESEARCH_PHASE,
       handoffRel,
-      handoff: researchHandoff(step),
+      handoff: researchHandoff(step, logRel),
     }),
   );
   state.hashes['s' + step + '-after'] = businessHashes(root);
   state.scripts.push(runStep(consumer, 's' + step + ' check-voc-research', [CHECK_VOC, abs(RESEARCH_REL)]));
   state.scripts.push(runStep(consumer, 's' + step + ' check-local-facts', [CHECK_FACTS, abs(FACTS_REL)]));
   snapshot(state, BUSINESS_REL, 'snapshots/s' + step + '/business');
-  snapshot(state, researchLogRel(step), 'snapshots/s' + step + '/log.md');
+  snapshot(state, logRel, 'snapshots/s' + step + '/log.md');
 }
 
 async function researchBuild(state: RunState): Promise<void> {

@@ -54,6 +54,7 @@ const fakeFixture = (root: string): void => {
   writeText(path.join(root, 'business', 'business', 'info.md'), '# Info\n');
   writeText(path.join(root, 'business', 'brand', 'voice.md'), '# Voice\n');
   writeText(path.join(root, 'inputs', 'ia', 'ia.md'), '---\nskill: arch-create-ia\n---\n# IA\n');
+  writeText(path.join(root, 'inputs', 'page-plan.yaml'), 'routes: []\n');
   writeText(path.join(root, 'inputs', 'meta-mapping.md'), '# Meta\n');
   writeText(path.join(root, 'inputs', 'writer-objective.md'), '# Objective\n');
   writeText(path.join(root, 'inputs', 'wireframes', 'product.md'), '---\ntemplate-type: PRODUCT\n---\n');

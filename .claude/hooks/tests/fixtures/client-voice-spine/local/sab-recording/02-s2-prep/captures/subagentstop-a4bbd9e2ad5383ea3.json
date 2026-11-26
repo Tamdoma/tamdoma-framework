@@ -1,0 +1,18 @@
+{
+  "session_id": "60e279cf-ad86-42b8-986d-1c0618c45105",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-open-one-home-copies-specs-hold-no-copies-implementation-sab-evidence-NSRJYYs6-sab-opus55-medium-consumer/60e279cf-ad86-42b8-986d-1c0618c45105.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "381dbe9d-5bc8-451f-a02d-15a62a4b8a9a",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "a4bbd9e2ad5383ea3",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-open-one-home-copies-specs-hold-no-copies-implementation-sab-evidence-NSRJYYs6-sab-opus55-medium-consumer/60e279cf-ad86-42b8-986d-1c0618c45105/subagents/agent-a4bbd9e2ad5383ea3.jsonl",
+  "last_assistant_message": "DONE\nLog: /.spec/workspaces/website/logs/writing/write-content/2026-11-26-hollow-brook-sab-prep.md",
+  "background_tasks": [],
+  "session_crons": []
+}

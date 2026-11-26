@@ -209,6 +209,7 @@ repairs:
   unit_type: service-page
   path: service-pages/u1.md
   spec_path: ${rootRef('wb/specs/u1.yaml')}
+  source_paths: []
   kind: violations
   items:
   - rule: no-fluff

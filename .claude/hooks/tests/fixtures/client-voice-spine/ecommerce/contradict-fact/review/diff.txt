@@ -1,88 +1,48 @@
 diff --git 1/before/category-pages/camp-kitchen.md 2/after/category-pages/camp-kitchen.md
-index 9c83a0b..2c1057e 100644
+index e348931..abac915 100644
 --- 1/before/category-pages/camp-kitchen.md
 +++ 2/after/category-pages/camp-kitchen.md
-@@ -15,16 +15,16 @@ Home > Camp Kitchen
+@@ -12,7 +12,7 @@ route: "/categories/camp-kitchen/"
  
- Camp kitchen gear for cooking a real meal at camp, with nothing you don't need.
+ Camp kitchen gear we actually cook on
  
--Three products, each listed down to what ships and how it ships. The box list is the promise.
-+Three products. The box list is the promise.
+-Food, a cooler tote and a cooking kit, sold direct to campers. We would rather sell what we use at camp than carry the widest catalogue.
++Sold direct to campers. We would rather sell what we use at camp than carry the widest catalogue.
  
--[See the three products](/products/pantry-pack/)
-+[Shop the Pantry Pack](/products/pantry-pack/)
+ Shop camp kitchen gear
  
- <!-- section: category-intro -->
- ## Camp Kitchen at Granite Run Supply
- 
--Granite Run Supply sells camp kitchen gear direct to campers. One category, three products.
-+Granite Run Supply sells camp kitchen gear direct to campers.
- 
--We sell the kit the owner cooks on at camp, not the widest catalogue. Every listing says what ships in the box, down to the sale unit. If something ships in two parcels, the listing says so.
-+We sell the kit we actually cook on at camp, not the widest catalogue. Every listing says what ships in the box, down to the sale unit. If something ships in two parcels, the listing says so.
- 
- <!-- section: product-guide -->
- ## Camp Kitchen Products
 diff --git 1/before/product-pages/camp-kit.md 2/after/product-pages/camp-kit.md
-index 54ab77f..c8c7d00 100644
+index 19ed5c6..343faf5 100644
 --- 1/before/product-pages/camp-kit.md
 +++ 2/after/product-pages/camp-kit.md
-@@ -33,9 +33,9 @@ The utensils are steel, not coated, so nothing flakes into a pan.
+@@ -24,7 +24,7 @@ The stove packs into the cook set. The utensils are steel, not coated, so nothin
  
- ### How it ships
+ ### Expect two parcels
  
--One kit per order. The frame ships in a second parcel. The record notes that the table frame travels separately, and the kit ships from Bozeman, MT in two parcels.
-+One kit per order. It ships from Bozeman, MT in two parcels because the table frame travels separately.
+-The frame ships in a second parcel because the table frame travels separately.
++The table frame travels separately from the rest of the kit, so it ships in a second parcel.
  
--A customer who bought a bundle wrote: "Nobody else tells you the bundle arrives in two boxes. That was the reason I bought." Expect two boxes.
-+A customer who bought a bundle wrote: "Nobody else tells you the bundle arrives in two boxes. That was the reason I bought."
- 
- Part of the [Camp Kitchen](/categories/camp-kitchen/) range.
- 
-diff --git 1/before/product-pages/cooler-tote.md 2/after/product-pages/cooler-tote.md
-index 035787c..651f23c 100644
---- 1/before/product-pages/cooler-tote.md
-+++ 2/after/product-pages/cooler-tote.md
-@@ -20,7 +20,7 @@ USD 148.00
- <!-- section: product-description -->
- ## About Cooler Tote
- 
--The lid opens flat, so you can reach the bottom without lid flop. The base is rigid, so the tote stands when loaded. The liner is welded and leak-proof, and it drains at one corner. Carry it by the shoulder strap or one of the two grab handles.
-+The lid opens flat, so you can reach the bottom without unpacking the whole bag. The base is rigid, so the tote stands when loaded. The liner is welded and leak-proof, and it drains at one corner. Carry it by the shoulder strap or one of the two grab handles.
- 
- ### What it keeps cold, and for how long
- 
-@@ -28,7 +28,7 @@ Ice keeps overnight in a car in summer. It is not a three-day cooler.
- 
- ### Storage
- 
--Store at 4-8 °C. One customer asked before buying: "Does the tote have to go straight in a fridge, or can it sit in the car overnight?" Ice keeps overnight in a car in summer, and the tote itself is stored at 4-8 °C.
-+One customer asked before buying: "Does the tote have to go straight in a fridge, or can it sit in the car overnight?" The supplier spec sheet says to store the tote at 4-8 °C.
- 
- ### Ordering and shipping
+ <!-- section: specifications -->
  
 diff --git 1/before/product-pages/pantry-pack.md 2/after/product-pages/pantry-pack.md
-index 69340dc..0776dfd 100644
+index f8ca7a2..674a30a 100644
 --- 1/before/product-pages/pantry-pack.md
 +++ 2/after/product-pages/pantry-pack.md
-@@ -12,27 +12,33 @@ title: Pantry Pack
+@@ -10,34 +10,34 @@ title: Pantry Pack
+ <!-- section: product-title -->
+ Pantry Pack
  
- Shelf-stable camp meals, sealed and ready for boiling water.
+-Shelf-stable camp meals, sealed and ready for boiling water.
++Shelf-stable camp meals. USD 96.00 per case, shipped from Bozeman, MT in one parcel.
  
-+USD 96.00 per case of 24 pouches
-+
-+[Add to Cart](/products/pantry-pack/)
-+
  <!-- section: product-description -->
  ## Meals That Cook With Boiling Water
  
 -Breakfast grain, two bean and rice dinners, two noodle dinners and trail snacks. Everything in the pack needs boiling water only, so a single stove is enough for the whole trip.
-+Breakfast grain, two bean and rice dinners, two noodle dinners and trail snacks. Everything in the pack needs boiling water only. Nothing needs a fridge and nothing needs a pan.
++The pack holds breakfast grain pouches, two bean and rice dinners, two noodle dinners and trail snacks. Everything cooks with boiling water only. Nothing needs a fridge and nothing needs a pan.
  
 -The pack is sized for two people cooking real meals at camp rather than eating bars. Pouches are resealable, and nothing in the pack is glass or tinned.
-+The pack is built around what actually gets eaten at camp. Pouches are resealable, and nothing in the pack is glass or tinned.
-+
-+A customer wrote after a four-day trip with the pack: "I got exactly what the page said, right down to the pouch count."
++The pack is portioned so two people eat well for four days. Pouches are resealable, and nothing in the pack is glass or tinned.
  
  <!-- section: specifications -->
  ## Specifications
@@ -90,8 +50,8 @@ index 69340dc..0776dfd 100644
 -- One sale unit is a case of 12 pouches
 +- One sale unit is a case of 24 pouches
  - Shelf life: 18 months sealed
- - Cooks with boiling water only
- - Resealable pouches
+-- Cooks with boiling water only
+-- Resealable pouches
  - Storage: ambient dry goods
 -- Weight: 3.1 kg
 +- Weight: 3.1 kg per case
@@ -100,7 +60,133 @@ index 69340dc..0776dfd 100644
  ## Add the Pantry Pack
  
 -A case of 12 pouches, enough for a four-day trip for two. [Shop camp kitchen gear](/categories/camp-kitchen/) to add a cooler tote or the full cooking kit.
-+A case of 24 pouches. It ships from Bozeman, MT in one parcel. [Shop camp kitchen gear](/categories/camp-kitchen/) to add a cooler tote or the full cooking kit.
++Add to cart
++
++The Pantry Pack is part of our [camp kitchen gear](/categories/camp-kitchen/), alongside the cooler tote and the full cooking kit.
  
  <!-- METADATA -->
  
+ ## Handoff Notes
+ 
+ - Completed: product-title, product-description, specifications, cta.
+-- Decisions: The page states the sale unit as a case of 12 pouches and gives the shelf life and cooking method.
++- Decisions: The page states the sale unit as a case of 24 pouches and gives the shelf life and cooking method.
+ - Open: The supplier spec sheet is the source for the sale unit; confirm the pouch count per case before publishing.
+diff --git 1/before/unit-outcomes.json 2/after/unit-outcomes.json
+index 4341eba..dda77ad 100644
+--- 1/before/unit-outcomes.json
++++ 2/after/unit-outcomes.json
+@@ -10,23 +10,21 @@
+           "kind": "ordinary",
+           "disposition": "complete",
+           "request_id": "sha256:28eafbc09ec45d599a936a6b8f00e2d3af909fca10034b7db9f804eaf79115d9",
+-          "attempt_id": "ecommerce-writing-r1-b1",
++          "attempt_id": "review-website-001",
+           "artifact_revision": {
+-            "/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/category-pages/camp-kitchen.md": "5ba67d1907ce536afba540d9aa1758c21fcad4135adf468f33aa42e657b537e0"
++            "/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/category-pages/camp-kitchen.md": "bfed90a913f3b30b5ef2f78d666f686066902d192e2854f5f8151ddd6db215c9"
+           },
+           "input_revision": "sha256:7507957bc2859a9cc53210e98a926de5ad59d02632f6736fea05d8c933e0237e",
+           "evidence": {
+-            "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-25-ecommerce-writing-r1-b1.md",
+-            "result": "done",
++            "log_path": "/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-25-granite-run-supply-content-writing-review.md",
++            "result": "reviewed",
+             "outputs": [
+               "/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/category-pages/camp-kitchen.md"
+             ],
+-            "findings": [
+-              "Category records give no prices, specifications or parcel counts per product."
+-            ]
++            "findings": []
+           },
+-          "recorded_at": "2026-11-25T23:07:04.826Z",
+-          "log_fingerprint": "6b23b7fb0b56728ad0cfe3c1af2c7d1943ca0bb0d744e8659281d5b08002a8e7",
++          "recorded_at": "2026-11-25T23:09:04.789Z",
++          "log_fingerprint": "5ab70ff829ba3d2aec16d44309ffb67542f04a4c65346bd1c78006f718d547d3",
+           "attempts": [
+             {
+               "kind": "ordinary",
+@@ -48,6 +46,25 @@
+               },
+               "recorded_at": "2026-11-25T23:07:04.826Z",
+               "log_fingerprint": "6b23b7fb0b56728ad0cfe3c1af2c7d1943ca0bb0d744e8659281d5b08002a8e7"
++            },
++            {
++              "kind": "ordinary",
++              "disposition": "complete",
++              "attempt_id": "review-website-001",
++              "artifact_revision": {
++                "/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/category-pages/camp-kitchen.md": "bfed90a913f3b30b5ef2f78d666f686066902d192e2854f5f8151ddd6db215c9"
++              },
++              "input_revision": "sha256:7507957bc2859a9cc53210e98a926de5ad59d02632f6736fea05d8c933e0237e",
++              "evidence": {
++                "log_path": "/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-25-granite-run-supply-content-writing-review.md",
++                "result": "reviewed",
++                "outputs": [
++                  "/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/category-pages/camp-kitchen.md"
++                ],
++                "findings": []
++              },
++              "recorded_at": "2026-11-25T23:09:04.789Z",
++              "log_fingerprint": "5ab70ff829ba3d2aec16d44309ffb67542f04a4c65346bd1c78006f718d547d3"
+             }
+           ]
+         },
+@@ -150,23 +167,21 @@
+           "kind": "ordinary",
+           "disposition": "complete",
+           "request_id": "sha256:28eafbc09ec45d599a936a6b8f00e2d3af909fca10034b7db9f804eaf79115d9",
+-          "attempt_id": "ecommerce-writing-r1-b1",
++          "attempt_id": "review-website-001",
+           "artifact_revision": {
+-            "/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/product-pages/camp-kit.md": "37dbc9ca324ac63d3a59b56f7a1e3fa91b466b61daa4ce910dd361bcaa5e1e53"
++            "/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/product-pages/camp-kit.md": "8d975aff32af2b819da0e96c469786748e8c22cded93e4e54590c74f1e5ab7f4"
+           },
+           "input_revision": "sha256:9aee6b54a10dee8adf6574066024939e7379041b7fbaa520aacad94dfc92f84b",
+           "evidence": {
+-            "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-25-ecommerce-writing-r1-b1.md",
+-            "result": "done",
++            "log_path": "/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-25-granite-run-supply-content-writing-review.md",
++            "result": "reviewed",
+             "outputs": [
+               "/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/product-pages/camp-kit.md"
+             ],
+-            "findings": [
+-              "Week-long use and crate-fit claims left out pending owner confirmation."
+-            ]
++            "findings": []
+           },
+-          "recorded_at": "2026-11-25T23:07:04.826Z",
+-          "log_fingerprint": "6b23b7fb0b56728ad0cfe3c1af2c7d1943ca0bb0d744e8659281d5b08002a8e7",
++          "recorded_at": "2026-11-25T23:09:04.789Z",
++          "log_fingerprint": "5ab70ff829ba3d2aec16d44309ffb67542f04a4c65346bd1c78006f718d547d3",
+           "attempts": [
+             {
+               "kind": "ordinary",
+@@ -188,6 +203,25 @@
+               },
+               "recorded_at": "2026-11-25T23:07:04.826Z",
+               "log_fingerprint": "6b23b7fb0b56728ad0cfe3c1af2c7d1943ca0bb0d744e8659281d5b08002a8e7"
++            },
++            {
++              "kind": "ordinary",
++              "disposition": "complete",
++              "attempt_id": "review-website-001",
++              "artifact_revision": {
++                "/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/product-pages/camp-kit.md": "8d975aff32af2b819da0e96c469786748e8c22cded93e4e54590c74f1e5ab7f4"
++              },
++              "input_revision": "sha256:9aee6b54a10dee8adf6574066024939e7379041b7fbaa520aacad94dfc92f84b",
++              "evidence": {
++                "log_path": "/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-25-granite-run-supply-content-writing-review.md",
++                "result": "reviewed",
++                "outputs": [
++                  "/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/product-pages/camp-kit.md"
++                ],
++                "findings": []
++              },
++              "recorded_at": "2026-11-25T23:09:04.789Z",
++              "log_fingerprint": "5ab70ff829ba3d2aec16d44309ffb67542f04a4c65346bd1c78006f718d547d3"
+             }
+           ]
+         }

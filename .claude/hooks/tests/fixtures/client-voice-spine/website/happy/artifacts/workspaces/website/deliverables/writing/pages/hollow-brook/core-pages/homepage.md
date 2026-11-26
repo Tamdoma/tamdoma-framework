@@ -1,5 +1,5 @@
 ---
-created: 2026-11-17
+created: 2026-11-25
 skill: write-content
 status: draft
 business: "Hollow Brook Physical Therapy"
@@ -9,60 +9,59 @@ route: "/"
 ---
 
 <!-- section: hero -->
-# One-on-One Physical Therapy in Summit, NJ
 
-Recovering from surgery, an injury or dizziness in Summit? Every visit is one-on-one with a licensed physical therapist for the full hour.
+In Summit, joint, sports, pelvic floor and balance problems get a full hour, one-on-one with a licensed physical therapist.
 
-You see the same therapist from evaluation to discharge, with no aides running your exercises and no double-booking.
+No aides running your exercises and no double-booking. You see the same therapist from evaluation to discharge.
 
-[Book a one-on-one visit](/contact/)
+Book a one-on-one visit
 
 <!-- section: what-makes-us-different -->
+
 ## How a visit works here
 
-Every visit is one-on-one with a licensed physical therapist for the full hour. No aides run your exercises, and nobody is double-booked.
+Your hour is yours. A licensed physical therapist works with you, and only you, for all of it. Aides do not run your exercises, and your therapist is not double-booked.
 
-You see the same therapist from evaluation to discharge. They tell you what is going on and what it will take.
+The therapist who evaluates you stays with you until discharge. That starts at your [first appointment](/new-patients/), which is a full hour like every visit after it.
 
-Most commercial plans are accepted, and self-pay is $145 per visit. Read [what to expect at your first visit](/new-patients/) before you come in.
+Getting back to the thing you love is the point.
 
 <!-- section: services-overview -->
-## Physical therapy services in Summit
 
-### Post-surgical rehabilitation
-Rehab after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery. Dana Kessler, PT, DPT, OCS, coordinates with your surgeon's protocol and sends progress notes after each re-evaluation. A typical plan is 2 visits per week for 8 to 12 weeks.
+## What we treat
 
-### Sports injury rehabilitation
-Running injuries, tennis and golf elbow, ankle sprains and hamstring strains, with return-to-sport testing before discharge. We work with Summit High School athletes and adult recreational runners. Read more about [sports injury rehabilitation](/services/sports-injury/).
+Hollow Brook offers [outpatient physical therapy](/services/) at one clinic in Summit.
 
-### Pelvic floor therapy
-For postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery. Maya Ortiz, PT, DPT, sees you in a private treatment room.
+### Orthopaedics and sports
 
-### Vestibular and balance therapy
-For dizziness, vertigo and fall risk in older adults. It includes a balance assessment at your first visit.
+Dana Kessler, PT, DPT, OCS, owns the clinic and covers orthopaedics and sports. OCS means board-certified orthopaedic clinical specialist, a specialist in bones, muscles and joints. If an injury has kept you from your sport, ask about [rehab for sports injuries](/services/sports-injury/).
 
-See [all of our physical therapy services](/services/).
+### Pelvic floor and vestibular care
+
+Maya Ortiz, PT, DPT, covers pelvic floor and vestibular care. Vestibular means the inner ear system that helps you keep your balance.
 
 <!-- section: testimonials -->
-## What patients say
 
-> "Every other place handed me off to an aide. Here it was the same therapist, every time, the whole hour."
->
-> J.T., Chatham
+## One therapist, start to finish
 
-> "I was scared to bend my knee after the replacement. Dana never rushed me, and by week ten I was back on the stairs at the station."
+> "I worked with the same physical therapist from the first visit to the last."
 >
-> R.M., New Providence
+> R.S.
 
 <!-- section: cta -->
-## Book a one-on-one visit
 
-Call [(908) 555-0142](tel:+19085550142) or [book a one-on-one visit](/contact/) online. You will find us at [our Summit clinic](/locations/summit/).
+## Book your hour
+
+Call [(908) 555-0142](tel:+19085550142) or email [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example) to [set up a one-on-one hour](/contact/). You will find [the clinic on Maple Street](/locations/summit/) two blocks from Summit train station.
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
-- Completed: hero, what-makes-us-different, services-overview, testimonials, cta.
-- Decisions: Used two sourced testimonials as written (J.T., R.M.). Linked only the service page that has a route (sports injury); the other three services have no route and carry no link. Left BPPV out of the vestibular paragraph because the records give no plain-word explanation. Voice follows brand/voice.md: plain, short, no guarantees. No voice-of-customer quotes used, since none describe Hollow Brook.
-- Open: Post-surgical, pelvic floor and vestibular services have no page route to link.
+- Completed: hero, what-makes-us-different, services-overview, testimonials, cta
+- Decisions: Plain, short sentences per the approved voice description. Customer research shaped the focus on one therapist and no aides. No research quote is used as a review. One assigned review exists, so one is quoted.
+- Open:
+  - `services/categories.md` is not on source_paths. "Each service the clinic offers" is covered only as far as the team record supports (orthopaedics, sports, pelvic floor, vestibular). Confirm the full service list.
+  - Post-surgical rehabilitation and balance therapy appear as offers only in the research scope snapshot, which is not a business record. Post-surgical rehabilitation is not named.
+  - The assigned R.S. review conflicts with `voc/research.md`, which says no client reviews or public listing exist. Verify the review is real before publishing.
+  - `business/info.md` marks the business as an invented test fixture: never publish.

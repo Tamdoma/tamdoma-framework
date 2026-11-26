@@ -5,8 +5,6 @@ route: "/services/teeth-cleaning/"
 ---
 
 <!-- section: hero -->
-# Teeth Cleaning in Summit, NJ
-
 A cleaning that does not hurt and does not rush you.
 
 [Book a cleaning](/contact/)

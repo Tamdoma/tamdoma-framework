@@ -4,37 +4,35 @@ result: DONE
 status: success
 coverage: complete
 units: []
-research_decision: reuse
-reason: "voc/research.md scope matches the business folder: same offer (four services, one-on-one full-hour PT), same audience (goals/audience.md), same market (Summit plus New Providence, Chatham, Berkeley Heights, Madison). refresh not set."
-check_result: usable
-facts_decision: reuse
-facts_reason: "Current places from locations/summit/geo-areas.md (Summit, New Providence, Chatham, Berkeley Heights, Madison, all location summit) match facts/local.md scope.places by place and location. refresh not set."
-facts_calls: 0
-facts_started: "2026-11-24T21:23:14+01:00"
-facts_finished: "2026-11-24T21:23:14+01:00"
-inventory: []
 local_plans:
   - discovery/gather-local-facts
+inventory: []
+research_decision: reuse
+reason: "Saved voc/research.md scope matches the current offer, audience and market from the business folder, and refresh is not true."
+voc_check_result: usable
+facts_decision: reuse
+facts_reason: "Saved facts/local.md scope.places (Summit, New Providence, Chatham, Berkeley Heights, Madison, all location summit) match the current locations/summit/geo-areas.md rows, and refresh is not true."
+facts_calls: 0
+facts_started: "2026-11-26T00:13:02Z"
+facts_finished: "2026-11-26T00:13:02Z"
 ---
 
-# write-research-voc: Hollow Brook Physical Therapy (route local, s2)
+# write-research-voc: Hollow Brook Physical Therapy, route local, second run
 
 ## VOC pass
 
-Decision `reuse`. The saved scope matches the current offer, audience and market, and `refresh` is not true. `discovery/gather-quotes` and `finalize/save-research` were skipped. Nothing under the business folder was written.
+Decision `reuse`. The current scope built from `business/info.md`, `services/`, `goals/audience.md` and `locations/summit/geo-areas.md` matches the saved `scope` in `/.spec/shared/business/voc/research.md`: same offer (one-on-one outpatient PT across four services), same audience (adults 35-75 in Summit and nearby towns), same market (Summit, NJ and New Providence, Chatham, Berkeley Heights, Madison). `refresh` was not set.
 
-Sources tried: none this run. The saved file lists 18 sources from the 2026-11-24 build.
+`discovery/gather-quotes` and `finalize/save-research` were skipped. Nothing was written under the business folder.
 
-Check result on the saved `voc/research.md`: `usable`.
+Check result on the saved file: `usable` (21 entries). Sources tried are those recorded in the saved file's `sources_tried` from the build run. No new sources were searched in this run.
 
 ## Facts pass
 
-Decision `reuse`. Five current places match the saved `scope.places` by place and location. No outside reads were made. No draft was written and `finalize/save-local-facts` was skipped.
+Decision `reuse`. Current places from `locations/summit/geo-areas.md`: Summit, New Providence, Chatham, Berkeley Heights, Madison, all location `summit`. They match the saved `scope.places` by place and location.
 
-Check on the saved `facts/local.md`: exit 0, `usable`, no `NO_AREA_FACTS` lines.
+No draft was written and `finalize/save-local-facts` was skipped. `check-local-facts.ts` on the saved file printed `usable` with no `NO_AREA_FACTS` lines.
 
-Conflicts in the saved file: Chatham, borough incorporation year (owner 1927, Wikipedia March 1, 1897).
+Listed conflict, not researched again: Chatham borough incorporation date. Owner folder says 1927, Wikipedia says March 1, 1897. The owner's folder was not edited.
 
-## Reply lines
-
-OWNER_CONFLICT Chatham borough incorporation year
+No outside reads, no browser pages opened.

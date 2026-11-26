@@ -1,199 +1,170 @@
 ---
-built: 2026-11-24
+built: 2026-11-26
 route: local
 scope:
   places:
     - place: Union County
       location: null
-      source_path: business/info.md
-      folder_text: home base, most post-surgical home visits
+      source_path: .spec/shared/business/business/info.md
+      folder_text: "home base, most post-surgical home visits"
     - place: Morris County
       location: null
-      source_path: business/info.md
-      folder_text: runners and new mothers
+      source_path: .spec/shared/business/business/info.md
+      folder_text: "runners and new mothers"
 sources_tried:
-  - { place: Union County, source: Wikipedia, url: 'https://en.wikipedia.org/wiki/Union_County,_New_Jersey', result: found, reason: 'Formation date, geography, 2020 population; lists Summit among county municipalities, matching the owner''s home base' }
-  - { place: Union County, source: web search (Watchung Reservation acreage), url: 'WebSearch query: Watchung Reservation Union County parks acres Trailside Nature Center official', result: found, reason: 'County pages give different acreage (2,065, 2,142, nearly 2,200); Wikipedia gives 1,945. The official Trailside page figure is used' }
-  - { place: Union County, source: Union County Trailside Nature & Science Center (official), url: 'https://ucnj.org/trailside', result: found, reason: 'Official county description of Trailside and Watchung Reservation' }
-  - { place: Morris County, source: Wikipedia, url: 'https://en.wikipedia.org/wiki/Morris_County,_New_Jersey', result: found, reason: 'Formation, naming, geography, income and 2020 population' }
-  - { place: Morris County, source: National Park Service (Morristown NHP home), url: 'https://www.nps.gov/morr/index.htm', result: found, reason: 'Park description; history page used for the full sentence' }
-  - { place: Morris County, source: National Park Service (Morristown NHP history and culture), url: 'https://www.nps.gov/morr/learn/historyculture/index.htm', result: found, reason: 'Official statement of the 1779-80 winter encampment' }
-  - { place: Morris County, source: Morris County Park Commission (Patriots' Path), url: 'https://www.morrisparks.net/parks/patriots-path/', result: found, reason: 'Official trail network description' }
+  - { place: Union County, source: Wikipedia - Union County, New Jersey, url: "https://en.wikipedia.org/wiki/Union_County,_New_Jersey", result: found, reason: "County history, terrain, parks and Summit rail-trail facts; Summit is listed as a Union County city, matching the owner's Summit home base." }
+  - { place: Union County, source: Wikipedia - Watchung Reservation, url: "https://en.wikipedia.org/wiki/Watchung_Reservation", result: found, reason: "Largest Union County nature reserve, partly within Summit." }
+  - { place: Morris County, source: Wikipedia - Morris County, New Jersey, url: "https://en.wikipedia.org/wiki/Morris_County,_New_Jersey", result: found, reason: "Revolutionary War history, lakes, municipalities and housing facts." }
+  - { place: Morris County, source: Wikipedia - Morristown National Historical Park, url: "https://en.wikipedia.org/wiki/Morristown_National_Historical_Park", result: found, reason: "First National Historical Park, in Morristown." }
 conflicts: []
 entries:
   - id: union-county-01
     place: Union County
     type: history
-    statement: Union County was formed on March 19, 1857, from parts of Essex County.
-    excerpt: Union County was formed on March 19, 1857, from portions of Essex County.
-    context: Wikipedia, Union County, New Jersey, History section
-    url: 'https://en.wikipedia.org/wiki/Union_County,_New_Jersey'
-    retrieved: 2026-11-24
-    subject: county formation
+    statement: "Union County was formed in 1857 from parts of Essex County and was the last of New Jersey's 21 counties to be created."
+    excerpt: "Union County was formed on March 19, 1857, from portions of Essex County; it was the last of New Jersey's 21 counties to be established."
+    context: "Wikipedia, Union County, New Jersey, History section"
+    url: "https://en.wikipedia.org/wiki/Union_County,_New_Jersey"
+    retrieved: 2026-11-26
+    subject: county founding
     qualifications:
       place: Union County, New Jersey
-      time: '1857'
+      time: "1857"
   - id: union-county-02
     place: Union County
     type: geography
-    statement: The Watchung Mountains cross the northwestern corner of Union County, the only part of the county with significant relief.
-    excerpt: Only in the northwestern corner does any significant relief appear as the Watchung Mountains cross the county.
-    context: Wikipedia, Union County, New Jersey, Geography section
-    url: 'https://en.wikipedia.org/wiki/Union_County,_New_Jersey'
-    retrieved: 2026-11-24
-    subject: Watchung Mountains
+    statement: "Most of Union County is flat, and only its northwestern corner has real hills where the Watchung Mountains cross it."
+    excerpt: "Only in the northwestern corner does any significant relief appear as the Watchung Mountains cross the county."
+    context: "Wikipedia, Union County, New Jersey, Geography section"
+    url: "https://en.wikipedia.org/wiki/Union_County,_New_Jersey"
+    retrieved: 2026-11-26
+    subject: terrain
     qualifications:
       place: northwestern Union County
       time: current
   - id: union-county-03
     place: Union County
     type: landmark
-    statement: Trailside Nature & Science Center, the county's environmental education center, is in the Watchung Reservation.
-    excerpt: Trailside Nature & Science Center is Union County’s Environmental Education Center, located in the Watchung Reservation
-    context: Union County official site, Trailside Nature & Science Center page
-    url: 'https://ucnj.org/trailside'
-    retrieved: 2026-11-24
-    subject: Trailside Nature & Science Center
+    statement: "Watchung Reservation is the largest nature reserve in Union County."
+    excerpt: "Watchung Reservation is the largest nature reserve in Union County, New Jersey, United States."
+    context: "Wikipedia, Watchung Reservation, lead section"
+    url: "https://en.wikipedia.org/wiki/Watchung_Reservation"
+    retrieved: 2026-11-26
+    subject: Watchung Reservation
     qualifications:
-      place: Watchung Reservation, Union County
+      place: Union County, New Jersey
       time: current
   - id: union-county-04
     place: Union County
-    type: geography
-    statement: The county describes the Watchung Reservation as a 2,065-acre preserve with woodlands, lakes and more than 13 miles of hiking trails.
-    excerpt: a 2,065-acre preserve containing woodlands, fields, lakes, streams and more than 13 miles of hiking trails.
-    context: Union County official site, Trailside Nature & Science Center page, describing the Watchung Reservation
-    url: 'https://ucnj.org/trailside'
-    retrieved: 2026-11-24
-    subject: Watchung Reservation
+    type: landmark
+    statement: "Parts of Watchung Reservation lie in Summit, Mountainside, Berkeley Heights, Scotch Plains and Springfield."
+    excerpt: "Parts of the reservation lie within the city of Summit, the borough of Mountainside, and the townships of Berkeley Heights, Scotch Plains, and Springfield."
+    context: "Wikipedia, Watchung Reservation, lead section"
+    url: "https://en.wikipedia.org/wiki/Watchung_Reservation"
+    retrieved: 2026-11-26
+    subject: Watchung Reservation location
     qualifications:
-      place: Watchung Reservation, Union County
-      time: current (other county pages give different acreage)
+      place: Summit, Mountainside, Berkeley Heights, Scotch Plains and Springfield
+      time: current
   - id: union-county-05
     place: Union County
-    type: market
-    statement: Union County had 575,345 residents at the 2020 census.
-    excerpt: As of the 2020 census, the county had a population of 575,345.
-    context: Wikipedia, Union County, New Jersey, Demographics, 2020 census
-    url: 'https://en.wikipedia.org/wiki/Union_County,_New_Jersey'
-    retrieved: 2026-11-24
-    subject: population
+    type: community
+    statement: "The Rahway River Parkway is a greenway of parkland along the Rahway River and its tributaries."
+    excerpt: "The Rahway River Parkway is a greenway of parkland that hugs the Rahway River and its tributaries, such as Nomahegan Brook."
+    context: "Wikipedia, Union County, New Jersey, Parks section, Rahway River Parkway"
+    url: "https://en.wikipedia.org/wiki/Union_County,_New_Jersey"
+    retrieved: 2026-11-26
+    subject: Rahway River Parkway
     qualifications:
       place: Union County, New Jersey
-      time: '2020'
+      time: current
+  - id: union-county-06
+    place: Union County
+    type: community
+    statement: "Summit and the Summit Park Line Foundation are working to turn the rail line from Morris Avenue to Briant Park into a rail trail of about one mile."
+    excerpt: "The City of Summit and the Summit Park Line Foundation are working on turning the line from Morris Avenue to Briant Park in Summit into a rail trail that will be approximately one mile long."
+    context: "Wikipedia, Union County, New Jersey, Transportation section, rail trails"
+    url: "https://en.wikipedia.org/wiki/Union_County,_New_Jersey"
+    retrieved: 2026-11-26
+    subject: Summit Park Line rail trail
+    qualifications:
+      place: Summit, New Jersey
+      time: "undated on the page; planned project as of retrieval"
   - id: morris-county-01
     place: Morris County
     type: history
-    statement: Morris County was created in 1739 from parts of Hunterdon County.
-    excerpt: Morris County was created on March 15, 1739 [O.S. 1738], from portions of Hunterdon County.
-    context: Wikipedia, Morris County, New Jersey, History, Dutch and English colonization
-    url: 'https://en.wikipedia.org/wiki/Morris_County,_New_Jersey'
-    retrieved: 2026-11-24
-    subject: county formation
+    statement: "Morris County held Continental Army winter camps in 1777 and at Jockey Hollow in the very cold winter of 1779-80."
+    excerpt: "The county was the site of the winter camp of the Continental Army after the Battles of Trenton and Princeton during the winter of 1777, as well as another winter camp at Jockey Hollow during an extremely cold winter of 1779–80."
+    context: "Wikipedia, Morris County, New Jersey, History section, American Revolution"
+    url: "https://en.wikipedia.org/wiki/Morris_County,_New_Jersey"
+    retrieved: 2026-11-26
+    subject: Revolutionary War winter camps
     qualifications:
       place: Morris County, New Jersey
-      time: '1739'
+      time: "1777 and 1779-80"
   - id: morris-county-02
     place: Morris County
-    type: history
-    statement: Morris County is named after Colonel Lewis Morris, governor of New Jersey in 1738-39.
-    excerpt: Morris County was named after Colonel Lewis Morris, governor of New Jersey in 1738–39, the year the county was named.
-    context: Wikipedia, Morris County, New Jersey, History, Etymology
-    url: 'https://en.wikipedia.org/wiki/Morris_County,_New_Jersey'
-    retrieved: 2026-11-24
-    subject: county name
-    qualifications:
-      place: Morris County, New Jersey
-      time: 1738-39
-  - id: morris-county-03
-    place: Morris County
     type: landmark
-    statement: Morristown National Historical Park is the site of the Continental Army's 1779-80 winter encampment under George Washington.
-    excerpt: the site of the 1779-80 winter encampment of the Continental Army under General George Washington.
-    context: National Park Service, Morristown National Historical Park, History and Culture page
-    url: 'https://www.nps.gov/morr/learn/historyculture/index.htm'
-    retrieved: 2026-11-24
+    statement: "Morristown National Historical Park, established in 1933, was the country's first National Historical Park."
+    excerpt: "With its establishment on March 2, 1933, Morristown became the country's first National Historical Park."
+    context: "Wikipedia, Morristown National Historical Park, lead section"
+    url: "https://en.wikipedia.org/wiki/Morristown_National_Historical_Park"
+    retrieved: 2026-11-26
     subject: Morristown National Historical Park
     qualifications:
-      place: Morristown, Morris County
-      time: 1779-80 encampment, park current
+      place: Morristown and Harding Township, Morris County
+      time: "established 1933"
+  - id: morris-county-03
+    place: Morris County
+    type: geography
+    statement: "Morris County has several large lakes, including Lake Hopatcong, the largest lake in New Jersey."
+    excerpt: "There are several large lakes in Morris County; among them are the state's largest lake, Lake Hopatcong, Budd Lake, Lake Parsippany, and the Boonton Reservoir, also known as the Jersey City Reservoir."
+    context: "Wikipedia, Morris County, New Jersey, Geography section"
+    url: "https://en.wikipedia.org/wiki/Morris_County,_New_Jersey"
+    retrieved: 2026-11-26
+    subject: lakes
+    qualifications:
+      place: Morris County, New Jersey
+      time: current
   - id: morris-county-04
     place: Morris County
     type: geography
-    statement: Lake Hopatcong, the largest lake in New Jersey, is in Morris County.
-    excerpt: among them are the state's largest lake, Lake Hopatcong
-    context: Wikipedia, Morris County, New Jersey, Geography and geology section
-    url: 'https://en.wikipedia.org/wiki/Morris_County,_New_Jersey'
-    retrieved: 2026-11-24
-    subject: Lake Hopatcong
+    statement: "Morris County has 39 municipalities, many of them commuter towns, and no large cities."
+    excerpt: "Morris County is part of the New York metropolitan area and is divided into 39 municipalities, with many commuter towns but no large cities."
+    context: "Wikipedia, Morris County, New Jersey, lead section"
+    url: "https://en.wikipedia.org/wiki/Morris_County,_New_Jersey"
+    retrieved: 2026-11-26
+    subject: municipalities
     qualifications:
       place: Morris County, New Jersey
       time: current
   - id: morris-county-05
     place: Morris County
-    type: geography
-    statement: The highest point in Morris County is 1,395 feet above sea level.
-    excerpt: The highest point is at 1,395 feet (425 m) above sea level
-    context: Wikipedia, Morris County, New Jersey, Geography and geology section
-    url: 'https://en.wikipedia.org/wiki/Morris_County,_New_Jersey'
-    retrieved: 2026-11-24
-    subject: highest point
-    qualifications:
-      place: Morris County, New Jersey
-      time: current
-  - id: morris-county-06
-    place: Morris County
     type: market
-    statement: In 2021 Morris County had a per capita personal income of $61,915, the highest in New Jersey.
-    excerpt: In 2021, the county had a per capita personal income of $61,915,
-    context: Wikipedia, Morris County, New Jersey, lead section
-    url: 'https://en.wikipedia.org/wiki/Morris_County,_New_Jersey'
-    retrieved: 2026-11-24
-    subject: per capita income
+    statement: "In 2018 the median house price in Morris County was $469,900, second highest in New Jersey after Bergen County."
+    excerpt: "In 2018, the median house price in Morris County was $469,900, the second highest in the state behind Bergen County (with a median home price of $476,200)."
+    context: "Wikipedia, Morris County, New Jersey, Economy section"
+    url: "https://en.wikipedia.org/wiki/Morris_County,_New_Jersey"
+    retrieved: 2026-11-26
+    subject: median house price
     qualifications:
       place: Morris County, New Jersey
-      time: '2021'
-  - id: morris-county-07
-    place: Morris County
-    type: community
-    statement: Patriots' Path is a Morris County trail network with more than 70 miles of hiking, cycling and riding trails.
-    excerpt: more than 70 miles of hiking, cycling, and riding trails
-    context: Morris County Park Commission, Patriots' Path page
-    url: 'https://www.morrisparks.net/parks/patriots-path/'
-    retrieved: 2026-11-24
-    subject: Patriots' Path
-    qualifications:
-      place: Morris County and neighbouring counties
-      time: current
-  - id: morris-county-08
-    place: Morris County
-    type: market
-    statement: Morris County had 509,285 residents at the 2020 census.
-    excerpt: As of the 2020 census, the county had 509,285 people, 188,496 households, and 129,707 families.
-    context: Wikipedia, Morris County, New Jersey, Demographics, 2020 census
-    url: 'https://en.wikipedia.org/wiki/Morris_County,_New_Jersey'
-    retrieved: 2026-11-24
-    subject: population
-    qualifications:
-      place: Morris County, New Jersey
-      time: '2020'
+      time: "2018"
 ---
 
-## Union County
+# Local facts: Hollow Brook Physical Therapy service areas
 
-- Union County was formed on March 19, 1857, from parts of Essex County.
-- The Watchung Mountains cross the northwestern corner of the county.
-- Trailside Nature & Science Center is in the Watchung Reservation.
-- The county describes the Watchung Reservation as a 2,065-acre preserve with more than 13 miles of hiking trails.
-- Union County had 575,345 residents at the 2020 census.
+## Union County
+- Union County was formed in 1857 from parts of Essex County and was the last of New Jersey's 21 counties to be created.
+- Most of Union County is flat, and only its northwestern corner has real hills where the Watchung Mountains cross it.
+- Watchung Reservation is the largest nature reserve in Union County.
+- Parts of Watchung Reservation lie in Summit, Mountainside, Berkeley Heights, Scotch Plains and Springfield.
+- The Rahway River Parkway is a greenway of parkland along the Rahway River and its tributaries.
+- Summit and the Summit Park Line Foundation are working to turn the rail line from Morris Avenue to Briant Park into a rail trail of about one mile.
 
 ## Morris County
-
-- Morris County was created in 1739 from parts of Hunterdon County.
-- It is named after Colonel Lewis Morris, governor of New Jersey in 1738-39.
-- Morristown National Historical Park is the site of the Continental Army's 1779-80 winter encampment.
-- Lake Hopatcong, the state's largest lake, is in the county.
-- The highest point is 1,395 feet above sea level.
-- In 2021 the county had the highest per capita personal income in New Jersey ($61,915).
-- Patriots' Path offers more than 70 miles of hiking, cycling and riding trails.
-- Morris County had 509,285 residents at the 2020 census.
+- Morris County held Continental Army winter camps in 1777 and at Jockey Hollow in the very cold winter of 1779-80.
+- Morristown National Historical Park, established in 1933, was the country's first National Historical Park.
+- Morris County has several large lakes, including Lake Hopatcong, the largest lake in New Jersey.
+- Morris County has 39 municipalities, many of them commuter towns, and no large cities.
+- In 2018 the median house price in Morris County was $469,900, second highest in New Jersey after Bergen County.

@@ -67,18 +67,17 @@ Writes the homepage. Produces one markdown file with one section per `inputs.sec
 | File | Purpose |
 |------|---------|
 | Unit spec YAML at `work.items[].spec_path` (batch) or `unit_spec_path` input (direct) | All page data |
-| `source_paths` entries (`inputs.voice.sources`, then `inputs.voc.research_path`) | Voice sources, then customer-words research, read whole and in order |
+| Every `source_paths` entry (`inputs.voice.sources`, then `inputs.voc.research_path`, then the record files) | Voice sources, customer-words research, then the business records this unit's facts live in, read whole and in order |
 | Run manifest (direct dispatch only) | Status tracking |
 
 ### Forbidden Reads
 
 | File | If You Need This Data... |
 |------|--------------------------|
-| Business info files | It should be in `inputs.business.*` |
-| IA deliverable | It should be in `inputs.services`, `inputs.internal_links` |
-| meta-mapping.md | It should be in `inputs.seo.*` |
-| Other business-folder files | Facts should be in the spec; voice arrives through `source_paths` |
-| Team overview | It should be in `inputs.team.*` |
+| Business info files | They are on the unit's `source_paths` list when prep put them there; read the record, never the folder |
+| IA deliverable | It should be in `inputs.internal_links` |
+| meta-mapping.md | SEO data lives in the SEO plan; specs carry no SEO keys and the build reads the plan |
+| Business-folder files outside the unit's `source_paths` entries | Records the writer needs are on the unit's `source_paths` list; anything missing is a prep defect, name it under Open |
 
 ### Failure Mode
 
@@ -90,20 +89,13 @@ If required data is missing: update manifest `status: failed`, `reason: "Missing
 
 **From Unit Spec (all required unless noted):**
 - `unit_id`: "homepage"
-- `inputs.seo.title`: SEO title
-- `inputs.seo.description`: Meta description (used when present)
-- `inputs.business.name`: Business name
-- `inputs.business.usps`: Unique selling points (used when present)
-- `inputs.team.people`: Approved team names, aliases, credentials, affiliations, and roles (used when present)
-- `inputs.seo.h1`: Hero H1 (meta-mapping)
 - `inputs.sections`: Ordered section ids (from wireframes)
 - `inputs.page_brief`: Stem blocks, prohibited topics and prohibited sections
 - `sections.<id>.brief`: Per-section brief (`required_topics`, `resolution_brief`, `word_ceiling`, optional `heading_directive`)
 - `inputs.primary_location`: Primary service area (used when present)
-- `inputs.services`: All services offered (optional)
 - `inputs.internal_links`: Links to service and location pages
-- `inputs.value_proposition`: Core value proposition (optional)
 - `inputs.voice`: Voice sources (`sources`, `neutral_draft_approval`)
+- `inputs.record_paths`: Business-record files the writer reads whole through `source_paths`; facts come from these records, never from spec copies
 
 ## Process
 
@@ -142,5 +134,4 @@ Write to `[output_path]/core-pages/homepage.md`. Set status to `complete` (direc
 
 ## Validation
 
-- [ ] H1 equals `inputs.seo.h1` verbatim
 - [ ] One section per `inputs.sections` id, in order

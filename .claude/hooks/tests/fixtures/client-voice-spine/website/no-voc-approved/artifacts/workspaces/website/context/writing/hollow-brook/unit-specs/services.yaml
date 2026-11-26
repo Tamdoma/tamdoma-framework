@@ -1,0 +1,77 @@
+unit_id: services
+unit_type: custom-page
+content_origin: authored
+prep_run: website-no-voc-approved-prep-001
+output_relpath: custom-pages/services.md
+route: /services/
+inputs:
+  voice:
+    sources:
+      - /.spec/shared/business/brand/voice.md
+    neutral_draft_approval: null
+  voc:
+    research_path: null
+    no_customer_words_approval: operator, 2026-11-25, approved drafting without customer words for the website fixture run
+  record_paths:
+    - /.spec/shared/business/business/info.md
+    - /.spec/shared/business/team/overview.md
+    - /.spec/shared/business/locations/summit/info.md
+  internal_links:
+    - to_route: /new-patients/
+      anchor_text: what to expect as a new patient
+    - to_route: /contact/
+      anchor_text: book a one-on-one visit
+  page_title: Services
+  has_child_pages: true
+  target_word_count: null
+  sections:
+    - hero
+    - intro
+    - overview
+    - body
+    - cta
+  page_brief:
+    stem: services
+    blocks: []
+    prohibited_topics: []
+    prohibited_sections: []
+  reviews: []
+source:
+  path: /.temp/website-inputs/ia/ia.md
+  section: 'Page Hierarchy: Services'
+  notes: null
+status: pending
+reason: null
+batch:
+  batch_id: 1
+  sequence: 1
+sections:
+  hero:
+    brief:
+      required_topics: []
+      resolution_brief: Say what physical therapy services the clinic provides in Summit.
+      word_ceiling: 70
+  intro:
+    brief:
+      required_topics: []
+      resolution_brief: Frame the services as one-on-one care from evaluation through discharge.
+      word_ceiling: 120
+  overview:
+    brief:
+      required_topics:
+        - topic: Service categories
+          source:
+            kind: client_fact
+            ref: services/categories.md
+      resolution_brief: Frame the service pages without listing them; composition owns the child listing.
+      word_ceiling: 100
+  body:
+    brief:
+      required_topics: []
+      resolution_brief: Say how a patient chooses the right service and what the first visit covers.
+      word_ceiling: 180
+  cta:
+    brief:
+      required_topics: []
+      resolution_brief: Close with how to book a one-on-one visit.
+      word_ceiling: 60

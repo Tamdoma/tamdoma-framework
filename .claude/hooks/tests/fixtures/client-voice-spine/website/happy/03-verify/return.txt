@@ -1,7 +1,8 @@
 PASS
-coverage_basis: scope=census; surface=every required IA/wireframe section in 6 unit specs, every manifest page checked by check-writing-pages.ts, and every person/credential/affiliation surface on the 6 pages and their unit specs; renditions=written markdown deliverables, unit-spec YAML, business evidence records
-- [check-writing-pages.ts] It printed `{"findings":[]}` and exited 0 for all 6 manifest pages (homepage, sports-injury, summit, services, new-patients, contact).
-- [unit-specs/*.yaml `inputs.sections`] All 26 required sections are in the pages under `/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/`. Each has real copy and none is placeholder text.
-- [/.spec/shared/business/] Every name, credential and affiliation on the pages matches a business record. That covers Dana Kessler, Maya Ortiz, Sam Whitfield, Summit High School, the J.T. and R.M. testimonials, the address and the nearby towns. Each name a page uses is also in that page's spec. Some specs list names their page leaves out, such as Maya Ortiz on sports-injury and P.L. on homepage. That is unused information, not a conflict.
-- [repairs] `/.spec/workspaces/website/logs/testing/test-verify/website-happy-verify-001/repairs.json` was written with 0 units, next to `findings.json` (verdict `pass`).
-- [log] `/.spec/workspaces/website/logs/testing/test-verify/2026-11-17-hollow-brook-content-writing-verify.md` records `result: DONE` and `coverage: complete`.
+coverage_basis: scope=census; surface=every required wireframe section on all 6 manifest pages, every manifest page checked by check-writing-pages.ts and find-repeated-passages.ts, and every person/credential/affiliation surface on the writing and prep phases; renditions=written markdown deliverables, unit specs, business evidence records
+- [check-writing-pages.ts] Found no problems on any of the 6 pages (exit 0).
+- [find-repeated-passages.ts] Found no passages repeated across pages (exit 0).
+- [wireframes vs pages] All 26 required sections are present with real copy on homepage, services, sports-injury, summit, new-patients and contact.
+- [proper nouns] All 5 names on the pages match a business record: Dana Kessler, Maya Ortiz, Sam Whitfield, reviewer R.S. and Summit High School. The sources are `team/overview.md:3-5`, `customers/google-reviews-by-page.md:4` and `services/sports-injury.md:3`.
+- [repairs] Wrote `findings.json` with verdict pass. `emit` then wrote `repairs.json` with 0 units, both under `/.spec/workspaces/website/logs/testing/test-verify/website-happy-verify-001/`.
+- [log] `<consumer>/.spec/workspaces/website/logs/testing/test-verify/2026-11-25-hollow-brook-content-writing-verify.md`, with `result: DONE` and `coverage: complete`.

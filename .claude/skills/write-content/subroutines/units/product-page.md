@@ -75,7 +75,7 @@ Writes a single product page based on a pre-generated unit spec. Produces one ma
 | File | Purpose |
 |------|---------|
 | Unit spec YAML at `work.items[].spec_path` (batch) or `unit_spec_path` input (direct) | All page data |
-| `source_paths` entries (`inputs.voice.sources`, then `inputs.voc.research_path`) | Voice sources, then customer-words research, read whole and in order |
+| Every `source_paths` entry (`inputs.voice.sources`, then `inputs.voc.research_path`, then the record files) | Voice sources, customer-words research, then the business records this unit's facts live in, read whole and in order |
 | Run manifest (direct dispatch only) | Status tracking |
 | Existing artifact | Rewrites only |
 
@@ -84,9 +84,9 @@ Writes a single product page based on a pre-generated unit spec. Produces one ma
 | File | If You Need This Data... |
 |------|--------------------------|
 | IA deliverable | It should be in `inputs.internal_links` and `inputs.sections` |
-| meta-mapping.md | It should be in `inputs.seo.*` |
-| Product catalog | It should be in `inputs.product_*` fields |
-| Other business-folder files | Facts should be in the spec; voice arrives through `source_paths` |
+| meta-mapping.md | SEO data lives in the SEO plan; specs carry no SEO keys and the build reads the plan |
+| Product catalog | Read the product record at `inputs.product_record_path` instead |
+| Business-folder files outside the unit's `source_paths` entries | Records the writer needs are on the unit's `source_paths` list; anything missing is a prep defect, name it under Open |
 | Other unit specs | Cross-unit work belongs in Finalize phase |
 
 ### Failure Mode
@@ -110,29 +110,13 @@ This surfaces the problem to prep phase where it belongs.
 **From Unit Spec (all required unless noted):**
 - `unit_id`: Product slug
 - `route`: Route path
-- `inputs.seo.title`: SEO title (from meta-mapping)
-- `inputs.seo.h1`: Hero H1 (meta-mapping)
-- `inputs.seo.description`: Meta description (from meta-mapping) (used when present)
-- `inputs.seo.keywords`: Target keywords (used when present)
-- `inputs.business.name`: Brand/store name
 - `inputs.sections`: Ordered section ids (from wireframes)
 - `inputs.page_brief`: Stem blocks, prohibited topics and prohibited sections
 - `sections.<id>.brief`: Per-section brief (`required_topics`, `resolution_brief`, `word_ceiling`, optional `heading_directive`)
 - `inputs.internal_links`: Links to include (from IA)
-- `inputs.product_name`: Product name (render-ready display label)
-- `inputs.product_category`: Category the product belongs to (render-ready display label) (used when present)
-- `inputs.product_description_brief`: Short product description (used when present)
-- `inputs.product_features`: Feature list with benefits (used when present)
-- `inputs.product_specifications`: Technical specifications (dimensions, materials, weight, etc.) (used when present)
-- `inputs.product_price`: Price or price range (used when present)
-- `inputs.purchase_facts`: The record's sale quantity, storage and handling, and bundle fulfilment entries (verbatim)
-- `inputs.product_record_path`: Repo-rooted product record path (provenance only; the record is never read) (used when present)
-- `inputs.product_variants`: Variant options — color, size, etc. (optional)
-- `inputs.usage_instructions`: Usage or care instructions (optional)
-- `inputs.cross_sell`: Related products for cross-sell/upsell (optional)
-- `inputs.review_guidance`: Review integration notes (optional)
-- `inputs.schema_hints`: Additional structured data hints (optional)
+- `inputs.product_record_path`: Repo-rooted product record path; the writer reads this record whole through `source_paths` for product facts and purchase facts (required for product pages)
 - `inputs.voice`: Voice sources (`sources`, `neutral_draft_approval`)
+- `inputs.record_paths`: Business-record files the writer reads whole through `source_paths`; facts come from these records, never from spec copies
 
 **From Kit (pre-loaded):**
 - `kit/quickref.md`: Unit type map and quick checks
@@ -149,16 +133,12 @@ Read spec from `work.items[].spec_path` (batch) or `unit_spec_path` (direct). Ve
 **Required fields check:**
 ```yaml
 required:
-  - inputs.seo.title
-  - inputs.seo.h1
-  - inputs.business.name
   - inputs.voice
   - inputs.sections
   - sections.<id>.brief
   - inputs.page_brief
   - inputs.internal_links
-  - inputs.product_name
-  - inputs.purchase_facts
+  - inputs.product_record_path
 ```
 
 **If any required field is missing or null:**
@@ -182,12 +162,7 @@ Apply the files in `inputs.voice.sources` (the first entries of the unit's `sour
 
 Write the hero and every other section per `libraries/writer-brief.md` § 4, from `inputs.sections` and the section briefs, placing `inputs.internal_links` per § 7. This file adds no section and no heading.
 
-**Purchase-fact rule:** every `inputs.purchase_facts` entry with `state: known` MUST be stated in the page's visible copy before `<!-- METADATA -->`, in the writer's own words with the entry's `value` meaning preserved verbatim. The record text is the sanctioned statement of the fact; sentence framing and wording are the writer's. An entry with `state: not_applicable` is never surfaced as a copy claim.
-
-If `inputs.product_variants` is provided:
-- One canonical URL for the product
-- Variant selector guidance (color, size dropdowns)
-- Each variant shares the same page — no separate URLs
+**Purchase-fact rule:** every purchase-facts entry (`sale_quantity`, `storage_handling`, `bundle_fulfilment`) with `state: known` in the product record at `inputs.product_record_path` MUST be stated in the page's visible copy before `<!-- METADATA -->`, in the writer's own words with the entry's `value` meaning preserved verbatim. The record text is the sanctioned statement of the fact; sentence framing and wording are the writer's. An entry with `state: not_applicable` is never surfaced as a copy claim. Product facts (name, price, features, specifications, description material) likewise come from that record file, never from spec copies.
 
 ### Step 14b: Output Metadata Delimiter
 
@@ -210,7 +185,6 @@ Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard bo
 ### Step 17: Validate Output
 
 Run validation shortcuts:
-- [ ] H1 equals `inputs.seo.h1` verbatim
 - [ ] One section per `inputs.sections` id, in order
 
 ### Step 18: Write Output File

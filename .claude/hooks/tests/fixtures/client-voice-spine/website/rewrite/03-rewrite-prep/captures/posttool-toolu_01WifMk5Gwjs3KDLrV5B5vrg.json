@@ -1,0 +1,26 @@
+{
+  "session_id": "238b54b3-16ca-48d9-8077-ff988e0d44b0",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-2kNXGl-selected-page-rewrite-4awhXk-rewrite-sonnet-5-5-high-consumer/238b54b3-16ca-48d9-8077-ff988e0d44b0.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "a1984255-50d6-4c76-a4c4-6c9f1ccb7663",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-content",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/website-rewrite-prep-002.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "write-content",
+    "status": "forked",
+    "agentId": "ae91504ae7907a8ea",
+    "result": "DONE\nLog: /.spec/workspaces/website/logs/writing/write-content/2026-11-25-hollow-brook-rewrite-prep-rewrite.md",
+    "toolsUsedLine": "<tools-used-before-summary>Bash, Edit, Read, Write</tools-used-before-summary>"
+  },
+  "tool_use_id": "toolu_01WifMk5Gwjs3KDLrV5B5vrg",
+  "duration_ms": 64527
+}

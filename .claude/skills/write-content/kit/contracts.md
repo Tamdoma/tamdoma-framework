@@ -44,7 +44,7 @@ Do NOT make Read tool calls to these files. Their data should already be in the 
 | File | Why Forbidden | Where It Belongs |
 |------|---------------|------------------|
 | IA deliverable | Contains ALL pages; extract target page into spec | Prep phase |
-| meta-mapping.md | Contains ALL SEO data; extract target row into spec | Prep phase |
+| meta-mapping.md | SEO data lives in the SEO plan; specs carry no SEO keys and the build reads the plan | Prep phase |
 | Content research | Structure for page types; extract sections into spec | Prep phase |
 | Business-folder files outside `source_paths` | Facts are extracted into the spec; voice arrives through `source_paths` | Prep phase |
 | Other unit specs | Cross-unit data; handle in Finalize | Finalize phase |
@@ -69,11 +69,7 @@ output_relpath: string       # Required: relative output path
 route: string                # Required: final route
 
 inputs:
-  seo:                       # Required: from meta-mapping.md
-    title: string            # SEO title
-    description: string      # Meta description
-    keywords: [string]       # Target keywords
-    h1: string               # Hero H1, from the meta-mapping row (prep Step 5c)
+  record_paths: [string]     # Required: repo-rooted business-record files the writer reads whole; no copies of their facts appear in the spec (prep Step 2.5)
   voice:                     # Required: resolved by prep Step 0 (extract-unit-specs)
     sources: [string]        # Voice files in read order: approved-copy.md, then voice.md; [] only with an approval
     neutral_draft_approval: string | null  # Operator approval for a neutral draft, copied from the handoff
@@ -127,19 +123,10 @@ Canonical entity inventories that already live in IA navigation must not be dupl
 
 ```yaml
 inputs:
-  business:                  # Required: from business data
-    name: string
-    type: PLB | SAB
-    usps: [string]           # Unique selling points
   primary_service: string    # Render-ready display label for service pages
   primary_location: string   # Render-ready display label for location pages
   sibling_place:             # Town pages only (Prep Step 5c)
     parent_route: string     # The subject's full page
-  location_details:          # For location pages
-    address: string
-    phone: string
-    hours: string
-    services: [string]
   area_facts:                # Present only on area-using units (prep Step 5b)
     - origin: research       # A facts/local.md entry, copied whole (id, place, type, statement, qualifications, ...)
     - origin: folder         # No entry left: the owner's own text for the place
@@ -152,9 +139,6 @@ inputs:
 
 ```yaml
 inputs:
-  business:                  # Required: from business data
-    name: string
-    usps: [string]           # Unique selling points
   # Solution page fields
   solution_name: string      # Render-ready display label
   solution_category: string
@@ -196,25 +180,13 @@ inputs:
 
 ```yaml
 inputs:
-  business:                  # Required: from business data
-    name: string
   # Product page fields
-  product_name: string       # Render-ready display label
-  product_category: string   # Render-ready display label
-  product_description_brief: string
-  product_features: [string]
-  product_specifications: {} # Key-value pairs
-  product_price: string
-  purchase_facts:            # Verbatim from the product record: sale_quantity, storage_handling, bundle_fulfilment; each is {state: known, value, source} or {state: not_applicable, reason}
-  product_record_path: string # Repo-rooted record path, /.spec/shared/business/products/sample-products/[slug].md; provenance only
+  product_record_path: string # Repo-rooted record path, /.spec/shared/business/products/sample-products/[slug].md; the writer and reviewer read purchase facts and product facts from this file
   # Category page fields
-  category_name: string      # Render-ready display label
   category_hierarchy: [string] # [root, parent, current]
-  category_description_points: [string]
   # Buying guide fields
   guide_topic: string        # Render-ready display label
   target_audience: string
-  comparison_criteria: [string]
   top_picks:                 # Min 3
     - name: string
       route: string
@@ -226,52 +198,37 @@ inputs:
   products:                  # Structured product list
     - name: string
       route: string
-      key_features: [string]
-      specifications: {}
-      price: string
-      pros: [string]
-      cons: [string]
       best_for: string
-  comparison_criteria: [string]
   quick_verdict: string
   # Commerce functional fields
   page_function: string      # cart|checkout|account|wishlist|order
-  trust_signals: [string]
-  support_contact: string
 ```
 
-Prep failure: a product in scope with no record, or a record with an absent fact, writes the spec with `status: failed` and carries no `purchase_facts` (`PRODUCT_RECORD_MISSING` for the missing record, `PURCHASE_FACT_MISSING` for the absent fact).
+Prep failure: a product in scope with no record, or a record with an absent fact, writes the spec with `status: failed` and carries no `product_record_path` (`PRODUCT_RECORD_MISSING` for the missing record, `PURCHASE_FACT_MISSING` for the absent fact).
 
 #### For `unit_type: legal-page` (All scopes)
 
-Required inputs: `seo.title`, `seo.h1`, `business.name`, `business_address`, `contact_email`, `effective_date`, `sections`. Optional: `legal_source`, `legal_source_path`.
+Required inputs: `sections`, `record_paths`, `voice`, `voc`. Optional: `legal_source_path`, `privacy_context_path`.
 
 ```yaml
 inputs:
-  seo:
-    title: string            # Required
-    h1: string               # Required
-  business:
-    name: string             # Required
-  business_address: string   # Required
-  contact_email: string      # Required
-  effective_date: string     # Required
   sections: [string]         # Required
-  legal_source: string       # Optional: verbatim legal text, byte-identical to the source file
-  legal_source_path: string  # Optional: repo-rooted source path, provenance only
+  legal_source_path: string  # Optional: repo-rooted path of the verbatim legal source file, one record_paths entry when present; the writer copies the file byte-identical where the legal text goes
+  privacy_context_path: string  # Optional: repo-rooted path of the privacy-context record, one record_paths entry when present
 ```
+
+Business name, address, contact information and effective date come from the core record `business/info.md` (on `source_paths`); they are never spec copies.
 
 Prep failure: a whitespace-only legal source writes the spec with `status: failed` + `LEGAL_SOURCE_EMPTY` and both legal fields omitted.
 
 #### For `unit_type: custom-page` (All scopes)
 
-Required inputs: `seo.title`, `seo.description`, `seo.h1`, `business.name`, `page_title`, `has_child_pages`, `sections`, `internal_links`. `seo.keywords` is used when present, and `[]` or no key is valid. The unit follows `inputs.sections` and the section briefs like every other unit.
+Required inputs: `page_title`, `has_child_pages`, `sections`, `internal_links`, `record_paths`, `voice`, `voc`. The unit follows `inputs.sections` and the section briefs like every other unit.
 
 ```yaml
 inputs:
   page_title: string         # Required: render-ready display label
   has_child_pages: boolean   # Required: true when the IA places other pages under this route
-  offices: [{label, phone}]  # Optional: label from the office's locations/<name>/info.md title, phone from facts/gbp-profiles.yaml, absent without that record
 ```
 
 A `child-links` section lists its `section: child-links` rows from `inputs.internal_links`. Outside that section the writer never enumerates child pages (`CANONICAL_SOURCE_VIOLATION` applies at spec level), and `has_child_pages` controls overview framing copy only.
@@ -300,13 +257,9 @@ Render-eligible values MUST NOT begin with authoring labels. The data source for
 
 Disclaimer placement: legal, privacy, or compliance copy (privacy-policy references, opt-out language, personal-information handling, written-permission notices) MUST NOT appear in narrative fields — never in `blocks[].content`, `items[].description`, card summaries, or paragraph arrays, and never as a parenthesized aside inside them. Its only sanctioned home is the optional `disclaimer` field on a role that declares it (`client-gallery`, `child-listing`) per `.claude/skills/_shared/schemas/section-shape-contract.ts` § Field-Type Purity. The build gate HALTs with `SECTION_DISCLAIMER_IN_NARRATIVE` on violations.
 
-Writers MUST use explicit display fields verbatim for primary entities: `inputs.primary_service`, `inputs.primary_location`, `solution_name`, `industry_name`, `customer_name`, `customer_industry`, `resource_topic`, `product_name`, `product_category`, `category_name`, `guide_topic`, and `comparison_category`. Deriving render-eligible strings from `route` or `unit_id` is forbidden. Title-casing a slug is forbidden as a derivation strategy for any render-eligible string.
+Writers MUST use explicit display fields verbatim for primary entities: `inputs.primary_service`, `inputs.primary_location`, `solution_name`, `industry_name`, `customer_name`, `customer_industry`, `resource_topic`, `guide_topic`, and `comparison_category`. Product and category display names come from the record files in `source_paths` as written there. Deriving render-eligible strings from `route` or `unit_id` is forbidden. Title-casing a slug is forbidden as a derivation strategy for any render-eligible string.
 
-Hero H1 canonical source: `inputs.seo.h1` (the meta-mapping H1) for every unit type.
-
-H1 hygiene: the hero H1 is the bare canonical entity or title string from its canonical source, never prefixed by category, service-family, eyebrow, breadcrumb, route-family, or section-label text. Labels live in their own fields (`eyebrow`, `category`, `serviceCategory`); duplicating a label into the H1 (`Commercial Cleaning — Office Cleaning`) is a defect even when the label is accurate.
-
-Hero display line: on a detail page whose approved design picks the small-H1 hero, the H1 above renders small and the first post-H1 paragraph is the display line, rendered as a large paragraph (optionally inside hgroup, never an H2). The hook paragraph is the display line, the value-proposition paragraph the supporting text, and the CTA line the button label when the design shows a button. The display line may be short and may contain keywords; it must be persuasive, never bland. A missing hook, value, or CTA line is reported as a named missing value; props never fill a missing writer line. A `hero-minimal` hero is exempt: it holds the H1 and only what its brief asks for, so a hook, value or CTA line missing there is absent by design and is not reported missing.
+Hero display line: on a detail page whose approved design picks the small-H1 hero, the H1 the build reads from the SEO plan renders small and the first hero paragraph is the display line, rendered as a large paragraph (optionally inside hgroup, never an H2). The hook paragraph is the display line, the value-proposition paragraph the supporting text, and the CTA line the button label when the design shows a button. The display line may be short and may contain keywords; it must be persuasive, never bland. A missing hook, value, or CTA line is reported as a named missing value; props never fill a missing writer line. A `hero-minimal` hero is exempt: it holds only what its brief asks for, so a hook, value or CTA line missing there is absent by design and is not reported missing. Writer pages carry no `#` H1 line anywhere: the H1 lives in the SEO plan and the build reads it from there.
 
 Prep enforces source quality in `prep/extract-unit-specs.md` Step 2.6d. If the IA source is slug-only or lacks a render-ready editorial display label for a primary-entity field, prep halts with `RENDER_READY_SOURCE_VIOLATION` instead of normalizing, title-casing, or stripping route particles.
 
@@ -337,7 +290,7 @@ Sections follow `libraries/writer-brief.md` § 4: one `<!-- section: {id} -->` m
 
 ### Heading Hierarchy
 
-- **H1** — Page title (one per page, inside the hero section)
+- **H1** — Page title, from the SEO plan at build time (writer pages carry no `#` line)
 - **H2** — Section headings (one per `<!-- section: -->` block)
 - **H3** — Content subheading blocks within a section (as many as content needs)
 - **H4** — Sub-points within an H3 block
@@ -477,14 +430,12 @@ Voice, customer words and approved text follow `libraries/writer-brief.md`.
 - Resource pages: pillar-spoke linking (pillar → all spokes, spoke → pillar)
 
 #### Legal Pages (All Scopes)
-- The H1 (`inputs.seo.h1`) in the hero section and the legal text in the remaining `inputs.sections` sections
-- Business name and address
-- Effective date
-- Contact information
+- The file at `inputs.legal_source_path` byte-identical in the `inputs.sections` sections after the hero
+- Business name and address, effective date, contact information — from the core record `business/info.md`
 
 #### Commerce Functional Pages (E-commerce)
 - **Cart**: empty cart message, line item labels, checkout CTA
-- **Checkout**: step labels, trust signals, security messaging
+- **Checkout**: step labels, security messaging
 - **Account**: welcome message, section labels
 - **Wishlist**: empty state, sharing prompt
 - **Order Tracking**: status labels, support info

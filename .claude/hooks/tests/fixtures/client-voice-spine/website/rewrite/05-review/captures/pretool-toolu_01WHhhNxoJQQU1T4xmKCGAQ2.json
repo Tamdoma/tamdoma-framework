@@ -1,0 +1,17 @@
+{
+  "session_id": "fa981010-bcdd-4766-9538-ac01b3edbf82",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-2kNXGl-selected-page-rewrite-4awhXk-rewrite-sonnet-5-5-high-consumer/fa981010-bcdd-4766-9538-ac01b3edbf82.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "db67ad61-e88f-4c71-8975-7de64f700136",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-review-copy",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/review-website-001.json"
+  },
+  "tool_use_id": "toolu_01WHhhNxoJQQU1T4xmKCGAQ2"
+}

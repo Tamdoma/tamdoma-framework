@@ -5,41 +5,6 @@ prep_run: website-rewrite-prep-001
 output_relpath: service-pages/post-surgical-rehab.md
 route: /services/post-surgical-rehab/
 inputs:
-  seo:
-    title: Post-Surgical Rehabilitation
-    description: Rehab after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery, following your surgeon's protocol.
-    keywords:
-      - post surgical rehab summit nj
-      - acl rehab summit
-      - joint replacement physical therapy
-    h1: Post-Surgical Rehabilitation in Summit
-  business:
-    name: Hollow Brook Physical Therapy
-    type: PLB
-    phone: (908) 555-0142
-    email: hello@hollowbrookpt.example
-    usps:
-      - Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running your exercises and no double-booking.
-      - You see the same therapist from evaluation to discharge.
-      - Most commercial plans are accepted. Self-pay is $145 per visit.
-  team:
-    people:
-      - display_name: Dana Kessler
-        credentials:
-          - PT
-          - DPT
-          - OCS
-        role: Owner
-        notes: Orthopaedics and sports. OCS is board-certified orthopaedic clinical specialist (business/info.md).
-      - display_name: Maya Ortiz
-        credentials:
-          - PT
-          - DPT
-        role: Physical therapist
-        notes: Pelvic floor and vestibular.
-      - display_name: Sam Whitfield
-        credentials: []
-        role: Front desk and insurance
   voice:
     sources:
       - /.spec/shared/business/brand/voice.md
@@ -47,31 +12,25 @@ inputs:
   voc:
     research_path: /.spec/shared/business/voc/research.md
     no_customer_words_approval: null
+  record_paths:
+    - /.spec/shared/business/business/info.md
+    - /.spec/shared/business/team/overview.md
+    - /.spec/shared/business/locations/summit/info.md
+    - /.spec/shared/business/services/post-surgical-rehab.md
   internal_links:
     - to_route: /locations/summit/
-      anchor_text: Our Summit clinic
+      anchor_text: our Summit clinic
     - to_route: /contact/
-      anchor_text: Contact us
+      anchor_text: book a one-on-one visit
   primary_service: Post-Surgical Rehabilitation
   primary_location: Summit
-  target_word_count: null
-  location_details:
-    address: 41 Maple Street, Suite 2, Summit, NJ 07901
-    phone: (908) 555-0142
-    hours: Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00
-  service_facts:
-    - service: Post-surgical rehabilitation
-      source_path: /.spec/shared/business/services/post-surgical-rehab.md
-      statements:
-        - Rehab after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery.
-        - Dana coordinates with the surgeon's protocol and sends progress notes after each re-evaluation.
-        - 'Typical plan: 2 visits per week for 8 to 12 weeks.'
   sections:
     - hero
     - service-intro
     - what-to-expect
     - faq
     - cta
+  target_word_count: null
   page_brief:
     stem: service
     blocks:
@@ -83,13 +42,13 @@ inputs:
         source: overrides.yaml#service.prohibited_topics
     prohibited_sections: []
   reviews: []
-source:
-  path: /.temp/website-inputs/rewrite/ia/ia.md
-  section: 'Page Hierarchy: Post-Surgical Rehabilitation | /services/post-surgical-rehab/ | SERVICE'
-  notes: null
-status: pending
-reason: null
 sections:
+  client-gallery:
+    headline: Post-Surgical Rehabilitation at our Summit clinic
+    subhead: A look at the clinic before you book a visit.
+    cta:
+      label: Book a one-on-one visit
+      href: /contact/
   hero:
     brief:
       required_topics: []
@@ -125,6 +84,12 @@ sections:
       required_topics: []
       resolution_brief: Close with how to book a one-on-one visit.
       word_ceiling: 60
+source:
+  path: /.temp/website-inputs/rewrite/ia/ia.md
+  section: 'Page Hierarchy: Post-Surgical Rehabilitation'
+  notes: null
 batch:
   batch_id: 1
   sequence: 3
+status: pending
+reason: null

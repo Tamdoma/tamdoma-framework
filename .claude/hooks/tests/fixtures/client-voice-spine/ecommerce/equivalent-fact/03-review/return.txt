@@ -1,31 +1,23 @@
-The review is finished. I made 10 edits across 3 of the 4 pages, and the structure check passes (exit 0).
+I reviewed all 4 pages and made 8 fixes, all on two pages. The structure check passes (exit 0). Camp-kitchen and camp-kit had no concrete defects and are untouched.
 
-**Edits**
-1. `category-pages/camp-kitchen.md`: I removed two passages that repeated hero lines ("three products / gear we cook on" and "each page names what ships").
-2. `product-pages/camp-kit.md`:
-   - "the table folds flat" became "the table folds". The product record only says the table folds to the length of the crate, not flat.
-   - "with a 15 kg load" became "Table load: 15 kg", because the old wording read as if the table ships loaded.
-   - "The frame ships in a second parcel" was on the page three times. I kept it in the hero and the spec table and removed the other two.
-   - I removed the extra "Back to Camp Kitchen" link. The CTA link to Camp Kitchen is still there.
-3. `product-pages/cooler-tote.md`:
-   - I removed the "How long ice lasts" block, which repeated the hero word for word.
-   - I removed the "base is rigid" sentence, which repeated the Rigid base feature block.
-   - I removed the extra "Back to Camp Kitchen" link.
-4. `product-pages/pantry-pack.md`: no edits. "24 pouches per case" means the same as the record's "case of 24 pouches", so it passes. Every required purchase fact (`state: known`) is present on all product pages.
+**Pantry Pack (7 edits):**
+1. Removed a customer quote that was shown as a "Customer review". It comes from the customer research file, and the brief says those quotes are never shown as this store's reviews. The spec also lists no reviews.
+2. Removed a stray category link in the description. That link belongs in the closing section, where it already is.
+3. Removed the "Add to Cart" button from the top section, because the closing section already has it.
+4. Removed two duplicate table rows: "Pouches per case" repeats "Sale unit", and "Price" repeats the price stated at the top and in the closing section.
+5. Rewrote the closing link line as a full sentence with the same links.
+6. Updated the writer's notes, which still said a quote was used.
 
-There are no approved-text conflicts. No page has approved markers, and `brand/approved-copy.md` does not exist ("Approved copy: none" in `voice.md`).
+The sale unit "24 pouches per case" means the same as the record's "case of 24 pouches", so I left it as written.
 
-**Open items for the owner** (logged in Handoff Notes)
-1. The cooler-tote page only partly answers the customer's question about leaving the tote in the car overnight. It says "Ice keeps overnight in a car in summer" and also "Store at 4-8 °C". The owner should confirm how those two facts fit together.
-2. The writer left out some lines that the product records do support. These are pantry-pack "nine meals for two people over four days", cooler-tote "two 2-litre bottles", and camp-kit "fits one plastic crate". The owner may want them back.
-3. No record says which part of the camp kit "the frame" is.
+**Cooler Tote (1 edit):** Removed the Liner, Base and Carry rows from the specs table, because the description already says the same things.
 
-```text
+**Left for the owner:**
+- The Pantry Pack record says "nine meals", but the sale unit is 24 pouches. These need to be reconciled before any meal count is used.
+- The Cooler Tote says "store at 4-8 °C" and also that ice keeps overnight in a car in summer. The writer flagged this, and it is still unresolved.
+- Some small style notes are in the log's Handoff Notes.
+
+There are no approved-text conflicts. No page has approved spans, and `brand/approved-copy.md` does not exist.
+
 DONE
-Log: /.spec/workspaces/website/logs/writing/write-review-copy/2026-10-18-granite-run-supply-content-writing-review.md
-```
-
-Files are in <consumer>/.spec/workspaces/website:
-- deliverables/writing/pages/granite-run-supply/ (the edited pages)
-- logs/writing/write-review-copy/2026-10-18-granite-run-supply-content-writing-review.md
-- logs/writing/write-review-copy/2026-10-18-granite-run-supply-content-writing-review.before.json
+Log: <consumer>/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-25-granite-run-supply-content-writing-review.md

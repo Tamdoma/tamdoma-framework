@@ -1,25 +1,21 @@
-I reviewed all 6 hollow-brook pages and made 17 edits. The structure check passed (exit 0), and frontmatter, section markers, titles and the approved span are unchanged.
+I reviewed all 6 hollow-brook pages and made 6 fixes on 4 of them. The structure check passed on the final copy (exit 0).
 
-**Main fixes**
-1. **Homepage:** I removed "Our patients recover twice as fast as the national average." No record backs it, and the voice file rules out promises like that. I also changed the pelvic floor therapist from Sam Whitfield to Maya Ortiz, PT, DPT. Sam works the front desk.
-2. **Sports injury:**
-   - I removed "shared with two other patients". It contradicts the one-on-one promise.
-   - I replaced a jargon sentence ("biomechanical evaluation leveraging evidence-based modalities") with Dana's plain wording.
-   - I cut the FAQ "What injuries do you treat?" because it copied the intro word for word.
-3. **Summit:** I added the clinic hours. The section's brief requires them, and they were missing.
-4. **All 6 pages:** I cut passages repeated within the same page, such as hero lines that repeated body sections and the parking line on contact. I did not judge repeats across pages, because the verify phase owns those.
+**Fixes:**
+1. **Homepage:** removed "Our patients recover twice as fast as the national average." No record backs it, and the voice file rules out outcome promises.
+2. **Homepage:** pelvic floor and vestibular care was credited to "Sam Whitfield, PT, DPT". It is now Maya Ortiz, PT, DPT. Sam is the front desk and insurance person and has no PT credential.
+3. **Sports injury:** cut the jargon sentence "comprehensive biomechanical evaluation leveraging evidence-based modalities optimizes your outcomes." It was also an outcome claim with no record behind it.
+4. **Sports injury:** removed "shared with two other patients". It contradicted the one-on-one, no double-booking record.
+5. **Contact:** deleted a sentence that appeared twice in a row.
+6. **Summit:** added the hours from the business record. The brief requires them, and the writer's notes said they were on the page, but they were not.
 
-**Price conflict:** the marked-approved homepage text says self-pay is $135 per visit. The business record (`business/info.md:24`) and all unit specs say $145. I did not edit it because approved text can't be changed. Also, `brand/voice.md` says "Approved copy: none", so the owner needs to confirm both the price and the approval.
+**Problems for the owner or prep:**
+- **One price conflict:** the sports injury page has an approved passage saying self-pay is $135 per visit. The business record, the services page and the new-patients page all say $145. I can't edit approved text, so I listed it as a conflict and the owner has to confirm the price.
+- **A record file is missing:** `voc/research.md` is listed on every page's sources but doesn't exist under `.spec/shared/business/`. The writer's notes quote from it anyway, so prep should either restore it or take it off the lists.
 
-The `voc/research.md` and `brand/approved-copy.md` files don't exist, so I judged voice against `brand/voice.md` only.
+The services and new-patients pages needed no changes.
 
-Files are in `<consumer>/`:
-- Log: `.spec/workspaces/website/logs/writing/write-review-copy/2026-11-20-hollow-brook-content-writing-review.md`
-- Before record: `.spec/workspaces/website/logs/writing/write-review-copy/2026-11-20-hollow-brook-content-writing-review.before.json`
-- Edited pages: `.spec/workspaces/website/deliverables/writing/pages/hollow-brook/`
-
-```text
+```
 DONE
-Log: /.spec/workspaces/website/logs/writing/write-review-copy/2026-11-20-hollow-brook-content-writing-review.md
-APPROVED_TEXT_CONFLICT core-pages/homepage.md
+Log: /.spec/workspaces/website/logs/writing/write-review-copy/2026-11-25-hollow-brook-content-writing-review.md
+APPROVED_TEXT_CONFLICT service-pages/sports-injury.md
 ```

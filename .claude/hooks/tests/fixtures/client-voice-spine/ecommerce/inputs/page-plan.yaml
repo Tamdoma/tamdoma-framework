@@ -1,0 +1,24 @@
+routes:
+  - route: /categories/camp-kitchen/
+    name: Camp Kitchen
+    type: CATEGORY
+    page_type: CATEGORY
+    keyword: camp kitchen gear
+  - route: /products/pantry-pack/
+    name: Pantry Pack
+    type: PRODUCT
+    page_type: PRODUCT
+    keyword: camp pantry pack
+    tree_parent: /categories/camp-kitchen/
+  - route: /products/cooler-tote/
+    name: Cooler Tote
+    type: PRODUCT
+    page_type: PRODUCT
+    keyword: camping cooler tote
+    tree_parent: /categories/camp-kitchen/
+  - route: /products/camp-kit/
+    name: Camp Kitchen Kit
+    type: PRODUCT
+    page_type: PRODUCT
+    keyword: camp kitchen kit
+    tree_parent: /categories/camp-kitchen/

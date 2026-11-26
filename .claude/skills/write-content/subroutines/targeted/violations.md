@@ -51,7 +51,7 @@ inputs:
 
 A repair unit whose `repair.kind` is `violations`. `repair.items` lists the flagged violations (rule and location); `path` is the existing artifact; `spec_path` is the unit spec; `output_path` is where the corrected artifact goes.
 
-1. Read the artifact at `path` and the unit spec at `spec_path`. Each `repair.items` entry names the flagged rule and its location.
+1. Read the artifact at `path` and the unit spec at `spec_path`. The `source_paths` on the work item, when present, are readable business records: read them whole when a flagged fix needs record facts. Each `repair.items` entry names the flagged rule and its location.
 2. Fix only the violations named in `repair.items`, editing only the flagged locations and following `libraries/writer-brief.md`.
 3. Change nothing else: no rewrites of unflagged content, no reflow, no manifest updates.
 4. Write the result to `output_path`.

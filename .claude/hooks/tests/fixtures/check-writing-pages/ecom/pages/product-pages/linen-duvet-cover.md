@@ -5,8 +5,6 @@ route: "/products/linen-duvet-cover/"
 ---
 
 <!-- section: hero -->
-# Washed Linen Duvet Cover
-
 Soft on the first night and softer after every wash.
 
 [Add to cart](/cart/)

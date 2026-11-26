@@ -1,72 +1,72 @@
 {
-  "pulledAtMs": 1791504000000,
-  "pulledAtIso": "2026-10-09T00:00:00.000Z",
-  "profile": "fixture",
-  "source": {
-    "apiBaseUrl": "https://lens.example.com"
+ "pulledAtMs": 1791504000000,
+ "pulledAtIso": "2026-10-09T00:00:00.000Z",
+ "profile": "fixture",
+ "source": {
+  "apiBaseUrl": "https://lens.example.com"
+ },
+ "project": {
+  "id": "proj-hollow-brook-fixture",
+  "name": "Hollow Brook Physical Therapy",
+  "primaryHost": "hollowbrookpt.example",
+  "openCount": 3,
+  "annotationsUpdatedAt": 1791503900000
+ },
+ "filters": {
+  "status": "open",
+  "url": null
+ },
+ "annotations": [
+  {
+   "id": "hb-a1",
+   "pageUrl": "https://hollowbrookpt.example/",
+   "pageTitle": "Physical Therapy in Summit, NJ",
+   "targetType": "text",
+   "target": {
+    "kind": "text",
+    "exact": "No aides running your exercises and no double-booking. You see the same therapist from evaluation to discharge.",
+    "prefix": "with a licensed physical therapist.",
+    "suffix": "Book a one-on-one visit"
+   },
+   "comment": "Replace this line with exactly: One-on-one physical therapy in Summit, with the same therapist from your first visit to your last.",
+   "status": "open",
+   "createdAt": 1791503800000,
+   "updatedAt": 1791503800000,
+   "resolvedAt": null
   },
-  "project": {
-    "id": "proj-hollow-brook-fixture",
-    "name": "Hollow Brook Physical Therapy",
-    "primaryHost": "hollowbrookpt.example",
-    "openCount": 3,
-    "annotationsUpdatedAt": 1791503900000
+  {
+   "id": "hb-a2",
+   "pageUrl": "https://hollowbrookpt.example/",
+   "pageTitle": "Physical Therapy in Summit, NJ",
+   "targetType": "text",
+   "target": {
+    "kind": "text",
+    "exact": "and only you",
+    "prefix": "A licensed physical therapist works with you, ",
+    "suffix": ", for all of it."
+   },
+   "comment": "Extend this phrase to exactly: and only you from start to finish",
+   "status": "open",
+   "createdAt": 1791503850000,
+   "updatedAt": 1791503850000,
+   "resolvedAt": null
   },
-  "filters": {
-    "status": "open",
-    "url": null
-  },
-  "annotations": [
-    {
-      "id": "hb-a1",
-      "pageUrl": "https://hollowbrookpt.example/",
-      "pageTitle": "Physical Therapy in Summit, NJ",
-      "targetType": "text",
-      "target": {
-        "kind": "text",
-        "exact": "You see the same therapist from evaluation to discharge, with no aides running your exercises and no double-booking.",
-        "prefix": "Recovering from surgery, an injury or dizziness in Summit? Every visit is one-on-one with a licensed physical therapist for the full hour.",
-        "suffix": "Book a one-on-one visit"
-      },
-      "comment": "Replace this line with exactly: One-on-one physical therapy in Summit, with the same therapist from your first visit to your last.",
-      "status": "open",
-      "createdAt": 1791503800000,
-      "updatedAt": 1791503800000,
-      "resolvedAt": null
-    },
-    {
-      "id": "hb-a2",
-      "pageUrl": "https://hollowbrookpt.example/",
-      "pageTitle": "Physical Therapy in Summit, NJ",
-      "targetType": "text",
-      "target": {
-        "kind": "text",
-        "exact": "self-pay is $145 per visit",
-        "prefix": "Most commercial plans are accepted, and ",
-        "suffix": ". Read what to expect at your first visit"
-      },
-      "comment": "Extend this line to exactly: self-pay is $145 per visit, including your first evaluation",
-      "status": "open",
-      "createdAt": 1791503850000,
-      "updatedAt": 1791503850000,
-      "resolvedAt": null
-    },
-    {
-      "id": "hb-a3",
-      "pageUrl": "https://hollowbrookpt.example/",
-      "pageTitle": "Physical Therapy in Summit, NJ",
-      "targetType": "text",
-      "target": {
-        "kind": "text",
-        "exact": "Physical therapy services in Summit",
-        "prefix": "before you come in.",
-        "suffix": "Post-surgical rehabilitation"
-      },
-      "comment": "Rename the four service headings in this section exactly: \"Post-surgical rehabilitation\" to \"Rehab after surgery\"; \"Sports injury rehabilitation\" to \"Sports and running injuries\"; \"Pelvic floor therapy\" to \"Pelvic health\"; \"Vestibular and balance therapy\" to \"Dizziness and balance\".",
-      "status": "open",
-      "createdAt": 1791503880000,
-      "updatedAt": 1791503880000,
-      "resolvedAt": null
-    }
-  ]
+  {
+   "id": "hb-a3",
+   "pageUrl": "https://hollowbrookpt.example/",
+   "pageTitle": "Physical Therapy in Summit, NJ",
+   "targetType": "text",
+   "target": {
+    "kind": "text",
+    "exact": "What we treat",
+    "prefix": "Getting back to the thing you love is the point.",
+    "suffix": "Hollow Brook offers outpatient physical therapy"
+   },
+   "comment": "Rename the three section headings on the page exactly: \"How a visit works here\" to \"What a visit looks like\"; \"What we treat\" to \"Physical therapy services\"; \"One therapist, start to finish\" to \"What a patient says\".",
+   "status": "open",
+   "createdAt": 1791503880000,
+   "updatedAt": 1791503880000,
+   "resolvedAt": null
+  }
+ ]
 }

@@ -4,76 +4,60 @@ content_origin: authored
 prep_run: ecommerce-prep-001
 output_relpath: product-pages/camp-kit.md
 route: /products/camp-kit/
-
 inputs:
-  seo:
-    title: "Camp Kitchen Kit"
-    description: "A two-burner stove, nesting cook set, folding prep table, utensil roll and dish tub in one order. The frame ships in a second parcel."
-    keywords: ["camp kitchen kit", "camping cook set", "camp stove bundle"]
-
-  business:
-    name: "Granite Run Supply"
-
   voice:
-    sources: ["/.spec/shared/business/brand/voice.md"]
+    sources:
+      - /.spec/shared/business/brand/voice.md
     neutral_draft_approval: null
-
   voc:
-    research_path: "/.spec/shared/business/voc/research.md"
+    research_path: /.spec/shared/business/voc/research.md
     no_customer_words_approval: null
-
-  sections:
-    - "product-title"
-    - "product-description"
-    - "specifications"
-    - "cta"
-
-  content_research: null
-
+  record_paths:
+    - /.spec/shared/business/business/info.md
+    - /.spec/shared/business/products/sample-products/camp-kit.md
   internal_links:
-    - to_route: "/categories/camp-kitchen/"
-      anchor_text: "Camp Kitchen"
-
-  purchase_facts:
-    sale_quantity:
-      state: known
-      value: "one kit per order"
-      source: "supplier spec sheet 2026-09"
-    storage_handling:
-      state: not_applicable
-      reason: "dry gear only; supplier declares no storage constraint"
-    bundle_fulfilment:
-      state: known
-      value: "frame ships in a second parcel"
-      source: "warehouse packing note 2026-09"
-  product_record_path: "/.spec/shared/business/products/sample-products/camp-kit.md"
-
-  product_name: "Camp Kitchen Kit"
-  product_category: "Camp Kitchen"
-  product_description_brief: "The whole camp kitchen in one order: a two-burner stove, a nesting cook set for four, a folding prep table, a utensil roll and a dish tub. The stove packs into the cook set and the table folds. Utensils are steel, not coated."
-  product_features:
-    - "Two-burner stove, 8,000 BTU per burner"
-    - "Nesting cook set: 2 pots, 1 pan, 4 bowls, 4 cups"
-    - "Folding prep table, 60 x 40 cm"
-    - "Steel utensil roll and collapsible dish tub"
-    - "Bundled order: frame ships in a second parcel"
-  product_specifications:
-    stove_weight: "4.2 kg"
-    cook_set_material: "hard-anodised aluminium"
-    table_load: "15 kg"
-    bundle: "frame ships in a second parcel"
-  product_price: "USD 329.00 for the bundle. Ships from Bozeman, MT in two parcels because the table frame travels separately."
-
+    - to_route: /categories/camp-kitchen/
+      anchor_text: Camp Kitchen
+  product_record_path: /.spec/shared/business/products/sample-products/camp-kit.md
+  sections:
+    - product-title
+    - product-description
+    - specifications
+    - cta
   target_word_count: null
-
+  page_brief:
+    stem: product
+    blocks: []
+    prohibited_topics: []
+    prohibited_sections: []
+  reviews: []
 source:
-  path: "/.temp/ecommerce-inputs/ia/ia.md"
-  section: "Page Inventory: Camp Kitchen Kit | /products/camp-kit/ | PRODUCT"
-  notes: "The split shipment (frame in a second parcel) must be stated on the page before checkout. The VOC research holds a client review that names the two-box delivery as the reason for buying. Prep left out the record's 'sized to fit one plastic crate in the truck' and 'the setup we cook on for a week' lines: no supplier source for either."
-
+  path: /.temp/ecommerce-inputs/ia/ia.md
+  section: Page Inventory
+  notes: null
+status: pending
+reason: null
 batch:
   batch_id: 1
   sequence: 3
-
-status: pending
-reason: null
+sections:
+  product-title:
+    brief:
+      required_topics: []
+      resolution_brief: Open with the product name as plain text. Use the record for price and what ships.
+      word_ceiling: null
+  product-description:
+    brief:
+      required_topics: []
+      resolution_brief: Describe what the product is for and how it is used.
+      word_ceiling: null
+  specifications:
+    brief:
+      required_topics: []
+      resolution_brief: Use the product record for specs and applicable purchase facts.
+      word_ceiling: null
+  cta:
+    brief:
+      required_topics: []
+      resolution_brief: Close with an add-to-cart call to action and link to the category.
+      word_ceiling: null

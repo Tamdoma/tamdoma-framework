@@ -1,56 +1,61 @@
 ---
-created: 2026-10-18
+created: 2026-11-25
 skill: write-content
 status: draft
 business: "Granite Run Supply"
 page_type: category
-slug: "camp-kitchen"
-route: "/categories/camp-kitchen/"
+slug: camp-kitchen
+route: /categories/camp-kitchen/
 ---
 
 <!-- section: hero -->
-# Camp Kitchen
+Cook real meals at camp
 
-The gear we cook on at camp, and nothing padded out around it.
+Camp kitchen gear from Granite Run Supply, sold direct online to campers.
 
-Pantry packs, a cooler tote and a full cooking kit, sold direct from Granite Run Supply. Every listing says what ships and how it ships.
-
-[Start with the Pantry Pack](/products/pantry-pack/)
-
-Home > Camp Kitchen
+Shop camp kitchen gear
 
 <!-- section: category-intro -->
-## Camp Kitchen at Granite Run Supply
+## The camp kitchen gear we cook on
 
-Granite Run Supply is an online store. We sell direct to campers and have no physical retail. The range is small on purpose. It is not the widest catalogue.
+Camp Kitchen covers three products: a pantry food pack, a cooler tote and a camp cooking kit. They suit car campers and overlanders who cook real meals at camp and buy their gear online.
 
-Three products sit in this category: the Pantry Pack, the Cooler Tote and the Camp Kitchen Kit. They are for car campers and overlanders who cook real meals at camp.
+We sell the kit we actually cook on at camp, not the widest catalogue. Priya Raman, our founder, buys and tests every product we sell.
 
-Each listing says what ships in the box, down to the sale unit. If a bundle ships in two parcels, the page says so before checkout. One customer put it this way: "I got exactly what the page said, right down to the pouch count."
+### What ships, and in how many parcels
+
+We tell you what ships in the box, down to the sale unit. We ship from one warehouse in Bozeman, MT. A bundle that splits ships in two parcels, and we say so before checkout.
 
 <!-- section: product-guide -->
-## Choose Your Camp Kitchen Gear
+## Food, cooler or cooking kit
 
-### [Pantry Pack](/products/pantry-pack/)
-Shelf-stable camp meals, sold as a case of 24 pouches. Cooks with boiling water only.
+### Pantry Pack
 
-### [Cooler Tote](/products/cooler-tote/)
-A 28-litre soft cooler. Ice keeps overnight in a car in summer. It is not a three-day cooler, and the page says so.
+To sort out your camp food, start with our [pantry food pack](/products/pantry-pack/).
 
-### [Camp Kitchen Kit](/products/camp-kit/)
-The whole camp kitchen in one order: stove, cook set, folding prep table, utensil roll and dish tub. It ships in two parcels, and the page tells you which part travels separately.
+### Cooler Tote
+
+For keeping food cool, we carry a [tote-style cooler](/products/cooler-tote/).
+
+### Camp Kitchen Kit
+
+For your cooking setup, we carry a [camp cooking kit](/products/camp-kit/).
 
 <!-- section: cta -->
-## Start With the Box List
+## Pack your camp kitchen
 
-Open any product and read what ships before you buy. The list is the promise.
+Choose your food, cooler or cooking kit, and check what ships before you order.
 
-[Shop the Camp Kitchen Kit](/products/camp-kit/)
+Shop camp kitchen gear
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
-- Completed: hero, category-intro, product-guide, cta.
-- Decisions: H1 is category_name "Camp Kitchen" (spec title "Camp Kitchen Gear" stays the SEO title). Hook is the first paragraph after the H1; breadcrumb follows the CTA line. Product blurbs use only facts carried in the batch specs (case of 24 pouches, 28 litres, two parcels). One sourced client review quoted as recorded.
-- Open: breadcrumb has no parent level (hierarchy is one item). Filter and sort guidance and related categories were not in the spec sections and are not written. Spec carries three internal links, which are all used.
+- Completed: hero, category-intro, product-guide, cta. All three product links are placed in product-guide.
+- Decisions: Product descriptions stay general because the product records are not on this unit's source list. The headings follow the customer concerns about box contents and split shipments. No research quote is shown as a review.
+- Open:
+  - The spec has no `inputs.category_name`, which the category-page subroutine lists as required. "Camp Kitchen" was taken from the catalog overview, as the contracts direct for category display names.
+  - Product prices and details are not in this unit's records. The product grid needs a data source.
+  - Filter and sort options are not specified.
+  - The business records are marked as fixtures that must never be published.

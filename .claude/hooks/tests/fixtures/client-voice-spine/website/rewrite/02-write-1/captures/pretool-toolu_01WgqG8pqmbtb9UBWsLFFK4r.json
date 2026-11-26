@@ -1,0 +1,17 @@
+{
+  "session_id": "ecb48478-877d-4b14-936f-8ba39ba95a86",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-2kNXGl-selected-page-rewrite-4awhXk-rewrite-sonnet-5-5-high-consumer/ecb48478-877d-4b14-936f-8ba39ba95a86.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "9a93908d-2fcd-4602-b33d-4da92bf87f05",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "meta-batch-slot-6",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/website-writing-r1-b1.json"
+  },
+  "tool_use_id": "toolu_01WgqG8pqmbtb9UBWsLFFK4r"
+}

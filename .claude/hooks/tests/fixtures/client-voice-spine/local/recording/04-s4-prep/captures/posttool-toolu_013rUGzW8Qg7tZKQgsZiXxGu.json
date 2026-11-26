@@ -1,0 +1,26 @@
+{
+  "session_id": "0f68a931-6d4a-430e-9c97-65069009ca68",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-5q4n62-local-area-facts-fkyFUq-local-opus55-medium-consumer/0f68a931-6d4a-430e-9c97-65069009ca68.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "0cc10e0f-499d-4f7f-9c90-c562da38d4c2",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-content",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/local-prep-001.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "write-content",
+    "status": "forked",
+    "agentId": "a783e2405c6d52d80",
+    "result": "DONE\nLog: /.spec/workspaces/website/logs/writing/write-content/2026-11-26-hollow-brook-local-prep.md",
+    "toolsUsedLine": "<tools-used-before-summary>Bash, Read, Write</tools-used-before-summary>"
+  },
+  "tool_use_id": "toolu_013rUGzW8Qg7tZKQgsZiXxGu",
+  "duration_ms": 122492
+}

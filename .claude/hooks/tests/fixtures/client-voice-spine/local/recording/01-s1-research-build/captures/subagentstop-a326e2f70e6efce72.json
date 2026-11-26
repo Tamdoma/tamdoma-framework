@@ -1,0 +1,18 @@
+{
+  "session_id": "797fcf2c-734e-4992-a5c8-f019c7729731",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-5q4n62-local-area-facts-fkyFUq-local-opus55-medium-consumer/797fcf2c-734e-4992-a5c8-f019c7729731.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "43cfd38b-0620-4982-adb3-189d07a66d4e",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "a326e2f70e6efce72",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-5q4n62-local-area-facts-fkyFUq-local-opus55-medium-consumer/797fcf2c-734e-4992-a5c8-f019c7729731/subagents/agent-a326e2f70e6efce72.jsonl",
+  "last_assistant_message": "Both passes finished, and both business files were new builds because neither file existed before. Each check script printed `usable` on the draft before the save and again on the saved file. Each saved file was written with one Write and is byte-identical to its checked draft.\n\n**Customer words (`/.spec/shared/business/voc/research.md`)**\n- There are 21 quotes. I matched every one character for character against the fetched page text before saving.\n- By source: 17 are `market` (forums and first-person stories) and 4 are `competitor` (Yelp previews for Summit Physical Therapy and Total Physical Therapy). None are `client`, because no public page names Hollow Brook. It is a test business, so that is expected.\n- By bucket: pains 6, desired outcomes 3, tried before 4, triggers 4, objections 4.\n- The sources that worked were BoneSmart, Straight Dope, RunningAHEAD, Motherly and the MapQuest listings. Reddit, Yelp, Zocdoc, JAG, Mayo Clinic Connect, QVC Community and vestibular.org all refused automated reads. Each one is listed with its reason.\n- Thin spot: no quote speaks directly to \"aides vs. one-on-one care\", which is the clinic's main selling point. The sites likely to have those quotes all blocked me.\n\n**Local facts (`/.spec/shared/business/facts/local.md`)**\n- It covers the 5 places in `locations/summit/geo-areas.md`, with 21 entries: Summit 5, New Providence 5, Chatham 3, Berkeley Heights 4, Madison 4. All come from Wikipedia, and every excerpt was matched against the page text.\n- The Chatham incorporation date disagrees with the owner's folder. Wikipedia says March 1, 1897, and the folder says 1927. It is saved as a conflict row, and the owner's folder was not edited. The borough's own code page, which would settle it, was blocked.\n\n**Log:** `/.spec/workspaces/website/logs/writing/write-research-voc/2026-11-26-hollow-brook-local-s1.md` has `research_decision: build` and `facts_decision: build`. It also records `facts_calls: 8` and the start and finish times. The browser tab this run opened is closed, and the temporary scratch files are deleted.\n\nOWNER_CONFLICT Chatham borough incorporation date",
+  "background_tasks": [],
+  "session_crons": []
+}

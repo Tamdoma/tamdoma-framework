@@ -1,65 +1,79 @@
 ---
-created: 2026-11-24
+created: 2026-11-26
 skill: write-content
 status: draft
 business: "Hollow Brook Physical Therapy"
-page_type: location
+page_type: "location"
 slug: "summit"
 route: "/locations/summit/"
 target_location: "Summit"
 ---
 
 <!-- section: hero -->
-# Our Physical Therapy Clinic in Summit, NJ
 
-Hollow Brook Physical Therapy is at 41 Maple Street in Summit, two blocks from the train station, with free parking behind the building.
+Hollow Brook Physical Therapy is at 41 Maple Street, Suite 2, in Summit, NJ.
 
-We offer post-surgical rehabilitation, sports injury rehabilitation, pelvic floor therapy, and vestibular and balance therapy, all one-on-one with a licensed physical therapist for the full hour.
+Every visit at this outpatient clinic is one-on-one with a licensed physical therapist for the full hour.
 
-[Book a one-on-one visit](/contact/)
+Book a one-on-one visit
 
 <!-- section: location-details -->
-## Find the Clinic
+
+## Your visit to the Summit clinic
 
 ### Address
+
 41 Maple Street, Suite 2, Summit, NJ 07901
 
 ### Parking
-Free lot behind the building, entrance on Maple Street.
 
-### Getting here by train
-Two blocks from Summit train station.
+There is a free lot behind the building. The entrance is on Maple Street.
+
+### By train
+
+The clinic is two blocks from Summit train station.
 
 ### Hours
-Monday to Thursday 7:00 am to 7:00 pm. Friday 7:00 am to 3:00 pm. Saturday 8:00 am to 12:00 pm.
 
-### Phone
-[(908) 555-0142](tel:9085550142)
-
-### What we treat here
-- [Sports Injury Rehabilitation](/services/sports-injury/)
-- [Pelvic Floor Therapy](/services/pelvic-floor/)
-- [Post-Surgical Rehabilitation](/services/post-surgical-rehab/)
-- Vestibular and balance therapy
+| Days | Hours |
+|------|-------|
+| Mon-Thu | 7:00-19:00 |
+| Fri | 7:00-15:00 |
+| Sat | 8:00-12:00 |
 
 <!-- section: areas-served -->
-## Summit and Nearby Towns
 
-Nearby towns in our area include New Providence, Chatham, Berkeley Heights and Madison.
+## Care in Summit, in person
 
-If you come by train, the station is two blocks away. The railroad is also part of Summit's history: in the 19th century it let Summit outgrow neighboring New Providence, which had no train station.
+We have one clinic, in Summit, and you visit in person. If you live in another town, this is where you would come.
 
-New Providence left New Providence Township and was reincorporated as a borough on March 14, 1906.
+If a sport or a run is what you are missing, we do [sports injury rehabilitation](/services/sports-injury/) here in Summit.
+
+Our Summit work also includes [pelvic floor therapy](/services/pelvic-floor/), an area Maya Ortiz, PT, DPT, works in.
+
+If you are recovering from an operation, you can have your [post-surgical rehabilitation](/services/post-surgical-rehab/) at this clinic, with the same therapist from evaluation to discharge.
+
+The Fishawack Festival, first held in 1978, closes South Passaic Avenue and Fire House Plaza each early summer for up to 20,000 visitors.
 
 <!-- section: cta -->
-## Book a One-on-One Visit
 
-Call [(908) 555-0142](tel:9085550142) or email [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example). You can also go to [Contact](/contact/).
+## Book in Summit
+
+Call [(908) 555-0142](tel:+19085550142) or email [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example) to set up a one-on-one visit.
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
 - Completed: hero, location-details, areas-served, cta.
-- Decisions: Hero H1 is `inputs.seo.h1` verbatim. Only summit-02 is used, tied to the two-blocks-from-the-station transit fact and kept inside its qualifications (Summit and New Providence, 19th century). The town list comes from the market scope in the records and does not claim where patients come from.
-- Open: Area rows left out, no tie to the page topic. new-providence-01 (borough incorporation, March 14, 1899) only sets a date beside the clinic. chatham-01 (Chatham's county and river) says nothing about this clinic or reaching it. berkeley-heights-02 (Watchung Reservation trails) and madison-03 (Drew University, 1867) have no tie to physical therapy here. Folder row Quillmere Hollow (/.spec/shared/business/locations/summit/geo-areas.md) left out: its text is "FIXTURE invented place", which gives no usable statement about the place and ties to nothing on the page.
+- Decisions: No area row passed the page-topic test, so areas-served is written from the business, team and location records. All three service links sit in areas-served.
+- Open:
+  - new-providence-01: left out. The origin of an early town name says nothing about physical therapy or visiting this clinic.
+  - chatham-02: left out. A festival street closure in Chatham has no recorded link to getting to the Summit clinic.
+  - berkeley-heights-02: left out. Berkeley Heights terrain says nothing about this work in Summit.
+  - summit-05: left out. The opening date of Overlook Medical Center says nothing about this clinic, and no record connects them.
+  - madison-01: left out. A nickname and name origin say nothing about this work.
+  - Folder row, Quillmere Hollow, /.spec/shared/business/locations/summit/geo-areas.md: left out. Its text ("FIXTURE invented place") is a placeholder that says nothing about the place or this work. The owner needs to supply real text or remove it.
+  - areas-served asks to name the towns patients come from. No record on this unit's source list states them, so none are named.
+  - No service record is on this unit's source list, so the service sentences carry no clinic-specific service details.
+  - No record states Sunday hours.

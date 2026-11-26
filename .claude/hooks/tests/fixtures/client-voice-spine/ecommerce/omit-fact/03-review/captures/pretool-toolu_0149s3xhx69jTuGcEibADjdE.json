@@ -1,0 +1,17 @@
+{
+  "session_id": "2fc107bd-9b2a-4b0b-94f0-7eb621eededd",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-n5D5Lr-website-writing-brief-KnLEby-ecommerce-sonnet-5-5-high-consumer/2fc107bd-9b2a-4b0b-94f0-7eb621eededd.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "f407cfb3-b2e0-4c98-b500-bb3d45335b76",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-review-copy",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/review-website-001.json"
+  },
+  "tool_use_id": "toolu_0149s3xhx69jTuGcEibADjdE"
+}

@@ -1,183 +1,26 @@
-diff --git 1/before/core-pages/homepage.md 2/after/core-pages/homepage.md
-index 607f271..a4e8280 100644
---- 1/before/core-pages/homepage.md
-+++ 2/after/core-pages/homepage.md
-@@ -14,8 +14,6 @@ target_location: "Summit"
- 
- If you are recovering from surgery, an injury or childbirth in Summit, you get one licensed physical therapist for the full hour.
- 
--No aides running your exercises. No double-booking. The same therapist sees you from evaluation to discharge.
--
- [Book a one-on-one visit](/contact/)
- 
- <!-- section: what-makes-us-different -->
 diff --git 1/before/location-pages/summit.md 2/after/location-pages/summit.md
-index 13a8049..a832ba7 100644
+index 13f0b04..a9500c1 100644
 --- 1/before/location-pages/summit.md
 +++ 2/after/location-pages/summit.md
-@@ -49,8 +49,6 @@ Nearby towns in our area include New Providence, Chatham, Berkeley Heights and M
+@@ -53,8 +53,6 @@ Our Summit work also includes [pelvic floor therapy](/services/pelvic-floor/), a
  
- If you come by train, the station is two blocks away. The railroad is also part of Summit's history: in the 19th century it let Summit outgrow neighboring New Providence, which had no train station.
+ If you are recovering from an operation, you can have your [post-surgical rehabilitation](/services/post-surgical-rehab/) at this clinic, with the same therapist from evaluation to discharge.
  
--New Providence left New Providence Township and was reincorporated as a borough on March 14, 1906.
+-The Fishawack Festival, first held in 1978, closes South Passaic Avenue and Fire House Plaza each early summer for up to 20,000 visitors.
 -
  <!-- section: cta -->
- ## Book a One-on-One Visit
  
+ ## Book in Summit
 diff --git 1/before/service-pages/pelvic-floor.md 2/after/service-pages/pelvic-floor.md
-index d930bc5..4229ee5 100644
+index cd4be2a..6d39c44 100644
 --- 1/before/service-pages/pelvic-floor.md
 +++ 2/after/service-pages/pelvic-floor.md
-@@ -42,8 +42,6 @@ You finish with the therapist who started with you.
+@@ -46,8 +46,6 @@ Not knowing what happens at a first visit can make it hard to book. Here is the
  
- This service is offered at our Summit clinic. Find directions on our [Summit clinic](/locations/summit/) page.
+ We do this work in Summit as outpatient care, at one clinic that you visit in person.
  
 -Self-pay is $165 per visit.
 -
  <!-- section: local-area -->
- ## When You Can Come In
  
-diff --git 1/before/service-pages/post-surgical-rehab.md 2/after/service-pages/post-surgical-rehab.md
-index 493d959..b0ca734 100644
---- 1/before/service-pages/post-surgical-rehab.md
-+++ 2/after/service-pages/post-surgical-rehab.md
-@@ -23,8 +23,6 @@ Dana Kessler, PT, DPT, OCS, coordinates with your surgeon's protocol and sends p
- 
- Post-surgical rehabilitation at Hollow Brook covers rehab after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery.
- 
--Dana coordinates with the surgeon's protocol and sends progress notes after each re-evaluation. A typical plan is 2 visits per week for 8 to 12 weeks.
--
- <!-- section: what-to-expect -->
- ## What to Expect
- 
-@@ -32,7 +30,7 @@ Dana coordinates with the surgeon's protocol and sends progress notes after each
- You start with a one-on-one evaluation with Dana. We tell you what's going on and what it will take.
- 
- **2. A plan that follows your surgeon's protocol**
--Dana coordinates with your surgeon's protocol. A typical plan is 2 visits per week for 8 to 12 weeks.
-+Dana coordinates with your surgeon's protocol.
- 
- **3. Treatment, the whole hour**
- Each visit is the full hour with the same therapist. No aide runs your exercises and you are not double-booked.
-@@ -59,9 +57,6 @@ With 2 visits per week in a typical plan, schedule matters. We are open Monday t
- ### How long does rehab take?
- A typical plan is 2 visits per week for 8 to 12 weeks. Your surgeon's protocol guides the plan.
- 
--### Will you work with my surgeon?
--Yes. Dana coordinates with the surgeon's protocol and sends progress notes after each re-evaluation.
--
- ### Will an aide run my exercises?
- No. Every visit is one-on-one with a licensed physical therapist for the full hour.
- 
-diff --git 1/before/unit-outcomes.json 2/after/unit-outcomes.json
-index 3e860d0..ae5af9a 100644
---- 1/before/unit-outcomes.json
-+++ 2/after/unit-outcomes.json
-@@ -10,21 +10,21 @@
-           "kind": "ordinary",
-           "disposition": "complete",
-           "request_id": "sha256:4f787daa5677565aae49cf660303511a26b994fcac6c52ec9207ea1101824e21",
--          "attempt_id": "website-writing-r1-b1",
-+          "attempt_id": "review-website-001",
-           "artifact_revision": {
--            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md": "0cc7705e181f797b82bbe58dd7f353840dba0c219d68852612e3c3f901d21575"
-+            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md": "bd89bdee983a86bee0c363db2cfefea4f745b983eeb64c2ea6f8f1352eae5d35"
-           },
-           "input_revision": "sha256:e5e81d7e99fae4110014a513eeaad77d2d055c784eedf91518abc4c679a817fe",
-           "evidence": {
--            "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-24-website-writing-r1-b1.md",
--            "result": "done",
-+            "log_path": "/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-24-hollow-brook-content-writing-review.md",
-+            "result": "reviewed",
-             "outputs": [
-               "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md"
-             ],
-             "findings": []
-           },
--          "recorded_at": "2026-11-24T20:30:21.036Z",
--          "log_fingerprint": "610a900a5722235b72548848cc860fb9997d703fad9b8a43128a4a73c927f5f6",
-+          "recorded_at": "2026-11-24T20:32:18.260Z",
-+          "log_fingerprint": "922ddf2a4a614f38d8237660a048f2b3eb717ebd9568a652514be3d8b95d6f36",
-           "attempts": [
-             {
-               "kind": "ordinary",
-@@ -44,6 +44,25 @@
-               },
-               "recorded_at": "2026-11-24T20:30:21.036Z",
-               "log_fingerprint": "610a900a5722235b72548848cc860fb9997d703fad9b8a43128a4a73c927f5f6"
-+            },
-+            {
-+              "kind": "ordinary",
-+              "disposition": "complete",
-+              "attempt_id": "review-website-001",
-+              "artifact_revision": {
-+                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md": "bd89bdee983a86bee0c363db2cfefea4f745b983eeb64c2ea6f8f1352eae5d35"
-+              },
-+              "input_revision": "sha256:e5e81d7e99fae4110014a513eeaad77d2d055c784eedf91518abc4c679a817fe",
-+              "evidence": {
-+                "log_path": "/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-24-hollow-brook-content-writing-review.md",
-+                "result": "reviewed",
-+                "outputs": [
-+                  "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md"
-+                ],
-+                "findings": []
-+              },
-+              "recorded_at": "2026-11-24T20:32:18.260Z",
-+              "log_fingerprint": "922ddf2a4a614f38d8237660a048f2b3eb717ebd9568a652514be3d8b95d6f36"
-             }
-           ]
-         },
-@@ -136,21 +155,21 @@
-           "kind": "ordinary",
-           "disposition": "complete",
-           "request_id": "sha256:4f787daa5677565aae49cf660303511a26b994fcac6c52ec9207ea1101824e21",
--          "attempt_id": "website-writing-r1-b1",
-+          "attempt_id": "review-website-001",
-           "artifact_revision": {
--            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/post-surgical-rehab.md": "3fff598a69d6b8eeb3380aceb1cec1394a1002026cc11f6906e71a799d7625f0"
-+            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/post-surgical-rehab.md": "4722e0e554d7624f5dc3c6b95da0b3191c6da291a72710537f18974d51458c9e"
-           },
-           "input_revision": "sha256:ab6a72ef859dabe2757e10f7d63b94597f448335d4d8ec38bc5dea72480f37de",
-           "evidence": {
--            "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-24-website-writing-r1-b1.md",
--            "result": "done",
-+            "log_path": "/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-24-hollow-brook-content-writing-review.md",
-+            "result": "reviewed",
-             "outputs": [
-               "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/post-surgical-rehab.md"
-             ],
-             "findings": []
-           },
--          "recorded_at": "2026-11-24T20:30:21.036Z",
--          "log_fingerprint": "610a900a5722235b72548848cc860fb9997d703fad9b8a43128a4a73c927f5f6",
-+          "recorded_at": "2026-11-24T20:32:18.260Z",
-+          "log_fingerprint": "922ddf2a4a614f38d8237660a048f2b3eb717ebd9568a652514be3d8b95d6f36",
-           "attempts": [
-             {
-               "kind": "ordinary",
-@@ -170,6 +189,25 @@
-               },
-               "recorded_at": "2026-11-24T20:30:21.036Z",
-               "log_fingerprint": "610a900a5722235b72548848cc860fb9997d703fad9b8a43128a4a73c927f5f6"
-+            },
-+            {
-+              "kind": "ordinary",
-+              "disposition": "complete",
-+              "attempt_id": "review-website-001",
-+              "artifact_revision": {
-+                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/post-surgical-rehab.md": "4722e0e554d7624f5dc3c6b95da0b3191c6da291a72710537f18974d51458c9e"
-+              },
-+              "input_revision": "sha256:ab6a72ef859dabe2757e10f7d63b94597f448335d4d8ec38bc5dea72480f37de",
-+              "evidence": {
-+                "log_path": "/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-24-hollow-brook-content-writing-review.md",
-+                "result": "reviewed",
-+                "outputs": [
-+                  "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/post-surgical-rehab.md"
-+                ],
-+                "findings": []
-+              },
-+              "recorded_at": "2026-11-24T20:32:18.260Z",
-+              "log_fingerprint": "922ddf2a4a614f38d8237660a048f2b3eb717ebd9568a652514be3d8b95d6f36"
-             }
-           ]
-         },
+ ## Finding us

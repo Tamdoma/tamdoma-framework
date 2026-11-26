@@ -1,0 +1,18 @@
+{
+  "session_id": "75d19542-a440-4e32-81c7-ea98d1799c33",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-5q4n62-local-area-facts-fkyFUq-local-opus55-medium-consumer/75d19542-a440-4e32-81c7-ea98d1799c33.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "286939b0-4acc-4063-84f5-e88dfbe6b3bb",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "ade92e606df760503",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-5q4n62-local-area-facts-fkyFUq-local-opus55-medium-consumer/75d19542-a440-4e32-81c7-ea98d1799c33/subagents/agent-ade92e606df760503.jsonl",
+  "last_assistant_message": "Both passes reused the saved files, so nothing in the business folder was written. I checked the file hashes before and after the run and they match.\n\n1. **Customer quotes: reuse.** The offer, audience and market in the business folder match the scope saved in `/.spec/shared/business/voc/research.md`, and no refresh was asked for. The check on the saved file printed `usable`, with 21 quotes.\n2. **Local facts: reuse.** The five places served from the Summit clinic (Summit, New Providence, Chatham, Berkeley Heights, Madison) match the saved `/.spec/shared/business/facts/local.md` exactly. The check printed `usable`, and every place has facts.\n3. **Run cost:** no web searches, page reads or browser pages, so `facts_calls` is 0.\n4. **Log:** written to `<consumer>/.spec/workspaces/website/logs/writing/write-research-voc/2026-11-26-hollow-brook-local-s2.md`, with `research_decision: reuse` and `facts_decision: reuse`.\n\nOne conflict is still open and was not researched again. The owner's notes say Chatham became a borough in 1927, but Wikipedia says March 1, 1897. The owner's folder was not edited.\n\nOWNER_CONFLICT Chatham borough incorporation date",
+  "background_tasks": [],
+  "session_crons": []
+}

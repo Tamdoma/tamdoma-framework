@@ -3,68 +3,80 @@ created: 2026-11-25
 skill: write-content
 status: draft
 business: "Larkspur Pest Control"
-page_type: service
+page_type: "service"
 slug: "new-providence-nj"
 route: "/bed-bugs/new-providence-nj/"
 target_location: "New Providence"
 ---
 
 <!-- section: hero-centered -->
-# Bed Bug Control in New Providence, NJ
 
-Found bed bugs in your New Providence home? We do this work in New Providence.
+Bed bug control for people at home in New Providence
 
-We drive out to New Providence from our office in Summit.
+We do this work in New Providence, driving out from our office in Summit.
 
-Call (908) 555-0187 to book an inspection
+Book a bed bug inspection
 
 <!-- section: local-intro -->
-## Bed bug control for New Providence homes
 
-If you live in New Providence and think you have bed bugs, call us at (908) 555-0187. Tell us what you have seen, and we will arrange to come to your home.
+## If your New Providence home shares a wall
+
+If your home shares a wall or hallway with other units, tell us when you ask about [bed bug control](/bed-bugs/), since bed bugs can move between units.
 
 <!-- section: signs-of-bed-bugs -->
-## What to look for in your home
 
-The [signs of bed bugs](/bed-bugs/) most people notice first are bites in a line or a cluster, and shed skins or eggs along mattress seams.
+## What to check at home in New Providence
+
+Before you book [bed bug control](/bed-bugs/), look for bites in a line or cluster on your skin, and check your mattress seams for shed skins and eggs.
 
 <!-- section: inspection-and-treatment -->
-## What we do when we get there
 
-A licensed technician inspects first, we quote only after that, and the same technician returns for treatment and follow-up, as in all our [bed bug control](/bed-bugs/).
+## From inspection to follow-up in New Providence
+
+Our [bed bug control](/bed-bugs/) starts with a licensed technician's inspection before any quote, then moves to whole-room heat treatment and one follow-up visit two weeks after that treatment.
 
 <!-- section: local-area -->
-## Working in New Providence
 
-We do bed bug control in New Providence. Our technicians start from our office at 12 Elm Court, Summit.
+## Murray Hill and other parts of New Providence
+
+Most of the Murray Hill neighborhood is in New Providence, and the borough also includes Tall Oaks, Johnsons Bridge and West Summit. We do bed bug work in New Providence, so if your home is in one of these parts of the borough, you can call us about it.
 
 <!-- section: testimonials -->
+
 ## What a New Providence customer said
 
-> "Our apartment in New Providence shares a wall with two others. Marta checked all three units with the super before she quoted anything."
+> Our apartment in New Providence shares a wall with two others. Marta checked all three units with the super before she quoted anything.
 
-D.M., 5 stars, Google review, New Providence
+D.M., Google review, New Providence
 
 <!-- section: faq -->
-## Questions from New Providence homes
 
-### What do I tell my landlord or building manager?
+## New Providence booking questions
 
-Say that you have found signs of bed bugs, and ask that the neighboring units be checked too. Bed bugs move between units through shared walls, so treating one unit alone may not be enough.
+### When will I learn how to get my rooms ready?
 
-### Can I call before I am sure it is bed bugs?
+You receive a written preparation list at the inspection for your [bed bug control](/bed-bugs/) job.
 
-Yes. If you are not sure what you are seeing, call (908) 555-0187 and describe it. A licensed technician inspecting your home is how you find out for certain.
+### Who will look at the bed bugs in my home?
+
+Marta Velez, our owner and a New Jersey licensed pesticide applicator, inspects and treats every [bed bug control](/bed-bugs/) job.
 
 <!-- section: cta-banner -->
-## Have us take a look
 
-Call (908) 555-0187 to book your New Providence inspection.
+## Book your New Providence inspection
+
+To have your home checked, call [(908) 555-0187](tel:+19085550187) and ask for [bed bug control](/bed-bugs/) in New Providence.
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
-- Completed: all 8 sections in spec order. D.M. review quoted word for word in testimonials. Parent-route link placed in signs-of-bed-bugs and inspection-and-treatment, the two sections that hold shared material.
-- Decisions: Hero holds only this-place material. Shared material kept to one sentence per section. FAQ questions are specific to apartment and neighbor situations so they do not repeat across the batch.
-- Open: Area facts left out under the page-topic tie rule, none bears on bed bugs or on doing this work in New Providence: new-providence-01 (1899 borough incorporation), new-providence-02 (Salt Box Museum), new-providence-03 (Second Watchung Mountain slope), new-providence-04 (Murray Hill, Tall Oaks, Johnsons Bridge, West Summit names; naming them would imply service to those neighborhoods, which no record backs). The local-area section is therefore short. No voice-of-customer research (operator approval on file, 2026-11-25). The sections.client-gallery block was not written (not in inputs.sections). Records give no "bed bug calls from New Providence homes" detail, so local-intro makes no such claim.
+- Completed: hero-centered, local-intro, signs-of-bed-bugs, inspection-and-treatment, local-area, testimonials, faq, cta-banner
+- Decisions: Plain, calm voice per voice.md. Drafted without customer words under the operator approval of 2026-11-25. Shared material is kept short and linked to the parent route. The assigned D.M. review is quoted once. Only area row new-providence-04 ties to the work.
+- Open:
+  - Same-day treatment: `services/bed-bugs.md` says the treatment runs "the same day" without saying the same day as what. The timing is left out.
+  - local-intro: `locations/summit/geo-areas.md` is not on `source_paths`, and no record describes bed bug calls from New Providence homes. The section gives general advice only.
+  - new-providence-01 left out: a 1899 incorporation date has no tie to bed bugs or to this work.
+  - new-providence-02 left out: the Salt Box Museum has no tie to bed bugs or to this work.
+  - new-providence-03 left out: the mountain slope location has no tie to bed bugs or to this work.
+  - local-area: landmarks, community and local history are not covered because of the rows left out above.

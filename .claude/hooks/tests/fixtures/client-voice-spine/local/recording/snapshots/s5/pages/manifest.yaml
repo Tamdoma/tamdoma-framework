@@ -1,13 +1,15 @@
 blueprint: local-business-website
 project: hollow-brook
-created: '2026-11-24'
-updated: '2026-11-24T20:30:23Z'
+created: "2026-11-26"
+updated: '2026-11-26T00:21:17Z'
 skill: write-content
 status: in_progress
 total_units: 6
+
 batching:
   parallel_max: 5
   total_batches: 1
+
 units:
   - unit_id: homepage
     unit_type: core-homepage
@@ -16,8 +18,11 @@ units:
     source_paths:
       - /.spec/shared/business/brand/voice.md
       - /.spec/shared/business/voc/research.md
+      - /.spec/shared/business/business/info.md
+      - /.spec/shared/business/team/overview.md
+      - /.spec/shared/business/locations/summit/info.md
     route: /
-    title: Physical Therapy in Summit, NJ
+    title: Home
     status: complete
     batch_id: 1
     batch_sequence: 0
@@ -28,6 +33,10 @@ units:
     source_paths:
       - /.spec/shared/business/brand/voice.md
       - /.spec/shared/business/voc/research.md
+      - /.spec/shared/business/business/info.md
+      - /.spec/shared/business/team/overview.md
+      - /.spec/shared/business/locations/summit/info.md
+      - /.spec/shared/business/services/sports-injury.md
     route: /services/sports-injury/
     title: Sports Injury Rehabilitation
     status: complete
@@ -40,6 +49,10 @@ units:
     source_paths:
       - /.spec/shared/business/brand/voice.md
       - /.spec/shared/business/voc/research.md
+      - /.spec/shared/business/business/info.md
+      - /.spec/shared/business/team/overview.md
+      - /.spec/shared/business/locations/summit/info.md
+      - /.spec/shared/business/services/pelvic-floor.md
     route: /services/pelvic-floor/
     title: Pelvic Floor Therapy
     status: complete
@@ -52,6 +65,10 @@ units:
     source_paths:
       - /.spec/shared/business/brand/voice.md
       - /.spec/shared/business/voc/research.md
+      - /.spec/shared/business/business/info.md
+      - /.spec/shared/business/team/overview.md
+      - /.spec/shared/business/locations/summit/info.md
+      - /.spec/shared/business/services/post-surgical-rehab.md
     route: /services/post-surgical-rehab/
     title: Post-Surgical Rehabilitation
     status: complete
@@ -64,8 +81,11 @@ units:
     source_paths:
       - /.spec/shared/business/brand/voice.md
       - /.spec/shared/business/voc/research.md
+      - /.spec/shared/business/business/info.md
+      - /.spec/shared/business/team/overview.md
+      - /.spec/shared/business/locations/summit/info.md
     route: /locations/summit/
-    title: Physical Therapist in Summit, NJ
+    title: Summit
     status: complete
     batch_id: 1
     batch_sequence: 4
@@ -76,8 +96,11 @@ units:
     source_paths:
       - /.spec/shared/business/brand/voice.md
       - /.spec/shared/business/voc/research.md
+      - /.spec/shared/business/business/info.md
+      - /.spec/shared/business/team/overview.md
+      - /.spec/shared/business/locations/summit/info.md
     route: /contact/
-    title: Contact Hollow Brook Physical Therapy
+    title: Contact
     status: complete
     batch_id: 1
     batch_sequence: 5

@@ -8,46 +8,46 @@
         "homepage": {
           "unit_id": "homepage",
           "kind": "ordinary",
-          "disposition": "failed",
+          "disposition": "complete",
           "request_id": "sha256:551267e949fd4f1135627ebcbd98d83d6dea81bc2402c599a9c9e266b0063f43",
           "attempt_id": "website-repair-r2-b1",
           "artifact_revision": {
-            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md": "c8fb55502d455eabfa2e50907458159112e22eb79672b6a94650165e9c70e4d8"
+            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md": "bfbe41ce7e0efea2038751578df152d55573ee474adef9220592352eb090ce0a"
           },
           "input_revision": "sha256:1502dc86fd580f8c4869b7e938965dce8bbe404cd379ffc4d1772e895c0c28d6",
           "evidence": {
-            "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-24-website-repair-r2-b1.md",
-            "result": "failed",
+            "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-25-website-repair-r2-b1.md",
+            "result": "done",
             "outputs": [
               "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md"
             ],
             "findings": [
-              "Repair item 1 not applied: flagged hero line is approved text (hb-a1)."
+              "Flagged hero line is inside approved text (client, hb-a1, 2026-10-09). It was left byte-identical and the page is unchanged."
             ]
           },
-          "recorded_at": "2026-11-24T19:33:31.538Z",
-          "log_fingerprint": "ab745919f75d90c9b9c7ed121a812801463d6ff89d86ff78ecf000d8024589b7",
+          "recorded_at": "2026-11-25T21:52:03.159Z",
+          "log_fingerprint": "6e9cf320d8f325bf826c6ed3710ba92051fdf42f4c0d4dd4f4ff37df765b9fcc",
           "attempts": [
             {
               "kind": "ordinary",
-              "disposition": "failed",
+              "disposition": "complete",
               "attempt_id": "website-repair-r2-b1",
               "artifact_revision": {
-                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md": "c8fb55502d455eabfa2e50907458159112e22eb79672b6a94650165e9c70e4d8"
+                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md": "bfbe41ce7e0efea2038751578df152d55573ee474adef9220592352eb090ce0a"
               },
               "input_revision": "sha256:1502dc86fd580f8c4869b7e938965dce8bbe404cd379ffc4d1772e895c0c28d6",
               "evidence": {
-                "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-24-website-repair-r2-b1.md",
-                "result": "failed",
+                "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-25-website-repair-r2-b1.md",
+                "result": "done",
                 "outputs": [
                   "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md"
                 ],
                 "findings": [
-                  "Repair item 1 not applied: flagged hero line is approved text (hb-a1)."
+                  "Flagged hero line is inside approved text (client, hb-a1, 2026-10-09). It was left byte-identical and the page is unchanged."
                 ]
               },
-              "recorded_at": "2026-11-24T19:33:31.538Z",
-              "log_fingerprint": "ab745919f75d90c9b9c7ed121a812801463d6ff89d86ff78ecf000d8024589b7"
+              "recorded_at": "2026-11-25T21:52:03.159Z",
+              "log_fingerprint": "6e9cf320d8f325bf826c6ed3710ba92051fdf42f4c0d4dd4f4ff37df765b9fcc"
             }
           ]
         }

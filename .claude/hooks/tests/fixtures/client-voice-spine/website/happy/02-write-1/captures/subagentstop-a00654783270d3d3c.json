@@ -1,0 +1,18 @@
+{
+  "session_id": "5d6049ae-6179-4c81-9250-104fa040ad0b",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-OWyqON-website-writing-brief-BGXo8c-happy-sonnet-5-5-high-consumer/5d6049ae-6179-4c81-9250-104fa040ad0b.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "21369f30-4d0a-4b57-b6ad-b6242b5a6017",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "a00654783270d3d3c",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-OWyqON-website-writing-brief-BGXo8c-happy-sonnet-5-5-high-consumer/5d6049ae-6179-4c81-9250-104fa040ad0b/subagents/agent-a00654783270d3d3c.jsonl",
+  "last_assistant_message": "DONE\nLog: /.spec/workspaces/website/logs/writing/write-batch/2026-11-25-website-writing-r1-b1.md\nCoverage: complete",
+  "background_tasks": [],
+  "session_crons": []
+}

@@ -1,14 +1,2 @@
 DONE
-Log: /.spec/workspaces/website/logs/writing/write-content/2026-10-18-granite-run-supply-prep.md
-
-I wrote 4 unit specs (1 category page, 3 product pages), the internal links map and the manifest, and published `_batch-assignments.yaml` after the fit check passed. `batch-lane.ts fit` exited 0 with one batch of 4 units. The manifest has all 4 units pending.
-
-- **Product records:** All three product records carry complete `purchase_facts`. `check-purchase-facts.ts` exited 0 for each.
-- **Customer words:** `check-voc-research.ts` returned `usable`, so every spec points at `voc/research.md`.
-- **Voice:** Only `voice.md` is listed as a voice source, because `brand/approved-copy.md` doesn't exist.
-- **Placeholder replaced:** The batch candidate that existed before this run was a placeholder (`batches: []`). I overwrote it.
-- **Skipped steps:** The local framing, area facts and legal steps don't apply here. The ecommerce spec template has no team block, so I didn't add one.
-- **Pantry pack record:** It says "Nine shelf-stable meals ... two people eat well for four days", but its supplier-sourced sale unit is a case of 24 pouches. The voice file bars quantity claims the spec sheet doesn't carry. I copied the description verbatim, so the writer or reviewer needs to resolve it. It's noted in the log.
-- **Internal links:** The IA has no link map. I followed the wireframe contracts: the category links to each product, and each product links back to the category.
-
-Specs and the published batch file are in `/.spec/workspaces/website/context/writing/granite-run-supply/unit-specs/`. The manifest is `/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/manifest.yaml`.
+Log: /.spec/workspaces/website/logs/writing/write-content/2026-11-25-granite-run-supply-prep.md

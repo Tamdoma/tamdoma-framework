@@ -37,7 +37,7 @@ batch:
   reads:
     create: [spec_path, source_paths]
     review: [spec_path, path, source_paths]
-    repair: [spec_path, path]
+    repair: [spec_path, path, source_paths]
 ---
 
 # Write Batch (forked)
@@ -70,7 +70,7 @@ Everything you need is above. The injected context carries the parent's quickref
 
 **Turn 2.** In one message, Write every output to its `output_path` and Write the log to `outputs.log_path` verbatim. Compose each unit per its injected subroutine and the writer brief. For a `repair` unit, read the existing artifact at `path`, change only what `repair.items` flags, and write the result to `output_path`. When a repair item flags text inside an approved marker or an approved-copy exact-wording line on the page, leave that text byte-identical and add a `## Approved-text conflicts` section to the log naming the unit, the passage, the flagged item and the approval source. No verification re-read.
 
-Read every `source_paths` entry whole when the unit carries it. These are the unit's voice sources, then its customer-words research file, in order, and they are the only business-folder files you read. Never read or write the manifest, batch assignments, other business-folder files, IA, directives or library files unless a `work.items` field names them. Never use Bash. If a Write is blocked by a hook, stop and report `HALT` with the exact hook message. A unit whose `unit_type` has no injected subroutine is failed; log it and continue.
+Read every `source_paths` entry whole when the unit carries it. These are the unit's voice sources, then its customer-words research file, then the business-record files the unit's facts live in, in order, and they are the only business-folder files you read. The record files are inputs to read, not facts already in hand: the spec carries no fact copies, so a fact you need that no record states is a prep defect, named under Open in the log. Never read or write the manifest, batch assignments, other business-folder files, IA, directives or library files unless a `work.items` field names them. Never use Bash. If a Write is blocked by a hook, stop and report `HALT` with the exact hook message. A unit whose `unit_type` has no injected subroutine is failed; log it and continue.
 
 Log: write it to the handoff's `outputs.log_path` per the injected `## Log facts` section. Leave `local_plans` out: the injected unit and repair sections belong to write-content, not to write-batch subroutines.
 

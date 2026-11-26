@@ -3,157 +3,211 @@ created: 2026-11-25
 skill: write-content
 status: draft
 business: "Larkspur Pest Control"
-page_type: service
+page_type: "service"
 slug: "bed-bugs"
 route: "/bed-bugs/"
-target_location: "Summit, NJ"
+target_location: "Summit"
 ---
 
 <!-- section: hero-centered -->
-# Bed Bug Control in Summit, NJ
 
-If you have found bed bugs in your Summit home, we can help you deal with them.
+Bed bug control for homes in Summit
 
-A licensed technician inspects your home first, then treats it and comes back to follow up.
+A licensed technician inspects your home before any treatment is quoted.
 
-Call (908) 555-0187 to book an inspection
+Book a bed bug inspection
 
 <!-- section: what-are-bed-bugs -->
+
 ## What bed bugs are
 
-Bed bugs are small, flat, reddish-brown insects. They feed on the blood of people and animals, and they usually feed at night while you sleep.
+Bed bugs are small, flat, wingless insects. Adults are oval and reddish brown, about the size of an apple seed.
 
-They grow in stages. A bed bug starts as an egg, hatches into a nymph, sheds its skin several times as it grows, and then becomes an adult.
+### How they feed
 
-Bed bugs can live in any home. Having them says nothing about how clean you are.
+Bed bugs feed on blood, usually at night while people sleep. After feeding, they go back to a hiding place close by.
+
+### How they grow
+
+A bed bug starts as a tiny pale egg. It hatches into a nymph, which looks like a smaller, lighter adult. The nymph feeds and sheds its skin several times before it becomes an adult.
 
 <!-- section: signs-of-bed-bugs -->
+
 ## Signs of bed bugs
 
-These are the signs most people notice first:
+Look for these signs in your bedroom:
 
-- Bites on your skin in a line or a cluster.
+- Bites in a line or cluster on your skin. Other things can cause similar marks, and some people do not react to bites at all.
 - Small blood spots on your sheets.
 - Shed skins and eggs along the seams of your mattress.
 - A musty smell in the bedroom.
 
-One sign on its own does not prove you have bed bugs. Several together are a good reason to call.
+One sign alone may not settle it. Check the mattress, box spring and bed frame closely.
 
 <!-- section: how-bed-bugs-get-in -->
+
 ## How bed bugs get into a home
 
-Bed bugs travel on people and their belongings. Three common ways they get in:
+Bed bugs can reach any home. Having them does not mean your home is dirty.
 
-- **Luggage and travel.** They climb into suitcases and bags in hotels and other places you stay, and come home with you.
-- **Used furniture and mattresses.** They can already be hiding in the seams and joints of items brought in from somewhere else.
-- **Shared walls and hallways.** In apartment buildings, they move between units through walls and common hallways.
+- **Luggage and travel.** They can ride home in suitcases, bags and clothing.
+- **Used furniture and mattresses.** Bugs and eggs can hide in seams, joints and cracks.
+- **Shared walls and hallways.** In apartment buildings, they can move from one unit to another.
 
 <!-- section: inspection-and-treatment -->
-## What happens at the inspection and the treatment
 
-1. **Inspection.** A licensed technician inspects your home first. We quote the treatment only after the inspection.
-2. **Treatment.** We treat the room with whole-room heat. Heat can reach bed bugs at every life stage, from egg to adult. Chemical sprays work only where the spray lands, and bed bugs hide in places a spray does not reach.
-3. **Follow-up.** The same technician comes back for a follow-up visit.
+## The inspection and heat treatment
+
+1. **Inspection.** A licensed technician checks beds, furniture, baseboards and outlets in every room you name.
+2. **Report and quote.** We tell you what we found before any treatment is quoted.
+3. **Treatment.** We use whole-room heat treatment. The technician brings the equipment and runs the treatment.
+4. **Follow-up.** The same technician makes one follow-up visit two weeks after treatment.
+
+### How heat works on bed bugs
+
+Heat can kill eggs, nymphs and adults. It has to get deep into mattresses, furniture and cracks, and stay high enough for long enough.
+
+### Heat compared with chemical sprays
+
+A spray acts where it lands or where residue remains. Eggs and hidden bugs can be hard to reach this way, and some bed bugs resist certain sprays. Heat can warm a whole room, including many hiding places. It stops working once the room cools, so it does not affect bed bugs brought in later.
 
 <!-- section: preparing-for-treatment -->
-## How to prepare for treatment
 
-Before treatment day, you do two things:
+## How to prepare for treatment day
 
-- Wash and dry your bedding on high heat.
-- Clear the clutter around your bed, so the technician can get to the bed frame and the walls.
+You get a written preparation list at the inspection. Follow that list before treatment day.
+
+Preparing for bed bug treatment often includes these steps:
+
+- Wash bedding and dry it on high heat, if the fabric allows.
+- Keep clean items sealed in bags until the treatment is done.
+- Clear clutter from around the bed so hiding places can be reached.
+
+Before heat treatment, ask which items could be damaged by heat and what to do with them.
 
 <!-- section: diy-vs-professional -->
+
 ## Treating bed bugs yourself or hiring a professional
 
-Store-bought sprays and foggers are the first thing most people try. They are understandable choices when you are worried and want it fixed fast.
+Store-bought sprays mostly affect the bugs they reach. Foggers release a mist into the open room, and it often misses the places where bed bugs hide.
 
-The problem is where bed bugs hide. They stay in mattress seams, bed frames, cracks and behind outlet covers, and a spray or fog does not reach those spots. Bugs that are not reached survive and keep laying eggs. A professional treatment is built to reach those hiding places.
+Bed bugs squeeze into mattress seams, bed frame joints, gaps behind baseboards and spaces around outlets. A few survivors or eggs can start the problem again.
+
+Doing it yourself may cost less at first, but it can take repeated effort. A professional can check the hiding places and choose a method meant to reach them.
 
 <!-- section: same-technician -->
+
 ## One technician from start to finish
 
-The technician who inspects your home is the same technician who returns for the treatment and the follow-up visit. You deal with one person, and that person already knows your home.
+The technician who inspects your home also comes back for the treatment and the follow-up visit. You deal with the same person at each step.
 
 <!-- section: guarantee -->
+
 ## If bed bugs come back
 
-What happens when bed bugs return depends on the provider's terms, and any promise should be in writing. Call us at (908) 555-0187 and ask what happens if they return.
+Treatment guarantees differ between providers. Before you book any bed bug treatment, ask these questions:
+
+- Is re-treatment free if bed bugs come back?
+- How long does the guarantee last?
+- What do you need to do to keep it?
+
+Ask for the terms in writing. If you notice signs again after a treatment, note where and when you saw them, and tell whoever treated your home.
 
 <!-- section: cost -->
-## How much bed bug treatment costs
 
-We give you the price after the inspection, not before. We do not quote a treatment until a licensed technician has seen your home.
+## What bed bug treatment costs
 
-Several things change the cost: how big your home is, how many rooms have bed bugs, how widespread they are, and how much clutter is in the way.
+We quote your price after the inspection. We do not publish a set price.
+
+In general, the cost of bed bug treatment can change with:
+
+- The number and size of the rooms involved
+- How far the bed bugs have spread
+- The amount of furniture and clutter
+- Whether neighboring units are affected
 
 <!-- section: owner -->
+
 ## Meet the owner
 
-Marta Velez owns Larkspur Pest Control. She is a New Jersey licensed pesticide applicator, and she inspects and treats every bed bug job.
+Marta Velez owns Larkspur Pest Control. She is a New Jersey licensed pesticide applicator, and she inspects and treats every bed bug job. The company was founded in 2016.
 
 <!-- section: testimonials -->
+
 ## What a customer said
 
-> "She found them in the box spring when two other companies said it was just bites from the yard. One heat treatment and they were gone."
+> She found them in the box spring when two other companies said it was just bites from the yard. One heat treatment and they were gone.
 
-R.K., 5 stars, Google review, Summit
+R.K., Google review, Summit
 
 <!-- section: prevention-after-treatment -->
+
 ## How to keep bed bugs from coming back
 
-- **When you travel,** check the mattress seams and headboard in your hotel room before you unpack. Keep your luggage off the bed.
-- **Before you bring in used furniture,** inspect it, especially the seams and joints.
-- **Cover your bed.** A mattress and box spring encasement removes hiding places and makes the seams easy to check.
+### Check hotel rooms
+
+When you travel, look at the mattress seams and headboard before you unpack. Keep your luggage off the bed and floor.
+
+### Inspect used furniture
+
+Check seams, joints, drawers and undersides before you bring a used piece home. If you see signs of bed bugs, leave it.
+
+### Encase your mattress and box spring
+
+Encasements made for bed bugs close off hiding places in the mattress and box spring. They also make new signs easier to spot. Keep them zipped and check them for tears.
 
 <!-- section: service-area -->
-## Where we work
 
-Our technicians work from our Summit office. We also do bed bug control in [New Providence](/bed-bugs/new-providence-nj/) and [Chatham](/bed-bugs/chatham-nj/).
+## Where our technicians drive from
+
+We do bed bug control in Summit, and our technicians drive out from our office there. If your home is in New Providence or Chatham, ask us about [bed bug control in New Providence](/bed-bugs/new-providence-nj/) or [bed bug control in Chatham](/bed-bugs/chatham-nj/).
 
 <!-- section: office -->
-## Our office
 
-Larkspur Pest Control
-12 Elm Court, Summit, NJ 07901
-(908) 555-0187
+## Our Summit office
+
+Larkspur Pest Control  
+12 Elm Court, Summit, NJ 07901  
+Phone: [(908) 555-0187](tel:+19085550187)  
+Email: [help@larkspurpest.example](mailto:help@larkspurpest.example)
 
 <!-- section: hours -->
+
 ## Office hours
 
-Monday to Friday, 7:00 a.m. to 6:00 p.m.
-Saturday, 8:00 a.m. to 1:00 p.m.
+- Monday to Friday: 7:00 to 18:00
+- Saturday: 8:00 to 13:00
 
 <!-- section: faq -->
-## Questions people ask before booking
 
-### Do bites mean I have bed bugs?
+## Questions to settle before you book
 
-Not by themselves. Other insects cause bites that look the same. Blood spots on your sheets and shed skins or eggs along the mattress seams are stronger signs.
+### Can I get a price before the inspection?
 
-### Does having bed bugs mean my home is dirty?
+No. A licensed technician inspects first, and we quote the treatment after that.
 
-No. Bed bugs travel in on luggage, used furniture and through shared walls. A clean home gets them the same way a cluttered home does.
+### Which rooms should I ask you to check?
 
-### Should I throw out my mattress before the inspection?
+Name the rooms where you have seen signs. It also makes sense to include other rooms where people sleep or rest.
 
-Wait for the inspection. Carrying a mattress or other furniture through your home can spread bed bugs to other rooms.
+### Should I clean or move furniture before the inspection?
+
+It helps to leave bedding and furniture where they are until someone has looked. Signs are then easier to find, and you avoid carrying bed bugs into another room.
 
 <!-- section: cta-banner -->
-## Ready to have your home checked?
 
-Call (908) 555-0187 and we will set up your inspection.
+## Book your bed bug inspection
+
+Call [(908) 555-0187](tel:+19085550187) or email [help@larkspurpest.example](mailto:help@larkspurpest.example).
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
-- Completed: all 18 sections in spec order (hero-centered through cta-banner). One review (R.K.) quoted word for word in testimonials.
-- Decisions: Voice follows brand/voice.md. "Whole-room heat treatment" and the follow-up visit come from the SEO description and the USPs. Consensus topics (what bed bugs are, signs, entry routes, heat vs sprays, DIY, cost factors, prevention) are written as general knowledge with no statistics, product names or claims about the business. Service-area names only New Providence and Chatham, the two towns the spec links, both backed by their own page records.
+- Completed: hero-centered, what-are-bed-bugs, signs-of-bed-bugs, how-bed-bugs-get-in, inspection-and-treatment, preparing-for-treatment, diy-vs-professional, same-technician, guarantee, cost, owner, testimonials, prevention-after-treatment, service-area, office, hours, faq, cta-banner
+- Decisions: Plain, calm voice per voice.md. Drafted without customer words under the operator approval of 2026-11-25. The assigned R.K. review is quoted once. The guarantee section is general and makes no claim about this business.
 - Open:
-  - No record states that heat treatment happens "the same day" or that the follow-up visit is "two weeks after treatment". Both details left out.
-  - "Written preparation list given at the inspection" has no record. The preparation section gives general steps only.
-  - "Treatment guarantee" and "free re-treatment if bed bugs come back" have no record. The guarantee section gives the general part only.
-  - "Towns the Summit office serves" has no geo-areas record in the spec. Only the two linked towns are named.
-  - No voice-of-customer research (operator approval on file, 2026-11-25).
-  - The sections.client-gallery block in the spec is not in inputs.sections and was not written.
+  - Same-day treatment: `services/bed-bugs.md` says the treatment runs "the same day" without saying the same day as what. The timing is left out.
+  - Guarantee and free re-treatment: no record states either. Confirm the business's terms.
+  - Service area: `locations/summit/geo-areas.md` is not on `source_paths`, so the served towns are not listed. The New Providence and Chatham links are placed without stating that this unit's records show those towns are served.
+  - The spec has a `sections.client-gallery` entry that is not in `inputs.sections`. It was not written.

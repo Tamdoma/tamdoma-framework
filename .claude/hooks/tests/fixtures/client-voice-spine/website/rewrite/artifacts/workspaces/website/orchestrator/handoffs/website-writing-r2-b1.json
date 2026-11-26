@@ -19,7 +19,7 @@
   ],
   "outputs": {
     "deliverable_dir": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/",
-    "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-20-website-writing-r2-b1.md"
+    "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-25-website-writing-r2-b1.md"
   },
   "work": {
     "batchId": "b1",
@@ -32,7 +32,11 @@
         "spec_path": "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/sports-injury.yaml",
         "source_paths": [
           "/.spec/shared/business/brand/voice.md",
-          "/.spec/shared/business/voc/research.md"
+          "/.spec/shared/business/voc/research.md",
+          "/.spec/shared/business/business/info.md",
+          "/.spec/shared/business/team/overview.md",
+          "/.spec/shared/business/locations/summit/info.md",
+          "/.spec/shared/business/services/sports-injury.md"
         ],
         "route": "/services/sports-injury/",
         "title": "Sports Injury Rehabilitation",
@@ -47,10 +51,13 @@
         "spec_path": "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/summit.yaml",
         "source_paths": [
           "/.spec/shared/business/brand/voice.md",
-          "/.spec/shared/business/voc/research.md"
+          "/.spec/shared/business/voc/research.md",
+          "/.spec/shared/business/business/info.md",
+          "/.spec/shared/business/team/overview.md",
+          "/.spec/shared/business/locations/summit/info.md"
         ],
         "route": "/locations/summit/",
-        "title": "Physical Therapist in Summit, NJ",
+        "title": "Summit",
         "batch_id": 1,
         "batch_sequence": 4,
         "output_path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/location-pages/summit.md"

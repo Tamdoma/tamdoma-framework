@@ -190,7 +190,7 @@ For each `content` annotation:
 
 Write the refined HTML to `final.html` in the directory of `chosen_variant_path` — the exact path blueprints consume. Never write a parallel output path.
 
-Append one round block to `_applied-annotations.json` beside `final.html`, creating the file on round 1. Prior round blocks are never rewritten or removed. Round block shape:
+Append one round block to `_applied-annotations.json` beside `final.html`, creating the file on round 1. Prior round blocks are never rewritten or removed. The file's top level is `"$schema": "applied-annotations-v1"` plus the `rounds` array. Round block shape:
 
 ```json
 {

@@ -78,6 +78,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { createRequire } from 'node:module';
 import * as yaml from 'js-yaml';
 import { createReplayConsumer, type ReplayConsumer } from '../../../../../workflow/scripts/lib/satellite-replay-consumer';
 import {
@@ -111,6 +112,15 @@ import {
   type WorkspaceTarget,
 } from './capture-shared';
 import { LANE_CONFIG, reviewHandoff } from './capture-review';
+
+// Specs carry no SEO keys (specs-hold-no-copies); the exclusion title for the
+// planted repeat comes from the meta-mapping in the rewrite inputs, the same
+// file the SEO plan reads.
+const requireJs = createRequire(import.meta.url);
+const metaMapping = requireJs('../../../../../../.claude/skills/_shared/libraries/meta-slice/meta-mapping.js') as {
+  parseMetaMapping: (markdown: string) => Map<string, { route: string; title: string; h1: string }>;
+  normalizeRouteKey: (route: string) => string;
+};
 
 // Kept-evidence root: a fresh mkdtemp under os.tmpdir() resolved in main.
 // Failure evidence lands inside it, so the root survives as the failure holder.
@@ -215,6 +225,7 @@ const ECOM_REQUIRED_FILES: readonly string[] = [
   'business/business/info.md',
   'business/brand/voice.md',
   'inputs/ia/ia.md',
+  'inputs/page-plan.yaml',
   'inputs/meta-mapping.md',
   'inputs/writer-objective.md',
 ];
@@ -298,6 +309,11 @@ function seedEcommerce(consumer: string, options: EcomOptions): void {
   writeWorkspaceState(consumer, ECOM_TARGET, 'content-writing-prep');
 }
 
+function seedVocResearch(consumer: string): void {
+  if (!fs.existsSync(RESEARCH_SOURCE)) fail('missing ' + path.relative(ROOT, RESEARCH_SOURCE) + '; capture research build first');
+  writeText(path.join(consumer, RESEARCH_REL), fs.readFileSync(RESEARCH_SOURCE, 'utf8'));
+}
+
 function seedConsumer(consumer: string, caseName: CaseName, options: EcomOptions = NO_ECOM_OPTIONS): void {
   if (caseName === 'ecommerce') {
     if (options.pageVariant !== null && !fs.existsSync(path.join(ECOMMERCE_ROOT, 'pages', options.pageVariant))) {
@@ -310,7 +326,10 @@ function seedConsumer(consumer: string, caseName: CaseName, options: EcomOptions
   fs.cpSync(INPUTS, path.join(consumer, INPUTS_REL), { recursive: true });
   writeSpecRoots(consumer, TARGET);
   fs.mkdirSync(path.join(consumer, CONTENT_REL), { recursive: true });
-  if (caseName === 'refine' || caseName === 'repair') restoreWorkspace(consumer, 'happy');
+  if (caseName === 'refine' || caseName === 'repair') {
+    restoreWorkspace(consumer, 'happy');
+    seedVocResearch(consumer);
+  }
   if (caseName === 'refine') seedRefineInputs(consumer);
   if (caseName === 'repair') restoreWorkspace(consumer, 'refine');
   if (caseName === 'rewrite') seedRewriteInputs(consumer);
@@ -325,10 +344,7 @@ function resetPrepCase(consumer: string, caseName: PrepCaseName): void {
   fs.rmSync(path.join(consumer, BUSINESS_REL), { recursive: true, force: true });
   fs.cpSync(path.join(FIXTURE_ROOT, 'business'), path.join(consumer, BUSINESS_REL), { recursive: true });
   if (caseName === 'stop' || caseName === 'neutral') fs.rmSync(path.join(consumer, VOICE_REL));
-  if (caseName === 'happy' || caseName === 'stop' || caseName === 'neutral') {
-    if (!fs.existsSync(RESEARCH_SOURCE)) fail('missing ' + path.relative(ROOT, RESEARCH_SOURCE) + '; capture research build first');
-    writeText(path.join(consumer, RESEARCH_REL), fs.readFileSync(RESEARCH_SOURCE, 'utf8'));
-  }
+  if (caseName === 'happy' || caseName === 'stop' || caseName === 'neutral') seedVocResearch(consumer);
   for (const part of WORKSPACE_PARTS) fs.rmSync(path.join(consumer, WS_REL, part), { recursive: true, force: true });
   fs.mkdirSync(path.join(consumer, CONTENT_REL), { recursive: true });
   // Route-required forward input: extract-unit-specs overwrites the stub.
@@ -356,7 +372,7 @@ function seedRefineInputs(consumer: string): void {
 // The create prep publishes the batch candidate; the spec folder must exist.
 // The saved-source edits reach the consumer only at the rewrite step.
 export function seedRewriteInputs(consumer: string): void {
-  writeText(path.join(consumer, RESEARCH_REL), fs.readFileSync(RESEARCH_SOURCE, 'utf8'));
+  seedVocResearch(consumer);
   fs.mkdirSync(path.join(consumer, SPEC_DIR_REL), { recursive: true });
   fs.rmSync(path.join(consumer, REWRITE_INPUTS_REL, 'saved-source'), { recursive: true });
 }
@@ -365,7 +381,7 @@ export function seedRewriteInputs(consumer: string): void {
 // route-required batch candidate stub are seeded as for happy.
 function seedSpecSectionsInputs(consumer: string): void {
   fs.cpSync(path.join(INPUTS, 'spec-sections', 'business'), path.join(consumer, BUSINESS_REL), { recursive: true });
-  writeText(path.join(consumer, RESEARCH_REL), fs.readFileSync(RESEARCH_SOURCE, 'utf8'));
+  seedVocResearch(consumer);
   writeText(path.join(consumer, SPEC_DIR_REL, '_batch-assignments.candidate.yaml'), 'batches: []\n');
 }
 
@@ -438,6 +454,7 @@ export function ecommercePrepHandoff(): JsonObject {
   const inputs: JsonObject = {
     output_path: abs(ECOM_CONTENT_REL) + '/',
     ia_path: abs(ECOM_INPUTS_REL) + '/ia/ia.md',
+    page_plan_path: abs(ECOM_INPUTS_REL) + '/page-plan.yaml',
     wireframes_path: abs(ECOM_INPUTS_REL) + '/wireframes',
     meta_mapping_path: abs(ECOM_INPUTS_REL) + '/meta-mapping.md',
     spec_output_path: abs(ECOM_SPEC_DIR_REL) + '/',
@@ -461,7 +478,7 @@ export function ecommercePrepHandoff(): JsonObject {
     blueprint: 'ecommerce-website',
     objective: 'Run the prep route only: extract-unit-specs on the product records, then init-manifest. Publish _batch-assignments.yaml after batch-lane.ts fit passes.',
     inputs,
-    verified_inputs: ['output_path', 'ia_path', 'wireframes_path', 'meta_mapping_path', 'spec_output_path', 'spec_path', 'batch_assignments_path', 'business_data_path', 'brand_voice_path'],
+    verified_inputs: ['output_path', 'ia_path', 'page_plan_path', 'wireframes_path', 'meta_mapping_path', 'spec_output_path', 'spec_path', 'batch_assignments_path', 'business_data_path', 'brand_voice_path'],
     outputs: {
       deliverable_dir: abs(ECOM_CONTENT_REL) + '/',
       log_path: abs(WS_REL) + '/logs/writing/write-content/' + today() + '-' + ECOM_PROJECT + '-prep.md',
@@ -849,10 +866,11 @@ async function runRewrite(run: CaseRun): Promise<void> {
   const writer = yaml.load(fs.readFileSync(path.join(root, CONTENT_REL, 'manifest.yaml'), 'utf8')) as { units: Array<ManifestUnit & { spec_path: string }> };
   const source = writer.units.find((u) => u.route === PLANT_SOURCE_ROUTE) ?? fail('no writer manifest row at ' + PLANT_SOURCE_ROUTE);
   const target = writer.units.find((u) => u.route === PLANT_TARGET_ROUTE && rewriteIds.includes(u.unit_id)) ?? fail('no rewrite unit at ' + PLANT_TARGET_ROUTE);
-  const sourceSpec = yaml.load(fs.readFileSync(path.join(root, source.spec_path.slice(1)), 'utf8')) as { inputs: { seo: { title: string } } };
+  const metaRows = metaMapping.parseMetaMapping(fs.readFileSync(path.join(root, REWRITE_INPUTS_REL, 'meta-mapping.md'), 'utf8'));
+  const sourceTitle: string = metaRows.get(metaMapping.normalizeRouteKey(PLANT_SOURCE_ROUTE))?.title ?? fail('no meta-mapping row at ' + PLANT_SOURCE_ROUTE);
   const targetFile: string = path.join(root, CONTENT_REL, target.path);
   const others: string[] = writer.units.filter((u) => u.unit_id !== source.unit_id).map((u) => fs.readFileSync(path.join(root, CONTENT_REL, u.path), 'utf8'));
-  const planted = plantRepeat(fs.readFileSync(path.join(root, CONTENT_REL, source.path), 'utf8'), fs.readFileSync(targetFile, 'utf8'), others, sourceSpec.inputs.seo.title)
+  const planted = plantRepeat(fs.readFileSync(path.join(root, CONTENT_REL, source.path), 'utf8'), fs.readFileSync(targetFile, 'utf8'), others, sourceTitle)
     ?? fail('no plantable sentence from ' + source.path + ' for ' + target.path);
   writeText(targetFile, planted.target);
   run.plants = { unit: target.unit_id, source_unit: source.unit_id, section: planted.section, sentence: planted.sentence };

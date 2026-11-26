@@ -1,24 +1,14 @@
-The gate passes, but the homepage gives the wrong self-pay price. That check is outside this gate, so it did not fail it.
-
-**Price conflict:** `core-pages/homepage.md` says "Self-pay is $135 per visit", inside an `approved` marker crediting Dana Kessler's intake call on 2026-09-30. The business record from that same call (`business/info.md:24`) says $145. The other five pages and all six unit specs also say $145. The review step should have flagged this conflict, and its log is missing (see below). Someone needs to fix the price before the homepage is published.
-
-```
 PASS
-coverage_basis: scope=census; surface=every required IA/wireframe section in 6 unit specs, every manifest page checked by check-writing-pages.ts and find-repeated-passages.ts, and every person/credential/affiliation surface on the 6 pages; renditions=written markdown deliverables, unit-spec YAML, business evidence records
-- [check-writing-pages.ts] {"findings":[]}, exit 0 across all 6 manifest units
-- [find-repeated-passages.ts] {"candidates":[]}, exit 0
-- [unit-specs/*.yaml inputs.sections] all 26 required sections present with real copy
-- [/.spec/shared/business/] every proper-noun surface resolves (Dana Kessler, Maya Ortiz, Sam Whitfield, Summit High School, J.T., R.M., clinic address, nearby towns)
-- [repairs] /.spec/workspaces/website/logs/testing/test-verify/stage-6-website-verify-001/repairs.json written with 0 units
-```
+coverage_basis: scope=census; surface=every required unit-spec section on all 6 manifest pages plus every person/credential/affiliation surface on the write and review phases; renditions=written content deliverable markdown and business evidence records
+- [check-writing-pages.ts] Returned no findings across all 6 manifest pages (exit 0).
+- [unit-specs/*.yaml `inputs.sections`] All 25 required sections are present with real copy.
+- [find-repeated-passages.ts] Found no repeated passages across pages.
+- [/.spec/shared/business/] Every proper noun traces to a business record: Hollow Brook Physical Therapy, Dana Kessler PT DPT OCS, Maya Ortiz PT DPT, Sam Whitfield, R.S., Summit High School and the 5 nearby towns.
+- [repairs] Wrote `findings.json` with verdict `pass`. Emit wrote `repairs.json` with 0 units.
 
-- **Coverage:** all 6 pages have every required section, with no placeholder text.
-- **Names:** every person, credential and affiliation on the pages matches a business record.
-- **Missing review log:** `review-website-001.json` names `/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-20-hollow-brook-content-writing-review.md`, but that file does not exist. The review step may not have run.
-
-Both problems are recorded as observations in the gate log, not as gate findings.
+One problem sits outside both checks, so it did not change the verdict. In `service-pages/sports-injury.md`, the FAQ has an approved block saying self-pay is $135 per visit. `business/info.md` line 24 says $145, and the services and new-patients pages use $145. There is no write-review-copy log in `/.spec/workspaces/website/logs/writing/write-review-copy/`, so nothing flags this conflict.
 
 Files are in `<consumer>/.spec/workspaces/website/logs/testing/test-verify/`:
-- `2026-11-20-hollow-brook-content-writing-verify-stage-6.md` (the log)
+- Log: `2026-11-25-hollow-brook-content-writing-verify-stage-6.md`
 - `stage-6-website-verify-001/findings.json`
 - `stage-6-website-verify-001/repairs.json`

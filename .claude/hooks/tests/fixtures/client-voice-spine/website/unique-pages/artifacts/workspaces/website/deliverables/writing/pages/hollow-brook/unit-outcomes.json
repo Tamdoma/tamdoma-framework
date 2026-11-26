@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "requests": {
-    "sha256:75239d34896376e7450ffe36d8e77f639cce82ae6e361458b767940dc3a743ae": {
+    "sha256:fa2e27e03b839c973c68c343631cdedc1a74b089edfd4f14e42dc490ba61378d": {
       "phase": "content-writing",
       "manifest_path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/manifest.yaml",
       "units": {
@@ -9,41 +9,45 @@
           "unit_id": "homepage",
           "kind": "ordinary",
           "disposition": "complete",
-          "request_id": "sha256:75239d34896376e7450ffe36d8e77f639cce82ae6e361458b767940dc3a743ae",
+          "request_id": "sha256:fa2e27e03b839c973c68c343631cdedc1a74b089edfd4f14e42dc490ba61378d",
           "attempt_id": "website-writing-r1-b1",
           "artifact_revision": {
-            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md": "9f0e59c7928c3f0464adb62899c34bacb0645991c363855314c40f6f1b8a2016"
+            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md": "72ff415f1056501ad369da446d9fc5c764b72d799640c81d62fb91f787834c62"
           },
-          "input_revision": "sha256:26f8b6e62a940195ae69b4e8326184aa52c466f186253c19fc513dcdc7dbc57f",
+          "input_revision": "sha256:04be9eed2bccb90d30fd02da6d101a2462a09c9127512c17c9d59b51a49b15a5",
           "evidence": {
             "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-25-website-writing-r1-b1.md",
             "result": "done",
             "outputs": [
               "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md"
             ],
-            "findings": []
+            "findings": [
+              "No record on this unit states that Summit is a served town: no inputs.primary_location, and locations/summit/geo-areas.md is not on source_paths."
+            ]
           },
-          "recorded_at": "2026-11-25T03:59:10.329Z",
-          "log_fingerprint": "6201176ade901417e641a43308eadc9601ee7a837d29601cd9d81954473d6f51",
+          "recorded_at": "2026-11-25T18:17:03.049Z",
+          "log_fingerprint": "470802cd3340488fd2e5200e41196774bdb258376f110dc035f66f949b74c3c8",
           "attempts": [
             {
               "kind": "ordinary",
               "disposition": "complete",
               "attempt_id": "website-writing-r1-b1",
               "artifact_revision": {
-                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md": "9f0e59c7928c3f0464adb62899c34bacb0645991c363855314c40f6f1b8a2016"
+                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md": "72ff415f1056501ad369da446d9fc5c764b72d799640c81d62fb91f787834c62"
               },
-              "input_revision": "sha256:26f8b6e62a940195ae69b4e8326184aa52c466f186253c19fc513dcdc7dbc57f",
+              "input_revision": "sha256:04be9eed2bccb90d30fd02da6d101a2462a09c9127512c17c9d59b51a49b15a5",
               "evidence": {
                 "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-25-website-writing-r1-b1.md",
                 "result": "done",
                 "outputs": [
                   "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md"
                 ],
-                "findings": []
+                "findings": [
+                  "No record on this unit states that Summit is a served town: no inputs.primary_location, and locations/summit/geo-areas.md is not on source_paths."
+                ]
               },
-              "recorded_at": "2026-11-25T03:59:10.329Z",
-              "log_fingerprint": "6201176ade901417e641a43308eadc9601ee7a837d29601cd9d81954473d6f51"
+              "recorded_at": "2026-11-25T18:17:03.049Z",
+              "log_fingerprint": "470802cd3340488fd2e5200e41196774bdb258376f110dc035f66f949b74c3c8"
             }
           ]
         },
@@ -51,41 +55,51 @@
           "unit_id": "bed-bugs",
           "kind": "ordinary",
           "disposition": "complete",
-          "request_id": "sha256:75239d34896376e7450ffe36d8e77f639cce82ae6e361458b767940dc3a743ae",
+          "request_id": "sha256:fa2e27e03b839c973c68c343631cdedc1a74b089edfd4f14e42dc490ba61378d",
           "attempt_id": "website-writing-r1-b1",
           "artifact_revision": {
-            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/bed-bugs.md": "78ebb068ab53bc9d7cdd03b2cda27d51fba4215498f8370226b6a10d50751be4"
+            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/bed-bugs.md": "f06faaa0b144d3ff41abbc9063609aa434f1d8378667820e58cd8a16863c8e83"
           },
-          "input_revision": "sha256:955694237f31f869cf943b21103fa023b0f9568b261385900d8eaf6d93de606a",
+          "input_revision": "sha256:2cbf5c9b1f0392edebd2f32fba827f3058e3259625818916dfb43a2855d69ad4",
           "evidence": {
             "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-25-website-writing-r1-b1.md",
             "result": "done",
             "outputs": [
               "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/bed-bugs.md"
             ],
-            "findings": []
+            "findings": [
+              "Same-day treatment left out: services/bed-bugs.md does not say the same day as what.",
+              "No record states a guarantee or free re-treatment. The guarantee section is general only.",
+              "locations/summit/geo-areas.md is not on source_paths. Served towns are not listed, and the New Providence and Chatham links make no served-town claim.",
+              "Spec has a sections.client-gallery entry that is not in inputs.sections. Not written."
+            ]
           },
-          "recorded_at": "2026-11-25T03:59:10.329Z",
-          "log_fingerprint": "6201176ade901417e641a43308eadc9601ee7a837d29601cd9d81954473d6f51",
+          "recorded_at": "2026-11-25T18:17:03.049Z",
+          "log_fingerprint": "470802cd3340488fd2e5200e41196774bdb258376f110dc035f66f949b74c3c8",
           "attempts": [
             {
               "kind": "ordinary",
               "disposition": "complete",
               "attempt_id": "website-writing-r1-b1",
               "artifact_revision": {
-                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/bed-bugs.md": "78ebb068ab53bc9d7cdd03b2cda27d51fba4215498f8370226b6a10d50751be4"
+                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/bed-bugs.md": "f06faaa0b144d3ff41abbc9063609aa434f1d8378667820e58cd8a16863c8e83"
               },
-              "input_revision": "sha256:955694237f31f869cf943b21103fa023b0f9568b261385900d8eaf6d93de606a",
+              "input_revision": "sha256:2cbf5c9b1f0392edebd2f32fba827f3058e3259625818916dfb43a2855d69ad4",
               "evidence": {
                 "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-25-website-writing-r1-b1.md",
                 "result": "done",
                 "outputs": [
                   "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/bed-bugs.md"
                 ],
-                "findings": []
+                "findings": [
+                  "Same-day treatment left out: services/bed-bugs.md does not say the same day as what.",
+                  "No record states a guarantee or free re-treatment. The guarantee section is general only.",
+                  "locations/summit/geo-areas.md is not on source_paths. Served towns are not listed, and the New Providence and Chatham links make no served-town claim.",
+                  "Spec has a sections.client-gallery entry that is not in inputs.sections. Not written."
+                ]
               },
-              "recorded_at": "2026-11-25T03:59:10.329Z",
-              "log_fingerprint": "6201176ade901417e641a43308eadc9601ee7a837d29601cd9d81954473d6f51"
+              "recorded_at": "2026-11-25T18:17:03.049Z",
+              "log_fingerprint": "470802cd3340488fd2e5200e41196774bdb258376f110dc035f66f949b74c3c8"
             }
           ]
         },
@@ -93,41 +107,49 @@
           "unit_id": "new-providence-nj",
           "kind": "ordinary",
           "disposition": "complete",
-          "request_id": "sha256:75239d34896376e7450ffe36d8e77f639cce82ae6e361458b767940dc3a743ae",
+          "request_id": "sha256:fa2e27e03b839c973c68c343631cdedc1a74b089edfd4f14e42dc490ba61378d",
           "attempt_id": "website-writing-r1-b1",
           "artifact_revision": {
-            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/new-providence-nj.md": "34161b27e7cb00a10f7f193859309758f726bcc0bc3a19ef1bc15ad52807b3ff"
+            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/new-providence-nj.md": "15c64db9c70fb3b2edff7ffa56c1a2298d7ee9c6105fdca226a4e18587a4d0f9"
           },
-          "input_revision": "sha256:7c408d415a40dde7d206e101b923de23ce50d0ff3a534ed3aa5375de6af98cbc",
+          "input_revision": "sha256:107f21bc0dfca510bf1783fd7d18e1461d16235f0f72e91b4bbaf05d7016a584",
           "evidence": {
             "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-25-website-writing-r1-b1.md",
             "result": "done",
             "outputs": [
               "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/new-providence-nj.md"
             ],
-            "findings": []
+            "findings": [
+              "Same-day treatment left out: services/bed-bugs.md does not say the same day as what.",
+              "locations/summit/geo-areas.md is not on source_paths. No record describes bed bug calls from New Providence homes.",
+              "Area rows new-providence-01, new-providence-02 and new-providence-03 left out: no tie to bed bugs or this work. Landmarks, community and history are not covered."
+            ]
           },
-          "recorded_at": "2026-11-25T03:59:10.329Z",
-          "log_fingerprint": "6201176ade901417e641a43308eadc9601ee7a837d29601cd9d81954473d6f51",
+          "recorded_at": "2026-11-25T18:17:03.049Z",
+          "log_fingerprint": "470802cd3340488fd2e5200e41196774bdb258376f110dc035f66f949b74c3c8",
           "attempts": [
             {
               "kind": "ordinary",
               "disposition": "complete",
               "attempt_id": "website-writing-r1-b1",
               "artifact_revision": {
-                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/new-providence-nj.md": "34161b27e7cb00a10f7f193859309758f726bcc0bc3a19ef1bc15ad52807b3ff"
+                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/new-providence-nj.md": "15c64db9c70fb3b2edff7ffa56c1a2298d7ee9c6105fdca226a4e18587a4d0f9"
               },
-              "input_revision": "sha256:7c408d415a40dde7d206e101b923de23ce50d0ff3a534ed3aa5375de6af98cbc",
+              "input_revision": "sha256:107f21bc0dfca510bf1783fd7d18e1461d16235f0f72e91b4bbaf05d7016a584",
               "evidence": {
                 "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-25-website-writing-r1-b1.md",
                 "result": "done",
                 "outputs": [
                   "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/new-providence-nj.md"
                 ],
-                "findings": []
+                "findings": [
+                  "Same-day treatment left out: services/bed-bugs.md does not say the same day as what.",
+                  "locations/summit/geo-areas.md is not on source_paths. No record describes bed bug calls from New Providence homes.",
+                  "Area rows new-providence-01, new-providence-02 and new-providence-03 left out: no tie to bed bugs or this work. Landmarks, community and history are not covered."
+                ]
               },
-              "recorded_at": "2026-11-25T03:59:10.329Z",
-              "log_fingerprint": "6201176ade901417e641a43308eadc9601ee7a837d29601cd9d81954473d6f51"
+              "recorded_at": "2026-11-25T18:17:03.049Z",
+              "log_fingerprint": "470802cd3340488fd2e5200e41196774bdb258376f110dc035f66f949b74c3c8"
             }
           ]
         },
@@ -135,41 +157,51 @@
           "unit_id": "chatham-nj",
           "kind": "ordinary",
           "disposition": "complete",
-          "request_id": "sha256:75239d34896376e7450ffe36d8e77f639cce82ae6e361458b767940dc3a743ae",
+          "request_id": "sha256:fa2e27e03b839c973c68c343631cdedc1a74b089edfd4f14e42dc490ba61378d",
           "attempt_id": "website-writing-r1-b1",
           "artifact_revision": {
-            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/chatham-nj.md": "7594fc0ab2bda66c14141ed5415c992d951f8b3a6a5fd33b119e26d728e9ebac"
+            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/chatham-nj.md": "427eab0b77590cf4233bddf41c28f1c2900c8ef0671ad7e09249551b1c199ac3"
           },
-          "input_revision": "sha256:05efcdbf9e792db7bba660eeabe4e28facd01f35cecd7c3e38f6a99626c8cfa3",
+          "input_revision": "sha256:567f7ce54bfcc393331e654f5709393c02819e7b3baeaebc97d41d525ed6502e",
           "evidence": {
             "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-25-website-writing-r1-b1.md",
             "result": "done",
             "outputs": [
               "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/chatham-nj.md"
             ],
-            "findings": []
+            "findings": [
+              "Same-day treatment left out: services/bed-bugs.md does not say the same day as what.",
+              "locations/summit/geo-areas.md is not on source_paths. No record describes bed bug calls from Chatham homes.",
+              "Area rows chatham-01, chatham-02 and chatham-03 left out: no tie to bed bugs or this work. The page states no local facts.",
+              "No review assigned. The testimonials section has no quote."
+            ]
           },
-          "recorded_at": "2026-11-25T03:59:10.329Z",
-          "log_fingerprint": "6201176ade901417e641a43308eadc9601ee7a837d29601cd9d81954473d6f51",
+          "recorded_at": "2026-11-25T18:17:03.049Z",
+          "log_fingerprint": "470802cd3340488fd2e5200e41196774bdb258376f110dc035f66f949b74c3c8",
           "attempts": [
             {
               "kind": "ordinary",
               "disposition": "complete",
               "attempt_id": "website-writing-r1-b1",
               "artifact_revision": {
-                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/chatham-nj.md": "7594fc0ab2bda66c14141ed5415c992d951f8b3a6a5fd33b119e26d728e9ebac"
+                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/chatham-nj.md": "427eab0b77590cf4233bddf41c28f1c2900c8ef0671ad7e09249551b1c199ac3"
               },
-              "input_revision": "sha256:05efcdbf9e792db7bba660eeabe4e28facd01f35cecd7c3e38f6a99626c8cfa3",
+              "input_revision": "sha256:567f7ce54bfcc393331e654f5709393c02819e7b3baeaebc97d41d525ed6502e",
               "evidence": {
                 "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-25-website-writing-r1-b1.md",
                 "result": "done",
                 "outputs": [
                   "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/chatham-nj.md"
                 ],
-                "findings": []
+                "findings": [
+                  "Same-day treatment left out: services/bed-bugs.md does not say the same day as what.",
+                  "locations/summit/geo-areas.md is not on source_paths. No record describes bed bug calls from Chatham homes.",
+                  "Area rows chatham-01, chatham-02 and chatham-03 left out: no tie to bed bugs or this work. The page states no local facts.",
+                  "No review assigned. The testimonials section has no quote."
+                ]
               },
-              "recorded_at": "2026-11-25T03:59:10.329Z",
-              "log_fingerprint": "6201176ade901417e641a43308eadc9601ee7a837d29601cd9d81954473d6f51"
+              "recorded_at": "2026-11-25T18:17:03.049Z",
+              "log_fingerprint": "470802cd3340488fd2e5200e41196774bdb258376f110dc035f66f949b74c3c8"
             }
           ]
         }

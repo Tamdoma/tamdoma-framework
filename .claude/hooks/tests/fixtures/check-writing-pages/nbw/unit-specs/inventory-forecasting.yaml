@@ -4,10 +4,8 @@ content_origin: authored
 output_relpath: solution-pages/inventory-forecasting.md
 route: /solutions/inventory-forecasting/
 inputs:
-  seo:
-    title: Inventory Forecasting for Distributors
-    description: Forecast stock by warehouse so distributors reorder before they run out.
-    h1: Inventory Forecasting for Distributors
+  record_paths:
+    - /.spec/shared/business/business/info.md
   sections:
     - hero
     - challenge
