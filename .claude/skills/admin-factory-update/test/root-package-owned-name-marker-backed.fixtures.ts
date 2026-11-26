@@ -52,7 +52,7 @@ const assertReason = (label: string, line: string | undefined, key: string, rout
   if (plain.exitCode !== 1) {
     throw new Error("owned dep name: expected exit 1, got " + String(plain.exitCode) + " out=" + plain.stdout.slice(0, 500));
   }
-  const lines: string[] = refusalLines(plain.stdout);
+  const lines: string[] = refusalLines(plain.stderr);
   if (lines.length !== 1) {
     throw new Error("expected one refusal for the owned dep name, got " + JSON.stringify(lines));
   }
@@ -87,7 +87,7 @@ const assertReason = (label: string, line: string | undefined, key: string, rout
   if (plain.exitCode !== 1) {
     throw new Error("owned script name: expected exit 1, got " + String(plain.exitCode) + " out=" + plain.stdout.slice(0, 500));
   }
-  const lines: string[] = refusalLines(plain.stdout);
+  const lines: string[] = refusalLines(plain.stderr);
   if (lines.length !== 1) {
     throw new Error("expected one refusal for the owned script name, got " + JSON.stringify(lines));
   }

@@ -45,8 +45,8 @@ import {
   if (result.exitCode !== 1) {
     throw new Error("expected exit 1, got " + String(result.exitCode) + " out=" + result.stdout.slice(0, 500));
   }
-  if (!result.stdout.includes("MERGE_HEAD")) {
-    throw new Error("check output missing merge report: " + JSON.stringify(result.stdout.slice(0, 500)));
+  if (!result.stderr.includes("MERGE_HEAD")) {
+    throw new Error("check output missing merge report: " + JSON.stringify(result.stderr.slice(0, 500)));
   }
   if (mergeHeadOf(pair.consumerDir) !== mergeHead) {
     throw new Error("check aborted the merge");

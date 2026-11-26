@@ -130,8 +130,8 @@ const marked = (inner: string): string => BEGIN + NL + inner + END + NL;
   if (stopped.exitCode !== 2) {
     throw new Error("in-block edit: expected exit 2, got " + String(stopped.exitCode) + " out=" + stopped.stdout.slice(0, 500));
   }
-  if (!stopped.stdout.includes(".gitignore") || !stopped.stdout.includes(SEED_LINE)) {
-    throw new Error("in-block stop missing path or seed line: " + JSON.stringify(stopped.stdout.slice(0, 500)));
+  if (!stopped.stderr.includes(".gitignore") || !stopped.stderr.includes(SEED_LINE)) {
+    throw new Error("in-block stop missing path or seed line: " + JSON.stringify(stopped.stderr.slice(0, 500)));
   }
   assertTreeUnchanged(dir, before, pair.pre);
   const done = runRunner(dir, ["--overwrite"]);
@@ -163,8 +163,8 @@ const marked = (inner: string): string => BEGIN + NL + inner + END + NL;
   if (result.exitCode !== 1) {
     throw new Error("single-marker incoming: expected exit 1, got " + String(result.exitCode) + " out=" + result.stdout.slice(0, 500));
   }
-  if (!result.stdout.includes(".gitignore")) {
-    throw new Error("single-marker incoming did not name .gitignore: " + JSON.stringify(result.stdout.slice(0, 500)));
+  if (!result.stderr.includes(".gitignore")) {
+    throw new Error("single-marker incoming did not name .gitignore: " + JSON.stringify(result.stderr.slice(0, 500)));
   }
   assertTreeUnchanged(dir, before, pair.pre);
   cleanupPair(pair);
@@ -185,8 +185,8 @@ const marked = (inner: string): string => BEGIN + NL + inner + END + NL;
   if (result.exitCode !== 1) {
     throw new Error("malformed HEAD: expected exit 1, got " + String(result.exitCode) + " out=" + result.stdout.slice(0, 500));
   }
-  if (!result.stdout.includes(".gitignore")) {
-    throw new Error("malformed HEAD did not name .gitignore: " + JSON.stringify(result.stdout.slice(0, 500)));
+  if (!result.stderr.includes(".gitignore")) {
+    throw new Error("malformed HEAD did not name .gitignore: " + JSON.stringify(result.stderr.slice(0, 500)));
   }
   assertTreeUnchanged(dir, before, pair.pre);
   cleanupPair(pair);

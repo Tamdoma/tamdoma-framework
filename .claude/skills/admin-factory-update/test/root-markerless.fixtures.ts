@@ -139,8 +139,8 @@ const genChain = (consumer: Record<string, string | null>): { dir: string; tmpRo
   if (result.exitCode !== 1) {
     throw new Error("never-shipped block: expected exit 1, got " + String(result.exitCode) + " out=" + result.stdout.slice(0, 500));
   }
-  if (!result.stdout.includes("CLAUDE.md")) {
-    throw new Error("never-shipped block refusal did not name CLAUDE.md: " + JSON.stringify(result.stdout.slice(0, 500)));
+  if (!result.stderr.includes("CLAUDE.md")) {
+    throw new Error("never-shipped block refusal did not name CLAUDE.md: " + JSON.stringify(result.stderr.slice(0, 500)));
   }
   assertTreeUnchanged(dir, before, chain.pre);
   if (existsSync(path.join(dir, MARKER))) {
@@ -164,10 +164,10 @@ const genChain = (consumer: Record<string, string | null>): { dir: string; tmpRo
   if (result.exitCode !== 1) {
     throw new Error("never-shipped key: expected exit 1, got " + String(result.exitCode) + " out=" + result.stdout.slice(0, 500));
   }
-  if (!result.stdout.includes("scripts.build")) {
-    throw new Error("never-shipped key refusal did not name scripts.build: " + JSON.stringify(result.stdout.slice(0, 500)));
+  if (!result.stderr.includes("scripts.build")) {
+    throw new Error("never-shipped key refusal did not name scripts.build: " + JSON.stringify(result.stderr.slice(0, 500)));
   }
-  const keyLine: string | undefined = result.stdout.split(NL).filter((l) => l.startsWith("refusal:"))[0];
+  const keyLine: string | undefined = result.stderr.split(NL).filter((l) => l.startsWith("refusal:"))[0];
   if (keyLine === undefined || !keyLine.startsWith("refusal: package.json scripts.build ") || !keyLine.includes(OWNED_NAME) || !keyLine.includes(SCRIPT_ROUTES)) {
     throw new Error("never-shipped key refusal missing key, ownership or routes: " + JSON.stringify(keyLine));
   }

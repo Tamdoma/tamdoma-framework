@@ -54,8 +54,8 @@ const NL: string = String.fromCharCode(10);
   if (real.exitCode !== 2) {
     throw new Error("real run: expected exit 2, got " + String(real.exitCode) + " out=" + real.stdout.slice(0, 500));
   }
-  if (!real.stdout.split(NL).includes(".claude/keep.md")) {
-    throw new Error("real run did not name the local edit: " + JSON.stringify(real.stdout.slice(0, 500)));
+  if (!real.stderr.split(NL).includes(".claude/keep.md")) {
+    throw new Error("real run did not name the local edit: " + JSON.stringify(real.stderr.slice(0, 500)));
   }
   assertTreeUnchanged(dir, before, pre);
   process.stdout.write("check-lines-ok\n");
@@ -78,8 +78,8 @@ const NL: string = String.fromCharCode(10);
   if (check.exitCode !== 1) {
     throw new Error("clash check: expected exit 1, got " + String(check.exitCode) + " out=" + check.stdout.slice(0, 500));
   }
-  if (!check.stdout.split(NL).includes(refusal)) {
-    throw new Error("clash check missing " + JSON.stringify(refusal) + " in " + JSON.stringify(check.stdout.slice(0, 500)));
+  if (!check.stderr.split(NL).includes(refusal)) {
+    throw new Error("clash check missing " + JSON.stringify(refusal) + " in " + JSON.stringify(check.stderr.slice(0, 500)));
   }
   assertTreeUnchanged(dir, beforeCheck, pre);
 
@@ -88,8 +88,8 @@ const NL: string = String.fromCharCode(10);
   if (real.exitCode !== 1) {
     throw new Error("clash run: expected exit 1, got " + String(real.exitCode) + " out=" + real.stdout.slice(0, 500));
   }
-  if (!real.stdout.split(NL).includes(refusal)) {
-    throw new Error("clash run missing " + JSON.stringify(refusal) + " in " + JSON.stringify(real.stdout.slice(0, 500)));
+  if (!real.stderr.split(NL).includes(refusal)) {
+    throw new Error("clash run missing " + JSON.stringify(refusal) + " in " + JSON.stringify(real.stderr.slice(0, 500)));
   }
   assertTreeUnchanged(dir, beforeRun, pre);
   process.stdout.write("clash-both-modes-ok\n");

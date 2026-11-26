@@ -21,7 +21,7 @@ const tmpRoot = mkdtempSync(path.join(tmpdir(), "history-read-refusals-"));
   const badGenesis = "f".repeat(40);
   const run = spawnProbe(tmpRoot, newModule(), repo, e.incoming, badGenesis, WANTED);
   assert(run.exitCode === 1, "failed read did not exit 1: " + String(run.exitCode));
-  const text = run.stdout + run.stderr;
+  const text = run.stderr;
   assert(text.includes(badGenesis), "failed-read message does not name the genesis: " + text.slice(0, 400));
   assert(/fatal|ambiguous|unknown|bad/i.test(text), "failed-read message carries no git stderr: " + text.slice(0, 400));
 }
@@ -40,7 +40,7 @@ const tmpRoot = mkdtempSync(path.join(tmpdir(), "history-read-refusals-"));
   const incoming = git(repo, ["rev-parse", "HEAD"]);
   const run = spawnProbe(tmpRoot, newModule(), repo, incoming, genesis, WANTED);
   assert(run.exitCode === 1, "off-chain genesis did not exit 1: " + String(run.exitCode));
-  const text = run.stdout + run.stderr;
+  const text = run.stderr;
   assert(text.includes(incoming), "off-chain refusal does not name the incoming commit: " + text.slice(0, 400));
   assert(text.includes(genesis), "off-chain refusal does not name the genesis: " + text.slice(0, 400));
 }

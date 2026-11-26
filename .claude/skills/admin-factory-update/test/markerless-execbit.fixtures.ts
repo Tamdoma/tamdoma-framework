@@ -45,22 +45,22 @@ const red = runRunner(consumerDir, []);
 if (red.exitCode !== 1) {
   throw new Error("expected red exit 1, got " + String(red.exitCode) + " out=" + red.stdout.slice(0, 500));
 }
-if (!red.stdout.includes("genesis")) {
+if (!red.stderr.includes("genesis")) {
   throw new Error("red run did not fail on unreachable genesis: " + JSON.stringify(red.stdout.slice(0, 500)));
 }
 assertTreeUnchanged(consumerDir, beforeRed, consumerHead);
-process.stdout.write("red exit=1: " + red.stdout.split(NL)[0] + "\n");
+process.stdout.write("red exit=1: " + red.stderr.split(NL)[0] + "\n");
 
 const before = snapshotInventory(consumerDir);
 const result = runRunnerWithGenesis(consumerDir, [], pair.oldReleaseSha);
 if (result.exitCode !== 1) {
   throw new Error("expected refusal exit 1, got " + String(result.exitCode) + " out=" + result.stdout.slice(0, 500));
 }
-if (!result.stdout.includes(REL) || !result.stdout.includes("unmatched-overlap")) {
+if (!result.stderr.includes(REL) || !result.stderr.includes("unmatched-overlap")) {
   throw new Error("refusal missing path or reason: " + JSON.stringify(result.stdout.slice(0, 500)));
 }
 assertTreeUnchanged(consumerDir, before, consumerHead);
-process.stdout.write("refusal exit=1: " + result.stdout.split(NL)[0] + "\n");
+process.stdout.write("refusal exit=1: " + result.stderr.split(NL)[0] + "\n");
 if (existsSync(path.join(consumerDir, MARKER))) {
   throw new Error("marker created on refusal");
 }

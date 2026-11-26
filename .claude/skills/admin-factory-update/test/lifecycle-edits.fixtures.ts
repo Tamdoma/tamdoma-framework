@@ -27,8 +27,8 @@ const stopped = runRunner(pair.consumerDir, []);
 if (stopped.exitCode !== 2) {
   throw new Error("expected stop exit 2, got " + String(stopped.exitCode) + " out=" + stopped.stdout.slice(0, 500));
 }
-if (!stopped.stdout.includes("docs/keep.md") || !stopped.stdout.includes(SEED_LINE)) {
-  throw new Error("stop output missing path or seed line: " + JSON.stringify(stopped.stdout.slice(0, 500)));
+if (!stopped.stderr.includes("docs/keep.md") || !stopped.stderr.includes(SEED_LINE)) {
+  throw new Error("stop output missing path or seed line: " + JSON.stringify(stopped.stderr.slice(0, 500)));
 }
 assertTreeUnchanged(pair.consumerDir, before, pair.pre);
 const done = runRunner(pair.consumerDir, ["--overwrite"]);

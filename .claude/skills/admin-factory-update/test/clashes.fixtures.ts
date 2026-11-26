@@ -29,8 +29,8 @@ const expectClash = (pair: ReturnType<typeof setupPair>, head: string, refused: 
   if (result.exitCode !== 1) {
     throw new Error("expected refusal exit 1, got " + String(result.exitCode) + " out=" + result.stdout.slice(0, 500));
   }
-  if (!result.stdout.includes("refusal: " + refused + " file-dir-clash")) {
-    throw new Error("missing refusal line for " + refused + ": " + JSON.stringify(result.stdout.slice(0, 500)));
+  if (!result.stderr.includes("refusal: " + refused + " file-dir-clash")) {
+    throw new Error("missing refusal line for " + refused + ": " + JSON.stringify(result.stderr.slice(0, 500)));
   }
   assertTreeUnchanged(pair.consumerDir, before, head);
   const staged = gitTry(pair.consumerDir, ["diff", "--cached", "--quiet"]);

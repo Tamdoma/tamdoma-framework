@@ -84,7 +84,7 @@ const runRecovery = (consumerDir: string): void => {
   if (failed.exitCode !== 1) {
     throw new Error("expected exit 1, got " + String(failed.exitCode) + " out=" + failed.stdout.slice(0, 500));
   }
-  if (!failed.stdout.includes(RECOVERY_LINE)) {
+  if (!failed.stderr.includes(RECOVERY_LINE)) {
     throw new Error("output missing recovery line: " + JSON.stringify(failed.stdout.slice(0, 500)));
   }
   assertMarker(pair.consumerDir, release1);

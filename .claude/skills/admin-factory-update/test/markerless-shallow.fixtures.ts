@@ -37,7 +37,7 @@ import {
   if (red.exitCode !== 1) {
     throw new Error("expected red exit 1, got " + String(red.exitCode) + " out=" + red.stdout.slice(0, 500));
   }
-  if (!red.stdout.includes("genesis")) {
+  if (!red.stderr.includes("genesis")) {
     throw new Error("red run did not fail on unreachable genesis: " + JSON.stringify(red.stdout.slice(0, 500)));
   }
   assertTreeUnchanged(consumerDir, beforeRed, pair.pre);
@@ -80,7 +80,7 @@ import {
   if (result.exitCode !== 1) {
     throw new Error("expected missing-history exit 1, got " + String(result.exitCode) + " out=" + result.stdout.slice(0, 500));
   }
-  if (!result.stdout.includes(bogus) && !result.stdout.includes("genesis")) {
+  if (!result.stderr.includes(bogus) && !result.stderr.includes("genesis")) {
     throw new Error("failure does not name the missing history: " + JSON.stringify(result.stdout.slice(0, 500)));
   }
   assertTreeUnchanged(consumerDir, before, pair.pre);

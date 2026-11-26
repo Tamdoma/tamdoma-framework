@@ -113,8 +113,8 @@ const README_BYTES: string = "# Fixture\n\nshipped seed, dropped in R1\n";
   if (refused.exitCode !== 1) {
     throw new Error("expected dirty refusal exit 1, got " + String(refused.exitCode) + " out=" + refused.stdout.slice(0, 500));
   }
-  if (!refused.stdout.split(NL).includes("refusal: " + MATCHED + " dirty")) {
-    throw new Error("dirty refusal missing: " + JSON.stringify(refused.stdout.slice(0, 500)));
+  if (!refused.stderr.split(NL).includes("refusal: " + MATCHED + " dirty")) {
+    throw new Error("dirty refusal missing: " + JSON.stringify(refused.stderr.slice(0, 500)));
   }
   assertTreeUnchanged(dir, beforeDirty, dirtyHead);
 

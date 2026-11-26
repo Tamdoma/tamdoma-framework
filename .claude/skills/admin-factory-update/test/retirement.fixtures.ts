@@ -74,7 +74,7 @@ const NL = String.fromCharCode(10);
   if (stopped.exitCode !== 2) {
     throw new Error("expected stop exit 2, got " + String(stopped.exitCode) + " out=" + stopped.stdout.slice(0, 500));
   }
-  if (!stopped.stdout.includes("ret/old.md") || !stopped.stdout.includes(SEED_LINE)) {
+  if (!stopped.stderr.includes("ret/old.md") || !stopped.stderr.includes(SEED_LINE)) {
     throw new Error("stop output missing path or seed line: " + JSON.stringify(stopped.stdout.slice(0, 500)));
   }
   assertTreeUnchanged(pair.consumerDir, before, pair.pre);

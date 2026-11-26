@@ -36,14 +36,14 @@ const assertRedGenesis = (label: string, dir: string, beforeHead: string): void 
   if (red.exitCode !== 1) {
     throw new Error(label + ": expected red exit 1, got " + String(red.exitCode) + " out=" + red.stdout.slice(0, 500));
   }
-  if (!red.stdout.includes("genesis")) {
+  if (!red.stderr.includes("genesis")) {
     throw new Error(label + ": red run did not fail on unreachable genesis: " + JSON.stringify(red.stdout.slice(0, 500)));
   }
   assertTreeUnchanged(dir, before, beforeHead);
   if (existsSync(path.join(dir, MARKER))) {
     throw new Error(label + ": marker exists before adoption");
   }
-  process.stdout.write("red-" + label + " exit=1: " + red.stdout.split(NL)[0] + "\n");
+  process.stdout.write("red-" + label + " exit=1: " + red.stderr.split(NL)[0] + "\n");
 };
 
 // (a) Committed CRLF blob refuses: no published release ever shipped it.
@@ -66,11 +66,11 @@ const assertRedGenesis = (label: string, dir: string, beforeHead: string): void 
   if (result.exitCode !== 1) {
     throw new Error("crlf-commit: expected refusal exit 1, got " + String(result.exitCode) + " out=" + result.stdout.slice(0, 500));
   }
-  if (!result.stdout.includes(REL) || !result.stdout.includes("unmatched-overlap")) {
+  if (!result.stderr.includes(REL) || !result.stderr.includes("unmatched-overlap")) {
     throw new Error("crlf-commit: refusal missing path or reason: " + JSON.stringify(result.stdout.slice(0, 500)));
   }
   assertTreeUnchanged(consumerDir, before, pair.pre);
-  process.stdout.write("refusal exit=1: " + result.stdout.split(NL)[0] + "\n");
+  process.stderr.write("refusal exit=1: " + result.stderr.split(NL)[0] + "\n");
   if (existsSync(path.join(consumerDir, MARKER))) {
     throw new Error("crlf-commit: marker created on refusal");
   }
@@ -98,14 +98,14 @@ const assertRedGenesis = (label: string, dir: string, beforeHead: string): void 
   if (result.exitCode !== 1) {
     throw new Error("crlf-dirty: expected refusal exit 1, got " + String(result.exitCode) + " out=" + result.stdout.slice(0, 500));
   }
-  if (!result.stdout.includes(REL) || !result.stdout.includes("dirty")) {
+  if (!result.stderr.includes(REL) || !result.stderr.includes("dirty")) {
     throw new Error("crlf-dirty: refusal missing path or dirty reason: " + JSON.stringify(result.stdout.slice(0, 500)));
   }
-  if (result.stdout.includes("unmatched-overlap")) {
+  if (result.stderr.includes("unmatched-overlap")) {
     throw new Error("crlf-dirty: comparison used worktree bytes, not the committed entry: " + JSON.stringify(result.stdout.slice(0, 500)));
   }
   assertTreeUnchanged(consumerDir, before, pair.pre);
-  process.stdout.write("refusal exit=1: " + result.stdout.split(NL)[0] + "\n");
+  process.stderr.write("refusal exit=1: " + result.stderr.split(NL)[0] + "\n");
   if (existsSync(path.join(consumerDir, MARKER))) {
     throw new Error("crlf-dirty: marker created on refusal");
   }

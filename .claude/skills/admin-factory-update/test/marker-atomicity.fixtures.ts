@@ -46,7 +46,7 @@ const assertRunFailed = (label: string, run: { exitCode: number; stdout: string;
   if (run.exitCode !== 1) {
     throw new Error(label + ": expected exit 1, got " + String(run.exitCode) + " out=" + (run.stdout + run.stderr).slice(0, 500));
   }
-  const output: string = run.stdout + run.stderr;
+  const output: string = run.stderr;
   if (!output.split(NL).some((line: string): boolean => line.startsWith(RECOVERY_PREFIX))) {
     throw new Error(label + ": recovery command missing: " + JSON.stringify(output.slice(0, 500)));
   }

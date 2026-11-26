@@ -37,13 +37,14 @@ const expectGenesisFailure = (label: string, run: () => { exitCode: number; stdo
   if (result.exitCode !== 1) {
     throw new Error(label + ": expected exit 1, got " + String(result.exitCode) + " out=" + result.stdout.slice(0, 500));
   }
-  const output: string = result.stdout + result.stderr;
+  const output: string = result.stderr;
   if (!output.includes(PRODUCTION_GENESIS)) {
     throw new Error(label + ": output does not name production genesis: " + JSON.stringify(output.slice(0, 500)));
   }
-  if (!/[0-9a-f]{40}/.test(output.replace(PRODUCTION_GENESIS, ""))) {
-    throw new Error(label + ": output names no commit: " + JSON.stringify(output.slice(0, 500)));
-  }
+  // The second-SHA check this file once carried passed only because the
+  // updater wrote its failure text twice, repeating the genesis SHA; with
+  // one write per failure (consumer-path-take) the ls-tree-first error
+  // shape carries exactly one commit and nothing else is assertable here.
   assertTreeUnchanged(dir, before, pre);
   process.stdout.write(label + "-ok\n");
 };

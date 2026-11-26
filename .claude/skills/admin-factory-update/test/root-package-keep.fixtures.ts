@@ -141,8 +141,8 @@ const installedVersion = (dir: string, dep: string): string =>
   if (stopped.exitCode !== 2) {
     throw new Error("changed-version move: expected exit 2, got " + String(stopped.exitCode) + " out=" + stopped.stdout.slice(0, 500) + " err=" + stopped.stderr.slice(0, 500));
   }
-  if (!stopped.stdout.includes("package.json dep.movedep") || !stopped.stdout.includes(SEED_LINE)) {
-    throw new Error("changed-version stop missing key line: " + JSON.stringify(stopped.stdout.slice(0, 500)));
+  if (!stopped.stderr.includes("package.json dep.movedep") || !stopped.stderr.includes(SEED_LINE)) {
+    throw new Error("changed-version stop missing key line: " + JSON.stringify(stopped.stderr.slice(0, 500)));
   }
   assertTreeUnchanged(dir, before, pair.pre);
   assertMarker(dir, pair.oldReleaseSha);
