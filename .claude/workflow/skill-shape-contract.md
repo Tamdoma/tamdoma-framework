@@ -165,12 +165,12 @@ Named routes describe the work and are authored per skill; they are not derived 
 <a id="execution-log-route-line"></a>
 ### Execution Log Route Line
 
-Superseded by the log facts contract: a log's machine-readable facts live in frontmatter, and the body is free prose. See `/.claude/skills/_shared/log-facts-contract.md`.
+Agent-written logs carry machine-readable facts in frontmatter. The log body is free prose. See `/.claude/skills/_shared/log-facts-contract.md`.
 
 <a id="execution-log-coverage-line"></a>
 ### Execution Log Coverage Line
 
-Superseded by the log facts contract: coverage is the `coverage` frontmatter fact. A residue log is not DONE evidence and does not advance the phase; reconciliation stays with the dispatching layer. See `/.claude/skills/_shared/log-facts-contract.md`.
+Coverage is the `coverage` fact. A residue log is not DONE evidence and does not advance the phase; reconciliation stays with the dispatching layer. See `/.claude/skills/_shared/log-facts-contract.md`.
 
 ## What This Contract Does Not Govern
 

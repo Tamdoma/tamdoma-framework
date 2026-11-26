@@ -598,7 +598,7 @@ export function renderLogFactsContract(): string {
   return [
     '# Log facts contract',
     '',
-    'Machine facts live in the log frontmatter. The log body is free prose: headings, Coverage lines, and Route lines in the body are ignored.',
+    'Agent-written logs carry machine facts in frontmatter. The log body is free prose. Headings, Coverage lines, and Route lines in the body are ignored.',
     '',
     '## Frontmatter keys',
     '',
