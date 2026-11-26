@@ -1690,7 +1690,7 @@ test('sidecar: a DONE sidecar lets repair dispatch although the log body carries
     output_dir: rootRef('repair-out-sidecar'),
     units_per_batch: 2,
     gate_handoff_id: 'gate-sidecar',
-    repairs: [{ unit_id: 'sidecar1', path: 'u.md', spec_path: rootRef('specs/sidecar1.md'), kind: 'violations', items: [{ rule: 'no-fluff' }] }],
+    repairs: [{ unit_id: 'sidecar1', path: 'u.md', spec_path: rootRef('specs/sidecar1.md'), source_paths: [], kind: 'violations', items: [{ rule: 'no-fluff' }] }],
   });
   const dir = path.join(fixtureRoot, 'handoffs-sidecar');
   const r = runRepair(env, handoff, dir);
