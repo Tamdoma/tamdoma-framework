@@ -8,9 +8,12 @@ Use `seo-structured-data.md` for JSON-LD only when the active flow has no schema
 
 ## Branch Contract
 
-- **Bound and readable:** read `schema_recommendations_path` at build time, select the page's recommended JSON-LD graph from that artifact, resolve tokens, and emit exactly one `<script type="application/ld+json">` block containing one object with `@context: "https://schema.org"` and a single `@graph` array.
-- **Binding declared but absent or unreadable:** halt with the exact operator-facing message below. Do not fall back to generic JSON-LD.
-- **No schema binding declared by the active blueprint/handoff:** use `seo-structured-data.md` as the JSON-LD fallback.
+Two assembly paths consume schema facts, and the worker's source differs between them:
+
+- **Batch assembly (dev-assemble-batch) with `schema_recommendations_path` bound:** prep has already run the injector and written `src/data/shared/schema-facts.json`. Pages consume that file per the Selection contract below; the worker never opens `schema-recommendations.md` and never reads the facts file. A missing facts file fails the page import at build time, which is the halt: do not fall back to generic JSON-LD and do not hand-write JSON-LD from memory.
+- **Direct assembly (dev-build-astro run outside the batch lane) with `schema_recommendations_path` bound and readable:** read the artifact at build time, select the page's recommended JSON-LD graph from it, resolve tokens, and emit exactly one `<script type="application/ld+json">` block containing one object with `@context: "https://schema.org"` and a single `@graph` array.
+- **Direct assembly with the binding declared but absent or unreadable:** halt with the exact operator-facing message below. Do not fall back to generic JSON-LD.
+- **No schema binding declared by the active blueprint/handoff** — any path, batch included: use `seo-structured-data.md` as the JSON-LD fallback. Prep writes no facts file in this branch, so no page imports one.
 
 The declared binding signal comes from the active blueprint/handoff development edge for `schema_recommendations_path`, surfaced through `handoff.inputs.*`; it does not come from the `whole-skill-default` local input manifest.
 
@@ -27,6 +30,8 @@ seo-structured-data.md library would silently ship non-spec, scope-blind JSON-LD
 
 ## Selection
 
+The contract in this section governs batch assembly with `schema_recommendations_path` bound. Direct assembly reads the producer artifact per the Branch Contract, and an unbound run has no facts file at all.
+
 Prep writes every planned route's resolved facts to one data file, `src/data/shared/schema-facts.json` inside the project (offer runs: `src/offers/<slug>/data/schema-facts.json`). Every page — custom, secondary, and every template-family member — imports that file at build time and emits the graph of the entry for its own route:
 
 - A template member's route is the writer-manifest route its data file carries.
@@ -34,7 +39,7 @@ Prep writes every planned route's resolved facts to one data file, `src/data/sha
 - Key comparison ignores a trailing slash on both sides, the same rule as the `.page-map.json` comparison in `test-verify/subroutines/verify/render-coverage.md`.
 - A route with no entry emits no JSON-LD at all.
 
-The worker never Reads the file: the page code imports it as build data, so a facts change is a rebuild, never a re-dispatch, and prep rerun is the file's only refresh path. Each entry's `graph` is the bound template's entity array with resolved token values already substituted, `token_values` records that resolved map, and `required_relationships` carries the relationships the emitted edges must satisfy. Emit exactly one JSON-LD object — `{"@context":"https://schema.org","@graph": <entry.graph>}` — where the `@graph` array is the entry's `graph` verbatim, not a graph the worker composes. Workers never open `schema-recommendations.md`. Outside the batch path, treat `schema_recommendations_path` as a live build input and select the recommendation for the page's route. The producer-side `schema-recommendation.md` templates are the contract shape and illustrative examples, not builder-owned templates to copy here.
+The worker never opens the facts file — not through Read, and not through shell commands, globs or loops over it or its directory: on a real build the file holds every planned route's graph and would flood the worker's context. The page code imports it as build data, which is the only consumption, so a facts change is a rebuild, never a re-dispatch, and prep rerun is the file's only refresh path. The worker needs nothing from it: the graph it emits is whatever the build-time lookup resolves, verbatim. Each entry's `graph` is the bound template's entity array with resolved token values already substituted, `token_values` records that resolved map, and `required_relationships` carries the relationships the emitted edges must satisfy. Emit exactly one JSON-LD object — `{"@context":"https://schema.org","@graph": <entry.graph>}` — where the `@graph` array is the entry's `graph` verbatim, not a graph the worker composes. Workers never open `schema-recommendations.md`. The producer-side `schema-recommendation.md` templates are the contract shape and illustrative examples, not builder-owned templates to copy here.
 
 Render whatever entity set the bound `@graph` contains. Do not add a local-business-only type allow-list, and do not reject national-brand or ecommerce entity types solely because they differ from local-business examples.
 
