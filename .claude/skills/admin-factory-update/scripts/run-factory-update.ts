@@ -817,8 +817,9 @@ const runReleaseRunner = (cwd: string, incoming: string, incomingTree: Tree): vo
     // The parent enforces decision 3a at the delegation boundary: the
     // banner's stream depends on the outcome, so nothing is written before
     // the child exits. Older children write failure text to both streams,
-    // so on a non-zero exit only the captured stderr is forwarded: the
-    // stdout copy would duplicate the failure text and break the empty
+    // so on a non-zero exit stdout is filtered against the captured stderr
+    // instead of forwarded verbatim: mirrored copies would duplicate the
+    // failure text, and writing any of it to stdout would break the empty
     // stdout contract. stdin is inherited so a delegated install reads the
     // caller's input.
     const child: SpawnSyncReturns<string> = spawnSync(process.execPath, [path.join(dir, RUNNER_FILE)].concat(process.argv.slice(2)), {
@@ -838,6 +839,18 @@ const runReleaseRunner = (cwd: string, incoming: string, incomingTree: Tree): vo
       process.stderr.write(child.stderr);
     } else {
       process.stderr.write(banner);
+      // Mirrored-generation children write failure text to both streams,
+      // so stdout lines already present in stderr are dropped as duplicates
+      // while stdout-unique diagnostics are forwarded once, ahead of the
+      // stderr body they preceded in stream order.
+      const stderrLines: Set<string> = new Set<string>(child.stderr.split(NL));
+      const stdoutLines: string[] = child.stdout.split(NL);
+      const stdoutBody: readonly string[] = stdoutLines[stdoutLines.length - 1] === "" ? stdoutLines.slice(0, -1) : stdoutLines;
+      for (const line of stdoutBody) {
+        if (!stderrLines.has(line)) {
+          process.stderr.write(line + NL);
+        }
+      }
       process.stderr.write(child.stderr);
     }
     process.exitCode = child.status === null ? 1 : child.status;
