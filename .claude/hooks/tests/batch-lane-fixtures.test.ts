@@ -824,6 +824,47 @@ batches:
   expect(fitc.stderr.includes('unit-over-limit') === false, 'no unit-over-limit: ' + fitc.stderr).toBe(true);
 });
 
+// family-route-unit check.fix round-2 F10 reproduction: standalone fit must
+// size the handoff create actually emits. A bound manifest's
+// schema_recommendations_path is part of every emitted handoff's inputs, so
+// fit's measured size must grow with the binding present; at the head before
+// the fix fit dropped it and both measurements were equal.
+test('fit sizes the binding create emits: bound manifest measures larger than unbound', () => {
+  const units = `units:
+- unit_id: homepage
+  unit_type: page
+  path: src/pages/index.astro
+  status: pending
+`;
+  const batches = `batches:
+- batch_id: 1
+  unit_ids: [homepage]
+`;
+  writeFixture('fb/manifest.yaml', `blueprint: test-blueprint
+output_dir: out
+schema_recommendations_path: /.spec/workspaces/website/context/development/site/schema-recommendations.md
+` + units);
+  writeFixture('fb/assignments.yaml', batches);
+  writeFixture('fu/manifest.yaml', `blueprint: test-blueprint
+output_dir: out
+` + units);
+  writeFixture('fu/assignments.yaml', batches);
+  const sizeOf = (lane: string): number => {
+    const f = run(['bun', batchLane, 'fit',
+      '.temp/batch-lane-fixtures-test/' + lane + '/manifest.yaml',
+      '.temp/batch-lane-fixtures-test/' + lane + '/assignments.yaml',
+      'dev-assemble-batch',
+      '--objective', '.temp/batch-lane-fixtures-test/objective.txt']);
+    expect(f.code === 0, 'fit ' + lane + ' exited ' + f.code + ': ' + f.stderr).toBe(true);
+    const m = f.stdout.match(/size=(\d+)/);
+    expect(m !== null, 'fit ' + lane + ' prints a size: ' + f.stdout).toBe(true);
+    return parseInt(m![1], 10);
+  };
+  const bound = sizeOf('fb');
+  const unbound = sizeOf('fu');
+  expect(bound > unbound, 'bound fit size ' + bound + ' exceeds unbound ' + unbound + ' — fit measures the inputs create emits').toBe(true);
+});
+
 // family-route-unit check.fix F7 reproduction: a manifest declaring
 // schema_recommendations_path must carry it into every emitted handoff's
 // inputs so the batch worker can take the bound file branch — create and
