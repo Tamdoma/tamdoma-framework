@@ -45,3 +45,18 @@ the new count is 0 there because no word splits mid-word. The peer keeps its aut
 through the stub-copy the case inherits. No recorded judgment can change, so no model call
 ran. The case's seed-time hash bindings, the mirror and `seeded-files.json` were re-derived
 in place, and input_revision in unit-outcomes.json and the recorded dispositions was rewritten to the evaluator-computed revision over the re-derived capture manifests. `re_derived` in [evidence.json](evidence.json) binds the rubric at c085f6258b.
+
+
+## Re-derivation note (2026-11-26, word-split-judged check.fix repair)
+
+The F1 word-grouping measure repair changed measurementIdentity, so the reviewed site's captures
+were re-derived through a real `captureSite` run again (`--case nav-wrap`, gate green) and read
+`broken_labels` 0 at all four widths; the inline bar still wraps its labels between words at 1024,
+which is the fail the recording shows, and the new count is 0 there because no word splits mid-word.
+The peer keeps its authored `"stub": true` captures. The measured capture bytes came back
+byte-identical except the manifest's measurement rebind. The F2 recorded-tuple reconciliation found
+every fresh capture tuple already covered by a recorded P1 entry — this recording postdates the
+nav-groups protocol — so zero captures dropped. The case's seed-time hash bindings, the mirror and
+`seeded-files.json` were re-derived in place, and `input_revision` in unit-outcomes.json and the
+recorded dispositions was rewritten to the evaluator-computed revision over the re-derived capture
+manifest. No model call ran. `re_derived` in [evidence.json](evidence.json) binds the rubric at 228f972b28.
