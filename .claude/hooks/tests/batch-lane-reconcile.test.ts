@@ -14,9 +14,15 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
+import { strict as assert } from 'node:assert';
 import { afterAll, expect, test } from 'bun:test';
 import * as yaml from 'js-yaml';
+import { parseHandoffFile } from '../infrastructure/handoff';
+import { buildDeclaredOutputAuthority, closeDeclaredOutputWindow, openDeclaredOutputWindow } from '../infrastructure/hook-state-tracking';
+import { normalizeRepoRelative, resetWorkspaceCache } from '../infrastructure/paths';
+import { runCliHook, type HookResult } from './harness/run-hook';
 import { createScratchRepo } from './harness/scratch-repo';
+import { restoreVariable, saveVariable, type SavedVariable } from './harness/temp-project-root';
 
 const { evaluateAttempt, readOutcomes, requestIdFor, unitStatus } =
   require('../../skills/_shared/scripts/unit-outcomes') as typeof import('../../skills/_shared/scripts/unit-outcomes');
@@ -308,6 +314,94 @@ test('criterion 1: reconcile retires b, adds d, carries c, prints a and d', () =
   const sync = run(['bun', batchLane, 'sync', f.manifestRel]);
   expect(sync.code, 'sync exited ' + sync.code + ': ' + sync.stderr).toBe(0);
   expect(sync.stdout).toBe('1 complete\n2 pending\n');
+});
+
+function expectRecordReadWindow(handoffDir: string, declared: string, undeclared: string): void {
+  const files: string[] = fs.readdirSync(handoffDir).filter((name) => name.endsWith('.json'));
+  assert.equal(files.length, 1, 'expected one write-batch handoff');
+  const handoffPath: string = path.join(handoffDir, files[0]);
+  const previousCwd: string = process.cwd();
+  const previousProjectDir: SavedVariable = saveVariable('CLAUDE_PROJECT_DIR');
+  const previousSpecRoot: SavedVariable = saveVariable('TAMDOMA_TEST_SPEC_ROOT');
+  process.chdir(scratch.root);
+  process.env.CLAUDE_PROJECT_DIR = scratch.root;
+  process.env.TAMDOMA_TEST_SPEC_ROOT = path.join(scratch.root, '.spec');
+  resetWorkspaceCache();
+  try {
+    const parsed: ReturnType<typeof parseHandoffFile> = parseHandoffFile(handoffPath);
+    assert(parsed, 'cannot read emitted write-batch handoff');
+    const key: string = normalizeRepoRelative(handoffPath);
+    openDeclaredOutputWindow(key, buildDeclaredOutputAuthority(key, parsed.handoff));
+    try {
+      const read = (filePath: string): HookResult => runCliHook('pretool/pretool-read.ts', {
+        tool_name: 'Read', tool_input: { file_path: filePath }, cwd: scratch.root, agent_id: 'writer',
+      }, { cwd: scratch.root });
+      const allowed: HookResult = read(declared);
+      expect(allowed.exitCode, allowed.stderr).toBe(0);
+      const refused: HookResult = read(undeclared);
+      expect(refused.exitCode, refused.stderr).toBe(2);
+      expect(refused.stdout + refused.stderr).toContain('[tamdoma][BLOCK][business-read-undeclared]');
+    } finally {
+      closeDeclaredOutputWindow(key);
+    }
+  } finally {
+    process.chdir(previousCwd);
+    restoreVariable('CLAUDE_PROJECT_DIR', previousProjectDir);
+    restoreVariable('TAMDOMA_TEST_SPEC_ROOT', previousSpecRoot);
+    resetWorkspaceCache();
+  }
+}
+
+test('record reads survive reconcile --add and a later write-batch repair', () => {
+  const f: Fixture = buildFixture('record-reads', THREE, []);
+  const officeDir: string = path.join(scratch.root, '.spec/shared/business/locations/summit');
+  const record: string = path.join(officeDir, 'info.md');
+  const sibling: string = path.join(officeDir, 'geo-areas.md');
+  const recordRef: string = '/' + rel(record);
+  fs.mkdirSync(officeDir, { recursive: true });
+  fs.writeFileSync(record, '# Summit office\n');
+  fs.writeFileSync(sibling, '# Served towns\n');
+
+  const dSpec: string = f.specAbs('d');
+  fs.writeFileSync(dSpec, specText({ unit_id: 'd', route: '/services/d/' }) +
+    '  record_paths: [' + JSON.stringify(recordRef) + ']\n');
+  const added: RunResult = reconcile(f, ['--add', dSpec]);
+  expect(added.code, added.stderr).toBe(0);
+  const rewriteDir: string = path.join(f.dir, 'h-rewrite');
+  const objective: string = rel(path.join(f.dir, 'objective.txt'));
+  const rewritten: RunResult = run(['bun', batchLane, 'rewrite', f.manifestRel, rel(f.assignmentsAbs),
+    rel(rewriteDir), 'recon-reads', '1', objective, LOG_DIR, 'fixture-phase', SKILL,
+    '--units', added.stdout.trim().split('\n').join(',')]);
+  expect(rewritten.code, rewritten.stderr).toBe(0);
+  expectRecordReadWindow(rewriteDir, record, sibling);
+  const manifest = manifestOf(f) as { units: { unit_id: string; source_paths: string[] }[] };
+  expect(manifest.units.find((unit) => unit.unit_id === 'd')?.source_paths).toEqual([recordRef]);
+
+  fs.writeFileSync(f.pageAbs('d'), pageText('d'));
+  const repairDir: string = path.join(f.dir, 'h-repair');
+  const receiptDir: string = path.join(f.dir, 'verify-records');
+  fs.mkdirSync(receiptDir);
+  const repairs: string = path.join(receiptDir, 'repairs.json');
+  const gate: string = path.join(f.dir, 'gate.json');
+  const gateLog: string = path.join(f.dir, 'gate.md');
+  const phaseHandoff: string = path.join(rewriteDir, fs.readdirSync(rewriteDir)[0]);
+  fs.writeFileSync(gateLog, '---\nskill: test-verify\nresult: DONE\ncoverage: complete\nunits: []\n---\n');
+  fs.writeFileSync(gate, JSON.stringify({
+    id: 'verify-records',
+    inputs: { phase_handoff_path: phaseHandoff },
+    outputs: { log_path: gateLog },
+  }));
+  fs.writeFileSync(repairs, JSON.stringify({
+    blueprint: 'test-blueprint',
+    output_dir: '/' + rel(path.join(f.dir, 'out')),
+    gate_handoff_id: 'verify-records',
+    repairs: [{ unit_id: 'd', unit_type: 'service-page', path: 'pages/d.md', spec_path: dSpec,
+      kind: 'violations', items: ['Verify the office name against the office record.'] }],
+  }));
+  const repaired: RunResult = run(['bun', batchLane, 'repair', rel(repairs), rel(repairDir),
+    'recon-reads', '2', objective, LOG_DIR, 'fixture-phase', SKILL, rel(gate)]);
+  expect(repaired.code, repaired.stderr).toBe(0);
+  expectRecordReadWindow(repairDir, record, sibling);
 });
 
 test('criterion 2: retained spec linking a retired route outside the rewrite set refuses and writes nothing', () => {
