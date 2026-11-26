@@ -105,3 +105,12 @@ The F2 recorded-tuple reconciliation found every capture tuple already covered b
 entry (zero drops), so no capture was dropped either. `input_revision` was recomputed to the
 evaluator revision over the repaired inputs and did not move. No model call ran. `re_derived` in
 [evidence.json](evidence.json) binds the rubric at 228f972b28.
+
+## Re-derivation note (2026-11-26, word-split-judged check.fix round 2 surgical refresh)
+
+The F4 whitespace-boundary measure repair changed measurementIdentity, so every real capture
+in all four cases was stale again. Every capture in this case is an authored "stub": true capture
+carrying no measurement_hash binding: nothing re-measured, no capture byte changed, no manifest
+moved, and the seed/mirror fixed point came back byte-identical. `input_revision` was recomputed
+to the evaluator revision and did not move. No model call ran. `re_derived` in
+[evidence.json](evidence.json) binds the rubric at 24061cb98a.
