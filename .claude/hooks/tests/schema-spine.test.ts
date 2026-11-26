@@ -12,8 +12,8 @@
  *   test-audit-technical-seo planning runs (local is the spine plan; national
  *   and ecommerce replay through the reader only, per plan D10)
  * - stage 7 replays the committed 'claude -p' recording of a real
- *   dev-assemble-batch run whose handoff work.items carry injected
- *   schema_facts; the recorded pages feed the fixture Astro project
+ *   dev-assemble-batch run over one custom-plus-family batch; the recorded
+ *   pages import the site schema-facts.json and feed the fixture Astro project
  * - stages 4-6 and 8-10 run real code: parseSchemaPlan, inject-schema-facts.ts,
  *   batch-lane.ts create/repair, bunx astro build, pattern-build-origin.cjs
  *   (byte-identical kit copy inside fixture-site), verify-schema-conformance.js
@@ -180,11 +180,45 @@ const PLAN = (() => {
 })();
 const PLANNED_ROUTES = Object.keys(PLAN.routes).sort();
 
-const UNIT_FOR_ROUTE: Record<string, { unit: string; file: string }> = {
+// family-route-unit: custom pages keep their own static files; the service
+// family emits one root rest route file. drain-cleaning is the planned member,
+// pipe-repair the unplanned one. Both member data files carry writer-manifest
+// routes with no trailing slash (derive-page-data normalization).
+const CUSTOM_UNITS: Record<string, { unit: string; file: string }> = {
   '/': { unit: 'home', file: 'src/pages/index.astro' },
-  '/services/drain-cleaning/': { unit: 'drain-cleaning', file: 'src/pages/services/drain-cleaning.astro' },
   '/contact/': { unit: 'contact', file: 'src/pages/contact.astro' },
   '/thank-you/': { unit: 'thank-you', file: 'src/pages/thank-you.astro' },
+};
+const FAMILY_UNIT = 'family:service';
+const FAMILY_KEY = 'service';
+const FAMILY_FILE = 'src/pages/[...service].astro';
+const FAMILY_MEMBERS: { unit: string; route: string }[] = [
+  { unit: 'drain-cleaning', route: '/services/drain-cleaning' },
+  { unit: 'pipe-repair', route: '/services/pipe-repair' },
+];
+const FACTS_FILE = 'src/data/shared/schema-facts.json';
+
+// Key comparison rule the brief fixes (same as the .page-map.json comparison
+// in test-verify/subroutines/verify/render-coverage.md): a trailing slash is
+// stripped from both sides.
+const stripSlash = (key: string): string => key.replace(/\/$/, '');
+
+const factsKeyFor = (factsFile: Record<string, SchemaFacts>, key: string): SchemaFacts | undefined => {
+  for (const [factKey, facts] of Object.entries(factsFile)) {
+    if (stripSlash(factKey) === stripSlash(key)) return facts;
+  }
+  return undefined;
+};
+
+// One row in the emitted worker log's `## Bindings` section: a flow-mapping
+// line '- {route: ..., unit_id: ...}'.
+const parseBindings = (log: string): { route: string; unit_id: string }[] => {
+  const rows: { route: string; unit_id: string }[] = [];
+  for (const line of log.split('\n')) {
+    const m = line.match(/^\s*-\s*\{route:\s*([^,\}]+),.+unit_id:\s*([^,\}]+)\}/);
+    if (m) rows.push({ route: m[1].trim(), unit_id: m[2].trim() });
+  }
+  return rows;
 };
 
 const distRel = (route: string): string =>
@@ -207,20 +241,31 @@ const schemaFacts = (): Record<string, SchemaFacts> => {
 };
 
 // The manifest the compute-assignments lane leaves at <output_dir>/manifest.yaml
-// with schema_facts attached per unit; pass a unit filter to drop facts.
-function writeManifest(dir: string, dropFactsFor?: string): string {
-  const facts = schemaFacts();
-  const units = PLANNED_ROUTES.map((route) => {
-    const meta = UNIT_FOR_ROUTE[route];
-    const unit: Record<string, unknown> = {
-      unit_id: meta.unit,
-      unit_type: 'page',
-      path: meta.file,
-      status: 'pending',
-      spec_path: repoRel(path.join(FIXTURES, 'family', 'specs', meta.unit + '.yaml')),
-    };
-    if (meta.unit !== dropFactsFor) unit.schema_facts = facts[route];
-    return unit;
+// in the family shape: custom units plus one family:<key> unit per template
+// family, no schema_unit_ids, no schema_facts anywhere.
+function writeManifest(dir: string): string {
+  const units: Record<string, unknown>[] = PLANNED_ROUTES
+    .filter((route) => CUSTOM_UNITS[route] !== undefined)
+    .map((route) => {
+      const meta = CUSTOM_UNITS[route];
+      return {
+        unit_id: meta.unit,
+        unit_type: 'page',
+        path: meta.file,
+        status: 'pending',
+        spec_path: repoRel(path.join(FIXTURES, 'family', 'specs', meta.unit + '.yaml')),
+        composition_path: repoRel(path.join(FIXTURES, 'family', 'compositions', meta.unit + '.json')),
+        data_files: [repoRel(path.join(SITE, 'src', 'data', 'pages', meta.unit + '.json'))],
+      };
+    });
+  units.push({
+    unit_id: FAMILY_UNIT,
+    unit_type: 'page',
+    path: FAMILY_FILE,
+    status: 'pending',
+    spec_path: repoRel(path.join(FIXTURES, 'family', 'compositions', FAMILY_KEY + '.json')),
+    composition_path: repoRel(path.join(FIXTURES, 'family', 'compositions', FAMILY_KEY + '.json')),
+    data_files: FAMILY_MEMBERS.map((m) => repoRel(path.join(SITE, 'src', 'data', FAMILY_KEY + 's', m.unit + '.json'))),
   });
   const manifestPath = path.join(dir, 'manifest.yaml');
   fs.mkdirSync(dir, { recursive: true });
@@ -229,19 +274,49 @@ function writeManifest(dir: string, dropFactsFor?: string): string {
     skill: 'dev-build-astro',
     status: 'in_progress',
     output_dir: 'site',
-    schema_unit_ids: PLANNED_ROUTES.map((route) => UNIT_FOR_ROUTE[route].unit),
     units,
   }));
   return manifestPath;
 }
 
+const ALL_UNIT_IDS = [...Object.keys(CUSTOM_UNITS).sort().map((r) => CUSTOM_UNITS[r].unit), FAMILY_UNIT];
+
+// Prep's schema-facts transport: the injector output written to the site's
+// src/data/shared/schema-facts.json, plus (when asked) a synthetic row for
+// the unplanned member so criterion 4 has two distinct family rows.
+function schemaFactsFileRows(withPipeRow: boolean): Record<string, SchemaFacts> {
+  const rows: Record<string, SchemaFacts> = { ...schemaFacts() };
+  if (withPipeRow) {
+    const drain = rows['/services/drain-cleaning/'];
+    rows['/services/pipe-repair'] = JSON.parse(JSON.stringify(drain).split('drain-cleaning').join('pipe-repair').split('Drain Cleaning').join('Pipe Repair')) as SchemaFacts;
+    rows['/services/pipe-repair'].route = '/services/pipe-repair';
+  }
+  return rows;
+}
+
+function writeSchemaFactsFile(project: string, withPipeRow: boolean): Record<string, SchemaFacts> {
+  const rows = schemaFactsFileRows(withPipeRow);
+  const file = path.join(project, FACTS_FILE);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, JSON.stringify(rows) + '\n');
+  return rows;
+}
+
+// The routes the built site emits: custom planned routes plus both family
+// members, keyed as dist/<route>/index.html with trailing slashes.
+const EMITTED_ROUTES = [...Object.keys(CUSTOM_UNITS), '/services/drain-cleaning/', '/services/pipe-repair/'];
+
 // Stage 8: real astro build over fixture-site + the recorded worker pages.
+// The facts file is seeded before the build because the worker pages import
+// it at build time. The baseline build carries no pipe-repair row (the member
+// is unplanned), proving zero-row emission on the same output.
 let builtProject: string | null = null;
 function buildSite(): string {
   if (builtProject) return builtProject;
   const project = path.join(SCRATCH, 'site');
   fs.rmSync(project, { recursive: true, force: true });
   copyDir(SITE, project);
+  writeSchemaFactsFile(project, false);
   copyDir(path.join(REC, 'worker', 'output', 'site', 'src', 'pages'), path.join(project, 'src', 'pages'));
   const build = run(['bunx', 'astro', 'build'], project);
   expect(build.status, 'astro build failed: ' + build.stdout + build.stderr).toBe(0);
@@ -390,8 +465,8 @@ describe('stage 4: shared reader over the recorded plans', () => {
     });
   }
 
-  test('local plan binds exactly the fixture routes', () => {
-    expect(PLANNED_ROUTES).toEqual(Object.keys(UNIT_FOR_ROUTE).sort());
+  test('local plan binds exactly the fixture planned routes', () => {
+    expect(PLANNED_ROUTES).toEqual(Object.keys(CUSTOM_UNITS).concat(['/services/drain-cleaning/']).sort());
   });
 });
 
@@ -410,43 +485,18 @@ describe('stage 5: schema-facts injection', () => {
     }
   });
 
-  test('a facts file missing one planned route halts dispatch with SCHEMA_FACTS_MISSING', () => {
-    const source = readJson(path.join(FIXTURES, 'family', 'facts.json')) as { routes: Record<string, unknown> };
-    const trimmed = { ...source, routes: { ...source.routes } };
-    delete trimmed.routes['/services/drain-cleaning/'];
-    const bad = path.join(SCRATCH, 'facts-missing-route.json');
-    fs.writeFileSync(bad, JSON.stringify(trimmed));
-    const r = run(['bun', INJECTOR, PLAN_MD, bad], ROOT);
-    expect(r.status).toBe(1);
-    expect(r.stderr).toContain('SCHEMA_FACTS_MISSING:/services/drain-cleaning/');
-  });
 });
 
-describe('stage 6: batch-lane create carries schema_facts into work.items', () => {
-  test('creation refuses a planned unit whose injected schema facts were removed', () => {
-    const dir: string = path.join(SCRATCH, 'lane-missing-facts');
-    const manifestPath: string = writeManifest(dir, 'drain-cleaning');
-    fs.writeFileSync(path.join(dir, '_batch-assignments.yaml'), yaml.dump({
-      config: { units_per_agent_per_round: 8 },
-      batches: [{ batch_id: 1, unit_ids: PLANNED_ROUTES.map((route) => UNIT_FOR_ROUTE[route].unit) }],
-    }));
-    fs.writeFileSync(path.join(dir, 'objective.md'), 'Assemble the schema-spine fixture pages.\n');
-    const handoffDir: string = path.join(dir, 'handoffs');
-    const result: { status: number; stdout: string; stderr: string } = run(['bun', BATCH_LANE, 'create',
-      repoRel(manifestPath), repoRel(path.join(dir, '_batch-assignments.yaml')),
-      repoRel(handoffDir), 'spine-missing', '1', repoRel(path.join(dir, 'objective.md')),
-      LOG_DIR, 'development-page-assembly', 'dev-assemble-batch'], SCRATCH);
-    expect(result.status).toBe(1);
-    expect(result.stderr).toContain('SCHEMA_FACTS_MISSING:drain-cleaning');
-    expect(fs.readdirSync(handoffDir)).toEqual([]);
-  });
-
-  test('the emitted batch handoff binds every planned route facts', () => {
+describe('stage 6: batch-lane create carries the family shape into work.items', () => {
+  // family-route-unit: the lane emits exactly the units prep wrote — three
+  // custom units and one family:service unit — with no schema_facts anywhere
+  // and no refusal. Facts reach pages through the site file, never this lane.
+  test('the emitted batch handoff carries custom units and one family unit, all without schema_facts', () => {
     const dir = path.join(SCRATCH, 'lane');
     const manifestPath = writeManifest(dir);
     fs.writeFileSync(path.join(dir, '_batch-assignments.yaml'), yaml.dump({
       config: { units_per_agent_per_round: 8 },
-      batches: [{ batch_id: 1, unit_ids: PLANNED_ROUTES.map((r) => UNIT_FOR_ROUTE[r].unit) }],
+      batches: [{ batch_id: 1, unit_ids: ALL_UNIT_IDS }],
     }));
     fs.writeFileSync(path.join(dir, 'objective.md'), 'Assemble the schema-spine fixture pages.\n');
     const handoffDir = path.join(dir, 'handoffs');
@@ -457,44 +507,76 @@ describe('stage 6: batch-lane create carries schema_facts into work.items', () =
     expect(r.status, 'batch-lane create stderr: ' + r.stderr).toBe(0);
     const files = fs.readdirSync(handoffDir).filter((f) => f.endsWith('.json'));
     expect(files.length, 'create output: ' + r.stdout).toBe(1);
-    const handoff = readJson(path.join(handoffDir, files[0])) as { work: { items: { unit_id: string; schema_facts?: SchemaFacts }[] } };
+    const handoff = readJson(path.join(handoffDir, files[0])) as { work: { items: Record<string, unknown>[] } };
     const items = handoff.work.items;
-    expect(items.length).toBe(PLANNED_ROUTES.length);
+    expect(items.map((u) => u.unit_id as string).sort()).toEqual([...ALL_UNIT_IDS].sort());
     for (const item of items) {
-      const route = PLANNED_ROUTES.find((rt) => UNIT_FOR_ROUTE[rt].unit === item.unit_id)!;
-      expect(item.schema_facts, 'work.items ' + item.unit_id + ' lacks schema_facts').toBeDefined();
-      expect(item.schema_facts!.route).toBe(route);
-      expect(item.schema_facts!.template).toBe(PLAN.routes[route].template);
+      expect('schema_facts' in item, 'work.items ' + item.unit_id + ' carries inline schema_facts').toBe(false);
     }
+    const family = items.find((u) => u.unit_id === FAMILY_UNIT)!;
+    expect(typeof family.path === 'string' && (family.path as string).endsWith(FAMILY_FILE), 'family path joins the output dir onto the rest route file: ' + JSON.stringify(family.path)).toBe(true);
+    expect(family.unit_type).toBe('page');
+    expect(typeof family.spec_path === 'string' && (family.spec_path as string).endsWith('compositions/service.json'), 'family spec_path is the template composition: ' + JSON.stringify(family.spec_path)).toBe(true);
+    expect((family.data_files as string[]).length).toBe(FAMILY_MEMBERS.length);
   });
 });
 
 describe('stage 7: dev-assemble-batch recording', () => {
   const recDir = path.join(REC, 'worker');
 
-  test('records one dev-assemble-batch dispatch on an injected handoff', () => {
+  test('records one dev-assemble-batch dispatch on a custom-plus-family handoff', () => {
     assertRecording('worker', 'dev-assemble-batch');
     const handoff = readJson(path.join(recDir, 'handoff.json'));
     expect(handoff.$schema).toBe('handoff-v1');
-    const items = handoff.work.items as { unit_id: string; schema_facts?: SchemaFacts }[];
-    expect(items.length).toBe(PLANNED_ROUTES.length);
+    const items = handoff.work.items as Record<string, unknown>[];
+    expect(items.map((u) => u.unit_id as string).sort()).toEqual([...ALL_UNIT_IDS].sort());
     for (const item of items) {
-      expect(item.schema_facts, 'recorded handoff item ' + item.unit_id + ' lacks schema_facts').toBeDefined();
+      expect('schema_facts' in item, 'recorded handoff item ' + item.unit_id + ' carries inline schema_facts').toBe(false);
     }
   });
 
-  test('recorded output pages exist for every planned route', () => {
-    for (const route of PLANNED_ROUTES) {
-      const file = path.join(recDir, 'output', 'site', UNIT_FOR_ROUTE[route].file);
+  test('recorded output holds every custom page plus the family root rest route file', () => {
+    for (const meta of Object.values(CUSTOM_UNITS)) {
+      const file = path.join(recDir, 'output', 'site', meta.file);
       expect(fs.existsSync(file), 'recorded page missing: ' + file).toBe(true);
+    }
+    const familyFile = path.join(recDir, 'output', 'site', FAMILY_FILE);
+    expect(fs.existsSync(familyFile), 'recorded family file missing: ' + familyFile).toBe(true);
+  });
+
+  // family-route-unit criterion 3 file-transport half: the rest route file
+  // imports schema-facts.json instead of inlining graphs, so one data-file
+  // edit can change the built JSON-LD (criterion 4).
+  test('the recorded rest route file imports the facts file and inlines no graph', () => {
+    const source = fs.readFileSync(path.join(recDir, 'output', 'site', FAMILY_FILE), 'utf8');
+    expect(source).toContain('schema-facts.json');
+    const drain = schemaFacts()['/services/drain-cleaning/'];
+    const org = drain.graph.find((e) => typeof e['@id'] === 'string' && (e['@id'] as string).endsWith('#organization'));
+    expect(org, 'fixture drain row carries the organization entity').toBeDefined();
+    expect(source, 'rest route file inlines the organization id').not.toContain('spine.example.com/#organization');
+    for (const member of FAMILY_MEMBERS) {
+      expect(source).toContain('data/' + FAMILY_KEY + 's/' + member.unit + '.json');
+    }
+  });
+
+  // family-route-unit criterion 3 binding half: the recorded log binds each
+  // composition member. Dropping one member's binding row fails this test.
+  test('the recorded worker log binds every composition member', () => {
+    const logPath = path.join(recDir, 'output', 'log.md');
+    expect(fs.existsSync(logPath), 'recorded worker log missing: ' + logPath).toBe(true);
+    const bindings = parseBindings(fs.readFileSync(logPath, 'utf8'));
+    for (const member of FAMILY_MEMBERS) {
+      const rows = bindings.filter((b) => b.unit_id === member.unit);
+      expect(rows.length, 'binding rows for member ' + member.unit + ': ' + JSON.stringify(bindings)).toBeGreaterThan(0);
+      expect(rows.some((b) => stripSlash(b.route) === stripSlash(member.route)), 'binding for ' + member.unit + ' names its writer-manifest route: ' + JSON.stringify(rows)).toBe(true);
     }
   });
 });
 
 describe('stages 8-9: real astro build, published record, post-build gate', () => {
-  test('astro build emits every planned route plus the build records', () => {
+  test('astro build emits every emitted route plus the build records', () => {
     const project = buildSite();
-    for (const route of PLANNED_ROUTES) {
+    for (const route of EMITTED_ROUTES) {
       expect(fs.existsSync(path.join(project, 'dist', distRel(route))), 'missing dist route ' + route).toBe(true);
     }
     const origin = readJson(path.join(project, 'dist', '.build-origin.json')) as { build_id: string };
@@ -512,28 +594,85 @@ describe('stages 8-9: real astro build, published record, post-build gate', () =
     expect(r.stdout).toContain('schema-conformance: ok');
   });
 
-  test('every built page @graph equals its injected schema_facts.graph', () => {
-    // F1 fidelity: the worker emits the authoritative template graph verbatim,
-    // it does not compose its own. Entities match by @id with exact @type and
-    // property sets — a composed extra or a dropped requirement fails here.
+  // family-route-unit criterion 2: every page emits exactly one JSON-LD block
+  // byte-equal to the row schema-facts.json holds for its route, looked up
+  // with trailing slashes ignored. Criterion 6: the unplanned pipe-repair
+  // member holds no row, so its page emits no JSON-LD.
+  test('every built page graph equals its facts file row; the rowless member emits none', () => {
     const project = buildSite();
-    const facts = schemaFacts();
-    for (const route of PLANNED_ROUTES) {
+    const factsFile = JSON.parse(fs.readFileSync(path.join(project, FACTS_FILE), 'utf8')) as Record<string, SchemaFacts>;
+    for (const route of EMITTED_ROUTES) {
       const { blocks } = jsonLdBlocks(distHtml(project, route));
+      const row = factsKeyFor(factsFile, route);
+      if (route === '/services/pipe-repair/') {
+        expect(row, 'baseline build seeds no pipe-repair row').toBeUndefined();
+        expect(blocks.length, 'pipe-repair emits no JSON-LD, found ' + blocks.length).toBe(0);
+        continue;
+      }
+      expect(row, 'facts row for ' + route).toBeDefined();
       const bound = blocks.filter((b) =>
         b['@context'] === 'https://schema.org' && Array.isArray(b['@graph']));
-      expect(bound.length, route + ' must carry exactly one bound @graph').toBe(1);
+      expect(blocks.length, route + ' carries exactly one JSON-LD block, found ' + blocks.length).toBe(1);
+      expect(bound.length, route + ' carries exactly one bound @graph').toBe(1);
       const built = bound[0]['@graph'] as Record<string, unknown>[];
-      const injected = facts[route].graph;
+      const injected = row!.graph;
       const ids = (ents: Record<string, unknown>[]): string[] =>
         ents.map((e) => e['@id'] as string);
       expect(new Set(ids(built)).size, route + ' built @ids unique').toBe(built.length);
-      expect(ids(built).sort(), route + ' built @ids match injected').toEqual(ids(injected).sort());
+      expect(ids(built).sort(), route + ' built @ids match the facts row').toEqual(ids(injected).sort());
       for (const want of injected) {
         const got = built.find((e) => e['@id'] === want['@id'])!;
         expect(got, route + ' entity ' + want['@id']).toEqual(want);
       }
     }
+  });
+
+  // family-route-unit criterion 4: one edit inside the seeded facts file — a
+  // marker property added to the drain-cleaning row — is the only change on
+  // rebuild. The drain row key carries the trailing slash; the member's data
+  // route does not, so the propagation path only exists when the lookup
+  // strips trailing slashes.
+  test('one facts file edit reaches only its own member page on rebuild', () => {
+    const project = path.join(SCRATCH, 'facts-mutation');
+    fs.rmSync(project, { recursive: true, force: true });
+    copyDir(SITE, project);
+    writeSchemaFactsFile(project, true);
+    copyDir(path.join(REC, 'worker', 'output', 'site', 'src', 'pages'), path.join(project, 'src', 'pages'));
+    const first = run(['bunx', 'astro', 'build'], project);
+    expect(first.status, 'first astro build failed: ' + first.stdout + first.stderr).toBe(0);
+    const before = new Map<string, string>();
+    for (const route of EMITTED_ROUTES) before.set(route, distHtml(project, route));
+
+    const factsFile = JSON.parse(fs.readFileSync(path.join(project, FACTS_FILE), 'utf8')) as Record<string, SchemaFacts>;
+    expect(factsKeyFor(factsFile, '/services/pipe-repair'), 'mutation variant seeds the pipe-repair row').toBeDefined();
+    const drainRow = factsKeyFor(factsFile, '/services/drain-cleaning')!;
+    (drainRow.graph[0] as Record<string, unknown>)['spine-mutation-marker'] = 'MUTATED-DRAIN-ROW';
+    fs.writeFileSync(path.join(project, FACTS_FILE), JSON.stringify(factsFile) + '\n');
+    const second = run(['bunx', 'astro', 'build'], project);
+    expect(second.status, 'second astro build failed: ' + second.stdout + second.stderr).toBe(0);
+
+    const drainHtml = distHtml(project, '/services/drain-cleaning/');
+    expect(drainHtml, 'drain-cleaning emits the edited row').toContain('MUTATED-DRAIN-ROW');
+    const drainBlocks = jsonLdBlocks(drainHtml).blocks;
+    expect(drainBlocks.length, 'drain-cleaning carries one block').toBe(1);
+    expect(JSON.stringify(drainBlocks[0]['@graph'])).toBe(JSON.stringify(drainRow.graph));
+    for (const route of EMITTED_ROUTES) {
+      if (route === '/services/drain-cleaning/') continue;
+      const after = distHtml(project, route);
+      const beforeJsonLd = jsonLdBlocks(before.get(route)!).blocks.map((b) => JSON.stringify(b));
+      const afterJsonLd = jsonLdBlocks(after).blocks.map((b) => JSON.stringify(b));
+      expect(afterJsonLd, route + ' JSON-LD unchanged by the drain edit').toEqual(beforeJsonLd);
+    }
+    // Inverse trailing-slash proof: the drain facts key carries the slash,
+    // the member data route does not; the lookup is the normalization.
+    expect(stripSlash('/services/drain-cleaning/')).toBe(FAMILY_MEMBERS.find((m) => m.unit === 'drain-cleaning')!.route);
+    expect(Object.keys(factsFile)).toContain('/services/drain-cleaning/');
+    // The pipe-repair row now resolves to its own member page: two distinct
+    // family rows hold distinct JSON-LD on the same rest route file.
+    const pipeBlocks = jsonLdBlocks(distHtml(project, '/services/pipe-repair/')).blocks;
+    expect(pipeBlocks.length, 'pipe-repair emits its seeded row').toBe(1);
+    expect(JSON.stringify(pipeBlocks[0]['@graph'])).toBe(JSON.stringify(factsKeyFor(factsFile, '/services/pipe-repair')!.graph));
+    expect(JSON.stringify(pipeBlocks[0]['@graph'])).not.toBe(JSON.stringify(drainRow.graph));
   });
 
   test('built HOME opening hours equal the supplied business hours', () => {
@@ -616,12 +755,14 @@ describe('stage 11: generated status-page schema pass', () => {
   });
 });
 
-describe('stage 10: repair dispatch carries schema_facts', () => {
+describe('stage 10: repair dispatch stages schema findings without facts', () => {
   // Shared: a failing development-render-verify findings doc -> gate-repairs
-  // emit -> batch-lane repair against the injected manifest under site-out.
-  function repairRun(dir: string, dropFactsFor: string | undefined, gateId: string, findings: string[]) {
+  // emit -> batch-lane repair against the family-shape manifest under site-out.
+  // family-route-unit: the failing family member belongs to the family unit,
+  // whose path is the shared rest route file.
+  function repairRun(dir: string, gateId: string, findings: string[]) {
     const outdir = path.join(dir, 'site');
-    writeManifest(outdir, dropFactsFor);
+    writeManifest(outdir);
     const gateDir = path.join(dir, 'gate');
     fs.mkdirSync(gateDir, { recursive: true });
     const findingsPath = path.join(gateDir, 'findings.json');
@@ -636,8 +777,8 @@ describe('stage 10: repair dispatch carries schema_facts', () => {
       units_per_batch: 8,
       gate_handoff_id: gateId,
       findings: [{
-        unit_id: 'drain-cleaning',
-        path: 'src/pages/services/drain-cleaning.astro',
+        unit_id: FAMILY_UNIT,
+        path: FAMILY_FILE,
         kind: 'failing_checks',
         items: findings,
       }],
@@ -659,9 +800,11 @@ describe('stage 10: repair dispatch carries schema_facts', () => {
     return { repair, handoffDir };
   }
 
-  test('a failing planned route emits a repair handoff carrying that route facts', () => {
+  // family-route-unit criterion 5 spine half: SCHEMA_* findings on a family
+  // unit stage into a repair handoff without refusal and without schema_facts.
+  test('a failing family unit emits a repair handoff carrying no schema_facts', () => {
     const { repair, handoffDir } = repairRun(
-      path.join(SCRATCH, 'repair'), undefined, 'spine-gate-1',
+      path.join(SCRATCH, 'repair'), 'spine-gate-1',
       ['SCHEMA_PLANNED_CONTENT_MISSING:/services/drain-cleaning/:#service->provider->#organization']);
     expect(repair.status, 'batch-lane repair stderr: ' + repair.stderr).toBe(0);
     const files = fs.readdirSync(handoffDir).filter((f) => f.endsWith('.json'));
@@ -670,23 +813,16 @@ describe('stage 10: repair dispatch carries schema_facts', () => {
       work: { items: { unit_id: string; repair?: { kind: string }; schema_facts?: SchemaFacts }[] };
     };
     expect(handoff.work.items.length).toBe(1);
-    expect(handoff.work.items[0].unit_id).toBe('drain-cleaning');
+    expect(handoff.work.items[0].unit_id).toBe(FAMILY_UNIT);
     expect(handoff.work.items[0].repair?.kind).toBe('failing_checks');
-    expect(handoff.work.items[0].schema_facts?.route).toBe('/services/drain-cleaning/');
-  });
-
-  test('a repair unit with SCHEMA findings and no manifest schema_facts is refused', () => {
-    const { repair } = repairRun(
-      path.join(SCRATCH, 'repair-missing-facts'), 'drain-cleaning', 'spine-gate-2',
-      ['SCHEMA_MISSING_ENTITY:/services/drain-cleaning/:Service']);
-    expect(repair.status).toBe(1);
-    expect(repair.stderr).toContain('SCHEMA_FACTS_MISSING:drain-cleaning');
+    expect('schema_facts' in handoff.work.items[0], 'repair item carries schema_facts').toBe(false);
   });
 
   // The live route: the schema-conformance gate fails on broken built output,
-  // its findings drive gate-repairs emit, and batch-lane repair hands the
-  // unit's schema_facts back to a worker.
-  test('a real gate failure on drain-cleaning feeds emit and repair with schema_facts', () => {
+  // its findings drive gate-repairs emit, and batch-lane repair stages the
+  // owning family unit. The repair worker re-reads schema-facts.json; this
+  // lane no longer carries facts.
+  test('a real gate failure on drain-cleaning feeds emit and repair with no facts join', () => {
     const project = cloneProject('gate-failure');
     const route = '/services/drain-cleaning/';
     const facts = schemaFacts()[route];
@@ -713,15 +849,15 @@ describe('stage 10: repair dispatch carries schema_facts', () => {
     expect(emitted.length, 'expected blocking SCHEMA_ findings: ' + gate.stderr).toBeGreaterThan(0);
 
     const { repair, handoffDir } = repairRun(
-      path.join(SCRATCH, 'gate-failure-repair'), undefined, 'spine-gate-3', emitted);
+      path.join(SCRATCH, 'gate-failure-repair'), 'spine-gate-3', emitted);
     expect(repair.status, 'batch-lane repair stderr: ' + repair.stderr).toBe(0);
     const files = fs.readdirSync(handoffDir).filter((f) => f.endsWith('.json'));
     expect(files.length).toBe(1);
     const handoff = readJson(path.join(handoffDir, files[0])) as {
       work: { items: { unit_id: string; schema_facts?: SchemaFacts }[] };
     };
-    expect(handoff.work.items[0].unit_id).toBe('drain-cleaning');
-    expect(handoff.work.items[0].schema_facts?.route).toBe(route);
+    expect(handoff.work.items[0].unit_id).toBe(FAMILY_UNIT);
+    expect('schema_facts' in handoff.work.items[0], 'repair item carries schema_facts').toBe(false);
   });
 });
 

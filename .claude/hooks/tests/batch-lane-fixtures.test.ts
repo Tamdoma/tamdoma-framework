@@ -758,83 +758,70 @@ const SCHEMA_FACTS = {
   required_relationships: [{ from: 'https://acme.test#webpage', via: 'about', to: 'https://acme.test#organization' }],
 };
 
-test('dev-assemble-batch create carries manifest schema_facts into work.items verbatim', () => {
-  writeFixture('sa/manifest.yaml', `blueprint: test-blueprint
+// family-route-unit criterion 1: a manifest with custom units plus one
+// 150-member family unit in the new shape (one unit family:<key> whose path is
+// the family's root rest route file, no schema_facts, no schema_unit_ids)
+// passes create and fit with no output_path collision and no unit-over-limit.
+// Regression pin: the lane never blocked this shape (composition-spine
+// stage-10 proves one ran); the fixed mechanism lives in prep prose. A hub
+// unit whose slug equals the family key stays beside family:<key>.
+test('dev-assemble-batch create and fit accept a 150-member family unit beside a custom hub of the same key', () => {
+  writeFixture('fc/specs/hub.md', 'unit: hub\n');
+  writeFixture('fc/specs/family.md', 'unit: family\n');
+  const memberRows: string[] = [];
+  const memberData: string[] = [];
+  for (let i = 1; i <= 150; i++) {
+    memberRows.push(`    - unit_id: member-${i}`);
+    memberRows.push(`      route: /services/member-${i}/`);
+    memberData.push(rootRef('fc/specs/family.md') + `#member-${i}`);
+  }
+  writeFixture('fc/manifest.yaml', `blueprint: test-blueprint
 output_dir: out
 units:
-- unit_id: homepage
+- unit_id: services
   unit_type: page
-  path: src/pages/index.astro
-  schema_facts: ${JSON.stringify(SCHEMA_FACTS)}
+  path: src/pages/services.astro
+  spec_path: ${rootRef('fc/specs/hub.md')}
   status: pending
-- unit_id: about
+- unit_id: family:services
   unit_type: page
-  path: src/pages/about.astro
-  schema_facts: ${JSON.stringify({ ...SCHEMA_FACTS, route: '/about/' })}
+  path: src/pages/[...services].astro
+  spec_path: ${rootRef('fc/specs/family.md')}
+  members:
+${memberRows.join('\n')}
   status: pending
 `);
-  writeFixture('sa/assignments.yaml', `batches:
+  writeFixture('fc/assignments.yaml', `config:
+  units_per_agent_per_round: 8
+batches:
 - batch_id: 1
-  unit_ids: [homepage, about]
+  unit_ids: [services, family:services]
 `);
-  const dir = path.join(fixtureRoot, 'sa/handoffs-create');
-  const r = runCreate('.temp/batch-lane-fixtures-test/sa/manifest.yaml', dir, 'sac', '.spec/testing/logs/dev-assemble-batch', 'dev-assemble-batch');
-  expect(r.code === 0, 'dev-assemble-batch create exited ' + r.code + ': ' + r.stderr).toBe(true);
+  const dir = path.join(fixtureRoot, 'fc/handoffs-create');
+  const r = runCreate('.temp/batch-lane-fixtures-test/fc/manifest.yaml', dir, 'fcc', '.spec/testing/logs/dev-assemble-batch', 'dev-assemble-batch');
+  expect(r.code === 0, 'create over custom hub plus 150-member family unit exited ' + r.code + ': ' + r.stderr).toBe(true);
   const items = firstItems(dir);
-  const byId = new Map(items.map((u) => [u.unit_id as string, u.schema_facts]));
-  expect(JSON.stringify(byId.get('homepage')) === JSON.stringify(SCHEMA_FACTS), 'homepage schema_facts verbatim: ' + JSON.stringify(byId.get('homepage'))).toBe(true);
-  expect(JSON.stringify(byId.get('about')) === JSON.stringify({ ...SCHEMA_FACTS, route: '/about/' }), 'about schema_facts verbatim').toBe(true);
+  const ids = items.map((u) => u.unit_id as string).sort();
+  expect(JSON.stringify(ids) === JSON.stringify(['family:services', 'services']), 'the family emits as one unit family:services beside the hub unit services, neither dropped nor overwritten: ' + JSON.stringify(ids)).toBe(true);
+  const family = items.find((u) => u.unit_id === 'family:services');
+  expect(family?.unit_type === 'page', 'family unit_type stays page: ' + JSON.stringify(family?.unit_type)).toBe(true);
+  expect(typeof family?.path === 'string' && (family.path as string).endsWith('src/pages/[...services].astro'), 'family path is the root rest route file: ' + JSON.stringify(family?.path)).toBe(true);
+  expect(family !== undefined && !('schema_facts' in family), 'family carries no inline schema_facts: ' + JSON.stringify(Object.keys(family ?? {}))).toBe(true);
   for (const f of emittedIn(dir)) expectValid('dev-assemble-batch', path.join(dir, f));
+  const fitc = run(['bun', batchLane, 'fit',
+    '.temp/batch-lane-fixtures-test/fc/manifest.yaml',
+    '.temp/batch-lane-fixtures-test/fc/assignments.yaml',
+    'dev-assemble-batch']);
+  expect(fitc.code === 0, 'fit over the same shape exited ' + fitc.code + ': ' + fitc.stderr).toBe(true);
+  expect(fitc.stdout.includes('batch=1 pages='), 'fit prints the batch size line: ' + fitc.stdout).toBe(true);
+  expect(fitc.stderr.includes('unit-over-limit') === false, 'no unit-over-limit: ' + fitc.stderr).toBe(true);
 });
 
-test('dev-assemble-batch repair joins manifest schema_facts onto repair work.items', () => {
-  writeFixture('sr/out/manifest.yaml', `blueprint: test-blueprint
-output_dir: out
-units:
-- unit_id: homepage
-  unit_type: page
-  path: src/pages/index.astro
-  schema_facts: ${JSON.stringify(SCHEMA_FACTS)}
-  status: pending
-- unit_id: about
-  unit_type: page
-  path: src/pages/about.astro
-  schema_facts: ${JSON.stringify({ ...SCHEMA_FACTS, route: '/about/' })}
-  status: pending
-`);
-  writeFixture('sr/out/src/pages/index.astro', '<h1>Home</h1>\n');
-  writeFixture('sr/out/src/pages/about.astro', '<h1>About</h1>\n');
-  writeFixture('gate-fixture-1/repairs-sr.yaml', `blueprint: test-blueprint
-output_dir: ${envRef('sr/out')}
-units_per_batch: 8
-gate_handoff_id: gate-fixture-1
-repairs:
-- unit_id: homepage
-  unit_type: page
-  path: src/pages/index.astro
-  kind: failing_checks
-  items:
-  - SCHEMA_MISSING_ID
-- unit_id: about
-  unit_type: page
-  path: src/pages/about.astro
-  kind: failing_checks
-  items:
-  - img-alt-missing
-`);
-  const gateRel = writeGateChain('sr', envRef('sr/out') + '/manifest.yaml');
-  const dir = path.join(fixtureRoot, 'sr/handoffs-repair');
-  const r = runRepairWithGate('.temp/batch-lane-fixtures-test/gate-fixture-1/repairs-sr.yaml', dir, 'srr', '.spec/testing/logs/dev-assemble-batch', 'dev-assemble-batch', gateRel);
-  expect(r.code === 0, 'dev-assemble-batch repair exited ' + r.code + ': ' + r.stderr).toBe(true);
-  const items = firstItems(dir);
-  const byId = new Map(items.map((u) => [u.unit_id as string, u.schema_facts]));
-  expect(JSON.stringify(byId.get('homepage')) === JSON.stringify(SCHEMA_FACTS), 'homepage repair schema_facts verbatim: ' + JSON.stringify(byId.get('homepage'))).toBe(true);
-  expect(JSON.stringify(byId.get('about')) === JSON.stringify({ ...SCHEMA_FACTS, route: '/about/' }), 'about repair schema_facts verbatim').toBe(true);
-  for (const f of emittedIn(dir)) expectValid('dev-assemble-batch', path.join(dir, f));
-});
-
-test('dev-assemble-batch repair refuses a SCHEMA_ finding whose manifest row lacks schema_facts', () => {
-  writeFixture('sx/out/manifest.yaml', `blueprint: test-blueprint
+// family-route-unit criterion 5 create half (regression pin): a manifest with
+// neither schema_unit_ids nor any schema_facts creates. Green at head on the
+// new shape; the pins live beside the red-at-head repair half below.
+test('dev-assemble-batch create accepts a manifest with neither schema_unit_ids nor schema_facts', () => {
+  writeFixture('fp/manifest.yaml', `blueprint: test-blueprint
 output_dir: out
 units:
 - unit_id: homepage
@@ -842,9 +829,31 @@ units:
   path: src/pages/index.astro
   status: pending
 `);
-  writeFixture('sx/out/src/pages/index.astro', '<h1>Home</h1>\n');
-  writeFixture('gate-fixture-1/repairs-sx.yaml', `blueprint: test-blueprint
-output_dir: ${envRef('sx/out')}
+  writeFixture('fp/assignments.yaml', `batches:
+- batch_id: 1
+  unit_ids: [homepage]
+`);
+  const dir = path.join(fixtureRoot, 'fp/handoffs-create');
+  const r = runCreate('.temp/batch-lane-fixtures-test/fp/manifest.yaml', dir, 'fpc', '.spec/testing/logs/dev-assemble-batch', 'dev-assemble-batch');
+  expect(r.code === 0, 'create exited ' + r.code + ': ' + r.stderr).toBe(true);
+  for (const f of emittedIn(dir)) expectValid('dev-assemble-batch', path.join(dir, f));
+});
+
+// family-route-unit criterion 5 repair half (red at head): a repair whose unit
+// carries a SCHEMA_* finding and no facts is staged instead of refused
+// SCHEMA_FACTS_MISSING, and the emitted unit carries no schema_facts.
+test('dev-assemble-batch repair stages a SCHEMA_ finding unit that carries no schema_facts', () => {
+  writeFixture('fs/out/manifest.yaml', `blueprint: test-blueprint
+output_dir: out
+units:
+- unit_id: homepage
+  unit_type: page
+  path: src/pages/index.astro
+  status: pending
+`);
+  writeFixture('fs/out/src/pages/index.astro', '<h1>Home</h1>\n');
+  writeFixture('gate-fixture-1/repairs-fs.yaml', `blueprint: test-blueprint
+output_dir: ${envRef('fs/out')}
 units_per_batch: 8
 gate_handoff_id: gate-fixture-1
 repairs:
@@ -855,12 +864,14 @@ repairs:
   items:
   - SCHEMA_RESIDUAL_TOKEN
 `);
-  const gateRel = writeGateChain('sx', envRef('sx/out') + '/manifest.yaml');
-  const dir = path.join(fixtureRoot, 'sx/handoffs-repair');
-  const r = runRepairWithGate('.temp/batch-lane-fixtures-test/gate-fixture-1/repairs-sx.yaml', dir, 'sxr', '.spec/testing/logs/dev-assemble-batch', 'dev-assemble-batch', gateRel);
-  expect(r.code === 1, 'repair with a SCHEMA_ finding and no schema_facts must exit 1: ' + r.stdout).toBe(true);
-  expect(r.stderr.includes('SCHEMA_FACTS_MISSING:homepage'), 'stderr names the unit: ' + r.stderr).toBe(true);
-  expect(emittedIn(dir).length === 0, 'no handoff emitted: ' + emittedIn(dir).join(', ')).toBe(true);
+  const gateRel = writeGateChain('fs', envRef('fs/out') + '/manifest.yaml');
+  const dir = path.join(fixtureRoot, 'fs/handoffs-repair');
+  const r = runRepairWithGate('.temp/batch-lane-fixtures-test/gate-fixture-1/repairs-fs.yaml', dir, 'fsr', '.spec/testing/logs/dev-assemble-batch', 'dev-assemble-batch', gateRel);
+  expect(r.code === 0, 'repair with a SCHEMA_ finding and no schema_facts stages, exit ' + r.code + ': ' + r.stderr).toBe(true);
+  const items = firstItems(dir);
+  const u = items.find((i) => i.unit_id === 'homepage');
+  expect(u !== undefined && !('schema_facts' in u), 'the staged repair unit carries no schema_facts: ' + JSON.stringify(Object.keys(u ?? {}))).toBe(true);
+  for (const f of emittedIn(dir)) expectValid('dev-assemble-batch', path.join(dir, f));
 });
 
 // A manifest written inside the scratch repo's .spec tree: the extraction
