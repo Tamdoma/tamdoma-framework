@@ -41,6 +41,7 @@ export interface HandoffFields {
   outdirRel: string;
   pool: number;
   subject_identity?: unknown;
+  schema_recommendations_path?: unknown;
 }
 
 // Handoff blueprint is a name (handoff-schema), but plan manifests record the
