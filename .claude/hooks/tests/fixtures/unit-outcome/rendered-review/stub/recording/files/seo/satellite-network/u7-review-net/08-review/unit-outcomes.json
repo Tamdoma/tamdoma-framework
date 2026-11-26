@@ -15,7 +15,7 @@
             "/seo/satellite-network/u7-review-net/u7-judge/08-review/site-review.json": "2d857d873a469a9c02381cf78e433248ccc4cce41d7fe386e8b665b848dcde90",
             "seo/satellite-network/u7-review-net/u7-judge/08-review/site-review.json": "2d857d873a469a9c02381cf78e433248ccc4cce41d7fe386e8b665b848dcde90"
           },
-          "input_revision": "sha256:bffc29af230e2a912fa6be20f30ee18d106123e94093c6cc3cb37ae61d723f4c",
+          "input_revision": "sha256:27f4fac33df8dd3e25380dabd10050dc21258d4d9afe3eaae42322df58ef56df",
           "evidence": {
             "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-10-24-unit-outcome-rendered-review-r1-b1.md",
             "result": "done",
@@ -35,7 +35,7 @@
                 "/seo/satellite-network/u7-review-net/u7-judge/08-review/site-review.json": "2d857d873a469a9c02381cf78e433248ccc4cce41d7fe386e8b665b848dcde90",
                 "seo/satellite-network/u7-review-net/u7-judge/08-review/site-review.json": "2d857d873a469a9c02381cf78e433248ccc4cce41d7fe386e8b665b848dcde90"
               },
-              "input_revision": "sha256:bffc29af230e2a912fa6be20f30ee18d106123e94093c6cc3cb37ae61d723f4c",
+              "input_revision": "sha256:27f4fac33df8dd3e25380dabd10050dc21258d4d9afe3eaae42322df58ef56df",
               "evidence": {
                 "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-10-24-unit-outcome-rendered-review-r1-b1.md",
                 "result": "done",

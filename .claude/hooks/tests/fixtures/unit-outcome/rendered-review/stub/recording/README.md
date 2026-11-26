@@ -83,3 +83,16 @@ the rubric with photo rule 1.1.0. The pin compares `rubric_blob` in
 [evidence.json](evidence.json) with the Git blob ID of the current rubric.
 The same file records capture provenance in `source_revision` and binding
 provenance in `re_derived`.
+
+## Re-derivation note (2026-11-26, word-split-judged)
+
+word-split-judged adds `broken_labels` to the phone header measure and judges it at every
+width. Every capture in this case is an authored `"stub": true` capture over a headerless
+fixture dist a real capture cannot measure: the phone-width header captures gained
+`"broken_labels": 0` authored the way their other fields are, the desktop captures already
+carried it, and the flags stay. Because the field reads 0 at every width it cannot fail any
+measured entry, so no recorded judgment changes and no model call ran. The case's seed-time
+hash bindings, the mirror and `seeded-files.json` were re-derived in place, input_revision in unit-outcomes.json and the recorded dispositions was rewritten to the evaluator-computed revision over the re-derived capture manifests, absorbing the
+build-record `design` input-hash key, the `site_url` trailing-slash normalization and the
+capture-manifest measurement/png rebinding the committed seeds lagged. `re_derived` in
+[evidence.json](evidence.json) binds the rubric at c085f6258b.
