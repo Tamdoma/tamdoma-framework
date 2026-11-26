@@ -192,10 +192,14 @@ const CUSTOM_UNITS: Record<string, { unit: string; file: string }> = {
 const FAMILY_UNIT = 'family:service';
 const FAMILY_KEY = 'service';
 const FAMILY_FILE = 'src/pages/[...service].astro';
-const FAMILY_MEMBERS: { unit: string; route: string }[] = [
-  { unit: 'drain-cleaning', route: '/services/drain-cleaning' },
-  { unit: 'pipe-repair', route: '/services/pipe-repair' },
-];
+const FAMILY_DATA: string = path.join(SITE, 'src', 'data', FAMILY_KEY + 's');
+const FAMILY_COMPOSITION: { pages: string[] } = readJson(
+  path.join(REC, 'worker', 'inputs', 'compositions', FAMILY_KEY + '.json'),
+);
+const FAMILY_MEMBERS: { unit: string; route: string }[] = FAMILY_COMPOSITION.pages.map((unit) => {
+  const { route }: { route: string } = readJson(path.join(FAMILY_DATA, unit + '.json'));
+  return { unit, route };
+});
 const FACTS_FILE = 'src/data/shared/schema-facts.json';
 
 // Key comparison rule the brief fixes (same as the .page-map.json comparison
@@ -277,7 +281,7 @@ function writeManifest(dir: string): string {
     status: 'pending',
     spec_path: repoRel(path.join(FIXTURES, 'family', 'compositions', FAMILY_KEY + '.json')),
     composition_path: repoRel(path.join(FIXTURES, 'family', 'compositions', FAMILY_KEY + '.json')),
-    data_files: FAMILY_MEMBERS.map((m) => repoRel(path.join(SITE, 'src', 'data', FAMILY_KEY + 's', m.unit + '.json'))),
+    data_files: FAMILY_MEMBERS.map((m) => repoRel(path.join(FAMILY_DATA, m.unit + '.json'))),
   });
   const manifestPath = path.join(dir, 'manifest.yaml');
   fs.mkdirSync(dir, { recursive: true });
@@ -314,9 +318,10 @@ function writeSchemaFactsFile(project: string, withPipeRow: boolean): Record<str
   return rows;
 }
 
-// The routes the built site emits: custom planned routes plus both family
-// members, keyed as dist/<route>/index.html with trailing slashes.
-const EMITTED_ROUTES = [...Object.keys(CUSTOM_UNITS), '/services/drain-cleaning/', '/services/pipe-repair/'];
+const EMITTED_ROUTES: string[] = [
+  ...Object.keys(CUSTOM_UNITS),
+  ...FAMILY_MEMBERS.map(({ route }) => stripSlash(route) + '/'),
+];
 
 // Stage 8: real astro build over fixture-site + the recorded worker pages.
 // The facts file is seeded before the build because the worker pages import
@@ -571,6 +576,7 @@ describe('stage 7: dev-assemble-batch recording', () => {
   // family-route-unit criterion 3 binding half: the recorded log binds each
   // composition member. Dropping one member's binding row fails this test.
   test('the recorded worker log binds every composition member', () => {
+    expect(FAMILY_MEMBERS.length).toBeGreaterThanOrEqual(2);
     const logPath = path.join(recDir, 'output', 'log.md');
     expect(fs.existsSync(logPath), 'recorded worker log missing: ' + logPath).toBe(true);
     const bindings = parseBindings(fs.readFileSync(logPath, 'utf8'));
@@ -613,9 +619,9 @@ describe('stages 8-9: real astro build, published record, post-build gate', () =
     for (const route of EMITTED_ROUTES) {
       const { blocks } = jsonLdBlocks(distHtml(project, route));
       const row = factsKeyFor(factsFile, route);
-      if (route === '/services/pipe-repair/') {
-        expect(row, 'baseline build seeds no pipe-repair row').toBeUndefined();
-        expect(blocks.length, 'pipe-repair emits no JSON-LD, found ' + blocks.length).toBe(0);
+      if (!PLANNED_ROUTES.some((planned) => stripSlash(planned) === stripSlash(route))) {
+        expect(row, 'baseline build seeds no row for ' + route).toBeUndefined();
+        expect(blocks.length, route + ' emits no JSON-LD, found ' + blocks.length).toBe(0);
         continue;
       }
       expect(row, 'facts row for ' + route).toBeDefined();
