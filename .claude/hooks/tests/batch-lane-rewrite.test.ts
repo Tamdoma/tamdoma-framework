@@ -252,6 +252,28 @@ test('4: siblings opening with product-title: rewrite exits 0 and its item deep-
   expect(rewriteItem).toEqual(itemFor(itemsOf(f, 'hc'), 'sports-injury'));
 });
 
+test('selected rewrite replaces stale record paths and preserves the other five current outcomes', () => {
+  const f: Fixture = buildFixture('refresh-selected-sources');
+  const record: string = '/.spec/shared/business/services/sports-injury.md';
+  const file: string = path.join(scratch.root, record.slice(1));
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, '# Sports Injury Rehabilitation\n');
+  fs.writeFileSync(path.join(f.dir, 'specs', 'sports-injury.yaml'), yaml.dump({
+    unit_id: 'sports-injury',
+    inputs: { voice: { sources: [] }, voc: { research_path: null }, record_paths: [record] },
+  }));
+  const rows = (): Item[] => (yaml.load(fs.readFileSync(f.manifestAbs, 'utf8')) as { units: Item[] }).units;
+  const neighbors: Item[] = rows().filter((row) => row.unit_id !== 'sports-injury');
+  const rewrite: RunResult = lane(f, 'rewrite', 'hr', ['--units', 'sports-injury']);
+  expect(rewrite.code, rewrite.stderr).toBe(0);
+  expect(itemFor(itemsOf(f, 'hr'), 'sports-injury').source_paths).toEqual([record]);
+  expect(itemFor(rows(), 'sports-injury').source_paths).toEqual([record]);
+  expect(rows().filter((row) => row.unit_id !== 'sports-injury')).toEqual(neighbors);
+  const create: RunResult = lane(f, 'create', 'hc', []);
+  expect(create.code, create.stderr).toBe(0);
+  expect(itemsOf(f, 'hc').map((item) => item.unit_id)).toEqual(['sports-injury']);
+});
+
 test('5: the rewrite item size stays the same when more unselected siblings share the route parent', () => {
   const f = buildFixture('size');
   const r1 = lane(f, 'rewrite', 'h1', ['--units', 'sports-injury']);
