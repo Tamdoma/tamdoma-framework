@@ -38,7 +38,7 @@
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/08-review/unit-outcomes.json",
-      "sha256": "4ce23a71b7c4842f9450a741d4ad7d209b6e3e4d3fd422a0715f39957e2cab70",
+      "sha256": "8083a0fddfcd9301c94075f4c278a9b95daffa445a5940d4d87bf451a5b8e746",
       "bytes": 2819
     },
     {
@@ -508,7 +508,7 @@
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-1/08-review/capture/manifest.json",
-      "sha256": "fc43d05c4fa9e754bfee18f6e60219e9e377d5c0aeecf4e584f147a7307a5e2b",
+      "sha256": "d8be054212ad0d8c3320545c634f3930a262e4de425f576635c5923c7bbdf736",
       "bytes": 8251
     },
     {
@@ -1173,12 +1173,12 @@
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-10/08-review/capture/manifest.json",
-      "sha256": "6ddba771e5d42a5e9fbbef938675c2f608152681fa3b93752155129ffdf5ecdf",
+      "sha256": "d113b03131e009bfd75f3978a409bd1c96d5a7729fe1289a9a4c011c1e7ffaf3",
       "bytes": 8332
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-10/08-review/site-review.json",
-      "sha256": "a05b75d0ab813e8a344f6873e38035a54c82b6e5bb735c415700acd145d93318",
+      "sha256": "a88cca007ad60dfb70ee906de60c33b50e402b868be8b7b57231cdfef26b587e",
       "bytes": 3775
     },
     {
@@ -1638,7 +1638,7 @@
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-11/08-review/capture/manifest.json",
-      "sha256": "a47006b0dcf2bd7025e81ff9704fe6979aedf62c6098e0c0569d4c9964f8ed08",
+      "sha256": "7f101d4b3668d9c6e8bbb208c8cd3e83ee20a5a8c78491f10d7b7f02fc0ff407",
       "bytes": 8301
     },
     {
@@ -1743,7 +1743,7 @@
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-11/08-review/site-review.json",
-      "sha256": "4efe27acd6b8ef6abd0955a75a6901491c35bec40ac6caaa802ec1e65b9b0b1c",
+      "sha256": "c9b2da1c17e423a071f00a56860cc1ed9eb5f18e584197037a0e145435d2544d",
       "bytes": 3758
     },
     {
@@ -2203,7 +2203,7 @@
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-12/08-review/capture/manifest.json",
-      "sha256": "0f9ea2435dfd838391722d6bb586079d2851a6ed834ecbf4274abff452a8cd75",
+      "sha256": "43761f810a7a1746f45a21ed4398cc0d5f4f2d65a400172483b6f2b7cd11a1df",
       "bytes": 8201
     },
     {
@@ -2308,7 +2308,7 @@
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-12/08-review/site-review.json",
-      "sha256": "30730cf8148b725b11269a69e9475c3fa8205861fc4c73ff53a713f22164ccbb",
+      "sha256": "2c55692fa68615a9318597df2e057c6d3165bc545a7284528a594a1da7af0ac8",
       "bytes": 3718
     },
     {
@@ -2868,12 +2868,12 @@
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-13/08-review/capture/manifest.json",
-      "sha256": "056245865b9514716262b1211675865fda69f0c84bbbdd7f42a1ba016c7bb022",
+      "sha256": "6c241a498c9fe19cefdd6d35c5ebb76e9bbae1df2412a9c8744f7ad6a3b5c109",
       "bytes": 8410
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-13/08-review/site-review.json",
-      "sha256": "319aa9976edd1f97e8ba7224fd4df4fef335c5fb4e7bc5f7808badf6a1924663",
+      "sha256": "58207259674928e046c229c074f158f87f476a2ef88809547c6edc95fd8363cd",
       "bytes": 3809
     },
     {
@@ -3333,7 +3333,7 @@
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-14/08-review/capture/manifest.json",
-      "sha256": "aa2fe6975720a983bf0c96d5db90c093b504940100624b7ed8b5434442dedc16",
+      "sha256": "340bf5a97e07a3836741e1348ea61fd8e435d8357fc9003c1198e1d27ff9f23b",
       "bytes": 8327
     },
     {
@@ -3438,7 +3438,7 @@
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-14/08-review/site-review.json",
-      "sha256": "ae3a09407f89259e98d5bb90444bf0d20c5798540e8d2e17b8e4431103ab92d5",
+      "sha256": "c376d8fba8a193e7f1eb9123379192df407a0f3919423b94ed9b7579d38669f4",
       "bytes": 3775
     },
     {
@@ -3898,7 +3898,7 @@
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-15/08-review/capture/manifest.json",
-      "sha256": "56333aba58d68f2067407a486ba81d6b2e8ab7bf0ef701570fbd592d1bc240d0",
+      "sha256": "8be130559727ce75a4c009c1e8e6b331c382924c97629c6e9663ffbeea2bd41e",
       "bytes": 8427
     },
     {
@@ -4003,7 +4003,7 @@
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-15/08-review/site-review.json",
-      "sha256": "66658e9f47b3cd43a3dc088b0ab8a13cf97f25bfb24fe7bf4b3ca531a2eda86f",
+      "sha256": "77351b677cabed34173a627fed4998d6931813faaf06cde2a30e1cfe4f4a727f",
       "bytes": 3815
     },
     {
@@ -4463,7 +4463,7 @@
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-2/08-review/capture/manifest.json",
-      "sha256": "deb167890efc043fb917ddf11aaa019f1eb399e55e1470524af1b35cd35fb2d5",
+      "sha256": "bdbf91f7521742a6420ed66143b6be4b096b83dacc044c2ccb6aaa2480e91648",
       "bytes": 8201
     },
     {
@@ -4568,7 +4568,7 @@
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-2/08-review/site-review.json",
-      "sha256": "aeaccc6a75a34df576b9276599e93cbff5dbfb2596aa8767735728b9dd18dd90",
+      "sha256": "cd5c7f33873d9fc6d56b2b5941e2c176716370c4a3da98bbcceb9178a1c333fd",
       "bytes": 3723
     },
     {
@@ -5128,12 +5128,12 @@
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-3/08-review/capture/manifest.json",
-      "sha256": "0717d28fa823b06adb76223f2ed3ec77e1c33e80ff72cdb3948763696d5998a2",
+      "sha256": "1494f85351ad6eaa354a9bfa526e6fdc89365eee117f757adf2fb9456e9bf1d3",
       "bytes": 8275
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-3/08-review/site-review.json",
-      "sha256": "827d91235a4720cc16ef0faecc5be95448a642ec8f5e8c99fa450c4751920f08",
+      "sha256": "0edaf6616a0a048cd9dce7baa637e0f30b1ae7f50ed7bddc3c332aeeaaa668fa",
       "bytes": 3746
     },
     {
@@ -5693,12 +5693,12 @@
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-4/08-review/capture/manifest.json",
-      "sha256": "4829a566aa34b93df319da3e4ba2c3ede8635a5ae2006240f6f7f850cf049421",
+      "sha256": "92cd8ec328d24de55647a1fa0589a337073a40c42244b659e40de1169b17d963",
       "bytes": 8250
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-4/08-review/site-review.json",
-      "sha256": "bdbf635a9f53e78be569bbf5e3a7eb5a60bb4ddb6ba302240bfc772782fc539d",
+      "sha256": "347fe926bc0decf96720d88868f86905945248c63b0b8e4495901156b986dd54",
       "bytes": 3736
     },
     {
@@ -6158,7 +6158,7 @@
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-5/08-review/capture/manifest.json",
-      "sha256": "3f7aec4ed65ff891100ef0288f8a9857fec35cbb02feedbf76315b76b46cb755",
+      "sha256": "77a5c8d8ee185719dd7c14329f63f677661c2892d27262ea8061541f062b1c19",
       "bytes": 8200
     },
     {
@@ -6263,7 +6263,7 @@
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-5/08-review/site-review.json",
-      "sha256": "61506e8cb123b11e0257aa91cda947396c68d3e2ab8f4e334f54a4b85dc910f5",
+      "sha256": "20b59f13d7be3f6dc0612c386d540b364fae973f7750dc406142f47d60f062f3",
       "bytes": 3716
     },
     {
@@ -6723,7 +6723,7 @@
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-6/08-review/capture/manifest.json",
-      "sha256": "3a0a76db2c1ae366c1651c81c4f0b1c94cf22803f6e07371baf101a4da25ed50",
+      "sha256": "494f397171c8236ab71d3626e7933c39308617b359ddb1c74c8dae00b09df00d",
       "bytes": 8225
     },
     {
@@ -6828,7 +6828,7 @@
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-6/08-review/site-review.json",
-      "sha256": "3c59f1cb62716fb7928fee63c6de96a3e85f2b215dbe23269fe11725544cbbb7",
+      "sha256": "6427d964e0920e103eebee5778ac219679923666251577648ab0689a4b904b09",
       "bytes": 3726
     },
     {
@@ -7288,7 +7288,7 @@
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-7/08-review/capture/manifest.json",
-      "sha256": "266d68316321e129a96ffe8f79abc287c08fe9acdfafb824d33b02a3ca89bef3",
+      "sha256": "9d8a7553383140c32ce68fd916b24fa42154977eb2b02742fff0e609df03f720",
       "bytes": 8275
     },
     {
@@ -7393,7 +7393,7 @@
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-7/08-review/site-review.json",
-      "sha256": "709071dc1e9f6840dd55260d2097038a82a659702e08fb0a832857d566816713",
+      "sha256": "7ec2eea28a12e2f0993fb91310efaf7eab21ad44d3c30ad1d700d024c52f2d52",
       "bytes": 3746
     },
     {
@@ -7953,12 +7953,12 @@
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-8/08-review/capture/manifest.json",
-      "sha256": "b6b680acf739add506eb188c128d6553983852504c321abc14e613562c83acc2",
+      "sha256": "62b9c6ce4e96f1162cf87e06678ecebea9fdbe7a908689f9c78277e5443373fc",
       "bytes": 8301
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-8/08-review/site-review.json",
-      "sha256": "0ecdfd279d303383429faf451adc69390ef687a662ae9e6bc5987aed14ee67ae",
+      "sha256": "175aa1457a5bb364a0e533d0b5b98a9b34e2f473dc386d22914d3c1790895377",
       "bytes": 3763
     },
     {
@@ -8518,12 +8518,12 @@
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-9/08-review/capture/manifest.json",
-      "sha256": "0c458137b42ca5e6e0cc8de10f29206f8096871a553abeafa67d53283916ff86",
+      "sha256": "8429916f52c41333bd64d41954be3709007c9b3b2ee61171b96b38b4c4b7ba20",
       "bytes": 8319
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-9/08-review/site-review.json",
-      "sha256": "16ecf0ef426fd40010249f02d1aede5922b82a53052d82837e1e8716cac779eb",
+      "sha256": "a9be3af56e4a1af6e95669628806d30812d92290792ea99969caebdb56a173ce",
       "bytes": 3772
     }
   ]
