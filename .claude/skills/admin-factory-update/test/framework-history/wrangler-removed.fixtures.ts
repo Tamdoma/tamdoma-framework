@@ -40,7 +40,8 @@ const spawn = (cmd: readonly string[], cwd: string): { exitCode: number; stdout:
   delete env["TAMDOMA_TEST_SPEC_ROOT"];
   delete env["CLAUDE_PATH"];
   delete env["TAMDOMA_WRANGLER_ROOT"];
-  const r = spawnSync(cmd[0] as string, cmd.slice(1), { cwd, env, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: SPAWN_TIMEOUT_MS });
+  // The preview lists every changed release path before the shared package.json line.
+  const r = spawnSync(cmd[0] as string, cmd.slice(1), { cwd, env, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: SPAWN_TIMEOUT_MS, maxBuffer: Infinity });
   if (r.error !== undefined) {
     throw new Error("spawn failed for " + cmd.join(" ") + ": " + r.error.message);
   }
