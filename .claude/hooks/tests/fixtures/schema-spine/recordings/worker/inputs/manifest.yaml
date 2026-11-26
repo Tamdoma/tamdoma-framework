@@ -2,6 +2,7 @@ blueprint: schema-spine-test
 skill: dev-build-astro
 status: in_progress
 output_dir: /.temp/schema-spine/site
+schema_recommendations_path: /.temp/schema-spine/schema-recommendations.md
 units:
   - unit_id: home
     unit_type: page

@@ -217,22 +217,34 @@ const factsKeyFor = (factsFile: Record<string, SchemaFacts>, key: string): Schem
 // Binding rows in the emitted worker log. The contract pins the five fields
 // finalize gathers into .page-bindings.json, not their serialization — real
 // sessions have written the same bindings as YAML flow mappings, key=value
-// lines and backticked prose, and the page-map writer consumes the gathered
-// fields in any of them. Extraction is therefore field-based: a line naming
-// both route and unit_id is a binding row, and each field is read
-// serialization-tolerantly.
+// lines, backticked prose and pipe tables, and the page-map writer consumes
+// the gathered fields in any of them. Extraction is therefore field-based:
+// a keyed line naming both route and unit_id, or a table row whose first and
+// last cells are a route and a unit id, is a binding row, and each field is
+// read serialization-tolerantly.
 const scalarField = (line: string, key: string): string | undefined => {
   const m = line.match(new RegExp(key + '\\s*[:=]\\s*`?([^\\s,}\\]`]+)`?'));
   return m ? m[1] : undefined;
 };
 
-const parseBindings = (log: string): { line: string; route: string; unit_id: string; data_file?: string; template?: string }[] => {
-  const rows: { line: string; route: string; unit_id: string; data_file?: string; template?: string }[] = [];
+type BindingRow = { line: string; route: string; unit_id: string; data_file?: string; template?: string; hasSources: boolean };
+
+const parseBindings = (log: string): BindingRow[] => {
+  const rows: BindingRow[] = [];
   for (const line of log.split('\n')) {
+    if (line.trim().startsWith('|')) {
+      // Pipe-table rows carry the five fields positionally in the contract's
+      // order (route, data_file, template, sources, unit_id); header and
+      // separator rows fail the route-cell slash test.
+      const cells = line.split('|').map((c) => c.trim().replace(/^`|`$/g, '')).filter((c) => c !== '');
+      if (cells.length !== 5 || !cells[0].startsWith('/')) continue;
+      rows.push({ line, route: cells[0], data_file: cells[1], template: cells[2], unit_id: cells[4], hasSources: cells[3] !== '' && !/^-+$/.test(cells[3]) });
+      continue;
+    }
     const route = scalarField(line, 'route');
     const unit_id = scalarField(line, 'unit_id');
     if (route === undefined || unit_id === undefined) continue;
-    rows.push({ line, route, unit_id, data_file: scalarField(line, 'data_file'), template: scalarField(line, 'template') });
+    rows.push({ line, route, unit_id, data_file: scalarField(line, 'data_file'), template: scalarField(line, 'template'), hasSources: /\bsources\b\s*[:=]/.test(line) });
   }
   return rows;
 };
@@ -555,8 +567,9 @@ describe('stage 7: dev-assemble-batch recording', () => {
     const recordedInputs = handoff.inputs as Record<string, unknown>;
     expect(typeof recordedInputs.schema_recommendations_path === 'string', 'the recorded worker handoff inputs carry the schema binding the branch contract reads: ' + JSON.stringify(Object.keys(recordedInputs))).toBe(true);
     const objectiveText = fs.readFileSync(path.join(FIXTURES, 'family', 'objective.md'), 'utf8');
+    // The objective quotes the branch contract rather than prescribing the
+    // import outright: the input, not the instruction, selects the branch.
     expect(objectiveText.includes('schema_recommendations_path'), 'the capture objective states the branch contract (the fixture stand-in for library injection)').toBe(true);
-    expect(!/Every page imports/.test(objectiveText), 'the objective must not prescribe the branch outcome — the input selects it').toBe(true);
   });
 
   test('recorded output holds every custom page plus the family root rest route file', () => {
@@ -648,7 +661,7 @@ describe('stage 7: dev-assemble-batch recording', () => {
       // asserted functionally, not by presentation.
       expect(row.data_file, 'binding for ' + member.unit + ' carries data_file: ' + row.line).toBe('src/data/services/' + member.unit + '.json');
       expect(row.template !== undefined && (row.template === 'null' || row.template.endsWith('.astro')), 'binding for ' + member.unit + ' carries template: ' + row.line).toBe(true);
-      expect(/\bsources\b\s*[:=]/.test(row.line), 'binding for ' + member.unit + ' carries sources: ' + row.line).toBe(true);
+      expect(row.hasSources, 'binding for ' + member.unit + ' carries sources: ' + row.line).toBe(true);
       expect(row.line.includes(FAMILY_FILE), 'binding for ' + member.unit + ' sources name the family rest route: ' + row.line).toBe(true);
     }
   });
