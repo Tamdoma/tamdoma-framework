@@ -433,11 +433,10 @@ function parseSidecarFacts(yamlContent: string, context: LogFactsContext | null)
   if (typeof stamped !== 'string' || stamped.trim() === '') {
     unresolved('handoff_id', 'is missing; the sidecar must stamp the handoff id of the dispatch whose outcome it records');
   }
-  const facts = validateFactsMapping(mapping as Frontmatter, context);
   if (context !== null && context.handoff_id !== undefined && context.handoff_id !== stamped) {
     unresolved('handoff_id', 'is "' + stamped + '" but the dispatch is "' + context.handoff_id + '"');
   }
-  return facts;
+  return validateFactsMapping(mapping as Frontmatter, context);
 }
 
 export function parseLogFacts(content: string, context: LogFactsContext | null): LogFacts {
