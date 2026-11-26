@@ -281,8 +281,7 @@ inline the injector's resolved graph verbatim (Step 8). When the bound artifact 
 unreadable the gate emits `SCHEMA_SPEC_UNCONSUMED`; when it carries no marked
 plan the gate emits `SCHEMA_PLAN_MISSING`. Both block at post-build-gate, and
 a bound plan's blocking findings flow through the test-verify → gate-repairs
-repair path, where the repair unit carries the route's `schema_facts` back to
-a batch worker.
+repair path.
 
 ### Step 10: Write Indexability Intent Manifest
 

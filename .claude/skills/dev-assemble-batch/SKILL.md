@@ -50,7 +50,7 @@ The injected context carries the parent's quickref, contracts, libraries, `docs:
 
 **Other units.** Read only the paths named in `work.items`. Run one read stage, zero or more lookup rounds, and one write stage.
 
-**Read stage.** Read every `work.items[].spec_path` and `work.items[].path` in one message (one Read call per path, all in parallel). `work.items[].schema_facts` is a named unit input when present: render the page's JSON-LD from it via `libraries/schema-graph-rendering.md`. When a repair unit carries `SCHEMA_*` failing items and `schema_facts` is absent, report `SCHEMA_FACTS_MISSING:<unit_id>` in the reply instead of guessing the graph.
+**Read stage.** Read every `work.items[].spec_path` and `work.items[].path` in one message (one Read call per path, all in parallel).
 
 **Lookup rounds (zero or more).** When a boundary question — dependency selection or upgrade (`dependency-selection`), version-sensitive API use (`version-sensitive-api`), unsupported or erroring pattern (`erroring-pattern`) — arises from the read stage and the worker cannot answer it from the injected context (declarations, libraries, subroutine docs), run one lookup round per open question between the read and write stages, for exactly as many rounds as the question needs: invoke a declared lookup tool (WebSearch or WebFetch; `connectors/context7` remains available) with the real question and resolved version. Research ends at sufficient accepted evidence or a reported failure. Zero boundary questions means zero lookup rounds.
 
