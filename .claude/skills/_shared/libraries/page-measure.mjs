@@ -676,9 +676,9 @@ const EXPR_PHONE_HEADER = `JSON.stringify((() => {
       if (menu !== null && menu.contains(n)) continue;
       if (!n.parentElement.checkVisibility({ checkVisibilityCSS: true })) continue;
       if (hiddenText(n)) continue;
+      brandNodes.push(n);
       if (n.textContent.trim() === '') continue;
       texts.push(n.textContent.trim());
-      brandNodes.push(n);
       range.selectNodeContents(n);
       rects.push(...[...range.getClientRects()]);
       measured.push(n.parentElement);
@@ -810,7 +810,6 @@ const EXPR_HEADER_FIT = `JSON.stringify((() => {
       if (menu !== null && menu.contains(n)) continue;
       if (!n.parentElement.checkVisibility({ checkVisibilityCSS: true })) continue;
       if (n.parentElement.closest('script, style, template, noscript') !== null) continue;
-      if (n.textContent.trim() === '') continue;
       brandNodes.push(n);
     }
   }
