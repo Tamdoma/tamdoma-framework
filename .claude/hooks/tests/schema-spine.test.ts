@@ -573,13 +573,22 @@ describe('stage 7: dev-assemble-batch recording', () => {
     expect(source, 'rest route file inlines the organization id').not.toContain('spine.example.com/#organization');
   });
 
-  // family-route-unit criterion 3 read boundary: the worker never opens the
-  // facts file — not through Read, Glob or Grep path arguments, and not
-  // through shell commands (cat loops, globs, redirects). The file is build
-  // data the page imports; in a real build it can run to hundreds of KB of
-  // worker context (#649). Writes of the pages that import it are not reads,
-  // so Write and Edit inputs are not scanned. api-request-blob rows mirror
-  // assistant rows and only assistant rows are judged.
+  // family-route-unit criterion 3 read boundary: the facts rows never enter
+  // the worker's context — not through Read/Glob/Grep path arguments naming
+  // the file, and not through shell content extraction (cat/sed/grep/loop
+  // reads) of the file or its data/shared directory. The file is build data
+  // the page imports; at real scale it floods the worker context (#649).
+  // Contract research is not consumption: framework files legitimately carry
+  // the string `schema-facts` (the injector is named inject-schema-facts.ts),
+  // so a bare substring match cannot decide. Shell rows split on statement
+  // boundaries and a statement violates only when it both names the file or
+  // its directory and extracts content (cat/sed/grep/loop reads, *.json
+  // globs): `ls src/data/shared` reads no file content, and a sed of
+  // section-content.ts in the same command line is not a facts read. Writes
+  // of the pages that import the file are not reads, so Write/Edit inputs are
+  // not scanned. api-request-blob rows mirror assistant rows and only
+  // assistant rows are judged.
+  const CONTENT_READ = /\b(cat|sed|awk|head|tail|less|more|grep|perl|python3?|node|bun|ruby|xargs|for)\b|\*\.json/;
   test('the recorded worker never reads the facts file by any tool', () => {
     const transcriptPath = path.join(recDir, 'transcript-child.jsonl');
     const violations: string[] = [];
@@ -596,13 +605,18 @@ describe('stage 7: dev-assemble-batch recording', () => {
         const tool = typeof block.name === 'string' ? block.name : '';
         const pathArg = typeof block.input.file_path === 'string' ? block.input.file_path
           : typeof block.input.path === 'string' ? block.input.path : '';
-        if ((tool === 'Read' || tool === 'Glob' || tool === 'Grep') && pathArg.includes('schema-facts')) {
+        if ((tool === 'Read' || tool === 'Glob' || tool === 'Grep')
+          && pathArg.includes('schema-facts.json') && !pathArg.includes('inject-schema-facts')) {
           violations.push('line ' + lineNo + ': ' + tool + ' ' + pathArg);
         }
         if (tool === 'Bash' && typeof block.input.command === 'string') {
           const cmd = block.input.command;
-          if (cmd.includes('schema-facts') || cmd.includes('data/shared')) {
-            violations.push('line ' + lineNo + ': Bash ' + cmd.slice(0, 120));
+          for (const statement of cmd.split(/[;&\n]+/)) {
+            if ((statement.includes('schema-facts.json') && !statement.includes('inject-schema-facts')
+              && !statement.trimStart().startsWith('ls'))
+              || (statement.includes('data/shared') && CONTENT_READ.test(statement))) {
+              violations.push('line ' + lineNo + ': Bash ' + statement.trim().slice(0, 120));
+            }
           }
         }
       }
