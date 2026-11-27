@@ -469,8 +469,7 @@ test('every doc log-path example the write lane would touch is spec-path allowed
     '.claude/skills/_template/SKILL.md',
     '.claude/skills/_shared/common-boilerplate.md',
     '.claude/skills/_shared/subroutines/logging/execution-log.md',
-    '.claude/skills/admin-mini-blueprint/SKILL.md',
-    '.claude/skills/admin-design-mini-blueprint/SKILL.md'
+    '.claude/skills/admin-mini-blueprint/SKILL.md'
   ];
   const seen = fs.readdirSync(path.join(repoRoot, '.claude', 'skills'))
     .filter((dir) => /^[a-z]+-[a-z0-9-]+$/.test(dir))

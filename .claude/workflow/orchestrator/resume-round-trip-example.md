@@ -2,13 +2,10 @@
 
 ## Mini-Blueprint
 
+The operator types `/admin-mini-blueprint "plan a long mockup review run likely to cross a context boundary"`. The fork reads the typed text as literal `$ARGUMENTS`, writes the plan file at `.spec/workspaces/website/user/mini-blueprint/2026-01-22-plan-a-long-mockup-review-run.md`, and replies `Plan: .spec/workspaces/website/user/mini-blueprint/2026-01-22-plan-a-long-mockup-review-run.md`. The orchestrator opens that exact plan path, parses the `## Phase Plan` block, and presents the phases; the operator approves the plan file before any phase handoff is written. The plan file contains:
+
 ```yaml
 phases:
-  - name: prepare-long-run
-    skill: admin-design-mini-blueprint
-    objective: "Design a one-execution plan that is likely to cross a context boundary."
-    checkpoint: false
-
   - name: park-before-compact
     skill: admin-create-resume-state
     objective: "Record the next-phase handoff and park workspace state before compacting."
@@ -17,14 +14,10 @@ phases:
       parked_handoff_role: "armed_gate"
     checkpoint: false
 
-  - name: resumed-phase-startup
-    skill: admin-project-status
-    objective: "Read workspace state and Workspace Resume State after compaction."
-    checkpoint: false
-
   - name: next-phase-dispatch
     skill: test-audit-deliverable
     objective: "Dispatch the parked next phase only after explicit operator authorization."
+    route: default
     checkpoint: true
 ```
 

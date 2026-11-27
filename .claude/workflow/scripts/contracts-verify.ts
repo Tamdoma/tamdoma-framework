@@ -433,7 +433,7 @@ export const EXPECTED_MODEL: ExpectedModel = 'claude-opus-5-5';
 export const DEFAULT_EFFORT: Effort = 'medium';
 
 export const EFFORT_ORACLE: Readonly<Record<string, ExpectedAssignment>> = {
-  'admin-design-mini-blueprint': { model: 'claude-opus-5-5', effort: 'high', basis: { kind: 'operator-2026-09-23', decision: 'W3/H-A' } },
+  'admin-mini-blueprint': { model: 'claude-opus-5-5', effort: 'high', basis: { kind: 'operator-2026-09-23', decision: 'W3/H-A' } },
   'arch-create-ia': { model: 'claude-opus-5-5', effort: 'high', basis: { kind: 'operator-2026-09-23', decision: 'W3/H-A' } },
   'arch-create-wireframe': { model: 'claude-opus-5-5', effort: 'high', basis: { kind: 'operator-2026-09-23', decision: 'W3/H-A' } },
   'test-audit-journey-strategy': { model: 'claude-opus-5-5', effort: 'high', basis: { kind: 'operator-2026-09-23', decision: 'W3/H-A' } },
@@ -467,7 +467,7 @@ export const EFFORT_ORACLE: Readonly<Record<string, ExpectedAssignment>> = {
 };
 
 export const OPERATOR_2026_09_23: Readonly<Record<string, Effort>> = {
-  'admin-design-mini-blueprint': 'high',
+  'admin-mini-blueprint': 'high',
   'arch-create-ia': 'high',
   'arch-create-wireframe': 'high',
   'test-audit-journey-strategy': 'high',

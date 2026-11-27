@@ -13,30 +13,21 @@ import { describe, expect, test } from 'bun:test';
 import * as fs from 'fs';
 import * as path from 'path';
 import { load as loadYaml } from 'js-yaml';
+import { createHandoffValidationContext, validateHandoffSchema } from '../validation/validate-handoff-schema';
+import { invalidSelectionEffectivePhases } from './harness/state-fixtures';
 
 const CLAUDE_DIR = path.resolve(__dirname, '..', '..');
 const TOKEN = ['filled', 'by', 'orchestrator'].join('-');
 const VALIDATOR_FILE = '.claude/hooks/validation/validate-handoff-schema.ts';
 const FIXTURE_DIR = '.claude/hooks/tests/fixtures/handoff-inputs-checked/';
 const MINI_BLUEPRINT_PLAN = path.join(CLAUDE_DIR, 'workflow/orchestrator/mini-blueprint-plan.md');
-const SKILL_MD = path.join(CLAUDE_DIR, 'skills/admin-design-mini-blueprint/SKILL.md');
-const QUICKREF_MD = path.join(CLAUDE_DIR, 'skills/admin-design-mini-blueprint/kit/quickref.md');
+const SKILL_MD = path.join(CLAUDE_DIR, 'skills/admin-mini-blueprint/SKILL.md');
 
 function filesUnder(dir: string): string[] {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const full = path.join(dir, entry.name);
     return entry.isDirectory() ? filesUnder(full) : [full];
   });
-}
-
-function yamlBlockAfter(source: string, heading: string, file: string): string {
-  const pattern = new RegExp(`## ${heading}[\\s\\S]*?\`\`\`yaml\\n([\\s\\S]*?)\`\`\``);
-  const match = source.match(pattern);
-  expect(
-    match !== null,
-    `${file} must contain a "## ${heading}" section followed by a fenced yaml block`
-  ).toBe(true);
-  return match![1];
 }
 
 function collectStrings(value: unknown, bucket: string[]): string[] {
@@ -68,19 +59,63 @@ describe('handoff-inputs-checked docs', () => {
     ).toBe(true);
   });
 
-  test('planner phase-plan YAML blocks hold no angle-bracket template value', () => {
-    const blocks: Array<{ file: string; block: string }> = [
-      { file: SKILL_MD, block: yamlBlockAfter(fs.readFileSync(SKILL_MD, 'utf8'), 'Phase Plan Shape', 'SKILL.md') },
-      { file: SKILL_MD, block: yamlBlockAfter(fs.readFileSync(SKILL_MD, 'utf8'), 'Design Request Walk', 'SKILL.md') },
-      { file: QUICKREF_MD, block: yamlBlockAfter(fs.readFileSync(QUICKREF_MD, 'utf8'), 'Phase Plan', 'quickref.md') }
-    ];
-    for (const { file, block } of blocks) {
+  test('every fenced yaml block in the folded planner SKILL.md holds no angle-bracket template value', () => {
+    const source = fs.readFileSync(SKILL_MD, 'utf8');
+    const blocks = [...source.matchAll(/```yaml\n([\s\S]*?)```/g)].map((match) => match[1]);
+    expect(
+      blocks.length >= 2,
+      `admin-mini-blueprint/SKILL.md carries the folded phase-plan yaml examples, found ${blocks.length}`
+    ).toBe(true);
+    for (const block of blocks) {
       const strings = collectStrings(loadYaml(block), []);
       const offenders = strings.filter((value) => /^\s*<.*>\s*$/.test(value));
       expect(
         offenders,
-        `${file} yaml block holds angle-bracket template values: ${JSON.stringify(offenders)}`
+        `admin-mini-blueprint/SKILL.md yaml block holds angle-bracket template values: ${JSON.stringify(offenders)}`
       ).toEqual([]);
+    }
+  });
+
+  test('published phase-plan examples declare the route the dispatch validator requires', () => {
+    // Regression guard for the fold-mini-blueprint-planner review finding: a
+    // walk built from these examples reaches dispatch as written, and a phase
+    // whose skill declares a non-empty routes map is refused without an
+    // explicit route. The validator runs on the real skill registry, so the
+    // document and the refusal never drift apart again.
+    const RESUME_EXAMPLE = path.join(CLAUDE_DIR, 'workflow/orchestrator/resume-round-trip-example.md');
+    const documents: Array<[string, string]> = [
+      ['admin-mini-blueprint/SKILL.md', fs.readFileSync(SKILL_MD, 'utf8')],
+      ['resume-round-trip-example.md', fs.readFileSync(RESUME_EXAMPLE, 'utf8')],
+    ];
+    // Direct-mode handoffs never resolve blueprint phases, but the context asks
+    // for a typed result: the invalid-selection fixture is the harness shape.
+    const context = createHandoffValidationContext(() => invalidSelectionEffectivePhases('unused-in-direct-mode', []));
+    for (const [label, source] of documents) {
+      const blocks = [...source.matchAll(/```yaml\n([\s\S]*?)```/g)].map((match) => match[1]);
+      expect(blocks.length >= 1, `${label} carries phase-plan yaml examples`).toBe(true);
+      for (const block of blocks) {
+        const parsed = loadYaml(block) as { phases?: Array<Record<string, unknown>> } | null;
+        const phases = parsed && Array.isArray(parsed.phases) ? parsed.phases : [];
+        expect(phases.length >= 1, `${label} yaml block holds a phases list`).toBe(true);
+        for (const phase of phases) {
+          const handoff = {
+            $schema: 'handoff-v1',
+            id: `example-${String(phase.name)}`,
+            skill: phase.skill,
+            mode: 'direct',
+            objective: phase.objective ?? '',
+            inputs: (phase.inputs as Record<string, unknown> | undefined) ?? {},
+            outputs: {},
+            ...(typeof phase.route === 'string' ? { route: phase.route } : {}),
+          };
+          const result = validateHandoffSchema(handoff, phase.skill as string, context);
+          const routeErrors = result.errors.filter((error) => error.startsWith('direct-route-required') || error.startsWith('phase-route-unknown') || error.startsWith('phase-route-required'));
+          expect(
+            routeErrors,
+            `${label} phase ${String(phase.name)} (${String(phase.skill)}) must dispatch as written: ${routeErrors.join(' | ')}`
+          ).toEqual([]);
+        }
+      }
     }
   });
 
