@@ -14,6 +14,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { load as loadYaml } from 'js-yaml';
 import { createHandoffValidationContext, validateHandoffSchema } from '../validation/validate-handoff-schema';
+import { invalidSelectionEffectivePhases } from './harness/state-fixtures';
 
 const CLAUDE_DIR = path.resolve(__dirname, '..', '..');
 const TOKEN = ['filled', 'by', 'orchestrator'].join('-');
@@ -86,7 +87,9 @@ describe('handoff-inputs-checked docs', () => {
       ['admin-mini-blueprint/SKILL.md', fs.readFileSync(SKILL_MD, 'utf8')],
       ['resume-round-trip-example.md', fs.readFileSync(RESUME_EXAMPLE, 'utf8')],
     ];
-    const context = createHandoffValidationContext(() => ({ kind: 'invalid-selection' as const, errors: ['no blueprint phases in this test'] }));
+    // Direct-mode handoffs never resolve blueprint phases, but the context asks
+    // for a typed result: the invalid-selection fixture is the harness shape.
+    const context = createHandoffValidationContext(() => invalidSelectionEffectivePhases('unused-in-direct-mode', []));
     for (const [label, source] of documents) {
       const blocks = [...source.matchAll(/```yaml\n([\s\S]*?)```/g)].map((match) => match[1]);
       expect(blocks.length >= 1, `${label} carries phase-plan yaml examples`).toBe(true);
