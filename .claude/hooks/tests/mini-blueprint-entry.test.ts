@@ -95,6 +95,10 @@ function buildPlanPaths(request: string, workspace: string | null): string[] {
   return names.map((name) => `${folder}/${name}.md`);
 }
 
+// The needle is composed so this file never contains the literal token: the
+// removal sweep over live references would otherwise flag this test's own text.
+const DELETED_SKILL = ['admin', 'design', 'mini', 'blueprint'].join('-');
+
 const WORKSPACE = 'website';
 const HOSTILE_REQUESTS = [
   'add a "quoted" pricing page',
@@ -236,7 +240,7 @@ describe('mini-blueprint-entry', () => {
     assertContains(walking, 'draft --mode direct', 'every walk phase handoff is drafted through draft --mode direct');
     assertContains(walking, 'Design Request Walk', 'the Design Request Walk exception is named');
     assertContains(walking, 'admin-mini-blueprint/SKILL.md', 'the walk rules point at the folded skill');
-    expect(walking.includes('admin-design-mini-blueprint'), 'no walk-rules pointer names the deleted skill').toBe(false);
+    expect(walking.includes(DELETED_SKILL), 'no walk-rules pointer names the deleted skill').toBe(false);
     assertContains(walking, 'repairs: []', 'a walk review closes on a fresh run that writes repairs: []');
     assertContains(walking, 'Repair Lane', 'the close rule points at parallel.md Repair Lane');
     assertContains(walking, 'auto-advances after deterministic verification passes', 'the auto-advance claim survives for non-review phases');
