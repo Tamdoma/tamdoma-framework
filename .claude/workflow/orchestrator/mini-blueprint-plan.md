@@ -115,7 +115,7 @@ The fork reads `workspace:` in `/.spec/orchestrator/state.md` and picks the plan
 - active workspace: `.spec/workspaces/<ws>/user/mini-blueprint/`
 - no active workspace: `.spec/user/mini-blueprint/`
 
-The file name is `<YYYY-MM-DD>-<slug>.md`: the date is the date in the fork's context and the slug is the request lowercased with each run of characters other than `a-z` and `0-9` turned into one hyphen. When the name exists, the writer Globs the folder and appends the first free `-<n>`. A plan file is written create-only and never written over. Edits and pasted replacements follow the same rule: each becomes a new plan file.
+The file name is `<YYYY-MM-DD>-<slug>.md`: the date is the date in the fork's context and the slug is the request lowercased with each run of characters other than `a-z` and `0-9` turned into one hyphen. When the name exists, the writer Globs the folder and appends the first free `-<n>`. A plan file is written create-only and never written over. If Write refuses because another writer took the chosen path, Glob again and retry the create-only write with the next free `-<n>`. Edits and pasted replacements follow the same rule: each becomes a new plan file.
 
 - active workspace: `.spec/workspaces/website/user/mini-blueprint/2026-01-22-add-pricing-page.md`
 - no active workspace: `.spec/user/mini-blueprint/2026-01-22-add-pricing-page.md`
