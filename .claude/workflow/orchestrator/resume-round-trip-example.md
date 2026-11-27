@@ -17,6 +17,7 @@ phases:
   - name: next-phase-dispatch
     skill: test-audit-deliverable
     objective: "Dispatch the parked next phase only after explicit operator authorization."
+    route: default
     checkpoint: true
 ```
 

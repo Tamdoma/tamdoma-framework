@@ -99,6 +99,7 @@ phases:
   - name: final-audit
     skill: test-audit-deliverable
     objective: "Audit the modified deliverables before operator approval."
+    route: default
     inputs:
       target_skill: dev-build-astro
     checkpoint: true
@@ -111,7 +112,7 @@ Allowed phase keys:
 | `name` | yes | Unique kebab-case phase name. |
 | `skill` | yes | Existing framework skill. |
 | `objective` | yes | Actionable phase objective. |
-| `route` | no | Route name in the skill's `routes:` map; omitted resolves `default`, an empty `default` delegates local planning. |
+| `route` | when the skill declares a non-empty `routes:` map | Route name in the skill's `routes:` map; without it the handoff is refused. `default` is a valid explicit value. |
 | `inputs` | no | Planner-known inputs only; orchestrator resolves paths before spawn. |
 | `outputs` | no | Planner-known output intent; orchestrator writes concrete handoff paths. |
 | `work.items` | no | Scheduling hint only. |
@@ -179,7 +180,6 @@ phases:
 Rules:
 
 - `parallel-with` and `work.items[]` are scheduling hints for the orchestrator.
-- Omitting `route` resolves the `default` route; an empty `default` delegates local planning to the target skill.
 
 ## Design Request Walk
 
