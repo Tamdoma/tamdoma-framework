@@ -10,7 +10,6 @@
 | admin-apply-framework-update | no_libraries | 0 | 0 | - |
 | admin-client-handover | no_libraries | 0 | 0 | - |
 | admin-create-resume-state | no_libraries | 0 | 0 | - |
-| admin-design-mini-blueprint | no_libraries | 0 | 0 | - |
 | admin-emdash-fleet | no_libraries | 0 | 0 | - |
 | admin-factory-update | no_libraries | 0 | 0 | - |
 | admin-mini-blueprint | no_libraries | 0 | 0 | - |

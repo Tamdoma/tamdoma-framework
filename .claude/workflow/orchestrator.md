@@ -83,7 +83,7 @@ Read the relevant runbook when these situations appear:
 |-----------|---------|--------------|
 | Session start or resume | [startup.md](./orchestrator/startup.md) | Mode detection, state resume, project overview gathering |
 | Operator asks to compact context during a workspace run | [compact-boundary-resume.md](./orchestrator/compact-boundary-resume.md) | Park next-phase handoff with Workspace Resume State before compaction |
-| Returned log contains `## Phase Plan` block | [mini-blueprint-plan.md](./orchestrator/mini-blueprint-plan.md) | Parse, approve, walk, verify, checkpoint, and resume one-execution mini-blueprint plans |
+| `Plan: <path>` reply from `admin-mini-blueprint` | [mini-blueprint-plan.md](./orchestrator/mini-blueprint-plan.md) | Parse, approve, walk, verify, checkpoint, and resume one-execution mini-blueprint plans |
 | Current phase carries `invokes_blueprint:` | [blueprint-call.md](./orchestrator/blueprint-call.md) | Open root sentinel frame, activate callee blueprint, restore caller after callee completion |
 | Current phase carries active extension selections | [extension-composition.md](./orchestrator/extension-composition.md) | Derive effective sequence, detect attach-point boundary, merge contributions |
 | Before invoking any skill | [invoke-contract.md](./orchestrator/invoke-contract.md) | Canonical invoke procedure, Skill-lane gates, overrides, versioning |

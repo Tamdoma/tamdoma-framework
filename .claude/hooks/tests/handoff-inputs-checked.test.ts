@@ -19,24 +19,13 @@ const TOKEN = ['filled', 'by', 'orchestrator'].join('-');
 const VALIDATOR_FILE = '.claude/hooks/validation/validate-handoff-schema.ts';
 const FIXTURE_DIR = '.claude/hooks/tests/fixtures/handoff-inputs-checked/';
 const MINI_BLUEPRINT_PLAN = path.join(CLAUDE_DIR, 'workflow/orchestrator/mini-blueprint-plan.md');
-const SKILL_MD = path.join(CLAUDE_DIR, 'skills/admin-design-mini-blueprint/SKILL.md');
-const QUICKREF_MD = path.join(CLAUDE_DIR, 'skills/admin-design-mini-blueprint/kit/quickref.md');
+const SKILL_MD = path.join(CLAUDE_DIR, 'skills/admin-mini-blueprint/SKILL.md');
 
 function filesUnder(dir: string): string[] {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const full = path.join(dir, entry.name);
     return entry.isDirectory() ? filesUnder(full) : [full];
   });
-}
-
-function yamlBlockAfter(source: string, heading: string, file: string): string {
-  const pattern = new RegExp(`## ${heading}[\\s\\S]*?\`\`\`yaml\\n([\\s\\S]*?)\`\`\``);
-  const match = source.match(pattern);
-  expect(
-    match !== null,
-    `${file} must contain a "## ${heading}" section followed by a fenced yaml block`
-  ).toBe(true);
-  return match![1];
 }
 
 function collectStrings(value: unknown, bucket: string[]): string[] {
@@ -68,18 +57,19 @@ describe('handoff-inputs-checked docs', () => {
     ).toBe(true);
   });
 
-  test('planner phase-plan YAML blocks hold no angle-bracket template value', () => {
-    const blocks: Array<{ file: string; block: string }> = [
-      { file: SKILL_MD, block: yamlBlockAfter(fs.readFileSync(SKILL_MD, 'utf8'), 'Phase Plan Shape', 'SKILL.md') },
-      { file: SKILL_MD, block: yamlBlockAfter(fs.readFileSync(SKILL_MD, 'utf8'), 'Design Request Walk', 'SKILL.md') },
-      { file: QUICKREF_MD, block: yamlBlockAfter(fs.readFileSync(QUICKREF_MD, 'utf8'), 'Phase Plan', 'quickref.md') }
-    ];
-    for (const { file, block } of blocks) {
+  test('every fenced yaml block in the folded planner SKILL.md holds no angle-bracket template value', () => {
+    const source = fs.readFileSync(SKILL_MD, 'utf8');
+    const blocks = [...source.matchAll(/```yaml\n([\s\S]*?)```/g)].map((match) => match[1]);
+    expect(
+      blocks.length >= 2,
+      `admin-mini-blueprint/SKILL.md carries the folded phase-plan yaml examples, found ${blocks.length}`
+    ).toBe(true);
+    for (const block of blocks) {
       const strings = collectStrings(loadYaml(block), []);
       const offenders = strings.filter((value) => /^\s*<.*>\s*$/.test(value));
       expect(
         offenders,
-        `${file} yaml block holds angle-bracket template values: ${JSON.stringify(offenders)}`
+        `admin-mini-blueprint/SKILL.md yaml block holds angle-bracket template values: ${JSON.stringify(offenders)}`
       ).toEqual([]);
     }
   });

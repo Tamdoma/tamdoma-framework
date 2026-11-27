@@ -19,14 +19,13 @@ const {
 } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
 const { normalizeRepoRelative } = require('../infrastructure/paths') as typeof import('../infrastructure/paths');
 
-// The nine inline skills the registry carries: no `context: fork`. The seven
+// The inline skills the registry carries: no `context: fork`. The
 // positional admin skills plus the two handoff skills whose record and
 // declared-output window must stay open past the inline call.
 const INLINE_HANDOFF_SKILLS = ['dev-build-emdash', 'dev-build-redirects'];
 const INLINE_POSITIONAL_SKILLS = [
   'admin-apply-framework-update',
   'admin-factory-update',
-  'admin-mini-blueprint',
   'admin-project-init',
   'admin-project-status',
   'admin-schema-sync',

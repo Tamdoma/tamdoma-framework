@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 
 const documents: readonly string[] = [
   '../../skills/design-create-mockup/subroutines/prep/variant-planner.md',
-  '../../skills/admin-design-mini-blueprint/SKILL.md',
+  '../../skills/admin-mini-blueprint/SKILL.md',
 ];
 
 for (const document of documents) {
