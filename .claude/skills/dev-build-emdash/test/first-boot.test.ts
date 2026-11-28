@@ -900,6 +900,7 @@ export function makeAcceptanceFetch(base: string, options: AcceptanceStubOptions
   const firstBlock: Record<string, unknown> = { _key: "b1", _type: "body_prose", heading: "Intro heading", body: "Hero body first paragraph" };
   if (options.imageField === true) firstBlock["gallery"] = [{ media: { id: "orig-media" }, altText: "Original alt" }];
   let homeData: Record<string, unknown> = { blocks: [firstBlock] };
+  let liveData: Record<string, unknown> = structuredClone(homeData);
   const settings: Record<string, unknown> = { tagline: "Line" };
   let rev = 1;
   const temps: Record<string, { slug: string; data: Record<string, unknown>; published: boolean; deleted: boolean }> = {};
@@ -916,7 +917,7 @@ export function makeAcceptanceFetch(base: string, options: AcceptanceStubOptions
       const surface: Record<string, unknown> = {};
       if (options.menuHidden !== true) surface["menuLabel"] = menuItem["label"];
       if (options.settingHidden !== true) surface["settingTagline"] = settings["tagline"];
-      return page(Object.assign(surface, homeData));
+      return page(Object.assign(surface, structuredClone(liveData)));
     }
     if (method === "GET" && u === base + "/_emdash/api/menus/primary") return json({ success: true, data: { items: [menuItem] } }, 200);
     if (method === "PUT" && u === base + "/_emdash/api/menus/primary/items/menu-item-1") {
@@ -941,6 +942,7 @@ export function makeAcceptanceFetch(base: string, options: AcceptanceStubOptions
       const isFirstBlockEdit: boolean = JSON.stringify(homeData).includes("ACC-BLOCK-");
       if (isFirstBlockEdit && options.concurrentEdit === true) {
         homeData["title"] = "Editor concurrent save";
+        apiRev();
         options.concurrentEdit = false;
       }
       if (isFirstBlockEdit && options.concurrentEditSameField === true) {
@@ -978,6 +980,7 @@ export function makeAcceptanceFetch(base: string, options: AcceptanceStubOptions
         return new Response("draft publish down", { status: 500 });
       }
       if (temp !== undefined) temp.published = true;
+      if (publish[1] === "home-id") liveData = structuredClone(homeData);
       return json({ success: true, data: { item: { updatedAt: "2026-10-01T00:00:00Z", liveRevisionId: "live-1" }, _rev: apiRev() } }, 200);
     }
     const del = /\/_emdash\/api\/content\/pages\/([^/]+)$/.exec(u);
@@ -1194,6 +1197,56 @@ test("acceptance CLI reports the undo failure beside the original error with red
     server.stop();
   }
 }, 60000);
+test("acceptance undo does not make a concurrent unpublished editor save live", async () => {
+  const base = "https://acceptance-undo-publish-state.invalid";
+  const record: NonNullable<AcceptanceStubOptions["record"]> = { puts: [], menuPuts: [], settingPosts: [], mediaDeletes: [], calls: [] };
+  const realFetch: typeof fetch = globalThis.fetch;
+  const stub: typeof fetch = makeAcceptanceFetch(base, { edgeCaches404: false, concurrentEdit: true, record });
+  globalThis.fetch = stub;
+  try {
+    const outcome = await captureRunError(withToken(() => runAcceptance({ siteUrl: base, evidenceDir: mkdtempSync(join(os.tmpdir(), "acceptance-undo-")) })));
+    expect(outcome.error).not.toBeNull();
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+  const livePage: Response = await stub(base + "/");
+  const liveText: string = await livePage.text();
+  expect(liveText.includes("Editor concurrent save")).toBe(false);
+}, 60000);
+test("acceptance CLI redacts the full error body before clipping so no token fragment leaks", async () => {
+  const probeToken: string = "zzprobe9f27c4ad81b6e053aa11bb2";
+  const fragment: string = probeToken.slice(0, 8);
+  const padding: string = "x".repeat(392);
+  const stub: typeof fetch = makeAcceptanceFetch("https://acceptance-clip.invalid", { edgeCaches404: false, mediaUploadFails: false, imageField: true });
+  const server = Bun.serve({
+    port: 0,
+    async fetch(req: Request): Promise<Response> {
+      const u: string = new URL(req.url);
+      const rewritten: string = "https://acceptance-clip.invalid" + u.pathname + u.search;
+      const contentType: string = req.headers.get("content-type") ?? "";
+      const rawBody: string = req.method === "GET" || req.method === "HEAD" || !contentType.includes("application/json") ? "" : await req.text();
+      const init: RequestInit = { method: req.method, headers: req.headers, body: rawBody === "" ? undefined : rawBody };
+      const res: Response = await (stub as unknown as (url: string, init?: RequestInit) => Promise<Response>)(rewritten, init);
+      if (req.method.toUpperCase() === "DELETE" && u.pathname.startsWith("/_emdash/api/media/")) {
+        return new Response(padding + probeToken, { status: 500 });
+      }
+      return res;
+    },
+  });
+  try {
+    const base: string = "http://127.0.0.1:" + String(server.port);
+    const evidence: string = mkdtempSync(join(os.tmpdir(), "acceptance-cli-"));
+    const proc = Bun.spawn(["bun", ".claude/skills/dev-build-emdash/scripts/run-acceptance.ts", "--site-url", base, "--evidence-dir", evidence], { env: { ...process.env, EMDASH_TOKEN: probeToken }, stdout: "pipe", stderr: "pipe" });
+    const exitCode: number = await proc.exited;
+    const stderr: string = await new Response(proc.stderr).text();
+    expect(exitCode).toBe(1);
+    expect(stderr.includes(probeToken)).toBe(false);
+    expect(stderr.includes(fragment)).toBe(false);
+    expect(stderr.includes("media")).toBe(true);
+  } finally {
+    server.stop();
+  }
+}, 90000);
 test("revert conflict fails", async () => {
   const root: string = writeProject();
   const base = "https://first-boot.invalid";
