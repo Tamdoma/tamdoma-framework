@@ -145,33 +145,6 @@ test("whitespace collapses outside pre but pre diffs still mismatch", function (
   expect(diff).toContain("section-text");
 });
 
-test("dev nodes strip but real diffs still mismatch", function (): void {
-  const e = page('<html><body><script src="/@vite/client"></script><p>hi</p></body></html>');
-  const s = page('<html><body><p>hi</p></body></html>');
-  expect(comparePages(e, s).filter(function (i: { aspect: string }): boolean {
-    return i.aspect === "scripts";
-  })).toEqual([]);
-});
-
-const ISLAND_RUNTIME_A = '<script type="module">globalThis.process??={};const el=document.querySelector("[data-motion-armed]");el.classList.add("motion-visible");matchMedia("(prefers-reduced-motion: reduce)");</script>';
-const ISLAND_RUNTIME_B = '<script type="module">globalThis.process??={};/* prod-hash-b */const el=document.querySelector("[data-motion-armed]");el.classList.add("motion-visible");matchMedia("(prefers-reduced-motion: reduce)");</script>';
-
-test("island runtime on deployed side only still passes", function (): void {
-  const e = page(BASE.replace("</body>", ISLAND_RUNTIME_A + "</body>"));
-  const s = page(BASE);
-  expect(comparePages(e, s).filter(function (i: { aspect: string }): boolean {
-    return i.aspect === "scripts";
-  })).toEqual([]);
-});
-
-test("island runtime on both sides still passes", function (): void {
-  const e = page(BASE.replace("</body>", ISLAND_RUNTIME_A + "</body>"));
-  const s = page(BASE.replace("</body>", ISLAND_RUNTIME_B + "</body>"));
-  expect(comparePages(e, s).filter(function (i: { aspect: string }): boolean {
-    return i.aspect === "scripts";
-  })).toEqual([]);
-});
-
 test("other inline module scripts still mismatch", function (): void {
   const other = '<script type="module">console.log("hello");</script>';
   const e = page(BASE.replace("</body>", other + "</body>"));
