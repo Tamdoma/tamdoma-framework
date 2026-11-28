@@ -1,0 +1,8 @@
+{
+  "name": "coexisting-shapes",
+  "routes": ["/about/"],
+  "expect_exit": 1,
+  "expect_findings": ["SCHEMA_INCOMPLETE_ENTITY:/about/:Dentist.address"],
+  "expect_finding_count": 1,
+  "why": "review F4: the built tree holds both about.html (the source page, missing address) and about/index.html (a complete public/ copy); a resolver that prefers one shape can read the wrong file and pass the incomplete page, so the route must fail as long as any coexisting file violates"
+}
