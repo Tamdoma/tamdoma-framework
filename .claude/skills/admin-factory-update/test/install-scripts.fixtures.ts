@@ -201,7 +201,7 @@ const installDirect = (consumerDir: string, args: readonly string[]): void => {
       '  if (code !== 0) {\n    rmSync(nm, { recursive: true, force: true });',
     )
     .replace(
-      '  process.stdout.write(result.stdout);\n  process.stderr.write(result.stderr);\n};\nconst writeMarker',
+      '  // Success-path install output goes to stderr alone: stdout is exit-0\n  // result lines only, so install noise can never strand on stdout when a\n  // later step fails (harness-owns-empty-stdout).\n  process.stderr.write(result.stdout);\n  process.stderr.write(result.stderr);\n};\nconst writeMarker',
       '};\nconst writeMarker',
     );
   const reverts: boolean = legacy.includes('stdio: "inherit",\n    encoding: "utf8"\n  });')
