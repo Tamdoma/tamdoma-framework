@@ -148,6 +148,12 @@ export async function runAcceptance(input: RunAcceptanceInput): Promise<RunAccep
     if (typeof next !== "string" || next === "") throw new CodedError("ACCEPTANCE_FAILED", label + " has no _rev");
     return next;
   };
+  const getCompare = async (label: string): Promise<{ live: Record<string, unknown> | null }> => {
+    const env = await fetchJson(base + "/_emdash/api/content/" + ref.collection + "/" + ref.id + "/compare", { headers: auth }, label + " compare");
+    const d = dataOf(env, label + " compare");
+    const live: unknown = d["live"];
+    return { live: isRecord(live) ? live : null };
+  };
   try {
     const first = await getEntry();
     const blocks: unknown = first.data["blocks"];
@@ -178,8 +184,16 @@ export async function runAcceptance(input: RunAcceptanceInput): Promise<RunAccep
       if (isRecord(b) && b["_key"] === blockKey) (b as Record<string, unknown>)[blockField] = markerBlock;
     }
     const draftRev: string = await putEntry(draftData, first.rev, "block edit put");
-    let blockPublishSucceeded = false;
-    registerUndo("block-edit", async (): Promise<void> => {
+    const rollbackBlockEdit = async (undoLabel: string): Promise<void> => {
+      const cmp = await getCompare(undoLabel);
+      const live: Record<string, unknown> | null = cmp.live;
+      let liveTarget: Record<string, unknown> | null = null;
+      if (live !== null && Array.isArray(live["blocks"])) {
+        for (const b of live["blocks"] as unknown[]) {
+          if (isRecord(b) && b["_key"] === blockKey) liveTarget = b as Record<string, unknown>;
+        }
+      }
+      const writeInLive: boolean = liveTarget !== null && liveTarget[blockField] === markerBlock;
       const fresh = await getEntry();
       const undoData: Record<string, unknown> = JSON.parse(JSON.stringify(fresh.data)) as Record<string, unknown>;
       let target: Record<string, unknown> | null = null;
@@ -200,19 +214,31 @@ export async function runAcceptance(input: RunAcceptanceInput): Promise<RunAccep
       }
       target[blockField] = blockOld;
       const undoRev: string = await putEntry(undoData, fresh.rev, "block-edit undo put");
-      if (blockPublishSucceeded) await publishRevision(ref.collection, ref.id, undoRev, base);
+      if (!writeInLive) return;
+      const stripWrite = (source: Record<string, unknown>): Record<string, unknown> => {
+        const copy: Record<string, unknown> = JSON.parse(JSON.stringify(source)) as Record<string, unknown>;
+        if (Array.isArray(copy["blocks"])) {
+          for (const b of copy["blocks"] as unknown[]) {
+            if (isRecord(b) && b["_key"] === blockKey) delete (b as Record<string, unknown>)[blockField];
+          }
+        }
+        return copy;
+      };
+      const cleanedStripped: Record<string, unknown> = stripWrite(undoData);
+      const liveStripped: Record<string, unknown> = live === null ? {} : stripWrite(live);
+      const foreign: boolean = live === null ? false : !isDeepStrictEqual(cleanedStripped, liveStripped);
+      if (foreign) {
+        throw new CodedError("ACCEPTANCE_FAILED", "block-edit undo refused: live write could not be safely reverted because concurrent unpublished changes exist");
+      }
+      await publishRevision(ref.collection, ref.id, undoRev, base);
+    };
+    registerUndo("block-edit", async (): Promise<void> => {
+      await rollbackBlockEdit("block-edit undo");
     });
-    const pub1 = await publishRevision(ref.collection, ref.id, draftRev, base);
-    blockPublishSucceeded = true;
+    await publishRevision(ref.collection, ref.id, draftRev, base);
     const proof1 = await proveServedPage(pageUrl, { present: [markerBlock], absent: [] }, 10000);
     mark("block-edit", proof1.ok, proof1.ok ? "block visible" : "block not served");
-    const revertData1: Record<string, unknown> = JSON.parse(JSON.stringify(draftData)) as Record<string, unknown>;
-    const revertBlocks1 = revertData1["blocks"] as unknown[];
-    for (const b of revertBlocks1) {
-      if (isRecord(b) && b["_key"] === blockKey) (b as Record<string, unknown>)[blockField] = blockOld;
-    }
-    const revertRev1: string = await putEntry(revertData1, pub1.rev, "block revert put");
-    await publishRevision(ref.collection, ref.id, revertRev1, base);
+    await rollbackBlockEdit("block revert");
     dischargeUndo("block-edit");
     const proof1b = await proveServedPage(pageUrl, { present: [blockOld], absent: [markerBlock] }, 10000);
     mark("block-revert", proof1b.ok, proof1b.ok ? "block reverted" : "block revert not served");
@@ -262,22 +288,43 @@ export async function runAcceptance(input: RunAcceptanceInput): Promise<RunAccep
     const addData: Record<string, unknown> = JSON.parse(JSON.stringify(second.data)) as Record<string, unknown>;
     (addData["blocks"] as unknown[]).push(added);
     const addRev: string = await putEntry(addData, second.rev, "add put");
-    let addPublishSucceeded = false;
-    registerUndo("add-block", async (): Promise<void> => {
+    const addKey: string = "acc-" + stamp;
+    const rollbackAddBlock = async (undoLabel: string): Promise<void> => {
+      const cmp = await getCompare(undoLabel);
+      const live: Record<string, unknown> | null = cmp.live;
+      let writeInLive = false;
+      if (live !== null && Array.isArray(live["blocks"])) {
+        for (const b of live["blocks"] as unknown[]) {
+          if (isRecord(b) && b["_key"] === addKey) writeInLive = true;
+        }
+      }
       const fresh = await getEntry();
       const undoData: Record<string, unknown> = JSON.parse(JSON.stringify(fresh.data)) as Record<string, unknown>;
-      undoData["blocks"] = (undoData["blocks"] as unknown[]).filter((b: unknown): boolean => !(isRecord(b) && b["_key"] === "acc-" + stamp));
+      undoData["blocks"] = (undoData["blocks"] as unknown[]).filter((b: unknown): boolean => !(isRecord(b) && b["_key"] === addKey));
       const undoRev: string = await putEntry(undoData, fresh.rev, "add-block undo put");
-      if (addPublishSucceeded) await publishRevision(ref.collection, ref.id, undoRev, base);
+      if (!writeInLive) return;
+      const stripWrite = (source: Record<string, unknown>): Record<string, unknown> => {
+        const copy: Record<string, unknown> = JSON.parse(JSON.stringify(source)) as Record<string, unknown>;
+        if (Array.isArray(copy["blocks"])) {
+          copy["blocks"] = (copy["blocks"] as unknown[]).filter((b: unknown): boolean => !(isRecord(b) && b["_key"] === addKey));
+        }
+        return copy;
+      };
+      const cleanedStripped: Record<string, unknown> = stripWrite(undoData);
+      const liveStripped: Record<string, unknown> = live === null ? {} : stripWrite(live);
+      const foreign: boolean = live === null ? false : !isDeepStrictEqual(cleanedStripped, liveStripped);
+      if (foreign) {
+        throw new CodedError("ACCEPTANCE_FAILED", "add-block undo refused: live write could not be safely reverted because concurrent unpublished changes exist");
+      }
+      await publishRevision(ref.collection, ref.id, undoRev, base);
+    };
+    registerUndo("add-block", async (): Promise<void> => {
+      await rollbackAddBlock("add-block undo");
     });
-    const pubAdd = await publishRevision(ref.collection, ref.id, addRev, base);
-    addPublishSucceeded = true;
+    await publishRevision(ref.collection, ref.id, addRev, base);
     const proofAdd = await proveServedPage(pageUrl, { present: [markerAdd], absent: [] }, 10000);
     mark("add-block", proofAdd.ok, proofAdd.ok ? "added visible" : "added not served");
-    const unAddData: Record<string, unknown> = JSON.parse(JSON.stringify(addData)) as Record<string, unknown>;
-    unAddData["blocks"] = (unAddData["blocks"] as unknown[]).filter((b: unknown): boolean => !(isRecord(b) && b["_key"] === "acc-" + stamp));
-    const unAddRev: string = await putEntry(unAddData, pubAdd.rev, "add revert put");
-    await publishRevision(ref.collection, ref.id, unAddRev, base);
+    await rollbackAddBlock("add revert");
     dischargeUndo("add-block");
     const proofAddB = await proveServedPage(pageUrl, { present: [], absent: [markerAdd] }, 10000);
     mark("add-revert", proofAddB.ok, proofAddB.ok ? "add reverted" : "add revert not served");
@@ -360,44 +407,82 @@ export async function runAcceptance(input: RunAcceptanceInput): Promise<RunAccep
       }
     }
     const imgRev: string = await putEntry(imgData, third.rev, "image put");
-    let imgPublishSucceeded = false;
-    registerUndo("image-write", async (): Promise<void> => {
-      const fresh = await getEntry();
-      const undoData: Record<string, unknown> = JSON.parse(JSON.stringify(fresh.data)) as Record<string, unknown>;
-      for (const b of undoData["blocks"] as unknown[]) {
+    const findImageTarget = (source: Record<string, unknown>): Record<string, unknown> | null => {
+      if (!Array.isArray(source["blocks"])) return null;
+      for (const b of source["blocks"] as unknown[]) {
+        if (!isRecord(b) || b["_key"] !== imgBlock) continue;
+        const rec = b as Record<string, unknown>;
+        if (imgIndex >= 0 && Array.isArray(rec[imgField as string])) {
+          const arr = rec[imgField as string] as unknown[];
+          const el: unknown = arr[imgIndex];
+          if (isRecord(el)) return el;
+        } else if (imgIndex === -1 && isRecord(rec[imgField as string])) {
+          return rec;
+        }
+      }
+      return null;
+    };
+    const imageMediaAt = (source: Record<string, unknown>): unknown => {
+      const target: Record<string, unknown> | null = findImageTarget(source);
+      if (target === null) return undefined;
+      if (imgIndex >= 0) {
+        const media: unknown = target[imgMediaKey as string];
+        return isRecord(media) ? media["id"] : undefined;
+      }
+      const media: unknown = target[imgField as string];
+      return isRecord(media) ? media["id"] : undefined;
+    };
+    const cleanImageWrite = (data: Record<string, unknown>): void => {
+      for (const b of data["blocks"] as unknown[]) {
         if (!isRecord(b) || b["_key"] !== imgBlock) continue;
         const rec = b as Record<string, unknown>;
         if (imgIndex >= 0 && Array.isArray(rec[imgField as string])) {
           const arr = rec[imgField as string] as unknown[];
           const el = arr[imgIndex] as Record<string, unknown>;
-          el[imgMediaKey as string] = imgOldMedia;
+          el[imgMediaKey as string] = JSON.parse(JSON.stringify(imgOldMedia)) as Record<string, unknown>;
           if (imgAltKey !== null && imgOldAlt !== null) el[imgAltKey] = imgOldAlt;
         } else if (imgIndex === -1) {
-          rec[imgField as string] = imgOldMedia;
+          rec[imgField as string] = JSON.parse(JSON.stringify(imgOldMedia)) as Record<string, unknown>;
         }
       }
+    };
+    const stripImageWrite = (source: Record<string, unknown>): Record<string, unknown> => {
+      const copy: Record<string, unknown> = JSON.parse(JSON.stringify(source)) as Record<string, unknown>;
+      const target: Record<string, unknown> | null = findImageTarget(copy);
+      if (target !== null) {
+        if (imgIndex >= 0) {
+          delete target[imgMediaKey as string];
+          if (imgAltKey !== null) delete target[imgAltKey];
+        } else {
+          delete target[imgField as string];
+        }
+      }
+      return copy;
+    };
+    const rollbackImageWrite = async (undoLabel: string): Promise<void> => {
+      const cmp = await getCompare(undoLabel);
+      const live: Record<string, unknown> | null = cmp.live;
+      const writeInLive: boolean = live !== null && imageMediaAt(live) === mediaId;
+      const fresh = await getEntry();
+      const undoData: Record<string, unknown> = JSON.parse(JSON.stringify(fresh.data)) as Record<string, unknown>;
+      cleanImageWrite(undoData);
       const undoRev: string = await putEntry(undoData, fresh.rev, "image-write undo put");
-      if (imgPublishSucceeded) await publishRevision(ref.collection, ref.id, undoRev, base);
+      if (!writeInLive) return;
+      const cleanedStripped: Record<string, unknown> = stripImageWrite(undoData);
+      const liveStripped: Record<string, unknown> = live === null ? {} : stripImageWrite(live);
+      const foreign: boolean = live === null ? false : !isDeepStrictEqual(cleanedStripped, liveStripped);
+      if (foreign) {
+        throw new CodedError("ACCEPTANCE_FAILED", "image-write undo refused: live write could not be safely reverted because concurrent unpublished changes exist");
+      }
+      await publishRevision(ref.collection, ref.id, undoRev, base);
+    };
+    registerUndo("image-write", async (): Promise<void> => {
+      await rollbackImageWrite("image-write undo");
     });
-    const pubImg = await publishRevision(ref.collection, ref.id, imgRev, base);
-    imgPublishSucceeded = true;
+    await publishRevision(ref.collection, ref.id, imgRev, base);
     const proofImg = imgAltKey !== null ? await proveServedPage(pageUrl, { present: [markerImg], absent: [] }, 10000) : await proveServedPage(pageUrl, { present: [], absent: [] }, 10000);
     mark("image-change", proofImg.ok, proofImg.ok ? "image published" : "image not served");
-    const unImg: Record<string, unknown> = JSON.parse(JSON.stringify(imgData)) as Record<string, unknown>;
-    for (const b of (unImg["blocks"] as unknown[])) {
-      if (!isRecord(b) || b["_key"] !== imgBlock) continue;
-      const rec = b as Record<string, unknown>;
-      if (imgIndex >= 0 && Array.isArray(rec[imgField as string])) {
-        const arr = rec[imgField as string] as unknown[];
-        const el = arr[imgIndex] as Record<string, unknown>;
-        el[imgMediaKey as string] = imgOldMedia;
-        if (imgAltKey !== null && imgOldAlt !== null) el[imgAltKey] = imgOldAlt;
-      } else if (imgIndex === -1) {
-        rec[imgField as string] = imgOldMedia;
-      }
-    }
-    const unImgRev: string = await putEntry(unImg, pubImg.rev, "image revert put");
-    await publishRevision(ref.collection, ref.id, unImgRev, base);
+    await rollbackImageWrite("image revert");
     dischargeUndo("image-write");
     mark("image-revert", true, "image reverted");
     const mediaDelRes: Response = await fetch(base + "/_emdash/api/media/" + mediaId, { method: "DELETE", headers: auth });
