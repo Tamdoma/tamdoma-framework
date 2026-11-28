@@ -308,7 +308,10 @@ export const requirementsFingerprint = async (
 // (default per judged kind, the desktop header captures, the phone
 // menu-open) recaptures so verify halts PEER_REVIEW_STALE naming the peer
 // instead of judging on incomplete evidence.
-const peerCaptureCurrent = async (siteRoot: string): Promise<boolean> => {
+const peerCaptureCurrent = async (
+  siteRoot: string,
+  kinds: readonly string[]
+): Promise<boolean> => {
   const manifestPath = captureManifestPath(siteRoot);
   if (!existsSync(manifestPath)) return false;
   let manifest: unknown;
@@ -318,7 +321,7 @@ const peerCaptureCurrent = async (siteRoot: string): Promise<boolean> => {
     return false;
   }
   if (!isRecord(manifest)) return false;
-  if (!captureVarietyEvidenceComplete(manifest.pages)) return false;
+  if (!captureVarietyEvidenceComplete(manifest.pages, kinds)) return false;
   const recordPath = buildRecordPath(siteRoot);
   const capturedInputsCurrent =
     typeof manifest.dist_tree_hash === "string" &&
@@ -649,8 +652,8 @@ async function runPrepareRenderedReview(
       // peer that cannot be captured propagates captureSite's own halt
       // naming it.
       if (allSites.length >= 2) {
-        for (const { siteRoot } of peers) {
-          if (await peerCaptureCurrent(siteRoot)) continue;
+        for (const { siteId, siteRoot } of peers) {
+          if (await peerCaptureCurrent(siteRoot, kindsBySite.get(siteId) as string[])) continue;
           await captureSite(siteRoot, browser);
         }
       }

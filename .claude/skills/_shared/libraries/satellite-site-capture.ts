@@ -412,32 +412,38 @@ const isCaptureRecord = (value: unknown): value is Record<string, unknown> =>
 // Step 2) reads the default captures per judged kind at both capture widths,
 // the home header captures at the desktop widths, and the home menu-open
 // capture at the phone width. A peer manifest missing any of those is
-// incomplete variety evidence, so the peer recaptures. scrolled, anchor and
+// incomplete variety evidence, so the peer recaptures. The judged kinds are
+// the caller's input, derived from the live sitemap; a kind with no default
+// capture at either width across its pages — or no page at all — is
+// incomplete. scrolled, anchor and
 // nav-groups are never required — Step 2 names them not variety evidence,
 // and anchor is absent by design on longest pages without an h2 id. Entries
 // without a string state or a numeric width count as absent, so a malformed
 // manifest recaptures like a missing one. Only the manifest is inspected:
 // it is the capture record reviewFreshness already trusts.
-export const captureVarietyEvidenceComplete = (pages: unknown): boolean => {
+export const captureVarietyEvidenceComplete = (
+  pages: unknown,
+  kinds: readonly string[]
+): boolean => {
   if (!Array.isArray(pages)) return false;
   const states = new Set<string>();
+  const defaultWidthsByKind = new Map<string, Set<number>>();
+  for (const kind of kinds) defaultWidthsByKind.set(kind, new Set<number>());
   for (const page of pages) {
     if (!isCaptureRecord(page) || !Array.isArray(page.captures)) return false;
-    const defaultWidths = new Set<number>();
+    const kindWidths =
+      typeof page.page_kind === "string" ? defaultWidthsByKind.get(page.page_kind) : undefined;
     for (const capture of page.captures) {
       if (!isCaptureRecord(capture)) continue;
       if (typeof capture.state !== "string" || typeof capture.width !== "number") {
         continue;
       }
-      if (capture.state === "default") defaultWidths.add(capture.width);
+      if (capture.state === "default") kindWidths?.add(capture.width);
       states.add(`${capture.state}@${capture.width}`);
     }
-    if (
-      defaultWidths.size > 0 &&
-      !CAPTURE_WIDTHS.every((width) => defaultWidths.has(width))
-    ) {
-      return false;
-    }
+  }
+  for (const widths of defaultWidthsByKind.values()) {
+    if (!CAPTURE_WIDTHS.every((width) => widths.has(width))) return false;
   }
   return (
     states.has(`menu-open@${MENU_OPEN_CAPTURE.width}`) &&
