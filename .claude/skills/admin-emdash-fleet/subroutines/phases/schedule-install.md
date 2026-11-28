@@ -6,7 +6,7 @@ description: Install and prove the daily fleet backup and hourly fleet health sy
 inputs:
   required:
     - key: fleet_path
-      type: path
+      type: string
       description: Absolute path of the fleet file the scheduled backup reads.
 outputs:
   - key: schedule_installed
