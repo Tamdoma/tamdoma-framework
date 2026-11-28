@@ -79,14 +79,19 @@ PROMOTE REMEDIATION PLAN
 
 ## Handoffs
 
+### Into Preflight
+- Bind `outputs.deliverable_dir` to `/.spec/workspaces/seo/deliverables/seo/technical-seo-audit/`.
+
 ### Preflight -> Crawl
 - Doctor passes all required checks
 - Target URL is known
+- Bind `outputs.deliverable_dir` to `/.spec/workspaces/seo/deliverables/seo/technical-seo-audit/`.
 
 ### Crawl -> Analysis
 - `manifest.json` exists
 - Raw exports exist under `raw/`
 - `.spec/workspaces/seo/deliverables/seo/technical-seo-audit/<site-slug>/` exists before analysis dispatch
+- Bind `inputs.deliverable_dir` and `outputs.deliverable_dir` to the folder `scripts/prepare-analysis-directory.ts` printed at crawl step C4.
 
 ### Analysis -> Review
 - `findings.json` exists
