@@ -82,11 +82,13 @@ const readManifest = async (
   };
 };
 
-// package-chrome-measure: every capture manifest records the measurement
-// identity so a measurement-source change invalidates captures. The hash is
-// one sha256 over the LF-normalized bytes of the three measurement files,
-// computed independently here.
-test("manifest records the measurement_hash over the three measurement sources", async () => {
+// package-chrome-measure + peer-capture-freshness: every capture manifest
+// records the measurement identity so a measurement-source change
+// invalidates captures. The hash is one sha256 over the LF-normalized bytes
+// of the two measurement files — prepare-rendered-review.ts left the set so
+// prep edits no longer change measurement identity — computed independently
+// here.
+test("manifest records the measurement_hash over the two measurement sources", async () => {
   const { fileURLToPath } = await import("node:url");
   const self = fileURLToPath(import.meta.url);
   const libDir = join(self, "..");
@@ -94,17 +96,7 @@ test("manifest records the measurement_hash over the three measurement sources",
     (await readFile(file, "utf8")).replace(/\r\n?/g, "\n");
   const expected = sha256(
     (await normalized(join(libDir, "page-measure.mjs"))) +
-      (await normalized(join(libDir, "satellite-site-capture.ts"))) +
-      (await normalized(
-        join(
-          libDir,
-          "..",
-          "..",
-          "test-audit-satellite-network",
-          "scripts",
-          "prepare-rendered-review.ts",
-        ),
-      )),
+      (await normalized(join(libDir, "satellite-site-capture.ts"))),
   );
   const mod = (await import("./satellite-site-capture")) as {
     measurementIdentity?: () => Promise<string>;

@@ -65,6 +65,7 @@ import {
 } from "../../_shared/libraries/satellite-review-records";
 import {
   captureSite,
+  captureVarietyEvidenceComplete,
   measurementIdentity,
   readSitemap,
 } from "../../_shared/libraries/satellite-site-capture";
@@ -301,7 +302,16 @@ export const requirementsFingerprint = async (
 // (plan D18). all-kind-design-review adds the package-drift leg: a packaged
 // peer's manifest site_package_hash must equal the live package hash, so a
 // declared-package edit with no rebuild recaptures the peer.
-const peerCaptureCurrent = async (siteRoot: string): Promise<boolean> => {
+// peer-capture-freshness drops the measurement_hash leg — measurement drift
+// never re-measures a peer whose own inputs are unchanged — and adds the
+// variety-evidence leg: a manifest missing a state the variety unit reads
+// (default per judged kind, the desktop header captures, the phone
+// menu-open) recaptures so verify halts PEER_REVIEW_STALE naming the peer
+// instead of judging on incomplete evidence.
+const peerCaptureCurrent = async (
+  siteRoot: string,
+  kinds: readonly string[]
+): Promise<boolean> => {
   const manifestPath = captureManifestPath(siteRoot);
   if (!existsSync(manifestPath)) return false;
   let manifest: unknown;
@@ -311,6 +321,7 @@ const peerCaptureCurrent = async (siteRoot: string): Promise<boolean> => {
     return false;
   }
   if (!isRecord(manifest)) return false;
+  if (!captureVarietyEvidenceComplete(manifest.pages, kinds)) return false;
   const recordPath = buildRecordPath(siteRoot);
   const capturedInputsCurrent =
     typeof manifest.dist_tree_hash === "string" &&
@@ -318,8 +329,7 @@ const peerCaptureCurrent = async (siteRoot: string): Promise<boolean> => {
     manifest.dist_tree_hash ===
       (await treeHashOrEmpty(path.join(siteRoot, "07-build", "dist"))) &&
     existsSync(recordPath) &&
-    manifest.build_record_hash === (await hashFileBytes(recordPath)) &&
-    manifest.measurement_hash === (await measurementIdentity());
+    manifest.build_record_hash === (await hashFileBytes(recordPath));
   if (!capturedInputsCurrent) return false;
   if (hasSitePackage(siteRoot)) {
     return (
@@ -642,8 +652,8 @@ async function runPrepareRenderedReview(
       // peer that cannot be captured propagates captureSite's own halt
       // naming it.
       if (allSites.length >= 2) {
-        for (const { siteRoot } of peers) {
-          if (await peerCaptureCurrent(siteRoot)) continue;
+        for (const { siteId, siteRoot } of peers) {
+          if (await peerCaptureCurrent(siteRoot, kindsBySite.get(siteId) as string[])) continue;
           await captureSite(siteRoot, browser);
         }
       }

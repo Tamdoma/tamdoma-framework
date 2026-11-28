@@ -30,6 +30,10 @@ import { treeHash } from "./tree-hash";
 
 export const CAPTURE_WIDTHS = [360, 1440] as const;
 export const HEADER_MEASURE_WIDTHS = [360, 390, 1024, 1440] as const;
+// The phone shell evidence: one menu-open capture of home at the phone
+// review width. Exported so the variety-evidence completeness check and the
+// capture job read one source.
+export const MENU_OPEN_CAPTURE = { width: 390, height: 844 } as const;
 const CAPTURE_SCHEMA_VERSION = "1.0.0";
 
 // Live captures take one CDP browser context per site on the caller's shared
@@ -90,13 +94,15 @@ const sha256File = async (filePath: string): Promise<string> =>
   );
 
 // Measurement identity (package-chrome-measure D2/D3): one sha256 over the
-// LF-normalized bytes of the three measurement sources, so a source-only
-// change invalidates every stored capture. Content only — no path strings
-// enter the hash, so identical sources hash identically across checkouts.
+// LF-normalized bytes of the two measurement sources, so a source-only
+// change invalidates every stored capture. peer-capture-freshness dropped
+// prepare-rendered-review.ts from the set: prep orchestrates captures but
+// never measures, so a prep edit must not invalidate captures. Content only
+// — no path strings enter the hash, so identical sources hash identically
+// across checkouts.
 const MEASUREMENT_SOURCE_FILES = [
   "page-measure.mjs",
   "satellite-site-capture.ts",
-  "../../test-audit-satellite-network/scripts/prepare-rendered-review.ts",
 ] as const;
 
 export const measurementIdentity = async (): Promise<string> => {
@@ -369,7 +375,7 @@ const stateCaptureJobs = async (
   ): void => {
     jobs.push({ url_path: urlPath, page_kind: kindOf(urlPath), ...job });
   };
-  push(homePath, { width: 390, height: 844, state: "menu-open", anchor_id: null });
+  push(homePath, { width: MENU_OPEN_CAPTURE.width, height: MENU_OPEN_CAPTURE.height, state: "menu-open", anchor_id: null });
   if (longest !== null) {
     push(longest.url_path, { width: 1440, height: 800, state: "scrolled", anchor_id: null });
     // Missing dist files halt SITEMAP_PAGE_MISSING in captureSitePages; do not
@@ -397,6 +403,64 @@ const stateCaptureJobs = async (
     push(homePath, { width, height: 800, state: "nav-groups", anchor_id: null });
   }
   return jobs;
+};
+
+const isCaptureRecord = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === "object" && !Array.isArray(value);
+
+// peer-capture-freshness: the variety unit (rendered-satellite-variety.md
+// Step 2) reads the default captures per judged kind at both capture widths,
+// the home header captures at the desktop widths, and the home menu-open
+// capture at the phone width. A peer manifest missing any of those is
+// incomplete variety evidence, so the peer recaptures. The judged kinds are
+// the caller's input, derived from the live sitemap; a kind with no default
+// capture at either width across its pages — or no page at all — is
+// incomplete. scrolled, anchor and
+// nav-groups are never required — Step 2 names them not variety evidence,
+// and anchor is absent by design on longest pages without an h2 id. Entries
+// without a string state or a numeric width count as absent, so a malformed
+// manifest recaptures like a missing one. Only the manifest is inspected:
+// it is the capture record reviewFreshness already trusts.
+export const captureVarietyEvidenceComplete = (
+  pages: unknown,
+  kinds: readonly string[]
+): boolean => {
+  if (!Array.isArray(pages)) return false;
+  const states = new Set<string>();
+  // The variety unit judges a default at both widths on the same captured
+  // page, so each judged kind needs one page whose own default captures
+  // cover both capture widths; widths split across two pages of the kind
+  // (the per-kind sample and the depth-two sample share a kind in the real
+  // capture layout) are incomplete evidence.
+  const kindComplete = new Map<string, boolean>();
+  for (const kind of kinds) kindComplete.set(kind, false);
+  for (const page of pages) {
+    if (!isCaptureRecord(page) || !Array.isArray(page.captures)) return false;
+    const pageWidths = new Set<number>();
+    for (const capture of page.captures) {
+      if (!isCaptureRecord(capture)) continue;
+      if (typeof capture.state !== "string" || typeof capture.width !== "number") {
+        continue;
+      }
+      if (capture.state === "default") pageWidths.add(capture.width);
+      states.add(`${capture.state}@${capture.width}`);
+    }
+    if (
+      typeof page.page_kind === "string" &&
+      kindComplete.has(page.page_kind) &&
+      CAPTURE_WIDTHS.every((width) => pageWidths.has(width))
+    ) {
+      kindComplete.set(page.page_kind, true);
+    }
+  }
+  for (const complete of kindComplete.values()) {
+    if (!complete) return false;
+  }
+  return (
+    states.has(`menu-open@${MENU_OPEN_CAPTURE.width}`) &&
+    states.has("header@1024") &&
+    states.has("header@1440")
+  );
 };
 
 const captureSitePages = async (

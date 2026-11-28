@@ -6371,6 +6371,49 @@ async function run(): Promise<CaseResult[]> {
     }
   }));
 
+  results.push(await captureCase('variety-prep recaptures peers with independent build-record and package drift', async () => {
+    const { networkId, networkRoot, controlRoot } = reviewNet('variety-peer-bindings-2026-q2');
+    try {
+      await writeReviewNetwork(networkId, controlRoot, [
+        varietyReviewSite('site-1', false),
+        varietyReviewSite('site-2', false),
+        varietyReviewSite('site-3', true)
+      ], { updateCycles: [varietyCycle('site-1')] });
+      await withCaptureStub(() => prepareRenderedReview(networkId));
+
+      const recordSite = join(networkRoot, 'site-2');
+      const recordHash = await writeBuildRecord(recordSite, {
+        ...await parseBuildRecord(recordSite),
+        renderer_version: '1.0.1'
+      });
+
+      const packageSite = join(networkRoot, 'site-3');
+      const packageCapturePath = join(packageSite, '08-review', 'capture', 'manifest.json');
+      const packageCapture = readJsonFile<CaptureManifest & { site_package_hash: string }>(packageCapturePath);
+      const stylesheet = join(packageSite, '05-design-system', 'site-design', 'site.css');
+      writeText(stylesheet, readFileSync(stylesheet, 'utf8') + '/* updated package source */\n');
+      const packageRecordHash = await writeBuildRecord(packageSite, {
+        ...await parseBuildRecord(packageSite),
+        input_hashes: await currentBuildInputHashes(packageSite)
+      });
+      // Bind the capture to the fresh build record so only its package hash is stale.
+      writeJson(packageCapturePath, { ...packageCapture, build_record_hash: packageRecordHash });
+
+      await withCaptureStub(() => prepareRenderedReview(networkId));
+
+      if (captureManifest(networkRoot, 'site-2').build_record_hash !== recordHash) {
+        fail('peer with build-record-only drift was not recaptured');
+      }
+      const recapturedPackage = readJsonFile<{ site_package_hash: string }>(packageCapturePath);
+      if (recapturedPackage.site_package_hash !== await sitePackageHash(packageSite)) {
+        fail('peer with package-binding drift was not recaptured');
+      }
+      return 'pass' as const;
+    } finally {
+      cleanupReviewNets();
+    }
+  }));
+
   results.push(await captureCase('variety-prep resumes without recapture when the requirements fingerprint matches', async () => {
     const { networkId, networkRoot, controlRoot } = reviewNet('variety-resume-2026-q2');
     try {
@@ -6443,14 +6486,17 @@ async function run(): Promise<CaseResult[]> {
     }
   }));
 
-  // package-chrome-measure criterion 5: appending bytes to a measurement
-  // source (build, dist and package untouched) invalidates the request
-  // fingerprint and every peer manifest's measurement_hash, so the next
-  // prep recaptures planned and peer sites alike; a rerun with nothing
-  // changed resumes. The mutation lands on a copy of the three measurement
-  // sources under os.tmpdir(); SATELLITE_MEASUREMENT_SOURCE_DIR points the
-  // real prep/capture code at that copy so the checkout is never written.
-  results.push(await captureCase('prep recaptures planned and peer captures when only the measurement source changes, then resumes unchanged', async () => {
+  // peer-capture-freshness criterion 1: appending bytes to a measurement
+  // source (build, dist and package untouched) still invalidates the request
+  // fingerprint, so the next prep recaptures the affected sites — but a
+  // peer's capture is no longer bound to measurement drift, so peer bytes
+  // stay identical and verify accepts the round with no PEER_REVIEW_STALE;
+  // a rerun with nothing changed resumes. The mutation lands on a copy of
+  // the measurement sources under os.tmpdir(); SATELLITE_MEASUREMENT_SOURCE_DIR
+  // points the real prep/capture code at that copy so the checkout is never
+  // written. Verify runs before the byte assertions so it executes in every
+  // world: before the fix it halts PEER_REVIEW_STALE here, the #924 shape.
+  results.push(await captureCase('measurement drift recaptures affected sites only, peers byte-identical, verify accepts', async () => {
     const { networkId, networkRoot, controlRoot } = reviewNet('measure-src-2026-q2');
     const libDir = join(checkoutRoot, '.claude', 'skills', '_shared', 'libraries');
     const srcDir = mkdtempSync(join(tmpdir(), 'measure-src-'));
@@ -6468,46 +6514,62 @@ async function run(): Promise<CaseResult[]> {
     const priorEnv = process.env.SATELLITE_MEASUREMENT_SOURCE_DIR;
     process.env.SATELLITE_MEASUREMENT_SOURCE_DIR = copiedLib;
     try {
-      await writeReviewNetwork(networkId, controlRoot, [
+      await stageReviewNetwork(networkId, controlRoot, [
         varietyReviewSite('site-1', true),
         varietyReviewSite('site-2', false),
         varietyReviewSite('site-3', false),
         varietyReviewSite('site-4', false)
-      ], { updateCycles: [varietyCycle('site-1', 'site-2')] });
+      ], {}, { updateCycles: [varietyCycle('site-1', 'site-2')] });
+      // Establish the completed round's request record; stub captures are
+      // byte-deterministic, so the staged reviews and findings stay fresh.
       await withCaptureStub(() => prepareRenderedReview(networkId));
       const manifestPath = (siteId: string): string =>
         join(networkRoot, siteId, '08-review', 'capture', 'manifest.json');
       const ids = ['site-1', 'site-2', 'site-3', 'site-4'];
+      const peerIds = ['site-3', 'site-4'];
       const manifestsBefore = new Map(ids.map((siteId) => [siteId, readFileSync(manifestPath(siteId))]));
+      const peerRoots = peerIds.map((siteId) => join(networkRoot, siteId));
+      const peerTreesBefore = await Promise.all(peerRoots.map((root) => treeHash(root, [])));
       const requestPath = join(networkRoot, '08-review', 'request.json');
       const requestBefore = readFileSync(requestPath);
 
       writeFileSync(measureFile, readFileSync(measureFile) + '\n// measurement-source mutation\n');
       await withCaptureStub(() => prepareRenderedReview(networkId));
 
-      // The mutation alone must force every site — planned and peer — to
-      // recapture: each manifest differs byte-wise from the first prep.
-      for (const siteId of ids) {
+      // The mutation forces a fresh request: the affected sites recapture
+      // (their manifests carry the new measurement hash), the request
+      // fingerprint changes.
+      for (const siteId of ['site-1', 'site-2']) {
         const after = readFileSync(manifestPath(siteId));
         if (after.equals(manifestsBefore.get(siteId) as Buffer)) {
           fail(siteId + ' capture not recaptured after the measurement-source change');
         }
       }
-      const captureMod = await import('../../_shared/libraries/satellite-site-capture') as {
-        measurementIdentity?: () => Promise<string>;
-      };
-      if (typeof captureMod.measurementIdentity !== 'function') {
-        fail('measurementIdentity is not exported by satellite-site-capture');
-      }
-      const measurementIdentity = captureMod.measurementIdentity as () => Promise<string>;
-      for (const siteId of ids) {
-        const manifest = captureManifest(networkRoot, siteId);
-        if (manifest.measurement_hash !== await measurementIdentity()) {
-          fail(siteId + ' manifest hash did not update to the mutated measurement source');
-        }
-      }
       if (readFileSync(requestPath).equals(requestBefore)) {
         fail('request fingerprint did not change when the measurement source did');
+      }
+
+      // The round's reviews catch up to the affected recapture; peers keep
+      // the reviews bound to their untouched captures.
+      for (const siteId of ['site-1', 'site-2']) {
+        await writeFreshSiteReview(networkId, siteId, { result: 'pass', findings: [] });
+      }
+      await writeNetworkVarietyFindings(networkId, ids);
+
+      // Verify accepts the round with no PEER_REVIEW_STALE: a measurement
+      // edit alone never invalidates a peer review again.
+      const envelope = await verifyRenderedReview(reviewGateHandoff(networkId, controlRoot));
+      if (envelope.repairs.length !== 0) fail('envelope.repairs.length !== 0');
+
+      // Peers byte-identical: manifest bytes and whole capture trees.
+      for (const siteId of peerIds) {
+        if (!readFileSync(manifestPath(siteId)).equals(manifestsBefore.get(siteId) as Buffer)) {
+          fail(siteId + ' peer manifest recaptured after a measurement-only change');
+        }
+      }
+      const peerTreesAfter = await Promise.all(peerRoots.map((root) => treeHash(root, [])));
+      if (JSON.stringify(peerTreesBefore) !== JSON.stringify(peerTreesAfter)) {
+        fail('peer capture trees changed after a measurement-only change');
       }
 
       // Nothing changed since the recapture — the mutation is still in
@@ -6528,6 +6590,182 @@ async function run(): Promise<CaseResult[]> {
       if (priorEnv === undefined) delete process.env.SATELLITE_MEASUREMENT_SOURCE_DIR;
       else process.env.SATELLITE_MEASUREMENT_SOURCE_DIR = priorEnv;
       rmSync(srcDir, { recursive: true, force: true });
+      cleanupReviewNets();
+    }
+  }));
+
+  // peer-capture-freshness criterion 2: a peer whose capture manifest lacks
+  // a state the variety unit reads (menu-open, header — stripped here) is
+  // recaptured through the same route a rebuilt peer takes, and verify then
+  // halts PEER_REVIEW_STALE naming it instead of passing on incomplete
+  // variety evidence. A second stripped peer loses only its home default
+  // captures — the default evidence the variety unit reads per judged kind.
+  // The control peer loses only nav-groups entries —
+  // never variety evidence — and must stay byte-identical. Verify runs
+  // before the recapture assertions so the pre-fix world fails at its own
+  // observable: verify passing silently.
+  results.push(await captureCase('a peer missing a variety-read state is recaptured and verify halts PEER_REVIEW_STALE naming it', async () => {
+    const { networkId, networkRoot, controlRoot } = reviewNet('peer-state-2026-q2');
+    try {
+      await stageReviewNetwork(networkId, controlRoot, [
+        varietyReviewSite('site-1', true),
+        varietyReviewSite('site-2', false),
+        varietyReviewSite('site-3', false),
+        varietyReviewSite('site-4', false),
+        varietyReviewSite('site-5', false)
+      ], {}, { updateCycles: [varietyCycle('site-1', 'site-2')] });
+      await withCaptureStub(() => prepareRenderedReview(networkId));
+      const manifestPath = (siteId: string): string =>
+        join(networkRoot, siteId, '08-review', 'capture', 'manifest.json');
+      const ids = ['site-1', 'site-2', 'site-3', 'site-4', 'site-5'];
+      // The manifest is the only surface prep's peer freshness reads, so the
+      // strip edits the entries alone — a capture directory from before the
+      // state captures existed. Reviews and findings rebind to the mutated
+      // bytes: the pre-fix world is one where everything reads fresh and
+      // verify passes on incomplete evidence.
+      const stripCaptureStates = (siteId: string, states: CaptureState[]): void => {
+        const filePath = manifestPath(siteId);
+        const manifest = readJsonFile<CaptureManifest>(filePath);
+        for (const page of manifest.pages) {
+          page.captures = page.captures.filter((capture) => !states.includes(capture.state));
+        }
+        writeFileSync(filePath, JSON.stringify(manifest, null, 2) + '\n');
+      };
+      stripCaptureStates('site-3', ['menu-open', 'header']);
+      stripCaptureStates('site-4', ['nav-groups']);
+      // site-5 keeps every shell state and loses only its home default
+      // captures — the default-evidence-per-judged-kind omission of
+      // review-B F1.
+      const site5Path = manifestPath('site-5');
+      const site5Manifest = readJsonFile<CaptureManifest>(site5Path);
+      for (const page of site5Manifest.pages) {
+        if (page.url_path === '/') page.captures = page.captures.filter((capture) => capture.state !== 'default');
+      }
+      writeFileSync(site5Path, JSON.stringify(site5Manifest, null, 2) + '\n');
+      for (const siteId of ['site-3', 'site-4', 'site-5']) {
+        await writeFreshSiteReview(networkId, siteId, { result: 'pass', findings: [] });
+      }
+      await writeNetworkVarietyFindings(networkId, ids);
+      const controlBefore = readFileSync(manifestPath('site-4'));
+      const controlTreeBefore = await treeHash(join(networkRoot, 'site-4'), []);
+
+      await withCaptureStub(() => prepareRenderedReview(networkId));
+
+      // The round's reviews catch up to the affected recapture; the variety
+      // findings rebind to the current manifests.
+      for (const siteId of ['site-1', 'site-2']) {
+        await writeFreshSiteReview(networkId, siteId, { result: 'pass', findings: [] });
+      }
+      await writeNetworkVarietyFindings(networkId, ids);
+
+      // Verify first: the recaptured peer's review is bound to the mutated
+      // manifest, so the standing freshness rule halts naming the peer —
+      // the route a rebuilt peer takes today.
+      let haltMessage: string | null = null;
+      try {
+        await verifyRenderedReview(reviewGateHandoff(networkId, controlRoot));
+      } catch (error) {
+        haltMessage = (error as Error).message;
+      }
+      if (haltMessage === null) fail('verify passed silently on incomplete variety evidence');
+      if (!haltMessage.includes('PEER_REVIEW_STALE')) fail('halt is not PEER_REVIEW_STALE: ' + haltMessage);
+      if (!haltMessage.includes('site-3')) fail('halt does not name site-3: ' + haltMessage);
+
+      // The stripped peer was recaptured: its manifest changed and carries
+      // the variety states again.
+      const recaptured = captureManifest(networkRoot, 'site-3');
+      const recapturedStates = recaptured.pages.flatMap((page) => page.captures.map((capture) => capture.state + '@' + capture.width));
+      for (const needed of ['menu-open@390', 'header@1024', 'header@1440']) {
+        if (!recapturedStates.includes(needed)) fail('recaptured manifest missing ' + needed);
+      }
+      // The control peer — missing only nav-groups, which the variety unit
+      // never reads — is byte-identical, capture tree included.
+      if (!readFileSync(manifestPath('site-4')).equals(controlBefore)) {
+        fail('control peer recaptured over a non-variety state');
+      }
+      if (await treeHash(join(networkRoot, 'site-4'), []) !== controlTreeBefore) {
+        fail('control peer capture tree changed');
+      }
+      // The peer missing only its home default captures is recaptured too:
+      // the variety unit judges a default per shared kind at both widths.
+      const recapturedDefaults = captureManifest(networkRoot, 'site-5');
+      const recapturedHome = recapturedDefaults.pages.find((page) => page.url_path === '/');
+      const recapturedDefaultWidths = new Set(
+        (recapturedHome?.captures ?? []).filter((capture) => capture.state === 'default').map((capture) => capture.width)
+      );
+      for (const width of [360, 1440]) {
+        if (!recapturedDefaultWidths.has(width)) fail('recaptured manifest missing default@' + width);
+      }
+      return 'pass' as const;
+    } finally {
+      cleanupReviewNets();
+    }
+  }));
+
+  // peer-capture-freshness criterion 2, review-B F3: the variety unit judges
+  // a default at both widths on the same captured page, so widths split
+  // across two pages of one kind are incomplete evidence. The layout is the
+  // real capture shape: one page per kind plus the depth-two sample, which
+  // here shares the article kind. The split peer keeps its shell states, so
+  // only the width-pair requirement can recapture it — and verify then
+  // halts PEER_REVIEW_STALE naming it.
+  results.push(await captureCase('a peer with default captures split across same-kind pages is recaptured and verify halts PEER_REVIEW_STALE naming it', async () => {
+    const { networkId, networkRoot, controlRoot } = reviewNet('peer-split-2026-q2');
+    try {
+      await stageReviewNetwork(networkId, controlRoot, [
+        varietyReviewSite('site-1', true),
+        { siteId: 'site-2', pages: [
+          { url_path: '/', page_kind: 'home' },
+          { url_path: '/guides', page_kind: 'article', depth: 1 },
+          { url_path: '/guides/drains', page_kind: 'article', depth: 2 }
+        ], designed: false },
+        varietyReviewSite('site-3', false)
+      ], {}, { updateCycles: [varietyCycle('site-1')] });
+      await withCaptureStub(() => prepareRenderedReview(networkId));
+      const manifestPath = (siteId: string): string =>
+        join(networkRoot, siteId, '08-review', 'capture', 'manifest.json');
+      const ids = ['site-1', 'site-2', 'site-3'];
+      // Split site-2's article widths: /guides keeps only 1440, the
+      // depth-two /guides/drains keeps only 360. Every shell state stays.
+      const splitWidths = new Map<string, number>([['/guides', 1440], ['/guides/drains', 360]]);
+      const site2Path = manifestPath('site-2');
+      const site2Manifest = readJsonFile<CaptureManifest>(site2Path);
+      for (const page of site2Manifest.pages) {
+        const keptWidth = splitWidths.get(page.url_path);
+        if (keptWidth === undefined) continue;
+        page.captures = page.captures.filter((capture) => capture.state !== 'default' || capture.width === keptWidth);
+      }
+      writeFileSync(site2Path, JSON.stringify(site2Manifest, null, 2) + '\n');
+      await writeFreshSiteReview(networkId, 'site-2', { result: 'pass', findings: [] });
+      await writeNetworkVarietyFindings(networkId, ids);
+
+      await withCaptureStub(() => prepareRenderedReview(networkId));
+
+      // The round's reviews catch up to the affected recapture.
+      await writeFreshSiteReview(networkId, 'site-1', { result: 'pass', findings: [] });
+      await writeNetworkVarietyFindings(networkId, ids);
+
+      let haltMessage: string | null = null;
+      try {
+        await verifyRenderedReview(reviewGateHandoff(networkId, controlRoot));
+      } catch (error) {
+        haltMessage = (error as Error).message;
+      }
+      if (haltMessage === null) fail('verify passed silently on split-width variety evidence');
+      if (!haltMessage.includes('PEER_REVIEW_STALE')) fail('halt is not PEER_REVIEW_STALE: ' + haltMessage);
+      if (!haltMessage.includes('site-2')) fail('halt does not name site-2: ' + haltMessage);
+
+      // The recaptured manifest holds a complete width pair on one page of
+      // the article kind.
+      const recaptured = captureManifest(networkRoot, 'site-2');
+      const articlePages = recaptured.pages.filter((page) => page.page_kind === 'article');
+      const pairPage = articlePages.find((page) => {
+        const widths = new Set(page.captures.filter((capture) => capture.state === 'default').map((capture) => capture.width));
+        return widths.has(360) && widths.has(1440);
+      });
+      if (pairPage === undefined) fail('recaptured manifest has no article page with both default widths');
+      return 'pass' as const;
+    } finally {
       cleanupReviewNets();
     }
   }));
