@@ -55,13 +55,26 @@ import {
 import {
   PHOTO_RULE_IDENTITY,
   type PhotoRuleIdentity,
+  VARIETY_CARRY_FILENAME,
   VARIETY_FINDINGS_FILENAME,
   VARIETY_SPEC_FILENAME,
+  type VarietyCarry,
+  type VarietyDesignKey,
+  type VarietyLatticePosition,
+  type VarietyPair,
   buildPhotoCarry,
+  designKeyFor,
+  designKeysEqual,
   hashFileBytes,
+  parseVarietyFindings,
   siteReviewPath,
   treeHashOrEmpty,
+  varietyCarryPath,
+  varietyFindingsPath,
+  varietyLatticePositions,
+  varietyPositionKey,
   writePhotoCarry,
+  writeVarietyCarry,
 } from "../../_shared/libraries/satellite-review-records";
 import {
   captureSite,
@@ -345,8 +358,9 @@ const VARIETY_UNIT_ID = "network-variety";
 // The request-manifest unit (plan D3): outdir-relative artifact path and the
 // same repo-rooted spec_path unitFor emits for sites — unit-outcomes
 // fingerprints spec_path under the repo root, so the request must name the
-// path the emit form carries. review_only once a findings file exists: the
-// same live-flag rule unitFor applies to site units.
+// path the emit form carries. carry_path names the variety carry file prep
+// writes beside the spec (variety-pair-carry). review_only once a findings
+// file exists: the same live-flag rule unitFor applies to site units.
 const varietyUnit = (
   reviewDir: string,
   manifestRel: string,
@@ -355,11 +369,84 @@ const varietyUnit = (
   unit_type: VARIETY_UNIT_ID,
   path: `${REVIEW_DIR}/${VARIETY_FINDINGS_FILENAME}`,
   spec_path: `${manifestRel}/${REVIEW_DIR}/${VARIETY_SPEC_FILENAME}`,
-  carry_path: null,
+  carry_path: `${manifestRel}/${REVIEW_DIR}/${VARIETY_CARRY_FILENAME}`,
   ...(existsSync(path.join(reviewDir, VARIETY_FINDINGS_FILENAME))
     ? { review_only: true }
     : {}),
 });
+
+// variety-pair-carry: compute the carry file from the prior findings and the
+// current design keys. A lattice position carries only when both its sites
+// are packaged now, both were packaged with keys recorded in the prior
+// findings, both keys are unchanged, and the prior round's pairs hold a
+// verdict at that position. Every other position — unpackaged sites involved,
+// keys missing (a pre-leaf findings file) or changed, positions without a
+// stored verdict — is listed to judge. The prior findings are read leniently
+// the photo-carry way: an absent or unparseable file carries nothing. Keys
+// are computed for every packaged site at capture time, so a mid-round
+// mutation lands outside the key the verdict was judged on.
+export async function buildVarietyCarry(
+  networkRoot: string,
+  allSites: { siteId: string; siteRoot: string }[],
+  kindsBySite: ReadonlyMap<string, readonly string[]>,
+): Promise<VarietyCarry> {
+  const positions = varietyLatticePositions(
+    allSites.map((site) => site.siteId),
+    kindsBySite,
+  );
+  const keys: Record<string, VarietyDesignKey> = {};
+  for (const { siteId, siteRoot } of allSites) {
+    const key = await designKeyFor(siteRoot, siteId);
+    if (key !== null) keys[siteId] = key;
+  }
+  let priorPairs: VarietyPair[] = [];
+  let priorKeys: Record<string, VarietyDesignKey> = {};
+  const priorPath = varietyFindingsPath(networkRoot);
+  if (existsSync(priorPath)) {
+    try {
+      const prior = parseVarietyFindings(
+        JSON.parse(readFileSync(priorPath, "utf8")),
+      );
+      priorPairs = prior.pairs;
+      priorKeys = prior.design_keys ?? {};
+    } catch {
+      priorPairs = [];
+      priorKeys = {};
+    }
+  }
+  const verdictByPosition = new Map(
+    priorPairs.map((pair) => [
+      varietyPositionKey(pair.sites, pair.state, pair.state === "default" ? pair.page_kind : ""),
+      pair,
+    ]),
+  );
+  const carried: VarietyPair[] = [];
+  const judge: VarietyLatticePosition[] = [];
+  for (const position of positions) {
+    const positionKey = varietyPositionKey(
+      position.sites,
+      position.state,
+      position.state === "default" ? position.page_kind : "",
+    );
+    const verdict = verdictByPosition.get(positionKey);
+    const keyParts = position.sites.map((siteId) => ({
+      current: keys[siteId],
+      prior: priorKeys[siteId],
+    }));
+    const unchanged = keyParts.every(
+      (part) =>
+        part.current !== undefined &&
+        part.prior !== undefined &&
+        designKeysEqual(part.current, part.prior),
+    );
+    if (verdict !== undefined && unchanged) {
+      carried.push(verdict);
+    } else {
+      judge.push(position);
+    }
+  }
+  return { _schema_version: "1.0.0", carried, judge, design_keys: keys };
+}
 
 const VARIETY_SPEC_JSON_SCHEMA = {
   type: "object",
@@ -637,6 +724,18 @@ async function runPrepareRenderedReview(
     // The stored manifest is the request record: outcomes were filed under its
     // fingerprint, so it is kept byte-identical. Capture is skipped entirely.
     units = storedManifest.units;
+    // variety-pair-carry: a network mid-round when the leaf landed has no
+    // carry file; write it so the variety unit reads an all-judge carry and
+    // writeVarietyFindings records keys for the next round.
+    if (
+      allSites.length >= 2 &&
+      !existsSync(path.join(reviewDir, VARIETY_CARRY_FILENAME))
+    ) {
+      await writeVarietyCarry(
+        networkRoot,
+        await buildVarietyCarry(networkRoot, allSites, kindsBySite),
+      );
+    }
   } else {
     const stub = process.env.SATELLITE_REVIEW_CAPTURE_STUB === "1";
     const browser: IsolatedBrowser | null = stub
@@ -685,6 +784,13 @@ async function runPrepareRenderedReview(
           })),
         },
         VARIETY_SPEC_JSON_SCHEMA,
+      );
+      // variety-pair-carry: written right after the spec, before any
+      // reviewer runs — it reads the prior findings as they stand, exactly
+      // the photo carry's posture.
+      await writeVarietyCarry(
+        networkRoot,
+        await buildVarietyCarry(networkRoot, allSites, kindsBySite),
       );
       units = [...units, varietyUnit(reviewDir, manifestRel)];
     }
@@ -952,6 +1058,7 @@ const writePrepLog = async (
       path.join(networkRoot, siteId, REVIEW_DIR, "capture", "manifest.json"),
     ),
     path.join(reviewDir, VARIETY_SPEC_FILENAME),
+    path.join(reviewDir, VARIETY_CARRY_FILENAME),
     path.join(reviewDir, VARIETY_FINDINGS_FILENAME),
     path.join(reviewDir, "review-manifest.yaml"),
     path.join(reviewDir, "request.json"),

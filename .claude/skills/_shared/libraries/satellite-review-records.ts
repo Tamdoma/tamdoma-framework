@@ -18,7 +18,7 @@ import {
 import { reviewEnvelopePath } from "../../../workspaces/seo/satellite-network/lib/network-paths";
 import { writeJsonAtomic } from "./atomic-write";
 import type { CaptureState } from "./satellite-site-capture";
-import { buildRecordPath } from "./build-record";
+import { buildRecordPath, parseBuildRecord } from "./build-record";
 import {
   hasSitePackage,
   sitePackageHash,
@@ -165,7 +165,8 @@ export type ReviewRecordHaltCode =
   | "SITE_REVIEW_INVALID"
   | "REVIEW_ENVELOPE_INVALID"
   | "PHOTO_KEY_INPUT_INVALID"
-  | "PHOTO_CARRY_INVALID";
+  | "PHOTO_CARRY_INVALID"
+  | "VARIETY_CARRY_INVALID";
 
 export class ReviewRecordHalt extends Error {
   readonly code: ReviewRecordHaltCode;
@@ -1103,9 +1104,10 @@ export function reviewFreshnessSync(
 // requests (DesignReviewRequest, plan D8).
 // ---------------------------------------------------------------------------
 
-export const VARIETY_FINDINGS_SCHEMA_VERSION = "1.1.0";
+export const VARIETY_FINDINGS_SCHEMA_VERSION = "1.2.0";
 export const VARIETY_FINDINGS_FILENAME = "variety-findings.json";
 export const VARIETY_SPEC_FILENAME = "variety-spec.json";
+export const VARIETY_CARRY_FILENAME = "variety-carry.json";
 
 export const varietyFindingsPath = (networkRoot: string): string =>
   path.join(networkRoot, "08-review", VARIETY_FINDINGS_FILENAME);
@@ -1141,13 +1143,45 @@ export type HomepagePhotos = {
 );
 
 export interface VarietyFindings {
-  _schema_version: "1.1.0";
+  _schema_version: "1.2.0";
   review_session_id: string;
   sites: string[];
   capture_manifest_hashes: Record<string, string>;
   pairs: VarietyPair[];
   homepage_photos: HomepagePhotos;
+  design_keys?: Record<string, VarietyDesignKey>;
 }
+
+// variety-pair-carry: the design identity a packaged site's variety verdicts
+// were judged on — the parts the design keys 1a on, each computed at capture
+// time. A verdict carries across review rounds only while both its sites'
+// keys are unchanged. renderer_version is the build record's (the renderer
+// the dist was built with); photo_layout hashes each photos.json entry's
+// page, placement and target in file order, never file bytes or alt.
+export interface VarietyDesignKey {
+  site_package_hash: string;
+  chrome_sha256: string;
+  renderer_version: string;
+  photo_layout_sha256: string;
+}
+
+// The lattice position a verdict occupies: a site pair at one state, with
+// its page kind for default states. Positions key both the carry file's
+// judge list and the merge lookup.
+export type VarietyLatticePosition = {
+  sites: [string, string];
+} & (
+  | { state: "default"; page_kind: string }
+  | { state: "desktop-chrome" | "phone-menu-open" }
+);
+
+// Positions compare site-order-insensitively: a prior round's verdict naming
+// the same unordered pair at the same state and kind is the same position.
+export const varietyPositionKey = (
+  sites: [string, string],
+  state: string,
+  pageKind: string,
+): string => JSON.stringify([[...sites].sort(), state, pageKind]);
 
 export interface DesignReviewRequest {
   reasons: string[];
@@ -1355,6 +1389,7 @@ export function parseVarietyFindings(raw: unknown): VarietyFindings {
         : { ...shared, state };
     },
   );
+  const designKeys = parseDesignKeys(raw.design_keys, siteSet);
   return {
     _schema_version: VARIETY_FINDINGS_SCHEMA_VERSION,
     review_session_id: reviewSessionId,
@@ -1362,8 +1397,87 @@ export function parseVarietyFindings(raw: unknown): VarietyFindings {
     capture_manifest_hashes: captureManifestHashes,
     pairs,
     homepage_photos: parseHomepagePhotos(raw.homepage_photos, siteSet),
+    ...(designKeys === undefined ? {} : { design_keys: designKeys }),
   };
 }
+
+// variety-pair-carry: design keys are optional — the worker-written input
+// never carries them (the writer stamps them from the carry file). Keys name
+// only listed sites and each value carries the four parts the design keys 1a
+// on; a malformed key invalidates the findings it rides on.
+const parseDesignKeys = (
+  raw: unknown,
+  siteSet: ReadonlySet<string>,
+): Record<string, VarietyDesignKey> | undefined => {
+  if (raw === undefined) return undefined;
+  if (!isRecord(raw)) varietyInvalid("design_keys", "expected object");
+  const keys: Record<string, VarietyDesignKey> = {};
+  for (const [siteId, entry] of Object.entries(raw)) {
+    if (!siteSet.has(siteId)) {
+      varietyInvalid(`design_keys.${siteId}`, "site not listed in sites");
+    }
+    if (!isRecord(entry)) {
+      varietyInvalid(`design_keys.${siteId}`, "expected object");
+    }
+    const key = entry as Record<string, unknown>;
+    if (!isSha256(key.site_package_hash)) {
+      varietyInvalid(`design_keys.${siteId}.site_package_hash`, "expected sha256 hex");
+    }
+    if (!isSha256(key.chrome_sha256)) {
+      varietyInvalid(`design_keys.${siteId}.chrome_sha256`, "expected sha256 hex");
+    }
+    if (typeof key.renderer_version !== "string" || key.renderer_version === "") {
+      varietyInvalid(`design_keys.${siteId}.renderer_version`, "expected non-empty string");
+    }
+    if (!isSha256(key.photo_layout_sha256)) {
+      varietyInvalid(`design_keys.${siteId}.photo_layout_sha256`, "expected sha256 hex");
+    }
+    keys[siteId] = {
+      site_package_hash: key.site_package_hash,
+      chrome_sha256: key.chrome_sha256,
+      renderer_version: key.renderer_version,
+      photo_layout_sha256: key.photo_layout_sha256,
+    };
+  }
+  return keys;
+};
+
+// variety-pair-carry: one lattice computation shared by prep's carry file,
+// verify's coverage check and the merge ordering. For each unordered site
+// pair in the given order: every shared kind at state default in the first
+// site's sitemap order, then desktop-chrome and phone-menu-open. not_found
+// is renderer-owned, never judged.
+export function varietyLatticePositions(
+  siteIds: readonly string[],
+  kindsBySite: ReadonlyMap<string, readonly string[]>,
+): VarietyLatticePosition[] {
+  const positions: VarietyLatticePosition[] = [];
+  for (let i = 0; i < siteIds.length; i++) {
+    for (let j = i + 1; j < siteIds.length; j++) {
+      const sites: [string, string] = [siteIds[i], siteIds[j]];
+      const rightKinds = new Set(kindsBySite.get(sites[1]) ?? []);
+      const shared = (kindsBySite.get(sites[0]) ?? []).filter(
+        (kind) => kind !== "not_found" && rightKinds.has(kind),
+      );
+      for (const kind of shared) {
+        positions.push({ sites, state: "default", page_kind: kind });
+      }
+      positions.push({ sites, state: "desktop-chrome" });
+      positions.push({ sites, state: "phone-menu-open" });
+    }
+  }
+  return positions;
+}
+
+const latticePositionKey = (position: VarietyLatticePosition): string =>
+  varietyPositionKey(
+    position.sites,
+    position.state,
+    position.state === "default" ? position.page_kind : "",
+  );
+
+const pairPositionKey = (pair: VarietyPair): string =>
+  varietyPositionKey(pair.sites, pair.state, pair.state === "default" ? pair.page_kind : "");
 
 // Coverage is the exact kind/state matrix: for each unordered site pair the
 // shared sitemap page kinds (not_found is renderer-owned, never judged) at
@@ -1382,36 +1496,191 @@ export function varietyCoverageComplete(
   ) {
     return false;
   }
-  const key = (sites: [string, string], state: string, kind: string): string =>
-    JSON.stringify([[...sites].sort(), state, kind]);
-  const judged = new Set(
-    findings.pairs.map((pair) =>
-      key(pair.sites, pair.state, pair.state === "default" ? pair.page_kind : ""),
-    ),
-  );
+  const judged = new Set(findings.pairs.map((pair) => pairPositionKey(pair)));
   if (judged.size !== findings.pairs.length) return false;
-  const expected: string[] = [];
-  for (let i = 0; i < siteIds.length; i++) {
-    for (let j = i + 1; j < siteIds.length; j++) {
-      const sites: [string, string] = [siteIds[i], siteIds[j]];
-      const shared = [...(kindsBySite.get(sites[0]) ?? [])].filter((kind) =>
-        kind !== "not_found" && (kindsBySite.get(sites[1])?.has(kind) ?? false),
-      );
-      for (const kind of shared) expected.push(key(sites, "default", kind));
-      expected.push(key(sites, "desktop-chrome", ""));
-      expected.push(key(sites, "phone-menu-open", ""));
-    }
-  }
+  const expected = varietyLatticePositions(
+    siteIds,
+    new Map([...kindsBySite].map(([site, kinds]) => [site, [...kinds]] as [string, string[]])),
+  ).map((position) => latticePositionKey(position));
   return (
     expected.length === judged.size &&
     expected.every((entry) => judged.has(entry))
   );
 }
 
-const sortedRecord = (value: Record<string, string>): Record<string, string> =>
+const sortedRecord = <T>(value: Record<string, T>): Record<string, T> =>
   Object.fromEntries(
     Object.entries(value).sort(([left], [right]) => left.localeCompare(right)),
   );
+
+// ---------------------------------------------------------------------------
+// variety-pair-carry: the carry file prep writes and writeVarietyFindings
+// merges against. Positions in `judge` are lattice positions (no verdict
+// payload); entries in `carried` are the prior round's verdicts verbatim.
+// `design_keys` holds every packaged site's key as prep computed it at
+// capture time, which is what the next round's findings record.
+// ---------------------------------------------------------------------------
+
+export interface VarietyCarry {
+  _schema_version: "1.0.0";
+  carried: VarietyPair[];
+  judge: VarietyLatticePosition[];
+  design_keys: Record<string, VarietyDesignKey>;
+}
+
+export const varietyCarryPath = (networkRoot: string): string =>
+  path.join(networkRoot, "08-review", VARIETY_CARRY_FILENAME);
+
+const LATTICE_POSITION_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["sites", "state"],
+  properties: {
+    sites: {
+      type: "array",
+      minItems: 2,
+      maxItems: 2,
+      items: { type: "string", minLength: 1 },
+    },
+    state: { enum: ["default", "desktop-chrome", "phone-menu-open"] },
+    page_kind: { type: "string", minLength: 1 },
+  },
+  oneOf: [
+    {
+      properties: {
+        state: { const: "default" },
+        page_kind: { type: "string", minLength: 1 },
+      },
+      required: ["page_kind"],
+    },
+    {
+      properties: {
+        state: { enum: ["desktop-chrome", "phone-menu-open"] },
+        page_kind: false,
+      },
+    },
+  ],
+};
+
+const DESIGN_KEY_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["site_package_hash", "chrome_sha256", "renderer_version", "photo_layout_sha256"],
+  properties: {
+    site_package_hash: { type: "string", pattern: "^[0-9a-f]{64}$" },
+    chrome_sha256: { type: "string", pattern: "^[0-9a-f]{64}$" },
+    renderer_version: { type: "string", minLength: 1 },
+    photo_layout_sha256: { type: "string", pattern: "^[0-9a-f]{64}$" },
+  },
+};
+
+const VARIETY_CARRY_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["_schema_version", "carried", "judge", "design_keys"],
+  properties: {
+    _schema_version: { const: "1.0.0" },
+    carried: { type: "array", items: varietyFindingsSchema.properties.pairs.items },
+    judge: { type: "array", items: LATTICE_POSITION_SCHEMA },
+    design_keys: { type: "object", additionalProperties: DESIGN_KEY_SCHEMA },
+  },
+};
+
+const validateVarietyCarry = new Ajv2020({ allErrors: true, strict: false }).compile<VarietyCarry>(VARIETY_CARRY_SCHEMA);
+
+export async function writeVarietyCarry(networkRoot: string, carry: VarietyCarry): Promise<void> {
+  await writeJsonAtomic(varietyCarryPath(networkRoot), carry, VARIETY_CARRY_SCHEMA);
+}
+
+// A missing carry file parses to null (the writer merges nothing, matching
+// the fixture flows that never ran prep); a corrupt one refuses like the
+// photo carry does — the single writer's input contract is the parse.
+export function parseVarietyCarry(networkRoot: string): VarietyCarry | null {
+  const carryFilePath = varietyCarryPath(networkRoot);
+  if (!existsSync(carryFilePath)) return null;
+  let value: unknown;
+  try {
+    value = JSON.parse(readFileSync(carryFilePath, "utf8"));
+  } catch (error) {
+    throw new ReviewRecordHalt("VARIETY_CARRY_INVALID", carryFilePath, `does not parse: ${(error as Error).message}`);
+  }
+  if (!validateVarietyCarry(value)) {
+    throw new ReviewRecordHalt(
+      "VARIETY_CARRY_INVALID",
+      carryFilePath,
+      (validateVarietyCarry.errors ?? []).map((error) => `${error.instancePath || "/"} ${error.message}`).join(", "),
+    );
+  }
+  return value;
+}
+
+export const designKeysEqual = (
+  left: VarietyDesignKey,
+  right: VarietyDesignKey,
+): boolean =>
+  left.site_package_hash === right.site_package_hash &&
+  left.chrome_sha256 === right.chrome_sha256 &&
+  left.renderer_version === right.renderer_version &&
+  left.photo_layout_sha256 === right.photo_layout_sha256;
+
+// The design key of a packaged site, read from the same live inputs the
+// capture binds: the package hash, the chrome.json bytes, the build record's
+// renderer version, and the photo placement layout (each photos.json entry's
+// page, placement and target in file order — never file bytes or alt).
+// Unpackaged sites have no design key, and neither does a packaged site
+// without a build record yet (a network mid-build): with no renderer version
+// to key on, its pairs are always judged. A present but corrupt build record
+// still throws — that is a defect, not a state.
+export async function designKeyFor(
+  siteRoot: string,
+  siteId: string,
+): Promise<VarietyDesignKey | null> {
+  if (!hasSitePackage(siteRoot) || !existsSync(buildRecordPath(siteRoot))) return null;
+  const [packageHash, chromeSha256, record] = await Promise.all([
+    sitePackageHash(siteRoot),
+    hashFileBytes(path.join(siteRoot, "04-content", "chrome.json")),
+    parseBuildRecord(siteRoot),
+  ]);
+  const layout = loadPhotosFile(siteRoot, siteId).entries.map((entry) => ({
+    page: entry.page,
+    placement: entry.placement,
+    target: entry.target,
+  }));
+  return {
+    site_package_hash: packageHash,
+    chrome_sha256: chromeSha256,
+    renderer_version: record.renderer_version,
+    photo_layout_sha256: sha256(stableJsonForHash(layout)),
+  };
+}
+
+// variety-pair-carry: merge the worker-written verdicts with the carried
+// ones. A carried position takes the prior verdict verbatim — a verdict the
+// judge wrote for it is replaced (criterion 1) — positions outside both stay
+// absent for the gate's coverage check to catch. The emit order is the
+// carry file's lattice order (carried then judge, the order prep computed),
+// which is deterministic across writers; homepage_photos is never carried
+// and passes through verbatim.
+const mergeCarriedPairs = (
+  carry: VarietyCarry,
+  pairs: VarietyPair[],
+): VarietyPair[] => {
+  const carriedByPosition = new Map(carry.carried.map((pair) => [pairPositionKey(pair), pair]));
+  const writtenByPosition = new Map(pairs.map((pair) => [pairPositionKey(pair), pair]));
+  const latticeOrder = [...carry.carried, ...carry.judge].map((position) => latticePositionKey(position));
+  const merged: VarietyPair[] = [];
+  const emitted = new Set<string>();
+  for (const positionKey of latticeOrder) {
+    const pair = carriedByPosition.get(positionKey) ?? writtenByPosition.get(positionKey);
+    if (pair === undefined) continue;
+    merged.push(pair);
+    emitted.add(positionKey);
+  }
+  for (const pair of pairs) {
+    if (!emitted.has(pairPositionKey(pair))) merged.push(pair);
+  }
+  return merged;
+};
 
 export async function writeVarietyFindings(
   networkRoot: string,
@@ -1419,15 +1688,35 @@ export async function writeVarietyFindings(
 ): Promise<void> {
   // Check site coverage and group consistency before replacing the canonical file.
   parseVarietyFindings(findings);
+  const carry = parseVarietyCarry(networkRoot);
+  // Capture hashes are always stamped from the current manifests: carried
+  // verdicts were judged on an older capture, and the file must read fresh
+  // against the captures this round's evidence lives on
+  // (VARIETY_FINDINGS_STALE).
+  const captureManifestHashes: Record<string, string> = {};
+  for (const site of findings.sites) {
+    captureManifestHashes[site] = await hashFileBytes(
+      path.join(networkRoot, site, "08-review", "capture", "manifest.json"),
+    );
+  }
+  const mergedPairs = carry === null
+    ? findings.pairs
+    : mergeCarriedPairs(carry, findings.pairs);
+  const designKeys: Record<string, VarietyDesignKey> = carry === null
+    ? findings.design_keys ?? {}
+    : Object.fromEntries(
+        Object.entries(carry.design_keys).filter(([site]) => findings.sites.includes(site)),
+      );
   // Canonical top-level key order is part of the record contract; the
   // literal is written sorted so the file stays stable across writers.
   await writeJsonAtomic(
     varietyFindingsPath(networkRoot),
     {
       _schema_version: findings._schema_version,
-      capture_manifest_hashes: sortedRecord(findings.capture_manifest_hashes),
+      capture_manifest_hashes: sortedRecord(captureManifestHashes),
+      design_keys: sortedRecord(designKeys),
       homepage_photos: findings.homepage_photos,
-      pairs: findings.pairs,
+      pairs: mergedPairs,
       review_session_id: findings.review_session_id,
       sites: findings.sites,
     },

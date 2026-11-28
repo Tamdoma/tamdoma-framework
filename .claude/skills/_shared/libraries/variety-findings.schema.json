@@ -10,7 +10,8 @@
     "sites",
     "capture_manifest_hashes",
     "pairs",
-    "homepage_photos"
+    "homepage_photos",
+    "design_keys"
   ],
   "properties": {
     "homepage_photos": {
@@ -46,7 +47,21 @@
         }
       }
     },
-    "_schema_version": { "const": "1.1.0" },
+    "_schema_version": { "const": "1.2.0" },
+    "design_keys": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["site_package_hash", "chrome_sha256", "renderer_version", "photo_layout_sha256"],
+        "properties": {
+          "site_package_hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "chrome_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "renderer_version": { "type": "string", "minLength": 1 },
+          "photo_layout_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+        }
+      }
+    },
     "review_session_id": { "type": "string", "minLength": 1 },
     "sites": {
       "type": "array",
