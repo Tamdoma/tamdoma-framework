@@ -367,21 +367,42 @@ const retryConfig: NetworkConfig = {
 // the two transient ones exactly twice, with one configured wait between rounds.
 test("the smoke retries transient 5xx and thrown requests in a later round", async () => {
   const dist = await makeDist("retry-pass");
+  const routes = await expectedRoutes(dist);
   const [host500, throwing] = await selfCanonicalPages(dist, 2);
   const { fetch, seen } = serveDist(dist, {
     [host500]: (call) => (call === 1 ? { status: 500, html: "booting" } : undefined),
     [throwing]: (call) => (call === 1 ? "throw" : undefined),
   });
   const { sleep, waits } = recordingSleep();
-  const result = await checkUrlSmoke({ distPath: dist, origin: ORIGIN, config: retryConfig }, { fetch, sleep });
+  let completedRequests: number = 0;
+  const trackedFetch = (async (...args: Parameters<typeof fetch>): Promise<Response> => {
+    try {
+      return await fetch(...args);
+    } finally {
+      completedRequests += 1;
+    }
+  }) as typeof fetch;
+  const requestsAtBackoff: { completedBeforeWait: number; startedBeforeResume: string[] }[] = [];
+  const result = await checkUrlSmoke({ distPath: dist, origin: ORIGIN, config: retryConfig }, {
+    fetch: trackedFetch,
+    sleep: async (ms) => {
+      const completedBeforeWait = completedRequests;
+      await sleep(ms);
+      requestsAtBackoff.push({ completedBeforeWait, startedBeforeResume: [...seen].sort() });
+    },
+  });
   expect(result.skipped).toBe(false);
   const counts = countsByPath(seen);
   expect(counts.get(host500)).toBe(2);
   expect(counts.get(throwing)).toBe(2);
-  for (const route of await expectedRoutes(dist)) {
+  for (const route of routes) {
     if (route !== host500 && route !== throwing) expect(counts.get(route), `route ${route}`).toBe(1);
   }
   expect(waits).toEqual([7000]);
+  expect(requestsAtBackoff).toEqual([{
+    completedBeforeWait: routes.length,
+    startedBeforeResume: routes.map((route) => `${ORIGIN}${route}`).sort(),
+  }]);
 });
 
 // Criterion 4: a 500 in every round exhausts the rounds, then the halt names

@@ -282,10 +282,19 @@ test("liveness retries a transient 5xx through backoff until success", async () 
   const { pinned, calls } = statusPinned([500, 503, 200]);
   const { sleep, waits } = recordingSleep();
   const { doh } = dohOf(uniform({ addresses: ["203.0.113.1", "203.0.113.2"] }));
-  const result = await checkLiveness(input({ liveness_check_backoff_seconds: 7 }), { doh, pinned, sleep });
+  const callsAtBackoff: number[] = [];
+  const result = await checkLiveness(input({ liveness_check_backoff_seconds: 7 }), {
+    doh,
+    pinned,
+    sleep: async (ms) => {
+      await sleep(ms);
+      callsAtBackoff.push(calls.length);
+    },
+  });
   expect(result.livenessCheck.skipped).toBe(false);
   if (!result.livenessCheck.skipped) expect(result.livenessCheck.attempts).toBe(3);
   expect(waits).toEqual([7000, 7000]);
+  expect(callsAtBackoff).toEqual([1, 2]);
   expect(calls).toHaveLength(3);
 });
 
