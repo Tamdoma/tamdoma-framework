@@ -90,7 +90,10 @@ for (const rel of ['provider-observations.json', 'pool-observations.json', 'oper
     (chunk) => { stderr += chunk; }
   );
   if (code !== 0) throw new Error('build-pools exit ' + code + ': ' + stderr);
-  cpSync(join(FIXTURE_ROOT, '00-network', 'citations.json'), citationsPath);
+  // research-sourced-facts: the overwrite of the frozen 260-entry fixture
+  // citations.json is dropped — the file build-pools freezes from the fixture
+  // observations is the real input the facts step reads, and every fixture
+  // citation now carries a publisher.
   writeBoundOwnership(configPath, net00);
   await seedDrawnAboutTitles(configPath, net00);
 }
@@ -217,11 +220,13 @@ test('C2: --preview prints the error-page tokens found in each capture text', as
   rmSync(join(capturesDir, gone.url_sha256 + '.json'), { force: true });
 });
 
+// research-sourced-facts: this capture is the test's own seed — the dropped
+// citations.json overwrite no longer makes the URL the seeded citation whose
+// capture fit-helpers writes for other reasons.
 test('--preview prints error-page tokens from the capitalized EPA error title', async () => {
   const url = 'https://www.epa.gov/plumbing-note-site-1-1';
   const record = buildCaptureRecord({ url, final_url: url, status: 404, captured_at: NOW, html: '<title>Page Not Found | US EPA</title>' });
   const capturePath = join(capturesDir, record.url_sha256 + '.json');
-  const original = readFileSync(capturePath, 'utf8');
   writeFileSync(capturePath, stableJsonForHash(record as never), 'utf8');
   try {
     const previewOut = await runFacts(['--preview', '--network-config', configPath, '--output-dir', net00, '--out', factsInputPath]);
@@ -229,22 +234,26 @@ test('--preview prints error-page tokens from the capitalized EPA error title', 
     const listed = (JSON.parse(readFileSync(factsInputPath, 'utf8')) as { captures: Array<{ url: string; error_page_tokens: string[] }> }).captures;
     expect(listed.find((entry) => entry.url === url)?.error_page_tokens).toEqual(['not found', 'page not found']);
   } finally {
-    writeFileSync(capturePath, original, 'utf8');
+    rmSync(capturePath, { force: true });
   }
 });
 
-test('a fact credits the citation publisher before the capture publisher, then the hostname', async () => {
+// research-sourced-facts criterion 2: the hostname fallback is deleted.
+// A fact whose source has neither a citation nor a capture publisher halts
+// TOPIC_FACTS_INVALID naming the page, the URL and the --capture remedy, and
+// writes no file; with either name the frozen fact carries it.
+test('a fact credits the citation publisher before the capture publisher, and an unnamed source halts naming page, URL and remedy', async () => {
   const citationUrl = sourceUrl(0);
-  const original = readFileSync(citationsPath, 'utf8');
-  const citationsDoc = JSON.parse(original) as { citations: Array<{ url: string; publisher?: string }> };
+  const citationsDoc = JSON.parse(readFileSync(citationsPath, 'utf8')) as { citations: Array<{ url: string; publisher?: string }> };
   const citationEntry = citationsDoc.citations.find((citation) => citation.url === citationUrl);
   expect(citationEntry, 'the fixture names a usable citation').toBeTruthy();
-  citationEntry!.publisher = 'Citation House';
-  writeFileSync(citationsPath, JSON.stringify(citationsDoc, null, 2) + '\n');
+  expect(citationEntry!.publisher, 'fixture citations carry publishers').toBeTruthy();
   writeCapture(citationUrl, 'Citation House guidance sentence. ' + 'More plumbing guidance text. '.repeat(40), 'Capture House');
   const searchUrl = 'https://unnamed.example/search-result';
   const searchExcerpt = 'Search source guidance sentence.';
-  writeCapture(searchUrl, searchExcerpt + ' ' + 'Search source detail text. '.repeat(40));
+  writeCapture(searchUrl, searchExcerpt + ' ' + 'Search source detail text. '.repeat(40), 'Example Press Office');
+  const unnamedUrl = 'https://nameless.example/search-result';
+  writeCapture(unnamedUrl, searchExcerpt + ' ' + 'Unnamed source detail text. '.repeat(40));
   try {
     writeJudgments(defaultJudgments().map((page, index) => {
       if (index === 0) {
@@ -261,13 +270,34 @@ test('a fact credits the citation publisher before the capture publisher, then t
     const file = JSON.parse(readFileSync(factsPath, 'utf8')) as FactsFile;
     const citationFact = file.pages[0].facts.find((fact) => (fact as { source_url: string }).source_url === citationUrl) as { publisher: string };
     const searchFact = file.pages[1].facts.find((fact) => (fact as { source_url: string }).source_url === searchUrl) as { publisher: string };
-    expect(citationFact.publisher, 'the citation publisher wins over the capture publisher').toBe('Citation House');
-    expect(searchFact.publisher, 'an unnamed source falls back to the final-url hostname').toBe('unnamed.example');
+    expect(citationFact.publisher, 'the citation publisher wins over the capture publisher').toBe(citationEntry!.publisher);
+    expect(searchFact.publisher, 'a capture-only source carries the capture publisher').toBe('Example Press Office');
+
+    // The halt leg: a fact whose source carries neither a citation publisher
+    // nor a capture publisher refuses the freeze naming the page, the URL and
+    // the --capture remedy, and writes no file and no hostname.
+    const unnamedCapturePath = join(capturesDir, captureFileName(unnamedUrl));
+    const unnamedRecord = JSON.parse(readFileSync(unnamedCapturePath, 'utf8')) as CaptureRecord;
+    delete unnamedRecord.publisher;
+    writeFileSync(unnamedCapturePath, stableJsonForHash(unnamedRecord as never), 'utf8');
+    writeJudgments(defaultJudgments().map((page, index) =>
+      index === 0 ? { ...page, facts: [{ excerpt: searchExcerpt, source_url: unnamedUrl }] } : page
+    ));
+    rmSync(factsPath, { force: true });
+    const halted = await runFacts(['--freeze', '--network-config', configPath, '--output-dir', net00, '--judgments', judgmentsPath, '--now', NOW]);
+    expect(halted.code, 'an unnamed source must refuse the freeze').toBe(1);
+    expect(halted.stderr).toContain('TOPIC_FACTS_INVALID');
+    const key = factsInput.topic_pages[0].site_id + '/' + factsInput.topic_pages[0].slug;
+    expect(halted.stderr).toContain(key);
+    expect(halted.stderr).toContain(unnamedUrl);
+    expect(halted.stderr).toContain('--capture --url ' + unnamedUrl + ' --publisher <name>');
+    expect(existsSync(factsPath), 'a refused freeze writes nothing').toBe(false);
+    expect(halted.stderr, 'no host is written as a publisher').not.toContain('nameless.example"');
   } finally {
-    writeFileSync(citationsPath, original);
     writeJudgments(defaultJudgments());
     writeCapture(citationUrl, answeringExcerpt + ' ' + 'General plumbing guidance text. '.repeat(60));
     rmSync(join(capturesDir, captureFileName(searchUrl)), { force: true });
+    rmSync(join(capturesDir, captureFileName(unnamedUrl)), { force: true });
     rmSync(factsPath, { force: true });
   }
 });
@@ -360,6 +390,92 @@ test('C5: a targeted-search source freezes into topic-facts.json without enterin
   const fit = await dilutorFitMain(['--check', '--network-config', configPath, '--output-dir', net00, '--pages', 'plan'], () => undefined, () => undefined);
   expect(fit).toBe(0);
 });
+
+// research-sourced-facts criterion 3: comparison joins the topic-fact page
+// kinds. Over the committed fixture network inputs a drawn comparison page
+// appears in --preview topic_pages, stripping its judgment entry halts
+// TOPIC_FACTS_UNCOVERED, and the committed judgments freeze comparison facts
+// into topic-facts.json.
+test('comparison pages preview, halt uncovered when unjudged, and freeze with facts', async () => {
+  const compRoot = mkdtempSync(join(tmpdir(), 'topic-facts-comparison-'));
+  try {
+    const compControl = join(compRoot, 'control');
+    const compNet00 = join(compRoot, '00-network');
+    cpSync(join(FIXTURE_ROOT, 'control'), compControl, { recursive: true });
+    for (const rel of ['provider-observations.json', 'pool-observations.json', 'operator-ranking.json', 'topic-facts-judgments.json']) {
+      cpSync(join(FIXTURE_ROOT, '00-network', rel), join(compNet00, rel));
+    }
+    cpSync(join(FIXTURE_ROOT, '00-network', 'captures'), join(compNet00, 'captures'), { recursive: true });
+    const compConfig = join(compControl, 'satellite-network-config.json');
+    const providers = buildProviders(
+      JSON.parse(readFileSync(join(compNet00, 'provider-observations.json'), 'utf8')),
+      JSON.parse(readFileSync(compConfig, 'utf8')),
+      { minProviders: 8, operatorRanking: JSON.parse(readFileSync(join(compNet00, 'operator-ranking.json'), 'utf8')) }
+    );
+    writeFileSync(join(compNet00, 'providers.json'), stableJsonForHash(providers as never), 'utf8');
+    {
+      let buildErr = '';
+      const built = await buildPoolsMain(
+        ['--network-config', compConfig, '--observations', join(compNet00, 'pool-observations.json'), '--output-dir', compNet00],
+        () => undefined,
+        (chunk) => { buildErr += chunk; }
+      );
+      if (built !== 0) throw new Error('comparison sandbox build-pools exit ' + built + ': ' + buildErr);
+    }
+    writeBoundOwnership(compConfig, compNet00);
+    await seedDrawnAboutTitles(compConfig, compNet00);
+    await writeEligibility(compConfig, compNet00, join(compControl, 'ledger.json'), NOW);
+
+    const compFactsInputPath = join(compRoot, 'facts-input.json');
+    const preview = await runFacts(['--preview', '--network-config', compConfig, '--output-dir', compNet00, '--out', compFactsInputPath]);
+    expect(preview.code, 'comparison sandbox preview: ' + preview.stderr).toBe(0);
+    const compInput = JSON.parse(readFileSync(compFactsInputPath, 'utf8')) as {
+      topic_pages: Array<{ site_id: string; slug: string; page_kind: string; display_title: string }>;
+    };
+    const comparisonPages = compInput.topic_pages.filter((page) => page.page_kind === 'comparison');
+    expect(
+      comparisonPages.map((page) => page.site_id + '/' + page.slug).sort(),
+      'drawn comparison pages appear in --preview topic_pages'
+    ).toEqual(['site-2/acoustic-vs-infrared-leak-detection', 'site-2/standard-vs-high-efficiency-heaters']);
+
+    const compJudgmentsPath = join(compNet00, 'topic-facts-judgments.json');
+    const committed = JSON.parse(readFileSync(compJudgmentsPath, 'utf8')) as FactsJudgmentDoc;
+    const stripped = {
+      pages: committed.pages.filter((page) => !comparisonPages.some((cp) => cp.site_id === page.site_id && cp.slug === page.slug))
+    };
+    writeFileSync(compJudgmentsPath, JSON.stringify(stripped, null, 2) + '\n');
+    const compFactsPath = join(compNet00, 'topic-facts.json');
+    rmSync(compFactsPath, { force: true });
+    const uncovered = await runFacts(['--freeze', '--network-config', compConfig, '--output-dir', compNet00, '--judgments', compJudgmentsPath, '--now', NOW]);
+    expect(uncovered.code, 'an unjudged comparison page must refuse the freeze').toBe(1);
+    expect(uncovered.stderr).toContain('TOPIC_FACTS_UNCOVERED');
+    for (const page of comparisonPages) {
+      expect(uncovered.stderr).toContain(page.site_id + '/' + page.slug);
+      expect(uncovered.stderr).toContain(page.display_title);
+    }
+    expect(existsSync(compFactsPath), 'a refused freeze writes nothing').toBe(false);
+
+    writeFileSync(compJudgmentsPath, JSON.stringify(committed, null, 2) + '\n');
+    const frozen = await runFacts(['--freeze', '--network-config', compConfig, '--output-dir', compNet00, '--judgments', compJudgmentsPath, '--now', NOW]);
+    expect(frozen.code, 'the committed judgments freeze: ' + frozen.stderr).toBe(0);
+    const file = JSON.parse(readFileSync(compFactsPath, 'utf8')) as FactsFile;
+    const frozenComparisons = file.pages.filter((page) => comparisonPages.some((cp) => cp.site_id === page.site_id && cp.slug === page.slug));
+    expect(frozenComparisons.length, 'both comparison pages freeze').toBe(2);
+    for (const page of frozenComparisons) {
+      expect(page.page_kind).toBe('comparison');
+      expect(page.facts.length, page.slug + ' carries facts').toBeGreaterThan(0);
+      for (const fact of page.facts) {
+        expect((fact as { publisher: string }).publisher, 'every frozen fact carries a publisher').toBeTruthy();
+      }
+    }
+  } finally {
+    rmSync(compRoot, { recursive: true, force: true });
+  }
+});
+
+interface FactsJudgmentDoc {
+  pages: Array<{ site_id: string; slug: string; facts: Array<{ excerpt: string; source_url: string }> }>;
+}
 
 test('captures directory names one file per captured URL', () => {
   expect(readdirSync(capturesDir).length).toBeGreaterThan(0);

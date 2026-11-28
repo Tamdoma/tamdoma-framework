@@ -314,6 +314,36 @@ describe("negative cases (plan C7)", () => {
     }, { code: "POOLS_SCHEMA_INVALID", matches: [/pool-observations schema/] });
   });
 
+  // research-sourced-facts criterion 1: publisher is required and nonblank —
+  // the missing-name case the #921 recurrence pinned fail-first.
+  test("citation without publisher halts POOLS_SCHEMA_INVALID", async () => {
+    await expectHalt((doc) => {
+      delete (doc.citations[0] as Record<string, unknown>).publisher;
+    }, { code: "POOLS_SCHEMA_INVALID", matches: [/pool-observations schema/] });
+  });
+
+  test("citation with a blank publisher halts POOLS_SCHEMA_INVALID", async () => {
+    await expectHalt((doc) => {
+      doc.citations[0].publisher = "";
+    }, { code: "POOLS_SCHEMA_INVALID", matches: [/pool-observations schema/] });
+  });
+
+  test("a citation with a publisher freezes citations.json carrying that name", async () => {
+    const dir = tempDir();
+    try {
+      const result = await runBuild(validObs(), validConfig(), dir);
+      expect(result.code, result.stderr).toBe(0);
+      const frozen = readJson<{ citations: Array<{ url: string; publisher?: string }> }>(join(outputDir(dir), "citations.json"));
+      const obs = validObs();
+      for (const citation of obs.citations) {
+        const entry = frozen.citations.find((frozenCitation) => frozenCitation.url === citation.url);
+        expect(entry?.publisher, 'frozen citation carries the observed publisher').toBe(citation.publisher);
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   test("slug pool below need names kind plus have plus need", async () => {
     await expectHalt((doc) => {
       doc.slug_pools = doc.slug_pools.filter((entry) => !(entry.page_kind === "service" && entry.route_key === "family_owned"));
@@ -670,6 +700,7 @@ describe("probe-gated citation rejection (plan D2/D3/D4)", () => {
       doc.citations.push({
         url: "https://gone.example.com/guide",
         title: "Local guide",
+        publisher: "Example Guide Desk",
         source_url: "https://gone.example.com/guide",
         observed_at: "2026-09-26",
         probe: probeFor(404, "https://gone.example.com/guide", "404 Not Found")
@@ -732,6 +763,7 @@ describe("probe-gated citation rejection (plan D2/D3/D4)", () => {
       doc.citations.push({
         url: "https://walled.example.com/research",
         title: "Plumbing research",
+        publisher: "Example Research Desk",
         source_url: "https://walled.example.com/research",
         observed_at: "2026-09-26",
         probe: probeFor(200, "https://walled.example.com/research", "Checking Your Browser - reCAPTCHA")
@@ -753,6 +785,7 @@ describe("probe-gated citation rejection (plan D2/D3/D4)", () => {
       doc.citations.push({
         url: "https://google.example.com/recaptcha-browser-guide",
         title: "reCAPTCHA docs",
+        publisher: "Example Browser Guide Desk",
         source_url: "https://google.example.com/recaptcha-browser-guide",
         observed_at: "2026-09-26",
         probe: probeFor(200, "https://google.example.com/recaptcha-browser-guide", "Browser compatibility guide | reCAPTCHA")

@@ -419,6 +419,34 @@
           "source_url": "https://www.phccweb.org/plumbing-note-site-1-6"
         }
       ]
+    },
+    {
+      "site_id": "site-2",
+      "slug": "standard-vs-high-efficiency-heaters",
+      "facts": [
+        {
+          "excerpt": "A standard gas storage water heater carries a uniform energy factor near 0.6, so about forty cents of every fuel dollar leaves through the vent and standby losses.",
+          "source_url": "https://www.energy.gov/plumbing-note-heater-comparison"
+        },
+        {
+          "excerpt": "High efficiency condensing units reach uniform energy factors of 0.9 or higher by drawing extra heat from the exhaust before it vents.",
+          "source_url": "https://www.energy.gov/plumbing-note-heater-comparison"
+        }
+      ]
+    },
+    {
+      "site_id": "site-2",
+      "slug": "acoustic-vs-infrared-leak-detection",
+      "facts": [
+        {
+          "excerpt": "Acoustic detection listens for the hiss of escaping water through amplified ground microphones, and it pinpoints pressurized line leaks well when the pipe path is known.",
+          "source_url": "https://www.epa.gov/plumbing-note-leak-detection-comparison"
+        },
+        {
+          "excerpt": "Infrared scanning reads surface temperature differences, so it maps radiant-loop and hot-water leaks behind walls without exact pipe locations but cannot confirm pressure loss.",
+          "source_url": "https://www.epa.gov/plumbing-note-leak-detection-comparison"
+        }
+      ]
     }
   ]
 }

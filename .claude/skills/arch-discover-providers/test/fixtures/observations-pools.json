@@ -990,7 +990,8 @@
         "final_url": "https://water.example.com/conservation",
         "fetched_title": "Water conservation guide",
         "probed_at": "2026-09-26"
-      }
+      },
+      "publisher": "Office of Water"
     }
   ]
 }

@@ -357,6 +357,45 @@ test('a recorded network with undersized frozen pools passes --check on citation
   expect(result.stderr).not.toContain('POOL_DRAWS_FAILED');
 });
 
+// research-sourced-facts criterion 1's compatibility fence: recorded-network
+// frozen citations files written before the publisher requirement still load
+// and pass the recorded check — the facts binding never consults the
+// publisher field, so stripping publishers from the frozen file must not
+// stale or refuse anything.
+test('a recorded network whose frozen citations carry no publishers passes --check and topic-facts --check', async () => {
+  stage();
+  expect((await buildPools()).code).toBe(0);
+  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
+  writeBoundOwnership(configPath, net00);
+  await seedDrawnAboutTitles(configPath, net00);
+  await writeAllEligible(configPath, net00, ledgerPath, NOW);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  await writeAllEligible(configPath, net00, ledgerPath, NOW, 'recorded');
+
+  // Strip every publisher before seeding the final evidence, so the binding
+  // hashes cover the publisherless file exactly as an old recorded network's
+  // frozen citations.json would sit on disk.
+  const citationsPath = join(net00, 'citations.json');
+  const frozen = JSON.parse(readFileSync(citationsPath, 'utf8')) as { citations: Array<Record<string, unknown>> };
+  for (const citation of frozen.citations) delete citation.publisher;
+  writeFileSync(citationsPath, stableJsonForHash(frozen as never), 'utf8');
+  await writeAllEligible(configPath, net00, ledgerPath, NOW, 'recorded');
+
+  const result = await checkPools('recorded');
+  expect(result.code, 'a publisherless frozen citations.json must still pass the recorded check: ' + result.stderr + result.stdout).toBe(0);
+  expect(result.stdout).toContain('OK');
+
+  let factsOut = '';
+  let factsErr = '';
+  const factsCode = await topicFactsMain(
+    ['--check', '--network-config', configPath, '--output-dir', net00, '--pages', 'recorded'],
+    (chunk) => { factsOut += chunk; },
+    (chunk) => { factsErr += chunk; }
+  );
+  expect(factsCode, 'topic-facts --check must pass over publisherless citations: ' + factsErr + factsOut).toBe(0);
+  expect(factsOut).toContain('OK');
+});
+
 // recorded-citation-refresh criterion 2+4: build on a recorded network
 // appends accepted new citations deduped case-insensitively against the
 // frozen file, writes citations.json and nothing else, and the follow-up
