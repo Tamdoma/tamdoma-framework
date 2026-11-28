@@ -85,6 +85,32 @@ export async function runAcceptance(input: RunAcceptanceInput): Promise<RunAccep
     steps.push({ step, ok, detail: redact(detail).slice(0, 400) });
     if (!ok) throw new CodedError("ACCEPTANCE_FAILED", step + ": " + redact(detail.slice(0, 400)));
   };
+  const undos: Array<{ label: string; undo: () => Promise<void> }> = [];
+  const registerUndo = (label: string, undo: () => Promise<void>): void => {
+    undos.push({ label, undo });
+  };
+  const dischargeUndo = (label: string): void => {
+    const index: number = undos.findIndex((entry): boolean => entry.label === label);
+    if (index >= 0) undos.splice(index, 1);
+  };
+  const runUndos = async (): Promise<Array<{ label: string; error: string }>> => {
+    const failures: Array<{ label: string; error: string }> = [];
+    while (undos.length > 0) {
+      const entry: { label: string; undo: () => Promise<void> } = undos.pop() as { label: string; undo: () => Promise<void> };
+      try {
+        await entry.undo();
+      } catch (error: unknown) {
+        failures.push({ label: entry.label, error: error instanceof Error ? error.message : String(error) });
+      }
+    }
+    return failures;
+  };
+  const wrapUndoFailures = (error: unknown, failures: Array<{ label: string; error: string }>): unknown => {
+    if (failures.length > 0 && typeof error === "object" && error !== null) {
+      (error as Record<string, unknown>)["undo"] = failures.map((f): string => "undo " + f.label + ": " + f.error).join("; ");
+    }
+    return error;
+  };
   const listEnv = await fetchJson(base + "/_emdash/api/content/pages?limit=100", { headers: auth }, "list pages");
   const listData = dataOf(listEnv, "list pages");
   const items: unknown = listData["items"];
@@ -121,221 +147,279 @@ export async function runAcceptance(input: RunAcceptanceInput): Promise<RunAccep
     if (typeof next !== "string" || next === "") throw new CodedError("ACCEPTANCE_FAILED", label + " has no _rev");
     return next;
   };
-  const first = await getEntry();
-  const blocks: unknown = first.data["blocks"];
-  if (!Array.isArray(blocks) || blocks.length === 0) throw new CodedError("ACCEPTANCE_FAILED", "entry has no blocks");
-  let blockKey = "";
-  let blockField = "";
-  let blockOld = "";
-  for (const b of blocks) {
-    if (!isRecord(b) || typeof b["_key"] !== "string") continue;
-    for (const k of Object.keys(b)) {
-      if (k === "_key" || k === "_type") continue;
-      const v: unknown = b[k];
-      if (typeof v === "string" && v !== "" && blockKey === "") {
-        blockKey = b["_key"] as string;
-        blockField = k;
-        blockOld = v;
+  try {
+    const first = await getEntry();
+    const blocks: unknown = first.data["blocks"];
+    if (!Array.isArray(blocks) || blocks.length === 0) throw new CodedError("ACCEPTANCE_FAILED", "entry has no blocks");
+    let blockKey = "";
+    let blockField = "";
+    let blockOld = "";
+    for (const b of blocks) {
+      if (!isRecord(b) || typeof b["_key"] !== "string") continue;
+      for (const k of Object.keys(b)) {
+        if (k === "_key" || k === "_type") continue;
+        const v: unknown = b[k];
+        if (typeof v === "string" && v !== "" && blockKey === "") {
+          blockKey = b["_key"] as string;
+          blockField = k;
+          blockOld = v;
+        }
       }
     }
-  }
-  if (blockKey === "") throw new CodedError("ACCEPTANCE_FAILED", "no editable block string");
-  const stamp: string = String(Date.now() % 1000000);
-  const markerBlock: string = "ACC-BLOCK-" + stamp;
-  const draftData: Record<string, unknown> = JSON.parse(JSON.stringify(first.data)) as Record<string, unknown>;
-  const draftBlocks = draftData["blocks"] as unknown[];
-  for (const b of draftBlocks) {
-    if (isRecord(b) && b["_key"] === blockKey) (b as Record<string, unknown>)[blockField] = markerBlock;
-  }
-  const draftRev: string = await putEntry(draftData, first.rev, "block edit put");
-  const pub1 = await publishRevision(ref.collection, ref.id, draftRev, base);
-  const proof1 = await proveServedPage(pageUrl, { present: [markerBlock], absent: [] }, 10000);
-  mark("block-edit", proof1.ok, proof1.ok ? "block visible" : "block not served");
-  const revertData1: Record<string, unknown> = JSON.parse(JSON.stringify(draftData)) as Record<string, unknown>;
-  const revertBlocks1 = revertData1["blocks"] as unknown[];
-  for (const b of revertBlocks1) {
-    if (isRecord(b) && b["_key"] === blockKey) (b as Record<string, unknown>)[blockField] = blockOld;
-  }
-  const revertRev1: string = await putEntry(revertData1, pub1.rev, "block revert put");
-  await publishRevision(ref.collection, ref.id, revertRev1, base);
-  const proof1b = await proveServedPage(pageUrl, { present: [blockOld], absent: [markerBlock] }, 10000);
-  mark("block-revert", proof1b.ok, proof1b.ok ? "block reverted" : "block revert not served");
-  const draftSlug: string = "acc-draft-" + stamp;
-  const draftMarker: string = "ACC-DRAFT-" + stamp;
-  const tmpData: Record<string, unknown> = JSON.parse(JSON.stringify(first.data)) as Record<string, unknown>;
-  for (const b of (tmpData["blocks"] as unknown[])) {
-    if (isRecord(b) && b["_key"] === blockKey) (b as Record<string, unknown>)[blockField] = draftMarker;
-  }
-  const tmpEnv = await fetchJson(base + "/_emdash/api/content/pages", { method: "POST", headers: writeHeaders, body: JSON.stringify({ data: tmpData, slug: draftSlug }) }, "draft create");
-  const tmpDataOut = dataOf(tmpEnv, "draft create");
-  const tmpItem: unknown = tmpDataOut["item"];
-  const tmpRev0: unknown = tmpDataOut["_rev"];
-  if (!isRecord(tmpItem) || typeof tmpItem["id"] !== "string" || typeof tmpRev0 !== "string") throw new CodedError("ACCEPTANCE_FAILED", "draft create has no id/_rev");
-  const tmpId: string = tmpItem["id"] as string;
-  const tmpUrl: string = base + "/" + draftSlug;
-  const tmpAnon: string = await (await fetch(tmpUrl)).text().catch(() => "");
-  mark("hidden-draft", !tmpAnon.includes(draftMarker), tmpAnon.includes(draftMarker) ? "draft leaked" : "draft hidden");
-  const tmpPub = await publishRevision("pages", tmpId, tmpRev0, base);
-  void tmpPub;
-  const tmpProof = await proveServedPage(tmpUrl, { present: [draftMarker], absent: [] }, 10000);
-  mark("draft-publish", tmpProof.ok, tmpProof.ok ? "draft published" : "draft not served");
-  await fetch(base + "/_emdash/api/content/pages/" + tmpId, { method: "DELETE", headers: auth }).catch(() => null);
-  const tmpGone: string = await (await fetch(tmpUrl)).text().catch(() => "");
-  mark("draft-delete", !tmpGone.includes(draftMarker), tmpGone.includes(draftMarker) ? "draft still served" : "draft deleted");
-  const second = await getEntry();
-  const secondBlocks = second.data["blocks"] as unknown[];
-  const template: unknown = secondBlocks[0];
-  if (!isRecord(template)) throw new CodedError("ACCEPTANCE_FAILED", "no block template");
-  const markerAdd: string = "ACC-ADD-" + stamp;
-  const added: Record<string, unknown> = JSON.parse(JSON.stringify(template)) as Record<string, unknown>;
-  added["_key"] = "acc-" + stamp;
-  for (const k of Object.keys(added)) {
-    if (k !== "_key" && k !== "_type" && typeof added[k] === "string") {
-      added[k] = markerAdd;
-      break;
+    if (blockKey === "") throw new CodedError("ACCEPTANCE_FAILED", "no editable block string");
+    const stamp: string = String(Date.now() % 1000000);
+    const markerBlock: string = "ACC-BLOCK-" + stamp;
+    const draftData: Record<string, unknown> = JSON.parse(JSON.stringify(first.data)) as Record<string, unknown>;
+    const draftBlocks = draftData["blocks"] as unknown[];
+    for (const b of draftBlocks) {
+      if (isRecord(b) && b["_key"] === blockKey) (b as Record<string, unknown>)[blockField] = markerBlock;
     }
-  }
-  const addData: Record<string, unknown> = JSON.parse(JSON.stringify(second.data)) as Record<string, unknown>;
-  (addData["blocks"] as unknown[]).push(added);
-  const addRev: string = await putEntry(addData, second.rev, "add put");
-  const pubAdd = await publishRevision(ref.collection, ref.id, addRev, base);
-  const proofAdd = await proveServedPage(pageUrl, { present: [markerAdd], absent: [] }, 10000);
-  mark("add-block", proofAdd.ok, proofAdd.ok ? "added visible" : "added not served");
-  const unAddData: Record<string, unknown> = JSON.parse(JSON.stringify(addData)) as Record<string, unknown>;
-  unAddData["blocks"] = (unAddData["blocks"] as unknown[]).filter((b: unknown): boolean => !(isRecord(b) && b["_key"] === "acc-" + stamp));
-  const unAddRev: string = await putEntry(unAddData, pubAdd.rev, "add revert put");
-  await publishRevision(ref.collection, ref.id, unAddRev, base);
-  const proofAddB = await proveServedPage(pageUrl, { present: [], absent: [markerAdd] }, 10000);
-  mark("add-revert", proofAddB.ok, proofAddB.ok ? "add reverted" : "add revert not served");
-  const pngBase64: string = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
-  const pngBytes: Uint8Array = Uint8Array.from(atob(pngBase64), (c): number => c.charCodeAt(0));
-  const form = new FormData();
-  form.append("file", new Blob([pngBytes as unknown as BlobPart], { type: "image/png" }), "acc-" + stamp + ".png");
-  const upEnv = await fetchJson(base + "/_emdash/api/media", { method: "POST", headers: { Authorization: "Bearer " + token, "X-EmDash-Request": "1" }, body: form }, "media upload");
-  const upData = dataOf(upEnv, "media upload");
-  const upItem: unknown = upData["item"];
-  if (!isRecord(upItem) || typeof upItem["id"] !== "string") throw new CodedError("ACCEPTANCE_FAILED", "media upload has no id");
-  const mediaId: string = upItem["id"] as string;
-  const third = await getEntry();
-  const imgData: Record<string, unknown> = JSON.parse(JSON.stringify(third.data)) as Record<string, unknown>;
-  let imgBlock: string | null = null;
-  let imgField: string | null = null;
-  let imgIndex = -1;
-  let imgMediaKey: string | null = null;
-  let imgAltKey: string | null = null;
-  let imgOldMedia: Record<string, unknown> | null = null;
-  let imgOldAlt: string | null = null;
-  const imgBlocks = imgData["blocks"] as unknown[];
-  for (const b of imgBlocks) {
-    if (!isRecord(b) || typeof b["_key"] !== "string") continue;
-    for (const k of Object.keys(b)) {
-      const v: unknown = b[k];
-      if (Array.isArray(v)) {
-        for (let i = 0; i < v.length; i++) {
-          const el: unknown = v[i];
-          if (!isRecord(el)) continue;
-          for (const mk of Object.keys(el)) {
-            const mv: unknown = el[mk];
-            if (isRecord(mv) && typeof mv["id"] === "string") {
-              imgBlock = b["_key"] as string;
-              imgField = k;
-              imgIndex = i;
-              imgMediaKey = mk;
-              imgOldMedia = JSON.parse(JSON.stringify(mv)) as Record<string, unknown>;
-              const altKeys: string[] = Object.keys(el).filter((ak): boolean => ak.toLowerCase().includes("alt"));
-              if (altKeys.length > 0 && typeof el[altKeys[0] as string] === "string") {
-                imgAltKey = altKeys[0] as string;
-                imgOldAlt = el[imgAltKey] as string;
-              }
-              break;
-            }
-          }
-          if (imgBlock !== null) break;
-        }
-      } else if (isRecord(v) && typeof v["id"] === "string") {
-        imgBlock = b["_key"] as string;
-        imgField = k;
-        imgIndex = -1;
-        imgMediaKey = null;
-        imgOldMedia = JSON.parse(JSON.stringify(v)) as Record<string, unknown>;
+    const draftRev: string = await putEntry(draftData, first.rev, "block edit put");
+    registerUndo("block-edit", async (): Promise<void> => {
+      const undoData: Record<string, unknown> = JSON.parse(JSON.stringify(draftData)) as Record<string, unknown>;
+      for (const b of undoData["blocks"] as unknown[]) {
+        if (isRecord(b) && b["_key"] === blockKey) (b as Record<string, unknown>)[blockField] = blockOld;
+      }
+      const fresh = await getEntry();
+      const undoRev: string = await putEntry(undoData, fresh.rev, "block-edit undo put");
+      await publishRevision(ref.collection, ref.id, undoRev, base);
+    });
+    const pub1 = await publishRevision(ref.collection, ref.id, draftRev, base);
+    const proof1 = await proveServedPage(pageUrl, { present: [markerBlock], absent: [] }, 10000);
+    mark("block-edit", proof1.ok, proof1.ok ? "block visible" : "block not served");
+    const revertData1: Record<string, unknown> = JSON.parse(JSON.stringify(draftData)) as Record<string, unknown>;
+    const revertBlocks1 = revertData1["blocks"] as unknown[];
+    for (const b of revertBlocks1) {
+      if (isRecord(b) && b["_key"] === blockKey) (b as Record<string, unknown>)[blockField] = blockOld;
+    }
+    const revertRev1: string = await putEntry(revertData1, pub1.rev, "block revert put");
+    await publishRevision(ref.collection, ref.id, revertRev1, base);
+    dischargeUndo("block-edit");
+    const proof1b = await proveServedPage(pageUrl, { present: [blockOld], absent: [markerBlock] }, 10000);
+    mark("block-revert", proof1b.ok, proof1b.ok ? "block reverted" : "block revert not served");
+    const draftSlug: string = "acc-draft-" + stamp;
+    const draftMarker: string = "ACC-DRAFT-" + stamp;
+    const tmpData: Record<string, unknown> = JSON.parse(JSON.stringify(first.data)) as Record<string, unknown>;
+    for (const b of (tmpData["blocks"] as unknown[])) {
+      if (isRecord(b) && b["_key"] === blockKey) (b as Record<string, unknown>)[blockField] = draftMarker;
+    }
+    const tmpEnv = await fetchJson(base + "/_emdash/api/content/pages", { method: "POST", headers: writeHeaders, body: JSON.stringify({ data: tmpData, slug: draftSlug }) }, "draft create");
+    const tmpDataOut = dataOf(tmpEnv, "draft create");
+    const tmpItem: unknown = tmpDataOut["item"];
+    const tmpRev0: unknown = tmpDataOut["_rev"];
+    if (!isRecord(tmpItem) || typeof tmpItem["id"] !== "string" || typeof tmpRev0 !== "string") throw new CodedError("ACCEPTANCE_FAILED", "draft create has no id/_rev");
+    const tmpId: string = tmpItem["id"] as string;
+    const tmpUrl: string = base + "/" + draftSlug;
+    const tmpAnon: string = await (await fetch(tmpUrl)).text().catch(() => "");
+    mark("hidden-draft", !tmpAnon.includes(draftMarker), tmpAnon.includes(draftMarker) ? "draft leaked" : "draft hidden");
+    const tmpPub = await publishRevision("pages", tmpId, tmpRev0, base);
+    void tmpPub;
+    const tmpProof = await proveServedPage(tmpUrl, { present: [draftMarker], absent: [] }, 10000);
+    mark("draft-publish", tmpProof.ok, tmpProof.ok ? "draft published" : "draft not served");
+    await fetch(base + "/_emdash/api/content/pages/" + tmpId, { method: "DELETE", headers: auth }).catch(() => null);
+    const tmpGone: string = await (await fetch(tmpUrl)).text().catch(() => "");
+    mark("draft-delete", !tmpGone.includes(draftMarker), tmpGone.includes(draftMarker) ? "draft still served" : "draft deleted");
+    const second = await getEntry();
+    const secondBlocks = second.data["blocks"] as unknown[];
+    const template: unknown = secondBlocks[0];
+    if (!isRecord(template)) throw new CodedError("ACCEPTANCE_FAILED", "no block template");
+    const markerAdd: string = "ACC-ADD-" + stamp;
+    const added: Record<string, unknown> = JSON.parse(JSON.stringify(template)) as Record<string, unknown>;
+    added["_key"] = "acc-" + stamp;
+    for (const k of Object.keys(added)) {
+      if (k !== "_key" && k !== "_type" && typeof added[k] === "string") {
+        added[k] = markerAdd;
         break;
+      }
+    }
+    const addData: Record<string, unknown> = JSON.parse(JSON.stringify(second.data)) as Record<string, unknown>;
+    (addData["blocks"] as unknown[]).push(added);
+    const addRev: string = await putEntry(addData, second.rev, "add put");
+    registerUndo("add-block", async (): Promise<void> => {
+      const fresh = await getEntry();
+      const undoData: Record<string, unknown> = JSON.parse(JSON.stringify(fresh.data)) as Record<string, unknown>;
+      undoData["blocks"] = (undoData["blocks"] as unknown[]).filter((b: unknown): boolean => !(isRecord(b) && b["_key"] === "acc-" + stamp));
+      const undoRev: string = await putEntry(undoData, fresh.rev, "add-block undo put");
+      await publishRevision(ref.collection, ref.id, undoRev, base);
+    });
+    const pubAdd = await publishRevision(ref.collection, ref.id, addRev, base);
+    const proofAdd = await proveServedPage(pageUrl, { present: [markerAdd], absent: [] }, 10000);
+    mark("add-block", proofAdd.ok, proofAdd.ok ? "added visible" : "added not served");
+    const unAddData: Record<string, unknown> = JSON.parse(JSON.stringify(addData)) as Record<string, unknown>;
+    unAddData["blocks"] = (unAddData["blocks"] as unknown[]).filter((b: unknown): boolean => !(isRecord(b) && b["_key"] === "acc-" + stamp));
+    const unAddRev: string = await putEntry(unAddData, pubAdd.rev, "add revert put");
+    await publishRevision(ref.collection, ref.id, unAddRev, base);
+    dischargeUndo("add-block");
+    const proofAddB = await proveServedPage(pageUrl, { present: [], absent: [markerAdd] }, 10000);
+    mark("add-revert", proofAddB.ok, proofAddB.ok ? "add reverted" : "add revert not served");
+    const pngBase64: string = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+    const pngBytes: Uint8Array = Uint8Array.from(atob(pngBase64), (c): number => c.charCodeAt(0));
+    const form = new FormData();
+    form.append("file", new Blob([pngBytes as unknown as BlobPart], { type: "image/png" }), "acc-" + stamp + ".png");
+    const upEnv = await fetchJson(base + "/_emdash/api/media", { method: "POST", headers: { Authorization: "Bearer " + token, "X-EmDash-Request": "1" }, body: form }, "media upload");
+    const upData = dataOf(upEnv, "media upload");
+    const upItem: unknown = upData["item"];
+    if (!isRecord(upItem) || typeof upItem["id"] !== "string") throw new CodedError("ACCEPTANCE_FAILED", "media upload has no id");
+    const mediaId: string = upItem["id"] as string;
+    registerUndo("media-upload", async (): Promise<void> => {
+      const undoRes: Response = await fetch(base + "/_emdash/api/media/" + mediaId, { method: "DELETE", headers: auth });
+      const undoText: string = await undoRes.text();
+      if (!undoRes.ok) throw new CodedError("ACCEPTANCE_FAILED", "media-upload undo delete status " + String(undoRes.status) + ": " + redact(undoText.slice(0, 400)));
+    });
+    const third = await getEntry();
+    const imgData: Record<string, unknown> = JSON.parse(JSON.stringify(third.data)) as Record<string, unknown>;
+    let imgBlock: string | null = null;
+    let imgField: string | null = null;
+    let imgIndex = -1;
+    let imgMediaKey: string | null = null;
+    let imgAltKey: string | null = null;
+    let imgOldMedia: Record<string, unknown> | null = null;
+    let imgOldAlt: string | null = null;
+    const imgBlocks = imgData["blocks"] as unknown[];
+    for (const b of imgBlocks) {
+      if (!isRecord(b) || typeof b["_key"] !== "string") continue;
+      for (const k of Object.keys(b)) {
+        const v: unknown = b[k];
+        if (Array.isArray(v)) {
+          for (let i = 0; i < v.length; i++) {
+            const el: unknown = v[i];
+            if (!isRecord(el)) continue;
+            for (const mk of Object.keys(el)) {
+              const mv: unknown = el[mk];
+              if (isRecord(mv) && typeof mv["id"] === "string") {
+                imgBlock = b["_key"] as string;
+                imgField = k;
+                imgIndex = i;
+                imgMediaKey = mk;
+                imgOldMedia = JSON.parse(JSON.stringify(mv)) as Record<string, unknown>;
+                const altKeys: string[] = Object.keys(el).filter((ak): boolean => ak.toLowerCase().includes("alt"));
+                if (altKeys.length > 0 && typeof el[altKeys[0] as string] === "string") {
+                  imgAltKey = altKeys[0] as string;
+                  imgOldAlt = el[imgAltKey] as string;
+                }
+                break;
+              }
+            }
+            if (imgBlock !== null) break;
+          }
+        } else if (isRecord(v) && typeof v["id"] === "string") {
+          imgBlock = b["_key"] as string;
+          imgField = k;
+          imgIndex = -1;
+          imgMediaKey = null;
+          imgOldMedia = JSON.parse(JSON.stringify(v)) as Record<string, unknown>;
+          break;
+        }
+        if (imgBlock !== null) break;
       }
       if (imgBlock !== null) break;
     }
-    if (imgBlock !== null) break;
-  }
-  if (imgBlock === null || imgField === null || imgOldMedia === null) throw new CodedError("ACCEPTANCE_FAILED", "no image object field to change");
-  const markerImg: string = "ACC-IMG-" + stamp;
-  for (const b of imgBlocks) {
-    if (!isRecord(b) || b["_key"] !== imgBlock) continue;
-    const rec = b as Record<string, unknown>;
-    if (imgIndex >= 0 && Array.isArray(rec[imgField as string])) {
-      const arr = rec[imgField as string] as unknown[];
-      const el = arr[imgIndex] as Record<string, unknown>;
-      const mp = el[imgMediaKey as string] as Record<string, unknown>;
-      el[imgMediaKey as string] = { ...mp, id: mediaId };
-      if (imgAltKey !== null) el[imgAltKey] = markerImg;
-    } else if (imgIndex === -1 && isRecord(rec[imgField as string])) {
-      const cur = rec[imgField as string] as Record<string, unknown>;
-      rec[imgField as string] = { ...cur, id: mediaId };
+    if (imgBlock === null || imgField === null || imgOldMedia === null) throw new CodedError("ACCEPTANCE_FAILED", "no image object field to change");
+    const markerImg: string = "ACC-IMG-" + stamp;
+    for (const b of imgBlocks) {
+      if (!isRecord(b) || b["_key"] !== imgBlock) continue;
+      const rec = b as Record<string, unknown>;
+      if (imgIndex >= 0 && Array.isArray(rec[imgField as string])) {
+        const arr = rec[imgField as string] as unknown[];
+        const el = arr[imgIndex] as Record<string, unknown>;
+        const mp = el[imgMediaKey as string] as Record<string, unknown>;
+        el[imgMediaKey as string] = { ...mp, id: mediaId };
+        if (imgAltKey !== null) el[imgAltKey] = markerImg;
+      } else if (imgIndex === -1 && isRecord(rec[imgField as string])) {
+        const cur = rec[imgField as string] as Record<string, unknown>;
+        rec[imgField as string] = { ...cur, id: mediaId };
+      }
     }
-  }
-  const imgRev: string = await putEntry(imgData, third.rev, "image put");
-  const pubImg = await publishRevision(ref.collection, ref.id, imgRev, base);
-  const proofImg = imgAltKey !== null ? await proveServedPage(pageUrl, { present: [markerImg], absent: [] }, 10000) : await proveServedPage(pageUrl, { present: [], absent: [] }, 10000);
-  mark("image-change", proofImg.ok, proofImg.ok ? "image published" : "image not served");
-  const unImg: Record<string, unknown> = JSON.parse(JSON.stringify(imgData)) as Record<string, unknown>;
-  for (const b of (unImg["blocks"] as unknown[])) {
-    if (!isRecord(b) || b["_key"] !== imgBlock) continue;
-    const rec = b as Record<string, unknown>;
-    if (imgIndex >= 0 && Array.isArray(rec[imgField as string])) {
-      const arr = rec[imgField as string] as unknown[];
-      const el = arr[imgIndex] as Record<string, unknown>;
-      el[imgMediaKey as string] = imgOldMedia;
-      if (imgAltKey !== null && imgOldAlt !== null) el[imgAltKey] = imgOldAlt;
-    } else if (imgIndex === -1) {
-      rec[imgField as string] = imgOldMedia;
+    const imgRev: string = await putEntry(imgData, third.rev, "image put");
+    registerUndo("image-write", async (): Promise<void> => {
+      const fresh = await getEntry();
+      const undoData: Record<string, unknown> = JSON.parse(JSON.stringify(fresh.data)) as Record<string, unknown>;
+      for (const b of undoData["blocks"] as unknown[]) {
+        if (!isRecord(b) || b["_key"] !== imgBlock) continue;
+        const rec = b as Record<string, unknown>;
+        if (imgIndex >= 0 && Array.isArray(rec[imgField as string])) {
+          const arr = rec[imgField as string] as unknown[];
+          const el = arr[imgIndex] as Record<string, unknown>;
+          el[imgMediaKey as string] = imgOldMedia;
+          if (imgAltKey !== null && imgOldAlt !== null) el[imgAltKey] = imgOldAlt;
+        } else if (imgIndex === -1) {
+          rec[imgField as string] = imgOldMedia;
+        }
+      }
+      const undoRev: string = await putEntry(undoData, fresh.rev, "image-write undo put");
+      await publishRevision(ref.collection, ref.id, undoRev, base);
+    });
+    const pubImg = await publishRevision(ref.collection, ref.id, imgRev, base);
+    const proofImg = imgAltKey !== null ? await proveServedPage(pageUrl, { present: [markerImg], absent: [] }, 10000) : await proveServedPage(pageUrl, { present: [], absent: [] }, 10000);
+    mark("image-change", proofImg.ok, proofImg.ok ? "image published" : "image not served");
+    const unImg: Record<string, unknown> = JSON.parse(JSON.stringify(imgData)) as Record<string, unknown>;
+    for (const b of (unImg["blocks"] as unknown[])) {
+      if (!isRecord(b) || b["_key"] !== imgBlock) continue;
+      const rec = b as Record<string, unknown>;
+      if (imgIndex >= 0 && Array.isArray(rec[imgField as string])) {
+        const arr = rec[imgField as string] as unknown[];
+        const el = arr[imgIndex] as Record<string, unknown>;
+        el[imgMediaKey as string] = imgOldMedia;
+        if (imgAltKey !== null && imgOldAlt !== null) el[imgAltKey] = imgOldAlt;
+      } else if (imgIndex === -1) {
+        rec[imgField as string] = imgOldMedia;
+      }
     }
+    const unImgRev: string = await putEntry(unImg, pubImg.rev, "image revert put");
+    await publishRevision(ref.collection, ref.id, unImgRev, base);
+    dischargeUndo("image-write");
+    mark("image-revert", true, "image reverted");
+    await fetch(base + "/_emdash/api/media/" + mediaId, { method: "DELETE", headers: auth }).catch(() => null);
+    dischargeUndo("media-upload");
+    const menuEnv = await fetchJson(base + "/_emdash/api/menus/primary", { headers: auth }, "get menu");
+    const menuData = dataOf(menuEnv, "get menu");
+    const menuItems: unknown = menuData["items"];
+    if (!Array.isArray(menuItems) || menuItems.length === 0) throw new CodedError("ACCEPTANCE_FAILED", "primary menu empty");
+    const firstItem: unknown = menuItems[0];
+    if (!isRecord(firstItem) || typeof firstItem["id"] !== "string" || typeof firstItem["label"] !== "string") throw new CodedError("ACCEPTANCE_FAILED", "menu item shape");
+    const menuId: string = firstItem["id"] as string;
+    const menuOld: string = firstItem["label"] as string;
+    const menuNew: string = menuOld + " ACC-" + stamp;
+    const menuRes = await writeMenuItem("primary", menuId, { label: menuOld }, { label: menuNew }, base);
+    if (menuRes.status !== "applied") throw new CodedError("ACCEPTANCE_FAILED", "menu write not applied");
+    registerUndo("menu-edit", async (): Promise<void> => {
+      const back = await writeMenuItem("primary", menuId, { label: menuNew }, { label: menuOld }, base);
+      if (back.status !== "applied") throw new CodedError("ACCEPTANCE_FAILED", "menu-edit undo not applied: " + back.reason);
+    });
+    const proofMenu = await proveServedPage(warmed.url, { present: [menuNew], absent: [] }, 10000);
+    mark("menu-edit", proofMenu.ok, proofMenu.ok ? "menu visible hit=" + String(warmed.hit) : "menu not served");
+    const menuBack = await writeMenuItem("primary", menuId, { label: menuNew }, { label: menuOld }, base);
+    if (menuBack.status !== "applied") throw new CodedError("ACCEPTANCE_FAILED", "menu revert not applied");
+    dischargeUndo("menu-edit");
+    const proofMenuB = await proveServedPage(warmed.url, { present: [menuOld], absent: [menuNew] }, 10000);
+    mark("menu-revert", proofMenuB.ok, proofMenuB.ok ? "menu reverted" : "menu revert not served");
+    const setEnv = await fetchJson(base + "/_emdash/api/settings", { headers: auth }, "get settings");
+    const setData = dataOf(setEnv, "get settings");
+    const setKey: string = typeof setData["tagline"] === "string" ? "tagline" : "title";
+    const setOld: string = typeof setData[setKey] === "string" ? (setData[setKey] as string) : "";
+    const setNew: string = (setOld === "" ? "ACC Site" : setOld) + " ACC-" + stamp;
+    const setRes = await writeSiteSetting(setKey, setOld, setNew, base);
+    if (setRes.status !== "applied") throw new CodedError("ACCEPTANCE_FAILED", "setting write not applied");
+    registerUndo("setting-edit", async (): Promise<void> => {
+      const back = await writeSiteSetting(setKey, setNew, setOld, base);
+      if (back.status !== "applied") throw new CodedError("ACCEPTANCE_FAILED", "setting-edit undo not applied: " + back.reason);
+    });
+    const proofSet = await proveServedPage(warmed.url, { present: [setNew], absent: [] }, 10000);
+    mark("setting-edit", proofSet.ok, proofSet.ok ? "setting visible hit=" + String(warmed.hit) : "setting not served");
+    const setBack = await writeSiteSetting(setKey, setNew, setOld, base);
+    if (setBack.status !== "applied") throw new CodedError("ACCEPTANCE_FAILED", "setting revert not applied");
+    dischargeUndo("setting-edit");
+    const proofSetB = await proveServedPage(warmed.url, { present: [], absent: [setNew] }, 10000);
+    mark("setting-revert", proofSetB.ok, proofSetB.ok ? "setting reverted" : "setting revert not served");
+    const dir: string = path.resolve(input.evidenceDir);
+    await mkdir(dir, { recursive: true });
+    const evidencePath: string = path.join(dir, "acceptance.json");
+    await writeFile(evidencePath, JSON.stringify({ at: new Date().toISOString(), siteUrl: base, entry: ref, warmed, steps }, null, 2) + "\n");
+    return { evidencePath };
+  } catch (error: unknown) {
+    const undoFailures: Array<{ label: string; error: string }> = await runUndos();
+    throw wrapUndoFailures(error, undoFailures);
   }
-  const unImgRev: string = await putEntry(unImg, pubImg.rev, "image revert put");
-  await publishRevision(ref.collection, ref.id, unImgRev, base);
-  mark("image-revert", true, "image reverted");
-  await fetch(base + "/_emdash/api/media/" + mediaId, { method: "DELETE", headers: auth }).catch(() => null);
-  const menuEnv = await fetchJson(base + "/_emdash/api/menus/primary", { headers: auth }, "get menu");
-  const menuData = dataOf(menuEnv, "get menu");
-  const menuItems: unknown = menuData["items"];
-  if (!Array.isArray(menuItems) || menuItems.length === 0) throw new CodedError("ACCEPTANCE_FAILED", "primary menu empty");
-  const firstItem: unknown = menuItems[0];
-  if (!isRecord(firstItem) || typeof firstItem["id"] !== "string" || typeof firstItem["label"] !== "string") throw new CodedError("ACCEPTANCE_FAILED", "menu item shape");
-  const menuId: string = firstItem["id"] as string;
-  const menuOld: string = firstItem["label"] as string;
-  const menuNew: string = menuOld + " ACC-" + stamp;
-  const menuRes = await writeMenuItem("primary", menuId, { label: menuOld }, { label: menuNew }, base);
-  if (menuRes.status !== "applied") throw new CodedError("ACCEPTANCE_FAILED", "menu write not applied");
-  const proofMenu = await proveServedPage(warmed.url, { present: [menuNew], absent: [] }, 10000);
-  mark("menu-edit", proofMenu.ok, proofMenu.ok ? "menu visible hit=" + String(warmed.hit) : "menu not served");
-  const menuBack = await writeMenuItem("primary", menuId, { label: menuNew }, { label: menuOld }, base);
-  if (menuBack.status !== "applied") throw new CodedError("ACCEPTANCE_FAILED", "menu revert not applied");
-  const proofMenuB = await proveServedPage(warmed.url, { present: [menuOld], absent: [menuNew] }, 10000);
-  mark("menu-revert", proofMenuB.ok, proofMenuB.ok ? "menu reverted" : "menu revert not served");
-  const setEnv = await fetchJson(base + "/_emdash/api/settings", { headers: auth }, "get settings");
-  const setData = dataOf(setEnv, "get settings");
-  const setKey: string = typeof setData["tagline"] === "string" ? "tagline" : "title";
-  const setOld: string = typeof setData[setKey] === "string" ? (setData[setKey] as string) : "";
-  const setNew: string = (setOld === "" ? "ACC Site" : setOld) + " ACC-" + stamp;
-  const setRes = await writeSiteSetting(setKey, setOld, setNew, base);
-  if (setRes.status !== "applied") throw new CodedError("ACCEPTANCE_FAILED", "setting write not applied");
-  const proofSet = await proveServedPage(warmed.url, { present: [setNew], absent: [] }, 10000);
-  mark("setting-edit", proofSet.ok, proofSet.ok ? "setting visible hit=" + String(warmed.hit) : "setting not served");
-  const setBack = await writeSiteSetting(setKey, setNew, setOld, base);
-  if (setBack.status !== "applied") throw new CodedError("ACCEPTANCE_FAILED", "setting revert not applied");
-  const proofSetB = await proveServedPage(warmed.url, { present: [], absent: [setNew] }, 10000);
-  mark("setting-revert", proofSetB.ok, proofSetB.ok ? "setting reverted" : "setting revert not served");
-  const dir: string = path.resolve(input.evidenceDir);
-  await mkdir(dir, { recursive: true });
-  const evidencePath: string = path.join(dir, "acceptance.json");
-  await writeFile(evidencePath, JSON.stringify({ at: new Date().toISOString(), siteUrl: base, entry: ref, warmed, steps }, null, 2) + "\n");
-  return { evidencePath };
 }
 interface CliArgs {
   siteUrl: string;
