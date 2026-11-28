@@ -47,6 +47,7 @@ delete recordSchema.$id;
 
 const PHASE = "access-gate";
 const SESSION_DURATION = "24h";
+const TOKEN_DURATION = "8760h";
 const PROVE_ATTEMPTS = 6;
 const PROVE_BUDGET_MS = 90_000;
 const PROVE_INTERVAL_MS = 15_000;
@@ -184,7 +185,7 @@ export const openGate = async (
       halt("ACCESS_GATE_ALREADY_OPEN", "an open gate record already exists; run the gate-close-recovery route before opening another gate", PHASE, { record_path: recordPath });
     }
   }
-  const token = await client.createAccessServiceToken(`emdash-gate-${planIdentifier(plan)}`, SESSION_DURATION);
+  const token = await client.createAccessServiceToken(`emdash-gate-${planIdentifier(plan)}`, TOKEN_DURATION);
   registerSecret(token.client_id);
   registerSecret(token.client_secret);
   const record: GateRecord = {
@@ -230,7 +231,7 @@ const probeExpectations = (plan: GatePlan): ProbeExpectation[] => {
       { method: "POST", path: "/_emdash/api/content/pages", authed: false, expected: "gated" },
     );
   }
-  checks.push(...plan.allowPaths.map((path) => ({ method: "GET", path, authed: true, expected: "passed" as const })));
+  checks.push(...plan.allowPaths.map((path) => ({ method: "GET", path: path === "/_emdash/api" ? "/_emdash/api/health" : path, authed: true, expected: "passed" as const })));
   return checks;
 };
 
@@ -242,12 +243,13 @@ const probeBase = (plan: GatePlan): string => {
 const satisfied = (check: GateProofCheck, expected: ProbeExpectation["expected"]): boolean => {
   if (expected === "gated") return check.verdict === "gated";
   if (expected === "public200") return check.verdict === "passed" && check.status === 200;
-  return check.verdict === "passed";
+  return check.verdict === "passed" && (!check.authed || check.status < 400);
 };
 
 export const proveGate = async (
   record: GateRecord,
   credentials: AccessCredentials,
+  recordPath: string,
   deps?: Partial<ProveDeps>,
 ): Promise<GateProof> => {
   const fetchImpl = deps?.fetch ?? globalThis.fetch;
@@ -298,6 +300,7 @@ export const proveGate = async (
   }
   const proof: GateProof = { checks, proved_at: new Date().toISOString() };
   record.proofs.prove = proof;
+  await writeGateRecord(record, recordPath);
   return proof;
 };
 
