@@ -241,7 +241,15 @@ function parsePsiMeasured(body: string, apiKey: string): LabSlot {
           if (!isRecord(item) || typeof item.url !== 'string') {
             continue;
           }
-          const strippedUrl = new URL(item.url);
+          let strippedUrl: URL;
+          try {
+            strippedUrl = new URL(item.url);
+          } catch {
+            continue;
+          }
+          if (strippedUrl.protocol !== 'http:' && strippedUrl.protocol !== 'https:') {
+            continue;
+          }
           const stripped = strippedUrl.origin + strippedUrl.pathname;
           if (!urls.includes(stripped)) {
             urls.push(stripped);
