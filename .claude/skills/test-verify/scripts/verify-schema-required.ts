@@ -135,11 +135,11 @@ const literalSourceShape = (distRoot: string, stem: string): "flat" | "nested" |
 
 // Dynamic templates live in src/pages even when the project lacks the
 // page-map integration, and the template file itself carries the shape
-// evidence: a flat-shaped [...param].astro emits flat under preserve. A
-// template can emit the stem only when the stem starts with its static
-// directory prefix, so matching filters on that prefix rather than
-// reproducing Astro's full route matching. Conflicting shapes across
-// candidate templates fall back to checking every file.
+// evidence: a flat-shaped [...param].astro emits flat under preserve.
+// Matching reproduces Astro's segment structure: a single [param] consumes
+// exactly one segment and a [...rest] one or more, so a template requiring
+// a trailing static segment can never emit a stem that lacks it. Shapes
+// conflict across candidate templates degrade to checking every file.
 const listFilesRecursive = (rootPath: string): string[] => {
   try {
     return fs.readdirSync(rootPath, { withFileTypes: true }).flatMap((entry) => {
@@ -152,23 +152,36 @@ const listFilesRecursive = (rootPath: string): string[] => {
   }
 };
 
-const dynamicTemplateShape = (distRoot: string, stem: string): "flat" | "nested" | null => {
+const matchSegments = (pattern: string[], stem: string[]): boolean => {
+  if (pattern.length === 0) return stem.length === 0;
+  const [head, ...tail] = pattern;
+  if (head.startsWith("[...")) {
+    if (tail.length === 0) return stem.length >= 1;
+    for (let consumed = 1; consumed <= stem.length; consumed += 1) {
+      if (matchSegments(tail, stem.slice(consumed))) return true;
+    }
+    return false;
+  }
+  if (stem.length === 0) return false;
+  if (head.startsWith("[") || head === stem[0]) return matchSegments(tail, stem.slice(1));
+  return false;
+};
+
+const dynamicTemplateShapes = (distRoot: string, stem: string): Set<"flat" | "nested"> => {
   const srcPages = path.join(distRoot, "..", "src", "pages");
   const shapes = new Set<"flat" | "nested">();
+  const stemSegments = stem.split("/");
   for (const absolute of listFilesRecursive(srcPages)) {
     const relative = path.relative(srcPages, absolute).split(path.sep).join("/");
     if (!relative.includes("[")) continue;
     const match = /^(.+)\.(astro|md|html)$/.exec(relative);
     if (match === null) continue;
-    const segments = match[1].split("/");
-    const firstDynamic = segments.findIndex((segment) => segment.includes("["));
-    if (firstDynamic === -1) continue;
-    const staticPrefix = segments.slice(0, firstDynamic).join("/");
-    if (staticPrefix !== "" && !stem.startsWith(`${staticPrefix}/`)) continue;
-    shapes.add(segments[segments.length - 1] === "index" ? "nested" : "flat");
+    const inner = match[1];
+    const routePattern = inner.endsWith("/index") ? inner.split("/").slice(0, -1) : inner.split("/");
+    if (!matchSegments(routePattern, stemSegments)) continue;
+    shapes.add(inner === "index" || inner.endsWith("/index") ? "nested" : "flat");
   }
-  if (shapes.size === 1) return [...shapes][0];
-  return null;
+  return shapes;
 };
 
 // The page map at the project root binds each concrete route to its
@@ -263,13 +276,17 @@ const resolveRouteFiles = (distRoot: string, route: string, policy: { base: stri
     // answer to an undecidable serving question.
     if (policy.format === "file") return [flat];
     if (policy.format === "directory") return [nested];
+    // Route-specific evidence is authoritative: a static page or a bound
+    // route takes precedence over any dynamic template in Astro itself, so
+    // template guessing applies only when nothing proves the route. A
+    // single consistent shape selects the file; conflict or absence checks
+    // every coexisting file.
     const shapes = new Set<string>();
-    for (const shape of [
-      pageMapSourceFor(distRoot, stem),
-      literalSourceShape(distRoot, stem),
-      dynamicTemplateShape(distRoot, stem),
-    ]) {
+    for (const shape of [pageMapSourceFor(distRoot, stem), literalSourceShape(distRoot, stem)]) {
       if (shape !== null) shapes.add(shape);
+    }
+    if (shapes.size === 0) {
+      for (const shape of dynamicTemplateShapes(distRoot, stem)) shapes.add(shape);
     }
     if (shapes.size === 1) return [shapes.has("flat") ? flat : nested];
     return [flat, nested];
