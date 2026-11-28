@@ -204,7 +204,7 @@ A handoff carrying `inputs.mode` is a shutdown operation, not a deploy lane. `sc
 - Cloudflare authentication uses explicit process env passed to `Bun.spawn`; cached Wrangler login state is omitted.
 - `handed_off` is reserved for operator intent after live state.
 - `--skip-liveness-check` preserves `09-deploy/` and leaves the site in `deploying` for follow-up.
-- Terminal deploy failures write `09-deploy/deploy_error.json`, preserve structured evidence, and roll `deploying` back to `domain_ready`.
+- Terminal deploy failures write `09-deploy/deploy_error.json`, preserve structured evidence, and roll `deploying` back to the prior state (`domain_ready`, or `live` on a redeploy) unless `09-deploy/deploy_pending.json` owns reconciliation, in which case `deploying` and the holder stay for the next run.
 - Token values registered during env resolution are redacted from captured stdout, stderr, and REST error bodies.
 
 ## Validation Checklist
