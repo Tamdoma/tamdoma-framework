@@ -11,14 +11,29 @@ const stubSession = (async () => {
   return { newPage: async () => page, browser: () => ({ close: async () => {} }) };
 }) as unknown as OpenSessionFn;
 const HOME_BODY: string = "<html><head><title>t</title></head><body><h1>Home</h1><p>Intro heading</p><p>Hero body first paragraph</p><p>Second</p><p>\u010d\u0107\u017e</p><p>Col1 Col2</p><p>Nested 1a</p><a href=\"/about\">about</a></body></html>";
-function writeProject(): string {
+interface WriteProjectOptions {
+  homeCollection?: string;
+  homeUrlPattern?: string | null;
+  textField?: boolean;
+}
+function writeProject(options: WriteProjectOptions = {}): string {
   const root: string = mkdtempSync(join(os.tmpdir(), "firstboot-"));
   mkdirSync(join(root, "src", "emdash"), { recursive: true });
   mkdirSync(join(root, ".emdash"), { recursive: true });
+  const homeCollection: string = options.homeCollection ?? "pages";
   writeFileSync(join(root, "src", "emdash", "entry-ids.json"), JSON.stringify({ home: "home-id-1", site: "site-id-1" }));
-  writeFileSync(join(root, ".emdash", "seed.json"), JSON.stringify({ collections: [{ slug: "pages" }, { slug: "site" }] }));
+  const homeRow: Record<string, unknown> = { slug: homeCollection, label: "Pages", labelSingular: "Page", supports: ["seo"], fields: [{ slug: "title", label: "Title", type: "string", required: true }, { slug: "blocks", label: "Blocks", type: "blocks" }] };
+  if (options.homeUrlPattern !== null) homeRow["urlPattern"] = options.homeUrlPattern ?? "/{slug}";
+  const homeBlockFields: Array<Record<string, unknown>> = [{ slug: "heading", label: "Heading", type: "string" }];
+  if (options.textField !== false) homeBlockFields.push({ slug: "body", label: "Body", type: "text" });
+  const seed: Record<string, unknown> = {
+    version: 1,
+    collections: [homeRow, { slug: "site", label: "Site", routable: false, admin: { quickCreate: false }, fields: [{ slug: "site_name", label: "Site name", type: "string" }] }],
+    blockTypes: [{ slug: "body_prose", label: "Body prose", currentVersion: 1, versions: [{ version: 1, fields: homeBlockFields }] }],
+  };
+  writeFileSync(join(root, ".emdash", "seed.json"), JSON.stringify(seed));
   writeFileSync(join(root, ".emdash", "import-receipt.json"), JSON.stringify({ state: "complete", verification: "verified", receiptDigestValid: true, receipt: { verification: "verified" } }));
-  writeFileSync(join(root, "page-entry-map.json"), JSON.stringify([{ route: "/", data_file: "src/data/pages/home.json", collection: "pages", entry_id: "home-id-1", blocks: [] }]));
+  writeFileSync(join(root, "page-entry-map.json"), JSON.stringify([{ route: "/", data_file: "src/data/pages/home.json", collection: homeCollection, entry_id: "home-id-1", blocks: [] }]));
   return root;
 }
 function jsonRes(obj: unknown, status: number): Response {
@@ -40,6 +55,8 @@ interface StubOpts {
   tailMode?: "pass" | "fail";
   strictRev?: boolean;
   pendingDraft?: boolean;
+  createStatus?: number;
+  createProbe?: string;
   /** Live edge behavior: an anonymous 404 stays cached for its exact URL after publish. */
   edgeCaches404?: boolean;
   /** Live edge behavior: sitemap reads right after a delete return the pre-delete copy this many times. */
@@ -52,6 +69,7 @@ interface TempRec {
   seo: Record<string, unknown>;
   published: boolean;
   deleted: boolean;
+  collection: string;
 }
 interface StubState {
   marker: string;
@@ -130,7 +148,7 @@ function makeStub(base: string, opts: StubOpts): { fetchImpl: typeof fetch; spaw
     }
     if (u === base + "/_emdash/api/manifest") {
       if (opts.manifestMode === "fail") return jsonRes({ success: true, data: { collections: { pages: {} } } }, 200);
-      return jsonRes({ success: true, data: { collections: { pages: {}, site: {} } } }, 200);
+      return jsonRes({ success: true, data: { collections: { pages: {}, ofis: {}, site: {} } } }, 200);
     }
     if (u === base + "/_emdash/api/settings") {
       if (opts.siteUrlSet === true) return jsonRes({ success: true, data: { title: "T", url: "https://example.com" } }, 200);
@@ -181,7 +199,9 @@ function makeStub(base: string, opts: StubOpts): { fetchImpl: typeof fetch; spaw
     }
     if (u.startsWith(base + "/") && method === "GET" && !u.startsWith(base + "/_emdash/") && u !== base + "/" && u !== base + "/sitemap.xml" && !u.startsWith(base + "/images/")) {
       if (state.cached404.includes(u)) return new Response("nf", { status: 404, headers: { "cf-cache-status": "HIT" } });
-      const slug: string = u.slice((base + "/").length).split("?")[0] as string;
+      const pathPart: string = u.slice((base + "/").length).split("?")[0] as string;
+      const segments: string[] = pathPart.split("/");
+      const slug: string = segments[segments.length - 1] as string;
       let found: TempRec | null = null;
       for (const t of Object.values(state.temps)) {
         if (t.slug === slug) found = t;
@@ -215,14 +235,19 @@ function makeStub(base: string, opts: StubOpts): { fetchImpl: typeof fetch; spaw
       if (strict && bodyRev !== cur) return jsonRes({ success: false, error: { code: "CONFLICT" } }, 409);
       const nr: string = nextRev();
       state.revs[ek.key] = nr;
-      if (ek.key === "pages/home-id-1") state.published = true;
+      if (ek.entryId === "home-id-1") state.published = true;
       const tmp: TempRec | undefined = state.temps[ek.entryId];
-      if (tmp !== undefined && ek.collection === "pages") tmp.published = true;
+      if (tmp !== undefined) tmp.published = true;
       state.publishes.push(ek.key);
       state.callOrder.push("publish:" + ek.key);
       return jsonRes({ success: true, data: { item: { updatedAt: "2026-10-01T00:00:00Z", liveRevisionId: "live-1" }, _rev: nr } }, 200);
     }
-    if (u === base + "/_emdash/api/content/pages" && method === "POST") {
+    const createMatch = /^\/_emdash\/api\/content\/([^/?]+)$/.exec(u.slice(base.length));
+    if (createMatch !== null && method === "POST" && typeof opts.createStatus === "number" && opts.createStatus !== 201) {
+      return new Response("create failed probe" + (typeof opts.createProbe === "string" ? " " + opts.createProbe : ""), { status: opts.createStatus ?? 500 });
+    }
+    if (createMatch !== null && method === "POST") {
+      const collection: string = decodeURIComponent(createMatch[1] as string);
       const raw: string = typeof init?.body === "string" ? (init.body as string) : "{}";
       let slug = "";
       let pdata: Record<string, unknown> = {};
@@ -238,15 +263,17 @@ function makeStub(base: string, opts: StubOpts): { fetchImpl: typeof fetch; spaw
       } catch {
         slug = "";
       }
-      if ("featured" in pdata || "archived" in pdata) return jsonRes({ success: false, error: { code: "SCHEMA_UNKNOWN_FIELD" } }, 400);
-      for (const k of ["title", "eyebrow", "heading", "subheadline"]) {
-        if (typeof pdata[k] !== "string" || (pdata[k] as string) === "") return jsonRes({ success: false, error: { code: "SCHEMA_REQUIRED" } }, 400);
+      if (collection === "pages") {
+        if ("featured" in pdata || "archived" in pdata) return jsonRes({ success: false, error: { code: "SCHEMA_UNKNOWN_FIELD" } }, 400);
+        for (const k of ["title", "eyebrow", "heading", "subheadline"]) {
+          if (typeof pdata[k] !== "string" || (pdata[k] as string) === "") return jsonRes({ success: false, error: { code: "SCHEMA_REQUIRED" } }, 400);
+        }
       }
       state.tempCounter += 1;
       const newId: string = "temp-" + String(state.tempCounter);
       const nr: string = nextRev();
-      state.temps[newId] = { id: newId, slug, data: pdata, seo: pseo, published: false, deleted: false };
-      state.revs["pages/" + newId] = nr;
+      state.temps[newId] = { id: newId, slug, data: pdata, seo: pseo, published: false, deleted: false, collection };
+      state.revs[collection + "/" + newId] = nr;
       return jsonRes({ success: true, data: { item: { id: newId }, _rev: nr } }, 201);
     }
     if (u.startsWith(base + "/_emdash/api/content/") && method === "DELETE") {
@@ -255,7 +282,7 @@ function makeStub(base: string, opts: StubOpts): { fetchImpl: typeof fetch; spaw
         state.deletes.push(ek.key);
         state.callOrder.push("delete:" + ek.key);
         const tmp: TempRec | undefined = state.temps[ek.entryId];
-        if (tmp !== undefined && ek.collection === "pages") {
+        if (tmp !== undefined) {
           state.staleSitemap = { xml: currentSitemapXml(), reads: opts.staleSitemapReadsAfterDelete ?? 0 };
           tmp.deleted = true;
         }
@@ -265,7 +292,10 @@ function makeStub(base: string, opts: StubOpts): { fetchImpl: typeof fetch; spaw
     if (u.startsWith(base + "/_emdash/api/content/") && method === "GET") {
       if (opts.entryMode === "fail" && u.includes("home-id-1")) return new Response("nf", { status: 404 });
       if (u.includes("home-id-1")) {
-        const cur: string = state.revs["pages/home-id-1"] ?? "rev-1";
+        const homeKey = parseEntryKey(u, "");
+        const key: string = homeKey !== null ? homeKey.key : "pages/home-id-1";
+        if (state.revs[key] === undefined) state.revs[key] = "rev-1";
+        const cur: string = state.revs[key] as string;
         return jsonRes({ success: true, data: { item: { id: "home-id-1", data: storedData, seo: { noIndex: state.homeNoIndex } }, _rev: cur } }, 200);
       }
       if (u.includes("site-id-1")) {
@@ -275,7 +305,7 @@ function makeStub(base: string, opts: StubOpts): { fetchImpl: typeof fetch; spaw
       for (const t of Object.values(state.temps)) {
         if (u.includes(t.id)) {
           if (t.deleted) return new Response("nf", { status: 404 });
-          const cur: string = state.revs["pages/" + t.id] ?? "rev-1";
+          const cur: string = state.revs[t.collection + "/" + t.id] ?? "rev-1";
           const outData: Record<string, unknown> = t.data;
           let outSeo: Record<string, unknown> = t.seo;
           if (opts.fieldMode === "fail-bool" && t.slug.startsWith("first-boot-fields-")) {
@@ -307,7 +337,7 @@ function makeStub(base: string, opts: StubOpts): { fetchImpl: typeof fetch; spaw
         const flat: string = typeof d === "object" && d !== null ? JSON.stringify(d) : "";
         if (flat.includes("Intro heading") && state.marker !== "") return jsonRes({ success: false, error: { code: "CONFLICT" } }, 409);
       }
-      if (ek.key === "pages/home-id-1") {
+      if (ek.entryId === "home-id-1") {
         if (typeof rec["data"] === "object" && rec["data"] !== null) {
           storedData = rec["data"] as Record<string, unknown>;
           let foundMarker = "";
@@ -455,12 +485,6 @@ test("field fixtures round-trip and cleanup deletes temp", async () => {
     if (t.slug.startsWith("first-boot-fields-")) {
       fieldsId = t.id;
       expect(typeof t.data["title"]).toBe("string");
-      expect(typeof t.data["eyebrow"]).toBe("string");
-      expect(typeof t.data["heading"]).toBe("string");
-      expect(typeof t.data["subheadline"]).toBe("string");
-      expect("featured" in t.data).toBe(false);
-      expect("archived" in t.data).toBe(false);
-      expect("eventDate" in t.data).toBe(false);
     }
   }
   expect(fieldsId !== "").toBe(true);
@@ -503,6 +527,83 @@ test("field roundtrip fails on served content", async () => {
   expect(result.ok).toBe(false);
   expect(result.findings.some((f) => f.code === "FIRST_BOOT_FIELD_ROUNDTRIP")).toBe(true);
 }, 30000);
+function firstBootClientArgs(root: string): { clientEnvPath: string; openSession: OpenSessionFn } {
+  return { clientEnvPath: join(root, "client.env"), openSession: stubSession };
+}
+test("check 5 writes all six values into the first text field of a custom home collection", async () => {
+  const root: string = writeProject({ homeCollection: "ofis", homeUrlPattern: "/ofis/{slug}" });
+  const base = "https://first-boot.invalid";
+  const stub = makeStub(base, {});
+  const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl, ...firstBootClientArgs(root) }));
+  expect(result.ok).toBe(true);
+  let fieldsTemp: TempRec | null = null;
+  for (const t of Object.values(stub.state.temps)) {
+    if (t.slug.startsWith("first-boot-fields-")) fieldsTemp = t;
+  }
+  expect(fieldsTemp).not.toBeNull();
+  const temp: TempRec = fieldsTemp as TempRec;
+  expect(temp.collection).toBe("ofis");
+  const blocks: unknown = temp.data["blocks"];
+  expect(Array.isArray(blocks)).toBe(true);
+  const first: unknown = (blocks as unknown[])[0];
+  expect(typeof first === "object" && first !== null).toBe(true);
+  const body: unknown = (first as Record<string, unknown>)["body"];
+  expect(typeof body).toBe("string");
+  const combined: string = body as string;
+  for (const need of ["\u010d\u0107\u017e", "Field line one", "Field line two", "Col1", "Nested 1a", "/about"]) {
+    expect(combined.includes(need)).toBe(true);
+  }
+  const lines: string[] = combined.split("\n");
+  expect(lines.some((l) => l.includes("Field line one"))).toBe(true);
+  expect(lines.some((l) => l.includes("Field line two"))).toBe(true);
+  expect(combined.includes("[about](/about)") || combined.includes("/about")).toBe(true);
+  expect(stub.state.deletes.includes("ofis/" + temp.id)).toBe(true);
+}, 30000);
+test("check 5 fails naming the missing text field when no home block has one", async () => {
+  const root: string = writeProject({ textField: false });
+  const base = "https://first-boot.invalid";
+  const stub = makeStub(base, {});
+  const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl }));
+  expect(result.ok).toBe(false);
+  const finding = result.findings.find((f) => f.code === "FIRST_BOOT_FIELD_ROUNDTRIP" && f.check === "5");
+  expect(finding !== undefined).toBe(true);
+  expect((finding as { detail: string }).detail.toLowerCase().includes("text")).toBe(true);
+  expect(Object.values(stub.state.temps).filter((t) => t.slug.startsWith("first-boot-fields-")).length).toBe(0);
+}, 30000);
+test("check 5 fails naming the missing urlPattern when the home collection lacks one", async () => {
+  const root: string = writeProject({ homeUrlPattern: null });
+  const base = "https://first-boot.invalid";
+  const stub = makeStub(base, {});
+  const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl }));
+  expect(result.ok).toBe(false);
+  const finding = result.findings.find((f) => f.code === "FIRST_BOOT_FIELD_ROUNDTRIP" && f.check === "5");
+  expect(finding !== undefined).toBe(true);
+  expect((finding as { detail: string }).detail.includes("urlPattern")).toBe(true);
+  expect(Object.values(stub.state.temps).filter((t) => t.slug.startsWith("first-boot-fields-")).length).toBe(0);
+}, 30000);
+test("check 5 reports the redacted response body when the fixture create is not 201", async () => {
+  const root: string = writeProject();
+  const base = "https://first-boot.invalid";
+  const probeToken: string = "fb5-probe-88ce";
+  process.env["EMDASH_TOKEN"] = probeToken;
+  try {
+    const longBody: string = "x".repeat(600);
+    const stub = makeStub(base, { createStatus: 500, createProbe: probeToken + " " + longBody });
+    const result = await verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl });
+    expect(result.ok).toBe(false);
+    const finding = result.findings.find((f) => f.code === "FIRST_BOOT_FIELD_ROUNDTRIP" && f.check === "5");
+    expect(finding !== undefined).toBe(true);
+    const detail: string = (finding as { detail: string }).detail;
+    expect(detail.includes(probeToken)).toBe(false);
+    expect(detail.includes("<redacted>")).toBe(true);
+    expect(detail.includes("create")).toBe(true);
+    expect(detail.includes(longBody.slice(0, 300))).toBe(true);
+    expect(detail.includes(longBody.slice(0, 500))).toBe(false);
+  } finally {
+    delete process.env["EMDASH_TOKEN"];
+  }
+}, 30000);
+
 test("cron missing fails", async () => {
   const root: string = writeProject();
   const base = "https://first-boot.invalid";
@@ -761,11 +862,26 @@ test("sitemap that keeps listing a deleted slug fails", async () => {
   expect(result.findings.some((f) => f.code === "SITEMAP_STALE" && f.detail.includes("deleted slug"))).toBe(true);
 }, 60000);
 /** Minimal site for runAcceptance: home edits plus a temp page, and an edge that keeps an anonymous 404 per exact URL. Media upload fails so the run ends right after the draft steps. */
-function makeAcceptanceFetch(base: string): typeof fetch {
-  let homeData: Record<string, unknown> = { blocks: [{ _key: "b1", _type: "body_prose", heading: "Intro heading" }] };
+export interface AcceptanceStubOptions {
+  menuFailOn?: "new" | "old";
+  mediaDeleteFails?: boolean;
+  mediaUploadFails?: boolean;
+  imageField?: boolean;
+  publishFailsOnContent?: string;
+  menuHidden?: boolean;
+  settingHidden?: boolean;
+  edgeCaches404?: boolean;
+  record?: { puts: Array<{ url: string; body: Record<string, unknown> }>; menuPuts: Array<{ itemId: string; body: Record<string, unknown> }>; settingPosts: Array<Record<string, unknown>>; mediaDeletes: string[]; calls: string[] };
+}
+export function makeAcceptanceFetch(base: string, options: AcceptanceStubOptions = {}): typeof fetch {
+  const firstBlock: Record<string, unknown> = { _key: "b1", _type: "body_prose", heading: "Intro heading", body: "Hero body first paragraph" };
+  if (options.imageField === true) firstBlock["gallery"] = [{ media: { id: "orig-media" }, altText: "Original alt" }];
+  let homeData: Record<string, unknown> = { blocks: [firstBlock] };
+  const settings: Record<string, unknown> = { tagline: "Line" };
   let rev = 1;
   const temps: Record<string, { slug: string; data: Record<string, unknown>; published: boolean; deleted: boolean }> = {};
   const cached404: string[] = [];
+  const menuItem: Record<string, unknown> = { id: "menu-item-1", label: "Home", customUrl: "/" };
   const json = (obj: unknown, status: number): Response => jsonRes(obj, status);
   const page = (data: Record<string, unknown>): Response => new Response("<html><body>" + JSON.stringify(data) + "</body></html>", { status: 200, headers: { "cf-cache-status": "HIT" } });
   return (async (url: unknown, init?: RequestInit): Promise<Response> => {
@@ -773,11 +889,35 @@ function makeAcceptanceFetch(base: string): typeof fetch {
     const method: string = (init?.method ?? "GET").toUpperCase();
     const body: Record<string, unknown> = typeof init?.body === "string" ? (JSON.parse(init.body) as Record<string, unknown>) : {};
     const apiRev = (): string => "rev-" + String(++rev);
-    if (method === "GET" && u === base + "/") return page(homeData);
+    if (method === "GET" && u === base + "/") {
+      const surface: Record<string, unknown> = {};
+      if (options.menuHidden !== true) surface["menuLabel"] = menuItem["label"];
+      if (options.settingHidden !== true) surface["settingTagline"] = settings["tagline"];
+      return page(Object.assign(surface, homeData));
+    }
+    if (method === "GET" && u === base + "/_emdash/api/menus/primary") return json({ success: true, data: { items: [menuItem] } }, 200);
+    if (method === "PUT" && u === base + "/_emdash/api/menus/primary/items/menu-item-1") {
+      if (options.record !== undefined) options.record.menuPuts.push({ itemId: "menu-item-1", body });
+      const label: unknown = body["label"];
+      const mode: "new" | "old" = typeof label === "string" && label.includes("ACC-") ? "new" : "old";
+      if (options.menuFailOn === mode) return new Response("menu write down", { status: 500 });
+      if (typeof label === "string") menuItem["label"] = label;
+      return json({ success: true, data: {} }, 200);
+    }
+    if (method === "GET" && u === base + "/_emdash/api/settings") return json({ success: true, data: { title: "T", ...settings } }, 200);
+    if (method === "POST" && u === base + "/_emdash/api/settings") {
+      for (const k of Object.keys(body)) settings[k] = body[k];
+      if (options.record !== undefined) options.record.settingPosts.push({ ...body });
+      return json({ success: true, data: {} }, 200);
+    }
     if (method === "GET" && u === base + "/_emdash/api/content/pages?limit=100") return json({ success: true, data: { items: [{ id: "home-id", slug: "home" }] } }, 200);
     if (method === "GET" && u === base + "/_emdash/api/content/pages/home-id") return json({ success: true, data: { item: { id: "home-id", data: homeData }, _rev: "rev-" + String(rev) } }, 200);
     if (method === "PUT" && u === base + "/_emdash/api/content/pages/home-id") {
       homeData = body["data"] as Record<string, unknown>;
+      if (options.record !== undefined) {
+        options.record.puts.push({ url: u, body });
+        options.record.calls.push("put:home");
+      }
       return json({ success: true, data: { item: { id: "home-id" }, _rev: apiRev() } }, 200);
     }
     if (method === "POST" && u === base + "/_emdash/api/content/pages") {
@@ -787,6 +927,9 @@ function makeAcceptanceFetch(base: string): typeof fetch {
     }
     const publish = /\/_emdash\/api\/content\/pages\/([^/]+)\/publish$/.exec(u);
     if (method === "POST" && publish !== null) {
+      if ((publish[1] as string) === "home-id" && typeof options.publishFailsOnContent === "string" && JSON.stringify(homeData).includes(options.publishFailsOnContent)) {
+        return new Response("publish down", { status: 500 });
+      }
       const temp = temps[publish[1] as string];
       if (temp !== undefined) temp.published = true;
       return json({ success: true, data: { item: { updatedAt: "2026-10-01T00:00:00Z", liveRevisionId: "live-1" }, _rev: apiRev() } }, 200);
@@ -797,13 +940,26 @@ function makeAcceptanceFetch(base: string): typeof fetch {
       if (temp !== undefined) temp.deleted = true;
       return json({ success: true, data: {} }, 200);
     }
-    if (method === "POST" && u === base + "/_emdash/api/media") return new Response("media down", { status: 500 });
+    if (method === "POST" && u === base + "/_emdash/api/media") {
+      if (options.mediaUploadFails !== false) return new Response("media down", { status: 500 });
+      return json({ success: true, data: { item: { id: "acc-media-1", url: "/_emdash/api/media/file/key1", storageKey: "key1" } } }, 201);
+    }
+    if (method === "DELETE" && u.startsWith(base + "/_emdash/api/media/")) {
+      const mediaId: string = u.slice((base + "/_emdash/api/media/").length);
+      if (options.record !== undefined) {
+        options.record.mediaDeletes.push(mediaId);
+        options.record.calls.push("media-delete:" + mediaId);
+      }
+      if (options.mediaDeleteFails === true) return new Response("media delete down", { status: 500 });
+      return json({ success: true, data: {} }, 200);
+    }
     if (method === "GET" && !u.startsWith(base + "/_emdash/")) {
-      if (cached404.includes(u)) return new Response("nf", { status: 404, headers: { "cf-cache-status": "HIT" } });
+      const cache404: boolean = options.edgeCaches404 !== false;
+      if (cache404 && cached404.includes(u)) return new Response("nf", { status: 404, headers: { "cf-cache-status": "HIT" } });
       const slug: string = u.slice((base + "/").length).split("?")[0] as string;
       const temp = Object.values(temps).find((t) => t.slug === slug);
       if (temp !== undefined && temp.published && !temp.deleted) return page(temp.data);
-      cached404.push(u);
+      if (cache404) cached404.push(u);
       return new Response("nf", { status: 404 });
     }
     return new Response("unexpected " + method + " " + u, { status: 501 });
@@ -819,6 +975,94 @@ test("acceptance draft publication fails when the same URL keeps a cached 404", 
     globalThis.fetch = realFetch;
   }
 }, 60000);
+
+interface RunOutcome {
+  error: Error | null;
+}
+async function captureRunError(run: Promise<unknown>): Promise<RunOutcome> {
+  try {
+    await run;
+    return { error: null };
+  } catch (error: unknown) {
+    return { error: error instanceof Error ? error : new Error(String(error)) };
+  }
+}
+function undoRecordOf(err: Error): string {
+  const record: unknown = (err as unknown as Record<string, unknown>)["undo"];
+  return typeof record === "string" ? record : JSON.stringify(record ?? null);
+}
+function runAcceptanceAgainst(base: string, options: AcceptanceStubOptions, record: NonNullable<AcceptanceStubOptions["record"]>): Promise<RunOutcome> {
+  const merged: AcceptanceStubOptions = { ...options, record };
+  const realFetch: typeof fetch = globalThis.fetch;
+  globalThis.fetch = makeAcceptanceFetch(base, merged);
+  return captureRunError(withToken(() => runAcceptance({ siteUrl: base, evidenceDir: mkdtempSync(join(os.tmpdir(), "acceptance-undo-")) }))).finally(() => {
+    globalThis.fetch = realFetch;
+  });
+}
+test("acceptance undoes the image write before deleting the media when its publish fails", async () => {
+  const base = "https://acceptance-undo-image.invalid";
+  const record: NonNullable<AcceptanceStubOptions["record"]> = { puts: [], menuPuts: [], settingPosts: [], mediaDeletes: [], calls: [] };
+  const outcome = await runAcceptanceAgainst(base, { edgeCaches404: false, mediaUploadFails: false, imageField: true, publishFailsOnContent: "ACC-IMG-" }, record);
+  expect(outcome.error).not.toBeNull();
+  const err: Error = outcome.error as Error;
+  expect(err.message.includes("publish down") || err.message.includes("publish")).toBe(true);
+  const lastPut: Record<string, unknown> | undefined = record.puts[record.puts.length - 1]?.body;
+  expect(lastPut !== undefined).toBe(true);
+  const flat: string = JSON.stringify(lastPut);
+  expect(flat.includes("Original alt")).toBe(true);
+  expect(flat.includes("orig-media")).toBe(true);
+  expect(flat.includes("ACC-IMG-")).toBe(false);
+  const undoPutIndex: number = record.calls.lastIndexOf("put:home");
+  const mediaDeleteIndex: number = record.calls.indexOf("media-delete:acc-media-1");
+  expect(undoPutIndex >= 0).toBe(true);
+  expect(mediaDeleteIndex > undoPutIndex).toBe(true);
+  expect(undoRecordOf(err)).toBe("null");
+}, 60000);
+test("acceptance reports a failing undo beside the original failure", async () => {
+  const base = "https://acceptance-undo-fail.invalid";
+  const record: NonNullable<AcceptanceStubOptions["record"]> = { puts: [], menuPuts: [], settingPosts: [], mediaDeletes: [], calls: [] };
+  const outcome = await runAcceptanceAgainst(base, { edgeCaches404: false, mediaUploadFails: false, imageField: true, menuFailOn: "old" }, record);
+  expect(outcome.error).not.toBeNull();
+  const err: Error = outcome.error as Error;
+  expect(err.message.includes("menu write down")).toBe(true);
+  const undo: string = undoRecordOf(err);
+  expect(undo).not.toBe("null");
+  expect(undo.includes("menu write down") || undo.includes("undo")).toBe(true);
+}, 60000);
+test("acceptance undoes menu and setting writes newest-first when the setting proof fails", async () => {
+  const base = "https://acceptance-undo-settingproof.invalid";
+  const record: NonNullable<AcceptanceStubOptions["record"]> = { puts: [], menuPuts: [], settingPosts: [], mediaDeletes: [], calls: [] };
+  const outcome = await runAcceptanceAgainst(base, { edgeCaches404: false, mediaUploadFails: false, imageField: true, settingHidden: true }, record);
+  expect(outcome.error).not.toBeNull();
+  const err: Error = outcome.error as Error;
+  expect(err.message.includes("setting-edit: setting not served")).toBe(true);
+  expect(record.settingPosts.length).toBe(2);
+  const undoPost: Record<string, unknown> = record.settingPosts[1] as Record<string, unknown>;
+  const tagline: unknown = undoPost["tagline"];
+  expect(typeof tagline === "string" && (tagline as string).includes("ACC-") === false && (tagline as string).includes("Line")).toBe(true);
+  expect(record.menuPuts.length).toBe(2);
+  const undoMenu: Record<string, unknown> = (record.menuPuts[1] as { body: Record<string, unknown> }).body;
+  expect(undoMenu["label"]).toBe("Home");
+  expect(undoRecordOf(err)).toBe("null");
+}, 60000);
+test("acceptance stops at the first failing step and does not write the menu or the setting", async () => {
+  const base = "https://acceptance-undo-stopfirst.invalid";
+  const record: NonNullable<AcceptanceStubOptions["record"]> = { puts: [], menuPuts: [], settingPosts: [], mediaDeletes: [], calls: [] };
+  const outcome = await runAcceptanceAgainst(base, { edgeCaches404: false, mediaUploadFails: false, imageField: true, publishFailsOnContent: "ACC-IMG-" }, record);
+  expect(outcome.error).not.toBeNull();
+  expect(record.menuPuts.length).toBe(0);
+  expect(record.settingPosts.length).toBe(0);
+}, 60000);
+test("acceptance deletes the uploaded media when no image field exists", async () => {
+  const base = "https://acceptance-undo-noimage.invalid";
+  const record: NonNullable<AcceptanceStubOptions["record"]> = { puts: [], menuPuts: [], settingPosts: [], mediaDeletes: [], calls: [] };
+  const outcome = await runAcceptanceAgainst(base, { edgeCaches404: false, mediaUploadFails: false, imageField: false }, record);
+  expect(outcome.error).not.toBeNull();
+  const err: Error = outcome.error as Error;
+  expect(err.message.includes("no image object field")).toBe(true);
+  expect(record.mediaDeletes.includes("acc-media-1")).toBe(true);
+}, 60000);
+
 test("revert conflict fails", async () => {
   const root: string = writeProject();
   const base = "https://first-boot.invalid";
