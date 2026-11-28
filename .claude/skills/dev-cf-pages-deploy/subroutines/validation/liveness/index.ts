@@ -13,6 +13,9 @@
 //     refused or timed-out GET fails over inside the same attempt
 //   - redirects are followed manually (limit 20) so every hop host is
 //     resolved and pinned the same way
+//   - a transient 5xx answer retries through the same backoff/attempt
+//     budget (never failing over mid-attempt); only the last attempt
+//     halts LIVENESS_HTTP_ERROR with status_code
 //   - the settled addresses travel beside the DeployLog liveness_check
 //     value so the smoke run can reuse them; the log schema is unchanged
 
@@ -137,6 +140,10 @@ export const resolveLivenessAddresses = async (
   }
 };
 
+// A 5xx is the transient-server-answer contract surface shared with the
+// url-smoke unit; 4xx and every other status are permanent and halt at once.
+export const isTransientStatus = (status: number): boolean => status >= 500 && status <= 599;
+
 export const checkLiveness = async (input: LivenessInput, deps: LivenessDeps = {}): Promise<LivenessResult> => {
   const { domain, url, config } = input;
   if (input.skipLiveness) return { livenessCheck: { skipped: true, reason: "operator requested liveness follow-up" }, addresses: [] };
@@ -195,6 +202,11 @@ export const checkLiveness = async (input: LivenessInput, deps: LivenessDeps = {
         currentAddresses = hopAddresses;
       }
       if (response === null) throw new Error(`no settled address answered ${url}`);
+      if (isTransientStatus(response.status) && attempt < attempts) {
+        await response.body?.cancel();
+        await sleep(backoffSeconds * 1000);
+        continue;
+      }
       const duration = Math.max(0, (performance.now() - started) / 1000);
       const finalUrl = currentUrl.toString();
       const contentType = response.headers.get("content-type") ?? "";
