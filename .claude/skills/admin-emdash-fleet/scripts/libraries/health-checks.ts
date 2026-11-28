@@ -212,7 +212,7 @@ export const checkWorkerErrors = (deps: CheckDeps): Promise<CheckResult> =>
     );
     const groups = data.viewer?.accounts?.[0]?.workersInvocationsAdaptive;
     if (!Array.isArray(groups)) throw new HealthEnvelopeError("graphql response lacks workersInvocationsAdaptive");
-    const failing = groups.filter((group) => group.dimensions?.status !== "success" && (group.sum?.requests ?? 0) > 0);
+    const failing = groups.filter((group) => group.dimensions?.status !== "success" && group.dimensions?.status !== "clientDisconnected" && (group.sum?.requests ?? 0) > 0);
     if (failing.length > 0) {
       throw new CheckFailedError(`worker ${deps.workerName} errors last hour: ${failing.map((g) => `${g.dimensions?.status}:${g.sum?.requests}`).join(", ")}`, failing[0].dimensions?.status ?? null);
     }
