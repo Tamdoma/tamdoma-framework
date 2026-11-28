@@ -85,11 +85,17 @@ export const spawnRunner = (script: string, cwd: string, args: readonly string[]
   if (result.error !== undefined) {
     throw new Error("runner spawn failed for " + script + ": " + result.error.message);
   }
-  return {
+  const run: RunResult = {
     exitCode: result.status === null ? 1 : result.status,
     stdout: result.stdout === null || result.stdout === undefined ? "" : String(result.stdout),
     stderr: result.stderr === null || result.stderr === undefined ? "" : String(result.stderr),
   };
+  // Stream contract: a non-zero runner exit writes stderr alone; stdout
+  // bytes mean a regression wrote failure text to the wrong stream.
+  if (run.exitCode !== 0 && run.stdout !== "") {
+    throw new Error("runner " + script + " wrote stdout on non-zero exit (" + String(run.exitCode) + "): " + run.stdout.slice(0, 500));
+  }
+  return run;
 };
 
 export const runRunner = (cwd: string, args: readonly string[], opts?: { env?: Record<string, string>; input?: string }): RunResult => {
