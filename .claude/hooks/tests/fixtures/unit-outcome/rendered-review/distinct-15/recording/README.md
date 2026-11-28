@@ -2,15 +2,13 @@
 
 Recorded live run of the **rendered review of a 15-site batch with one differing site** unit-outcome kind: one real
 `test-rendered-satellite-batch` worker dispatched through `meta-batch-slot-1` inside the acceptance
-consumer, its batch log, and the evaluator dispositions that run recorded. It was seeded from the
-committed case at `../case`, whose seeding reproduces the original code-built seed's pre-launch
-model-facing input bytes, so this recording stays valid without a new model call.
+consumer, its batch log, and the evaluator dispositions that run recorded. The worker reviewed the
+committed case at `../case`.
 
 ## Source
 
-- Captured by: `bun .claude/workflow/scripts/run-unit-outcome-proof.ts --kind rendered-review` (operator lane)
-- Source revision: _<git rev-parse of the lane HEAD at capture, recorded in evidence.json>_
-- Captured: _<run date>_
+The current recording's capture date, command, source revision, and rubric blob are in
+[evidence.json](evidence.json). The dated re-derivation notes below describe earlier recordings.
 
 ## Contents
 
@@ -46,19 +44,15 @@ overwritten by the driver.
 materializes the snapshot under a temp root, re-derives log facts and
 evaluator dispositions, asserts they match this evidence, and checks the
 recorded `site-review.json` against `../case/case.yaml`'s expected result.
+It compares the recorded `rubric_blob` with the Git blob ID of the current
+`rendered-satellite-review.md`.
 
 ## Re-derivation note (2026-10-27, all-kind-design-review check.fix)
 
-This recording was captured under the retired two-pass review contract —
-`source_revision` in evidence.json stays the capture-time consumer revision,
-which is provenance of the October model session, not this artifact's
-contract binding. When that leaf deleted the P2 stage, `files/` and
-`seeded-files.json` were re-derived in place to the P1-only record shape so
-the evaluator replays the current schema; no new model call ran (the leaf
-grants no model lanes). The re-derivation is recorded as `re_derived` in
-evidence.json, and the rubric pin binds `rubric_blob` — the git blob id of
-the `rendered-satellite-review.md` bytes the artifact stands under — to the
-current rubric file by content.
+The October session ran under the retired two-pass review contract. When that leaf deleted P2,
+it re-derived `files/` and `seeded-files.json` to the P1-only schema without a new model call.
+That version of `evidence.json` kept the October session's `source_revision` and recorded the
+updated rubric binding in `re_derived` and `rubric_blob`.
 
 ## Re-derivation note (2026-11-13, label-lines)
 
@@ -78,11 +72,9 @@ file changed and no model call ran.
 
 ## Re-derivation note (2026-11-25, photo-rule-judges-anatomy)
 
-The case has no photo entries to judge. The existing recording was rebound to
-the rubric with photo rule 1.1.0. The pin compares `rubric_blob` in
-[evidence.json](evidence.json) with the Git blob ID of the current rubric.
-The same file records capture provenance in `source_revision` and binding
-provenance in `re_derived`.
+The case had no photo entries to judge. The existing recording was rebound to the rubric with
+photo rule 1.1.0. The evidence at that point recorded the capture in `source_revision` and
+the later binding in `re_derived`.
 
 ## Re-derivation note (2026-11-26, word-split-judged)
 

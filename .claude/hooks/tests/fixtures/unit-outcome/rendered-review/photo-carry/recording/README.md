@@ -40,8 +40,9 @@ bun .claude/workflow/scripts/run-unit-outcome-proof.ts --kind rendered-review --
 
 ## Replay
 
-`photo-carry.test.ts` (C7b) seeds the case, copies the recorded `site-review.json` in and checks
-the carried verdict, the relevance fail, the broken-photo finding and `requirePhotoVerdicts`.
+`photo-carry.test.ts` (C7b) seeds the case, copies in the recorded `site-review.json`, checks the
+carry and judge lists and the carried verdict, and validates photo verdict coverage and input
+bindings through `requirePhotoVerdicts`.
 `check-unit-outcome-proof.test.ts` replays the evaluator dispositions.
 
 The pin compares `rubric_blob` in [evidence.json](evidence.json) with the
