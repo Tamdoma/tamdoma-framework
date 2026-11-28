@@ -109,9 +109,7 @@ const readRecordPolicy = (distRoot: string): { base: string | null; format: stri
 };
 
 const SOURCE_PATTERN = /^src\/pages\/(.+)\.(astro|md|html)$/;
-
-const selectCollision = (format: string | null, flat: string, nested: string): string =>
-  format === "directory" || format === "preserve" ? nested : flat;
+const PAGE_EXTENSIONS = ["astro", "md", "html"];
 
 const resolveSourceFiles = (distRoot: string, sourceInner: string, format: string | null): string[] => {
   // Emission verified against Astro 7.3.3: file emits every page flat,
@@ -166,12 +164,24 @@ const resolveRouteFiles = (distRoot: string, route: string, policy: { base: stri
   const flatExists = fs.existsSync(flat);
   const nestedExists = fs.existsSync(nested);
   if (flatExists && nestedExists) {
-    // A public input names a URL form, not a file. The unslashed canonical
-    // form is only ever served by the flat emission (the nested file canon-
-    // ically answers the trailing-slash route), so unslashed inputs select
-    // flat in every format; slashed inputs keep the format discrimination
-    // because either file can answer them.
-    return [route.endsWith("/") ? selectCollision(policy.format, flat, nested) : flat];
+    // file and directory emit uniformly, so the format alone discriminates.
+    // preserve mirrors the source shape and both layouts emit the same
+    // canonical URL, so only source evidence can tell which coexisting file
+    // is the emission: the sibling src/pages tree proves flat or nested.
+    // With no evidence neither file is provably the emission, and the
+    // fail-closed answer checks every coexisting file.
+    if (policy.format === "file") return [flat];
+    if (policy.format === "directory") return [nested];
+    const srcPages = path.join(distRoot, "..", "src", "pages");
+    const flatEvidence = PAGE_EXTENSIONS.some((extension) =>
+      fs.existsSync(path.join(srcPages, `${stem}.${extension}`)),
+    );
+    const nestedEvidence = PAGE_EXTENSIONS.some((extension) =>
+      fs.existsSync(path.join(srcPages, stem, `index.${extension}`)),
+    );
+    if (flatEvidence && !nestedEvidence) return [flat];
+    if (nestedEvidence && !flatEvidence) return [nested];
+    return [flat, nested];
   }
   if (flatExists) return [flat];
   if (nestedExists) return [nested];
