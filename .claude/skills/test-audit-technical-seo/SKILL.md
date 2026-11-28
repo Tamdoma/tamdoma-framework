@@ -245,6 +245,9 @@ context_loading:
         libraries: []
       prep/redirect-inventory:
         libraries: []
+      targeted/apply-change:
+        libraries:
+          - libraries/on-page-elements-guide.md
       validation/content-cluster-validation:
         libraries:
           - libraries/severity-classification.md
@@ -295,6 +298,8 @@ allowed-tools: [Read, Write, Glob, Grep, Bash]
 argument-hint: "[handoff-json-path]"
 argument-kind: handoff
 routes:
+  apply-change:
+    - targeted/apply-change
   default:
     - phases/whole-skill-setup
     - phases/whole-skill-crawl
@@ -374,6 +379,7 @@ Before dispatching or local-planning, read the handoff JSON from `$ARGUMENTS`, v
 | `planning/schema-recommendation` | Recommend local JSON-LD schema types per page type. | Local planning scope. | yes |
 | `prep/compute-audit-batches` | Partition pages and template types into audit batches. | Unit execution needs batch assignments. | yes |
 | `prep/redirect-inventory` | Build the canonical old-site URL set from a live crawl and/or supplied URL lists. | A selected redirect continuity extension needs the old-site URL set. | yes |
+| `targeted/apply-change` | Thin wrapper over the shared focused-change skeleton for single meta-row edits of an existing meta-mapping. | A bounded meta change is requested without regenerating the SEO plan. | yes |
 | `validation/content-cluster-validation` | Verify pillar-spoke link integrity. | National validation includes content clusters. | yes |
 | `validation/crawling-analysis` | Analyze robots.txt, sitemap, canonicals, and indexation. | Crawlability and indexation validation is needed. | yes |
 | `validation/ecommerce-seo-validation` | Validate product schema, canonical variants, pagination, and faceted navigation. | Ecommerce validation is in scope. | yes |
