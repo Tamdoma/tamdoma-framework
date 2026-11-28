@@ -6702,6 +6702,74 @@ async function run(): Promise<CaseResult[]> {
     }
   }));
 
+  // peer-capture-freshness criterion 2, review-B F3: the variety unit judges
+  // a default at both widths on the same captured page, so widths split
+  // across two pages of one kind are incomplete evidence. The layout is the
+  // real capture shape: one page per kind plus the depth-two sample, which
+  // here shares the article kind. The split peer keeps its shell states, so
+  // only the width-pair requirement can recapture it — and verify then
+  // halts PEER_REVIEW_STALE naming it.
+  results.push(await captureCase('a peer with default captures split across same-kind pages is recaptured and verify halts PEER_REVIEW_STALE naming it', async () => {
+    const { networkId, networkRoot, controlRoot } = reviewNet('peer-split-2026-q2');
+    try {
+      await stageReviewNetwork(networkId, controlRoot, [
+        varietyReviewSite('site-1', true),
+        { siteId: 'site-2', pages: [
+          { url_path: '/', page_kind: 'home' },
+          { url_path: '/guides', page_kind: 'article', depth: 1 },
+          { url_path: '/guides/drains', page_kind: 'article', depth: 2 }
+        ], designed: false },
+        varietyReviewSite('site-3', false)
+      ], {}, { updateCycles: [varietyCycle('site-1')] });
+      await withCaptureStub(() => prepareRenderedReview(networkId));
+      const manifestPath = (siteId: string): string =>
+        join(networkRoot, siteId, '08-review', 'capture', 'manifest.json');
+      const ids = ['site-1', 'site-2', 'site-3'];
+      // Split site-2's article widths: /guides keeps only 1440, the
+      // depth-two /guides/drains keeps only 360. Every shell state stays.
+      const splitWidths = new Map<string, number>([['/guides', 1440], ['/guides/drains', 360]]);
+      const site2Path = manifestPath('site-2');
+      const site2Manifest = readJsonFile<CaptureManifest>(site2Path);
+      for (const page of site2Manifest.pages) {
+        const keptWidth = splitWidths.get(page.url_path);
+        if (keptWidth === undefined) continue;
+        page.captures = page.captures.filter((capture) => capture.state !== 'default' || capture.width === keptWidth);
+      }
+      writeFileSync(site2Path, JSON.stringify(site2Manifest, null, 2) + '\n');
+      await writeFreshSiteReview(networkId, 'site-2', { result: 'pass', findings: [] });
+      await writeNetworkVarietyFindings(networkId, ids);
+
+      await withCaptureStub(() => prepareRenderedReview(networkId));
+
+      // The round's reviews catch up to the affected recapture.
+      await writeFreshSiteReview(networkId, 'site-1', { result: 'pass', findings: [] });
+      await writeNetworkVarietyFindings(networkId, ids);
+
+      let haltMessage: string | null = null;
+      try {
+        await verifyRenderedReview(reviewGateHandoff(networkId, controlRoot));
+      } catch (error) {
+        haltMessage = (error as Error).message;
+      }
+      if (haltMessage === null) fail('verify passed silently on split-width variety evidence');
+      if (!haltMessage.includes('PEER_REVIEW_STALE')) fail('halt is not PEER_REVIEW_STALE: ' + haltMessage);
+      if (!haltMessage.includes('site-2')) fail('halt does not name site-2: ' + haltMessage);
+
+      // The recaptured manifest holds a complete width pair on one page of
+      // the article kind.
+      const recaptured = captureManifest(networkRoot, 'site-2');
+      const articlePages = recaptured.pages.filter((page) => page.page_kind === 'article');
+      const pairPage = articlePages.find((page) => {
+        const widths = new Set(page.captures.filter((capture) => capture.state === 'default').map((capture) => capture.width));
+        return widths.has(360) && widths.has(1440);
+      });
+      if (pairPage === undefined) fail('recaptured manifest has no article page with both default widths');
+      return 'pass' as const;
+    } finally {
+      cleanupReviewNets();
+    }
+  }));
+
   results.push(await captureCase('variety-prep halts naming the peer whose sitemap is missing', async () => {
     const { networkId, networkRoot, controlRoot } = reviewNet('variety-peersitemap-2026-q2');
     try {
