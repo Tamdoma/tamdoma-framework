@@ -208,7 +208,7 @@ describe("fixture stream-contract ownership", () => {
   // Criterion 2 static half (b): replay-consumer refusal cases take their
   // detail from stderr alone. The old-generation haltNote is a diagnostic
   // for a runner that writes both streams and is out of scope.
-  test("replay-consumer refusal detail never concatenates run streams", () => {
+  test("replay-consumer refusal details read stderr alone", () => {
     const text = readFileSync(path.join(import.meta.dir, "replay-consumer.ts"), "utf8");
     const hits: string[] = [];
     const lines = text.split(NL);
@@ -218,5 +218,11 @@ describe("fixture stream-contract ownership", () => {
       }
     }
     expect(hits).toEqual([]);
+    const refusals: RegExpMatchArray | null = text.match(/^const\s+replayRefusals\b[\s\S]*?^};/m);
+    if (refusals === null) {
+      throw new Error("replay-consumer.ts is missing the replayRefusals block");
+    }
+    expect(refusals[0]).toMatch(/\brun\s*\.\s*stderr\b/);
+    expect(refusals[0].match(/\brun\s*\.\s*stdout\b/g)).toBeNull();
   });
 });
