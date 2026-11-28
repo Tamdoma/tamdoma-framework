@@ -16,23 +16,23 @@
     "Skill"
   ],
   "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
-  "claude_version": "2.1.331",
-  "session_id": "3ecc46fd-f523-4348-8fb7-0d3c72026095",
-  "started_at": "2026-11-25T01:37:06.686Z",
-  "finished_at": "2026-11-25T01:38:22.790Z",
-  "wall_seconds": 76.11,
+  "claude_version": "2.1.332",
+  "session_id": "657b20d1-84e5-4b3d-9ab8-4b82b7603414",
+  "started_at": "2026-11-28T21:15:51.795Z",
+  "finished_at": "2026-11-28T21:16:54.894Z",
+  "wall_seconds": 63.1,
   "dispatch": {
-    "session_id": "3ecc46fd-f523-4348-8fb7-0d3c72026095",
+    "session_id": "657b20d1-84e5-4b3d-9ab8-4b82b7603414",
     "skill": "meta-batch-slot-1",
     "handoff_path": ".temp/unit-outcome-proof/handoffs/rendered-review.json",
-    "tool_use_id": "toolu_01MijP7TcJeWQimWtMMhRLus",
-    "agent_id": "a5360d5990ce16e7c",
-    "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/3ecc46fd-f523-4348-8fb7-0d3c72026095/subagents/agent-a5360d5990ce16e7c.jsonl",
-    "dispatched_at": "2026-11-25T01:37:09.479Z",
-    "stopped_at": "2026-11-25T01:38:19.870Z"
+    "tool_use_id": "toolu_01J7vRAWwgLQU9EM9rVbBQCG",
+    "agent_id": "abc7cf1130110efd0",
+    "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/657b20d1-84e5-4b3d-9ab8-4b82b7603414/subagents/agent-abc7cf1130110efd0.jsonl",
+    "dispatched_at": "2026-11-28T21:15:54.979Z",
+    "stopped_at": "2026-11-28T21:16:51.419Z"
   },
-  "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-11-25-unit-outcome-rendered-review-r1-b1.md",
-  "log_sha256": "c026be5640e369b86ae61441112bd26b6350297badc83768f6d8ade9c6d32c60",
+  "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-11-28-unit-outcome-rendered-review-r1-b1.md",
+  "log_sha256": "088b7da9f056575c9910951edce465731f008ae1e257a9585951ec82de2df613",
   "facts": {
     "skill": "test-rendered-satellite-batch",
     "outcome": "DONE",
@@ -47,7 +47,7 @@
           "seo/satellite-network/u7-navwrap-net/u7-judge/08-review/site-review.json"
         ],
         "findings": [
-          "design: home / header at 1024 fails; .site-nav a, .cta under @media (max-width:1100px) max-width:6rem breaks inline-bar labels Emergency Drain Repairs (3 lines), Water Heater Installs (3 lines), Service Area Map (2 lines) and CTA Book a Same Day Visit (3 lines)"
+          "design: / header at 1024 - site.css .site-nav a, .cta max-width:6rem (@media max-width:1100px) breaks inline nav and CTA labels onto 2-3 lines"
         ]
       }
     ],
@@ -65,34 +65,29 @@
       "request_id": "sha256:1175df2d82c146d2c6d4a8bd4a1694c80433ad545c936dfb88662cb7745c2cca",
       "attempt_id": "unit-outcome-rendered-review-r1-b1",
       "artifact_revision": {
-        "/seo/satellite-network/u7-navwrap-net/u7-judge/08-review/site-review.json": "1e64f284c3b2d5c86ed69700e9b4e61ee1aaf92927a36fb830cd2d13442f7415",
-        "seo/satellite-network/u7-navwrap-net/u7-judge/08-review/site-review.json": "1e64f284c3b2d5c86ed69700e9b4e61ee1aaf92927a36fb830cd2d13442f7415"
+        "/seo/satellite-network/u7-navwrap-net/u7-judge/08-review/site-review.json": "b4fce2aff496b0890832ce580fb404a7635cab45930e3da08ec917ef696935ba",
+        "seo/satellite-network/u7-navwrap-net/u7-judge/08-review/site-review.json": "b4fce2aff496b0890832ce580fb404a7635cab45930e3da08ec917ef696935ba"
       },
-      "input_revision": "sha256:2d4eafd86ef1e3169165207b94caae3a3191d7c1b73046ad1dff95bb150021ec",
+      "input_revision": "sha256:f446172071976554c136e03a30e2e26cb8eae5a11330e7ecac3d52918a99cbc2",
       "evidence": {
-        "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-11-25-unit-outcome-rendered-review-r1-b1.md",
+        "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-11-28-unit-outcome-rendered-review-r1-b1.md",
         "result": "done",
         "outputs": [
           "seo/satellite-network/u7-navwrap-net/u7-judge/08-review/site-review.json"
         ],
         "findings": [
-          "design: home / header at 1024 fails; .site-nav a, .cta under @media (max-width:1100px) max-width:6rem breaks inline-bar labels Emergency Drain Repairs (3 lines), Water Heater Installs (3 lines), Service Area Map (2 lines) and CTA Book a Same Day Visit (3 lines)"
+          "design: / header at 1024 - site.css .site-nav a, .cta max-width:6rem (@media max-width:1100px) breaks inline nav and CTA labels onto 2-3 lines"
         ]
       },
-      "recorded_at": "2026-11-25T01:38:22.771Z",
-      "log_fingerprint": "c026be5640e369b86ae61441112bd26b6350297badc83768f6d8ade9c6d32c60"
+      "recorded_at": "2026-11-28T21:16:54.872Z",
+      "log_fingerprint": "088b7da9f056575c9910951edce465731f008ae1e257a9585951ec82de2df613"
     }
   ],
   "eval_error": null,
   "model": "claude-opus-5-5",
   "effort": "medium",
-  "date": "2026-11-25",
-  "capture_command": "bun .claude/workflow/scripts/run-unit-outcome-proof.ts --kind rendered-review --case /home/ivan/.akrogon/worktrees/framework/photo-rule-judges-anatomy/.claude/hooks/tests/fixtures/unit-outcome/rendered-review/nav-wrap/case",
-  "source_revision": "2d5aa81536f5c5ff675a8a113b2282ff6870528f",
-  "rubric_blob": "3acb6996db86e06d046b87484ee58159f809e2ed",
-  "re_derived": {
-    "at": "2026-11-26",
-    "revision": "24061cb98aace66ddd835a722c3b6053d730ae27",
-    "reason": "word-split-judged (header word splits judged at every width) adds broken_labels to the phone header measure and judges it at all four widths, changing the rubric blob and measurement identity. The reviewed site's measured captures were re-derived through a real captureSite run and read broken_labels 0 at all four widths (the leaf zero precondition, verified before copy-back); the peer captures carry the authored \"stub\": true flag, their phone-width header captures gaining broken_labels: 0 authored exactly as their other fields are through the stub-copy the case inherits, still marked \"stub\": true. Because the new field reads 0 everywhere it cannot fail any measured P1 entry, so no recorded judgment can change and no model call ran. The re-derivation also absorbed the byte-identity drift the case seeds carried against current seeding: the build-record design input-hash key, the site_url trailing-slash normalization, and the capture-manifest measurement_hash/png rebinding, each recomputed by seedRenderedReviewCase at seed time.  The completion bindings were re-derived with the inputs: input_revision in unit-outcomes.json and in the recorded dispositions was rewritten to the evaluator-computed revision over the re-derived capture manifests, so the evaluator replay reads the same complete disposition the recording carries. Re-derivation mechanics follow precedent 3f6e2e05cd and a904c2db53. The check.fix repair round re-derived this case again: the F1 word-grouping measure repair changed measurementIdentity, so the reviewed site was re-captured for real through the builder path (broken_labels 0 at all four widths verified before copy-back) while the peer keeps its authored stub captures; the F2 recorded-tuple reconciliation found every fresh capture tuple already covered by recorded P1 entries (zero drops). input_revision in unit-outcomes.json and the recorded dispositions was recomputed to the evaluator revision over the repaired inputs and rewritten where it moved, and no capture byte was typed and no model call ran. The check.fix round-2 surgical refresh re-derived this case again: the F4 whitespace-boundary measure repair changed measurementIdentity, so the reviewed site was re-captured for real through the builder path (broken_labels 0 at all four widths, the case shape intact) purely as validation — every shared capture tuple byte-matched the committed bytes, zero capture files were copied back, and only the manifest measurement_hash moved, rebound in place; the peer keeps its authored stub captures. input_revision in unit-outcomes.json and the recorded dispositions was recomputed to the evaluator revision over the rebound manifests and rewritten where it moved — nowhere else in those records — and no capture byte was typed, no PNG copied back and no model call ran."
-  }
+  "date": "2026-11-28",
+  "capture_command": "bun .claude/workflow/scripts/run-unit-outcome-proof.ts --kind rendered-review --case /home/ivan/.akrogon/worktrees/framework/photo-anatomy-crop/.claude/hooks/tests/fixtures/unit-outcome/rendered-review/nav-wrap/case",
+  "source_revision": "99eb12c3c38eba2d27c085d44558354099a3dda7",
+  "rubric_blob": "3e727a986cd27724e5ee854daed5e6f960931a46"
 }

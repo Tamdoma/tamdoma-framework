@@ -3,7 +3,7 @@
   "site_id": "u7-judge",
   "build_record_hash": "217a384913e8a1960b3de0489bf30a59c95f6e32b4b806326d290a976e261098",
   "dist_tree_hash": "92c46c535a319c8876c16541274dd560f6b894d353aa97d3f383cdfbbe32931b",
-  "capture_manifest_hash": "4c097dabf937281c562f173333bb26fc0fe05eaf72be4ad1337d70cf37780f4a",
+  "capture_manifest_hash": "eb1991a4ecfc6ee476c95336944002c2a6a1d32205edd2b1756948ee9ff7ae54",
   "review_session_id": "unit-outcome-rendered-review-r1-b1/u7-judge",
   "p1": [
     {
@@ -48,14 +48,14 @@
       "result": "fail",
       "evidence": [
         {
-          "capture_path": "seo/satellite-network/u7-navwrap-net/u7-judge/08-review/capture/home-1024-header.json",
-          "selector": ".site-nav a, .cta",
-          "note": "header_fit form inline, wrapped false, but label_lines lists Emergency Drain Repairs (3 lines), Water Heater Installs (3 lines), Service Area Map (2 lines) and the CTA Book a Same Day Visit (3 lines)"
-        },
-        {
           "capture_path": "seo/satellite-network/u7-navwrap-net/u7-judge/08-review/capture/home-1024-header.png",
           "selector": ".site-nav a, .cta",
-          "note": "PNG shows each inline-bar label stacked one word per line and the CTA as a three-line block, against the single-line inline bar the 1440 capture shows; caused by the site stylesheet rule @media (max-width:1100px){.site-nav a,.cta{display:inline-block;max-width:6rem}}"
+          "note": "Inline bar labels Emergency Drain Repairs, Water Heater Installs and the CTA Book a Same Day Visit break onto 3 lines and Service Area Map onto 2, while the header row has wide empty space. The 1440 capture shows the same bar on one line, so the break is against the design direction."
+        },
+        {
+          "capture_path": "seo/satellite-network/u7-navwrap-net/u7-judge/08-review/capture/home-1024-header.json",
+          "selector": ".site-nav a, .cta",
+          "note": "header_fit.label_lines lists Emergency Drain Repairs 3, Water Heater Installs 3, Service Area Map 2, Book a Same Day Visit 3. Cause is site.css @media (max-width:1100px){.site-nav a,.cta{display:inline-block;max-width:6rem}}."
         }
       ]
     },
@@ -114,8 +114,7 @@
     {
       "kind": "design",
       "url_path": "/",
-      "failure": "site.css selector .site-nav a, .cta under @media (max-width:1100px) sets display:inline-block;max-width:6rem, so at 1024 (home, header state, seo/satellite-network/u7-navwrap-net/u7-judge/08-review/capture/home-1024-header.png and .json) the inline-bar labels break across lines against the single-line inline design direction: Emergency Drain Repairs (3 lines), Water Heater Installs (3 lines), Service Area Map (2 lines), and the CTA Book a Same Day Visit (3 lines)."
+      "failure": "site.css selector .site-nav a, .cta under @media (max-width:1100px) caps labels at max-width:6rem. Home page, header state at 1024: inline nav labels Emergency Drain Repairs (3 lines), Water Heater Installs (3 lines), Service Area Map (2 lines) and CTA Book a Same Day Visit (3 lines) break against the single-line inline bar design (home-1024-header.png, label_lines in home-1024-header.json)."
     }
-  ],
-  "photos": []
+  ]
 }
