@@ -13,8 +13,8 @@
     },
     {
       "path": ".spec/testing/logs/test-rendered-satellite-batch/2026-11-28-unit-outcome-rendered-review-r1-b1.md",
-      "sha256": "e11f263db43d76667830e544d96e7bac1e9c3f6459adbf1429332bff5d250a1f",
-      "bytes": 1226
+      "sha256": "affe91657e4d35a1cd7b79681e55fafad76996ab372a1968e119fcc92e661340",
+      "bytes": 1291
     },
     {
       "path": ".spec/workspaces/seo/orchestrator/state.md",
@@ -38,8 +38,8 @@
     },
     {
       "path": "seo/satellite-network/u8-photo-carry-net/08-review/unit-outcomes.json",
-      "sha256": "95e3af28621621b8802615b181d1129e6d943f79f4a9bb308bf8fc911899cf29",
-      "bytes": 3134
+      "sha256": "ba1da6d41828d1687610dcd8c61986c1138a7f0a707bcdeb932ef3ada9885a3e",
+      "bytes": 3334
     },
     {
       "path": "seo/satellite-network/u8-photo-carry-net/08-review/unit-outcomes.json.lock",
@@ -628,8 +628,8 @@
     },
     {
       "path": "seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json",
-      "sha256": "ba7276d3a488158478a95c940f4e1bd7f398cf42a3b39addc98ed1c96a9c4174",
-      "bytes": 4828
+      "sha256": "52bf896b1232e673d253b6675c5f53bb6dfc461164037a94121a7604511ba994",
+      "bytes": 7009
     },
     {
       "path": "seo/satellite-network/u8-photo-carry-net/site-2/01-persona/persona.json",

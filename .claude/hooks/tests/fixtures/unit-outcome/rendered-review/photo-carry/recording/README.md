@@ -21,7 +21,8 @@ without `07-build/favicon-assignment.json`. `site-1` carries three photos made l
 - entry 2 `tucson-s1-jobs/pipe-wrench.webp` on `/tucson-s1-jobs`: an inline style positions it over
   the body text at every width, a planted page-level defect; whether a session catches it as a
   `photo` finding with a failing P1 entry is the reviewer's judgment — the 1.1.0 recording caught
-  it, the 1.2.0 recording did not.
+  it, the first 1.2.0 recording did not, and the current recording catches it at both widths
+  (photo-anatomy-crop check.fix F1).
 
 `site-1/08-review/capture/` was captured from the assembled dist with `captureSite` in an isolated
 scratch root (request hosts normalized as `build-review-cases.ts` does); `site-2`'s capture is

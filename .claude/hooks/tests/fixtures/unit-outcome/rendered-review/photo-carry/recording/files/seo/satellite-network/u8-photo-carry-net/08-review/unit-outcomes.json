@@ -12,8 +12,8 @@
           "request_id": "sha256:0eb9bcd6d3db8e7c0601abfdae768cc186d69c6f4e98d662c3f847d3d0680cdc",
           "attempt_id": "unit-outcome-rendered-review-r1-b1",
           "artifact_revision": {
-            "/seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json": "ba7276d3a488158478a95c940f4e1bd7f398cf42a3b39addc98ed1c96a9c4174",
-            "seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json": "ba7276d3a488158478a95c940f4e1bd7f398cf42a3b39addc98ed1c96a9c4174"
+            "/seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json": "52bf896b1232e673d253b6675c5f53bb6dfc461164037a94121a7604511ba994",
+            "seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json": "52bf896b1232e673d253b6675c5f53bb6dfc461164037a94121a7604511ba994"
           },
           "input_revision": "sha256:41a6b6238ae2916cfc1be7eddfd788b20f6239911254ae6619f582958b10b00c",
           "evidence": {
@@ -23,19 +23,20 @@
               "seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json"
             ],
             "findings": [
-              "photo entry 1 (/tucson-s1-jobs/drain-clear) fails relevance rule 1.2.0: beach runner, generic wellness association, not drain clearing"
+              "photo: entry 2 on /tucson-s1-jobs renders position:absolute z-index:50 and covers body text at 360 and 1440 (P1 fail)",
+              "photo verdict fail: entry 1 on /tucson-s1-jobs/drain-clear shows a beach walk, not drain clearing"
             ]
           },
-          "recorded_at": "2026-11-28T21:18:26.563Z",
-          "log_fingerprint": "e11f263db43d76667830e544d96e7bac1e9c3f6459adbf1429332bff5d250a1f",
+          "recorded_at": "2026-11-28T21:41:23.612Z",
+          "log_fingerprint": "affe91657e4d35a1cd7b79681e55fafad76996ab372a1968e119fcc92e661340",
           "attempts": [
             {
               "kind": "rendered-review",
               "disposition": "complete",
               "attempt_id": "unit-outcome-rendered-review-r1-b1",
               "artifact_revision": {
-                "/seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json": "ba7276d3a488158478a95c940f4e1bd7f398cf42a3b39addc98ed1c96a9c4174",
-                "seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json": "ba7276d3a488158478a95c940f4e1bd7f398cf42a3b39addc98ed1c96a9c4174"
+                "/seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json": "52bf896b1232e673d253b6675c5f53bb6dfc461164037a94121a7604511ba994",
+                "seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json": "52bf896b1232e673d253b6675c5f53bb6dfc461164037a94121a7604511ba994"
               },
               "input_revision": "sha256:41a6b6238ae2916cfc1be7eddfd788b20f6239911254ae6619f582958b10b00c",
               "evidence": {
@@ -45,11 +46,12 @@
                   "seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json"
                 ],
                 "findings": [
-                  "photo entry 1 (/tucson-s1-jobs/drain-clear) fails relevance rule 1.2.0: beach runner, generic wellness association, not drain clearing"
+                  "photo: entry 2 on /tucson-s1-jobs renders position:absolute z-index:50 and covers body text at 360 and 1440 (P1 fail)",
+                  "photo verdict fail: entry 1 on /tucson-s1-jobs/drain-clear shows a beach walk, not drain clearing"
                 ]
               },
-              "recorded_at": "2026-11-28T21:18:26.563Z",
-              "log_fingerprint": "e11f263db43d76667830e544d96e7bac1e9c3f6459adbf1429332bff5d250a1f"
+              "recorded_at": "2026-11-28T21:41:23.612Z",
+              "log_fingerprint": "affe91657e4d35a1cd7b79681e55fafad76996ab372a1968e119fcc92e661340"
             }
           ]
         }
