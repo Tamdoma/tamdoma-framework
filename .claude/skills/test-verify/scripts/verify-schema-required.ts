@@ -4,8 +4,12 @@
 // JSON-LD of every named route's built HTML, merges same-page nodes sharing an
 // @id, and exits non-zero naming route, type and missing property for each
 // business-typed node lacking a required property (empty counts as missing).
-// Routes not named are not checked. A named route with no built file, an
-// unparseable JSON-LD block or a malformed build-origin record are findings.
+// Routes not named are not checked. A named route with no built file or an
+// unparseable JSON-LD block are findings. Routes resolve to their built files
+// by shape ('/x/' tries x/index.html then x.html, '/x' the reverse order):
+// the file layout never carries the base prefix or the slash policy, so the
+// join is independent of the build record and its writer version. Finding
+// lines report the route exactly as the operator named it.
 //
 // usage: bun verify-schema-required.ts <dist> <route>...
 
@@ -13,7 +17,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { parse } from "node-html-parser";
-import { canonicalRouteKey, emittedRouteKey, readUrlPolicy } from "../../_shared/libraries/file-route";
 import { propertyListKey, readRules } from "../../test-audit-technical-seo/scripts/extract-schema-values";
 
 const requireJs = createRequire(import.meta.url);
@@ -26,11 +29,6 @@ const walker = requireJs("../../_shared/libraries/meta-slice/jsonld-walker.js") 
   parseJsonLd: (node: { text: string }, route: string) => unknown;
   arrayFromType: (value: unknown) => string[];
   collectObjects: (value: unknown, objects: JsonLdObject[]) => JsonLdObject[];
-};
-
-const metaSlice = requireJs("../../_shared/libraries/meta-slice/index.js") as {
-  walkHtmlFiles: (distPath: string) => string[];
-  MetaSliceDistError: new (code: string, distPath: string) => Error;
 };
 
 const isEmptyValue = (value: unknown): boolean => {
@@ -78,34 +76,40 @@ const groupEntities = (objects: JsonLdObject[]): EntityGroup[] => {
   return groups;
 };
 
+// A named route resolves to the first existing built file in shape order.
+// Astro's file layout is a function of the source pages alone: the base
+// prefix only lives in URLs and the format/trailing_slash policy only picks
+// which of the two shapes a page takes, so the join needs neither the build
+// record nor its policy. Slashed inputs prefer the index shape (what a
+// directory-format build emits for them), unslashed inputs the flat shape;
+// the other shape is the fallback both ways.
+const resolveRouteFile = (distRoot: string, route: string): string | undefined => {
+  const clean = path.posix.normalize(route);
+  if (clean.split("/").includes("..")) return undefined;
+  const rel = clean.replace(/^\/+/, "");
+  const candidates: string[] =
+    rel === ""
+      ? ["index.html"]
+      : clean.endsWith("/")
+        ? [`${rel}index.html`, `${rel.slice(0, -1)}.html`]
+        : [`${rel}.html`, `${rel}/index.html`];
+  for (const candidate of candidates) {
+    const absolute = path.join(distRoot, candidate);
+    if (fs.existsSync(absolute)) return absolute;
+  }
+  return undefined;
+};
+
 const verifyRouteSchemaRequired = (distRoot: string, routes: string[]): string[] => {
   const findings: string[] = [];
   const rules = readRules();
 
-  const policyResult = readUrlPolicy(distRoot);
-  if ("error" in policyResult) {
-    return [`${policyResult.error.code}: ${policyResult.error.detail}`];
-  }
-  const policy = policyResult.policy;
-
-  // The route key authority is the build record's URL policy, the same
-  // projection the conformance gate binds plans with: a slashed remediation
-  // route and its trailing_slash never file still meet.
-  const filesByRoute = new Map<string, string>();
-  let htmlFiles: string[];
-  try {
-    htmlFiles = metaSlice.walkHtmlFiles(distRoot);
-  } catch (error) {
-    return [error instanceof Error ? error.message : String(error)];
-  }
-  for (const htmlFile of htmlFiles.sort()) {
-    const key = emittedRouteKey(distRoot, htmlFile, policy);
-    if (!filesByRoute.has(key)) filesByRoute.set(key, htmlFile);
+  if (!fs.existsSync(distRoot)) {
+    return [`DIST_DIR_MISSING:${distRoot}`];
   }
 
-  const named = [...new Set(routes.map((route) => canonicalRouteKey(route, policy)))];
-  for (const route of named) {
-    const htmlFile = filesByRoute.get(route);
+  for (const route of [...new Set(routes)]) {
+    const htmlFile = resolveRouteFile(distRoot, route);
     if (htmlFile === undefined) {
       findings.push(`SCHEMA_REQUIRED_ROUTE_MISSING:${route}`);
       continue;
