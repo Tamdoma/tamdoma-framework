@@ -1,0 +1,9 @@
+{
+  "name": "unnamed-unchecked",
+  "routes": ["/"],
+  "expect_exit": 0,
+  "expect_findings": [],
+  "expect_finding_count": 0,
+  "expect_empty_stderr": true,
+  "why": "criterion 1 scope condition: routes not named are not checked - the unnamed /hidden/ page holds both a missing-property Physician and an unparseable block and exits zero with empty stderr"
+}

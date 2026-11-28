@@ -1,0 +1,8 @@
+{
+  "name": "missing-required",
+  "routes": ["/"],
+  "expect_exit": 1,
+  "expect_findings": ["SCHEMA_INCOMPLETE_ENTITY:/:Physician.address"],
+  "expect_finding_count": 1,
+  "why": "criterion 1 main case: a named route holding a Physician node with identity fields only exits non-zero naming route, type and missing property (#928 repro shape)"
+}

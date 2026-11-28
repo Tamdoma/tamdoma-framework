@@ -1,0 +1,8 @@
+{
+  "name": "malformed-ldjson",
+  "routes": ["/"],
+  "expect_exit": 1,
+  "expect_findings": ["SCHEMA_JSONLD_PARSE:/"],
+  "expect_finding_count": 1,
+  "why": "criterion 1 parse case: a JSON-LD block on a named route that does not parse exits non-zero naming the route; the parser error tail varies, so the match is a prefix"
+}

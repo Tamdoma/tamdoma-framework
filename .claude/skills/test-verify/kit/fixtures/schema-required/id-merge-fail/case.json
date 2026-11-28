@@ -1,0 +1,8 @@
+{
+  "name": "id-merge-fail",
+  "routes": ["/"],
+  "expect_exit": 1,
+  "expect_findings": ["SCHEMA_INCOMPLETE_ENTITY:/:Physician.address"],
+  "expect_finding_count": 1,
+  "why": "merge discrimination: the merged node across stub and full node still lacks the required property, so the finding fires exactly once, not once per same-@id node"
+}
