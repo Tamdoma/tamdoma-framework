@@ -38,3 +38,5 @@ Satellite topic facts carry a publisher's name, never a host (#921); comparison 
 - route: lifecycle
 - handed off: Handed off 2026-11-28 to issues/open/satellite-sourced-names (research-sourced-facts, excerpt-allowlist-names at plan.synthesis)
 - usage: operator wait 21.1 min, operator turns 1; A=68417, B=43932, C=unmeasured output
+
+Handed off 2026-11-28
