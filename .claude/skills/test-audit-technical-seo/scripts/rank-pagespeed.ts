@@ -68,7 +68,7 @@ function bandLabSlot(slot: LabSlot, rules: RulesFile): void {
 }
 
 function attachLcpSpread(slot: LabSlot, sampleSlot: LabSampleSlot | undefined, rules: RulesFile): void {
-  if (slot.status !== 'measured' || sampleSlot === undefined) return;
+  if (sampleSlot === undefined) return;
   const range = sampleSlot.spread['largest-contentful-paint'];
   if (range === undefined) return;
   const lowBand = bandFor(range.low, rules.metrics['LCP']!);
