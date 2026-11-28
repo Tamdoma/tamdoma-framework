@@ -4,7 +4,7 @@
 // the named FixtureSkip the runner reports as SKIP.
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
@@ -16,6 +16,7 @@ import {
   git,
   publishFixtureRelease,
   requirePinned,
+  spawnRunner,
 } from "./fixture-harness";
 import { RESERVED_PATHS as UPDATER_RESERVED } from "../scripts/run-factory-update";
 import { execFileSync } from "node:child_process";
@@ -113,5 +114,109 @@ describe("live-tree fixture harness", () => {
     expect((thrown as Error).name).toBe("FixtureSkip");
     expect((thrown as Error).message).toContain(ZERO);
     expect(thrown instanceof FixtureSkip).toBe(true);
+  });
+});
+
+// harness-owns-empty-stdout criterion 1: a non-zero run that wrote stdout
+// makes spawnRunner throw naming the run. Silent non-zero runs and exit-0
+// runs with output pass through untouched: stdout is exit-0 output by
+// contract, and a silent failure carries nothing to hide.
+describe("spawnRunner empty-stdout contract", () => {
+  const stub = (body: string): string => {
+    const root = scratch();
+    const script = path.join(root, "stub-runner.ts");
+    writeFileSync(script, body);
+    return script;
+  };
+
+  test("a non-zero exit after writing stdout throws naming the run", () => {
+    const script = stub('process.stdout.write("failure text on stdout\\n");\nprocess.exit(1);\n');
+    let thrown: Error | null = null;
+    try {
+      spawnRunner(script, "/", []);
+    } catch (error) {
+      thrown = error as Error;
+    }
+    expect(thrown).not.toBeNull();
+    expect((thrown as Error).message).toContain("stub-runner.ts");
+    expect((thrown as Error).message).toContain("failure text on stdout");
+  });
+
+  test("a silent non-zero run returns its result untouched", () => {
+    const script = stub('process.stderr.write("only stderr\\n");\nprocess.exit(1);\n');
+    const result = spawnRunner(script, "/", []);
+    expect(result.exitCode).toBe(1);
+    expect(result.stdout).toBe("");
+    expect(result.stderr).toContain("only stderr");
+  });
+
+  test("an exit-0 run keeps its stdout output", () => {
+    const script = stub('process.stdout.write("exit-0 output\\n");\nprocess.exit(0);\n');
+    const result = spawnRunner(script, "/", []);
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).toContain("exit-0 output");
+  });
+});
+
+// harness-owns-empty-stdout criterion 3 first half: no fixture keeps its
+// own empty-stdout check on a runner run — the harness owns the contract.
+// Scans the same runtime glob the suite runner uses plus replay-consumer.
+describe("fixture stream-contract ownership", () => {
+  const fixtureFiles = (): string[] => {
+    const dir = import.meta.dir;
+    const top = readdirSync(dir)
+      .filter((name) => name.endsWith(".fixtures.ts"))
+      .map((name) => path.join(dir, name));
+    const historyDir = path.join(dir, "framework-history");
+    const history = existsSync(historyDir)
+      ? readdirSync(historyDir)
+          .filter((name) => name.endsWith(".fixtures.ts"))
+          .map((name) => path.join(historyDir, name))
+      : [];
+    return top.concat(history);
+  };
+
+  test("no fixture file asserts empty stdout on a runner result", () => {
+    const offenders: string[] = [];
+    for (const file of fixtureFiles()) {
+      const text = readFileSync(file, "utf8");
+      const lines = text.split(NL);
+      for (let i = 0; i < lines.length; i++) {
+        if (/\.stdout\s*!==\s*""/.test(lines[i] as string)) {
+          offenders.push(path.basename(file) + ":" + String(i + 1));
+        }
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  // Criterion 2 static half (a): root-lock never concatenates the result
+  // streams, so the staged-failure case reads bun's detail from stderr
+  // alone; the behavioral half is the fixture suite passing case N.
+  test("root-lock fixtures never concatenate result streams", () => {
+    const text = readFileSync(path.join(import.meta.dir, "root-lock.fixtures.ts"), "utf8");
+    const hits: string[] = [];
+    const lines = text.split(NL);
+    for (let i = 0; i < lines.length; i++) {
+      if (/\w+\.stdout\s*\+\s*\w+\.stderr/.test(lines[i] as string)) {
+        hits.push("root-lock.fixtures.ts:" + String(i + 1));
+      }
+    }
+    expect(hits).toEqual([]);
+  });
+
+  // Criterion 2 static half (b): replay-consumer refusal cases take their
+  // detail from stderr alone. The old-generation haltNote is a diagnostic
+  // for a runner that writes both streams and is out of scope.
+  test("replay-consumer refusal detail never concatenates run streams", () => {
+    const text = readFileSync(path.join(import.meta.dir, "replay-consumer.ts"), "utf8");
+    const hits: string[] = [];
+    const lines = text.split(NL);
+    for (let i = 0; i < lines.length; i++) {
+      if (/run\.stdout\s*\+\s*run\.stderr/.test(lines[i] as string)) {
+        hits.push("replay-consumer.ts:" + String(i + 1));
+      }
+    }
+    expect(hits).toEqual([]);
   });
 });

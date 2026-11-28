@@ -73,7 +73,7 @@ export const git = (cwd: string, args: readonly string[], env?: NodeJS.ProcessEn
 
 export type RunResult = { exitCode: number; stdout: string; stderr: string };
 
-const spawnRunner = (script: string, cwd: string, args: readonly string[], opts?: { env?: Record<string, string>; input?: string }): RunResult => {
+export const spawnRunner = (script: string, cwd: string, args: readonly string[], opts?: { env?: Record<string, string>; input?: string }): RunResult => {
   const env: NodeJS.ProcessEnv = { ...process.env };
   if (opts !== undefined && opts.env !== undefined) {
     for (const key of Object.keys(opts.env)) { env[key] = opts.env[key]; }
