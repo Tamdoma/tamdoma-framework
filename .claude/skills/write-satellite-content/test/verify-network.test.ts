@@ -6292,6 +6292,59 @@ describe('topic-facts verify', () => {
     expect(entry.unit_id).toBe('site-1/other-page');
     expect((entry.items as string[]).some((item) => item.startsWith('unknown_proper_noun:'))).toBe(true);
   });
+
+  // excerpt-allowlist-names criterion 3 (verify leg): a page whose body
+  // repeats the brands printed inside its own sourced excerpt clears the
+  // proper-noun scan from the one rebuilt allowlist, while an unsourced
+  // two-word name still maps to a paragraphs repair.
+  const FILLER_FACT = {
+    id: 'fedcba9876543210',
+    excerpt: 'There are many different brands of lip fillers, including Juvederm®, Restylane® and Perlane®.',
+    source_url: 'https://www.cdc.gov/falls/',
+    publisher: 'Publisher Weekly',
+    observed_at: '2026-10-23T00:00:00Z',
+    capture_sha256: 'b'.repeat(64),
+  };
+
+  function writeFillerRepo(body: string): { repo: RepoFixture; handoff: string } {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    writeTopicFacts(repo, [{ site_id: 'site-1', slug: 'falls-info', page_kind: 'article', display_title: 'Falls Info', facts: [FILLER_FACT] }]);
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'falls-info' }]);
+    writePage(repo, 'site-1', 'falls-info', 'article', body);
+    writeTopicBrief(repo, 'falls-info', true);
+    // Prep would embed this page's own facts in the brief; writeTopicBrief
+    // hardcodes TOPIC_FACT, so the brief is corrected to FILLER_FACT the way
+    // real prep writes it. Verify's scan reads 00-network either way.
+    const briefPath = path.join(contentDir(repo, 'site-1'), 'briefs', 'falls-info.json');
+    writeJson(briefPath, { ...(JSON.parse(fs.readFileSync(briefPath, 'utf8')) as Record<string, unknown>), topic_facts: [FILLER_FACT] });
+    writeEvidence(repo, 'site-1', 'falls-info');
+    writeWeaveManifest(repo, 'site-1', [{ slug: 'falls-info', kind: 'article' }]);
+    return { repo, handoff: writeGateHandoff(repo) };
+  }
+
+  test('a page repeating its excerpt brands produces no unknown_proper_noun finding', async () => {
+    const { repo, handoff } = writeFillerRepo(BODY + '\nJuvederm, Restylane and Perlane are compared by licensed injectors.\n');
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const envelope = readRepairs(repo);
+    const flagged = envelope.repairs.filter((entry) =>
+      (entry.items as string[]).some((item) => item.startsWith('unknown_proper_noun:')));
+    expect(flagged, JSON.stringify(envelope.repairs)).toEqual([]);
+  });
+
+  test('the same page naming an unsourced two-word name maps to unknown_proper_noun', async () => {
+    const { repo, handoff } = writeFillerRepo(BODY + '\nJuvederm, Restylane and Perlane are compared by licensed injectors.\n\nInvented Health Group reviewed the fillers.\n');
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const envelope = readRepairs(repo);
+    const entry = envelope.repairs.find((e) =>
+      (e.items as string[]).some((item) => item.startsWith('unknown_proper_noun:')));
+    expect(entry, 'a repair carries the unknown noun').not.toBeUndefined();
+    expect((entry!.items as string[]).some((item) => item.includes('Invented Health Group'))).toBe(true);
+  });
 });
 
 // editorial-direction criterion 3: a paragraphs repair input for a page

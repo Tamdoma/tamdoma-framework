@@ -1062,16 +1062,85 @@ test("page proper-noun allowlist sorts merged entries longest-first", () => {
 
 // topic-facts-writing criterion 3: the publishers of the page's supplied facts
 // ride the fourth parameter into the sorted page allowlist, deduped.
+// excerpt-allowlist-names: the fourth parameter is now the fact records
+// themselves; the excerpt below is the nothing case of criterion 2, so the
+// expectations are byte-identical to the publisher-string form.
+const CDC_FACT = { publisher: "Centers for Disease Control and Prevention", excerpt: "A fixture fact excerpt." };
 test("page proper-noun allowlist unions supplied fact publishers", () => {
   assert.deepEqual(
-    buildPageProperNounAllowlist(["Tucson"], "Frozen Pipes", {}, ["Centers for Disease Control and Prevention"]),
+    buildPageProperNounAllowlist(["Tucson"], "Frozen Pipes", {}, [CDC_FACT]),
     ["Centers for Disease Control and Prevention", "Frozen Pipes", "Tucson"]
   );
   assert.deepEqual(
-    buildPageProperNounAllowlist(["Tucson", "Centers for Disease Control and Prevention"], "Frozen Pipes", {}, ["Centers for Disease Control and Prevention"]),
+    buildPageProperNounAllowlist(["Tucson", "Centers for Disease Control and Prevention"], "Frozen Pipes", {}, [CDC_FACT]),
     ["Centers for Disease Control and Prevention", "Frozen Pipes", "Tucson"]
   );
   assert.deepEqual(buildPageProperNounAllowlist(["Tucson"], "Frozen Pipes", {}), ["Frozen Pipes", "Tucson"]);
+});
+
+// excerpt-allowlist-names criteria 1/2: the builder reads each fact's excerpt,
+// so names printed inside the page's own sourced excerpt pass the one noun
+// scan while unsourced names still fail, and the sentence-opener skip holds
+// exactly: plain Title-case openers drop out, marked or internal-capital
+// openers stay, and multi-token runs never list their tokens one by one.
+describe("excerpt-sourced page nouns", () => {
+  const BRANDS_EXCERPT = "There are many different brands of lip fillers, including Juvederm®, Restylane® and Perlane®.";
+  const brandsAllowlist = () => buildPageProperNounAllowlist(["Tucson"], "Filler brands", {}, [{ publisher: "Publisher Weekly", excerpt: BRANDS_EXCERPT }]);
+
+  // criterion 1: each printed reordering of the excerpt's brands passes.
+  for (const prose of [
+    "Juvederm, Restylane and Perlane",
+    "Juvederm®, Restylane®",
+    "Restylane, Juvederm",
+    "Both Juvederm and Restylane"
+  ]) {
+    test("prose \"" + prose + "\" passes the scan over the #922 excerpt", () => {
+      assert.equal(unknownProperNoun(prose + "\n", brandsAllowlist()), null);
+    });
+  }
+
+  test("an unsourced two-word name still fails the scan", () => {
+    assert.equal(unknownProperNoun("Invented Health Group reviewed the fillers.\n", brandsAllowlist()), "Invented Health Group");
+  });
+
+  // criterion 2, case 1: a plain single-token opener adds no entry.
+  test("a fixture fact excerpt adds no entry", () => {
+    assert.deepEqual(
+      buildPageProperNounAllowlist(["Tucson"], "Frozen Pipes", {}, [{ publisher: "Pub", excerpt: "A fixture fact excerpt." }]),
+      ["Frozen Pipes", "Tucson", "Pub"]
+    );
+  });
+
+  // criterion 2, case 2: the skip drops the opener token only, the multi-token
+  // remainder yields its sub-runs, and a name mixing one excerpt token with
+  // one invented word still fails.
+  test("the academy excerpt yields American Academy and not The, and American Clinic still fails", () => {
+    const allowlist = buildPageProperNounAllowlist([], "Plain Page", {}, [{ publisher: "Pub", excerpt: "The American Academy of Dermatology recommends patch testing." }]);
+    assert.ok(allowlist.includes("American Academy"), JSON.stringify(allowlist));
+    assert.ok(!allowlist.includes("The"), JSON.stringify(allowlist));
+    assert.equal(unknownProperNoun("American Clinic reviewed the patch.\n", allowlist), "American Clinic");
+  });
+
+  // criterion 2, case 3: a marked or internal-capital token opening a sentence
+  // is kept, because plain Title-case is checked before marks are stripped.
+  test("marked and internal-capital sentence openers are kept", () => {
+    const marked = buildPageProperNounAllowlist([], "Plain Page", {}, [{ publisher: "Pub", excerpt: "Juvederm® is a hyaluronic acid filler." }]);
+    assert.ok(marked.includes("Juvederm"), JSON.stringify(marked));
+    const internal = buildPageProperNounAllowlist([], "Plain Page", {}, [{ publisher: "Pub", excerpt: "Nd:YAG is a solid-state laser." }]);
+    assert.ok(internal.includes("Nd:YAG"), JSON.stringify(internal));
+  });
+
+  // criterion 2, stated limit: one excerpt token plus one invented word passes.
+  test("Juvederm Institute passes the scan (stated limit)", () => {
+    assert.equal(unknownProperNoun("Juvederm Institute published the guide.\n", brandsAllowlist()), null);
+  });
+
+  // criterion 2, stated limit: a plain brand opening the excerpt sentence is
+  // skipped, so a body relying on it still fails.
+  test("an excerpt opening Juvederm is a filler leaves Both Juvederm flagged (stated limit)", () => {
+    const allowlist = buildPageProperNounAllowlist([], "Plain Page", {}, [{ publisher: "Pub", excerpt: "Juvederm is a filler." }]);
+    assert.equal(unknownProperNoun("Both Juvederm sold well.\n", allowlist), "Both Juvederm");
+  });
 });
 
 // sourced-name-allowlist: the review allowlist gains the capitalized runs of

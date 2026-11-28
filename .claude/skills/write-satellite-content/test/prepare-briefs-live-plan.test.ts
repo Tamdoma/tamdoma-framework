@@ -244,12 +244,16 @@ describe('prep/verify allowlist equality', () => {
       const files = fs.readdirSync(briefsDir).filter((name) => name.endsWith('.json'));
       expect(files.length, siteId + ' brief count').toBeGreaterThan(1);
       for (const file of files) {
-        const brief = readJson<{ slug: string; title: string; proper_noun_allowlist: string[]; topic_facts?: { publisher: string }[] }>(path.join(briefsDir, file));
+        // excerpt-allowlist-names criterion 3 (prep leg): the prepared
+        // proper_noun_allowlist equals the builder's output over the brief's
+        // whole fact records, publishers plus excerpt names, recomputed
+        // independently of prep's own call.
+        const brief = readJson<{ slug: string; title: string; proper_noun_allowlist: string[]; topic_facts?: { publisher: string; excerpt: string }[] }>(path.join(briefsDir, file));
         const expected = buildPageProperNounAllowlist(
           siteAllowlist,
           brief.title,
           pageBySlug.get(brief.slug) ?? {},
-          (brief.topic_facts ?? []).map((fact) => fact.publisher),
+          brief.topic_facts ?? [],
           { dilutors: dilutorsBySlug.get(brief.slug) ?? [], citations, regions }
         );
         expect(expected, siteId + '/' + file + ' proper_noun_allowlist').toEqual(brief.proper_noun_allowlist);
