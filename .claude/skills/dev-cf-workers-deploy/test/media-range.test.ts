@@ -56,6 +56,7 @@ const stageAssets = async (workerDir: string): Promise<string> => {
     path.join(import.meta.dir, "fixtures", "upload-review-miniflare", "dist", "index.html"),
     path.join(assetsDir, "index.html"),
   );
+  await writeFile(path.join(assetsDir, "style.css"), "body { color: black; }\n");
   return assetsDir;
 };
 
@@ -113,8 +114,42 @@ const boots: { review: WorkerBoot; upload: WorkerBoot; media: WorkerBoot } = {
   media: await bootWorker("media-worker.mjs", EXPECTED_MEDIA_PATTERNS),
 };
 
+// The asset etag workerd attaches to a file is not observable through the
+// review wrapper once rewritten HTML carries no etag, so the conditional-GET
+// and passthrough proofs read raw asset responses from a plain passthrough
+// boot over the review boot's own staged dist: same files, same etags (two
+// instances over one directory answer the same etag; different directories
+// do not, both measured). No kit worker file is involved: the oracle only
+// exposes what env.ASSETS would answer.
+const bootAssetsOracle = async (assetsDir: string): Promise<WorkerBoot> => {
+  const workerDir = await mkdtemp(path.join(os.tmpdir(), "media-range-oracle-"));
+  const mf = new Miniflare(
+    convertV4MiniflareOptions({
+      script: "export default { async fetch(request, env) { return env.ASSETS.fetch(request); } }",
+      modules: true,
+      compatibilityDate: "2026-09-01",
+      assets: {
+        directory: assetsDir,
+        binding: "ASSETS",
+        run_worker_first: true,
+        routerConfig: { has_user_worker: true },
+        assetConfig: { not_found_handling: "404-page" },
+      },
+    }),
+  );
+  try {
+    return { mf, origin: await mf.ready, workerDir };
+  } catch (error) {
+    await mf.dispose();
+    await rm(workerDir, { recursive: true, force: true });
+    throw error;
+  }
+};
+
+const assetsOracle: WorkerBoot = await bootAssetsOracle(path.join(boots.review.workerDir, "dist"));
+
 const cleanup = async (): Promise<void> => {
-  for (const boot of [boots.review, boots.upload, boots.media]) {
+  for (const boot of [boots.review, boots.upload, boots.media, assetsOracle]) {
     await boot.mf.dispose();
     await rm(boot.workerDir, { recursive: true, force: true });
   }
@@ -215,6 +250,62 @@ test("review wrapper still rewrites HTML while media is ranged", async () => {
   expect(body).toContain("widget-runtime.js");
   expect(body).toContain("widget.js");
   expect(body).toContain("fixture page");
+});
+
+test("review wrapper answers a conditional HTML GET with 200 and both Lens scripts", async () => {
+  // The review-mode defect: a browser holding the pre-review copy sends the
+  // asset etag it stored; a wrapper that forwards the conditional header gets
+  // a 304 with no body and the toolbar never appears. The oracle over the same
+  // staged dist answers the very etag the review boot's ASSETS computes for
+  // the page, so a red base proves the etags match by the 304 it produces.
+  const raw = await fetch(new URL("/index.html", assetsOracle.origin));
+  const assetEtag = raw.headers.get("etag");
+  expect(assetEtag).not.toBeNull();
+  await raw.arrayBuffer();
+  const response = await fetch(new URL("/index.html", boots.review.origin), {
+    headers: { "If-None-Match": assetEtag! },
+  });
+  expect(response.status).toBe(200);
+  const body = await response.text();
+  const runtimeAt = body.indexOf("https://lens.tamdoma.ai/widget-runtime.js");
+  const widgetAt = body.indexOf("https://lens.tamdoma.ai/widget.js");
+  expect(runtimeAt).toBeGreaterThanOrEqual(0);
+  expect(runtimeAt).toBeLessThan(body.indexOf("</head>"));
+  expect(widgetAt).toBeGreaterThan(body.indexOf("</head>"));
+  expect(widgetAt).toBeLessThan(body.indexOf("</body>"));
+});
+
+test("review wrapper answers an HTML GET with cache-control no-store and no etag", async () => {
+  const response = await fetch(new URL("/index.html", boots.review.origin));
+  expect(response.status).toBe(200);
+  expect(response.headers.get("cache-control")).toBe("no-store");
+  expect(response.headers.get("etag")).toBeNull();
+  await response.arrayBuffer();
+});
+
+test("review wrapper answers an HTML HEAD with cache-control no-store and no etag", async () => {
+  const response = await fetch(new URL("/index.html", boots.review.origin), { method: "HEAD" });
+  expect(response.status).toBe(200);
+  expect(response.headers.get("cache-control")).toBe("no-store");
+  expect(response.headers.get("etag")).toBeNull();
+});
+
+test("review wrapper passes non-HTML assets through unchanged", async () => {
+  const oracleResponse = await fetch(new URL("/style.css", assetsOracle.origin));
+  const oracleEtag = oracleResponse.headers.get("etag");
+  const oracleCacheControl = oracleResponse.headers.get("cache-control");
+  expect(oracleEtag).not.toBeNull();
+  expect(oracleCacheControl).not.toBeNull();
+  const oracleBody = await oracleResponse.text();
+  const response = await fetch(new URL("/style.css", boots.review.origin));
+  expect(response.status).toBe(200);
+  expect(response.headers.get("etag")).toBe(oracleEtag);
+  expect(response.headers.get("cache-control")).toBe(oracleCacheControl);
+  expect(response.headers.get("cache-control")!).not.toContain("no-store");
+  const body = await response.text();
+  expect(body).toBe(oracleBody);
+  expect(body).not.toContain("widget-runtime.js");
+  expect(body).not.toContain("widget.js");
 });
 
 test("media entry routing keeps non-media paths assets-first", async () => {
