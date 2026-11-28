@@ -46,6 +46,6 @@ none
 - handed off: emdash-launch-fleet/launch-doc-rules, r2-list-cursor, fleet-app-root, gate-token-proof, first-boot-acceptance (akrogon status: plan.synthesis, 2026-11-28)
 - recorded only: N1 (#896 close) pending for the operator; leaf review corrections from slots/leaf-review-B.md and leaf-review-C.md applied with tags before writing
 - usage: chart emdash-launch-fleet - operator wait 27.9 min, operator turns 1; A=88377, B=55147, C=unmeasured output (outcome partial)
+- amended 2026-11-29: r2-list-cursor criterion 1 runs over a synthetic two-page response shaped like P1. The recorded real response (review B F1) and the operator-approved read-only R2 grant are dropped, and the env declaration is not restored (operator decision O2 "scrap it", relayed by watcher t1xw)
 
 Handed off 2026-11-28
-- amended 2026-11-29: r2-list-cursor criterion 1 runs over a synthetic two-page response shaped like P1. The recorded real response (review B F1) and the operator-approved read-only R2 grant are dropped, and the env declaration is not restored (operator decision O2 "scrap it", relayed by watcher t1xw)
