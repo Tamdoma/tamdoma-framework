@@ -1,0 +1,9 @@
+[
+  {
+    "route": "/regions/north",
+    "unit_id": null,
+    "data_file": null,
+    "template": "src/pages/[...region].astro",
+    "sources": ["src/pages/[...region].astro"]
+  }
+]
