@@ -438,7 +438,7 @@ for (const spec of specCases) {
       const manifestHash = (siteId: string): string =>
         sha256File(path.join(siteArtifactRoot(kase.network_id, siteId), '08-review', 'capture', 'manifest.json'));
       await writeVarietyFindings(networkRoot, {
-        _schema_version: '1.1.0',
+        _schema_version: '1.2.0',
         review_session_id: 'spine/network-variety',
         sites: allSiteIds,
         capture_manifest_hashes: Object.fromEntries(allSiteIds.map((siteId) => [siteId, manifestHash(siteId)])),

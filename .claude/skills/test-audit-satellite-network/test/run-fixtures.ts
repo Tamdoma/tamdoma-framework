@@ -45,7 +45,7 @@ import { satelliteConfigFixture } from '../../../hooks/tests/harness/satellite-c
 import { networkArtifactRoot, networkControlRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
 import { publishSnapshot } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
 import { repoRoot, resolveRepoPathField } from '../../../hooks/infrastructure/paths';
-import { PHOTO_RELEVANCE_RULE_VERSION, parseReviewEnvelopeValue, parseSiteReview, photoCarryPath, photoInputKey, photoKeyInputs, writeSiteReview, type RenderedReviewEnvelope, type ReviewFinding, type SiteReview } from '../../_shared/libraries/satellite-review-records';
+import { PHOTO_RELEVANCE_RULE_VERSION, parseReviewEnvelopeValue, parseSiteReview, photoCarryPath, photoInputKey, photoKeyInputs, writeSiteReview, VARIETY_FINDINGS_SCHEMA_VERSION, type HomepagePhotos, type RenderedReviewEnvelope, type ReviewFinding, type SiteReview } from '../../_shared/libraries/satellite-review-records';
 import { type CaptureState, captureSite } from '../../_shared/libraries/satellite-site-capture';
 import { sitePackageHash } from '../../_shared/libraries/site-design';
 import { currentBuildInputHashes, currentBuildInputHashesSync, parseBuildRecord, staleBuildInputs, writeBuildRecord } from '../../_shared/libraries/build-record';
@@ -2535,7 +2535,7 @@ const varietyFindingsFor = (networkRoot: string, siteIds: string[], samePairs: V
     hashes[siteId] = reviewSha256File(join(networkRoot, siteId, '08-review', 'capture', 'manifest.json'));
   }
   return {
-    _schema_version: '1.1.0',
+    _schema_version: VARIETY_FINDINGS_SCHEMA_VERSION,
     review_session_id: 'variety-fixture',
     sites: siteIds,
     capture_manifest_hashes: hashes,
@@ -5144,6 +5144,7 @@ async function run(): Promise<CaseResult[]> {
           '/seo/satellite-network/' + networkId + '/site-1/08-review/capture/manifest.json',
           '/seo/satellite-network/' + networkId + '/site-2/08-review/capture/manifest.json',
           '/seo/satellite-network/' + networkId + '/08-review/variety-spec.json',
+          '/seo/satellite-network/' + networkId + '/08-review/variety-carry.json',
           '/seo/satellite-network/' + networkId + '/08-review/review-manifest.yaml',
           '/seo/satellite-network/' + networkId + '/08-review/request.json',
           '/seo/satellite-network/' + networkId + '/08-review/_batch-assignments.yaml',
@@ -5234,6 +5235,7 @@ async function run(): Promise<CaseResult[]> {
           '/seo/satellite-network/' + networkId + '/site-1/08-review/capture/manifest.json',
           '/seo/satellite-network/' + networkId + '/site-2/08-review/capture/manifest.json',
           '/seo/satellite-network/' + networkId + '/08-review/variety-spec.json',
+          '/seo/satellite-network/' + networkId + '/08-review/variety-carry.json',
           '/seo/satellite-network/' + networkId + '/08-review/variety-findings.json',
           '/seo/satellite-network/' + networkId + '/08-review/review-manifest.yaml',
           '/seo/satellite-network/' + networkId + '/08-review/request.json',
@@ -6813,6 +6815,364 @@ async function run(): Promise<CaseResult[]> {
     }
   }));
 
+  // -----------------------------------------------------------------------
+  // variety-pair-carry: 08-review/variety-carry.json — prep carries the
+  // lattice positions whose two sites' design keys stand since the findings
+  // that judged them, writeVarietyFindings merges the carried verdicts,
+  // stamps fresh capture hashes and records the keys for the next round.
+  // -----------------------------------------------------------------------
+
+  // Shape of the carry file prep writes: `carried` holds prior verdicts
+  // verbatim, `judge` lattice positions, `design_keys` per packaged site.
+  interface VarietyCarryFile {
+    carried: Array<{ sites: string[]; state: string; page_kind?: string; same_design: boolean; reasons: Record<string, string> }>;
+    judge: Array<{ sites: string[]; state: string; page_kind?: string }>;
+    design_keys: Record<string, { site_package_hash: string; chrome_sha256: string; renderer_version: string; photo_layout_sha256: string }>;
+  }
+  const carryKey = (sites: string[], state: string, kind: string): string => JSON.stringify([[...sites].sort(), state, kind]);
+  // The lattice the test computes itself — every unordered pair, one
+  // desktop-chrome, one phone-menu-open and one default entry per shared
+  // kind. The carry fixtures below are all single-kind 'home' networks.
+  const carryLatticeKeys = (siteIds: string[]): Set<string> => {
+    const keys = new Set<string>();
+    for (let a = 0; a < siteIds.length; a++) {
+      for (let b = a + 1; b < siteIds.length; b++) {
+        const pair = [siteIds[a], siteIds[b]];
+        keys.add(carryKey(pair, 'desktop-chrome', ''));
+        keys.add(carryKey(pair, 'phone-menu-open', ''));
+        keys.add(carryKey(pair, 'default', 'home'));
+      }
+    }
+    return keys;
+  };
+  const readVarietyCarry = (networkRoot: string): VarietyCarryFile => {
+    const carryFile = join(networkRoot, '08-review', 'variety-carry.json');
+    if (!existsSync(carryFile)) fail('variety-carry.json missing at ' + carryFile);
+    return readJsonFile<VarietyCarryFile>(carryFile);
+  };
+  const carryKeysOf = (positions: Array<{ sites: string[]; state: string; page_kind?: string }>): Set<string> =>
+    new Set(positions.map((position) => carryKey(position.sites, position.state, position.state === 'default' ? position.page_kind as string : '')));
+  const assertCarryDesignKeys = (carry: VarietyCarryFile, siteIds: string[], label: string): void => {
+    for (const siteId of siteIds) {
+      const key = carry.design_keys[siteId];
+      if (key === undefined) fail(label + ': no design key recorded for ' + siteId);
+      if (!/^[0-9a-f]{64}$/.test(key.site_package_hash) || !/^[0-9a-f]{64}$/.test(key.chrome_sha256) || !/^[0-9a-f]{64}$/.test(key.photo_layout_sha256) || key.renderer_version.length === 0) {
+        fail(label + ': malformed design key for ' + siteId + ': ' + JSON.stringify(key));
+      }
+    }
+  };
+  const carryHomeSite = (siteId: string, designed: boolean, bytes: string): ReviewSiteSpec =>
+    ({ siteId, pages: [{ url_path: '/', page_kind: 'home', photos: [{ file: 'hero.webp', bytes }] }], designed });
+  const CARRY_NETWORK_SITES: ReviewSiteSpec[] = [
+    carryHomeSite('site-1', true, 'hero-bytes-one'),
+    carryHomeSite('site-2', true, 'hero-bytes-two'),
+    carryHomeSite('site-3', true, 'hero-bytes-three')
+  ];
+  // Round-one findings with a unique reason marker per lattice position, so
+  // the merged file proves each carried verdict round-tripped verbatim.
+  const writeCarryRoundOneFindings = async (networkRoot: string, siteIds: string[]): Promise<void> => {
+    const findings = varietyFindingsFor(networkRoot, siteIds, []);
+    const subject = 'an empty treatment room';
+    const homepagePhotos: HomepagePhotos = {
+      sites: siteIds.map((site, index) => ({ site, photos: [index < 2 ? subject : 'a reception desk'] })),
+      call: 'converged',
+      reason: 'The first two sites show an empty treatment room.',
+      groups: [{ sites: siteIds.slice(0, 2), subject }]
+    };
+    findings.homepage_photos = homepagePhotos;
+    findings.pairs = (findings.pairs as Array<Record<string, unknown>>).map((pair) => ({
+      ...pair,
+      reasons: Object.fromEntries(Object.entries(pair.reasons as Record<string, string>).map(([aspect]) => [
+        aspect,
+        'r1 ' + aspect + ' ' + [...(pair.sites as string[])].sort().join('+') + ' ' + (pair.state as string) + ' ' + ((pair.page_kind as string | undefined) ?? '')
+      ]))
+    }));
+    const { writeVarietyFindings } = await import('../../_shared/libraries/satellite-review-records');
+    await writeVarietyFindings(networkRoot, findings as never);
+  };
+  // Round-one staging shared by the carry cases: audit payloads, capture,
+  // findings, reviews and a pass verdict for the one photo every fixture
+  // site carries. Round-one audit bytes stay fixed: every mutation lands in
+  // round two and their staleness is irrelevant.
+  const stageCarryRoundOne = async (
+    networkId: string,
+    controlRoot: string,
+    sites: ReviewSiteSpec[]
+  ): Promise<void> => {
+    const networkRoot = networkArtifactRoot(networkId);
+    await writeReviewNetwork(networkId, controlRoot, sites, { updateCycles: [varietyCycle('site-1', 'site-2', 'site-3')] });
+    for (const site of sites) {
+      const siteRoot = join(networkRoot, site.siteId);
+      const payload = await buildPayload(siteRoot, site.siteId, sha256('review|' + networkId + '|' + site.siteId));
+      writeJson(join(siteRoot, '08-audit', 'per-site-comparison-payload.json'), { ...payload, favicon: await payloadFavicon(siteRoot, site.siteId) });
+    }
+    await withCaptureStub(() => prepareRenderedReview(networkId));
+    // Round-one prep already wrote the carry file, before any findings
+    // exist: nothing carries and every lattice position is judged.
+    const firstCarry = readVarietyCarry(networkRoot);
+    if (firstCarry.carried.length !== 0) fail('round-one prep carried verdicts without findings');
+    if (carryKeysOf(firstCarry.judge).size !== carryLatticeKeys(sites.map((site) => site.siteId)).size) fail('round-one prep does not judge the full lattice');
+    await writeCarryRoundOneFindings(networkRoot, sites.map((site) => site.siteId));
+    for (const site of sites) {
+      await writeFreshSiteReview(networkId, site.siteId, { result: 'pass', findings: [] });
+      writeKeyedPhotoVerdicts(networkRoot, site.siteId, [{
+        entry_index: 0,
+        url_path: '/',
+        asset_href: photoAssetHref('home', (site.pages[0].photos ?? [])[0].bytes, 'webp'),
+        rule_version: PHOTO_RELEVANCE_RULE_VERSION,
+        result: 'pass',
+        shows: 'an empty treatment room'
+      }]);
+    }
+  };
+  // #918's run: a photo swap on every site — same page, placement and
+  // target, new bytes and file — and the rebuild the changed inputs model:
+  // the dist asset and the built page's img src re-render to the new bytes
+  // before the record re-pins.
+  const swapCarryPhotos = async (networkRoot: string, siteIds: string[]): Promise<void> => {
+    for (const siteId of siteIds) {
+      const siteRoot = join(networkRoot, siteId);
+      const photosPath = join(siteRoot, '06-images', 'photos.json');
+      const photos = readJsonFile<{ entries: Array<Record<string, unknown>> }>(photosPath);
+      photos.entries[0].file = 'hero-r2.webp';
+      writeJson(photosPath, photos);
+      const bytes = 'hero-bytes-r2-' + siteId;
+      writeText(join(siteRoot, '06-images', 'pages', 'home', 'hero-r2.webp'), bytes);
+      writeText(join(siteRoot, '07-build', 'dist', photoAssetHref('home', bytes, 'webp').slice(1)), bytes);
+      const indexPath = join(siteRoot, '07-build', 'dist', 'index.html');
+      writeText(indexPath, readFileSync(indexPath, 'utf8').replace(/\/assets\/home\.[0-9a-f]+\.webp/, photoAssetHref('home', bytes, 'webp')));
+      await refreshRecordedInputs(siteRoot);
+    }
+  };
+
+  results.push(await captureCase('variety-pair-carry criterion 1: a photo swap alone carries the lattice; the writer merges, replaces strays and stamps fresh capture hashes', async () => {
+    const { networkId, networkRoot, controlRoot } = reviewNet('variety-carry-swap-2026-q2');
+    try {
+      await stageCarryRoundOne(networkId, controlRoot, CARRY_NETWORK_SITES);
+      await swapCarryPhotos(networkRoot, ['site-1', 'site-2', 'site-3']);
+      await withCaptureStub(() => prepareRenderedReview(networkId));
+      const lattice = carryLatticeKeys(['site-1', 'site-2', 'site-3']);
+      const carry = readVarietyCarry(networkRoot);
+      if (carryKeysOf(carry.judge).size !== 0) fail('positions listed to judge under a photo swap: ' + JSON.stringify(carry.judge));
+      if (carryKeysOf(carry.carried).size !== lattice.size) fail('carried positions do not cover the lattice: ' + carryKeysOf(carry.carried).size + ' of ' + lattice.size);
+      assertCarryDesignKeys(carry, ['site-1', 'site-2', 'site-3'], 'swap');
+      // The round-two worker judges only the carry file's judge list — here
+      // none — and writes no verdict for a carried position. Malice proof:
+      // write one anyway; the writer must replace it with the carried one.
+      const workerFindings = varietyFindingsFor(networkRoot, ['site-1', 'site-2', 'site-3'], []);
+      const homepagePhotos: HomepagePhotos = {
+        sites: [
+          { site: 'site-1', photos: ['a practitioner working with a patient'] },
+          { site: 'site-2', photos: ['a row of exercise equipment'] },
+          { site: 'site-3', photos: ['the clinic entrance'] }
+        ],
+        call: 'not_converged',
+        reason: 'The new home photos show three different subjects.',
+        groups: []
+      };
+      workerFindings.homepage_photos = homepagePhotos;
+      workerFindings.pairs = [{
+        ...(workerFindings.pairs as Array<Record<string, unknown>>)[0],
+        same_design: true,
+        reasons: { composition: 'r2 wrong', type: 'r2 wrong', colour: 'r2 wrong', imagery: 'r2 wrong' }
+      }];
+      const { writeVarietyFindings } = await import('../../_shared/libraries/satellite-review-records');
+      await writeVarietyFindings(networkRoot, workerFindings as never);
+      const written = readJsonFile<{
+        pairs: Array<{ sites: string[]; state: string; page_kind?: string; same_design: boolean; reasons: Record<string, string> }>;
+        capture_manifest_hashes: Record<string, string>;
+        design_keys?: Record<string, { site_package_hash: string }>;
+        homepage_photos: HomepagePhotos;
+      }>(join(networkRoot, '08-review', 'variety-findings.json'));
+      // Every lattice position lands exactly once; carried positions read
+      // the round-one verdicts verbatim; the stray is replaced.
+      if (written.pairs.length !== lattice.size) fail('merged lattice size ' + written.pairs.length + ' != ' + lattice.size);
+      const positions = new Set<string>();
+      for (const pair of written.pairs) {
+        const key = carryKey(pair.sites, pair.state, pair.state === 'default' ? pair.page_kind as string : '');
+        if (!lattice.has(key)) fail('merged verdict outside the lattice: ' + key);
+        if (positions.has(key)) fail('position written twice: ' + key);
+        positions.add(key);
+        if (!Object.values(pair.reasons).every((reason) => reason.startsWith('r1 '))) fail('carried verdict not verbatim at ' + key + ': ' + JSON.stringify(pair.reasons));
+        if (pair.same_design !== false) fail('carried verdict replaced by the round-two stray at ' + key);
+      }
+      if (positions.size !== lattice.size) fail('merged lattice positions ' + positions.size + ' != ' + lattice.size);
+      // Capture hashes read fresh against the round-two manifests even
+      // though every verdict was judged on the round-one capture.
+      for (const siteId of ['site-1', 'site-2', 'site-3']) {
+        const expected = reviewSha256File(join(networkRoot, siteId, '08-review', 'capture', 'manifest.json'));
+        if (written.capture_manifest_hashes[siteId] !== expected) fail('capture hash for ' + siteId + ' not stamped from the current manifest');
+      }
+      // The findings record the round-two keys for the next round.
+      if (written.design_keys === undefined) fail('design_keys unrecorded');
+      for (const siteId of ['site-1', 'site-2', 'site-3']) {
+        if (!/^[0-9a-f]{64}$/.test(written.design_keys[siteId]?.site_package_hash ?? '')) fail('no design key recorded for ' + siteId);
+      }
+      // The full review pass goes through with every pair carried: the
+      // variety unit is rerun (its fingerprint holds no carry verdicts) and
+      // the merge converges without a single pair judged this round.
+      for (const siteId of ['site-1', 'site-2', 'site-3']) {
+        await writeFreshSiteReview(networkId, siteId, { result: 'pass', findings: [] });
+        writeKeyedPhotoVerdicts(networkRoot, siteId, [{
+          entry_index: 0,
+          url_path: '/',
+          asset_href: photoAssetHref('home', 'hero-bytes-r2-' + siteId, 'webp'),
+          rule_version: PHOTO_RELEVANCE_RULE_VERSION,
+          result: 'pass',
+          shows: 'an empty treatment room'
+        }]);
+      }
+      const envelope = await verifyRenderedReview(reviewGateHandoff(networkId, controlRoot));
+      if (!envelope.review_results.every((entry) => entry.result === 'pass')) fail('review pass failed under full carry: ' + JSON.stringify(envelope.review_results));
+      if (stableJson(written.homepage_photos) !== stableJson(homepagePhotos)) fail('merged findings did not preserve the current homepage-photo record');
+      return 'pass' as const;
+    } finally {
+      cleanupReviewNets();
+    }
+  }));
+
+  // criterion 4 mutations: each key leg's change on site-2 re-judges
+  // exactly the pairs touching site-2 and carries the rest.
+  const carryMutationCases: Array<{ name: string; mutate: (networkRoot: string) => void | Promise<void> }> = [
+    {
+      name: 'site-package',
+      mutate: async (networkRoot) => {
+        appendFileSync(join(networkRoot, 'site-2', '05-design-system', 'site-design', 'site.css'), '/* round-two package change */\n');
+        await refreshRecordedInputs(join(networkRoot, 'site-2'));
+      }
+    },
+    {
+      name: 'chrome',
+      mutate: async (networkRoot) => {
+        const chromePath = join(networkRoot, 'site-2', '04-content', 'chrome.json');
+        const chrome = readJsonFile<Record<string, unknown>>(chromePath);
+        writeJson(chromePath, { ...chrome, footer_line: 'Round-two footer line' });
+        await refreshRecordedInputs(join(networkRoot, 'site-2'));
+      }
+    },
+    {
+      name: 'renderer-version',
+      mutate: async (networkRoot) => {
+        const siteRoot = join(networkRoot, 'site-2');
+        await writeBuildRecord(siteRoot, { ...await parseBuildRecord(siteRoot), renderer_version: '1.0.1' });
+      }
+    },
+    {
+      name: 'photo-layout',
+      mutate: async (networkRoot) => {
+        const photosPath = join(networkRoot, 'site-2', '06-images', 'photos.json');
+        const photos = readJsonFile<{ entries: Array<Record<string, unknown>> }>(photosPath);
+        photos.entries[0].placement = 'hero-image';
+        writeJson(photosPath, photos);
+        await refreshRecordedInputs(join(networkRoot, 'site-2'));
+      }
+    }
+  ];
+  for (const mutationCase of carryMutationCases) {
+    results.push(await captureCase('variety-pair-carry criterion 4: a changed ' + mutationCase.name + ' re-judges the pairs touching the site and carries the rest', async () => {
+      const { networkId, networkRoot, controlRoot } = reviewNet('variety-carry-' + mutationCase.name + '-2026-q2');
+      try {
+        await stageCarryRoundOne(networkId, controlRoot, CARRY_NETWORK_SITES);
+        await mutationCase.mutate(networkRoot);
+        await withCaptureStub(() => prepareRenderedReview(networkId));
+        const carry = readVarietyCarry(networkRoot);
+        const lattice = carryLatticeKeys(['site-1', 'site-2', 'site-3']);
+        const touches = (key: string): boolean => (JSON.parse(key) as [string[], string, string])[0].includes('site-2');
+        const touching = new Set([...lattice].filter(touches));
+        const untouched = new Set([...lattice].filter((key) => !touches(key)));
+        if (touching.size === 0 || untouched.size === 0) fail('fixture lattice degenerate');
+        const judged = carryKeysOf(carry.judge);
+        const carried = carryKeysOf(carry.carried);
+        if (judged.size !== touching.size || ![...touching].every((key) => judged.has(key))) {
+          fail('judged positions are not exactly the pairs touching site-2: ' + JSON.stringify([...judged]));
+        }
+        if (carried.size !== untouched.size || ![...untouched].every((key) => carried.has(key))) {
+          fail('carried positions are not exactly the untouched pairs: ' + JSON.stringify([...carried]));
+        }
+        return 'pass' as const;
+      } finally {
+        cleanupReviewNets();
+      }
+    }));
+  }
+
+  results.push(await captureCase('variety-pair-carry criterion 2: a pair involving a site without a package is judged every round', async () => {
+    const { networkId, networkRoot, controlRoot } = reviewNet('variety-carry-unpackaged-2026-q2');
+    try {
+      // site-3 pooled: its pairs are never carried even untouched, while
+      // the all-packaged pair site-1+site-2 carries.
+      await stageCarryRoundOne(networkId, controlRoot, [
+        carryHomeSite('site-1', true, 'hero-bytes-one'),
+        carryHomeSite('site-2', true, 'hero-bytes-two'),
+        carryHomeSite('site-3', false, 'hero-bytes-three')
+      ]);
+      await swapCarryPhotos(networkRoot, ['site-1']);
+      await withCaptureStub(() => prepareRenderedReview(networkId));
+      const carry = readVarietyCarry(networkRoot);
+      const lattice = carryLatticeKeys(['site-1', 'site-2', 'site-3']);
+      const touchesPooled = (key: string): boolean => (JSON.parse(key) as [string[], string, string])[0].includes('site-3');
+      const pooledPairs = new Set([...lattice].filter(touchesPooled));
+      const packagedPairs = new Set([...lattice].filter((key) => !touchesPooled(key)));
+      const judged = carryKeysOf(carry.judge);
+      const carried = carryKeysOf(carry.carried);
+      if (judged.size !== pooledPairs.size || ![...pooledPairs].every((key) => judged.has(key))) {
+        fail('pairs touching the unpackaged site are not all judged: ' + JSON.stringify([...judged]));
+      }
+      if (carried.size !== packagedPairs.size || ![...packagedPairs].every((key) => carried.has(key))) {
+        fail('the all-packaged pair did not carry: ' + JSON.stringify([...carried]));
+      }
+      if (carry.design_keys['site-3'] !== undefined) fail('a design key recorded for the unpackaged site');
+      return 'pass' as const;
+    } finally {
+      cleanupReviewNets();
+    }
+  }));
+
+  results.push(await captureCase('variety-pair-carry criteria 3/4: findings without stored keys — none, a keyless file, or a pre-leaf 1.1.0 file — judge every position once', async () => {
+    const { networkId, networkRoot, controlRoot } = reviewNet('variety-carry-no-keys-2026-q2');
+    try {
+      const twoSites = [carryHomeSite('site-1', true, 'hero-bytes-one'), carryHomeSite('site-2', true, 'hero-bytes-two')];
+      const lattice = carryLatticeKeys(['site-1', 'site-2']);
+      await writeReviewNetwork(networkId, controlRoot, twoSites, { updateCycles: [varietyCycle('site-1', 'site-2')] });
+      // Round one: no findings at all — the first round carries nothing and
+      // judges every lattice position.
+      await withCaptureStub(() => prepareRenderedReview(networkId));
+      let carry = readVarietyCarry(networkRoot);
+      if (carry.carried.length !== 0) fail('first round carried verdicts');
+      if (carryKeysOf(carry.judge).size !== lattice.size) fail('first round does not judge the full lattice');
+      assertCarryDesignKeys(carry, ['site-1', 'site-2'], 'first round');
+      // Round two: findings written without design_keys, as the very first
+      // post-leaf round leaves them — still everything judged, keys
+      // recorded for the round after.
+      writeJson(join(networkRoot, '08-review', 'variety-findings.json'), varietyFindingsFixture(networkRoot, ['site-1', 'site-2'], []));
+      for (const siteId of ['site-1', 'site-2']) {
+        const siteRoot = join(networkRoot, siteId);
+        await writeBuildRecord(siteRoot, { ...await parseBuildRecord(siteRoot), renderer_version: '1.0.1' });
+      }
+      await withCaptureStub(() => prepareRenderedReview(networkId));
+      carry = readVarietyCarry(networkRoot);
+      if (carry.carried.length !== 0) fail('keyless findings carried verdicts');
+      if (carryKeysOf(carry.judge).size !== lattice.size) fail('keyless round does not judge the full lattice');
+      // Round three: a pre-leaf 1.1.0 findings file — unparseable under the
+      // current schema, carried the photo-carry way: nothing.
+      writeJson(join(networkRoot, '08-review', 'variety-findings.json'), {
+        ...varietyFindingsFixture(networkRoot, ['site-1', 'site-2'], []),
+        _schema_version: '1.1.0'
+      });
+      for (const siteId of ['site-1', 'site-2']) {
+        const siteRoot = join(networkRoot, siteId);
+        await writeBuildRecord(siteRoot, { ...await parseBuildRecord(siteRoot), renderer_version: '1.0.2' });
+      }
+      await withCaptureStub(() => prepareRenderedReview(networkId));
+      carry = readVarietyCarry(networkRoot);
+      if (carry.carried.length !== 0) fail('a pre-leaf 1.1.0 findings file carried verdicts');
+      if (carryKeysOf(carry.judge).size !== lattice.size) fail('the pre-leaf round does not judge the full lattice');
+      return 'pass' as const;
+    } finally {
+      cleanupReviewNets();
+    }
+  }));
+
   results.push(await captureCase('verify blocks the repaired site on a repeated verdict without repairing the unused peer', async () => {
     const { networkId, networkRoot, controlRoot } = reviewNet('variety-request-2026-q2');
     try {
@@ -7127,7 +7487,6 @@ async function run(): Promise<CaseResult[]> {
   const writeConvergence = (networkRoot: string, siteIds: string[], groups: Array<{ sites: string[]; subject: string }>, samePairs: VarietyPairFixture[] = []): void =>
     writeJson(join(networkRoot, '08-review', 'variety-findings.json'), {
       ...varietyFindingsFor(networkRoot, siteIds, samePairs),
-      _schema_version: '1.1.0',
       homepage_photos: {
         sites: siteIds.map((site) => ({ site, photos: ['an empty treatment room with a reclining chair'] })),
         call: groups.length > 0 ? 'converged' : 'not_converged',

@@ -4,16 +4,18 @@ parent_skill: test-audit-design-impeccable
 version: "1.1.0"
 description: |
   Kind/state variety judgment for one satellite network when it arrives as a
-  batch unit. Views every listed site's rendered captures and decides, for
-  every unordered site pair, whether the two sites read as the same design on
-  each shared page kind at state default plus the desktop-chrome and
-  phone-menu-open shell states, then writes variety-findings.json through the
-  satellite-review-records module.
+  batch unit. Judges the pair positions assigned for this round and makes a
+  fresh home-photo call for the network, then writes variety-findings.json
+  through the satellite-review-records module.
 inputs:
   required:
     - key: spec_path
       type: path
       description: "The network's variety spec at <network_root>/08-review/variety-spec.json."
+  optional:
+    - key: carry_path
+      type: path
+      description: "<network_root>/08-review/variety-carry.json, the carried pair verdicts and the lattice positions to judge; absent only on networks mid-round when the carry mechanism landed, where every position is judged."
 outputs:
   - key: variety_findings
     type: path
@@ -35,9 +37,11 @@ Compare the rendered pages of every site in one satellite network. The unit's `s
 
 ## Process
 
-### Step 1: Load the spec plus manifests
+### Step 1: Load the spec, the carry file plus manifests
 
-Read the unit's `variety-spec.json`. For every `sites[]` entry, read the capture manifest its `capture_manifest_path` names and compute its `capture_manifest_hash` = sha256 of the manifest file bytes. Compute all hashes with one Bash call:
+Read the unit's `variety-spec.json`. Read the unit's `carry_path` when it is present: its `judge` list is the lattice positions you judge — carried verdicts (`carried`) were judged on unchanged design inputs and stand, so write no verdict for a position not listed in `judge` (the writer merges the carried verdicts itself), and never rewrite a carried verdict. When the unit carries no `carry_path` or the file is missing, every lattice position is yours to judge. Either way, `homepage_photos` is always yours: it is never carried.
+
+For every `sites[]` entry, read the capture manifest its `capture_manifest_path` names and compute its `capture_manifest_hash` = sha256 of the manifest file bytes. Compute all hashes with one Bash call:
 
 ```bash
 bun -e 'import { createHash } from "node:crypto"; import { readFileSync } from "node:fs"; import { basename, dirname } from "node:path"; const out = {}; for (const m of process.argv.slice(1)) out[basename(dirname(dirname(dirname(m))))] = createHash("sha256").update(readFileSync(m)).digest("hex"); console.log(JSON.stringify(out))' <each site's manifest path>
@@ -45,7 +49,7 @@ bun -e 'import { createHash } from "node:crypto"; import { readFileSync } from "
 
 ### Step 2: View the rendered pages
 
-Each manifest's `pages[]` entries carry a `page_kind` and one `captures[]` entry per width (`width` one of 360, 390, 1024, 1440) and state, each naming a PNG under the manifest's directory. For every site, view the rendered captures this pair needs:
+Each manifest's `pages[]` entries carry a `page_kind` and one `captures[]` entry per width (`width` one of 360, 390, 1024, 1440) and state, each naming a PNG under the manifest's directory. For each position assigned in Step 1, view the captures it needs for both sites:
 
 - `default` state, one per shared page kind: the kind's captured page at 1440 carries the desktop composition and at 360 the phone shape (read the 390 PNG when the shape is unclear).
 - `desktop-chrome` state: the home `header` captures at 1024 and 1440 — the desktop shell presentation. The measured `header_fit` records the rendered nav `form`, whether the bar `wrapped`, `broken_labels` and `overflow_px` counts, and the `links` count; compare what the PNGs show, not the numbers.
@@ -54,13 +58,15 @@ Each manifest's `pages[]` entries carry a `page_kind` and one `captures[]` entry
 
 The `not_found` page and the `scrolled` and `anchor` state captures are not variety evidence.
 
-### Step 3: Judge every unordered pair per kind/state
+### Step 3: Judge every listed pair per kind/state
 
-For every unordered pair of `sites`, emit one pair entry per judged kind/state:
+For every lattice position the carry file's `judge` list names (every unordered pair of `sites` when there is no carry file), emit one pair entry per judged kind/state:
 
-- One `state: 'default'` entry per page kind the two sites' spec `page_kinds` share, naming it in `page_kind`: decide whether the two rendered pages of that kind read as the same design.
+- One `state: 'default'` entry per listed page kind, naming it in `page_kind`: decide whether the two rendered pages of that kind read as the same design.
 - One `state: 'desktop-chrome'` entry (no `page_kind`): compare the desktop shells, visible logos and rendered favicons. Name each site's rendered desktop nav treatment (inline bar, side rail, collapsed toggle, or a grouped menu such as a dropdown, mega panel or rail flyout) in the `composition` reason. Set `same_design` to true when the shells, logos or favicons read alike, even when the page layouts differ. Name the matching or differing artwork in the `imagery` reason.
 - One `state: 'phone-menu-open'` entry (no `page_kind`): decide whether the two open phone menus read as the same design.
+
+You judge only the listed positions; a position whose verdict is already judged and carried is skipped.
 
 Record `same_design` plus a non-empty reason for each aspect:
 
@@ -89,7 +95,7 @@ bun -e 'import { readFileSync } from "node:fs"; import { writeVarietyFindings } 
 
 ```json
 {
-  "_schema_version": "1.1.0",
+  "_schema_version": "1.2.0",
   "review_session_id": "<handoff.id>/<unit_id>",
   "sites": ["<a>", "<b>"],
   "capture_manifest_hashes": {
@@ -131,7 +137,9 @@ bun -e 'import { readFileSync } from "node:fs"; import { writeVarietyFindings } 
 
 Rules the record must satisfy:
 
-- `pairs` covers, for every unordered pair of `sites`, every shared page kind at `state: 'default'` plus exactly one `desktop-chrome` and one `phone-menu-open` entry. Missing pairs, extra pairs, and duplicates all fail the gate's coverage check.
+- `pairs` covers exactly the positions the carry file's `judge` list names — with no carry file, for every unordered pair of `sites`, every shared page kind at `state: 'default'` plus exactly one `desktop-chrome` and one `phone-menu-open` entry. Missing pairs, extra pairs, and duplicates all fail the gate's coverage check; the writer merges the carried verdicts into the full lattice and replaces any verdict written for a carried position.
+- Write at most one verdict per position: the writer refuses duplicate verdicts for a judged position (the same pair in reverse order counts), so contradictory repeats never reach the record.
+- The `capture_manifest_hashes` you write bind the judgments to the capture you read. The writer stamps the current manifest hashes over them only when they still match the live manifests; when a site's capture moved since you hashed it (a peer recaptured mid-round), the write refuses as stale — re-read the current capture manifests, re-judge what the new evidence changes and write again.
 - `page_kind` is required when `state` is `default` and absent otherwise.
 - Every pair carries `same_design` plus a non-empty reason for each of `composition`, `type`, `colour`, `imagery`.
 - `capture_manifest_hashes` values are the lowercase sha256 hex of each listed site's capture manifest, keyed only by listed sites.

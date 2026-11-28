@@ -181,7 +181,7 @@ function writeSiteReview(file: string, result: 'pass' | 'fail'): void {
 // change voids the recorded variety unit instead of any per-site review.
 function writeVarietyFindings(file: string, hashes: Record<string, string>): void {
   writeFile(file, JSON.stringify({
-    _schema_version: '1.1.0',
+    _schema_version: '1.2.0',
     review_session_id: 'sess-1',
     sites: Object.keys(hashes),
     capture_manifest_hashes: hashes,
@@ -192,6 +192,7 @@ function writeVarietyFindings(file: string, hashes: Record<string, string>): voi
       reason: 'fixture: no two home pages show the same photo subject',
       groups: [],
     },
+    design_keys: {},
   }, null, 2) + '\n');
 }
 
@@ -801,8 +802,8 @@ describe('criterion 6: evaluator freshness checks live peer captures through the
 
 // homepage-photo-subjects-vary criterion 1: parseVarietyArtifact reads an old
 // 1.0.0 file or a malformed homepage_photos block as not current, so the
-// variety unit reruns; a valid 1.1.0 file stays current.
-describe('homepage-photo-subjects-vary: variety findings 1.1.0 currency', () => {
+// variety unit reruns; a valid 1.2.0 file stays current.
+describe('homepage-photo-subjects-vary: variety findings 1.2.0 currency', () => {
   const homepagePhotos = {
     sites: [{ site: 'site-a', photos: ['front desk'] }, { site: 'site-b', photos: ['staff at work'] }],
     call: 'not_converged',
@@ -810,9 +811,9 @@ describe('homepage-photo-subjects-vary: variety findings 1.1.0 currency', () => 
     groups: [],
   };
   const variants: Array<[string, Record<string, unknown>, 'complete' | 'pending']> = [
-    ['a valid 1.1.0 file stays complete', { _schema_version: '1.1.0', homepage_photos: homepagePhotos }, 'complete'],
-    ['an old 1.0.0 file reads as pending', { _schema_version: '1.0.0' }, 'pending'],
-    ['a malformed homepage_photos block reads as pending', { _schema_version: '1.1.0', homepage_photos: { ...homepagePhotos, reason: '' } }, 'pending'],
+    ['a valid 1.2.0 file stays complete', { _schema_version: '1.2.0', homepage_photos: homepagePhotos }, 'complete'],
+    ['an old 1.1.0 file reads as pending', { _schema_version: '1.1.0' }, 'pending'],
+    ['a malformed homepage_photos block reads as pending', { _schema_version: '1.2.0', homepage_photos: { ...homepagePhotos, reason: '' } }, 'pending'],
   ];
   test.each(variants)('%s', (label: string, fields: Record<string, unknown>, expected: 'complete' | 'pending') => {
     const dir: string = scenarioDir('variety-currency-' + label.replace(/[^a-z0-9]+/gi, '-'));
