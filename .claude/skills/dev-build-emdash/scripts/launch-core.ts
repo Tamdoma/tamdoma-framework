@@ -339,6 +339,7 @@ export interface LaunchDeps {
   proveGate: (
     record: GateRecord,
     credentials: AccessCredentials,
+    recordPath: string,
     deps?: { fetch?: typeof globalThis.fetch; sleep?: (milliseconds: number) => Promise<void> },
   ) => Promise<GateProof>;
   closeGate: (client: CfRestClient, record: GateRecord, recordPath: string) => Promise<{ app_ids_absent: string[]; token_absent: boolean; closed_at: string }>;
@@ -642,7 +643,7 @@ export async function runLaunch(input: RunLaunchInput, deps: LaunchDeps): Promis
   registerSecret(credentials.clientId);
   registerSecret(credentials.clientSecret);
   await writeGateCredentials(recordPath, credentials);
-  const proof: GateProof = await deps.proveGate(record, credentials, { fetch: fetchImpl, sleep: sleepImpl });
+  const proof: GateProof = await deps.proveGate(record, credentials, recordPath, { fetch: fetchImpl, sleep: sleepImpl });
   if (record.plan.kind !== "worker") {
     throw new CodedError("LAUNCH_GUARD_FAILED", "prove:worker-destination expected worker gate plan");
   }
@@ -973,14 +974,13 @@ const assertRecoveryProbesInert = async (
   }
 };
 
-const defaultDeployPlaceholder = async (input: { projectRoot: string; workerName: string; deployConfigPath?: string; registryPath?: string }): Promise<DeployPlaceholderResult> => {
+const defaultDeployPlaceholder = async (input: { projectRoot: string; workerName: string; registryPath: string; deployConfigPath?: string }): Promise<DeployPlaceholderResult> => {
   const projectRoot: string = path.resolve(input.projectRoot);
   const deployConfigPath: string = input.deployConfigPath !== undefined
     ? input.deployConfigPath
     : path.join(projectRoot, "infrastructure", "project-deploy.yaml");
   const config = validateDeployConfig(parseYamlFile(await readFile(deployConfigPath, "utf8"), deployConfigPath));
-  const registryPath: string = input.registryPath ?? discoverSiblingRegistry(deployConfigPath) ?? deployConfigPath;
-  const registry = validateRegistry(parseYamlFile(await readFile(registryPath, "utf8"), registryPath));
+  const registry = validateRegistry(parseYamlFile(await readFile(input.registryPath, "utf8"), input.registryPath));
   const account = resolveAccount(registry, config);
   const wrangler = createWranglerRunner(account, false, projectRoot);
   const output: string = await wrangler.text(
@@ -1255,25 +1255,14 @@ export function parseArgs(argv: string[]): LaunchCliArgs {
     }
   } else {
     if (args.conversionReceipt !== "" || args.handoffs !== "" || args.compositionMaps !== "") {
-      throw new CodedError("USAGE", "--recover-gate-close takes only --deploy-config, --evidence-dir, and optional --project, --registry");
+      throw new CodedError("USAGE", "--recover-gate-close takes only --deploy-config, --evidence-dir, --registry, and optional --project");
     }
-    if (args.deployConfig === "" || args.evidenceDir === "") {
-      throw new CodedError("USAGE", "required: --recover-gate-close --deploy-config <path> --evidence-dir <dir>");
+    if (args.registry === "" || args.deployConfig === "" || args.evidenceDir === "") {
+      throw new CodedError("USAGE", "required: --recover-gate-close --registry <path> --deploy-config <path> --evidence-dir <dir>");
     }
   }
   return args;
 }
-
-const REGISTRY_SIBLING_NAMES: string[] = ["deploy-registry.json", "deploy-registry.yaml", "deploy-registry.yml", "registry.json", "registry.yaml", "registry.yml"];
-
-const discoverSiblingRegistry = (deployConfigPath: string): string | null => {
-  const dir: string = path.dirname(path.resolve(deployConfigPath));
-  for (const name of REGISTRY_SIBLING_NAMES) {
-    const candidate: string = path.join(dir, name);
-    if (existsSync(candidate)) return candidate;
-  }
-  return null;
-};
 
 export async function cliMain(argv: string[], deps?: LaunchCliDeps): Promise<void> {
   const args: LaunchCliArgs = parseArgs(argv);
@@ -1331,22 +1320,18 @@ export async function cliMain(argv: string[], deps?: LaunchCliDeps): Promise<voi
   const deployConfigAbs: string = path.resolve(args.deployConfig);
   const evidenceAbs: string = path.resolve(args.evidenceDir);
   const recordPath: string = path.join(path.dirname(deployConfigAbs), "access-gate.json");
-  const registryOpt: string | null = args.registry === "" ? null : path.resolve(args.registry);
+  const registryAbs: string = path.resolve(args.registry);
   const result = await recoverGateClose(
     { evidenceDir: evidenceAbs, recordPath, deployConfigPath: deployConfigAbs, projectRoot: args.project === "" ? undefined : path.resolve(args.project) },
     {
       closeGate: deps?.closeGate ?? closeGateReal,
       createCfRestClient: deps?.recoverClientFactory ?? (async (): Promise<CfRestClient> => {
-        const registryPath: string | null = registryOpt ?? discoverSiblingRegistry(deployConfigAbs);
-        if (registryPath === null) {
-          throw new CodedError("USAGE", "recover needs --registry <path> (no deploy-registry beside the deploy config)");
-        }
-        const registry = validateRegistry(parseYamlFile(await readFile(registryPath, "utf8"), registryPath));
+        const registry = validateRegistry(parseYamlFile(await readFile(registryAbs, "utf8"), registryAbs));
         const config = validateDeployConfig(parseYamlFile(await readFile(deployConfigAbs, "utf8"), deployConfigAbs));
         return createCfRestClientReal(resolveAccount(registry, config), false);
       }),
       deployPlaceholder: deps?.deployPlaceholder ?? (args.project === "" ? undefined : async (placeholderInput: { projectRoot: string; workerName: string }): Promise<DeployPlaceholderResult> => {
-        return await defaultDeployPlaceholder({ ...placeholderInput, deployConfigPath: deployConfigAbs, registryPath: registryOpt ?? undefined });
+        return await defaultDeployPlaceholder({ ...placeholderInput, deployConfigPath: deployConfigAbs, registryPath: registryAbs });
       }),
       readGateCredentials: deps?.readGateCredentials,
       fetch: deps?.fetch,

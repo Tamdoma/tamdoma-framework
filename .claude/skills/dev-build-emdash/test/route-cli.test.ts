@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { chmod, cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { existsSync, mkdtempSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -257,7 +257,7 @@ const stubLaunchDeps = (
       await writeFile(recordPath, JSON.stringify(record, null, 2) + "\n");
       return { record, credentials };
     },
-    proveGate: async (record: GateRecord): Promise<GateProof> => {
+    proveGate: async (record: GateRecord, _credentials: AccessCredentials, _recordPath: string): Promise<GateProof> => {
       const proof: GateProof = {
         checks: [
           { url: base + "/", method: "GET", authed: false, status: 302, location_host: "team.cloudflareaccess.com", verdict: "gated" },
@@ -316,6 +316,14 @@ test("route-cli recover-gate-close exits 2 on missing required input", async () 
   const run = await runCli(LAUNCH_CORE, ["--recover-gate-close", "--deploy-config", "/nope"]);
   expect(run.exitCode).toBe(2);
   expect(run.out).toContain("USAGE");
+});
+
+test("route-cli recover-gate-close without --registry exits 2 naming the flag", async () => {
+  const dir = track(mkdtempSync(path.join(os.tmpdir(), "route-cli-")));
+  const run = await runCli(LAUNCH_CORE, ["--recover-gate-close", "--deploy-config", "/nope", "--evidence-dir", dir]);
+  expect(run.exitCode).toBe(2);
+  expect(run.out).toContain("USAGE");
+  expect(run.out).toContain("--registry");
 });
 
 test("route-cli go-live exits 2 on missing required input", async () => {
@@ -397,7 +405,7 @@ test("route-cli recover-gate-close closes an open gate with stubbed client", asy
     deleteBuildTrigger: async () => {},
   } as unknown as CfRestClient;
   let closed = false;
-  await launchCliMain(["--recover-gate-close", "--project", fix.projectRoot, "--deploy-config", fix.deployConfigPath, "--evidence-dir", fix.evidenceDir], {
+  await launchCliMain(["--recover-gate-close", "--project", fix.projectRoot, "--registry", fix.registryPath, "--deploy-config", fix.deployConfigPath, "--evidence-dir", fix.evidenceDir], {
     closeGate: (async (_client: CfRestClient, rec: GateRecord, recPath: string) => {
       closed = true;
       rec.closed_at = new Date().toISOString();
@@ -413,6 +421,64 @@ test("route-cli recover-gate-close closes an open gate with stubbed client", asy
     sleep: async () => {},
   });
   expect(closed).toBe(true);
+});
+
+test("route-cli recover-gate-close placeholder deploy reads the --registry registry", async () => {
+  const fix = await setupLaunchFixture();
+  // Only the flag's file can answer: the registry moves off the deploy config's
+  // sibling names, and the sibling file is gone entirely.
+  const customRegistryPath = path.join(fix.projectRoot, "registry-copy.json");
+  await cp(fix.registryPath, customRegistryPath);
+  await rm(fix.registryPath, { force: true });
+  const recordPath = path.join(path.dirname(fix.deployConfigPath), "access-gate.json");
+  const record: GateRecord = {
+    plan: { kind: "worker", workerTag: TEST_WORKER_TAG, adminEmail: ADMIN_EMAIL, baseUrl: fix.baseUrl } as unknown as GateRecord["plan"],
+    app_ids: ["app-1"],
+    token_id: "token-1",
+    created_at: new Date().toISOString(),
+    proofs: { prove: null, close: null },
+    closed_at: null,
+  };
+  await writeFile(recordPath, JSON.stringify(record, null, 2) + "\n");
+  await writeFile(
+    path.join(path.dirname(fix.deployConfigPath), "access-gate.credentials.json"),
+    JSON.stringify({ client_id: TEST_ACCESS_ID, client_secret: TEST_ACCESS_SECRET }) + "\n",
+  );
+  // The real defaultDeployPlaceholder runs: a fake project-local wrangler
+  // captures the env the runner passes and prints a parseable Version ID.
+  const wranglerBinDir = path.join(fix.projectRoot, "node_modules", ".bin");
+  await mkdir(wranglerBinDir, { recursive: true });
+  const fakeWrangler = path.join(wranglerBinDir, "wrangler");
+  await writeFile(
+    fakeWrangler,
+    '#!/bin/sh\nprintf \'{"token":"%s","account":"%s"}\\n\' "$CLOUDFLARE_API_TOKEN" "$CLOUDFLARE_ACCOUNT_ID" > wrangler-env-capture.json\necho "Version ID: v-stub-placeholder"\n',
+  );
+  await chmod(fakeWrangler, 0o755);
+  const recoveryClient = {
+    ...stubLaunchClient(fix.workerName),
+    listDeployments: async () => [
+      { id: "deploy-old", created_on: "2026-10-18T00:00:00.000Z", versions: [{ version_id: "v-old", percentage: 100 }] },
+      { id: "deploy-placeholder", created_on: "2026-10-18T01:00:00.000Z", versions: [{ version_id: "v-stub-placeholder", percentage: 100 }] },
+    ],
+    listWorkerTriggers: async () => [],
+    listWorkerBuilds: async () => [],
+    deleteBuildTrigger: async () => {},
+  } as unknown as CfRestClient;
+  let closed = false;
+  await launchCliMain(["--recover-gate-close", "--project", fix.projectRoot, "--registry", customRegistryPath, "--deploy-config", fix.deployConfigPath, "--evidence-dir", fix.evidenceDir], {
+    closeGate: (async (_client: CfRestClient, rec: GateRecord, recPath: string) => {
+      closed = true;
+      rec.closed_at = new Date().toISOString();
+      await writeFile(recPath, JSON.stringify(rec, null, 2) + "\n");
+      return { app_ids_absent: rec.app_ids, token_absent: true, closed_at: rec.closed_at as string };
+    }) as unknown as LaunchDeps["closeGate"],
+    recoverClientFactory: async () => recoveryClient,
+    fetch: (async () => new Response("placeholder", { status: 200, headers: { "x-launch-placeholder": "emdash-launch-placeholder" } })) as unknown as typeof globalThis.fetch,
+    sleep: async () => {},
+  });
+  expect(closed).toBe(true);
+  const capture = JSON.parse(await readFile(path.join(fix.projectRoot, "wrangler-env-capture.json"), "utf8")) as { token: string; account: string };
+  expect(capture).toEqual({ token: "route-cf-api-token", account: "route-cf-account-id" });
 });
 
 // ---------- go-live stubs ----------
@@ -839,10 +905,10 @@ test("route-cli recover-gate-close refuses an unsafe close", async () => {
   await writeFile(recordPath, JSON.stringify(record, null, 2) + "\n");
   await writeFile(path.join(fix.evidenceDir, "launch.json"), JSON.stringify({ version: 1, bringup: { startedAt: new Date().toISOString() } }) + "\n");
   const err = await captureCode(() =>
-    launchCliMain(["--recover-gate-close", "--deploy-config", fix.deployConfigPath, "--evidence-dir", fix.evidenceDir]),
+    launchCliMain(["--recover-gate-close", "--registry", fix.registryPath, "--deploy-config", fix.deployConfigPath, "--evidence-dir", fix.evidenceDir]),
   );
   expect(err.code).toBe("LAUNCH_RECOVERY_UNSAFE");
-  const run = await runCli(LAUNCH_CORE, ["--recover-gate-close", "--deploy-config", fix.deployConfigPath, "--evidence-dir", fix.evidenceDir]);
+  const run = await runCli(LAUNCH_CORE, ["--recover-gate-close", "--registry", fix.registryPath, "--deploy-config", fix.deployConfigPath, "--evidence-dir", fix.evidenceDir]);
   expect(run.exitCode).toBe(1);
   expect(run.out).toContain("LAUNCH_RECOVERY_UNSAFE");
 });

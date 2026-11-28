@@ -3,7 +3,7 @@
 import { readFile } from "fs/promises";
 import path from "path";
 import { load } from "js-yaml";
-import { closeGate, openGate, pathFreezePlan, proveGate, workerGatePlan, writeGateRecord } from "./libraries/access-gate";
+import { closeGate, openGate, pathFreezePlan, proveGate, workerGatePlan } from "./libraries/access-gate";
 import type { GatePlan, GateRecord } from "./libraries/access-gate";
 import { createCfRestClient, type CfRestClient } from "./libraries/cf-rest";
 import type { DeployAccountsRegistry, ProjectDeployConfig } from "./libraries/contracts";
@@ -81,8 +81,7 @@ export const runCheck = async (options: CheckOptions, deps?: RunDeps): Promise<R
       ? workerGatePlan(await resolveWorkerTag(client, config.worker.name), adminEmail, config.worker.workers_dev_url)
       : pathFreezePlan(config.worker.canonical_host, options.allow, options.bypass, adminEmail, config);
   const { record, credentials } = await openGate(client, plan, recordPath);
-  await proveGate(record, credentials, { fetch: deps?.fetch ?? globalThis.fetch });
-  await writeGateRecord(record, recordPath);
+  await proveGate(record, credentials, recordPath, { fetch: deps?.fetch ?? globalThis.fetch });
   await closeGate(client, record, recordPath);
   return { recordPath, record };
 };

@@ -418,7 +418,7 @@ function buildLaunchReplay(workerName: string, clientEnvPath: string): LaunchRep
       const credentials: AccessCredentials = { clientId: "spine-replay-access-id", clientSecret: "spine-replay-access-secret" };
       return { record, credentials };
     },
-    proveGate: async (record: GateRecord) => {
+    proveGate: async (record: GateRecord, _credentials: AccessCredentials, _recordPath: string) => {
       record.proofs.prove = recordedProve;
       return recordedProve;
     },

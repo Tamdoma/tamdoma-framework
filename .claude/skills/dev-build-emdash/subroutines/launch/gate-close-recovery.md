@@ -14,6 +14,9 @@ inputs:
     - key: deploy_config_path
       type: path
       description: Deploy config locating the gate record.
+    - key: registry_path
+      type: path
+      description: Deploy accounts registry locating the gate credentials and account.
 outputs:
   - key: launch_path
     type: path
@@ -32,7 +35,7 @@ Resolve the evidence dir once:
 Run the recovery from `scripts/launch-core.ts`, passing `--project` so it can deploy the inert placeholder worker:
 
 ```bash
-bun .claude/skills/dev-build-emdash/scripts/launch-core.ts --recover-gate-close --project <project_root> --deploy-config <deploy_config_path> --evidence-dir <evidence_dir>
+bun .claude/skills/dev-build-emdash/scripts/launch-core.ts --recover-gate-close --project <project_root> --registry <registry_path> --deploy-config <deploy_config_path> --evidence-dir <evidence_dir>
 ```
 
 What it does, in order, before it touches the gate:
