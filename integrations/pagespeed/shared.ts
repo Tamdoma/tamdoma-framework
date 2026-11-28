@@ -26,6 +26,7 @@ export interface LabMetricValue {
 export interface LabOpportunity {
   id: string;
   savings_ms: number;
+  urls?: string[];
 }
 
 export interface LcpDiagnosis {

@@ -29,7 +29,9 @@ Each lab slot takes up to 5 PSI samples per URL per strategy, in rounds across a
 slots, and closes after 5 attempts plus at most 2 extra calls spent on a duplicate
 `fetchTime`. A re-run resumes open slots. `<run>/pagespeed.json` holds the median-LCP
 sample: counted samples sorted by LCP ascending, index floor((n-1)/2), with every
-metric and the LCP diagnosis taken from that one sample. `<run>/pagespeed-samples.json`
+metric and the LCP diagnosis taken from that one sample. Each kept opportunity carries
+up to three item `urls` stripped to origin plus path (query and fragment dropped);
+an opportunity whose audit lists no item URLs carries no `urls` key. `<run>/pagespeed-samples.json`
 is the sidecar holding every attempt plus per-metric low/high, written before
 `pagespeed.json` by temp file and rename. A re-run rebuilds the `pagespeed.json` lab
 state from it.
