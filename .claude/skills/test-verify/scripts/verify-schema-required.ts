@@ -113,22 +113,32 @@ const SOURCE_PATTERN = /^src\/pages\/(.+)\.(astro|md|html)$/;
 const selectCollision = (format: string | null, flat: string, nested: string): string =>
   format === "directory" || format === "preserve" ? nested : flat;
 
+const resolveSourceFiles = (distRoot: string, sourceInner: string, format: string | null): string[] => {
+  // Emission verified against Astro 7.3.3: file emits every page flat,
+  // directory every page nested, preserve mirrors the source shape. The
+  // bare filename index is the root homepage in every format, not a nested
+  // index route; the /index suffix strip applies only to a real directory.
+  if (sourceInner === "index") {
+    const home = path.join(distRoot, "index.html");
+    return fs.existsSync(home) ? [home] : [];
+  }
+  const sourceStem = sourceInner.replace(/\/index$/, "");
+  const emittedNested =
+    format === "directory" || (format === "preserve" && sourceInner.endsWith("/index"));
+  const direct = emittedNested
+    ? path.join(distRoot, sourceStem, "index.html")
+    : path.join(distRoot, `${sourceStem}.html`);
+  if (fs.existsSync(direct)) return [direct];
+  const alternate = emittedNested
+    ? path.join(distRoot, `${sourceStem}.html`)
+    : path.join(distRoot, sourceStem, "index.html");
+  return fs.existsSync(alternate) ? [alternate] : [];
+};
+
 const resolveRouteFiles = (distRoot: string, route: string, policy: { base: string | null; format: string | null }): string[] => {
   const sourceMatch = SOURCE_PATTERN.exec(route);
   if (sourceMatch !== null) {
-    const sourceStem = sourceMatch[1].replace(/\/index$/, "");
-    const direct =
-      policy.format === "directory"
-        ? path.join(distRoot, sourceStem === "" ? "index.html" : `${sourceStem}/index.html`)
-        : policy.format === "preserve" && sourceMatch[1].endsWith("/index")
-          ? path.join(distRoot, sourceStem, "index.html")
-          : path.join(distRoot, sourceStem === "" ? "index.html" : `${sourceStem}.html`);
-    if (fs.existsSync(direct)) return [direct];
-    const alternate =
-      policy.format === "directory"
-        ? path.join(distRoot, `${sourceStem}.html`)
-        : path.join(distRoot, sourceStem, "index.html");
-    return fs.existsSync(alternate) ? [alternate] : [];
+    return resolveSourceFiles(distRoot, sourceMatch[1], policy.format);
   }
 
   let decoded = route;
@@ -156,7 +166,12 @@ const resolveRouteFiles = (distRoot: string, route: string, policy: { base: stri
   const flatExists = fs.existsSync(flat);
   const nestedExists = fs.existsSync(nested);
   if (flatExists && nestedExists) {
-    return [selectCollision(policy.format, flat, nested)];
+    // A public input names a URL form, not a file. The unslashed canonical
+    // form is only ever served by the flat emission (the nested file canon-
+    // ically answers the trailing-slash route), so unslashed inputs select
+    // flat in every format; slashed inputs keep the format discrimination
+    // because either file can answer them.
+    return [route.endsWith("/") ? selectCollision(policy.format, flat, nested) : flat];
   }
   if (flatExists) return [flat];
   if (nestedExists) return [nested];
