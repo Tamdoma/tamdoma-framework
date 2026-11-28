@@ -368,23 +368,46 @@ async function haltOf(promise: Promise<unknown>): Promise<{ code: string; messag
 // ---------- criteria 1-2: folders, request, renderer check ----------
 
 describe("photo gate folders and request", () => {
-	test("creates drop folders for affected sites only, writes and prints the request", async () => {
+	test("creates drop folders for affected sites only, prints the request on stdout and writes no photo-request.md", async () => {
 		resetGateArtifacts(["site-1", "site-2", "site-3", "site-4"]);
 		restrictAffected(["site-1", "site-2"]);
 		injectIneligiblePages("site-1");
-		const proc = spawnSync(
-			"bun",
-			[GATE_CLI, "--network", NETWORK_ID, "--reply", "skip"],
-			{
-				encoding: "utf8",
-				env: {
-					...process.env,
-					CLAUDE_PROJECT_DIR: ctx.runRoot,
-					TAMDOMA_TEST_SPEC_ROOT: join(ctx.runRoot, ".spec"),
+		const runGateCli = () =>
+			spawnSync(
+				"bun",
+				[GATE_CLI, "--network", NETWORK_ID, "--reply", "skip"],
+				{
+					encoding: "utf8",
+					env: {
+						...process.env,
+						CLAUDE_PROJECT_DIR: ctx.runRoot,
+						TAMDOMA_TEST_SPEC_ROOT: join(ctx.runRoot, ".spec"),
+					},
 				},
-			},
-		);
+			);
+		const proc = runGateCli();
 		expect(proc.status).toBe(0);
+		// stdout carries the whole request: every eligible folder line, the
+		// warning and none of the ineligible pages (photo-gate-scoped-run
+		// criterion 1; asserted before the file checks so a missing print
+		// surfaces alone).
+		expect(proc.stdout).toMatch(/layouts look better and more varied/i);
+		for (const id of ["site-1", "site-2"]) {
+			for (const slug of sitemapOf(id)
+				.filter(
+					(page) =>
+						!["thank_you", "not_found"].includes(page.page_kind) &&
+						page.url_path !== "/404",
+				)
+				.map((page) => page.slug)) {
+				expect(proc.stdout).toContain(join(siteRoot(id), "06-images", "pages", slug));
+			}
+		}
+		expect(proc.stdout).not.toContain("thank-you-extra");
+		expect(proc.stdout).not.toContain("missing-page");
+		for (const id of ["site-1", "site-2"]) {
+			expect(proc.stdout).toContain(join(siteRoot(id), "06-images", "pages", "home"));
+		}
 		for (const id of ["site-1", "site-2"]) {
 			const expected = sitemapOf(id)
 				.filter(
@@ -404,26 +427,17 @@ describe("photo gate folders and request", () => {
 		for (const peer of ["site-3", "site-4"]) {
 			expect(existsSync(pagesDropDir(peer))).toBe(false);
 		}
+		// photo-gate-scoped-run criterion 1: no photo-request.md is written
+		// on a fresh gate run.
 		const requestPath = join(ctx.artifactRoot, "photo-request.md");
-		const request = readFileSync(requestPath, "utf8");
-		for (const id of ["site-1", "site-2"]) {
-			for (const slug of sitemapOf(id)
-				.filter(
-					(page) =>
-						!["thank_you", "not_found"].includes(page.page_kind) &&
-						page.url_path !== "/404",
-				)
-				.map((page) => page.slug)) {
-				expect(request).toContain(join(siteRoot(id), "06-images", "pages", slug));
-			}
-		}
-				expect(request).not.toContain("thank-you-extra");
-		expect(request).not.toContain("missing-page");
-		expect(request).toMatch(/layouts look better and more varied/i);
-		expect(proc.stdout).toContain("layouts look better and more varied");
-		for (const id of ["site-1", "site-2"]) {
-			expect(proc.stdout).toContain(join(siteRoot(id), "06-images", "pages", "home"));
-		}
+		expect(existsSync(requestPath)).toBe(false);
+		// An existing consumer photo-request.md is left alone (signposts 4a):
+		// a rerun overwrites nothing.
+		writeFileSync(requestPath, "consumer-owned request file\n");
+		const rerun = runGateCli();
+		expect(rerun.status).toBe(0);
+		expect(readFileSync(requestPath, "utf8")).toBe("consumer-owned request file\n");
+		rmSync(requestPath, { force: true });
 	}, 300_000);
 });
 
@@ -1707,7 +1721,9 @@ describe("package-era gates", () => {
 				expect(ask.written).not.toContain(`${id}/06-images/favicon.png`);
 				expect(ask.written).not.toContain(`${id}/07-build/favicon-assignment.json`);
 			}
-			expect(existsSync(join(ctx.artifactRoot, "photo-request.md"))).toBe(true);
+			// photo-gate-scoped-run criterion 1: the ask shape writes no
+			// photo-request.md either.
+			expect(existsSync(join(ctx.artifactRoot, "photo-request.md"))).toBe(false);
 			const skip = await runPhotoGate({ network_id: NETWORK_ID, reply: "skip" });
 			expect(skip.status).toBe("completed");
 			for (const id of ALL4) {
@@ -1759,16 +1775,14 @@ describe("package-era gates", () => {
 		}
 	}, 300_000);
 
-	test("criterion 2: pooled, package and package-less sites in one gate write per-lane outputs", async () => {
+	test("criterion 2: pooled and package-less sites in one gate write per-lane outputs", async () => {
 		resetGateArtifacts(ALL4);
-		restrictAffected(["site-1", "site-2", "site-3"]);
-		writeProbePackage("site-1");
-		unpinSite("site-1");
+		restrictAffected(["site-2", "site-3"]);
 		unpinSite("site-3");
 		try {
 			const gate = await runPhotoGate({
 				network_id: NETWORK_ID,
-				site_ids: ["site-1", "site-2", "site-3"],
+				site_ids: ["site-2", "site-3"],
 				reply: "skip",
 			});
 			expect(gate.status).toBe("completed");
@@ -1781,16 +1795,11 @@ describe("package-era gates", () => {
 			expect(sha256(readFileSync(join(imagesDir("site-2"), "favicon.png")))).toBe(pooledRecord.png_sha256);
 			expect(gate.written).toContain("site-2/06-images/favicon.png");
 			expect(gate.written).toContain("site-2/07-build/favicon-assignment.json");
-			// Package site-1: package previews plus 06-images/favicon.png from mark.svg.
-			expect(existsSync(join(imagesDir("site-1"), "preview", "home.html"))).toBe(true);
-			expect(existsSync(join(imagesDir("site-1"), "favicon.png"))).toBe(true);
-			const packageRecord = readJson<{ source?: string }>(
-				faviconRecordPath(siteRoot("site-1")),
-			);
-			expect(packageRecord.source).toBe("package");
-			expect(gate.written).toContain("site-1/06-images/favicon.png");
-			expect(gate.written).toContain("site-1/07-build/favicon-assignment.json");
 			// Package-less site-3: folders and photos.json only.
+			// (photo-gate-scoped-run: the package-site leg of this test asserted
+			// gate-written package preview and favicon, outputs the leaf removes;
+			// deleted as false expectations. The rewind test below covers package
+			// sites.)
 			expect(existsSync(join(imagesDir("site-3"), "preview"))).toBe(false);
 			expect(existsSync(join(imagesDir("site-3"), "favicon.png"))).toBe(false);
 			expect(existsSync(faviconRecordPath(siteRoot("site-3")))).toBe(false);
@@ -1799,8 +1808,126 @@ describe("package-era gates", () => {
 			expect(gate.written).not.toContain("site-3/07-build/favicon-assignment.json");
 			expect(photosDoc("site-3").entries).toEqual([]);
 		} finally {
-			rmSync(join(siteRoot("site-1"), "05-design-system", "site-design"), { recursive: true, force: true });
 			pinSeededSites();
+		}
+	}, 300_000);
+
+	// photo-gate-scoped-run criterion 2: after a rewind the network's sites
+	// hold a site-design package, and the gate writes no preview, favicon or
+	// package favicon record; placement completes from page markdown and the
+	// target catalog.
+	test("a scoped gate on a site holding a site package writes no preview, favicon or record, and placement completes", async () => {
+		resetGateArtifacts(ALL4);
+		const homeDisplayBefore = existsSync(join(siteRoot("site-1"), "04-content", "home-display.json"))
+			? readFileSync(join(siteRoot("site-1"), "04-content", "home-display.json"), "utf8")
+			: null;
+		writeProbePackage("site-1");
+		unpinSite("site-1");
+		try {
+			const placed = pickPlacementTargets("site-1");
+			const ask = await runPhotoGate({ network_id: NETWORK_ID, site_ids: ["site-1"] });
+			expect(ask.status).toBe("awaiting_reply");
+			const expectNoPackageOutputs = (): void => {
+				expect(existsSync(join(imagesDir("site-1"), "preview"))).toBe(false);
+				expect(existsSync(join(imagesDir("site-1"), "favicon.png"))).toBe(false);
+				expect(existsSync(faviconRecordPath(siteRoot("site-1")))).toBe(false);
+			};
+			expectNoPackageOutputs();
+			expect(ask.written).not.toContain("site-1/06-images/favicon.png");
+			expect(ask.written).not.toContain("site-1/07-build/favicon-assignment.json");
+			expect(ask.written.some((entry) => entry.includes("06-images/preview"))).toBe(false);
+			// The scoped ask shape writes no photo-request.md either
+			// (photo-gate-scoped-run criterion 1; asserted after the package-output
+			// checks so the rewind red shows its own assertions first).
+			expect(existsSync(join(ctx.artifactRoot, "photo-request.md"))).toBe(false);
+			// Placement completes from page markdown and the target catalog: the
+			// drop folder holds the jpeg, the catalog supplies the hero target,
+			// and done validates and records it with the body hash.
+			writeJpegIntoDrop("site-1", placed.slug, "hero.jpg");
+			const done = await runPhotoGate({
+				network_id: NETWORK_ID,
+				site_ids: ["site-1"],
+				reply: "done",
+				placements: [
+					{
+						site_id: "site-1",
+						entries: [
+							{
+								file: "hero.jpg",
+								page: placed.slug,
+								placement: "hero-image",
+								target: "hero",
+								decorative: false,
+								alt: "Crew in front of the first shop.",
+							},
+						],
+					},
+				],
+			});
+			expect(done.status).toBe("completed");
+			const doc = photosDoc("site-1");
+			expect(doc.entries).toHaveLength(1);
+			expect(doc.entries[0]).toMatchObject({
+				file: "hero.jpg",
+				page: placed.slug,
+				placement: "hero-image",
+				target: "hero",
+			});
+			expect(doc._content_hashes[placed.slug]).toBe(bodyHash("site-1", placed.slug));
+			expectNoPackageOutputs();
+			expect(done.written).not.toContain("site-1/06-images/favicon.png");
+			expect(done.written).not.toContain("site-1/07-build/favicon-assignment.json");
+			expect(done.written.some((entry) => entry.includes("06-images/preview"))).toBe(false);
+			expect(existsSync(join(ctx.artifactRoot, "photo-request.md"))).toBe(false);
+		} finally {
+			rmSync(join(siteRoot("site-1"), "05-design-system", "site-design"), { recursive: true, force: true });
+			if (homeDisplayBefore === null) {
+				rmSync(join(siteRoot("site-1"), "04-content", "home-display.json"), { force: true });
+			} else {
+				writeFileSync(join(siteRoot("site-1"), "04-content", "home-display.json"), homeDisplayBefore);
+			}
+			pinSite("site-1");
+		}
+	}, 300_000);
+
+	// review-B F1 reproduction: a saved package ahead of the build sits on a
+	// sub-floor build pin until the pending renderer upgrade lands, and the
+	// scoped repair detour runs the gate without --upgrade. The gate writes
+	// no prepare outputs for a designed site whatever its pin.
+	test("a scoped gate on a package-carrying site pinned below the floor writes no preview, favicon or tokens write", async () => {
+		resetGateArtifacts(ALL4);
+		const homeDisplayBefore = existsSync(join(siteRoot("site-1"), "04-content", "home-display.json"))
+			? readFileSync(join(siteRoot("site-1"), "04-content", "home-display.json"), "utf8")
+			: null;
+		writeProbePackage("site-1");
+		// The seeded pin stays: site-1 keeps FROZEN_PIN below the package floor,
+		// the state a saved package holds while its upgrade is pending.
+		try {
+			const tokensBefore = existsSync(join(siteRoot("site-1"), "05-design-system", "tokens.yaml"))
+				? readFileSync(join(siteRoot("site-1"), "05-design-system", "tokens.yaml"), "utf8")
+				: null;
+			const gate = await runPhotoGate({ network_id: NETWORK_ID, site_ids: ["site-1"], reply: "skip" });
+			expect(gate.status).toBe("completed");
+			expect(existsSync(join(imagesDir("site-1"), "preview"))).toBe(false);
+			expect(existsSync(join(imagesDir("site-1"), "favicon.png"))).toBe(false);
+			expect(existsSync(faviconRecordPath(siteRoot("site-1")))).toBe(false);
+			expect(gate.written.some((entry) => entry.includes("06-images/preview"))).toBe(false);
+			expect(gate.written).not.toContain("site-1/06-images/favicon.png");
+			expect(gate.written).not.toContain("site-1/07-build/favicon-assignment.json");
+			expect(gate.written).not.toContain("site-1/05-design-system/tokens.yaml");
+			const tokensAfter = existsSync(join(siteRoot("site-1"), "05-design-system", "tokens.yaml"))
+				? readFileSync(join(siteRoot("site-1"), "05-design-system", "tokens.yaml"), "utf8")
+				: null;
+			expect(tokensAfter).toBe(tokensBefore);
+			expect(photosDoc("site-1").entries).toEqual([]);
+		} finally {
+			rmSync(join(siteRoot("site-1"), "05-design-system", "site-design"), { recursive: true, force: true });
+			if (homeDisplayBefore === null) {
+				rmSync(join(siteRoot("site-1"), "04-content", "home-display.json"), { force: true });
+			} else {
+				writeFileSync(join(siteRoot("site-1"), "04-content", "home-display.json"), homeDisplayBefore);
+			}
+			pinSite("site-1");
 		}
 	}, 300_000);
 

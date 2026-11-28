@@ -1160,7 +1160,6 @@ async function runPhotoLane(
 				status: gate.status,
 				folders: gate.folders,
 				written: gate.written,
-				requestPath: gate.requestPath,
 			};
 		} catch (error) {
 			return outcomeOf(error);
