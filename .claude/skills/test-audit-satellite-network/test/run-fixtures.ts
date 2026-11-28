@@ -45,7 +45,7 @@ import { satelliteConfigFixture } from '../../../hooks/tests/harness/satellite-c
 import { networkArtifactRoot, networkControlRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
 import { publishSnapshot } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
 import { repoRoot, resolveRepoPathField } from '../../../hooks/infrastructure/paths';
-import { PHOTO_RELEVANCE_RULE_VERSION, parseReviewEnvelopeValue, parseSiteReview, photoCarryPath, photoInputKey, photoKeyInputs, writeSiteReview, VARIETY_FINDINGS_SCHEMA_VERSION, type RenderedReviewEnvelope, type ReviewFinding, type SiteReview } from '../../_shared/libraries/satellite-review-records';
+import { PHOTO_RELEVANCE_RULE_VERSION, parseReviewEnvelopeValue, parseSiteReview, photoCarryPath, photoInputKey, photoKeyInputs, writeSiteReview, VARIETY_FINDINGS_SCHEMA_VERSION, type HomepagePhotos, type RenderedReviewEnvelope, type ReviewFinding, type SiteReview } from '../../_shared/libraries/satellite-review-records';
 import { type CaptureState, captureSite } from '../../_shared/libraries/satellite-site-capture';
 import { sitePackageHash } from '../../_shared/libraries/site-design';
 import { currentBuildInputHashes, currentBuildInputHashesSync, parseBuildRecord, staleBuildInputs, writeBuildRecord } from '../../_shared/libraries/build-record';
@@ -6872,6 +6872,14 @@ async function run(): Promise<CaseResult[]> {
   // the merged file proves each carried verdict round-tripped verbatim.
   const writeCarryRoundOneFindings = async (networkRoot: string, siteIds: string[]): Promise<void> => {
     const findings = varietyFindingsFor(networkRoot, siteIds, []);
+    const subject = 'an empty treatment room';
+    const homepagePhotos: HomepagePhotos = {
+      sites: siteIds.map((site, index) => ({ site, photos: [index < 2 ? subject : 'a reception desk'] })),
+      call: 'converged',
+      reason: 'The first two sites show an empty treatment room.',
+      groups: [{ sites: siteIds.slice(0, 2), subject }]
+    };
+    findings.homepage_photos = homepagePhotos;
     findings.pairs = (findings.pairs as Array<Record<string, unknown>>).map((pair) => ({
       ...pair,
       reasons: Object.fromEntries(Object.entries(pair.reasons as Record<string, string>).map(([aspect]) => [
@@ -6952,6 +6960,17 @@ async function run(): Promise<CaseResult[]> {
       // none — and writes no verdict for a carried position. Malice proof:
       // write one anyway; the writer must replace it with the carried one.
       const workerFindings = varietyFindingsFor(networkRoot, ['site-1', 'site-2', 'site-3'], []);
+      const homepagePhotos: HomepagePhotos = {
+        sites: [
+          { site: 'site-1', photos: ['a practitioner working with a patient'] },
+          { site: 'site-2', photos: ['a row of exercise equipment'] },
+          { site: 'site-3', photos: ['the clinic entrance'] }
+        ],
+        call: 'not_converged',
+        reason: 'The new home photos show three different subjects.',
+        groups: []
+      };
+      workerFindings.homepage_photos = homepagePhotos;
       workerFindings.pairs = [{
         ...(workerFindings.pairs as Array<Record<string, unknown>>)[0],
         same_design: true,
@@ -6963,6 +6982,7 @@ async function run(): Promise<CaseResult[]> {
         pairs: Array<{ sites: string[]; state: string; page_kind?: string; same_design: boolean; reasons: Record<string, string> }>;
         capture_manifest_hashes: Record<string, string>;
         design_keys?: Record<string, { site_package_hash: string }>;
+        homepage_photos: HomepagePhotos;
       }>(join(networkRoot, '08-review', 'variety-findings.json'));
       // Every lattice position lands exactly once; carried positions read
       // the round-one verdicts verbatim; the stray is replaced.
@@ -7004,6 +7024,7 @@ async function run(): Promise<CaseResult[]> {
       }
       const envelope = await verifyRenderedReview(reviewGateHandoff(networkId, controlRoot));
       if (!envelope.review_results.every((entry) => entry.result === 'pass')) fail('review pass failed under full carry: ' + JSON.stringify(envelope.review_results));
+      if (stableJson(written.homepage_photos) !== stableJson(homepagePhotos)) fail('merged findings did not preserve the current homepage-photo record');
       return 'pass' as const;
     } finally {
       cleanupReviewNets();
