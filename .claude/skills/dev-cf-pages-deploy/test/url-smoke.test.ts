@@ -453,6 +453,45 @@ test("a foreign canonical halts the smoke after round 1 with no retry", async ()
   });
 });
 
+// F1 reproduction: the headers arrive, then the server closes the socket
+// mid-body — a real serving interruption of the fresh-domain 500 window. The
+// received 500 is a status the retry rule classifies, so the round must record
+// it as retriable instead of letting the body read escape the round as a raw
+// error; round 2 recovers and the smoke passes.
+test("a 500 whose body read fails retries as its received status and recovers", async () => {
+  const dist = await makeDist("body-interrupted");
+  const target = await selfCanonicalPage(dist);
+  const served = serveDist(dist);
+  const seen: string[] = [];
+  let first = true;
+  const fetcher = (async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
+    if (first && url.hostname === "smoke.test" && url.pathname === target) {
+      first = false;
+      seen.push(`${url.origin}${url.pathname}`);
+      return new Response(
+        new ReadableStream({
+          start(controller) {
+            controller.enqueue(new TextEncoder().encode("partial"));
+            controller.error(new Error("socket closed mid-body"));
+          },
+        }),
+        { status: 500, headers: { "content-type": "text/html" } },
+      );
+    }
+    return served.fetch(input, init);
+  }) as typeof fetch;
+  const { sleep, waits } = recordingSleep();
+  const result = await checkUrlSmoke({ distPath: dist, origin: ORIGIN, config: retryConfig }, { fetch: fetcher, sleep });
+  expect(result.skipped).toBe(false);
+  const counts = countsByPath([...served.seen, ...seen]);
+  expect(counts.get(target)).toBe(2);
+  for (const route of await expectedRoutes(dist)) {
+    if (route !== target) expect(counts.get(route), `route ${route}`).toBe(1);
+  }
+  expect(waits).toEqual([7000]);
+});
+
 // Criterion 4: a round holding a permanent failure runs no second round even
 // when another URL answered transiently; the failure list holds one entry for
 // each — the transient one with the status it was never retried past.
