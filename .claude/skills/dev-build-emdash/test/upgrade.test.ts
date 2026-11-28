@@ -338,7 +338,8 @@ const newRunHarness = async (opts: RunHarnessOptions = {}): Promise<RunHarness> 
     await writeFile(recordPath, JSON.stringify(record, null, 2) + "\n");
     return { record, credentials: { clientId: TEST_ACCESS_ID, clientSecret: TEST_ACCESS_SECRET } };
   };
-  const proveGate = async (record: GateRecord, _credentials: AccessCredentials, _recordPath: string): Promise<GateProof> => {
+  const proveGate = async (record: GateRecord, _credentials: AccessCredentials, recordPath: string): Promise<GateProof> => {
+    expect(JSON.parse(await readFile(recordPath, "utf8")) as GateRecord).toEqual(record);
     calls.order.push("proveGate");
     const proof: GateProof = { checks: [], proved_at: new Date(clock).toISOString() };
     record.proofs.prove = proof;

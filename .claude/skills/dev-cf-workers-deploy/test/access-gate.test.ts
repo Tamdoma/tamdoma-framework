@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from "bun:test";
 import { inspect } from "node:util";
 import { dump } from "js-yaml";
-import { chmod, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { chmod, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
@@ -729,6 +729,50 @@ test("runAccessGate close deletes the recorded ids, proves absence by list, and 
   const written = JSON.parse(await readFile(recordFile, "utf8")) as GateRecord;
   expect(written.closed_at).toBe(result.record.closed_at);
   expect(written.proofs.close).toEqual(result.record.proofs.close);
+});
+
+test("runCheck writes the proof to the gate record before deleting the app", async (): Promise<void> => {
+  const dir: string = await mkdtemp(path.join(tmpdir(), "access-gate-cli-"));
+  try {
+    const { projectConfigPath, registryPath } = await writeCliFixtures(dir);
+    process.env.U4_CF_ACCOUNT_ID = "account-1";
+    process.env.U4_CF_API_TOKEN = "token-1";
+    process.env.U4_ADMIN_EMAIL = ADMIN_EMAIL;
+    const recordFile: string = path.join(dir, "access-gate.json");
+    const calls: GateCalls = gateCalls();
+    const client: CfRestClient = gateClient(calls, {
+      listWorkerScripts: async () => [{ id: "emdash-fixture", tag: "worker-tag-1" }],
+      deleteAccessApp: async (id: string): Promise<void> => {
+        const written: GateRecord = JSON.parse(await readFile(recordFile, "utf8")) as GateRecord;
+        expect(written.proofs.prove).not.toBeNull();
+        expect(written.proofs.close).toBeNull();
+        expect(written.closed_at).toBeNull();
+        calls.appDeletes.push(id);
+      },
+    });
+    const fetch: typeof globalThis.fetch = gateFetch([], (call) =>
+      call.headers["cf-access-client-id"] === undefined
+        ? { status: 302, location: "https://tamdoma.cloudflareaccess.com/login" }
+        : { status: 200 },
+    );
+
+    await runCheck(
+      {
+        plan: "worker",
+        adminEmailEnv: "U4_ADMIN_EMAIL",
+        allow: [],
+        bypass: [],
+        projectRoot: dir,
+        projectConfigPath,
+        registryPath,
+      },
+      { createClient: () => client, fetch },
+    );
+
+    expect(calls.appDeletes).toEqual(["app-1"]);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });
 
 test("runCheck halts on an empty --admin-email-env value before any fetch call", async () => {
