@@ -320,7 +320,7 @@ async function main(): Promise<void> {
   }
 
   const titleField: SeedField = { slug: "title", label: labelFor(labels, "title"), type: "string", required: true };
-  const kindOptions: unknown[] = ["standardna", "odredišna"];
+  const kindOptions: unknown[] = [labelFor(labels, "kind-standard"), labelFor(labels, "kind-landing")];
   const pageDataDocs = new Map<string, Record<string, unknown>>();
   for (const { comp } of pageCustoms) {
     const dataFile = dataFileFor.get(comp.page);
@@ -343,6 +343,21 @@ async function main(): Promise<void> {
   });
 
   const collections: Record<string, unknown>[] = [];
+  // A multi-bucket family labels its root bucket (parent "") with the family
+  // label and every other bucket "<family label>: <parent literal path>";
+  // single-bucket families keep the family label. Parents are unique within a
+  // family, so labels are unique by construction.
+  const parentsByType = new Map<string, Set<string>>();
+  for (const bucket of buckets) {
+    if (bucket.templateType === null) continue;
+    const parents = parentsByType.get(bucket.templateType) ?? new Set<string>();
+    parents.add(bucket.parent);
+    parentsByType.set(bucket.templateType, parents);
+  }
+  const bucketLabel = (familyLabel: string, bucket: (typeof buckets)[number]): string =>
+    bucket.templateType !== null && (parentsByType.get(bucket.templateType)?.size ?? 1) > 1 && bucket.parent !== ""
+      ? familyLabel + ": " + bucket.parent
+      : familyLabel;
   const toBucketCollection = (bucket: (typeof buckets)[number]): Record<string, unknown> => {
     if (bucket.offer) {
       if (offerPlan === null || args.offerSlug === null) throw new CodedError("OFFER_COMPOSITION_MISSING", "no offer plan for bucket " + bucket.collection);
@@ -353,11 +368,11 @@ async function main(): Promise<void> {
     }
     if (bucket.templateType === "pages") {
       const base = toCollection(pagePlan, singularFor(bucket.collection, pagePlan.collection.label, labels), [kindField]);
-      return { ...base, slug: bucket.collection, urlPattern: bucket.pattern };
+      return { ...base, label: bucketLabel(base["label"] as string, bucket), slug: bucket.collection, urlPattern: bucket.pattern };
     }
     const { plan, rawType } = planForType(bucket.templateType as string);
     const base = toCollection(plan, singularFor(rawType, plan.collection.label, labels), []);
-    return { ...base, slug: bucket.collection, urlPattern: bucket.pattern };
+    return { ...base, label: bucketLabel(base["label"] as string, bucket), slug: bucket.collection, urlPattern: bucket.pattern };
   };
   const orderedBuckets = [...buckets].sort((a, b) => {
     if (a.collection === "pages") return -1;
@@ -398,11 +413,11 @@ async function main(): Promise<void> {
   const compByPage = new Map<string, { file: string; comp: CustomComposition }>();
   for (const { file, comp } of pageCustoms) compByPage.set(comp.page, { file, comp });
 
-  const pageEntryFor = (file: string, comp: CustomComposition, slug: string): unknown => {
+  const pageEntryFor = (file: string, comp: CustomComposition, slug: string, pageCollection: string): unknown => {
     const doc = pageDataDocs.get(comp.page) as Record<string, unknown>;
     const dataSections = (doc["sections"] ?? {}) as Record<string, unknown>;
     const kindRaw = doc["kind"];
-    const entry = buildPageEntry(ctx, pagePlan, comp.sections, doc, dataSections, slug, "custom/" + file, typeof kindRaw === "string" ? kindRaw : kindRaw === undefined ? "standardna" : "standardna");
+    const entry = buildPageEntry(ctx, pagePlan, comp.sections, doc, dataSections, slug, "custom/" + file, typeof kindRaw === "string" ? kindRaw : labelFor(labels, "kind-standard"), pageCollection);
     if (kindRaw !== undefined && typeof kindRaw !== "string") {
       (entry.data as Record<string, unknown>)["kind"] = kindRaw;
     }
@@ -427,14 +442,14 @@ async function main(): Promise<void> {
         if (item === undefined) {
           throw new CodedError("PAGE_MAP_MISSING", "no custom composition for bucket route " + route.route);
         }
-        entries.push(pageEntryFor(item.file, item.comp, route.slug));
+        entries.push(pageEntryFor(item.file, item.comp, route.slug, bucket.collection));
       }
     } else {
       const { plan, rawType } = planForType(bucket.templateType as string);
       for (const route of bucket.routes) {
         if (route.dataFile === null) continue;
         const doc = JSON.parse(readFileSync(path.join(projectDir, route.dataFile), "utf8")) as Record<string, unknown>;
-        const entry = buildPageEntry(ctx, plan, sectionsForType(rawType), doc, doc, route.slug, "templates/" + rawType + ".json", null);
+        const entry = buildPageEntry(ctx, plan, sectionsForType(rawType), doc, doc, route.slug, "templates/" + rawType + ".json", null, bucket.collection);
         entries.push({ id: entry.id, slug: entry.slug, status: "published", data: entry.data });
       }
     }
@@ -452,7 +467,7 @@ async function main(): Promise<void> {
       for (const dataFile of readdirSync(dataDir).filter((f) => f.endsWith(".json")).sort()) {
         const slug = dataFile.slice(0, -5);
         const doc = JSON.parse(readFileSync(path.join(dataDir, dataFile), "utf8")) as Record<string, unknown>;
-        const entry = buildPageEntry(ctx, plan, sectionsForType(name), doc, doc, slug, file, null);
+        const entry = buildPageEntry(ctx, plan, sectionsForType(name), doc, doc, slug, file, null, bucket.collection);
         entries.push({ id: entry.id, slug: entry.slug, status: "published", data: entry.data });
       }
     }
@@ -464,7 +479,7 @@ async function main(): Promise<void> {
   if (!scan.ruleBuilt) {
     const pageEntries: unknown[] = [];
     for (const { file, comp } of pageCustoms) {
-      pageEntries.push(pageEntryFor(file, comp, comp.page === "/" ? "home" : comp.page.slice(1)));
+      pageEntries.push(pageEntryFor(file, comp, comp.page === "/" ? "home" : comp.page.slice(1), "pages"));
     }
     content["pages"] = pageEntries;
   }
