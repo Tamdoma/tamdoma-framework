@@ -36,6 +36,7 @@ This is a thin wrapper over `/.claude/skills/_shared/subroutines/targeted/apply-
 - Edits go in a JSON array file the worker writes inside `outputs.deliverable_dir` (the folder holding the mapping), and the run applies them with exactly:
   `bun .claude/skills/test-audit-technical-seo/scripts/apply-meta-row-edits.ts --mapping <meta_mapping_path> --edits <edits-file>`
 - The script is the ONLY writer of the mapping in this route: the worker is prohibited from using `Edit` or `Write` on the mapping file.
+- After each successful script run, record the applied `{route, field, value}` entries and the script's `plan_violations` output under `## Decisions` in `handoff.outputs.log_path`.
 - A nonzero exit from the script means the edit failed; the script names the route, and the run halts with that output in the log.
 
 ## Plan check
