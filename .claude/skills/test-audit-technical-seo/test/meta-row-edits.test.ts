@@ -25,6 +25,7 @@ const LOCAL = join(import.meta.dir, "../../../hooks/tests/fixtures/schema-spine/
 const NATIONAL = join(import.meta.dir, "../../../hooks/tests/fixtures/schema-spine/recordings/producer-national/output/meta-mapping.md");
 const ECOMMERCE = join(import.meta.dir, "../../../hooks/tests/fixtures/ia-spine/seo-planning/ecommerce/output/meta-mapping.md");
 const NO_SUMMARY = join(import.meta.dir, "..", "kit", "fixtures", "meta-row-edits", "no-summary.md");
+const PRODUCER_ECOMMERCE = join(import.meta.dir, "../../../hooks/tests/fixtures/schema-spine/recordings/producer-ecommerce/output/meta-mapping.md");
 
 type Field = "title" | "description" | "h1";
 interface Edit {
@@ -185,8 +186,12 @@ function applyOracleEdit(lines: string[], edit: Edit): void {
   }
 
   // Summary: the route row's cells under a header naming the edited field.
+  // A summary whose data rows match no mapping route is an aggregate table
+  // (shape: Check | Result) and carries no per-route cells: no summary edit.
   const summary = summaryRowIndices(lines);
   if (summary !== null) {
+    const isAggregate = !summary.dataIndices.some((index) => mapping.has(normalizeRouteKey(cellsOf(lines[index])[0])));
+    if (!isAggregate) {
     const summaryRowIndex = unique(
       summary.dataIndices.filter((index) => normalizeRouteKey(cellsOf(lines[index])[0]) === routeKey),
       "summary row for " + edit.route
@@ -203,6 +208,7 @@ function applyOracleEdit(lines: string[], edit: Edit): void {
         lines[summaryRowIndex] = replaceCell(lines[summaryRowIndex], column, edit.value);
       }
     });
+    }
   }
 }
 
@@ -338,6 +344,49 @@ describe("apply-meta-row-edits over the recorded mappings", () => {
     expect(record.title).toBe(T5_TITLE);
     expect(record.description).toBe(T5_DESCRIPTION);
     expect(record.h1).toBe("Contact Your Harrison Plumber");
+  }));
+
+  test("aggregate summary (Check | Result shape) stays byte-identical while the route's rows edit", () => withTemp((dir) => {
+    const mappingPath = stage(dir, PRODUCER_ECOMMERCE);
+    const original = readFileSync(mappingPath, "utf8");
+    expect(original).toContain("| Check | Result |");
+    const edits: Edit[] = [{ route: "/", field: "h1", value: "Outdoor Gear, Sold Direct from Bend" }];
+    const result = runScript(mappingPath, edits);
+
+    expect(result.status, `stderr: ${result.stderr}`).toBe(0);
+    const actual = readFileSync(mappingPath, "utf8");
+    expect(actual).toBe(expectedBytes(original, edits));
+    expect(actual).toContain("| / | Outdoor Gear - Spine Outfitters |");
+    expect(actual).toContain("| Outdoor Gear, Sold Direct from Bend |");
+    expect(actual).toContain("| **H1** | Outdoor Gear, Sold Direct from Bend | - |");
+    expect(actual).toContain("| Titles present | 4 of 4 |");
+    expect(actual).toContain("| H1s present | 4 of 4 |");
+    const record = readBack(mappingPath, "/");
+    expect(record.h1).toBe("Outdoor Gear, Sold Direct from Bend");
+  }));
+
+  test("escaped pipes in the old summary H1 cell still match the parsed H1", () => withTemp((dir) => {
+    const mappingPath = stage(dir, ECOMMERCE);
+    const original = readFileSync(mappingPath, "utf8");
+    const escaped = original.split("Loose-Leaf Sencha Green Tea").join("Loose-Leaf Sencha \\| Green Tea");
+    writeFileSync(mappingPath, escaped, "utf8");
+    expect(parseMetaMapping(escaped).get(normalizeRouteKey("/shop/sencha"))?.h1).toBe("Loose-Leaf Sencha | Green Tea");
+
+    const edits: Edit[] = [{ route: "/shop/sencha", field: "h1", value: "Fresh Loose-Leaf Sencha" }];
+    const result = runScript(mappingPath, edits);
+    expect(result.status, `stderr: ${result.stderr}`).toBe(0);
+
+    const actual = readFileSync(mappingPath, "utf8");
+    const beforeLines = escaped.split("\n");
+    const afterLines = actual.split("\n");
+    expect(afterLines.length).toBe(beforeLines.length);
+    const differing = beforeLines.filter((line, index) => line !== afterLines[index]);
+    expect(differing.length).toBe(3);
+    expect(actual).toContain("| /shop/sencha | 37 | 155 | Fresh Loose-Leaf Sencha | none |");
+    expect(actual).not.toContain("| /shop/sencha | 37 | 155 | Loose-Leaf Sencha \\| Green Tea | none |");
+    expect(actual).toContain("| **H1** | Fresh Loose-Leaf Sencha | - |");
+    const record = readBack(mappingPath, "/shop/sencha");
+    expect(record.h1).toBe("Fresh Loose-Leaf Sencha");
   }));
 
   test("unknown route exits non-zero naming it and leaves the file unchanged, solo and in a batch", () => withTemp((dir) => {
