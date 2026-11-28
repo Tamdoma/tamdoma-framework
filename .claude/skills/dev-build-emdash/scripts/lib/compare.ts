@@ -9,6 +9,21 @@
  * that original's bytes supply the sha1 so the rendition compares against the
  * approved original. A served src whose ok bytes sharp cannot decode as an
  * image is a delivery failure.
+ * capturePage also content-keys hashed asset references in the captured HTML:
+ * every URL of the shape /_astro/ or /_assets/ + basename + dot hash + .js or
+ * .css (component-url, renderer-url, modulepreload hrefs, script srcs) is
+ * fetched once per page, hashed SHA-256 over the banner-stripped body, and
+ * every occurrence of the URL string in the returned html is replaced with
+ * asset:<hash> — the D11 module-chunk mechanism extended to attribute-carried
+ * asset URLs, since the static fixture emits /_assets/ and EmDash /_astro/
+ * with unrelated per-pipeline hashes. Unfetchable URLs stay raw, so a missing
+ * asset surfaces as a compare mismatch instead of hiding. Script srcs get the
+ * same replacement as every other attribute: the scripts aspect then reads
+ * the asset:<hash> string through its raw-src fallback key, which is the same
+ * banner-stripped content hash the moduleChunks mechanism would key by, so
+ * the two mechanisms coexist with identical semantics.
+ * astro-island uid attributes are stripped in normalizeHtml (normalize.ts
+ * rule 6), not here: capture keeps the raw page bytes minus asset noise.
  * comparePages is pure and applies the normalizer plus the equality set:
  * status, title, meta description, canonical, robots, JSON-LD, heading
  * order, ordered section text, section structure and classes, image sha1,
@@ -35,6 +50,11 @@ import { normalizeHtml } from "./normalize";
 export const IMAGE_SIZE_BUDGET = 20 * 1024 * 1024;
 
 const ADAPTER_BANNER = "globalThis.process??={},globalThis.process.env??={};";
+// Hashed asset reference: /_astro/ or /_assets/ prefix, a basename, a dot,
+// an 8+ character hash segment, then .js or .css. The 8+ hash length keeps
+// unhashed dotted names (client.svelte.js) out while matching every hash
+// shape the two pipelines emit (ProbeCounter.D8PpwfXQ.js, client.svelte.BwUZ9cc8.js).
+const HASHED_ASSET_URL = /\/_astro\/[^\s"'<>]*\.[A-Za-z0-9_-]{8,}\.(?:js|css)\b|\/_assets\/[^\s"'<>]*\.[A-Za-z0-9_-]{8,}\.(?:js|css)\b/g;
 const TRANSFORM_PATHNAME = "/_image";
 const MEDIA_FILE_PREFIX = "/_emdash/api/media/file/";
 
@@ -238,6 +258,23 @@ export async function capturePage(url: URL): Promise<CapturedPage> {
     const chunkBytes = await fetchImageBytes(chunkUrl.href);
     if (chunkBytes === null) continue;
     moduleChunks[src] = sha256Hex(stripAdapterBanner(Buffer.from(chunkBytes).toString("utf8")));
+  }
+  const hashedAssets = new Set<string>();
+  for (const match of html.matchAll(HASHED_ASSET_URL)) {
+    hashedAssets.add(match[0]);
+  }
+  for (const asset of hashedAssets) {
+    let assetUrl: URL | null = null;
+    try {
+      assetUrl = new URL(asset, href);
+    } catch {
+      assetUrl = null;
+    }
+    if (assetUrl === null) continue;
+    const assetBytes = await fetchImageBytes(assetUrl.href);
+    if (assetBytes === null) continue;
+    const key = "asset:" + sha256Hex(stripAdapterBanner(Buffer.from(assetBytes).toString("utf8")));
+    html = html.split(asset).join(key);
   }
   return {
     route: route,

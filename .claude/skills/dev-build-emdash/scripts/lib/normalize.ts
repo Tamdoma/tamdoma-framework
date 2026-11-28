@@ -1,11 +1,18 @@
 /**
  * Compare normalizer, narrow by design (verification 1a).
- * Only these five rules, nothing else:
+ * Only these six rules, nothing else:
  * 1 local and static origins swap to one placeholder
  * 2 mapped media URLs via caller map
  * 3 JSON-LD key order via parse and sorted re-serialize
  * 4 collapsible whitespace outside pre, code, script, style, textarea
  * 5 asset hashes via caller map where assets were verified equal
+ * 6 astro-island uid attributes stripped
+ * Rule 6 lives here because the uid is per-build random noise even for
+ * identical inputs (proven: 13jBp4 vs 17AvFO), it correlates the island
+ * with nothing compared (loader scripts are inline and identical), and
+ * normalizeHtml is the canonicalization layer every compare aspect reads.
+ * Props/opts JSON, SSR'd inner HTML and the deterministic
+ * component-export/client/ssr attributes are never touched.
  * Tags, attributes, tag case and all other bytes are preserved exactly.
  */
 
@@ -109,6 +116,12 @@ export function collapseWhitespace(html: string): string {
   return outParts.join("");
 }
 
+export function stripIslandUids(html: string): string {
+  return html.replace(/<astro-island\b[^>]*>/gi, function (tag: string): string {
+    return tag.replace(/\s+uid=(?:"[^"]*"|'[^']*')/, "");
+  });
+}
+
 export function normalizeHtml(html: string, options?: NormalizeOptions): string {
   let out = html;
   out = swapOrigins(out, options === undefined || options.origins === undefined ? [] : options.origins);
@@ -116,5 +129,6 @@ export function normalizeHtml(html: string, options?: NormalizeOptions): string 
   out = applyReplacements(out, options === undefined ? undefined : options.assetMap);
   out = normalizeJsonLd(out);
   out = collapseWhitespace(out);
+  out = stripIslandUids(out);
   return out;
 }
