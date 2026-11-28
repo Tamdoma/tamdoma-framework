@@ -185,15 +185,6 @@ export async function runAcceptance(input: RunAcceptanceInput): Promise<RunAccep
     }
     const draftRev: string = await putEntry(draftData, first.rev, "block edit put");
     const rollbackBlockEdit = async (undoLabel: string): Promise<void> => {
-      const cmp = await getCompare(undoLabel);
-      const live: Record<string, unknown> | null = cmp.live;
-      let liveTarget: Record<string, unknown> | null = null;
-      if (live !== null && Array.isArray(live["blocks"])) {
-        for (const b of live["blocks"] as unknown[]) {
-          if (isRecord(b) && b["_key"] === blockKey) liveTarget = b as Record<string, unknown>;
-        }
-      }
-      const writeInLive: boolean = liveTarget !== null && liveTarget[blockField] === markerBlock;
       const fresh = await getEntry();
       const undoData: Record<string, unknown> = JSON.parse(JSON.stringify(fresh.data)) as Record<string, unknown>;
       let target: Record<string, unknown> | null = null;
@@ -214,6 +205,16 @@ export async function runAcceptance(input: RunAcceptanceInput): Promise<RunAccep
       }
       target[blockField] = blockOld;
       const undoRev: string = await putEntry(undoData, fresh.rev, "block-edit undo put");
+      const writeVisibleInLive = (source: Record<string, unknown> | null): boolean => {
+        if (source === null || !Array.isArray(source["blocks"])) return false;
+        for (const b of source["blocks"] as unknown[]) {
+          if (isRecord(b) && b["_key"] === blockKey && (b as Record<string, unknown>)[blockField] === markerBlock) return true;
+        }
+        return false;
+      };
+      const cmp = await getCompare(undoLabel);
+      const live: Record<string, unknown> | null = cmp.live;
+      const writeInLive: boolean = writeVisibleInLive(live);
       if (!writeInLive) return;
       const stripWrite = (source: Record<string, unknown>): Record<string, unknown> => {
         const copy: Record<string, unknown> = JSON.parse(JSON.stringify(source)) as Record<string, unknown>;
@@ -231,6 +232,10 @@ export async function runAcceptance(input: RunAcceptanceInput): Promise<RunAccep
         throw new CodedError("ACCEPTANCE_FAILED", "block-edit undo refused: live write could not be safely reverted because concurrent unpublished changes exist");
       }
       await publishRevision(ref.collection, ref.id, undoRev, base);
+      const verify = await getCompare(undoLabel);
+      if (writeVisibleInLive(verify.live)) {
+        throw new CodedError("ACCEPTANCE_FAILED", "block-edit undo failed: the acceptance write reappeared in live after the rollback publish");
+      }
     };
     registerUndo("block-edit", async (): Promise<void> => {
       await rollbackBlockEdit("block-edit undo");
@@ -290,18 +295,20 @@ export async function runAcceptance(input: RunAcceptanceInput): Promise<RunAccep
     const addRev: string = await putEntry(addData, second.rev, "add put");
     const addKey: string = "acc-" + stamp;
     const rollbackAddBlock = async (undoLabel: string): Promise<void> => {
-      const cmp = await getCompare(undoLabel);
-      const live: Record<string, unknown> | null = cmp.live;
-      let writeInLive = false;
-      if (live !== null && Array.isArray(live["blocks"])) {
-        for (const b of live["blocks"] as unknown[]) {
-          if (isRecord(b) && b["_key"] === addKey) writeInLive = true;
-        }
-      }
       const fresh = await getEntry();
       const undoData: Record<string, unknown> = JSON.parse(JSON.stringify(fresh.data)) as Record<string, unknown>;
       undoData["blocks"] = (undoData["blocks"] as unknown[]).filter((b: unknown): boolean => !(isRecord(b) && b["_key"] === addKey));
       const undoRev: string = await putEntry(undoData, fresh.rev, "add-block undo put");
+      const writeVisibleInLive = (source: Record<string, unknown> | null): boolean => {
+        if (source === null || !Array.isArray(source["blocks"])) return false;
+        for (const b of source["blocks"] as unknown[]) {
+          if (isRecord(b) && b["_key"] === addKey) return true;
+        }
+        return false;
+      };
+      const cmp = await getCompare(undoLabel);
+      const live: Record<string, unknown> | null = cmp.live;
+      const writeInLive: boolean = writeVisibleInLive(live);
       if (!writeInLive) return;
       const stripWrite = (source: Record<string, unknown>): Record<string, unknown> => {
         const copy: Record<string, unknown> = JSON.parse(JSON.stringify(source)) as Record<string, unknown>;
@@ -317,6 +324,10 @@ export async function runAcceptance(input: RunAcceptanceInput): Promise<RunAccep
         throw new CodedError("ACCEPTANCE_FAILED", "add-block undo refused: live write could not be safely reverted because concurrent unpublished changes exist");
       }
       await publishRevision(ref.collection, ref.id, undoRev, base);
+      const verify = await getCompare(undoLabel);
+      if (writeVisibleInLive(verify.live)) {
+        throw new CodedError("ACCEPTANCE_FAILED", "add-block undo failed: the acceptance write reappeared in live after the rollback publish");
+      }
     };
     registerUndo("add-block", async (): Promise<void> => {
       await rollbackAddBlock("add-block undo");
@@ -338,6 +349,13 @@ export async function runAcceptance(input: RunAcceptanceInput): Promise<RunAccep
     if (!isRecord(upItem) || typeof upItem["id"] !== "string") throw new CodedError("ACCEPTANCE_FAILED", "media upload has no id");
     const mediaId: string = upItem["id"] as string;
     registerUndo("media-upload", async (): Promise<void> => {
+      const fresh = await getEntry();
+      const cmp = await getCompare("media-upload undo");
+      const draftReferences: boolean = JSON.stringify(fresh.data).includes(mediaId);
+      const liveReferences: boolean = cmp.live !== null && JSON.stringify(cmp.live).includes(mediaId);
+      if (draftReferences || liveReferences) {
+        throw new CodedError("ACCEPTANCE_FAILED", "media-upload undo refused: the upload is still referenced in the entry and could not be safely removed");
+      }
       const undoRes: Response = await fetch(base + "/_emdash/api/media/" + mediaId, { method: "DELETE", headers: auth });
       const undoText: string = await undoRes.text();
       if (!undoRes.ok) throw new CodedError("ACCEPTANCE_FAILED", "media-upload undo delete status " + String(undoRes.status) + ": " + redact(undoText).slice(0, 400));
@@ -460,13 +478,14 @@ export async function runAcceptance(input: RunAcceptanceInput): Promise<RunAccep
       return copy;
     };
     const rollbackImageWrite = async (undoLabel: string): Promise<void> => {
-      const cmp = await getCompare(undoLabel);
-      const live: Record<string, unknown> | null = cmp.live;
-      const writeInLive: boolean = live !== null && imageMediaAt(live) === mediaId;
       const fresh = await getEntry();
       const undoData: Record<string, unknown> = JSON.parse(JSON.stringify(fresh.data)) as Record<string, unknown>;
       cleanImageWrite(undoData);
       const undoRev: string = await putEntry(undoData, fresh.rev, "image-write undo put");
+      const writeVisibleInLive = (source: Record<string, unknown> | null): boolean => source !== null && imageMediaAt(source) === mediaId;
+      const cmp = await getCompare(undoLabel);
+      const live: Record<string, unknown> | null = cmp.live;
+      const writeInLive: boolean = writeVisibleInLive(live);
       if (!writeInLive) return;
       const cleanedStripped: Record<string, unknown> = stripImageWrite(undoData);
       const liveStripped: Record<string, unknown> = live === null ? {} : stripImageWrite(live);
@@ -475,6 +494,10 @@ export async function runAcceptance(input: RunAcceptanceInput): Promise<RunAccep
         throw new CodedError("ACCEPTANCE_FAILED", "image-write undo refused: live write could not be safely reverted because concurrent unpublished changes exist");
       }
       await publishRevision(ref.collection, ref.id, undoRev, base);
+      const verify = await getCompare(undoLabel);
+      if (writeVisibleInLive(verify.live)) {
+        throw new CodedError("ACCEPTANCE_FAILED", "image-write undo failed: the acceptance write reappeared in live after the rollback publish");
+      }
     };
     registerUndo("image-write", async (): Promise<void> => {
       await rollbackImageWrite("image-write undo");
