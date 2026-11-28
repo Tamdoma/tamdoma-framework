@@ -813,7 +813,42 @@ function scanRuleBuilt(
         },
       };
     }
-    if (parent === "" || parents.size === 1) return { name: familySlug, shortened: false, finding: null };
+    if (parent === "" || parents.size === 1) {
+      // The single bucket keeps the family slug as its name, but validity and
+      // length are still enforced: an invalid parent is probed through the
+      // joined form (the unshortened name never carries it) and a final name
+      // over EmDash's limit is a refusal, never a late applySeed failure.
+      if (parent !== "") {
+        try {
+          toSchemaSlug(familySlug + "_" + parent.split("/").join("_").replaceAll("-", "_"));
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          return {
+            name: familySlug,
+            shortened: false,
+            finding: {
+              code: "COLLECTION_SLUG_INVALID",
+              path: findingPath,
+              detail: "the parent " + JSON.stringify(parent) + " of bucket " + JSON.stringify(parent) + " of family " + JSON.stringify(familyType) + " is invalid: " + message,
+              fix: "rename the parent path segments of " + JSON.stringify(parent) + " so they convert to valid EmDash schema slug characters",
+            },
+          };
+        }
+      }
+      if (familySlug.length > SCHEMA_SLUG_MAX_LENGTH) {
+        return {
+          name: familySlug,
+          shortened: false,
+          finding: {
+            code: "COLLECTION_SLUG_TOO_LONG",
+            path: findingPath,
+            detail: "the collection slug " + JSON.stringify(familySlug) + " for bucket " + JSON.stringify(parent) + " of family " + JSON.stringify(familyType) + " is " + familySlug.length + " characters, over EmDash's " + SCHEMA_SLUG_MAX_LENGTH + "-character limit",
+            fix: "rename the templateType " + JSON.stringify(familyType) + " so the collection slug fits " + SCHEMA_SLUG_MAX_LENGTH + " characters",
+          },
+        };
+      }
+      return { name: familySlug, shortened: false, finding: null };
+    }
     const candidate = familySlug + "_" + parent.split("/").join("_").replaceAll("-", "_");
     try {
       toSchemaSlug(candidate);
