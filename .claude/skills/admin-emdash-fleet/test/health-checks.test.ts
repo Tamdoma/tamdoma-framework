@@ -264,6 +264,16 @@ describe("worker-errors (criterion 6)", () => {
     const result = await checkWorkerErrors(deps({ io: ioGraphql }));
     expect(result.status).toBe("pass");
   });
+
+  test("the pass observation tells mixed statuses apart instead of claiming all success", async () => {
+    const ioGraphql = io({ graphql: async () => groupsOf({ status: "success", requests: 89017 }, { status: "clientDisconnected", requests: 73 }) });
+    const result = await checkWorkerErrors(deps({ io: ioGraphql }));
+    expect(result.status).toBe("pass");
+    expect(result.observed).toContain("89017");
+    expect(result.observed).toContain("clientDisconnected");
+    expect(result.observed).toContain("73");
+    expect(result.observed).not.toContain("all success");
+  });
 });
 
 const overdueDashboard: DashboardData = {
