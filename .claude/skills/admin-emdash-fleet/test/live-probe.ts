@@ -156,7 +156,7 @@ const main = async (): Promise<void> => {
     const baseReordered = path.join(scratch, "seed-reordered.sql");
     await exportTool(["reorder", seedDump, baseReordered]);
 
-    const runner = createFleetRunner(account, false, fixture.fixtureDir);
+    const runner = createFleetRunner({ account, appRoot: fixture.fixtureDir }, false);
     const d1Create = async (name: string): Promise<void> => {
       const createdOut = await runner.text(["d1", "create", name], "live-probe/create", "EMDASH_RESOURCE_CREATE_FAILED");
       created.push({ name, id: createdOut.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/)?.[0] ?? "id-unknown" });
@@ -227,7 +227,7 @@ const main = async (): Promise<void> => {
     const cleanupErrors: string[] = [];
     if (local !== null) await local.stop().catch((error: Error) => note(`stop failed: ${error.message}`));
     if (fixture !== null) {
-      const runner = createFleetRunner(account, false, fixture.fixtureDir);
+      const runner = createFleetRunner({ account, appRoot: fixture.fixtureDir }, false);
       for (const db of created) {
         await runner.text(["d1", "delete", db.name, "-y"], "live-probe/delete", "EMDASH_RESOURCE_CREATE_FAILED").catch((error: Error) => cleanupErrors.push(`delete ${db.name} (${db.id}) failed: ${error.message}`));
       }
