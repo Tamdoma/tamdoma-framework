@@ -1,0 +1,8 @@
+{
+  "name": "source-derive-collide",
+  "routes": ["src/pages/docs/team.astro", "/docs/team"],
+  "expect_exit": 1,
+  "expect_findings": ["SCHEMA_INCOMPLETE_ENTITY:src/pages/docs/team.astro:Dentist.address"],
+  "expect_finding_count": 1,
+  "why": "review F8: the source-derived input keeps its provenance, so src/pages/docs/team.astro resolves through the emission rule to docs/team.html and fails on its missing address even though the identically-spelled public /docs/team names only the complete team.html"
+}
