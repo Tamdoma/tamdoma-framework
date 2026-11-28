@@ -1244,8 +1244,8 @@ describe('opportunity item urls', () => {
 
   test('a kept opportunity carries at most 3 distinct item URLs stripped of query and fragment', async () => {
     const opportunities = await collectMobileOpportunities((audits) => {
-      const audit = audits['unused-javascript'];
-      const items = (audit?.['details'] as { items: Record<string, unknown>[] }).items;
+      const audit = audits['unused-javascript']!;
+      const items = (audit['details'] as { items: Record<string, unknown>[] }).items;
       // Plant a duplicate of the first item differing only in query and
       // fragment: stripping must collapse it before the cap applies.
       items.splice(1, 0, {
