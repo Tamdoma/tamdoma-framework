@@ -127,10 +127,17 @@ function summaryRow(lines: string[], routeKey: string): number | null {
   return table.dataIndices.find((index: number) => normalizeRouteKey(rowCells(lines[index]!)[0] ?? '') === routeKey) ?? null;
 }
 
+// A summary table is per-route when at least one data row's first cell normalizes to a mapping route;
+// one matching no route is an aggregate (counts, not routes) and carries no per-route cells.
+function perRouteSummary(lines: string[], summary: { headerCells: string[]; dataIndices: number[] }, records: Map<string, MetaRecord>): boolean {
+  return summary.dataIndices.some((index: number) => records.has(normalizeRouteKey(rowCells(lines[index]!)[0] ?? '')));
+}
+
 // Validate every edit against the pre-edit lines: the route parses, every write target exists, no value
 // holds a pipe or newline. Throws EditError naming the route before any write.
 function validate(lines: string[], edits: Edit[], records: Map<string, MetaRecord>): void {
   const summary = summaryTable(lines);
+  const perRoute = summary !== null && perRouteSummary(lines, summary, records);
   for (const edit of edits) {
     const routeKey = normalizeRouteKey(edit.route);
     if (!records.has(routeKey)) throw new EditError(`${edit.route}: route is not in the mapping`);
@@ -143,7 +150,7 @@ function validate(lines: string[], edits: Edit[], records: Map<string, MetaRecor
     if (pageRowIndex === null) throw new EditError(`${edit.route}: no Page-by-Page ${FIELD_LABEL[edit.field]} row`);
     const pageCells = rowCells(lines[pageRowIndex]!);
     if (edit.field !== 'h1' && !/\d/.test(pageCells[2] ?? '')) throw new EditError(`${edit.route}: Page-by-Page Notes cell holds no character count`);
-    if (summary !== null) {
+    if (perRoute) {
       const rowIndex = summaryRow(lines, routeKey);
       if (rowIndex === null) throw new EditError(`${edit.route}: no Summary row`);
       const width = rowCells(lines[rowIndex]!).length;
@@ -172,8 +179,8 @@ function applyEdit(lines: string[], edit: Edit, currentH1: Map<string, string>):
   }
 
   const summary = summaryTable(lines);
-  if (summary !== null) {
-    const rowIndex = summaryRow(lines, routeKey)!;
+  const rowIndex = summary === null ? null : summaryRow(lines, routeKey);
+  if (summary !== null && rowIndex !== null) {
     summary.headerCells.forEach((header: string, column: number) => {
       if (!header.toLowerCase().includes(edit.field)) return;
       const cells = rowCells(lines[rowIndex]!);
