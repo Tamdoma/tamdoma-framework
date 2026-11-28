@@ -10,10 +10,11 @@
  * (photo-gate-scoped-run: no photo-request.md file is written; the stdout
  * print is the only relay), then run the frozen bundle's prepare mode so
  * tokens, the variant assignment and the no-photo preview exist before any
- * placement input is consumed. A site resolving at or above the package
- * floor skips prepare entirely whether or not it holds a site-design
- * package: it still gets drop folders and photos.json, but no render
- * outputs — the build writes tokens and commits the package favicon itself
+ * placement input is consumed. A site carrying a site-design package never
+ * prepares in the gate whatever its pin, and a site resolving at or above
+ * the package floor skips prepare entirely whether or not it holds one:
+ * it still gets drop folders and photos.json, but no render outputs — the
+ * build writes tokens and commits the package favicon itself
  * (photo-gate-scoped-run 2c).
  *
  * Reply input: "skip" or "done" with empty folders writes an empty photos.json
@@ -77,6 +78,7 @@ import {
 	versionDirFor,
 	versionLt,
 } from "./render-sites";
+import { hasSitePackage } from "../../_shared/libraries/site-design";
 import { stagePersonasFor } from "../../_shared/libraries/frozen-bundle-inputs";
 import {
 	ensureNetworkAssignments,
@@ -526,10 +528,13 @@ export async function runPhotoGate(
 	// verification or PNG commit: those bundles emit no favicon reference.
 	const written: string[] = [];
 	for (const plan of plans) {
-		// Package-era site (at or above the package floor), with or without a
-		// site-design package: folders, request and photos.json only — no
-		// prepare, no favicon, no variant assignment (photo-gate-scoped-run
-		// 2c). The build writes tokens and commits the package favicon itself.
+		// A designed site never prepares in the gate, whatever its pin: a
+		// saved package can sit on a sub-floor build pin while its renderer
+		// upgrade is pending (review-B F1). Package-era sites, with or
+		// without a package, skip prepare the same way: folders, request and
+		// photos.json only — the build writes tokens and commits the package
+		// favicon itself (photo-gate-scoped-run 2c).
+		if (hasSitePackage(plan.siteRoot)) continue;
 		if (!versionLt(plan.rendererVersion, PACKAGE_MIN_RENDERER)) continue;
 		if (versionLt(plan.rendererVersion, FAVICON_MIN_VERSION)) {
 			written.push(
