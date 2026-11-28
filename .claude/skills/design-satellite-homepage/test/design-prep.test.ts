@@ -2100,6 +2100,109 @@ describe("design-phase close survives pruned handoffs", () => {
 		stampComplete(fx, recordKey(specRel));
 	}
 
+	// homepage-zero-close helpers: the workspace state's live entry stamp,
+	// the real rewind CLI, a seeded completed photo-gate record, and the bare
+	// advance CLI. The photo-gate close reads only the presence of a completed
+	// record opened after the entry (plain-phase branch), so the seeding is
+	// faithful while every stamp the reproduction depends on is written by the
+	// real transition machinery.
+	function readEnteredAt(fx: CloseFixture): number {
+		const stateMd = readFileSync(join(fx.specRoot, "workspaces", "seo", "orchestrator", "state.md"), "utf8");
+		const stamp = Number((stateMd.match(/phase_entered_at:\s*(\d+)/) ?? [])[1]);
+		expect(Number.isFinite(stamp), stateMd).toBe(true);
+		return stamp;
+	}
+
+	function rewind(fx: CloseFixture, target: string): { status: number; out: string } {
+		const result = spawnSync("bun", [
+			join(REPO_ROOT, ".claude", "workflow", "scripts", "rewind-phase.ts"),
+			"--to", target,
+		], {
+			cwd: fx.sandbox,
+			encoding: "utf8",
+			env: { ...process.env, ...fx.env },
+			timeout: 30000,
+		});
+		return { status: result.status ?? 1, out: `${result.stdout ?? ""}${result.stderr ?? ""}` };
+	}
+
+	function seedCompletedPhotoGate(fx: CloseFixture): void {
+		const code =
+			"const m=require(" + JSON.stringify(HOOK_STATE) + ");" +
+			"m.mutateHookStateStrict((s)=>{s.skill_dispatches=s.skill_dispatches||{};" +
+			"s.skill_dispatches['.spec/handoffs/photo-gate-close-seed.json']={" +
+			"session_id:'sess-photo-close-seed',skill:'dev-render-satellite'," +
+			"handoff_path:'.spec/handoffs/photo-gate-close-seed.json'," +
+			"log_path:'.spec/workspaces/seo/satellite-network/" + CLOSE_NETWORK + "/photo-gate-logs/close-seed.md'," +
+			"window_key:'.spec/handoffs/photo-gate-close-seed.json',opened_at:Date.now(),completed_at:Date.now()," +
+			"completion_outcome:'passed'," +
+			"work_identity:{mode:'blueprint',skill:'dev-render-satellite',blueprint:'satellite-network-v2',phase:'network-photo-gate',units:[]}};});";
+		const result = spawnSync("bun", ["-e", code], {
+			cwd: fx.sandbox,
+			encoding: "utf8",
+			env: { ...process.env, ...fx.env },
+		});
+		expect(result.status, result.stdout + result.stderr).toBe(0);
+	}
+
+	function advanceBare(fx: CloseFixture, phase: string): { status: number; out: string } {
+		const result = spawnSync("bun", [ADVANCE, "--from", phase], {
+			cwd: fx.sandbox,
+			encoding: "utf8",
+			env: { ...process.env, ...fx.env },
+			timeout: 30000,
+		});
+		return { status: result.status ?? 1, out: `${result.stdout ?? ""}${result.stderr ?? ""}` };
+	}
+
+	// #919 zero-close: the reported sequence. Homepage design completes
+	// through the real close; the walk rewinds to the photo gate through the
+	// real rewind CLI; a photo-only repair closes the gate; the re-entry owes
+	// no design work. The re-entry prep must rewrite the manifest to the owed
+	// set (empty) and the close must pass, because rewindChecked and
+	// advanceFromChecked both stamp a fresh phase_entered_at, so the new
+	// entry can never compare equal to the stamp the earlier entry wrote.
+	// Deliberate break forcing sameEntry true in design-prep.ts keeps the
+	// stale pending row and the close refuses with #919's exact text
+	// "matches no admitted record's inputs.manifest_path".
+	test("#919 zero-close: rewind past homepage design, re-entry with nothing owed rewrites the manifest empty and closes", () => {
+		const fx = closeFixture({ "site-1": {} });
+		try {
+			prep(fx);
+			expect(handoffs(fx.artifact)).toEqual(["site-1.json"]);
+			completeSiteDesign(fx, "site-1", 1, 1, 0);
+			const e1 = readEnteredAt(fx);
+			const originalClose = close(fx);
+			expect(originalClose.status, originalClose.out).toBe(0);
+			expect(originalClose.out).toContain(PHASE + " -> network-build");
+
+			const rewound = rewind(fx, "network-photo-gate");
+			expect(rewound.status, rewound.out).toBe(0);
+			expect(rewound.out).toContain("network-build -> network-photo-gate");
+			const e2 = readEnteredAt(fx);
+			expect(e2).toBeGreaterThan(e1);
+
+			seedCompletedPhotoGate(fx);
+			const gateClose = advanceBare(fx, "network-photo-gate");
+			expect(gateClose.status, gateClose.out).toBe(0);
+			expect(gateClose.out).toContain("network-photo-gate -> " + PHASE);
+			const e3 = readEnteredAt(fx);
+			expect(e3).toBeGreaterThan(e1);
+
+			prep(fx);
+			expect(handoffs(fx.artifact)).toEqual([]);
+			const manifest = loadYaml(manifestText(fx)) as { phase_entered_at: number; units: unknown[] };
+			expect(Array.isArray(manifest.units) ? manifest.units.length : -1).toBe(0);
+			expect(manifest.phase_entered_at).toBe(e3);
+
+			const result = close(fx);
+			expect(result.status, result.out).toBe(0);
+			expect(result.out).toContain(PHASE + " -> network-build");
+		} finally {
+			rmSync(fx.sandbox, { recursive: true, force: true });
+		}
+	});
+
 	test("criterion 1: plan, site designs, a repair round and a zero-unit prep close on the frozen manifest", () => {
 		const fx = closeFixture({ "site-1": {}, "site-2": {} }, { directions: false });
 		try {
