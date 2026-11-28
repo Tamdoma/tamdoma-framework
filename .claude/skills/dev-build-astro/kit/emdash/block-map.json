@@ -80,8 +80,8 @@
     "pageFields": null,
     "fields": [
       {
-        "name": "heading",
-        "type": "text",
+        "name": "headline",
+        "type": "string",
         "required": false
       },
       {
@@ -119,6 +119,12 @@
         "required": false
       },
       {
+        "name": "body",
+        "type": "text",
+        "required": false,
+        "markdown": true
+      },
+      {
         "name": "content",
         "type": "text",
         "required": false,
@@ -150,6 +156,29 @@
             "type": "text",
             "required": false,
             "markdown": true
+          }
+        ]
+      },
+      {
+        "name": "blocks",
+        "type": "repeater",
+        "required": false,
+        "items": [
+          {
+            "name": "heading",
+            "type": "text",
+            "required": false
+          },
+          {
+            "name": "content",
+            "type": "text",
+            "required": false,
+            "markdown": true
+          },
+          {
+            "name": "shape",
+            "type": "string",
+            "required": false
           }
         ]
       }
@@ -580,6 +609,45 @@
           },
           {
             "name": "candidates",
+            "type": "string",
+            "required": false
+          }
+        ]
+      },
+      {
+        "name": "items",
+        "type": "repeater",
+        "required": false,
+        "items": [
+          {
+            "name": "title",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "description",
+            "type": "text",
+            "required": false
+          }
+        ]
+      },
+      {
+        "name": "images",
+        "type": "repeater",
+        "required": false,
+        "items": [
+          {
+            "name": "slot",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "media_path",
+            "type": "image",
+            "required": false
+          },
+          {
+            "name": "media_path_alt",
             "type": "string",
             "required": false
           }
