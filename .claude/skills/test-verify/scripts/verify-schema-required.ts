@@ -11,7 +11,8 @@
 // nested files coexist the build format picks the page the input names.
 // Finding lines report the route exactly as the operator named it.
 //
-// usage: bun verify-schema-required.ts <dist> <route>...
+// usage: bun verify-schema-required.ts <dist> <target>...
+// targets: source page files (src/pages/x.astro) or public URL paths (/x/, /x)
 
 import fs from "node:fs";
 import path from "node:path";
@@ -76,17 +77,20 @@ const groupEntities = (objects: JsonLdObject[]): EntityGroup[] => {
   return groups;
 };
 
-// A named route resolves to the one page it names. The input percent-
-// decodes (raw inputs decode to themselves; malformed sequences stay raw)
-// because explicit targets may name the public URL path while filenames
-// stay raw. The record base strips exactly when the input is the base or
-// carries it as a prefix: inputs are read as public paths, so there is no
-// literal fallback and based routes resolve independently. The base itself
-// strips to the root homepage. Where both file shapes coexist, the build
-// format discriminates: source pages emit flat under format file and nested
-// under format directory, so the other shape can only be a public/ copy
-// the input never names; a legacy record without format selects the flat
-// file, the kit shape those projects build with. Non-colliding single files
+// A named input resolves to the one page it names, and the two input forms
+// keep their provenance. Inputs starting src/pages/ and ending in a page
+// extension are source form: the stem drops the extension and a trailing
+// /index, then resolves through Astro's emission rule — file emits every
+// page flat, directory nested, preserve mirrors the source shape — so a
+// source path never depends on the base or on colliding public spellings.
+// Every other input is a public path: it percent-decodes (raw inputs decode
+// to themselves; malformed sequences stay raw) and the record base strips
+// exactly when the input is the base or carries it as a prefix, with no
+// literal fallback, so based routes resolve independently and the base
+// itself strips to the root homepage. Where both file shapes coexist, the
+// build format discriminates the page the input names: flat wins under
+// format file, nested under directory or preserve, and a legacy record
+// without format selects the flat kit shape. Non-colliding single files
 // resolve in either shape.
 const readRecordPolicy = (distRoot: string): { base: string | null; format: string | null } => {
   try {
@@ -104,7 +108,29 @@ const readRecordPolicy = (distRoot: string): { base: string | null; format: stri
   }
 };
 
+const SOURCE_PATTERN = /^src\/pages\/(.+)\.(astro|md|html)$/;
+
+const selectCollision = (format: string | null, flat: string, nested: string): string =>
+  format === "directory" || format === "preserve" ? nested : flat;
+
 const resolveRouteFiles = (distRoot: string, route: string, policy: { base: string | null; format: string | null }): string[] => {
+  const sourceMatch = SOURCE_PATTERN.exec(route);
+  if (sourceMatch !== null) {
+    const sourceStem = sourceMatch[1].replace(/\/index$/, "");
+    const direct =
+      policy.format === "directory"
+        ? path.join(distRoot, sourceStem === "" ? "index.html" : `${sourceStem}/index.html`)
+        : policy.format === "preserve" && sourceMatch[1].endsWith("/index")
+          ? path.join(distRoot, sourceStem, "index.html")
+          : path.join(distRoot, sourceStem === "" ? "index.html" : `${sourceStem}.html`);
+    if (fs.existsSync(direct)) return [direct];
+    const alternate =
+      policy.format === "directory"
+        ? path.join(distRoot, `${sourceStem}.html`)
+        : path.join(distRoot, sourceStem, "index.html");
+    return fs.existsSync(alternate) ? [alternate] : [];
+  }
+
   let decoded = route;
   try {
     decoded = decodeURIComponent(route);
@@ -130,7 +156,7 @@ const resolveRouteFiles = (distRoot: string, route: string, policy: { base: stri
   const flatExists = fs.existsSync(flat);
   const nestedExists = fs.existsSync(nested);
   if (flatExists && nestedExists) {
-    return [policy.format === "directory" ? nested : flat];
+    return [selectCollision(policy.format, flat, nested)];
   }
   if (flatExists) return [flat];
   if (nestedExists) return [nested];
