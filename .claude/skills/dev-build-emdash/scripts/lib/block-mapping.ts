@@ -250,7 +250,7 @@ export function mapSectionsToSchema(input: MapSectionsInput): CollectionSchemaPl
   const collectionLabel = input.labels[input.collection] === undefined
     ? humanizeLabel(input.collection)
     : input.labels[input.collection] as string;
-  const supports = input.urlPattern === null ? [] : ["seo"];
+  const supports = input.urlPattern === null ? [] : ["seo", "revisions", "drafts"];
 
   const rows = new Map<string, BlockMapRow>();
   for (const row of input.blockMap) {

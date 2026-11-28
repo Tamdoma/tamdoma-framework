@@ -186,7 +186,7 @@ async function attemptRawRestore(siteUrl: string, envPath: string, rawCount: num
   }
 }
 
-async function patchSeedSupports(project: string): Promise<void> { const rels = ["seed/seed.json", ".emdash/seed.json"]; for (const rel of rels) { const abs = path.join(project, rel); const raw = readFileSync(abs, "utf8"); const seedJson = JSON.parse(raw); const cols: unknown = seedJson.collections; if (!Array.isArray(cols)) continue; for (const c of cols) { const rec: unknown = c; if (!isRecord(rec)) continue; const s: unknown = rec["supports"]; if (Array.isArray(s) && s.includes("seo")) { if (!s.includes("drafts")) s.push("drafts"); if (!s.includes("revisions")) s.push("revisions"); } } await Bun.write(abs, JSON.stringify(seedJson, null, 2) + String.fromCharCode(10)); } } beforeAll(async () => {
+beforeAll(async () => {
   const wallStart = Date.now();
   projectDir = await copyFixture("fixture", os.tmpdir());
   scratchRoot = path.dirname(projectDir);
@@ -204,7 +204,20 @@ async function patchSeedSupports(project: string): Promise<void> { const rels = 
     "--redirect-map", path.join(projectDir, "inputs", "approved-redirect-map.json"),
   ]);
   expect(seed.exitCode).toBe(0);
-  await patchSeedSupports(projectDir);
+  // seed-fits-emdash criterion 5: the emitted seed carries drafts and
+  // revisions on every routed collection and no supports on the site
+  // collection, so this suite exercises the seed exactly as conversion
+  // emits it. On main the routed supports are seo-only and red.
+  const emittedSetup = JSON.parse(readFileSync(path.join(projectDir, "seed", "seed.json"), "utf8")) as {
+    collections: Array<{ slug: string; supports?: string[] }>;
+  };
+  for (const collection of emittedSetup.collections) {
+    if (collection.slug === "site") {
+      expect(collection.supports ?? []).toEqual([]);
+    } else {
+      expect(collection.supports).toEqual(["seo", "revisions", "drafts"]);
+    }
+  }
   const fill = run(FILL_LOCAL, ["--project", projectDir]);
   expect(fill.exitCode).toBe(0);
   console.log("acceptance setup wall seconds: " + String(Math.round((Date.now() - wallStart) / 1000)));

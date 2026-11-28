@@ -223,6 +223,7 @@ export function buildPageEntry(
   slug: string,
   file: string,
   kind: string | null,
+  storageCollection: string,
 ): BuiltEntry {
   const heroRow = ctx.rows.get("hero");
   const heroSection = sections.find((s) => sectionRole(s, file) === "hero");
@@ -259,9 +260,9 @@ export function buildPageEntry(
   const title = heroTitle(data, heroData, slug);
   if (typeof title === "string") checkMetadataBoundary(title, plan.collection.slug + "/" + slug + ".title", ctx.boundary);
   const seo = seoFor(data);
-  if (seo !== null) ctx.seo.set(plan.collection.slug + "/" + slug, seo);
+  if (seo !== null) ctx.seo.set(storageCollection + "/" + slug, seo);
   return {
-    id: plan.collection.slug + ":" + slug,
+    id: storageCollection + ":" + slug,
     slug,
     data: { title, ...fields, ...(kind === null ? {} : { kind }), blocks },
   };
@@ -301,7 +302,7 @@ export function buildOfferEntry(input: OfferEntryInput): BuiltEntry {
   }
   const doc = JSON.parse(readFileSync(offerDataPath, "utf8")) as Record<string, unknown>;
   const dataSections = (doc["sections"] ?? {}) as Record<string, unknown>;
-  return buildPageEntry(input.ctx, input.plan, input.sections, doc, dataSections, input.offerSlug, input.file, null);
+  return buildPageEntry(input.ctx, input.plan, input.sections, doc, dataSections, input.offerSlug, input.file, null, input.plan.collection.slug);
 }
 
 export function offerMediaPlan(ctx: ContentContext): MediaImage[] {

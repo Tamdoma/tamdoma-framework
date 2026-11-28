@@ -199,6 +199,15 @@ describe("planOfferSchema", () => {
     const blocks = plan.writes.find((write) => write.kind === "field" && write.field.slug === "blocks");
     expect(blocks?.kind === "field" ? blocks.field.validation?.allowedTypes : null).toEqual(["spring_sale_body_prose"]);
   });
+
+  // seed-fits-emdash criterion 5: the offer collection add-offer creates
+  // carries the same supports as every routed collection, so edit-in-place
+  // works on offers of filled sites with no patch step. Main derives seo-only
+  // supports for every routed collection and is red here.
+  test("the planned offer collection carries seo revisions and drafts supports", () => {
+    const write = plan.writes.find((entry) => entry.kind === "collection");
+    expect(write?.kind === "collection" ? write.collection.supports : null).toEqual(["seo", "revisions", "drafts"]);
+  });
 });
 
 describe("project block-map rows", () => {
@@ -395,6 +404,12 @@ describe("full run on a real hub", () => {
       expect(text).toContain(JSON.stringify(slug));
     }
     expect(stepOf(receipt, "manifest_check")?.status).toBe("done");
+  });
+
+  test("the created offer collection stores seo revisions and drafts supports on the hub", async () => {
+    const body = await adminFetch(hub, "GET", "/schema/collections/" + encodeURIComponent(AUTUMN_COLLECTION));
+    const item = body["data"] as { item: { supports?: string[] } };
+    expect(item.item.supports).toEqual(["seo", "revisions", "drafts"]);
   });
 
   test("every receipt step is done and the entry is a draft with its id and rev", async () => {

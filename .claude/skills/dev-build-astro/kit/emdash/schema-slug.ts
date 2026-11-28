@@ -8,6 +8,9 @@
 
 const SCHEMA_SLUG_PATTERN = /^[a-z][a-z0-9_]*$/;
 
+/** EmDash's collection-slug length bound (emdash api/schemas common.ts). */
+export const SCHEMA_SLUG_MAX_LENGTH = 63;
+
 export function toSchemaSlug(slug: string): string {
   const candidate = slug.replaceAll("-", "_");
   if (!SCHEMA_SLUG_PATTERN.test(candidate)) {

@@ -30,6 +30,8 @@
   "intro": "Uvod",
   "items": "Stavke",
   "kind": "Vrsta",
+  "kind-landing": "odredišna",
+  "kind-standard": "standardna",
   "label": "Oznaka",
   "linkText": "Tekst poveznice",
   "list-items": "Stavke popisa",

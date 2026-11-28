@@ -3,7 +3,7 @@ import { cp, rm } from "node:fs/promises";
 import { existsSync, readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { copyFixture } from "./helpers/index";
+import { addServiceLocationRoute, copyFixture } from "./helpers/index";
 import { scanRouteFamilies } from "../scripts/lib/route-families";
 import { computeWrittenPaths } from "../scripts/export";
 
@@ -214,6 +214,43 @@ test("route-buckets a-b versus a/b bucket names clash in seed validation", async
     const seed = run(BUILD_SEED, seedArgs(projectDir, null));
     expect(seed.exitCode).toBe(1);
     expect(seed.out).toContain("SEED_VALIDATE_FAILED");
+  } finally {
+    await removeFixtureCopy(projectDir);
+  }
+}, 180000);
+
+// seed-fits-emdash criterion 1 positive: a joined bucket name over EmDash's
+// 63-character limit seeds under <family>_<last parent segment> instead.
+// /seasonal-home-protection/extended-yard-guard-plans joins to 67 characters;
+// the shortened form is 42. Main keeps the full 67-character name, so the
+// scan assertion is red there before build-seed even runs.
+test("route-buckets an over-63 joined bucket name seeds under family plus last parent segment", async () => {
+  const projectDir = await copyFixture("fixture-root-routes", os.tmpdir());
+  try {
+    addServiceLocationRoute(projectDir, {
+      route: "/seasonal-home-protection/extended-yard-guard-plans/amherst-ny",
+      unitId: "deep-seasonal-unit",
+    });
+    const scan = scanRouteFamilies(projectDir, path.join(projectDir, "inputs", "composition-maps"), null);
+    expect(scan.findings.filter((f) => f.code.startsWith("COLLECTION_SLUG"))).toEqual([]);
+    const deep = scan.buckets.find((bucket) => bucket.parent === "seasonal-home-protection/extended-yard-guard-plans");
+    expect(deep?.collection).toBe("service_location_extended_yard_guard_plans");
+    expect(deep?.pattern).toBe("/seasonal-home-protection/extended-yard-guard-plans/{slug}");
+
+    const seed = run(BUILD_SEED, seedArgs(projectDir, null));
+    expect(seed.out).not.toContain("FAILED");
+    expect(seed.exitCode).toBe(0);
+    const setup = JSON.parse(readFileSync(path.join(projectDir, "seed", "seed.json"), "utf8")) as {
+      collections: Array<{ slug: string; urlPattern?: string }>;
+    };
+    const shortened = setup.collections.find((c) => c.slug === "service_location_extended_yard_guard_plans");
+    expect(shortened).toBeDefined();
+    expect(shortened?.urlPattern).toBe("/seasonal-home-protection/extended-yard-guard-plans/{slug}");
+    expect(setup.collections.some((c) => c.slug.length > 63)).toBe(false);
+    const fill = JSON.parse(readFileSync(path.join(projectDir, ".emdash", "seed.json"), "utf8")) as {
+      content: Record<string, Array<{ slug?: string }>>;
+    };
+    expect((fill.content["service_location_extended_yard_guard_plans"] ?? []).map((e) => e.slug)).toEqual(["amherst-ny"]);
   } finally {
     await removeFixtureCopy(projectDir);
   }

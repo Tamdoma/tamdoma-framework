@@ -30,6 +30,8 @@
   "intro": "Intro",
   "items": "Items",
   "kind": "Kind",
+  "kind-landing": "landing",
+  "kind-standard": "standard",
   "label": "Label",
   "linkText": "Link text",
   "list-items": "List items",

@@ -483,6 +483,58 @@ test("ROLE_UNMAPPED for an unknown composition shape", async () => {
   expect(out).toContain("nope-not-a-shape");
 }, 120000);
 
+// seed-fits-emdash criterion 2: a multi-bucket family labels its root bucket
+// with the family label and every other bucket "<family label>: <parent
+// path>"; no two collections share a label. Main copies the family label onto
+// every bucket, so the uniqueness and suffix assertions are red there.
+test("multi-bucket families label the root bucket with the family label and others with their parent path", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture-root-routes", os.tmpdir()));
+  const { exitCode, out } = run(BUILD_SEED, seedArgs(projectDir, null, null));
+  expect(out).not.toContain("FAILED");
+  expect(exitCode).toBe(0);
+  const setup = JSON.parse(readFileSync(path.join(projectDir, "seed", "seed.json"), "utf8")) as {
+    collections: Array<{ slug: string; label: string }>;
+  };
+  const labelOf = (slug: string): string | undefined => setup.collections.find((c) => c.slug === slug)?.label;
+  expect(labelOf("pages")).toBe("Stranice");
+  expect(labelOf("pages_about")).toBe("Stranice: about");
+  expect(labelOf("service_location_bed_bugs")).toBe("Service Location: bed-bugs");
+  expect(labelOf("service_location_services_termites")).toBe("Service Location: services/termites");
+  const labels = setup.collections.map((c) => c.label);
+  expect(new Set(labels).size).toBe(labels.length);
+}, 180000);
+
+// seed-fits-emdash criterion 4 English arm: the page-kind options come from
+// the label catalog of the site's lang. An English fixture seeds standard and
+// landing with standard as the default; main hard-codes the Croatian words,
+// so this is red there. The Croatian arm is the happy-path test above on the
+// lang=hr fixture, unchanged.
+test("an English fixture seeds kind options standard and landing with standard as the default", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  const layoutPath = path.join(projectDir, "src", "layouts", "BaseLayout.astro");
+  const layout = readFileSync(layoutPath, "utf8");
+  expect(layout).toContain('lang="hr"');
+  await Bun.write(layoutPath, layout.replace('lang="hr"', 'lang="en"'));
+  const profile = run(WRITE_PROFILE, profileArgs(projectDir, null));
+  expect(profile.exitCode).toBe(0);
+  const { exitCode, out } = run(BUILD_SEED, seedArgs(projectDir, path.join(projectDir, "inputs", "approved-redirect-map.json"), null));
+  expect(out).not.toContain("FAILED");
+  expect(exitCode).toBe(0);
+  const setup = JSON.parse(readFileSync(path.join(projectDir, "seed", "seed.json"), "utf8")) as {
+    collections: Array<{ slug: string; fields: Array<{ slug: string; validation?: { options?: unknown[] } }> }>;
+  };
+  const pagesCollection = setup.collections.find((c) => c.slug === "pages") as {
+    fields: Array<{ slug: string; validation?: { options?: unknown[] } }>;
+  };
+  const kindField = pagesCollection.fields.find((field) => field.slug === "kind");
+  expect(kindField?.validation?.options).toEqual(["standard", "landing"]);
+  const fill = JSON.parse(readFileSync(path.join(projectDir, ".emdash", "seed.json"), "utf8")) as {
+    content: { pages: Array<{ slug: string; data: Record<string, unknown> }> };
+  };
+  const home = fill.content.pages.find((entry) => entry.slug === "home");
+  expect(home?.data["kind"]).toBe("standard");
+}, 180000);
+
 test("a project block-map row seeds a new block type and keeps content_source binding", async () => {
   const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
   const mapsDir = path.join(projectDir, "inputs", "composition-maps");
