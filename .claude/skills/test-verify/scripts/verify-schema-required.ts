@@ -133,6 +133,44 @@ const literalSourceShape = (distRoot: string, stem: string): "flat" | "nested" |
   return null;
 };
 
+// Dynamic templates live in src/pages even when the project lacks the
+// page-map integration, and the template file itself carries the shape
+// evidence: a flat-shaped [...param].astro emits flat under preserve. A
+// template can emit the stem only when the stem starts with its static
+// directory prefix, so matching filters on that prefix rather than
+// reproducing Astro's full route matching. Conflicting shapes across
+// candidate templates fall back to checking every file.
+const listFilesRecursive = (rootPath: string): string[] => {
+  try {
+    return fs.readdirSync(rootPath, { withFileTypes: true }).flatMap((entry) => {
+      const absolute = path.join(rootPath, entry.name);
+      if (entry.isDirectory()) return listFilesRecursive(absolute);
+      return entry.isFile() ? [absolute] : [];
+    });
+  } catch {
+    return [];
+  }
+};
+
+const dynamicTemplateShape = (distRoot: string, stem: string): "flat" | "nested" | null => {
+  const srcPages = path.join(distRoot, "..", "src", "pages");
+  const shapes = new Set<"flat" | "nested">();
+  for (const absolute of listFilesRecursive(srcPages)) {
+    const relative = path.relative(srcPages, absolute).split(path.sep).join("/");
+    if (!relative.includes("[")) continue;
+    const match = /^(.+)\.(astro|md|html)$/.exec(relative);
+    if (match === null) continue;
+    const segments = match[1].split("/");
+    const firstDynamic = segments.findIndex((segment) => segment.includes("["));
+    if (firstDynamic === -1) continue;
+    const staticPrefix = segments.slice(0, firstDynamic).join("/");
+    if (staticPrefix !== "" && !stem.startsWith(`${staticPrefix}/`)) continue;
+    shapes.add(segments[segments.length - 1] === "index" ? "nested" : "flat");
+  }
+  if (shapes.size === 1) return [...shapes][0];
+  return null;
+};
+
 // The page map at the project root binds each concrete route to its
 // src/pages template, including dynamic templates no literal stem can
 // name. Entries follow the trailing-slash policy, so matching slash-
@@ -225,13 +263,15 @@ const resolveRouteFiles = (distRoot: string, route: string, policy: { base: stri
     // answer to an undecidable serving question.
     if (policy.format === "file") return [flat];
     if (policy.format === "directory") return [nested];
-    const bindingSource = pageMapSourceFor(distRoot, stem);
-    const sourceShape =
-      bindingSource !== null
-        ? bindingSource
-        : literalSourceShape(distRoot, stem);
-    if (sourceShape === "flat") return [flat];
-    if (sourceShape === "nested") return [nested];
+    const shapes = new Set<string>();
+    for (const shape of [
+      pageMapSourceFor(distRoot, stem),
+      literalSourceShape(distRoot, stem),
+      dynamicTemplateShape(distRoot, stem),
+    ]) {
+      if (shape !== null) shapes.add(shape);
+    }
+    if (shapes.size === 1) return [shapes.has("flat") ? flat : nested];
     return [flat, nested];
   }
   if (flatExists) return [flat];
