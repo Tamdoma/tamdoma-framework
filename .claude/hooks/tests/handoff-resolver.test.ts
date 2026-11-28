@@ -28,7 +28,8 @@ const {
 const { loadSubroutineInputs } = require('../infrastructure/subroutine-registry') as typeof import('../infrastructure/subroutine-registry');
 const { validateHandoffSchema, createHandoffValidationContext } = require('../validation/validate-handoff-schema') as typeof import('../validation/validate-handoff-schema');
 const { collectObligations } = require('../infrastructure/deliverable-verification') as typeof import('../infrastructure/deliverable-verification');
-const { activeWorkspace, resetWorkspaceCache, resolveInRepo, rootSpecPath } = require('../infrastructure/paths') as typeof import('../infrastructure/paths');
+const { activeWorkspace, repoRelativePath, resetWorkspaceCache, resolveInRepo, rootSpecPath } = require('../infrastructure/paths') as typeof import('../infrastructure/paths');
+const { resolveAnalysisDirectory } = require('../../skills/test-audit-technical-seo/scripts/prepare-analysis-directory') as typeof import('../../skills/test-audit-technical-seo/scripts/prepare-analysis-directory');
 const { resetRepoRootCache } = require('../../skills/_shared/libraries/repo-paths') as typeof import('../../skills/_shared/libraries/repo-paths');
 resetRepoRootCache();
 const { writeActiveWorkspaceState, resolvedEffectivePhases } = require('./harness/state-fixtures') as typeof import('./harness/state-fixtures');
@@ -3310,3 +3311,82 @@ test('handoff-resolver draft over folders missing argument-kind prints no regist
     fs.rmSync(invalidDir, { recursive: true, force: true });
   }
 });
+
+// The bind lines are the orchestrator's Step 5 source for the audit walk
+// (blueprint `## Handoffs`, live-site-audit.md form): this test reads them
+// from the temp-root blueprint copy, never a hand-copied path, so the
+// pre-edit blueprint with no bind lines fails the parse-and-resolve chain.
+test('technical SEO audit bind lines resolve deliverable_dir for preflight, crawl and analysis drafts', () => {
+  const blueprintPath = path.join(tempRoot, '.claude', 'workspaces', 'seo', 'blueprints', 'technical-seo-audit.md');
+  const blueprintBody = fs.readFileSync(blueprintPath, 'utf8');
+  const bindMatches = [...blueprintBody.matchAll(/Bind `outputs\.deliverable_dir` to `([^`\n]+)`/g)];
+  expect(bindMatches.length, 'technical-seo-audit.md must carry a bind line for outputs.deliverable_dir').toBeGreaterThan(0);
+  const packRoot = bindMatches[0][1];
+
+  const fixtureSlug = 'seo-audit-paths-fixture';
+  const preparation = spawnSync('bun', [
+    path.join(sourceRoot, '.claude', 'skills', 'test-audit-technical-seo', 'scripts', 'prepare-analysis-directory.ts'),
+    '--site-slug',
+    fixtureSlug
+  ], {
+    cwd: sourceRoot,
+    encoding: 'utf8',
+    timeout: 30000,
+    env: childEnvironment
+  });
+  expect(preparation.status, `analysis directory preparer failed: ${preparation.stderr}`).toBe(0);
+  const analysisDirectoryAbsolute = resolveAnalysisDirectory(fixtureSlug);
+  expect(JSON.parse(preparation.stdout).directory, 'preparer output must be resolveAnalysisDirectory').toBe(analysisDirectoryAbsolute);
+  const analysisDirectory = repoRelativePath(analysisDirectoryAbsolute);
+  const parentDirectory = repoRelativePath(path.dirname(analysisDirectoryAbsolute));
+  expect(packRoot.replace(/^\/+/, ''), 'pack-root bind line must be the parent of the analysis directory the script builds').toBe(`${parentDirectory}/`);
+
+  const phases: Array<{ phase: string; route: string; bound: string; analysisInput: boolean }> = [
+    { phase: 'seo-spider-preflight', route: 'setup', bound: packRoot, analysisInput: false },
+    { phase: 'seo-spider-crawl', route: 'crawl', bound: packRoot, analysisInput: false },
+    { phase: 'seo-analysis', route: 'analysis', bound: analysisDirectory, analysisInput: true }
+  ];
+
+  for (const { phase, route, bound, analysisInput } of phases) {
+    setBlueprintState('seo/technical-seo-audit', phase);
+    const overlayPath = path.join(TEST_DIR, `audit-bind-${phase}-overlay.json`);
+    fs.writeFileSync(overlayPath, JSON.stringify({
+      route,
+      inputs: analysisInput ? { deliverable_dir: bound } : {},
+      outputs: { deliverable_dir: bound }
+    }), 'utf8');
+    try {
+      const result = spawnSync('bun', [
+        '.claude/hooks/infrastructure/handoff-resolver.ts',
+        'draft',
+        'test-audit-technical-seo',
+        '--mode',
+        'blueprint',
+        '--blueprint',
+        'seo/technical-seo-audit',
+        '--phase',
+        phase,
+        '--workspace',
+        'seo',
+        '--overlay',
+        overlayPath
+      ], {
+        cwd: sourceRoot,
+        encoding: 'utf8',
+        timeout: 30000,
+        env: childEnvironment
+      });
+      expect(result.status, `${phase} resolver CLI should exit 0: ${result.stderr}`).toBe(0);
+      const report = JSON.parse(result.stdout) as ResolverReport;
+      const missingKeys = report.missing_fields.map((field) => field.key);
+      expect(missingKeys, `${phase} draft must not report outputs.deliverable_dir missing`).not.toContain('outputs.deliverable_dir');
+      expect(missingKeys, `${phase} draft must not report deliverable_dir missing`).not.toContain('deliverable_dir');
+      expect(report.draft_handoff.outputs?.deliverable_dir, `${phase} draft must carry the blueprint-bound value`).toBe(bound);
+      if (analysisInput) {
+        expect(report.draft_handoff.inputs?.deliverable_dir, `${phase} draft must carry the bound analysis input`).toBe(bound);
+      }
+    } finally {
+      restoreWorkspace();
+    }
+  }
+}, { timeout: 120000 });
