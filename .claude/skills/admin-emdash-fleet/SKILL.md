@@ -72,7 +72,7 @@ Each route runs its one Bash command. Read the matching `subroutines/phases/<nam
 
 | route | command |
 |---|---|
-| `setup` | `bun .claude/skills/admin-emdash-fleet/scripts/run-setup.ts --repo <repo_root> --workspace <workspace>` |
+| `setup` | `bun .claude/skills/admin-emdash-fleet/scripts/run-setup.ts --workspace <workspace>` |
 | `backup` | `bun .claude/skills/admin-emdash-fleet/scripts/run-backup.ts --fleet <abs path>` |
 | `restore-drill` | `bun .claude/skills/admin-emdash-fleet/scripts/run-restore-drill.ts --workspace <workspace> [--run-id <run_id>]` |
 | `register` | `bun .claude/skills/admin-emdash-fleet/scripts/run-register.ts --workspace <workspace>` |

@@ -26,7 +26,7 @@ const main = async (): Promise<void> => {
   const input = JSON.parse(readFileSync(resultsPath, "utf8")) as HeartbeatInput;
   const repoRoot = process.cwd();
   const ctx = resolveSite({ repo_root: repoRoot, workspace });
-  await writeHealthHeartbeat(createFleetRunner(ctx.account, false, repoRoot), ctx.bucket, toHealthHeartbeat(input));
+  await writeHealthHeartbeat(createFleetRunner(ctx, false), ctx.bucket, toHealthHeartbeat(input));
   console.log(`heartbeat ok: ${input.sites.length} site(s) in account ${ctx.account.label}`);
 };
 

@@ -265,7 +265,7 @@ export const backupSite = async (deps: BackupSiteDeps): Promise<SiteResult> => {
 // A registered site that is no longer an emdash runtime still gets its failed run record, alert and result.
 // The alert inbox comes from the config, else from the site's own prior run record. With neither the refusal propagates.
 const refuseSite = async (site: SiteContext, refusal: FleetHalt, now: Date): Promise<SiteResult> => {
-  const runner = createFleetRunner(site.account, false, site.appRoot);
+  const runner = createFleetRunner(site, false);
   const alertInbox = site.config.worker.emdash?.alert_inbox ?? (await readRunRecord(runner, site.bucket, site.workerName))?.alert_inbox;
   if (alertInbox === undefined) throw refusal;
   const identity: SiteIdentity = { bucket: site.bucket, workerName: site.workerName, accountLabel: site.account.label, alertInbox };
@@ -276,7 +276,7 @@ const runBackupSite = (site: SiteContext, repoRoot: string): Promise<SiteResult>
   const ctx = backupContext(site);
   return backupSite({
     ctx,
-    runner: createFleetRunner(site.account, false, site.appRoot),
+    runner: createFleetRunner(site, false),
     readBuilds: () => listBuilds(site.account, ctx.workerTag),
     readDeployments: () => listDeployments(site.account, ctx.workerName),
     localTipAt: gitLocalTipAt(repoRoot),

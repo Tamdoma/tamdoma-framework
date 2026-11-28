@@ -5,9 +5,6 @@ version: "1.0.0"
 description: Create the backup bucket, lock and expire sites/, and prove the lock with a refused delete read back.
 inputs:
   required:
-    - key: repo_root
-      type: path
-      description: Client repository root holding `.spec` and the project-local wrangler.
     - key: workspace
       type: string
       description: Active workspace name for the record path.
@@ -20,10 +17,10 @@ outputs:
 
 Run once per backup bucket. Reruns are safe: an existing bucket, lock rule and expiry rule are not created again.
 
-Run:
+The client repo is the working directory. Run:
 
 ```bash
-bun .claude/skills/admin-emdash-fleet/scripts/run-setup.ts --repo <repo_root> --workspace <workspace>
+bun .claude/skills/admin-emdash-fleet/scripts/run-setup.ts --workspace <workspace>
 ```
 
 Steps the script runs:
