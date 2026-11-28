@@ -22,7 +22,12 @@
  * pattern /<parent>/{slug} (root group /{slug}), entry slug the route's
  * last segment. A family's root group, or its only group, keeps the
  * family slug; other buckets are family slug + "_" + the parent's
- * segments joined by "_", through toSchemaSlug once. Bound files of
+ * segments joined by "_", through toSchemaSlug once. A joined name over
+ * EmDash's 63-character collection-slug limit shortens to family slug +
+ * "_" + the last parent segment; a name still over the limit, a shortened
+ * name duplicating another bucket's, or a candidate toSchemaSlug refuses
+ * is a COLLECTION_SLUG_TOO_LONG or COLLECTION_SLUG_INVALID finding, never
+ * the family collection as a fallback. Bound files of
  * converted families are removed by the conversion; dedicated custom
  * page files follow the kept-route flow. Bound storefront rest files (all
  * templateless members' data_file under products/categories dirs) stay
@@ -40,7 +45,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { readPageMap, toRepoRelativePosix } from "../../../_shared/libraries/page-map";
 import { loadCompositions } from "../../../_shared/scripts/family-membership";
-import { toSchemaSlug } from "../../../dev-build-astro/kit/emdash/schema-slug";
+import { SCHEMA_SLUG_MAX_LENGTH, toSchemaSlug } from "../../../dev-build-astro/kit/emdash/schema-slug";
 import type { FitFinding } from "./convert-fit";
 import {
   importSpecifiers,
@@ -780,19 +785,98 @@ function scanRuleBuilt(
     familyParents.set(group.familyType, set);
   }
   const buckets: RouteBucket[] = [];
+  interface BucketNaming {
+    name: string;
+    shortened: boolean;
+    finding: FitFinding | null;
+  }
+  // A bucket name EmDash cannot hold is a convert-fit finding, never the
+  // family collection the former `?? schemaSlug` fallback silently reused.
+  function nameBucket(familyType: string, parent: string, parents: ReadonlySet<string>, findingPath: string): BucketNaming {
+    let familySlug: string;
+    try {
+      familySlug = toSchemaSlug(familyType);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      const bestEffort = familyType.replaceAll("-", "_");
+      const name = parent === "" || parents.size === 1
+        ? bestEffort
+        : bestEffort + "_" + parent.split("/").join("_").replaceAll("-", "_");
+      return {
+        name,
+        shortened: false,
+        finding: {
+          code: "COLLECTION_SLUG_INVALID",
+          path: findingPath,
+          detail: "the collection slug for bucket " + JSON.stringify(parent) + " of family " + JSON.stringify(familyType) + " is invalid: " + message,
+          fix: "rename the templateType " + JSON.stringify(familyType) + " so it converts to a valid EmDash schema slug",
+        },
+      };
+    }
+    if (parent === "" || parents.size === 1) return { name: familySlug, shortened: false, finding: null };
+    const candidate = familySlug + "_" + parent.split("/").join("_").replaceAll("-", "_");
+    try {
+      toSchemaSlug(candidate);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      return {
+        name: candidate,
+        shortened: false,
+        finding: {
+          code: "COLLECTION_SLUG_INVALID",
+          path: findingPath,
+          detail: "the collection slug " + JSON.stringify(candidate) + " for bucket " + JSON.stringify(parent) + " of family " + JSON.stringify(familyType) + " is invalid: " + message,
+          fix: "rename the parent path segments of " + JSON.stringify(parent) + " so the joined collection slug is a valid EmDash schema slug",
+        },
+      };
+    }
+    if (candidate.length <= SCHEMA_SLUG_MAX_LENGTH) return { name: candidate, shortened: false, finding: null };
+    const lastSegment = parent.split("/").pop() as string;
+    const shortened = familySlug + "_" + lastSegment.replaceAll("-", "_");
+    if (shortened.length <= SCHEMA_SLUG_MAX_LENGTH) return { name: shortened, shortened: true, finding: null };
+    return {
+      name: shortened,
+      shortened: true,
+      finding: {
+        code: "COLLECTION_SLUG_TOO_LONG",
+        path: findingPath,
+        detail: "the collection slug " + JSON.stringify(shortened) + " for bucket " + JSON.stringify(parent) + " of family " + JSON.stringify(familyType) + " is " + shortened.length + " characters, over EmDash's " + SCHEMA_SLUG_MAX_LENGTH + "-character limit even shortened to family plus last parent segment",
+        fix: "shorten the parent path segments of " + JSON.stringify(parent) + " or the templateType " + JSON.stringify(familyType) + " so the collection slug fits " + SCHEMA_SLUG_MAX_LENGTH + " characters",
+      },
+    };
+  }
+  const namings: BucketNaming[] = [];
   for (const group of [...byFamilyParent.values()].sort((a, b) => (a.familyType + " " + a.parent).localeCompare(b.familyType + " " + b.parent))) {
     const parents = familyParents.get(group.familyType) as Set<string>;
-    const schemaSlug = schemaSlugOf(group.familyType) ?? group.familyType;
-    const collection = group.parent === "" || parents.size === 1
-      ? schemaSlug
-      : schemaSlugOf(schemaSlug + "_" + group.parent.split("/").join("_")) ?? schemaSlug;
+    const boundFile = group.routes.find((route) => route.file !== "")?.file;
+    const naming = nameBucket(group.familyType, group.parent, parents, boundFile ?? group.parent);
+    namings.push(naming);
+    if (naming.finding !== null) findings.push(naming.finding);
     buckets.push({
-      collection,
+      collection: naming.name,
       pattern: group.parent === "" ? "/{slug}" : "/" + group.parent + "/{slug}",
       parent: group.parent,
       templateType: group.familyType === PAGES_MEMBER ? PAGES_MEMBER : group.familyType,
       offer: false,
       routes: group.routes,
+    });
+  }
+  // A shortened bucket name duplicating any other bucket's final name is a
+  // refusal: seeding two parents into one collection silently merges them.
+  const finalNameCounts = new Map<string, number>();
+  for (const naming of namings) finalNameCounts.set(naming.name, (finalNameCounts.get(naming.name) ?? 0) + 1);
+  for (let index = 0; index < buckets.length; index++) {
+    const naming = namings[index] as BucketNaming;
+    const bucket = buckets[index] as RouteBucket;
+    if (!naming.shortened) continue;
+    if (naming.finding !== null) continue;
+    if ((finalNameCounts.get(naming.name) ?? 0) < 2) continue;
+    const boundFile = bucket.routes.find((route) => route.file !== "")?.file;
+    findings.push({
+      code: "COLLECTION_SLUG_TOO_LONG",
+      path: boundFile ?? bucket.parent,
+      detail: "the shortened collection slug " + JSON.stringify(naming.name) + " for bucket " + JSON.stringify(bucket.parent) + " of family " + JSON.stringify(bucket.templateType) + " duplicates another bucket's collection slug; the over-" + SCHEMA_SLUG_MAX_LENGTH + "-character joined names cannot both seed",
+      fix: "shorten or rename the parent path segments of " + JSON.stringify(bucket.parent) + " so the joined collection slug fits " + SCHEMA_SLUG_MAX_LENGTH + " characters without the fallback",
     });
   }
 
