@@ -936,6 +936,7 @@ export function makeAcceptanceFetch(base: string, options: AcceptanceStubOptions
     if (method === "GET" && u === base + "/_emdash/api/content/pages?limit=100") return json({ success: true, data: { items: [{ id: "home-id", slug: "home" }] } }, 200);
     if (method === "GET" && u === base + "/_emdash/api/content/pages/home-id") return json({ success: true, data: { item: { id: "home-id", data: homeData }, _rev: "rev-" + String(rev) } }, 200);
     if (method === "PUT" && u === base + "/_emdash/api/content/pages/home-id") {
+      const putRev: string = apiRev();
       homeData = body["data"] as Record<string, unknown>;
       const isFirstBlockEdit: boolean = JSON.stringify(homeData).includes("ACC-BLOCK-");
       if (isFirstBlockEdit && options.concurrentEdit === true) {
@@ -943,19 +944,21 @@ export function makeAcceptanceFetch(base: string, options: AcceptanceStubOptions
         options.concurrentEdit = false;
       }
       if (isFirstBlockEdit && options.concurrentEditSameField === true) {
+        homeData = structuredClone(homeData);
         const blocksArr: unknown = homeData["blocks"];
         if (Array.isArray(blocksArr)) {
           for (const b of blocksArr) {
-            if (typeof b === "object" && b !== null && (b as Record<string, unknown>)["_key"] === "b1") (b as Record<string, unknown>)["body"] = "Editor body save";
+            if (typeof b === "object" && b !== null && (b as Record<string, unknown>)["_key"] === "b1") (b as Record<string, unknown>)["heading"] = "Editor heading save";
           }
         }
+        apiRev();
         options.concurrentEditSameField = false;
       }
       if (options.record !== undefined) {
         options.record.puts.push({ url: u, body });
         options.record.calls.push("put:home");
       }
-      return json({ success: true, data: { item: { id: "home-id" }, _rev: apiRev() } }, 200);
+      return json({ success: true, data: { item: { id: "home-id" }, _rev: putRev } }, 200);
     }
     if (method === "POST" && u === base + "/_emdash/api/content/pages") {
       const id = "temp-" + String(Object.keys(temps).length + 1);
@@ -964,6 +967,9 @@ export function makeAcceptanceFetch(base: string, options: AcceptanceStubOptions
     }
     const publish = /\/_emdash\/api\/content\/pages\/([^/]+)\/publish$/.exec(u);
     if (method === "POST" && publish !== null) {
+      if (publish[1] === "home-id" && body["_rev"] !== "rev-" + String(rev)) {
+        return json({ success: false, error: { code: "CONFLICT", message: "stale revision" } }, 409);
+      }
       if ((publish[1] as string) === "home-id" && typeof options.publishFailsOnContent === "string" && JSON.stringify(homeData).includes(options.publishFailsOnContent)) {
         return new Response("publish down", { status: 500 });
       }
@@ -1121,13 +1127,14 @@ test("acceptance undo preserves a concurrent editor save to another field", asyn
 test("acceptance undo refuses to overwrite a concurrent editor save of the same field", async () => {
   const base = "https://acceptance-undo-samefield.invalid";
   const record: NonNullable<AcceptanceStubOptions["record"]> = { puts: [], menuPuts: [], settingPosts: [], mediaDeletes: [], calls: [] };
-  const outcome = await runAcceptanceAgainst(base, { edgeCaches404: false, publishFailsOnContent: "ACC-BLOCK-", concurrentEditSameField: true }, record);
-  expect(outcome.error).not.toBeNull();
+  const outcome = await runAcceptanceAgainst(base, { edgeCaches404: false, concurrentEditSameField: true }, record);
+  expect(outcome.error).toMatchObject({ status: 409 });
   const err: Error = outcome.error as Error;
   const undo: string = undoRecordOf(err);
   expect(undo).not.toBe("null");
   expect(undo.includes("block-edit")).toBe(true);
   expect(record.puts.length).toBe(1);
+  expect(JSON.stringify(record.puts[0]?.body)).toContain('"heading":"ACC-BLOCK-');
 }, 60000);
 test("acceptance deletes the draft entry when its publish fails", async () => {
   const base = "https://acceptance-undo-draft.invalid";
