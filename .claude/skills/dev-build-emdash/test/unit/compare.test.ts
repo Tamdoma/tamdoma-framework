@@ -395,3 +395,119 @@ test("asset map equalizes verified hashes", function (): void {
   });
   expect(diff).toContain("scripts");
 });
+
+// production-compare criterion 2: per-route CSS check — every class used in
+// the static HTML that the static CSS defines must be defined in the CSS the
+// EmDash page serves; failure names route and class. Classes the static CSS
+// never defines are skipped.
+
+function pageWithCss(html: string, cssText: string): CapturedPage {
+  const base = page(html);
+  return { ...base, css: { text: cssText, failed: [] } } as CapturedPage;
+}
+
+const HTML_WITH_CLASSES = '<html><head><title>T</title></head><body><div class="py-8 max-w-[1200px] min-h-screen">x</div></body></html>';
+const STATIC_CSS_FULL = '@layer utilities{.py-8{padding-top:2rem}.max-w-\\[1200px\\]{max-width:1200px}}';
+const EMDASH_CSS_MISSING = '@layer utilities{.py-8{padding-top:2rem}}';
+const EMDASH_CSS_FULL = '@layer utilities{.py-8{padding-top:2rem}.max-w-\\[1200px\\]{max-width:1200px}}';
+
+test("criterion2: missing utility class fails css aspect naming route and class", function (): void {
+  const staticPage = pageWithCss(HTML_WITH_CLASSES, STATIC_CSS_FULL);
+  const emdashPage = pageWithCss(HTML_WITH_CLASSES, EMDASH_CSS_MISSING);
+  const issues = comparePages(emdashPage, staticPage);
+  const cssIssues = issues.filter(function (i: { aspect: string }): boolean {
+    return i.aspect === "css";
+  });
+  expect(cssIssues.length).toBe(1);
+  expect(cssIssues[0]?.code).toBe("COMPARE_MISMATCH");
+  expect(cssIssues[0]?.route).toBe("/test");
+  expect(cssIssues[0]?.detail).toContain("max-w-[1200px]");
+});
+
+test("criterion2: same fixture with the rule present passes", function (): void {
+  const staticPage = pageWithCss(HTML_WITH_CLASSES, STATIC_CSS_FULL);
+  const emdashPage = pageWithCss(HTML_WITH_CLASSES, EMDASH_CSS_FULL);
+  const issues = comparePages(emdashPage, staticPage);
+  const cssIssues = issues.filter(function (i: { aspect: string }): boolean {
+    return i.aspect === "css";
+  });
+  expect(cssIssues).toEqual([]);
+});
+
+test("criterion2: classes the static css never defines are skipped", function (): void {
+  const staticPage = pageWithCss(HTML_WITH_CLASSES, ".py-8{padding-top:2rem}");
+  const emdashPage = pageWithCss(HTML_WITH_CLASSES, "");
+  const issues = comparePages(emdashPage, staticPage);
+  const cssIssues = issues.filter(function (i: { aspect: string }): boolean {
+    return i.aspect === "css";
+  });
+  // min-h-screen and max-w-[1200px] are not defined in static css -> skipped;
+  // py-8 is defined in static css but missing in emdash css -> exactly one issue.
+  expect(cssIssues.length).toBe(1);
+  expect(cssIssues[0]?.detail).toContain("py-8");
+});
+
+// production-compare D11: module script srcs compare by fetched content
+// hash after the adapter banner strip, so chunk shapes differing only by
+// importer basename (and banner presence) compare equal when content is
+// equal, and differ when content differs. End-to-end through capturePage so
+// the chunk fetch wiring is proven too.
+const BANNER = "globalThis.process??={},globalThis.process.env??={};";
+const MOTION_BODY = "var e=`[data-animate]`;function n(){init()}document.addEventListener(`DOMContentLoaded`,n);";
+
+function d11Server(): ReturnType<typeof Bun.serve> {
+  return Bun.serve({
+    port: 0,
+    hostname: "127.0.0.1",
+    fetch: function (req: Request): Response {
+      const url = new URL(req.url);
+      if (url.pathname === "/static-chunk.js") {
+        return new Response(MOTION_BODY, { status: 200, headers: { "content-type": "text/javascript" } });
+      }
+      if (url.pathname === "/emdash-chunk.js") {
+        return new Response(BANNER + MOTION_BODY, { status: 200, headers: { "content-type": "text/javascript" } });
+      }
+      if (url.pathname === "/other-chunk.js") {
+        return new Response("var other=true;", { status: 200, headers: { "content-type": "text/javascript" } });
+      }
+      if (url.pathname === "/static-page" || url.pathname === "/emdash-page" || url.pathname === "/emdash-other") {
+        const chunk = url.pathname === "/static-page" ? "/static-chunk.js" : url.pathname === "/emdash-page" ? "/emdash-chunk.js" : "/other-chunk.js";
+        const html = "<html><head><title>T</title></head><body><h1>Hi</h1><script type=\"module\" src=\"" + chunk + "\"></script></body></html>";
+        return new Response(html, { status: 200, headers: { "content-type": "text/html" } });
+      }
+      return new Response("missing", { status: 404 });
+    },
+  });
+}
+
+test("d11: same-content module chunks with different basenames and banner compare equal", async function (): Promise<void> {
+  const server = d11Server();
+  try {
+    const origin = "http://127.0.0.1:" + String(server.port);
+    const staticPage = await capturePage(new URL(origin + "/static-page"));
+    const emdashPage = await capturePage(new URL(origin + "/emdash-page"));
+    const issues = comparePages(emdashPage, staticPage);
+    const scriptIssues = issues.filter(function (i: { aspect: string }): boolean {
+      return i.aspect === "scripts";
+    });
+    expect(scriptIssues).toEqual([]);
+  } finally {
+    server.stop(true);
+  }
+});
+
+test("d11: differing module chunk content is a scripts mismatch", async function (): Promise<void> {
+  const server = d11Server();
+  try {
+    const origin = "http://127.0.0.1:" + String(server.port);
+    const staticPage = await capturePage(new URL(origin + "/static-page"));
+    const emdashPage = await capturePage(new URL(origin + "/emdash-other"));
+    const issues = comparePages(emdashPage, staticPage);
+    const scriptIssues = issues.filter(function (i: { aspect: string }): boolean {
+      return i.aspect === "scripts";
+    });
+    expect(scriptIssues.length).toBe(1);
+  } finally {
+    server.stop(true);
+  }
+});

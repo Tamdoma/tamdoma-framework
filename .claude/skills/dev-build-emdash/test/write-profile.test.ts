@@ -1137,3 +1137,57 @@ test("route-families repair B-F2 refuses route-local cart components before writ
     expect(treeEqual(before, await hashTree(projectDir))).toBe(true);
   }
 }, 120000);
+
+// production-compare criterion 3: the layout capture skips the scripts Astro
+// emits itself — type="module" scripts and the island runtime/loader stubs —
+// while the hand-written analytics scripts carry verbatim. The rebuilt fixture
+// dist carries all forms, so the input side is proven first.
+test("converted layout omits astro's own scripts but keeps analytics verbatim", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  const { exitCode } = runWriteProfile(baseArgs(projectDir));
+  expect(exitCode).toBe(0);
+
+  // input side: the rebuilt static build carries the forms under test
+  const staticIndex = readFileSync(path.join(projectDir, "dist-static", "index.html"), "utf8");
+  expect(staticIndex).toContain('<script type="module">');
+  expect(staticIndex).toContain('customElements.define("astro-island"');
+
+  const layout = readFileSync(path.join(projectDir, "src", "layouts", "BaseLayout.astro"), "utf8");
+  // output side: astro's own scripts must not be captured into the layout
+  expect(layout).not.toContain('type=\\"module\\"');
+  expect(layout).not.toContain("customElements.define");
+  expect(layout).not.toContain("(self.Astro||(self.Astro={}))");
+  // guard against over-skipping: the gtm/consent analytics scripts survive
+  expect(layout).toContain("gtm.start");
+  expect(layout).toContain("GTM-FIXT01");
+  expect(layout).toContain("consent_update");
+}, 120000);
+
+// production-compare criterion 4 package merge: baseline tailwind is written
+// only when the dependency is absent; a project's own version is kept.
+test("package merge writes baseline tailwind when absent", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  // strip the fixture's own tailwind deps so the merge must supply baseline
+  const pkgPath = path.join(projectDir, "package.json");
+  const pkg = JSON.parse(readFileSync(pkgPath, "utf8")) as { dependencies: Record<string, string> };
+  delete pkg.dependencies["tailwindcss"];
+  delete pkg.dependencies["@tailwindcss/vite"];
+  await writeFile(pkgPath, JSON.stringify(pkg, null, 2) + "\n");
+  const { exitCode } = runWriteProfile(baseArgs(projectDir));
+  expect(exitCode).toBe(0);
+  const merged = JSON.parse(readFileSync(pkgPath, "utf8")) as { dependencies: Record<string, string> };
+  expect(merged.dependencies["tailwindcss"]).toBe("4.3.3");
+  expect(merged.dependencies["@tailwindcss/vite"]).toBe("4.3.3");
+}, 120000);
+
+test("package merge keeps project's own tailwind version", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  const pkgPath = path.join(projectDir, "package.json");
+  const pkg = JSON.parse(readFileSync(pkgPath, "utf8")) as { dependencies: Record<string, string> };
+  pkg.dependencies["tailwindcss"] = "4.3.2";
+  await writeFile(pkgPath, JSON.stringify(pkg, null, 2) + "\n");
+  const { exitCode } = runWriteProfile(baseArgs(projectDir));
+  expect(exitCode).toBe(0);
+  const merged = JSON.parse(readFileSync(pkgPath, "utf8")) as { dependencies: Record<string, string> };
+  expect(merged.dependencies["tailwindcss"]).toBe("4.3.2");
+}, 120000);

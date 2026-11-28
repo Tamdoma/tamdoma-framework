@@ -29,14 +29,23 @@ const EXPECTED_KEYS = [
   'react',
   'reactDom',
   'wrangler',
+  'tailwindcss',
+  'tailwindcssVite',
 ] as const;
 
 const patternPackage = JSON.parse(readFileSync(PATTERN_PACKAGE_PATH, 'utf8'));
 const wranglerPin = readFileSync(WRANGLER_PIN_PATH, 'utf8').trim();
 
 describe('EMDASH_BASELINE', () => {
-  test('exposes exactly the seven expected keys', () => {
+  test('exposes exactly the nine expected keys', () => {
     expect(Object.keys(EMDASH_BASELINE).sort()).toEqual([...EXPECTED_KEYS].sort());
+  });
+
+  // production-compare criterion 4: tailwind joins the emdash baseline at
+  // the astro baseline versions, so converted sites compile utility css.
+  test('tailwind pins equal the astro baseline versions', () => {
+    expect(EMDASH_BASELINE.tailwindcss).toBe(ASTRO_BASELINE.tailwindcss);
+    expect(EMDASH_BASELINE.tailwindcssVite).toBe(ASTRO_BASELINE.tailwindcssVite);
   });
 
   test('every pin is an exact version with no range', () => {
@@ -64,6 +73,8 @@ describe('pattern-package.emdash.json', () => {
       '@astrojs/react': EMDASH_BASELINE.astroReact,
       react: EMDASH_BASELINE.react,
       'react-dom': EMDASH_BASELINE.reactDom,
+      tailwindcss: EMDASH_BASELINE.tailwindcss,
+      '@tailwindcss/vite': EMDASH_BASELINE.tailwindcssVite,
     });
   });
 
@@ -106,5 +117,27 @@ describe('emdash kit header ownership docs', () => {
   test('kit README and quickref name canonical-host.json', () => {
     expect(readFileSync(KIT_README, 'utf8')).toContain('canonical-host.json');
     expect(readFileSync(QUICKREF, 'utf8')).toContain('canonical-host.json');
+  });
+});
+
+// production-compare criterion 4: the kit emdash config's vite plugins equal
+// the static template's, so a converted site compiles tailwind exactly like
+// the static build did.
+describe('emdash config vite plugin parity', () => {
+  const EMDASH_CONFIG = path.join(SKILL_ROOT, 'kit', 'emdash', 'pattern-emdash-astro-config.mjs');
+  const STATIC_TEMPLATE = path.join(SKILL_ROOT, 'kit', 'pattern-astro-config-template.mjs');
+
+  function vitePluginsText(file: string): string {
+    const src = readFileSync(file, 'utf8');
+    const m = /vite\s*:\s*\{[^}]*plugins\s*:\s*\[([\s\S]*?)\]/.exec(src);
+    return m === null ? '' : (m[1] as string).replace(/\s+/g, '');
+  }
+
+  test('emdash config vite plugins equal the static template vite plugins', () => {
+    const emdashPlugins = vitePluginsText(EMDASH_CONFIG);
+    const staticPlugins = vitePluginsText(STATIC_TEMPLATE);
+    expect(emdashPlugins.length).toBeGreaterThan(0);
+    expect(emdashPlugins).toBe(staticPlugins);
+    expect(emdashPlugins).toContain('tailwindcss()');
   });
 });

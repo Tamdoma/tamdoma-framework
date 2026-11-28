@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { copyFixture, freePort, stampJsonLd } from "./helpers/index";
 import { treeHashSync } from "../../_shared/libraries/tree-hash";
-import { startLocalEmDash } from "../../dev-build-astro/kit/emdash/local-dev";
+import { startProductionEmDash } from "../../dev-build-astro/kit/emdash/local-dev";
 
 const HERE = import.meta.dir;
 const CARD_TOKENS = `meta:
@@ -248,6 +248,10 @@ function assertExitNamesFirstIssue(out: string, code: "COMPARE_MISMATCH" | "TEXT
 
 test("crawl-compare crawls local and --base-url on a filled project", async () => {
   const projectDir = await setupFilledProject();
+  // production-compare criterion 1: the compare serves the production build,
+  // never astro dev. fill-local's own dev state is removed after the fill so
+  // a re-created .astro/dev.json during the compare proves an astro dev start.
+  await rm(path.join(projectDir, ".astro"), { recursive: true, force: true });
 
   const local = run(CRAWL_COMPARE, ["--project", projectDir]);
   expect(local.out).not.toContain("FAILED");
@@ -256,8 +260,28 @@ test("crawl-compare crawls local and --base-url on a filled project", async () =
   expect(localOrigin.startsWith("http://127.0.0.1:")).toBe(true);
   assertCrawlOutput(projectDir, localOrigin);
 
+  // criterion 1 production-serve assertions: the build output exists and no
+  // astro dev lock re-appeared during the compare.
+  expect(existsSync(path.join(projectDir, "dist", "server", "wrangler.json"))).toBe(true);
+  expect(existsSync(path.join(projectDir, ".astro", "dev.json"))).toBe(false);
+
+  // criterion 3 production parity: the crawled production page carries the
+  // hoisted motion module chunk and the island runtime exactly once each.
+  const crawledIndex = readFileSync(path.join(projectDir, "dist-emdash", "index.html"), "utf8");
+  const moduleScripts = crawledIndex.match(/<script type="module"/g) ?? [];
+  expect(moduleScripts.length).toBe(1);
+  const islandRuntimes = crawledIndex.split('customElements.define("astro-island"').length - 1;
+  expect(islandRuntimes).toBe(1);
+  // the same hold for the 404 route, whose static file mounts its own copy
+  // of the motion script (chunk basenames differ there; compare keys them
+  // by content hash).
+  const crawled404 = readFileSync(path.join(projectDir, "dist-emdash", "404.html"), "utf8");
+  expect((crawled404.match(/<script type="module"/g) ?? []).length).toBe(1);
+
+  // production-compare: the --base-url half crawls a production build serve
+  // too — same product surface as the local path (startProductionEmDash).
   const port = await freePort();
-  const server = await startLocalEmDash({ projectPath: projectDir, port, localId: "emdash-src" });
+  const server = await startProductionEmDash({ projectPath: projectDir, port, localId: "emdash-src" });
   try {
     await rm(path.join(projectDir, "dist-emdash"), { recursive: true, force: true });
     const remote = run(CRAWL_COMPARE, ["--project", projectDir, "--base-url", server.origin]);
