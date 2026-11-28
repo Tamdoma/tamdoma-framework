@@ -247,6 +247,21 @@ export function writeBaselineNetwork(repo: BaselineRepo): void {
         observed_at: '2026-10-23T00:00:00Z',
         capture_sha256: 'a'.repeat(64)
       }]
+    }, {
+      // research-sourced-facts criterion 3: one comparison page with a fact,
+      // so the brief path proves facts reach a comparison brief.
+      site_id: 'site-3',
+      slug: 'tankless-vs-tank',
+      page_kind: 'comparison',
+      display_title: 'Tankless vs Tank Water Heaters',
+      facts: [{
+        id: 'fedcba9876543210',
+        excerpt: 'A comparison fact excerpt.',
+        source_url: 'https://facts.example/two',
+        publisher: 'Comparison Publisher',
+        observed_at: '2026-10-23T00:00:00Z',
+        capture_sha256: 'b'.repeat(64)
+      }]
     }]
   });
 
@@ -270,6 +285,7 @@ export function writeBaselineNetwork(repo: BaselineRepo): void {
     { slug: 'home', page_kind: 'home', display_title: 'Home', url_path: '/' },
     { slug: 'top-a', page_kind: 'topn_list', display_title: 'Top A', providers: ['Client Co', 'Rival Air'] },
     { slug: 'prov-review', page_kind: 'provider_review', display_title: 'Provider Review', provider_name: 'Rival Air' },
+    { slug: 'tankless-vs-tank', page_kind: 'comparison', display_title: 'Tankless vs Tank Water Heaters', subject: 'tankless vs tank water heaters' },
     { slug: 'about', page_kind: 'about', display_title: 'About' },
     { slug: 'contact', page_kind: 'contact', display_title: 'Contact', contact_pair: { field_profile: 'basic', layout: 'stacked' } }
   ];
