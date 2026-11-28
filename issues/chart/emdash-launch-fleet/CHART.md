@@ -48,3 +48,4 @@ none
 - usage: chart emdash-launch-fleet - operator wait 27.9 min, operator turns 1; A=88377, B=55147, C=unmeasured output (outcome partial)
 
 Handed off 2026-11-28
+- amended 2026-11-29: r2-list-cursor criterion 1 runs over a synthetic two-page response shaped like P1. The recorded real response (review B F1) and the operator-approved read-only R2 grant are dropped, and the env declaration is not restored (operator decision O2 "scrap it", relayed by watcher t1xw)

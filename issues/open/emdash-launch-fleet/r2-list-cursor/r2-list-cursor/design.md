@@ -12,7 +12,7 @@ Operator instruction in force (door message 2026-11-28, whole handed list): "Com
 
 /home/ivan/.akrogon/releases/54387e430cb8d2ad8d660e460509451348a9eec1/skills/chart-issues/assets/standing-design.md
 
-Interpretation: listing is a question with one right answer, decided by script over a recorded response. The outside contract (cursor present while more pages exist, absent on the last) is observed once at charting (P1); no live call in proofs. No fallback for a missing cursor beyond ending the loop, which is the observed last-page shape; no repeated-cursor guard (trust the observed contract, C's guard not taken in map-merged.md).
+Interpretation: listing is a question with one right answer, decided by script over a synthetic response shaped like P1 (operator decision O2, 2026-11-29: no recorded real response, no live capture; this overrides 5a's recorded-response wording for this leaf). The outside contract (cursor present while more pages exist, absent on the last) is observed once at charting (P1); no live call in proofs. No fallback for a missing cursor beyond ending the loop, which is the observed last-page shape; no repeated-cursor guard (trust the observed contract, C's guard not taken in map-merged.md).
 
 ## Leaf architecture
 

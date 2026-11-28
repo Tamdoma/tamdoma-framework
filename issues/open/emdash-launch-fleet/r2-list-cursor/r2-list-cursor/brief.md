@@ -10,5 +10,5 @@ On an account with more buckets than one page, a bucket past page 1 reads as mis
 
 ## Done-criteria
 
-1. Over a recorded two-page answer shaped like charting proof P1 (page 1 with `result_info.cursor`, page 2 without), `listR2Buckets` returns the buckets of both pages and requests page 2 with that cursor; a single page with no cursor makes one request. Proof: a case in the dev-cf-workers-deploy tests with a stubbed fetch, red on main.
+1. Over a synthetic two-page answer shaped like charting proof P1 (page 1 with `result_info.cursor`, page 2 without), `listR2Buckets` returns the buckets of both pages and requests page 2 with that cursor; a single page with no cursor makes one request. Proof: a case in the dev-cf-workers-deploy tests with a stubbed fetch, red on main. No recorded real response and no live capture is required (operator decision O2 "scrap it", 2026-11-29, relayed by watcher t1xw).
 2. The repo type-checks with the new envelope field. Proof: `bun run framework:verify:cheap` (`skills:typecheck`, `hooks:typecheck`).
