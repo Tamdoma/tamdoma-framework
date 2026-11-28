@@ -652,7 +652,7 @@ test("rerun after recovery reuses recorded ids, recreates the trigger after the 
       await writeFile(recordPath, JSON.stringify(record, null, 2) + "\n");
       return { record, credentials: { clientId: TEST_ACCESS_ID, clientSecret: TEST_ACCESS_SECRET } };
     },
-    proveGate: async (record: GateRecord) => {
+    proveGate: async (record: GateRecord, _credentials: AccessCredentials, _recordPath: string) => {
       order.push("proveGate");
       const proof = { checks: [
         { url: BASE_URL + "/", method: "GET", authed: false, status: 302, location_host: "team.cloudflareaccess.com", verdict: "gated" as const },
@@ -764,7 +764,7 @@ test("rerun reconciles a claim that happened without its record", async () => {
       await writeFile(recordPath, JSON.stringify(record, null, 2) + "\n");
       return { record, credentials: { clientId: TEST_ACCESS_ID, clientSecret: TEST_ACCESS_SECRET } };
     },
-    proveGate: async (rec: GateRecord) => {
+    proveGate: async (rec: GateRecord, _credentials: AccessCredentials, _recordPath: string) => {
       order.push("proveGate");
       const proof = { checks: [
         { url: BASE_URL + "/", method: "GET", authed: false, status: 302, location_host: "team.cloudflareaccess.com", verdict: "gated" as const },

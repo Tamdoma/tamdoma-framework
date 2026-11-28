@@ -279,7 +279,7 @@ const stubDepsFor = (fixture: SequenceFixture, calls: StubCalls, client: CfRestC
     await writeFile(recordPath, JSON.stringify(record, null, 2) + String.fromCharCode(10));
     return { record, credentials: creds };
   };
-  const proveGate = async (record: GateRecord, credentials: AccessCredentials): Promise<GateProof> => {
+  const proveGate = async (record: GateRecord, credentials: AccessCredentials, _recordPath: string): Promise<GateProof> => {
     calls.order.push("proveGate");
     if (overrides.failProveCall === true) {
       throw new CodedError("PROVE_CALL_FAILED", "prove call failed");
