@@ -115,3 +115,58 @@ test("capturePage records failed stylesheet fetches without rules", async functi
     server.stop(true);
   }
 });
+
+test("capturePage content-keys hashed island asset references in html", async function (): Promise<void> {
+  const CHUNK = 'globalThis.process??={},globalThis.process.env??={};import{x}from"./chunk.js";init();';
+  const STRIPPED = 'import{x}from"./chunk.js";init();';
+  const PAGE = '<html><head><title>Island</title></head><body><astro-island uid="zz999" component-url="/_astro/ProbeCounter.D8PpwfXQ.js" component-export="default" renderer-url="/_astro/client.svelte.BwUZ9cc8.js" props="{}" ssr client="load"><p>counter</p></astro-island></body></html>';
+  const server = Bun.serve({
+    port: 0,
+    hostname: "127.0.0.1",
+    fetch: function (req: Request): Response {
+      const url = new URL(req.url);
+      if (url.pathname === "/_astro/ProbeCounter.D8PpwfXQ.js" || url.pathname === "/_astro/client.svelte.BwUZ9cc8.js") {
+        return new Response(CHUNK, { status: 200, headers: { "content-type": "text/javascript" } });
+      }
+      if (url.pathname === "/test") {
+        return new Response(PAGE, { status: 200, headers: { "content-type": "text/html" } });
+      }
+      return new Response("missing", { status: 404 });
+    },
+  });
+  try {
+    const origin = "http://127.0.0.1:" + String(server.port);
+    const captured = await capturePage(new URL(origin + "/test"));
+    const { createHash } = await import("node:crypto");
+    const key = "asset:" + createHash("sha256").update(STRIPPED, "utf8").digest("hex");
+    expect(captured.html).not.toContain("/_astro/ProbeCounter.D8PpwfXQ.js");
+    expect(captured.html).not.toContain("/_astro/client.svelte.BwUZ9cc8.js");
+    expect((captured.html.match(/asset:/g) ?? []).length).toBe(2);
+    expect(captured.html).toContain(key);
+    expect(captured.html).toContain("<p>counter</p>");
+  } finally {
+    server.stop(true);
+  }
+});
+
+test("capturePage leaves unfetchable hashed asset references raw", async function (): Promise<void> {
+  const PAGE = '<html><head><title>Island</title></head><body><astro-island component-url="/_astro/Missing.Abc12345.js" component-export="default" props="{}" ssr client="load"><p>x</p></astro-island></body></html>';
+  const server = Bun.serve({
+    port: 0,
+    hostname: "127.0.0.1",
+    fetch: function (req: Request): Response {
+      const url = new URL(req.url);
+      if (url.pathname === "/test") {
+        return new Response(PAGE, { status: 200, headers: { "content-type": "text/html" } });
+      }
+      return new Response("missing", { status: 404 });
+    },
+  });
+  try {
+    const origin = "http://127.0.0.1:" + String(server.port);
+    const captured = await capturePage(new URL(origin + "/test"));
+    expect(captured.html).toContain("/_astro/Missing.Abc12345.js");
+  } finally {
+    server.stop(true);
+  }
+});

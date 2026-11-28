@@ -484,3 +484,24 @@ test("d11: differing module chunk content is a scripts mismatch", async function
     server.stop(true);
   }
 });
+
+test("island uid differences alone do not mismatch", function (): void {
+  const island = '<astro-island uid="UIDHERE" component-export="default" props="{}" ssr client="load"><a href="/x">X</a></astro-island>';
+  const wrap = function (inner: string): string {
+    return "<nav>" + inner + "</nav>";
+  };
+  const a = page(BASE.replace("</body>", wrap(island.replace("UIDHERE", "13jBp4")) + "</body>"));
+  const b = page(BASE.replace("</body>", wrap(island.replace("UIDHERE", "17AvFO")) + "</body>"));
+  expect(comparePages(a, b)).toEqual([]);
+});
+
+test("island server-rendered content differences still mismatch", function (): void {
+  const island = '<astro-island uid="13jBp4" component-export="default" props="{}" ssr client="load"><a href="/x">X</a></astro-island>';
+  const other = island.replace('>X<', '>Y<');
+  const a = page(BASE.replace("</body>", "<nav>" + island + "</nav></body>"));
+  const b = page(BASE.replace("</body>", "<nav>" + other + "</nav></body>"));
+  const aspects = comparePages(a, b).map(function (i: { aspect: string }): string {
+    return i.aspect;
+  });
+  expect(aspects.length > 0).toBe(true);
+});
