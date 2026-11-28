@@ -3,7 +3,7 @@ import path from "path";
 import { DeployLog, NetworkConfig } from "../../../scripts/libraries/contracts";
 import { cloudflareTransport } from "../../../../_shared/libraries/cf-transport";
 import { halt } from "../../../scripts/libraries/halt-codes";
-import { resolveLivenessAddresses, type DohDeps } from "../liveness";
+import { isTransientStatus, resolveLivenessAddresses, type DohDeps } from "../liveness";
 
 export type UrlSmokeInput = {
   distPath: string;
@@ -70,6 +70,8 @@ const walkHtml = async (dir: string): Promise<string[]> => {
   return files;
 };
 
+const defaultSleep = (ms: number): Promise<void> => Bun.sleep(ms);
+
 const pageRouteOf = (distPath: string, file: string): string =>
   file === path.join(distPath, "index.html")
     ? "/"
@@ -112,9 +114,15 @@ const emittedPageUrls = async (distPath: string, origin: string): Promise<Set<st
   return urls;
 };
 
-// The smoke derives the emitted URL set from the real dist, requests each once
-// with redirects off and requires a direct 200 plus a self-canonical on every
-// indexable page (design "Trailing slash", brief criteria 3-5).
+// The smoke derives the emitted URL set from the real dist, requests each in
+// rounds with redirects off and requires a direct 200 plus a self-canonical on
+// every indexable page (design "Trailing slash", brief criteria 3-5).
+//
+// Rounds: a transient 5xx answer or a thrown request retries the URL in a
+// later round, each round separated by the liveness backoff wait and bounded
+// by liveness_check_attempts. Everything else failing — a redirect, another
+// non-200, a foreign canonical — is permanent and stops the run at once.
+// Unretried transient URLs are listed with their last status or error.
 //
 // Resolution: with `input.addresses` (passed down from liveness in the same
 // call) nothing resolves; without them the origin host settles once per run
@@ -150,35 +158,49 @@ export const checkUrlSmoke = async (
       throw new Error(`no settled address answered ${url}`);
     };
   }
+  const attempts = input.config.infrastructure.liveness_check_attempts ?? 60;
+  const backoffSeconds = input.config.infrastructure.liveness_check_backoff_seconds ?? 30;
+  const sleep = deps.sleep ?? defaultSleep;
   const failures: string[] = [];
   const started = performance.now();
-  let cursor = 0;
-  const worker = async (): Promise<void> => {
-    while (cursor < urls.length) {
-      const url = urls[cursor] as string;
-      cursor += 1;
-      let response: Response;
-      try {
-        response = await request(url);
-      } catch (error) {
-        failures.push(`${url} request failed ${error instanceof Error ? error.message : String(error)}`);
-        continue;
-      }
-      const body = await response.text();
-      if (response.status !== 200) {
-        failures.push(`${url} answered ${response.status}`);
-        continue;
-      }
-      if (isIndexable(body)) {
-        const canonical = canonicalOf(body);
-        const expected = toEmittedUrl(canonical ?? "", input.origin, "/");
-        if (canonical === null || expected !== url) {
-          failures.push(`${url} answered 200 with canonical ${canonical ?? "none"}`);
+  const retrying = new Map<string, string>();
+  let round = 0;
+  for (;;) {
+    round += 1;
+    const sweep = round === 1 ? urls : [...retrying.keys()].sort();
+    retrying.clear();
+    let cursor = 0;
+    const worker = async (): Promise<void> => {
+      while (cursor < sweep.length) {
+        const url = sweep[cursor] as string;
+        cursor += 1;
+        let response: Response;
+        try {
+          response = await request(url);
+        } catch (error) {
+          retrying.set(url, `${url} request failed ${error instanceof Error ? error.message : String(error)}`);
+          continue;
+        }
+        const body = await response.text();
+        if (response.status !== 200) {
+          if (isTransientStatus(response.status)) retrying.set(url, `${url} answered ${response.status}`);
+          else failures.push(`${url} answered ${response.status}`);
+          continue;
+        }
+        if (isIndexable(body)) {
+          const canonical = canonicalOf(body);
+          const expected = toEmittedUrl(canonical ?? "", input.origin, "/");
+          if (canonical === null || expected !== url) {
+            failures.push(`${url} answered 200 with canonical ${canonical ?? "none"}`);
+          }
         }
       }
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(concurrency, urls.length) }, () => worker()));
+    };
+    await Promise.all(Array.from({ length: Math.min(concurrency, sweep.length) }, () => worker()));
+    if (failures.length > 0 || retrying.size === 0 || round >= attempts) break;
+    await sleep(backoffSeconds * 1000);
+  }
+  for (const url of [...retrying.keys()].sort()) failures.push(retrying.get(url) as string);
   if (failures.length > 0) {
     halt("URL_SMOKE_FAILED", `${failures.length} emitted URL(s) failed: ${failures.join("; ")}`, "validation/url-smoke", { failures: failures.join("; ") });
   }
