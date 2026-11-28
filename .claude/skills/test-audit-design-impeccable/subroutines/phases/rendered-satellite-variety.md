@@ -138,6 +138,8 @@ bun -e 'import { readFileSync } from "node:fs"; import { writeVarietyFindings } 
 Rules the record must satisfy:
 
 - `pairs` covers exactly the positions the carry file's `judge` list names — with no carry file, for every unordered pair of `sites`, every shared page kind at `state: 'default'` plus exactly one `desktop-chrome` and one `phone-menu-open` entry. Missing pairs, extra pairs, and duplicates all fail the gate's coverage check; the writer merges the carried verdicts into the full lattice and replaces any verdict written for a carried position.
+- Write at most one verdict per position: the writer refuses duplicate verdicts for a judged position (the same pair in reverse order counts), so contradictory repeats never reach the record.
+- The `capture_manifest_hashes` you write bind the judgments to the capture you read. The writer stamps the current manifest hashes over them only when they still match the live manifests; when a site's capture moved since you hashed it (a peer recaptured mid-round), the write refuses as stale — re-read the current capture manifests, re-judge what the new evidence changes and write again.
 - `page_kind` is required when `state` is `default` and absent otherwise.
 - Every pair carries `same_design` plus a non-empty reason for each of `composition`, `type`, `colour`, `imagery`.
 - `capture_manifest_hashes` values are the lowercase sha256 hex of each listed site's capture manifest, keyed only by listed sites.

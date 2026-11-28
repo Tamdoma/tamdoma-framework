@@ -166,7 +166,9 @@ export type ReviewRecordHaltCode =
   | "REVIEW_ENVELOPE_INVALID"
   | "PHOTO_KEY_INPUT_INVALID"
   | "PHOTO_CARRY_INVALID"
-  | "VARIETY_CARRY_INVALID";
+  | "VARIETY_CARRY_INVALID"
+  | "VARIETY_WRITE_STALE"
+  | "VARIETY_WRITE_DUPLICATE";
 
 export class ReviewRecordHalt extends Error {
   readonly code: ReviewRecordHaltCode;
@@ -1692,12 +1694,43 @@ export async function writeVarietyFindings(
   // Capture hashes are always stamped from the current manifests: carried
   // verdicts were judged on an older capture, and the file must read fresh
   // against the captures this round's evidence lives on
-  // (VARIETY_FINDINGS_STALE).
+  // (VARIETY_FINDINGS_STALE). The stamp certifies, it never rescues: the
+  // worker hashes the manifests before judging, so a written hash that
+  // contradicts the live manifest means the judgments were made on a capture
+  // that no longer exists — a peer recaptured since. That write refuses
+  // rather than certify the stale payload; a missing live manifest (fixture
+  // roots without capture) contradicts nothing and verify rejects it later
+  // by its own freshness rule.
   const captureManifestHashes: Record<string, string> = {};
   for (const site of findings.sites) {
-    captureManifestHashes[site] = await hashFileBytes(
-      path.join(networkRoot, site, "08-review", "capture", "manifest.json"),
-    );
+    const manifestPath = path.join(networkRoot, site, "08-review", "capture", "manifest.json");
+    captureManifestHashes[site] = await hashFileBytes(manifestPath);
+    const writtenHash = findings.capture_manifest_hashes[site];
+    if (existsSync(manifestPath) && writtenHash !== captureManifestHashes[site]) {
+      throw new ReviewRecordHalt(
+        "VARIETY_WRITE_STALE",
+        manifestPath,
+        `site=${site}: the written capture hash ${writtenHash.slice(0, 12)} contradicts the live manifest hash ${captureManifestHashes[site].slice(0, 12)}; the judgments were made on a capture that moved — re-read the current captures and resubmit`,
+      );
+    }
+  }
+  // Two verdicts for one judged position — the pair listed in reverse order
+  // included — must not collapse last-wins: output order would decide a
+  // same_design routing. A carried position is exempt because the merge
+  // replaces every worker entry there with the carried verdict (criterion 1).
+  const carriedPositions = new Set((carry?.carried ?? []).map((pair) => pairPositionKey(pair)));
+  const seen = new Map<string, VarietyPair>();
+  for (const pair of findings.pairs) {
+    const positionKey = pairPositionKey(pair);
+    if (carriedPositions.has(positionKey)) continue;
+    if (seen.has(positionKey)) {
+      throw new ReviewRecordHalt(
+        "VARIETY_WRITE_DUPLICATE",
+        varietyFindingsPath(networkRoot),
+        `duplicate verdicts for position ${positionKey}: ${[...pair.sites].sort().join("+")} ${pair.state}${pair.state === "default" ? " " + pair.page_kind : ""} appears twice in the worker input`,
+      );
+    }
+    seen.set(positionKey, pair);
   }
   const mergedPairs = carry === null
     ? findings.pairs
