@@ -427,23 +427,34 @@ export const captureVarietyEvidenceComplete = (
 ): boolean => {
   if (!Array.isArray(pages)) return false;
   const states = new Set<string>();
-  const defaultWidthsByKind = new Map<string, Set<number>>();
-  for (const kind of kinds) defaultWidthsByKind.set(kind, new Set<number>());
+  // The variety unit judges a default at both widths on the same captured
+  // page, so each judged kind needs one page whose own default captures
+  // cover both capture widths; widths split across two pages of the kind
+  // (the per-kind sample and the depth-two sample share a kind in the real
+  // capture layout) are incomplete evidence.
+  const kindComplete = new Map<string, boolean>();
+  for (const kind of kinds) kindComplete.set(kind, false);
   for (const page of pages) {
     if (!isCaptureRecord(page) || !Array.isArray(page.captures)) return false;
-    const kindWidths =
-      typeof page.page_kind === "string" ? defaultWidthsByKind.get(page.page_kind) : undefined;
+    const pageWidths = new Set<number>();
     for (const capture of page.captures) {
       if (!isCaptureRecord(capture)) continue;
       if (typeof capture.state !== "string" || typeof capture.width !== "number") {
         continue;
       }
-      if (capture.state === "default") kindWidths?.add(capture.width);
+      if (capture.state === "default") pageWidths.add(capture.width);
       states.add(`${capture.state}@${capture.width}`);
     }
+    if (
+      typeof page.page_kind === "string" &&
+      kindComplete.has(page.page_kind) &&
+      CAPTURE_WIDTHS.every((width) => pageWidths.has(width))
+    ) {
+      kindComplete.set(page.page_kind, true);
+    }
   }
-  for (const widths of defaultWidthsByKind.values()) {
-    if (!CAPTURE_WIDTHS.every((width) => widths.has(width))) return false;
+  for (const complete of kindComplete.values()) {
+    if (!complete) return false;
   }
   return (
     states.has(`menu-open@${MENU_OPEN_CAPTURE.width}`) &&
