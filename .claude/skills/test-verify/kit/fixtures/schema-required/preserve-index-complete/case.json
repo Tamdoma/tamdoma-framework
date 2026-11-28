@@ -1,0 +1,8 @@
+{
+  "name": "preserve-index-complete",
+  "routes": ["/about/"],
+  "expect_exit": 0,
+  "expect_findings": [],
+  "expect_empty_stderr": true,
+  "why": "review F9 inverse: under format preserve the nested file is the named page, so the complete about/index.html passes even though the flat public copy carries a Physician missing its address"
+}

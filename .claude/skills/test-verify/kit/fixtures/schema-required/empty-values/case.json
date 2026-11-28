@@ -1,0 +1,12 @@
+{
+  "name": "empty-values",
+  "routes": ["/", "/dentist/", "/attorney/"],
+  "expect_exit": 1,
+  "expect_findings": [
+    "SCHEMA_INCOMPLETE_ENTITY:/:Physician.address",
+    "SCHEMA_INCOMPLETE_ENTITY:/dentist/:Dentist.address",
+    "SCHEMA_INCOMPLETE_ENTITY:/attorney/:Attorney.address"
+  ],
+  "expect_finding_count": 3,
+  "why": "yaml empty_value rule: empty string, empty object and empty array count as missing; the case pins all three forms across multi-route invocation"
+}

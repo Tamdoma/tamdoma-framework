@@ -1,0 +1,13 @@
+{
+  "name": "ignore-flat-html",
+  "routes": [
+    "/about/",
+    "/team/"
+  ],
+  "expect_exit": 1,
+  "expect_findings": [
+    "SCHEMA_INCOMPLETE_ENTITY:/team/:Dentist.address"
+  ],
+  "expect_finding_count": 1,
+  "why": "review F1: trailingSlash ignore with flat HTML output emits URLs without the slash while remediation derives slashed routes; the gate must resolve both spellings to the flat file and check the page instead of reporting it missing"
+}

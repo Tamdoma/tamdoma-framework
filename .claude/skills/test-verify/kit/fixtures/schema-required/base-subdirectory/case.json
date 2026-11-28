@@ -1,0 +1,13 @@
+{
+  "name": "base-subdirectory",
+  "routes": [
+    "/about/",
+    "/contact/"
+  ],
+  "expect_exit": 1,
+  "expect_findings": [
+    "SCHEMA_INCOMPLETE_ENTITY:/contact/:Dentist.address"
+  ],
+  "expect_finding_count": 1,
+  "why": "review F1: a non-root Astro base keys emitted URLs with the /docs prefix while remediation names routes without it; the gate must resolve both pages by their file shape, pass the complete one and fail the incomplete one, proving both are actually read"
+}

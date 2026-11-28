@@ -1,0 +1,8 @@
+{
+  "name": "route-missing",
+  "routes": ["/", "/contact/"],
+  "expect_exit": 1,
+  "expect_findings": ["SCHEMA_REQUIRED_ROUTE_MISSING:/contact/"],
+  "expect_finding_count": 1,
+  "why": "plan decision: a named route with no built file fails closed, so a misderived route list cannot silently skip the gate; the existing route / is still checked and produces no finding"
+}

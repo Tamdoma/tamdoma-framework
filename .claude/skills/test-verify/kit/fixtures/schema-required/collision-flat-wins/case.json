@@ -1,0 +1,8 @@
+{
+  "name": "collision-flat-wins",
+  "routes": ["/about/"],
+  "expect_exit": 0,
+  "expect_findings": [],
+  "expect_empty_stderr": true,
+  "why": "review F6: the source-derived route names the source page, not the unlisted public copy; under format file the source page is the flat file, so the complete about.html passes even though the nested copy carries a Physician missing its address"
+}

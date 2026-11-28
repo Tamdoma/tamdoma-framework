@@ -1,0 +1,9 @@
+[
+  {
+    "route": "/clinics/north",
+    "unit_id": null,
+    "data_file": null,
+    "template": "src/pages/clinics/north/index.astro",
+    "sources": ["src/pages/clinics/north/index.astro"]
+  }
+]

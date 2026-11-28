@@ -1,0 +1,9 @@
+{
+  "name": "id-merge-pass",
+  "routes": ["/"],
+  "expect_exit": 0,
+  "expect_findings": [],
+  "expect_finding_count": 0,
+  "expect_empty_stderr": true,
+  "why": "criterion 1 merge case: a reference stub passes when the full node with the required properties sits elsewhere on the same page under the same @id"
+}

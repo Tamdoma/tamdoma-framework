@@ -1,0 +1,8 @@
+{
+  "name": "nested-employee-missing",
+  "routes": ["/"],
+  "expect_exit": 1,
+  "expect_findings": ["SCHEMA_INCOMPLETE_ENTITY:/:Physician.address"],
+  "expect_finding_count": 1,
+  "why": "criterion 1 nested case: a nested employee node is checked as its own node (yaml nested note); the Organization parent needs no required property and produces no finding"
+}

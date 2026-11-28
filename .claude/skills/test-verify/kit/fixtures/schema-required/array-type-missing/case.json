@@ -1,0 +1,8 @@
+{
+  "name": "array-type-missing",
+  "routes": ["/"],
+  "expect_exit": 1,
+  "expect_findings": ["SCHEMA_INCOMPLETE_ENTITY:/:Physician.address"],
+  "expect_finding_count": 1,
+  "why": "design open line: a node typed as an array is listed when any member type is listed; the first member is unlisted so an implementation reading only the first array element or only string types goes red; the reported type is the first listed member in document order"
+}

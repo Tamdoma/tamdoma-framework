@@ -1,0 +1,8 @@
+{
+  "name": "f13-preserve-evidence",
+  "routes": ["/docs/about"],
+  "expect_exit": 1,
+  "expect_findings": ["SCHEMA_INCOMPLETE_ENTITY:/docs/about:Dentist.address"],
+  "expect_finding_count": 1,
+  "why": "review F13: under format preserve both layouts emit the same canonical URL, so the sibling source tree is the evidence — src/pages/about/index.astro proves the nested emission and its missing address fails"
+}

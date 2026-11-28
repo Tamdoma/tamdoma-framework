@@ -1,0 +1,8 @@
+{
+  "name": "public-encoded-path",
+  "routes": ["/caf%C3%A9", "/men%C3%BC"],
+  "expect_exit": 1,
+  "expect_findings": ["SCHEMA_INCOMPLETE_ENTITY:/men%C3%BC:Dentist.address"],
+  "expect_finding_count": 1,
+  "why": "review F5: public URL paths percent-encode non-ASCII segments while the emitted filenames stay raw; the encoded targets must decode to their files so the complete cafe page passes and the incomplete menu page is read and fails"
+}

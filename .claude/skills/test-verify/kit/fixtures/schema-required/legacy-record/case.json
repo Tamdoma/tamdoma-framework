@@ -1,0 +1,13 @@
+{
+  "name": "legacy-record",
+  "routes": [
+    "/about/",
+    "/contact/"
+  ],
+  "expect_exit": 1,
+  "expect_findings": [
+    "SCHEMA_INCOMPLETE_ENTITY:/contact/:Dentist.address"
+  ],
+  "expect_finding_count": 1,
+  "why": "review F2: an existing project whose copied build-origin writer predates the format/trailing_slash record fields produces a valid build with a record missing both keys; the gate must still resolve and check the pages instead of failing on the record shape"
+}

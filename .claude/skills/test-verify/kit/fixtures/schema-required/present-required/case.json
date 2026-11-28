@@ -1,0 +1,9 @@
+{
+  "name": "present-required",
+  "routes": ["/"],
+  "expect_exit": 0,
+  "expect_findings": [],
+  "expect_finding_count": 0,
+  "expect_empty_stderr": true,
+  "why": "criterion 1 pass half: exits zero when every required property is present and non-empty, including array-typed nodes and object-valued address"
+}

@@ -1,0 +1,12 @@
+{
+  "name": "slash-normalization",
+  "routes": [
+    "/about/"
+  ],
+  "expect_exit": 1,
+  "expect_findings": [
+    "SCHEMA_INCOMPLETE_ENTITY:/about/:Physician.address"
+  ],
+  "expect_finding_count": 1,
+  "why": "both slash spellings of the same page resolve to its built file independent of the record trailing_slash policy; findings report the route exactly as the operator named it"
+}

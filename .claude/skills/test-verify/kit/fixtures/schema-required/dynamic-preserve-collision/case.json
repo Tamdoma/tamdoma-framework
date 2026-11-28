@@ -1,0 +1,8 @@
+{
+  "name": "dynamic-preserve-collision",
+  "routes": ["/docs/regions/north"],
+  "expect_exit": 0,
+  "expect_findings": [],
+  "expect_empty_stderr": true,
+  "why": "review F14: a dynamic template route has no literal source file, but the page map binds the concrete route to its template; the binding is the evidence, so the complete flat emission passes even though the nested unlisted copy carries a Physician missing its address"
+}

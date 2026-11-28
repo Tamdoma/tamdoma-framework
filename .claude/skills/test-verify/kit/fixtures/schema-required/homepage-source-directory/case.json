@@ -1,0 +1,8 @@
+{
+  "name": "homepage-source-directory",
+  "routes": ["src/pages/index.astro"],
+  "expect_exit": 1,
+  "expect_findings": ["SCHEMA_INCOMPLETE_ENTITY:src/pages/index.astro:Dentist.address"],
+  "expect_finding_count": 1,
+  "why": "review F12: the homepage passed as a source file resolves to its own emission dist/index.html under format directory, so the missing address fails even though the copied public/index/index.html is complete"
+}

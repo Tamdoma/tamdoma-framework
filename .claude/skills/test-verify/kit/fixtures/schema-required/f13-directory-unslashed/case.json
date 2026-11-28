@@ -1,0 +1,8 @@
+{
+  "name": "f13-directory-unslashed",
+  "routes": ["/docs/about"],
+  "expect_exit": 1,
+  "expect_findings": ["SCHEMA_INCOMPLETE_ENTITY:/docs/about:Dentist.address"],
+  "expect_finding_count": 1,
+  "why": "review F13: under format directory every page emits nested, so the unslashed canonical public input names the nested emission and its missing address fails even though the flat public copy is complete"
+}

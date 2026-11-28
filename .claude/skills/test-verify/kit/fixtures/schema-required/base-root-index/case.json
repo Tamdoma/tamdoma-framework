@@ -1,0 +1,8 @@
+{
+  "name": "base-root-index",
+  "routes": ["/docs"],
+  "expect_exit": 1,
+  "expect_findings": ["SCHEMA_INCOMPLETE_ENTITY:/docs:Dentist.address"],
+  "expect_finding_count": 1,
+  "why": "review F7: the explicit public homepage target /docs under base /docs strips to the root and resolves to dist/index.html, which is read and fails on the missing address; the unslashed form must behave like the slashed one"
+}

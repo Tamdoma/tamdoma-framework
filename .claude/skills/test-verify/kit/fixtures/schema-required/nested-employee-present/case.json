@@ -1,0 +1,9 @@
+{
+  "name": "nested-employee-present",
+  "routes": ["/"],
+  "expect_exit": 0,
+  "expect_findings": [],
+  "expect_finding_count": 0,
+  "expect_empty_stderr": true,
+  "why": "pass half of the nested shape: a nested employee node carrying every required property passes"
+}

@@ -1,0 +1,8 @@
+{
+  "name": "preserve-flat-public",
+  "routes": ["/docs/guide"],
+  "expect_exit": 1,
+  "expect_findings": ["SCHEMA_INCOMPLETE_ENTITY:/docs/guide:Dentist.address"],
+  "expect_finding_count": 1,
+  "why": "review F10: an explicit public target names the route's canonical unslashed form, which a nested file never serves; under format preserve the flat emission of the source page answers it, so the missing address fails even though the nested public copy is complete"
+}

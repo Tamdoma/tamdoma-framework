@@ -1,0 +1,8 @@
+{
+  "name": "public-base-path",
+  "routes": ["/docs/about", "/docs/team"],
+  "expect_exit": 1,
+  "expect_findings": ["SCHEMA_INCOMPLETE_ENTITY:/docs/team:Dentist.address"],
+  "expect_finding_count": 1,
+  "why": "review F5: explicit route targets may name the public URL path, which carries the configured base prefix; /docs/about must resolve to about.html and pass while /docs/team resolves and fails, proving both pages behind their public paths are read"
+}
