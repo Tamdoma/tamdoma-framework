@@ -254,6 +254,22 @@ test('website/technical-seo-fix consumption-finalize appends no consumer record 
   expect(finalize, 'consumption-finalize drops the promotion-record append').not.toContain('promotion.yaml');
 });
 
+test('website/technical-seo-fix consumption-finalize asks for no logs or run-state write and keeps reading the apply and verification logs', () => {
+  // The consumption-finalize step is `skill: manual`, so the write guard
+  // refuses every log write it is asked to make (#926); the intent must ask
+  // for no write at all. Negative assertions pin the removed write asks;
+  // positive assertions pin the surviving read of the apply and verification
+  // logs the checkpoint report is drawn from.
+  const file = readTechnicalSeoFix();
+  const finalize = technicalSeoFixSection(file, 'consumption-finalize');
+  expect(finalize.toLowerCase(), 'consumption-finalize asks for no workspace run state write').not.toContain('run state');
+  expect(/\brecord\b[^.\n]*\blog/i.test(finalize), 'consumption-finalize holds no Record ... logs instruction').toBe(false);
+  expect(/\bread\b[^.\n]*apply[^.\n]*log/i.test(finalize), 'consumption-finalize still reads the apply log').toBe(true);
+  expect(/\bread\b[^.\n]*(verification|verify)[^.\n]*log/i.test(finalize), 'consumption-finalize still reads the verification log').toBe(true);
+  expect(finalize, 'consumption-finalize names execution-plan.md as a report source').toContain('execution-plan.md');
+  expect(finalize, 'consumption-finalize names the consumer artifact directory').toContain('.spec/workspaces/website/user/technical-seo-fix/<site-slug>/');
+});
+
 const researchBlueprints: readonly string[] = [
   'website/local-business-website',
   'website/national-brand-website',

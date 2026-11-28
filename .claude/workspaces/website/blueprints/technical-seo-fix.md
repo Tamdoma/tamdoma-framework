@@ -43,7 +43,7 @@ extension_points:
 
 # Technical SEO Fix
 
-Website-side consumer workflow for applying approved technical SEO fixes after the SEO workspace promotes a shared `technical-seo-audit` pack. Use this blueprint when a reviewed remediation plan is ready under `.spec/shared/deliverables/seo/technical-seo-audit/<site-slug>/` and the target project is an Astro site that should receive the approved fixes and record the consumption outcome.
+Website-side consumer workflow for applying approved technical SEO fixes after the SEO workspace promotes a shared `technical-seo-audit` pack. Use this blueprint when a reviewed remediation plan is ready under `.spec/shared/deliverables/seo/technical-seo-audit/<site-slug>/` and the target project is an Astro site that should receive the approved fixes and report the consumption outcome.
 
 ## Workflow
 
@@ -77,7 +77,7 @@ VERIFY APPLIED FIXES
   v
 CONSUMPTION FINALIZE
   - summarize applied vs deferred
-  - record consumption outcome for the operator
+  - report consumption outcome for the operator
   - hand off to SEO re-crawl
 ```
 
@@ -117,8 +117,8 @@ Execution-plan entries must be specific enough for deterministic verification:
 - Proceed to `consumption-finalize` only on PASS
 
 ### consumption-finalize
-- Read the apply and verification logs, summarize applied changes, deferred items, and manual follow-up
-- Record the consumption outcome in the workspace run state and logs only after verification PASS, naming the consumer artifact directory `.spec/workspaces/website/user/technical-seo-fix/<site-slug>/` that carried the consumption
+- Read the apply log and the verification log; report the consumption outcome to the operator at the checkpoint, naming where each part lives: applied changes in the apply log, PASS in the verification log, deferred items and manual follow-up in execution-plan.md
+- Name the consumer artifact directory `.spec/workspaces/website/user/technical-seo-fix/<site-slug>/` that carried the consumption
 - Direct the operator back to the SEO workspace for verification re-crawl through `bun run integration seo-spider resolve`
 
 ## Handoffs
