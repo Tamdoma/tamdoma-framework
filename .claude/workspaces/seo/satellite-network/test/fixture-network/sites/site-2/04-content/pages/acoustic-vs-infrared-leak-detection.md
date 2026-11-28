@@ -4,50 +4,52 @@ _weave_run_id: content-batch-site-2
 _weaver_seed: 5ac897961ecb8116
 _weaver_skill_version: 1.0.0
 kind: comparison
-meta_description: Acoustic and infrared leak detection, viewed through the Tucson plumbing companies you might call. Fourth through seventh places by Google rating, compared row by row.
+meta_description: Compare acoustic and infrared leak detection, with Environmental Protection Agency descriptions and questions to ask Tucson providers.
 schema_payload_path: 02-schema/schema.json
 slug: acoustic-vs-infrared-leak-detection
 title: Acoustic vs Infrared Leak Detection
 url_path: /leak-detection-services/acoustic-vs-infrared-leak-detection
 ---
 
-Acoustic and infrared leak detection are two ways to find a hidden leak, and a Tucson homeowner usually meets the choice through the company that offers one or both. This page looks at the companies, because their public records are the part we can check.
+Acoustic and infrared leak detection are the two methods weighed here. The useful question is which one suits what you already know, and still do not know, about your pipes.
 
-## The yardstick
+## What each method picks up
 
-Companies here are ranked by Google rating, highest first, using the ratings and review counts shown on each company's maps.example listing. Cottonwood Plumbing & Drain holds the top place at 4.9 on maps.example, and it is the benchmark the others are read against. Nothing in the ranking measures which detection method a company uses.
+The Environmental Protection Agency describes acoustic detection as listening through amplified ground microphones for the hiss of escaping water. It says the method pinpoints pressurized line leaks well when the pipe path is known.
 
-## The middle of the pack
+Infrared scanning reads surface temperature differences, according to the Environmental Protection Agency. That lets it map radiant-loop and hot-water leaks behind walls without exact pipe locations, though it cannot confirm pressure loss.
 
-The table covers the fourth through seventh places in the ranking.
+## When the pipe route or pressure is in doubt
 
-| Company | Google rating | Reviews | Source |
+Your situation may not match either description neatly. Tell the technician what you have seen and what you only suspect. If you want both a location and an answer about pressure, ask how each one will be established.
+
+For reading beyond leaks, there is a [Department of Energy page about tankless or demand-type water heaters](https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962). Fixture questions are a separate matter, and you can open an [ASPE Pipeline article on revisions to the U.S. EPA faucet specification](https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/) for that topic.
+
+## How these Tucson providers line up
+
+Listings are sorted by Google rating, highest first. The leading entry, Cottonwood Plumbing & Drain, stands at a [4.9 score on Google](https://www.google.com/maps/place/Synthetic-cottonwood-plumbing-drain-tucson), and maps.example reports the same figure. Shown below are ranks one through four.
+
+| Position | Business | Category on listing | Weekday hours |
 | --- | --- | --- | --- |
-| Desert Line Plumbing | 4.4 | 356 | maps.example |
-| Catalina Pipe Services | 4.3 | 290 | maps.example |
-| Old Pueblo Drain Co | 4.2 | 264 | maps.example |
-| Saguaro Mechanical | 4.1 | 233 | maps.example |
+| First | Cottonwood Plumbing & Drain | Plumbing, primary | Shown as consistent |
+| Second | Copper State Rooter | Plumbing, primary | Shown as consistent |
+| Third | Sonoran Flow Works | Plumbing, primary | Shown as consistent |
+| Fourth | Desert Line Plumbing | Plumbing, primary | Shown as consistent |
 
-## Row by row
+In first place, Cottonwood Plumbing & Drain carries a [4.9 rating from 612 Google reviews](https://www.google.com/maps/place/Synthetic-cottonwood-plumbing-drain-tucson). Plumbing appears as a primary service category on its listing, so ask which leak methods it uses.
 
-Desert Line Plumbing leads this group on rating and on review count. Its listing names plumbing as a primary service category and shows consistent weekday operating hours.
+Copper State Rooter is second with a [4.6 rating across 431 reviews](https://www.google.com/maps/place/Synthetic-copper-state-rooter-tucson). Ask whether it can scan for temperature differences, listen for escaping water, or do both.
 
-Catalina Pipe Services follows with the same two listed facts. Its rating and review count both sit just below Desert Line Plumbing's.
+Third place goes to Sonoran Flow Works and its [4.5 rating on 388 reviews](https://www.google.com/maps/place/Synthetic-sonoran-flow-works-tucson). Its listing shows consistent weekday operating hours, so consider whether a weekday appointment works for you.
 
-Old Pueblo Drain Co is next, again listing plumbing as a primary category with consistent weekday hours. Its drain-focused name does not change what the listing states.
+Desert Line Plumbing completes this group with a [4.4 rating from 356 reviews](https://www.google.com/maps/place/Synthetic-desert-line-plumbing-tucson). Before booking, ask how it would check for pressure loss after finding a warm area.
 
-Saguaro Mechanical closes the group. The listing gives plumbing as a primary category and shows steady weekday hours, as the others do.
+## Tell your provider what you know about route and pressure
 
-The ratings step down evenly, so the gap from top to bottom of this group is small. No listing says anything about detection equipment, so that question belongs on the phone.
+**Should the highest rating decide the method?** The rating only orders the providers, while the method should follow your pipes and the leak you suspect.
 
-## Questions for the first call
+**What should you tell a technician at the start?** Say where you noticed the problem, whether hot water or a radiant loop is involved, and what you know about the pipe route.
 
-Ask which detection approach the company would use on your problem and why. Ask what the quote covers if the first approach does not locate the leak. Companies that answer those directly give you more to go on than a rating can.
+## Whether you know the pipe path
 
-## Reading for a leak near fixtures
-
-If a leak turns up near a water heater, start with the Department of Energy's [overview of tankless or demand-type water heaters](https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962). [ASPE Pipeline's report on the revised WaterSense faucet specification](https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/) is a separate read for anyone with fixtures on their list.
-
-## Narrowing the middle group
-
-Narrow the list with the table, then let the answers decide. A company with a lower place in this group can still be the right fit if it explains its method clearly and puts the scope in writing.
+Going by the Environmental Protection Agency descriptions above, we suggest asking about acoustic detection for a pressurized line whose path you can show. Ask about infrared scanning for a suspected hot-water or radiant-loop leak with an unclear route, and arrange a separate pressure check. If both sound familiar, have a provider explain how it would combine them. The [leak detection services page](/leak-detection-services) can help you continue.
