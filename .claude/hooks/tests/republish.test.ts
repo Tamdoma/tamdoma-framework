@@ -546,14 +546,18 @@ test('republishSite halts REPUBLISH_REFRESH_SLUG_UNKNOWN for a slug with no page
       writeWeaveManifest('site-1', []);
     }
     const before = readFileSync(ledgerPath, 'utf8');
+    // no-page uses a slug no test in this file ever writes: writeFixture
+    // resets only the control root, so artifact files of an earlier test
+    // would otherwise make the validation pass for a reused slug.
+    const slug = variant === 'no-page' ? 'page-absent' : 'page-one';
     let message = '';
     try {
-      await republishSite(networkId, 'site-1', undefined, [{ slug: 'page-one', angle: 'seasonal' }]);
+      await republishSite(networkId, 'site-1', undefined, [{ slug, angle: 'seasonal' }]);
     } catch (error) {
       message = (error as Error).message;
     }
     expect(message.includes('REPUBLISH_REFRESH_SLUG_UNKNOWN'), `${variant} should halt REPUBLISH_REFRESH_SLUG_UNKNOWN, got: ${message}`).toBe(true);
-    expect(message.includes('page-one'), `${variant} halt should name the slug`).toBe(true);
+    expect(message.includes(slug), `${variant} halt should name the slug`).toBe(true);
     expect(readFileSync(ledgerPath, 'utf8')).toBe(before);
   }
 });
