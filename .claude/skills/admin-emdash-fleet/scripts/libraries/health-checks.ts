@@ -212,11 +212,16 @@ export const checkWorkerErrors = (deps: CheckDeps): Promise<CheckResult> =>
     );
     const groups = data.viewer?.accounts?.[0]?.workersInvocationsAdaptive;
     if (!Array.isArray(groups)) throw new HealthEnvelopeError("graphql response lacks workersInvocationsAdaptive");
-    const failing = groups.filter((group) => group.dimensions?.status !== "success" && (group.sum?.requests ?? 0) > 0);
+    const failing = groups.filter((group) => group.dimensions?.status !== "success" && group.dimensions?.status !== "clientDisconnected" && (group.sum?.requests ?? 0) > 0);
     if (failing.length > 0) {
       throw new CheckFailedError(`worker ${deps.workerName} errors last hour: ${failing.map((g) => `${g.dimensions?.status}:${g.sum?.requests}`).join(", ")}`, failing[0].dimensions?.status ?? null);
     }
-    return `${groups.reduce((total, group) => total + (group.sum?.requests ?? 0), 0)} requests in the last hour, all success`;
+    const success = groups.filter((group) => group.dimensions?.status === "success").reduce((total, group) => total + (group.sum?.requests ?? 0), 0);
+    const disconnected = groups.filter((group) => group.dimensions?.status === "clientDisconnected").reduce((total, group) => total + (group.sum?.requests ?? 0), 0);
+    if (disconnected === 0) {
+      return `${groups.reduce((total, group) => total + (group.sum?.requests ?? 0), 0)} requests in the last hour, all success`;
+    }
+    return `${success} success, ${disconnected} clientDisconnected requests in the last hour`;
   });
 
 type ContentListPage = { items?: Array<{ scheduledAt?: string | null; scheduled_at?: string | null }>; nextCursor?: string };

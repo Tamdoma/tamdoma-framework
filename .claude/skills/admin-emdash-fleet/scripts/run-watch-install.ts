@@ -183,7 +183,7 @@ const main = async (): Promise<void> => {
   const accountBase = `https://api.cloudflare.com/client/v4/accounts/${ctx.account.resolved_account_id}`;
   const result = await installWatch(
     {
-      runner: createFleetRunner(ctx.account, false, repoRoot),
+      runner: createFleetRunner(ctx, false),
       get: <T>(apiPath: string, operation: string): Promise<CfEnvelope<T>> =>
         requestCf<T>({
           auth: { apiToken: ctx.account.resolved_api_token, baseUrl: accountBase },

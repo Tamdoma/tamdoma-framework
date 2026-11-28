@@ -106,11 +106,11 @@ export const runSetup = async (
 };
 
 const main = async (): Promise<void> => {
-  const { values } = parseArgs({ options: { repo: { type: "string" }, workspace: { type: "string" } }, strict: true });
-  const repoRoot = values.repo ?? halt("INVALID_CONFIG", "--repo is required", PHASE);
+  const { values } = parseArgs({ options: { workspace: { type: "string" } }, strict: true });
   const workspace = values.workspace ?? halt("INVALID_CONFIG", "--workspace is required", PHASE);
+  const repoRoot = process.cwd();
   const ctx = siteContext({ repo_root: repoRoot, workspace });
-  const record = await runSetup(createFleetRunner(ctx.account, false, repoRoot), createCfRestClient(ctx.account, false), ctx, new Date());
+  const record = await runSetup(createFleetRunner(ctx, false), createCfRestClient(ctx.account, false), ctx, new Date());
   const recordDir = path.join(repoRoot, ".spec", "workspaces", workspace, "infrastructure");
   const recordPath = path.join(recordDir, `fleet-setup-${record.ts}.json`);
   await mkdir(recordDir, { recursive: true });

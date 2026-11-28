@@ -31,7 +31,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { load as loadYaml } from "js-yaml";
-import { readSecret } from "../../_shared/libraries/secret-env";
+import { readEnvFileValue, readSecret } from "../../_shared/libraries/secret-env";
 import { writeYamlAtomic } from "../../_shared/libraries/atomic-write";
 import { collectConvertFitFindings } from "./lib/convert-fit";
 import { EMDASH_LOCATION_HINTS } from "../../dev-cf-workers-deploy/scripts/libraries/contracts";
@@ -447,27 +447,6 @@ export function toRepoRelativePath(absolutePath: string): string {
   return rel;
 }
 
-const readEnvFileValue = (envPath: string, key: string): string | null => {
-  if (!existsSync(envPath)) return null;
-  const content: string = readFileSync(envPath, "utf8");
-  for (const line of content.split("\n")) {
-    const trimmed: string = line.trim();
-    if (trimmed === "" || trimmed.startsWith("#")) continue;
-    let rest: string = trimmed;
-    if (rest.startsWith("export ")) rest = rest.slice("export ".length).trimStart();
-    const eq: number = rest.indexOf("=");
-    if (eq <= 0) continue;
-    const found: string = rest.slice(0, eq).trim();
-    if (found !== key) continue;
-    let value: string = rest.slice(eq + 1).trim();
-    if (value.length >= 2 && ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'")))) {
-      value = value.slice(1, -1);
-    }
-    return value;
-  }
-  return null;
-};
-
 const gateCredentialsPath = (recordPath: string): string => path.join(path.dirname(recordPath), GATE_CREDENTIALS_NAME);
 
 const writeGateCredentials = async (recordPath: string, credentials: AccessCredentials): Promise<void> => {
@@ -767,7 +746,6 @@ export async function runLaunch(input: RunLaunchInput, deps: LaunchDeps): Promis
       claimToken = savedToken;
       claimAdminId = skipId;
       claimSkipped = true;
-      registerSecret(claimToken);
     }
   }
   if (!claimSkipped || claimToken === null || claimAdminId === null) {
@@ -1163,7 +1141,6 @@ export async function runEmailReady(input: RunEmailReadyInput, deps?: RunEmailRe
   if (token === null || token === "") {
     throw new CodedError("EMAIL_READY_FAILED", "method=POST url=" + url + " status=none body=EMDASH_TOKEN missing in " + envPath);
   }
-  registerSecret(token);
   let res: Response;
   try {
     res = await fetchImpl(url, {

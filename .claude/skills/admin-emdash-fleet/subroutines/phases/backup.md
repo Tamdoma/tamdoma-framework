@@ -6,7 +6,7 @@ description: Back up every site in the fleet file to its account's backup bucket
 inputs:
   required:
     - key: fleet_path
-      type: path
+      type: string
       description: Absolute path of the fleet file listing `{repo_root, workspace}` sites.
 outputs:
   - key: backup_exit_code

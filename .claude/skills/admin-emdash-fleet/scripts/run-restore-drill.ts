@@ -470,8 +470,8 @@ const main = async (): Promise<void> => {
   const ctx = siteContext({ repo_root: repoRoot, workspace });
   const evidence = await runDrill(
     {
-      runner: createFleetRunner(ctx.account, false, ctx.appRoot),
-      deployRunner: (worktree) => createFleetRunner(ctx.account, false, worktree),
+      runner: createFleetRunner(ctx, false),
+      deployRunner: (worktree) => createFleetRunner({ account: ctx.account, appRoot: worktree }, false),
       client: createCfRestClient(ctx.account, false),
       git: gitInRepo,
       build: runBuildCommand,

@@ -9,7 +9,7 @@ import { assertValidSchema } from "../../dev-cf-workers-deploy/scripts/libraries
 import type { ResolvedCloudflareAccount } from "../../dev-cf-workers-deploy/scripts/libraries/contracts";
 import type { WranglerRunner } from "../../dev-cf-workers-deploy/scripts/libraries/wrangler-runner";
 import { createFleetRunner } from "./libraries/fleet-runner";
-import { resolveSecret } from "../../_shared/libraries/secret-env";
+import { readEnvFileValue, SecretHalt } from "../../_shared/libraries/secret-env";
 import healthRecordSchema from "../data/health-record.schema.json";
 import { compactTimestamp } from "./backup-site";
 import { NOT_FOUND, readBackupObject, uploadBackupObject, writeAlert } from "./libraries/backup-store";
@@ -131,11 +131,14 @@ const main = async (): Promise<void> => {
   const repoRoot = process.cwd();
   const site = siteContext({ repo_root: repoRoot, workspace });
   const ctx = healthContext(site);
+  const envPath = path.join(site.appRoot, ".env");
+  const emdashToken = readEnvFileValue(envPath, "EMDASH_TOKEN");
+  if (emdashToken === null || emdashToken === "") throw new SecretHalt("MISSING_ENV", "EMDASH_TOKEN", envPath);
   const result = await healthSite({
     ctx,
     account: site.account,
-    runner: createFleetRunner(site.account, false, repoRoot),
-    emdashToken: resolveSecret("EMDASH_TOKEN"),
+    runner: createFleetRunner(site, false),
+    emdashToken,
     runChecks,
     now: () => new Date(),
     tmpRoot: tmpdir(),

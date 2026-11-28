@@ -85,7 +85,7 @@ const main = async (): Promise<void> => {
   const workspace = values.workspace ?? halt("INVALID_CONFIG", "--workspace is required", PHASE);
   const repoRoot = process.cwd();
   const ctx = siteContext({ repo_root: repoRoot, workspace });
-  const runner = createFleetRunner(ctx.account, false, repoRoot);
+  const runner = createFleetRunner(ctx, false);
   const client = createCfRestClient(ctx.account, false);
   const alert = await alertTest(
     {

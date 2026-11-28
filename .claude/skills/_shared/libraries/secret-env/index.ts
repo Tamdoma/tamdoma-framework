@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from "node:fs";
+
 export type SecretRead =
   | {
     ok: true;
@@ -45,6 +47,30 @@ export const redact = (value: string): string => {
 
 export const redactRecord = <T extends Record<string, unknown>>(value: T): T =>
   JSON.parse(redact(JSON.stringify(value))) as T;
+
+// A found non-empty value registers for redaction because callers pass these
+// tokens to systems whose errors can be logged or stored.
+export const readEnvFileValue = (envPath: string, key: string): string | null => {
+  if (!existsSync(envPath)) return null;
+  const content: string = readFileSync(envPath, "utf8");
+  for (const line of content.split("\n")) {
+    const trimmed: string = line.trim();
+    if (trimmed === "" || trimmed.startsWith("#")) continue;
+    let rest: string = trimmed;
+    if (rest.startsWith("export ")) rest = rest.slice("export ".length).trimStart();
+    const eq: number = rest.indexOf("=");
+    if (eq <= 0) continue;
+    const found: string = rest.slice(0, eq).trim();
+    if (found !== key) continue;
+    let value: string = rest.slice(eq + 1).trim();
+    if (value.length >= 2 && ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'")))) {
+      value = value.slice(1, -1);
+    }
+    if (value.length > 0) registerSecret(value);
+    return value;
+  }
+  return null;
+};
 
 export const readSecret = (envVar: string, remediation = ".env"): SecretRead => {
   const value = process.env[envVar];

@@ -9,11 +9,11 @@ inputs:
       type: string
       description: Active workspace name. The client repo is the working directory.
     - key: EMDASH_FLEET_FILE
-      type: path
+      type: string
       description: Environment variable holding the absolute path of the fleet file. Created when it does not exist.
 outputs:
   - key: fleet_file
-    type: path
+    type: string
   - key: backup_run_record
     type: path
 ---
