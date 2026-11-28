@@ -892,7 +892,9 @@ export interface AcceptanceStubOptions {
   concurrentEdit?: boolean;
   concurrentEditSameField?: boolean;
   concurrentEditAfterPublish?: boolean;
+  editorSaveAfterImage?: boolean;
   publishCommitThenFail?: boolean;
+  publishCommitDeferred?: boolean;
   menuHidden?: boolean;
   settingHidden?: boolean;
   edgeCaches404?: boolean;
@@ -903,6 +905,7 @@ export function makeAcceptanceFetch(base: string, options: AcceptanceStubOptions
   if (options.imageField === true) firstBlock["gallery"] = [{ media: { id: "orig-media" }, altText: "Original alt" }];
   let homeData: Record<string, unknown> = { blocks: [firstBlock] };
   let liveData: Record<string, unknown> = structuredClone(homeData);
+  let pendingDeferredCommit: Record<string, unknown> | null = null;
   const settings: Record<string, unknown> = { tagline: "Line" };
   let rev = 1;
   const temps: Record<string, { slug: string; data: Record<string, unknown>; published: boolean; deleted: boolean }> = {};
@@ -942,6 +945,10 @@ export function makeAcceptanceFetch(base: string, options: AcceptanceStubOptions
       return json({ success: true, data: { hasChanges: true, live: structuredClone(liveData), draft: structuredClone(homeData) } }, 200);
     }
     if (method === "PUT" && u === base + "/_emdash/api/content/pages/home-id") {
+      if (pendingDeferredCommit !== null) {
+        liveData = pendingDeferredCommit;
+        pendingDeferredCommit = null;
+      }
       const putRev: string = apiRev();
       homeData = body["data"] as Record<string, unknown>;
       const isFirstBlockEdit: boolean = JSON.stringify(homeData).includes("ACC-BLOCK-");
@@ -984,6 +991,11 @@ export function makeAcceptanceFetch(base: string, options: AcceptanceStubOptions
         liveData = structuredClone(homeData);
         return new Response("publish committed but response failed", { status: 502 });
       }
+      if (publish[1] === "home-id" && options.publishCommitDeferred === true && JSON.stringify(homeData).includes("ACC-BLOCK-")) {
+        pendingDeferredCommit = structuredClone(homeData);
+        options.publishCommitDeferred = false;
+        return new Response("gateway timeout while publish was still processing", { status: 504 });
+      }
       const temp = temps[publish[1] as string];
       if (temp !== undefined && temp.slug.startsWith("acc-draft-") && options.draftPublishFails === true) {
         return new Response("draft publish down", { status: 500 });
@@ -995,6 +1007,12 @@ export function makeAcceptanceFetch(base: string, options: AcceptanceStubOptions
         homeData["title"] = "Editor post-publish save";
         apiRev();
         options.concurrentEditAfterPublish = false;
+      }
+      if (publish[1] === "home-id" && options.editorSaveAfterImage === true && JSON.stringify(homeData).includes("acc-media-1")) {
+        homeData = structuredClone(homeData);
+        homeData["title"] = "Editor image-time save";
+        apiRev();
+        options.editorSaveAfterImage = false;
       }
       return json({ success: true, data: { item: { updatedAt: "2026-10-01T00:00:00Z", liveRevisionId: "live-1" }, _rev: apiRev() } }, 200);
     }
@@ -1296,6 +1314,36 @@ test("acceptance undo restores the live entry when the publish response is lost 
   const livePage: Response = await stub(base + "/");
   const liveText: string = await livePage.text();
   expect(liveText.includes("ACC-BLOCK-")).toBe(false);
+}, 60000);
+test("acceptance undo cleans live when the original publish commits between the rollback reads", async () => {
+  const base = "https://acceptance-deferred-commit.invalid";
+  const record: NonNullable<AcceptanceStubOptions["record"]> = { puts: [], menuPuts: [], settingPosts: [], mediaDeletes: [], calls: [] };
+  const realFetch: typeof fetch = globalThis.fetch;
+  const stub: typeof fetch = makeAcceptanceFetch(base, { edgeCaches404: false, publishCommitDeferred: true, record });
+  globalThis.fetch = stub;
+  let outcomeError: unknown = null;
+  try {
+    outcomeError = (await captureRunError(withToken(() => runAcceptance({ siteUrl: base, evidenceDir: mkdtempSync(join(os.tmpdir(), "acceptance-deferred-")) })))).error;
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+  expect(outcomeError).not.toBeNull();
+  const err: Error = outcomeError as Error;
+  expect(err.message.includes("504") || err.message.includes("publish")).toBe(true);
+  const livePage: Response = await stub(base + "/");
+  const liveText: string = await livePage.text();
+  expect(liveText.includes("ACC-BLOCK-")).toBe(false);
+}, 60000);
+test("acceptance keeps the upload when the live image revert is refused", async () => {
+  const base = "https://acceptance-media-refused.invalid";
+  const record: NonNullable<AcceptanceStubOptions["record"]> = { puts: [], menuPuts: [], settingPosts: [], mediaDeletes: [], calls: [] };
+  const outcome = await runAcceptanceAgainst(base, { edgeCaches404: false, mediaUploadFails: false, imageField: true, editorSaveAfterImage: true }, record);
+  expect(outcome.error).not.toBeNull();
+  const err: Error = outcome.error as Error;
+  const undo: string = undoRecordOf(err);
+  expect(undo).toContain("image-write");
+  expect(undo).toContain("media-upload");
+  expect(record.mediaDeletes).toEqual([]);
 }, 60000);
 test("revert conflict fails", async () => {
   const root: string = writeProject();
