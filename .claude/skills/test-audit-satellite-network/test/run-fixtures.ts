@@ -6919,7 +6919,7 @@ async function run(): Promise<CaseResult[]> {
         entry_index: 0,
         url_path: '/',
         asset_href: photoAssetHref('home', (site.pages[0].photos ?? [])[0].bytes, 'webp'),
-        rule_version: '1.1.0',
+        rule_version: PHOTO_RELEVANCE_RULE_VERSION,
         result: 'pass',
         shows: 'an empty treatment room'
       }]);
@@ -7017,7 +7017,7 @@ async function run(): Promise<CaseResult[]> {
           entry_index: 0,
           url_path: '/',
           asset_href: photoAssetHref('home', 'hero-bytes-r2-' + siteId, 'webp'),
-          rule_version: '1.1.0',
+          rule_version: PHOTO_RELEVANCE_RULE_VERSION,
           result: 'pass',
           shows: 'an empty treatment room'
         }]);
