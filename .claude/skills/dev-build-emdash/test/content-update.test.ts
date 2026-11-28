@@ -253,11 +253,12 @@ test("compare true at plan time yields pending draft with no writes", async () =
     }
   } finally {
     if (draftStaged && plannable !== undefined) {
-      await fetch(fixture.origin + "/_emdash/api/content/" + encodeURIComponent(plannable.collection) + "/" + plannable.entryId + "/discard-draft", {
+      const res: Response = await fetch(fixture.origin + "/_emdash/api/content/" + encodeURIComponent(plannable.collection) + "/" + plannable.entryId + "/discard-draft", {
         method: "POST",
         headers: { ...authHeaders(), "Content-Type": "application/json", "X-EmDash-Request": "1" },
         body: JSON.stringify({}),
       });
+      expect(res.status).toBe(200);
       expect(await rawGetCompare(plannable.collection, plannable.entryId)).toBe(false);
     }
   }
