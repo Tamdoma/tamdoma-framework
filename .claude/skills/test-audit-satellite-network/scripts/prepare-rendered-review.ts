@@ -129,11 +129,7 @@ const objectiveText = (networkId: string, sites: string[]): string =>
   [
     `# Rendered review: ${networkId}`,
     "",
-    "Judge each assigned site against the injected rendered-satellite-review subroutine:",
-    "P1 functional verdicts per captured page; the network-variety unit",
-    "judges every shared page kind at default state plus the desktop-chrome and",
-    "phone-menu-open states against the peer sites, then writes site-review.json",
-    "through the records module.",
+    "Follow the injected subroutine for each assigned unit and write its output through the records module.",
     "",
     `Sites under review (${sites.length}): ${sites.join(", ")}`,
     "",

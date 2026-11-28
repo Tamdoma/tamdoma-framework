@@ -4,11 +4,9 @@ parent_skill: test-audit-design-impeccable
 version: "1.1.0"
 description: |
   Kind/state variety judgment for one satellite network when it arrives as a
-  batch unit. Views every listed site's rendered captures and decides, for
-  every unordered site pair, whether the two sites read as the same design on
-  each shared page kind at state default plus the desktop-chrome and
-  phone-menu-open shell states, then writes variety-findings.json through the
-  satellite-review-records module.
+  batch unit. Judges the pair positions assigned for this round and makes a
+  fresh home-photo call for the network, then writes variety-findings.json
+  through the satellite-review-records module.
 inputs:
   required:
     - key: spec_path
@@ -51,7 +49,7 @@ bun -e 'import { createHash } from "node:crypto"; import { readFileSync } from "
 
 ### Step 2: View the rendered pages
 
-Each manifest's `pages[]` entries carry a `page_kind` and one `captures[]` entry per width (`width` one of 360, 390, 1024, 1440) and state, each naming a PNG under the manifest's directory. For every site, view the rendered captures this pair needs:
+Each manifest's `pages[]` entries carry a `page_kind` and one `captures[]` entry per width (`width` one of 360, 390, 1024, 1440) and state, each naming a PNG under the manifest's directory. For each position assigned in Step 1, view the captures it needs for both sites:
 
 - `default` state, one per shared page kind: the kind's captured page at 1440 carries the desktop composition and at 360 the phone shape (read the 390 PNG when the shape is unclear).
 - `desktop-chrome` state: the home `header` captures at 1024 and 1440 — the desktop shell presentation. The measured `header_fit` records the rendered nav `form`, whether the bar `wrapped`, `broken_labels` and `overflow_px` counts, and the `links` count; compare what the PNGs show, not the numbers.
