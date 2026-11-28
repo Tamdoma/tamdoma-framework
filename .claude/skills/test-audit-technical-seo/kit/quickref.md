@@ -32,6 +32,8 @@ Default-loaded context for `test-audit-technical-seo`. This quickref anchors the
 
 ## 80/20 Execution Checklist
 
+For `apply-change`, validate the inputs declared by `targeted/apply-change` and follow that procedure. Use this checklist for the modes listed above.
+
 1. **Input validation (blocking):** confirm `scope` and required inputs for the selected mode.
 2. **Decide target type:** rendered URL (`connectors/browser-automation`), raw resource (honest HTTP without a browser User-Agent), or local project (Glob/Grep/Read).
 3. **Run core checks:** robots/sitemap/canonicals/redirects/status codes/security headers/mobile.
