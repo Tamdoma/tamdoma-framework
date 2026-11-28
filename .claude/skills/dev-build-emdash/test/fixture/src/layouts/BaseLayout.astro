@@ -1,4 +1,5 @@
 ---
+import { pageUrl } from '../scripts/page-url';
 import '../styles/app.css';
 import Header from '../components/Header.astro';
 import MobileNav from '../components/MobileNav.astro';
@@ -12,6 +13,8 @@ const { title, description = '' } = Astro.props;
 const siteTitle = 'Fixture Site';
 const barOffice: FooterOffice = { phone: '555-0100', phoneHref: 'tel:5550100' };
 const fullTitle = title + ' | ' + siteTitle;
+
+const canonicalUrl = pageUrl(Astro.url.pathname, Astro.site ?? '', import.meta.env.BASE_URL, import.meta.env.PROD);
 ---
 <!DOCTYPE html>
 <html lang="hr">
@@ -20,7 +23,7 @@ const fullTitle = title + ' | ' + siteTitle;
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 {description && <meta name="description" content={description} />}
 <link rel="icon" type="image/svg+xml" href="/images/brand/favicon.svg" />
-{Astro.site && <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site).href} />}
+{Astro.site && <link rel="canonical" href={canonicalUrl} />}
 <title>{fullTitle}</title>
 <script is:inline>window.dataLayer = window.dataLayer || [];function gtag(){window.dataLayer.push(arguments);}gtag('consent', 'default', { 'analytics_storage': 'denied', 'ad_storage': 'denied', 'ad_user_data': 'denied', 'ad_personalization': 'denied' });</script>
 <script is:inline>document.addEventListener('consent_update', function (ev) { gtag('consent', 'update', ev.detail); });</script>
