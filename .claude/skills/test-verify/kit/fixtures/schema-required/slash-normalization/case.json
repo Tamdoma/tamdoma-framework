@@ -1,8 +1,12 @@
 {
   "name": "slash-normalization",
-  "routes": ["/about/"],
+  "routes": [
+    "/about/"
+  ],
   "expect_exit": 1,
-  "expect_findings": ["SCHEMA_INCOMPLETE_ENTITY:/about:Physician.address"],
+  "expect_findings": [
+    "SCHEMA_INCOMPLETE_ENTITY:/about/:Physician.address"
+  ],
   "expect_finding_count": 1,
-  "why": "remediation derives slashed routes from src/pages while a trailing_slash never build keys files without the slash; both sides normalize through the build record's URL policy so the page is found and the violation reported under the canonical key"
+  "why": "both slash spellings of the same page resolve to its built file independent of the record trailing_slash policy; findings report the route exactly as the operator named it"
 }
