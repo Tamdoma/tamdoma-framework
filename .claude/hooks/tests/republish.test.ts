@@ -3,7 +3,8 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { sha256, stableJsonForHash } from '../infrastructure/hash-canonical';
-import { networkControlRoot, networkLedgerPath } from '../../workspaces/seo/satellite-network/lib/network-paths';
+import { pageBodySha256, serializeMarkdownDocument } from '../../skills/write-satellite-content/scripts/content-weaver-contract';
+import { networkArtifactRoot, networkControlRoot, networkLedgerPath } from '../../workspaces/seo/satellite-network/lib/network-paths';
 import { publishSnapshot } from '../../workspaces/seo/satellite-network/lib/deployed-snapshot';
 import { affectedSites } from '../../workspaces/seo/satellite-network/lib/update-cycle';
 import { writeHandoffState, type SatelliteNetworkConfig } from '../../workspaces/seo/satellite-network/scripts/satellite-ledger';
@@ -88,6 +89,33 @@ function validateLedger(ledger: FixtureLedger): void {
 function writeJson(path: string, value: object): void {
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, stableJsonForHash(value as never), 'utf8');
+}
+
+function artifactSiteRoot(siteId: string): string {
+  return join(networkArtifactRoot(networkId), siteId);
+}
+
+function writeContentPage(siteId: string, slug: string, body: string): void {
+  const file = join(artifactSiteRoot(siteId), '04-content', 'pages', slug + '.md');
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, serializeMarkdownDocument({
+    slug,
+    kind: 'article',
+    _schema_version: '2.0.0',
+    title: slug,
+    meta_description: 'Description for ' + slug,
+    schema_payload_path: '02-schema/schema.json',
+    url_path: '/' + slug
+  }, body), 'utf8');
+}
+
+function writeWeaveManifest(siteId: string, slugs: string[]): void {
+  writeJson(join(artifactSiteRoot(siteId), '04-content', 'weave-manifest.json'), {
+    _schema_version: '1.0.0',
+    site_id: siteId,
+    placed_dilutor_urls: [],
+    pages: slugs.map((slug) => ({ slug }))
+  });
 }
 
 function fixtureSite(siteId: string, currentState: string): FixtureSite {
@@ -441,6 +469,160 @@ test('deployedEntryPlacement: add to an open cycle and new on a closed one retur
   );
   expect(open2).toEqual({ kind: 'new', baseline: { revision: DEPLOYED_REVISION, dist_tree_hash: DEPLOYED_HASH } });
 });
+
+// republish-refresh-ideas: operator refresh pairs. C1: the pair lands as one
+// pending refresh idea per pair carrying the operator angle and the
+// pageBodySha256 hash prepare-briefs compares, on the entry the run opens or
+// the one already open. C3: an unknown or unmanifested slug, a blank angle or
+// a repeated pending refresh halts with a named code before any ledger write.
+
+const REFRESH_BODY = 'Body the operator wants rewritten.\n';
+
+function seedRefreshSite(slug = 'page-one', body = REFRESH_BODY, manifestSlugs: string[] | null = ['page-one']): void {
+  writeContentPage('site-1', slug, body);
+  if (manifestSlugs !== null) writeWeaveManifest('site-1', manifestSlugs);
+}
+
+test('republishSite with refresh pairs opens an entry holding one pending refresh idea per pair', async () => {
+  writeFixture([fixtureSite('site-1', 'live')], { phaseLog: [deployLogEntry('site-1')] });
+  await seedDeployedSnapshot('site-1');
+  seedRefreshSite();
+  const result = await republishSite(networkId, 'site-1', '2026-05-11T00:00:00.000Z', [
+    { slug: 'page-one', angle: 'seasonal pricing angle' }
+  ]);
+  expect(result.outcome).toBe('republished');
+  const ledger = readLedger();
+  const entry = (ledger.update_cycles ?? [])[0].sites[0];
+  expect(entry.ideas.length).toBe(1);
+  const row = entry.ideas[0] as {
+    idea: { kind: string; idea_id: string; slug: string; source_body_sha256: string; angle: string; rationale: string };
+    outcome: { status: string };
+    planned_slug: string | null;
+  };
+  expect(row.idea.kind).toBe('refresh');
+  expect(row.idea.slug).toBe('page-one');
+  expect(row.idea.angle).toBe('seasonal pricing angle');
+  expect(row.idea.rationale.length).toBeGreaterThan(0);
+  expect(row.idea.idea_id).toMatch(/^refresh-page-one-[0-9a-f]{8}$/);
+  const pageFile = join(artifactSiteRoot('site-1'), '04-content', 'pages', 'page-one.md');
+  expect(row.idea.source_body_sha256).toBe(pageBodySha256(pageFile));
+  expect(row.outcome).toEqual({ status: 'pending' });
+  expect(row.planned_slug).toBeNull();
+  validateLedger(ledger);
+});
+
+test('republishSite with refresh pairs appends ideas to the entry already open, in pair order', async () => {
+  writeFixture([fixtureSite('site-1', 'live')], { phaseLog: [deployLogEntry('site-1')] });
+  await seedDeployedSnapshot('site-1');
+  writeContentPage('site-1', 'page-one', REFRESH_BODY);
+  writeContentPage('site-1', 'page-two', 'Second body.\n');
+  writeWeaveManifest('site-1', ['page-one', 'page-two']);
+  await republishSite(networkId, 'site-1', '2026-05-11T00:00:00.000Z');
+  const before = readFileSync(ledgerPath, 'utf8');
+  expect(JSON.parse(before).update_cycles[0].sites[0].ideas).toEqual([]);
+  const result = await republishSite(networkId, 'site-1', '2026-05-11T00:01:00.000Z', [
+    { slug: 'page-one', angle: 'first angle' },
+    { slug: 'page-two', angle: 'second angle' }
+  ]);
+  expect(result.outcome).toBe('already_open');
+  const ledger = readLedger();
+  const entry = (ledger.update_cycles ?? [])[0].sites[0];
+  expect(entry.ideas.length).toBe(2);
+  const ideas = entry.ideas as { idea: { kind: string; slug: string; angle: string } }[];
+  expect(ideas.map((row) => row.idea.slug)).toEqual(['page-one', 'page-two']);
+  expect(ideas.map((row) => row.idea.angle)).toEqual(['first angle', 'second angle']);
+  expect(ideas.every((row) => row.idea.kind === 'refresh')).toBe(true);
+  const republishEvents = ledger.phase_log.filter((log) => log.event_type === 'republish');
+  expect(republishEvents.length).toBe(1);
+  validateLedger(ledger);
+});
+
+test('republishSite halts REPUBLISH_REFRESH_SLUG_UNKNOWN for a slug with no page or absent from the weave manifest, ledger bytes unchanged', async () => {
+  for (const variant of ['no-page', 'not-in-manifest'] as const) {
+    writeFixture([fixtureSite('site-1', 'live')], { phaseLog: [deployLogEntry('site-1')] });
+    await seedDeployedSnapshot('site-1');
+    if (variant === 'not-in-manifest') {
+      writeContentPage('site-1', 'page-one', REFRESH_BODY);
+      writeWeaveManifest('site-1', []);
+    }
+    const before = readFileSync(ledgerPath, 'utf8');
+    let message = '';
+    try {
+      await republishSite(networkId, 'site-1', undefined, [{ slug: 'page-one', angle: 'seasonal' }]);
+    } catch (error) {
+      message = (error as Error).message;
+    }
+    expect(message.includes('REPUBLISH_REFRESH_SLUG_UNKNOWN'), `${variant} should halt REPUBLISH_REFRESH_SLUG_UNKNOWN, got: ${message}`).toBe(true);
+    expect(message.includes('page-one'), `${variant} halt should name the slug`).toBe(true);
+    expect(readFileSync(ledgerPath, 'utf8')).toBe(before);
+  }
+});
+
+test('republishSite halts REPUBLISH_REFRESH_ANGLE_BLANK for a blank angle, ledger bytes unchanged', async () => {
+  writeFixture([fixtureSite('site-1', 'live')], { phaseLog: [deployLogEntry('site-1')] });
+  await seedDeployedSnapshot('site-1');
+  seedRefreshSite();
+  const before = readFileSync(ledgerPath, 'utf8');
+  let message = '';
+  try {
+    await republishSite(networkId, 'site-1', undefined, [{ slug: 'page-one', angle: '   ' }]);
+  } catch (error) {
+    message = (error as Error).message;
+  }
+  expect(message.includes('REPUBLISH_REFRESH_ANGLE_BLANK'), `blank angle should halt REPUBLISH_REFRESH_ANGLE_BLANK, got: ${message}`).toBe(true);
+  expect(readFileSync(ledgerPath, 'utf8')).toBe(before);
+});
+
+test('republishSite halts REPUBLISH_REFRESH_PENDING for a slug already holding a pending refresh in the entry, ledger bytes unchanged', async () => {
+  writeFixture([fixtureSite('site-1', 'live')], { phaseLog: [deployLogEntry('site-1')] });
+  await seedDeployedSnapshot('site-1');
+  writeContentPage('site-1', 'page-one', REFRESH_BODY);
+  writeContentPage('site-1', 'page-two', 'Second body.\n');
+  writeWeaveManifest('site-1', ['page-one', 'page-two']);
+  await republishSite(networkId, 'site-1', undefined, [{ slug: 'page-one', angle: 'seasonal' }]);
+  const before = readFileSync(ledgerPath, 'utf8');
+  await expectReject('repeated pending refresh', () =>
+    republishSite(networkId, 'site-1', undefined, [{ slug: 'page-one', angle: 'another angle' }]), 'REPUBLISH_REFRESH_PENDING');
+  expect(readFileSync(ledgerPath, 'utf8')).toBe(before);
+  const again = await republishSite(networkId, 'site-1', undefined, [{ slug: 'page-two', angle: 'different slug' }]);
+  expect(again.outcome).toBe('already_open');
+  const entry = (readLedger().update_cycles ?? [])[0].sites[0];
+  expect(entry.ideas.length).toBe(2);
+});
+
+test('republishSite halts REPUBLISH_REFRESH_DUPLICATE for the same slug twice in one invocation, ledger bytes unchanged', async () => {
+  writeFixture([fixtureSite('site-1', 'live')], { phaseLog: [deployLogEntry('site-1')] });
+  await seedDeployedSnapshot('site-1');
+  seedRefreshSite();
+  const before = readFileSync(ledgerPath, 'utf8');
+  await expectReject('within-invocation duplicate', () => republishSite(networkId, 'site-1', undefined, [
+    { slug: 'page-one', angle: 'one' },
+    { slug: 'page-one', angle: 'two' }
+  ]), 'REPUBLISH_REFRESH_DUPLICATE');
+  expect(readFileSync(ledgerPath, 'utf8')).toBe(before);
+});
+
+test('republish CLI with refresh pairs appends refresh ideas and reports them', async () => {
+  writeFixture([fixtureSite('site-1', 'live')], { phaseLog: [deployLogEntry('site-1')] });
+  await seedDeployedSnapshot('site-1');
+  seedRefreshSite();
+  const result = await runRepublishCli([networkId, 'site-1', '--confirm', '--refresh', 'page-one', '--angle', 'seasonal pricing angle']);
+  expect(result.code === 0, 'CLI with refresh pairs should exit zero: ' + result.stderr).toBe(true);
+  expect(/refresh/.test(result.stdout), 'CLI should print the refresh report: ' + result.stdout).toBe(true);
+  const entry = (readLedger().update_cycles ?? [])[0].sites[0];
+  expect(entry.ideas.length).toBe(1);
+}, { timeout: 30000 });
+
+test('republish CLI with a blank angle exits nonzero naming REPUBLISH_REFRESH_ANGLE_BLANK, ledger bytes unchanged', async () => {
+  writeFixture([fixtureSite('site-1', 'live')], { phaseLog: [deployLogEntry('site-1')] });
+  await seedDeployedSnapshot('site-1');
+  seedRefreshSite();
+  const before = readFileSync(ledgerPath, 'utf8');
+  const result = await runRepublishCli([networkId, 'site-1', '--confirm', '--refresh', 'page-one', '--angle', '   ']);
+  expect(result.code !== 0, 'CLI with a blank angle should exit nonzero').toBe(true);
+  expect(result.stderr.includes('REPUBLISH_REFRESH_ANGLE_BLANK'), 'CLI should report REPUBLISH_REFRESH_ANGLE_BLANK: ' + result.stderr).toBe(true);
+  expect(readFileSync(ledgerPath, 'utf8')).toBe(before);
+}, { timeout: 30000 });
 
 afterAll(() => {
   rmSync(controlRoot, { recursive: true, force: true });
