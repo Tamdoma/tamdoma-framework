@@ -111,6 +111,56 @@ const readRecordPolicy = (distRoot: string): { base: string | null; format: stri
 const SOURCE_PATTERN = /^src\/pages\/(.+)\.(astro|md|html)$/;
 const PAGE_EXTENSIONS = ["astro", "md", "html"];
 
+// The shape of the source file that emitted a stem: 'flat' for a
+// page-shaped file, 'nested' for an index-shaped one. Under format
+// preserve the emission mirrors this shape.
+const shapeOfSource = (source: string): "flat" | "nested" | null => {
+  const match = /^src\/pages\/(.+)\.(astro|md|html)$/.exec(source);
+  if (match === null) return null;
+  return match[1] === "index" || match[1].endsWith("/index") ? "nested" : "flat";
+};
+
+const literalSourceShape = (distRoot: string, stem: string): "flat" | "nested" | null => {
+  const srcPages = path.join(distRoot, "..", "src", "pages");
+  const flatEvidence = PAGE_EXTENSIONS.some((extension) =>
+    fs.existsSync(path.join(srcPages, `${stem}.${extension}`)),
+  );
+  const nestedEvidence = PAGE_EXTENSIONS.some((extension) =>
+    fs.existsSync(path.join(srcPages, stem, `index.${extension}`)),
+  );
+  if (flatEvidence && !nestedEvidence) return "flat";
+  if (nestedEvidence && !flatEvidence) return "nested";
+  return null;
+};
+
+// The page map at the project root binds each concrete route to its
+// src/pages template, including dynamic templates no literal stem can
+// name. Entries follow the trailing-slash policy, so matching slash-
+// normalizes both sides. A malformed or absent map only means no binding,
+// never a failure.
+const pageMapSourceFor = (distRoot: string, stem: string): "flat" | "nested" | null => {
+  try {
+    const entries = JSON.parse(fs.readFileSync(path.join(distRoot, "..", ".page-map.json"), "utf8")) as Array<{
+      route?: unknown;
+      sources?: unknown;
+    }>;
+    if (!Array.isArray(entries)) return null;
+    const key = `/${stem}`.replace(/\/+$/, "") || "/";
+    for (const entry of entries) {
+      if (typeof entry.route !== "string" || !Array.isArray(entry.sources)) continue;
+      const entryKey = entry.route.replace(/\/+$/, "") || "/";
+      if (entryKey !== key) continue;
+      for (const source of entry.sources) {
+        const shape = typeof source === "string" ? shapeOfSource(source) : null;
+        if (shape !== null) return shape;
+      }
+    }
+    return null;
+  } catch {
+    return null;
+  }
+};
+
 const resolveSourceFiles = (distRoot: string, sourceInner: string, format: string | null): string[] => {
   // Emission verified against Astro 7.3.3: file emits every page flat,
   // directory every page nested, preserve mirrors the source shape. The
@@ -166,21 +216,22 @@ const resolveRouteFiles = (distRoot: string, route: string, policy: { base: stri
   if (flatExists && nestedExists) {
     // file and directory emit uniformly, so the format alone discriminates.
     // preserve mirrors the source shape and both layouts emit the same
-    // canonical URL, so only source evidence can tell which coexisting file
-    // is the emission: the sibling src/pages tree proves flat or nested.
-    // With no evidence neither file is provably the emission, and the
-    // fail-closed answer checks every coexisting file.
+    // canonical URL, so only evidence can tell which coexisting file is the
+    // emission. The page map binding comes first: it records the concrete
+    // route and its template even when the template is dynamic and no
+    // literal source file exists for the stem. The sibling src/pages tree
+    // covers static pages without bindings. With neither, both files are
+    // copy-only and every coexisting file is checked, the fail-closed
+    // answer to an undecidable serving question.
     if (policy.format === "file") return [flat];
     if (policy.format === "directory") return [nested];
-    const srcPages = path.join(distRoot, "..", "src", "pages");
-    const flatEvidence = PAGE_EXTENSIONS.some((extension) =>
-      fs.existsSync(path.join(srcPages, `${stem}.${extension}`)),
-    );
-    const nestedEvidence = PAGE_EXTENSIONS.some((extension) =>
-      fs.existsSync(path.join(srcPages, stem, `index.${extension}`)),
-    );
-    if (flatEvidence && !nestedEvidence) return [flat];
-    if (nestedEvidence && !flatEvidence) return [nested];
+    const bindingSource = pageMapSourceFor(distRoot, stem);
+    const sourceShape =
+      bindingSource !== null
+        ? bindingSource
+        : literalSourceShape(distRoot, stem);
+    if (sourceShape === "flat") return [flat];
+    if (sourceShape === "nested") return [nested];
     return [flat, nested];
   }
   if (flatExists) return [flat];
