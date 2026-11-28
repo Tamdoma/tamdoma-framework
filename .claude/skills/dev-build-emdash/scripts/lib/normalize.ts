@@ -1,17 +1,12 @@
 /**
  * Compare normalizer, narrow by design (verification 1a).
- * Only these six rules, nothing else:
+ * Only these five rules, nothing else:
  * 1 local and static origins swap to one placeholder
  * 2 mapped media URLs via caller map
  * 3 JSON-LD key order via parse and sorted re-serialize
  * 4 collapsible whitespace outside pre, code, script, style, textarea
- * 5 documented dev-only nodes (vite scripts, astro dev queries,
- * node_modules scripts, CSS-via-script, data-dev-only, dev-only comments)
- * 6 asset hashes via caller map where assets were verified equal
+ * 5 asset hashes via caller map where assets were verified equal
  * Tags, attributes, tag case and all other bytes are preserved exactly.
- * ponytail: data-dev-only container removal uses a non-greedy match, so a
- * nested same-tag element inside a dev-only block can leave a stray close
- * tag. Upgrade path is a real parser pass if fixtures ever nest same tags.
  */
 
 export const NORMALIZED_ORIGIN = "https://normalized.test";
@@ -79,33 +74,6 @@ export function normalizeJsonLd(html: string): string {
   });
 }
 
-export function stripDevNodes(html: string): string {
-  let out = html;
-  out = out.replace(/<script\b[^>]*\bsrc\s*=\s*["'][^"']*(?:\/@vite\/|\/@id\/|__vite)[^"']*["'][^>]*\/\s*>/gi, "");
-  out = out.replace(/<script\b[^>]*\bsrc\s*=\s*["'][^"']*(?:\/@vite\/|\/@id\/|__vite)[^"']*["'][^>]*>\s*<\/script\s*>/gi, "");
-  // U6r dev-only: astro dev query (?astro&type=) observed as
-  // .../admin.astro?astro&type=style&index=0&lang.css and
-  // .../BaseLayout.astro?astro&type=script&index=0&lang.ts in the live
-  // render; production bundles carry no such query.
-  out = out.replace(/<script\b[^>]*\bsrc\s*=\s*["'][^"']*\?astro&type=[^"']*["'][^>]*\/\s*>/gi, "");
-  out = out.replace(/<script\b[^>]*\bsrc\s*=\s*["'][^"']*\?astro&type=[^"']*["'][^>]*>\s*<\/script\s*>/gi, "");
-  // U6r dev-only: vite dev serves node_modules directly, observed as
-  // /node_modules/@emdash-cms/admin/dist/styles.css?url and
-  // /node_modules/emdash/src/astro/routes/admin.astro?astro&type=style...;
-  // production bundles never serve /node_modules/.
-  out = out.replace(/<script\b[^>]*\bsrc\s*=\s*["'][^"']*\/node_modules\/[^"']*["'][^>]*\/\s*>/gi, "");
-  out = out.replace(/<script\b[^>]*\bsrc\s*=\s*["'][^"']*\/node_modules\/[^"']*["'][^>]*>\s*<\/script\s*>/gi, "");
-  // U6r dev-only: vite dev injects CSS via <script>, observed as
-  // <script type="module" src="/src/styles/app.css"></script>; real
-  // stylesheets use <link>, never <script>.
-  out = out.replace(/<script\b[^>]*\bsrc\s*=\s*["'][^"']*\.css["'][^>]*\/\s*>/gi, "");
-  out = out.replace(/<script\b[^>]*\bsrc\s*=\s*["'][^"']*\.css["'][^>]*>\s*<\/script\s*>/gi, "");
-  out = out.replace(/<([a-z][a-z0-9-]*)\b[^>]*\bdata-dev-only\b[^>]*\/\s*>/gi, "");
-  out = out.replace(/<([a-z][a-z0-9-]*)\b[^>]*\bdata-dev-only\b[^>]*>[\s\S]*?<\/\1\s*>/gi, "");
-  out = out.replace(/<!--[\s\S]*?dev-only[\s\S]*?-->/gi, "");
-  return out;
-}
-
 export function collapseWhitespace(html: string): string {
   const preserved = /(<(?:pre|code|script|style|textarea)\b[^>]*>[\s\S]*?<\/(?:pre|code|script|style|textarea)\s*>)/gi;
   const parts = html.split(preserved);
@@ -147,7 +115,6 @@ export function normalizeHtml(html: string, options?: NormalizeOptions): string 
   out = applyReplacements(out, options === undefined ? undefined : options.mediaMap);
   out = applyReplacements(out, options === undefined ? undefined : options.assetMap);
   out = normalizeJsonLd(out);
-  out = stripDevNodes(out);
   out = collapseWhitespace(out);
   return out;
 }

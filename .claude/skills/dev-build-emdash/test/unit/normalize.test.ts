@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { collapseWhitespace, normalizeHtml, normalizeJsonLd, stripDevNodes, swapOrigins } from "../../scripts/lib/normalize";
+import { collapseWhitespace, normalizeHtml, normalizeJsonLd, swapOrigins } from "../../scripts/lib/normalize";
 
 test("origin swap equalizes same path on different origins", function (): void {
   const a = normalizeHtml('<a href="http://127.0.0.1:3000/about">x</a>', { origins: ["http://127.0.0.1:3000", "https://static.test"] });
@@ -51,57 +51,6 @@ test("whitespace must not hide differences inside pre and code", function (): vo
   const c = collapseWhitespace("<p>hello world</p>");
   const d = collapseWhitespace("<p>helloworld</p>");
   expect(c === d).toBe(false);
-});
-
-test("dev-only vite script is stripped", function (): void {
-  const withDev = stripDevNodes('<script src="/@vite/client"></script><p>hi</p>');
-  const without = stripDevNodes("<p>hi</p>");
-  expect(withDev).toBe(without);
-  const marked = stripDevNodes('<div data-dev-only="1">dev</div><p>hi</p>');
-  expect(marked).toBe("<p>hi</p>");
-});
-
-test("dev stripping must not hide a real script", function (): void {
-  const a = stripDevNodes('<script src="/app.js"></script><p>hi</p>');
-  const b = stripDevNodes("<p>hi</p>");
-  expect(a === b).toBe(false);
-});
-
-test("dev-only astro query script is stripped", function (): void {
-  const withDev = stripDevNodes('<script type="module" src="/node_modules/emdash/src/astro/routes/admin.astro?astro&type=style&index=0&lang.css"></script><p>hi</p>');
-  expect(withDev).toBe("<p>hi</p>");
-  const layout = stripDevNodes('<script type="module" src="/proj/src/layouts/BaseLayout.astro?astro&type=script&index=0&lang.ts"></script><p>hi</p>');
-  expect(layout).toBe("<p>hi</p>");
-});
-
-test("astro query stripping must not hide a real query script", function (): void {
-  const a = stripDevNodes('<script src="/app.js?version=1"></script><p>hi</p>');
-  const b = stripDevNodes("<p>hi</p>");
-  expect(a === b).toBe(false);
-  const c = stripDevNodes('<script src="/astro-guide.js"></script><p>hi</p>');
-  expect(c === b).toBe(false);
-});
-
-test("dev-only node_modules script is stripped", function (): void {
-  const withDev = stripDevNodes('<script type="module" src="/node_modules/@emdash-cms/admin/dist/styles.css?url"></script><p>hi</p>');
-  expect(withDev).toBe("<p>hi</p>");
-});
-
-test("node_modules stripping must not hide a real modules script", function (): void {
-  const a = stripDevNodes('<script src="/modules/app.js"></script><p>hi</p>');
-  const b = stripDevNodes("<p>hi</p>");
-  expect(a === b).toBe(false);
-});
-
-test("dev-only CSS-via-script is stripped", function (): void {
-  const withDev = stripDevNodes('<script type="module" src="/src/styles/app.css"></script><p>hi</p>');
-  expect(withDev).toBe("<p>hi</p>");
-});
-
-test("CSS-via-script stripping must not hide a real stylesheet link", function (): void {
-  const a = stripDevNodes('<link rel="stylesheet" href="/src/styles/app.css"><p>hi</p>');
-  const b = stripDevNodes("<p>hi</p>");
-  expect(a === b).toBe(false);
 });
 
 test("asset map equalizes verified hashes", function (): void {

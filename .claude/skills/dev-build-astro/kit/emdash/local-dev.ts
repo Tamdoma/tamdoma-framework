@@ -113,6 +113,15 @@ function accepts(port: number): Promise<boolean> {
   });
 }
 
+async function answersHttp(port: number): Promise<boolean> {
+  try {
+    await fetch(`http://127.0.0.1:${port}/`, { signal: AbortSignal.timeout(5000) });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Writes .emdash/wrangler.local.jsonc, then spawns "astro dev --force" bound to
  * 127.0.0.1:<port> in its own process group with ASTRO_DEV_BACKGROUND=1 (so
@@ -193,6 +202,119 @@ export async function startLocalEmDash(input: {
             }
             await rm(configPath, { force: true });
           },
+        };
+      }
+      await sleep(200);
+    }
+  } catch (error: unknown) {
+    await stopChild();
+    throw error;
+  }
+  const exitCode: number | null = proc.exitCode;
+  await stopChild();
+  const reason: string = exitCode === null ? `reached its ${deadlineMs} ms deadline` : `exited ${exitCode}`;
+  throw new Error(`${command.join(" ")} ${reason} in ${projectPath} before ${origin} listened; see ${logPath}`);
+}
+
+/**
+ * Production-build twin of startLocalEmDash (production-compare D1). Writes
+ * .emdash/wrangler.local.jsonc for the origin, runs "bunx astro build" with
+ * cwd the project and SITE plus EMDASH_LOCAL_WRANGLER_CONFIG in the build
+ * env so the kit emits a local-binding dist/server/wrangler.json, then
+ * spawns "bunx wrangler dev -c dist/server/wrangler.json --local" in its own
+ * process group bound to 127.0.0.1:<port> with build output plus wrangler
+ * output in .emdash/wrangler-dev.log and state persisted under
+ * <project>/.wrangler/state (the same d1/kv/r2 state fill-local seeds).
+ * Resolves once 127.0.0.1:<port> accepts a connection and answers any HTTP
+ * status. If the build exits non-zero or the deadline passes, kills the
+ * process group, removes the config file and throws naming the command,
+ * project path, origin, exit code or deadline, and the log path. stop()
+ * kills the process group and removes the config file.
+ */
+export async function startProductionEmDash(input: {
+  projectPath: string;
+  port: number;
+  localId: string;
+  host?: string;
+  deadlineMs?: number;
+}): Promise<LocalEmDash> {
+  const { projectPath, port, localId, host = "127.0.0.1", deadlineMs = LOCAL_EMDASH_START_DEADLINE_MS } = input;
+  const origin = `http://${host}:${port}`;
+  const emdashDir = join(projectPath, ".emdash");
+  const configPath = join(emdashDir, "wrangler.local.jsonc");
+  const logPath: string = join(emdashDir, "wrangler-dev.log");
+  await mkdir(emdashDir, { recursive: true });
+  await Bun.write(
+    configPath,
+    JSON.stringify(renderLocalWranglerConfig({ localId, port, host }), null, 2) + "\n",
+  );
+  const buildCommand = ["bunx", "astro", "build"];
+  const build = Bun.spawnSync(buildCommand, {
+    cwd: projectPath,
+    env: {
+      ...process.env,
+      SITE: origin,
+      EMDASH_LOCAL_WRANGLER_CONFIG: configPath,
+    },
+    stdin: "ignore",
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  await Bun.write(logPath, Buffer.concat([build.stdout, build.stderr]));
+  if (!build.success) {
+    await rm(configPath, { force: true });
+    throw new Error(
+      `${buildCommand.join(" ")} exited ${build.exitCode} in ${projectPath} for ${origin}; see ${logPath}`,
+    );
+  }
+  const command = [
+    "bunx",
+    "wrangler",
+    "dev",
+    "-c",
+    "dist/server/wrangler.json",
+    "--local",
+    "--ip",
+    "127.0.0.1",
+    "--port",
+    String(port),
+    "--persist-to",
+    join(projectPath, ".wrangler", "state"),
+    "--inspector-port",
+    "0",
+  ];
+  const logFd = openSync(logPath, "a");
+  let proc: Bun.Subprocess;
+  try {
+    proc = Bun.spawn(command, {
+      cwd: projectPath,
+      stdin: "ignore",
+      stdout: logFd,
+      stderr: logFd,
+      detached: true,
+    });
+  } finally {
+    closeSync(logFd);
+  }
+  proc.unref();
+  const stopChild = async (): Promise<void> => {
+    try {
+      process.kill(-proc.pid, "SIGKILL");
+    } catch (error: unknown) {
+      if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error;
+    }
+    await proc.exited;
+    // The launcher can exit before its descendants, and zombies still have a PGID.
+    while (hasLiveGroupMembers(proc.pid)) await sleep(20);
+    await rm(configPath, { force: true });
+  };
+  const deadline = Date.now() + deadlineMs;
+  try {
+    while (proc.exitCode === null && Date.now() < deadline) {
+      if (await accepts(port) && await answersHttp(port)) {
+        return {
+          origin,
+          stop: stopChild,
         };
       }
       await sleep(200);

@@ -1,7 +1,10 @@
 /**
  * Page capture and comparison for the EmDash crawl (verification 1a).
  * capturePage fetches one page plus sha1, size and delivery status of each
- * img it references. A src that resolves to the page's own /_image route is a
+ * img it references, the page's CSS (every linked stylesheet's text plus
+ * inline style bodies, failures recorded by href), and the SHA-256 of each
+ * fetched module script's banner-stripped body keyed by its src attribute.
+ * A src that resolves to the page's own /_image route is a
  * transform: its href names the original under /_emdash/api/media/file/, and
  * that original's bytes supply the sha1 so the rendition compares against the
  * approved original. A served src whose ok bytes sharp cannot decode as an
@@ -10,11 +13,18 @@
  * status, title, meta description, canonical, robots, JSON-LD, heading
  * order, ordered section text, section structure and classes, image sha1,
  * alt, dimensions, crop via style, per-image size budget, links,
- * navigation, forms, scripts by source, and bidirectional prose check.
+ * navigation, forms, scripts (module src scripts key by the captured
+ * content hash, other src scripts by raw src, inline bodies exact after the
+ * adapter banner strip), the static-to-EmDash css class check, and
+ * bidirectional prose check.
  * Every issue names route and aspect. Prose only on EmDash is
  * TEXT_NOT_ON_STATIC, all other diffs are COMPARE_MISMATCH.
  * Images are matched by order. Only img src is fetched, not srcset,
  * picture source, or data URLs.
+ * ponytail: the css "class is defined" scan is a regex over unescaped CSS
+ * text bounded by a name-terminator lookahead, so it cannot tell a decimal
+ * class name (.w-1\.5 unescapes to .w-1.5) apart from a class chain. Upgrade
+ * path is a real CSS parser pass if a fixture ever uses escaped dots.
  */
 
 import { parse, type HTMLElement } from "node-html-parser";
@@ -24,6 +34,7 @@ import { normalizeHtml } from "./normalize";
 
 export const IMAGE_SIZE_BUDGET = 20 * 1024 * 1024;
 
+const ADAPTER_BANNER = "globalThis.process??={},globalThis.process.env??={};";
 const TRANSFORM_PATHNAME = "/_image";
 const MEDIA_FILE_PREFIX = "/_emdash/api/media/file/";
 
@@ -48,6 +59,8 @@ export interface CapturedPage {
   status: number;
   html: string;
   images: CapturedImage[];
+  css?: { text: string; failed: string[] };
+  moduleChunks?: Record<string, string>;
 }
 
 export interface CompareIssue {
@@ -64,6 +77,14 @@ export interface CompareOptions {
 
 function sha1Hex(bytes: ArrayBuffer): string {
   return createHash("sha1").update(Buffer.from(bytes)).digest("hex");
+}
+
+function sha256Hex(text: string): string {
+  return createHash("sha256").update(text, "utf8").digest("hex");
+}
+
+function stripAdapterBanner(body: string): string {
+  return body.startsWith(ADAPTER_BANNER) ? body.slice(ADAPTER_BANNER.length) : body;
 }
 
 async function fetchImageBytes(href: string): Promise<ArrayBuffer | null> {
@@ -178,7 +199,55 @@ export async function capturePage(url: URL): Promise<CapturedPage> {
     }
     images.push({ src: src, alt: alt, width: width, height: height, style: style, sha1: sha1, size: size, original: original, fetchFailed: fetchFailed, deliveryFailed: deliveryFailed });
   }
-  return { route: route, url: href, status: status, html: html, images: images };
+  const cssParts: string[] = [];
+  const cssFailed: string[] = [];
+  for (const node of root.querySelectorAll("link")) {
+    const rel = attr(node, "rel");
+    if (rel === null || rel.toLowerCase() !== "stylesheet") continue;
+    const linkHref = attr(node, "href");
+    if (linkHref === null) continue;
+    let cssUrl: URL | null = null;
+    try {
+      cssUrl = new URL(linkHref, href);
+    } catch {
+      cssUrl = null;
+    }
+    const cssBytes = cssUrl === null ? null : await fetchImageBytes(cssUrl.href);
+    if (cssBytes === null) {
+      cssFailed.push(linkHref);
+    } else {
+      cssParts.push(Buffer.from(cssBytes).toString("utf8"));
+    }
+  }
+  for (const node of root.querySelectorAll("style")) {
+    cssParts.push(node.innerHTML);
+  }
+  const moduleChunks: Record<string, string> = {};
+  for (const node of root.querySelectorAll("script")) {
+    const scriptType = attr(node, "type");
+    if (scriptType === null || scriptType.toLowerCase() !== "module") continue;
+    const src = attr(node, "src");
+    if (src === null) continue;
+    let chunkUrl: URL | null = null;
+    try {
+      chunkUrl = new URL(src, href);
+    } catch {
+      chunkUrl = null;
+    }
+    if (chunkUrl === null) continue;
+    const chunkBytes = await fetchImageBytes(chunkUrl.href);
+    if (chunkBytes === null) continue;
+    moduleChunks[src] = sha256Hex(stripAdapterBanner(Buffer.from(chunkBytes).toString("utf8")));
+  }
+  return {
+    route: route,
+    url: href,
+    status: status,
+    html: html,
+    images: images,
+    css: { text: cssParts.join("\n"), failed: cssFailed },
+    moduleChunks: moduleChunks,
+  };
 }
 
 function issue(route: string, aspect: string, code: CompareCode, detail: string): CompareIssue {
@@ -284,7 +353,8 @@ function formSignatures(root: HTMLElement): string[] {
   });
 }
 
-function scriptSources(root: HTMLElement): string[] {
+function scriptSources(root: HTMLElement, moduleChunks: Record<string, string> | undefined): string[] {
+  const chunks = moduleChunks === undefined ? {} : moduleChunks;
   const out: string[] = [];
   for (const node of root.querySelectorAll("script")) {
     const nodeType = attr(node, "type");
@@ -293,20 +363,55 @@ function scriptSources(root: HTMLElement): string[] {
     if (nodeType !== null && nodeType.toLowerCase() === "application/ld+json") continue;
     const src = attr(node, "src");
     if (src !== null) {
-      out.push("src:" + src);
+      const isModule = nodeType !== null && nodeType.toLowerCase() === "module";
+      const chunkHash = chunks[src];
+      out.push(isModule && chunkHash !== undefined ? "chunk:" + chunkHash : "src:" + src);
     } else {
-      const body = node.innerHTML.trim();
+      const body = stripAdapterBanner(node.innerHTML.trim());
       if (body.length === 0) continue;
-      const type = attr(node, "type");
-      if (type !== null && type.toLowerCase() === "module") {
-        let markers = 0;
-        if (body.indexOf("data-motion-armed") !== -1) markers++;
-        if (body.indexOf("motion-visible") !== -1) markers++;
-        if (body.indexOf("prefers-reduced-motion") !== -1) markers++;
-        if (markers >= 2) continue;
-      }
       out.push("inline:" + collapsedText(body));
     }
+  }
+  return out;
+}
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function unescapeCss(css: string): string {
+  return css.replace(/\\(.)/g, "$1");
+}
+
+function classDefinedInCss(css: string, className: string): boolean {
+  const selector = new RegExp("\\." + escapeRegExp(className) + "(?![\\w/\\-\\]])");
+  return selector.test(unescapeCss(css));
+}
+
+function htmlClasses(root: HTMLElement): string[] {
+  const classes = new Set<string>();
+  for (const node of root.querySelectorAll("*")) {
+    const cls = attr(node, "class");
+    if (cls === null) continue;
+    for (const name of cls.split(/\s+/)) {
+      if (name.length > 0) classes.add(name);
+    }
+  }
+  return [...classes].sort();
+}
+
+// One-directional: a class the static page's HTML uses and the static CSS
+// defines must be defined in the CSS the EmDash page serves. Classes the
+// static CSS never defines are skipped, so EmDash-only layout utilities and
+// dynamic classes can never false-positive.
+function compareCss(route: string, staticRoot: HTMLElement, approved: CapturedPage, emdash: CapturedPage): CompareIssue[] {
+  const staticCss = approved.css === undefined ? "" : approved.css.text;
+  const emdashCss = emdash.css === undefined ? "" : emdash.css.text;
+  const out: CompareIssue[] = [];
+  for (const className of htmlClasses(staticRoot)) {
+    if (!classDefinedInCss(staticCss, className)) continue;
+    if (classDefinedInCss(emdashCss, className)) continue;
+    out.push(issue(route, "css", "COMPARE_MISMATCH", "class " + JSON.stringify(className) + " is defined in the static CSS but missing from the EmDash CSS"));
   }
   return out;
 }
@@ -436,9 +541,11 @@ export function comparePages(emdash: CapturedPage, approved: CapturedPage, optio
     out.push(issue(route, "forms", "COMPARE_MISMATCH", "forms differ"));
   }
 
-  if (!equalLists(scriptSources(eRoot), scriptSources(aRoot))) {
-    out.push(issue(route, "scripts", "COMPARE_MISMATCH", "scripts differ: " + JSON.stringify(scriptSources(eRoot)) + " != " + JSON.stringify(scriptSources(aRoot))));
+  if (!equalLists(scriptSources(eRoot, emdash.moduleChunks), scriptSources(aRoot, approved.moduleChunks))) {
+    out.push(issue(route, "scripts", "COMPARE_MISMATCH", "scripts differ: " + JSON.stringify(scriptSources(eRoot, emdash.moduleChunks)) + " != " + JSON.stringify(scriptSources(aRoot, approved.moduleChunks))));
   }
+
+  out.push.apply(out, compareCss(route, aRoot, approved, emdash));
 
   const eProse = proseBlocks(eRoot);
   const aProse = proseBlocks(aRoot);
