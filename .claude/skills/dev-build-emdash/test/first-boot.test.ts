@@ -1154,6 +1154,8 @@ test("acceptance surfaces a failed media delete instead of treating it as comple
   expect(outcome.error).not.toBeNull();
   const err: Error = outcome.error as Error;
   expect(err.message.includes("media")).toBe(true);
+  expect(record.mediaDeletes).toEqual(["acc-media-1", "acc-media-1"]);
+  expect(undoRecordOf(err)).toContain("media-upload");
 }, 60000);
 test("acceptance CLI reports the undo failure beside the original error with redaction", async () => {
   const probeToken: string = "cli-undo-probe-41cf";
