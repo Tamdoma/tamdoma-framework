@@ -7,6 +7,7 @@ import type {
   P1Result,
   ReviewFinding,
   SiteReview,
+  VarietyCarry,
 } from "../../_shared/libraries/satellite-review-records";
 import { measuredStateFailures } from "../../_shared/libraries/measured-state-failures";
 import {
@@ -488,7 +489,7 @@ test("writeVarietyFindings refuses a worker payload judged on a capture that mov
 // the last one. Duplicates at a carried position stay harmless: the merge
 // replaces them with the carried verdict.
 test("writeVarietyFindings refuses duplicate verdicts at a judged position but replaces them at a carried one", async () => {
-  const { writeVarietyCarry, writeVarietyFindings } = await varietyRecords();
+  const { parseVarietyFindings, writeVarietyCarry, writeVarietyFindings } = await varietyRecords();
   const root = mkdtempSync(join(tmpdir(), "variety-duplicate-write-"));
   try {
     const judged = VARIETY_FINDINGS.pairs[0];
@@ -498,23 +499,36 @@ test("writeVarietyFindings refuses duplicate verdicts at a judged position but r
       same_design: false,
       reasons: { composition: "contradiction", type: "contradiction", colour: "contradiction", imagery: "contradiction" },
     };
-    const workerInput = {
+    const workerInput = parseVarietyFindings({
       ...VARIETY_FINDINGS,
       pairs: [...VARIETY_FINDINGS.pairs, reversedDuplicate],
-    };
-    await expect(writeVarietyFindings(root, workerInput as never)).rejects.toThrow(/duplicate/i);
+    });
+    await expect(writeVarietyFindings(root, workerInput)).rejects.toThrow(/duplicate/i);
+
+    const chromePositions: VarietyCarry["judge"] = [
+      { sites: ["site-1", "site-2"], state: "desktop-chrome" },
+      { sites: ["site-1", "site-2"], state: "phone-menu-open" },
+    ];
+    await writeVarietyCarry(root, {
+      _schema_version: "1.0.0",
+      carried: [workerInput.pairs[1]],
+      judge: [
+        { sites: ["site-1", "site-2"], state: "default", page_kind: "home" },
+        chromePositions[1],
+      ],
+      design_keys: {},
+    });
+    await expect(writeVarietyFindings(root, workerInput)).rejects.toMatchObject({ code: "VARIETY_WRITE_DUPLICATE" });
+
     // With the position carried, the same duplicate input writes: the
     // carried verdict replaces every worker entry at its position.
     await writeVarietyCarry(root, {
       _schema_version: "1.0.0",
-      carried: [judged as never],
-      judge: [
-        { sites: ["site-1", "site-2"], state: "desktop-chrome" },
-        { sites: ["site-1", "site-2"], state: "phone-menu-open" },
-      ] as never,
+      carried: [workerInput.pairs[0]],
+      judge: chromePositions,
       design_keys: {},
     });
-    await writeVarietyFindings(root, workerInput as never);
+    await writeVarietyFindings(root, workerInput);
     const written = JSON.parse(readFileSync(join(root, "08-review", "variety-findings.json"), "utf8"));
     const positions = written.pairs.filter(
       (pair: { state: string }) => pair.state === "default",
