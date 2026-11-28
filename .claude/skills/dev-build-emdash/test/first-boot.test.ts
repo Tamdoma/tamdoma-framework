@@ -570,7 +570,7 @@ test("check 5 carries a schema-declared eventDate through the verbatim clone", a
   const root: string = writeProject({ homeEventDate: true });
   const base = "https://first-boot.invalid";
   const stub = makeStub(base, { homeEventDate: true });
-  const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl }));
+  const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl, ...firstBootClientArgs(root) }));
   expect(result.ok).toBe(true);
   let fieldsTemp: TempRec | null = null;
   for (const t of Object.values(stub.state.temps)) {
