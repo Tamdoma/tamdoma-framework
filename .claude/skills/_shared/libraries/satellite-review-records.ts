@@ -1295,6 +1295,18 @@ export function parseVarietyFindings(raw: unknown): VarietyFindings {
     }
     captureManifestHashes[siteId] = hash;
   }
+  // The written hashes bind the judgments to the capture they were made on.
+  // Every listed site owes one; an omission is not a stale binding to
+  // compare, it is a missing one, and the refusal names the field so the
+  // worker can correct its record instead of crashing downstream.
+  for (const site of sites) {
+    if (!(site in captureManifestHashes)) {
+      varietyInvalid(
+        `capture_manifest_hashes.${site}`,
+        "missing: every listed site owes its capture manifest hash",
+      );
+    }
+  }
   const pairsValue = raw.pairs;
   if (!Array.isArray(pairsValue)) varietyInvalid("pairs", "expected array");
   const pairs = pairsValue.map(
