@@ -1,0 +1,8 @@
+{
+  "name": "empty-rest-segment",
+  "routes": ["/docs/products/details"],
+  "expect_exit": 0,
+  "expect_findings": [],
+  "expect_empty_stderr": true,
+  "why": "review F16: Astro rest segments can match zero segments - [...parts] empty before the required details segment still emits the route - so the complete flat emission passes beside the incomplete unlisted nested copy"
+}

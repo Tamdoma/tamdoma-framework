@@ -1,0 +1,8 @@
+{
+  "name": "mixed-param-segment",
+  "routes": ["/docs/products/item-north"],
+  "expect_exit": 0,
+  "expect_findings": [],
+  "expect_empty_stderr": true,
+  "why": "review F16: Astro segments mix literal and parameter text - item-[id].astro emits item-north - so the complete flat emission passes beside the incomplete unlisted nested copy"
+}

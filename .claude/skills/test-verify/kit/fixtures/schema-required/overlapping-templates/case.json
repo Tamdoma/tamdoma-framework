@@ -1,0 +1,8 @@
+{
+  "name": "overlapping-templates",
+  "routes": ["/docs/products/north"],
+  "expect_exit": 0,
+  "expect_findings": [],
+  "expect_empty_stderr": true,
+  "why": "review F14: overlapping dynamic patterns resolve by Astro's route priority - the non-spread template outranks the root rest template - so the winner's nested shape selects the complete emission beside the incomplete unlisted flat copy"
+}
