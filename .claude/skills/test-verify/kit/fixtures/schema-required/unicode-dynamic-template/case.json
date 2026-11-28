@@ -1,0 +1,8 @@
+{
+  "name": "unicode-dynamic-template",
+  "routes": ["/docs/caf%C3%A9/north"],
+  "expect_exit": 0,
+  "expect_findings": [],
+  "expect_empty_stderr": true,
+  "why": "review F17: the encoded canonical input must match its Unicode template - Astro decodes pathnames before matching - so the complete flat emission of café/[id].astro passes beside the incomplete unlisted nested copy"
+}
