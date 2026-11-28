@@ -234,6 +234,161 @@ describe("rank-pagespeed banding", () => {
   });
 });
 
+describe("rank-pagespeed lcp sample spread", () => {
+  // A lab sample slot in pagespeed-samples.json shape: attempts carry measured
+  // slots, spread carries the counted low/high per metric. Synthetic data,
+  // never derived from the implementation under test.
+  const labSampleSlot = (
+    attempts: Array<{ lcp: number; counted?: boolean; opportunities?: unknown[] }>,
+  ): Record<string, unknown> => {
+    const countedLcps = attempts.filter((a) => a.counted ?? true).map((a) => a.lcp);
+    return {
+      open: false,
+      attempts: attempts.map((a) => ({
+        slot: {
+          status: "measured",
+          score: 0.5,
+          metrics: {
+            "largest-contentful-paint": { value: a.lcp, unit: "millisecond" },
+            "cumulative-layout-shift": { value: 0.05, unit: "unitless" },
+            "total-blocking-time": { value: 100, unit: "millisecond" },
+            "first-contentful-paint": { value: 600, unit: "millisecond" },
+            "speed-index": { value: 1200, unit: "millisecond" },
+          },
+          opportunities: a.opportunities ?? [],
+          run_warnings: [],
+          lighthouse_version: "13.5.0",
+        },
+        fetch_time: null,
+        counted: a.counted ?? true,
+      })),
+      spread: {
+        "largest-contentful-paint": { low: Math.min(...countedLcps), high: Math.max(...countedLcps) },
+      },
+    };
+  };
+
+  const seedRunWithSamples = (dir: string, pagespeed: unknown, samples: unknown): string => {
+    const runDir = seedRun(dir, pagespeed);
+    writeFileSync(join(runDir, "pagespeed-samples.json"), JSON.stringify(samples, null, 2), "utf8");
+    return runDir;
+  };
+
+  test("a two-band LCP spread carries low, high, their bands and the highest-LCP counted sample's opportunities", () => {
+    tmp = mkdtempSync(join(tmpdir(), "rank-ps-spread-"));
+    const medianOpportunities = [
+      { id: "render-blocking-insight", savings_ms: 900 },
+      { id: "cache-insight", savings_ms: 300, urls: ["https://www.googletagmanager.com/gtm.js"] },
+    ];
+    const slowestOpportunities = [
+      { id: "render-blocking-insight", savings_ms: 1500 },
+      {
+        id: "cache-insight",
+        savings_ms: 1050,
+        urls: ["https://www.googletagmanager.com/gtm.js", "https://connect.facebook.net/en_US/fbevents.js"],
+      },
+    ];
+    const file = minimalFile({
+      labMobile: {
+        ...labMeasured({ "largest-contentful-paint": { value: 4200, unit: "millisecond" } }),
+        opportunities: medianOpportunities,
+      },
+    });
+    // Counted LCPs 2400/4200/4800: low good, high poor, two different bands.
+    // The 9000 ms attempt is uncounted (a duplicate-fetchTime extra in a real
+    // run) and must never feed the slowest pick; its opportunities carry a
+    // marker id no correct implementation copies.
+    const runDir = seedRunWithSamples(tmp, file, {
+      lab: {
+        "https://example.com/": {
+          mobile: labSampleSlot([
+            { lcp: 2400, opportunities: medianOpportunities },
+            { lcp: 4200, opportunities: medianOpportunities },
+            { lcp: 4800, opportunities: slowestOpportunities },
+            {
+              lcp: 9000,
+              counted: false,
+              opportunities: [{ id: "uses-mobile-snapshot", savings_ms: 5000, urls: ["https://example.com/never-carried.js"] }],
+            },
+          ]),
+        },
+      },
+    });
+    const { status, stderr } = runScript(runDir);
+    expect(stderr).toBe("");
+    expect(status).toBe(0);
+    const ranked = readRanked(runDir) as { urls: { lab: { mobile: Record<string, unknown>; desktop: Record<string, unknown> } }[] };
+    const mobile = ranked.urls[0]!.lab.mobile;
+    expect(mobile["lcp_spread"]).toEqual({ low: 2400, low_band: "good", high: 4800, high_band: "poor" });
+    expect(mobile["slowest_sample_opportunities"]).toEqual(slowestOpportunities);
+    // The slot's own (median) opportunities are untouched, and the slot's
+    // desktop lab slot without any samples entry gains nothing.
+    expect(mobile["opportunities"]).toEqual(medianOpportunities);
+    expect(ranked.urls[0]!.lab.desktop["lcp_spread"]).toBeUndefined();
+    expect(ranked.urls[0]!.lab.desktop["slowest_sample_opportunities"]).toBeUndefined();
+    rmSync(tmp, { recursive: true, force: true });
+  });
+
+  test("a one-band LCP spread carries low, high and their shared band with no slow-sample opportunities", () => {
+    tmp = mkdtempSync(join(tmpdir(), "rank-ps-spread-"));
+    // Url-less opportunities stand in for samples collected before the collect
+    // urls field existed: ranking must not depend on the new collect field.
+    const oldShapeOpportunities = [{ id: "render-blocking-insight", savings_ms: 400 }];
+    const file = minimalFile({
+      labMobile: {
+        ...labMeasured({ "largest-contentful-paint": { value: 1600, unit: "millisecond" } }),
+        opportunities: oldShapeOpportunities,
+      },
+    });
+    const runDir = seedRunWithSamples(tmp, file, {
+      lab: {
+        "https://example.com/": {
+          mobile: labSampleSlot([
+            { lcp: 1100, opportunities: oldShapeOpportunities },
+            { lcp: 1600, opportunities: oldShapeOpportunities },
+            { lcp: 2300, opportunities: oldShapeOpportunities },
+          ]),
+        },
+      },
+    });
+    const { status, stderr } = runScript(runDir);
+    expect(stderr).toBe("");
+    expect(status).toBe(0);
+    const ranked = readRanked(runDir) as { urls: { lab: { mobile: Record<string, unknown> } }[] };
+    const mobile = ranked.urls[0]!.lab.mobile;
+    expect(mobile["lcp_spread"]).toEqual({ low: 1100, low_band: "good", high: 2300, high_band: "good" });
+    expect(mobile["slowest_sample_opportunities"]).toBeUndefined();
+    rmSync(tmp, { recursive: true, force: true });
+  });
+
+  test("a run folder without pagespeed-samples.json ranks unchanged with no lcp_spread fields", () => {
+    tmp = mkdtempSync(join(tmpdir(), "rank-ps-nosamples-"));
+    const runDir = join(tmp, "recorded");
+    spawnSync("cp", ["-r", RECORDED_RUN, runDir]);
+    expect(existsSync(join(runDir, "pagespeed-samples.json"))).toBe(false);
+    const { status, stderr } = runScript(runDir);
+    expect(stderr).toBe("");
+    expect(status).toBe(0);
+    const ranked = readRanked(runDir) as {
+      urls: { lab: Record<string, Record<string, unknown>>; field: Record<string, Record<string, unknown>> }[];
+    };
+    let measuredSlots = 0;
+    for (const entry of ranked.urls) {
+      for (const slots of [entry.lab, entry.field]) {
+        for (const slot of Object.values(slots)) {
+          expect(slot["lcp_spread"]).toBeUndefined();
+          expect(slot["slowest_sample_opportunities"]).toBeUndefined();
+          if (slot["status"] === "measured") measuredSlots += 1;
+        }
+      }
+    }
+    // The fixture's measured slots really ranked: absence of the new fields is
+    // not a side effect of an empty run.
+    expect(measuredSlots).toBeGreaterThan(0);
+    rmSync(tmp, { recursive: true, force: true });
+  });
+});
+
 describe("rank-pagespeed file mechanics", () => {
   test("passes through every collected field untouched and stamps rules", () => {
     tmp = mkdtempSync(join(tmpdir(), "rank-ps-"));

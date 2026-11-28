@@ -909,6 +909,47 @@ describe("ingest-spider-findings CLI", () => {
     expect(origin?.evidence.value).toBe(0.05);
   });
 
+  test("pagespeed finding evidence carries lcp_spread and slowest_sample_opportunities verbatim", () => {
+    const crawl = copyBundle(EDGES);
+    const lcpSpread = { low: 2400, low_band: "good", high: 4800, high_band: "poor" };
+    const slowestOpportunities = [
+      { id: "render-blocking-insight", savings_ms: 1500 },
+      {
+        id: "cache-insight",
+        savings_ms: 1050,
+        urls: ["https://www.googletagmanager.com/gtm.js", "https://connect.facebook.net/en_US/fbevents.js"],
+      },
+    ];
+    writeFileSync(join(crawl, "pagespeed-ranked.json"), JSON.stringify({
+      urls: [{
+        url: "https://triage-edges.ref.test/",
+        lab: {
+          mobile: {
+            status: "measured",
+            score: 0.31,
+            metrics: { "largest-contentful-paint": { value: 4200, unit: "millisecond", band: "poor", source: "lab" } },
+            opportunities: [{ id: "cache-insight", savings_ms: 300, urls: ["https://www.googletagmanager.com/gtm.js"] }],
+            run_warnings: [],
+            lighthouse_version: "13.5.0",
+            lcp_spread: lcpSpread,
+            slowest_sample_opportunities: slowestOpportunities,
+          },
+        },
+        field: { PHONE: { status: "no_data" } },
+      }],
+      origin_field: {},
+    }, null, 2));
+    const findingsPath = join(tempRoot(), "findings.json");
+    const run = runIngest(join(crawl, "manifest.json"), findingsPath);
+    expect(run.status, run.stderr).toBe(0);
+    const lab = readPack(findingsPath).findings.find((f) => f.category === "pagespeed" && f.evidence.slot === "lab");
+    expect(lab).toBeDefined();
+    const result = lab!.evidence.result as Record<string, unknown>;
+    expect(result.lcp_spread).toEqual(lcpSpread);
+    expect(result.slowest_sample_opportunities).toEqual(slowestOpportunities);
+    expect((result.opportunities as { urls?: string[] }[])[0]!.urls).toEqual(["https://www.googletagmanager.com/gtm.js"]);
+  });
+
   test("criterion 3: full-tier incompleteness stops the run; core tier emits a named gap", () => {
     try {
       const full = copyBundle(G2B);

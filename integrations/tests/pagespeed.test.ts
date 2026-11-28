@@ -1222,6 +1222,70 @@ describe('lcp_diagnosis', () => {
   });
 });
 
+describe('opportunity item urls', () => {
+  // Replays the recorded PSI fixture through the real collect path; mutations
+  // are derived copies, never new fixture files.
+  async function collectMobileOpportunities(
+    mutate?: (audits: Record<string, Record<string, unknown>>) => void
+  ): Promise<Record<string, unknown>[]> {
+    seedRun();
+    let index = 0;
+    installRuntime((url, body) => {
+      if (url.includes('chromeuxreport')) return cruxFixture(url, body);
+      index += 1;
+      return psiVariant(index, (result) => mutate?.(result['audits'] as Record<string, Record<string, unknown>>));
+    });
+    await collect(makeContext());
+    const result = readResult();
+    const slot = result.urls[0]!.lab.mobile;
+    expect(slot.status).toBe('measured');
+    return (slot as unknown as { opportunities: Record<string, unknown>[] }).opportunities;
+  }
+
+  test('a kept opportunity carries at most 3 distinct item URLs stripped of query and fragment', async () => {
+    const opportunities = await collectMobileOpportunities((audits) => {
+      const audit = audits['unused-javascript'];
+      const items = (audit?.['details'] as { items: Record<string, unknown>[] }).items;
+      // Plant a duplicate of the first item differing only in query and
+      // fragment: stripping must collapse it before the cap applies.
+      items.splice(1, 0, {
+        ...items[0],
+        url: `${items[0]!['url']}&dup=1#frag`
+      });
+    });
+    const unused = opportunities.find((opp) => opp['id'] === 'unused-javascript')!;
+    expect(unused['urls']).toEqual([
+      'https://www.googletagmanager.com/gtag/js',
+      'https://www.googletagmanager.com/gtm.js',
+      'https://connect.facebook.net/en_US/fbevents.js'
+    ]);
+    for (const url of unused['urls'] as string[]) {
+      expect(url).not.toContain('?');
+      expect(url).not.toContain('#');
+    }
+    // cache-insight also carries item urls; its first item keeps origin plus path only.
+    const cache = opportunities.find((opp) => opp['id'] === 'cache-insight')!;
+    for (const url of cache['urls'] as string[]) {
+      expect(url).not.toContain('?');
+      expect(url).not.toContain('#');
+      expect(url.startsWith('http')).toBe(true);
+    }
+  });
+
+  test('an opportunity without item urls keeps no urls field', async () => {
+    const opportunities = await collectMobileOpportunities((audits) => {
+      delete audits['unused-javascript']!['details'];
+    });
+    const unused = opportunities.find((opp) => opp['id'] === 'unused-javascript')!;
+    expect(unused['id']).toBe('unused-javascript');
+    expect(unused['savings_ms']).toBe(1050);
+    expect(unused['urls']).toBeUndefined();
+    // Other opportunities still carry their urls: the absence is per-opportunity.
+    const cache = opportunities.find((opp) => opp['id'] === 'cache-insight')!;
+    expect(Array.isArray(cache['urls'])).toBe(true);
+  });
+});
+
 describe('doctor', () => {
   test('reports the credential check without printing the key', async () => {
     installRuntime(defaultHandler);
