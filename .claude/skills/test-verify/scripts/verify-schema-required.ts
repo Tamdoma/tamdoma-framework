@@ -5,11 +5,12 @@
 // @id, and exits non-zero naming route, type and missing property for each
 // business-typed node lacking a required property (empty counts as missing).
 // Routes not named are not checked. A named route with no built file or an
-// unparseable JSON-LD block are findings. Routes resolve to their built files
-// by shape ('/x/' tries x/index.html then x.html, '/x' the reverse order):
-// the file layout never carries the base prefix or the slash policy, so the
-// join is independent of the build record and its writer version. Finding
-// lines report the route exactly as the operator named it.
+// unparseable JSON-LD block are findings. Routes accept source-derived
+// spellings and explicit public paths alike: the input percent-decodes, the
+// record base strips when the input carries it, and every matching file
+// (both x.html and x/index.html where they coexist) is checked, so the join
+// needs no URL-policy fields and works for every build-record writer era.
+// Finding lines report the route exactly as the operator named it.
 //
 // usage: bun verify-schema-required.ts <dist> <route>...
 
@@ -77,27 +78,56 @@ const groupEntities = (objects: JsonLdObject[]): EntityGroup[] => {
 };
 
 // A named route resolves to the first existing built file in shape order.
-// Astro's file layout is a function of the source pages alone: the base
-// prefix only lives in URLs and the format/trailing_slash policy only picks
-// which of the two shapes a page takes, so the join needs neither the build
-// record nor its policy. Slashed inputs prefer the index shape (what a
-// directory-format build emits for them), unslashed inputs the flat shape;
-// the other shape is the fallback both ways.
-const resolveRouteFile = (distRoot: string, route: string): string | undefined => {
-  const clean = path.posix.normalize(route);
-  if (clean.split("/").includes("..")) return undefined;
-  const rel = clean.replace(/^\/+/, "");
-  const candidates: string[] =
-    rel === ""
-      ? ["index.html"]
-      : clean.endsWith("/")
-        ? [`${rel}index.html`, `${rel.slice(0, -1)}.html`]
-        : [`${rel}.html`, `${rel}/index.html`];
-  for (const candidate of candidates) {
-    const absolute = path.join(distRoot, candidate);
-    if (fs.existsSync(absolute)) return absolute;
+// Every stem maps to both file shapes because the build format picks one
+// per page and public/ copies can place the other beside it: preferring one
+// shape can read the wrong file, so every existing candidate is checked and
+// a violation in any of them fails the route. The stem is percent-decoded
+// (raw inputs decode to themselves; malformed sequences stay raw) because
+// explicit targets may name the public URL path while filenames stay raw.
+// The build record's base, present in every writer era, strips exactly when
+// the input carries it: files never move into base-named directories, so a
+// base-prefixed public path and its source-derived spelling resolve to the
+// same files, while a genuinely missing deep route cannot be confused with
+// an unrelated same-named page. An absent or unreadable record only means
+// no stripping, never a failure.
+const candidateFiles = (stem: string): string[] => {
+  if (stem === "") return ["index.html"];
+  return [`${stem}.html`, `${stem}/index.html`];
+};
+
+const readBase = (distRoot: string): string | null => {
+  try {
+    const record = JSON.parse(fs.readFileSync(path.join(distRoot, ".build-origin.json"), "utf8")) as { base?: unknown };
+    if (typeof record.base !== "string" || record.base === "/" || record.base === "") return null;
+    return `/${record.base.replace(/^\/+/, "").replace(/\/+$/, "")}/`;
+  } catch {
+    return null;
   }
-  return undefined;
+};
+
+const resolveRouteFiles = (distRoot: string, route: string, base: string | null): string[] => {
+  let decoded = route;
+  try {
+    decoded = decodeURIComponent(route);
+  } catch {
+    // malformed percent sequences stay raw; the filesystem lookup decides
+  }
+  const clean = path.posix.normalize(decoded);
+  if (clean.split("/").includes("..")) return [];
+  const stem = clean.replace(/^\/+/, "").replace(/\/+$/, "");
+  const stems: string[] = [stem];
+  if (base !== null && clean.startsWith(base)) {
+    const stripped = clean.slice(base.length - 1).replace(/^\/+/, "").replace(/\/+$/, "");
+    if (stripped !== stem) stems.push(stripped);
+  }
+  const files = new Set<string>();
+  for (const candidateStem of stems) {
+    for (const candidate of candidateFiles(candidateStem)) {
+      const absolute = path.join(distRoot, candidate);
+      if (fs.existsSync(absolute)) files.add(absolute);
+    }
+  }
+  return [...files].sort();
 };
 
 const verifyRouteSchemaRequired = (distRoot: string, routes: string[]): string[] => {
@@ -108,37 +138,40 @@ const verifyRouteSchemaRequired = (distRoot: string, routes: string[]): string[]
     return [`DIST_DIR_MISSING:${distRoot}`];
   }
 
+  const base = readBase(distRoot);
   for (const route of [...new Set(routes)]) {
-    const htmlFile = resolveRouteFile(distRoot, route);
-    if (htmlFile === undefined) {
+    const htmlFiles = resolveRouteFiles(distRoot, route, base);
+    if (htmlFiles.length === 0) {
       findings.push(`SCHEMA_REQUIRED_ROUTE_MISSING:${route}`);
       continue;
     }
 
-    const root = parse(fs.readFileSync(htmlFile, "utf8")) as unknown as HtmlNode;
-    const objects: JsonLdObject[] = [];
-    for (const node of walker.jsonLdNodes(root)) {
-      const parsed = walker.parseJsonLd(node, route);
-      if (typeof parsed === "object" && parsed !== null && "finding" in parsed) {
-        findings.push((parsed as { finding: string }).finding);
-        continue;
-      }
-      walker.collectObjects(parsed, objects);
-    }
-
     const seen = new Set<string>();
-    for (const group of groupEntities(objects)) {
-      const listKey = propertyListKey(group.types, rules);
-      if (listKey === null) continue;
-      const list = rules.incomplete_entity[listKey];
-      if (typeof list !== "object" || list === null) continue;
-      const reportType =
-        group.types.find((type) => rules.business_types[listKey === "LocalBusiness" ? "local_business" : "organization"].includes(type)) ?? listKey;
-      for (const property of list.required ?? []) {
-        const line = `SCHEMA_INCOMPLETE_ENTITY:${route}:${reportType}.${property}`;
-        if (!group.present.has(property) && !seen.has(line)) {
-          seen.add(line);
-          findings.push(line);
+    for (const htmlFile of htmlFiles) {
+      const root = parse(fs.readFileSync(htmlFile, "utf8")) as unknown as HtmlNode;
+      const objects: JsonLdObject[] = [];
+      for (const node of walker.jsonLdNodes(root)) {
+        const parsed = walker.parseJsonLd(node, route);
+        if (typeof parsed === "object" && parsed !== null && "finding" in parsed) {
+          findings.push((parsed as { finding: string }).finding);
+          continue;
+        }
+        walker.collectObjects(parsed, objects);
+      }
+
+      for (const group of groupEntities(objects)) {
+        const listKey = propertyListKey(group.types, rules);
+        if (listKey === null) continue;
+        const list = rules.incomplete_entity[listKey];
+        if (typeof list !== "object" || list === null) continue;
+        const reportType =
+          group.types.find((type) => rules.business_types[listKey === "LocalBusiness" ? "local_business" : "organization"].includes(type)) ?? listKey;
+        for (const property of list.required ?? []) {
+          const line = `SCHEMA_INCOMPLETE_ENTITY:${route}:${reportType}.${property}`;
+          if (!group.present.has(property) && !seen.has(line)) {
+            seen.add(line);
+            findings.push(line);
+          }
         }
       }
     }
