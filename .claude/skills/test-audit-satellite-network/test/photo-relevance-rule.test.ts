@@ -94,7 +94,7 @@ describe("photo relevance rule copies", () => {
     expect(PHOTO_RELEVANCE_RULE_VERSION).toBe("1.2.0");
     expect(PHOTO_RELEVANCE_RULE_TEXT).toContain("physically possible");
     expect(PHOTO_RELEVANCE_RULE_TEXT).toContain(
-      "before a pass, view each visible hand, foot and face in a crop of the image at its own pixels or larger",
+      "Before a pass, view each visible hand, foot and face in a crop of the image at its own pixels or larger",
     );
   });
 
