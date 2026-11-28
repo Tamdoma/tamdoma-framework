@@ -83,16 +83,20 @@ inputs:
 
 After liveness, walk the deployed dist and collect every emitted page URL:
 sitemap `<loc>` entries, canonical and `og:url` from indexable pages, anchor
-hrefs and form actions. Fetch each same-origin page URL with redirects
+hrefs and form actions. Round 1 fetches every same-origin page URL with redirects
 off at `infrastructure.url_smoke_concurrency` (default 8). Every URL must
-answer a direct `200`; every indexable page must carry a self-canonical link.
-A transient 500-599 answer or a thrown request retries the URL in rounds
-bounded by `infrastructure.liveness_check_attempts` (default 60), separated
-by `infrastructure.liveness_check_backoff_seconds` waits (default 30).
-A redirect, any other non-200, or a foreign canonical is permanent and stops
-the run at once: an early stop on a permanent failure lists 5xx replies that
-were not retried, and remaining retried entries are listed with their last
-status or error. Exhausted or stopped rounds halt `URL_SMOKE_FAILED`; a dist
-with no emitted page URLs halts `URL_SMOKE_EMPTY`. On `dry_run` the smoke is
-skipped and the deploy log records `url_smoke.skipped`. A saved receipt
+answer a direct `200`. Every indexable page must carry a self-canonical link.
+A 500-599 answer or a thrown request marks the URL for retry. A redirect,
+any other non-200, or a foreign canonical is recorded as a permanent failure.
+
+After each round, the smoke passes if every URL has passed. A permanent
+failure or the `infrastructure.liveness_check_attempts` limit (default 60)
+ends the smoke with `URL_SMOKE_FAILED` if any URLs still fail. Otherwise, the smoke waits
+`infrastructure.liveness_check_backoff_seconds` (default 30) and requests
+only the URLs marked for retry. The halt lists one entry per failed URL,
+including the last status or error of each URL still marked for retry.
+An early stop on a permanent failure includes 5xx replies that were not retried.
+
+A dist with no emitted page URLs halts `URL_SMOKE_EMPTY`. On `dry_run` the
+smoke is skipped and the deploy log records `url_smoke.skipped`. A saved receipt
 without `url_smoke` evidence is never reused as a passing finish.

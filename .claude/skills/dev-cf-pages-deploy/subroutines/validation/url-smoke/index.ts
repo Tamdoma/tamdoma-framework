@@ -114,15 +114,17 @@ const emittedPageUrls = async (distPath: string, origin: string): Promise<Set<st
   return urls;
 };
 
-// The smoke derives the emitted URL set from the real dist, requests each in
-// rounds with redirects off and requires a direct 200 plus a self-canonical on
-// every indexable page (design "Trailing slash", brief criteria 3-5).
+// Round 1 requests every URL emitted by the real dist with redirects off.
+// Every URL must answer a direct 200. Each indexable page must have a
+// self-canonical (design "Trailing slash", brief criteria 3-5).
 //
-// Rounds: a transient 5xx answer or a thrown request retries the URL in a
-// later round, each round separated by the liveness backoff wait and bounded
-// by liveness_check_attempts. Everything else failing — a redirect, another
-// non-200, a foreign canonical — is permanent and stops the run at once.
-// Unretried transient URLs are listed with their last status or error.
+// A 5xx answer or thrown request marks the URL for retry. A redirect, any
+// other non-200, or a foreign canonical is recorded as a permanent failure.
+// After the round completes, the smoke passes if all URLs have passed. A
+// permanent failure or the liveness_check_attempts limit ends the smoke with
+// URL_SMOKE_FAILED if any URLs still fail. Otherwise, wait the liveness backoff
+// and retry only the marked URLs. The halt lists each failed URL once, with
+// the last status or error for those marked for retry.
 //
 // Resolution: with `input.addresses` (passed down from liveness in the same
 // call) nothing resolves; without them the origin host settles once per run
