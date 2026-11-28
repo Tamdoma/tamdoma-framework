@@ -33,7 +33,7 @@ import type { FitRecording } from '../../arch-plan-satellite-network/scripts/dil
 
 declare const Bun: { argv: string[] };
 
-export const TOPIC_PAGE_KINDS = ['blog_post', 'article', 'topic_hub', 'question_detail', 'topic_cluster', 'geo_cluster'] as const;
+export const TOPIC_PAGE_KINDS = ['blog_post', 'article', 'topic_hub', 'question_detail', 'topic_cluster', 'geo_cluster', 'comparison'] as const;
 export const FACTS_FILENAME = 'topic-facts.json';
 const CAPTURES_DIR = 'captures';
 const FETCH_TIMEOUT_MS = 20_000;
@@ -293,7 +293,7 @@ function readCitationPublishers(citationsPath: string): FactsCitation[] {
 }
 
 // The dilutor-fit bound input plus the facts axes: captures_sha256 over the
-// sorted capture records, topic_pages filtered to the six topic kinds, and
+// sorted capture records, topic_pages filtered to TOPIC_PAGE_KINDS, and
 // the raw citations carrying publisher where the frozen file records one.
 export async function boundFactsInput(
   networkConfig: string,
@@ -462,11 +462,18 @@ export function buildTopicFactsFile(judgments: FactsJudgments, input: BoundFacts
         throw new Error('HALT: TOPIC_FACTS_EXCERPT_ABSENT: ' + id + ': ' + fact.source_url);
       }
       const citation = citationsByUrl.get(fact.source_url);
+      const publisher = citation?.publisher ?? capture.publisher;
+      if (publisher === undefined) {
+        throw new Error(
+          'HALT: TOPIC_FACTS_INVALID: ' + key + ': ' + fact.source_url
+          + ' has no citation or capture publisher; re-capture with --capture --url ' + fact.source_url + ' --publisher <name>'
+        );
+      }
       return {
         id,
         excerpt: fact.excerpt,
         source_url: fact.source_url,
-        publisher: citation?.publisher ?? capture.publisher ?? new URL(capture.final_url).hostname,
+        publisher,
         observed_at: capture.captured_at,
         capture_sha256: capture.sha256
       };

@@ -359,7 +359,7 @@ test('C4: an uncovered topic page halts TOPIC_FACTS_UNCOVERED naming every uncov
   expect(wrongKind.code).toBe(1);
   expect(wrongKind.stderr).toContain('TOPIC_FACTS_INVALID');
 
-  const shared = writeCapture('https://epa.gov/shared-source', 'Shared fact one. Shared fact two. ' + 'Padding. '.repeat(220));
+  const shared = writeCapture('https://epa.gov/shared-source', 'Shared fact one. Shared fact two. ' + 'Padding. '.repeat(220), 'Shared Source Publisher');
   writeJudgments(defaultJudgments().map((page, index) =>
     index === 0 ? { ...page, facts: [{ excerpt: 'Shared fact one.', source_url: 'https://epa.gov/shared-source' }, { excerpt: 'Shared fact two.', source_url: 'https://epa.gov/shared-source' }] } : page
   ));
@@ -396,39 +396,36 @@ test('C5: a targeted-search source freezes into topic-facts.json without enterin
 // appears in --preview topic_pages, stripping its judgment entry halts
 // TOPIC_FACTS_UNCOVERED, and the committed judgments freeze comparison facts
 // into topic-facts.json.
+// research-sourced-facts criterion 3: comparison joins the topic-fact page
+// kinds. Over the committed fixture network inputs, drawn through the real
+// chain executors so the draw matches the chain the freeze serves, a drawn
+// comparison page appears in --preview topic_pages, stripping its judgment
+// entry halts TOPIC_FACTS_UNCOVERED, and the committed judgments freeze
+// comparison facts into topic-facts.json.
 test('comparison pages preview, halt uncovered when unjudged, and freeze with facts', async () => {
-  const compRoot = mkdtempSync(join(tmpdir(), 'topic-facts-comparison-'));
+  const chain = await import('../../../workspaces/seo/satellite-network/test/run-fixture-network');
+  const { createTempProjectRoot } = await import('../../../hooks/tests/harness/temp-project-root');
+  const { resetRepoRootCache } = await import('../../_shared/libraries/repo-paths');
+  const project = createTempProjectRoot('topic-facts-comparison-');
+  const ctx = {
+    runRoot: project.root,
+    artifactRoot: join(project.root, 'seo/satellite-network', chain.NETWORK_ID),
+    controlRoot: join(project.root, '.spec/workspaces/seo/satellite-network', chain.NETWORK_ID),
+    report: []
+  };
+  resetRepoRootCache();
   try {
-    const compControl = join(compRoot, 'control');
-    const compNet00 = join(compRoot, '00-network');
-    cpSync(join(FIXTURE_ROOT, 'control'), compControl, { recursive: true });
-    for (const rel of ['provider-observations.json', 'pool-observations.json', 'operator-ranking.json', 'topic-facts-judgments.json']) {
-      cpSync(join(FIXTURE_ROOT, '00-network', rel), join(compNet00, rel));
-    }
-    cpSync(join(FIXTURE_ROOT, '00-network', 'captures'), join(compNet00, 'captures'), { recursive: true });
-    const compConfig = join(compControl, 'satellite-network-config.json');
-    const providers = buildProviders(
-      JSON.parse(readFileSync(join(compNet00, 'provider-observations.json'), 'utf8')),
-      JSON.parse(readFileSync(compConfig, 'utf8')),
-      { minProviders: 8, operatorRanking: JSON.parse(readFileSync(join(compNet00, 'operator-ranking.json'), 'utf8')) }
-    );
-    writeFileSync(join(compNet00, 'providers.json'), stableJsonForHash(providers as never), 'utf8');
-    {
-      let buildErr = '';
-      const built = await buildPoolsMain(
-        ['--network-config', compConfig, '--observations', join(compNet00, 'pool-observations.json'), '--output-dir', compNet00],
-        () => undefined,
-        (chunk) => { buildErr += chunk; }
-      );
-      if (built !== 0) throw new Error('comparison sandbox build-pools exit ' + built + ': ' + buildErr);
-    }
-    writeBoundOwnership(compConfig, compNet00);
-    await seedDrawnAboutTitles(compConfig, compNet00);
-    await writeEligibility(compConfig, compNet00, join(compControl, 'ledger.json'), NOW);
+    chain.seedRun(ctx);
+    await chain.execNetworkInit(ctx);
+    await chain.execProviderBuild(ctx);
+    await chain.execPoolBuild(ctx);
+    await chain.execDilutorFit(ctx, 'plan');
 
-    const compFactsInputPath = join(compRoot, 'facts-input.json');
+    const compNet00 = join(ctx.artifactRoot, '00-network');
+    const compConfig = join(ctx.controlRoot, 'satellite-network-config.json');
+    const compFactsInputPath = join(compNet00, 'facts-input.json');
     const preview = await runFacts(['--preview', '--network-config', compConfig, '--output-dir', compNet00, '--out', compFactsInputPath]);
-    expect(preview.code, 'comparison sandbox preview: ' + preview.stderr).toBe(0);
+    expect(preview.code, 'comparison preview: ' + preview.stderr).toBe(0);
     const compInput = JSON.parse(readFileSync(compFactsInputPath, 'utf8')) as {
       topic_pages: Array<{ site_id: string; slug: string; page_kind: string; display_title: string }>;
     };
@@ -469,7 +466,8 @@ test('comparison pages preview, halt uncovered when unjudged, and freeze with fa
       }
     }
   } finally {
-    rmSync(compRoot, { recursive: true, force: true });
+    project.cleanup();
+    resetRepoRootCache();
   }
 });
 

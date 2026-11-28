@@ -86,14 +86,7 @@
           "minLength": 1
         },
         "page_kind": {
-          "enum": [
-            "blog_post",
-            "article",
-            "topic_hub",
-            "question_detail",
-            "topic_cluster",
-            "geo_cluster"
-          ]
+          "type": "string"
         },
         "display_title": {
           "type": "string",

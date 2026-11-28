@@ -10,6 +10,7 @@ Inputs to splice:
 - `direction.section_intents`: the ordered intents for this page kind, which steer the section plan
 - `provider_records[]`: the geography records for every provider in `ranking.order`, including `facts[]`, `google_rating`, and `google_review_count` with their `source_url` and `observed_at`
 - `ranking`: the geography `ranking` (`label`, `criterion`, `direction`, `evidence`, `order`)
+- `topic_facts[]`: the brief's verbatim source excerpts with their `publisher` and `source_url`, when the brief carries them
 - `proper_noun_allowlist[]`: geography provider names, names in provider fact claims and the ranking label, persona credentials and affiliations, dossier city names, and `Google`
 - `subject`
 
@@ -23,6 +24,7 @@ Every `##` heading you write is written for the reader: choose headings a reader
 Duties:
 
 - Open with prose only that frames what is being compared.
+- Compare the subject's named options in prose, using `topic_facts[]` where they bear on the comparison.
 - A methodology note helps the reader: name `ranking.label`, the client's evidence value, and its source.
 - A comparison table: Markdown table with plain criteria.
 - A prose explanation for each table row.
