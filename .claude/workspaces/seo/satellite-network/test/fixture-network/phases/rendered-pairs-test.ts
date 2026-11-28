@@ -690,7 +690,7 @@ export async function runPhase(): Promise<void> {
       }),
     );
     await records.writeVarietyFindings(pairNetRoot(ctx), {
-      _schema_version: "1.1.0",
+      _schema_version: "1.2.0",
       review_session_id: "rendered-pairs/variety",
       sites: siteIds,
       capture_manifest_hashes: Object.fromEntries(

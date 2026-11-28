@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { createHash } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -371,7 +372,7 @@ const VARIETY_REASONS = {
 };
 
 const VARIETY_FINDINGS = {
-  _schema_version: "1.1.0",
+  _schema_version: "1.2.0",
   homepage_photos: {
     sites: [{ site: "site-1", photos: [] }, { site: "site-2", photos: [] }],
     call: "not_converged",
@@ -432,7 +433,16 @@ test("writeVarietyFindings writes schema-valid JSON a fresh parse accepts", asyn
     const written = JSON.parse(
       readFileSync(join(root, "08-review", "variety-findings.json"), "utf8"),
     );
-    expect(parseVarietyFindings(written)).toEqual(VARIETY_FINDINGS);
+    // variety-pair-carry: the writer stamps capture_manifest_hashes from the
+    // current manifests — absent in this bare root, so sha256 of empty — and
+    // records design_keys. Everything else round-trips verbatim.
+    const emptyHash = createHash("sha256").update("").digest("hex");
+    const expected = {
+      ...VARIETY_FINDINGS,
+      capture_manifest_hashes: { "site-1": emptyHash, "site-2": emptyHash },
+      design_keys: {},
+    };
+    expect(parseVarietyFindings(written)).toEqual(expected);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

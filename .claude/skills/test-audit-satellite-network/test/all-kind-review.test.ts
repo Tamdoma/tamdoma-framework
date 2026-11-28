@@ -35,7 +35,7 @@ const notConverged = (sites: string[]): VarietyFindings['homepage_photos'] => ({
 });
 
 const baseFinding = (pairs: VarietyPair[]): VarietyFindings => ({
-  _schema_version: '1.1.0',
+  _schema_version: '1.2.0',
   review_session_id: 'rendered-review-r1-b1/network-variety',
   sites: ['site-1', 'site-2'],
   capture_manifest_hashes: { 'site-1': H('a'), 'site-2': H('b') },

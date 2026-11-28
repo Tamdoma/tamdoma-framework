@@ -591,7 +591,7 @@ const homeVarietyReasons = {
   imagery: "distinct imagery",
 };
 const homepageVariety = (homepagePhotos: unknown): Record<string, unknown> => ({
-  _schema_version: "1.1.0",
+  _schema_version: "1.2.0",
   review_session_id: "rendered-review-r1-b1/network-variety",
   sites: ["site-1", "site-2", "site-3"],
   capture_manifest_hashes: {
@@ -623,7 +623,7 @@ const convergedBlock = {
 
 test("parseVarietyFindings accepts and returns a converged homepage_photos block", () => {
   const parsed = parseVarietyFindings(homepageVariety(convergedBlock));
-  expect(parsed._schema_version).toBe("1.1.0");
+  expect(parsed._schema_version).toBe("1.2.0");
   expect(parsed.homepage_photos).toEqual(convergedBlock);
 });
 
