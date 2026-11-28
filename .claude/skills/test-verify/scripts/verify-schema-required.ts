@@ -184,7 +184,10 @@ const getPattern = (segments: RoutePart[][]): RegExp => {
         .map((part) => {
           if (part.spread) return "(.*?)";
           if (part.dynamic) return "([^/]+?)";
-          return escapeRegExp(part.content).replace(/%3F/gi, "\\?").replace(/%23/gi, "#");
+          // pattern.js normalizes literal content (Unicode NFC) and keeps
+          // literal brackets unencoded; the stem side is already decoded,
+          // matching match-request.js decoding the pathname before matching.
+          return escapeRegExp(part.content.normalize().replace(/\?/g, "%3F").replace(/#/g, "%23").replace(/%5B/gi, "[").replace(/%5D/gi, "]"));
         })
         .join("")}`;
     })
@@ -238,8 +241,7 @@ const dynamicTemplateShapes = (distRoot: string, stem: string): Set<"flat" | "ne
     const inner = match[1];
     const routeInner = inner.endsWith("/index") ? inner.slice(0, -"/index".length) : inner;
     const segments = routeInner.split("/").filter((piece) => piece !== "").map(getParts);
-    const encodedStem = stem.split("/").map((piece) => encodeURIComponent(piece)).join("/");
-    if (!getPattern(segments).test(`/${encodedStem}`)) continue;
+    if (!getPattern(segments).test(`/${stem}`)) continue;
     candidates.push({ segments, inner });
   }
   if (candidates.length === 0) return new Set();
