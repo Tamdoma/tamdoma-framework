@@ -1890,6 +1890,47 @@ describe("package-era gates", () => {
 		}
 	}, 300_000);
 
+	// review-B F1 reproduction: a saved package ahead of the build sits on a
+	// sub-floor build pin until the pending renderer upgrade lands, and the
+	// scoped repair detour runs the gate without --upgrade. The gate writes
+	// no prepare outputs for a designed site whatever its pin.
+	test("a scoped gate on a package-carrying site pinned below the floor writes no preview, favicon or tokens write", async () => {
+		resetGateArtifacts(ALL4);
+		const homeDisplayBefore = existsSync(join(siteRoot("site-1"), "04-content", "home-display.json"))
+			? readFileSync(join(siteRoot("site-1"), "04-content", "home-display.json"), "utf8")
+			: null;
+		writeProbePackage("site-1");
+		// The seeded pin stays: site-1 keeps FROZEN_PIN below the package floor,
+		// the state a saved package holds while its upgrade is pending.
+		try {
+			const tokensBefore = existsSync(join(siteRoot("site-1"), "05-design-system", "tokens.yaml"))
+				? readFileSync(join(siteRoot("site-1"), "05-design-system", "tokens.yaml"), "utf8")
+				: null;
+			const gate = await runPhotoGate({ network_id: NETWORK_ID, site_ids: ["site-1"], reply: "skip" });
+			expect(gate.status).toBe("completed");
+			expect(existsSync(join(imagesDir("site-1"), "preview"))).toBe(false);
+			expect(existsSync(join(imagesDir("site-1"), "favicon.png"))).toBe(false);
+			expect(existsSync(faviconRecordPath(siteRoot("site-1")))).toBe(false);
+			expect(gate.written.some((entry) => entry.includes("06-images/preview"))).toBe(false);
+			expect(gate.written).not.toContain("site-1/06-images/favicon.png");
+			expect(gate.written).not.toContain("site-1/07-build/favicon-assignment.json");
+			expect(gate.written).not.toContain("site-1/05-design-system/tokens.yaml");
+			const tokensAfter = existsSync(join(siteRoot("site-1"), "05-design-system", "tokens.yaml"))
+				? readFileSync(join(siteRoot("site-1"), "05-design-system", "tokens.yaml"), "utf8")
+				: null;
+			expect(tokensAfter).toBe(tokensBefore);
+			expect(photosDoc("site-1").entries).toEqual([]);
+		} finally {
+			rmSync(join(siteRoot("site-1"), "05-design-system", "site-design"), { recursive: true, force: true });
+			if (homeDisplayBefore === null) {
+				rmSync(join(siteRoot("site-1"), "04-content", "home-display.json"), { force: true });
+			} else {
+				writeFileSync(join(siteRoot("site-1"), "04-content", "home-display.json"), homeDisplayBefore);
+			}
+			pinSite("site-1");
+		}
+	}, 300_000);
+
 	test("criterion 3: package-era sites outnumbering free catalog marks never consume one", async () => {
 		resetGateArtifacts(ALL4);
 		restrictAffected(["site-1", "site-2"]);
