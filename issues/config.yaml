@@ -4,6 +4,7 @@ setup: bun install --frozen-lockfile --backend=copyfile
 rebuttal: true
 fix_rounds: 8
 max_active: 7
+env: [CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN]
 pass_env: [DISPLAY, WAYLAND_DISPLAY, XDG_RUNTIME_DIR]
 implement: subagents
 checks:

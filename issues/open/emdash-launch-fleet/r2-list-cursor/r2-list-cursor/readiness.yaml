@@ -1,6 +1,21 @@
 inputs: []
 produces: []
-grants: []
+grants:
+  - approved:
+      by: operator
+      date: '2026-11-28'
+      answer: 'r2-list-cursor may use CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN for one read-only R2 bucket list call. Set it up and resume it.'
+    principal: r2-list-cursor leaf seats (check.fix)
+    account: Cloudflare deploy account tamdoma-primary
+    credential:
+      name: CLOUDFLARE_API_TOKEN with CLOUDFLARE_ACCOUNT_ID
+      holder: repo
+    targets: [Cloudflare API v4 R2 buckets on tamdoma-primary]
+    fixtures: []
+    operations: ['one two-page capture: GET /accounts/{id}/r2/buckets?per_page=9, then the same with the returned cursor']
+    effects: read-only; the bucket names and the cursor end up in the committed recording
+    bounds: read-only GET on R2 bucket list only; one capture
+    stop_line: no writes, no other endpoint or account, never print or commit token values
 retained: []
 proofs:
   - operation: R2 list buckets pagination by cursor
