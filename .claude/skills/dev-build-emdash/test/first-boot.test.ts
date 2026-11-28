@@ -891,6 +891,8 @@ export interface AcceptanceStubOptions {
   draftPublishFails?: boolean;
   concurrentEdit?: boolean;
   concurrentEditSameField?: boolean;
+  concurrentEditAfterPublish?: boolean;
+  publishCommitThenFail?: boolean;
   menuHidden?: boolean;
   settingHidden?: boolean;
   edgeCaches404?: boolean;
@@ -936,6 +938,9 @@ export function makeAcceptanceFetch(base: string, options: AcceptanceStubOptions
     }
     if (method === "GET" && u === base + "/_emdash/api/content/pages?limit=100") return json({ success: true, data: { items: [{ id: "home-id", slug: "home" }] } }, 200);
     if (method === "GET" && u === base + "/_emdash/api/content/pages/home-id") return json({ success: true, data: { item: { id: "home-id", data: homeData }, _rev: "rev-" + String(rev) } }, 200);
+    if (method === "GET" && u === base + "/_emdash/api/content/pages/home-id/compare") {
+      return json({ success: true, data: { hasChanges: true, live: structuredClone(liveData), draft: structuredClone(homeData) } }, 200);
+    }
     if (method === "PUT" && u === base + "/_emdash/api/content/pages/home-id") {
       const putRev: string = apiRev();
       homeData = body["data"] as Record<string, unknown>;
@@ -972,8 +977,18 @@ export function makeAcceptanceFetch(base: string, options: AcceptanceStubOptions
       if (publish[1] === "home-id" && body["_rev"] !== "rev-" + String(rev)) {
         return json({ success: false, error: { code: "CONFLICT", message: "stale revision" } }, 409);
       }
+      if (publish[1] === "home-id" && options.concurrentEditAfterPublish === true && JSON.stringify(homeData).includes("ACC-BLOCK-")) {
+        homeData = structuredClone(homeData);
+        homeData["title"] = "Editor post-publish save";
+        apiRev();
+        options.concurrentEditAfterPublish = false;
+      }
       if ((publish[1] as string) === "home-id" && typeof options.publishFailsOnContent === "string" && JSON.stringify(homeData).includes(options.publishFailsOnContent)) {
         return new Response("publish down", { status: 500 });
+      }
+      if (publish[1] === "home-id" && options.publishCommitThenFail === true) {
+        liveData = structuredClone(homeData);
+        return new Response("publish committed but response failed", { status: 502 });
       }
       const temp = temps[publish[1] as string];
       if (temp !== undefined && temp.slug.startsWith("acc-draft-") && options.draftPublishFails === true) {
@@ -1247,6 +1262,41 @@ test("acceptance CLI redacts the full error body before clipping so no token fra
     server.stop();
   }
 }, 90000);
+test("acceptance undo preserves an editor draft saved after a successful publish", async () => {
+  const base = "https://acceptance-after-publish.invalid";
+  const record: NonNullable<AcceptanceStubOptions["record"]> = { puts: [], menuPuts: [], settingPosts: [], mediaDeletes: [], calls: [] };
+  const realFetch: typeof fetch = globalThis.fetch;
+  const stub: typeof fetch = makeAcceptanceFetch(base, { edgeCaches404: false, concurrentEditAfterPublish: true, record });
+  globalThis.fetch = stub;
+  let outcomeError: unknown = null;
+  try {
+    outcomeError = (await captureRunError(withToken(() => runAcceptance({ siteUrl: base, evidenceDir: mkdtempSync(join(os.tmpdir(), "acceptance-afterpub-")) })))).error;
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+  expect(outcomeError).not.toBeNull();
+  const err: Error = outcomeError as Error;
+  expect(undoRecordOf(err)).toContain("block-edit");
+  const livePage: Response = await stub(base + "/");
+  const liveText: string = await livePage.text();
+  expect(liveText.includes("Editor post-publish save")).toBe(false);
+}, 60000);
+test("acceptance undo restores the live entry when the publish response is lost after commit", async () => {
+  const base = "https://acceptance-commit-then-fail.invalid";
+  const record: NonNullable<AcceptanceStubOptions["record"]> = { puts: [], menuPuts: [], settingPosts: [], mediaDeletes: [], calls: [] };
+  const realFetch: typeof fetch = globalThis.fetch;
+  const stub: typeof fetch = makeAcceptanceFetch(base, { edgeCaches404: false, publishCommitThenFail: true, record });
+  globalThis.fetch = stub;
+  try {
+    const outcome = await captureRunError(withToken(() => runAcceptance({ siteUrl: base, evidenceDir: mkdtempSync(join(os.tmpdir(), "acceptance-commit-")) })));
+    expect(outcome.error).not.toBeNull();
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+  const livePage: Response = await stub(base + "/");
+  const liveText: string = await livePage.text();
+  expect(liveText.includes("ACC-BLOCK-")).toBe(false);
+}, 60000);
 test("revert conflict fails", async () => {
   const root: string = writeProject();
   const base = "https://first-boot.invalid";
