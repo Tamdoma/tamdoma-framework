@@ -253,6 +253,11 @@ export async function startProductionEmDash(input: {
     cwd: projectPath,
     env: {
       ...process.env,
+      // A production build must not inherit NODE_ENV=test (bun test sets it):
+      // vite reads it as development mode and svelte compiles dev metadata
+      // (filename vectors, locator tuples) into the island chunks, so the
+      // same source emits different bytes than the static production build.
+      NODE_ENV: "production",
       SITE: origin,
       EMDASH_LOCAL_WRANGLER_CONFIG: configPath,
     },

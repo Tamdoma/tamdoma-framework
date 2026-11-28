@@ -107,6 +107,192 @@ function stripAdapterBanner(body: string): string {
   return body.startsWith(ADAPTER_BANNER) ? body.slice(ADAPTER_BANNER.length) : body;
 }
 
+function canonicalizeChunkBody(body: string): string {
+  const stripped = stripAdapterBanner(body);
+  return stripped.replace(/((?:from|import)\s*["'`][^"'`]*)\.[A-Za-z0-9_-]{8,}(\.(?:js|css))(["'`])/g, "$1$2$3");
+}
+
+// One scanned segment of a module body: literal contents, import/export
+// linkage ranges, and the specifier strings of relative imports. Regex
+// cannot carry this because minified chunks write `import{x}from"./a.js"`
+// with no space after the keyword, and string contents must never be
+// mistaken for statements.
+interface ScannedModule {
+  withoutLinkage: string;
+  literals: string[];
+  importSpecifiers: string[];
+}
+
+function scanModuleBody(body: string): ScannedModule {
+  const literals: string[] = [];
+  const specifiers: string[] = [];
+  const linkage: Array<[number, number]> = [];
+  let index = 0;
+  const length = body.length;
+  function readQuoted(cursor: number): { inner: string; end: number } {
+    const quote = body[cursor];
+    let inner = "";
+    let q = cursor + 1;
+    while (q < length) {
+      const c = body[q];
+      if (c === "\\") {
+        inner += body.slice(q, q + 2);
+        q += 2;
+        continue;
+      }
+      if (c === quote) break;
+      inner += c;
+      q += 1;
+    }
+    return { inner: inner, end: q + 1 };
+  }
+  while (index < length) {
+    const ch = body[index];
+    if (ch === '"' || ch === "'" || ch === "`") {
+      const read = readQuoted(index);
+      literals.push(ch + read.inner);
+      index = read.end;
+      continue;
+    }
+    if (ch === "/" && body[index + 1] === "/") {
+      while (index < length && body[index] !== "\n") index += 1;
+      continue;
+    }
+    if (ch === "/" && body[index + 1] === "*") {
+      index += 2;
+      while (index + 1 < length && !(body[index] === "*" && body[index + 1] === "/")) index += 1;
+      index += 2;
+      continue;
+    }
+    if (/[A-Za-z_$]/.test(ch)) {
+      const wordMatch = /^[A-Za-z_$][A-Za-z0-9_$]*/.exec(body.slice(index, index + 40));
+      const word = wordMatch === null ? null : wordMatch[0];
+      if ((word === "import" || word === "export") && (index === 0 || !/[A-Za-z0-9_$.]/.test(body[index - 1]))) {
+        const start = index;
+        let cursor = index + word.length;
+        if (word === "import" && body[cursor] === "(") {
+          index = cursor;
+          continue;
+        }
+        if (/^\s*(?:async\s+)?(?:function|class|const|let|var)\b/.test(body.slice(cursor, cursor + 40))) {
+          linkage.push([start, cursor]);
+          index = cursor;
+          continue;
+        }
+        let spec: string | null = null;
+        let braceDepth = 0;
+        while (cursor < length) {
+          const c = body[cursor];
+          if (c === '"' || c === "'" || c === "`") {
+            const read = readQuoted(cursor);
+            if (c !== "`" && /^\.{1,2}\//.test(read.inner) && spec === null) spec = read.inner;
+            cursor = read.end;
+            if (word === "import" && braceDepth === 0) break;
+            continue;
+          }
+          if (c === "{") {
+            braceDepth += 1;
+            cursor += 1;
+            continue;
+          }
+          if (c === "}") {
+            if (braceDepth === 0) break;
+            braceDepth -= 1;
+            cursor += 1;
+            continue;
+          }
+          if (c === ";" && braceDepth === 0) {
+            cursor += 1;
+            break;
+          }
+          cursor += 1;
+        }
+        linkage.push([start, cursor]);
+        if (spec !== null) specifiers.push(spec);
+        index = cursor;
+        continue;
+      }
+    }
+    index += 1;
+  }
+  let without = "";
+  let cursor = 0;
+  const ordered = linkage.sort((a, b) => a[0] - b[0]);
+  for (const [a, b] of ordered) {
+    without += body.slice(cursor, a);
+    cursor = b;
+  }
+  without += body.slice(cursor);
+  return { withoutLinkage: without, literals: literals, importSpecifiers: specifiers };
+}
+
+// Relative import/export specifiers of one chunk body. Hash segments stay as
+// written so resolution finds the emitted file; they never enter fingerprints.
+function chunkImportSpecifiers(body: string): string[] {
+  return scanModuleBody(body).importSpecifiers;
+}
+
+// String and template literal contents plus member-access/global identifier
+// names, linkage excluded (specifiers are bundling, not behavior). The same
+// module minifies into different shapes per build — constants fold or stay
+// hoisted, module graphs split or inline — but literals, builtin member
+// names and remaining globals survive every shape. Variable names do not
+// survive and are deliberately absent.
+function moduleLiteralsAndNames(body: string): string[] {
+  const scanned = scanModuleBody(stripAdapterBanner(canonicalizeChunkBody(body)));
+  const names = new Set<string>();
+  for (const match of scanned.withoutLinkage.matchAll(/\.(?=[A-Za-z_$])([A-Za-z_$][A-Za-z0-9_$]*)/g)) {
+    names.add("." + match[1]);
+  }
+  for (const match of scanned.withoutLinkage.matchAll(/\b(window|document|self|navigator|customElements|IntersectionObserver|MutationObserver|location|localStorage|sessionStorage|performance)\b/g)) {
+    names.add(match[1]);
+  }
+  const all = new Set<string>([...scanned.literals, ...names]);
+  return [...all].sort();
+}
+
+// Fingerprint of one module script across the bundle shapes astro emits:
+// literals plus identifier names of the body, deduplicated and sorted. Inline
+// bodies are self-contained graphs in practice (astro inlines with all
+// imports bundled); external chunks use fingerprintModuleGraph instead.
+function moduleScriptFingerprint(body: string): string {
+  return sha256Hex(moduleLiteralsAndNames(body).join("\n"));
+}
+
+// Recursive fingerprint of an external module chunk and the relative-import
+// graph below it. Import edges are linkage: they contribute traversal but no
+// content, so the same module emitted as one inline script or as a
+// bootstrap-plus-observer chunk pair fingerprints equal.
+// ponytail: an unfetchable nested chunk contributes nothing, so a partial
+// graph fingerprints smaller than a complete one; nested fetch failures are
+// not distinguished from absent imports.
+async function fingerprintModuleGraph(rootBody: string, rootUrl: URL): Promise<string> {
+  const parts: string[][] = [];
+  const visited = new Set<string>([rootUrl.href]);
+  async function walk(body: string, base: URL): Promise<void> {
+    parts.push(moduleLiteralsAndNames(body));
+    for (const spec of chunkImportSpecifiers(body)) {
+      let next: URL;
+      try {
+        next = new URL(spec, base);
+      } catch {
+        continue;
+      }
+      if (visited.has(next.href)) continue;
+      visited.add(next.href);
+      const bytes = await fetchImageBytes(next.href);
+      if (bytes === null) continue;
+      await walk(Buffer.from(bytes).toString("utf8"), next);
+    }
+  }
+  await walk(rootBody, rootUrl);
+  const union = new Set<string>();
+  for (const part of parts) {
+    for (const entry of part) union.add(entry);
+  }
+  return sha256Hex([...union].sort().join("\n"));
+}
+
 async function fetchImageBytes(href: string): Promise<ArrayBuffer | null> {
   try {
     const res = await fetch(href);
@@ -257,7 +443,7 @@ export async function capturePage(url: URL): Promise<CapturedPage> {
     if (chunkUrl === null) continue;
     const chunkBytes = await fetchImageBytes(chunkUrl.href);
     if (chunkBytes === null) continue;
-    moduleChunks[src] = sha256Hex(stripAdapterBanner(Buffer.from(chunkBytes).toString("utf8")));
+    moduleChunks[src] = await fingerprintModuleGraph(Buffer.from(chunkBytes).toString("utf8"), chunkUrl);
   }
   const hashedAssets = new Set<string>();
   for (const match of html.matchAll(HASHED_ASSET_URL)) {
@@ -273,7 +459,10 @@ export async function capturePage(url: URL): Promise<CapturedPage> {
     if (assetUrl === null) continue;
     const assetBytes = await fetchImageBytes(assetUrl.href);
     if (assetBytes === null) continue;
-    const key = "asset:" + sha256Hex(stripAdapterBanner(Buffer.from(assetBytes).toString("utf8")));
+    const assetBody = Buffer.from(assetBytes).toString("utf8");
+    const key = asset.endsWith(".css")
+      ? "asset:" + sha256Hex(canonicalizeChunkBody(assetBody))
+      : "asset:" + await fingerprintModuleGraph(assetBody, assetUrl);
     html = html.split(asset).join(key);
   }
   return {
@@ -402,11 +591,21 @@ function scriptSources(root: HTMLElement, moduleChunks: Record<string, string> |
     if (src !== null) {
       const isModule = nodeType !== null && nodeType.toLowerCase() === "module";
       const chunkHash = chunks[src];
-      out.push(isModule && chunkHash !== undefined ? "chunk:" + chunkHash : "src:" + src);
+      if (isModule && chunkHash !== undefined) {
+        out.push("module:" + chunkHash);
+      } else if (isModule && /^asset:[a-f0-9]{64}$/.test(src)) {
+        // hashed chunk URLs are content-keyed in the html before parsing;
+        // the key is the same graph fingerprint inline module scripts use,
+        // so both emission shapes must surface under one prefix.
+        out.push("module:" + src.slice("asset:".length));
+      } else {
+        out.push("src:" + src);
+      }
     } else {
       const body = stripAdapterBanner(node.innerHTML.trim());
       if (body.length === 0) continue;
-      out.push("inline:" + collapsedText(body));
+      const isModule = nodeType !== null && nodeType.toLowerCase() === "module";
+      out.push(isModule ? "module:" + moduleScriptFingerprint(body) : "inline:" + collapsedText(body));
     }
   }
   return out;
@@ -571,6 +770,7 @@ export function comparePages(emdash: CapturedPage, approved: CapturedPage, optio
   }
 
   if (!equalLists(navHtml(eRoot), navHtml(aRoot))) {
+
     out.push(issue(route, "navigation", "COMPARE_MISMATCH", "navigation differs"));
   }
 

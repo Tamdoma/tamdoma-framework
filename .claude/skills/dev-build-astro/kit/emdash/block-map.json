@@ -9,6 +9,7 @@
       "ctaText",
       "ctaHref",
       "subheadline",
+      "body",
       "eyebrow",
       "formTitle",
       "submitLabel"
@@ -56,6 +57,12 @@
         "name": "subheadline",
         "type": "text",
         "required": false
+      },
+      {
+        "name": "body",
+        "type": "text",
+        "required": false,
+        "markdown": true
       },
       {
         "name": "eyebrow",

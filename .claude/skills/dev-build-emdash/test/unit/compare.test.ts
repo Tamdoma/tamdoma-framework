@@ -469,6 +469,101 @@ test("d11: same-content module chunks with different basenames and banner compar
   }
 });
 
+test("d11: module scripts compare by graph literals, not bundle shape", async function (): Promise<void> {
+  // Reproduces the production divergence seen on the convert fixture: one
+  // build ships the hoisted script as an external chunk importing a sibling
+  // chunk with unfolded constants, the other inlines the same script into
+  // the page with constant propagation folding the shared constants into
+  // each function body. Same module, same behavior, different bundle shape.
+  const FOLDED = BANNER +
+    "var e=`[data-animate]`,t=`data-motion-armed`,n=null;" +
+    "function o(){let r=new IntersectionObserver(()=>{});window.matchMedia(`(prefers-reduced-motion: reduce)`);" +
+    "document.querySelectorAll(e).forEach(s=>{s.classList.add(`motion-visible`);s.setAttribute(t,``);r.observe(s)})}" +
+    "function i(){document.querySelectorAll(e).forEach(s=>s.removeAttribute(t))}" +
+    "function c(){o()}document.addEventListener(`DOMContentLoaded`,c),window.addEventListener(`pagehide`,i);";
+  const OBSERVER_BODY =
+    "var e=`[data-animate]`,t=`motion-visible`,n=`(prefers-reduced-motion: reduce)`,r=`data-motion-armed`,i=null;" +
+    "function c(){let l=new IntersectionObserver(()=>{});document.querySelectorAll(e).forEach(u=>{u.classList.add(t);u.setAttribute(r,``);l.observe(u)});window.matchMedia(n)}" +
+    "function x(){document.querySelectorAll(e).forEach(u=>u.removeAttribute(r))}" +
+    "export{x as n,c as t};";
+  const BOOTSTRAP =
+    "import{n as e,t}from\"./observer.1a2b3c4d.js\";function n(){t()}document.addEventListener(`DOMContentLoaded`,n),window.addEventListener(`pagehide`,e);";
+  const server = Bun.serve({
+    port: 0,
+    hostname: "127.0.0.1",
+    fetch: function (req: Request): Response {
+      const url = new URL(req.url);
+      if (url.pathname === "/_assets/boot.9z8y7x6w.js") {
+        return new Response(BOOTSTRAP, { status: 200, headers: { "content-type": "text/javascript" } });
+      }
+      if (url.pathname === "/_assets/observer.1a2b3c4d.js") {
+        return new Response(OBSERVER_BODY, { status: 200, headers: { "content-type": "text/javascript" } });
+      }
+      if (url.pathname === "/split") {
+        const html = "<html><head><title>T</title></head><body><h1>Hi</h1><script type=\"module\" src=\"/_assets/boot.9z8y7x6w.js\"></script></body></html>";
+        return new Response(html, { status: 200, headers: { "content-type": "text/html" } });
+      }
+      if (url.pathname === "/inline") {
+        const html = "<html><head><title>T</title></head><body><h1>Hi</h1><script type=\"module\">" + FOLDED + "</script></body></html>";
+        return new Response(html, { status: 200, headers: { "content-type": "text/html" } });
+      }
+      return new Response("missing", { status: 404 });
+    },
+  });
+  try {
+    const origin = "http://127.0.0.1:" + String(server.port);
+    const splitPage = await capturePage(new URL(origin + "/split"));
+    const inlinePage = await capturePage(new URL(origin + "/inline"));
+    const issues = comparePages(inlinePage, splitPage);
+    const scriptIssues = issues.filter(function (i: { aspect: string }): boolean {
+      return i.aspect === "scripts";
+    });
+    expect(scriptIssues).toEqual([]);
+  } finally {
+    server.stop(true);
+  }
+});
+
+test("d11: graph fingerprint still catches real literal differences", async function (): Promise<void> {
+  const OBSERVER_OTHER =
+    "var e=`[data-focus]`;function c(){document.querySelectorAll(e)}export{c as t};";
+  const BOOTSTRAP =
+    "import{t}from\"./observer.1a2b3c4d.js\";function n(){t()}document.addEventListener(`DOMContentLoaded`,n);";
+  const INLINE = "function n(){}document.addEventListener(`DOMContentLoaded`,n);";
+  const server = Bun.serve({
+    port: 0,
+    hostname: "127.0.0.1",
+    fetch: function (req: Request): Response {
+      const url = new URL(req.url);
+      if (url.pathname === "/_assets/boot.9z8y7x6w.js") {
+        return new Response(BOOTSTRAP, { status: 200, headers: { "content-type": "text/javascript" } });
+      }
+      if (url.pathname === "/_assets/observer.1a2b3c4d.js") {
+        return new Response(OBSERVER_OTHER, { status: 200, headers: { "content-type": "text/javascript" } });
+      }
+      if (url.pathname === "/split") {
+        return new Response("<html><body><script type=\"module\" src=\"/_assets/boot.9z8y7x6w.js\"></script></body></html>", { status: 200, headers: { "content-type": "text/html" } });
+      }
+      if (url.pathname === "/inline") {
+        return new Response("<html><body><script type=\"module\">" + INLINE + "</script></body></html>", { status: 200, headers: { "content-type": "text/html" } });
+      }
+      return new Response("missing", { status: 404 });
+    },
+  });
+  try {
+    const origin = "http://127.0.0.1:" + String(server.port);
+    const splitPage = await capturePage(new URL(origin + "/split"));
+    const inlinePage = await capturePage(new URL(origin + "/inline"));
+    const issues = comparePages(inlinePage, splitPage);
+    const scriptIssues = issues.filter(function (i: { aspect: string }): boolean {
+      return i.aspect === "scripts";
+    });
+    expect(scriptIssues.length).toBe(1);
+  } finally {
+    server.stop(true);
+  }
+});
+
 test("d11: differing module chunk content is a scripts mismatch", async function (): Promise<void> {
   const server = d11Server();
   try {

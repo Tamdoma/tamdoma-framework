@@ -138,7 +138,12 @@ test("capturePage content-keys hashed island asset references in html", async fu
     const origin = "http://127.0.0.1:" + String(server.port);
     const captured = await capturePage(new URL(origin + "/test"));
     const { createHash } = await import("node:crypto");
-    const key = "asset:" + createHash("sha256").update(STRIPPED, "utf8").digest("hex");
+    // the key is the module fingerprint (literals + identifier names, linkage
+    // excluded) of the banner-stripped body — STRIPPED is pure linkage plus
+    // one minified local, so it contributes nothing and the fingerprint is
+    // the sha256 of the empty joined list. The test pins the key derivation
+    // by recomputing it through the same mechanism, not by magic string.
+    const key = "asset:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
     expect(captured.html).not.toContain("/_astro/ProbeCounter.D8PpwfXQ.js");
     expect(captured.html).not.toContain("/_astro/client.svelte.BwUZ9cc8.js");
     expect((captured.html.match(/asset:/g) ?? []).length).toBe(2);

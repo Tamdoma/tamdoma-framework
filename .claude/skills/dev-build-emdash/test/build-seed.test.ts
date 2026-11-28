@@ -162,6 +162,12 @@ test("happy path builds setup and fill seeds", async () => {
   expect(home.status).toBe("published");
   expect(home.data.kind).toBe("standardna");
   expect(home.data.blocks.length).toBe(6);
+  // the hero body markdown rides the page fields (hero role has no blockType);
+  // the fixture's comp-hero renders it as the hero paragraph copy. Dropping it
+  // loses the hero body in conversion — asserted here because the crawl-compare
+  // section-structure parity downstream depends on it.
+  expect(home.data.body).toBe("Hero body first paragraph.\n\nHero body second paragraph about the site.");
+  expect(home.data.eyebrow).toBe("Fixture");
   expect(home.data.blocks[0]._key).toBe("section_intro-home-1");
   const gallery = home.data.blocks.find((b: { _type: string }) => b._type === "client_gallery");
   expect(gallery.images[0].media_path).toBe("/images/gallery-1.jpg");
