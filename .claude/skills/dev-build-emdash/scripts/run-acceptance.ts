@@ -15,6 +15,7 @@
  */
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { publishRevision, proveServedPage, writeMenuItem, writeSiteSetting } from "./content-update";
 import { resolveSecret, redact } from "../../_shared/libraries/secret-env";
 class CodedError extends Error {
@@ -167,6 +168,8 @@ export async function runAcceptance(input: RunAcceptanceInput): Promise<RunAccep
       }
     }
     if (blockKey === "") throw new CodedError("ACCEPTANCE_FAILED", "no editable block string");
+    const scannedBlock: unknown = blocks.find((b: unknown): boolean => isRecord(b) && b["_key"] === blockKey);
+    const blockOriginal: Record<string, unknown> = JSON.parse(JSON.stringify(scannedBlock)) as Record<string, unknown>;
     const stamp: string = String(Date.now() % 1000000);
     const markerBlock: string = "ACC-BLOCK-" + stamp;
     const draftData: Record<string, unknown> = JSON.parse(JSON.stringify(first.data)) as Record<string, unknown>;
@@ -176,11 +179,25 @@ export async function runAcceptance(input: RunAcceptanceInput): Promise<RunAccep
     }
     const draftRev: string = await putEntry(draftData, first.rev, "block edit put");
     registerUndo("block-edit", async (): Promise<void> => {
-      const undoData: Record<string, unknown> = JSON.parse(JSON.stringify(draftData)) as Record<string, unknown>;
-      for (const b of undoData["blocks"] as unknown[]) {
-        if (isRecord(b) && b["_key"] === blockKey) (b as Record<string, unknown>)[blockField] = blockOld;
-      }
       const fresh = await getEntry();
+      const undoData: Record<string, unknown> = JSON.parse(JSON.stringify(fresh.data)) as Record<string, unknown>;
+      let target: Record<string, unknown> | null = null;
+      for (const b of undoData["blocks"] as unknown[]) {
+        if (isRecord(b) && b["_key"] === blockKey) target = b as Record<string, unknown>;
+      }
+      if (target === null) throw new CodedError("ACCEPTANCE_FAILED", "block-edit undo refused: target block " + blockKey + " missing");
+      const guardKeys: string[] = [...new Set([...Object.keys(target), ...Object.keys(blockOriginal)])];
+      for (const k of guardKeys) {
+        if (k === blockField) continue;
+        if (!isDeepStrictEqual(target[k], blockOriginal[k])) {
+          throw new CodedError("ACCEPTANCE_FAILED", "block-edit undo refused: concurrent edit in block " + blockKey + " field " + k);
+        }
+      }
+      const current: unknown = target[blockField];
+      if (current !== markerBlock && current !== blockOld) {
+        throw new CodedError("ACCEPTANCE_FAILED", "block-edit undo refused: concurrent edit in block " + blockKey + " field " + blockField);
+      }
+      target[blockField] = blockOld;
       const undoRev: string = await putEntry(undoData, fresh.rev, "block-edit undo put");
       await publishRevision(ref.collection, ref.id, undoRev, base);
     });
@@ -209,6 +226,11 @@ export async function runAcceptance(input: RunAcceptanceInput): Promise<RunAccep
     const tmpRev0: unknown = tmpDataOut["_rev"];
     if (!isRecord(tmpItem) || typeof tmpItem["id"] !== "string" || typeof tmpRev0 !== "string") throw new CodedError("ACCEPTANCE_FAILED", "draft create has no id/_rev");
     const tmpId: string = tmpItem["id"] as string;
+    registerUndo("draft-create", async (): Promise<void> => {
+      const undoRes: Response = await fetch(base + "/_emdash/api/content/pages/" + tmpId, { method: "DELETE", headers: auth });
+      const undoText: string = await undoRes.text();
+      if (!undoRes.ok) throw new CodedError("ACCEPTANCE_FAILED", "draft-create undo delete status " + String(undoRes.status) + ": " + redact(undoText.slice(0, 400)));
+    });
     const tmpUrl: string = base + "/" + draftSlug;
     const tmpAnon: string = await (await fetch(tmpUrl)).text().catch(() => "");
     mark("hidden-draft", !tmpAnon.includes(draftMarker), tmpAnon.includes(draftMarker) ? "draft leaked" : "draft hidden");
@@ -216,7 +238,10 @@ export async function runAcceptance(input: RunAcceptanceInput): Promise<RunAccep
     void tmpPub;
     const tmpProof = await proveServedPage(tmpUrl, { present: [draftMarker], absent: [] }, 10000);
     mark("draft-publish", tmpProof.ok, tmpProof.ok ? "draft published" : "draft not served");
-    await fetch(base + "/_emdash/api/content/pages/" + tmpId, { method: "DELETE", headers: auth }).catch(() => null);
+    const draftDelRes: Response = await fetch(base + "/_emdash/api/content/pages/" + tmpId, { method: "DELETE", headers: auth });
+    const draftDelText: string = await draftDelRes.text();
+    if (!draftDelRes.ok) throw new CodedError("ACCEPTANCE_FAILED", "draft delete status " + String(draftDelRes.status) + ": " + redact(draftDelText.slice(0, 400)));
+    dischargeUndo("draft-create");
     const tmpGone: string = await (await fetch(tmpUrl)).text().catch(() => "");
     mark("draft-delete", !tmpGone.includes(draftMarker), tmpGone.includes(draftMarker) ? "draft still served" : "draft deleted");
     const second = await getEntry();
@@ -369,7 +394,9 @@ export async function runAcceptance(input: RunAcceptanceInput): Promise<RunAccep
     await publishRevision(ref.collection, ref.id, unImgRev, base);
     dischargeUndo("image-write");
     mark("image-revert", true, "image reverted");
-    await fetch(base + "/_emdash/api/media/" + mediaId, { method: "DELETE", headers: auth }).catch(() => null);
+    const mediaDelRes: Response = await fetch(base + "/_emdash/api/media/" + mediaId, { method: "DELETE", headers: auth });
+    const mediaDelText: string = await mediaDelRes.text();
+    if (!mediaDelRes.ok) throw new CodedError("ACCEPTANCE_FAILED", "media delete status " + String(mediaDelRes.status) + ": " + redact(mediaDelText.slice(0, 400)));
     dischargeUndo("media-upload");
     const menuEnv = await fetchJson(base + "/_emdash/api/menus/primary", { headers: auth }, "get menu");
     const menuData = dataOf(menuEnv, "get menu");
@@ -453,11 +480,17 @@ if (import.meta.main) {
   try {
     await cliMain();
   } catch (error: unknown) {
+    const undoDetail: unknown = typeof error === "object" && error !== null ? (error as Record<string, unknown>)["undo"] : undefined;
+    const printUndo = (): void => {
+      if (undoDetail) console.error("undo: " + redact(String(undoDetail)));
+    };
     if (error instanceof CodedError) {
       console.error(error.message);
+      printUndo();
       process.exit(error.code === "USAGE" ? 2 : 1);
     }
     console.error("ACCEPTANCE_FAILED: " + (error instanceof Error ? error.message : String(error)));
+    printUndo();
     process.exit(1);
   }
 }
