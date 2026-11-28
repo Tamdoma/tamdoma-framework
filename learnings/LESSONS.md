@@ -1,5 +1,7 @@
 # Lessons
 
+- 2026-11-25: Miniflare `dispatchFetch` silently bypasses its origin rewrite under bun — undici there ignores the custom `dispatcher` dispatchFetch relies on, so hostname-dependent requests hit the real host and fail DNS; fetch the server origin directly carrying the full original URL in the `MF-Original-URL` header, which workerd rewrites internally. History: [miniflare dispatchfetch under bun](history/2026-11-25-miniflare-dispatchfetch-under-bun.md).
+
 - 2026-11-21: bun's `expect().rejects`/`.resolves` inflates every await inside a heavy promise ~50-100x — a `.rejects` wrapper on a `runPrep` call containing Playwright captures cost 105-128 s while try/catch + `toMatchObject` cost 0.9 s; assert thrown halts in try/catch, never wrap browser-heavy promises in async-expect. History: [async-expect on browser-heavy promises](history/2026-11-21-async-expect-browser-promise.md).
 
 - 2026-11-18: `publishRelease`/`publishFixtureRelease` build from `refs/heads/main`, not the checkout — a fixture publishing an older commit must `checkout --detach` + `git update-ref refs/heads/main <sha>` (a checked-out `main` refuses `branch -f`), publish, then restore `main`; the failure surfaces one call late as an unrelated `git rm` error in the release builder. History: [publishRelease reads main not the checkout](history/2026-11-18-publish-release-reads-main-not-checkout.md).
@@ -132,9 +134,7 @@
 
 - Active 2026-09-30: a returned proof and an updated in-memory record are not durable evidence. State whether the library or caller owns persistence. History: [gate proof persistence owner](history/2026-09-30-gate-proof-persistence-owner.md).
 
-- 2026-09-30: Full-sentence guidance assertions couple behavioral tests to prose. Validate structured fields and guidance meaning, reserving exact text for executable commands and fixed references. [History](history/2026-09-30-resolver-guidance-prose-tests.md).
 
-- Prose-coupled guide tests reject equivalent instructions: check required artifacts, bound values and behavior instead (2026-09-30). History: `history/2026-09-30-offer-analytics-guide-checks.md`.
 
 - Active mechanism (2026-10-01): exact-commit receipts include deleted paths, and completeness checks compare the union of before/after paths. History: [conversion receipt deletions](history/2026-10-01-conversion-receipt-deletions.md).
 
@@ -142,7 +142,6 @@
 
 - Reference-scan extension allowlists leave other text formats unchecked. 2026-10-01. History: [case and evidence](history/2026-10-01-reference-scan-extension-coverage.md).
 
-- 2026-10-01: Exact prose assertions in discovery tests couple checks to editorial wording. Check fixed paths mechanically and judge instruction meaning through agent review. History: [discovery-prose-assertions](history/2026-10-01-discovery-prose-assertions.md).
 
 - 2026-10-01: Forwards for legacy entrypoints were tested with zero arguments, so the real two-SHA legacy call crashed. Test a forward with each shipped caller's exact arguments and repo state. History: [legacy-entrypoint-call-shape](history/2026-10-01-legacy-entrypoint-call-shape.md).
 
@@ -156,13 +155,11 @@
 
 - Record live command and read-back times in UTC, and label any local-time offset (2026-10-02). [History](history/2026-10-02-live-evidence-utc-timestamps.md).
 
-- 2026-10-03: A common prose prefix regex can retain wording coupling without proving distinct audit meanings. [History](history/2026-10-03-prefix-regex-does-not-prove-meaning.md).
 
 - 2026-10-03: Bun hidden-directory test files need an explicit `./` path to avoid filter lookup. History: `history/2026-10-03-bun-hidden-test-path.md`.
 
 - 2026-10-03: Repeat determinism does not establish historical byte compatibility. Cite the historical snapshot’s consumer or compatibility contract. [History](history/2026-10-03-satellite-snapshot-contract.md).
 
-- Prose guard proof: token presence cannot establish guard polarity or missing-input behavior; use agent-executed outcome probes while checking literal interfaces mechanically. 2026-10-05. [History](history/2026-10-05-analytics-guard-proof.md).
 
 - 2026-10-05: a size premise can hide a different refusal cause — mechanism: converting a long-line pagination failure to a length lower bound lets singleton refusal pass before total-context enforcement; require successful pagination when isolating total-context overflow; see learnings/history/2026-10-05-size-fit-singleton-line-budget.md.
 
@@ -191,7 +188,6 @@
 
 - Sampling a directory's existing files once does not prove unchanged membership during a stillness interval. 2026-10-08. History: `history/2026-10-08-excluded-worker-stop-directory-membership.md`.
 
-- 2026-10-08: Model recording prose can become an unintended layout contract when a replay parser requires exact headings and labels. Judge report content and validate structured state. Mechanism: fixed Markdown field extraction. History: [residue-triage-prose-proof-layout](history/2026-10-08-residue-triage-prose-proof-layout.md).
 
 - 2026-10-08: Registry-driven gate activation can leave manual report checklists asserting obsolete packaging failures. Mechanism: live launch rules and static checklists evolve separately. History: [gate-activation-packaging-checklist-drift](history/2026-10-08-gate-activation-packaging-checklist-drift.md).
 
@@ -283,3 +279,8 @@
 - 2026-11-23: a hand-built fixture cast `as ReplayConsumer` carried `env: {}`, a PATH-less env `createReplayConsumer` never builds — `scriptEnv` passes `consumer.env` to every `bun` spawn, so on a host with bun outside default folders (#851) the child never launched and surfaced a hop later as `TypeError build.stderr.trim`; give cast fixtures the builder's real state (here `{ ...process.env }`), not a legal-looking one. History: [cast fixture fabricates env](history/2026-11-23-cast-fixture-fabricates-env.md).
 - 2026-11-22: choosing a section cover in narrower groups can drop members of the wider group, and greedy selection can increase the smallest cover. Review the section union for each required grouping and the cases that reach the greedy search. Judgment Nit. [History](history/2026-11-22-coverage-group-membership-and-minimum.md).
 - 2026-11-28: a red-first test file can carry a lint error invisible to its own proof command, surfacing one pass later in `verify`'s cheap suite. Mechanism: pagespeed-cause's test commit held `audit?.['details'] as ...` (biome `noUnsafeOptionalChaining`, error severity), bun:test never lints, and biome's default diagnostics cap hid it in the full-suite noise until implement-end verify went red. Lint touched test files with biome before the red-first commit; when the suite prints "Found 1 error" with no location, rerun biome with `--max-diagnostics` high and capture stderr. History: pagespeed-cause implement 2026-11-28.
+
+- 2026-11-25: on Bun 1.4.5, default `Bun.spawnSync` can miss environment changes made after startup. When a child depends on a test process changing `process.env`, pass `env` explicitly. [History](history/2026-11-25-bun-spawn-sync-env-snapshot.md).
+- 2026-11-26: asserting output text on concatenated stdout+stderr masks writes duplicated across both streams; assertions must read the single stream the contract assigns (stderr for non-zero exits). [History](history/2026-11-26-concatenated-streams-mask-doubled-writes.md).
+- 2026-11-28: rebuilding a Markdown table row from trimmed cells can rewrite untouched bytes. For byte-preserving edits, check raw spans and test a supported formatting variation. Judgment Nit. [History](history/2026-11-28-markdown-cell-rebuild-changes-untouched-bytes.md).
+- 2026-11-28: a batch can compare decoded cells with a cache that started decoded and was updated with raw edit text. Keep the same representation across the first parse and later edits. Judgment Nit. [History](history/2026-11-28-batch-edits-mix-decoded-and-raw-cell-values.md).
