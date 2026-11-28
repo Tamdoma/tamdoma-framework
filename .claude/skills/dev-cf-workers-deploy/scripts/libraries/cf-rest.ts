@@ -2,7 +2,7 @@ import { DnsRecord, ProjectDeployConfig, ResolvedCloudflareAccount } from "./con
 import type { CertificatePackLookup } from "./domain-readiness";
 import { DeployHalt, halt } from "./halt-codes";
 import { redact } from "../../../_shared/libraries/secret-env";
-import { CfTransportError, quotaExhausted, requestCf } from "../../../_shared/libraries/cf-transport";
+import { type CfEnvelope, CfTransportError, quotaExhausted, requestCf } from "../../../_shared/libraries/cf-transport";
 
 export type CfRestClient = {
   connectRepository(config: ProjectDeployConfig): Promise<string>;
@@ -39,12 +39,6 @@ export type CfRestClient = {
   listCertificatePacks(zoneId: string): Promise<CertificatePackLookup>;
   attachCustomDomain(config: ProjectDeployConfig, hostname: string, zoneId: string): Promise<string>;
   createCanonicalRedirect(config: ProjectDeployConfig, zoneId: string): Promise<string>;
-};
-
-type CfResponse<T> = {
-  success: boolean;
-  result: T;
-  errors?: Array<{ code: number; message: string }>;
 };
 
 export type BuildTriggerInput = {
@@ -157,7 +151,7 @@ export const createCfRestClient = (
     dryRunResult: T,
     failureCode: RestFailureCode = haltCodeForPhase(phase),
     requestDryRun: boolean = dryRun,
-  ): Promise<CfResponse<T>> => {
+  ): Promise<CfEnvelope<T>> => {
     try {
       return await requestCf<T>({
         auth: { apiToken: account.resolved_api_token, baseUrl: base },
@@ -353,16 +347,22 @@ export const createCfRestClient = (
       return listPaginated<{ uuid: string; name: string }>("/d1/database", "validation/emdash-preflight", []);
     },
 
-    // Single page: the R2 bucket list envelope does not expose per_page pagination here.
     async listR2Buckets(): Promise<Array<{ name: string }>> {
-      const response = await request<{ buckets: Array<{ name: string }> }>(
-        accountBase,
-        "/r2/buckets",
-        { method: "GET" },
-        "validation/emdash-preflight",
-        { buckets: [] },
-      );
-      return response.result.buckets ?? [];
+      const buckets: Array<{ name: string }> = [];
+      let listPath = "/r2/buckets";
+      for (;;) {
+        const response = await request<{ buckets: Array<{ name: string }> }>(
+          accountBase,
+          listPath,
+          { method: "GET" },
+          "validation/emdash-preflight",
+          { buckets: [] },
+        );
+        buckets.push(...(response.result.buckets ?? []));
+        const cursor = response.result_info?.cursor;
+        if (cursor === undefined) return buckets;
+        listPath = `/r2/buckets?cursor=${encodeURIComponent(cursor)}`;
+      }
     },
 
     async listKvNamespaces(): Promise<Array<{ id: string; title: string }>> {
