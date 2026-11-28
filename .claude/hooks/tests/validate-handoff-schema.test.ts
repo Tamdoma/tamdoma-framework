@@ -4669,6 +4669,50 @@ test('route per-network refuses deploy_mode satellite while default keeps admitt
   expect(admitted.valid, `per-site handoff on route default should still validate. Errors: ${JSON.stringify(admitted.errors)}`).toBe(true);
 });
 
+test('apply-change route handoff holding only meta_mapping_path validates', () => {
+  // meta-row-change done-criterion 1: the targeted apply-change route
+  // requires meta_mapping_path alone — no page plan, wireframes, business
+  // data or scope — and deliverable_dir is the mapping's own folder.
+  const mirrorRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'handoff-schema-meta-row-'));
+  copyClaudeMirror(path.resolve(__dirname, '../../..'), mirrorRoot);
+  const fixtureDir = path.join(mirrorRoot, '.spec', '_test-meta-row');
+  fs.mkdirSync(fixtureDir, { recursive: true });
+  fs.copyFileSync(
+    path.resolve(__dirname, 'fixtures/schema-spine/recordings/producer-local/output/meta-mapping.md'),
+    path.join(fixtureDir, 'meta-mapping.md')
+  );
+  resetRepoRootCache();
+  invalidateSkillRegistryCache();
+  setRepoRootOverride(mirrorRoot);
+  try {
+    const handoff = {
+      $schema: 'handoff-v1',
+      id: 'meta-row-apply-change-admission',
+      skill: 'test-audit-technical-seo',
+      mode: 'direct',
+      route: 'apply-change',
+      objective: 'Apply the named meta row edits.',
+      inputs: {
+        meta_mapping_path: '.spec/_test-meta-row/meta-mapping.md'
+      },
+      outputs: {
+        deliverable_dir: '.spec/_test-meta-row/',
+        log_path: '.spec/_test-meta-row/run.log'
+      },
+      user_confirmation: { proceed: true }
+    } as unknown as HandoffObject;
+    const result = validateHandoffSchema(handoff, 'test-audit-technical-seo');
+    expect(result.valid, `apply-change handoff should validate with no page plan, wireframes, business data or scope. Errors: ${JSON.stringify(result.errors)}`).toBe(true);
+    expect(result.errors.some((error) => error.includes('page_plan_path')), 'no page_plan_path error').toBe(false);
+    expect(result.errors.some((error) => error.includes('wireframes_path')), 'no wireframes_path error').toBe(false);
+    expect(result.errors.some((error) => error.includes('scope')), 'no scope error').toBe(false);
+  } finally {
+    resetRepoRootCache();
+    invalidateSkillRegistryCache();
+    fs.rmSync(mirrorRoot, { recursive: true, force: true });
+  }
+});
+
 describe('handoff blueprint canonical identity', () => {
   beforeAll(() => {
     seedWorkspaceState({
