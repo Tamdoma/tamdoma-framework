@@ -161,6 +161,21 @@ function validate(lines: string[], edits: Edit[], records: Map<string, MetaRecor
   }
 }
 
+// Apply splitMarkdownRow's unescape rule (a backslash yields the character it precedes) so a cell holding
+// `\|` compares equal to the parsed value, which holds `|`.
+function unescapeCell(cell: string): string {
+  let out = '';
+  for (let index = 0; index < cell.length; index += 1) {
+    if (cell[index] === '\\' && index + 1 < cell.length) {
+      out += cell[index + 1];
+      index += 1;
+      continue;
+    }
+    out += cell[index];
+  }
+  return out;
+}
+
 // Apply one edit to the in-memory line array. currentH1 holds each route's h1 immediately before this edit,
 // matching a re-parse of the file at this point.
 function applyEdit(lines: string[], edit: Edit, currentH1: Map<string, string>): void {
@@ -189,7 +204,7 @@ function applyEdit(lines: string[], edit: Edit, currentH1: Map<string, string>):
         lines[rowIndex] = replaceCell(lines[rowIndex]!, column, newLength);
         return;
       }
-      if (edit.field === 'h1' && cell === (currentH1.get(routeKey) ?? '')) lines[rowIndex] = replaceCell(lines[rowIndex]!, column, edit.value);
+      if (edit.field === 'h1' && unescapeCell(cell) === (currentH1.get(routeKey) ?? '')) lines[rowIndex] = replaceCell(lines[rowIndex]!, column, edit.value);
     });
   }
   if (edit.field === 'h1') currentH1.set(routeKey, edit.value);
