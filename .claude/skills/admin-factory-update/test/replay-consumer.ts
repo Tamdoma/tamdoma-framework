@@ -477,10 +477,10 @@ const replayRefusals = (scratch: Scratch, release: Release): RefusalCase[] => {
       const run = spawnUpdater(NEW_RUNNER, scratch.dir, runArgs, SPAWN_TIMEOUT_MS);
       exitCode = run.exitCode;
       if (run.exitCode !== 1) {
-        detail = "expected exit 1, got " + String(run.exitCode) + " out=" + (run.stdout + run.stderr).slice(0, 300);
+        detail = "expected exit 1, got " + String(run.exitCode) + " err=" + run.stderr.slice(0, 300);
       } else {
         assertTreeUnchanged(scratch.dir, beforeInv, beforeHead);
-        detail = (run.stdout + run.stderr).trim().split(NL)[0] ?? "";
+        detail = run.stderr.trim().split(NL)[0] ?? "";
         ok = true;
       }
     } catch (error) {
