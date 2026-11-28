@@ -541,15 +541,10 @@ test('republishSite halts REPUBLISH_REFRESH_SLUG_UNKNOWN for a slug with no page
   for (const variant of ['no-page', 'not-in-manifest'] as const) {
     writeFixture([fixtureSite('site-1', 'live')], { phaseLog: [deployLogEntry('site-1')] });
     await seedDeployedSnapshot('site-1');
-    if (variant === 'not-in-manifest') {
-      writeContentPage('site-1', 'page-one', REFRESH_BODY);
-      writeWeaveManifest('site-1', []);
-    }
-    const before = readFileSync(ledgerPath, 'utf8');
-    // no-page uses a slug no test in this file ever writes: writeFixture
-    // resets only the control root, so artifact files of an earlier test
-    // would otherwise make the validation pass for a reused slug.
     const slug = variant === 'no-page' ? 'page-absent' : 'page-one';
+    if (variant === 'not-in-manifest') writeContentPage('site-1', slug, REFRESH_BODY);
+    writeWeaveManifest('site-1', variant === 'no-page' ? [slug] : []);
+    const before = readFileSync(ledgerPath, 'utf8');
     let message = '';
     try {
       await republishSite(networkId, 'site-1', undefined, [{ slug, angle: 'seasonal' }]);
