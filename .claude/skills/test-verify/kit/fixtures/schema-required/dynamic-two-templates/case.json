@@ -1,0 +1,8 @@
+{
+  "name": "dynamic-two-templates",
+  "routes": ["/docs/groups/north"],
+  "expect_exit": 0,
+  "expect_findings": [],
+  "expect_empty_stderr": true,
+  "why": "review F14: template matching must respect the parameter structure - groups/[service]/clinic/index.astro requires a trailing clinic segment and cannot emit groups/north, so only the root rest template is evidence and its flat shape selects the complete emission beside the incomplete unlisted copy"
+}

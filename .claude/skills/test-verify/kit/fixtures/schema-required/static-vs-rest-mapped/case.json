@@ -1,0 +1,8 @@
+{
+  "name": "static-vs-rest-mapped",
+  "routes": ["/docs/clinics/north"],
+  "expect_exit": 0,
+  "expect_findings": [],
+  "expect_empty_stderr": true,
+  "why": "review F15 control: with the page-map binding present the authoritative evidence is even stronger and the unrelated root rest template must not degrade the proven nested emission either"
+}

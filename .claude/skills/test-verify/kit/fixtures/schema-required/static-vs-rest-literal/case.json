@@ -1,0 +1,8 @@
+{
+  "name": "static-vs-rest-literal",
+  "routes": ["/docs/clinics/north"],
+  "expect_exit": 0,
+  "expect_findings": [],
+  "expect_empty_stderr": true,
+  "why": "review F15: the literal nested source is authoritative evidence for the route - a static page takes precedence over any dynamic template in Astro itself - so the unrelated root rest template must not degrade the proven nested emission into union checking; the complete named page passes beside the incomplete flat copy"
+}
