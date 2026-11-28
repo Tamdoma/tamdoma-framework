@@ -1,0 +1,17 @@
+{
+  "session_id": "ed6ab978-6181-48a8-b02b-ba08d883faa9",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-open-one-home-copies-specs-hold-no-copies-implementation-sab-evidence-J5v3zQq7-sab-opus55-medium-consumer/ed6ab978-6181-48a8-b02b-ba08d883faa9.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "42cad78c-e759-4a45-b046-f1ff11335ed7",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-research-voc",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/local-research-s1-001.json"
+  },
+  "tool_use_id": "toolu_013P6wcFwuuMX4TEttzfDv9a"
+}

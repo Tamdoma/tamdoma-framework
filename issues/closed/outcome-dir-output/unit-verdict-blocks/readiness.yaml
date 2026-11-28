@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: local key-part observation of the directory raise in fileBytes (no external system)
+    command: bun test --isolate ./.claude/workspaces/seo/satellite-network/test/unit-outcomes-declared.test.ts -t 'directory raises'
+    identity: door seat A on this host, no credential
+    target: framework working tree
+    version: framework 5351fc6f3f, bun 1.4.5
+    date: '2026-11-24'
+    result: 1 pass, a declared directory raises instead of reading as missing
+    cleanup: none needed
+    limits: does not run the completion hook or show the passed verdict
+    record: issues/chart/outcome-dir-output/forks/unit-verdict.md
+  - operation: local key-part observation of log-collision for a blocked DONE-log owner (no external system)
+    command: bun test --isolate ./.claude/hooks/tests/pretool-skill.test.ts -t 'DONE log'
+    identity: door seat A on this host, no credential
+    target: framework working tree
+    version: framework 5351fc6f3f, bun 1.4.5
+    date: '2026-11-24'
+    result: 2 pass, a passed owner blocks and a blocked owner is admitted
+    cleanup: none needed
+    limits: does not prove recheck eligibility or the phase close after replay, which criterion 2 proves
+    record: issues/chart/outcome-dir-output/forks/unit-verdict.md

@@ -1,0 +1,3 @@
+- M8 (B M1, C M1, focused check 2026-11-24): page-data-derivation criterion 1 also names `verify-canonical-data-source-fixtures.js` and its `fail-props-owned-links` fixture. The fixture supplies `props.items` and the assertion reads `"items"`.
+- M9 (B M3): page-data-derivation criterion 10 names `hooks/tests/website-writer-context.test.ts`. Its `extractFamily` call passes the two fold files.
+- M10 (C M5): the snapshot sample of `service-location` includes `cockroaches-east-aurora-ny` and `wasps`. The `cockroaches-east-aurora-ny.md:89` halt is one `services-grid` section holding plain lines where `href` is required.

@@ -1,0 +1,10 @@
+# Leaf Review (Slot C): framework-history-fixtures
+
+- **Dated correction check (`consumer-fixture-scope.md` `## Taken` Q2 correction — print folder `SKIP` line, do not count in summary `skips`)**: no conflict with `.claude/skills/admin-factory-update/test/run-fixtures.ts` or `.claude/skills/admin-factory-update/test/run-fixtures-proof.test.ts`. `run-fixtures.ts` wraps `process.stdout` before the loop (so the printed line is teed to the log), and leaving `skips` counting fixture files only preserves all three exact summary assertions in `run-fixtures-proof.test.ts`.
+
+- **One factual disagreement in `design.md` `## Leaf architecture` (`Consumers of changed state` — consumer updates)**:
+  - The draft states: *"the existing retirement walk in `run-factory-update.ts` removes them from adopted consumers... A consumer-edited copy of an old path is kept by the walk's existing rules and would still be globbed from `test/`"*.
+  - In `.claude/skills/admin-factory-update/scripts/run-factory-update.ts` (`ownedPaths` and `planUpdate`), an **adopted (marker-backed)** consumer (`installed !== null`) holds the old path in both `installed` and `HEAD`, so `ownedPaths` places it in `owned` (the retired-path walk skips every `owned` path). `planUpdate` removes an unedited copy via installed-ownership removal (`n === undefined && i !== undefined`), and if the consumer edited it (`!entriesEqual(h, i)`), `planUpdate` records it in `localEdits` (stopping exit 2 on a normal run, and **removing** it on `--overwrite`) rather than keeping it. Only a **markerless** consumer (`installed === null`) falls into the retired-path walk (`unresolvedRetired`), which keeps a locally edited retired path.
+  - Suggested fix: correct that description in `design.md` (and note the same phrasing in `Taken` Q1 if needed); no code or scope change required.
+
+No other disagreements across `ISSUE.md`, `brief.md`, `design.md`, `readiness.yaml`, or `state.yaml` (all three done-criteria are fulfillable within owned surfaces, no criterion names a unit test file/assertion/count, every binding decision has a home, and nested folders under `.claude/skills/*/test/` already pass `skills:scan`).

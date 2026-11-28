@@ -1,0 +1,17 @@
+# Brief: meta-row-change
+
+## What
+
+`test-audit-technical-seo` gains route `apply-change: [targeted/apply-change]`: a wrapper at `subroutines/targeted/apply-change.md` over `_shared/subroutines/targeted/apply-change.md` that requires only `meta_mapping_path`. The objective names the rows. The worker writes the new title, description or H1 text and passes `{route, field, value}` edits to one new script in `scripts/`, the only writer of the mapping in this route. The script rewrites the Quick Reference cell, the matching Page-by-Page block cell with its character count, and, in the `## Summary` table row whose first cell is the route, the cell under a header naming the edited field: a number becomes the new length, the old H1 text becomes the new H1, any other cell stays; a file without `## Summary` gets none (B,C). It prints `test-verify/scripts/meta-plan-summary.js` `plan_violations` for the changed rows for the log (B). It fails naming the route on an unknown route and leaves every other byte unchanged. The wrapper declares optional `page_plan_path`, `wireframes_path` and `business_data_path`; when all three are supplied it runs `scripts/check-seo-plan.ts` after the edit, otherwise the log states the plan check did not run (B,C).
+
+## Why
+
+A business-record decision made 33 "guarantee" claims wrong, and the only way to change one meta row was to regenerate the whole SEO plan; a second project's targeted request was refused because every route requires a page plan and wireframes (#938, seed decision).
+
+## Done-criteria
+
+1. A handoff for `test-audit-technical-seo` on route `apply-change` holding `meta_mapping_path` (a fixture file on disk), an objective and `outputs.deliverable_dir` set to the mapping's folder, with no `page_plan_path`, `wireframes_path`, `business_data_path` or `scope`, passes handoff validation and its resolver draft reports nothing missing (B,C). Proof: one case in `.claude/hooks/tests/validate-handoff-schema.test.ts` and one beside the existing direct-mode drafts in `.claude/hooks/tests/handoff-resolver.test.ts`.
+2. Over the three recorded mappings (`.claude/hooks/tests/fixtures/schema-spine/recordings/producer-local`, `producer-national`, `.claude/hooks/tests/fixtures/ia-spine/seo-planning/ecommerce`) and one planning-template mapping without `## Summary` (B,C), the script changes the named route's title, description or H1 in the Quick Reference row and the Page-by-Page block, replacing the number in the count cell and keeping the rest of the cell (`39 chars` and bare-number forms, B), and updates that route's summary cells by the rule above; every other byte of the file is unchanged; an unknown route exits non-zero naming it and leaves the file unchanged; `parseMetaMapping` reads the new values back. Proof: the script's own test.
+3. The wrapper names the script as the only writer of the mapping and forbids `Edit` or `Write` on it. Proof: the reviewing seat reads the wrapper. Unproven and stated: that a worker calls the script rather than editing the file (a model stage, no recording).
+4. The new subroutine is listed in the skill's `## Subroutines` catalog, `context_loading.targets.subroutines` and `.claude/hooks/tests/context-loading-coverage.md` (B,C). Proof: `bun run skills:scan` and `bun run hooks:verify-libraries` pass.
+5. The wrapper carries the optional plan-check rule in What. Proof: the reviewing seat reads the wrapper (B).

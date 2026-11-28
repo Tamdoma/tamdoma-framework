@@ -1,0 +1,72 @@
+inputs: []
+produces: []
+grants:
+- approved:
+    by: standing
+    date: '2026-11-23'
+    answer: '3b: every money or usage limit (paid runs, paid launches, nested runs), no operator approval'
+  principal: the leaf's lifecycle seat
+  account: the logged-in claude harness account on this machine
+  credential:
+    name: claude login
+    holder: machine
+  targets:
+  - claude -p sessions launched by the capture drivers of the recordings this leaf re-records (composition-spine scripts/capture*.ts and the drivers named in each recording fixture)
+  fixtures: []
+  operations:
+  - recaptures of recordings whose model-facing input this leaf changes, through akrogon run-check
+  effects: paid model sessions on the logged-in account; local scratch consumer roots removed after each capture
+  bounds: none
+  stop_line: no other account or provider, no outside writes, no client data; fixture businesses only
+retained: []
+proofs:
+- operation: recorded composition stages replay through normalizeContentAuthority and the composition spine's real consumers
+  command: akrogon run-check --holder issues/chart/thin-and-geo-templates/direct --name spine-and-normalizer-2 -- bun test ./.claude/hooks/tests/composition-spine.test.ts ./.claude/hooks/tests/content-authority-normalizer.test.ts
+  identity: local operator shell, no credential
+  target: framework main working tree
+  version: framework main bc8ea67550
+  date: '2026-11-25'
+  result: 126 pass, 0 fail (log issues/chart/thin-and-geo-templates/direct/check-spine-and-normalizer-2-1795615632285-3967573.log)
+  cleanup: none, test temp roots removed by the tests
+  limits: does not run a paid capture; the capture drivers' paid launches are proven by the leaf's own re-record under its grant
+  record: issues/chart/thin-and-geo-templates/forks/framing-plus-items.md
+- operation: the logged-in claude harness account launches a non-interactive claude -p session
+  command: akrogon run-check --holder issues/chart/thin-and-geo-templates/direct --name claude-launch-probe -- timeout 120 claude -p "Reply with the single word ok" --model claude-haiku-5-5 --max-budget-usd 0.05 --output-format json
+  identity: the logged-in claude harness account on this machine (claude login)
+  target: Anthropic API through Claude Code 2.1.332
+  version: Claude Code 2.1.332
+  date: '2026-11-25'
+  result: exit 0, stop_reason end_turn, total_cost_usd 0.0048 (log issues/chart/thin-and-geo-templates/direct/check-claude-launch-probe-1795615749991-4007726.log)
+  cleanup: none needed, no files written
+  limits: proves the launch identity only; does not prove a capture driver's consumer build or a skill session's output, which the leaf's re-record proves
+  record: issues/chart/thin-and-geo-templates/forks/framing-plus-items.md
+- operation: the composition rules checks, canonical-section-coherence checks and aggregation test run green
+  command: akrogon run-check --holder issues/chart/thin-and-geo-templates/direct --name composition-rule-suites -- sh -c 'bun run test:composition-rules && bun run test:canonical-section-coherence && bun test ./.claude/skills/design-create-compositions/test/aggregation.test.ts'
+  identity: local operator shell, no credential
+  target: framework main working tree
+  version: framework main bc8ea67550
+  date: '2026-11-25'
+  result: exit 0; canonical section coherence fixtures verified, aggregation 2 pass 0 fail (log issues/chart/thin-and-geo-templates/direct/check-composition-rule-suites-1795616281755-552210.log)
+  cleanup: none
+  limits: does not prove the projection kind in checkBinding or GEO_PROJECTIONS, which are this leaf's own criteria
+  record: issues/chart/thin-and-geo-templates/forks/framing-plus-items.md
+- operation: the recording sets named in the design replay green through their real consumers
+  command: akrogon run-check --holder issues/chart/thin-and-geo-templates/direct --name replay-suites -- bun test ./.claude/hooks/tests/apply-change-proof.test.ts ./.claude/hooks/tests/apply-change-recordings.test.ts ./.claude/hooks/tests/apply-change-routes.test.ts ./.claude/hooks/tests/context-delivery-recordings.test.ts ./.claude/hooks/tests/declared-surfaces.test.ts ./.claude/hooks/tests/image-slot-assignment.test.ts ./.claude/hooks/tests/client-voice-spine.test.ts
+  identity: local operator shell, no credential
+  target: framework main working tree
+  version: framework main bc8ea67550
+  date: '2026-11-25'
+  result: exit 0, 306 pass 0 fail across 7 files (log issues/chart/thin-and-geo-templates/direct/check-replay-suites-1795616300931-552434.log)
+  cleanup: test temp roots removed by the tests
+  limits: replays current recordings only; does not run a capture
+  record: issues/chart/thin-and-geo-templates/forks/framing-plus-items.md
+- operation: the capture drivers' trusted consumer paths are accepted by checkConsumerTrust
+  command: for p in .temp/proof-34b/consumer .temp/proof-34b/consumer-action .temp/proof-34b/consumer-declared-surfaces .temp/proof-34b/consumer-image-slot; do bun -e "import {checkConsumerTrust} from './.claude/workflow/scripts/lib/context-acceptance-consumer.ts'; checkConsumerTrust('$PWD/'+process.argv[1]); console.log('trusted', process.argv[1])" "$p"; done
+  identity: local operator shell, ~/.claude.json read only
+  target: ~/.claude.json project trust entries
+  version: framework main bc8ea67550
+  date: '2026-11-25'
+  result: all four trusted, no ConsumerTrustError
+  cleanup: none, read only
+  limits: covers the four consumer paths named; a driver using another path is checked by the leaf before its capture
+  record: issues/chart/thin-and-geo-templates/forks/framing-plus-items.md

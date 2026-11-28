@@ -23,3 +23,23 @@ proofs:
     cleanup: none needed (temp dirs)
     limits: "pins today's SITE-only calls"
     record: issues/chart/workers-deploy/forks/build-variables.md
+  - operation: "PATCH /builds/triggers/{trigger_uuid}/environment_variables with is_secret true, per-key DELETE, GET"
+    command: "scratch bun script (deleted after): GET, PATCH {AKROGON_PROBE_20261125: {value, is_secret: true}}, GET, DELETE .../AKROGON_PROBE_20261125, GET"
+    identity: "deploy account tamdoma-primary, TAMDOMA_CF_ACCOUNT_ID and TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN read by bun from .env (names only)"
+    target: "offer-test-hub preview trigger 87226141-5bd5-405b-8bc3-bfbdcf40f6fe"
+    version: "Cloudflare API v4, 2026-11-25"
+    date: '2026-11-25'
+    result: "all 200 success; secret accepted; PATCH merges per key (three plain keys unchanged); probe key absent after DELETE"
+    cleanup: "probe key deleted, observed absent"
+    limits: "one preview trigger, single-key body; a multi-key production body mixing SITE and secrets not observed"
+    record: issues/chart/workers-deploy/forks/n3-proof.md
+  - operation: "workers deploy suite on main"
+    command: "bun run test:cf-workers-deploy"
+    identity: local operator shell, no credential
+    target: "framework main 8b090776f7"
+    version: bun 1.4.5
+    date: '2026-11-25'
+    result: "629 pass, 0 fail, 11 files"
+    cleanup: none needed (temp dirs)
+    limits: "pins today's SITE-only calls"
+    record: issues/chart/workers-deploy/forks/n3-proof.md

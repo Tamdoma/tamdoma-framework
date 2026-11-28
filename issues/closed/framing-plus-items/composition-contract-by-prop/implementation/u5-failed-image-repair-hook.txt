@@ -1,0 +1,8 @@
+PreToolUse:Skill hook error: [bun "$CLAUDE_PROJECT_DIR/.claude/hooks/pretool/pretool-skill.ts"]: [tamdoma][INFO][handoff-ownership-resolved] Resolved handoff output ownership as workspace from default handoff=/.spec/workspaces/isa/orchestrator/handoffs/isa-repair-b1.json ownership=workspace source=default
+[tamdoma][BLOCK][handoff-schema-invalid] Handoff validation failed:
+  - batch-missing-read: unit service mode repair missing required key photo_map_path skill=design-compose-batch errors=batch-missing-read: unit service mode repair missing required key photo_…
+[tamdoma][WARN][handoff-warning] Output path outputs.log_path parent directory does not exist: /.spec/workspaces/isa/user skill=design-compose-batch
+[tamdoma][WARN][handoff-warning] Missing framework input: business_data_path (.spec/shared/business/) — orchestrator should always include this skill=design-compose-batch
+[tamdoma][BLOCK][handoff-schema-invalid] Handoff validation failed:
+  - batch-missing-read: unit service mode repair missing required key photo_map_path
+

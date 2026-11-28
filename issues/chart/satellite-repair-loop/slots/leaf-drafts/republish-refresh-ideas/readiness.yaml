@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: baseline of the republish suite the leaf extends
+    command: "bun test ./.claude/hooks/tests/republish.test.ts"
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: a1eaa34974
+    date: '2026-11-28'
+    result: "17 pass 0 fail"
+    cleanup: none, read-only run
+    limits: "proves the suite passes at head; does not prove the leaf's behavior"
+    record: issues/chart/satellite-repair-loop/forks/operator-refresh.md

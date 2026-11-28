@@ -1,0 +1,39 @@
+slug: canonical-list-binding
+phase: merged
+created: 2026-11-25
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#818"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: akb35bbd0261551a049e3427ac5d4ea1
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3sq
+  B:
+    session: infra
+    address: t3v1
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-25T16:51:44.644Z
+frozen:
+  .claude/hooks/tests/page-data-build-entry.test.ts: 123a4674bf209b37c9cf885f80617c0f95628f99
+  .claude/hooks/tests/projection-builder.test.ts: 1a4bea3629f82df76c8f65ded6154f98c000b6cb
+  .claude/hooks/tests/projection-extraction.test.ts: c488a312b6293838d381573156c0b3930eaa2dab
+frozen_cited: []

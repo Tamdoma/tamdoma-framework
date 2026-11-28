@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: baselines of the suites the leaf edits or keeps green
+    command: "akrogon run-check --holder /home/ivan/Work/infra/tamdoma/framework/issues/chart/fresh-domain-retry/direct --name baseline-probe-tests-2 -- bun test ./.claude/skills/dev-cf-pages-deploy/test/subroutines/validation/liveness.test.ts ./.claude/skills/dev-cf-pages-deploy/test/url-smoke.test.ts ./.claude/skills/dev-cf-pages-deploy/test/redeploy-reconcile.test.ts ./.claude/skills/dev-cf-pages-deploy/test/deploy-core.test.ts"
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: a1eaa34974
+    date: '2026-11-28'
+    result: "exit 0, 143 pass, 0 fail; log issues/chart/fresh-domain-retry/direct/check-baseline-probe-tests-2-1795891764613-591429.log"
+    cleanup: none, read-only run
+    limits: "proves the injection seams (pinned, fetch, sleep), the pending-state reconcile test and the deploy-core suite (SKILL.md literal contract, 307 smoke halts) run green at head; proves nothing about the new retry"
+    record: issues/chart/fresh-domain-retry/forks/retry-shape.md

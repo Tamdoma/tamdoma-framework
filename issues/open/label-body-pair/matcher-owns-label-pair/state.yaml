@@ -1,0 +1,7 @@
+slug: matcher-owns-label-pair
+phase: plan.synthesis
+created: '2026-11-28'
+repo: framework
+blocked-by: []
+sources:
+- Tamdoma/tamdoma-framework#912

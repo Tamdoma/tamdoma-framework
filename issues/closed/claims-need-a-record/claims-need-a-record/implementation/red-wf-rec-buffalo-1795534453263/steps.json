@@ -1,0 +1,22 @@
+[
+  {
+    "step": "prep-gate",
+    "exit": 0,
+    "stdout": "PREP_OK 40 pages\n"
+  },
+  {
+    "step": "batch-create",
+    "exit": 0,
+    "stdout": "/var/tmp/akr-1000/6855/55f2231d/claude-1000/-home-ivan--akrogon-worktrees-framework-claims-need-a-record/4d45c0cf-f38b-4e0c-badb-b8175c3404ac/scratchpad/ev-wf-buffalo-r4/wireframes-buffalo/consumer/.spec/workspaces/website/orchestrator/handoffs/wireframe-cards-r1-b1.json\n/var/tmp/akr-1000/6855/55f2231d/claude-1000/-home-ivan--akrogon-worktrees-framework-claims-need-a-record/4d45c0cf-f38b-4e0c-badb-b8175c3404ac/scratchpad/ev-wf-buffalo-r4/wireframes-buffalo/consumer/.spec/workspaces/website/orchestrator/handoffs/wireframe-cards-r1-b2.json\n"
+  },
+  {
+    "step": "wireframing",
+    "exit": 0,
+    "stdout": "10 complete\n"
+  },
+  {
+    "step": "finalize",
+    "exit": 1,
+    "stdout": ""
+  }
+]

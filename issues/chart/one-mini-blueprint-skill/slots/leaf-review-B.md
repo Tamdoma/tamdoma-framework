@@ -1,0 +1,32 @@
+# Leaf-writing review (Slot B): fold-mini-blueprint-planner
+
+Four defects found against the live repo and locks, checked 2026-11-27.
+
+## 1. Done-criterion 1 (`brief.md`): `rg -l` without `--hidden` skips `.claude/`
+
+- **Defect:** `brief.md` `## Done-criteria` #1 states: `` `rg -l admin-design-mini-blueprint` over the repo, excluding `issues/`, `learnings/`, `.git/` and `*.jsonl`, returns no file. `` Because `rg` skips hidden directories (including `.claude/`) by default, that command passes even when `.claude/skills/admin-design-mini-blueprint/` and every `.claude/` reference are still present.
+- **Evidence (command + result, 2026-11-27):** Running `rg -l admin-design-mini-blueprint -g '!issues/**' -g '!learnings/**' -g '!.git/**' -g '!*.jsonl' .` at HEAD today (with `.claude/skills/admin-design-mini-blueprint/` and 12+ `.claude/` references live) prints nothing (`EXIT=0`). Adding `--hidden` (and `-g '!node_modules/**'`) is required for `rg` to search `.claude/`.
+- **Fix:** Specify `rg --hidden -l admin-design-mini-blueprint` (excluding `.git/`, `issues/`, `learnings/`, `node_modules/`, and `*.jsonl`).
+
+## 2. Done-criterion 4 (`brief.md`): deliberate-break claim on `completeDispatchResult` does not match what `completeDispatchResult` returns
+
+- **Defect:** `brief.md` `## Done-criteria` #4 states: *"One deliberate break, a `Log:` label on the same path, records a resolved log path."* On `completeDispatchResult` in `.claude/hooks/posttool/skill-completion.ts`, a `Log: <path>` output does **not** record `result.log` when the file is absent/unproven — it blocks with `code: 'NO_LOG'` and `log: null` (putting the path in `result.file`). If a real plan file (lacking log-facts frontmatter) *does* exist at `<path>` with `opened_at` set, `completeDispatchResult` calls `readLogFacts(logPath, null)` and blocks with `code: 'LOG_FACTS_UNRESOLVED'` (not a clean pass).
+- **Evidence (`.claude/hooks/posttool/skill-completion.ts` `completeDispatchResult` + live Bun probe, 2026-11-27):**
+  - `completeDispatchResult(null, { skillName: 'admin-mini-blueprint', argsPath: 'add a page', handoff: null, toolOutput: 'Plan: .spec/user/mini-blueprint/2026-11-27-add-a-page.md' })` -> `{"outcome":"passed","skill":"admin-mini-blueprint","log":null}`.
+  - `completeDispatchResult(null, { skillName: 'admin-mini-blueprint', argsPath: 'add a page', handoff: null, toolOutput: 'Log: .spec/user/mini-blueprint/2026-11-27-add-a-page.md' })` -> `{"outcome":"blocked","skill":"admin-mini-blueprint","code":"NO_LOG","file":".spec/user/mini-blueprint/2026-11-27-add-a-page.md","field":"outputs.log_path","detail":"NO_LOG: returned without its log (resolved .spec/user/mini-blueprint/2026-11-27-add-a-page.md, declared none)","log":null}`.
+  - `.claude/hooks/posttool/skill-completion.ts` (`completeDispatchResult`, `if (logPath !== null)` catch `UnresolvedLogFacts`): when a plan file exists on disk with `opened_at` set, `readLogFacts` throws `UnresolvedLogFacts` and records `code: 'LOG_FACTS_UNRESOLVED'`.
+- **Fix:** State the exact deliberate-break assertion on `completeDispatchResult`: `Log: <path>` returns `outcome: 'blocked'` with `code: 'NO_LOG'` and `file: <path>` (when absent/unproven) or `code: 'LOG_FACTS_UNRESOLVED'` (when a real plan file exists with `opened_at`), proving `skill-completion.ts` treats `Log:` as a skill log whereas `Plan: <path>` returns `outcome: 'passed'` and `log: null`.
+
+## 3. Done-criterion 5 (`brief.md`): named tests do not check pointer resolution and may miss a second folded YAML block
+
+- **Defect:** `brief.md` `## Done-criteria` #5 states: *"Pointer resolution and the folded examples are checked by `handoff-inputs-checked.test.ts` and `variant-handoff-examples.test.ts`, retargeted to `admin-mini-blueprint/SKILL.md`, which pass."* Neither test checks pointer resolution from `mini-blueprint-plan.md` to `admin-mini-blueprint/SKILL.md`, and `handoff-inputs-checked.test.ts` only checks the first fenced `yaml` block under two hardcoded headings.
+- **Evidence (inspected 2026-11-27):**
+  - `.claude/hooks/tests/handoff-inputs-checked.test.ts` (`handoff-inputs-checked docs`): checks `## Verify-Phase Handoffs` in `mini-blueprint-plan.md` for `test-audit-design-impeccable`, checks `yamlBlockAfter(..., 'Phase Plan Shape')` and `yamlBlockAfter(..., 'Design Request Walk')` (single non-global `source.match`, first fence only) plus `QUICKREF_MD`, and scans `.claude/` for the `filled-by-orchestrator` token. It never reads `mini-blueprint-plan.md` `## Plan Walking` or checks its Design Request Walk pointer, and once `QUICKREF_MD` is removed it will miss the folded scheduling example if placed in a second fence under `## Phase Plan Shape` or under a third heading.
+  - `.claude/hooks/tests/variant-handoff-examples.test.ts`: scans fenced `json`/`yaml` blocks in its `documents` list for `subroutines:` / `deliverable_path:` only; it does not read `mini-blueprint-plan.md`.
+- **Fix:** Require the leaf to add a pointer-resolution assertion (in `mini-blueprint-entry.test.ts` or `handoff-inputs-checked.test.ts`) verifying `mini-blueprint-plan.md` `## Plan Walking` names `admin-mini-blueprint/SKILL.md` and `## Design Request Walk` exists there, and update `handoff-inputs-checked.test.ts` to inspect every fenced `yaml` block in `admin-mini-blueprint/SKILL.md` (not only the first block under two headings).
+
+## 4. Missed state-change reader in `design.md` (`Owned surfaces`): `.claude/workflow/orchestrator.md`
+
+- **Defect:** `design.md` (`## Leaf architecture` -> `Owned surfaces` and `States the change alters, and who relies on them`) updates `.claude/workflow/orchestrator/mini-blueprint-plan.md` `## Scope` from a returned execution log to a `Plan: <path>` reply, but omits `.claude/workflow/orchestrator.md` — the top-level orchestrator routing table that tells the main session when to load `mini-blueprint-plan.md`.
+- **Evidence (`.claude/workflow/orchestrator.md`, routing table, inspected 2026-11-27):** Row reads `| Returned log contains ## Phase Plan block | [mini-blueprint-plan.md](./orchestrator/mini-blueprint-plan.md) | Parse, approve, walk, verify, checkpoint, and resume one-execution mini-blueprint plans |`. With `admin-mini-blueprint` returning `Plan: <path>` (not a log), that trigger no longer matches.
+- **Fix:** Add `.claude/workflow/orchestrator.md` (its `mini-blueprint-plan.md` routing-table row) to `design.md` `Owned surfaces` and update the trigger to match `mini-blueprint-plan.md` `## Scope` (`Plan: <path>` reply from `admin-mini-blueprint`).

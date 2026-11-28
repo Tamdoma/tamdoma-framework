@@ -1,0 +1,10 @@
+# Signposts draft (A), door session 2026-11-26, one handed chart: update-consumer-path (#932)
+
+1. Carried values from issues/chart/report-owner-sweep/forks/signposts.md (1a one home per fact; 3a remove the cause and delete what it makes redundant, add only what removal cannot prevent; 4a fix once at the layer that owns the invariant; 6a deterministic test at the real boundary over fixtures, no live outside host in a test). (a, recommended) same. (b) change named items. Steers every pick.
+2. Earlier operator answers on the updater: update-ownership Q36 "36a" (2026-09-26: a release adding a path the consumer already tracks that the installed release did not ship is refused, `--overwrite` cannot take it), framework-update-snapshot Q3 "3a" (stop-and-list, silent overwrite foreclosed), #781 closed not planned 2026-11-25. (a, recommended) they stand; A designs inside them and records any finding against them for the operator. (b) A may replace them. Steers the recovery fork.
+3. Reach of the fix: (a, recommended) every refusal reason the updater prints names the step that clears it, from one table typed over the reason union, so a new reason cannot ship without its step; each stop line prints once. (b) only the `consumer-path` line. Steers the recovery fork and the leaf's owned surfaces.
+4. Proof: (a, recommended) the existing `test:factory-update` fixture harness running the real runner against temp git repos; no live consumer run, no paid run. (b) add a replay against the reporting consumer. Steers done-criteria.
+5. The reporting consumer (Tamdoma/yale-pest-control, not registered): (a, recommended) its cleanup is consumer work, recorded only; the seed decision's action runs there with the workaround today or the fixed updater after release. (b) chart it here. Steers Off route.
+
+Hard limits proposed: no live changes, no paid launches, no writes outside the framework repo. Chart order: one chart, nothing dropped.
+Needs sheet proposed: none (local fixtures only, no keys, no grants).

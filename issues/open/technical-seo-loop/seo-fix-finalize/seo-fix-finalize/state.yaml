@@ -1,0 +1,37 @@
+slug: seo-fix-finalize
+phase: merged
+created: 2026-11-28
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#926"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akf9307ca9e597bc255228f25f7b012c
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4dh
+  B:
+    session: infra
+    address: t4ds
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-28T16:39:42.230Z
+frozen:
+  .claude/hooks/tests/blueprint-checkpoint-cadence.test.ts: 295b11219d9f523313c1dda54f480826d48d4e40
+frozen_cited: []

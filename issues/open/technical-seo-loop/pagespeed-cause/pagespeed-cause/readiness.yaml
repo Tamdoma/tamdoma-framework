@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: PSI v5 runPagespeed keeps opportunity item URLs
+    command: one-off bun script calling GET https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https://www.semrush.com/&strategy=mobile&category=performance&key=<PAGESPEED_API_KEY>
+    identity: the project's PAGESPEED_API_KEY (value not printed)
+    target: Google PageSpeed Insights API v5
+    version: Lighthouse 13.6.0
+    date: '2026-11-28'
+    result: status 200; audits["unused-javascript"].metricSavings {"LCP":0,"FCP":150}; details.items[].url include googletagmanager gtm.js and gtag/js
+    cleanup: none, read-only
+    limits: one URL, mobile; does not show unused-javascript ranks in collect's top 5 by LCP savings
+    record: issues/chart/technical-seo-loop/forks/charting-proofs.md

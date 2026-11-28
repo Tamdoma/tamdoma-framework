@@ -1,0 +1,53 @@
+slug: purge-refusal-log
+phase: merged
+created: 2026-11-24
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#873"
+  - "Tamdoma/tamdoma-framework#874"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: aka029e8cb472cc6f4b2f9c3ee2aa8eb
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3pd
+  B:
+    session: infra
+    address: t3pq
+prompted:
+  B:
+    turn: 3
+    address: t3pq
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-25T06:47:27.973Z
+broadcast:
+  kind: issue
+  name: emdash-cache-purge
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/emdash-cache-purge
+  pushed: 41a7a83323b7ba930c018283a0a77399501a8159
+  sources:
+    - "Tamdoma/tamdoma-framework#873"
+    - "Tamdoma/tamdoma-framework#874"
+frozen:
+  .claude/skills/dev-build-astro/test/emdash-kit/cache-provider.test.ts: fd0eeccf1dd0b7a4c64969dc9c7ebfb37478f53d
+  .claude/skills/dev-build-astro/test/emdash-kit/site/astro.config.mjs: 87be97eac90c72ac288d505e1e88355ff753bf3d
+  .claude/skills/dev-build-emdash/test/export.test.ts: fc90ccf828a2bdebb0f6c8946c98142ec9a382bc
+  .claude/skills/dev-build-emdash/test/write-profile.test.ts: b90afc8ba0898f633b78713bc408ff7f69d37989
+  .claude/skills/dev-cf-workers-deploy/test/emdash-build-site.test.ts: 8e1461cf937d324b2314752f9577370dd62af5d7
+frozen_cited: []

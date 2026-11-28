@@ -13,6 +13,8 @@ Tamdoma/tamdoma-framework#707: `## Operator decision (Ivan Juras, 2026-11-19): s
 - Reading 2026-11-19 (A's, D LF1, B rebuttal): item 2 writes the place once. The operator's example `Bed Bug Exterminator - Lockport, NY - Call Us Today!` for the cell "bed bug exterminator lockport" shows that the place words of the keyword form the place segment: `City, ST` for a city, and the area or region name otherwise. The other reading repeats the place.
 - Reading 2026-11-19 (A's, C LF2): item 4 removes the 60-character title tag failure wherever it lives, including `on-page-elements-guide.md` and `meta-content-coverage.md` META_TITLE_OVERCAP and their tests. The named lines are examples, not the full list.
 
+- Finding 2026-11-24 (not blocking, slots/seo-leaf-review-C.md point 1.1, slots/seo-leaf-review-B.md): item 1's line ranges are 2026-11-19 positions. Since then 373b2c3d55 reduced each `### H1 (P4)` to a pointer at `on-page-elements-guide.md`, and 992da587b4 added custom-page outcome-page rules in `meta-tag-generation.md`. Deleting the ranges as written would drop both. A's reading under autopilot: delete the title tag rule copies by content and keep the H1 pointers and outcome-page rules. The other reading is deleting the cited ranges as written. The decision itself is unchanged.
+
 ## Taken
 
 ## Operator decision (Ivan Juras, 2026-11-19): settled, not open for redesign

@@ -1,0 +1,48 @@
+slug: render-evidence-contract
+phase: merged
+created: 2026-11-25
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#879"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akcf09f0379e15f16d257d9e40c232df
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3wb
+  B:
+    session: infra
+    address: t3ww
+prompted:
+  B:
+    turn: 5
+    address: t3ww
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-25T21:31:14.784Z
+broadcast:
+  kind: issue
+  name: evidence-fields-rendered
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/evidence-fields-rendered
+  pushed: 51a050b08f334ed85a8b1b507239b0d5284f4aad
+  sources:
+    - "Tamdoma/tamdoma-framework#879"
+frozen:
+  .claude/skills/write-satellite-content/test/assemble-page.test.ts: e04357dabad197051efc614a4f5fbe71af55f149
+  .claude/skills/write-satellite-content/test/writer-contract-context.test.ts: dd3d2761a2aeb60ef758eaa66ce6a8f4a9c81636
+frozen_cited: []

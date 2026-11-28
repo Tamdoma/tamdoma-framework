@@ -1,0 +1,50 @@
+slug: seed-fits-emdash
+phase: implement
+created: 2026-11-28
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#885"
+  - "Tamdoma/tamdoma-framework#886"
+  - "Tamdoma/tamdoma-framework#890"
+  - "Tamdoma/tamdoma-framework#897"
+  - "Tamdoma/tamdoma-framework#898"
+busy_since:
+  A: 2026-11-28T19:19:43.600Z
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak54862042d973a6022da54858570f7f
+worktree: /home/ivan/.akrogon/worktrees/framework/seed-fits-emdash
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4g7
+prompted:
+  A:
+    turn: 1
+    address: t4g7
+prompted_at: {}
+delivery_error: {}
+frozen:
+  .claude/skills/dev-build-astro/test/emdash-kit/block-map.test.ts: fe5b410a8050ba6b544a5ac5df7548821dd47c65
+  .claude/skills/dev-build-emdash/test/add-offer.test.ts: 5762ec9c84b5960582f17b8072d6096a5cd1d870
+  .claude/skills/dev-build-emdash/test/build-seed.test.ts: 26e97dbf42eee0e030f8058530e7f5825898bd8e
+  .claude/skills/dev-build-emdash/test/client-acceptance.test.ts: 31063ca9143fef35b48b329329e7468290a0ce46
+  .claude/skills/dev-build-emdash/test/content-update.test.ts: 3699138de1e1db83d1a54ebafd3254a253164a66
+  .claude/skills/dev-build-emdash/test/convert-fit.test.ts: 1ee7ad4974fbd859b69078d8bed7057ab6501443
+  .claude/skills/dev-build-emdash/test/fill-local.test.ts: 4a5bf0990b6c9129d630e5b600f854545f37bae1
+  .claude/skills/dev-build-emdash/test/helpers/index.ts: d905a7f8fb7c6790161727cf98fb8ed2c70b44e3
+  .claude/skills/dev-build-emdash/test/route-buckets.test.ts: bda646a1fbf249a005bb363ad53a5d37d154e9e8
+frozen_cited: []

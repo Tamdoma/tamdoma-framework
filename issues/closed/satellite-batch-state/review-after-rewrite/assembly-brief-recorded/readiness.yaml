@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: local key-part observation of unit outcomes, assembly and the body binding (no external system)
+    command: bun test ./.claude/hooks/tests/unit-outcomes.test.ts ./.claude/hooks/tests/unit-outcome-spine.test.ts ./.claude/workspaces/seo/satellite-network/test/body-binding.test.ts ./.claude/skills/write-satellite-content/test/assemble-page.test.ts
+    identity: door seat A on this host, no credential
+    target: framework working tree
+    version: framework 5351fc6f3f, bun 1.4.5
+    date: '2026-11-24'
+    result: 209 pass, 0 fail
+    cleanup: none needed, tests write only temp dirs
+    limits: current code only; byte equality still reads a rewritten page pending
+    record: issues/chart/satellite-batch-state/forks/page-status.md
+  - operation: local key-part observation of the review edit check, verify and prep (no external system)
+    command: bun test ./.claude/hooks/tests/review-copy-edit.test.ts ./.claude/skills/write-satellite-content/test/verify-network.test.ts ./.claude/skills/write-satellite-content/test/prepare-briefs.test.ts
+    identity: door seat A on this host, no credential
+    target: framework working tree
+    version: framework 5351fc6f3f, bun 1.4.5
+    date: '2026-11-24'
+    result: 270 pass, 0 fail
+    cleanup: none needed, tests write only temp dirs
+    limits: current code; satellite --units refuses and the satellite before record stores no hash today
+    record: issues/chart/satellite-batch-state/forks/review-binding.md

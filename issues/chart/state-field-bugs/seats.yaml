@@ -70,6 +70,22 @@ seats:
       model: meta/muse-wonder-full-1.0-contributor
       effort: high
     session: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework--/2026-11-17T22-37-03-773Z_348fc7b5-9ced-413c-92d7-0fd0b514d585.jsonl
+  - seat: A
+    address: t1xr
+    name: null
+    recipe:
+      harness: claude
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/507385e6-8b65-4fcb-96f5-0e0b8d3d5ce2.jsonl
+  - seat: C
+    address: t3vv
+    name: fw-slot-c
+    recipe:
+      harness: pi
+      model: devin/swe-2-1-max
+      effort: high
+    session: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework--/2026-11-25T17-24-19-667Z_db4cfef4-5c74-4b58-92ed-130d6a5c29a9.jsonl
 spans:
   - from: '2026-11-17T22:17:16Z'
     to: '2026-11-17T23:37:03Z'
+  - from: '2026-11-25T17:22:55Z'
+    to: '2026-11-25T17:53:37Z'

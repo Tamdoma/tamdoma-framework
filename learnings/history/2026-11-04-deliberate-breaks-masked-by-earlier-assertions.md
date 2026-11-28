@@ -17,3 +17,7 @@ Leaf: `issues/open/dilutor-rebalance-fit/dilutor-page-groups`, head `b7c95ea0816
 Judge a deliberate-break proof by the behavior its actual failure establishes. When an earlier assertion masks the intended check, isolate the behavior change and preserve the relevant red plus restored green. A nonzero suite exit alone cannot establish that every edited rule was exercised.
 
 This is a judgment lesson about causal fit between an edit and a failure, not a fixed source-code pattern. No intake issue was filed. Left uncommitted for the operator.
+
+## Case 2026-11-25 (contact-forms-take-a-message, plan.synthesis)
+
+One test held two arms (reservation path, then blacklist path). The pair-only violation failed the first arm, so the second arm's red was never shown. Splitting the arms into two tests showed both red under the same violation (`issues/open/contact-forms-take-a-message/contact-forms-take-a-message/implementation/check-plan-violation-V2-1795565966886-2315303.log`), and a second violation that breaks only the reservation retry reds only the first arm (`check-plan-violation-V4-1795565967714-2315432.log`).

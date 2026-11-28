@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: Google LocalBusiness required properties
+    command: web read of https://developers.google.com/search/docs/appearance/structured-data/local-business
+    identity: anonymous web read
+    target: Google Search Central documentation
+    version: page as served 2026-11-28 (date not shown in fetched text)
+    date: '2026-11-28'
+    result: required address and name, matching schema-value-rules.yaml incomplete_entity.LocalBusiness
+    cleanup: none, read-only
+    limits: the page does not state subtype inheritance; schema.org typing and the yaml's business_types list do
+    record: issues/chart/technical-seo-loop/forks/charting-proofs.md

@@ -1,0 +1,43 @@
+slug: first-boot-acceptance
+phase: check.fix
+created: 2026-11-28
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#908"
+  - "Tamdoma/tamdoma-framework#909"
+busy_since:
+  A: 2026-11-28T19:27:38.014Z
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: akac46b8bdf1c44fbfee4bad439146e5
+worktree: /home/ivan/.akrogon/worktrees/framework/first-boot-acceptance
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4fj
+  B:
+    session: infra
+    address: t4gn
+prompted:
+  A:
+    turn: 3
+    address: t4fj
+prompted_at: {}
+delivery_error: {}
+frozen:
+  .claude/skills/dev-build-emdash/test/first-boot.test.ts: bcc50ab4b26889fc1967dd4d01ccd9303d1495bd
+  .claude/skills/dev-build-emdash/test/served-page-proof.test.ts: 30e1c3813f693de5d900ad43186546ef2429747f
+frozen_cited: []

@@ -1,0 +1,45 @@
+slug: r2-list-cursor
+phase: failed
+created: 2026-11-28
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#891"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak533817b1cb7afb00c3a9def6b06399
+worktree: /home/ivan/.akrogon/worktrees/framework/r2-list-cursor
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4dz
+  B:
+    session: infra
+    address: t4f7
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+failure:
+  cause: blocked
+  phase: check.fix
+  slot: A
+  reason: "missing CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN declarations block F1's recorded two-page capture; see implementation/report.md"
+  delivery: shown
+frozen:
+  .claude/skills/_shared/libraries/cf-transport/index.ts: ff87925c2d050b6d9f11f04020fd9a8e8d6ffdf5
+  .claude/skills/dev-cf-workers-deploy/scripts/libraries/cf-rest.ts: 84769d6bddf14dd6d97955c9bda5204a4d27746b
+  .claude/skills/dev-cf-workers-deploy/test/emdash-profile.test.ts: 90ac789643751fba459b0e272cb4c72a1544c692
+frozen_cited: []

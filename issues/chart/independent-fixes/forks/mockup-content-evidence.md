@@ -39,3 +39,5 @@ Rejected: common ancestor root (widens containment); exempting mockups from E4; 
 Standing dissent: D, producer-declared root (slots/mockup-content-evidence-rebuttal-D.md X1, X2).
 
 Final-shape checks: slots/mockup-content-evidence-final-check-{B,C,D}.md and -final-check-2-{B,C,D}.md.
+
+Correction 2026-11-24T11:45Z (A's, full autopilot): the waiting leaf's grant is `by: standing` under signpost 3b ("every money or usage limit (paid runs, paid launches, nested runs), no operator approval"), bounds none, since `paid_budget` was retired (#152). N5 was supplied 2026-11-24, and every driver launch pin has its door observation (charting-proofs.md `## Charting proofs`). The leaf hands off without waiting.

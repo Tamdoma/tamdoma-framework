@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: read the walk reader source and its pre-fix data in the Buffalo repo
+    command: git -C <Buffalo> status --short -- website/src; git -C <Buffalo> log -- website/src/utils/section-content.ts; sha256sum of the kit reader and its copies; git show 27035ebad:website/src/data/home/kenmore.json and ff1abd750:website/src/data/home/kenmore.json
+    identity: local operator shell, no credential
+    target: Buffalo repo read only at 6159d9942; framework main 915c373d08
+    version: framework main 915c373d08, Buffalo 6159d9942
+    date: '2026-11-24'
+    result: section-content.ts committed (last 71d43ef278), no imports, top part byte-identical to the kit reader with the walk API appended; nothing under website/src uncommitted; 27035ebad services-grid holds 12 pests in items and in a link-list block, ff1abd750 holds none
+    cleanup: none needed, reads only
+    limits: does not run the ported reader in the framework or the spines
+    record: issues/chart/page-data-by-script/slots/leaves-recheck-n3-C.md

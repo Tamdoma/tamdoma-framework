@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: npm registry package installs the moved fixtures already run (bun install of wrangler ^4.125.0 into a consumer seed)
+    command: "TMPDIR=<scratch>/tmp bun .claude/skills/admin-factory-update/test/project-wrangler.fixtures.ts in a scratch --shared clone whose HEAD is a parentless commit of the framework tree"
+    identity: none (anonymous public npm registry)
+    target: registry.npmjs.org through bun install
+    version: framework 5351fc6f3f, bun 1.4.5
+    date: '2026-11-24'
+    result: the consumer seed install succeeded and the run reached the update step, where it exited 1 with #864's exact "Genesis 5234db46... is not on the first-parent release chain" message
+    cleanup: scratch under the door's session scratchpad removed
+    limits: shows the registry install path works from this host today and reproduces #864; does not show the moved layout
+    record: issues/chart/factory-update-fixture/forks/consumer-fixture-scope.md
+  - operation: local key-part observation that the fixtures staying in test/ pass in a consumer shape without the seven (no external system)
+    command: "in the same scratch with the seven fixtures removed, .claude/installed-release present and devDependencies.wrangler ^4.125.0 in the root package.json: bun run test:factory-update; bun run test:factory-update-proofs; git check-ignore -v node_modules/x with node_modules as a real directory"
+    identity: door seat A on this host, no credential
+    target: scratch consumer-shaped checkout
+    version: framework 5351fc6f3f, bun 1.4.5
+    date: '2026-11-24'
+    result: 57 passed, 0 skipped, 1 failed (root-meta, a scratch artifact - node_modules was a symlink, git answers beyond a symbolic link; a real directory reads .gitignore:9:node_modules/ exit 0); release-strip printed its installed-consumer SKIP; proofs 9 pass 0 fail with the framework's objects present
+    cleanup: scratch removed
+    limits: one shape holding the framework's objects; the unfetched shape (fixture-harness-proof OLD_BASE case fails there, C's map) is the leaf's to fix and prove
+    record: issues/chart/factory-update-fixture/forks/consumer-fixture-scope.md
+  - operation: local key-part observation of criterion 1's consumer shapes before the change (no external system)
+    command: "scratch from git archive HEAD minus RELEASE_DROPS, the seven fixtures absent, .claude/installed-release present, devDependencies.wrangler ^4.125.0, real node_modules directory, one parentless commit; run once with no framework objects and once with them fetched as tamdomasource: bun run test:factory-update; bun run test:factory-update-proofs"
+    identity: consultant seat B on this host, no credential
+    target: scratch consumer-shaped checkout
+    version: framework 5351fc6f3f, bun 1.4.5
+    date: '2026-11-24'
+    result: "no objects: suite exit 0 (58 passed, 0 skipped, 0 failed), proofs exit 1 with one failure, fixture-harness-proof cloneSharedFramework(dir, OLD_BASE) unable to read tree (the case the leaf owns); objects fetched: suite exit 0 (58 passed), proofs exit 0 (9 pass); git status clean"
+    cleanup: scratch removed
+    limits: the moved layout and the folder SKIP line are not built yet; depth-1 behavior of four moved fixtures not rerun this session
+    record: issues/chart/factory-update-fixture/slots/leaf-review-B.md

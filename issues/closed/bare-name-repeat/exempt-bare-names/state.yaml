@@ -1,0 +1,47 @@
+slug: exempt-bare-names
+phase: merged
+created: 2026-11-25
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#878"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak73d0e0a4bf267d29330dbc560d4f83
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3vw
+  B:
+    session: infra
+    address: t3vz
+prompted:
+  B:
+    turn: 2
+    address: t3vz
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-25T17:56:13.758Z
+broadcast:
+  kind: issue
+  name: bare-name-repeat
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/bare-name-repeat
+  pushed: b401e29b9cf2047d08a72f58592f724d86ac102c
+  sources:
+    - "Tamdoma/tamdoma-framework#878"
+frozen:
+  .claude/skills/write-satellite-content/test/verify-network.test.ts: 2a32c19699c45121c38ac21a999aaec1cb829dde
+frozen_cited: []

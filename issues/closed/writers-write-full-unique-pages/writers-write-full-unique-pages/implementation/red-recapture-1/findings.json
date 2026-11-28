@@ -1,0 +1,21 @@
+{
+  "gate_handoff_id": "website-unique-pages-verify-001",
+  "blueprint": "local-business-website",
+  "route": "content-writing-verify",
+  "phase": "content-writing-verify",
+  "scope": "writing",
+  "artifact_revision": null,
+  "output_dir": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/",
+  "verdict": "fail",
+  "findings": [
+    {
+      "unit_id": "chatham-nj",
+      "kind": "missing_sections",
+      "items": [
+        "section-missing:testimonials: section is blank"
+      ],
+      "path": "service-pages/chatham-nj.md",
+      "spec_path": "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/chatham-nj.yaml"
+    }
+  ]
+}

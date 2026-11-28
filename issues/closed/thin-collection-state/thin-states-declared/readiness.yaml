@@ -1,0 +1,45 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+- operation: the blank-shown, derivation-check, page-data guidance and capture-by-unit suites run green before the change
+  command: akrogon run-check --holder issues/chart/thin-and-geo-templates/direct --name blank-shown-baseline -- sh -c 'bun run test:check-extracted-entries && bun test ./.claude/hooks/tests/check-review-edit-derivation.test.ts ./.claude/hooks/tests/heading-only-extraction.test.ts ./.claude/hooks/tests/page-data-guidance.test.ts ./.claude/skills/test-verify/test/site-capture-by-unit.test.ts'
+  identity: local operator shell, no credential
+  target: framework main working tree
+  version: framework main bc8ea67550
+  date: '2026-11-25'
+  result: exit 0, 60 pass 0 fail (log issues/chart/thin-and-geo-templates/direct/check-blank-shown-baseline-1795618770390-1882356.log)
+  cleanup: test temp roots removed by the tests
+  limits: baseline only; the declared-state rule, the data-state check and the rendered states are this leaf's own criteria
+  record: issues/chart/thin-and-geo-templates/forks/thin-state.md
+- operation: the extract-template-family fixtures, Buffalo snapshot and build-entry derivation run green before the change
+  command: akrogon run-check --holder issues/chart/thin-and-geo-templates/direct --name derivation-suites -- sh -c 'bun run test:extract-template-family && bun test ./.claude/hooks/tests/page-data-build-entry.test.ts'
+  identity: local operator shell, no credential
+  target: framework main working tree
+  version: framework main bc8ea67550
+  date: '2026-11-25'
+  result: exit 0; 54 pass 0 fail, page-data-build-entry 17 pass 0 fail (log issues/chart/thin-and-geo-templates/direct/check-derivation-suites-1795616281353-534140.log)
+  cleanup: test temp roots removed by the tests
+  limits: baseline only; scalar coverage must stay green after the change, which is criterion 4
+  record: issues/chart/thin-and-geo-templates/forks/framing-plus-items.md
+- operation: the composition normalizer and candidate binding checks run green before the change
+  command: akrogon run-check --holder issues/chart/thin-and-geo-templates/direct --name spine-and-normalizer-2 -- bun test ./.claude/hooks/tests/composition-spine.test.ts ./.claude/hooks/tests/content-authority-normalizer.test.ts
+  identity: local operator shell, no credential
+  target: framework main working tree
+  version: framework main bc8ea67550
+  date: '2026-11-25'
+  cleanup: test temp roots removed by the tests
+  result: exit 0, 126 pass 0 fail (log issues/chart/thin-and-geo-templates/direct/check-spine-and-normalizer-2-1795615632285-3967573.log)
+  limits: baseline only; the declared thin form in checkBinding is criterion 3
+  record: issues/chart/thin-and-geo-templates/forks/framing-plus-items.md
+- operation: the verify-composition-coverage tests run green and headless Chromium launches on this host
+  command: akrogon run-check --holder issues/chart/thin-and-geo-templates/direct --name thin-gates-baseline -- sh -c 'bun test ./.claude/hooks/tests/template-shared-source.test.ts ./.claude/hooks/tests/reader-consistency.test.ts ./.claude/hooks/tests/conditional-consumer-ts-binding.test.ts && bun -e "import {chromium} from \"@playwright/test\"; const b = await chromium.launch(); const p = await b.newPage(); await p.setContent(\"<p>ok</p>\"); console.log(\"chromium\", b.version(), await p.textContent(\"p\")); await b.close()"'
+  identity: local operator shell, no credential
+  target: framework main working tree
+  version: framework main bc8ea67550
+  date: '2026-11-25'
+  cleanup: test temp roots removed by the tests
+  result: exit 0, 15 pass 0 fail, chromium 153.0.8010.12 ok (log issues/chart/thin-and-geo-templates/direct/check-thin-gates-baseline-1795619666326-2756848.log)
+  limits: baseline only; the rendered thin forms and the shared stack surface are criterion 1
+  record: issues/chart/thin-and-geo-templates/forks/thin-state.md

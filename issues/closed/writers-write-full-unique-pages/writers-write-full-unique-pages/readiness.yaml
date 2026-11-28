@@ -1,0 +1,40 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: standing
+      date: '2026-11-23'
+      answer: "3b: every money or usage limit (paid runs, paid launches, nested runs), no operator approval"
+    principal: lifecycle seat running the leaf on this host (claude CLI)
+    account: the operator's Claude account on this host
+    credential:
+      name: claude CLI login on this host
+      holder: host
+    targets: [Claude model sessions started by capture-website.ts; parents at the capture-shared.ts PARENT pin and children at their recorded pins]
+    fixtures: []
+    operations: [bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case <the leaf's synthetic case> wrapped in akrogon run-check]
+    effects: billing only, about 2 USD at the last website happy recording (sum of its three sessions' total_cost_usd); writes only the scratch evidence root, its ~/.claude.json trust entries (removed by the driver's cleanup) and the client-voice-spine website recording folder of the leaf's case
+    bounds: none
+    stop_line: no consumer repo write, no recording hand-patched; a failed case stops the leaf, which reports the failed case and its kept workspace
+retained: []
+proofs:
+  - operation: free part of the capture path (no model session)
+    command: claude --version; read of capture-website.ts usage and the website/happy recording
+    identity: door seat A on this host, claude CLI login, no value read
+    target: framework working tree
+    version: framework cd021adb3d, claude 2.1.331
+    date: '2026-11-24'
+    result: claude 2.1.331 answers; capture-website.ts --case <happy|...> is present; the happy recording's three sessions ran on claude-sonnet-5-5 at 2.0 USD total
+    cleanup: none needed
+    limits: no model session launched; the paid run below covers the capture path
+    record: issues/chart/writer-follows-spec/forks/writer-spec-lock-findings.md
+  - operation: website capture driver, paid real run
+    command: akrogon run-check --name wfs-capture-website-happy --holder <chart>/direct -- bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case happy
+    identity: door seat A on this host, the operator's Claude Code login, no value read
+    target: Claude model sessions started by capture-website.ts (PARENT claude-sonnet-5-5 high) in a throwaway worktree
+    version: framework 11baee480a, claude 2.1.331, akrogon release b39da300
+    date: '2026-11-24'
+    result: exit 0; handoffs valid, batch-lane sync 6 complete, three sessions 393 s and 2.10 USD
+    cleanup: driver absence check passed (case dir and evidence root absent, 0 trust entries); the throwaway worktree and its recording were removed
+    limits: proves the driver, its pins, dispatch and cleanup run under this identity at this head; not the leaf's new synthetic case or what the new instructions make the writer write
+    record: issues/chart/writer-follows-spec/forks/writer-spec-lock-findings.md

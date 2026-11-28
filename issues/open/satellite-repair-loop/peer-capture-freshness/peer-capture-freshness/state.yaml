@@ -1,0 +1,42 @@
+slug: peer-capture-freshness
+phase: check.fix
+created: 2026-11-28
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#924"
+busy_since:
+  A: 2026-11-28T19:41:00.437Z
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: ak195ae34022a94ab5a1a2b07ff970cf
+worktree: /home/ivan/.akrogon/worktrees/framework/peer-capture-freshness
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4g8
+  B:
+    session: infra
+    address: t4gj
+prompted:
+  A:
+    turn: 4
+    address: t4g8
+prompted_at: {}
+delivery_error: {}
+frozen:
+  .claude/skills/_shared/libraries/satellite-site-capture.test.ts: bad1adae7db605815e59be2ee8610e9ee1b4a36e
+  .claude/skills/test-audit-satellite-network/test/run-fixtures.ts: c8bb3cbfdd9da564c07491a78ce58c62da6a0de2
+frozen_cited: []

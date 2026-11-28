@@ -1,0 +1,31 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: standing
+      date: '2026-11-23'
+      answer: '3b: every money or usage limit (paid runs, paid launches, nested runs), no operator approval'
+    principal: implementer seat of page-data-spine-rerecord
+    account: logged-in claude harness account (machine config.yaml harnesses)
+    credential:
+      name: claude CLI login
+      holder: machine harness config
+    targets: [claude sessions launched by the composition-spine stage 10 capture]
+    fixtures: []
+    operations:
+      - 'bun .claude/hooks/tests/fixtures/composition-spine/scripts/capture.ts --stage 10 (one dev-assemble-batch session at the recorder pin, claude-sonnet-5-5 medium), run through akrogon run-check'
+    effects: paid model sessions on the logged-in claude account; local writes under .temp/ cleaned after, committed recording under .claude/hooks/tests/fixtures/composition-spine/recordings/stage-10/
+    bounds: none
+    stop_line: no other stage re-recorded, no other skill, account, provider or outside write; after a red launch, no further launch until a free reproduction of the cause passes (lifecycle-rules Grant reuse and paid sessions)
+retained: []
+proofs:
+  - operation: read the composition-spine stage 10 capture script and its last real recording
+    command: read .claude/hooks/tests/fixtures/composition-spine/scripts/capture.ts (usage, LAUNCH) and recordings/stage-10/meta.json; git log -1 -- recordings/stage-10
+    identity: local operator shell, no credential
+    target: framework main 42c14b81ff
+    version: framework main 42c14b81ff
+    date: '2026-11-24'
+    result: capture.ts takes --stage 10 and launches one claude -p dev-assemble-batch session at claude-sonnet-5-5 medium, skipPermissions false; recordings/stage-10 was captured 2026-11-14T03:03:01Z by that launch (commit 05ae32f0da)
+    cleanup: none needed, reads only
+    limits: free read only; the paid launch itself is not observed from the door (need N5 pending), so the leaf's first launch under its grant is the first observation on the new guidance
+    record: issues/chart/page-data-by-script/slots/leaves/page-data-spine-rerecord/readiness.yaml

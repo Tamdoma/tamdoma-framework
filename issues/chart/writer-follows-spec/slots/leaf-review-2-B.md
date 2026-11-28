@@ -1,0 +1,29 @@
+# Slot B: leaf review before handoff, writer-follows-spec (2026-11-24)
+
+Framework HEAD 11baee480a. Leaf 1 is writers-write-the-spec-sections, leaf 2 is writers-write-full-unique-pages. Paths are under `.claude/`. Six disagreements. No paid call, no repo write besides this file.
+
+## Disagreements
+
+- **D1, leaf 2, question 2. `geo_service` pages get no mark.** Evidence: `skills/arch-create-ia/scripts/ia-plan.ts` role table holds `geo_service: ['SERVICE-AREA-COMBO']` (one service in one geo area, added by geo-service-pages after the drafts). `write-content/scripts/unit-type-rules.ts` maps it to `service-page`. The mark rule and criterion 4 name only `geo_area` and `city_service`, and criterion 4 says "no `sibling_place` on any other spec". Consequence: pest-in-town pages, the family the seed measured at 72 of 79 shared sentences, get no `sibling_place` and no town-page rule. Their `parent.route` is the office landing page (`geoProblems`, `GEO_ROUTE`), so the leaf must also say which route is their parent.
+- **D2, leaf 2, question 4. One carry test goes red and its file is not owned.** Evidence: `hooks/tests/ia-spine.test.ts` `[clt-c1] a stem without the entry gets no section and no rows` expects the links of `/ants/buffalo-ny` to equal one row. That route is `city_service` with `pages: [city/buffalo/ants]` in `fixtures/ia-spine/wireframes/buffalo/inputs/scope.yaml`, so the leaf marks it and adds the `/ants` link. Consequence: the test fails. Owned surfaces say "`carry-wireframe-briefs.ts` and its CLI test", and the script's tests live in `ia-spine.test.ts` stage 8.
+- **D3, leaf 1, question 1. Lock D4's custom-page sentence bans the `child-links` section that HEAD now writes.** Evidence: D4 adds "A section whose brief asks for a line or link per child page gets framing copy only." `skills/arch-create-wireframe/libraries/section-patterns.md` `child-links` asks for one row per tagged link, and `carry-wireframe-briefs.ts` writes those rows. D3's § 7 bullet in the same leaf says to place every `inputs.internal_links` entry in its `section`. Leaf 1's refresh does not mention `child-links`. Consequence: leaf 1 lands two rules that contradict each other on every hub page, and its proof run has no such page. Leaf 2's carve-out names only the two older ban sentences.
+- **D4, leaf 2, question 1. The #844 unit-file deletions are already done by leaf 1.** Evidence: leaf 1 D4 turns "the hero, section and link steps" into one step in all 17 unit files and deletes the minimum counts, and leaf 1 criterion 1 requires no minimum link count. Leaf 1 D3 already puts the placement clause in § 7. Consequence: leaf 2's 14 link steps do not exist at its base, criterion 8's unit-file clause passes before the leaf starts, and "§ 7 gains one rule" states the placement clause twice unless the leaf replaces D3's bullet.
+- **D5, both leaves, question 4. "Re-recorded under the grant" is wider than the grant.** Evidence: both readiness files grant only `capture-website.ts --case <the leaf's synthetic case>`. `client-voice-spine.test.ts` stage 6 `(e)` requires review, verify, refine and repair to be newer than `happy`, so one `happy` re-record means four more captures. Consequence: a plan that picks any re-record has no grant for it. No re-record is needed, see "Replays" below, so the open point can close as "none".
+- **D6, leaf 2, question 1. One child-page ban copy is not owned.** Evidence: `skills/write-content/SKILL.md` subroutine catalog, `units/custom-page` row: "Never enumerates child pages." Consequence: the catalog contradicts the carve-out.
+
+## Question 2: `parent_route`
+
+The rule holds, and no existing field replaces it. Every plan `parent` must be a `gbp_landing_page` entry (`ia-plan.ts` `entryProblems`, `PARENT_INVALID`), so `parent.route` never gives a service page. `tree_parent` gives `/bed-bugs` for `/bed-bugs/niagara-falls-ny` in the recorded Buffalo plan, but no check fixes a city page under its service row. The `pages` key is checked, so the `service/<slug>` lookup is the reliable source. For `geo_area`, `GEO_ROUTE` already refuses a missing or wrong parent, so the new exit 1 fires only on a plan that skipped `check-page-plan`.
+
+## Question 3: done-criteria
+
+None beyond D1, D2 and D4. No criterion names a test file, an assertion or a test count, and none writes under `issues/`. `serving_office` and `pest_town_facts` appear nowhere in the framework today, so that clause of leaf 2 criterion 5 passes before the leaf starts.
+
+## Question 4: replays and open leaves
+
+- Replays: tests replay recordings without a model, so changed instructions alone turn nothing red. Three checks rerun live scripts on recordings, and all stay green.
+  - Leaf 1's H1 check: the three `check-writing-pages.ts` replays use website `happy` and `review/website/after`. A dry run shows every page starts with `hero` and its H1 equals the spec `seo.h1` (24 pages across happy, refine, repair and rewrite, and the 6 reviewed pages).
+  - Leaf 2's carry change: `recording-driver-inputs.test.ts` requires a re-carry of the happy specs to match byte for byte. Both website fixture plans hold no `geo_area` or `city_service` entry, so the output does not change.
+  - The ecommerce recordings hold no `seo.h1` and one `hero` page per case, but no test runs the checker on them.
+- Stale in content, with no trigger stated in `website/README.md`: website happy, refine, repair, rewrite, `review/website`, `verify/website`, the ecommerce cases and `local/`.
+- Open leaves: none must wait. `page-data-by-script` shares files in different parts: remove-agent-extraction cuts the rewrite extraction stages in `client-voice-spine.test.ts`, and page-data-spine-rerecord edits the block-shape reading in `check-writing-pages.ts`. `seo-targets-ia-keyword` re-records the stage 6 and 7 recordings that the stage 8 carry tests in D2 replay, with no shared edit.

@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: local key-part observation of the review edit check, verify and prep (no external system)
+    command: bun test ./.claude/hooks/tests/review-copy-edit.test.ts ./.claude/skills/write-satellite-content/test/verify-network.test.ts ./.claude/skills/write-satellite-content/test/prepare-briefs.test.ts
+    identity: door seat A on this host, no credential
+    target: framework working tree
+    version: framework 5351fc6f3f, bun 1.4.5
+    date: '2026-11-24'
+    result: 270 pass, 0 fail
+    cleanup: none needed, tests write only temp dirs
+    limits: current code; satellite --units refuses and the satellite before record stores no hash today
+    record: issues/chart/satellite-batch-state/forks/review-binding.md
+  - operation: local key-part observation of phase admission, render-sites, resolve-gate and the live-replay checker (no external system)
+    command: "bun test, each file alone: ./.claude/hooks/tests/phase-actor.test.ts, ./.claude/skills/dev-render-satellite/test/run-render-sites.test.ts, ./.claude/hooks/tests/resolve-gate.test.ts, ./.claude/hooks/tests/check-satellite-live-replay.test.ts"
+    identity: door seat A on this host, no credential
+    target: framework working tree
+    version: framework 5351fc6f3f, bun 1.4.5
+    date: '2026-11-24'
+    result: 39, 22, 40 and 25 pass, 0 fail each
+    cleanup: none needed, tests write only temp dirs
+    limits: files run alone; the four in one bun test process gave 10 cross-file failures
+    record: issues/chart/satellite-batch-state/forks/review-loop.md
+  - operation: local observation of the live-replay plan (no session launched)
+    command: "TMPDIR=<scratch>/tmp bun .claude/workflow/scripts/run-satellite-live-replay.ts --print-plan --evidence-dir <scratch>/ev"
+    identity: door seat A on this host, no credential
+    target: framework working tree
+    version: framework 5351fc6f3f, bun 1.4.5
+    date: '2026-11-24'
+    result: "exit 0; plan lists 07 content-review session write-review-copy and 08 content-verify gate with fault and repair round"
+    cleanup: scratch removed, git status unchanged
+    limits: plan only; no session ran; no green full replay on record (CP5)
+    record: issues/chart/satellite-batch-state/forks/review-loop.md

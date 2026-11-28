@@ -1,0 +1,38 @@
+slug: design-log-outputs
+phase: merged
+created: 2026-11-24
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#875"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak2157cdb12307113dad5e61a2b6f8a2
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3p7
+  B:
+    session: infra
+    address: t3pb
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-25T04:39:36.572Z
+frozen:
+  .claude/skills/design-satellite-homepage/test/log-outputs.test.ts: c0b00b45f116cdba63d3418186d05a3aeb08ccb5
+  .claude/skills/design-satellite-homepage/test/package-log.test.ts: null
+frozen_cited: []

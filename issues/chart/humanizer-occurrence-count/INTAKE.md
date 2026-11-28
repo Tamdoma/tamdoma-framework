@@ -79,3 +79,7 @@ A's reading, not operator words: "these" is the rest of this session's chart lis
 
 ## Agent findings
 
+
+## Source: operator door message 2026-11-24 (changed list, switch-on)
+
+"yeah, so we need to chart all of that" (after A listed: browser-gate-cost site-review-rerecord, humanizer-occurrence-count, seeds #873, #874, #875), then to A's round: "1a | 2a | 3a - you have it in the .env | 4a" (1a full autopilot, 2a four charts, 3a needs row N4 supplied, 4a order). Recorded in issues/chart/satellite-batch-state/forks/signposts.md "Changed list 2026-11-24".

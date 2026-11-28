@@ -1,0 +1,50 @@
+slug: photo-rule-judges-anatomy
+phase: merged
+created: 2026-11-24
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#869"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akb3c1e206585f0da1d392394ef3b955
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3n8
+  B:
+    session: infra
+    address: t3nm
+prompted:
+  B:
+    turn: 2
+    address: t3nm
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-25T01:49:11.634Z
+broadcast:
+  kind: issue
+  name: photo-rule-judges-anatomy
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/photo-rule-judges-anatomy
+  pushed: d5231e375c884c7b6979ba8f2273e7b5b32ac6fb
+  sources:
+    - "Tamdoma/tamdoma-framework#869"
+frozen:
+  .claude/skills/test-audit-satellite-network/test/photo-carry.test.ts: 84761b313e6982065e53fea66faeda433df43b18
+  .claude/skills/test-audit-satellite-network/test/photo-relevance-rule.test.ts: 4dfe07e952cde4326f8ea874db1c727d4fd814be
+  .claude/skills/test-audit-satellite-network/test/photo-verdicts.test.ts: 4db127a25877ecefbffc22cdef8d02fac9b0098a
+  .claude/skills/test-audit-satellite-network/test/run-fixtures.ts: 98f8a2677cc3a43190bb0d9dc4a73fe8c128c3a9
+frozen_cited: []

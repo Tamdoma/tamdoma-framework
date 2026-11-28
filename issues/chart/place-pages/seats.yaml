@@ -36,8 +36,16 @@ seats:
   recipe:
     harness: claude
   session: /home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/3a88fa3b-b314-4e4f-8155-af4c9e5cb3ca.jsonl
+- seat: A
+  address: t1xr
+  name: null
+  recipe:
+    harness: claude
+  session: /home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/fd0c9209-730c-4fe5-b4ed-95dd3d6fa531.jsonl
 spans:
 - from: '2026-11-19T03:06:07Z'
   to: '2026-11-19T03:44:48Z'
 - from: '2026-11-24T02:27:23Z'
   to: '2026-11-24T02:29:08Z'
+- from: '2026-11-24T11:57:01Z'
+  to: '2026-11-24T12:02:50Z'

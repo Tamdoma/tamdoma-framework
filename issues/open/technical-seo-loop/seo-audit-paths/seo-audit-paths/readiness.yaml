@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: handoff-resolver draft, seo-analysis with bound deliverable_dir
+    command: bun .claude/hooks/infrastructure/handoff-resolver.ts draft test-audit-technical-seo --mode blueprint --blueprint seo/technical-seo-audit --phase seo-analysis --workspace seo --overlay <file>
+    identity: local repo hooks at framework main 7197f08c06
+    target: .claude/hooks/infrastructure/handoff-resolver.ts
+    version: 7197f08c06
+    date: '2026-11-28'
+    result: without the values MISSING deliverable_dir and outputs.deliverable_dir; with them no deliverable key missing (deliverable_dir AMBIGUOUS only because the folder did not exist)
+    cleanup: none, read-only; .spec status unchanged
+    limits: no active workspace state; schema admission not run
+    record: issues/chart/technical-seo-loop/forks/charting-proofs.md
+  - operation: handoff-resolver draft, seo-spider-crawl with the pack root
+    command: same command, --phase seo-spider-crawl, overlay outputs.deliverable_dir /.spec/workspaces/seo/deliverables/seo/technical-seo-audit/
+    identity: local repo hooks at framework main 7197f08c06
+    target: .claude/hooks/infrastructure/handoff-resolver.ts
+    version: 7197f08c06
+    date: '2026-11-28'
+    result: RESOLVED, nothing missing; /seo/ refused as not repo-relative, seo/ refused without workspace state
+    cleanup: none, read-only
+    limits: no active workspace state
+    record: issues/chart/technical-seo-loop/forks/charting-proofs.md

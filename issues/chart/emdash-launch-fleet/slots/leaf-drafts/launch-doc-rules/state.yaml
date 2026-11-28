@@ -1,0 +1,8 @@
+slug: launch-doc-rules
+phase: plan.synthesis
+created: '2026-11-28'
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#899"
+  - "Tamdoma/tamdoma-framework#911"

@@ -1,0 +1,38 @@
+{
+  "integration": "dataforseo",
+  "profile": "local",
+  "created": "2026-11-24T10:22:59.044Z",
+  "totals": {
+    "spent": 0.09,
+    "highest_single_cost": 0.09,
+    "cost_state": "exact"
+  },
+  "tasks": [
+    {
+      "task": {
+        "keywords": [
+          "pest control western new york",
+          "pest control buffalo niagara"
+        ],
+        "location_code": 21167,
+        "language_code": "en"
+      },
+      "endpoint": "keywords_data/google_ads/search_volume/live",
+      "fingerprint": "7c3e1b1b3f188988",
+      "state": "answered",
+      "cost": 0.09,
+      "attempts": [
+        {
+          "time": "2026-11-24T10:23:01.927Z",
+          "cost": 0.09,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "search-volume-7c3e1b1b3f188988.json",
+      "time": "2026-11-24T10:23:01.928Z",
+      "http_status": 200,
+      "task_status": 20000
+    }
+  ]
+}

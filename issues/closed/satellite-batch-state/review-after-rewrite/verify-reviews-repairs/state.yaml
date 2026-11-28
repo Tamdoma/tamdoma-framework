@@ -1,0 +1,62 @@
+slug: verify-reviews-repairs
+phase: merged
+created: 2026-11-24
+repo: framework
+blocked-by:
+  - assembly-brief-recorded
+  - copy-review-record
+sources:
+  - "Tamdoma/tamdoma-framework#868"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: ak12058d6ea76d1425816264f49abcfe
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3n7
+  B:
+    session: infra
+    address: t3p8
+prompted:
+  B:
+    turn: 7
+    address: t3p8
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-25T05:49:19.029Z
+broadcast:
+  kind: epic
+  name: satellite-batch-state
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/satellite-batch-state
+  pushed: 8d1ac01d7b4fefc3724cad968c3bd7a3fe5623b5
+  sources:
+    - "Tamdoma/tamdoma-framework#872"
+    - "Tamdoma/tamdoma-framework#868"
+frozen:
+  .claude/hooks/tests/check-satellite-live-replay.test.ts: b92984017213f604a17975ae65ac0a2ade263c2b
+  .claude/hooks/tests/fixture-weave-recorder-repair.test.ts: 0209fc3f583e103ae7d8b12e0e9c66d7f41257d3
+  .claude/hooks/tests/inject-context.test.ts: 8a798eff06fc1a36adc114a5d65a3ef04effb42a
+  .claude/hooks/tests/phase-actor.test.ts: f0d95b7bf84391d27793b605b3208339b6899574
+  .claude/hooks/tests/phase-advance-decisions.test.ts: 857aad8f530824b3b42ac1ef7185badf314514a6
+  .claude/hooks/tests/validate-handoff-schema.test.ts: 0635162ac71b64bab624a2524a2d7ae06298002e
+  .claude/hooks/tests/validate-yaml-frontmatter.test.ts: ff0cc52948e11d9889843a0008e47088ff865581
+  .claude/skills/dev-render-satellite/test/render-fixture-run.ts: cbdfca665d6b6e1ffc95163db6d12acecf8f9cc8
+  .claude/skills/dev-render-satellite/test/run-render-sites.test.ts: bb8bfed91ead47008d583633018f5f943fb0abc1
+  .claude/skills/write-satellite-content/test/prepare-briefs.test.ts: 21b2e763dc41bf3e88fd915d70fccf7c602a2d14
+  .claude/skills/write-satellite-content/test/verify-network.test.ts: 6dc1fb2771bc07cfc76eaaff1b1605daed85e711
+  .claude/workflow/scripts/fixtures/satellite-live-replay/repair-round-order.json: b8a6a57b0780ad26eb394d90a48d2e00a3f8ec95
+  .claude/workflow/scripts/test-satellite-network-blueprint.ts: 1ce8d4d57e05b7f3d0235848d346cb99e7a872a6
+frozen_cited: []

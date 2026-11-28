@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: Workers Cache cache.purge refused past the account purge budget (result shape)
+    command: akrogon run-check --holder issues/chart/emdash-cache-purge/direct -- bun --env-file=<framework>/.env issues/chart/emdash-cache-purge/slots/probe/probe.ts <wrangler 4.143.1>
+    identity: TAMDOMA_CF_ACCOUNT_ID and TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN from the framework .env (values never printed)
+    target: throwaway Worker akrogon-proof-sweep-mwv04omf on workers.dev, cache.enabled, compatibility date 2026-09-01
+    version: wrangler 4.143.1, workerd as deployed 2026-11-24
+    date: '2026-11-24'
+    result: 32 purges in one fetch; 25 returned success true, the 26th returned {"success":false,"errors":[{"code":1134,"message":"Unable to purge, rate limit reached. Please wait and consider throttling your request speed"}]}; no throw
+    cleanup: wrangler delete exit 0; authenticated GET /workers/scripts/<name>/settings 404 code 10007
+    limits: one burst on one account at one time; does not prove the refill rate, the 100-operations-per-request limit or that the code stays 1134
+    record: issues/chart/emdash-cache-purge/forks/refusal-log.md
+  - operation: adapter turns Workers Cache on by provider name; collectInvalidationTags export (local key-part read, no external system)
+    command: read @astrojs/cloudflare@14.3.3 dist/index.js, dist/wrangler.js, dist/cache/index.js, dist/cache/provider.js and astro@7.3.3 package.json exports and dist/core/cache/provider-utils.js in ~/.cache/.bun/install/cache
+    identity: door seat A on this host, no credential
+    target: pinned package copies in the bun cache
+    version: '@astrojs/cloudflare 14.3.3, astro 7.3.3'
+    date: '2026-11-24'
+    result: needsWorkerCache is config.cache.provider.name === "cloudflare"; wrangler.js adds cache {enabled true} only then; cacheCloudflare returns name cloudflare and entrypoint @astrojs/cloudflare/cache/provider; provider invalidate drops the purge result; astro exports ./cache/provider-utils with collectInvalidationTags
+    cleanup: none needed, read-only
+    limits: code read, not a build; whether a project-local entrypoint resolves is the leaf's criterion 3
+    record: issues/chart/emdash-cache-purge/forks/refusal-log.md

@@ -1,0 +1,13 @@
+# Map rebuttal: emdash-cache-purge (slot C)
+
+## Disagreements & material omissions
+
+- **K2 deletion trigger contradicts Astro PR #18291 (`map-merged.md:30`)**: The merged note states both "Never throws: on emdash 1.0.1 a throwing provider fails an admin save that already wrote (`publish.mjs:67`)" and "Delete when both pins check `success`" alongside "Astro PR #18291 (open) makes the stock provider throw." If #18291 lands throwing on `!success`, deleting the kit wrapper on an `@astrojs/cloudflare` bump will turn code 1134 into a 500 after a committed write unless EmDash also catches and logs provider errors in `publish.mjs`. **Fix**: deletion trigger is *upstream checks `success` without failing committed publishes* (either Astro logs without throwing, or EmDash catches/logs). *(Tier 1: `map-merged.md:30` citing `emdash@1.0.1 publish.mjs:67` & Astro PR #18291, 2026-11-24.)*
+- **K4 `/sitemap.xml` re-warm timing**: `cache-proof-live.ts:778` warms `/sitemap.xml` during the first `save` row, >300 s (`maxAge`) before `scheduled` runs (`:1033`). K4 must explicitly `rewarmFor(p, "/sitemap.xml")` to HIT immediately before scheduling so expiry cannot pass the row. *(Tier 1: `cache-proof-live.ts:778,1033-1055`, read 2026-11-24.)*
+- **All other sections** (Root causes, Earlier decisions, K1, K3, K5, Practitioner questions, Free observations): **none** (accepted).
+
+## Differences — final positions
+
+1. **Split (two leaves A,C vs one leaf B)**: **Concede to B (one leaf, two units, one live run), conditional on K5 remaining a charting probe.** My original split assumed the #874 leaf would run the N4 burst probe and gate #873. With K5 charted upfront (`map-merged.md:37`), one leaf (unit 1: K2 wrapper; unit 2: K1 sweep + K4 proof) proves both the deployed wrapper and scheduled sweep in one live EmDash launch and ensures any 1134 during K4 logs instead of mimicking #873. *(Tier 1: `map-merged.md:37,42`, 2026-11-24.)*
+2. **K1b (`enable_ctx_exports` flag B vs date floor C)**: **Concede to B (emit `enable_ctx_exports` in `emdash-profile.ts`), verified at `2026-09-01` in the free Miniflare check.** `contracts.ts` enforces no date floor (`deploy-core.test.ts:1609` uses `2025-01-01`), `emdash-profile.ts:114` already emits `nodejs_compat` past its `2026-08-04` default, and CF docs state Wrangler/Miniflare ignore redundant enable flags. Gate on `< "2025-11-17"` only if Miniflare rejects it. *(Tier 1: `developers.cloudflare.com/workers/configuration/compatibility-flags/index.md:84`, `emdash-profile.ts:114`, read 2026-11-24.)*
+3. **Proof page (blog index A withdrawn vs `/sitemap.xml` B,C)**: **Accept `/sitemap.xml`** (none).

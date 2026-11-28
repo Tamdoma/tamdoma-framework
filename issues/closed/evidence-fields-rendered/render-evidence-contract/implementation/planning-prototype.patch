@@ -1,0 +1,516 @@
+diff --git i/.claude/skills/_shared/scripts/context-build.ts w/.claude/skills/_shared/scripts/context-build.ts
+index 7f6cd813e5..537dc6be61 100644
+--- i/.claude/skills/_shared/scripts/context-build.ts
++++ w/.claude/skills/_shared/scripts/context-build.ts
+@@ -14,6 +14,7 @@ import { resolveHandoffPhaseDetailed } from '../../../hooks/infrastructure/hando
+ import { phaseRouteForSkill } from '../../../hooks/infrastructure/phase-actor';
+ import { renderLogFactsContract } from '../../../hooks/infrastructure/log-facts';
+ import { SITE_PACKAGE_RULES } from '../libraries/site-design';
++import { renderEvidenceDraftContract } from '../../write-satellite-content/scripts/evidence-draft-contract';
+ import { EXPECTED_WORKER_PAGE_LINES } from './context-pages';
+ 
+ // The script lives at <root>/.claude/skills/_shared/scripts; never trust cwd or CLAUDE_PROJECT_DIR.
+@@ -415,6 +416,29 @@ export const buildContext = (args: {
+     sections.push(`## Subroutine: shared/chrome-copy-instruction\n\n${readFileSync(file, 'utf8').trim()}\n`);
+   }
+ 
++  // evidence-fields-rendered: batch handoffs writing evidence drafts (page
++  // create/review units and page repairs) render the draft field contract
++  // straight from the schema; dilutor-choice-only batches and every non-batch
++  // context carry no copy, like the citation rule. The schema path anchors at
++  // the same root as the skill tree the build reads.
++  // A unit writes an evidence draft when it is a page: a create/review unit
++  // of any type but dilutor_choice, or a page-kind repair. dilutor_choice is
++  // excluded in both modes — its stale-choice repair is a links kind but the
++  // unit rewrites a choice file, never an evidence draft.
++  const pageEvidenceWriter =
++    batch &&
++    skillName === 'write-satellite-batch' &&
++    (handoff.work?.items ?? []).some((item) =>
++      item.unit_type !== 'dilutor_choice' &&
++      (deriveUnitMode(item) !== 'repair' ||
++        (typeof item.repair?.kind === 'string' && PAGE_REPAIR_KINDS.has(item.repair.kind))),
++    );
++  if (pageEvidenceWriter) {
++    const schemaFile = join(root, '.claude', 'skills', 'write-satellite-content', 'data', 'page-evidence.schema.json');
++    if (!existsSync(schemaFile)) return fail(`evidence contract schema missing: ${schemaFile}`);
++    sections.push(`## Evidence draft fields\n\n${renderEvidenceDraftContract(schemaFile).trim()}\n`);
++  }
++
+   // The facts contract is unconditional so writers always see it, including the
+   // build spliced into a --render slot page.
+   sections.push(`## Log facts\n\n${renderLogFactsContract().trim()}\n`);
+diff --git i/.claude/skills/write-satellite-batch/SKILL.md w/.claude/skills/write-satellite-batch/SKILL.md
+index aa7f0e985d..b74114a574 100644
+--- i/.claude/skills/write-satellite-batch/SKILL.md
++++ w/.claude/skills/write-satellite-batch/SKILL.md
+@@ -71,17 +71,13 @@ Everything you need is above. The injected context carries the parent's quickref
+ 
+ **Then per unit**, until every unit is resolved:
+ 
+-- Page unit (any `unit_type` that is not `dilutor_choice`): compose the body per its injected subroutine and the brief at `spec_path` — new prose for create, edit the existing page body at `path` applying every `update`-block idea for review, or resolve every string in `repair.items` for repair. When the brief's `client_link.position` is `body`, emit exactly one `[[BODY_LINK_HOST]]` sentinel where the writing brief's client-link rule allows. When the injected subroutine says the kind never hosts a body link, record a refusal in the evidence draft instead of omitting silently — then Write it to `<site>/04-content/bodies/<slug>.body.md`, where `<site>/04-content` is the ancestor directory of the brief's `briefs/` and `<slug>` is the brief basename without `.json`. Write the evidence draft to the unit's `evidence_path`: `meta_description`, `applied_ideas`, one anchor judgment for every link the final body will carry — an injected client link when the brief carries a body `client_link`, plus the writer's dilutor links — `claim_bindings` covering every printed dossier number (each `{claim, provider, dossier_ref: {kind, key}, source_url, observed_at}`; `dossier_ref.key` is the fact claim text for `kind: "fact"`, the literal kind string for `google_rating`, `google_review_count`, or the ranking criterion name for `ranking_evidence` — assembly fails `claim_binding_unknown_fact` on any other key), and `anchor_judgments_body_sha256`, the sha256 of that final body. The final body is the assembled form: run this with the unit's `evidence_path` as the third argument — the draft must exist at that point, carrying `client_anchor_text` when you rephrased a `partial_match` link:
++- Page unit (any `unit_type` that is not `dilutor_choice`): compose the body per its injected subroutine and the brief at `spec_path` — new prose for create, edit the existing page body at `path` applying every `update`-block idea for review, or resolve every string in `repair.items` for repair. When the brief's `client_link.position` is `body`, emit exactly one `[[BODY_LINK_HOST]]` sentinel where the writing brief's client-link rule allows. When the injected subroutine says the kind never hosts a body link, record a refusal in the evidence draft instead of omitting silently — then Write it to `<site>/04-content/bodies/<slug>.body.md`, where `<site>/04-content` is the ancestor directory of the brief's `briefs/` and `<slug>` is the brief basename without `.json`. Write the evidence draft to the unit's `evidence_path`, then compute the final body and its sha256 with the committed command — the draft must exist at that point, carrying `client_anchor_text` when you rephrased a `partial_match` link. The command reads the mode from the brief itself: a draft re-injects the brief's body client link, a swap repair (the brief's `update.ideas` holds an applied `dilutor_refresh`) hashes the published body as is:
+ 
+ ```bash
+-ROOT=$(git rev-parse --show-toplevel) bun -e 'const m=await import(process.env.ROOT+"/.claude/skills/write-satellite-content/scripts/content-weaver-contract.ts");const{readFileSync}=await import("node:fs");const b=JSON.parse(readFileSync(process.argv[1],"utf8"));const body=readFileSync(process.argv[2],"utf8");const d=JSON.parse(readFileSync(process.argv[3],"utf8"));const cl=b.client_link?{...b.client_link,anchor_text:m.effectiveClientAnchor(b.client_link,d.client_anchor_text)}:undefined;const p={slug:b.slug,page_kind:b.page_kind,cross_links:[],...(cl?{client_link:cl}:{})};const l=m.injectClientLink(body,p);const fin=m.parseMarkdownDocument(m.serializeMarkdownDocument({slug:b.slug},l.body)).body;process.stdout.write(JSON.stringify({final_body:fin,hash:m.sha256(fin)}))' <spec_path> <body_path> <evidence_path>
++bun .claude/skills/write-satellite-content/scripts/assemble-page.ts hash-final-body <spec_path> <body_path> <evidence_path>
+ ```
+ 
+-  A brief without `client_link` injects nothing — no crash, no client link in `final_body`. Swap repair units — a `repair` whose items carry `dilutor_swap_pending` — work on the published body and inject nothing: hash that body as-is with this variant instead. The command above re-injects a brief's body client link and miscounts dilutor placeholders on an already-linked page, so it crashes on `DILUTOR_COUNT_MISMATCH`.
+-
+-```bash
+-ROOT=$(git rev-parse --show-toplevel) bun -e 'const m=await import(process.env.ROOT+"/.claude/skills/write-satellite-content/scripts/content-weaver-contract.ts");const{readFileSync}=await import("node:fs");const b=JSON.parse(readFileSync(process.argv[1],"utf8"));const fin=m.parseMarkdownDocument(m.serializeMarkdownDocument({slug:b.slug},readFileSync(process.argv[2],"utf8"))).body;process.stdout.write(JSON.stringify({final_body:fin,hash:m.sha256(fin)}))' <spec_path> <body_path>
+-```
++  Write the printed hash as the draft's `anchor_judgments_body_sha256` and judge every link the printed `final_body` carries. Field shapes and meanings are in the injected `## Evidence draft fields` section.
+ 
+   Then run assembly from the repo root:
+ 
+diff --git i/.claude/skills/write-satellite-content/data/page-evidence.schema.json w/.claude/skills/write-satellite-content/data/page-evidence.schema.json
+index 3d9a120b75..aeefa4d1c8 100644
+--- i/.claude/skills/write-satellite-content/data/page-evidence.schema.json
++++ w/.claude/skills/write-satellite-content/data/page-evidence.schema.json
+@@ -18,68 +18,89 @@
+   },
+   "properties": {
+     "_schema_version": {
+-      "const": "1.0.0"
++      "const": "1.0.0",
++      "description": "Version pin assembly stamps; never writer-written.",
++      "x-script-stamped": true
+     },
+     "slug": {
+       "type": "string",
+-      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
++      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
++      "description": "Page slug assembly stamps from the brief; a writer value is overwritten.",
++      "x-script-stamped": true
+     },
+     "meta_description": {
+       "type": "string",
+-      "minLength": 1
++      "minLength": 1,
++      "description": "The page meta description in plain prose; assembly copies it verbatim into the page front matter."
+     },
+     "anchor_judgments_body_sha256": {
+       "type": "string",
+-      "pattern": "^[0-9a-f]{64}$"
++      "pattern": "^[0-9a-f]{64}$",
++      "description": "sha256 of the final body the anchor judgments cover, computed with the assembly hash-final-body submode: the session body with the client link injected for a draft, or the published body as is for a swap repair."
+     },
+     "anchor_judgments": {
+       "type": "array",
+-      "items": { "$ref": "#/$defs/anchor_judgment" }
++      "items": { "$ref": "#/$defs/anchor_judgment" },
++      "description": "One entry per link the final body carries: the injected client link plus the writer dilutor links for a draft, or every existing link for a swap repair."
+     },
+     "claim_bindings": {
+       "type": "array",
+-      "items": { "$ref": "#/$defs/claim_binding" }
++      "items": { "$ref": "#/$defs/claim_binding" },
++      "description": "One entry per printed dossier number, date or named credential. Assembly fails claim_binding_unknown_fact on any dossier reference that matches nothing in the dossier."
+     },
+     "topic_bindings": {
+       "type": "array",
+-      "items": { "$ref": "#/$defs/topic_binding" }
++      "items": { "$ref": "#/$defs/topic_binding" },
++      "description": "One entry per stated topic fact, present when the brief carries topic_facts."
+     },
+     "applied_ideas": {
+       "type": "array",
+-      "items": { "$ref": "#/$defs/applied_idea" }
++      "items": { "$ref": "#/$defs/applied_idea" },
++      "description": "The ideas this page applied, one entry per idea. A swap repair records the dilutor_refresh idea here so the assembly source guard short-circuits on rerun."
+     },
+     "session_id": {
+       "type": "string",
+-      "minLength": 1
++      "minLength": 1,
++      "description": "Harness id carried through to the stamp when present; never writer-written.",
++      "x-script-stamped": true
+     },
+     "tool_use_id": {
+       "type": "string",
+-      "minLength": 1
++      "minLength": 1,
++      "description": "Harness id carried through to the stamp when present; never writer-written.",
++      "x-script-stamped": true
+     },
+     "client_anchor_text": {
+       "type": "string",
+-      "minLength": 1
++      "minLength": 1,
++      "description": "The anchor phrasing the writer chose for a partial_match client link, written only when rephrasing; assembly emits it as the link anchor instead of the brief anchor_text."
+     },
+     "refusals": {
+       "type": "array",
+-      "items": { "$ref": "#/$defs/refusal" }
++      "items": { "$ref": "#/$defs/refusal" },
++      "description": "One entry per genuinely unfixable finding. A refusal whose planned target is the client-link URL makes assembly omit that link instead of finding it missing; verify still fails the site when the plan required that link on the page."
+     },
+     "disclaimer_sentences": {
+       "type": "array",
+-      "items": { "type": "string", "minLength": 1 }
++      "items": { "type": "string", "minLength": 1 },
++      "description": "Every disclaimer sentence, each verbatim as printed in the session body. Assembly refuses a marked sentence missing from the body."
+     },
+     "disclaimer_body_sha256": {
+       "type": "string",
+-      "pattern": "^[0-9a-f]{64}$"
++      "pattern": "^[0-9a-f]{64}$",
++      "description": "sha256 of the session body file itself (not the assembled final body) the disclaimer sentences were marked in."
+     },
+     "quotations": {
+       "type": "array",
+-      "items": { "type": "string", "minLength": 1 }
++      "items": { "type": "string", "minLength": 1 },
++      "description": "Every sentence quoted verbatim from a verified source."
+     },
+     "generation": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": ["source", "body_sha256"],
++      "description": "Assembly stamp: source, harness ids carried through from the draft, final body hash and the brief path relative to 04-content. Never writer-written.",
++      "x-script-stamped": true,
+       "properties": {
+         "source": { "const": "session" },
+         "session_id": { "type": "string", "minLength": 1 },
+@@ -100,12 +121,12 @@
+         "rationale"
+       ],
+       "properties": {
+-        "anchor_text": { "type": "string", "minLength": 1 },
+-        "target_url": { "type": "string", "minLength": 1 },
+-        "verdict": { "anyOf": [{ "const": "YES" }, { "const": "NO" }] },
+-        "rationale": { "type": "string", "minLength": 1 },
+-        "session_id": { "type": "string", "minLength": 1 },
+-        "tool_use_id": { "type": "string", "minLength": 1 }
++        "anchor_text": { "type": "string", "minLength": 1, "description": "The anchor words exactly as printed in the final body." },
++        "target_url": { "type": "string", "minLength": 1, "description": "The link target exactly as printed in the final body." },
++        "verdict": { "anyOf": [{ "const": "YES" }, { "const": "NO" }], "description": "Use YES for a natural fit and NO for an incompatible anchor. Assembly records a negative verdict as an anchor_text_mismatch refusal." },
++        "rationale": { "type": "string", "minLength": 1, "description": "One short sentence: why the anchor fits or fails its target." },
++        "session_id": { "type": "string", "minLength": 1, "description": "Harness id; never writer-written.", "x-script-stamped": true },
++        "tool_use_id": { "type": "string", "minLength": 1, "description": "Harness id; never writer-written.", "x-script-stamped": true }
+       }
+     },
+     "claim_binding": {
+@@ -119,19 +140,20 @@
+         "observed_at"
+       ],
+       "properties": {
+-        "claim": { "type": "string", "minLength": 1 },
+-        "provider": { "type": "string", "minLength": 1 },
++        "claim": { "type": "string", "minLength": 1, "description": "The claim made in the page, backed by the referenced dossier entry." },
++        "provider": { "type": "string", "minLength": 1, "description": "The provider name exactly as the dossier records it." },
+         "dossier_ref": {
+           "type": "object",
+           "additionalProperties": false,
+           "required": ["kind", "key"],
++          "description": "The dossier entry the printed figure comes from.",
+           "properties": {
+-            "kind": { "enum": ["fact", "google_rating", "google_review_count", "ranking_evidence"] },
+-            "key": { "type": "string", "minLength": 1 }
++            "kind": { "enum": ["fact", "google_rating", "google_review_count", "ranking_evidence"], "description": "The dossier section: fact for a provider fact claim, google_rating or google_review_count for those Google figures, ranking_evidence for a ranking criterion value." },
++            "key": { "type": "string", "minLength": 1, "description": "Per kind: the fact claim text for kind fact, the literal kind string for google_rating or google_review_count, the ranking criterion name for ranking_evidence. Assembly fails claim_binding_unknown_fact on any other key." }
+           }
+         },
+-        "source_url": { "type": "string", "minLength": 1 },
+-        "observed_at": { "type": "string", "format": "date" }
++        "source_url": { "type": "string", "minLength": 1, "description": "The source URL copied verbatim from the dossier entry." },
++        "observed_at": { "type": "string", "format": "date", "description": "The observation date copied verbatim from the dossier entry." }
+       }
+     },
+     "topic_binding": {
+@@ -142,8 +164,8 @@
+         "passage"
+       ],
+       "properties": {
+-        "fact_id": { "type": "string", "minLength": 1 },
+-        "passage": { "type": "string", "minLength": 1 }
++        "fact_id": { "type": "string", "minLength": 1, "description": "The id of a fact the brief topic_facts supplied; assembly fails TOPIC_BINDING_UNKNOWN_FACT on any other id." },
++        "passage": { "type": "string", "minLength": 1, "description": "The passage stating the fact, equal to the printed text; assembly fails TOPIC_BINDING_PASSAGE_ABSENT when it is not verbatim in the body." }
+       }
+     },
+     "applied_idea": {
+@@ -151,8 +173,8 @@
+       "additionalProperties": false,
+       "required": ["cycle_id", "idea_id"],
+       "properties": {
+-        "cycle_id": { "type": "string", "minLength": 1 },
+-        "idea_id": { "type": "string", "minLength": 1 }
++        "cycle_id": { "type": "string", "minLength": 1, "description": "The cycle the idea belongs to, copied from the brief update block or dilutor brief." },
++        "idea_id": { "type": "string", "minLength": 1, "description": "The idea id, copied from the brief update block or dilutor brief." }
+       }
+     },
+     "refusal": {
+@@ -169,10 +191,10 @@
+         "weaver_recommended_action"
+       ],
+       "properties": {
+-        "page_slug": { "type": "string", "minLength": 1 },
+-        "planned_anchor": { "type": "string", "minLength": 1 },
+-        "planned_position": { "enum": ["body", "footer"] },
+-        "planned_target_url": { "type": "string", "minLength": 1 },
++        "page_slug": { "type": "string", "minLength": 1, "description": "The slug of the page the refusal belongs to." },
++        "planned_anchor": { "type": "string", "minLength": 1, "description": "The anchor the plan or draft intended." },
++        "planned_position": { "enum": ["body", "footer"], "description": "Where the link was planned: body or footer." },
++        "planned_target_url": { "type": "string", "minLength": 1, "description": "The URL the link would have targeted." },
+         "reason": {
+           "enum": [
+             "no_natural_host",
+@@ -180,11 +202,12 @@
+             "anchor_text_mismatch",
+             "planned_position_impossible",
+             "deterministic_probe_rejected"
+-          ]
++          ],
++          "description": "The refusal kind."
+         },
+-        "candidate_section_excerpt": { "type": "string" },
+-        "probe_response": { "type": ["string", "null"] },
+-        "weaver_recommended_action": { "type": "string", "minLength": 1 }
++        "candidate_section_excerpt": { "type": "string", "description": "The section text considered for hosting the link, or empty when none applied." },
++        "probe_response": { "type": ["string", "null"], "description": "The refusal probe response or the NO rationale; null when no probe ran." },
++        "weaver_recommended_action": { "type": "string", "minLength": 1, "description": "What link planning should do instead, in one sentence." }
+       }
+     }
+   }
+diff --git i/.claude/skills/write-satellite-content/kit/quickref.md w/.claude/skills/write-satellite-content/kit/quickref.md
+index 717d9c772c..7f362be960 100644
+--- i/.claude/skills/write-satellite-content/kit/quickref.md
++++ w/.claude/skills/write-satellite-content/kit/quickref.md
+@@ -11,7 +11,7 @@ Pass a `handoff-v1` JSON file as `$ARGUMENTS` with a `mode` key:
+ 
+ ## Batch lane and zero-API loop
+ 
+-No model calls run anywhere in the lane; the subscription session is the only writer. Prep emits handoffs for `write-satellite-batch` workers (batch cap 8, one site per batch). Each page unit: the worker writes the body to `bodies/<slug>.body.md` — dilutor links written directly as `[worded anchor](url)`, no placeholder tokens — and an evidence draft with `meta_description`, `claim_bindings` for every printed dossier number, anchor judgments and `anchor_judgments_body_sha256` to `evidence/<slug>.json`, then runs `assemble-page.ts <brief_path> <body_path>` until `ASSEMBLY_OK`. `dilutor_choice` units write a choice file and touch no page. Verify findings come back as `repair` units on the same loop.
++No model calls run anywhere in the lane; the subscription session is the only writer. Prep emits handoffs for `write-satellite-batch` workers (batch cap 8, one site per batch). Each page unit: the worker writes the body to `bodies/<slug>.body.md` — dilutor links written directly as `[worded anchor](url)`, no placeholder tokens — and the evidence draft to `evidence/<slug>.json` per the field contract injected into its context, then runs `assemble-page.ts <brief_path> <body_path>` until `ASSEMBLY_OK`. `dilutor_choice` units write a choice file and touch no page. Verify findings come back as `repair` units on the same loop.
+ 
+ ## Refusal Policy
+ 
+@@ -36,7 +36,7 @@ Worked examples:
+ - Anything those facts do not back is never stated as fact: no general claims about causes, risks, outcomes, costs, timelines or rules.
+ - Body copy talks to the reader about the topic; it never narrates the writer's drafting inputs, missing sources or drafting constraints. Source attribution, a ranking or review method the reader needs, and the about page's research coverage stay allowed.
+ - A point the facts do not back is left out rather than explained.
+-- A brief's `topic_facts` records carry each fact's excerpt and publisher; the writer may state a fact only in prose naming its publisher, never as a link, and records each stated fact in the evidence draft's `topic_bindings` as `{fact_id, passage}` with `passage` equal to the printed text.
++- A brief's `topic_facts` records carry each fact's excerpt and publisher; the writer may state a fact only in prose naming its publisher, never as a link, and records each stated fact in the evidence draft's `topic_bindings`.
+ - The page's job comes from its page-kind subroutine.
+ - The client link never sits in a paragraph where the publisher describes itself or its method, and copy never presents the client as the one provider the site reads or recommends.
+ - Sentences are plain and clear.
+diff --git i/.claude/skills/write-satellite-content/scripts/assemble-page.ts w/.claude/skills/write-satellite-content/scripts/assemble-page.ts
+index 37477a3b80..b0d8bbbfad 100644
+--- i/.claude/skills/write-satellite-content/scripts/assemble-page.ts
++++ w/.claude/skills/write-satellite-content/scripts/assemble-page.ts
+@@ -266,14 +266,50 @@ export function finalBodyFor(
+   return { final_body: '\n' + linked.body.trimStart(), refusal: linked.refusal };
+ }
+ 
+-export function main(args: string[]): number {
+-  const [briefPath, bodyPath] = args;
+-  if (briefPath === undefined || bodyPath === undefined || args.length !== 2) {
+-    process.stderr.write('usage: assemble-page.ts <brief_path> <body_path>\n');
+-    return 2;
++function readBrief(briefPath: string): Brief {
++  const rawBrief = readJson(briefPath, 'brief');
++  if (!validateBriefSchema(rawBrief)) {
++    fail('BRIEF_SCHEMA_INVALID: ' + briefPath + ': ' + JSON.stringify(validateBriefSchema.errors));
+   }
++  const brief = rawBrief as unknown as Brief;
++  assertCanonicalPageKind(brief.page_kind);
++
++  return brief;
++}
++
++function effectiveBodyLink(clientLink: ClientLink | undefined, draft: Pick<EvidenceDraft, 'client_anchor_text' | 'refusals'>): ClientLink | undefined {
++  const draftRefusals: Refusal[] = Array.isArray(draft.refusals) ? draft.refusals : [];
++  const clientLinkRefused = clientLink !== undefined && draftRefusals.some(
++    (refusal) => refusal.planned_target_url === clientLink.url
++  );
++  return clientLink !== undefined && clientLink.position === 'body' && !clientLinkRefused
++      ? { ...clientLink, anchor_text: effectiveClientAnchor(clientLink, draft.client_anchor_text) }
++      : undefined;
++}
++
++function printFinalBodyHash(briefPath: string, bodyPath: string, evidencePath: string): number {
++  const brief: Brief = readBrief(briefPath);
++  const draft = readJson(evidencePath, 'evidence draft') as Pick<EvidenceDraft, 'client_anchor_text' | 'refusals'>;
++  const clientLink: ClientLink | undefined = effectiveBodyLink(brief.client_link, draft);
++  const page: LinkPlanPage = { ...planPageFor(brief), client_link: clientLink };
++  const swapRepair: boolean = swapContexts(brief.update, brief.slug).length > 0;
++  const body: string = readFileSync(bodyPath, 'utf8');
++  const { final_body, refusal } = finalBodyFor(page, body, swapRepair);
++  if (refusal !== null) fail('NO_NATURAL_HOST: ' + brief.slug + ': ' + refusal.planned_target_url);
++  process.stdout.write(JSON.stringify({ final_body, hash: sha256(final_body) }));
++  return 0;
++}
++
++export function main(args: string[]): number {
+   try {
+-    return assemble(briefPath, bodyPath);
++    if (args[0] === 'hash-final-body' && args.length === 4) {
++      return printFinalBodyHash(args[1], args[2], args[3]);
++    }
++    if (args[0] !== 'hash-final-body' && args.length === 2) {
++      return assemble(args[0], args[1]);
++    }
++    process.stderr.write('usage: assemble-page.ts <brief_path> <body_path> | hash-final-body <brief_path> <body_path> <evidence_path>\n');
++    return 2;
+   } catch (error) {
+     process.stderr.write((error instanceof Error ? error.message : String(error)) + '\n');
+     return 1;
+@@ -284,12 +320,7 @@ function assemble(briefPath: string, bodyPath: string): number {
+   if (!existsSync(briefPath)) fail('INPUT_MISSING: brief ' + briefPath);
+   if (!existsSync(bodyPath)) fail('INPUT_MISSING: body ' + bodyPath);
+ 
+-  const rawBrief = readJson(briefPath, 'brief');
+-  if (!validateBriefSchema(rawBrief)) {
+-    fail('BRIEF_SCHEMA_INVALID: ' + briefPath + ': ' + JSON.stringify(validateBriefSchema.errors));
+-  }
+-  const brief = rawBrief as unknown as Brief;
+-  assertCanonicalPageKind(brief.page_kind);
++  const brief: Brief = readBrief(briefPath);
+ 
+   // The brief lives under <site>/04-content/briefs/, repairs one level deeper
+   // at briefs/repairs/; find the 04-content ancestor either way.
+@@ -440,13 +471,7 @@ function assemble(briefPath: string, bodyPath: string): number {
+   }
+   const draftRefusals = Array.isArray(draft.refusals) ? draft.refusals : [];
+   const clientLink = brief.client_link;
+-  const clientLinkRefused = clientLink !== undefined && draftRefusals.some(
+-    (refusal) => refusal.planned_target_url === clientLink.url
+-  );
+-  const effectiveLink: ClientLink | undefined =
+-    clientLink !== undefined && clientLink.position === 'body' && !clientLinkRefused
+-      ? { ...clientLink, anchor_text: effectiveClientAnchor(clientLink, draft.client_anchor_text) }
+-      : undefined;
++  const effectiveLink: ClientLink | undefined = effectiveBodyLink(clientLink, draft);
+   const swaps = swapContexts(update, slug);
+   const swappedUrl = (url: string): string => swaps.reduce(
+     (current: string, swap): string => current === swap.replaceUrl ? swap.dilutorUrl : current,
+diff --git i/.claude/skills/write-satellite-content/subroutines/shared/repair-page-procedure.md w/.claude/skills/write-satellite-content/subroutines/shared/repair-page-procedure.md
+index bb3b43a0ac..d21ea96141 100644
+--- i/.claude/skills/write-satellite-content/subroutines/shared/repair-page-procedure.md
++++ w/.claude/skills/write-satellite-content/subroutines/shared/repair-page-procedure.md
+@@ -12,10 +12,10 @@ A swap repair — the brief's `update.ideas` holds a `dilutor_refresh` idea with
+ 
+ ## Evidence, judgments, assembly
+ 
+-Write the repaired body to `bodies/<slug>.body.md` and the evidence draft to `evidence/<slug>.json`, both under the `04-content` ancestor of the repair brief. Keep the prior `meta_description` when still valid. Compute the assembled final body and its hash with the final-body command in ## Work — for a swap repair the published-body variant, since nothing is injected — then write one `anchor_judgments` entry per link it carries (the injected client link and the writer's dilutor links for a draft repair; all existing links for a swap repair) plus the new `anchor_judgments_body_sha256`. A `verdict` of `NO` is for an anchor truly incompatible with its target; otherwise `YES` with a short `rationale`.
++Write the repaired body to `bodies/<slug>.body.md` and the evidence draft to `evidence/<slug>.json`, both under the `04-content` ancestor of the repair brief. Keep the prior `meta_description` when still valid. Compute the assembled final body and its hash with the hash command in ## Work — it hashes the published body as is for a swap repair, since nothing is injected — then write one anchor judgment per link the printed final body carries plus the new hash, per the injected `## Evidence draft fields` section.
+ 
+ Run `assemble-page.ts <spec_path> <body_path>`; rewrite the flagged paragraph or draft field and rerun until `ASSEMBLY_OK`.
+ 
+ ## Refusals
+ 
+-When a finding is genuinely unfixable, record a refusal entry in the evidence draft — `reason`, `planned_anchor`, `planned_position`, `planned_target_url`, `candidate_section_excerpt`, `probe_response`, `weaver_recommended_action` — and rerun assembly. A refusal whose `planned_target_url` is the client-link URL makes assembly omit that link instead of finding it missing; verify still fails the site when the plan required that link on the page. Never invent a different fix to force a pass.
++When a finding is genuinely unfixable, record a refusal entry in the evidence draft per the injected `## Evidence draft fields` section and rerun assembly. Verify still fails the site when the plan required a refused link on the page. Never invent a different fix to force a pass.
+diff --git 1/.claude/skills/write-satellite-content/scripts/evidence-draft-contract.ts 2/.claude/skills/write-satellite-content/scripts/evidence-draft-contract.ts
+new file mode 100644
+index 0000000000..a28ce184f1
+--- /dev/null
++++ 2/.claude/skills/write-satellite-content/scripts/evidence-draft-contract.ts
+@@ -0,0 +1,105 @@
++// Renders the writer-facing field contract of the evidence draft from
++// page-evidence.schema.json: every field a writer may write, with the schema's
++// own description text. Fields marked "x-script-stamped": true are owned by
++// assembly and never render. The schema file is read directly with node:fs at
++// render time so the render always follows the contract it prints, and nothing
++// under .claude/workspaces/ is imported (the inject-context graph runs on
++// private copies without that tree).
++
++import { readFileSync } from 'node:fs';
++
++type SchemaProperty = {
++  type?: string | string[];
++  items?: { $ref?: string; type?: string };
++  properties?: Record<string, SchemaProperty>;
++  required?: string[];
++  description?: string;
++  enum?: string[];
++  anyOf?: { const?: string }[];
++  'x-script-stamped'?: boolean;
++};
++
++type PageEvidenceSchema = {
++  properties?: Record<string, SchemaProperty>;
++  required?: string[];
++  $defs?: Record<string, SchemaProperty>;
++};
++
++const isStamped = (prop: SchemaProperty): boolean => prop['x-script-stamped'] === true;
++
++const refName = (items: { $ref?: string } | undefined): string | null => {
++  const ref = items?.$ref;
++  if (typeof ref !== 'string') return null;
++  const match = /^#\/\$defs\/(.+)$/.exec(ref);
++  return match === null ? null : match[1];
++};
++
++// The printable value set of a field: enum members or anyOf consts, nothing
++// for open strings and arrays.
++const valueSet = (prop: SchemaProperty): string[] => {
++  if (Array.isArray(prop.enum)) return prop.enum;
++  if (Array.isArray(prop.anyOf)) return prop.anyOf.map((entry) => entry.const).filter((c): c is string => typeof c === 'string');
++  return [];
++};
++
++const fieldLine = (name: string, prop: SchemaProperty, required: boolean, indent: string): string => {
++  const values = valueSet(prop);
++  const parts = [indent + '`' + name + '`'];
++  if (required) parts.push('(required)');
++  if (typeof prop.description === 'string' && prop.description.trim() !== '') parts.push('— ' + prop.description);
++  if (values.length > 0) parts.push('(one of ' + values.join(', ') + ')');
++  return parts.join(' ');
++};
++
++const writerFields = (
++  properties: Record<string, SchemaProperty>,
++  required: string[],
++): { name: string; prop: SchemaProperty; required: boolean }[] =>
++  Object.entries(properties)
++    .filter(([, prop]) => !isStamped(prop))
++    .map(([name, prop]) => ({ name, prop, required: required.includes(name) }));
++
++// Entry fields of one array-of-objects def, recursing one level into nested
++// object properties (dossier_ref) so their keys print inside the entry.
++const entryLines = (def: SchemaProperty): string[] => {
++  const required = def.required ?? [];
++  const lines: string[] = [];
++  for (const { name, prop, required: isReq } of writerFields(def.properties ?? {}, required)) {
++    lines.push(fieldLine(name, prop, isReq, '  - '));
++    if (prop.properties !== undefined) {
++      for (const nested of writerFields(prop.properties, prop.required ?? [])) {
++        lines.push(fieldLine(nested.name, nested.prop, nested.required, '    - '));
++      }
++    }
++  }
++  return lines;
++};
++
++export const renderEvidenceDraftContract = (schemaPath: string): string => {
++  const schema = JSON.parse(readFileSync(schemaPath, 'utf8')) as PageEvidenceSchema;
++  const rootRequired = schema.required ?? [];
++  const scalars: { name: string; prop: SchemaProperty; required: boolean }[] = [];
++  const arrays: { name: string; prop: SchemaProperty; required: boolean }[] = [];
++  for (const field of writerFields(schema.properties ?? {}, rootRequired)) {
++    if (field.prop.type === 'array') arrays.push(field);
++    else scalars.push(field);
++  }
++
++  const lines: string[] = [
++    'The evidence draft carries these writer-written fields. Every other field is assembly-owned; write only what is listed here.',
++    '',
++    'Scalar fields:',
++    ...scalars.map((field) => fieldLine(field.name, field.prop, field.required, '- ')),
++  ];
++  for (const { name, prop, required } of arrays) {
++    lines.push('');
++    lines.push('`' + name + '`' + (required ? ' (required)' : '') + (prop.description ? ' — ' + prop.description : ''));
++    const defName = refName(prop.items);
++    const def = defName === null ? undefined : schema.$defs?.[defName];
++    if (def !== undefined) {
++      lines.push('Entry fields:');
++      lines.push(...entryLines(def));
++    }
++  }
++  return lines.join('\n');
++};

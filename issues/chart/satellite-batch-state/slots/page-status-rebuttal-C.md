@@ -1,0 +1,18 @@
+# Rebuttal: page-status (Slot C)
+
+1. **`## Options` claim that (a) keeps accepted triage dispositions current while (b) voids them.**
+   - **Evidence:** better-than-training · `.claude/hooks/posttool/skill-completion.ts` (`recordLeftoverProblems`), `.claude/hooks/infrastructure/verification-gates.ts` (`problemRecordContext`, `bindingsFor`), `.claude/hooks/infrastructure/residue-triage.ts` (`runArtifactsCurrent`, `evaluatorCurrent`), `.claude/skills/_shared/scripts/unit-outcomes.ts` (`supersedeReviewedArtifacts`) · 2026-11-24.
+   - **Disagreement:** `recordLeftoverProblems` populates `bindings.evaluator` only when `perUnitArtifacts` is present, so every unit triage problem carrying `bindings.evaluator` also carries `bindings.artifacts` with the unit's file hashes. When a review or repair rewrites a page, `runArtifactsCurrent` re-hashes disk and voids the accepted disposition under **both** (a) and (b). On untouched pages, (b)'s `supersedeReviewedArtifacts` does not overwrite `attempt_id` either.
+   - **Consequence if built as written:** Does not change the pick (a), but leaving this claim in the fork's Findings/Taken invites a plan or test to assert that accepted residue on an edited page survives a review/repair rewrite, which contradicts `runArtifactsCurrent` and is undesirable (acceptance of pre-edit text should not cover rewritten text).
+
+2. **`K7` omits `bodies/` in `units[].outputs[]` and omits proof of `K5`.**
+   - **Evidence:** better-than-training · `.claude/hooks/tests/fixtures/unit-outcome/satellite-update/files/.spec/writing/logs/write-satellite-batch/2026-10-08-unit-outcome-satellite-update-r1-b1.md`, `.claude/skills/_shared/scripts/unit-outcomes.ts` (`evaluateUnits`), `.claude/workflow/scripts/run-satellite-cadence-capture.ts` (`dropStaleOutcomeRecords`) · 2026-11-24.
+   - **Disagreement:**
+     - Real `write-satellite-batch` logs record `bodies/<slug>.body.md`, `evidence/<slug>.json`, and `pages/<slug>.md` in `units[].outputs[]`, so all three enter `record.artifact_revision`. `K7` should require the seeded writer logs to include `bodies/` (not `outputs: []`) and the simulated review/repair to modify `bodies/` before running `assemble-page.ts`.
+     - `K5` makes changing `dropStaleOutcomeRecords` a binding part of the leaf, but `K7` does not prove it.
+   - **Consequence if built as written:** A partial `revisionsMatch` that skips byte-checks only for `pages/` and `evidence/` while still byte-checking remaining `artifact_revision` keys (`bodies/<slug>.body.md`) would pass an `outputs: []` test and still reproduce #872 on live networks; and `K5` would ship without a test proving `dropStaleOutcomeRecords` preserves reviewed/repaired satellite records.
+
+3. **`K2` wording risks dropping `skill === 'write-satellite-batch'` from `isSatellitePageUnit`.**
+   - **Evidence:** better-than-training · `.claude/skills/_shared/libraries/page-evidence.ts` (`isSatellitePageUnit`), `.claude/skills/_shared/scripts/unit-outcomes.ts` (`evaluateUnits`) · 2026-11-24.
+   - **Disagreement:** `isSatellitePageUnit` currently checks `unit.skill === 'write-satellite-batch'` alongside `unit_type` and `evidence_path`. `K2` should explicitly keep `isSatellitePageUnit`'s skill guard intact by exporting a manifest-unit helper (e.g., `isSatellitePageManifestUnit`) that both `isSatellitePageUnit` and `revisionsMatch` call, rather than stripping `skill` from `isSatellitePageUnit`.
+   - **Consequence if built as written:** Stripping the `skill` check from `isSatellitePageUnit` in place breaks any existing caller or test asserting that non-`write-satellite-batch` units return `false`.

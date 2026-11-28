@@ -1,0 +1,61 @@
+slug: fold-mini-blueprint-planner
+phase: merged
+created: 2026-11-27
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#937"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: akda8caab00a29fc1dc3a68e8c23ac26
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t494
+  B:
+    session: infra
+    address: t49p
+prompted:
+  B:
+    turn: 3
+    address: t49p
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-27T16:49:09.588Z
+broadcast:
+  kind: issue
+  name: one-mini-blueprint-skill
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/one-mini-blueprint-skill
+  pushed: 7197f08c06efe86055558370732a406554c8b69b
+  sources:
+    - "Tamdoma/tamdoma-framework#937"
+frozen:
+  .claude/docs/commands.md: d7f6ab99d31a99a5cc91c88fe24a0fa84d0ca313
+  .claude/docs/llm-context.md: f4aac7a1c8ac3f0e0eecee907a3f733bbb686329
+  .claude/hooks/tests/batch-scripts.test.ts: df1c3d124a20382cd7d1c58a5692cd7a40029a22
+  .claude/hooks/tests/context-loading-coverage.md: 077778d89c4c94562a76454733a2c6cd97b5a879
+  .claude/hooks/tests/handoff-inputs-checked.test.ts: 1659d4c9bcafb2b0c3a0d5cbe1496ef69ac49759
+  .claude/hooks/tests/mini-blueprint-entry.test.ts: 04313ac38f9ca2cf86e6b20dd009aa007ab17051
+  .claude/hooks/tests/mini-blueprint-handback.test.ts: ba90942e5d2b3199d0989739a3f34b0449b869f1
+  .claude/hooks/tests/posttool-skill.test.ts: 4be24d6cbac1e4f4fc94f93d4ef3901b6e3bc31d
+  .claude/hooks/tests/typed-entry.test.ts: 646e21fb0f1631cc8f6714633b09420f031a8707
+  .claude/hooks/tests/variant-handoff-examples.test.ts: 0e596fc4a680531e916ae0dd7dbf3e02ef0d247b
+  .claude/skills/admin-mini-blueprint/SKILL.md: 862e8b08e1d2a502641a90dd785faec1f57a7db8
+  .claude/workflow/orchestrator.md: 51984000da26a2f596ba170c66b516b9a854d264
+  .claude/workflow/orchestrator/mini-blueprint-plan.md: 2474055c32b03b85df30ab8e9438cb8c037fef49
+  .claude/workflow/orchestrator/resume-round-trip-example.md: 5d8edeffb38f66e44181d091e2031f8cf9cf2317
+  .claude/workflow/skill-shape-contract.md: 60b58b732315ab145a88be5e3f55c162f98e9307
+frozen_cited: []

@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: baseline of the design-prep suite the reproduction joins
+    command: "bun test ./.claude/skills/design-satellite-homepage/test/design-prep.test.ts"
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: a1eaa34974
+    date: '2026-11-28'
+    result: "82 pass 0 fail"
+    cleanup: none, read-only run
+    limits: "proves the suite passes at head; does not reproduce #919"
+    record: issues/chart/satellite-repair-loop/forks/homepage-zero-close.md

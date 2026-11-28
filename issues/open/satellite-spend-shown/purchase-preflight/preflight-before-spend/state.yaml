@@ -1,8 +1,0 @@
-slug: preflight-before-spend
-phase: plan.synthesis
-created: '2026-11-24'
-repo: framework
-blocked-by:
-  - renewal-at-approval
-sources:
-  - "Tamdoma/tamdoma-framework#853"

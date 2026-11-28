@@ -1,0 +1,25 @@
+# brand-break rebuttal — slot C (2026-11-25)
+
+## R1. Q1 renderer-wrap pitfall: answerable is not the question; where the fix belongs is
+
+The merged notes record A's resolution: "the package owns header CSS and can set `overflow-wrap: normal` on its brand, so the refusal stays answerable; the rule line says so." I verified the cascade and A is right on the narrow mechanics: `packageStylesheetLines` emits the renderer's base rules first and pushes the package stylesheet last in the same file (renderers/1.19.0/render.js:28693-28718, `packageStylesheet.replace` pushed after the `.text-role-*` block), so a package reset at equal specificity wins by source order. But the disagreement stands, because answerability was never the substance of the pitfall. The framework's own carrier contract — `SITE_PACKAGE_CARRIER`, every text element under a `text-role-<role>` class — is what inherits `overflow-wrap: anywhere` into chrome text. A default that makes every brand split-vulnerable, answered by every package remembering to author a reset, is a per-package chore, and the session signposts (3a, fix the earliest point and delete the chore; 4a, fix once at the layer that owns the invariant) put that fix in the renderer, not in each package. My conditional stands unchanged: measure the fixtures first; if renderer inheritance is the cause, the renderer owns the fix in the same leaf. A's resolution converts a shared-layer defect into a permanent tax on every future package and records that as fine.
+
+Evidence: renderers/1.19.0/render.js:28693-28718 (`packageStylesheetLines` ordering) and :28700 (the `.text-role-*` rule itself), the `SITE_PACKAGE_CARRIER` rule text at :14942 — read 2026-11-25; forks/signposts.md `## Question` items 3 and 4 — read 2026-11-25.
+
+## R2. Q5 misstates my position: I asked a question, I did not pick the list
+
+"Where slots differ" records "Q5: C list, A count." My notes raised offender-naming as a question the fork does not ask, with the friction as the observation ("a bare count forces the designer to re-measure by hand") — no pick. On reflection A's count argument is stronger than I first weighted it: a header holds two or three texts, `brand_text` and `label_lines` already ride the same measured JSON, and the PNG is one directory over, so the diagnosis cost is small. I do not reject the count. Correct the record to: question raised by C, both slots land on count, or record it as genuinely open — not a C pick.
+
+Evidence: slots/brand-break-C.md, Q3 closing "Questions the fork does not ask" — written 2026-11-25; page-measure.mjs `EXPR_PHONE_HEADER` return shape (`brand_text`, `label_lines` in the same payload) — read 2026-11-25.
+
+## R3. Q3's reason asserts as fact what is still a precondition
+
+The merged reasons state "the field is zero on every committed case (A,C)" as settled. My position was always conditional: re-derivation is sound *because* the invariant is mechanically checkable before commit, and the check has not run. A's probe is suggestive but incomplete by its own account: it applied the desktop rule to brand text only, missed the two distinct-15 sites the selector did not narrow, and never measured the toggle labels that Q2 includes in scope. So zero is unproven for part of the brand set and for the whole control set. The merged notes already carry the correct pitfall ("builder gate asserts zero before any copy lands"); the reason should read "zero wherever verified, with the gate as the proof," not a flat claim. This changes the work: the leaf implements the measure and runs it over the committed captures before writing any `re_derived` block, and a nonzero result reroutes to fixing the fixture or renderer — exactly the branch the flat claim hides.
+
+Evidence: brand-break-merged.md Q1 evidence (probe scope and misses, A's own wording) — read 2026-11-25; slots/brand-break-C.md Q3 pick and pitfall 1 — written 2026-11-25.
+
+## R4. "Regenerate through the builder" cannot cover stub and photo-carry
+
+The merged Q3 pitfalls include "hand-patching -> regenerate through the builder (A)." The builder builds only `distinct-15` and `nav-wrap` — its driver loop accepts exactly those two kinds and throws on anything else (build-review-cases.ts, the trailing `kinds` loop and `buildNavWrapCase`/`buildCase` dispatch). The stub and photo-carry cases have no generator; for them the capture-only re-derivation I described — serve the committed dist trees, re-run `captureSite`, copy what it produces — is the only existing route, and it is not hand-patching since the bytes come from the real measurement. As written, a leaf author following the pitfall for stub hits a dead end or, worse, hand-authors the field and calls it regeneration. The prescription should read: re-capture through `captureSite` for every case, regenerate through the builder only where a builder exists.
+
+Evidence: build-review-cases.ts trailing dispatch (`unknown case` throw) and the nav-wrap capture-only pattern — read 2026-11-25; slots/brand-break-C.md Q3 pick — written 2026-11-25.

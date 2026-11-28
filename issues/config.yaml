@@ -3,7 +3,7 @@ default_branch: main
 setup: bun install --frozen-lockfile --backend=copyfile
 rebuttal: true
 fix_rounds: 8
-max_active: 3
+max_active: 5
 pass_env: [DISPLAY, WAYLAND_DISPLAY, XDG_RUNTIME_DIR]
 implement: subagents
 checks:

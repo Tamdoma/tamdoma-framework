@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: local key-part observation of declaredFiles on a committed site package (no external system)
+    command: bun -e "parseSitePackage + declaredFiles on .claude/workspaces/seo/satellite-network/test/fixture-network/homepage-chain/site-packages/site-1/manifest.json, statSync each entry"
+    identity: door seat A on this host, no credential
+    target: framework working tree
+    version: framework 5351fc6f3f, bun 1.4.5
+    date: '2026-11-24'
+    result: 14 package-relative entries, all regular files, manifest.json not included
+    cleanup: none needed, read-only
+    limits: one fixture package; does not prove the handoff's design dir path form
+    record: issues/chart/outcome-dir-output/forks/log-outputs-producer.md

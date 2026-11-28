@@ -1,0 +1,48 @@
+slug: photos-render-as-supplied
+phase: merged
+created: 2026-11-23
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#857"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 3
+verdict: {}
+tab: ak2c2c30951e7a612c3169b6d30b2814
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3cb
+  B:
+    session: infra
+    address: t3cc
+prompted:
+  B:
+    turn: 7
+    address: t3cc
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-24T09:51:48.436Z
+broadcast:
+  kind: epic
+  name: satellite-design-fit
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/satellite-design-fit
+  pushed: 42c14b81ff450f05d54aa2380710c246b172c46c
+  sources:
+    - "Tamdoma/tamdoma-framework#857"
+frozen:
+  .claude/skills/_shared/libraries/site-design.test.ts: bffaf72195829db6a6e971540ac75d842197fe66
+  .claude/skills/design-satellite-homepage/test/site-package-rules-context.test.ts: 629f46edba1900bf47beaa5a016f0fa64fe6eb91
+frozen_cited: []

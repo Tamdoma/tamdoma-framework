@@ -1,0 +1,31 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: standing
+      date: '2026-11-23'
+      answer: "3b: every money or usage limit (paid runs, paid launches, nested runs), no operator approval"
+    principal: lifecycle seat running the leaf on this host (claude CLI)
+    account: the operator's Claude account on this host
+    credential:
+      name: claude CLI login on this host
+      holder: host
+    targets: [any committed recording whose model-facing input the new contact draw changes (expected none)]
+    fixtures: []
+    operations: [the recording's own capture command wrapped in akrogon run-check, only for a recording the plan names]
+    effects: paid model sessions billed to the operator's login; writes only fixture recordings in the leaf worktree; no live, public, DNS or retention effect
+    bounds: none
+    stop_line: no capture against a consumer repo, no hand-patched recording, no paid API call
+    expires: when the leaf merges or closes
+retained: []
+proofs:
+  - operation: local key-part observation of the contact draw and network plan the leaf changes (no external system)
+    command: bun test ./.claude/skills/arch-plan-satellite-network/test/site-draws-preview.test.ts ./.claude/skills/arch-plan-satellite-network/test/network-plan.test.ts
+    identity: door seat A on this host, no credential
+    target: framework working tree
+    version: framework 5351fc6f3f, bun 1.4.5
+    date: '2026-11-24'
+    result: 133 pass, 0 fail
+    cleanup: none needed, tests write only temp dirs
+    limits: current draw over all 16 profiles; not the new pool or uniqueness rule
+    record: issues/chart/satellite-fit-checks/forks/contact-profiles.md

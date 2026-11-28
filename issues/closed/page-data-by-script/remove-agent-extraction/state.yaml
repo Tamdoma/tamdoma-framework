@@ -1,0 +1,64 @@
+slug: remove-agent-extraction
+phase: merged
+created: 2026-11-22
+repo: framework
+blocked-by:
+  - page-data-build-entry
+sources:
+  - "Tamdoma/tamdoma-framework#826"
+  - "Tamdoma/tamdoma-framework#806"
+  - "Tamdoma/tamdoma-framework#821"
+  - "Tamdoma/tamdoma-framework#823"
+  - "Tamdoma/tamdoma-framework#817"
+  - "Tamdoma/tamdoma-framework#834"
+  - "Tamdoma/tamdoma-framework#807"
+  - "Tamdoma/tamdoma-framework#835"
+  - "Tamdoma/tamdoma-framework#837"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 3
+verdict: {}
+tab: akfd31963f81e2bdc938f6e4ddc4d7cf
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3p9
+  B:
+    session: infra
+    address: t3q1
+prompted:
+  B:
+    turn: 8
+    address: t3q1
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-25T08:37:27.370Z
+broadcast:
+  kind: issue
+  name: page-data-by-script
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/page-data-by-script
+  pushed: bc8ea675504d0919e0cdb637e8ec04a5d767a5f3
+  sources:
+    - "Tamdoma/tamdoma-framework#826"
+    - "Tamdoma/tamdoma-framework#806"
+    - "Tamdoma/tamdoma-framework#821"
+    - "Tamdoma/tamdoma-framework#823"
+    - "Tamdoma/tamdoma-framework#817"
+    - "Tamdoma/tamdoma-framework#834"
+    - "Tamdoma/tamdoma-framework#807"
+    - "Tamdoma/tamdoma-framework#835"
+    - "Tamdoma/tamdoma-framework#837"
+frozen:
+  .claude/hooks/tests/removal-pins.test.ts: f685635a1f2612154d7baa12d3da1d5f0753f201
+frozen_cited: []

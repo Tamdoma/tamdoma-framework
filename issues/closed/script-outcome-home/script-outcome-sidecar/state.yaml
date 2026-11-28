@@ -1,0 +1,52 @@
+slug: script-outcome-sidecar
+phase: merged
+created: 2026-11-25
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#877"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: ak2824286e9a20dfe13f93308ca79137
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3xc
+  B:
+    session: infra
+    address: t3z6
+prompted:
+  B:
+    turn: 5
+    address: t3z6
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-26T01:38:49.366Z
+broadcast:
+  kind: issue
+  name: script-outcome-home
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/script-outcome-home
+  pushed: 93b904c2563bca70c9dcffd8cf8a7ae078cbb265
+  sources:
+    - "Tamdoma/tamdoma-framework#877"
+frozen:
+  .claude/hooks/tests/completion-result-notice.test.ts: 493372fa31bb20a62db6056b55b893da618bcf0c
+  .claude/hooks/tests/gate-repairs-adapter.test.ts: d6cf7fbcba9ecdf359ac6b755cc282960bdb71e6
+  .claude/hooks/tests/log-facts.test.ts: eeecd1ac48215fadc9b6127f4d726becd016347c
+  .claude/hooks/tests/pretool-skill.test.ts: f9f7630b8d233f30c9cf749fd625970bf7b7c3c7
+  .claude/hooks/tests/validate-log-route.test.ts: cab8155123bed66ecccc0001578b8412b30d4f7d
+  .claude/skills/write-satellite-content/test/verify-network.test.ts: 1b1b29a01413bf23be86d0e596d41bbec0f53ac2
+frozen_cited: []

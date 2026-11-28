@@ -1,0 +1,47 @@
+slug: refuse-unlandable-facts
+phase: merged
+created: 2026-11-25
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#876"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak3be94385de5f0612efb412cfe84446
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3wh
+  B:
+    session: infra
+    address: t3xm
+prompted:
+  B:
+    turn: 3
+    address: t3xm
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-25T22:28:35.001Z
+broadcast:
+  kind: issue
+  name: required-facts-landable
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/required-facts-landable
+  pushed: 8fed0b6574dc03212695607dd3f3e40684cf6455
+  sources:
+    - "Tamdoma/tamdoma-framework#876"
+frozen:
+  .claude/skills/write-satellite-content/test/direction-gate.test.ts: 75c3cf98959670aeab21b932349a11cedcc7614f
+frozen_cited: []

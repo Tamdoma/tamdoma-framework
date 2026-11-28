@@ -4,7 +4,7 @@ grants:
   - approved:
       by: standing
       date: '2026-11-23'
-      answer: "~/.akrogon/config.yaml paid_budget"
+      answer: '3b: every money or usage limit (paid runs, paid launches, nested runs), no operator approval'
     principal: leaf seat running the ia-spine capture drivers on this host
     account: operator's local Claude Code login
     credential:
@@ -14,12 +14,12 @@ grants:
     fixtures: []
     operations: [capture-ia.ts --case buffalo, capture-ia.ts --audit accept, capture-ia.ts --audit refuse, capture-wireframes.ts buffalo, capture-seo-planning.ts --case buffalo|national|ecommerce]
     effects: paid model sessions billed to the operator's login; writes only fixture recordings in the leaf worktree
-    bounds: sessions under paid_budget; one real run per case named in operations, at most 2 more per case after a failed run
+    bounds: none
     stop_line: no capture against a consumer repo, no hand-patched recording
   - approved:
       by: operator (Ivan Juras)
-      date: pending
-      answer: 'N9 (paid DataForSEO parsing, one batch): pending'
+      date: '2026-11-24'
+      answer: 'approve n9 (door t1xr reply 2026-11-24T09:36Z, merge-suite-truth/forks/signposts.md Needs N9)'
     principal: leaf seat re-recording ia-spine stage 5 Buffalo on this host
     account: DataForSEO account in the framework repo .env
     credential:
@@ -29,7 +29,7 @@ grants:
     fixtures: []
     operations: [integrations/_runner.ts dataforseo content-parsing --max-cost 0.05, only when the fresh parse-list.yaml differs]
     effects: at most one paid DataForSEO parsing batch billed to the framework account; writes only fixture recordings in the leaf worktree
-    bounds: at most 1 content-parsing invocation, only after N9 is approved
+    bounds: at most 1 content-parsing invocation at --max-cost 0.05, only when the fresh parse-list.yaml differs
     stop_line: no DataForSEO call without N9, no hand-patched recording
 retained: []
 proofs: []

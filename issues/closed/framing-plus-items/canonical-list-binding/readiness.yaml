@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: the stamped Buffalo page plan holds geo_area routes with office and area
+    command: 'rg -o "page_role: \S+" and rg -o "office: \S+" over .claude/hooks/tests/fixtures/ia-spine/ia/buffalo/run/page-plan.yaml'
+    identity: 'local operator shell, no credential'
+    target: 'the committed ia-spine Buffalo page plan'
+    version: framework main bc8ea67550
+    date: '2026-11-25'
+    result: '25 geo_area routes, each with office (buffalo-ny, niagara-falls-ny, sanborn-ny) and area; no geo_service entries'
+    cleanup: 'none, read only'
+    limits: 'does not prove the list builder, which is this leaf''s own criterion; the geo_service case needs the hand-built plan'
+    record: issues/chart/thin-and-geo-templates/forks/framing-plus-items.md
+  - operation: the page derivation (extract-template-family.ts fixtures, Buffalo snapshot) and build-entry's derivation step run green
+    command: 'akrogon run-check --holder issues/chart/thin-and-geo-templates/direct --name derivation-suites -- sh -c ''bun run test:extract-template-family && bun test ./.claude/hooks/tests/page-data-build-entry.test.ts'''
+    identity: 'local operator shell, no credential'
+    target: 'framework main working tree'
+    version: framework main bc8ea67550
+    date: '2026-11-25'
+    result: 'exit 0; extract-template-family fixtures verified, 54 pass 0 fail, page-data-build-entry 17 pass 0 fail (log issues/chart/thin-and-geo-templates/direct/check-derivation-suites-1795616281353-534140.log)'
+    cleanup: 'test temp roots removed by the tests'
+    limits: 'does not prove the projection kind, the builder or the page plan input, which are this leaf''s own criteria'
+    record: issues/chart/thin-and-geo-templates/forks/framing-plus-items.md

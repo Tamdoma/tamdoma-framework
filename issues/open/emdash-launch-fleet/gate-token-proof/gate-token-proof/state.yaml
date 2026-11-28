@@ -1,0 +1,44 @@
+slug: gate-token-proof
+phase: merged
+created: 2026-11-28
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#901"
+  - "Tamdoma/tamdoma-framework#902"
+  - "Tamdoma/tamdoma-framework#903"
+  - "Tamdoma/tamdoma-framework#904"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akf4bea4b683ba36c06615187c51e5c9
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4fh
+  B:
+    session: infra
+    address: t4g1
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-28T18:41:46.573Z
+frozen:
+  .claude/skills/dev-build-emdash/test/launch-recovery.test.ts: bef430bfe88936c28cae04451689a07086f60b31
+  .claude/skills/dev-build-emdash/test/launch-sequence.test.ts: f6178c9c60c08fec1526ca306e6d664174f79602
+  .claude/skills/dev-build-emdash/test/route-cli.test.ts: eecf728eaa32c2c152bb1032f959681c9935a252
+  .claude/skills/dev-build-emdash/test/upgrade.test.ts: 85384c5d9991c72cea6817bb78fb7d939899f891
+  .claude/skills/dev-cf-workers-deploy/test/access-gate.test.ts: 74824f864b5716e0091e72f02d561f146269fd52
+frozen_cited: []

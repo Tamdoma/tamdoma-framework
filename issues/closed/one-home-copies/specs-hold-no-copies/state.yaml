@@ -1,0 +1,50 @@
+slug: specs-hold-no-copies
+phase: merged
+created: 2026-11-25
+repo: framework
+blocked-by:
+  - h1-from-seo-plan
+sources:
+  - "Tamdoma/tamdoma-framework#819"
+  - "Tamdoma/tamdoma-framework#832"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 3
+verdict: {}
+tab: aka19ee70a0fa00e82c331ecaac6a805
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3v5
+  B:
+    session: infra
+    address: t3z7
+prompted:
+  B:
+    turn: 7
+    address: t3z7
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-26T01:58:44.309Z
+broadcast:
+  kind: issue
+  name: one-home-copies
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/one-home-copies
+  pushed: b991cd4870f2139eea0d68577f6c561fe0d4593a
+  sources:
+    - "Tamdoma/tamdoma-framework#819"
+    - "Tamdoma/tamdoma-framework#832"
+frozen:
+  .claude/hooks/tests/spec-record-pointers.test.ts: 55e8f5216f94843595281ae87166ad1975cc31ec
+frozen_cited: []

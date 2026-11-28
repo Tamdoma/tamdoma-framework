@@ -1,0 +1,17 @@
+# Slot A review: per-batch-scratch
+
+Verdict: `fix`.
+
+Base `c9ba63d77ceab1edaef1d574643f307ce76a16bc`; reviewed head `1b2834c5bacb00a136b5955f094c641599c6a3e8`. Worktree clean. No code changed during review.
+
+## Fixes
+
+- **F1 — Cleanup is not bound to the admitted dispatch (C4).** Real parallel writer forks have Bash (`write-batch/SKILL.md:9`), and the Bash lease hook does not protect an in-flight handoff file (`pretool-bash-lease.ts:21–28`). On stop, `subagentstop-skill.ts:178–183` rereads that file. `skill-completion.ts:920–939` authorizes deletion from that reread alone. It verifies lane membership and canonical location, but never verifies ownership. If the in-flight handoff changes to name a sibling's valid scratch path, the sibling's folder is deleted and the completing batch's folder remains. A valid sibling path needs no symlink or traversal. Bind the cleanup target to the admitted dispatch and prove that a changed handoff cannot redirect cleanup to a sibling. The current test holds the completing handoff constant.
+- **F2 — Admission can create scratch outside the repository (C2).** An operator or earlier Bash worker can leave a redirected `.temp` or scratch-root directory in the consumer checkout. `validate-handoff-schema.ts:1469–1473` checks only lexical containment; `pretool-skill.ts:511–523` likewise uses `path.relative` before a recursive mkdir that follows existing parent links. The next real `batch-lane.ts` handoff can be admitted with its folder outside the repo, then completion refuses to clean up the redirected directory. Refuse redirected scratch ancestors before mkdir and verify this at the admission hook boundary. The existing redirected-root case only exercises completion.
+- **F3 — A completed fork can skip cleanup when effort evidence defers progression (C4).** Batch slots receive an expected pin (`pretool-skill.ts:241–253`). The real SubagentStop path can reach a terminal stop with mismatched or unverified effort and a fresh log. `skill-completion.ts:481–493` stores deferred progression, and line 558 sends `null` instead of the handoff to finalization. That finalizer still stamps the dispatch completed and releases the slot (lines 955–966). If the operator does not run reconciliation or recheck, the stopped batch's folder remains. The existing real-hook test `effort-g: mismatch with unrun ordinary gates still blocks progression` confirms the mismatch branch releases the slot; it has no scratch field. Clean up on terminal dispatch close without changing effort or progression policy, and prove the folder is gone even when progression is deferred. Do not clean up a suspended worker that has not reached terminal completion.
+
+## Verification and docs
+
+The kept proof logs on the reviewed head report C1 10/10, C2 3/3, C3 1/1, and C4 6/6; satellite settled replay 63/63. The `akrogon verify` receipt `5fb7d712-4f8f-4693-813c-7bf3cd4591b3` records `cheap` exit 0 for this head. The narrow review rerun of the real stop mismatch case passed (1/1): `check pbs-review-a-slot-stop: 0 implementation/check-pbs-review-a-slot-stop-1795641978666-1813660.log`. It confirms the terminal path, not the missing scratch observation. No further configured checks were rerun because the receipt matches the reviewed head.
+
+Reviewed the handoff Outputs contract, invoke contract, parallel batch model and post-skill verification docs. The documented promise that terminal completion removes only the completing handoff's own folder is not met in F1/F3. No `AREA.md` changed. No live or paid proof was required.

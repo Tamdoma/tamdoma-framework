@@ -43,3 +43,5 @@ Rejected: `geo` only on PLB inside `gbp-profiles.yaml` (old file indistinguishab
 Standing dissent: D, storefront with no coordinates should halt (slots/office-coordinates-rebuttal-D.md X1). B and D first named the field inside `gbp-profiles.yaml`; the separate record is A's revision on price.
 
 Final-shape checks: slots/office-coordinates-final-check-{B,C,D}.md, -final-check-2-, -final-check-3-, -final-check-4-; check 4's corrections (builder exports its parse, full test list) restate decisions 3 and 7 and add no mechanism.
+
+Correction 2026-11-24T11:45Z (A's, full autopilot): the waiting leaf's grant is `by: standing` under signpost 3b ("every money or usage limit (paid runs, paid launches, nested runs), no operator approval"), bounds none, since `paid_budget` was retired (#152). N5 was supplied 2026-11-24, and every driver launch pin has its door observation (charting-proofs.md `## Charting proofs`). The leaf hands off without waiting.

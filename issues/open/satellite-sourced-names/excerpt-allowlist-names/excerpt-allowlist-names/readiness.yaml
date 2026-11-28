@@ -1,0 +1,40 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: standing
+      date: '2026-11-23'
+      answer: '3b: every money or usage limit (paid runs, paid launches, nested runs), no operator approval'
+    principal: lifecycle seat running the leaf
+    account: logged-in claude harness account on this machine
+    credential:
+      name: claude harness login
+      holder: framework
+    targets: [fixture-network fixture-weave writer sessions for briefs whose excerpts gain allowlist entries]
+    fixtures: []
+    operations: ["bun .claude/workflow/scripts/record-fixture-weave.ts --grant 'fixture-weave re-record under the 2026-11-11 operator grant' --units site-N/<slug>[,...] --max-sessions <n> (the literal the script hardcodes, used here under the standing 3b entry), run through akrogon run-check, only for units whose committed brief the plan finds bound to a recording"]
+    effects: paid claude -p sessions on the logged-in account; local writes under .temp/hook-capture, emptied when the run ends; committed fixture-network content dirs rewritten for the named units
+    bounds: none
+    stop_line: no other recording, account or provider; no outside write
+retained: []
+proofs:
+  - operation: fixture-weave recorder CLI
+    command: "bun .claude/workflow/scripts/record-fixture-weave.ts --help"
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: a1eaa34974
+    date: '2026-11-28'
+    result: "exit 2; prints usage `--grant \"<approved literal>\" --units site-N/<slug>[,...] --max-sessions <n>`; the script accepts only its hardcoded grant literal (record-fixture-weave.ts GRANT, C)"
+    cleanup: none needed
+    limits: "proves the unit-scoped form exists; does not prove a paid session or that any recording binds the moved briefs"
+    record: issues/chart/satellite-sourced-names/forks/excerpt-names.md
+  - operation: baselines of the suites the leaf edits or keeps green
+    command: "bun test ./.claude/skills/write-satellite-content/test/{content-weaver-contract,assemble-page,verify-network,prepare-briefs,prepare-briefs-live-plan}.test.ts; bun test ./.claude/hooks/tests/client-voice-spine.test.ts"
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: a1eaa34974
+    date: '2026-11-28'
+    result: "content-weaver-contract 78/0, assemble-page 133/0, verify-network 204/0, prepare-briefs 63/0, prepare-briefs-live-plan 2/0, client-voice-spine 198/0 (pass/fail)"
+    cleanup: none, read-only run
+    limits: "proves the suites pass at head; does not prove the leaf's behavior"
+    record: issues/chart/satellite-sourced-names/forks/excerpt-names.md

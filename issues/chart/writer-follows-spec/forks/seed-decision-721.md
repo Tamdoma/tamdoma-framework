@@ -9,6 +9,10 @@ Tamdoma/tamdoma-framework#721: `## Operator decision (Ivan Juras, 2026-11-19)`
 - Check: `gh api graphql` issue author/lastEditedAt/userContentEdits(first:50) and `gh api repos/Tamdoma/tamdoma-framework/collaborators/ivanjuras/permission --jq .permission`, run 2026-11-19.
 - Author ivanjuras; editors ivanjuras (2 edits, last 2026-11-19T00:47:28Z); permission admin; pull time 2026-11-19T01:05:22Z.
 
+### Finding 2026-11-24 (A's, from the leaf review; slots/leaf-review-2-B.md D3)
+
+Not blocking; the decision stands and is built as written. Fact: D4's custom-page sentence "A section whose brief asks for a line or link per child page gets framing copy only. Composition renders that list from the IA." Since the decision, place-pages #711 made `carry-wireframe-briefs.ts` write `section: child-links` rows into `inputs.internal_links`, and `arch-create-wireframe/libraries/section-patterns.md` `child-links` asks for one row per tagged link. D3's § 7 bullet places every `inputs.internal_links` entry in its `section`. Consequence if built alone: on a hub page the two rules disagree. Handling: writers-write-full-unique-pages, blocked by the leaf that lands D4, already carries the accepted #711 carve-out and extends it to this sentence; the window is the time between the two merges. Recorded in both leaf designs' Held disagreements and CHART.md `## Autopilot`. A colleague's decision holds until the operator next opens the door.
+
 ## Taken
 
 ## Operator decision (Ivan Juras, 2026-11-19)

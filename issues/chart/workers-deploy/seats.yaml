@@ -22,6 +22,18 @@ seats:
       model: claude-fable-5-2
       effort: high
     session: /home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/a8b2038d-babc-45cd-97a3-204a6a1628a3.jsonl
+  - slot: A
+    address: t1xr
+    name: null
+    recipe: {harness: claude}
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/ce90da82-9f44-4951-aac0-131353b8e13f.jsonl
+  - slot: C
+    address: t3xb
+    name: fw-slot-c
+    recipe: {harness: pi, model: openai/gpt-6.2-sol, effort: high}
+    session: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework--/2026-11-25T21-51-31-929Z_2edba8c0-7c69-44a5-aae1-ef52c377551a.jsonl
 spans:
   - from: '2026-11-21T00:38:49Z'
     to: '2026-11-21T01:15:10Z'
+  - from: '2026-11-25T21:51:31Z'
+    to: '2026-11-25T22:04:56Z'

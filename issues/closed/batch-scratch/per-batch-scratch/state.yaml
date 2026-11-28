@@ -1,0 +1,50 @@
+slug: per-batch-scratch
+phase: merged
+created: 2026-11-25
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#880"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak8e5f85315ce79295cfdf3de5a3015b
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3w4
+  B:
+    session: infra
+    address: t3wz
+prompted:
+  B:
+    turn: 4
+    address: t3wz
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-25T21:52:16.452Z
+broadcast:
+  kind: issue
+  name: batch-scratch
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/batch-scratch
+  pushed: 044c006479ff482638660a8b9fe87cd0c6edb4ff
+  sources:
+    - "Tamdoma/tamdoma-framework#880"
+frozen:
+  .claude/hooks/tests/batch-scratch-admission.test.ts: 2d49dd265cd48f27b7997b6b09460f00657f2125
+  .claude/hooks/tests/batch-scratch-completion.test.ts: 0ef1d3ef157d5643245111851c2f67b5307ee201
+  .claude/hooks/tests/batch-scratch-context.test.ts: 6bb5a3b5f258f5b49bc1fc73a12c301f17b0a690
+  .claude/hooks/tests/batch-scratch.test.ts: 7806e4dbc1a23d7118ef610207f5bcbf64031eba
+frozen_cited: []

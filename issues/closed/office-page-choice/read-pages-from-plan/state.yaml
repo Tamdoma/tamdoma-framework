@@ -1,0 +1,37 @@
+slug: read-pages-from-plan
+phase: merged
+created: 2026-11-25
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#882"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak52d27c4c0645a358728ace652d06eb
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3tm
+  B:
+    session: infra
+    address: t3v2
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-25T16:34:40.902Z
+frozen:
+  .claude/hooks/tests/ia-spine.test.ts: d4e16be6ad6ecd47a4aac536940c875156da527a
+frozen_cited: []

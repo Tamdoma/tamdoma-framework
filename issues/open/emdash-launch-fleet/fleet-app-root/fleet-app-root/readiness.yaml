@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: Workers GraphQL workersInvocationsAdaptive status names
+    command: akrogon run-check --holder issues/chart/emdash-launch-fleet/direct -- bun <scratchpad probe> (GraphQL workersInvocationsAdaptive grouped by status, 7 days, whole account)
+    identity: registry account tamdoma-primary, Workers Builds API token from the process env (value not printed)
+    target: Cloudflare GraphQL Analytics API
+    version: as served 2026-11-28
+    date: '2026-11-28'
+    result: statuses success 89017, clientDisconnected 73, scriptThrewException 6
+    cleanup: none, read-only
+    limits: statuses not seen in 7 days on this account are not observed
+    record: issues/chart/emdash-launch-fleet/forks/charting-proofs.md

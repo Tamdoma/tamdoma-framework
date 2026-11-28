@@ -1,0 +1,40 @@
+slug: pagespeed-cause
+phase: merged
+created: 2026-11-28
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#929"
+  - "Tamdoma/tamdoma-framework#931"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak03b9c2b5cce7ffda9ad3a6a1c727d4
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4dm
+  B:
+    session: infra
+    address: t4f6
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-28T17:35:35.693Z
+frozen:
+  .claude/skills/test-audit-technical-seo/test/ingest-spider-findings.test.ts: a6049906f4154773f5b50b778ea0dec957ee0110
+  .claude/skills/test-audit-technical-seo/test/rank-pagespeed.test.ts: 863ba602a6a30119d9831b526a0f1432f3cd467a
+  integrations/tests/pagespeed.test.ts: cea89ad2678af18b2b0d22b54e7df8eb245ec20b
+frozen_cited: []

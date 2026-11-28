@@ -1,0 +1,1 @@
+{"name":"akrogon-proof-sweep3-mwv0i2zr","main":"worker.js","compatibility_date":"2026-09-01","compatibility_flags":["nodejs_compat"],"workers_dev":true,"cache":{"enabled":true},"triggers":{"crons":["* * * * *"]},"placement":{"mode":"smart"}}

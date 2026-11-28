@@ -1,0 +1,240 @@
+diff --git i/.claude/skills/design-create-mockup/scripts/verify-refine-fixtures.ts w/.claude/skills/design-create-mockup/scripts/verify-refine-fixtures.ts
+index 6fc52cf577..34eb15800e 100644
+--- i/.claude/skills/design-create-mockup/scripts/verify-refine-fixtures.ts
++++ w/.claude/skills/design-create-mockup/scripts/verify-refine-fixtures.ts
+@@ -33,13 +33,18 @@ interface EditEvidence {
+   absent?: string[];
+ }
+ 
++interface Replacement {
++  replaced_text: string;
++  applied_text: string;
++}
++
+ interface ManifestEntry {
+   id: string;
+   fingerprint: string;
+   disposition: Disposition;
+   reason?: string;
+   previous_fingerprint?: string;
+-  applied_text?: string;
++  replacements?: Replacement[];
+   section_ids?: string[];
+   edit_evidence?: EditEvidence;
+ }
+@@ -96,6 +101,12 @@ function isEditEvidence(value: unknown): value is EditEvidence {
+     && (evidence.absent === undefined || isStringArray(evidence.absent));
+ }
+ 
++function isReplacement(value: unknown): value is Replacement {
++  if (typeof value !== 'object' || value === null) return false;
++  const replacement = value as Record<string, unknown>;
++  return typeof replacement.replaced_text === 'string' && typeof replacement.applied_text === 'string';
++}
++
+ function isManifestEntry(value: unknown): value is ManifestEntry {
+   if (typeof value !== 'object' || value === null) return false;
+   const entry = value as Record<string, unknown>;
+@@ -104,7 +115,9 @@ function isManifestEntry(value: unknown): value is ManifestEntry {
+     && isDisposition(entry.disposition)
+     && (entry.reason === undefined || typeof entry.reason === 'string')
+     && (entry.previous_fingerprint === undefined || typeof entry.previous_fingerprint === 'string')
+-    && (entry.applied_text === undefined || typeof entry.applied_text === 'string')
++    && entry.applied_text === undefined
++    && entry.replaced_text === undefined
++    && (entry.replacements === undefined || (Array.isArray(entry.replacements) && entry.replacements.every(isReplacement)))
+     && (entry.section_ids === undefined || (Array.isArray(entry.section_ids) && entry.section_ids.every((id) => typeof id === 'string')))
+     && (entry.edit_evidence === undefined || isEditEvidence(entry.edit_evidence));
+ }
+@@ -162,8 +175,9 @@ function verifyRoundAgainstSnapshot(round: ManifestRound, snapshot: Snapshot, ex
+     if (entry.disposition === 'needs_operator' && (entry.reason === undefined || entry.reason.trim() === '')) {
+       failures.push(`round ${round.round} ${entry.id}: needs_operator entry is missing a reason`);
+     }
+-    if (entry.disposition === 'applied_content' && (entry.applied_text === undefined || entry.applied_text.trim() === '')) {
+-      failures.push(`round ${round.round} ${entry.id}: applied_content entry is missing applied_text`);
++    if (entry.disposition === 'applied_content' && (entry.replacements === undefined || entry.replacements.length === 0
++      || entry.replacements.some((pair) => pair.replaced_text.trim() === '' || pair.applied_text.trim() === ''))) {
++      failures.push(`round ${round.round} ${entry.id}: applied_content entry needs a non-empty replacements list with non-blank strings`);
+     }
+   }
+ }
+@@ -215,9 +229,14 @@ function verifyContentEvidenceCoverage(round: ManifestRound, entry: ManifestEntr
+   if (!evidence.paths.some((candidate) => !RENDERED_SURFACE_PATTERN.test(candidate))) {
+     failures.push(`${label}: edit_evidence.paths must include at least one non-rendered surface`);
+   }
+-  if (entry.applied_text !== undefined && !evidence.present.includes(entry.applied_text)) {
+-    failures.push(`${label}: edit_evidence.present must contain applied_text verbatim`);
+-  }
++  (entry.replacements ?? []).forEach((pair, index) => {
++    if (!evidence.present.includes(pair.applied_text)) {
++      failures.push(`${label}: edit_evidence.present must contain replacements[${index}].applied_text verbatim`);
++    }
++    if (!(evidence.absent ?? []).some((literal) => literal.includes(pair.replaced_text))) {
++      failures.push(`${label}: replacements[${index}].replaced_text must occur inside an edit_evidence.absent literal`);
++    }
++  });
+ }
+ 
+ function verifyEntryEvidence(round: ManifestRound, entry: ManifestEntry, failures: string[]): void {
+@@ -290,15 +309,17 @@ function verifySharedStringParity(path: string, rounds: ManifestRound[], failure
+   const writerFiles = extractWriterFiles(join(path, 'content'));
+   for (const round of rounds) {
+     for (const entry of round.entries) {
+-      if (entry.disposition !== 'applied_content' || entry.applied_text === undefined) continue;
+-      const normalized = normalizeText(entry.applied_text);
+-      if (!corpus.normalized_text.includes(normalized)) {
+-        failures.push(`round ${round.round} ${entry.id}: applied_text is missing from final.html`);
+-      }
+-      const inWriter = writerFiles.some((file) => file.sentences.some((sentence) => sentence.normalized.includes(normalized)));
+-      if (!inWriter) {
+-        failures.push(`round ${round.round} ${entry.id}: applied_text is missing from the writer deliverable (shared-string parity)`);
+-      }
++      if (entry.disposition !== 'applied_content') continue;
++      (entry.replacements ?? []).forEach((pair, index) => {
++        const normalized = normalizeText(pair.applied_text);
++        if (!corpus.normalized_text.includes(normalized)) {
++          failures.push(`round ${round.round} ${entry.id}: replacements[${index}].applied_text is missing from final.html`);
++        }
++        const inWriter = writerFiles.some((file) => file.sentences.some((sentence) => sentence.normalized.includes(normalized)));
++        if (!inWriter) {
++          failures.push(`round ${round.round} ${entry.id}: replacements[${index}].applied_text is missing from the writer deliverable (shared-string parity)`);
++        }
++      });
+     }
+   }
+ }
+diff --git i/integrations/lens/closure-proof.ts w/integrations/lens/closure-proof.ts
+index 9cd24ccb18..56bb66429b 100644
+--- i/integrations/lens/closure-proof.ts
++++ w/integrations/lens/closure-proof.ts
+@@ -23,9 +23,8 @@ const DISPOSITIONS = [
+ 
+ export type ClosureDisposition = (typeof DISPOSITIONS)[number];
+ export type AppliedClosureDisposition = Extract<ClosureDisposition, 'applied_design' | 'applied_content'>;
+-const REQUIRED_FIELD_BY_DISPOSITION: Partial<Record<ClosureDisposition, 'reason' | 'applied_text'>> = {
+-  needs_operator: 'reason',
+-  applied_content: 'applied_text'
++const REQUIRED_FIELD_BY_DISPOSITION: Partial<Record<ClosureDisposition, 'reason'>> = {
++  needs_operator: 'reason'
+ };
+ 
+ /**
+@@ -40,6 +39,12 @@ export interface EditEvidence {
+   absent: string[];
+ }
+ 
++/** One string an annotation replaced on a mockup and in its writer file. */
++export interface Replacement {
++  replaced_text: string;
++  applied_text: string;
++}
++
+ interface AppliedAnnotationsEntry {
+   id: string;
+   fingerprint: string;
+@@ -47,6 +52,7 @@ interface AppliedAnnotationsEntry {
+   reason?: string;
+   previous_fingerprint?: string;
+   applied_text?: string;
++  replacements?: Replacement[];
+   section_ids?: string[];
+   edit_evidence?: EditEvidence;
+ }
+@@ -211,11 +217,48 @@ function assertContentPathCoverage(paths: readonly string[], field: string, path
+   }
+ }
+ 
++/**
++ * The text an `applied_content` entry claims: one built-site pair, or every mockup replacement.
++ * Each applied string must be a `present` literal and each mockup replaced string must lie inside an
++ * `absent` literal, so no listed string escapes the evidence check.
++ */
++type ContentClaim =
++  | { kind: 'built_site'; appliedText: string }
++  | { kind: 'mockup'; replacements: Replacement[] };
++
++function assertClaimInEvidence(claim: ContentClaim, present: readonly string[], absent: readonly string[], field: string, path: string): void {
++  if (claim.kind === 'built_site') {
++    if (!present.includes(claim.appliedText)) throw invalid(path, `${field}.present must contain applied_text verbatim`);
++    return;
++  }
++  claim.replacements.forEach((replacement, index) => {
++    if (!present.includes(replacement.applied_text)) {
++      throw invalid(path, `${field}.present must contain replacements[${index}].applied_text verbatim`);
++    }
++    if (!absent.some((literal) => literal.includes(replacement.replaced_text))) {
++      throw invalid(path, `replacements[${index}].replaced_text must occur inside an ${field}.absent literal`);
++    }
++  });
++}
++
++function parseReplacements(value: JsonValue | undefined, field: string, path: string): Replacement[] {
++  if (!Array.isArray(value) || value.length === 0) {
++    throw invalid(path, `${field} must be a non-empty array of {replaced_text, applied_text}; the single applied_text/replaced_text pair is the retired mockup shape, so rerun refine`);
++  }
++  return value.map((item, index) => {
++    if (!isJsonObject(item)) throw invalid(path, `${field}[${index}] must be an object`);
++    return {
++      replaced_text: requireNonEmptyString(item.replaced_text, `${field}[${index}].replaced_text`, path),
++      applied_text: requireNonEmptyString(item.applied_text, `${field}[${index}].applied_text`, path)
++    };
++  });
++}
++
+ function parseEditEvidence(
+   value: JsonValue,
+   field: string,
+   path: string,
+-  round: { touchedFiles: readonly string[]; disposition: ClosureDisposition; appliedText: string | undefined }
++  round: { touchedFiles: readonly string[]; disposition: ClosureDisposition; claim: ContentClaim | null }
+ ): EditEvidence {
+   if (!isJsonObject(value)) throw invalid(path, `${field} must be an object`);
+   const paths = parseNonEmptyAnchorArray(value.paths, `${field}.paths`, path);
+@@ -228,11 +271,9 @@ function parseEditEvidence(
+       throw invalid(path, `${field}.absent literal ${JSON.stringify(removed)} is a substring of ${field}.present literal ${JSON.stringify(subsuming)}; a correct edit leaves it present, so widen the absent anchor with surrounding source or route the entry to needs_operator`);
+     }
+   }
+-  if (round.disposition === 'applied_content') {
++  if (round.claim !== null) {
+     assertContentPathCoverage(paths, field, path, round.touchedFiles);
+-    if (!present.includes(round.appliedText!)) {
+-      throw invalid(path, `${field}.present must contain applied_text verbatim`);
+-    }
++    assertClaimInEvidence(round.claim, present, absent, field, path);
+   }
+   if (isAppliedDisposition(round.disposition) && absent.length === 0) {
+     throw invalid(path, `${field}.absent must be a non-empty array for disposition "${round.disposition}"`);
+@@ -250,17 +291,22 @@ function parseEntry(value: JsonValue, field: string, path: string, touchedFiles:
+   const previousFingerprint = value.previous_fingerprint === undefined
+     ? undefined
+     : requireFingerprint(value.previous_fingerprint, `${field}.previous_fingerprint`, path);
+-  const appliedText = parseOptionalString(value.applied_text, `${field}.applied_text`, path);
+   const requiredField = REQUIRED_FIELD_BY_DISPOSITION[dispositionValue as ClosureDisposition];
+   if (requiredField) requireNonEmptyString(value[requiredField], `${field}.${requiredField}`, path);
+   const disposition = dispositionValue as ClosureDisposition;
++  // A round that touched a rendered surface is a mockup round; a built-site round names source owners only.
++  const claim: ContentClaim | null = disposition !== 'applied_content'
++    ? null
++    : touchedFiles.some((touched) => RENDERED_SURFACE_PATTERN.test(touched))
++      ? { kind: 'mockup', replacements: parseReplacements(value.replacements, `${field}.replacements`, path) }
++      : { kind: 'built_site', appliedText: requireNonEmptyString(value.applied_text, `${field}.applied_text`, path) };
+   const entry: AppliedAnnotationsEntry = {
+     id: requireNonEmptyString(value.id, `${field}.id`, path),
+     fingerprint: requireFingerprint(value.fingerprint, `${field}.fingerprint`, path),
+     disposition,
+     ...(reason === undefined ? {} : { reason }),
+     ...(previousFingerprint === undefined ? {} : { previous_fingerprint: previousFingerprint }),
+-    ...(appliedText === undefined ? {} : { applied_text: appliedText }),
++    ...(claim === null ? {} : claim.kind === 'mockup' ? { replacements: claim.replacements } : { applied_text: claim.appliedText }),
+     ...(value.section_ids === undefined
+       ? {}
+       : { section_ids: parseStringArray(value.section_ids, `${field}.section_ids`, path) }),
+@@ -270,7 +316,7 @@ function parseEntry(value: JsonValue, field: string, path: string, touchedFiles:
+         edit_evidence: parseEditEvidence(value.edit_evidence, `${field}.edit_evidence`, path, {
+           touchedFiles,
+           disposition,
+-          appliedText
++          claim
+         })
+       })
+   };

@@ -1,0 +1,8 @@
+slug: transient-5xx-retry
+phase: plan.synthesis
+created: '2026-11-28'
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#913"
+  - "Tamdoma/tamdoma-framework#920"

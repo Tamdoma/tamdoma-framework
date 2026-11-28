@@ -1,0 +1,26 @@
+{
+  "session_id": "ed6ab978-6181-48a8-b02b-ba08d883faa9",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-open-one-home-copies-specs-hold-no-copies-implementation-sab-evidence-J5v3zQq7-sab-opus55-medium-consumer/ed6ab978-6181-48a8-b02b-ba08d883faa9.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "42cad78c-e759-4a45-b046-f1ff11335ed7",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-research-voc",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/local-research-s1-001.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "write-research-voc",
+    "status": "forked",
+    "agentId": "af32c62844b093ceb",
+    "result": "Both files are built and saved, and both checks pass (`usable`). This was the first run, so the customer-words decision and the local-facts decision were both `build`.\n\n**Customer words (`voc/research.md`)**\n- There are 15 verbatim quotes. Only 2 are about a real Summit competitor (Summit Physical Therapy Inc, from its atly listing). The other 13 are patients of other providers: runners on a TexAgs forum, a vertigo patient in a hospital story, and a mother's first-person article on pelvic floor therapy.\n- By type: 4 pains, 5 desired outcomes, 3 tried before, 1 trigger, 2 objections.\n- There are no quotes about Hollow Brook itself. It is a test business with no public reviews.\n- The biggest gap is post-surgery and home-visit patients, who are this business's core work. The forums that hold those voices (Mayo Clinic Connect, Reddit, QVC Community) blocked automated reads. So did WebMD, Zocdoc, Yelp, the JAG page and vestibular.org. I did not get around any bot checks. Every source tried is listed in the file with its reason.\n\n**Local facts (`facts/local.md`)**\n- The places are Union County (5 facts) and Morris County (6 facts), both from the owner's service-area list.\n- Every fact comes from the Wikipedia page for its county, and each quoted line was checked against the page text.\n- No owner claim was contradicted. Wikipedia lists Summit as a Union County city, which matches the owner's \"home base\" note.\n\nThe browser tab this run opened is closed and the temp files are deleted. The log has the required facts: `research_decision: build`, `facts_decision: build`, `facts_calls: 2`, start and finish times, and `result: DONE`.\n\nNo `NO_AREA_FACTS`, `OWNER_CONFLICT` or `AREA_FACTS_FAILED` lines.\n\nFiles are in `<consumer>/.spec/`:\n- `shared/business/voc/research.md`\n- `shared/business/facts/local.md`\n- `workspaces/website/user/research/hollow-brook/voc-research-draft.md`\n- `workspaces/website/user/research/hollow-brook/local-facts-draft.md`\n- `workspaces/website/logs/writing/write-research-voc/2026-11-26-hollow-brook-local-s1.md`",
+    "toolsUsedLine": "<tools-used-before-summary>Bash, ToolSearch, WebFetch, WebSearch, Write</tools-used-before-summary>"
+  },
+  "tool_use_id": "toolu_013P6wcFwuuMX4TEttzfDv9a",
+  "duration_ms": 559278
+}

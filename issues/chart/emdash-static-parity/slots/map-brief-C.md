@@ -1,0 +1,20 @@
+# Opening map brief, slot C: emdash-static-parity
+
+You are consultant slot C for the chart-issues door (A) on /home/ivan/Work/infra/tamdoma/framework. Work read-only except your return file. Map independently; you will not see A's map or the other consultant's until all finish.
+
+Intake: /home/ivan/Work/infra/tamdoma/framework/issues/chart/emdash-static-parity/INTAKE.md (14 reports verbatim: #883 #884 #885 #886 #887 #888 #890 #893 #894 #897 #898 #900 #905 #910, plus one agent finding under `## Agent findings` about child-listing hrefs in generate-emdash-block-map.ts).
+Locks: no seed decisions in this chart. Session signposts: /home/ivan/Work/infra/tamdoma/framework/issues/chart/emdash-static-parity/forks/signposts.md `## Taken` (A's picks under full autopilot). Key ones: remove the cause and delete what it makes redundant; one home per fact; fix once at the layer that owns the invariant; deterministic tests at the real boundary over fixtures and recorded output; new builds only, no migration of filled consumer sites (#897 #898 live state is consumer work); every fork checks main first; a recurrence names why the earlier proof missed it (#910 recurs after emdash-convert-fit); build from report text, never client files (the consumer checkout is not on this machine). Operator's words this session: "Come up with the easiest, most elegant solutions that will solve most of the problems. Always lean towards reducing complexity and reducing the lines of code instead of adding on top of them."
+Already moved out: #899 #908 #909 #911 belong to the handed-off chart emdash-launch-fleet (issues/open/emdash-launch-fleet); do not chart them, but name any overlap with its leaves' owned files.
+
+Task: write a territory map for turning these reports into leaf contracts on main. Live surfaces: .claude/skills/dev-build-astro/kit/emdash/ (astro config, routes, 404, worker, middleware, adapters.ts), .claude/skills/dev-build-emdash/scripts/ (write-profile.ts, build-seed.ts, crawl-compare.ts, lib/route-families.ts, lib/block-mapping.ts, lib/convert-shared.ts, lib/compare.ts, generate-emdash-block-map.ts), .claude/skills/dev-build-emdash/verification-gates.json, .claude/skills/dev-build-astro/scripts/verify-sitemap.js and verify-page-map.js, and their existing tests. Give:
+
+1. Per report: is it still true on main (path:line), the root cause, and the smallest change that delivers it, preferring reuse and deletion. Group reports that share one cause (e.g. "kit hard-codes a value the static build already records": slash policy, title form, robots, image quality, cache max-age; "compare reads astro dev, not the production build": #887 compare half, #888, #910 CSS).
+2. Open forks: only questions whose answer changes a leaf. Each with options, your pick and why, and what each option could break later.
+3. Proof per outcome: the cheapest proof at the real boundary (existing kit e2e, convert fixtures, crawl-compare tests), and every external operation (wrangler dev --local, astro build, EmDash applySeed limits, /_image quality parameter) that needs one real observation at charting, with the smallest call.
+4. Proposed leaf split by independently checkable outcome, with real dependencies only.
+5. Pitfalls over the work's lifetime and what removes each.
+
+Reading rule: read process text by named section for the step you answer; locate the section before reading it; batch independent reads with output bounded to those sections; read content you already hold at most once per session. Unread sections, content changed since you read it, and content lost to compaction stay readable; the full source is allowed when the source is the subject of the work. Name sections, never line ranges. Never open .env files.
+
+Return: write compact notes to /home/ivan/Work/infra/tamdoma/framework/issues/chart/emdash-static-parity/slots/map-C.md, each claim with path:line or command and tier. Then run:
+hc send t1xr "done C: /home/ivan/Work/infra/tamdoma/framework/issues/chart/emdash-static-parity/slots/map-C.md"

@@ -1,0 +1,41 @@
+slug: renewal-at-approval
+phase: merged
+created: 2026-11-24
+repo: framework
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: ake3c14193867cc38ace1d78b704fe9f
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3c6
+  B:
+    session: infra
+    address: t3c8
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-24T09:13:17.019Z
+frozen:
+  .claude/hooks/tests/manual-gate-entry.test.ts: 83c36e0f525cbbf29b7eaadf48cb612e644be47d
+  .claude/hooks/tests/resolve-gate.test.ts: 16702e9c251abc155aab52859c2f5dd5581a7b66
+  .claude/skills/dev-cf-domain-purchase/test/check-domains.test.ts: e95e6f5aa5d069af0a2c865a3d62c18f24b398db
+  .claude/skills/dev-cf-domain-purchase/test/purchase-approval.test.ts: a51d0415033f39cb55d3b6730f432ce06002bf4d
+  .claude/skills/dev-cf-domain-purchase/test/purchase-domains.test.ts: e8c10490cf7579bd73aa8e981421ad421e16d6f5
+  .claude/workspaces/seo/satellite-network/test/run-fixture-network.ts: bdde9cfe265532df1debcc203e2490d3737c1323
+frozen_cited: []

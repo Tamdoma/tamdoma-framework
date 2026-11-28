@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+- operation: the ia-spine replay suite runs green before the change
+  command: akrogon run-check --holder issues/chart/thin-and-geo-templates/direct --name ia-spine-baseline -- bun test ./.claude/hooks/tests/ia-spine.test.ts
+  identity: local operator shell, no credential
+  target: framework main working tree
+  version: framework main bc8ea67550
+  date: '2026-11-25'
+  record: issues/chart/thin-and-geo-templates/forks/geo-stem.md
+  result: exit 0, 194 pass 0 fail (log issues/chart/thin-and-geo-templates/direct/check-ia-spine-baseline-1795620385341-3295295.log)
+  cleanup: none
+  limits: baseline only; the stamp drop, the geo refusal and the restamped replay are this leaf's own criteria
+- operation: every geo read in the ia-spine plans is also a non-geo entry read
+  command: python3 reading .claude/hooks/tests/fixtures/ia-spine/ia/{buffalo,national,ecommerce}/run/page-plan.yaml, collecting reads by page_role geo_area/geo_service versus the rest
+  identity: local operator shell, no credential
+  target: framework main working tree
+  version: framework main bc8ea67550
+  date: '2026-11-25'
+  record: issues/chart/thin-and-geo-templates/forks/geo-stem.md
+  result: buffalo 3 geo reads, 0 outside the non-geo reads; national and ecommerce 0 geo reads
+  cleanup: none, read only
+  limits: holds for the recorded plans; the restamped plans and re-cut Buffalo scope are checked by criterion 4
+- operation: the page identity suite, which byte-compares the Buffalo scopes with cut-scope output, runs green before the change
+  command: akrogon run-check --holder issues/chart/thin-and-geo-templates/direct --name page-identity-baseline -- bun test ./.claude/hooks/tests/page-identity.test.ts
+  identity: local operator shell, no credential
+  target: framework main working tree
+  version: framework main bc8ea67550
+  date: '2026-11-25'
+  result: exit 0, 37 pass 0 fail (log issues/chart/thin-and-geo-templates/direct/check-page-identity-baseline-1795620877813-3420233.log)
+  cleanup: none
+  limits: baseline only; the re-cut scopes are criterion 4
+  record: issues/chart/thin-and-geo-templates/forks/geo-stem.md

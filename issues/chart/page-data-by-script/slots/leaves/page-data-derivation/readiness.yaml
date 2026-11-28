@@ -23,3 +23,13 @@ proofs:
     cleanup: scratch dirs only, nothing written to either repo
     limits: members from pages[] not the resolver; no --meta-lookup; CUSTOM N:1 slicing not observed
     record: issues/chart/page-data-by-script/forks/page-data-design.md
+  - operation: item and role census over the Buffalo writer pages and compositions
+    command: python and bun reads over <Buffalo>/.spec/workspaces/website/deliverables (compositions templates and custom, writer pages through manifest.yaml units[]), website/src/components and website/src/utils/section-content.ts; bun run of normalizeItem on link-led items
+    identity: local operator shell, no credential
+    target: Buffalo working tree read only at 6159d9942
+    version: framework main 915c373d08, Buffalo 6159d9942
+    date: '2026-11-24'
+    result: 768 member sections, 1,843 item occurrences, forms and counts in the record; normalizeItem rewrites a record whose content starts with a link; 255 of 255 template image slots carry by_page media_path and alt, assignment-manifest source_identity matches all 255
+    cleanup: none needed, reads only
+    limits: census of current Buffalo pages only; no derivation run, since the script does not exist yet
+    record: issues/chart/page-data-by-script/slots/leaves-recheck-n3-B.md

@@ -1,0 +1,62 @@
+slug: thin-states-declared
+phase: merged
+created: 2026-11-25
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#805"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: akcc3a3baab81a5342e652bd053621db
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3ss
+  B:
+    session: infra
+    address: t3vf
+prompted:
+  B:
+    turn: 8
+    address: t3vf
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-25T21:30:26.745Z
+broadcast:
+  kind: issue
+  name: thin-collection-state
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/thin-collection-state
+  pushed: 8b090776f7ebe12aaaf469a63f3f8a5b80143250
+  sources:
+    - "Tamdoma/tamdoma-framework#805"
+frozen:
+  .claude/hooks/tests/check-review-edit-derivation.test.ts: f2ce156dab524bec292a09ff1662659c353d78d6
+  .claude/hooks/tests/heading-only-extraction.test.ts: f1851e4c15fbe2bb3ce53c2d0a78b3ab37cb3891
+  .claude/hooks/tests/thin-build.test.ts: 6033fbc8a1871cd4e14a6024817000cd367e96d9
+  .claude/hooks/tests/thin-composition-gates.test.ts: 12e3e059cff0cc6e0165c4751fbe40ac7c5a41ab
+  .claude/hooks/tests/thin-docs.test.ts: caacbecf459d664fc249927a3bed3e8d3fb0e7e2
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/_component-map.json: 6ac26f043c6c50ad21eb255c188e50b716ec5888
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-template-thin-form-undeclared/compositions/service.json: eaf917b5a935e320b079bec3ab18cf7faa34b18a
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-template-thin-form-undeclared/fixture.json: c496e7ee1a4f58b748e931e87875dea3e3b2968a
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-template-thin-form-undeclared/writer/service-a.md: e3bf7529758f6402451ae7624dd0c9713be06897
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-template-shown-prose-member/_component-map.json: dbcdd70ca7731c8ef4c8b2a192af706f9be9d573
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-template-thin-form-blank/_component-map.json: dbcdd70ca7731c8ef4c8b2a192af706f9be9d573
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-template-thin-form-blank/compositions/service.json: eaf917b5a935e320b079bec3ab18cf7faa34b18a
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-template-thin-form-blank/fixture.json: 2eb405cea5c4f205842e074e61961aa4d3d40e21
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-template-thin-form-blank/writer/service-a.md: e3bf7529758f6402451ae7624dd0c9713be06897
+frozen_cited:
+  - ".claude/hooks/tests/check-review-edit-derivation.test.ts thin-states-declared plan D10: check mode judges no blank collection prop while blank scalars keep their file:line finding"
+  - ".claude/hooks/tests/heading-only-extraction.test.ts thin-states-declared plan D11: blankShownCovered no longer applies to collection props, so a blank collection over prose fails undeclared"

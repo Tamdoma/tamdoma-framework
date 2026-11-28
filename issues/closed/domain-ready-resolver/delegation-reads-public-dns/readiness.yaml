@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: DoH JSON GET type 2 (NS) at https://cloudflare-dns.com/dns-query and https://dns.google/resolve through cf-transport queryDns, one call per resolver
+    command: "queryDns({ hostname, resolvers: [r], types: [2], perRequestCapMs: 5000, fetcher: fetch }) from .claude/skills/_shared/libraries/cf-transport/transport.ts, plus curl -H 'accept: application/dns-json' for com SOA and an unregistered name"
+    identity: none (unauthenticated public endpoints)
+    target: Cloudflare and Google public DoH
+    version: framework 5351fc6f3f, bun 1.4.5
+    date: '2026-11-24'
+    result: both resolvers returned addresses with the zone's nameservers (trailing dot, order differs) for cloudflare.com and example.com; both returned nxdomain for an unregistered .com name; com SOA minimum 900
+    cleanup: scratch script deleted; no write
+    limits: no freshly registered domain; does not show a public resolver holding a negative cache; commits no fixtures (the implementer captures them, design)
+    record: issues/chart/domain-ready-resolver/forks/delegation-check.md
+  - operation: local key-part observation of the purchase, transport and offline seam suites the leaf changes (no external system)
+    command: bun run test:cf-domain-purchase; bun test --isolate cf-transport.test.ts doh-pinned.test.ts offline-cloudflare/self-test.test.ts redeploy-reconcile.test.ts
+    identity: door seat A on this host, no credential
+    target: framework working tree
+    version: framework 5351fc6f3f, bun 1.4.5
+    date: '2026-11-24'
+    result: fixtures exit 0; unit 89 pass 0 fail; transport and seam 67 pass 0 fail
+    cleanup: none needed
+    limits: current OS-resolver behavior; not the new verdict or codes
+    record: issues/chart/domain-ready-resolver/forks/delegation-check.md

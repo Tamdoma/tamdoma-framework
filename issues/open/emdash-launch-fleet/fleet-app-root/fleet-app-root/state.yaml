@@ -1,0 +1,45 @@
+slug: fleet-app-root
+phase: merged
+created: 2026-11-28
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#892"
+  - "Tamdoma/tamdoma-framework#895"
+  - "Tamdoma/tamdoma-framework#906"
+  - "Tamdoma/tamdoma-framework#907"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak765db3c1d87413b2b46000fff47fd8
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4f5
+  B:
+    session: infra
+    address: t4g0
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-28T18:31:42.608Z
+frozen:
+  .claude/skills/admin-emdash-fleet/test/fleet-file-inputs.test.ts: 735205e525101712eeed70e4f1ed34d348b44ff0
+  .claude/skills/admin-emdash-fleet/test/health-checks.test.ts: 18af94bc44644283a0e4222fea3af6445e59bf9c
+  .claude/skills/admin-emdash-fleet/test/helpers/app-root-fixture.ts: b54f4c579aec148c07084ae6316a292a556e9600
+  .claude/skills/admin-emdash-fleet/test/helpers/cf-fetch-shim.ts: 61cb0a646790ef8fc2b69025a1d1a7ec927640a6
+  .claude/skills/admin-emdash-fleet/test/live-probe.ts: 2436ab79c240b7000df3ff9f6f6999220d0294c8
+  .claude/skills/admin-emdash-fleet/test/wrangler-pin.test.ts: 29099180995adc38256392f11d9657a97d514d07
+frozen_cited: []

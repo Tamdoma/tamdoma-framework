@@ -1,0 +1,53 @@
+slug: close-lost-stop
+phase: merged
+created: 2026-11-24
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#865"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 5
+verdict: {}
+tab: akb0afbf62a3b38a26b9ab9fb1ffd444
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3hg
+  B:
+    session: infra
+    address: t3hh
+prompted:
+  B:
+    turn: 12
+    address: t3hh
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-24T23:49:40.142Z
+broadcast:
+  kind: issue
+  name: lost-stop-hook
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/lost-stop-hook
+  pushed: 32ce6d03d3e19726e3c4ad1733a4389f4db22cb8
+  sources:
+    - "Tamdoma/tamdoma-framework#865"
+frozen:
+  .claude/hooks/infrastructure/hook-state-tracking.ts: 31f782c7237d54f780becc7e94bc8f0ebc15b047
+  .claude/hooks/posttool/subagentstop-skill.ts: 9a70051c2621a2db6f1e4e7780b87596f11c06e2
+  .claude/hooks/scripts/recheck-completion.ts: 061f6a02eb00e88917d0f144c4c7dd810a3b0608
+  .claude/hooks/tests/effort-evidence-reconcile.test.ts: 549e6dd8ba2d919e05be0e67b78b951bd12477cb
+  .claude/hooks/tests/lost-receipt-replay.test.ts: 1d5e63222f9b9e34d0bb9940f90d126d88db9534
+  .claude/hooks/tests/phase-advance-replays.test.ts: 798c5413c15b36c50d00fd1d96c6be1c2f3212b1
+  .claude/hooks/tests/subagent-stop-handler.test.ts: 87dfdf4966a1cc01a64d81d71b6fd82f9fdc8c19
+frozen_cited: []

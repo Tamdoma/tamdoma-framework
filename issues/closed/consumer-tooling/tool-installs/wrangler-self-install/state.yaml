@@ -1,0 +1,49 @@
+slug: wrangler-self-install
+phase: merged
+created: 2026-11-24
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#803"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: ak5af34731a1bd12dd1ac4e21a18600b
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3d0
+  B:
+    session: infra
+    address: t3d2
+prompted:
+  B:
+    turn: 5
+    address: t3d2
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-24T11:28:27.348Z
+broadcast:
+  kind: epic
+  name: consumer-tooling
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/consumer-tooling
+  pushed: a0e9156894bc08bf42be4a0e1537ee9a7840d8ab
+  sources:
+    - "Tamdoma/tamdoma-framework#799"
+    - "Tamdoma/tamdoma-framework#803"
+frozen:
+  .claude/skills/admin-factory-update/test/project-wrangler.fixtures.ts: 7a5486052883d8fc3c614b9956fba7b95c417498
+  .claude/skills/dev-cf-pages-deploy/test/deploy-core.test.ts: f49c64fdb82f77a1a53dcd1def1928e8ba00303d
+frozen_cited: []

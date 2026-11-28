@@ -26,3 +26,5 @@ Logs are relative to that leaf.
 Learning: mechanically check the literal ref syntax. Judge whether the
 instructions explain its use without requiring particular English words
 on the same physical line.
+
+Transferred 2026-11-25 to /home/ivan/.akrogon/releases/4325f9ce566c5d8588f84b7a214422e1dffe62a0/skills/chart-issues/assets/standing-design.md § Standing design lines "A script decides only what has one right answer" at release 4325f9ce566c5d8588f84b7a214422e1dffe62a0, approved by Ivan Juras

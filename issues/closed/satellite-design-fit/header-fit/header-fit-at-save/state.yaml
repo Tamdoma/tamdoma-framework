@@ -1,0 +1,37 @@
+slug: header-fit-at-save
+phase: merged
+created: 2026-11-23
+repo: framework
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akbbfa520bef6b0a768f3102d6d6fb44
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3c9
+  B:
+    session: infra
+    address: t3ch
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-24T09:51:01.357Z
+frozen:
+  .claude/skills/_shared/scripts/check-site-design-header-fit.test.ts: 1767c60cdce4eb49b51f91cad6abeecd766f4ffd
+  package.json: a8e632cf95b31e5e5753228487066457720a56ab
+frozen_cited: []

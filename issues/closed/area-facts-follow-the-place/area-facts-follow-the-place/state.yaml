@@ -1,0 +1,53 @@
+slug: area-facts-follow-the-place
+phase: merged
+created: 2026-11-19
+repo: framework
+blocked-by:
+  - page-plan-carries-identity
+  - page-sources-follow-the-office
+  - page-briefs-name-their-area
+sources:
+  - "Tamdoma/tamdoma-framework#719"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak07b7fbbc42e09a3f3aa23040cb17ad
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3h1
+  B:
+    session: infra
+    address: t3h7
+prompted:
+  B:
+    turn: 2
+    address: t3h7
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-24T21:10:59.508Z
+broadcast:
+  kind: issue
+  name: area-facts-follow-the-place
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/area-facts-follow-the-place
+  pushed: e01fc9d3f14f8101930502c1ecd30c6a9b6837e1
+  sources:
+    - "Tamdoma/tamdoma-framework#719"
+frozen:
+  .claude/hooks/tests/area-facts-allocation.test.ts: b50032241401d21ba14e252ef3bd5cbcd364c5f2
+  .claude/hooks/tests/client-voice-spine.test.ts: e45a3bc2cdb6763927bb77e3ce807bea23ac2f1f
+  .claude/hooks/tests/fixtures/client-voice-spine/replay.ts: a7f0cfbc0b58651f4e9c539fe78e1badd5e9f43f
+  .claude/hooks/tests/ia-spine.test.ts: 5ea8cd543ea2ebeecc328e89cd9171bdf20b21d0
+frozen_cited: []

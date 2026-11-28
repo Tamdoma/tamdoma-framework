@@ -1,0 +1,279 @@
+slug: page-data-derivation
+phase: merged
+created: 2026-11-22
+repo: framework
+blocked-by:
+  - section-reader-walk-port
+sources:
+  - "Tamdoma/tamdoma-framework#826"
+  - "Tamdoma/tamdoma-framework#806"
+  - "Tamdoma/tamdoma-framework#821"
+  - "Tamdoma/tamdoma-framework#823"
+  - "Tamdoma/tamdoma-framework#817"
+  - "Tamdoma/tamdoma-framework#834"
+  - "Tamdoma/tamdoma-framework#807"
+  - "Tamdoma/tamdoma-framework#835"
+  - "Tamdoma/tamdoma-framework#837"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 5
+verdict: {}
+tab: ak051c94986c7f448dce04f073136cc1
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3db
+  B:
+    session: infra
+    address: t3f4
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-24T18:30:25.789Z
+frozen:
+  .claude/hooks/tests/check-review-edit-derivation.test.ts: 3e6681c2bed2952c16fdaba0eea2334f033af96b
+  .claude/hooks/tests/scan-section-shape-alignment.test.ts: 3e337cdcdcb2e1affb6c00fc6ee125f738c858cd
+  .claude/hooks/tests/section-field-roles.test.ts: 58409739a3b4aa0e46b3c5868c899b92500a23f6
+  .claude/skills/dev-build-astro/kit/emdash/labels/en.json: c2cfeef66ca56c9242be8cd0d54afe1c999a8df4
+  .claude/skills/dev-build-astro/kit/emdash/labels/hr.json: 8ed2c96b4e613d06ba5ac1786cf6ac7391f5f26f
+  .claude/skills/dev-build-astro/scripts/verify-canonical-data-source-fixtures.js: 24af15190040e01c22b41e54c714acd5fbcd5b20
+  .claude/skills/dev-build-astro/scripts/verify-extract-template-family-fixtures.ts: 5cbbe662a710b93fdcff1f0019a2365f118da33a
+  .claude/skills/dev-build-astro/test/buffalo-snapshot.test.ts: 599f9532c57771c4bb3d92d2a5b07a48c30adbf7
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/README.md: 316628114320fa11260a57af1aa1a308b48c6aaa
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/_component-map.json: 5e423de00d1a9a48b65123e5529dfc5f81e67f24
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/compositions/_secondary-units.txt: b64bac0f3280b618a3cb6504f9eab05eee44c542
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/compositions/assignment-manifest.json: b285a18e8b0a31e96f0d8dfc71bbf7dc6b3cc8ae
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/compositions/custom/about-us.json: 9c0c099c56c1bb2e09c121538b798de0296f2605
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/compositions/custom/commercial-pest-control.json: eb144e232e89cb1509a72a2ab70a646b8debc5a4
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/compositions/custom/contact.json: f1c3b1d9edd8662da4df760fda54f747e2078f57
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/compositions/custom/homepage.json: f308095d9826a2778d6fbc83c67a80d812a6d238
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/compositions/custom/locations.json: 68f860f29e906040ba3ca99763cbb12c0f75776c
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/compositions/custom/services.json: 07164eba10d3a384b4d5497b44bd4204c7b967dc
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/compositions/templates/home.json: 05d0ab5c41c332e22a1b28b9c6e7ac6fd2a12a6f
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/compositions/templates/industry.json: 26e4f974d4021a0fb01c45c674f2dcc48c6891f7
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/compositions/templates/location-sanborn.json: 5ed607abcb7cd3b2dfb4df777bf5e6938d5f2bdc
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/compositions/templates/location.json: 373ffcef5fc4a3695c4387d3100e38a12ab6d666
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/compositions/templates/service-location-bed-bugs-niagara-falls.json: 425cbcdad8bb5e5710f2d8f43d40eaa9d931657f
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/compositions/templates/service-location-bed-bugs-sanborn.json: 0052e52076e453a00ff0f837c1fb71dd83c0e8f2
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/compositions/templates/service-location-bed-bugs.json: c21b853b5fa74836ddfe8f0d7cf4464ba01d24a9
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/compositions/templates/service-location-niagara-falls.json: 3240762d6fcfdffbc23fa6706f0ae566746cb15d
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/compositions/templates/service-location-sanborn.json: 3013f6e4025b271bf78a2a2e3b1c079183f8fadb
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/compositions/templates/service-location.json: 74f36289ffcbc8beef9442bc08c5cccb22cddb55
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/expected-outcomes.yaml: 21618728973ef8ab1d22d5ecf0452db1a05f2521
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/members/home.json: 1e1bb91e08bdf281ab3604f3470478257059b309
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/members/industry.json: 94cd0eaf090ed2603b0ce948b1ebe3b48ec72319
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/members/location-sanborn.json: 7d617dcd625f401d10072bde6a077ed93868812e
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/members/location.json: 3a7ed29cf3092e1e707b354c58d62881accfbe77
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/members/service-location-bed-bugs-niagara-falls.json: fe51488c7066f6687ef680d6bfaa4f7768ef205c
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/members/service-location-bed-bugs-sanborn.json: 12307deef46c4195792762b940ea069b394d6f5f
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/members/service-location-bed-bugs.json: 91e1dc87b3899feceb2860437899e4a7da084069
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/members/service-location-niagara-falls.json: 437a263416f6f89b0fcd3377dc2b869d93655c3f
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/members/service-location-sanborn.json: 1fea77438e7b7a65bf66a2deaaab23d8cb374048
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/members/service-location.json: 0f3f933df2aab0ae42b20448d07f56be9154e927
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/meta-lookup.json: fad837c65e4cf12bd4e9ee02a5947eafa67b5753
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/site-media-map.json: 8e29c081541b6f8cf5a8cbdde53de6ef036a7d00
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/custom-pages/form-error.md: b68d70ee488d0c301179423a2a3bb59a0a78aaed
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/custom-pages/thank-you.md: 2913f6f34be38b8cf09a17471c45668338c6ba54
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/location-pages/alden.md: dc540c34dce8de5e8890228c69d237564ecdeb6b
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/location-pages/amherst.md: 7cf4a073179fea2d60760141ed4fd33072818bad
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/location-pages/cheektowaga.md: ef7bfcfe0a15013d9858ce4a94f1d403c6d01919
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/location-pages/clarence.md: 6025258ed5217bcce3b85d31979db8598f43f5c6
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/location-pages/depew.md: 7259292dcf6e51210e961358cb037f68e0e35138
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/location-pages/east-amherst.md: 61c575c37432016ac18c9fc271568be87e96d85f
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/location-pages/east-aurora.md: f2f2a64b2058d4f351c2c0f3771720e60991c358
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/location-pages/eden.md: 618f1cee91cfca7c286e5738a3c06f32838597bd
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/location-pages/gasport.md: 7fb2b78c5a3daf7d72af7971ba378b2e76895d69
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/location-pages/getzville.md: ded545120bfc6e7de059ccf16876e10391fcb916
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/location-pages/grand-island.md: 98adfafbfa519bfcd5ca66d59a548742f66de509
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/location-pages/hamburg.md: 95f432372415371d9986bc061a36cd083c36f34d
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/location-pages/kaisertown.md: b19f8f306dabe087bda8be8815ac34b8eada6edd
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/location-pages/kenmore.md: dfd0fe4ff856e238a643d447bf481d70df0ef1e4
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/location-pages/lackawanna.md: 5d267230675549a0459c3b831e5e036aff3d58ce
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/location-pages/lancaster.md: a4d62a15592a05d2cb65e9d3b43bd53b4a0f7994
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/location-pages/lewiston.md: 45da10d2b81debc0f19c7c44061934c2715726ee
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/location-pages/locations-niagara-falls-ny.md: 42bfe7aea6728fb17a066d5305fbc858d50b8d60
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/location-pages/locations-sanborn-ny.md: d5ecdf36a6e6278ce4c2490619d50b2d2a5aa63e
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/location-pages/lockport.md: 5a4ebdb0c8ad5a70e34c05e4d2eecd244ec13968
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/location-pages/north-buffalo.md: 7b3d1b7764b4ccf3a25c860b8d3cefaa5745d6c3
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/location-pages/orchard-park.md: 7ffba66847eb1848ea6f47889b4ec473a3f58476
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/location-pages/tonawanda.md: 45d1660f565d02fd83d73ad301d285a95d0a1029
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/location-pages/west-seneca.md: ed940fe62a5b9211b850b39e8280714bc9725905
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/location-pages/wheatfield.md: cc9f414b132bebb3b3d338ca43fa208777baed5d
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/location-pages/williamsville.md: 4272b000e205dec05b00d041043253c593cb6cde
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/location-pages/youngstown.md: 4d27f4705132126e31701ae5306cdead064433e6
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/manifest.yaml: ebe9a8983d5cc1d0246cb06c2d4b6d01e350f5c6
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/service-pages/amherst-ny.md: 5cada4f386f66a2a1d443e94af61bde413edb892
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/service-pages/bed-bugs-sanborn-ny.md: 5bb598943cffa699b491f34c167751e873544444
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/service-pages/cockroaches-east-aurora-ny.md: eddd9a0db21f229d29543ff045de0bbc7cc315a8
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/service-pages/east-amherst-ny.md: 4fe97973aa94782ea1fe11588dfddd14f078f70f
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/service-pages/gasport-ny.md: 3d971787b1882bd2dfa4688aa445bd6dfd3180a1
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/service-pages/getzville-ny.md: 58e4ac901695fc416bb5ad2595be0c6c9ecd8ed5
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/service-pages/government-buildings.md: b06e3d99c47c7e354a446f90837618dc3737ce24
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/service-pages/healthcare-assisted-living.md: 0de58a87e41d116f10202db915a0ddfb4a190d04
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/service-pages/industrial-manufacturing.md: 7ff6acd2ff2b0afffc441278c1219238e1170f0f
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/service-pages/lockport-ny.md: 27d256f739f79895c062911d1e2f8367f59df62c
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/service-pages/multifamily-housing.md: 9b054c0ff66e4437a74c1d9ff12a6eb9d49b1a2e
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/service-pages/niagara-falls-ny.md: 69a290a1877e8f35d08f7f468a7222827c02c221
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/service-pages/restaurants-hospitality.md: dd9b73422a08504e97debf906c2d31e941afa749
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/service-pages/retail-offices.md: 6fe76f93c2ea106def5af4854a7cc62e7dddf805
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/service-pages/sanborn-ny.md: 24de342b6790b25151c93d96feb0722a128017de
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/service-pages/schools-public-facilities.md: 42d2cc0819cd3676278dff20d7950355d6f3ac66
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/service-pages/warehouses-distribution.md: 303e92b04f3084fa25a35fa2e0802053f5b71fa3
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/service-pages/wasps.md: 51abd7ea5bc9658edf1a418b0d6b1c82d81feb03
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/service-pages/wheatfield-ny.md: 4986557e28a32f22a26d921f332ab38a7cfdaf1a
+  .claude/skills/dev-build-astro/test/canonical-data-source-fixtures/fail-props-owned-links/composition-maps/custom/homepage.json: d5b9472de5580ca7e2d41c4d44a1cf977033b58e
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-full/composition/landing.json: 1bb392d5fbf6bd4780008bbb41233cbb8b0fb06b
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-full/data-bad-props/landing.json: d6522423aeb50403b99e6c3e38dc5adb550ade21
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-full/data-blank-label/landing.json: 93ae3f243b0cbacf361184dfe0b76fc047e8bfd9
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-full/data-broken-route/landing.json: 8fc56db739bc2f1da316b54a05c05fa488167299
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-full/data-drop-note/landing.json: 984875528e0262c0d88bdeaf5037d222d64e4494
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-full/data-missing-media/landing.json: d4f609b6fcb10ee03d1c08aac5c1426a71eaf2f4
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-full/data-missing-secondary/landing.json: ec0936fcd8b7b0ae03fba4fda3d5c5b58f8b8f62
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-full/data/landing.json: ec0936fcd8b7b0ae03fba4fda3d5c5b58f8b8f62
+  .claude/skills/dev-build-astro/test/emdash-kit/adapters.test.ts: 1d674d682d59e506738cf5f71839f3ef68529542
+  .claude/skills/dev-build-astro/test/emdash-kit/block-map.test.ts: b31b2d0254811dddd09b6c957c47e03aa379c54d
+  .claude/skills/dev-build-astro/test/emdash-kit/negative/seed/BLOCK_RENDERER_MISSING/seed.json: 786ed6603d59f79d5968ebe1935bd60f49a8a343
+  .claude/skills/dev-build-astro/test/emdash-kit/negative/seed/_valid/seed-fill.json: d1b17fe7924c8f6b542132a89723ad145b827b1f
+  .claude/skills/dev-build-astro/test/emdash-kit/negative/seed/_valid/seed-setup.json: 8234718d355fb24c22f7899f23ebadd9440d56bd
+  .claude/skills/dev-build-astro/test/emdash-kit/site/seed-fill.json: eb4826e20743509aba7fb86d558cb8708c17930f
+  .claude/skills/dev-build-astro/test/emdash-kit/site/seed-setup.json: 7226a81ce4cb077d844e1564cd7c5e6c642eb250
+  .claude/skills/dev-build-astro/test/emdash-kit/site/seed/seed.json: eb4826e20743509aba7fb86d558cb8708c17930f
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/decoy/compositions/service.json: 34e800cd85569b9a7e83521a3fb6060d11e29aba
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/decoy/writer/service-pages/plumbing.md: b0de530b7b3542361a4e716220effd27a199ac42
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-check-mode/compositions/service.json: b020554262482f9c36c85247f17b4e350968959b
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-check-mode/fixture.json: 9cdd06303a17aa2eea181420d474fb637ff9d477
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-check-mode/writer/service-pages/plumbing.md: ae56db88b196b83f98c8744612d2e6a45d647cf9
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-collection-mixed-units/compositions/service.json: 86dd9a9b02cadc556541f997485a829576340b7e
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-collection-mixed-units/fixture.json: 02ecc07159db9315a752689b649fc2a7055b4a37
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-collection-mixed-units/writer/service-pages/plumbing.md: 99b801bc885025ebf5cd7d340d3d0981e71c725d
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-group-without-prop/compositions/location.json: 050593c7dbc4f957fe7aaed4a4b794b931ed382f
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-group-without-prop/fixture.json: 4dc890df3f15c5033e3241d9c365ab2200cf488a
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-group-without-prop/writer/location-pages/harrison.md: 3f3ce705deff4a53a406fc80216f2c6c1c68e83d
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-image-alt-missing/_component-map.json: 3a8f628786f5df0d3b66bd7d85bcd7a97ba26fae
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-image-alt-missing/compositions/assignment-manifest.json: 24778ea85ac855d5e1b1286d9122d1624f8b7e74
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-image-alt-missing/compositions/service.json: 34cb6d3b1ec3a732f49f948a579c2c70eee04b2a
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-image-alt-missing/fixture.json: dfc99cc599609b5d2ed8c8fdaef47282e732d697
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-image-alt-missing/site-media-map.json: 25646fc8f479bd1ac4eb6529d12b92a5dc9a6a6f
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-image-alt-missing/writer/service-pages/plumbing.md: 0aef3abf4407bf775fc0e53427dfc794b0d90d0e
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-image-identity-missing/_component-map.json: 3a8f628786f5df0d3b66bd7d85bcd7a97ba26fae
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-image-identity-missing/compositions/assignment-manifest.json: 24778ea85ac855d5e1b1286d9122d1624f8b7e74
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-image-identity-missing/compositions/service.json: 8deebb35f76358601427aa2c52dc28e1e489c5c6
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-image-identity-missing/fixture.json: 74542f29cf1d4c07ee4205adcbe2b8e3270f8d0d
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-image-identity-missing/site-media-map.json: 1865ed7924b3dda45c4071ecbe953de3006db2dd
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-image-identity-missing/writer/service-pages/plumbing.md: 0aef3abf4407bf775fc0e53427dfc794b0d90d0e
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-item-field-missing/compositions/service.json: b020554262482f9c36c85247f17b4e350968959b
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-item-field-missing/fixture.json: 4ad5b6e96434c4cf86ce714f9c1652d56a0fa7c5
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-item-field-missing/writer/service-pages/plumbing.md: ae56db88b196b83f98c8744612d2e6a45d647cf9
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-link-led-body/compositions/service.json: 86dd9a9b02cadc556541f997485a829576340b7e
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-link-led-body/fixture.json: a229e9a8aa2d440b921ab2b890394a65b453cc60
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-link-led-body/writer/service-pages/plumbing.md: 77d955f00cc7892a268de6815504ae5f73be55e3
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-missing-fold-files/compositions/service.json: 3d7e02cf54174aaa7d583c908c7b55509e1f435f
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-missing-fold-files/fixture.json: 7fab2cf5d64ca5283fbfe4218e1a325360725d06
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-missing-fold-files/writer/service-pages/plumbing.md: 0aef3abf4407bf775fc0e53427dfc794b0d90d0e
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-multi-misfit/compositions/service.json: 918a3fbb2a126942a00e3af9bde183a351b9fcde
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-multi-misfit/fixture.json: f933c37dc763129c7bf5e51268f6f4456195b49d
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-multi-misfit/writer/service-pages/plumbing.md: 3a1cb20c83ae37408b7355d458c43aa98fdadfe8
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-office-rows-unlabeled/compositions/service.json: 10855b81417682af68edc51b3cb4fbf0e4b536c7
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-office-rows-unlabeled/fixture.json: a72b997b0e179000cad82cf649f1c05512e5ca40
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-office-rows-unlabeled/writer/service-pages/plumbing.md: 819e72de3482e9d31f5fc4b7855485f6cf52a548
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-orphan-content/compositions/service.json: cce5a0aa39ffd7a39056036c8ba4401b6090cf8f
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-orphan-content/fixture.json: 3e5d83d67f964b5063a876be1cdf4bd62343f9c0
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-orphan-content/writer/service-pages/plumbing.md: a00d862716a4e4015d5c34eb749aad35b501232e
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-prop-dual-source/compositions/service.json: 75b9e05926d50bad09f680ff60b9790f369dba15
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-prop-dual-source/fixture.json: 25d52ebcca8cc24a164f3fbf58bacd94a15fc812
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-prop-dual-source/writer/service-pages/plumbing.md: 2a1d30dfb434208fc8b2dc1f412b0f735cbc4ab3
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-prop-not-in-role/compositions/service.json: 8c8735e5b1ccfc9311241910160fb421cd44da68
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-prop-not-in-role/fixture.json: 5b7ef5de29e3e71262609a8f33f965f6ed91ef71
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-prop-not-in-role/writer/service-pages/plumbing.md: 7ea0ba93f6615a18b1177d000906cb6550d9e96e
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-shown-empty/compositions/service.json: b1781a02457e005562647f598e6432a34c7d8628
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-shown-empty/fixture.json: bb1b5c7cb915f0ea7cd7be01ec2a157b446add70
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-shown-empty/writer/service-pages/plumbing.md: 1ba2316abf3f04dd291dca5ba9ea86b880611f62
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-table-columns/compositions/location.json: efdb1f7cb4b1b8ecce2f173f958952c5c7ab170e
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-table-columns/fixture.json: ce66e44c7c90997e968826276eda8de6f1bf32b6
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-table-columns/writer/location-pages/harrison.md: 49b6e4aedfe34f66e70ad8de7cc54e8e59534bab
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-check-clean/compositions/service.json: b020554262482f9c36c85247f17b4e350968959b
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-check-clean/fixture.json: e7170d996c376d53a954e9b5f19be3874cfb4d50
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-check-clean/writer/service-pages/plumbing.md: f3d9d5e06d554e8451c93e87ed7ddf0408f83190
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-consumer-override-two-instances/compositions/service.json: 7b62deeec9f7307caf2939bcca7daa899347e710
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-consumer-override-two-instances/writer/service-pages/plumbing.md: 44fa070646c6bc37c1391128f5ccab0492c80def
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-empty-collection/compositions/service.json: 034051dc96ac90864c44e2ff299e5d8fb52c4e77
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-empty-collection/expected/src/data/services/plumbing.json: 07d8f70c5e2ae756b928b3761c04031468966b33
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-empty-collection/fixture.json: 6dbfb9f551b6e3d1808a8a25e3d220a95e558b78
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-empty-collection/writer/service-pages/plumbing.md: 1ba2316abf3f04dd291dca5ba9ea86b880611f62
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-grammar-forms/compositions/service.json: a7ca4213e189138c113e1ca39b45d1f5fb99a215
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-grammar-forms/expected/src/data/services/plumbing.json: 20cacf0a9aa72f8acc9c892a3d81cc0919a6f6e1
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-grammar-forms/fixture.json: 6dbfb9f551b6e3d1808a8a25e3d220a95e558b78
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-grammar-forms/writer/service-pages/plumbing.md: d47d34271c4a0c990394556101e7c07a3d4046bf
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-groups/compositions/location.json: 4c389f023c1e81662cf15b2ce5da0ecac784d2c4
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-groups/expected/src/data/locations/harrison.json: 212746f5573b2baf4bb9c626508c6fdab7b05b11
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-groups/fixture.json: 261d79a0df69d030f23db427cae659ae1cc00984
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-groups/writer/location-pages/harrison.md: 7f2767052a22d2169202f1fdefcaf5fb6872f654
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-hero-h1-in-section/compositions/service.json: 3d7e02cf54174aaa7d583c908c7b55509e1f435f
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-image-fold/_component-map.json: ec4e6100a7758961f6cc3ff342cecd4a7b59610f
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-image-fold/compositions/assignment-manifest.json: 24778ea85ac855d5e1b1286d9122d1624f8b7e74
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-image-fold/compositions/service.json: 8deebb35f76358601427aa2c52dc28e1e489c5c6
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-image-fold/expected/src/data/services/plumbing.json: d20f3810f3ba67a3b8be1eef2298a9183a71ce7d
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-image-fold/fixture.json: 6dbfb9f551b6e3d1808a8a25e3d220a95e558b78
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-image-fold/site-media-map.json: 920d0fbe4aa8b59a63ecb373b1e4ab36e1e5cde8
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-image-fold/writer/service-pages/plumbing.md: 0aef3abf4407bf775fc0e53427dfc794b0d90d0e
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-images-multi-no-alias/_component-map.json: 9cf9762b7c702566ebca043745a982ef13b34fe8
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-images-multi-no-alias/compositions/assignment-manifest.json: f11552e87822348781caa6cc0dcf05ccd19f791a
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-images-multi-no-alias/compositions/service.json: 390c15b6d9d172afc1cbfe82ffc8a17161617db0
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-images-multi-no-alias/expected/src/data/services/plumbing.json: 44304972150ebcbe58acde6335295ce30bd5dcdb
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-images-multi-no-alias/fixture.json: 6dbfb9f551b6e3d1808a8a25e3d220a95e558b78
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-images-multi-no-alias/site-media-map.json: 17868f1201cc25212b6e66e46ef747ffa3ebdf9b
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-images-multi-no-alias/writer/service-pages/plumbing.md: 0aef3abf4407bf775fc0e53427dfc794b0d90d0e
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-label-value-rows/compositions/service.json: 875e477e1bff1159b161025b35a9ce85f97b80d7
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-label-value-rows/expected/src/data/services/plumbing.json: ac013204f2cc5c761b0aee695a03df7dd05571f6
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-label-value-rows/fixture.json: 6dbfb9f551b6e3d1808a8a25e3d220a95e558b78
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-label-value-rows/writer/service-pages/plumbing.md: 6a4a35e4f51b0c106516d4aecbb270f205a926ac
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-literal-passthrough/compositions/service.json: 214ebae2dee8951eba62ad92a0f5f581faa59a33
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-literal-passthrough/expected/src/data/services/plumbing.json: 0289b323bc756d427ee9055c9e807767a108cdb0
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-literal-passthrough/fixture.json: 6dbfb9f551b6e3d1808a8a25e3d220a95e558b78
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-literal-passthrough/writer/service-pages/plumbing.md: 0aef3abf4407bf775fc0e53427dfc794b0d90d0e
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-multi-source/compositions/service.json: 55cd445ae6c59f4aa9c4c570ba63d1e2a2188ddd
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-multi-source/expected/src/data/services/plumbing.json: ce6fa8efa0dbb90012adfed5ac74a42ebefaba49
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-multi-source/fixture.json: 6dbfb9f551b6e3d1808a8a25e3d220a95e558b78
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-multi-source/writer/service-pages/plumbing.md: 996198c11787acc4dd1bb68156f721e45f37b6c4
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-office-rows/compositions/service.json: 290b6764e29fcc6c43fc2240804b4db3af6f50a3
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-office-rows/expected/src/data/services/plumbing.json: bcbac2094e2a1edf1c39f37d9303e0f45cff777b
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-office-rows/fixture.json: 6dbfb9f551b6e3d1808a8a25e3d220a95e558b78
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-office-rows/writer/service-pages/plumbing.md: 2703c66487efc34f1adae80d60d7c9f85e40bd13
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-props-only/compositions/service.json: f77353cac1bacd80bfa91994c4d45f12af774ec7
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-shown-items-met-by-groups/compositions/location.json: 7c96a455760f5991ab80eb25073844a53325d3b6
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-shown-items-met-by-groups/expected/src/data/locations/harrison.json: 28d8ebd4b8bcba0295cf1ae5e35ae19a7487ca28
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-shown-items-met-by-groups/fixture.json: 261d79a0df69d030f23db427cae659ae1cc00984
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-shown-items-met-by-groups/writer/location-pages/harrison.md: 08adf216b94e55262e2047d4cb54edbd72a1fb9e
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-template-shared-source-slices/compositions/service.json: ddfa3a2b10904b6cec8a3edc383332c6b1fbb931
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-template-shown-list-member/compositions/service.json: 442c9171912b53355b671c69ef1b055a4dd4e961
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-template-shown-prose-member/compositions/service.json: 55a26e07325f62db5e70103b1e39de87274eb750
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-three-families/_component-map.json: 94a0a26097f9b88691b2e5cceeca6eaec837284e
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-three-families/compositions/industry.json: dc7431bde77ed0be4cd601a1b34bc14c07dd29f3
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-three-families/compositions/location.json: 8ec38ba114cffec716ca16180d83ec9a4c65d9b4
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-three-families/compositions/service.json: 99bb881a557db5dc7ea3cb8cc8d9b60372012592
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-three-families/site-media-map.json: 82611c109fa69fdac71774836ca1ff7fe6e20c6e
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-three-families/writer/industry-pages/restaurants.md: a48dcdf16e5fd48a467a59a2bea20a460d6b6217
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-three-families/writer/location-pages/harrison.md: 8276ae5c8e6e4d89fbc78522181b4c10dc796a03
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-three-families/writer/service-pages/electrical.md: 65c1aedab4ae766c7dd07bf0821256c2f9544a9f
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-three-families/writer/service-pages/plumbing.md: 20d3e57328b6255b2834afc81a087b3ef86928b8
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-two-source-conditional-absent/compositions/service.json: eca528dd811373918ea8507c0b9490cc76050f3c
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-two-source-first-wins/compositions/service.json: c2d09a488a40ca53d2f7c0bfd3dc90ec5a5f0a84
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-two-source-order/compositions/service.json: 430e434f960f82bd4aac3b2096827446df06ca0c
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-two-source-reversed/compositions/service.json: b7bdf2d7281af778dc695572d794d2f5b7f2d5aa
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/synthetic-faq-lead-ins/compositions/service.json: ba78daab9545314b934887891896537f53e4f24d
+  .claude/skills/dev-build-astro/test/page-data/item-stability.test.ts: 23453c5f6557b0328a21e86c0dc7bf376cde14f4
+  .claude/skills/dev-build-astro/test/section-required-fields/fail-custom-related-links-empty/fixture.json: ede6ac4225f54e6944c3201f90f4ad2f7c8f5787
+  .claude/skills/dev-build-astro/test/section-required-fields/pass-custom-related-links-populated/fixture.json: 956c592bae40e6d687420513c3e3cdceb02e1430
+  .claude/skills/dev-build-emdash/scripts/lib/label-expectations.ts: 47ec2915c10ed8bd89a2aef98dbceb45c4c541f0
+frozen_cited: []

@@ -1,0 +1,65 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: standing
+      date: '2026-11-23'
+      answer: '3b: every money or usage limit (paid runs, paid launches, nested runs), no operator approval'
+    principal: leaf seat running the ia-spine and schema-spine capture drivers on this host
+    account: operator's local Claude Code login
+    credential:
+      name: local claude login
+      holder: repo
+    targets: [ia-spine, keyword-intent and schema-spine fixture capture sessions]
+    fixtures: []
+    operations: [capture-ia.ts --case buffalo|titles|ecommerce, capture-ia.ts --audit accept|refuse, capture-ia.ts --keyword-intent, capture-wireframes.ts --case buffalo|ecommerce, capture-seo-planning.ts --case buffalo|national|ecommerce, schema-spine/scripts/capture.ts --stage producer-local|producer-national|producer-ecommerce, schema-spine/scripts/capture.ts --stage worker (run after the producers; operator grant 2026-11-24 for plan risk N3), each only when its fixture's re-record trigger fired]
+    effects: paid model sessions billed to the operator's login; writes only fixture recordings in the leaf worktree
+    bounds: none
+    stop_line: no capture against a consumer repo, no hand-patched recording, no DataForSEO call
+  - approved:
+      by: Ivan Juras
+      date: '2026-11-24'
+      answer: 'O1: grant the one Buffalo stage 5 DataForSEO content-parsing call for the 2 new competitor pages, capped at --max-cost 0.05'
+    principal: leaf seat A running the ia-spine stage 5 Buffalo record step on this host
+    account: operator's DataForSEO account
+    credential:
+      name: DataForSEO credentials in the framework .env
+      holder: repo
+    targets: [ia-spine stage 5 Buffalo content-parsing evidence]
+    fixtures: []
+    operations: [bun --env-file=<framework .env> integrations/_runner.ts dataforseo content-parsing --input <scratch>/architecture/evidence/buffalo/content-parsing-tasks.json --out <scratch>/architecture/evidence/buffalo --max-cost 0.05, run once under akrogon run-check after copying the committed content-parsing and manifest files so only the 2 missing pages (mousecontrol.org/Buffalo-NY.html, attic-rat.com/Buffalo-NY.php) are paid]
+    effects: one paid DataForSEO content-parsing batch of 2 pages; writes only Buffalo evidence files in the leaf worktree
+    bounds: --max-cost 0.05, one run
+    stop_line: no other DataForSEO operation, no call above --max-cost 0.05, no capture against a consumer repo
+retained: []
+proofs:
+  - operation: paid claude -p launch with the ia-spine capture drivers' argv at the parent pin (need N5)
+    command: akrogon run-check --name n5-capture-launch --holder issues/chart/local-page-plan/direct -- claude -p --output-format json --model claude-opus-5-5 --effort medium "Reply with the single word ok. Use no tools." --max-budget-usd 0.5 --dangerously-skip-permissions
+    identity: door seat A on this host, the operator's local Claude Code login
+    target: Claude Code headless session, claude-opus-5-5 effort medium
+    version: framework 42c14b81ff, akrogon release b39da300
+    date: '2026-11-24'
+    result: exit 0, is_error false, result "ok", model usage claude-opus-5-5 only, $0.18
+    cleanup: none needed
+    limits: proves the launch and flags at the parent pin on this host; not the child skill sessions at their own pins, a full capture run, its cost or wall time
+    record: issues/chart/local-page-plan/forks/recordings-and-split.md
+  - operation: local key-part observation of the ia-spine stage replays and checkers the re-records must keep green (no external system)
+    command: bun test ./.claude/hooks/tests/ia-spine.test.ts
+    identity: door seat A on this host, no credential
+    target: framework working tree
+    version: framework 42c14b81ff, bun 1.4.5
+    date: '2026-11-24'
+    result: 182 pass, 0 fail
+    cleanup: none needed, the test writes only temp dirs
+    limits: recorded cases and existing checkers only; not the behavior this leaf builds or a fresh capture
+    record: issues/chart/local-page-plan/forks/recordings-and-split.md
+  - operation: paid claude -p launch at the schema-spine producer capture's parent pin (need N5)
+    command: akrogon run-check --name n5-schema-producer-launch --holder issues/chart/local-page-plan/direct -- claude -p --output-format json --model sonnet --effort high "Reply with the single word ok. Use no tools." --max-budget-usd 0.5 --allowedTools Skill
+    identity: door seat A on this host, the operator's local Claude Code login
+    target: Claude Code headless session, sonnet effort high, Skill tool only
+    version: framework 42c14b81ff, akrogon release b39da300
+    date: '2026-11-24'
+    result: exit 0, is_error false, result "ok", model usage claude-sonnet-5-5 only, $0.09
+    cleanup: none needed
+    limits: proves the launch and flags at the schema-spine parent pin; not the child skill session at claude-opus-5-5 high, a full capture run, its cost or wall time
+    record: issues/chart/local-page-plan/forks/recordings-and-split.md

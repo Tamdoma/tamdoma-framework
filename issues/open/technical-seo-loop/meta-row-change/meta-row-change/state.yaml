@@ -1,0 +1,40 @@
+slug: meta-row-change
+phase: merged
+created: 2026-11-28
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#938"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: akf0d76cc1580ab6d55939c3caebc95d
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4dn
+  B:
+    session: infra
+    address: t4fk
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-28T18:05:56.684Z
+frozen:
+  .claude/hooks/tests/handoff-resolver.test.ts: 025ef8fa4c91a9a1e1560d0d919aaca497159d6a
+  .claude/hooks/tests/validate-handoff-schema.test.ts: 54121b38867ee9be7734f791f102c69e58660e5d
+  .claude/skills/test-audit-technical-seo/kit/fixtures/meta-row-edits/no-summary.md: a325f5ce2da2ee6c891b94b720cba5a7348b9d5c
+  .claude/skills/test-audit-technical-seo/test/meta-row-edits.test.ts: fb70aa7a3b73fb35b3bd19979f5f105c90c871dd
+frozen_cited: []

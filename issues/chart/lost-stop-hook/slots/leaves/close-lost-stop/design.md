@@ -1,0 +1,39 @@
+# Design: close-lost-stop
+
+## Binding decisions, verbatim
+
+Copied from the chart `issues/chart/lost-stop-hook/`. A's picks are A's under the operator's full-autopilot grant (signposts reply 1a, 2026-11-24), never operator words.
+
+### Close a worker whose stop hook was lost (issues/chart/lost-stop-hook/forks/close-lost-stop.md, Taken)
+
+A's picks under full autopilot, 2026-11-24, not operator words: 1a, 2b. Shape revised after the final check.
+
+1a. On a dispatch whose worker's latest ledger event is not a `stop` (no entry, an entry with no events, a start with no stop, or a start after the last stop), every replay route (`replayForkAttempt`, `replayForkCompletion`, `replayDeferred`) judges terminality with the one existing `legacyTerminalEvidence` rule. When the ledger holds a `start`, one guard is added: the transcript's terminal entry has a parseable timestamp, and no ledger `start` is recorded at or after it (equal milliseconds refuse), else refuse with the existing `worker <id> still running` text. Open child launches stay refused by the rule itself (an async Agent launch never closes, effort-evidence.ts:527, recheck-completion.ts:413-414), so no ledger `launched_agents` guard is added. `taskStopWithoutLedgerStop` and the then unreachable refusals in `rejudgeLatestWorkerStop` (recheck-completion.ts:312, :314-316) are deleted, and the header (:46-50) says where the rule applies. `bindAndClaimDispatchAttempt`'s two branches become one comparison: the ledger's last event position at write time equals the judged position, -1 for no event, and the field names the judged latest event. Reason: signpost 2a's 1a, the transcript is the worker's own record and only grows; signpost 3a, the 2026-11-02 rejection's reason ("widens the terminal rule") is outweighed by #865 and by the rule already being that wide for taskstop and children; signpost 2a's 3a, one contract, no fourth terminal rule. Rejected: 1b (couples to an undocumented harness attachment and misses a silent hook death; B, C); 1c (a second ledger writer; standing rejection).
+
+2b. `subagentstop-skill.ts` calls `refreshLease` directly after `recordAgentStop` (before the unbound-stop return, so held and suspended stops still refresh) instead of before it; nothing else in the hook changes. Reason: signpost 4a, fix at the producer: that removes a pre-stop wait of up to 5 s with no change in what is recorded; the harness can still cancel any hook, so 1a stays the closing route. Rejected: 2a (leaves a removable pre-stop wait; B's pick); 2c (the pre-stop offer wait feeds the offer frozen on the stop event and changes live completion for every forked skill, with the incident's time split unmeasured; C dropped it in rebuttal); 2d (moves completion out of the hook for every forked skill, a separate outcome; recorded Off route).
+
+Standing dissent: B preferred 2a, no hook change (map-B.md K3). Earlier record: dispatch-close.md's "the repaired replay closes the record without it" becomes true through 1a (B R3).
+
+### Signposts (issues/chart/lost-stop-hook/forks/signposts.md, Taken)
+
+Operator reply, door t1xr, 2026-11-24, verbatim: "1a | 2a | 3a | 4a | 5a | 6a | 6a | 8a | N1 no | n2 skip". Applies here: 2a (carried 1a one home per fact, status from content a unit owns; 3a one executable contract; 4a hooks keep hard safety and spend guards only; 5a a test only as a done-criterion's proof, the leaf deletes tests it makes redundant, and a limit, timeout or wait raise is never a fix, hook timeouts included); 3a re-decide an earlier rejection against its recorded reason; 4a fix at the producer, a check only where the producer cannot prevent the miss. Excluded: questions 5, 6 and 7 (satellite content lane) and 8 (chart order).
+
+/home/ivan/.akrogon/releases/b39da300b2be6fcfe818016f280bf8b0c228d2c7/skills/chart-issues/assets/standing-design.md
+
+Interpretation for this leaf: terminality, the resume guard and the bind-and-claim comparison have one right answer each and are proven by the replay's own test on transcript and ledger fixtures, each refusal a deliberate break and the start-only close red first (it refuses today). The #533 transcript fixture is reused. No model or outside stage runs, so nothing is recorded or paid. Hook order is proven by the order of the recorded stop and the lease-refresh skip warning with the lease lock held, never by a sleep or a forced timeout (signpost 2a's 5a). Tests the change makes false are rewritten or deleted with their reason: the start-only refusal and the taskstop-only case.
+
+## Held disagreements
+
+- not a decision, the decision stands. Against forks/close-lost-stop.md 2b. B: no hook change; any hook can be cancelled, so the replay is the fix and a loss costs one printed command (slots/map-B.md K3, map-rebuttal-B.md). State: settled by A's pick, dissent standing.
+
+## Leaf architecture
+
+Deferred route: stays handback-only; a final-reply transcript on a deferred record keeps its existing refusal.
+
+Owned surfaces: `.claude/hooks/scripts/recheck-completion.ts` (the three replay routes' gate, `legacyTerminalEvidence`'s resume guard, `rejudgeLatestWorkerStop`'s unreachable refusals, `taskStopWithoutLedgerStop`, the header comment); `.claude/hooks/infrastructure/hook-state-tracking.ts` `bindAndClaimDispatchAttempt` and its expected-read type (field renamed to the judged latest event position); `.claude/hooks/posttool/subagentstop-skill.ts` `handleSubagentStop` (lease refresh after `recordAgentStop`, before the unbound-stop return); their tests: `lost-receipt-replay.test.ts`, `phase-advance-replays.test.ts`, `effort-evidence-reconcile.test.ts`, `pruned-child-replay.test.ts` where they pin the changed refusals, and the hook's own SubagentStop test.
+
+Interfaces: unchanged command `bun .claude/hooks/scripts/recheck-completion.ts --step <step> --session <id> --window <key> --opened_at <ms>` and its `completed` / `unresolved: <reason>` / `refused: <reason>` outputs. Ledger events stay `start` or `stop` (hook-state-core.ts). The resume refusal reuses `worker <id> still running`.
+
+Exclusions: no ledger write outside the hook (no synthesized stop); no hook timeout, lock timeout or wait change; the pre-stop handback-offer wait and fork wait stay; completion stays in the hook; the `NO_LOG` replay route of `issues/open/walk-stop-truth/step-halts/halt-record` (same file, merge order only, no blocked-by).
+
+State changes and consumers: a start-only or event-less entry now reaches `legacyTerminalEvidence`, whose consumers are the three replay routes; the claim write in `bindAndClaimDispatchAttempt` compares the last event position, so every caller passing the expected read (recheck-completion's replay routes and the direct call in `lost-receipt-replay.test.ts`) passes the renamed field. Criterion 3 rests on existing code read at charting, outside this leaf's ownership: `combineDisposition` keeps a unit complete across attempts, the stored top-level fields mirror the latest complete attempt (`recordOutcomes`), and that attempt's `artifact_revision` is hashed from the files at evaluation time (`artifactRevisionFor`), all in `.claude/skills/_shared/scripts/unit-outcomes.ts`. If criterion 3 fails on that code, the leaf ends `failed` naming it rather than editing unit-outcomes. The resume guard reads `WorkerTerminal.timestamp`, the raw terminal entry timestamp `inspectWorkerTranscript` already returns (effort-evidence.ts), parsed and bounded as `absent-child-proof.ts` does for children; the #533 fixture carries no timestamp, so the start-only cases stamp their terminal entry. `refreshLease` is throttled and never read by `recordAgentStop`. Open for the plan: how fixtures without terminal timestamps (`phase-advance-replays.test.ts` `trailer-c4`, `lost-receipt-replay.test.ts` no-ledger cases) stay valid, given the timestamp is required only when the ledger holds a start.

@@ -52,3 +52,5 @@ none
 - friction: the draft design first held an empty decision copy (section extractor stopped at the decision's own `##` heading); caught by B F1 and D W1 before handoff
 
 Handed off 2026-11-21
+- 2026-11-25 re-entry (A t1xr, report-owner-sweep N2): probe ran on A's pick offer-test-hub preview trigger (forks/n3-proof.md). C restarted as t3xb (devin/swe-2-1-max hit its rate limit; operator switched C to openai/gpt-6.2-sol in pi); leaf review slots/trigger-vars-review-C.md F1-F6 applied to the draft with slot tags. Held: N3 locked "an operator-named trigger"; the operator's words gave the credentials, not the trigger, so the handoff waits on the operator confirming offer-test-hub (C F5).
+

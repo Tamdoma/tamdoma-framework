@@ -1,0 +1,91 @@
+# W2 report — check.fix repair of leaf word-split-judged (F1 re-measure cascade + F2 recorded-tuple reconciliation)
+
+Worker: W2, worktree branch `word-split-judged-w2`, base `e3d2040453` (W1 head). Driver: `implementation/rederive-cases.mjs` (U4's driver adapted; scratch, never committed).
+
+## Commits in order
+
+1. `bd11cb224f19fec48aef81bb5bb979adf8bfa5ef` — test(rendered-review): re-derive the stub case for the word-split-judged check.fix repair (F1+F2)
+2. `6b3023e0a405a40f8264c49051e2047022584aa3` — test(rendered-review): re-derive the nav-wrap case for the word-split-judged check.fix repair (F1+F2)
+3. `35d8aa258122630c55aa5efa65be424af4357870` — test(rendered-review): re-derive the photo-carry case for the word-split-judged check.fix repair (F1+F2)
+4. `d2fc37294ca0cde215880e4949b35f5861d51827` — test(rendered-review): re-derive the distinct-15 case for the word-split-judged check.fix repair (F1+F2)
+
+Every commit carries one single-line `Test-Change:` trailer per touched fixture path: re-measured captures cite the F1 re-measure, dropped capture paths cite the F2 recorded-tuple reconciliation (no recorded P1 entry), every `unit-outcomes.json` path cites the deterministic input_revision rebind. No "bytes preserved" mis-citation anywhere; the rebind supersession F2 demanded is the citation these commits carry.
+
+## Green checks (all through akrogon run-check)
+
+| check | result | log |
+|---|---|---|
+| w2-proof | `check w2-proof: 0` | implementation/check-w2-proof-1795667373010-1451305.log — `bun test ./.claude/workflow/scripts/check-unit-outcome-proof.test.ts`: 41 pass, 0 fail, 307 expect() calls |
+| w2-spine | `check w2-spine: 0` | implementation/check-w2-spine-1795667381111-1451718.log — `bun test --timeout=120000 ./.claude/hooks/tests/satellite-review-spine.test.ts`: 3 pass, 0 fail, 31 expect() calls |
+| w2-zero-check | `check w2-zero-check: 0` | implementation/check-w2-zero-check-1795667368078-1450972.log — `node implementation/rederive-cases.mjs zero-check`: zero-check clean |
+| w2-verify | `check w2-verify: 0` | implementation/check-w2-verify-1795667368342-1451057.log — `bun test ./.claude/skills/test-audit-satellite-network/test/verify-rendered-review.test.ts`: 27 pass, 0 fail |
+| w2-reconcile-check | `check w2-reconcile-check: 0` | implementation/check-w2-reconcile-check-1795667335232-1449827.log — every committed measured capture tuple carries a recorded P1 entry |
+| w2-mirror-verify | `check w2-mirror-verify: 0` | implementation/check-w2-mirror-verify-1795667336073-1449903.log — mirror byte-identity: distinct-15 1571/1571, nav-wrap 62/62, photo-carry 229/229, stub 60/60, 0 byte diffs, 0 set diffs |
+| w2-capture-photo-carry | `check w2-capture-photo-carry: 0` | implementation/check-w2-capture-photo-carry-1795666949286-1418505.log |
+| w2-capture-distinct-15 | `check w2-capture-distinct-15: 0` | implementation/check-w2-capture-distinct-15-1795667197270-1424049.log |
+| w2-build-navwrap | `check w2-build-navwrap: 0` | implementation/check-w2-build-navwrap-1795666829788-1413468.log — nav-wrap gate pass, byte-identical label_lines shape to U4's run |
+| w2-case-stub / w2-case-navwrap / w2-case-photo-carry / w2-case-distinct-15 | `0` each | per-case seed-fix/mirror/rebind/finalize/evidence chains |
+| w2-case-photo-carry (first attempt) | `1` | implementation/check-w2-case-photo-carry-1795666957416-1421199.log — driver bug (cwd-dependent repo-root resolution in the TS libraries), fixed by pinning the driver cwd to the worktree; re-ran green above. No fixture bytes involved |
+
+Supporting exactness proof before any mutation: the rebind replication was dry-run validated against the committed state — computed input_revision equaled the committed values on all four cases byte-exactly (`rebind <case> --dry`, replication exact ×4), so the rewritten values are the evaluator's own semantics, and the green w2-proof replay (which recomputes them) confirms it.
+
+## Pre-verification of pinned inputs
+
+- Rubric pin: `git show 228f972b28:.claude/skills/test-audit-design-impeccable/subroutines/phases/rendered-satellite-review.md` is byte-identical to the current worktree bytes (blob `3acb6996db86e06d046b87484ee58159f809e2ed` both ways). Full sha `228f972b2809c95001ccb601cb709ee3702c9377` is the `re_derived.revision` used. (The brief's caution was warranted in form: the rubric pin reads the design-impeccable subroutine path, not a dev-render-satellite-network path — verified, no guessing.)
+- measurementIdentity moved `5b6d98e463...` → `d1730e3bd9...` under W1's measure change, exactly the F1-D3 cascade trigger.
+- Stub-case manifests carry no `measurement_hash` field at all (authored channel writes them without it), so the brief's conditional recompute was vacuous — nothing written there.
+
+## Per-case results
+
+### stub — zero change beyond evidence/README (commit bd11cb224f)
+
+Every capture is authored `"stub": true`. seed-fix: fixed point at iteration 1 with zero rewrites. Mirror regenerated byte-identical (60 seeded + 4 post-run preserved). input_revision recomputed: unmoved. Only evidence.json (re_derived revision/reason) and the README note changed.
+
+### nav-wrap — re-measured, zero drops (commit 6b3023e0a4)
+
+Builder path (`--case nav-wrap`) re-ran green: u7-judge re-captured through real captureSite, gate pass, 1024 inline bar still wraps all four labels between words (the case-shape fail) with `broken_labels: 0`. Measured capture bytes byte-identical to the pre-repair capture; only the manifest's measurement_hash moved. Reconciliation: zero drops — the recording postdates the nav-groups protocol and covers every fresh tuple. seed-fix rewrote the three binding files once (the builder copies the stub case's stale bindings before its own capture lands), fixed point iteration 2. input_revision `08f3a73e...` → `248364266...`. u7-peer (authored stubs) exempt, untouched.
+
+### photo-carry — re-measured, zero drops (commit 35d8aa2581)
+
+Both sites re-captured scripted through captureSite against committed dist trees, zero-check clean before copy-back (8/8 header captures broken_labels 0, zero pass-gate failures). Fresh tuple sets byte-identical to committed on both sites. site-1 reconciliation: zero drops — the 2026-11-25 recording postdates the nav-groups protocol and its P1 covers the nav-groups tuples (note on the brief below). site-2 has no recorded review (peer) so its fresh set was kept whole. Measured capture bytes byte-identical except the manifest measurement_hash. input_revision `954589be...` → `b387efbf...`.
+
+### distinct-15 — re-measured, 35 tuple drops + 5 page drops (commit d2fc37294c)
+
+All 15 sites re-captured scripted through captureSite against committed dist trees. Zero-check clean before any copy-back: 60/60 header captures broken_labels 0, zero pass-gate failures, zero missing fields. Fresh tuple sets identical to committed on every site. Drop table (all drops are the F2 reconciliation: no recorded P1 entry; zero-check ran before any drop, nothing typed):
+
+| site | dropped tuple | files dropped | reason |
+|---|---|---|---|
+| all 15 sites | `/|1024|nav-groups` | home-1024-nav-groups.{json,png} | recordings predate the nav-groups protocol; no recorded P1 entry |
+| all 15 sites | `/|1440|nav-groups` | home-1440-nav-groups.{json,png} | same |
+| site-1 | `/tucson-s1-areas/downtown|1440|scrolled` | tucson-s1-areas-downtown-1440-scrolled.{json,png} + the page leaves the manifest (zero captures left) | re-picked scrolled target; recording judged `/contact/thank-you|1440|scrolled`, which the current protocol no longer produces (lost to remeasurement, P1 entry untouched as provenance) |
+| site-2 | `/mesa-s2-areas/downtown|1440|scrolled` | mesa-s2-areas-downtown-1440-scrolled.{json,png} + page dropped | same |
+| site-8 | `/goodyear-s8-areas/downtown|1440|scrolled` | goodyear-s8-areas-downtown-1440-scrolled.{json,png} + page dropped | same |
+| site-14 | `/maricopa-s14-areas/downtown|1440|scrolled` | maricopa-s14-areas-downtown-1440-scrolled.{json,png} + page dropped | same |
+| site-15 | `/sierra-vista-s15-areas/downtown|1440|scrolled` | sierra-vista-s15-areas-downtown-1440-scrolled.{json,png} + page dropped | same |
+
+Kept as recorded: the scrolled tuples the recordings actually judged (`/|1440|scrolled` on sites 3-7/11-12, `/avondale-s9-areas/downtown`, `/contact` on site-10, `/casa-grande-s13-about`) — capture and recording agree on those sites, so nothing dropped there. seed-fix: 15 prior reviews rebound in iteration 1, fixed point iteration 2. input_revision `997d2634...` → `5f513bd0...`.
+
+## Capture tuple totals (manifest tuples per case, before → after)
+
+| case | before | after |
+|---|---|---|
+| stub | 24 | 24 |
+| nav-wrap | 25 | 25 |
+| photo-carry | 44 | 44 |
+| distinct-15 | 330 | 295 |
+
+## Rebind purity audit (git object diff, HEAD~4 → HEAD)
+
+- `evidence.json` per case: only `re_derived.revision`, `re_derived.reason` and — where inputs moved — `dispositions[0].input_revision` changed (verified recursively over the JSON).
+- `unit-outcomes.json` per case: only the unit record's `input_revision` and its single `attempts[0].input_revision` changed. stub: zero fields changed (unmoved).
+- The judged mirror `site-review.json` files are byte-identical before/after in nav-wrap, photo-carry and distinct-15 (stub's too, trivially). No judgment, fact, disposition value, artifact revision or log fingerprint moved anywhere.
+
+## Deviations and notes
+
+- D1: the brief's photo-carry prediction "site-1 has no nav groups" is imprecise: the capture protocol emits nav-groups capture tuples for it (measuring `groups: 0`), and the recording — captured 2026-11-25, after the protocol landed — judges them. The predicted zero-drop outcome held for the correct reason (full recorded coverage), verified tuple-by-tuple rather than assumed.
+- D2: the recorded tuple set was read from the post-run mirror `site-review.json` where one exists (the recording the replay stands behind), falling back to the case `prior-review.json` only otherwise. For every site in all four cases the two tuple sets are identical except photo-carry site-1, where the prior is a deliberately stale seed input and the mirror review is the actual recording — reconciling against the prior there would have contradicted F2-D1's own purpose (it would drop tuples the recording judged) and the brief's zero-drop expectation. No site needed the prior fallback.
+- D3: the spine's stage-1 design re-stubs the reviewed site's capture (captureSite(null)), which re-adds nav-groups tuples at replay time and the spine's injection loop fills them as before — that is the replay harness's documented mechanism, independent of committed evidence. The repair's target — committed capture tuples all carry recorded P1 entries — is asserted by `w2-reconcile-check: 0`; the spine passes with injection a no-op for the 14 peer sites, whose committed captures now stay within the recorded tuple sets.
+- D4: driver required one repair mid-flight (cwd pin; log `w2-case-photo-carry-1795666957416-1421199.log` red, re-ran green). Also `node` cannot load the repo's TS modules, so the driver lazily imports them — `zero-check` runs under plain `node` exactly as the brief's proof line invokes it; the capture/seed subcommands run under `bun`.
+- D5: measured capture bytes (JSON and PNG) came back byte-identical to U4's capture everywhere except the manifests' measurement_hash — expected: W1's change alters grouping only for words spanning text nodes, and no committed case page splits words that way in pass state. This is evidence about the fixtures, not about the mechanism: the bytes came from real captureSite runs and the zero check ran before copy-back on all of them.
+
+No model call ran anywhere. No recorded judgment, disposition value, artifact revision or log fingerprint was edited or deleted.

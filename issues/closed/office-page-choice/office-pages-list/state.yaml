@@ -1,0 +1,48 @@
+slug: office-pages-list
+phase: merged
+created: 2026-11-25
+repo: framework
+blocked-by:
+  - read-pages-from-plan
+sources:
+  - "Tamdoma/tamdoma-framework#882"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akd5b5580879e532f30abd1062a0b0f5
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3vy
+  B:
+    session: infra
+    address: t3w6
+prompted:
+  B:
+    turn: 2
+    address: t3w6
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-25T18:40:16.367Z
+broadcast:
+  kind: issue
+  name: office-page-choice
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/office-page-choice
+  pushed: c9ba63d77ceab1edaef1d574643f307ce76a16bc
+  sources:
+    - "Tamdoma/tamdoma-framework#882"
+frozen:
+  .claude/hooks/tests/ia-spine.test.ts: 959400b395a509eb64e2123bc80b2275ddfd9b52
+frozen_cited: []

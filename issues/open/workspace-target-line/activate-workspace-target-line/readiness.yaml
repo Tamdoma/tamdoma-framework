@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+- operation: bare workspace name resolves to a package
+  command: ls .claude/workspaces; test -f .claude/workspaces/website/manifest.yaml
+  identity: local user
+  target: framework checkout at b7b3010176
+  version: b7b3010176
+  date: '2026-11-28'
+  result: 'manifest present; workspaces: apps global landing-pages pitch seo strategy website'
+  cleanup: none (read-only)
+  limits: does not show activation or the fork's reading
+  record: issues/chart/framework-small-fixes/forks/workspace-target-line.md

@@ -44,8 +44,32 @@ seats:
       model: gemini-4-neon-high
       effort: high
     session: /home/ivan/.gemini/antigravity-cli/conversations/e682374f-305e-4267-9fed-5fb30aca4f68.db
+  - seat: A
+    address: t1xr
+    name: null
+    recipe:
+      harness: claude
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/adaf07f8-c069-4e3e-9ce4-8e9e34cf0307.jsonl
+  - seat: B
+    address: t3cf
+    name: fw-slot-b
+    recipe:
+      harness: claude
+      model: claude-fable-5-2
+      effort: high
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/ae02e9d6-006d-4a21-84e0-22ed33a60371.jsonl
+  - seat: C
+    address: t3cg
+    name: fw-slot-c
+    recipe:
+      harness: agy
+      model: gemini-4-neon-high
+      effort: high
+    session: /home/ivan/.gemini/antigravity-cli/conversations/dcf9255e-4ac2-48ff-89ce-097388261c89.db
 spans:
   - from: '2026-11-22T09:19:30Z'
     to: '2026-11-22T10:20:27Z'
   - from: '2026-11-24T01:05:23Z'
     to: '2026-11-24T02:18:04Z'
+  - from: '2026-11-24T09:37:37Z'
+    to: '2026-11-24T10:20:24Z'

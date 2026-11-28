@@ -1,0 +1,61 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: standing
+      date: '2026-11-23'
+      answer: "3b: every money or usage limit (paid runs, paid launches, nested runs), no operator approval"
+    principal: lifecycle seat running the leaf on this host (claude CLI)
+    account: the operator's Claude account on this host
+    credential:
+      name: claude CLI login on this host
+      holder: host
+    targets: [any committed recording whose model-facing input SITE_PACKAGE_RULES reaches (expected none)]
+    fixtures: []
+    operations: [the recording's own capture command wrapped in akrogon run-check, only for a recording the plan names]
+    effects: paid model sessions billed to the operator's login; writes only fixture recordings in the leaf worktree; no live, public, DNS or retention effect
+    bounds: none
+    stop_line: no capture against a consumer repo, no hand-patched recording, no paid API call, no overwrite of a frozen renderer version
+    expires: when the leaf merges or closes
+retained: []
+proofs:
+  - operation: local key-part observation of the save check's existing browser pass and the scriptless menu rendering (no external system)
+    command: bun test ./.claude/skills/_shared/scripts/check-site-design-header-fit.test.ts ./.claude/skills/dev-render-satellite/test/package-scriptless-menu.test.ts
+    identity: door seat A on this host, no credential
+    target: framework working tree
+    version: framework 5351fc6f3f, bun 1.4.5
+    date: '2026-11-24'
+    result: 8 pass, 0 fail, including the unstubbed browser save check
+    cleanup: none needed, tests write only temp dirs
+    limits: header fit only; no state contrast measure
+    record: issues/chart/satellite-fit-checks/forks/hover-contrast.md
+  - operation: local browser probe of raw CDP hover, Tab focus and dark-scheme emulation through page-measure.mjs launch helpers (no external system)
+    command: "scratch probe: launchIsolatedBrowser + openCaseBrowser, raw CDP Input.dispatchMouseEvent, Input.dispatchKeyEvent Tab, Emulation.setEmulatedMedia prefers-color-scheme dark, on a locally served synthetic page"
+    identity: door seat A on this host, no credential
+    target: framework working tree
+    version: framework 5351fc6f3f, Chromium 158.0.8127.88, blepsis 75f1c16
+    date: '2026-11-24'
+    result: ancestor nav li:hover rule applied by mouseMoved and held after detach; Tab matched :focus-visible; dark scheme applied only inside one held session, lost across attach-send-detach
+    cleanup: browser runtime removed; scratch files deleted
+    limits: one synthetic page, not a satellite package; scheme emulation needs one held session
+    record: issues/chart/satellite-fit-checks/forks/hover-contrast.md
+  - operation: local observation of the homepage-chain audit-evidence capture driver and its Lighthouse (no external system, no paid call)
+    command: bun run chain-evidence:capture; node_modules/.bin/lighthouse --version
+    identity: door seat A on this host, no credential
+    target: framework working tree
+    version: framework 5351fc6f3f, bun 1.4.5, lighthouse 12.8.2, Chromium 158.0.8127.88
+    date: '2026-11-24'
+    result: "exit 0, capture plan live=[] replay=[site-1,site-2,site-2-repair], all states match the committed set, capture skipped; lighthouse 12.8.2 present"
+    cleanup: none needed, no file changed (git status clean on homepage-chain)
+    limits: skip path only; a live re-capture under a new renderer version was not exercised
+    record: issues/chart/satellite-fit-checks/forks/hover-contrast.md
+  - operation: local observation of blepsis extract_text_style_evidence and the Playwright browsers the live chain capture and agreement test use (no external system)
+    command: blepsis extract_text_style_evidence <scratch page> --color-scheme dark; blepsis --version; ls ~/.cache/ms-playwright
+    identity: door seat A on this host, no credential
+    target: blepsis CLI at /home/ivan/.local/bin/blepsis and the Playwright browser cache
+    version: blepsis 0.1.0 (working tree 75f1c16), Playwright chromium-1248
+    date: '2026-11-24'
+    result: "exit 0, schemaVersion 1.0.0 records with foreground, fontSizePx, fontWeight, opacity and a backgrounds chain (color, image, opacity) under dark scheme; Playwright chromium-1243 and -1248 installed"
+    cleanup: scratch page deleted
+    limits: one synthetic page; not a live chain re-capture or the framework reader
+    record: issues/chart/satellite-fit-checks/forks/hover-contrast.md

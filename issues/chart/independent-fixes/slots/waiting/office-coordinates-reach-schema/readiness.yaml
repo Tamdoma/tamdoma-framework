@@ -4,17 +4,17 @@ grants:
   - approved:
       by: standing
       date: '2026-11-23'
-      answer: "~/.akrogon/config.yaml paid_budget"
-    principal: leaf seat running the capture drivers on this host
-    account: operator's local Claude Code login
+      answer: "3b: every money or usage limit (paid runs, paid launches, nested runs), no operator approval"
+    principal: lifecycle seat running the leaf on this host (claude CLI)
+    account: the operator's Claude account on this host
     credential:
-      name: local claude login
-      holder: repo
+      name: claude CLI login on this host
+      holder: host
     targets: [ia-spine seo-planning/buffalo recording, schema-spine producer-local and worker recordings]
     fixtures: []
-    operations: [capture-seo-planning.ts --case buffalo, schema-spine capture.ts --stage producer-local, schema-spine capture.ts --stage worker only if its inputs change]
+    operations: [bun .claude/hooks/tests/fixtures/ia-spine/scripts/capture-seo-planning.ts --case buffalo, bun .claude/hooks/tests/fixtures/schema-spine/scripts/capture.ts --stage producer-local, the same with --stage worker only if its inputs change, each wrapped in akrogon run-check]
     effects: paid model sessions billed to the operator's login; writes only fixture recordings in the leaf worktree; no live, public, DNS or retention effect
-    bounds: sessions under paid_budget; one real run per operation, at most 2 more per operation after a failed run
+    bounds: none
     stop_line: no capture against a consumer repo, no hand-patched recording, no DataForSEO or other paid API call
     expires: when the leaf merges or closes
 retained: []
@@ -39,3 +39,23 @@ proofs:
     cleanup: none needed, test writes only temp dirs
     limits: argument parse only; the paid launch is the leaf's own done-criterion run
     record: issues/chart/independent-fixes/forks/charting-proofs.md
+  - operation: paid claude -p launch at the capture-seo-planning.ts PARENT pin (claude-opus-5-5 medium, --dangerously-skip-permissions)
+    command: akrogon run-check --name n5-capture-launch --holder issues/chart/local-page-plan/direct -- claude -p --output-format json --model claude-opus-5-5 --effort medium "Reply with the single word ok. Use no tools." --max-budget-usd 0.5 --dangerously-skip-permissions
+    identity: the operator's local Claude Code login, no value read
+    target: Claude model sessions on this host
+    version: framework 42c14b81ff, akrogon release b39da300
+    date: '2026-11-24'
+    result: exit 0, is_error false, result ok, claude-opus-5-5 only, 0.18 USD
+    cleanup: none needed
+    limits: parent launch only; not the seo-planning child at its skill pin, a buffalo run, its cost or wall time
+    record: issues/chart/local-page-plan/forks/recordings-and-split.md
+  - operation: paid launch at the schema-spine capture.ts LAUNCH pin (sonnet high, --allowedTools Skill)
+    command: akrogon run-check --name n5-schema-producer-launch --holder issues/chart/local-page-plan/direct -- claude -p --output-format json --model sonnet --effort high "Reply with the single word ok. Use no tools." --max-budget-usd 0.5 --allowedTools Skill
+    identity: the operator's local Claude Code login, no value read
+    target: Claude model sessions on this host
+    version: framework 42c14b81ff, akrogon release b39da300
+    date: '2026-11-24'
+    result: exit 0, is_error false, result ok, claude-sonnet-5-5 only, 0.09 USD
+    cleanup: none needed
+    limits: parent launch only; not the producer child at its skill pin or a full capture
+    record: issues/chart/local-page-plan/forks/recordings-and-split.md

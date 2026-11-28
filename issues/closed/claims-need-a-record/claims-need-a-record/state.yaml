@@ -1,0 +1,50 @@
+slug: claims-need-a-record
+phase: merged
+created: 2026-11-19
+repo: framework
+blocked-by:
+  - page-briefs-take-the-stem-brief
+  - page-sources-follow-the-office
+  - page-briefs-name-their-area
+  - child-links-from-the-tree
+sources:
+  - "Tamdoma/tamdoma-framework#712"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: aka847ac48b06a2ba8c72fb6a033720b
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3dg
+  B:
+    session: infra
+    address: t3ds
+prompted:
+  B:
+    turn: 6
+    address: t3ds
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-24T18:06:11.482Z
+broadcast:
+  kind: issue
+  name: claims-need-a-record
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/claims-need-a-record
+  pushed: 6efc2e8d47b12425a06ca448592bc83acbc7ae5a
+  sources:
+    - "Tamdoma/tamdoma-framework#712"
+frozen: {}
+frozen_cited: []

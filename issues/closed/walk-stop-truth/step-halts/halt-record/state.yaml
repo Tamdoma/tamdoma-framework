@@ -1,0 +1,66 @@
+slug: halt-record
+phase: merged
+created: 2026-11-23
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#854"
+  - "Tamdoma/tamdoma-framework#862"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 5
+verdict: {}
+tab: ak56b5439c97458f1912b9ae028b17fe
+env_names: []
+env_generation: 1
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3kg
+  B:
+    session: infra
+    address: t3m9
+prompted:
+  B:
+    turn: 12
+    address: t3m9
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-25T02:04:20.018Z
+broadcast:
+  kind: epic
+  name: walk-stop-truth
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/walk-stop-truth
+  pushed: 880da6e2331fb8b2ff81912cec406ff50b41a10b
+  sources:
+    - "Tamdoma/tamdoma-framework#802"
+    - "Tamdoma/tamdoma-framework#801"
+    - "Tamdoma/tamdoma-framework#836"
+    - "Tamdoma/tamdoma-framework#859"
+    - "Tamdoma/tamdoma-framework#854"
+    - "Tamdoma/tamdoma-framework#862"
+frozen:
+  .claude/hooks/tests/close-attempt-records.test.ts: bf79a6076efb42aa99f5ebf27f0828fb643afa6c
+  .claude/hooks/tests/dispatch-outcome.test.ts: a546ebf5ba74a4f827d1bb63a673baf321f92822
+  .claude/hooks/tests/log-facts.test.ts: a77d1e8878243a20302ce0a61763c372cd16bbef
+  .claude/hooks/tests/lost-receipt-replay.test.ts: b511a945cb9619c05bbb27d0b218a5a9498cbaad
+  .claude/hooks/tests/phase-advance-replays.test.ts: 2027e843639fec539b635d360915040d5d584768
+  .claude/hooks/tests/phase-close-obligations.test.ts: b40e8f0603035a25a50850e3d96bb78cf8f4f18b
+  .claude/hooks/tests/posttool-skill.test.ts: 650855e7b575028b20c46c998da213fa26acf86d
+  .claude/hooks/tests/residue-gate-runner.test.ts: 6c7280ebb02a6f46832b90d654f31840f9599f8b
+  .claude/hooks/tests/stop-excluded-worker.test.ts: f27c1775e7964bc819d82a807ed7baa0f9416358
+  .claude/hooks/tests/subagent-stop-handler.test.ts: d4920fb23e3a00397b26a63b6c82270e0835806f
+  .claude/hooks/tests/unit-outcome-consumers.test.ts: 150ce1410e54c707c4c39ac705989e3a96490f3f
+  .claude/skills/test-audit-satellite-network/test/all-kind-review.test.ts: b370ea13b25d25029fcd9b9b65510cffa7a355a9
+  .claude/skills/test-audit-satellite-network/test/run-fixtures.ts: 427581f8a791c10cb74336254ef913e3811e200d
+  .claude/skills/test-audit-satellite-network/test/verify-rendered-review.test.ts: 9ac77211809e45cb8c88f67e097da79a2b15b8e6
+frozen_cited: []

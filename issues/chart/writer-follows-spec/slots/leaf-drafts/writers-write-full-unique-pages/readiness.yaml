@@ -26,5 +26,15 @@ proofs:
     date: '2026-11-24'
     result: claude 2.1.331 answers; capture-website.ts --case <happy|...> is present; the happy recording's three sessions ran on claude-sonnet-5-5 at 2.0 USD total
     cleanup: none needed
-    limits: no model session launched, so the capture command, pin, dispatch and cleanup are unproven at this head; the paid observation waits on N5
+    limits: no model session launched; the paid run below covers the capture path
+    record: issues/chart/writer-follows-spec/forks/writer-spec-lock-findings.md
+  - operation: website capture driver, paid real run
+    command: akrogon run-check --name wfs-capture-website-happy --holder <chart>/direct -- bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case happy
+    identity: door seat A on this host, the operator's Claude Code login, no value read
+    target: Claude model sessions started by capture-website.ts (PARENT claude-sonnet-5-5 high) in a throwaway worktree
+    version: framework 11baee480a, claude 2.1.331, akrogon release b39da300
+    date: '2026-11-24'
+    result: exit 0; handoffs valid, batch-lane sync 6 complete, three sessions 393 s and 2.10 USD
+    cleanup: driver absence check passed (case dir and evidence root absent, 0 trust entries); the throwaway worktree and its recording were removed
+    limits: proves the driver, its pins, dispatch and cleanup run under this identity at this head; not the leaf's new synthetic case or what the new instructions make the writer write
     record: issues/chart/writer-follows-spec/forks/writer-spec-lock-findings.md

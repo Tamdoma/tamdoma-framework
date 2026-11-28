@@ -1,0 +1,10 @@
+root: /home/ivan/.akrogon/worktrees/framework/per-batch-scratch
+base: 8b090776f7ebe12aaaf469a63f3f8a5b80143250
+head: 212012f415456e88fdec87741c0cde78dbe1fd04
+plan: /home/ivan/Work/infra/tamdoma/framework/issues/open/batch-scratch/per-batch-scratch/plan.md
+branch: per-batch-scratch
+tests_committed: true
+implementation_committed: true
+verification_committed: true
+preserved_candidate: per-batch-scratch-early-implementation
+preserved_candidate_head: 4b24547e05589e5c73264e35d026224b5d6b9782

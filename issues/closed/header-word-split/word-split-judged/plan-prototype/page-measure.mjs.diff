@@ -1,0 +1,141 @@
+--- /tmp/page-measure-orig.mjs	2026-11-26 01:19:41.493075030 +0100
++++ /tmp/page-measure-proto.mjs	2026-11-26 01:31:14.217709486 +0100
+@@ -479,15 +479,69 @@
+     if (a.querySelector('img.site-logo') !== null) return true;
+     return a.origin === location.origin && a.pathname === '/' && a.search === '' && a.hash === '' && !items.includes(a);
+   };
+-  const labelLineList = (chromeRoot, items) => {
++  const controlElements = (chromeRoot, items) => {
+     const controls = [...new Set([...(chromeRoot === null ? [] : chromeRoot.querySelectorAll('a[href], button, summary')), ...items])];
++    return controls.filter((el) => shown(el) && !isBrand(el, items));
++  };
++  const labelLineList = (chromeRoot, items) => {
+     const out = [];
+-    for (const el of controls) {
+-      if (!shown(el) || isBrand(el, items)) continue;
++    for (const el of controlElements(chromeRoot, items)) {
+       const { text, lines } = labelLines(el);
+       if (text !== '' && lines > 1) out.push({ text, lines });
+     }
+     return out;
++  };
++  const wordRectsOfNodes = (nodes) => {
++    const range = document.createRange();
++    const words = [];
++    const pushTextNode = (node) => {
++      if (node.textContent.trim() === '') return;
++      let offset = 0;
++      for (const part of node.textContent.split(/(\\s+)/)) {
++        if (part.trim() !== '') {
++          range.setStart(node, offset);
++          range.setEnd(node, offset + part.length);
++          words.push([...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0));
++        }
++        offset += part.length;
++      }
++    };
++    const flatten = (node) => {
++      if (node.nodeType === Node.TEXT_NODE) { pushTextNode(node); return; }
++      for (const child of node.childNodes) flatten(child);
++    };
++    for (const node of nodes) flatten(node);
++    return words;
++  };
++  const wordsBroken = (words) => words.some((rects) =>
++    rects.some((r) => r.left < window.innerWidth && r.right > window.innerWidth) || lineCount(rects) > 1);
++  const flattenTextNodes = (nodes) => {
++    const out = [];
++    const walk = (node) => {
++      if (node.nodeType === Node.TEXT_NODE) { out.push(node); return; }
++      for (const child of node.childNodes) walk(child);
++    };
++    for (const node of nodes) walk(node);
++    return out;
++  };
++  const brokenCount = (brandNodes, chromeRoot, items) => {
++    const brandSet = new Set(flattenTextNodes(brandNodes));
++    const controlIsBrandHost = (el) => {
++      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
++      let saw = false;
++      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
++        if (n.textContent.trim() === '') continue;
++        saw = true;
++        if (!brandSet.has(n)) return false;
++      }
++      return saw;
++    };
++    let count = wordsBroken(wordRectsOfNodes(brandNodes)) ? 1 : 0;
++    for (const el of controlElements(chromeRoot, items)) {
++      if (brandSet.size > 0 && controlIsBrandHost(el)) continue;
++      if (wordsBroken(labelLines(el).words)) count += 1;
++    }
++    return count;
+   };`;
+ 
+ // Phone header fit on the chrome root (shipped topbar/header, else the
+@@ -501,7 +555,7 @@
+   ${JS_LABEL_LINES}
+   const label_lines = labelLineList(chrome, listItems.map((e) => e.item));
+   const overflowX = Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth);
+-  if (chrome === null) return { brand_clipped: false, brand_text: '', clip_ancestors: [], label_lines, overflow_x_px: overflowX, toggle_visible: false };
++  if (chrome === null) return { brand_clipped: false, brand_text: '', broken_labels: brokenCount([], chrome, listItems.map((e) => e.item)), clip_ancestors: [], label_lines, overflow_x_px: overflowX, toggle_visible: false };
+   const clip_ancestors = [];
+   let clipped = false;
+   const clipName = (node) => node.tagName.toLowerCase() + (node.className ? '.' + String(node.className).replace(/\\s+/g, '.') : '');
+@@ -529,10 +583,12 @@
+     }
+   };
+   let brand_text = '';
++  const brandNodes = [];
+   if (chrome.matches('.site-topbar, .site-header')) {
+     // Pooled brand rule: the first anchor's own content is the brand.
+     const anchor = chrome.querySelector('a');
+     const textNodes = anchor ? [...anchor.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE || (n.nodeType === Node.ELEMENT_NODE && !n.matches('img'))) : [];
++    brandNodes.push(...textNodes);
+     const range = document.createRange();
+     const rects = [];
+     for (const node of textNodes) {
+@@ -562,6 +618,7 @@
+       if (hiddenText(n)) continue;
+       if (n.textContent.trim() === '') continue;
+       texts.push(n.textContent.trim());
++      brandNodes.push(n);
+       range.selectNodeContents(n);
+       rects.push(...[...range.getClientRects()]);
+       measured.push(n.parentElement);
+@@ -581,6 +638,7 @@
+   return {
+     brand_clipped: clipped,
+     brand_text,
++    broken_labels: brokenCount(brandNodes, chrome, listItems.map((e) => e.item)),
+     clip_ancestors,
+     label_lines,
+     overflow_x_px: overflowX,
+@@ -680,12 +738,22 @@
+   }
+   const rows = rowReps.length;
+   const wrapped = rows > 1 && rowCounts.some((c) => c >= 2);
+-  let broken = 0;
+-  for (const a of links) {
+-    const bad = labelLines(a).words.some((rects) =>
+-      rects.some((r) => r.left < window.innerWidth && r.right > window.innerWidth) || lineCount(rects) > 1);
+-    if (bad) broken += 1;
++  const brandNodes = [];
++  if (headerRoot !== null && pooled) {
++    const anchor = headerRoot.querySelector('a');
++    if (anchor !== null) brandNodes.push(...[...anchor.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE || (n.nodeType === Node.ELEMENT_NODE && !n.matches('img'))));
++  } else if (headerRoot !== null) {
++    const menu = headerRoot.querySelector('details.site-menu');
++    const walker = document.createTreeWalker(headerRoot, NodeFilter.SHOW_TEXT);
++    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
++      if (menu !== null && menu.contains(n)) continue;
++      if (!n.parentElement.checkVisibility({ checkVisibilityCSS: true })) continue;
++      if (n.parentElement.closest('script, style, template, noscript') !== null) continue;
++      if (n.textContent.trim() === '') continue;
++      brandNodes.push(n);
++    }
+   }
++  let broken = brokenCount(brandNodes, headerRoot, links);
+   const both = visibleUls.length > 1 || (toggleVisible && visibleUls.some((u) => !summary.parentElement.contains(u)));
+   const form = both ? 'both' : visibleUls.length > 0 ? 'inline' : toggleVisible ? 'collapsed' : 'none';
+   return { form, wrapped, broken_labels: broken, label_lines: labelLineList(headerRoot, links), overflow_px: Math.round(Math.max(0, overflow)), links: links.length, rows };

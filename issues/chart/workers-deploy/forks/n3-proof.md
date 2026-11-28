@@ -18,3 +18,9 @@
 ## Taken
 
 A's pick under full autopilot, 2026-11-21, not operator words: 1a. The #787 leaf is drafted and held; the #794 leaf hands off without it. Reason: the Take rule admits no waiver and a write needs the operator's grant (A,B). Rejected 1b. Standing dissent: D (documentation plus a loud failure suffice).
+
+## Charting proofs
+
+- 2026-11-25T21:50:19Z, A, free (no paid call). Grant: operator 2026-11-25, door t1xr, verbatim "n2 <- that account info is in .env in the variables. Get it through bun so you don't read directly." (report-owner-sweep/INTAKE.md). Target: A's pick, trigger `87226141-5bd5-405b-8bc3-bfbdcf40f6fe` "Deploy preview branches" on worker `offer-test-hub`, a test worker whose three keys (`AC13_PROBE_A`, `AC13_PROBE_B`, `BUN_VERSION`) are all plain, so a replace would have been restorable from the first GET. Identity: deploy account tamdoma-primary, `TAMDOMA_CF_ACCOUNT_ID` and `TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN` read by a bun process from `.env` (names only; no value printed). Command: scratch bun script (deleted after): GET, PATCH `{AKROGON_PROBE_20261125: {value: <random uuid>, is_secret: true}}`, GET, `DELETE .../environment_variables/AKROGON_PROBE_20261125`, GET. Result: every call 200 `success: true`; the PATCH response holds only the probe key, marked secret; the GET after it holds all four keys with the three plain keys' values unchanged (PATCH merges, it does not replace); after the DELETE the probe key is absent and the three keys are unchanged. Cleanup: probe key deleted (observed absent). Limits: one preview trigger; a single-key body; the secret's GET carries a `value` field, whether redacted was not checked.
+
+- 2026-11-25, A, free. `bun run test:cf-workers-deploy` at main 8b090776f7: 629 pass, 0 fail, 11 files. Limits: pins today's SITE-only calls.

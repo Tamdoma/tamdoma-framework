@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: Access service token duration sets token lifetime
+    command: akrogon run-check --holder issues/chart/emdash-launch-fleet/direct -- bun <scratchpad probe> (GET /accounts/{id}/access/service_tokens); doc read of the Cloudflare API reference Create a service token
+    identity: registry account tamdoma-primary, Workers Builds API token from the process env (value not printed)
+    target: Cloudflare Zero Trust Access service tokens API
+    version: as served 2026-11-28
+    date: '2026-11-28'
+    result: tokens created with duration 24h show expires_at = created_at + 24h; doc gives duration optional, default 8760h
+    cleanup: none, read-only
+    limits: no token created; the 8760h value itself is doc-only
+    record: issues/chart/emdash-launch-fleet/forks/charting-proofs.md
+  - operation: Access answer to anonymous and bad-token requests
+    command: akrogon run-check --holder issues/chart/emdash-launch-fleet/direct -- bun <scratchpad probe> (GET two Access-gated hosts, anonymous and with made-up CF-Access-Client-Id/Secret)
+    identity: anonymous HTTP client
+    target: Cloudflare Access on two gated hosts of the tamdoma account
+    version: as served 2026-11-28
+    date: '2026-11-28'
+    result: both answers 302 to tamdoma.cloudflareaccess.com with www-authenticate Cloudflare-Access; changelog 2026-10-02 says strict mode answers 401 or 403 to a failed service token
+    cleanup: none, read-only
+    limits: no host with a service-token policy reachable; a bad-token 401/403 not observed
+    record: issues/chart/emdash-launch-fleet/forks/charting-proofs.md
+  - operation: EmDash API auth answers and public health route
+    command: read of node_modules/emdash/src/astro/middleware/auth.ts and routes/api/health.ts; git log of dev-build-astro/kit/emdash/pattern-package.emdash.json
+    identity: local source read
+    target: EmDash 1.0.1 source
+    version: emdash 1.0.1 (kit pin since cb905b04c1 2026-09-30)
+    date: '2026-11-28'
+    result: non-public /_emdash/api routes answer 401 NOT_AUTHENTICATED without a session; /_emdash/api/health is public; placeholder worker answers 200 on every path
+    cleanup: none
+    limits: source read, no served response observed
+    record: issues/chart/emdash-launch-fleet/forks/charting-proofs.md

@@ -1,0 +1,824 @@
+run 72de88c5-53f8-42ca-b8d0-e94a8b776e71
+capture u1-stamp: /home/ivan/Work/infra/tamdoma/framework/issues/open/geo-reads-leave-ia-plan/geo-reads-leave-ia-plan/implementation/capture-u1-stamp-72de88c5-53f8-42ca-b8d0-e94a8b776e71-out.log /home/ivan/Work/infra/tamdoma/framework/issues/open/geo-reads-leave-ia-plan/geo-reads-leave-ia-plan/implementation/capture-u1-stamp-72de88c5-53f8-42ca-b8d0-e94a8b776e71-err.log
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/page-identity.test.ts:
+121 | describe('[pci-c1] the stamp writes each recorded plan from its tree (criterion 1)', () => {
+122 |   for (const name of CASES) {
+123 |     test(`${name}: the committed page-plan.yaml is the stamp's output, and every entry's identity is its tree row`, () => {
+124 |       const { dir, stamp } = stampedCopy(name, 'c1');
+125 |       expect(stamp.status, stamp.stderr).toBe(0);
+126 |       expect(fs.readFileSync(path.join(dir, 'page-plan.yaml'), 'utf8'), 'the committed plan is the stamp output').toBe(fs.readFileSync(path.join(iaRun(name), 'page-plan.yaml'), 'utf8'));
+                                                                                                                        ^
+error: the committed plan is the stamp output
+
+@@ -36,12 +36,10 @@
+      type: SERVICE-AREA
+      page_type: SERVICE-AREA
+      keyword: pest control alden
+      tree_parent: /locations/buffalo-ny
+      page_role: geo_area
+-     reads:
+-       - buffalo-new-york-united-states--pest-control
+      office: buffalo-ny
+      area: Alden
+      parent:
+        route: /locations/buffalo-ny
+    - route: /locations/buffalo-ny/amherst
+@@ -49,12 +47,10 @@
+      type: SERVICE-AREA
+      page_type: SERVICE-AREA
+      keyword: pest control amherst
+      tree_parent: /locations/buffalo-ny
+      page_role: geo_area
+-     reads:
+-       - buffalo-new-york-united-states--pest-control
+      office: buffalo-ny
+      area: Amherst
+      parent:
+        route: /locations/buffalo-ny
+    - route: /locations/buffalo-ny/cheektowaga
+@@ -62,12 +58,10 @@
+      type: SERVICE-AREA
+      page_type: SERVICE-AREA
+      keyword: pest control cheektowaga
+      tree_parent: /locations/buffalo-ny
+      page_role: geo_area
+-     reads:
+-       - buffalo-new-york-united-states--pest-control
+      office: buffalo-ny
+      area: Cheektowaga
+      parent:
+        route: /locations/buffalo-ny
+    - route: /locations/buffalo-ny/clarence
+@@ -75,12 +69,10 @@
+      type: SERVICE-AREA
+      page_type: SERVICE-AREA
+      keyword: pest control clarence
+      tree_parent: /locations/buffalo-ny
+      page_role: geo_area
+-     reads:
+-       - buffalo-new-york-united-states--pest-control
+      office: buffalo-ny
+      area: Clarence
+      parent:
+        route: /locations/buffalo-ny
+    - route: /locations/buffalo-ny/depew
+@@ -88,12 +80,10 @@
+      type: SERVICE-AREA
+      page_type: SERVICE-AREA
+      keyword: pest control depew
+      tree_parent: /locations/buffalo-ny
+      page_role: geo_area
+-     reads:
+-       - buffalo-new-york-united-states--pest-control
+      office: buffalo-ny
+      area: Depew
+      parent:
+        route: /locations/buffalo-ny
+    - route: /locations/buffalo-ny/east-aurora
+@@ -101,12 +91,10 @@
+      type: SERVICE-AREA
+      page_type: SERVICE-AREA
+      keyword: pest control east aurora
+      tree_parent: /locations/buffalo-ny
+      page_role: geo_area
+-     reads:
+-       - buffalo-new-york-united-states--pest-control
+      office: buffalo-ny
+      area: East Aurora
+      parent:
+        route: /locations/buffalo-ny
+    - route: /locations/buffalo-ny/eden
+@@ -114,12 +102,10 @@
+      type: SERVICE-AREA
+      page_type: SERVICE-AREA
+      keyword: pest control eden
+      tree_parent: /locations/buffalo-ny
+      page_role: geo_area
+-     reads:
+-       - buffalo-new-york-united-states--pest-control
+      office: buffalo-ny
+      area: Eden
+      parent:
+        route: /locations/buffalo-ny
+    - route: /locations/buffalo-ny/hamburg
+@@ -127,12 +113,10 @@
+      type: SERVICE-AREA
+      page_type: SERVICE-AREA
+      keyword: pest control hamburg
+      tree_parent: /locations/buffalo-ny
+      page_role: geo_area
+-     reads:
+-       - buffalo-new-york-united-states--pest-control
+      office: buffalo-ny
+      area: Hamburg
+      parent:
+        route: /locations/buffalo-ny
+    - route: /locations/buffalo-ny/kaisertown
+@@ -140,12 +124,10 @@
+      type: SERVICE-AREA
+      page_type: SERVICE-AREA
+      keyword: pest control kaisertown
+      tree_parent: /locations/buffalo-ny
+      page_role: geo_area
+-     reads:
+-       - buffalo-new-york-united-states--pest-control
+      office: buffalo-ny
+      area: Kaisertown
+      parent:
+        route: /locations/buffalo-ny
+    - route: /locations/buffalo-ny/kenmore
+@@ -153,12 +135,10 @@
+      type: SERVICE-AREA
+      page_type: SERVICE-AREA
+      keyword: pest control kenmore
+      tree_parent: /locations/buffalo-ny
+      page_role: geo_area
+-     reads:
+-       - buffalo-new-york-united-states--pest-control
+      office: buffalo-ny
+      area: Kenmore
+      parent:
+        route: /locations/buffalo-ny
+    - route: /locations/buffalo-ny/lackawanna
+@@ -166,12 +146,10 @@
+      type: SERVICE-AREA
+      page_type: SERVICE-AREA
+      keyword: pest control lackawanna
+      tree_parent: /locations/buffalo-ny
+      page_role: geo_area
+-     reads:
+-       - buffalo-new-york-united-states--pest-control
+      office: buffalo-ny
+      area: Lackawanna
+      parent:
+        route: /locations/buffalo-ny
+    - route: /locations/buffalo-ny/lancaster
+@@ -179,12 +157,10 @@
+      type: SERVICE-AREA
+      page_type: SERVICE-AREA
+      keyword: pest control lancaster
+      tree_parent: /locations/buffalo-ny
+      page_role: geo_area
+-     reads:
+-       - buffalo-new-york-united-states--pest-control
+      office: buffalo-ny
+      area: Lancaster
+      parent:
+        route: /locations/buffalo-ny
+    - route: /locations/buffalo-ny/north-buffalo
+@@ -192,12 +168,10 @@
+      type: SERVICE-AREA
+      page_type: SERVICE-AREA
+      keyword: pest control north buffalo
+      tree_parent: /locations/buffalo-ny
+      page_role: geo_area
+-     reads:
+-       - buffalo-new-york-united-states--pest-control
+      office: buffalo-ny
+      area: North Buffalo
+      parent:
+        route: /locations/buffalo-ny
+    - route: /locations/buffalo-ny/orchard-park
+@@ -205,12 +179,10 @@
+      type: SERVICE-AREA
+      page_type: SERVICE-AREA
+      keyword: pest control orchard park
+      tree_parent: /locations/buffalo-ny
+      page_role: geo_area
+-     reads:
+-       - buffalo-new-york-united-states--pest-control
+      office: buffalo-ny
+      area: Orchard Park
+      parent:
+        route: /locations/buffalo-ny
+    - route: /locations/buffalo-ny/west-seneca
+@@ -218,12 +190,10 @@
+      type: SERVICE-AREA
+      page_type: SERVICE-AREA
+      keyword: pest control west seneca
+      tree_parent: /locations/buffalo-ny
+      page_role: geo_area
+-     reads:
+-       - buffalo-new-york-united-states--pest-control
+      office: buffalo-ny
+      area: West Seneca
+      parent:
+        route: /locations/buffalo-ny
+    - route: /locations/buffalo-ny/williamsville
+@@ -231,12 +201,10 @@
+      type: SERVICE-AREA
+      page_type: SERVICE-AREA
+      keyword: pest control williamsville
+      tree_parent: /locations/buffalo-ny
+      page_role: geo_area
+-     reads:
+-       - buffalo-new-york-united-states--pest-control
+      office: buffalo-ny
+      area: Williamsville
+      parent:
+        route: /locations/buffalo-ny
+    - route: /locations/niagara-falls-ny
+@@ -259,12 +227,10 @@
+      type: SERVICE-AREA
+      page_type: SERVICE-AREA
+      keyword: pest control grand island
+      tree_parent: /locations/niagara-falls-ny
+      page_role: geo_area
+-     reads:
+-       - niagara-falls-new-york-united-states--pest-control
+      office: niagara-falls-ny
+      area: Grand Island
+      parent:
+        route: /locations/niagara-falls-ny
+    - route: /locations/niagara-falls-ny/lewiston
+@@ -272,12 +238,10 @@
+      type: SERVICE-AREA
+      page_type: SERVICE-AREA
+      keyword: pest control lewiston
+      tree_parent: /locations/niagara-falls-ny
+      page_role: geo_area
+-     reads:
+-       - niagara-falls-new-york-united-states--pest-control
+      office: niagara-falls-ny
+      area: Lewiston
+      parent:
+        route: /locations/niagara-falls-ny
+    - route: /locations/niagara-falls-ny/tonawanda
+@@ -285,12 +249,10 @@
+      type: SERVICE-AREA
+      page_type: SERVICE-AREA
+      keyword: pest control tonawanda
+      tree_parent: /locations/niagara-falls-ny
+      page_role: geo_area
+-     reads:
+-       - niagara-falls-new-york-united-states--pest-control
+      office: niagara-falls-ny
+      area: Tonawanda
+      parent:
+        route: /locations/niagara-falls-ny
+    - route: /locations/niagara-falls-ny/youngstown
+@@ -298,12 +260,10 @@
+      type: SERVICE-AREA
+      page_type: SERVICE-AREA
+      keyword: pest control youngstown
+      tree_parent: /locations/niagara-falls-ny
+      page_role: geo_area
+-     reads:
+-       - niagara-falls-new-york-united-states--pest-control
+      office: niagara-falls-ny
+      area: Youngstown
+      parent:
+        route: /locations/niagara-falls-ny
+    - route: /locations/sanborn-ny
+@@ -327,12 +287,10 @@
+      type: SERVICE-AREA
+      page_type: SERVICE-AREA
+      keyword: pest control east amherst
+      tree_parent: /locations/sanborn-ny
+      page_role: geo_area
+-     reads:
+-       - sanborn-new-york-united-states--pest-control
+      office: sanborn-ny
+      area: East Amherst
+      parent:
+        route: /locations/sanborn-ny
+    - route: /locations/sanborn-ny/gasport
+@@ -340,12 +298,10 @@
+      type: SERVICE-AREA
+      page_type: SERVICE-AREA
+      keyword: pest control gasport
+      tree_parent: /locations/sanborn-ny
+      page_role: geo_area
+-     reads:
+-       - sanborn-new-york-united-states--pest-control
+      office: sanborn-ny
+      area: Gasport
+      parent:
+        route: /locations/sanborn-ny
+    - route: /locations/sanborn-ny/getzville
+@@ -353,12 +309,10 @@
+      type: SERVICE-AREA
+      page_type: SERVICE-AREA
+      keyword: pest control getzville
+      tree_parent: /locations/sanborn-ny
+      page_role: geo_area
+-     reads:
+-       - sanborn-new-york-united-states--pest-control
+      office: sanborn-ny
+      area: Getzville
+      parent:
+        route: /locations/sanborn-ny
+    - route: /locations/sanborn-ny/lockport
+@@ -366,12 +320,10 @@
+      type: SERVICE-AREA
+      page_type: SERVICE-AREA
+      keyword: pest control lockport
+      tree_parent: /locations/sanborn-ny
+      page_role: geo_area
+-     reads:
+-       - sanborn-new-york-united-states--pest-control
+      office: sanborn-ny
+      area: Lockport
+      parent:
+        route: /locations/sanborn-ny
+    - route: /locations/sanborn-ny/wheatfield
+@@ -379,12 +331,10 @@
+      type: SERVICE-AREA
+      page_type: SERVICE-AREA
+      keyword: pest control wheatfield
+      tree_parent: /locations/sanborn-ny
+      page_role: geo_area
+-     reads:
+-       - sanborn-new-york-united-states--pest-control
+      office: sanborn-ny
+      area: Wheatfield
+      parent:
+        route: /locations/sanborn-ny
+    - route: /services
+
+- Expected  - 50
++ Received  + 0
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/geo-reads-leave-ia-plan-u1/.claude/hooks/tests/page-identity.test.ts:126:115)
+(fail) [pci-c1] the stamp writes each recorded plan from its tree (criterion 1) > buffalo: the committed page-plan.yaml is the stamp's output, and every entry's identity is its tree row [27.21ms]
+(pass) [pci-c1] the stamp writes each recorded plan from its tree (criterion 1) > national: the committed page-plan.yaml is the stamp's output, and every entry's identity is its tree row [21.51ms]
+(pass) [pci-c1] the stamp writes each recorded plan from its tree (criterion 1) > ecommerce: the committed page-plan.yaml is the stamp's output, and every entry's identity is its tree row [19.16ms]
+143 |     const committed = readYaml<Plan>(path.join(iaRun('buffalo'), 'page-plan.yaml'));
+144 |     const written = { routes: committed.routes.map((entry: Entry): Entry => (entry.route === '/' ? { ...entry, name: 'Start', tree_parent: '/services' } : entry.route === '/bed-bugs' ? { ...entry, page_type: 'CUSTOM', keyword: 'bedbugs' } : entry.route === '/locations/buffalo-ny/alden' ? { ...entry, borrows: '/' } : entry)) };
+145 |     fs.writeFileSync(path.join(dir, 'page-plan.yaml'), dump(written, YAML_OPTS));
+146 |     const stamp = run(STAMP, ['--ia', path.join(dir, 'ia.md'), '--plan', path.join(dir, 'page-plan.yaml'), '--phrases', phrasesOf('buffalo')]);
+147 |     expect(stamp.status, stamp.stderr).toBe(0);
+148 |     expect(fs.readFileSync(path.join(dir, 'page-plan.yaml'), 'utf8')).toBe(fs.readFileSync(path.join(iaRun('buffalo'), 'page-plan.yaml'), 'utf8'));
+                                                                            ^
+error: expect(received).toBe(expected)
+
+@@ -36,12 +36,10 @@
+      type: SERVICE-AREA
+      page_type: SERVICE-AREA
+      keyword: pest control alden
+      tree_parent: /locations/buffalo-ny
+      page_role: geo_area
+-     reads:
+-       - buffalo-new-york-united-states--pest-control
+      office: buffalo-ny
+      area: Alden
+      parent:
+        route: /locations/buffalo-ny
+    - route: /locations/buffalo-ny/amherst
+@@ -49,12 +47,10 @@
+      type: SERVICE-AREA
+      page_type: SERVICE-AREA
+      keyword: pest control amherst
+      tree_parent: /locations/buffalo-ny
+      page_role: geo_area
+-     reads:
+-       - buffalo-new-york-united-states--pest-control
+      office: buffalo-ny
+      area: Amherst
+      parent:
+        route: /locations/buffalo-ny
+    - route: /locations/buffalo-ny/cheektowaga
+@@ -62,12 +58,10 @@
+      type: SERVICE-AREA
+      page_type: SERVICE-AREA
+      keyword: pest control cheektowaga
+      tree_parent: /locations/buffalo-ny
+      page_role: geo_area
+-     reads:
+-       - buffalo-new-york-united-states--pest-control
+      office: buffalo-ny
+      area: Cheektowaga
+      parent:
+        route: /locations/buffalo-ny
+    - route: /locations/buffalo-ny/clarence
+@@ -75,12 +69,10 @@
+      type: SERVICE-AREA
+      page_type: SERVICE-AREA
+      keyword: pest control clarence
+      tree_parent: /locations/buffalo-ny
+      page_role: geo_area
+-     reads:
+-       - buffalo-new-york-united-states--pest-control
+      office: buffalo-ny
+      area: Clarence
+      parent:
+        route: /locations/buffalo-ny
+    - route: /locations/buffalo-ny/depew
+@@ -88,12 +80,10 @@
+      type: SERVICE-AREA
+      page_type: SERVICE-AREA
+      keyword: pest control depew
+      tree_parent: /locations/buffalo-ny
+      page_role: geo_area
+-     reads:
+-       - buffalo-new-york-united-states--pest-control
+      office: buffalo-ny
+      area: Depew
+      parent:
+        route: /locations/buffalo-ny
+    - route: /locations/buffalo-ny/east-aurora
+@@ -101,12 +91,10 @@
+      type: SERVICE-AREA
+      page_type: SERVICE-AREA
+      keyword: pest control east aurora
+      tree_parent: /locations/buffalo-ny
+      page_role: geo_area
+-     reads:
+-       - buffalo-new-york-united-states--pest-control
+      office: buffalo-ny
+      area: East Aurora
+      parent:
+        route: /locations/buffalo-ny
+    - route: /locations/buffalo-ny/eden
+@@ -114,12 +102,10 @@
+      type: SERVICE-AREA
+      page_type: SERVICE-AREA
+      keyword: pest control eden
+      tree_parent: /locations/buffalo-ny
+      page_role: geo_area
+-     reads:
+-       - buffalo-new-york-united-states--pest-control
+      office: buffalo-ny
+      area: Eden
+      parent:
+        route: /locations/buffalo-ny
+    - route: /locations/buffalo-ny/hamburg
+@@ -127,12 +113,10 @@
+      type: SERVICE-AREA
+      page_type: SERVICE-AREA
+      keyword: pest control hamburg
+      tree_parent: /locations/buffalo-ny
+      page_role: geo_area
+-     reads:
+-       - buffalo-new-york-united-states--pest-control
+      office: buffalo-ny
+      area: Hamburg
+      parent:
+        route: /locations/buffalo-ny
+    - route: /locations/buffalo-ny/kaisertown
+@@ -140,12 +124,10 @@
+      type: SERVICE-AREA
+      page_type: SERVICE-AREA
+      keyword: pest control kaisertown
+      tree_parent: /locations/buffalo-ny
+      page_role: geo_area
+-     reads:
+-       - buffalo-new-york-united-states--pest-control
+      office: buffalo-ny
+      area: Kaisertown
+      parent:
+        route: /locations/buffalo-ny
+    - route: /locations/buffalo-ny/kenmore
+@@ -153,12 +135,10 @@
+      type: SERVICE-AREA
+      page_type: SERVICE-AREA
+      keyword: pest control kenmore
+      tree_parent: /locations/buffalo-ny
+      page_role: geo_area
+-     reads:
+-       - buffalo-new-york-united-states--pest-control
+      office: buffalo-ny
+      area: Kenmore
+      parent:
+        route: /locations/buffalo-ny
+    - route: /locations/buffalo-ny/lackawanna
+@@ -166,12 +146,10 @@
+      type: SERVICE-AREA
+      page_type: SERVICE-AREA
+      keyword: pest control lackawanna
+      tree_parent: /locations/buffalo-ny
+      page_role: geo_area
+-     reads:
+-       - buffalo-new-york-united-states--pest-control
+      office: buffalo-ny
+      area: Lackawanna
+      parent:
+        route: /locations/buffalo-ny
+    - route: /locations/buffalo-ny/lancaster
+@@ -179,12 +157,10 @@
+      type: SERVICE-AREA
+      page_type: SERVICE-AREA
+      keyword: pest control lancaster
+      tree_parent: /locations/buffalo-ny
+      page_role: geo_area
+-     reads:
+-       - buffalo-new-york-united-states--pest-control
+      office: buffalo-ny
+      area: Lancaster
+      parent:
+        route: /locations/buffalo-ny
+    - route: /locations/buffalo-ny/north-buffalo
+@@ -192,12 +168,10 @@
+      type: SERVICE-AREA
+      page_type: SERVICE-AREA
+      keyword: pest control north buffalo
+      tree_parent: /locations/buffalo-ny
+      page_role: geo_area
+-     reads:
+-       - buffalo-new-york-united-states--pest-control
+      office: buffalo-ny
+      area: North Buffalo
+      parent:
+        route: /locations/buffalo-ny
+    - route: /locations/buffalo-ny/orchard-park
+@@ -205,12 +179,10 @@
+      type: SERVICE-AREA
+      page_type: SERVICE-AREA
+      keyword: pest control orchard park
+      tree_parent: /locations/buffalo-ny
+      page_role: geo_area
+-     reads:
+-       - buffalo-new-york-united-states--pest-control
+      office: buffalo-ny
+      area: Orchard Park
+      parent:
+        route: /locations/buffalo-ny
+    - route: /locations/buffalo-ny/west-seneca
+@@ -218,12 +190,10 @@
+      type: SERVICE-AREA
+      page_type: SERVICE-AREA
+      keyword: pest control west seneca
+      tree_parent: /locations/buffalo-ny
+      page_role: geo_area
+-     reads:
+-       - buffalo-new-york-united-states--pest-control
+      office: buffalo-ny
+      area: West Seneca
+      parent:
+        route: /locations/buffalo-ny
+    - route: /locations/buffalo-ny/williamsville
+@@ -231,12 +201,10 @@
+      type: SERVICE-AREA
+      page_type: SERVICE-AREA
+      keyword: pest control williamsville
+      tree_parent: /locations/buffalo-ny
+      page_role: geo_area
+-     reads:
+-       - buffalo-new-york-united-states--pest-control
+      office: buffalo-ny
+      area: Williamsville
+      parent:
+        route: /locations/buffalo-ny
+    - route: /locations/niagara-falls-ny
+@@ -259,12 +227,10 @@
+      type: SERVICE-AREA
+      page_type: SERVICE-AREA
+      keyword: pest control grand island
+      tree_parent: /locations/niagara-falls-ny
+      page_role: geo_area
+-     reads:
+-       - niagara-falls-new-york-united-states--pest-control
+      office: niagara-falls-ny
+      area: Grand Island
+      parent:
+        route: /locations/niagara-falls-ny
+    - route: /locations/niagara-falls-ny/lewiston
+@@ -272,12 +238,10 @@
+      type: SERVICE-AREA
+      page_type: SERVICE-AREA
+      keyword: pest control lewiston
+      tree_parent: /locations/niagara-falls-ny
+      page_role: geo_area
+-     reads:
+-       - niagara-falls-new-york-united-states--pest-control
+      office: niagara-falls-ny
+      area: Lewiston
+      parent:
+        route: /locations/niagara-falls-ny
+    - route: /locations/niagara-falls-ny/tonawanda
+@@ -285,12 +249,10 @@
+      type: SERVICE-AREA
+      page_type: SERVICE-AREA
+      keyword: pest control tonawanda
+      tree_parent: /locations/niagara-falls-ny
+      page_role: geo_area
+-     reads:
+-       - niagara-falls-new-york-united-states--pest-control
+      office: niagara-falls-ny
+      area: Tonawanda
+      parent:
+        route: /locations/niagara-falls-ny
+    - route: /locations/niagara-falls-ny/youngstown
+@@ -298,12 +260,10 @@
+      type: SERVICE-AREA
+      page_type: SERVICE-AREA
+      keyword: pest control youngstown
+      tree_parent: /locations/niagara-falls-ny
+      page_role: geo_area
+-     reads:
+-       - niagara-falls-new-york-united-states--pest-control
+      office: niagara-falls-ny
+      area: Youngstown
+      parent:
+        route: /locations/niagara-falls-ny
+    - route: /locations/sanborn-ny
+@@ -327,12 +287,10 @@
+      type: SERVICE-AREA
+      page_type: SERVICE-AREA
+      keyword: pest control east amherst
+      tree_parent: /locations/sanborn-ny
+      page_role: geo_area
+-     reads:
+-       - sanborn-new-york-united-states--pest-control
+      office: sanborn-ny
+      area: East Amherst
+      parent:
+        route: /locations/sanborn-ny
+    - route: /locations/sanborn-ny/gasport
+@@ -340,12 +298,10 @@
+      type: SERVICE-AREA
+      page_type: SERVICE-AREA
+      keyword: pest control gasport
+      tree_parent: /locations/sanborn-ny
+      page_role: geo_area
+-     reads:
+-       - sanborn-new-york-united-states--pest-control
+      office: sanborn-ny
+      area: Gasport
+      parent:
+        route: /locations/sanborn-ny
+    - route: /locations/sanborn-ny/getzville
+@@ -353,12 +309,10 @@
+      type: SERVICE-AREA
+      page_type: SERVICE-AREA
+      keyword: pest control getzville
+      tree_parent: /locations/sanborn-ny
+      page_role: geo_area
+-     reads:
+-       - sanborn-new-york-united-states--pest-control
+      office: sanborn-ny
+      area: Getzville
+      parent:
+        route: /locations/sanborn-ny
+    - route: /locations/sanborn-ny/lockport
+@@ -366,12 +320,10 @@
+      type: SERVICE-AREA
+      page_type: SERVICE-AREA
+      keyword: pest control lockport
+      tree_parent: /locations/sanborn-ny
+      page_role: geo_area
+-     reads:
+-       - sanborn-new-york-united-states--pest-control
+      office: sanborn-ny
+      area: Lockport
+      parent:
+        route: /locations/sanborn-ny
+    - route: /locations/sanborn-ny/wheatfield
+@@ -379,12 +331,10 @@
+      type: SERVICE-AREA
+      page_type: SERVICE-AREA
+      keyword: pest control wheatfield
+      tree_parent: /locations/sanborn-ny
+      page_role: geo_area
+-     reads:
+-       - sanborn-new-york-united-states--pest-control
+      office: sanborn-ny
+      area: Wheatfield
+      parent:
+        route: /locations/sanborn-ny
+    - route: /services
+
+- Expected  - 50
++ Received  + 0
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/geo-reads-leave-ia-plan-u1/.claude/hooks/tests/page-identity.test.ts:148:71)
+(fail) [pci-c1] the stamp writes each recorded plan from its tree (criterion 1) > identity keys and a stale borrows a stale plan carried are replaced by the stamped values [25.32ms]
+(pass) [pci-c1] the stamp writes each recorded plan from its tree (criterion 1) > known rows: the pageType column is not the TYPE column, nesting comes from the tree, not the URL, and the emoji and quotes are not the value [8.29ms]
+(pass) [pci-c1] the stamp writes each recorded plan from its tree (criterion 1) > the five plan copies are re-cut from the stamped plans, with the wireframe inputs carrying the README hand edits [4.00ms]
+(pass) [pci-c1] the stamp writes each recorded plan from its tree (criterion 1) > the stamp drops reads from geo entries and keeps them on non-geo entries (geo-reads-leave-ia-plan criterion 1) [24.36ms]
+(pass) [pci-c1] the stamp writes each recorded plan from its tree (criterion 1) > the stamp drops reads from a geo_service entry at the script boundary (geo-reads-leave-ia-plan criterion 1) [24.27ms]
+
+ 6 pass
+ 31 filtered out
+ 2 fail
+ 167 expect() calls
+Ran 8 tests across 1 file. [185.00ms]
+check u1-stamp: 1 /home/ivan/Work/infra/tamdoma/framework/issues/open/geo-reads-leave-ia-plan/geo-reads-leave-ia-plan/implementation/check-u1-stamp-1795622533114-3644958.log
+run df0128a1-b597-425f-bc62-7c8bfc92e86e
+capture u1-check: /home/ivan/Work/infra/tamdoma/framework/issues/open/geo-reads-leave-ia-plan/geo-reads-leave-ia-plan/implementation/capture-u1-check-df0128a1-b597-425f-bc62-7c8bfc92e86e-out.log /home/ivan/Work/infra/tamdoma/framework/issues/open/geo-reads-leave-ia-plan/geo-reads-leave-ia-plan/implementation/capture-u1-check-df0128a1-b597-425f-bc62-7c8bfc92e86e-err.log
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/ia-spine.test.ts:
+(pass) [gsp-c1] check-page-plan validates a geo_service entry against its office and geo_area (geo-service-pages criterion 1) > passes a geo_service entry carrying no reads on its office and service [71.20ms]
+(pass) [gsp-c1] check-page-plan validates a geo_service entry against its office and geo_area (geo-service-pages criterion 1) > passes a geo_service entry on a merged city-service route: its one service is one of the route's two services [65.39ms]
+(pass) [gsp-c1] check-page-plan validates a geo_service entry against its office and geo_area (geo-service-pages criterion 1) > geo-reads-leave-ia-plan criterion 1: a geo_service entry carrying reads is refused as READS_MISMATCH naming the route, reads: [] included, and a non-geo entry with wrong reads is still refused as before [274.86ms]
+(pass) [gsp-c1] check-page-plan validates a geo_service entry against its office and geo_area (geo-service-pages criterion 1) > fails a geo_service entry whose office and area match no planned geo_area entry [68.61ms]
+(pass) [gsp-c1] check-page-plan validates a geo_service entry against its office and geo_area (geo-service-pages criterion 1) > requires a town page to name its own office landing as parent [129.68ms]
+(pass) [gsp-c1] check-page-plan validates a geo_service entry against its office and geo_area (geo-service-pages criterion 1) > fails a route that collides with an existing route: a geo_area route, and another geo_service route [156.81ms]
+(pass) [gsp-c1] check-page-plan validates a geo_service entry against its office and geo_area (geo-service-pages criterion 1) > refuses a duplicate town tree route even when the plan has only one entry [63.53ms]
+
+ 7 pass
+ 188 filtered out
+ 0 fail
+ 37 expect() calls
+Ran 7 tests across 1 file. [949.00ms]
+check u1-check: 0 /home/ivan/Work/infra/tamdoma/framework/issues/open/geo-reads-leave-ia-plan/geo-reads-leave-ia-plan/implementation/check-u1-check-1795622534165-3645110.log
+run d00751a9-2dd9-4906-ae01-2a1714bd092a
+capture u1-planpages: /home/ivan/Work/infra/tamdoma/framework/issues/open/geo-reads-leave-ia-plan/geo-reads-leave-ia-plan/implementation/capture-u1-planpages-d00751a9-2dd9-4906-ae01-2a1714bd092a-out.log /home/ivan/Work/infra/tamdoma/framework/issues/open/geo-reads-leave-ia-plan/geo-reads-leave-ia-plan/implementation/capture-u1-planpages-d00751a9-2dd9-4906-ae01-2a1714bd092a-err.log
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/ia-spine.test.ts:
+(pass) stage 4: IA tree and plan > [ia-c5] geo pages join area and office on facts/local.md, refuse an area with a fact only under another office or with no entry, and stop on an area under two offices (criterion 5) [90.37ms]
+
+ 1 pass
+ 194 filtered out
+ 0 fail
+ 14 expect() calls
+Ran 1 test across 1 file. [200.00ms]
+check u1-planpages: 0 /home/ivan/Work/infra/tamdoma/framework/issues/open/geo-reads-leave-ia-plan/geo-reads-leave-ia-plan/implementation/check-u1-planpages-1795622534469-3645606.log
+run 544a099d-9590-49eb-9048-792af7503082
+capture u1-ia-c5: /home/ivan/Work/infra/tamdoma/framework/issues/open/geo-reads-leave-ia-plan/geo-reads-leave-ia-plan/implementation/capture-u1-ia-c5-544a099d-9590-49eb-9048-792af7503082-out.log /home/ivan/Work/infra/tamdoma/framework/issues/open/geo-reads-leave-ia-plan/geo-reads-leave-ia-plan/implementation/capture-u1-ia-c5-544a099d-9590-49eb-9048-792af7503082-err.log
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/ia-spine.test.ts:
+3107 |       expect(row.facts, row.area).toBeGreaterThan(0);
+3108 |       const entry = plan.routes.find((candidate: PlanEntry) => candidate.page_role === 'geo_area' && candidate.area === row.area);
+3109 |       expect(entry, `${row.area} geo entry`).toBeDefined();
+3110 |       const parent = plan.routes.find((candidate: PlanEntry) => candidate.page_role === 'gbp_landing_page' && candidate.offices?.some((item) => item.office === row.office))!;
+3111 |       expect(routeKey(entry!.route)).toBe(`${routeKey(parent.route)}/${slug(row.area)}`);
+3112 |       expect(entry!.reads, `${row.area} geo entry carries no reads`).toBeUndefined();
+                                                                            ^
+error: Alden geo entry carries no reads
+
+Received: [ "buffalo-new-york-united-states--pest-control" ]
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/geo-reads-leave-ia-plan-u1/.claude/hooks/tests/ia-spine.test.ts:3112:70)
+(fail) stage 4: IA tree and plan > [ia-c5] Buffalo: all 25 geo areas get a page in file order under their office landing page, and no geo entry carries reads (criterion 5) [49.77ms]
+
+ 0 pass
+ 194 filtered out
+ 1 fail
+ 11 expect() calls
+Ran 1 test across 1 file. [162.00ms]
+check u1-ia-c5: 1 /home/ivan/Work/infra/tamdoma/framework/issues/open/geo-reads-leave-ia-plan/geo-reads-leave-ia-plan/implementation/check-u1-ia-c5-1795622534746-3645744.log
+run a3d2e26f-abef-43bf-ab16-cb1142cfef4f
+capture u1-c13a: /home/ivan/Work/infra/tamdoma/framework/issues/open/geo-reads-leave-ia-plan/geo-reads-leave-ia-plan/implementation/capture-u1-c13a-a3d2e26f-abef-43bf-ab16-cb1142cfef4f-out.log /home/ivan/Work/infra/tamdoma/framework/issues/open/geo-reads-leave-ia-plan/geo-reads-leave-ia-plan/implementation/capture-u1-c13a-a3d2e26f-abef-43bf-ab16-cb1142cfef4f-err.log
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/ia-spine.test.ts:
+3261 |     for (const entry of plan.routes) {
+3262 |       for (const key of ['serp', 'service', 'read', 'page', 'geo_areas']) expect(Object.keys(entry), `${entry.route} has no ${key}`).not.toContain(key);
+3263 |       for (const service of entry.services ?? []) expect(serviceNames.has(service), `${entry.route}: ${service}`).toBe(true);
+3264 |       for (const page of entry.pages ?? []) expect(pageKeys.has(page), `${entry.route}: ${page}`).toBe(true);
+3265 |       if ((entry.services ?? []).length === 2) expect(entry.pages!.length, `${entry.route} merged`).toBeGreaterThanOrEqual(2);
+3266 |       if (entry.page_role === 'geo_area') expect(entry.reads, `${entry.route} geo entry carries no reads`).toBeUndefined();
+                                                                                                                  ^
+error: /locations/buffalo-ny/alden geo entry carries no reads
+
+Received: [ "buffalo-new-york-united-states--pest-control" ]
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/geo-reads-leave-ia-plan-u1/.claude/hooks/tests/ia-spine.test.ts:3266:108)
+(fail) stage 4: IA tree and plan > [ia-c13a] Buffalo plan and marks keep their keys: plural lists, no reads on geo entries, known services and page keys, marks cover every current read position once, and nested unknown keys are refused naming IA (criterion 13a) [8.05ms]
+
+ 0 pass
+ 194 filtered out
+ 1 fail
+ 23 expect() calls
+Ran 1 test across 1 file. [119.00ms]
+check u1-c13a: 1 /home/ivan/Work/infra/tamdoma/framework/issues/open/geo-reads-leave-ia-plan/geo-reads-leave-ia-plan/implementation/check-u1-c13a-1795622534966-3645856.log
+run f82c6090-bc2b-440d-bd07-1ab8337060d1
+capture u1-ipd1b: /home/ivan/Work/infra/tamdoma/framework/issues/open/geo-reads-leave-ia-plan/geo-reads-leave-ia-plan/implementation/capture-u1-ipd1b-f82c6090-bc2b-440d-bd07-1ab8337060d1-out.log /home/ivan/Work/infra/tamdoma/framework/issues/open/geo-reads-leave-ia-plan/geo-reads-leave-ia-plan/implementation/capture-u1-ipd1b-f82c6090-bc2b-440d-bd07-1ab8337060d1-err.log
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/ia-spine.test.ts:
+3499 |     const selection = selectionOf(planPages(inputs), 'buffalo');
+3500 |     const plan = readYaml<PagePlan>(path.join(iaRun('buffalo'), 'page-plan.yaml'));
+3501 |     const geo = plan.routes.filter((entry: PlanEntry) => entry.page_role === 'geo_area');
+3502 |     expect(selection.geo_pages.length, 'Buffalo selects geo pages').toBeGreaterThan(0);
+3503 |     expect(geo.map((entry: PlanEntry) => `${entry.office}|${entry.area}`)).toEqual(selection.geo_pages.map((row: GeoPage) => `${row.office}|${row.area}`));
+3504 |     for (const entry of geo) expect(entry.reads, `${entry.route} geo entry carries no reads`).toBeUndefined();
+                                                                                                     ^
+error: /locations/buffalo-ny/alden geo entry carries no reads
+
+Received: [ "buffalo-new-york-united-states--pest-control" ]
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/geo-reads-leave-ia-plan-u1/.claude/hooks/tests/ia-spine.test.ts:3504:95)
+(fail) stage 4: IA tree and plan > [ipd-c1b] the re-recorded Buffalo run keeps its geo page entries, title suggestions and areas-with-no-fact list (ia-page-detail-drop criterion 1b) [47.43ms]
+
+ 0 pass
+ 194 filtered out
+ 1 fail
+ 5 expect() calls
+Ran 1 test across 1 file. [158.00ms]
+check u1-ipd1b: 1 /home/ivan/Work/infra/tamdoma/framework/issues/open/geo-reads-leave-ia-plan/geo-reads-leave-ia-plan/implementation/check-u1-ipd1b-1795622535220-3645951.log
+run b78cf7a8-83ae-4e03-93fa-15807cd7942f
+capture u1-gso: /home/ivan/Work/infra/tamdoma/framework/issues/open/geo-reads-leave-ia-plan/geo-reads-leave-ia-plan/implementation/capture-u1-gso-b78cf7a8-83ae-4e03-93fa-15807cd7942f-out.log /home/ivan/Work/infra/tamdoma/framework/issues/open/geo-reads-leave-ia-plan/geo-reads-leave-ia-plan/implementation/capture-u1-gso-b78cf7a8-83ae-4e03-93fa-15807cd7942f-err.log
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/ia-spine.test.ts:
+(pass) [gso] geo-pages-own-stem: geo pages resolve to their own stems (criteria 1-5) > [gso-c1] on the committed Buffalo page plan every geo_area page takes stem service-area with facts_only no_read evidence, and no page carries borrowed_from [62.70ms]
+(pass) [gso] geo-pages-own-stem: geo pages resolve to their own stems (criteria 1-5) > [gso-c2] a geo_service entry takes stem service-area-combo with the same facts-only evidence and is in no unit [50.03ms]
+(pass) [gso] geo-pages-own-stem: geo pages resolve to their own stems (criteria 1-5) > [gso-c3] the page plan reader refuses an entry carrying a borrows key as an unknown key [62.13ms]
+(pass) [gso] geo-pages-own-stem: geo pages resolve to their own stems (criteria 1-5) > [gso-c3] stamp-page-plan writes no borrows key, and a geo_service entry naming a service its office has no city_service page for is refused naming it [71.05ms]
+(pass) [gso] geo-pages-own-stem: geo pages resolve to their own stems (criteria 1-5) > [gso-c3] a geo_service row cannot stand in for its office city_service row [68.59ms]
+(pass) [gso] geo-pages-own-stem: geo pages resolve to their own stems (criteria 1-5) > [gso-c4] the plan-units-before folders keep only the national and ecommerce rows [0.11ms]
+(pass) [gso] geo-pages-own-stem: geo pages resolve to their own stems (criteria 1-5) > [gso-c5] every geo page brief of the re-recorded Buffalo set sits in a sidecar whose base stem is service-area [173.27ms]
+
+ 7 pass
+ 188 filtered out
+ 0 fail
+ 291 expect() calls
+Ran 7 tests across 1 file. [605.00ms]
+check u1-gso: 0 /home/ivan/Work/infra/tamdoma/framework/issues/open/geo-reads-leave-ia-plan/geo-reads-leave-ia-plan/implementation/check-u1-gso-1795622535921-3646072.log

@@ -1,0 +1,277 @@
+diff --git i/.claude/skills/admin-add-business-records/scripts/build-gbp-profiles.ts w/.claude/skills/admin-add-business-records/scripts/build-gbp-profiles.ts
+index 675daa13eb..98e93012fb 100644
+--- i/.claude/skills/admin-add-business-records/scripts/build-gbp-profiles.ts
++++ w/.claude/skills/admin-add-business-records/scripts/build-gbp-profiles.ts
+@@ -17,6 +17,7 @@ import {
+   loadYaml,
+   readLocationLists,
+   type GbpOffice,
++  type LocationLists,
+   type GbpProfiles,
+   type Yaml,
+   type YamlRecord
+@@ -31,15 +32,18 @@ type Listing = {
+   category: string;
+   additional_categories: string[] | null;
+   address: string | null;
++  latitude: number | null;
++  longitude: number | null;
+   identifiers: Identifiers;
+   raw: Identifiers;
+ };
+ type Confirmation = { place_id: string; read_place: string | null };
+-type Built = { office: GbpOffice; listing: Listing; stops: string[]; settled: string };
++export type Built = { office: GbpOffice; listing: Listing; stops: string[]; settled: string };
++export type CheckedBuild = { built: Built[]; stops: string[] };
+ 
+ const IDENTIFIERS = ['phone', 'website', 'address'] as const;
+ 
+-class BuildError extends Error {
++export class BuildError extends Error {
+   constructor(readonly code: 'INPUT_INVALID' | 'LISTING_NOT_FOUND', readonly detail: string) {
+     super(`${code}: ${detail}`);
+   }
+@@ -75,6 +79,12 @@ function nullableField(record: YamlRecord, name: string, where: string): string
+   return value;
+ }
+ 
++function nullableNumber(record: YamlRecord, name: string, where: string): number | null {
++  const value = record[name] ?? null;
++  if (value !== null && typeof value !== 'number') throw new BuildError('INPUT_INVALID', `${where}.${name} must be a number or null`);
++  return value;
++}
++
+ function parseOffices(value: Yaml, officesFile: string): OfficeInput[] {
+   if (!isRecord(value) || !Array.isArray(value.offices)) throw new BuildError('INPUT_INVALID', `${officesFile}: offices must be a list`);
+   return value.offices.map((row: Yaml, index: number): OfficeInput => {
+@@ -134,6 +144,8 @@ function parseListing(office: OfficeInput): Listing {
+     category: field(first, 'category', where),
+     additional_categories: categories,
+     address: nullableField(first, 'address', where),
++    latitude: nullableNumber(first, 'latitude', where),
++    longitude: nullableNumber(first, 'longitude', where),
+     identifiers: normalize(raw),
+     raw
+   };
+@@ -188,6 +200,16 @@ export function buildGbpProfiles(officesFile: string, confirmFile: string | null
+   return offices.map((_: OfficeInput, index: number) => buildOffice(index, offices, listings, confirmations));
+ }
+ 
++// The build plus the shared office check: build-gbp-profiles.ts and build-office-coordinates.ts print only when stops is empty.
++export function buildCheckedProfiles(officesFile: string, confirmFile: string | null, lists: LocationLists): CheckedBuild {
++  const built = buildGbpProfiles(officesFile, confirmFile);
++  const stops = built
++    .filter((entry: Built) => entry.stops.length > 0)
++    .map((entry: Built) => `CONFIRMATION_REQUIRED: ${entry.office.name}: confirm place_id ${entry.listing.place_id}: ${entry.stops.join('; ')}`);
++  checkGbpProfiles({ offices: built.map((entry: Built) => entry.office) }, lists);
++  return { built, stops };
++}
++
+ const summary = ({ office, listing, settled }: Built): string =>
+   `build-gbp-profiles: ${office.name}: listing "${listing.title}" place_id ${office.place_id}; primary_category "${office.primary_category}"; `
+   + `secondary_categories [${office.secondary_categories.map((name: string) => `"${name}"`).join(', ')}]; office_type ${office.office_type}; `
+@@ -218,13 +240,10 @@ if (import.meta.main) {
+   const { offices, 'serp-list': serpList, 'ads-list': adsList, confirm } = cliArgs();
+   if (offices === undefined || serpList === undefined || adsList === undefined) usage('missing argument');
+   try {
+-    const built = buildGbpProfiles(resolveRepoPathField(offices), confirm === undefined ? null : resolveRepoPathField(confirm));
+-    const stops = built
+-      .filter((entry: Built) => entry.stops.length > 0)
+-      .map((entry: Built) => `build-gbp-profiles: CONFIRMATION_REQUIRED: ${entry.office.name}: confirm place_id ${entry.listing.place_id}: ${entry.stops.join('; ')}`);
+-    if (stops.length > 0) console.error(stops.join('\n'));
++    const lists = readLocationLists(resolveRepoPathField(serpList), resolveRepoPathField(adsList));
++    const { built, stops } = buildCheckedProfiles(resolveRepoPathField(offices), confirm === undefined ? null : resolveRepoPathField(confirm), lists);
++    if (stops.length > 0) console.error(stops.map((line: string) => `build-gbp-profiles: ${line}`).join('\n'));
+     const profiles: GbpProfiles = { offices: built.map((entry: Built) => entry.office) };
+-    checkGbpProfiles(profiles, readLocationLists(resolveRepoPathField(serpList), resolveRepoPathField(adsList)));
+     console.error(built.map(summary).join('\n'));
+     if (stops.length > 0) process.exit(1);
+     process.stdout.write(dump(profiles));
+diff --git i/.claude/skills/admin-add-business-records/scripts/build-office-coordinates.ts w/.claude/skills/admin-add-business-records/scripts/build-office-coordinates.ts
+new file mode 100644
+index 0000000000..1d6d601573
+--- /dev/null
++++ w/.claude/skills/admin-add-business-records/scripts/build-office-coordinates.ts
+@@ -0,0 +1,59 @@
++// Builds facts/office-coordinates.yaml from the same saved business-info answers and confirmation as
++// build-gbp-profiles.ts, one row per office in its order.
++//
++// Usage: bun build-office-coordinates.ts --offices <offices.yaml> --serp-list <file> --ads-list <file> [--confirm <confirmation.yaml>]
++// Exit 0 printing the record YAML on stdout: listing coordinates for a plb office, null for a sab office or a
++// listing without them. Writes no file.
++// Exit 1 with nothing on stdout when the profiles build stops on any office. Exit 2 on bad usage.
++import { parseArgs } from 'util';
++import { dump } from 'js-yaml';
++import { resolveRepoPathField } from '../../_shared/libraries/repo-paths';
++import { BusinessFactsError, readLocationLists, type OfficeCoordinates } from './business-facts';
++import { BuildError, buildCheckedProfiles, type Built } from './build-gbp-profiles';
++
++const coordinatesRow = ({ office, listing }: Built): OfficeCoordinates['offices'][number] => ({
++  name: office.name,
++  coordinates: office.office_type === 'sab' || listing.latitude === null || listing.longitude === null
++    ? null
++    : { latitude: listing.latitude, longitude: listing.longitude }
++});
++
++function usage(message: string): never {
++  console.error(`build-office-coordinates: usage: ${message}; expected --offices <offices.yaml> --serp-list <file> --ads-list <file> [--confirm <confirmation.yaml>]`);
++  process.exit(2);
++}
++
++const OPTIONS = {
++  offices: { type: 'string' },
++  'serp-list': { type: 'string' },
++  'ads-list': { type: 'string' },
++  confirm: { type: 'string' }
++} as const;
++
++function cliArgs(): ReturnType<typeof parseArgs<{ options: typeof OPTIONS; strict: true }>>['values'] {
++  try {
++    return parseArgs({ options: OPTIONS, strict: true }).values;
++  } catch (error) {
++    if (!(error instanceof TypeError)) throw error;
++    return usage(error.message);
++  }
++}
++
++if (import.meta.main) {
++  const { offices, 'serp-list': serpList, 'ads-list': adsList, confirm } = cliArgs();
++  if (offices === undefined || serpList === undefined || adsList === undefined) usage('missing argument');
++  try {
++    const lists = readLocationLists(resolveRepoPathField(serpList), resolveRepoPathField(adsList));
++    const { built, stops } = buildCheckedProfiles(resolveRepoPathField(offices), confirm === undefined ? null : resolveRepoPathField(confirm), lists);
++    if (stops.length > 0) {
++      console.error(stops.map((line: string) => `build-office-coordinates: ${line}`).join('\n'));
++      process.exit(1);
++    }
++    const record: OfficeCoordinates = { offices: built.map(coordinatesRow) };
++    process.stdout.write(dump(record));
++  } catch (error) {
++    if (!(error instanceof BusinessFactsError || error instanceof BuildError)) throw error;
++    console.error(`build-office-coordinates: ${error.message}`);
++    process.exit(1);
++  }
++}
+diff --git i/.claude/skills/admin-add-business-records/scripts/business-facts.ts w/.claude/skills/admin-add-business-records/scripts/business-facts.ts
+index 8898362426..3dbe52a81d 100644
+--- i/.claude/skills/admin-add-business-records/scripts/business-facts.ts
++++ w/.claude/skills/admin-add-business-records/scripts/business-facts.ts
+@@ -52,6 +52,11 @@ export const GBP_FILE = 'facts/gbp-profiles.yaml';
+ export const SERVICES_FILE = 'facts/services.yaml';
+ export const MARKET_FILE = 'facts/market.yaml';
+ export const TRUST_FILE = 'facts/trust.yaml';
++export const COORDINATES_FILE = 'facts/office-coordinates.yaml';
++export const COORDINATES_REBUILD = 'rebuild it with admin-add-business-records/scripts/build-office-coordinates.ts';
++
++export type Coordinates = { latitude: number; longitude: number };
++export type OfficeCoordinates = { offices: { name: string; coordinates: Coordinates | null }[] };
+ 
+ const OFFICE_TYPES = ['plb', 'sab'] as const;
+ const BUSINESS_MODELS = ['B2B', 'B2C', 'B2B2C', 'D2C'] as const;
+@@ -229,6 +234,42 @@ function parseMarketRegions(value: Yaml): (string | MarketRegion)[] {
+   });
+ }
+ 
++function coordinate(value: Yaml, where: string, limit: number): number {
++  if (typeof value !== 'number' || !Number.isFinite(value) || Math.abs(value) > limit) {
++    throw invalid(COORDINATES_FILE, where, `must be a finite number from -${limit} to ${limit}`);
++  }
++  return value;
++}
++
++function parseCoordinatesRow(row: YamlRecord, office: GbpOffice): OfficeCoordinates['offices'][number] {
++  refuseUnknownKeys(row, ['name', 'coordinates'], COORDINATES_FILE, `${office.name}.`);
++  const value = row.coordinates;
++  if (value === null) return { name: office.name, coordinates: null };
++  if (office.office_type === 'sab') throw invalid(COORDINATES_FILE, `${office.name}.coordinates`, 'must be null on a sab office');
++  if (!isRecord(value)) throw invalid(COORDINATES_FILE, `${office.name}.coordinates`, 'must be {latitude, longitude} or null');
++  refuseUnknownKeys(value, ['latitude', 'longitude'], COORDINATES_FILE, `${office.name}.coordinates.`);
++  return {
++    name: office.name,
++    coordinates: {
++      latitude: coordinate(value.latitude, `${office.name}.coordinates.latitude`, 90),
++      longitude: coordinate(value.longitude, `${office.name}.coordinates.longitude`, 180)
++    }
++  };
++}
++
++// Reads the record against gbp-profiles.yaml: the same office names in the same order, sab rows null.
++export function parseOfficeCoordinates(value: Yaml, profiles: GbpProfiles): OfficeCoordinates {
++  if (!isRecord(value) || !Array.isArray(value.offices) || !value.offices.every(isRecord)) throw invalid(COORDINATES_FILE, 'offices', 'must be a list of mappings');
++  refuseUnknownKeys(value, ['offices'], COORDINATES_FILE);
++  const rows = value.offices as YamlRecord[];
++  const names = rows.map((row: YamlRecord) => String(row.name));
++  const expected = profiles.offices.map((office: GbpOffice) => office.name);
++  if (names.join('\n') !== expected.join('\n')) {
++    throw invalid(COORDINATES_FILE, 'offices', `names [${names.join(', ')}] must be the ${GBP_FILE} offices [${expected.join(', ')}] in order; ${COORDINATES_REBUILD}`);
++  }
++  return { offices: rows.map((row: YamlRecord, index: number) => parseCoordinatesRow(row, profiles.offices[index]!)) };
++}
++
+ // The one office check both check-business-facts.ts and build-gbp-profiles.ts run.
+ export function checkGbpProfiles(value: Yaml, lists: LocationLists): GbpProfiles {
+   const profiles = parseGbpProfiles(value);
+diff --git i/.claude/skills/admin-add-business-records/scripts/check-business-facts.ts w/.claude/skills/admin-add-business-records/scripts/check-business-facts.ts
+index cc709b4c9d..c3754e0abc 100644
+--- i/.claude/skills/admin-add-business-records/scripts/check-business-facts.ts
++++ w/.claude/skills/admin-add-business-records/scripts/check-business-facts.ts
+@@ -9,6 +9,8 @@ import { parseArgs } from 'util';
+ import { resolveRepoPathField } from '../../_shared/libraries/repo-paths';
+ import {
+   BusinessFactsError,
++  COORDINATES_FILE,
++  COORDINATES_REBUILD,
+   GBP_FILE,
+   MARKET_FILE,
+   SERVICES_FILE,
+@@ -17,9 +19,11 @@ import {
+   checkMarketFacts,
+   factsFileExists,
+   parseGbpProfiles,
++  parseOfficeCoordinates,
+   parseServicesFacts,
+   parseTrustFacts,
+   readFactsYaml,
++  readGbpProfiles,
+   readLocationLists,
+   type LocationLists
+ } from './business-facts';
+@@ -29,21 +33,29 @@ type Scope = (typeof SCOPES)[number];
+ 
+ const isScope = (value: string | undefined): value is Scope => (SCOPES as readonly (string | undefined)[]).includes(value);
+ 
+-const CHECKS: { file: string; run: (businessDir: string, lists: LocationLists) => void }[] = [
+-  { file: GBP_FILE, run: (dir: string, lists: LocationLists) => void checkGbpProfiles(readFactsYaml(dir, GBP_FILE), lists) },
+-  { file: SERVICES_FILE, run: (dir: string) => void parseServicesFacts(readFactsYaml(dir, SERVICES_FILE)) },
+-  { file: MARKET_FILE, run: (dir: string, lists: LocationLists) => void checkMarketFacts(readFactsYaml(dir, MARKET_FILE), lists, officeNames(dir)) },
+-  { file: TRUST_FILE, run: (dir: string) => void parseTrustFacts(readFactsYaml(dir, TRUST_FILE)) }
++// localMissing is the MISSING_BUSINESS_DATA detail when --scope local finds no file; null means optional.
++const CHECKS: { file: string; localMissing: string | null; run: (businessDir: string, lists: LocationLists) => void }[] = [
++  { file: GBP_FILE, localMissing: GBP_FILE, run: (dir: string, lists: LocationLists) => void checkGbpProfiles(readFactsYaml(dir, GBP_FILE), lists) },
++  { file: SERVICES_FILE, localMissing: null, run: (dir: string) => void parseServicesFacts(readFactsYaml(dir, SERVICES_FILE)) },
++  { file: MARKET_FILE, localMissing: null, run: (dir: string, lists: LocationLists) => void checkMarketFacts(readFactsYaml(dir, MARKET_FILE), lists, officeNames(dir)) },
++  { file: TRUST_FILE, localMissing: null, run: (dir: string) => void parseTrustFacts(readFactsYaml(dir, TRUST_FILE)) },
++  {
++    file: COORDINATES_FILE,
++    localMissing: `${COORDINATES_FILE}: ${COORDINATES_REBUILD}`,
++    run: (dir: string) => void parseOfficeCoordinates(readFactsYaml(dir, COORDINATES_FILE), readGbpProfiles(dir))
++  }
+ ];
+ 
+ const officeNames = (businessDir: string): string[] =>
+   factsFileExists(businessDir, GBP_FILE) ? parseGbpProfiles(readFactsYaml(businessDir, GBP_FILE)).offices.map((office) => office.name) : [];
+ 
+ export function checkBusinessFacts(businessDir: string, scope: Scope, lists: LocationLists): string[] {
+-  if (scope === 'local' && !factsFileExists(businessDir, GBP_FILE)) throw new BusinessFactsError('MISSING_BUSINESS_DATA', GBP_FILE);
+-  const present = CHECKS.filter((check) => factsFileExists(businessDir, check.file));
+-  for (const check of present) check.run(businessDir, lists);
+-  return present.map((check) => `checked ${check.file}`);
++  const due = CHECKS.filter((check) => factsFileExists(businessDir, check.file) || (scope === 'local' && check.localMissing !== null));
++  for (const check of due) {
++    if (!factsFileExists(businessDir, check.file)) throw new BusinessFactsError('MISSING_BUSINESS_DATA', check.localMissing!);
++    check.run(businessDir, lists);
++  }
++  return due.map((check) => `checked ${check.file}`);
+ }
+ 
+ function usage(message: string): never {

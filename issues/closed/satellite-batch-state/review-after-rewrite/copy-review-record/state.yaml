@@ -1,0 +1,38 @@
+slug: copy-review-record
+phase: merged
+created: 2026-11-24
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#868"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak398710d908212f296741f8a89ebdf1
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3kr
+  B:
+    session: infra
+    address: t3mk
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-25T00:59:38.308Z
+frozen:
+  .claude/hooks/tests/check-review-edit-selection.test.ts: 240afca77f14e8224f642f7cc7265c1d5d7dfb25
+  .claude/hooks/tests/review-copy-edit.test.ts: e2c07aa9f3ed85c7564ad2a021420f1ceea7edc8
+frozen_cited: []

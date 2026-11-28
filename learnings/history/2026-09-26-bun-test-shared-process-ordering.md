@@ -25,3 +25,7 @@ only in one ordering, reproduce it against the base before attributing it to
 the change, and treat `bun run hooks:selftest` (`--isolate`) as the
 authoritative signal — the per-file subprocess isolation is exactly what
 makes the suite immune to module-scope state leaks.
+
+## Case 2026-11-25 (contact-forms-take-a-message, plan.synthesis)
+
+One `bun test` over `dev-render-satellite/test/`, `page-records-e2e.test.ts`, `appended-page-records-e2e.test.ts` and `site-design.test.ts` failed 14 tests in a few milliseconds each with `ENOENT: process.cwd failed ... uv_cwd` (a temp root removed under the shared process). The same file set under `bun test --isolate` passed 395 of 395. Logs: `issues/open/contact-forms-take-a-message/contact-forms-take-a-message/implementation/check-plan-draft-consumers-*.log` (first run red, second green).

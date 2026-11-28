@@ -22,9 +22,9 @@ proofs:
     command: bun test ./.claude/hooks/tests/ia-spine.test.ts
     identity: door seat A on this host, no credential
     target: framework working tree
-    version: framework 2847ab445, bun 1.4.4
-    date: '2026-11-19'
-    result: 137 pass, 0 fail
+    version: framework 9948b97f87, bun 1.4.5
+    date: '2026-11-24'
+    result: 182 pass, 0 fail
     cleanup: none needed, test writes only temp dirs
     limits: current code only
     record: issues/chart/place-pages/forks/charting-proofs.md
@@ -32,9 +32,19 @@ proofs:
     command: bun test ./.claude/hooks/tests/area-facts-allocation.test.ts ./.claude/hooks/tests/section-field-roles.test.ts ./.claude/hooks/tests/client-voice-spine.test.ts
     identity: door seat A on this host, no credential
     target: framework working tree
-    version: framework 2847ab445, bun 1.4.4
-    date: '2026-11-19'
-    result: 204 pass, 0 fail
+    version: framework 9948b97f87, bun 1.4.5
+    date: '2026-11-24'
+    result: 207 pass, 0 fail (12, 4 and 191, each file run alone)
     cleanup: none needed
-    limits: current allocator; the client-voice-spine replay compares recorded specs
+    limits: current allocator; the client-voice-spine replay compares recorded specs; run in one process with ia-spine.test.ts, ia-spine fails twice on a temp schema root client-voice-spine leaves behind (pre-existing, recorded only)
     record: issues/chart/place-pages/forks/charting-proofs.md
+  - operation: paid claude -p launch through session-trace runSession at capture-local.ts's pins (parent claude-sonnet-5-5 high with --dangerously-skip-permissions, children write-research-voc and write-review-copy claude-opus-5-5 medium, write-content claude-sonnet-5-5 high)
+    command: akrogon run-check --name wfs-capture-website-happy --holder issues/chart/writer-follows-spec/direct -- bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case happy (same capture-shared runSession and phase-capture PARENT as capture-local.ts); child opus medium launch in akrogon run-check --name n5-capture-launch (local-page-plan)
+    identity: the operator's Claude Code login on this host (claude 2.1.331), no value read
+    target: throwaway detached worktree at framework 11baee480a
+    version: framework 11baee480a, akrogon release b39da300
+    date: '2026-11-24'
+    result: exit 0; prep, write-1 and verify sessions ran at their pins, 393 s, 2.10 USD; opus medium launch exit 0, 0.18 USD
+    cleanup: driver absence check clean (case dir, evidence root, 0 trust entries); worktree removed
+    limits: capture-website.ts, not capture-local.ts; it proves the host launches the shared runSession at these pins with this identity and that the shared cleanup runs, not capture-local's research and review stages, the rebuilt inputs, their cost or wall time
+    record: issues/chart/writer-follows-spec/forks/writer-spec-lock-findings.md, issues/chart/local-page-plan/forks/recordings-and-split.md

@@ -1,0 +1,4 @@
+# Final shape check, slot C
+
+1. **C2 still races on plan creation.** Two forks can both `Glob` before either writes, select the same free name, and contend for the same plan. A read-only Bun interleaving on 2026-11-27 selected `2026-11-27T17-00-00Z-plan-v2-new-faq.md` twice. The numeric suffix only handles a file visible during `Glob`. Use a unique per-invocation ID or a create-only operation that refuses collisions, for both original plans and edits under C4.
+2. **Q2 needs an explicit audit route in the merged example.** Both `test-audit-deliverable` phases in `.claude/skills/admin-design-mini-blueprint/kit/quickref.md` **Phase Plan** omit `route`. The live audit skill declares `routes.default`, and `.claude/workflow/orchestrator/mini-blueprint-plan.md` **Route Resolution** says a phase targeting a routed skill is refused without a route. Add `route: default` to the audit phases carried into the example. Checked 2026-11-27 at `0c64f00456`.

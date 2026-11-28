@@ -1,0 +1,49 @@
+slug: section-reader-walk-port
+phase: merged
+created: 2026-11-22
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#826"
+  - "Tamdoma/tamdoma-framework#806"
+  - "Tamdoma/tamdoma-framework#821"
+  - "Tamdoma/tamdoma-framework#823"
+  - "Tamdoma/tamdoma-framework#817"
+  - "Tamdoma/tamdoma-framework#834"
+  - "Tamdoma/tamdoma-framework#807"
+  - "Tamdoma/tamdoma-framework#835"
+  - "Tamdoma/tamdoma-framework#837"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akc729399171e7286355b6bbee0f2c8c
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3d3
+  B:
+    session: infra
+    address: t3d5
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-24T11:28:34.365Z
+frozen:
+  .claude/skills/dev-build-astro/test/section-reader.test.ts: 8eedf7dcc43d6c8eb039bacbb9d37f0e7ca6c21b
+  .claude/skills/dev-build-astro/test/section-reader/buffalo-agent-shaped.json: ca6cd74bc4177c275320b18df2a50003a33afcd7
+  .claude/skills/dev-build-astro/test/section-reader/buffalo-kenmore-services-grid.json: 8a76a8ac7709998b8cb6a163d2f162f1cebc126c
+  .claude/skills/dev-build-astro/test/section-reader/canonical-buffalo-section-content.ts: 1c33196a38237e1a2d232bad8f3fd67137b7a740
+  package.json: 4ba73ea3fab99d687981f1e6444cd0370d47b439
+frozen_cited: []

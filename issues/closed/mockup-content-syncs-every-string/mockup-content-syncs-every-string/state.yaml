@@ -1,0 +1,50 @@
+slug: mockup-content-syncs-every-string
+phase: merged
+created: 2026-11-24
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#708"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak455268086fcbb540539cdbd82fdeeb
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3gd
+  B:
+    session: infra
+    address: t3gn
+prompted:
+  B:
+    turn: 5
+    address: t3gn
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-24T19:50:18.913Z
+broadcast:
+  kind: issue
+  name: mockup-content-syncs-every-string
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/mockup-content-syncs-every-string
+  pushed: 83337098519237724d2114872a1cd7d8821bd3ed
+  sources:
+    - "Tamdoma/tamdoma-framework#708"
+frozen:
+  .claude/hooks/tests/fixtures/client-voice-spine/website/inputs/refine/annotations.json: c574a7980aa7460ad02ca52b45795825a53d8bcf
+  .claude/hooks/tests/website-writer-voice.test.ts: 95bd181518ff08466cefdf3778417eba7c813442
+  .claude/skills/design-create-mockup/test/refine-fixtures/two-round-baseline/deliverable/_applied-annotations.json: 428581fb19b2ffb2f75e23e94c99b5c69cf48c3c
+  integrations/tests/lens-closure-proof.test.ts: 7f141c02a502ab049bbdcbe10744f6ff99dd59c3
+frozen_cited: []

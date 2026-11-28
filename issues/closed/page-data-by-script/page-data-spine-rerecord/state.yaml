@@ -1,0 +1,60 @@
+slug: page-data-spine-rerecord
+phase: merged
+created: 2026-11-22
+repo: framework
+blocked-by:
+  - section-reader-walk-port
+  - custom-and-status-page-data
+sources:
+  - "Tamdoma/tamdoma-framework#826"
+  - "Tamdoma/tamdoma-framework#806"
+  - "Tamdoma/tamdoma-framework#821"
+  - "Tamdoma/tamdoma-framework#823"
+  - "Tamdoma/tamdoma-framework#817"
+  - "Tamdoma/tamdoma-framework#834"
+  - "Tamdoma/tamdoma-framework#807"
+  - "Tamdoma/tamdoma-framework#835"
+  - "Tamdoma/tamdoma-framework#837"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: ak2d475b794b6be0df5d300d1fe50ef6
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3hf
+  B:
+    session: infra
+    address: t3hj
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-24T22:32:28.262Z
+frozen:
+  .claude/hooks/tests/family-resolver.test.ts: 809625bd254936215f1974bf62e23e66aa8bbec3
+  .claude/hooks/tests/fixtures/composition-spine/happy/content/form-error.md: 7c874b7d90f192b2d3b980d8ecdf901b31ab3f1f
+  .claude/hooks/tests/fixtures/composition-spine/happy/content/thank-you.md: d34c2417c00f68b713f7ebc3811a81aacb50fafb
+  .claude/hooks/tests/fixtures/composition-spine/happy/writer-manifest.yaml: 90e589a55e26aea5bfdac66f4d8433ead7fcd43b
+  .claude/hooks/tests/fixtures/composition-spine/negative/status-unit-no-artifact/secondary.txt: e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+  .claude/hooks/tests/fixtures/composition-spine/negative/status-unit-no-artifact/writer-manifest.yaml: 17b7e851e4acf1a267df4f90f27b92d3f04dd5ab
+  .claude/hooks/tests/image-slot-assignment.test.ts: d71d875b476eedaef5ccf49c740cfae2f06253d0
+  .claude/hooks/tests/page-data-guidance.test.ts: 959ff1adb244b6e45339c97a042285ab4ee3e67c
+  .claude/hooks/tests/phase-advance-decisions.test.ts: e68d7ee590ef57cf013fdb84bfb677f3884a1189
+  .claude/hooks/tests/phase-close-commit.test.ts: 5262dcdf4f1bfaa745a03a7fb394f6174675dd7c
+  .claude/hooks/tests/section-shape-membership-gate.test.ts: a7cf781faf89f346414972ae9eb73e7d5ff72792
+  .claude/skills/design-create-compositions/kit/fixtures/composition-rules/shape-membership-role-office-directory.json: aa90ba0d00a8c7aa05e6d00fd69a748681a51ca0
+  .claude/skills/design-create-compositions/kit/fixtures/composition-rules/shape-membership-role-testimonials.json: 1f95684a36b15124919dd2f71aae12822ca7f366
+  .claude/skills/design-create-compositions/kit/fixtures/composition-rules/shape-membership-role-tv-appearances.json: 34ec64264214dd0ef6f852c7cf4c5424b106ecce
+frozen_cited: []

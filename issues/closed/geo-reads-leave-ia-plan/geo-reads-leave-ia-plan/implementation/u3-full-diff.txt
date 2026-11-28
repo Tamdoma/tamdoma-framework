@@ -1,0 +1,726 @@
+diff --git a/.claude/hooks/tests/fixtures/ia-spine/README.md b/.claude/hooks/tests/fixtures/ia-spine/README.md
+index beb182685d..f570ef4b2b 100644
+--- a/.claude/hooks/tests/fixtures/ia-spine/README.md
++++ b/.claude/hooks/tests/fixtures/ia-spine/README.md
+@@ -118,7 +118,7 @@ Exception: `ia/national/` stays as recorded on 2026-11-17. The `arch-create-ia`
+ Inputs:
+ 
+ - The recorded `reads/<case>/run/` from stage 3 and `ia/<case>/run/competitors.yaml` and `page-plan.yaml` from stage 4, plus the stage 1 business folders.
+-- `evidence/<case>/scope.yaml`: the page plan cut by `scripts/cut-scope.ts`. Buffalo keeps every page holding a Buffalo-office read (home, office page, geo pages, service hubs, city service pages) and the read-less pages unread at the Buffalo place, 42 entries. National and e-commerce keep the pages of one read each (`united-states--payroll-services-for-small-business`, `united-states--sencha-green-tea`).
++- `evidence/<case>/scope.yaml`: the page plan cut by `scripts/cut-scope.ts`. Buffalo keeps every page holding a Buffalo-office read (home, office page, service hubs, city service pages), its geo pages (every entry whose `office` is the Buffalo office) and the read-less pages unread at the Buffalo place, 42 entries. National and e-commerce keep the pages of one read each (`united-states--payroll-services-for-small-business`, `united-states--sencha-green-tea`).
+ - `arch-create-wireframe/data/wireframe-defaults.json`.
+ 
+ Recordings in `evidence/<case>/`, one DataForSEO content-parsing batch per case under the wireframe-evidence grant:
+diff --git a/.claude/hooks/tests/fixtures/ia-spine/evidence/buffalo/scope.yaml b/.claude/hooks/tests/fixtures/ia-spine/evidence/buffalo/scope.yaml
+index be96debef7..94f8036c7e 100644
+--- a/.claude/hooks/tests/fixtures/ia-spine/evidence/buffalo/scope.yaml
++++ b/.claude/hooks/tests/fixtures/ia-spine/evidence/buffalo/scope.yaml
+@@ -31,8 +31,6 @@ routes:
+     keyword: pest control alden
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: Alden
+     parent:
+@@ -44,8 +42,6 @@ routes:
+     keyword: pest control amherst
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: Amherst
+     parent:
+@@ -57,8 +53,6 @@ routes:
+     keyword: pest control cheektowaga
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: Cheektowaga
+     parent:
+@@ -70,8 +64,6 @@ routes:
+     keyword: pest control clarence
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: Clarence
+     parent:
+@@ -83,8 +75,6 @@ routes:
+     keyword: pest control depew
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: Depew
+     parent:
+@@ -96,8 +86,6 @@ routes:
+     keyword: pest control east aurora
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: East Aurora
+     parent:
+@@ -109,8 +97,6 @@ routes:
+     keyword: pest control eden
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: Eden
+     parent:
+@@ -122,8 +108,6 @@ routes:
+     keyword: pest control hamburg
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: Hamburg
+     parent:
+@@ -135,8 +119,6 @@ routes:
+     keyword: pest control kaisertown
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: Kaisertown
+     parent:
+@@ -148,8 +130,6 @@ routes:
+     keyword: pest control kenmore
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: Kenmore
+     parent:
+@@ -161,8 +141,6 @@ routes:
+     keyword: pest control lackawanna
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: Lackawanna
+     parent:
+@@ -174,8 +152,6 @@ routes:
+     keyword: pest control lancaster
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: Lancaster
+     parent:
+@@ -187,8 +163,6 @@ routes:
+     keyword: pest control north buffalo
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: North Buffalo
+     parent:
+@@ -200,8 +174,6 @@ routes:
+     keyword: pest control orchard park
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: Orchard Park
+     parent:
+@@ -213,8 +185,6 @@ routes:
+     keyword: pest control west seneca
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: West Seneca
+     parent:
+@@ -226,8 +196,6 @@ routes:
+     keyword: pest control williamsville
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: Williamsville
+     parent:
+diff --git a/.claude/hooks/tests/fixtures/ia-spine/ia/buffalo/run/page-plan.yaml b/.claude/hooks/tests/fixtures/ia-spine/ia/buffalo/run/page-plan.yaml
+index e482fd2e01..28569d256a 100644
+--- a/.claude/hooks/tests/fixtures/ia-spine/ia/buffalo/run/page-plan.yaml
++++ b/.claude/hooks/tests/fixtures/ia-spine/ia/buffalo/run/page-plan.yaml
+@@ -38,8 +38,6 @@ routes:
+     keyword: pest control alden
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: Alden
+     parent:
+@@ -51,8 +49,6 @@ routes:
+     keyword: pest control amherst
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: Amherst
+     parent:
+@@ -64,8 +60,6 @@ routes:
+     keyword: pest control cheektowaga
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: Cheektowaga
+     parent:
+@@ -77,8 +71,6 @@ routes:
+     keyword: pest control clarence
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: Clarence
+     parent:
+@@ -90,8 +82,6 @@ routes:
+     keyword: pest control depew
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: Depew
+     parent:
+@@ -103,8 +93,6 @@ routes:
+     keyword: pest control east aurora
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: East Aurora
+     parent:
+@@ -116,8 +104,6 @@ routes:
+     keyword: pest control eden
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: Eden
+     parent:
+@@ -129,8 +115,6 @@ routes:
+     keyword: pest control hamburg
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: Hamburg
+     parent:
+@@ -142,8 +126,6 @@ routes:
+     keyword: pest control kaisertown
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: Kaisertown
+     parent:
+@@ -155,8 +137,6 @@ routes:
+     keyword: pest control kenmore
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: Kenmore
+     parent:
+@@ -168,8 +148,6 @@ routes:
+     keyword: pest control lackawanna
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: Lackawanna
+     parent:
+@@ -181,8 +159,6 @@ routes:
+     keyword: pest control lancaster
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: Lancaster
+     parent:
+@@ -194,8 +170,6 @@ routes:
+     keyword: pest control north buffalo
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: North Buffalo
+     parent:
+@@ -207,8 +181,6 @@ routes:
+     keyword: pest control orchard park
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: Orchard Park
+     parent:
+@@ -220,8 +192,6 @@ routes:
+     keyword: pest control west seneca
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: West Seneca
+     parent:
+@@ -233,8 +203,6 @@ routes:
+     keyword: pest control williamsville
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: Williamsville
+     parent:
+@@ -261,8 +229,6 @@ routes:
+     keyword: pest control grand island
+     tree_parent: /locations/niagara-falls-ny
+     page_role: geo_area
+-    reads:
+-      - niagara-falls-new-york-united-states--pest-control
+     office: niagara-falls-ny
+     area: Grand Island
+     parent:
+@@ -274,8 +240,6 @@ routes:
+     keyword: pest control lewiston
+     tree_parent: /locations/niagara-falls-ny
+     page_role: geo_area
+-    reads:
+-      - niagara-falls-new-york-united-states--pest-control
+     office: niagara-falls-ny
+     area: Lewiston
+     parent:
+@@ -287,8 +251,6 @@ routes:
+     keyword: pest control tonawanda
+     tree_parent: /locations/niagara-falls-ny
+     page_role: geo_area
+-    reads:
+-      - niagara-falls-new-york-united-states--pest-control
+     office: niagara-falls-ny
+     area: Tonawanda
+     parent:
+@@ -300,8 +262,6 @@ routes:
+     keyword: pest control youngstown
+     tree_parent: /locations/niagara-falls-ny
+     page_role: geo_area
+-    reads:
+-      - niagara-falls-new-york-united-states--pest-control
+     office: niagara-falls-ny
+     area: Youngstown
+     parent:
+@@ -329,8 +289,6 @@ routes:
+     keyword: pest control east amherst
+     tree_parent: /locations/sanborn-ny
+     page_role: geo_area
+-    reads:
+-      - sanborn-new-york-united-states--pest-control
+     office: sanborn-ny
+     area: East Amherst
+     parent:
+@@ -342,8 +300,6 @@ routes:
+     keyword: pest control gasport
+     tree_parent: /locations/sanborn-ny
+     page_role: geo_area
+-    reads:
+-      - sanborn-new-york-united-states--pest-control
+     office: sanborn-ny
+     area: Gasport
+     parent:
+@@ -355,8 +311,6 @@ routes:
+     keyword: pest control getzville
+     tree_parent: /locations/sanborn-ny
+     page_role: geo_area
+-    reads:
+-      - sanborn-new-york-united-states--pest-control
+     office: sanborn-ny
+     area: Getzville
+     parent:
+@@ -368,8 +322,6 @@ routes:
+     keyword: pest control lockport
+     tree_parent: /locations/sanborn-ny
+     page_role: geo_area
+-    reads:
+-      - sanborn-new-york-united-states--pest-control
+     office: sanborn-ny
+     area: Lockport
+     parent:
+@@ -381,8 +333,6 @@ routes:
+     keyword: pest control wheatfield
+     tree_parent: /locations/sanborn-ny
+     page_role: geo_area
+-    reads:
+-      - sanborn-new-york-united-states--pest-control
+     office: sanborn-ny
+     area: Wheatfield
+     parent:
+diff --git a/.claude/hooks/tests/fixtures/ia-spine/scripts/cut-scope.ts b/.claude/hooks/tests/fixtures/ia-spine/scripts/cut-scope.ts
+index c738f01121..ff6e018f0b 100644
+--- a/.claude/hooks/tests/fixtures/ia-spine/scripts/cut-scope.ts
++++ b/.claude/hooks/tests/fixtures/ia-spine/scripts/cut-scope.ts
+@@ -1,6 +1,7 @@
+ // Cuts the page plan to the pages one wireframe-evidence fixture case parses, in page-plan shape (routes: [...]).
+-// buffalo: every page holding a Buffalo-office read, plus every read-less page whose page key a reads-plan unread
+-// entry at the Buffalo place holds. national, ecommerce: the pages holding one read each.
++// buffalo: every page holding a Buffalo-office read, every entry whose office is the Buffalo office (geo entries
++// carry no reads), plus every read-less page whose page key a reads-plan unread entry at the Buffalo place holds.
++// national, ecommerce: the pages holding one read each.
+ //
+ // Usage: bun cut-scope.ts --case buffalo|national|ecommerce   (writes evidence/<case>/scope.yaml)
+ import * as fs from 'fs';
+@@ -23,11 +24,11 @@ const ONE_READ: Record<Exclude<ScopeCase, 'buffalo'>, string> = {
+   ecommerce: 'united-states--sencha-green-tea'
+ };
+ 
+-export function cutScope(plan: ScopePlan, readsPlan: ReadsPlanFile, readIds: ReadonlySet<string>, unreadPlace: string | null): ScopePlan {
++export function cutScope(plan: ScopePlan, readsPlan: ReadsPlanFile, readIds: ReadonlySet<string>, unreadPlace: string | null, office: string | null): ScopePlan {
+   const unreadPages = new Set(readsPlan.unread.filter((entry) => entry.place === unreadPlace).flatMap((entry) => entry.pages));
+   return {
+     routes: plan.routes.filter((entry: ScopeEntry) =>
+-      entry.reads === undefined ? (entry.pages ?? []).some((page: string) => unreadPages.has(page)) : entry.reads.some((read: string) => readIds.has(read))
++      office !== null && entry.office === office ? true : entry.reads === undefined ? (entry.pages ?? []).some((page: string) => unreadPages.has(page)) : entry.reads.some((read: string) => readIds.has(read))
+     )
+   };
+ }
+@@ -37,9 +38,9 @@ const readYaml = <T>(file: string): T => load(fs.readFileSync(file, 'utf8')) as
+ export function scopeOf(name: ScopeCase): ScopePlan {
+   const plan = readYaml<ScopePlan>(path.join(FIXTURES, 'ia', name, 'run', 'page-plan.yaml'));
+   const readsPlan = readYaml<ReadsPlanFile>(path.join(FIXTURES, 'reads', name, 'run', 'reads-plan.yaml'));
+-  if (name !== 'buffalo') return cutScope(plan, readsPlan, new Set([ONE_READ[name]]), null);
++  if (name !== 'buffalo') return cutScope(plan, readsPlan, new Set([ONE_READ[name]]), null, null);
+   const office = readsPlan.reads.filter((read) => read.office === BUFFALO_OFFICE);
+-  return cutScope(plan, readsPlan, new Set(office.map((read) => read.id)), office[0]!.place);
++  return cutScope(plan, readsPlan, new Set(office.map((read) => read.id)), office[0]!.place, BUFFALO_OFFICE);
+ }
+ 
+ export const scopeFile = (name: ScopeCase): string => path.join(FIXTURES, 'evidence', name, 'scope.yaml');
+diff --git a/.claude/hooks/tests/fixtures/ia-spine/wireframes/buffalo/inputs/scope-first.yaml b/.claude/hooks/tests/fixtures/ia-spine/wireframes/buffalo/inputs/scope-first.yaml
+index 05a130fe34..993326e748 100644
+--- a/.claude/hooks/tests/fixtures/ia-spine/wireframes/buffalo/inputs/scope-first.yaml
++++ b/.claude/hooks/tests/fixtures/ia-spine/wireframes/buffalo/inputs/scope-first.yaml
+@@ -33,8 +33,6 @@ routes:
+     keyword: pest control alden
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: Alden
+     parent:
+@@ -46,8 +44,6 @@ routes:
+     keyword: pest control amherst
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: Amherst
+     parent:
+@@ -59,8 +55,6 @@ routes:
+     keyword: pest control cheektowaga
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: Cheektowaga
+     parent:
+@@ -72,8 +66,6 @@ routes:
+     keyword: pest control clarence
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: Clarence
+     parent:
+@@ -85,8 +77,6 @@ routes:
+     keyword: pest control depew
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: Depew
+     parent:
+@@ -98,8 +88,6 @@ routes:
+     keyword: pest control east aurora
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: East Aurora
+     parent:
+@@ -111,8 +99,6 @@ routes:
+     keyword: pest control eden
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: Eden
+     parent:
+@@ -124,8 +110,6 @@ routes:
+     keyword: pest control hamburg
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: Hamburg
+     parent:
+@@ -137,8 +121,6 @@ routes:
+     keyword: pest control kaisertown
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: Kaisertown
+     parent:
+@@ -150,8 +132,6 @@ routes:
+     keyword: pest control kenmore
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: Kenmore
+     parent:
+@@ -163,8 +143,6 @@ routes:
+     keyword: pest control lackawanna
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: Lackawanna
+     parent:
+@@ -176,8 +154,6 @@ routes:
+     keyword: pest control lancaster
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: Lancaster
+     parent:
+@@ -189,8 +165,6 @@ routes:
+     keyword: pest control north buffalo
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: North Buffalo
+     parent:
+@@ -202,8 +176,6 @@ routes:
+     keyword: pest control orchard park
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: Orchard Park
+     parent:
+@@ -215,8 +187,6 @@ routes:
+     keyword: pest control west seneca
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: West Seneca
+     parent:
+@@ -228,8 +198,6 @@ routes:
+     keyword: pest control williamsville
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: Williamsville
+     parent:
+diff --git a/.claude/hooks/tests/fixtures/ia-spine/wireframes/buffalo/inputs/scope.yaml b/.claude/hooks/tests/fixtures/ia-spine/wireframes/buffalo/inputs/scope.yaml
+index 944a7fc538..02aab5e62c 100644
+--- a/.claude/hooks/tests/fixtures/ia-spine/wireframes/buffalo/inputs/scope.yaml
++++ b/.claude/hooks/tests/fixtures/ia-spine/wireframes/buffalo/inputs/scope.yaml
+@@ -33,8 +33,6 @@ routes:
+     keyword: pest control alden
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: Alden
+     parent:
+@@ -46,8 +44,6 @@ routes:
+     keyword: pest control amherst
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: Amherst
+     parent:
+@@ -59,8 +55,6 @@ routes:
+     keyword: pest control cheektowaga
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: Cheektowaga
+     parent:
+@@ -72,8 +66,6 @@ routes:
+     keyword: pest control clarence
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: Clarence
+     parent:
+@@ -85,8 +77,6 @@ routes:
+     keyword: pest control depew
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: Depew
+     parent:
+@@ -98,8 +88,6 @@ routes:
+     keyword: pest control east aurora
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: East Aurora
+     parent:
+@@ -111,8 +99,6 @@ routes:
+     keyword: pest control eden
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: Eden
+     parent:
+@@ -124,8 +110,6 @@ routes:
+     keyword: pest control hamburg
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: Hamburg
+     parent:
+@@ -137,8 +121,6 @@ routes:
+     keyword: pest control kaisertown
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: Kaisertown
+     parent:
+@@ -150,8 +132,6 @@ routes:
+     keyword: pest control kenmore
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: Kenmore
+     parent:
+@@ -163,8 +143,6 @@ routes:
+     keyword: pest control lackawanna
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: Lackawanna
+     parent:
+@@ -176,8 +154,6 @@ routes:
+     keyword: pest control lancaster
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: Lancaster
+     parent:
+@@ -189,8 +165,6 @@ routes:
+     keyword: pest control north buffalo
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: North Buffalo
+     parent:
+@@ -202,8 +176,6 @@ routes:
+     keyword: pest control orchard park
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: Orchard Park
+     parent:
+@@ -215,8 +187,6 @@ routes:
+     keyword: pest control west seneca
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: West Seneca
+     parent:
+@@ -228,8 +198,6 @@ routes:
+     keyword: pest control williamsville
+     tree_parent: /locations/buffalo-ny
+     page_role: geo_area
+-    reads:
+-      - buffalo-new-york-united-states--pest-control
+     office: buffalo-ny
+     area: Williamsville
+     parent:

@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+- operation: blepsis launch tab reuse via list_tabs and navigate
+  command: BLEPSIS_RUNTIME_DIR=$XDG_RUNTIME_DIR/bp934 blepsis launch; blepsis list_tabs; blepsis navigate <launch tab> https://example.com; blepsis list_tabs; blepsis navigate <same tab> https://example.org; blepsis eval <tab> location.href; blepsis list_tabs; blepsis stop <tab>; blepsis quit
+  identity: local user, throwaway blepsis profile
+  target: local Chrome via blepsis
+  version: blepsis 0.1.0 (75f1c16)
+  date: '2026-11-28'
+  result: launch tab about:blank listed; both navigates loaded in the same target id; no new page target from navigate
+  cleanup: browser closed (2 pages); runtime dir removed
+  limits: headless only; headed window count under Hyprland not observed; no Google Maps read
+  record: issues/chart/framework-small-fixes/forks/maps-one-tab.md

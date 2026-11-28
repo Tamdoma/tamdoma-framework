@@ -1,0 +1,10 @@
+slug: fleet-app-root
+phase: plan.synthesis
+created: '2026-11-28'
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#892"
+  - "Tamdoma/tamdoma-framework#895"
+  - "Tamdoma/tamdoma-framework#906"
+  - "Tamdoma/tamdoma-framework#907"

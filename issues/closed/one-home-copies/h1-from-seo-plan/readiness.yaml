@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: parseMetaMapping yields an H1 per route on a real SEO plan and on the framework fixture plan
+    command: bun -e calling .claude/skills/_shared/libraries/meta-slice/meta-mapping.js parseMetaMapping and reading the returned Map's values
+    identity: local operator shell, no credential
+    target: Buffalo Exterminators meta-mapping.md (read only); .claude/hooks/tests/fixtures/ia-spine/seo-planning/buffalo/output/meta-mapping.md
+    version: framework main bc8ea67550
+    date: '2026-11-25'
+    result: Buffalo 133 routes, fixture 42 routes, each with route, title, description, h1 and primary_keyword, none without h1; the parser returns a Map keyed by normalized route
+    cleanup: none, read only
+    limits: does not prove which copy wins when table and per-page block differ beyond the code read; does not run the new script or derivation
+    record: issues/chart/one-home-per-fact/forks/h1-home.md
+  - operation: the build entry runs the derivation and a real astro build in a scratch site
+    command: existing harness .claude/hooks/tests/page-data-build-entry.test.ts (landed with page-data-build-entry)
+    identity: local operator shell, no credential
+    target: scratch site under the test's temp root
+    version: framework main bc8ea67550
+    date: '2026-11-25'
+    result: harness present on main; page-data-build-entry closed with its criterion 1 proven through it (issues/closed/page-data-by-script/page-data-build-entry/plan.md)
+    cleanup: none, read only
+    limits: code and record read, not rerun at charting; does not prove the H1 read, which is this leaf's own criterion
+    record: issues/chart/one-home-per-fact/forks/h1-home.md

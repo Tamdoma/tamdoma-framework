@@ -1,0 +1,38 @@
+slug: assembly-brief-recorded
+phase: merged
+created: 2026-11-24
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#868"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: akaad8a61489feb96f2176dde644672f
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3jr
+  B:
+    session: infra
+    address: t3jw
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-24T22:58:43.729Z
+frozen:
+  .claude/skills/write-satellite-content/test/finalize-network.test.ts: 882eb0bb0a48ad2031157655bfac450cb3581da7
+  .claude/workspaces/seo/satellite-network/test/body-binding.test.ts: 27f7069f777a3be5229f9accb7c5cec6d8daf747
+frozen_cited: []

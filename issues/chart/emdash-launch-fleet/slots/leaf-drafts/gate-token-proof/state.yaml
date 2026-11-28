@@ -1,0 +1,10 @@
+slug: gate-token-proof
+phase: plan.synthesis
+created: '2026-11-28'
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#901"
+  - "Tamdoma/tamdoma-framework#902"
+  - "Tamdoma/tamdoma-framework#903"
+  - "Tamdoma/tamdoma-framework#904"

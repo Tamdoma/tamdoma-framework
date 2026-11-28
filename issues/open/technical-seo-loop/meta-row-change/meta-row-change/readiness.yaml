@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: receiving manifest of a targeted route
+    command: bun .claude/hooks/infrastructure/handoff-resolver.ts draft write-content --mode direct --workspace website --overlay <file> (route apply-change, content_path and outputs.deliverable_dir); same for test-audit-technical-seo route planning-local
+    identity: local repo hooks at framework main 7197f08c06
+    target: .claude/hooks/infrastructure/subroutine-registry.ts resolveReceivingManifest
+    version: 7197f08c06
+    date: '2026-11-28'
+    result: write-content apply-change with content_path and outputs.deliverable_dir reports no missing field (outputs.deliverable_dir is MISSING when left out, B,C); test-audit-technical-seo planning-local reports MISSING page_plan_path and wireframes_path
+    cleanup: none, read-only
+    limits: shows the rule on an existing route; no schema admission run; the new route's admission is done-criterion 1
+    record: issues/chart/technical-seo-loop/forks/charting-proofs.md

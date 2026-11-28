@@ -1,0 +1,548 @@
+diff --git i/.claude/skills/dev-build-astro/test/image-prop-wiring/base-variant-skip/fixture.json w/.claude/skills/dev-build-astro/test/image-prop-wiring/base-variant-skip/fixture.json
+index cd97a127a7..3eae5ced23 100644
+--- i/.claude/skills/dev-build-astro/test/image-prop-wiring/base-variant-skip/fixture.json
++++ w/.claude/skills/dev-build-astro/test/image-prop-wiring/base-variant-skip/fixture.json
+@@ -10,16 +10,29 @@
+     "page": "/base/",
+     "pageType": "CUSTOM",
+     "sections": [
+-      { "order": 1, "component": "comp-section-base", "content_source": "base" }
++      {
++        "order": 1, "component": "comp-section-base", "content_source": "base",
++        "binding": {
++          "consumer_id": "base",
++          "sources": ["base"],
++          "component": "comp-section-base",
++          "props": {"heading": {"ref": "base"}},
++          "shown": ["heading"]
++        }
++      }
+     ]
+   },
+   "data": {
++    "slug": "base",
++    "route": "/base/",
++    "pageType": "CUSTOM",
++    "derived": true,
+     "sections": {
+       "base": {
+         "sectionId": "base",
+         "parseStatus": "structured",
+         "component": "comp-section-base",
+-        "blocks": []
++        "heading": "Base"
+       }
+     }
+   }
+diff --git i/.claude/skills/dev-build-astro/test/image-prop-wiring/component-not-found-halt/fixture.json w/.claude/skills/dev-build-astro/test/image-prop-wiring/component-not-found-halt/fixture.json
+index 93564705ac..76eaad1a06 100644
+--- i/.claude/skills/dev-build-astro/test/image-prop-wiring/component-not-found-halt/fixture.json
++++ w/.claude/skills/dev-build-astro/test/image-prop-wiring/component-not-found-halt/fixture.json
+@@ -12,16 +12,29 @@
+     "page": "/component-missing/",
+     "pageType": "CUSTOM",
+     "sections": [
+-      { "order": 1, "component": "comp-hero-missing-map-image", "content_source": "hero" }
++      {
++        "order": 1, "component": "comp-hero-missing-map-image", "content_source": "hero",
++        "binding": {
++          "consumer_id": "hero",
++          "sources": ["hero"],
++          "component": "comp-hero-missing-map-image",
++          "props": {"heading": {"ref": "hero"}},
++          "shown": ["heading"]
++        }
++      }
+     ]
+   },
+   "data": {
++    "slug": "component-missing",
++    "route": "/component-missing/",
++    "pageType": "CUSTOM",
++    "derived": true,
+     "sections": {
+       "hero": {
+         "sectionId": "hero",
+         "parseStatus": "structured",
+         "component": "comp-hero-missing-map-image",
+-        "blocks": [],
++        "heading": "Hero",
+         "images": [
+           { "slot": "hero", "src": "/images/component/hero.webp", "alt": "Component", "source": "composition" }
+         ],
+diff --git i/.claude/skills/dev-build-astro/test/image-prop-wiring/composition-override-precedence/fixture.json w/.claude/skills/dev-build-astro/test/image-prop-wiring/composition-override-precedence/fixture.json
+index 06dc5d7268..783098ee8c 100644
+--- i/.claude/skills/dev-build-astro/test/image-prop-wiring/composition-override-precedence/fixture.json
++++ w/.claude/skills/dev-build-astro/test/image-prop-wiring/composition-override-precedence/fixture.json
+@@ -11,16 +11,29 @@
+     "page": "/about/",
+     "pageType": "CUSTOM",
+     "sections": [
+-      { "order": 1, "component": "comp-section-about-image", "content_source": "about" }
++      {
++        "order": 1, "component": "comp-section-about-image", "content_source": "about",
++        "binding": {
++          "consumer_id": "about",
++          "sources": ["about"],
++          "component": "comp-section-about-image",
++          "props": {"heading": {"ref": "about"}},
++          "shown": ["heading"]
++        }
++      }
+     ]
+   },
+   "data": {
++    "slug": "about",
++    "route": "/about/",
++    "pageType": "CUSTOM",
++    "derived": true,
+     "sections": {
+       "about": {
+         "sectionId": "about",
+         "parseStatus": "structured",
+         "component": "comp-section-about-image",
+-        "blocks": [],
++        "heading": "About",
+         "heroImage": "/images/about/manifest.webp",
+         "images": [
+           { "slot": "hero", "src": "/images/about/composition.webp", "alt": "Composition wins", "source": "composition" }
+diff --git i/.claude/skills/dev-build-astro/test/image-prop-wiring/custom-multi-slot/fixture.json w/.claude/skills/dev-build-astro/test/image-prop-wiring/custom-multi-slot/fixture.json
+index 9a33659cbb..1a83a6910f 100644
+--- i/.claude/skills/dev-build-astro/test/image-prop-wiring/custom-multi-slot/fixture.json
++++ w/.claude/skills/dev-build-astro/test/image-prop-wiring/custom-multi-slot/fixture.json
+@@ -11,16 +11,29 @@
+     "page": "/gallery/",
+     "pageType": "CUSTOM",
+     "sections": [
+-      { "order": 1, "component": "comp-section-gallery-image", "content_source": "gallery" }
++      {
++        "order": 1, "component": "comp-section-gallery-image", "content_source": "gallery",
++        "binding": {
++          "consumer_id": "gallery",
++          "sources": ["gallery"],
++          "component": "comp-section-gallery-image",
++          "props": {"heading": {"ref": "gallery"}},
++          "shown": ["heading"]
++        }
++      }
+     ]
+   },
+   "data": {
++    "slug": "gallery",
++    "route": "/gallery/",
++    "pageType": "CUSTOM",
++    "derived": true,
+     "sections": {
+       "gallery": {
+         "sectionId": "gallery",
+         "parseStatus": "structured",
+         "component": "comp-section-gallery-image",
+-        "blocks": [],
++        "heading": "Gallery",
+         "images": [
+           { "slot": "card-1", "src": "/images/gallery/card-1.webp", "alt": "Gallery one", "source": "composition" },
+           { "slot": "card-2", "src": "/images/gallery/card-2.webp", "alt": "Gallery two", "source": "composition" }
+diff --git i/.claude/skills/dev-build-astro/test/image-prop-wiring/custom-singular/fixture.json w/.claude/skills/dev-build-astro/test/image-prop-wiring/custom-singular/fixture.json
+index bcc6e71a16..8314fe0f92 100644
+--- i/.claude/skills/dev-build-astro/test/image-prop-wiring/custom-singular/fixture.json
++++ w/.claude/skills/dev-build-astro/test/image-prop-wiring/custom-singular/fixture.json
+@@ -14,17 +14,30 @@
+     "page": "/",
+     "pageType": "CUSTOM",
+     "sections": [
+-      { "order": 1, "component": "comp-hero-home-image", "content_source": "hero" }
++      {
++        "order": 1, "component": "comp-hero-home-image", "content_source": "hero",
++        "binding": {
++          "consumer_id": "hero",
++          "sources": ["hero"],
++          "component": "comp-hero-home-image",
++          "props": {"heading": {"ref": "hero"}},
++          "shown": ["heading"]
++        }
++      }
+     ]
+   },
+   "data": {
++    "slug": "homepage",
++    "route": "/",
++    "pageType": "CUSTOM",
+     "meta": { "title": "Home" },
++    "derived": true,
+     "sections": {
+       "hero": {
+         "sectionId": "hero",
+         "parseStatus": "structured",
+         "component": "comp-hero-home-image",
+-        "blocks": [],
++        "heading": "Hero",
+         "images": [
+           { "slot": "hero", "src": "/images/home/hero.webp", "alt": "Clinic exterior", "source": "composition" }
+         ],
+diff --git i/.claude/skills/dev-build-astro/test/image-prop-wiring/idempotent-rerun/fixture.json w/.claude/skills/dev-build-astro/test/image-prop-wiring/idempotent-rerun/fixture.json
+index 8c85da644f..7509e16754 100644
+--- i/.claude/skills/dev-build-astro/test/image-prop-wiring/idempotent-rerun/fixture.json
++++ w/.claude/skills/dev-build-astro/test/image-prop-wiring/idempotent-rerun/fixture.json
+@@ -12,16 +12,29 @@
+     "page": "/idempotent/",
+     "pageType": "CUSTOM",
+     "sections": [
+-      { "order": 1, "component": "comp-hero-idempotent-image", "content_source": "hero" }
++      {
++        "order": 1, "component": "comp-hero-idempotent-image", "content_source": "hero",
++        "binding": {
++          "consumer_id": "hero",
++          "sources": ["hero"],
++          "component": "comp-hero-idempotent-image",
++          "props": {"heading": {"ref": "hero"}},
++          "shown": ["heading"]
++        }
++      }
+     ]
+   },
+   "data": {
++    "slug": "idempotent",
++    "route": "/idempotent/",
++    "pageType": "CUSTOM",
++    "derived": true,
+     "sections": {
+       "hero": {
+         "sectionId": "hero",
+         "parseStatus": "structured",
+         "component": "comp-hero-idempotent-image",
+-        "blocks": [],
++        "heading": "Hero",
+         "images": [
+           { "slot": "hero", "src": "/images/idempotent/hero.webp", "alt": "Stable", "source": "composition" }
+         ],
+diff --git i/.claude/skills/dev-build-astro/test/image-prop-wiring/missing-asset-halt/fixture.json w/.claude/skills/dev-build-astro/test/image-prop-wiring/missing-asset-halt/fixture.json
+index 2ea315bc99..4213b77800 100644
+--- i/.claude/skills/dev-build-astro/test/image-prop-wiring/missing-asset-halt/fixture.json
++++ w/.claude/skills/dev-build-astro/test/image-prop-wiring/missing-asset-halt/fixture.json
+@@ -11,16 +11,29 @@
+     "page": "/missing-asset/",
+     "pageType": "CUSTOM",
+     "sections": [
+-      { "order": 1, "component": "comp-hero-asset-image", "content_source": "hero" }
++      {
++        "order": 1, "component": "comp-hero-asset-image", "content_source": "hero",
++        "binding": {
++          "consumer_id": "hero",
++          "sources": ["hero"],
++          "component": "comp-hero-asset-image",
++          "props": {"heading": {"ref": "hero"}},
++          "shown": ["heading"]
++        }
++      }
+     ]
+   },
+   "data": {
++    "slug": "missing-asset",
++    "route": "/missing-asset/",
++    "pageType": "CUSTOM",
++    "derived": true,
+     "sections": {
+       "hero": {
+         "sectionId": "hero",
+         "parseStatus": "structured",
+         "component": "comp-hero-asset-image",
+-        "blocks": [],
++        "heading": "Hero",
+         "images": [
+           { "slot": "hero", "src": "/images/missing.webp", "alt": "Missing", "source": "composition" }
+         ],
+diff --git i/.claude/skills/dev-build-astro/test/image-prop-wiring/missing-source-halt/fixture.json w/.claude/skills/dev-build-astro/test/image-prop-wiring/missing-source-halt/fixture.json
+index 0d0d62181e..8eb72c1fd9 100644
+--- i/.claude/skills/dev-build-astro/test/image-prop-wiring/missing-source-halt/fixture.json
++++ w/.claude/skills/dev-build-astro/test/image-prop-wiring/missing-source-halt/fixture.json
+@@ -11,16 +11,29 @@
+     "page": "/missing-source/",
+     "pageType": "CUSTOM",
+     "sections": [
+-      { "order": 1, "component": "comp-hero-missing-image", "content_source": "hero" }
++      {
++        "order": 1, "component": "comp-hero-missing-image", "content_source": "hero",
++        "binding": {
++          "consumer_id": "hero",
++          "sources": ["hero"],
++          "component": "comp-hero-missing-image",
++          "props": {"heading": {"ref": "hero"}},
++          "shown": ["heading"]
++        }
++      }
+     ]
+   },
+   "data": {
++    "slug": "missing-source",
++    "route": "/missing-source/",
++    "pageType": "CUSTOM",
++    "derived": true,
+     "sections": {
+       "hero": {
+         "sectionId": "hero",
+         "parseStatus": "structured",
+         "component": "comp-hero-missing-image",
+-        "blocks": []
++        "heading": "Hero"
+       }
+     }
+   }
+diff --git i/.claude/skills/dev-build-astro/test/image-prop-wiring/slot-recheck-assigned/fixture.json w/.claude/skills/dev-build-astro/test/image-prop-wiring/slot-recheck-assigned/fixture.json
+index 4dc71db40d..64be4159a3 100644
+--- i/.claude/skills/dev-build-astro/test/image-prop-wiring/slot-recheck-assigned/fixture.json
++++ w/.claude/skills/dev-build-astro/test/image-prop-wiring/slot-recheck-assigned/fixture.json
+@@ -32,17 +32,28 @@
+       {
+         "order": 1,
+         "component": "comp-hero-plain",
+-        "content_source": "hero"
++        "content_source": "hero",
++        "binding": {
++          "consumer_id": "hero",
++          "sources": ["hero"],
++          "component": "comp-hero-plain",
++          "props": {"heading": {"ref": "hero"}},
++          "shown": ["heading"]
++        }
+       }
+     ]
+   },
+   "data": {
++    "slug": "recheck-assigned",
++    "route": "/recheck-assigned/",
++    "pageType": "CUSTOM",
++    "derived": true,
+     "sections": {
+       "hero": {
+         "sectionId": "hero",
+         "parseStatus": "structured",
+         "component": "comp-hero-plain",
+-        "blocks": [],
++        "heading": "Hero",
+         "images": [
+           {
+             "slot": "hero",
+diff --git i/.claude/skills/dev-build-astro/test/image-prop-wiring/slot-recheck-unassigned/fixture.json w/.claude/skills/dev-build-astro/test/image-prop-wiring/slot-recheck-unassigned/fixture.json
+index 2de7e7b5bd..8895470418 100644
+--- i/.claude/skills/dev-build-astro/test/image-prop-wiring/slot-recheck-unassigned/fixture.json
++++ w/.claude/skills/dev-build-astro/test/image-prop-wiring/slot-recheck-unassigned/fixture.json
+@@ -32,17 +32,28 @@
+       {
+         "order": 1,
+         "component": "comp-hero-plain",
+-        "content_source": "hero"
++        "content_source": "hero",
++        "binding": {
++          "consumer_id": "hero",
++          "sources": ["hero"],
++          "component": "comp-hero-plain",
++          "props": {"heading": {"ref": "hero"}},
++          "shown": ["heading"]
++        }
+       }
+     ]
+   },
+   "data": {
++    "slug": "recheck-unassigned",
++    "route": "/recheck-unassigned/",
++    "pageType": "CUSTOM",
++    "derived": true,
+     "sections": {
+       "hero": {
+         "sectionId": "hero",
+         "parseStatus": "structured",
+         "component": "comp-hero-plain",
+-        "blocks": []
++        "heading": "Hero"
+       }
+     }
+   }
+diff --git i/.claude/skills/dev-build-astro/test/image-prop-wiring/template-singular/fixture.json w/.claude/skills/dev-build-astro/test/image-prop-wiring/template-singular/fixture.json
+index 39e00acfb9..00b6a86e04 100644
+--- i/.claude/skills/dev-build-astro/test/image-prop-wiring/template-singular/fixture.json
++++ w/.claude/skills/dev-build-astro/test/image-prop-wiring/template-singular/fixture.json
+@@ -19,7 +19,14 @@
+         {
+           "order": 1,
+           "component": "comp-hero-service-image",
+-          "content_mapping": "hero"
++          "content_mapping": "hero",
++          "binding": {
++            "consumer_id": "hero",
++            "sources": ["hero"],
++            "component": "comp-hero-service-image",
++            "props": {"heading": {"ref": "hero"}},
++            "shown": ["heading"]
++          }
+         }
+       ]
+     },
+@@ -28,24 +35,30 @@
+     ]
+   },
+   "data": {
+-    "hero": {
+-      "sectionId": "hero",
+-      "parseStatus": "structured",
+-      "component": "comp-hero-service-image",
+-      "blocks": [],
+-      "images": [
+-        {
++    "slug": "plumbing",
++    "route": "/services/plumbing/",
++    "pageType": "TEMPLATE",
++    "derived": true,
++    "sections": {
++      "hero": {
++        "sectionId": "hero",
++        "parseStatus": "structured",
++        "component": "comp-hero-service-image",
++        "heading": "Hero",
++        "images": [
++          {
++            "slot": "hero",
++            "src": "/images/services/plumbing/hero.webp",
++            "alt": "Pipe repair",
++            "source": "composition"
++          }
++        ],
++        "image": {
+           "slot": "hero",
+           "src": "/images/services/plumbing/hero.webp",
+           "alt": "Pipe repair",
+-          "source": "media-manifest-v1"
++          "source": "composition"
+         }
+-      ],
+-      "image": {
+-        "slot": "hero",
+-        "src": "/images/services/plumbing/hero.webp",
+-        "alt": "Pipe repair",
+-        "source": "media-manifest-v1"
+       }
+     }
+   }
+diff --git i/.claude/skills/dev-build-astro/test/image-prop-wiring/treatment-passthrough/fixture.json w/.claude/skills/dev-build-astro/test/image-prop-wiring/treatment-passthrough/fixture.json
+index 0d70a6d5c6..efaf6360d9 100644
+--- i/.claude/skills/dev-build-astro/test/image-prop-wiring/treatment-passthrough/fixture.json
++++ w/.claude/skills/dev-build-astro/test/image-prop-wiring/treatment-passthrough/fixture.json
+@@ -11,22 +11,35 @@
+     "page": "/treatment/",
+     "pageType": "CUSTOM",
+     "sections": [
+-      { "order": 1, "component": "comp-hero-treatment-image", "content_source": "hero" }
++      {
++        "order": 1, "component": "comp-hero-treatment-image", "content_source": "hero",
++        "binding": {
++          "consumer_id": "hero",
++          "sources": ["hero"],
++          "component": "comp-hero-treatment-image",
++          "props": {"heading": {"ref": "hero"}},
++          "shown": ["heading"]
++        }
++      }
+     ]
+   },
+   "data": {
++    "slug": "treatment",
++    "route": "/treatment/",
++    "pageType": "CUSTOM",
++    "derived": true,
+     "sections": {
+       "hero": {
+         "sectionId": "hero",
+         "parseStatus": "structured",
+         "component": "comp-hero-treatment-image",
+-        "blocks": [],
++        "heading": "Hero",
+         "images": [
+           {
+             "slot": "hero",
+             "src": "/images/treatment/hero.webp",
+             "alt": "Treated media",
+-            "source": "media-manifest-v1",
++            "source": "composition",
+             "treatment": { "objectFit": "cover", "overlay": "soft" }
+           }
+         ],
+@@ -34,7 +47,7 @@
+           "slot": "hero",
+           "src": "/images/treatment/hero.webp",
+           "alt": "Treated media",
+-          "source": "media-manifest-v1",
++          "source": "composition",
+           "treatment": { "objectFit": "cover", "overlay": "soft" }
+         }
+       }
+diff --git i/.claude/skills/dev-build-astro/test/image-prop-wiring/unsafe-backslash-path-halt/fixture.json w/.claude/skills/dev-build-astro/test/image-prop-wiring/unsafe-backslash-path-halt/fixture.json
+index 282d2fa1b4..9b9be64ddd 100644
+--- i/.claude/skills/dev-build-astro/test/image-prop-wiring/unsafe-backslash-path-halt/fixture.json
++++ w/.claude/skills/dev-build-astro/test/image-prop-wiring/unsafe-backslash-path-halt/fixture.json
+@@ -12,16 +12,29 @@
+     "page": "/unsafe-backslash-path/",
+     "pageType": "CUSTOM",
+     "sections": [
+-      { "order": 1, "component": "comp-hero-unsafe-backslash-image", "content_source": "hero" }
++      {
++        "order": 1, "component": "comp-hero-unsafe-backslash-image", "content_source": "hero",
++        "binding": {
++          "consumer_id": "hero",
++          "sources": ["hero"],
++          "component": "comp-hero-unsafe-backslash-image",
++          "props": {"heading": {"ref": "hero"}},
++          "shown": ["heading"]
++        }
++      }
+     ]
+   },
+   "data": {
++    "slug": "unsafe-backslash-path",
++    "route": "/unsafe-backslash-path/",
++    "pageType": "CUSTOM",
++    "derived": true,
+     "sections": {
+       "hero": {
+         "sectionId": "hero",
+         "parseStatus": "structured",
+         "component": "comp-hero-unsafe-backslash-image",
+-        "blocks": [],
++        "heading": "Hero",
+         "images": [
+           { "slot": "hero", "src": "/..\\secret.webp", "alt": "Unsafe", "source": "composition" }
+         ],
+diff --git i/.claude/skills/dev-build-astro/test/image-prop-wiring/unsafe-path-halt/fixture.json w/.claude/skills/dev-build-astro/test/image-prop-wiring/unsafe-path-halt/fixture.json
+index cab230b263..b54cd439b3 100644
+--- i/.claude/skills/dev-build-astro/test/image-prop-wiring/unsafe-path-halt/fixture.json
++++ w/.claude/skills/dev-build-astro/test/image-prop-wiring/unsafe-path-halt/fixture.json
+@@ -11,16 +11,29 @@
+     "page": "/unsafe-path/",
+     "pageType": "CUSTOM",
+     "sections": [
+-      { "order": 1, "component": "comp-hero-unsafe-image", "content_source": "hero" }
++      {
++        "order": 1, "component": "comp-hero-unsafe-image", "content_source": "hero",
++        "binding": {
++          "consumer_id": "hero",
++          "sources": ["hero"],
++          "component": "comp-hero-unsafe-image",
++          "props": {"heading": {"ref": "hero"}},
++          "shown": ["heading"]
++        }
++      }
+     ]
+   },
+   "data": {
++    "slug": "unsafe-path",
++    "route": "/unsafe-path/",
++    "pageType": "CUSTOM",
++    "derived": true,
+     "sections": {
+       "hero": {
+         "sectionId": "hero",
+         "parseStatus": "structured",
+         "component": "comp-hero-unsafe-image",
+-        "blocks": [],
++        "heading": "Hero",
+         "images": [
+           { "slot": "hero", "src": "/images/../secret.webp", "alt": "Unsafe", "source": "composition" }
+         ],

@@ -1,0 +1,48 @@
+slug: framework-history-fixtures
+phase: merged
+created: 2026-11-24
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#864"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak85c6aa63319350a42ac67424b35136
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3nr
+  B:
+    session: infra
+    address: t3nv
+prompted:
+  B:
+    turn: 1
+    address: t3nv
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-25T02:44:10.928Z
+broadcast:
+  kind: issue
+  name: factory-update-fixture
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/factory-update-fixture
+  pushed: 7a7d2959b76ee3a59217d0e249925b7cb72be39b
+  sources:
+    - "Tamdoma/tamdoma-framework#864"
+frozen:
+  .claude/skills/admin-factory-update/test/fixture-harness-proof.test.ts: 3844614bb23b1e661efa538cf8a1c92983015431
+  .claude/skills/admin-factory-update/test/run-fixtures-proof.test.ts: 2412f3e0a94e3747ddc3641112b60fe5200cb9b3
+frozen_cited: []

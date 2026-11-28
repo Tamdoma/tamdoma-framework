@@ -1,0 +1,50 @@
+slug: page-data-build-entry
+phase: merged
+created: 2026-11-22
+repo: framework
+blocked-by:
+  - page-data-derivation
+  - custom-and-status-page-data
+  - page-data-spine-rerecord
+sources:
+  - "Tamdoma/tamdoma-framework#826"
+  - "Tamdoma/tamdoma-framework#806"
+  - "Tamdoma/tamdoma-framework#821"
+  - "Tamdoma/tamdoma-framework#823"
+  - "Tamdoma/tamdoma-framework#817"
+  - "Tamdoma/tamdoma-framework#834"
+  - "Tamdoma/tamdoma-framework#807"
+  - "Tamdoma/tamdoma-framework#835"
+  - "Tamdoma/tamdoma-framework#837"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: ak8f8a1b5a0b6a789247bb53132b3fcd
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3k5
+  B:
+    session: infra
+    address: t3mj
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-25T04:05:15.359Z
+frozen:
+  .claude/hooks/tests/page-data-build-entry-docs.test.ts: db4811f48d693639f618ab4fa9b6e2aa27c1e4ec
+  .claude/hooks/tests/page-data-build-entry.test.ts: 996ca6e1dd51675402b18a6beeecbb4fa412a3ad
+  .claude/hooks/tests/validate-handoff-schema.test.ts: 4c77e226ea05898653e5043a42a16071c93473de
+frozen_cited: []

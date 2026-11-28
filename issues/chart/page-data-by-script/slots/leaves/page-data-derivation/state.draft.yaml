@@ -6,6 +6,8 @@ blocked-by:
   - section-reader-walk-port
 sources:
   - Tamdoma/tamdoma-framework#826
+  - Tamdoma/tamdoma-framework#806
+  - Tamdoma/tamdoma-framework#821
   - Tamdoma/tamdoma-framework#823
   - Tamdoma/tamdoma-framework#817
   - Tamdoma/tamdoma-framework#834

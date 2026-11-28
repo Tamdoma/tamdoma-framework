@@ -28,3 +28,23 @@ proofs:
     cleanup: none needed, test writes only temp dirs
     limits: replays only; does not prove the recorder runs on this host, which needs a paid launch
     record: issues/chart/wireframe-brief-control/forks/charting-proofs.md
+  - operation: stage 6 recorder, one real case (capture-wireframes.ts, paid claude -p parent claude-opus-5-5 medium and slot child claude-sonnet-5-5 high)
+    command: akrogon run-check --name wbc-capture-wireframes-ecommerce --holder issues/chart/wireframe-brief-control/direct -- bun .claude/hooks/tests/fixtures/ia-spine/scripts/capture-wireframes.ts --case ecommerce --evidence-root <scratch dir>
+    identity: door seat A on this host, the operator's Claude Code login (claude 2.1.331), no value read
+    target: throwaway detached worktree at framework 9948b97f87
+    version: framework 9948b97f87, akrogon release b39da300
+    date: '2026-11-24'
+    result: exit 0; prep-gate, batch-create, wireframing and finalize exited 0, PASS section traceability; 3 sessions, 293 s, 2.39 USD
+    cleanup: driver absence check clean (case dir, evidence root, 0 trust entries); worktree removed
+    limits: pre-leaf prose, so it proves the command, pins, dispatch and cleanup, not the claim rule or its output; buffalo and national stage 6 cases not observed
+    record: issues/chart/wireframe-brief-control/forks/charting-proofs.md
+  - operation: stage 7 recorder, one real case (capture-seo-planning.ts, paid claude -p parent claude-opus-5-5 medium)
+    command: akrogon run-check --name wbc-capture-seo-planning-national --holder issues/chart/wireframe-brief-control/direct -- bun .claude/hooks/tests/fixtures/ia-spine/scripts/capture-seo-planning.ts --case national --evidence-root <scratch dir>
+    identity: door seat A on this host, the operator's Claude Code login (claude 2.1.331), no value read
+    target: throwaway detached worktree at framework 9948b97f87
+    version: framework 9948b97f87, akrogon release b39da300
+    date: '2026-11-24'
+    result: exit 0; check-seo-plan SEO_PLAN_OK pages=2; 1 session, 259 s, 1.83 USD
+    cleanup: driver absence check clean (case dir, evidence root, 0 trust entries); worktree removed
+    limits: run against the committed stage 6 recordings, not new ones; buffalo and ecommerce stage 7 cases not observed
+    record: issues/chart/wireframe-brief-control/forks/charting-proofs.md

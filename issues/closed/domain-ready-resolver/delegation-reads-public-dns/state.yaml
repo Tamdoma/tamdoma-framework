@@ -1,0 +1,57 @@
+slug: delegation-reads-public-dns
+phase: merged
+created: 2026-11-24
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#871"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akae77a65431433d253a6cb06831897d
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3nq
+  B:
+    session: infra
+    address: t3nt
+prompted:
+  B:
+    turn: 2
+    address: t3nt
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-25T02:51:49.248Z
+broadcast:
+  kind: issue
+  name: domain-ready-resolver
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/domain-ready-resolver
+  pushed: 7addeb478897f7af827d9ad419cae3697520c6c1
+  sources:
+    - "Tamdoma/tamdoma-framework#871"
+frozen:
+  .claude/skills/_shared/libraries/cf-transport/cf-transport.test.ts: 9c4db54316d34e9137495544a134337c19ce0179
+  .claude/skills/_shared/libraries/cf-transport/test-fixtures/doh/CAPTURED: f5381ccf71b687da0cab58709c64b5234e1c9188
+  .claude/skills/_shared/libraries/cf-transport/test-fixtures/doh/cloudflare-example.com-NS.json: bf21d271b2165af1697614a4dc6ab2df7e53e5a4
+  .claude/skills/_shared/libraries/cf-transport/test-fixtures/doh/cloudflare-zz-no-such-name-4k7q2.com-NS.json: 9f1cb99d76aa150450e877e41bafea9817cf92b8
+  .claude/skills/_shared/libraries/cf-transport/test-fixtures/doh/google-example.com-NS.json: 1a20a84e0cd2a2cd167bc8066db74d90518b01f6
+  .claude/skills/dev-cf-domain-purchase/test/domain-ready.test.ts: 376f73f4c39841f973e7533fb813c7c272d2375a
+  .claude/skills/dev-cf-domain-purchase/test/run-fixtures.ts: 5e3f0246da408c62251368a186a54dc4f4112eba
+  .claude/skills/dev-cf-pages-deploy/test/deploy-core.test.ts: b1a296c80891b3518ca8f9d632994d658c4aaab7
+  .claude/skills/dev-cf-pages-deploy/test/offline-cloudflare/self-test.test.ts: dc730691006bdd4ee5e4d979d2be50c0161684fd
+  .claude/skills/dev-cf-pages-deploy/test/redeploy-reconcile.test.ts: b3544919c53010c15e483eba783db3fddc4f5c6a
+  .claude/skills/dev-cf-pages-deploy/test/shutdown-core.test.ts: 8ffb46f817a3ddcde3b94a81d32d019c91912e91
+frozen_cited: []

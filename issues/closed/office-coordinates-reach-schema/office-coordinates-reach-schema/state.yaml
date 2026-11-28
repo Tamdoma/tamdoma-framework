@@ -1,0 +1,54 @@
+slug: office-coordinates-reach-schema
+phase: merged
+created: 2026-11-24
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#716"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: akf0d8059a0306fd1402850d2196d5a8
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3f3
+  B:
+    session: infra
+    address: t3fm
+prompted:
+  B:
+    turn: 4
+    address: t3fm
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-24T17:26:30.085Z
+broadcast:
+  kind: issue
+  name: office-coordinates-reach-schema
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/office-coordinates-reach-schema
+  pushed: 4055186fd75299694419d32b64f1521391346843
+  sources:
+    - "Tamdoma/tamdoma-framework#716"
+frozen:
+  .claude/hooks/tests/business-facts-check.test.ts: cfe0c44a0749b878703e74155b881da79ed5739e
+  .claude/hooks/tests/business-record-lane.test.ts: 37bae18241a48f196e9d40ea3067e6707d965b3e
+  .claude/hooks/tests/fixtures/ia-spine/README.md: e141d141309b63d5861c226604c85c77ac4d300c
+  .claude/hooks/tests/fixtures/ia-spine/buffalo/office-coordinates.yaml: 37d3f7070699162f71ec289c4813b071aac6b7fc
+  .claude/hooks/tests/fixtures/ia-spine/scripts/capture-seo-planning.ts: a1a70724f9a170e1d4ab0d5704fe4d5722459396
+  .claude/hooks/tests/fixtures/schema-spine/family/plan/local/business/facts/office-coordinates.yaml: 7e61eeed6ec892e2cbdc4d8f148ecc7401f51af4
+  .claude/hooks/tests/ia-spine.test.ts: be0b4edddf1d63bf8ce7e9510e689735510f6045
+  .claude/hooks/tests/schema-spine.test.ts: 4083cef655c8e3836878459c5069138f7956c9b3
+frozen_cited: []

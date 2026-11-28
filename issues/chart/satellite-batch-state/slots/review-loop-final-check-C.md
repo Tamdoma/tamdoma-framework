@@ -1,0 +1,6 @@
+# Final-shape check: review-loop (Slot C)
+
+1. **`L3 [corr B D1, C 2]` orders the halt both "right after `networkTextFindings`" and "before `collectCopyEvidence`", which contradicts their current order in `verify-network.ts`.**
+   - **Evidence:** better-than-training · `.claude/skills/write-satellite-content/scripts/verify-network.ts` (`main`: `collectCopyEvidence` and `atomicWrite(..., '00-network/copy-evidence.json', ...)` execute immediately before `networkTextFindings(buckets, fieldRepeats, sites, compared)`) · 2026-11-24.
+   - **Problem:** In the live code, `collectCopyEvidence` and the `00-network/copy-evidence.json` write already run *before* `networkTextFindings`. `networkTextFindings` takes only `(buckets, fieldRepeats, sites, compared)` — it does not depend on `collectCopyEvidence` (`compared` is already computed earlier).
+   - **Consequence if built as written:** Dropping the `VERIFY_COPY_REVIEW_DUE` check right after `networkTextFindings` without first moving `networkTextFindings` above `collectCopyEvidence` will still execute `collectCopyEvidence` and overwrite `00-network/copy-evidence.json` on disk before halting. `L3` should state explicitly that `networkTextFindings` moves above `collectCopyEvidence` so the halt runs after `networkTextFindings` and genuinely before `collectCopyEvidence` and `loadCopyCycle`.

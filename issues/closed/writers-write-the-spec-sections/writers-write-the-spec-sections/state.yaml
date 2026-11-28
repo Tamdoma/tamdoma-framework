@@ -1,0 +1,72 @@
+slug: writers-write-the-spec-sections
+phase: merged
+created: 2026-11-24
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#721"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak4947fba4aabd1749c0ee1339ea6b8c
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3fp
+  B:
+    session: infra
+    address: t3g2
+prompted:
+  B:
+    turn: 3
+    address: t3g2
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-24T23:18:44.178Z
+broadcast:
+  kind: issue
+  name: writers-write-the-spec-sections
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/writers-write-the-spec-sections
+  pushed: 6f9bc0712d15292f87b78b2014af7df16f345afa
+  sources:
+    - "Tamdoma/tamdoma-framework#721"
+frozen:
+  .claude/hooks/tests/check-writing-pages.test.ts: b060a731c4ce203d10dc6802a65c5b818580f1e1
+  .claude/hooks/tests/client-voice-spine.test.ts: e956c86ba12edf0084b205444cec2ee6ac66403d
+  .claude/hooks/tests/fixtures/check-writing-pages/ecom/unit-specs/linen-duvet-cover.yaml: 0fabbc592d15d5fae66949775b993307730ae0b3
+  .claude/hooks/tests/fixtures/check-writing-pages/lbw/unit-specs/teeth-cleaning.yaml: d33ab0dbc1521daee3e588974a1a09319b4b627e
+  .claude/hooks/tests/fixtures/check-writing-pages/nbw/unit-specs/inventory-forecasting.yaml: 88bc06758a62eaae13785213c7227e49565227ee
+  .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts: 0864bc01da8f2b0dc9e366875618deb314ae831e
+  .claude/hooks/tests/fixtures/client-voice-spine/website/README.md: 464d0f95b6bdc31785bab65a8168e41f6dc12af6
+  .claude/hooks/tests/fixtures/client-voice-spine/website/inputs/spec-sections/business/business/info.md: 6332939f38880a36ed33cb4fd66c7ae1e6953251
+  .claude/hooks/tests/fixtures/client-voice-spine/website/inputs/spec-sections/ia/ia.md: 02e7a2cff02a318b30b404f885c5c4eb7e248dc5
+  .claude/hooks/tests/fixtures/client-voice-spine/website/inputs/spec-sections/meta-mapping.md: a0f88dc2dd397ad2f1865326f1fdea01ec0e0b60
+  .claude/hooks/tests/fixtures/client-voice-spine/website/inputs/spec-sections/page-plan.yaml: 55ee2595a8881cd0d6e947ac85556e54b5236c53
+  .claude/hooks/tests/fixtures/client-voice-spine/website/inputs/spec-sections/wireframes/_section-source-map/home.yaml: bdf613c50ffa541ba777f3b55fe1e81c9084cd1a
+  .claude/hooks/tests/fixtures/client-voice-spine/website/inputs/spec-sections/wireframes/_section-source-map/legal.yaml: 7bc5cea79698fc11bd0d81f05bd2afb3a8db2691
+  .claude/hooks/tests/fixtures/client-voice-spine/website/inputs/spec-sections/wireframes/_section-source-map/service.yaml: 5488e57ad08a16d83f5523a6fec5ad277608ff23
+  .claude/hooks/tests/fixtures/client-voice-spine/website/inputs/spec-sections/wireframes/overrides.yaml: d6cdc9be092b1395fa0020157a7c693938d0bf1e
+  .claude/hooks/tests/fixtures/client-voice-spine/website/inputs/spec-sections/wireframes/wireframes/briefs/home.yaml: 27d9b4dfffbc4d66c1c5a1620ecca83b23be990a
+  .claude/hooks/tests/fixtures/client-voice-spine/website/inputs/spec-sections/wireframes/wireframes/briefs/legal.yaml: 6cb6e58ccacbad84ff0208907ca313a204578bf9
+  .claude/hooks/tests/fixtures/client-voice-spine/website/inputs/spec-sections/wireframes/wireframes/briefs/service.yaml: b8d431ebd4dd48761e69b25cb1448e1dc012bbf4
+  .claude/hooks/tests/fixtures/client-voice-spine/website/inputs/spec-sections/wireframes/wireframes/home.md: fb7bffbd4f1e4e4e9fb01977cd5ae9e1bf7d48e5
+  .claude/hooks/tests/fixtures/client-voice-spine/website/inputs/spec-sections/wireframes/wireframes/legal.md: 0f5a870bbca97cc667ed179d577de8e104616072
+  .claude/hooks/tests/fixtures/client-voice-spine/website/inputs/spec-sections/wireframes/wireframes/service.md: 48888b265550ee0b44f5e1dae9669ea40a916d82
+frozen_cited:
+  - ".claude/hooks/tests/fixtures/check-writing-pages/ecom/unit-specs/linen-duvet-cover.yaml Brief criterion 4 and design point 5: the fixture gains seo.h1 equal to its page H1 so G1 passes it"
+  - ".claude/hooks/tests/fixtures/check-writing-pages/lbw/unit-specs/teeth-cleaning.yaml Brief criterion 4 and design point 5: the fixture gains seo.h1 equal to its page H1 so G1 passes it"
+  - ".claude/hooks/tests/fixtures/check-writing-pages/nbw/unit-specs/inventory-forecasting.yaml Brief criterion 4 and design point 5: the fixture gains seo.h1 equal to its page H1 so G1 passes it"
+  - ".claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts Brief criteria 2-3 and plan D10: adds the spec-sections case on happy's writer lane; other cases unchanged (check plan-driver-consumers: 0)"
+  - ".claude/hooks/tests/fixtures/client-voice-spine/website/README.md Brief criteria 2-3 and plan D10: documents the spec-sections inputs, replay and recapture command"

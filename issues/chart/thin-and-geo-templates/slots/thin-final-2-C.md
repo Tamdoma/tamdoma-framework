@@ -1,0 +1,1 @@
+All Correction 5 bullets and all first final-shape items (B N1 to N4, C R1 to R4) are resolved; a probe of the collection-only `blankShownCovered` exclusion on bc8ea67550 left exactly the one named fixture failing, with Buffalo (54) and spine (105) green.

@@ -1,0 +1,48 @@
+slug: contact-forms-take-a-message
+phase: merged
+created: 2026-11-24
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#866"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak649d5eaae1f4d4f88af866cfb5fcf8
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3mc
+  B:
+    session: infra
+    address: t3mz
+prompted:
+  B:
+    turn: 5
+    address: t3mz
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-25T00:49:32.193Z
+broadcast:
+  kind: issue
+  name: contact-forms-take-a-message
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/contact-forms-take-a-message
+  pushed: 90087820c209e1be4c71da0570e43479d7dc120a
+  sources:
+    - "Tamdoma/tamdoma-framework#866"
+frozen:
+  .claude/skills/arch-differentiate-satellite-anatomy/test/contact-fallback.test.ts: c4cfe69e683bdf33d1eaf349189fef8cf9f9eaf4
+  .claude/skills/arch-plan-satellite-network/test/site-draws-preview.test.ts: 8256ae092c499b1f65c3071c45fa9bae3412a0d4
+frozen_cited: []

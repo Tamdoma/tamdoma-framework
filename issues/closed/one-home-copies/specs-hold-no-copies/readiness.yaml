@@ -1,0 +1,30 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: standing
+      date: '2026-11-23'
+      answer: '3b: every money or usage limit (paid runs, paid launches, nested runs), no operator approval'
+    principal: the leaf's lifecycle seat
+    account: the logged-in claude harness account on this machine
+    credential:
+      name: claude login
+      holder: machine
+    targets: ['claude -p sessions launched by .claude/hooks/tests/fixtures/client-voice-spine/scripts capture-*.ts']
+    fixtures: []
+    operations: ['client-voice-spine recaptures (capture-website.ts, capture-local.ts, capture-review.ts, capture-verify.ts and the cases their READMEs list) through akrogon run-check']
+    effects: paid model sessions on the logged-in account; local scratch consumer roots removed after each capture
+    bounds: none
+    stop_line: no other account or provider, no outside writes, no client data; fixture businesses only
+retained: []
+proofs:
+  - operation: the PreToolUse read gate admits a subagent read of a file listed in a work item's source_paths and blocks an unlisted business file
+    command: bun test ./.claude/hooks/tests/business-read-guard.test.ts
+    identity: local operator shell, no credential
+    target: the real pretool-read hook in a test temp root
+    version: framework main bc8ea67550
+    date: '2026-11-25'
+    result: 4 pass, 0 fail, including "subagent Read of a listed source_paths file is allowed" and "subagent Read of an undeclared business file is blocked"
+    cleanup: test temp roots removed by the test
+    limits: does not prove repair units or reconcile --add carry the record paths, which is this leaf's own criterion
+    record: issues/chart/one-home-per-fact/forks/spec-copies.md

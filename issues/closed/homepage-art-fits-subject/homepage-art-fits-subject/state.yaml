@@ -1,0 +1,47 @@
+slug: homepage-art-fits-subject
+phase: merged
+created: 2026-11-24
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#870"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akae683cd7faa7639d40ab28e7fa80ea
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3np
+  B:
+    session: infra
+    address: t3q7
+prompted:
+  B:
+    turn: 1
+    address: t3q7
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-25T07:12:56.250Z
+broadcast:
+  kind: issue
+  name: homepage-art-fits-subject
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/homepage-art-fits-subject
+  pushed: 99be3eadec808bc0efc278de24d3cdf67d616251
+  sources:
+    - "Tamdoma/tamdoma-framework#870"
+frozen:
+  .claude/skills/design-satellite-homepage/test/homepage-directions.test.ts: ebd4e7821e8444d368827126f8ca3722a41b4f9b
+frozen_cited: []

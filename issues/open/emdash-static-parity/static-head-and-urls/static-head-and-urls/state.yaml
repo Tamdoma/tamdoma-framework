@@ -1,0 +1,11 @@
+slug: static-head-and-urls
+phase: plan.synthesis
+created: 2026-11-28
+repo: framework
+blocked-by: [production-compare]
+sources:
+  - "Tamdoma/tamdoma-framework#883"
+  - "Tamdoma/tamdoma-framework#884"
+  - "Tamdoma/tamdoma-framework#894"
+  - "Tamdoma/tamdoma-framework#900"
+  - "Tamdoma/tamdoma-framework#905"

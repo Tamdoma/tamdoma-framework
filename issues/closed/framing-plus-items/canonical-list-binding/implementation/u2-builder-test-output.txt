@@ -1,0 +1,14 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/projection-builder.test.ts:
+(pass) criterion 1: buffalo plan geo_area town lists > each geo_area route builds the other geo_area routes of its office in plan order [3.87ms]
+(pass) criterion 1: buffalo plan geo_area town lists > a route outside the geo entries builds no list [0.90ms]
+(pass) criterion 1: buffalo plan geo_area town lists > pages match plan entries by normalized route [0.75ms]
+(pass) criterion 2: a geo_service page lists its office towns without its own town area entry > the geo_service page drops the geo_area entry of the same office and area [0.03ms]
+(pass) criterion 2: a geo_service page lists its office towns without its own town area entry > the geo_area page of that same town builds the identical list
+(pass) criterion 2: a geo_service page lists its office towns without its own town area entry > geo_service entries never appear as list members [0.05ms]
+
+ 6 pass
+ 0 fail
+ 911 expect() calls
+Ran 6 tests across 1 file. [13.00ms]

@@ -1,0 +1,32 @@
+{
+  "gate_handoff_id": "website-unique-pages-verify-001",
+  "blueprint": "local-business-website",
+  "route": "content-writing-verify",
+  "phase": "content-writing-verify",
+  "scope": "writing",
+  "artifact_revision": null,
+  "output_dir": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook",
+  "verdict": "fail",
+  "findings": [
+    {
+      "unit_id": "bed-bugs",
+      "kind": "missing_sections",
+      "items": [
+        "what-are-bed-bugs: placeholder heading at line 24, the H2 'Explain what bed bugs are' is the brief's heading_directive pasted verbatim instead of a reader heading",
+        "signs-of-bed-bugs: placeholder heading at line 34, the H2 'Name the signs of bed bugs' is the brief's heading_directive pasted verbatim instead of a reader heading",
+        "inspection-and-treatment: placeholder heading at line 57, the H2 'Explain the inspection and treatment' is the brief's heading_directive pasted verbatim instead of a reader heading"
+      ],
+      "path": "service-pages/bed-bugs.md",
+      "spec_path": "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/bed-bugs.yaml"
+    },
+    {
+      "unit_id": "chatham-nj",
+      "kind": "missing_sections",
+      "items": [
+        "testimonials: placeholder copy at line 50 ('We have no Chatham customer quote to share.') stands in for the required sourced quote; the spec carries reviews: [] and customers/google-reviews-by-page.md has no /bed-bugs/chatham-nj/ entry"
+      ],
+      "path": "service-pages/chatham-nj.md",
+      "spec_path": "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/chatham-nj.yaml"
+    }
+  ]
+}

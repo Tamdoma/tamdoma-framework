@@ -1,0 +1,41 @@
+slug: scheduled-sweep-purge
+phase: merged
+created: 2026-11-24
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#873"
+  - "Tamdoma/tamdoma-framework#874"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak27b6c45c06356854d87195be7fdbb3
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3pc
+  B:
+    session: infra
+    address: t3pf
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-25T06:13:46.989Z
+frozen:
+  .claude/hooks/tests/csp-spine.test.ts: 2be9a06f06403220be609963161b34acf4734304
+  .claude/skills/dev-build-astro/test/emdash-kit/worker-response.test.ts: 6a6230f266e7fd68e7e654081419232f5546328c
+  .claude/skills/dev-build-emdash/test/helpers/offer-hub-end.ts: 225bfa4e957ebd908c24d2ee920113b9cf6e8469
+  .claude/skills/dev-cf-workers-deploy/test/emdash-profile.test.ts: 94617fc8f375a914828164af62e922d67819ec64
+frozen_cited: []

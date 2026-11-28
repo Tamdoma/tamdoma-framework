@@ -1,0 +1,45 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: write-hook verdicts on plan-file paths
+    command: bun -e calling isSkillOutputPath, validateLogRoute, validateSpecPath (and validateOrchestratorWork, slot B)
+    identity: local repo hooks at framework HEAD 0c64f00456
+    target: .claude/hooks/validation
+    version: 0c64f00456
+    date: '2026-11-27'
+    result: user/mini-blueprint root and active-workspace paths allowed; logs/admin-mini-blueprint path with no dispatch blocked (log-facts-context-missing)
+    cleanup: none, read-only
+    limits: function calls, not the full PreToolUse pipeline in a live session
+    record: issues/chart/one-mini-blueprint-skill/forks/fold-shape.md
+  - operation: typed positional fork skill on the Claude Code host
+    command: akrogon run-check --name typed-fork-probe --holder <chart>/direct -- claude -p '/probe-fork Plan "geo pages" redesign' --model claude-haiku-5-5 --permission-mode acceptEdits --setting-sources project
+    identity: logged-in claude account, standing grant 2026-11-23 3b
+    target: scratch project with one positional fork skill
+    version: Claude Code 2.1.332
+    date: '2026-11-27'
+    result: forked subagent, model from frontmatter, output_config.effort high, Write admitted, quotes verbatim; parent took no turn
+    cleanup: scratch project in session scratchpad only
+    limits: print mode; haiku stands in for opus; interactive not observed
+    record: issues/chart/one-mini-blueprint-skill/forks/fold-shape.md
+  - operation: main session sees the typed fork handback on the next message
+    command: akrogon run-check --name typed-fork-next-turn-probe ... claude -p --resume <session>
+    identity: logged-in claude account, standing grant 2026-11-23 3b
+    target: scratch project
+    version: Claude Code 2.1.332
+    date: '2026-11-27'
+    result: answered the exact plan path and typed request with no tool call
+    cleanup: scratch only
+    limits: print mode
+    record: issues/chart/one-mini-blueprint-skill/forks/fold-shape.md
+  - operation: factory update retires removed release files
+    command: bun .claude/skills/admin-factory-update/test/retirement.fixtures.ts
+    identity: local repo
+    target: temp git repos
+    version: 0c64f00456
+    date: '2026-11-27'
+    result: retired-removed-ok, retired-overwritten-ok, retired-deleted-ok
+    cleanup: fixtures clean their temp repos
+    limits: generic retired files, not the mini-blueprint paths by name
+    record: issues/chart/one-mini-blueprint-skill/slots/map-B.md

@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: Workers Cache cache.purge from scheduled versus from an RPC method of the default WorkerEntrypoint called through ctx.exports.default, against pages cached by fetch (placement smart)
+    command: akrogon run-check --holder issues/chart/emdash-cache-purge/direct -- bun --env-file=<framework>/.env issues/chart/emdash-cache-purge/slots/probe/probe3.ts <wrangler 4.143.1>
+    identity: TAMDOMA_CF_ACCOUNT_ID and TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN from the framework .env (values never printed)
+    target: throwaway Worker akrogon-proof-sweep3-mwv0i2zr on workers.dev, cache.enabled, cron * * * * *, placement smart, compatibility date 2026-09-01, nodejs_compat only
+    version: wrangler 4.143.1, workerd as deployed 2026-11-24
+    date: '2026-11-24'
+    result: first cron 555 s after deploy; three rounds, scheduled's own purge returned success true and the page stayed HIT with the same body each time; the RPC sweep purge returned success true and the page turned MISS with a new body each time; cron outcomes ok, no exception
+    cleanup: wrangler delete exit 0; authenticated GET /workers/scripts/<name>/settings 404 code 10007
+    limits: minimal Worker, not the EmDash kit Worker; workers.dev only, one account, one reading location, three rounds; does not prove the RPC callee's waitUntil lifetime or deployed behavior before compatibility date 2025-11-17
+    record: issues/chart/emdash-cache-purge/forks/sweep-route.md
+  - operation: wrangler deploy accepts enable_ctx_exports beside compatibility date 2026-09-01 (already defaulting it)
+    command: akrogon run-check --holder issues/chart/emdash-cache-purge/direct -- bun --env-file=<framework>/.env issues/chart/emdash-cache-purge/slots/probe/probe.ts <wrangler 4.143.1> (step deploy.flag)
+    identity: TAMDOMA_CF_ACCOUNT_ID and TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN from the framework .env (values never printed)
+    target: throwaway Worker akrogon-proof-sweep-mwv04omf on workers.dev
+    version: wrangler 4.143.1
+    date: '2026-11-24'
+    result: deploy exit 0, version 7820697e-5f5b-4a3e-8216-fec630dbc47e
+    cleanup: wrangler delete exit 0; authenticated GET /workers/scripts/<name>/settings 404 code 10007
+    limits: proves the deploy accepts the flag; local workerd prints a "does not need to be specified" warning (slot B, 2026-11-24); does not prove behavior at dates before 2025-11-17 on a deployed Worker
+    record: issues/chart/emdash-cache-purge/forks/sweep-route.md

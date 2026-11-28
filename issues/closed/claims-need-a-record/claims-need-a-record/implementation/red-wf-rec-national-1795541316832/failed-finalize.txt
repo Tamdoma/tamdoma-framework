@@ -1,0 +1,29 @@
+argv: .claude/skills/arch-create-wireframe/scripts/verify-section-traceability.ts --evidence .spec/workspaces/website/deliverables/architecture/evidence/national --business .spec/shared/business --wireframes .spec/workspaces/website/deliverables/architecture/wireframes/national
+exit: 1
+--- stdout
+
+--- stderr
+86 |     codes: unique(findings.map((finding: Finding) => finding.code)),
+87 |     details: findings.map((finding: Finding) => finding.line),
+88 |     reports
+89 |   });
+90 | 
+91 |   const listStems = readdirSync(path.join(w, 'wireframes'), { withFileTypes: true })
+                         ^
+ENOENT: no such file or directory, scandir '.spec/workspaces/website/deliverables/architecture/wireframes/national/wireframes'
+    path: ".spec/workspaces/website/deliverables/architecture/wireframes/national/wireframes",
+ syscall: "scandir",
+   errno: -2,
+    code: "ENOENT"
+
+      at runGate (/var/tmp/akr-1000/6855/55f2231d/claude-1000/-home-ivan--akrogon-worktrees-framework-claims-need-a-record/4d45c0cf-f38b-4e0c-badb-b8175c3404ac/scratchpad/ev-wf-national-r6/wireframes-national/consumer/.claude/skills/arch-create-wireframe/scripts/verify-section-traceability.ts:91:21)
+      at <anonymous> (/var/tmp/akr-1000/6855/55f2231d/claude-1000/-home-ivan--akrogon-worktrees-framework-claims-need-a-record/4d45c0cf-f38b-4e0c-badb-b8175c3404ac/scratchpad/ev-wf-national-r6/wireframes-national/consumer/.claude/skills/arch-create-wireframe/scripts/verify-section-traceability.ts:261:18)
+      at <anonymous> (/var/tmp/akr-1000/6855/55f2231d/claude-1000/-home-ivan--akrogon-worktrees-framework-claims-need-a-record/4d45c0cf-f38b-4e0c-badb-b8175c3404ac/scratchpad/ev-wf-national-r6/wireframes-national/consumer/.claude/skills/arch-create-wireframe/scripts/wireframe-scripts.ts:276:14)
+      at <anonymous> (/var/tmp/akr-1000/6855/55f2231d/claude-1000/-home-ivan--akrogon-worktrees-framework-claims-need-a-record/4d45c0cf-f38b-4e0c-badb-b8175c3404ac/scratchpad/ev-wf-national-r6/wireframes-national/consumer/.claude/skills/arch-create-wireframe/scripts/wireframe-evidence.ts:342:14)
+      at <anonymous> (/var/tmp/akr-1000/6855/55f2231d/claude-1000/-home-ivan--akrogon-worktrees-framework-claims-need-a-record/4d45c0cf-f38b-4e0c-badb-b8175c3404ac/scratchpad/ev-wf-national-r6/wireframes-national/consumer/.claude/skills/arch-create-ia/scripts/ia-plan.ts:675:14)
+      at runCli (/var/tmp/akr-1000/6855/55f2231d/claude-1000/-home-ivan--akrogon-worktrees-framework-claims-need-a-record/4d45c0cf-f38b-4e0c-badb-b8175c3404ac/scratchpad/ev-wf-national-r6/wireframes-national/consumer/.claude/skills/arch-research-keywords/scripts/keyword-research.ts:979:19)
+      at runIaCli (/var/tmp/akr-1000/6855/55f2231d/claude-1000/-home-ivan--akrogon-worktrees-framework-claims-need-a-record/4d45c0cf-f38b-4e0c-badb-b8175c3404ac/scratchpad/ev-wf-national-r6/wireframes-national/consumer/.claude/skills/arch-create-ia/scripts/ia-plan.ts:673:3)
+      at runEvidenceCli (/var/tmp/akr-1000/6855/55f2231d/claude-1000/-home-ivan--akrogon-worktrees-framework-claims-need-a-record/4d45c0cf-f38b-4e0c-badb-b8175c3404ac/scratchpad/ev-wf-national-r6/wireframes-national/consumer/.claude/skills/arch-create-wireframe/scripts/wireframe-evidence.ts:340:3)
+      at runWireframeCli (/var/tmp/akr-1000/6855/55f2231d/claude-1000/-home-ivan--akrogon-worktrees-framework-claims-need-a-record/4d45c0cf-f38b-4e0c-badb-b8175c3404ac/scratchpad/ev-wf-national-r6/wireframes-national/consumer/.claude/skills/arch-create-wireframe/scripts/wireframe-scripts.ts:274:3)
+
+Bun v1.4.5 (Linux x64)

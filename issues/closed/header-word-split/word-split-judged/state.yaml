@@ -1,0 +1,51 @@
+slug: word-split-judged
+phase: merged
+created: 2026-11-25
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#863"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: akb7858785fe65eecf25560e16fad5aa
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3y4
+  B:
+    session: infra
+    address: t3zj
+prompted:
+  B:
+    turn: 6
+    address: t3zj
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-26T05:56:47.551Z
+broadcast:
+  kind: issue
+  name: header-word-split
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/header-word-split
+  pushed: 5c6a01bc14f1a11d1760487965fce835bb553587
+  sources:
+    - "Tamdoma/tamdoma-framework#863"
+frozen:
+  .claude/skills/_shared/libraries/page-measure.test.ts: d11f2052fd00481f5797e2999b946aa1419755c4
+  .claude/skills/_shared/libraries/satellite-site-capture.test.ts: 56ddcc1d625abe449537c5eacc279f4d28add84b
+  .claude/skills/_shared/scripts/check-site-design-header-fit.test.ts: 874198bcce3d354e1b25c22a8e9a45f085547ad8
+  .claude/skills/test-audit-satellite-network/test/verify-rendered-review.test.ts: 6906955d3a1c51ad08537a092c3dd10ce564c49e
+  .claude/workflow/scripts/check-unit-outcome-proof.test.ts: faad3f5f483525936e4baac15a4ff04c8aa908f6
+frozen_cited: []

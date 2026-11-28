@@ -1,0 +1,31 @@
+{
+  "gate_handoff_id": "website-unique-pages-verify-001",
+  "blueprint": "local-business-website",
+  "route": "content-writing-verify",
+  "phase": "content-writing-verify",
+  "scope": "writing",
+  "artifact_revision": null,
+  "output_dir": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/",
+  "verdict": "fail",
+  "findings": [
+    {
+      "unit_id": "new-providence-nj",
+      "kind": "violations",
+      "items": [
+        "cross-page-repeat: At Larkspur Pest Control, the same technician who inspects your home comes back for the treatment and the follow-up visit. (local-intro: \"With bed bug control, the same technician who inspects your home comes back for the treatment and the follow-up visit.\") cut it or fold its fact into a sentence only this page carries; never reword it; service-pages/bed-bugs.md keeps it"
+      ],
+      "path": "service-pages/new-providence-nj.md",
+      "spec_path": "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/new-providence-nj.yaml"
+    },
+    {
+      "unit_id": "chatham-nj",
+      "kind": "violations",
+      "items": [
+        "cross-page-repeat: At Larkspur Pest Control, the same technician who inspects your home comes back for the treatment and the follow-up visit. (local-intro: \"The same technician who inspects your home comes back for the treatment and the follow-up visit, as part of our bed bug control.\") cut it or fold its fact into a sentence only this page carries; never reword it; service-pages/bed-bugs.md keeps it",
+        "cross-page-repeat: She is a New Jersey licensed pesticide applicator, and she inspects and treats every bed bug job. (testimonials: \"Marta Velez, the owner, is a New Jersey licensed pesticide applicator, and she inspects and treats every bed bug job.\") cut it or fold its fact into a sentence only this page carries; never reword it; service-pages/bed-bugs.md keeps it"
+      ],
+      "path": "service-pages/chatham-nj.md",
+      "spec_path": "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/chatham-nj.yaml"
+    }
+  ]
+}

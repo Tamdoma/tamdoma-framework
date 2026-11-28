@@ -1,0 +1,48 @@
+slug: market-region-pick
+phase: merged
+created: 2026-11-24
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#697"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak2aa2e8dffa88096b24c53f923d5232
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3d7
+  B:
+    session: infra
+    address: t3df
+prompted:
+  B:
+    turn: 3
+    address: t3df
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-24T12:12:15.648Z
+broadcast:
+  kind: issue
+  name: market-region-pick
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/market-region-pick
+  pushed: 5351fc6f3f095b03762fc1a6a092e3b45156797e
+  sources:
+    - "Tamdoma/tamdoma-framework#697"
+frozen:
+  .claude/hooks/tests/business-facts-check.test.ts: a177e53719bfe974a76ef2669517d7a96ec9366a
+  .claude/hooks/tests/ia-spine.test.ts: 9f9291defe4639f9d53316e934ab4e638bce522c
+frozen_cited: []

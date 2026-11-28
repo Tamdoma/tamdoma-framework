@@ -1,0 +1,52 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: standing
+      date: '2026-11-23'
+      answer: '3b: every money or usage limit (paid runs, paid launches, nested runs), no operator approval'
+    principal: lifecycle seat running the leaf
+    account: logged-in claude harness account on this machine
+    credential:
+      name: claude harness login
+      holder: framework
+    targets: [pilot-trials snapshot research session, fixture-network site-2 fixture-weave writer sessions]
+    fixtures: []
+    operations:
+      - "bun .claude/workflow/scripts/run-satellite-live-replay.ts trial --record-snapshot, run through akrogon run-check"
+      - "bun .claude/workflow/scripts/record-fixture-weave.ts --grant 'fixture-weave re-record under the 2026-11-11 operator grant' --units site-2/standard-vs-high-efficiency-heaters,site-2/acoustic-vs-infrared-leak-detection --max-sessions <n> (the literal the script hardcodes, used here under the standing 3b entry), run through akrogon run-check, only when the plan finds a recording bound to those briefs"
+    effects: paid claude -p sessions on the logged-in account with WebSearch and page fetches; local writes under .temp/pilot-trials, .temp/satellite-live-replay and .temp/hook-capture, emptied when the run ends; committed snapshot and recording dirs rewritten
+    bounds: none
+    stop_line: no other recording, account or provider; no outside write
+retained: []
+proofs:
+  - operation: pilot-trials snapshot recorder CLI
+    command: "bun .claude/workflow/scripts/run-satellite-live-replay.ts --help"
+    identity: door A local shell (t1xr), claude 2.1.332 login
+    target: framework main checkout
+    version: a1eaa34974
+    date: '2026-11-28'
+    result: "exit 0; usage lists `trial --record-snapshot [--evidence-dir <dir>]`, which runs the replay prefix at HEAD through network-research and rewrites the snapshot"
+    cleanup: none needed
+    limits: "proves the command and flag exist; does not prove a paid session completes on the new head (earlier runs: topic-facts-research report, ~6-8 min, ~$2.9)"
+    record: issues/chart/satellite-sourced-names/forks/split.md
+  - operation: fixture-weave recorder CLI
+    command: "bun .claude/workflow/scripts/record-fixture-weave.ts --help"
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: a1eaa34974
+    date: '2026-11-28'
+    result: "exit 2; prints usage `--grant \"<approved literal>\" --units site-N/<slug>[,...] --max-sessions <n>`"
+    cleanup: none needed
+    limits: "proves the unit-scoped form exists; does not prove a paid session or that any recording binds the comparison briefs"
+    record: issues/chart/satellite-sourced-names/forks/split.md
+  - operation: baselines of the suites the leaf edits or keeps green
+    command: "bun test ./.claude/skills/arch-discover-providers/test/{topic-facts,build-pools,pool-parity,topic-facts-snapshot}.test.ts; bun test ./.claude/skills/write-satellite-content/test/{prepare-briefs-live-plan,topic-fact-docs}.test.ts"
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: a1eaa34974
+    date: '2026-11-28'
+    result: "topic-facts 10/0, build-pools 45/0, pool-parity 24/0, topic-facts-snapshot 3/0, prepare-briefs-live-plan 2/0, topic-fact-docs 5/0 (pass/fail)"
+    cleanup: none, read-only run
+    limits: "proves the suites pass at head; does not prove the leaf's behavior"
+    record: issues/chart/satellite-sourced-names/forks/split.md

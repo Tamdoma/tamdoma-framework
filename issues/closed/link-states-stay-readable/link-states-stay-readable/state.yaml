@@ -1,0 +1,50 @@
+slug: link-states-stay-readable
+phase: merged
+created: 2026-11-24
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#867"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak245e46e00e8a4bfd4d482e323528f8
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3my
+  B:
+    session: infra
+    address: t3n9
+prompted:
+  B:
+    turn: 3
+    address: t3n9
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-25T01:48:49.746Z
+broadcast:
+  kind: issue
+  name: link-states-stay-readable
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/link-states-stay-readable
+  pushed: 6c7fa4b3bf5e6ebb47ec1c7499759a0edec89a9e
+  sources:
+    - "Tamdoma/tamdoma-framework#867"
+frozen:
+  .claude/skills/_shared/libraries/page-measure-text-style.test.ts: c2d163a472c26f6e81ff7445c01ab782202afd04
+  .claude/skills/_shared/scripts/check-site-design-state-contrast.test.ts: 17637e0dacc31e3d7848068451629b8ddd5d9697
+  .claude/skills/dev-render-satellite/test/link-states-stylesheet.test.ts: c1013ce4a3a2eb41181d8466e5f99ee6b871c414
+  package.json: d1a59c32ba28a41d2ac03cb495480de8f1e2f6e8
+frozen_cited: []

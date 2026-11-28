@@ -46,3 +46,12 @@ Consequence recorded for the local-page-plan chart: Buffalo's live `geo_area` en
 - Point 2: "with a pointer to `parent_route`" becomes "inside a sentence about the subject that carries the `parent_route` link"; copy never mentions pages, the site, lists or where to click (writer-brief § 7 link rule, #844).
 - Point 2a: the batch repeat exception drops "the spec's internal link anchors"; it reads "except the hero CTA line and verbatim client-fact text".
 - Point 1, Open for the plan on the added link's anchor text source: closed. The added link's `anchor_text` is the parent route's IA name, a hint, never the link text.
+
+### Correction 2026-11-24 (A's, after the leaf review before handoff; slots/leaf-review-2-B.md D1, D2; slots/leaf-review-2-C.md §2)
+
+Facts at framework 11baee480a: `page_role: geo_service` (one service in one geo area, `ia-plan.ts` role table, `SERVICE-AREA-COMBO`, mapped to `service-page`) was added after this pick. Its `parent.route` is the office landing page (`geoProblems`), it holds no `pages`, and `check-page-plan` requires a city-service route for its service. Every plan `parent` is a `gbp_landing_page`, and no check fixes a city page under its service row in the tree, so neither `parent.route` nor `tree_parent` reliably names the subject's full page (B, C).
+
+- Point 1 marked list adds every `geo_service` entry. Its `parent_route` is the route whose `pages` hold `service/<slug>` for its `services` entry, the same lookup as `city_service`; no such route stops the script with exit 1 naming the route.
+- Point 1's added link: after the carry pass the spec holds one `inputs.internal_links` row to `parent_route` with no `section`, so § 4's shared-material sentence can carry it. A `child-links` row to the same route, tagged `section: child-links`, stays as well (C). Open for the plan: the order inside `carrySpec`.
+- Point 4a proof: the script's tests live in `hooks/tests/ia-spine.test.ts` stage 8. `[clt-c1]` expects one link row on `/ants/buffalo-ny`, a `city_service` page the mark now adds the `/ants` link to, so that expectation is updated with its reason (B). The hand plan adds a `geo_service` entry.
+Rejected: `tree_parent` or `parent.route` as the parent source (no check ties either to the service page).

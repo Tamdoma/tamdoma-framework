@@ -1,0 +1,22 @@
+# Brief: office-pages-list
+
+## What
+
+On a local walk with more than one office city, the operator lists the services that get office pages (`city/<city>/<service>`) in an optional `office_pages: [<service>...]` key of `<deliverable_dir>/overrides.yaml`. `plan-keywords.ts` checks it and carries it into `plan.yaml`; `build-phrases.ts` then writes office pages only for listed services, in every office city, while every service keeps its `service/<slug>` hub, its entry in `offices[].services` and its main keyword. Absent means every service, as today; `[]` means hubs only. Competition read planning fills its per-office read cap from listed services only. A rerun of keyword research keeps an existing `groups.yaml` that still passes `check-groups.ts`, so narrowing at the IA checkpoint keeps head terms and saved reads. The IA's local page instructions follow the `phrases.yaml` page keys.
+
+Consumes from `read-pages-from-plan` (blocked-by): `report.yaml` and the IA take each read's pages from the current read plan, so a dropped office page that shared a saved read (homepage term equal to that service's head term) is not seen as read after the IA-checkpoint rerun.
+
+## Why
+
+Tamdoma/tamdoma-framework#882: a 4-office med spa with 29 services got 116 office pages against an 80-page contract, and no input could keep every service's main page while giving office pages to the 7 most-searched services. Hand-editing `phrases.yaml` left competition reads pointing at removed pages. Fixing the one writer of the page set lets every later step, which already reads `phrases.yaml` pages, honor the choice with no new reader.
+
+## Done-criteria
+
+1. Replaying the Buffalo keyword recording (3 office cities, 12 services) with `office_pages` listing two services, one of them ranked past `read_services_per_office` at some office, `plan-keywords.ts` writes the list into `plan.yaml` and `build-phrases.ts` writes `city/<city>/<service>` pages for exactly those two services in each of the 3 cities, while `service/<slug>` hubs, `city/<city>` landings, `offices[]` and `main_keywords` equal the replay without the key. Proof: own test. (A,B,C)
+2. With no `office_pages` key the Buffalo replay's `plan.yaml` and `phrases.yaml` equal the committed recordings. Proof: the existing replay tests pass unchanged.
+3. With `office_pages: []` the Buffalo replay writes no `city/<city>/<service>` page and keeps every hub and landing, and `plan.yaml` holds `office_pages: []`. Proof: own test.
+4. `plan-reads.ts` over the phrases of criterion 1 plans a read for each listed service's office page in every office, the listed service ranked past the cap included, lists that page neither in `reads-plan.yaml` `unread` nor, after `report-reads.ts`, in `report.yaml` `unread_pages`, and plans no read or unread entry for an unlisted service's office page. Proof: own test.
+5. A targeted run for one Buffalo office with the same `overrides.yaml`, merged by `merge-office.ts` without `--head-terms`, leaves that office's `city/<city>/<service>` pages equal to the listed subset. Proof: own test.
+6. `check-page-plan.ts` accepts an IA whose page plan covers exactly the pages of criterion 1 (no `PAGE_UNCOVERED`) and refuses one route holding an unlisted service's office page key with `PAGE_KEY_UNKNOWN`. Proof: own test over a hand-written IA fixture.
+7. `plan-keywords.ts` exits 1 and writes no `plan.yaml` and no `overrides.yaml` change in three cases: an `office_pages` entry that is not a plan offering (naming that entry), a repeated entry (naming it), and any present `office_pages`, `[]` included, on a business whose GBP offices sit in one distinct office city, one office or two offices in one city (naming the `office_pages` key and the one-city condition). Proof: own test over hand-written business folders. (A,B,C)
+8. `arch-research-keywords/subroutines/mapping/group-terms.md` tells the session to keep an existing `<run>/groups.yaml` unchanged when `check-groups.ts` prints `ok` for it, and to write it only otherwise; `local-offerings.md`'s overrides example shows `office_pages`; `SKILL.md` Run Rules names `office_pages` among the operator's `overrides.yaml` edits; `arch-create-ia/subroutines/mapping/local-pages.md` says the IA creates one office service route per `city/<city>/<service>` key in `phrases.yaml` and that a `geo_service` page still needs a `city_service` page at that office. Proof: the reviewing seat reads the four texts.

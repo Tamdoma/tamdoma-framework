@@ -1,0 +1,56 @@
+slug: family-route-unit
+phase: merged
+created: 2026-11-25
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#649"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 3
+verdict: {}
+tab: ak6310318e67d3028921ff073430a4d8
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3y2
+  B:
+    session: infra
+    address: t3z2
+prompted:
+  B:
+    turn: 8
+    address: t3z2
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-26T02:42:19.913Z
+broadcast:
+  kind: issue
+  name: family-route
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/family-route
+  pushed: b6eeb0b805a5a808885bef94f69979bfa83b78d1
+  sources:
+    - "Tamdoma/tamdoma-framework#649"
+frozen:
+  .claude/hooks/tests/batch-lane-fixtures.test.ts: 468227736258debf4c5f39fb38772f17e7985898
+  .claude/hooks/tests/fixtures/schema-spine/family/compositions/drain-cleaning.json: null
+  .claude/hooks/tests/fixtures/schema-spine/family/compositions/service.json: 323b463d6057ee42f22f0f9daa934a5e7bf7a3e2
+  .claude/hooks/tests/fixtures/schema-spine/family/objective.md: f36cf1f49e08681fb383f2aa582b92918d6cc013
+  .claude/hooks/tests/fixtures/schema-spine/family/specs/drain-cleaning.yaml: null
+  .claude/hooks/tests/fixtures/schema-spine/fixture-site/src/data/pages/drain-cleaning.json: null
+  .claude/hooks/tests/fixtures/schema-spine/fixture-site/src/data/services/drain-cleaning.json: 76f82c41ea537ede4e2832ff6de9b59f4991c8a2
+  .claude/hooks/tests/fixtures/schema-spine/fixture-site/src/data/services/pipe-repair.json: bd6f51f452ab888c287834da78665de57c4d163c
+  .claude/hooks/tests/fixtures/schema-spine/scripts/capture.ts: 961b9ceeb05b39d6097d1fb41b23ddca4dfbf319
+  .claude/hooks/tests/schema-spine.test.ts: 1d9e8cb449b1a83e667ef61284ac1a07712e5899
+frozen_cited: []

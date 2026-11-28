@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+- operation: execFileSync git spawn failure shape
+  command: 'PATH=<dir holding only bun> bun -e ''execFileSync("git", ["ls-tree","HEAD"], {encoding:"utf8", maxBuffer: 64*1024*1024, stdio:["ignore","pipe","pipe"]})'''
+  identity: local user
+  target: local bun runtime
+  version: bun 1.4.5
+  date: '2026-11-28'
+  result: 'threw code ENOENT, status null, stderr null, message ''Executable not found in $PATH: "git"'''
+  cleanup: scratch PATH dir removed
+  limits: bun message text only; ENOBUFS not reproduced; does not exercise the updater
+  record: issues/chart/framework-small-fixes/forks/git-failure-reason.md

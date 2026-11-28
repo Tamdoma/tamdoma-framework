@@ -1,0 +1,38 @@
+slug: h1-from-seo-plan
+phase: merged
+created: 2026-11-25
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#819"
+  - "Tamdoma/tamdoma-framework#832"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ake3e1fbf8118205468d9f7495527eff
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3sk
+  B:
+    session: infra
+    address: t3v0
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-25T16:34:01.326Z
+frozen:
+  .claude/hooks/tests/page-data-build-entry.test.ts: 48f997f14e0463906e8a85c1d7f9d9ed00914b68
+frozen_cited: []

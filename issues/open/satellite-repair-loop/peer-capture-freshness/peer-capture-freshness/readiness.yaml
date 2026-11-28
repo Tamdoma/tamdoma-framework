@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: baseline of the network fixture runner holding the drift and peer cases
+    command: "bun .claude/skills/test-audit-satellite-network/test/run-fixtures.ts"
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: a1eaa34974
+    date: '2026-11-28'
+    result: "exit 0 in 45 s"
+    cleanup: none, temp roots removed by the runner
+    limits: "proves the runner passes at head; does not prove the leaf's behavior"
+    record: issues/chart/satellite-repair-loop/forks/peer-freshness.md
+  - operation: hash-source removal against the recording replays and the fixture runner
+    command: "throwaway worktree at a1eaa34974 with the prepare-rendered-review.ts entry deleted from MEASUREMENT_SOURCE_FILES; bun test ./.claude/workflow/scripts/check-unit-outcome-proof.test.ts; bun test ./.claude/skills/_shared/libraries/satellite-site-capture.test.ts; bun .claude/skills/test-audit-satellite-network/test/run-fixtures.ts"
+    identity: door A local shell (t1xr)
+    target: detached worktree under the session scratchpad
+    version: a1eaa34974 plus the one-line deletion
+    date: '2026-11-28'
+    result: "check-unit-outcome-proof 41 pass 0 fail; satellite-site-capture 7 pass 1 fail (the three-source identity test); run-fixtures exit 0"
+    cleanup: worktree removed with git worktree remove --force and pruned; git worktree list shows none
+    limits: "proves the recordings and runner need no change for the removal alone; does not prove the peer behavior"
+    record: issues/chart/satellite-repair-loop/forks/peer-freshness.md

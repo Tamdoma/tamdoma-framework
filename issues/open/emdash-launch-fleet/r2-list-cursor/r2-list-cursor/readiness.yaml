@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: R2 list buckets pagination by cursor
+    command: akrogon run-check --holder issues/chart/emdash-launch-fleet/direct -- bun <scratchpad probe> (GET /accounts/{id}/r2/buckets, ?per_page=1, ?per_page=9, &cursor=)
+    identity: registry account tamdoma-primary, Workers Builds API token from the process env (value not printed)
+    target: Cloudflare API v4 R2 buckets
+    version: Cloudflare API v4 as served 2026-11-28
+    date: '2026-11-28'
+    result: default list returned all 10 buckets with result_info.total_count and no cursor; per_page=1 returned result_info.cursor and following it returned the next bucket; per_page=9 then cursor returned the last bucket with no cursor
+    cleanup: none, read-only
+    limits: the account never exceeds the default page; default page size not observed
+    record: issues/chart/emdash-launch-fleet/forks/charting-proofs.md

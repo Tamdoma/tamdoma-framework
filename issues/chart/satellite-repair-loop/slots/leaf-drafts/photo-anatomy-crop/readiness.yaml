@@ -1,0 +1,40 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: standing
+      date: '2026-11-23'
+      answer: '3b: every money or usage limit (paid runs, paid launches, nested runs), no operator approval'
+    principal: lifecycle seat running the leaf
+    account: logged-in claude harness account on this machine
+    credential:
+      name: claude harness login
+      holder: framework
+    targets: [rendered-review recording session (meta-batch-slot-1 via run-unit-outcome-proof.ts)]
+    fixtures: []
+    operations: ['bun .claude/workflow/scripts/run-unit-outcome-proof.ts --kind rendered-review --case .claude/hooks/tests/fixtures/unit-outcome/rendered-review/<distinct-15|nav-wrap|photo-carry|stub>/case, run through akrogon run-check']
+    effects: paid claude -p sessions on the logged-in account; local writes under .temp/proof-34b/consumer and .temp/unit-outcome-proof, emptied when the run ends; committed recording dirs rewritten
+    bounds: none
+    stop_line: no satellite-update kind recording, no other account or provider, no outside write
+retained: []
+proofs:
+  - operation: rendered-review recorder (photo-carry case)
+    command: "bun .claude/workflow/scripts/run-unit-outcome-proof.ts --kind rendered-review --case .claude/hooks/tests/fixtures/unit-outcome/rendered-review/photo-carry/case --dry-run"
+    identity: door A local shell (t1xr)
+    target: trusted consumer .temp/proof-34b/consumer
+    version: a1eaa34974
+    date: '2026-11-28'
+    result: "exit 0; printed the seeded handoff and the paid argv `claude -p --output-format json --model claude-sonnet-5-5 --effort low ... meta-batch-slot-1`, no launch"
+    cleanup: none needed, dry run
+    limits: "proves the recorder seeds the case and builds the launch; does not prove a paid launch or the re-recorded verdicts"
+    record: issues/chart/satellite-repair-loop/forks/anatomy-view.md
+  - operation: baselines of the suites the leaf keeps green
+    command: "bun test ./.claude/skills/test-audit-satellite-network/test/photo-carry.test.ts; bun test ./.claude/workflow/scripts/check-unit-outcome-proof.test.ts; bun run test:photo-relevance-rule"
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: a1eaa34974
+    date: '2026-11-28'
+    result: "photo-carry 30 pass 0 fail; check-unit-outcome-proof 41 pass 0 fail; photo-relevance-rule OK rendered-satellite-review, OK photo-gate"
+    cleanup: none, read-only run
+    limits: "proves the suites pass at head; does not prove the leaf's behavior"
+    record: issues/chart/satellite-repair-loop/forks/anatomy-view.md

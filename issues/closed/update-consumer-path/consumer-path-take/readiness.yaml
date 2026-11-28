@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: existing fixture suite the leaf's proofs ride on
+    command: bun run test:factory-update
+    identity: local operator shell, no credentials
+    target: framework repo HEAD 5c6a01bc14
+    version: bun 1.4.5
+    date: '2026-11-26'
+    result: exit 0, 65 passed, 0 failed, 1m36s
+    cleanup: fixture temp repos removed by the harness
+    limits: proves the harness and current fixtures run green on main; does not prove any new behavior
+    record: issues/chart/update-consumer-path/forks/stop-recovery.md
+  - operation: reported consumer-path refusal and doubled output
+    command: fixture-harness setupPair + runRunner on custom/p.md (differing bytes), plain and --overwrite (scratch script, deleted)
+    identity: local operator shell, no credentials
+    target: temp framework and consumer repos from test/fixture-harness.ts
+    version: HEAD 5c6a01bc14, bun 1.4.5
+    date: '2026-11-26'
+    result: 'exit 1 both runs; stdout and stderr each hold "refusal: custom/p.md consumer-path"'
+    cleanup: cleanupPair removed the temp repos; scratch script deleted
+    limits: reproduces the defect on a fixture, not on the reporting consumer
+    record: issues/chart/update-consumer-path/forks/stop-recovery.md

@@ -1,0 +1,85 @@
+slug: consumer-path-take
+phase: merged
+created: 2026-11-26
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#932"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 3
+verdict: {}
+tab: ak2203a9fa3aec2c165583a9fbf46b0e
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t40p
+  B:
+    session: infra
+    address: t40t
+prompted:
+  B:
+    turn: 7
+    address: t40t
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-26T12:02:34.534Z
+broadcast:
+  kind: issue
+  name: update-consumer-path
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/update-consumer-path
+  pushed: 0c64f004569e1784aa03c90712646338140cfc30
+  sources:
+    - "Tamdoma/tamdoma-framework#932"
+frozen:
+  .claude/skills/admin-factory-update/test/check-mode.fixtures.ts: feae2dca42638e60e722ff0144c00d6f097c200c
+  .claude/skills/admin-factory-update/test/check-output.fixtures.ts: 998413e07ca475a5210343d32dac9ca7b159afb0
+  .claude/skills/admin-factory-update/test/clashes.fixtures.ts: 8aa5478f851cce04beb49359a90a3ec019f68064
+  .claude/skills/admin-factory-update/test/consumer-path.fixtures.ts: a888b439e436d1c3448ee31b681e0be4d011738c
+  .claude/skills/admin-factory-update/test/genesis.fixtures.ts: 2a5e20a27f9ce9d93a117e380c1591a1121b0308
+  .claude/skills/admin-factory-update/test/history-read-refusals.fixtures.ts: 8f166b59265f1beff625860c7d7f8893ef0e41c5
+  .claude/skills/admin-factory-update/test/install-failure-differing-lock.fixtures.ts: 8ee7c0d2c9f94d52e987610b2c2d16c4600ba689
+  .claude/skills/admin-factory-update/test/install-failure-equal-lock.fixtures.ts: 07fbdef0843ce08a2042fc41d3afa920afdc6ed4
+  .claude/skills/admin-factory-update/test/install.fixtures.ts: 1a2b1d3b0fad9ef27da9d560f0e848a0920aab5a
+  .claude/skills/admin-factory-update/test/lifecycle-edits.fixtures.ts: 59c8dab861a03a226a614530baaace485d3ce53e
+  .claude/skills/admin-factory-update/test/marker-atomicity.fixtures.ts: 6e6f0584dd2764198146add2cd563bc5964570bf
+  .claude/skills/admin-factory-update/test/markerless-adopted-then-retired.fixtures.ts: 025108db755f848b7343a84a7718aa36d6411979
+  .claude/skills/admin-factory-update/test/markerless-adoption.fixtures.ts: bfbd1ae4f9247685e60235422990db769001b0e3
+  .claude/skills/admin-factory-update/test/markerless-consumer-authored.fixtures.ts: e20e5cc95ac3c1641ff87a918e7eddf7713df05c
+  .claude/skills/admin-factory-update/test/markerless-crlf.fixtures.ts: b71fb81ea67e5633248fa3c0b27ffce7aad06b48
+  .claude/skills/admin-factory-update/test/markerless-execbit.fixtures.ts: b4cceb69b4a3a1550c3e81d0f7185b2f713fea23
+  .claude/skills/admin-factory-update/test/markerless-failed-adoption.fixtures.ts: f0f2c93a28a47638a3c77dece9918b2a43635533
+  .claude/skills/admin-factory-update/test/markerless-first-parent.fixtures.ts: 94a40b51ec404568ac41eb06486f650189b84bf1
+  .claude/skills/admin-factory-update/test/markerless-main-only.fixtures.ts: 2e83b699957a0d6fc106fc9e528a0704cca8d22f
+  .claude/skills/admin-factory-update/test/markerless-pre-adoption-untouched.fixtures.ts: 69e29c6f98b01e127ddf2f7abbdd14d9326d1db6
+  .claude/skills/admin-factory-update/test/markerless-shallow.fixtures.ts: b45eb6d25eed4a0c82d20017c82741753e85380a
+  .claude/skills/admin-factory-update/test/markerless-two-paths.fixtures.ts: 07f4888c5d97c98d66d4e02f3383d37475666ff5
+  .claude/skills/admin-factory-update/test/recovery.fixtures.ts: 2da81ea4c2445510d0fdc15d5224fffd2430a760
+  .claude/skills/admin-factory-update/test/replay-consumer.ts: 601068bf0cff012571359c1c89f03daa68f4b87a
+  .claude/skills/admin-factory-update/test/reserved-marker.fixtures.ts: 9cc7aa7f467f832fe456e3c0134d0f9d34b2fb9d
+  .claude/skills/admin-factory-update/test/retired-unresolved.fixtures.ts: db1fe1e4e42fffa8e06b25772bf09d89d8329032
+  .claude/skills/admin-factory-update/test/retirement.fixtures.ts: a4335283bf0b64acf0a492ea224509e5f05aaa8f
+  .claude/skills/admin-factory-update/test/root-check.fixtures.ts: 10e545a346ef8e76fc9885adbe9b438df601e1c1
+  .claude/skills/admin-factory-update/test/root-claude.fixtures.ts: 9bf333395e6853090b4fc4ae727c4def074f121e
+  .claude/skills/admin-factory-update/test/root-gitignore.fixtures.ts: 8c334aab001816d1aa9a7435280b08c117f0f51b
+  .claude/skills/admin-factory-update/test/root-lock.fixtures.ts: 12eaf42c8c935717842cb7de9b8cbd55643e03eb
+  .claude/skills/admin-factory-update/test/root-markerless.fixtures.ts: 9e89441c7726201e69384e7f97a454af6f739066
+  .claude/skills/admin-factory-update/test/root-package-conflict.fixtures.ts: 9c20d679ec54bb9bd3269ede1b2f3b94a6e97b9a
+  .claude/skills/admin-factory-update/test/root-package-fields.fixtures.ts: 5345445b72576ed94d6a010e955ef4c6a415c0e8
+  .claude/skills/admin-factory-update/test/root-package-keep.fixtures.ts: 359add51ba0aed8e8c9b0951889f432d8021aa62
+  .claude/skills/admin-factory-update/test/root-package-owned-name-marker-backed.fixtures.ts: 23c09a48ef0375360a28d946e213e49082fee3a2
+  .claude/skills/admin-factory-update/test/root-package-owned-name-markerless.fixtures.ts: 18623711b7ba3162e9b6a3cc163fa0b2c387fbc4
+  .claude/skills/admin-factory-update/test/root-worktree.fixtures.ts: 271831b74032d23674322333ba114ce6d2b74121
+  .claude/skills/admin-factory-update/test/scale.fixtures.ts: 41fce088579b4be204a4604dbfb6ac5a118ecf0a
+frozen_cited: []

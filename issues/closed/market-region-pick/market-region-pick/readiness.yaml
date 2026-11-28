@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: DataForSEO keywords_data google_ads search_volume live, the one Buffalo region task cut-ideas.ts builds once Buffalo Niagara is no longer refused (need N9)
+    command: akrogon run-check --name n9-region-search-volume --holder issues/chart/local-page-plan/direct -- bun --env-file=.env integrations/_runner.ts dataforseo search-volume --input issues/chart/local-page-plan/direct/n9-region-tasks.json --out issues/chart/local-page-plan/direct/n9-region-answer --max-cost 0.1
+    identity: door seat A on this host, framework repo DataForSEO credentials (names only)
+    target: DataForSEO search volume, location 21167, language en
+    version: framework 42c14b81ff, akrogon release b39da300
+    date: '2026-11-24'
+    result: exit 0, one task answered, $0.09, file search-volume-7c3e1b1b3f188988.json, both phrases null volume
+    cleanup: none needed, a read; the answer file stays as the leaf's input
+    limits: proves the account, endpoint, cost and the answer for this one task; does not prove the leaf's code builds this exact task, which the fingerprint match and the stop rule cover
+    record: issues/chart/local-page-plan/forks/recordings-and-split.md
+  - operation: local key-part observation of the ia-spine stage replays and checkers the leaf builds on (no external system)
+    command: bun test ./.claude/hooks/tests/ia-spine.test.ts
+    identity: door seat A on this host, no credential
+    target: framework working tree
+    version: framework 42c14b81ff, bun 1.4.5
+    date: '2026-11-24'
+    result: 182 pass, 0 fail
+    cleanup: none needed, the test writes only temp dirs
+    limits: recorded cases and existing checkers only; not the behavior this leaf builds
+    record: issues/chart/local-page-plan/forks/recordings-and-split.md

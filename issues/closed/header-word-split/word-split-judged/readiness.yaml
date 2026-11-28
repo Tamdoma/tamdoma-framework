@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: brand and shown-control word split on the committed rendered-review case pages at the four header widths
+    command: bun <scratchpad>/probe/brand-probe.ts (scratch, deleted after)
+    identity: local managed Chromium via launchIsolatedBrowser, no account
+    target: the 19 committed case dist trees under .claude/hooks/tests/fixtures/unit-outcome/rendered-review/*/case/sites
+    version: main b401e29b9c, bun 1.4.5
+    date: '2026-11-25'
+    result: 0 brand and 0 control word splits on 72 measures (18 chromed sites x 360/390/1024/1440); a forced mid-word brand break seen on 30 of 36 phone measures
+    cleanup: browser runtime removed
+    limits: scratch expression, not the leaf's helper; home pages only; does not prove the save CLI refusal or the replay after re-derive
+    record: issues/chart/satellite-design-fit/forks/brand-break-at-save.md
+  - operation: build-review-cases.ts real capture of a committed case
+    command: bun .claude/hooks/tests/fixtures/unit-outcome/rendered-review/build-review-cases.ts --case nav-wrap
+    identity: local managed Chromium, no account, detached scratch worktree
+    target: nav-wrap case
+    version: main b401e29b9c
+    date: '2026-11-25'
+    result: exit 0, nav-wrap gate pass; 6 tracked files drifted from the committed case
+    cleanup: worktree and builder scratch removed
+    limits: one case; stub and photo-carry have no builder
+    record: issues/chart/satellite-design-fit/forks/brand-break-at-save.md
+  - operation: baseline of the key-part tests at HEAD
+    command: bun test --timeout=70000 on check-site-design-header-fit.test.ts, verify-rendered-review.test.ts, check-unit-outcome-proof.test.ts, satellite-review-spine.test.ts
+    identity: door A shell t1xr
+    target: framework main
+    version: main b401e29b9c
+    date: '2026-11-25'
+    result: 4/0, 27/0, 40 pass 1 fail (stub case seeds byte-identical pre-launch inputs), 3/0
+    cleanup: none
+    limits: green at head only, not the leaf's behavior
+    record: issues/chart/satellite-design-fit/forks/brand-break-at-save.md

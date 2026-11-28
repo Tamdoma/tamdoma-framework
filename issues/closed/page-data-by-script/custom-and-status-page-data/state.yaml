@@ -1,0 +1,64 @@
+slug: custom-and-status-page-data
+phase: merged
+created: 2026-11-22
+repo: framework
+blocked-by:
+  - page-data-derivation
+sources:
+  - "Tamdoma/tamdoma-framework#826"
+  - "Tamdoma/tamdoma-framework#806"
+  - "Tamdoma/tamdoma-framework#821"
+  - "Tamdoma/tamdoma-framework#823"
+  - "Tamdoma/tamdoma-framework#817"
+  - "Tamdoma/tamdoma-framework#834"
+  - "Tamdoma/tamdoma-framework#807"
+  - "Tamdoma/tamdoma-framework#835"
+  - "Tamdoma/tamdoma-framework#837"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ake06d09bc57250759671ecd7cd99bde
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3h2
+  B:
+    session: infra
+    address: t3h5
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-24T20:48:12.829Z
+frozen:
+  .claude/skills/dev-build-astro/test/buffalo-pages.test.ts: e715f9e73569ccd371ce1df40e7416e7f8fd7908
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/compositions/custom/about-us.json: c889cfcf994abf8699e2e0df18a7f354bb8819e2
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/compositions/custom/contact.json: 096ccb4c82d935c62cb9ebe268b98e18252dabf3
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/compositions/custom/homepage.json: 08552f65359049ae1b9b27acb8745e8c8773646d
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/compositions/custom/locations.json: 0f963e9a9b3b5a250e298b27bb74083153386bea
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/expected-outcomes.yaml: 3a8c7dc43455a431ac696dc4083a31581f919bf5
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/core-pages/contact.md: 48d1ef00baa99a7b1e55690839619bbe1aa1c1fe
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/core-pages/homepage.md: 5f4f2eb45c37915292f551efa8c108ad00c36657
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/custom-pages/about-us.md: 358c2c3f78ecb31f3954fd0d57aa46a6d4cc81d6
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/custom-pages/commercial-pest-control.md: 65f2bb3703e70327a573a6c002afc007b0afbf73
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/custom-pages/locations.md: c9325338668840d7f80b479d2997b6e5dad49b95
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/custom-pages/services.md: f152d9c5a7be490bd3a859f02504768b635b158f
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/legal-pages/privacy.md: 972b9e0ac4bdcc5d3ce6d9349338e2cbba77b712
+  .claude/skills/dev-build-astro/test/buffalo-snapshot/writing/pages/buffalo-exterminators/legal-pages/terms.md: 3839e37c4cc1a6c00973a5da173e0f3dea15d97c
+frozen_cited:
+  - .claude/skills/dev-build-astro/test/buffalo-snapshot/compositions/custom/about-us.json brief C1/C6 and plan D9 — comp-section-tv-appearances retagged to shape tv-appearances so the tv grammar branch can bind H3 link-units
+  - .claude/skills/dev-build-astro/test/buffalo-snapshot/compositions/custom/contact.json brief C1 and plan D9 — comp-section-office-directory retagged to shape office-directory so the office-rows grammar and locked OFFICE_ROWS_UNLABELED misfit apply
+  - .claude/skills/dev-build-astro/test/buffalo-snapshot/compositions/custom/homepage.json brief C1 and plan D9 — comp-section-testimonials retagged to shape testimonials so the quote-items grammar applies
+  - .claude/skills/dev-build-astro/test/buffalo-snapshot/compositions/custom/locations.json brief C1 and plan D9 — comp-section-office-directory retagged to shape office-directory (same role fix as contact)
+  - ".claude/skills/dev-build-astro/test/buffalo-snapshot/expected-outcomes.yaml brief C1 and plan D10 — custom: block locks the two named misfits and four derived custom pages the check-mode tests assert"

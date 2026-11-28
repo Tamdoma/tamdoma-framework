@@ -1,0 +1,1051 @@
+{
+    "wallTime": 0,
+    "cpuTime": 0,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptVersion": {
+        "id": "e825756f-52a4-44fc-aa98-c7652851b36b"
+    },
+    "scriptName": "akrogon-proof-sweep3-mwv0i2zr",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1795543966459,
+    "event": {
+        "request": {
+            "url": "https://akrogon-proof-sweep3-mwv0i2zr.withered-silence-050f.workers.dev/ctl",
+            "method": "GET",
+            "headers": {
+                "accept": "*/*",
+                "accept-encoding": "gzip, br",
+                "cf-connecting-ip": "109.60.6.90",
+                "cf-ray": "a5fa623d3c45c3d0-FRA",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "host": "akrogon-proof-sweep3-mwv0i2zr.withered-silence-050f.workers.dev",
+                "user-agent": "Bun/1.4.5",
+                "x-forwarded-for": "109.60.6.90",
+                "x-forwarded-proto": "https"
+            },
+            "cf": {
+                "asOrganization": "B.net Hrvatska",
+                "asn": 31012,
+                "city": "Zagreb",
+                "clientAcceptEncoding": "gzip, deflate, br",
+                "clientQuicRtt": 0,
+                "clientTcpRtt": 37,
+                "colo": "OTP",
+                "continent": "EU",
+                "country": "HR",
+                "edgeL4": {
+                    "deliveryRate": 134115
+                },
+                "edgeRequestKeepAliveStatus": 1,
+                "httpProtocol": "HTTP/1.1",
+                "isEUCountry": "1",
+                "latitude": "45.81444",
+                "longitude": "15.97798",
+                "postalCode": "10000",
+                "region": "Zagreb",
+                "regionCode": "21",
+                "requestHeaderNames": [
+                    "Connection",
+                    "User-Agent",
+                    "Accept",
+                    "Host",
+                    "Accept-Encoding"
+                ],
+                "requestPriority": "",
+                "timezone": "Europe/Zagreb",
+                "tlsCipher": "AEAD-AES128-GCM-SHA256",
+                "tlsClientAuth": {
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false,
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certIssuerDN": "",
+                    "certIssuerDNLegacy": "",
+                    "certIssuerDNRFC2253": "",
+                    "certIssuerSKI": "",
+                    "certIssuerSerial": "",
+                    "certNotAfter": "",
+                    "certNotBefore": "",
+                    "certPresented": "0",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certRevoked": "0",
+                    "certSKI": "",
+                    "certSerial": "",
+                    "certSubjectDN": "",
+                    "certSubjectDNLegacy": "",
+                    "certSubjectDNRFC2253": "",
+                    "certVerified": "NONE"
+                },
+                "tlsClientCiphersSha1": "z756bn+x21PiebYy319nCdFpEYo=",
+                "tlsClientExtensionsSha1": "eRqbjPzFMDjRutTL3FMxCPCnVgM=",
+                "tlsClientExtensionsSha1Le": "E4UokdXVmpLUwNHAc8bMobbnf2k=",
+                "tlsClientHelloLength": "1545",
+                "tlsClientRandom": "9tAeT5zPHEzW/XV5cMr/ib63l7RCc+AMhfvJltYhieA=",
+                "tlsExportedAuthenticator": {
+                    "clientFinished": "d07980786d8dc2ea83523dc9f56cfb1380d16da3ac17ce4f721ca1cd7c85b677",
+                    "clientHandshake": "e7419ab5f1a5cafd7243b391eea4e65b754a4d22b05cc54f7fc5848d9ff1b0cc",
+                    "serverFinished": "7dfdf24e2a7c4da5845dd44ce279ca04657beb41710d7edca1697f345b2ec840",
+                    "serverHandshake": "46f7109248d817caa1ddab2ea32ac0029508fbc9e308258fbed9ca668a918664"
+                },
+                "tlsVersion": "TLSv1.3",
+                "verifiedBotCategory": "",
+                "botManagement": {
+                    "corporateProxy": false,
+                    "verifiedBot": false,
+                    "jsDetection": {
+                        "passed": false
+                    },
+                    "staticResource": false,
+                    "detectionIds": {},
+                    "score": 99
+                }
+            }
+        },
+        "response": {
+            "status": 200
+        }
+    }
+}
+{
+    "wallTime": 24,
+    "cpuTime": 2,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptVersion": {
+        "id": "e825756f-52a4-44fc-aa98-c7652851b36b"
+    },
+    "scriptName": "akrogon-proof-sweep3-mwv0i2zr",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1795543968192,
+    "event": {
+        "request": {
+            "url": "https://akrogon-proof-sweep3-mwv0i2zr.withered-silence-050f.workers.dev/purge-ctl",
+            "method": "POST",
+            "headers": {
+                "accept": "*/*",
+                "accept-encoding": "gzip, br",
+                "cf-connecting-ip": "109.60.6.90",
+                "cf-ipcountry": "HR",
+                "cf-ray": "a5fa6248fee8c3d0",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "connection": "Keep-Alive",
+                "content-length": "0",
+                "host": "akrogon-proof-sweep3-mwv0i2zr.withered-silence-050f.workers.dev",
+                "user-agent": "Bun/1.4.5",
+                "x-forwarded-proto": "https",
+                "x-real-ip": "109.60.6.90"
+            },
+            "cf": {
+                "httpProtocol": "HTTP/1.1",
+                "clientAcceptEncoding": "gzip, deflate, br",
+                "requestPriority": "",
+                "edgeRequestKeepAliveStatus": 1,
+                "requestHeaderNames": [
+                    "Connection",
+                    "User-Agent",
+                    "Accept",
+                    "Host",
+                    "Accept-Encoding",
+                    "Content-Length"
+                ],
+                "clientTcpRtt": 40,
+                "clientQuicRtt": 0,
+                "colo": "OTP",
+                "asn": 31012,
+                "asOrganization": "B.net Hrvatska",
+                "country": "HR",
+                "isEUCountry": "1",
+                "city": "Zagreb",
+                "continent": "EU",
+                "region": "Zagreb",
+                "regionCode": "21",
+                "timezone": "Europe/Zagreb",
+                "longitude": "15.97798",
+                "latitude": "45.81444",
+                "postalCode": "10000",
+                "tlsVersion": "TLSv1.3",
+                "tlsCipher": "AEAD-AES128-GCM-SHA256",
+                "tlsClientRandom": "9tAeT5zPHEzW/XV5cMr/ib63l7RCc+AMhfvJltYhieA=",
+                "tlsClientCiphersSha1": "z756bn+x21PiebYy319nCdFpEYo=",
+                "tlsClientExtensionsSha1": "eRqbjPzFMDjRutTL3FMxCPCnVgM=",
+                "tlsClientExtensionsSha1Le": "E4UokdXVmpLUwNHAc8bMobbnf2k=",
+                "tlsExportedAuthenticator": {
+                    "clientHandshake": "e7419ab5f1a5cafd7243b391eea4e65b754a4d22b05cc54f7fc5848d9ff1b0cc",
+                    "serverHandshake": "46f7109248d817caa1ddab2ea32ac0029508fbc9e308258fbed9ca668a918664",
+                    "clientFinished": "d07980786d8dc2ea83523dc9f56cfb1380d16da3ac17ce4f721ca1cd7c85b677",
+                    "serverFinished": "7dfdf24e2a7c4da5845dd44ce279ca04657beb41710d7edca1697f345b2ec840"
+                },
+                "tlsClientHelloLength": "1545",
+                "tlsClientAuth": {
+                    "certPresented": "0",
+                    "certVerified": "NONE",
+                    "certRevoked": "0",
+                    "certIssuerDN": "",
+                    "certSubjectDN": "",
+                    "certIssuerDNRFC2253": "",
+                    "certSubjectDNRFC2253": "",
+                    "certIssuerDNLegacy": "",
+                    "certSubjectDNLegacy": "",
+                    "certSerial": "",
+                    "certIssuerSerial": "",
+                    "certSKI": "",
+                    "certIssuerSKI": "",
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certNotBefore": "",
+                    "certNotAfter": "",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false
+                },
+                "verifiedBotCategory": "",
+                "edgeL4": {
+                    "deliveryRate": 134115
+                },
+                "botManagement": {
+                    "corporateProxy": false,
+                    "verifiedBot": false,
+                    "jsDetection": {
+                        "passed": false
+                    },
+                    "staticResource": false,
+                    "detectionIds": {},
+                    "score": 99
+                }
+            }
+        },
+        "response": {
+            "status": 500
+        }
+    }
+}
+{
+    "wallTime": 72,
+    "cpuTime": 0,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptVersion": {
+        "id": "e825756f-52a4-44fc-aa98-c7652851b36b"
+    },
+    "scriptName": "akrogon-proof-sweep3-mwv0i2zr",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [
+        {
+            "message": [
+                "{\"message\":\"rpc sweep purge\",\"cron\":\"* * * * *\",\"result\":{\"success\":true,\"errors\":[]}}"
+            ],
+            "level": "log",
+            "timestamp": 1795544513803
+        }
+    ],
+    "eventTimestamp": 1795544513735,
+    "event": {
+        "rpcMethod": "sweep"
+    }
+}
+{
+    "wallTime": 591,
+    "cpuTime": 1,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "tailAttributes": {
+        "cron": "* * * * *",
+        "scheduledTime": 1795544512543
+    },
+    "scriptVersion": {
+        "id": "e825756f-52a4-44fc-aa98-c7652851b36b"
+    },
+    "scriptName": "akrogon-proof-sweep3-mwv0i2zr",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [
+        {
+            "message": [
+                "{\"message\":\"scheduled direct purge\",\"result\":{\"success\":true,\"errors\":[]}}"
+            ],
+            "level": "log",
+            "timestamp": 1795544513735
+        },
+        {
+            "message": [
+                "{\"message\":\"scheduled rpc returned\",\"result\":{\"success\":true,\"errors\":[]}}"
+            ],
+            "level": "log",
+            "timestamp": 1795544513803
+        }
+    ],
+    "eventTimestamp": 1795544513155,
+    "event": {
+        "cron": "* * * * *",
+        "scheduledTime": 1795544512543
+    }
+}
+{
+    "wallTime": 0,
+    "cpuTime": 0,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptVersion": {
+        "id": "e825756f-52a4-44fc-aa98-c7652851b36b"
+    },
+    "scriptName": "akrogon-proof-sweep3-mwv0i2zr",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1795544526875,
+    "event": {
+        "request": {
+            "url": "https://akrogon-proof-sweep3-mwv0i2zr.withered-silence-050f.workers.dev/direct",
+            "method": "GET",
+            "headers": {
+                "accept": "*/*",
+                "accept-encoding": "gzip, br",
+                "cf-connecting-ip": "109.60.6.90",
+                "cf-ray": "a5fa6fecbbadc9dd-WAW",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "host": "akrogon-proof-sweep3-mwv0i2zr.withered-silence-050f.workers.dev",
+                "user-agent": "Bun/1.4.5",
+                "x-forwarded-for": "109.60.6.90",
+                "x-forwarded-proto": "https"
+            },
+            "cf": {
+                "asOrganization": "B.net Hrvatska",
+                "asn": 31012,
+                "city": "Zagreb",
+                "clientAcceptEncoding": "gzip, deflate, br",
+                "clientQuicRtt": 0,
+                "clientTcpRtt": 33,
+                "colo": "OTP",
+                "continent": "EU",
+                "country": "HR",
+                "edgeL4": {
+                    "deliveryRate": 41659
+                },
+                "edgeRequestKeepAliveStatus": 1,
+                "httpProtocol": "HTTP/1.1",
+                "isEUCountry": "1",
+                "latitude": "45.81444",
+                "longitude": "15.97798",
+                "postalCode": "10000",
+                "region": "Zagreb",
+                "regionCode": "21",
+                "requestHeaderNames": [
+                    "Connection",
+                    "User-Agent",
+                    "Accept",
+                    "Host",
+                    "Accept-Encoding"
+                ],
+                "requestPriority": "",
+                "timezone": "Europe/Zagreb",
+                "tlsCipher": "AEAD-AES128-GCM-SHA256",
+                "tlsClientAuth": {
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false,
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certIssuerDN": "",
+                    "certIssuerDNLegacy": "",
+                    "certIssuerDNRFC2253": "",
+                    "certIssuerSKI": "",
+                    "certIssuerSerial": "",
+                    "certNotAfter": "",
+                    "certNotBefore": "",
+                    "certPresented": "0",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certRevoked": "0",
+                    "certSKI": "",
+                    "certSerial": "",
+                    "certSubjectDN": "",
+                    "certSubjectDNLegacy": "",
+                    "certSubjectDNRFC2253": "",
+                    "certVerified": "NONE"
+                },
+                "tlsClientCiphersSha1": "z756bn+x21PiebYy319nCdFpEYo=",
+                "tlsClientExtensionsSha1": "Xx0kh160yPqpOvh6WmbxXVuTlz8=",
+                "tlsClientExtensionsSha1Le": "LwrBHuPKKfi7CnTEvUlMkU+4E/0=",
+                "tlsClientHelloLength": "1784",
+                "tlsClientRandom": "xBKk1KP/oZ+dxezgvEVnz7BqXXEowDApOxZfnz9I2kA=",
+                "tlsExportedAuthenticator": {
+                    "clientFinished": "6d2ced2a54b8488d8af0d6be542194b4c4208a36fb81c0b44a7cbe9a68e40d58",
+                    "clientHandshake": "2c728c554a5e658e7526ef744c9182262115a0d28da7aa9f5736e27c2f031711",
+                    "serverFinished": "3a02b54a8a20c93ce3cde558d0ada9014691f7f17c69f040bf60a188749be388",
+                    "serverHandshake": "28f77aa7f8a987d4226a125dcbe9771aa57cea4e7f79e9718b33ccee5126f7c0"
+                },
+                "tlsVersion": "TLSv1.3",
+                "verifiedBotCategory": "",
+                "botManagement": {
+                    "corporateProxy": false,
+                    "verifiedBot": false,
+                    "jsDetection": {
+                        "passed": false
+                    },
+                    "staticResource": false,
+                    "detectionIds": {},
+                    "score": 99
+                }
+            }
+        },
+        "response": {
+            "status": 200
+        }
+    }
+}
+{
+    "wallTime": 0,
+    "cpuTime": 0,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptVersion": {
+        "id": "e825756f-52a4-44fc-aa98-c7652851b36b"
+    },
+    "scriptName": "akrogon-proof-sweep3-mwv0i2zr",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1795544528571,
+    "event": {
+        "request": {
+            "url": "https://akrogon-proof-sweep3-mwv0i2zr.withered-silence-050f.workers.dev/rpc",
+            "method": "GET",
+            "headers": {
+                "accept": "*/*",
+                "accept-encoding": "gzip, br",
+                "cf-connecting-ip": "109.60.6.90",
+                "cf-ray": "a5fa6ff75c24c9dd-FRA",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "host": "akrogon-proof-sweep3-mwv0i2zr.withered-silence-050f.workers.dev",
+                "user-agent": "Bun/1.4.5",
+                "x-forwarded-for": "109.60.6.90",
+                "x-forwarded-proto": "https"
+            },
+            "cf": {
+                "asOrganization": "B.net Hrvatska",
+                "asn": 31012,
+                "city": "Zagreb",
+                "clientAcceptEncoding": "gzip, deflate, br",
+                "clientQuicRtt": 0,
+                "clientTcpRtt": 38,
+                "colo": "OTP",
+                "continent": "EU",
+                "country": "HR",
+                "edgeL4": {
+                    "deliveryRate": 42663
+                },
+                "edgeRequestKeepAliveStatus": 1,
+                "httpProtocol": "HTTP/1.1",
+                "isEUCountry": "1",
+                "latitude": "45.81444",
+                "longitude": "15.97798",
+                "postalCode": "10000",
+                "region": "Zagreb",
+                "regionCode": "21",
+                "requestHeaderNames": [
+                    "Connection",
+                    "User-Agent",
+                    "Accept",
+                    "Host",
+                    "Accept-Encoding"
+                ],
+                "requestPriority": "",
+                "timezone": "Europe/Zagreb",
+                "tlsCipher": "AEAD-AES128-GCM-SHA256",
+                "tlsClientAuth": {
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false,
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certIssuerDN": "",
+                    "certIssuerDNLegacy": "",
+                    "certIssuerDNRFC2253": "",
+                    "certIssuerSKI": "",
+                    "certIssuerSerial": "",
+                    "certNotAfter": "",
+                    "certNotBefore": "",
+                    "certPresented": "0",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certRevoked": "0",
+                    "certSKI": "",
+                    "certSerial": "",
+                    "certSubjectDN": "",
+                    "certSubjectDNLegacy": "",
+                    "certSubjectDNRFC2253": "",
+                    "certVerified": "NONE"
+                },
+                "tlsClientCiphersSha1": "z756bn+x21PiebYy319nCdFpEYo=",
+                "tlsClientExtensionsSha1": "Xx0kh160yPqpOvh6WmbxXVuTlz8=",
+                "tlsClientExtensionsSha1Le": "LwrBHuPKKfi7CnTEvUlMkU+4E/0=",
+                "tlsClientHelloLength": "1784",
+                "tlsClientRandom": "xBKk1KP/oZ+dxezgvEVnz7BqXXEowDApOxZfnz9I2kA=",
+                "tlsExportedAuthenticator": {
+                    "clientFinished": "6d2ced2a54b8488d8af0d6be542194b4c4208a36fb81c0b44a7cbe9a68e40d58",
+                    "clientHandshake": "2c728c554a5e658e7526ef744c9182262115a0d28da7aa9f5736e27c2f031711",
+                    "serverFinished": "3a02b54a8a20c93ce3cde558d0ada9014691f7f17c69f040bf60a188749be388",
+                    "serverHandshake": "28f77aa7f8a987d4226a125dcbe9771aa57cea4e7f79e9718b33ccee5126f7c0"
+                },
+                "tlsVersion": "TLSv1.3",
+                "verifiedBotCategory": "",
+                "botManagement": {
+                    "corporateProxy": false,
+                    "verifiedBot": false,
+                    "jsDetection": {
+                        "passed": false
+                    },
+                    "staticResource": false,
+                    "detectionIds": {},
+                    "score": 99
+                }
+            }
+        },
+        "response": {
+            "status": 200
+        }
+    }
+}
+{
+    "wallTime": 544,
+    "cpuTime": 1,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "tailAttributes": {
+        "cron": "* * * * *",
+        "scheduledTime": 1795544572543
+    },
+    "scriptVersion": {
+        "id": "e825756f-52a4-44fc-aa98-c7652851b36b"
+    },
+    "scriptName": "akrogon-proof-sweep3-mwv0i2zr",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [
+        {
+            "message": [
+                "{\"message\":\"scheduled direct purge\",\"result\":{\"success\":true,\"errors\":[]}}"
+            ],
+            "level": "log",
+            "timestamp": 1795544573575
+        },
+        {
+            "message": [
+                "{\"message\":\"scheduled rpc returned\",\"result\":{\"success\":true,\"errors\":[]}}"
+            ],
+            "level": "log",
+            "timestamp": 1795544573676
+        }
+    ],
+    "eventTimestamp": 1795544573131,
+    "event": {
+        "cron": "* * * * *",
+        "scheduledTime": 1795544572543
+    }
+}
+{
+    "wallTime": 101,
+    "cpuTime": 0,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptVersion": {
+        "id": "e825756f-52a4-44fc-aa98-c7652851b36b"
+    },
+    "scriptName": "akrogon-proof-sweep3-mwv0i2zr",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [
+        {
+            "message": [
+                "{\"message\":\"rpc sweep purge\",\"cron\":\"* * * * *\",\"result\":{\"success\":true,\"errors\":[]}}"
+            ],
+            "level": "log",
+            "timestamp": 1795544573676
+        }
+    ],
+    "eventTimestamp": 1795544573575,
+    "event": {
+        "rpcMethod": "sweep"
+    }
+}
+{
+    "wallTime": 1,
+    "cpuTime": 0,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptVersion": {
+        "id": "e825756f-52a4-44fc-aa98-c7652851b36b"
+    },
+    "scriptName": "akrogon-proof-sweep3-mwv0i2zr",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1795544605123,
+    "event": {
+        "request": {
+            "url": "https://akrogon-proof-sweep3-mwv0i2zr.withered-silence-050f.workers.dev/rpc",
+            "method": "GET",
+            "headers": {
+                "accept": "*/*",
+                "accept-encoding": "gzip, br",
+                "cf-connecting-ip": "109.60.6.90",
+                "cf-ray": "a5fa71d5ccb3c9dd-FRA",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "host": "akrogon-proof-sweep3-mwv0i2zr.withered-silence-050f.workers.dev",
+                "user-agent": "Bun/1.4.5",
+                "x-forwarded-for": "109.60.6.90",
+                "x-forwarded-proto": "https"
+            },
+            "cf": {
+                "asOrganization": "B.net Hrvatska",
+                "asn": 31012,
+                "city": "Zagreb",
+                "clientAcceptEncoding": "gzip, deflate, br",
+                "clientQuicRtt": 0,
+                "clientTcpRtt": 40,
+                "colo": "OTP",
+                "continent": "EU",
+                "country": "HR",
+                "edgeL4": {
+                    "deliveryRate": 42663
+                },
+                "edgeRequestKeepAliveStatus": 1,
+                "httpProtocol": "HTTP/1.1",
+                "isEUCountry": "1",
+                "latitude": "45.81444",
+                "longitude": "15.97798",
+                "postalCode": "10000",
+                "region": "Zagreb",
+                "regionCode": "21",
+                "requestHeaderNames": [
+                    "Connection",
+                    "User-Agent",
+                    "Accept",
+                    "Host",
+                    "Accept-Encoding"
+                ],
+                "requestPriority": "",
+                "timezone": "Europe/Zagreb",
+                "tlsCipher": "AEAD-AES128-GCM-SHA256",
+                "tlsClientAuth": {
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false,
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certIssuerDN": "",
+                    "certIssuerDNLegacy": "",
+                    "certIssuerDNRFC2253": "",
+                    "certIssuerSKI": "",
+                    "certIssuerSerial": "",
+                    "certNotAfter": "",
+                    "certNotBefore": "",
+                    "certPresented": "0",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certRevoked": "0",
+                    "certSKI": "",
+                    "certSerial": "",
+                    "certSubjectDN": "",
+                    "certSubjectDNLegacy": "",
+                    "certSubjectDNRFC2253": "",
+                    "certVerified": "NONE"
+                },
+                "tlsClientCiphersSha1": "z756bn+x21PiebYy319nCdFpEYo=",
+                "tlsClientExtensionsSha1": "Xx0kh160yPqpOvh6WmbxXVuTlz8=",
+                "tlsClientExtensionsSha1Le": "LwrBHuPKKfi7CnTEvUlMkU+4E/0=",
+                "tlsClientHelloLength": "1784",
+                "tlsClientRandom": "xBKk1KP/oZ+dxezgvEVnz7BqXXEowDApOxZfnz9I2kA=",
+                "tlsExportedAuthenticator": {
+                    "clientFinished": "6d2ced2a54b8488d8af0d6be542194b4c4208a36fb81c0b44a7cbe9a68e40d58",
+                    "clientHandshake": "2c728c554a5e658e7526ef744c9182262115a0d28da7aa9f5736e27c2f031711",
+                    "serverFinished": "3a02b54a8a20c93ce3cde558d0ada9014691f7f17c69f040bf60a188749be388",
+                    "serverHandshake": "28f77aa7f8a987d4226a125dcbe9771aa57cea4e7f79e9718b33ccee5126f7c0"
+                },
+                "tlsVersion": "TLSv1.3",
+                "verifiedBotCategory": "",
+                "botManagement": {
+                    "corporateProxy": false,
+                    "verifiedBot": false,
+                    "jsDetection": {
+                        "passed": false
+                    },
+                    "staticResource": false,
+                    "detectionIds": {},
+                    "score": 99
+                }
+            }
+        },
+        "response": {
+            "status": 200
+        }
+    }
+}
+{
+    "wallTime": 71,
+    "cpuTime": 0,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptVersion": {
+        "id": "e825756f-52a4-44fc-aa98-c7652851b36b"
+    },
+    "scriptName": "akrogon-proof-sweep3-mwv0i2zr",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [
+        {
+            "message": [
+                "{\"message\":\"rpc sweep purge\",\"cron\":\"* * * * *\",\"result\":{\"success\":true,\"errors\":[]}}"
+            ],
+            "level": "log",
+            "timestamp": 1795544633668
+        }
+    ],
+    "eventTimestamp": 1795544633601,
+    "event": {
+        "rpcMethod": "sweep"
+    }
+}
+{
+    "wallTime": 488,
+    "cpuTime": 0,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "tailAttributes": {
+        "cron": "* * * * *",
+        "scheduledTime": 1795544632543
+    },
+    "scriptVersion": {
+        "id": "e825756f-52a4-44fc-aa98-c7652851b36b"
+    },
+    "scriptName": "akrogon-proof-sweep3-mwv0i2zr",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [
+        {
+            "message": [
+                "{\"message\":\"scheduled direct purge\",\"result\":{\"success\":true,\"errors\":[]}}"
+            ],
+            "level": "log",
+            "timestamp": 1795544633601
+        },
+        {
+            "message": [
+                "{\"message\":\"scheduled rpc returned\",\"result\":{\"success\":true,\"errors\":[]}}"
+            ],
+            "level": "log",
+            "timestamp": 1795544633668
+        }
+    ],
+    "eventTimestamp": 1795544633178,
+    "event": {
+        "cron": "* * * * *",
+        "scheduledTime": 1795544632543
+    }
+}
+{
+    "wallTime": 0,
+    "cpuTime": 0,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptVersion": {
+        "id": "e825756f-52a4-44fc-aa98-c7652851b36b"
+    },
+    "scriptName": "akrogon-proof-sweep3-mwv0i2zr",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1795544665120,
+    "event": {
+        "request": {
+            "url": "https://akrogon-proof-sweep3-mwv0i2zr.withered-silence-050f.workers.dev/rpc",
+            "method": "GET",
+            "headers": {
+                "accept": "*/*",
+                "accept-encoding": "gzip, br",
+                "cf-connecting-ip": "109.60.6.90",
+                "cf-ray": "a5fa734cca22c9dd-FRA",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "host": "akrogon-proof-sweep3-mwv0i2zr.withered-silence-050f.workers.dev",
+                "user-agent": "Bun/1.4.5",
+                "x-forwarded-for": "109.60.6.90",
+                "x-forwarded-proto": "https"
+            },
+            "cf": {
+                "asOrganization": "B.net Hrvatska",
+                "asn": 31012,
+                "city": "Zagreb",
+                "clientAcceptEncoding": "gzip, deflate, br",
+                "clientQuicRtt": 0,
+                "clientTcpRtt": 42,
+                "colo": "OTP",
+                "continent": "EU",
+                "country": "HR",
+                "edgeL4": {
+                    "deliveryRate": 47060
+                },
+                "edgeRequestKeepAliveStatus": 1,
+                "httpProtocol": "HTTP/1.1",
+                "isEUCountry": "1",
+                "latitude": "45.81444",
+                "longitude": "15.97798",
+                "postalCode": "10000",
+                "region": "Zagreb",
+                "regionCode": "21",
+                "requestHeaderNames": [
+                    "Connection",
+                    "User-Agent",
+                    "Accept",
+                    "Host",
+                    "Accept-Encoding"
+                ],
+                "requestPriority": "",
+                "timezone": "Europe/Zagreb",
+                "tlsCipher": "AEAD-AES128-GCM-SHA256",
+                "tlsClientAuth": {
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false,
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certIssuerDN": "",
+                    "certIssuerDNLegacy": "",
+                    "certIssuerDNRFC2253": "",
+                    "certIssuerSKI": "",
+                    "certIssuerSerial": "",
+                    "certNotAfter": "",
+                    "certNotBefore": "",
+                    "certPresented": "0",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certRevoked": "0",
+                    "certSKI": "",
+                    "certSerial": "",
+                    "certSubjectDN": "",
+                    "certSubjectDNLegacy": "",
+                    "certSubjectDNRFC2253": "",
+                    "certVerified": "NONE"
+                },
+                "tlsClientCiphersSha1": "z756bn+x21PiebYy319nCdFpEYo=",
+                "tlsClientExtensionsSha1": "Xx0kh160yPqpOvh6WmbxXVuTlz8=",
+                "tlsClientExtensionsSha1Le": "LwrBHuPKKfi7CnTEvUlMkU+4E/0=",
+                "tlsClientHelloLength": "1784",
+                "tlsClientRandom": "xBKk1KP/oZ+dxezgvEVnz7BqXXEowDApOxZfnz9I2kA=",
+                "tlsExportedAuthenticator": {
+                    "clientFinished": "6d2ced2a54b8488d8af0d6be542194b4c4208a36fb81c0b44a7cbe9a68e40d58",
+                    "clientHandshake": "2c728c554a5e658e7526ef744c9182262115a0d28da7aa9f5736e27c2f031711",
+                    "serverFinished": "3a02b54a8a20c93ce3cde558d0ada9014691f7f17c69f040bf60a188749be388",
+                    "serverHandshake": "28f77aa7f8a987d4226a125dcbe9771aa57cea4e7f79e9718b33ccee5126f7c0"
+                },
+                "tlsVersion": "TLSv1.3",
+                "verifiedBotCategory": "",
+                "botManagement": {
+                    "corporateProxy": false,
+                    "verifiedBot": false,
+                    "jsDetection": {
+                        "passed": false
+                    },
+                    "staticResource": false,
+                    "detectionIds": {},
+                    "score": 99
+                }
+            }
+        },
+        "response": {
+            "status": 200
+        }
+    }
+}
+{
+    "wallTime": 74,
+    "cpuTime": 0,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptVersion": {
+        "id": "e825756f-52a4-44fc-aa98-c7652851b36b"
+    },
+    "scriptName": "akrogon-proof-sweep3-mwv0i2zr",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [
+        {
+            "message": [
+                "{\"message\":\"rpc sweep purge\",\"cron\":\"* * * * *\",\"result\":{\"success\":true,\"errors\":[]}}"
+            ],
+            "level": "log",
+            "timestamp": 1795544693769
+        }
+    ],
+    "eventTimestamp": 1795544693706,
+    "event": {
+        "rpcMethod": "sweep"
+    }
+}
+{
+    "wallTime": 413,
+    "cpuTime": 0,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "tailAttributes": {
+        "cron": "* * * * *",
+        "scheduledTime": 1795544692543
+    },
+    "scriptVersion": {
+        "id": "e825756f-52a4-44fc-aa98-c7652851b36b"
+    },
+    "scriptName": "akrogon-proof-sweep3-mwv0i2zr",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [
+        {
+            "message": [
+                "{\"message\":\"scheduled direct purge\",\"result\":{\"success\":true,\"errors\":[]}}"
+            ],
+            "level": "log",
+            "timestamp": 1795544693706
+        },
+        {
+            "message": [
+                "{\"message\":\"scheduled rpc returned\",\"result\":{\"success\":true,\"errors\":[]}}"
+            ],
+            "level": "log",
+            "timestamp": 1795544693769
+        }
+    ],
+    "eventTimestamp": 1795544693365,
+    "event": {
+        "cron": "* * * * *",
+        "scheduledTime": 1795544692543
+    }
+}
+{
+    "wallTime": 1,
+    "cpuTime": 0,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptVersion": {
+        "id": "e825756f-52a4-44fc-aa98-c7652851b36b"
+    },
+    "scriptName": "akrogon-proof-sweep3-mwv0i2zr",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1795544725216,
+    "event": {
+        "request": {
+            "url": "https://akrogon-proof-sweep3-mwv0i2zr.withered-silence-050f.workers.dev/rpc",
+            "method": "GET",
+            "headers": {
+                "accept": "*/*",
+                "accept-encoding": "gzip, br",
+                "cf-connecting-ip": "109.60.6.90",
+                "cf-ray": "a5fa74c42914c9dd-FRA",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "host": "akrogon-proof-sweep3-mwv0i2zr.withered-silence-050f.workers.dev",
+                "user-agent": "Bun/1.4.5",
+                "x-forwarded-for": "109.60.6.90",
+                "x-forwarded-proto": "https"
+            },
+            "cf": {
+                "asOrganization": "B.net Hrvatska",
+                "asn": 31012,
+                "city": "Zagreb",
+                "clientAcceptEncoding": "gzip, deflate, br",
+                "clientQuicRtt": 0,
+                "clientTcpRtt": 43,
+                "colo": "OTP",
+                "continent": "EU",
+                "country": "HR",
+                "edgeL4": {
+                    "deliveryRate": 49838
+                },
+                "edgeRequestKeepAliveStatus": 1,
+                "httpProtocol": "HTTP/1.1",
+                "isEUCountry": "1",
+                "latitude": "45.81444",
+                "longitude": "15.97798",
+                "postalCode": "10000",
+                "region": "Zagreb",
+                "regionCode": "21",
+                "requestHeaderNames": [
+                    "Connection",
+                    "User-Agent",
+                    "Accept",
+                    "Host",
+                    "Accept-Encoding"
+                ],
+                "requestPriority": "",
+                "timezone": "Europe/Zagreb",
+                "tlsCipher": "AEAD-AES128-GCM-SHA256",
+                "tlsClientAuth": {
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false,
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certIssuerDN": "",
+                    "certIssuerDNLegacy": "",
+                    "certIssuerDNRFC2253": "",
+                    "certIssuerSKI": "",
+                    "certIssuerSerial": "",
+                    "certNotAfter": "",
+                    "certNotBefore": "",
+                    "certPresented": "0",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certRevoked": "0",
+                    "certSKI": "",
+                    "certSerial": "",
+                    "certSubjectDN": "",
+                    "certSubjectDNLegacy": "",
+                    "certSubjectDNRFC2253": "",
+                    "certVerified": "NONE"
+                },
+                "tlsClientCiphersSha1": "z756bn+x21PiebYy319nCdFpEYo=",
+                "tlsClientExtensionsSha1": "Xx0kh160yPqpOvh6WmbxXVuTlz8=",
+                "tlsClientExtensionsSha1Le": "LwrBHuPKKfi7CnTEvUlMkU+4E/0=",
+                "tlsClientHelloLength": "1784",
+                "tlsClientRandom": "xBKk1KP/oZ+dxezgvEVnz7BqXXEowDApOxZfnz9I2kA=",
+                "tlsExportedAuthenticator": {
+                    "clientFinished": "6d2ced2a54b8488d8af0d6be542194b4c4208a36fb81c0b44a7cbe9a68e40d58",
+                    "clientHandshake": "2c728c554a5e658e7526ef744c9182262115a0d28da7aa9f5736e27c2f031711",
+                    "serverFinished": "3a02b54a8a20c93ce3cde558d0ada9014691f7f17c69f040bf60a188749be388",
+                    "serverHandshake": "28f77aa7f8a987d4226a125dcbe9771aa57cea4e7f79e9718b33ccee5126f7c0"
+                },
+                "tlsVersion": "TLSv1.3",
+                "verifiedBotCategory": "",
+                "botManagement": {
+                    "corporateProxy": false,
+                    "verifiedBot": false,
+                    "jsDetection": {
+                        "passed": false
+                    },
+                    "staticResource": false,
+                    "detectionIds": {},
+                    "score": 99
+                }
+            }
+        },
+        "response": {
+            "status": 200
+        }
+    }
+}

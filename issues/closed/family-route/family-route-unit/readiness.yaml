@@ -1,0 +1,40 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: standing
+      date: '2026-11-23'
+      answer: '3b: every money or usage limit (paid runs, paid launches, nested runs), no operator approval'
+    principal: lifecycle seat running the leaf
+    account: logged-in claude harness account on this machine
+    credential:
+      name: claude harness login
+      holder: framework
+    targets: [schema-spine worker capture session (dev-assemble-batch via launchSkillSession)]
+    fixtures: []
+    operations: ['bun .claude/hooks/tests/fixtures/schema-spine/scripts/capture.ts --stage worker, run through akrogon run-check']
+    effects: paid claude -p sessions on the logged-in account; local writes under .temp/proof-34b/consumer, emptied when the run ends
+    bounds: none
+    stop_line: no producer stage capture, no other account or provider, no outside write
+retained: []
+proofs:
+  - operation: baseline of existing checkers the leaf rewrites and keeps green
+    command: "bun test ./.claude/hooks/tests/schema-spine.test.ts; bun test ./.claude/hooks/tests/batch-lane-fixtures.test.ts"
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: f68f938659
+    date: '2026-11-25'
+    result: "schema-spine 37 pass 0 fail; batch-lane-fixtures 24 pass 0 fail"
+    cleanup: none, read-only run
+    limits: "proves both suites pass at head before the leaf; does not prove the leaf's behavior"
+    record: issues/chart/state-field-bugs/forks/family-route-unit.md
+  - operation: schema-spine worker capture driver
+    command: "bun .claude/hooks/tests/fixtures/schema-spine/scripts/capture.ts (no --stage); last real run recorded in recordings/worker/meta.json"
+    identity: door A local shell (t1xr); the recorded run used the logged-in claude account (session 113af5e1-4b45-4efb-a6ac-720c59f969f2, sonnet/high)
+    target: trusted consumer .temp/proof-34b/consumer
+    version: f68f938659 (probe); dd9ac5c037 (recorded run)
+    date: '2026-11-25'
+    result: "probe: buildConsumer refused dirty-worktree before any session, no paid launch; recorded run 2026-11-25T00:51Z captured the worker stage"
+    cleanup: none needed, nothing created
+    limits: "the probe proves the driver loads and refuses a dirty tree, not a launch; the launch is shown only by the recorded meta.json of an earlier run, not observed by the door"
+    record: issues/chart/state-field-bugs/forks/family-route-unit.md

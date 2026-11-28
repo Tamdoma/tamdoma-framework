@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: env.ASSETS conditional request behavior through the review wrapper and review-off assets
+    command: "bun etag-probe.ts (door scratchpad; Miniflare boot of kit lens-review-worker.mjs with run_worker_first true and media-worker.mjs with MEDIA_ROUTE_PATTERNS over the upload-review-miniflare fixture index.html)"
+    identity: door A local shell (t1xr), no credential
+    target: local workerd
+    version: miniflare 5.20260926.1-alpha, compatibility date 2026-09-01, framework a1eaa34974
+    date: '2026-11-28'
+    result: "review GET 200 with Lens scripts and the asset etag, cache-control public, max-age=0, must-revalidate; review GET with matching If-None-Match 304 text/html without Lens; review-off GET with matching If-None-Match 304; review HEAD 200 carrying the asset etag and must-revalidate cache-control (rerun 2026-11-28 after leaf review)"
+    cleanup: Miniflare instances disposed, temp dirs and fixture root removed
+    limits: local workerd, not live Cloudflare; browser storage under no-store not run in a browser
+    record: issues/chart/lens-review-wrapper/forks/review-fixes.md
+  - operation: Lens partner logo URL on the API origin
+    command: "curl -sS -o /dev/null -D - https://tamdoma-lens-api-production.withered-silence-050f.workers.dev/public/partners/tamdoma/logo"
+    identity: anonymous
+    target: production Lens API
+    version: Lens API as served 2026-11-28 (source 8b8b402)
+    date: '2026-11-28'
+    result: HTTP 200, content-type image/svg+xml
+    cleanup: none, read-only
+    limits: does not prove the deployed widget build matches Lens 8b8b402
+    record: issues/chart/lens-review-wrapper/forks/review-fixes.md
+  - operation: baselines of the suites both leaves edit or keep green
+    command: "akrogon run-check --holder /home/ivan/Work/infra/tamdoma/framework/issues/chart/lens-review-wrapper/direct --name baseline-review-suites -- bun test ./.claude/skills/dev-cf-workers-deploy/test/media-range.test.ts ./.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts ./.claude/skills/dev-cf-workers-deploy/test/upload-review-rejection.test.ts ./integrations/tests/lens.test.ts ./.claude/hooks/tests/csp-effective-policy.test.ts"
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: a1eaa34974
+    date: '2026-11-28'
+    result: "exit 0, 623 pass, 0 fail; log issues/chart/lens-review-wrapper/direct/check-baseline-review-suites-1795892774481-968190.log"
+    cleanup: none, read-only run
+    limits: proves the harnesses run green at head; proves nothing about the fixes
+    record: issues/chart/lens-review-wrapper/forks/review-fixes.md

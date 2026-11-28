@@ -1,0 +1,48 @@
+slug: preflight-before-spend
+phase: merged
+created: 2026-11-24
+repo: framework
+blocked-by:
+  - renewal-at-approval
+sources:
+  - "Tamdoma/tamdoma-framework#853"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: akdd1c9528171688742cf984c63ab34d
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3cq
+  B:
+    session: infra
+    address: t3cv
+prompted:
+  B:
+    turn: 5
+    address: t3cv
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-24T11:05:47.214Z
+broadcast:
+  kind: epic
+  name: satellite-spend-shown
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/satellite-spend-shown
+  pushed: 11baee480afbcbcdc535427f77bc5485a6e7463e
+  sources:
+    - "Tamdoma/tamdoma-framework#853"
+frozen:
+  .claude/skills/dev-cf-domain-purchase/test/purchase-domains.test.ts: c5cf3f9fe097478d925b0e76fd2a6394ca28d72d
+frozen_cited: []

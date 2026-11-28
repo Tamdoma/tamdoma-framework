@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: baseline of the network fixture runner holding the drift and peer cases
+    command: "bun .claude/skills/test-audit-satellite-network/test/run-fixtures.ts"
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: a1eaa34974
+    date: '2026-11-28'
+    result: "exit 0 in 45 s"
+    cleanup: none, temp roots removed by the runner
+    limits: "proves the runner passes at head; does not prove the leaf's behavior"
+    record: issues/chart/satellite-repair-loop/forks/peer-freshness.md
+  - operation: baseline of the recording replay suite the re-derivation must keep green
+    command: "bun test ./.claude/workflow/scripts/check-unit-outcome-proof.test.ts"
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: a1eaa34974
+    date: '2026-11-28'
+    result: "41 pass 0 fail; recordings bind input_revision over manifest measurement_hash (photo-carry/recording/evidence.json:72)"
+    cleanup: none, read-only run
+    limits: "proves today's recordings replay; does not prove the re-derived ones"
+    record: issues/chart/satellite-repair-loop/forks/peer-freshness.md

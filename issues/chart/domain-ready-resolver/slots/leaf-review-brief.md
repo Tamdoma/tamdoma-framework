@@ -1,0 +1,9 @@
+# Leaf review brief: domain-ready-resolver
+
+Review the draft leaf as the implementer who will build it. Files: `/tmp/claude-1000/-home-ivan-Work-infra-tamdoma-framework/bf259659-cdeb-4e09-a6f7-8cba08e5d27d/scratchpad/leaf/domain-ready-resolver/ISSUE.md`, `/tmp/claude-1000/-home-ivan-Work-infra-tamdoma-framework/bf259659-cdeb-4e09-a6f7-8cba08e5d27d/scratchpad/leaf/domain-ready-resolver/delegation-reads-public-dns/brief.md`, `design.md`, `readiness.yaml`, `state.yaml`. Binding source: `/home/ivan/Work/infra/tamdoma/framework/issues/chart/domain-ready-resolver/forks/delegation-check.md` `## Taken` and its correction. Standing design: `/home/ivan/.claude/skills/chart-issues/assets/standing-design.md`.
+
+Return only disagreements with evidence (path and function, or the rule): a done-criterion you cannot fulfil inside the owned surfaces, a binding decision with no home, a criterion naming a test file, assertion or count, a missing owned surface or consumer, a wrong interface, or a proof that does not reach a key part. The twin's type 2 behavior (exact zone name, honors `controls.doh`) is new since your final check: check it too. Say "none" if you have none. Keep it short.
+
+Reading rule: read process text by named section for the step you are answering: locate the section before reading it, batch independent reads in one call with output bounded to those sections, and read content you already hold at most once per session. A section you have not read, content that changed since you read it, and content lost to compaction stay readable, and the full source stays allowed when the source is the subject of the work. Name sections, never line ranges.
+
+Write to `/home/ivan/Work/infra/tamdoma/framework/issues/chart/domain-ready-resolver/slots/leaf-review-<your slot letter>.md`, then run `hc send t1xr "done <your slot letter>: <your return path>"`.

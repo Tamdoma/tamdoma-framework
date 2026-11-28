@@ -1,0 +1,37 @@
+slug: satellite-pages-derive-currency
+phase: merged
+created: 2026-11-24
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#872"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak69495220848c588d4528ac3b17898c
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3m8
+  B:
+    session: infra
+    address: t3md
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-25T00:23:51.433Z
+frozen:
+  .claude/hooks/tests/satellite-page-currency.test.ts: ae98e65a676ca1a5f71365e10791b8267229a377
+frozen_cited: []

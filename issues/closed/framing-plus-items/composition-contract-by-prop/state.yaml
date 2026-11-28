@@ -1,0 +1,59 @@
+slug: composition-contract-by-prop
+phase: merged
+created: 2026-11-25
+repo: framework
+blocked-by:
+  - canonical-list-binding
+sources:
+  - "Tamdoma/tamdoma-framework#818"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak7e9e4a04d7da8e2bf1422275ede6e5
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3vb
+  B:
+    session: infra
+    address: t3xn
+prompted:
+  B:
+    turn: 4
+    address: t3xn
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-25T23:21:29.278Z
+broadcast:
+  kind: issue
+  name: framing-plus-items
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/framing-plus-items
+  pushed: be02b87fabe7afbe4cce0c09f4f2a0563fbb11b0
+  sources:
+    - "Tamdoma/tamdoma-framework#818"
+frozen:
+  .claude/hooks/tests/fixtures/projection-binding/component-map.json: c2a1427e53f3def10ee45356d1ecbbd439e12b11
+  .claude/hooks/tests/fixtures/projection-binding/components/comp-related.astro: 006f87c16af30d4da41cf90cc240fdccdcffdb1a
+  .claude/hooks/tests/fixtures/projection-binding/composition-dual-literal.json: 10d437d41b0fa5626bd92fa36b29a9c954731981
+  .claude/hooks/tests/fixtures/projection-binding/composition-dual-ref.json: 3e12b7251ff1c90d15dc628224927f9629292bcf
+  .claude/hooks/tests/fixtures/projection-binding/composition-pass.json: f947c939c5c59f8e1f4e6f51fbd7b3500c632581
+  .claude/hooks/tests/fixtures/projection-binding/writer/towns.md: 08c173e1717291f07259ee5a79331a19b59d8071
+  .claude/hooks/tests/framing-route-removal.test.ts: 95cb814e5b01f0f17596d5b5ffe50aa4f2aa6dd7
+  .claude/hooks/tests/geo-surface-projection.test.ts: 77b6e73c0399c217c8b52e4619b9ba4c98ead195
+  .claude/hooks/tests/page-plan-flag-docs.test.ts: d2a3c7b4ba28de8bed7b1929d38a54d9a52e477b
+  .claude/hooks/tests/projection-binding.test.ts: c9a547f22340c9192392781cf13c2ef038f35b8a
+  .claude/skills/design-create-compositions/kit/fixtures/composition-rules/geo-surface-projection-negative.json: 6b7cf002fc56d969860648d85945802b383076fd
+  .claude/skills/design-create-compositions/kit/fixtures/composition-rules/geo-surface-projection-positive.json: b1d767448d3bf81c0bbadd82a059fd3b2cfb488d
+frozen_cited: []

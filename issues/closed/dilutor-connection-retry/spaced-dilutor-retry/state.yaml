@@ -1,0 +1,48 @@
+slug: spaced-dilutor-retry
+phase: merged
+created: 2026-11-25
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#881"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: aka8a65774d63e673bd94bbec139aef1
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3xg
+  B:
+    session: infra
+    address: t3xq
+prompted:
+  B:
+    turn: 2
+    address: t3xq
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-25T22:25:39.725Z
+broadcast:
+  kind: issue
+  name: dilutor-connection-retry
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/dilutor-connection-retry
+  pushed: 2cfc1ab802f44e6729f8256ccabc5be1fd54708a
+  sources:
+    - "Tamdoma/tamdoma-framework#881"
+frozen:
+  .claude/skills/test-audit-satellite-network/test/dilutor-liveness.test.ts: 7bd043e3d9c63032ff9b0bd53c7eabb59efcb83c
+  .claude/skills/test-audit-satellite-network/test/run-fixtures.ts: df39387184c0bdb27c253f574a603fab35490e65
+frozen_cited: []

@@ -1,0 +1,39 @@
+slug: launch-doc-rules
+phase: merged
+created: 2026-11-28
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#899"
+  - "Tamdoma/tamdoma-framework#911"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akc127a35d5445e9ddc41a5d7dc9399f
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4dt
+  B:
+    session: infra
+    address: t4f4
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-28T17:12:35.848Z
+frozen:
+  .claude/skills/dev-build-emdash/test/launch-preflight.test.ts: ec645b83dfba221960589782e86e7951b3a1b682
+  .claude/skills/dev-build-emdash/test/launch-sequence.test.ts: 3dd7f6db776694f416713c7f1d4d7d474678cab9
+frozen_cited: []

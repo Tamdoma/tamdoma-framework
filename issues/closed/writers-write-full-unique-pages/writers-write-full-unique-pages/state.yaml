@@ -1,0 +1,83 @@
+slug: writers-write-full-unique-pages
+phase: merged
+created: 2026-11-24
+repo: framework
+blocked-by:
+  - writers-write-the-spec-sections
+sources:
+  - "Tamdoma/tamdoma-framework#722"
+  - "Tamdoma/tamdoma-framework#844"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: akdff952e9e34b8231472a266f005260
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3nw
+  B:
+    session: infra
+    address: t3p4
+prompted:
+  B:
+    turn: 6
+    address: t3p4
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-25T07:20:58.672Z
+broadcast:
+  kind: issue
+  name: writers-write-full-unique-pages
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/writers-write-full-unique-pages
+  pushed: ae5e990b8b43a997bedabb469d06c7de38ce8f8d
+  sources:
+    - "Tamdoma/tamdoma-framework#722"
+    - "Tamdoma/tamdoma-framework#844"
+frozen:
+  .claude/hooks/tests/client-voice-spine.test.ts: 592122a50a1ca70674f1e2846b3ad80d8d605f1f
+  .claude/hooks/tests/fixtures/client-voice-spine/local/README.md: 4c86448d897f688fbdf657e74cafe0cbe541f3ee
+  .claude/hooks/tests/fixtures/client-voice-spine/local/inputs/page-plan.yaml: 80f2d9561ace1b6fccb36a5fa14eaf0c15285ce3
+  .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts: 24b9c602a0884a1a6bbd41c2d768ec9ad103d8a8
+  .claude/hooks/tests/fixtures/client-voice-spine/website/README.md: 61bb1c8472982709ea76fc451161401c4269e95e
+  .claude/hooks/tests/fixtures/client-voice-spine/website/inputs/unique-pages/business/brand/voice.md: 9b258c2cec9c8daef07bef35327e05cb78fe291b
+  .claude/hooks/tests/fixtures/client-voice-spine/website/inputs/unique-pages/business/business/info.md: 036d2c1bcea497a1014333b5f171f1f60974e27c
+  .claude/hooks/tests/fixtures/client-voice-spine/website/inputs/unique-pages/business/customers/google-reviews-by-page.md: d3528240767e833e1a22fac193e27f3881ba667f
+  .claude/hooks/tests/fixtures/client-voice-spine/website/inputs/unique-pages/business/facts/local.md: 2b9d2bb6c15a93c2514b31009eac3a972772440f
+  .claude/hooks/tests/fixtures/client-voice-spine/website/inputs/unique-pages/business/locations/summit/geo-areas.md: e229f745b232f875b55bab2c9f27edeccbfacc9c
+  .claude/hooks/tests/fixtures/client-voice-spine/website/inputs/unique-pages/business/locations/summit/info.md: a0af3e518d663025df4bfc7656f677e282e5d9ad
+  .claude/hooks/tests/fixtures/client-voice-spine/website/inputs/unique-pages/business/services/bed-bugs.md: 0896331a94a3a9898a7cbb0c9e80403ada4b1107
+  .claude/hooks/tests/fixtures/client-voice-spine/website/inputs/unique-pages/business/services/categories.md: 45fe967e3fc3773ea5c513893f3e9cabe078b81d
+  .claude/hooks/tests/fixtures/client-voice-spine/website/inputs/unique-pages/business/team/overview.md: f895080ebd0b155c698dbbaefb5ffbd894a9f873
+  .claude/hooks/tests/fixtures/client-voice-spine/website/inputs/unique-pages/ia/ia.md: ef0a30c68760cceddad2a795e855494600077360
+  .claude/hooks/tests/fixtures/client-voice-spine/website/inputs/unique-pages/meta-mapping.md: f0464f002214fb80d09c14232b8c09a46fa25cad
+  .claude/hooks/tests/fixtures/client-voice-spine/website/inputs/unique-pages/page-plan.yaml: 36f684725e1d41f8673566adc00d44b39229459e
+  .claude/hooks/tests/fixtures/client-voice-spine/website/inputs/unique-pages/wireframes/_section-source-map/home.yaml: 96779470f0e9b7f52de711bf266ce3844fa13120
+  .claude/hooks/tests/fixtures/client-voice-spine/website/inputs/unique-pages/wireframes/_section-source-map/service.yaml: cd732f518c4ac6219aaa22bd9174b5a5d360f1a0
+  .claude/hooks/tests/fixtures/client-voice-spine/website/inputs/unique-pages/wireframes/_section-source-map/town.yaml: fcdb40eb1ff9634263515d447104007a3753078a
+  .claude/hooks/tests/fixtures/client-voice-spine/website/inputs/unique-pages/wireframes/overrides.yaml: 0967ef424bce6791893e9a57bb952f80fd536e93
+  .claude/hooks/tests/fixtures/client-voice-spine/website/inputs/unique-pages/wireframes/wireframes/briefs/home.yaml: a20535fa13ab9b20087efa71c76617ef6483f440
+  .claude/hooks/tests/fixtures/client-voice-spine/website/inputs/unique-pages/wireframes/wireframes/briefs/service.yaml: 8315cb233c0b03b1729f15b3a7f68e4ab2ec145c
+  .claude/hooks/tests/fixtures/client-voice-spine/website/inputs/unique-pages/wireframes/wireframes/briefs/town.yaml: 62a883bc5adeb369b7d1d42c9234703f4b5378d1
+  .claude/hooks/tests/fixtures/client-voice-spine/website/inputs/unique-pages/wireframes/wireframes/briefs/town/bed-bugs/chatham-nj.yaml: 32fd7e5d0a7149571b0f9048bbe10cf89754af5c
+  .claude/hooks/tests/fixtures/client-voice-spine/website/inputs/unique-pages/wireframes/wireframes/briefs/town/bed-bugs/new-providence-nj.yaml: e63cbfec82a55353bde319610b3d7a6a93aa2c42
+  .claude/hooks/tests/fixtures/client-voice-spine/website/inputs/unique-pages/wireframes/wireframes/home.md: fb7bffbd4f1e4e4e9fb01977cd5ae9e1bf7d48e5
+  .claude/hooks/tests/fixtures/client-voice-spine/website/inputs/unique-pages/wireframes/wireframes/service.md: 617895dd06a96746f98afc58865da277642c23a0
+  .claude/hooks/tests/fixtures/client-voice-spine/website/inputs/unique-pages/wireframes/wireframes/town.md: da342069ddbaf0e5c532ce283eee327a7e85ac74
+  .claude/hooks/tests/ia-spine.test.ts: 46ca9ddcf93652f91623e51ea39ffe122b700834
+frozen_cited:
+  - ".claude/hooks/tests/fixtures/client-voice-spine/local/inputs/page-plan.yaml brief criterion 4 and design point 1 mark a city_service entry whose pages hold no service/<slug>; the three merged service entries gain service/<slug> and city/summit/<slug> page keys so they stay unmarked and their carry output is unchanged (plan F1, D4)."
+  - .claude/hooks/tests/fixtures/client-voice-spine/local/README.md documents the merged page keys the local plan now holds (plan D4).
+  - ".claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts brief criteria 1-3 and design proof surfaces add the unique-pages case (own inputs, whole business replacement, no_customer_words_approval, happy's writer lane); no existing case changes."
+  - ".claude/hooks/tests/fixtures/client-voice-spine/website/README.md documents the unique-pages inputs, replay and recapture line."

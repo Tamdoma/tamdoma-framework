@@ -1,0 +1,37 @@
+slug: seo-audit-paths
+phase: merged
+created: 2026-11-28
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#930"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akadca839ce4781d0c2440c6eb54e044
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4dj
+  B:
+    session: infra
+    address: t4dw
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-28T16:57:53.863Z
+frozen:
+  .claude/hooks/tests/handoff-resolver.test.ts: ebee98f4c5f9ff73507603d7d612ef88b10a7a1a
+frozen_cited: []

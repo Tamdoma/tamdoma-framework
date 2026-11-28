@@ -1,0 +1,49 @@
+slug: unit-verdict-blocks
+phase: merged
+created: 2026-11-24
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#875"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 3
+verdict: {}
+tab: ak9fcec2e0873a8be8898a49d72cc3fb
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3ny
+  B:
+    session: infra
+    address: t3p6
+prompted:
+  B:
+    turn: 7
+    address: t3p6
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-25T05:42:13.720Z
+broadcast:
+  kind: issue
+  name: outcome-dir-output
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/outcome-dir-output
+  pushed: b38129ce3edbee38da398a84131573ff691bedc3
+  sources:
+    - "Tamdoma/tamdoma-framework#875"
+frozen:
+  .claude/hooks/tests/unit-outcomes.test.ts: b9f827453501e3a783f9b068e7fb685ae166dd99
+  .claude/hooks/tests/unit-verdict-blocks.test.ts: fcac5d78d867bf59ec610d24a02c0f5ce3a1f37b
+  .claude/workspaces/seo/satellite-network/test/unit-outcomes-declared.test.ts: aff8c0addb7409ab6f3d62b47efd94d200d02075
+frozen_cited: []

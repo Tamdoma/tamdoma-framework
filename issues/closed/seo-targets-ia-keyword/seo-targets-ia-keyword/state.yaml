@@ -1,0 +1,48 @@
+slug: seo-targets-ia-keyword
+phase: merged
+created: 2026-11-24
+repo: framework
+blocked-by:
+  - market-region-pick
+sources:
+  - "Tamdoma/tamdoma-framework#707"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak40ca58c258f0d236f4b48a2a4511c0
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3h6
+  B:
+    session: infra
+    address: t3mf
+prompted:
+  B:
+    turn: 4
+    address: t3mf
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-25T01:02:55.260Z
+broadcast:
+  kind: issue
+  name: seo-targets-ia-keyword
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/seo-targets-ia-keyword
+  pushed: 2ad6ddbc5eacc738c0a81ca3f639d03f1a50fb11
+  sources:
+    - "Tamdoma/tamdoma-framework#707"
+frozen:
+  .claude/hooks/tests/ia-spine.test.ts: a47e9839181c48cba64520e0aff134e8c25eb100
+frozen_cited: []
