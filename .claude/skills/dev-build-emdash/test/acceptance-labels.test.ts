@@ -67,7 +67,7 @@ test(
     expect(expected.lang).toBe("en");
     expect([...expected.collections].sort()).toEqual(["Locations", "Pages", "Site"].sort());
     expect(expected.blockLabels).toEqual(["Body prose"]);
-    expect(expected.fieldLabels).toEqual(["Title", "Kind", "Body", "Blocks", "CTA text"]);
+    expect(expected.fieldLabels).toEqual(["Title", "Kind", "Content", "Blocks", "CTA text"]);
     expect(expected.selectOptions).toEqual(["Standard", "Landing"]);
     expect(expected.kindLabel).toBe("Kind");
   },
