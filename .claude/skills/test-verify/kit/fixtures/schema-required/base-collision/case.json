@@ -1,0 +1,8 @@
+{
+  "name": "base-collision",
+  "routes": ["/docs/team", "/docs/docs/team"],
+  "expect_exit": 1,
+  "expect_findings": ["SCHEMA_INCOMPLETE_ENTITY:/docs/docs/team:Dentist.address"],
+  "expect_finding_count": 1,
+  "why": "review F6: a base-prefixed public path strips exactly once, so /docs/team checks only team.html (complete) and /docs/docs/team checks only docs/team.html (incomplete); checking both stems for either input would fail the complete page or pass the wrong one"
+}
