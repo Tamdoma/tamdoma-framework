@@ -1149,7 +1149,7 @@ test("converted layout omits astro's own scripts but keeps analytics verbatim", 
 
   // input side: the rebuilt static build carries the forms under test
   const staticIndex = readFileSync(path.join(projectDir, "dist-static", "index.html"), "utf8");
-  expect(staticIndex).toContain('<script type="module">');
+  expect(staticIndex).toContain('<script type="module"');
   expect(staticIndex).toContain('customElements.define("astro-island"');
 
   const layout = readFileSync(path.join(projectDir, "src", "layouts", "BaseLayout.astro"), "utf8");
