@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { collectConvertFitFindings } from "../scripts/lib/convert-fit";
 import { scanRouteFamilies } from "../scripts/lib/route-families";
-import { addServiceLocationRoute, copyFixture } from "./helpers/index";
+import { addServiceLocationRoute, copyFixture, rewriteServiceLocationRoutes, setServiceLocationTemplateType } from "./helpers/index";
 
 const HERE = import.meta.dir;
 const WRITE_PROFILE = path.join(HERE, "..", "scripts", "write-profile.ts");
@@ -238,4 +238,48 @@ test("a bucket parent with a character the schema slug rule refuses stops conver
   const failing = scan.buckets.find((bucket) => bucket.parent === "BedBugs/deep");
   expect(failing).toBeDefined();
   expect(failing?.collection).not.toBe("service_location");
+});
+
+test("a single-bucket family whose parent carries a character the schema slug rule refuses stops conversion with COLLECTION_SLUG_INVALID", async () => {
+  const projectDir = await rootRoutesCopy();
+  rewriteServiceLocationRoutes(projectDir, "seasonal.guard");
+  const invalid = collectConvertFitFindings({
+    projectDir,
+    deployConfigPath: path.join(projectDir, "inputs", "deploy.yaml"),
+    compositionMapsDir: path.join(projectDir, "inputs", "composition-maps"),
+    offerSlug: null,
+  }).filter((finding) => finding.code === "COLLECTION_SLUG_INVALID");
+  expect(invalid.length).toBeGreaterThan(0);
+  expect(invalid[0]?.detail).toContain("seasonal.guard");
+  expect(invalid[0]?.detail).toContain("SCHEMA_SLUG_INVALID");
+});
+
+test("a single-bucket family whose final collection slug is over 63 characters refuses conversion with COLLECTION_SLUG_TOO_LONG", async () => {
+  const projectDir = await rootRoutesCopy();
+  rewriteServiceLocationRoutes(projectDir, "bed-bugs");
+  setServiceLocationTemplateType(projectDir, "service-location-with-a-very-long-family-name-that-exceeds-emdash-limit");
+  const tooLong = collectConvertFitFindings({
+    projectDir,
+    deployConfigPath: path.join(projectDir, "inputs", "deploy.yaml"),
+    compositionMapsDir: path.join(projectDir, "inputs", "composition-maps"),
+    offerSlug: null,
+  }).filter((finding) => finding.code === "COLLECTION_SLUG_TOO_LONG");
+  expect(tooLong.length).toBeGreaterThan(0);
+  expect(tooLong.some((finding) => finding.detail.includes("service-location-with-a-very-long-family-name-that-exceeds-emdash-limit"))).toBe(true);
+});
+
+test("a valid single-bucket family keeps the family slug and no slug finding", async () => {
+  const projectDir = await rootRoutesCopy();
+  rewriteServiceLocationRoutes(projectDir, "bed-bugs");
+  const slugFindings = collectConvertFitFindings({
+    projectDir,
+    deployConfigPath: path.join(projectDir, "inputs", "deploy.yaml"),
+    compositionMapsDir: path.join(projectDir, "inputs", "composition-maps"),
+    offerSlug: null,
+  }).filter((finding) => finding.code === "COLLECTION_SLUG_INVALID" || finding.code === "COLLECTION_SLUG_TOO_LONG");
+  expect(slugFindings).toEqual([]);
+  const scan = scanRouteFamilies(projectDir, path.join(projectDir, "inputs", "composition-maps"), null);
+  const bucket = scan.buckets.find((entry) => entry.parent === "bed-bugs");
+  expect(bucket).toBeDefined();
+  expect(bucket?.collection).toBe("service_location");
 });

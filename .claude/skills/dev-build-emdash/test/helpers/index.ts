@@ -74,6 +74,36 @@ export function addServiceLocationRoute(projectDir: string, input: { route: stri
   writeFileSync(mapPath, JSON.stringify(pageMap, null, 2) + '\n');
 }
 
+/**
+ * Point every service-location member of a fixture-root-routes copy at one
+ * route parent: .page-map.json rows whose unit id the service-location
+ * template composition lists move under `parent` with their unit id as the
+ * slug. Used by the single-bucket convert-fit slug findings tests.
+ */
+export function rewriteServiceLocationRoutes(projectDir: string, parent: string): void {
+  const templatePath: string = path.join(projectDir, 'inputs', 'composition-maps', 'templates', 'service-location.json');
+  const template: { pages?: string[] } = JSON.parse(readFileSync(templatePath, 'utf8')) as { pages?: string[] };
+  const unitIds: Set<string> = new Set(template.pages as string[]);
+  const mapPath: string = path.join(projectDir, '.page-map.json');
+  const pageMap: Array<Record<string, unknown>> = JSON.parse(readFileSync(mapPath, 'utf8')) as Array<Record<string, unknown>>;
+  for (const row of pageMap) {
+    if (!unitIds.has(row.unit_id as string)) continue;
+    row.route = '/' + parent + '/' + (row.unit_id as string);
+  }
+  writeFileSync(mapPath, JSON.stringify(pageMap, null, 2) + '\n');
+}
+
+/**
+ * Overwrite the templateType the service-location template composition of a
+ * fixture-root-routes copy declares, keeping its pages membership.
+ */
+export function setServiceLocationTemplateType(projectDir: string, templateType: string): void {
+  const templatePath: string = path.join(projectDir, 'inputs', 'composition-maps', 'templates', 'service-location.json');
+  const template: Record<string, unknown> = JSON.parse(readFileSync(templatePath, 'utf8')) as Record<string, unknown>;
+  template.templateType = templateType;
+  writeFileSync(templatePath, JSON.stringify(template, null, 2) + '\n');
+}
+
 export function freePort(): Promise<number> {
   return new Promise<number>((resolve, reject) => {
     const probe = net.createServer();
