@@ -629,7 +629,7 @@ function checkPage(buckets: Map<string, Bucket>, site: SiteCtx, entry: ManifestP
   const fmTitle = doc.frontmatter.title;
   const briefTitle = typeof prepTitle === 'string' ? prepTitle : typeof fmTitle === 'string' ? fmTitle : slug;
   const factsEntry = site.topicFacts.get(site.siteId + '/' + slug);
-  const pageAllowlist = buildPageProperNounAllowlist(site.allowlist, briefTitle, site.pagesBySlug.get(slug) ?? {}, (factsEntry?.facts ?? []).map((fact) => fact.publisher), { dilutors: site.dilutorsBySlug.get(slug) ?? [], citations: site.citations, regions: site.regions });
+  const pageAllowlist = buildPageProperNounAllowlist(site.allowlist, briefTitle, site.pagesBySlug.get(slug) ?? {}, factsEntry?.facts ?? [], { dilutors: site.dilutorsBySlug.get(slug) ?? [], citations: site.citations, regions: site.regions });
 
   const evidenceFile = join(site.contentDir, 'evidence', slug + '.json');
   let evidence: EvidenceDoc | null = null;
