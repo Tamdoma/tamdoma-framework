@@ -324,7 +324,7 @@ async function authedJson(siteUrl: string, method: string, apiPath: string, body
   }
   const text: string = await res.text();
   if (!res.ok) {
-    const truncated: string = text.slice(0, 500);
+    const truncated: string = redact(text).slice(0, 500);
     const emdashCode: string | null = emdashCodeFromBody(text);
     throw new ContentUpdateError({
       code: emdashCode ?? "EMDASH_REQUEST_FAILED",
@@ -333,7 +333,7 @@ async function authedJson(siteUrl: string, method: string, apiPath: string, body
       status: res.status,
       body: truncated,
       emdashCode,
-      message: redact("EMDASH_REQUEST_FAILED: " + method + " " + apiPath + " status " + String(res.status) + ": " + truncated),
+      message: "EMDASH_REQUEST_FAILED: " + method + " " + apiPath + " status " + String(res.status) + ": " + truncated,
     });
   }
   let parsed: unknown;
@@ -345,7 +345,7 @@ async function authedJson(siteUrl: string, method: string, apiPath: string, body
       method,
       path: apiPath,
       status: res.status,
-      body: text.slice(0, 500),
+      body: redact(text).slice(0, 500),
       emdashCode: null,
       message: redact("EMDASH_ENVELOPE_DRIFT: " + method + " " + apiPath + " returned non-JSON"),
     });
@@ -356,7 +356,7 @@ async function authedJson(siteUrl: string, method: string, apiPath: string, body
       method,
       path: apiPath,
       status: res.status,
-      body: text.slice(0, 500),
+      body: redact(text).slice(0, 500),
       emdashCode: null,
       message: redact("EMDASH_ENVELOPE_DRIFT: " + method + " " + apiPath + " returned non-object JSON"),
     });

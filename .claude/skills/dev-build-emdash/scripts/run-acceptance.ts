@@ -54,7 +54,7 @@ async function fetchJson(url: string, init: RequestInit, label: string): Promise
     throw new CodedError("ACCEPTANCE_FAILED", label + " fetch failed: " + redact(msg));
   }
   const text: string = await res.text();
-  if (!res.ok) throw new CodedError("ACCEPTANCE_FAILED", label + " status " + String(res.status) + ": " + redact(text.slice(0, 400)));
+  if (!res.ok) throw new CodedError("ACCEPTANCE_FAILED", label + " status " + String(res.status) + ": " + redact(text).slice(0, 400));
   const parsed: unknown = JSON.parse(text) as unknown;
   if (!isRecord(parsed)) throw new CodedError("ACCEPTANCE_FAILED", label + " non-object JSON");
   return parsed;
@@ -84,7 +84,7 @@ export async function runAcceptance(input: RunAcceptanceInput): Promise<RunAccep
   const steps: Array<{ step: string; ok: boolean; detail: string }> = [];
   const mark = (step: string, ok: boolean, detail: string): void => {
     steps.push({ step, ok, detail: redact(detail).slice(0, 400) });
-    if (!ok) throw new CodedError("ACCEPTANCE_FAILED", step + ": " + redact(detail.slice(0, 400)));
+    if (!ok) throw new CodedError("ACCEPTANCE_FAILED", step + ": " + redact(detail).slice(0, 400));
   };
   const undos: Array<{ label: string; undo: () => Promise<void> }> = [];
   const registerUndo = (label: string, undo: () => Promise<void>): void => {
@@ -178,6 +178,7 @@ export async function runAcceptance(input: RunAcceptanceInput): Promise<RunAccep
       if (isRecord(b) && b["_key"] === blockKey) (b as Record<string, unknown>)[blockField] = markerBlock;
     }
     const draftRev: string = await putEntry(draftData, first.rev, "block edit put");
+    let blockPublishSucceeded = false;
     registerUndo("block-edit", async (): Promise<void> => {
       const fresh = await getEntry();
       const undoData: Record<string, unknown> = JSON.parse(JSON.stringify(fresh.data)) as Record<string, unknown>;
@@ -199,9 +200,10 @@ export async function runAcceptance(input: RunAcceptanceInput): Promise<RunAccep
       }
       target[blockField] = blockOld;
       const undoRev: string = await putEntry(undoData, fresh.rev, "block-edit undo put");
-      await publishRevision(ref.collection, ref.id, undoRev, base);
+      if (blockPublishSucceeded) await publishRevision(ref.collection, ref.id, undoRev, base);
     });
     const pub1 = await publishRevision(ref.collection, ref.id, draftRev, base);
+    blockPublishSucceeded = true;
     const proof1 = await proveServedPage(pageUrl, { present: [markerBlock], absent: [] }, 10000);
     mark("block-edit", proof1.ok, proof1.ok ? "block visible" : "block not served");
     const revertData1: Record<string, unknown> = JSON.parse(JSON.stringify(draftData)) as Record<string, unknown>;
@@ -229,7 +231,7 @@ export async function runAcceptance(input: RunAcceptanceInput): Promise<RunAccep
     registerUndo("draft-create", async (): Promise<void> => {
       const undoRes: Response = await fetch(base + "/_emdash/api/content/pages/" + tmpId, { method: "DELETE", headers: auth });
       const undoText: string = await undoRes.text();
-      if (!undoRes.ok) throw new CodedError("ACCEPTANCE_FAILED", "draft-create undo delete status " + String(undoRes.status) + ": " + redact(undoText.slice(0, 400)));
+      if (!undoRes.ok) throw new CodedError("ACCEPTANCE_FAILED", "draft-create undo delete status " + String(undoRes.status) + ": " + redact(undoText).slice(0, 400));
     });
     const tmpUrl: string = base + "/" + draftSlug;
     const tmpAnon: string = await (await fetch(tmpUrl)).text().catch(() => "");
@@ -240,7 +242,7 @@ export async function runAcceptance(input: RunAcceptanceInput): Promise<RunAccep
     mark("draft-publish", tmpProof.ok, tmpProof.ok ? "draft published" : "draft not served");
     const draftDelRes: Response = await fetch(base + "/_emdash/api/content/pages/" + tmpId, { method: "DELETE", headers: auth });
     const draftDelText: string = await draftDelRes.text();
-    if (!draftDelRes.ok) throw new CodedError("ACCEPTANCE_FAILED", "draft delete status " + String(draftDelRes.status) + ": " + redact(draftDelText.slice(0, 400)));
+    if (!draftDelRes.ok) throw new CodedError("ACCEPTANCE_FAILED", "draft delete status " + String(draftDelRes.status) + ": " + redact(draftDelText).slice(0, 400));
     dischargeUndo("draft-create");
     const tmpGone: string = await (await fetch(tmpUrl)).text().catch(() => "");
     mark("draft-delete", !tmpGone.includes(draftMarker), tmpGone.includes(draftMarker) ? "draft still served" : "draft deleted");
@@ -260,14 +262,16 @@ export async function runAcceptance(input: RunAcceptanceInput): Promise<RunAccep
     const addData: Record<string, unknown> = JSON.parse(JSON.stringify(second.data)) as Record<string, unknown>;
     (addData["blocks"] as unknown[]).push(added);
     const addRev: string = await putEntry(addData, second.rev, "add put");
+    let addPublishSucceeded = false;
     registerUndo("add-block", async (): Promise<void> => {
       const fresh = await getEntry();
       const undoData: Record<string, unknown> = JSON.parse(JSON.stringify(fresh.data)) as Record<string, unknown>;
       undoData["blocks"] = (undoData["blocks"] as unknown[]).filter((b: unknown): boolean => !(isRecord(b) && b["_key"] === "acc-" + stamp));
       const undoRev: string = await putEntry(undoData, fresh.rev, "add-block undo put");
-      await publishRevision(ref.collection, ref.id, undoRev, base);
+      if (addPublishSucceeded) await publishRevision(ref.collection, ref.id, undoRev, base);
     });
     const pubAdd = await publishRevision(ref.collection, ref.id, addRev, base);
+    addPublishSucceeded = true;
     const proofAdd = await proveServedPage(pageUrl, { present: [markerAdd], absent: [] }, 10000);
     mark("add-block", proofAdd.ok, proofAdd.ok ? "added visible" : "added not served");
     const unAddData: Record<string, unknown> = JSON.parse(JSON.stringify(addData)) as Record<string, unknown>;
@@ -289,7 +293,7 @@ export async function runAcceptance(input: RunAcceptanceInput): Promise<RunAccep
     registerUndo("media-upload", async (): Promise<void> => {
       const undoRes: Response = await fetch(base + "/_emdash/api/media/" + mediaId, { method: "DELETE", headers: auth });
       const undoText: string = await undoRes.text();
-      if (!undoRes.ok) throw new CodedError("ACCEPTANCE_FAILED", "media-upload undo delete status " + String(undoRes.status) + ": " + redact(undoText.slice(0, 400)));
+      if (!undoRes.ok) throw new CodedError("ACCEPTANCE_FAILED", "media-upload undo delete status " + String(undoRes.status) + ": " + redact(undoText).slice(0, 400));
     });
     const third = await getEntry();
     const imgData: Record<string, unknown> = JSON.parse(JSON.stringify(third.data)) as Record<string, unknown>;
@@ -356,6 +360,7 @@ export async function runAcceptance(input: RunAcceptanceInput): Promise<RunAccep
       }
     }
     const imgRev: string = await putEntry(imgData, third.rev, "image put");
+    let imgPublishSucceeded = false;
     registerUndo("image-write", async (): Promise<void> => {
       const fresh = await getEntry();
       const undoData: Record<string, unknown> = JSON.parse(JSON.stringify(fresh.data)) as Record<string, unknown>;
@@ -372,9 +377,10 @@ export async function runAcceptance(input: RunAcceptanceInput): Promise<RunAccep
         }
       }
       const undoRev: string = await putEntry(undoData, fresh.rev, "image-write undo put");
-      await publishRevision(ref.collection, ref.id, undoRev, base);
+      if (imgPublishSucceeded) await publishRevision(ref.collection, ref.id, undoRev, base);
     });
     const pubImg = await publishRevision(ref.collection, ref.id, imgRev, base);
+    imgPublishSucceeded = true;
     const proofImg = imgAltKey !== null ? await proveServedPage(pageUrl, { present: [markerImg], absent: [] }, 10000) : await proveServedPage(pageUrl, { present: [], absent: [] }, 10000);
     mark("image-change", proofImg.ok, proofImg.ok ? "image published" : "image not served");
     const unImg: Record<string, unknown> = JSON.parse(JSON.stringify(imgData)) as Record<string, unknown>;
@@ -396,7 +402,7 @@ export async function runAcceptance(input: RunAcceptanceInput): Promise<RunAccep
     mark("image-revert", true, "image reverted");
     const mediaDelRes: Response = await fetch(base + "/_emdash/api/media/" + mediaId, { method: "DELETE", headers: auth });
     const mediaDelText: string = await mediaDelRes.text();
-    if (!mediaDelRes.ok) throw new CodedError("ACCEPTANCE_FAILED", "media delete status " + String(mediaDelRes.status) + ": " + redact(mediaDelText.slice(0, 400)));
+    if (!mediaDelRes.ok) throw new CodedError("ACCEPTANCE_FAILED", "media delete status " + String(mediaDelRes.status) + ": " + redact(mediaDelText).slice(0, 400));
     dischargeUndo("media-upload");
     const menuEnv = await fetchJson(base + "/_emdash/api/menus/primary", { headers: auth }, "get menu");
     const menuData = dataOf(menuEnv, "get menu");
