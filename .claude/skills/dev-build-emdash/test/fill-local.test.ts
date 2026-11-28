@@ -139,6 +139,59 @@ test("fill-local fills through a real local server", async () => {
   }
 }, 240000);
 
+// seed-fits-emdash criterion 3: the SEO row and entry are keyed by the
+// collection the entry is stored in. Two service-location buckets hold the
+// same slug amherst-ny with different meta descriptions; on main both seo
+// rows key as service_location/amherst-ny, so neither stored collection's
+// lookup hits and both read back with no stored description.
+test("bucket entries in different collections keep their own SEO descriptions after fill-local", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture-root-routes", os.tmpdir()));
+  const mapsDir = path.join(projectDir, "inputs", "composition-maps");
+  const profile = run(WRITE_PROFILE, [
+    "--project", projectDir,
+    "--deploy-config", path.join(projectDir, "inputs", "deploy.yaml"),
+    "--analytics-config", path.join(projectDir, "inputs", "analytics-config.yaml"),
+    "--registry", path.join(projectDir, "inputs", "deploy-registry.json"),
+    "--composition-maps", mapsDir,
+    "--offer-slug", "spring-sale",
+  ]);
+  expect(profile.exitCode).toBe(0);
+  const seed = run(BUILD_SEED, [
+    "--project", projectDir,
+    "--composition-maps", mapsDir,
+    "--offer-slug", "spring-sale",
+  ]);
+  expect(seed.exitCode).toBe(0);
+  const fill = run(FILL_LOCAL, ["--project", projectDir]);
+  expect(fill.out).not.toContain("FAILED");
+  expect(fill.exitCode).toBe(0);
+
+  const port = await freePort();
+  const server = await startLocalEmDash({ projectPath: projectDir, port, localId: "emdash-src" });
+  try {
+    const bypass = (await (await fetch(server.origin + "/_emdash/api/setup/dev-bypass?token=1")).json()) as { data: { token: string } };
+    const token = bypass.data.token;
+    const auth = { Authorization: "Bearer " + token };
+    const descriptionFor = async (collection: string, slug: string): Promise<unknown> => {
+      const listRes = await fetch(server.origin + "/_emdash/api/content/" + encodeURIComponent(collection) + "?limit=100", { headers: auth });
+      expect(listRes.status).toBe(200);
+      const list = (await listRes.json()) as { data: { items: Array<{ id: string; slug: string | null }> } };
+      const item = list.data.items.find((entry) => entry.slug === slug);
+      expect(item, collection + "/" + slug + " in list").toBeDefined();
+      const getRes = await fetch(server.origin + "/_emdash/api/content/" + encodeURIComponent(collection) + "/" + (item as { id: string }).id, { headers: auth });
+      expect(getRes.status).toBe(200);
+      const parsed = (await getRes.json()) as { data: { item: { seo?: Record<string, unknown> } } };
+      return parsed.data.item.seo?.["description"];
+    };
+    const bedBugs = await descriptionFor("service_location_bed_bugs", "amherst-ny");
+    expect(bedBugs).toBe("Bed bug treatment in Amherst NY");
+    const termites = await descriptionFor("service_location_services_termites", "amherst-ny");
+    expect(termites).toBe("Termite treatment in Amherst NY");
+  } finally {
+    await server.stop();
+  }
+}, 600000);
+
 test("fill-local rerun publishes edited seed content to the live page", async () => {
   const projectDir = await setupProject();
   const first = run(FILL_LOCAL, ["--project", projectDir]);

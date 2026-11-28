@@ -428,7 +428,7 @@ test("labels: en and hr catalogs cover every blockType, field and sub-field slug
       for (const item of field.items ?? []) slugs.add(item.name);
     }
   }
-  const collectionKeys = new Set(["pages", "locations", "site", "kind", "page", "location", "site_name", "header", "footer", "logo"]);
+  const collectionKeys = new Set(["pages", "locations", "site", "kind", "page", "location", "site_name", "header", "footer", "logo", "kind-standard", "kind-landing"]);
   const catalogs: Record<string, string>[] = [];
   for (const lang of ["en", "hr"]) {
     const labels = JSON.parse(

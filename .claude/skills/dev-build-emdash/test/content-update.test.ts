@@ -180,81 +180,34 @@ test("apply PUTs recorded rev publishes returned rev then compare false", async 
 }, 120000);
 
 test("compare true at plan time yields pending draft with no writes", async () => {
-  // One-flag deviation, disclosed: L7 build-seed emits supports:["seo"] only, and EmDash 1.0.1
-  // stages PUT data into a draft revision only when supports includes "revisions". This test
-  // builds a private scratch fixture adding "revisions" to one collection's supports before
-  // fill; all draft/compare/publish behavior on it is genuine EmDash. All other tests keep the
-  // unpatched seo-only fixture and prove production behavior.
-  const patched: ContentFixture = await setupContentFixture({
-    seedPatch: (seed: Record<string, unknown>): void => {
-      const collections = seed["collections"] as Array<{ slug?: string; supports?: string[] }>;
-      const target = collections.find((c) => c.slug === "locations");
-      if (target !== undefined && Array.isArray(target.supports) && !target.supports.includes("revisions")) {
-        target.supports.push("revisions");
-      }
-    },
-  });
+  // seed-fits-emdash criterion 5: this test runs the emitted seed unpatched.
+  // Routed collections carry drafts and revisions, so a data PUT stages a
+  // draft and compare goes true. On main the emitted supports are seo-only,
+  // the PUT overwrites live content, and the compare-true assertion fails red.
+  let draftStaged = false;
+  let plannable: PlannedEmdashFix | undefined;
   try {
-    const patchedHeaders = (): Record<string, string> => ({ Authorization: "Bearer " + patched.token });
-    const patchedGetEntry = async (collection: string, id: string): Promise<{ rev: string; data: Record<string, unknown> }> => {
-      const res: Response = await fetch(patched.origin + "/_emdash/api/content/" + encodeURIComponent(collection) + "/" + id, { headers: patchedHeaders() });
-      expect(res.status).toBe(200);
-      const parsed = (await res.json()) as { data: { item: Record<string, unknown>; _rev: string } };
-      return { rev: parsed.data._rev, data: parsed.data.item["data"] as Record<string, unknown> };
-    };
-    const patchedPutEntry = async (collection: string, id: string, body: Record<string, unknown>): Promise<string> => {
-      const res: Response = await fetch(patched.origin + "/_emdash/api/content/" + encodeURIComponent(collection) + "/" + id, {
-        method: "PUT",
-        headers: { ...patchedHeaders(), "Content-Type": "application/json", "X-EmDash-Request": "1" },
-        body: JSON.stringify(body),
-      });
-      const text: string = await res.text();
-      expect(res.status).toBe(200);
-      const parsed = JSON.parse(text) as { data: { _rev: string } };
-      return parsed.data._rev;
-    };
-    const patchedGetCompare = async (collection: string, id: string): Promise<boolean> => {
-      const res: Response = await fetch(patched.origin + "/_emdash/api/content/" + encodeURIComponent(collection) + "/" + id + "/compare", { headers: patchedHeaders() });
-      expect(res.status).toBe(200);
-      const parsed = (await res.json()) as { data: { hasChanges: boolean } };
-      return parsed.data.hasChanges;
-    };
-    const patchedDiscard = async (collection: string, id: string): Promise<void> => {
-      const res: Response = await fetch(patched.origin + "/_emdash/api/content/" + encodeURIComponent(collection) + "/" + id + "/discard-draft", {
-        method: "POST",
-        headers: { ...patchedHeaders(), "Content-Type": "application/json", "X-EmDash-Request": "1" },
-        body: JSON.stringify({}),
-      });
-      expect(res.status).toBe(200);
-    };
-    const withPatchedToken = async <T>(fn: () => Promise<T>): Promise<T> => {
-      process.env["EMDASH_TOKEN"] = patched.token;
-      try {
-        return await fn();
-      } finally {
-        delete process.env["EMDASH_TOKEN"];
-      }
-    };
-    const cleanPlan = await withPatchedToken(() =>
+    const cleanPlan = await withToken(() =>
       planContentFixes({
-        siteUrl: patched.origin,
-        entryMapPath: patched.entryMapPath,
+        siteUrl: fixture.origin,
+        entryMapPath: fixture.entryMapPath,
         fixes: [{ dataPath: "src/data/locations/north-town.json", sectionId: "story", field: "heading", newValue: "U1R2 Pending Attempt" }],
       }),
     );
-    const plannable = cleanPlan.items[0] as PlannedEmdashFix;
+    plannable = cleanPlan.items[0] as PlannedEmdashFix;
     expect(plannable.owner).toBe("emdash");
     expect(plannable.hasPendingDraft).toBe(false);
-    expect(await patchedGetCompare(plannable.collection, plannable.entryId)).toBe(false);
-    const live = await patchedGetEntry(plannable.collection, plannable.entryId);
+    expect(await rawGetCompare(plannable.collection, plannable.entryId)).toBe(false);
+    const live = await rawGetEntry(plannable.collection, plannable.entryId);
     const cloned = JSON.parse(JSON.stringify(live.data)) as Record<string, unknown>;
     const blocks = cloned["blocks"] as Array<Record<string, unknown>>;
     (blocks.find((b) => b["_key"] === plannable.blockKey) as Record<string, unknown>)["heading"] = "U1R2 Draft Heading";
-    const draftRev: string = await patchedPutEntry(plannable.collection, plannable.entryId, { data: cloned, _rev: live.rev });
+    const draftRev: string = (await rawPutEntry(plannable.collection, plannable.entryId, { data: cloned, _rev: live.rev })).rev;
     expect(draftRev.length).toBeGreaterThan(0);
-    expect(await patchedGetCompare(plannable.collection, plannable.entryId)).toBe(true);
+    draftStaged = true;
+    expect(await rawGetCompare(plannable.collection, plannable.entryId)).toBe(true);
     clearRequestLog();
-    const recheck = await withPatchedToken(() => applyContentFix(plannable, patched.origin));
+    const recheck = await withToken(() => applyContentFix(plannable, fixture.origin));
     expect(recheck.status).toBe("returned_for_review");
     if (recheck.status !== "returned_for_review") throw new Error("expected return");
     expect(recheck.reason).toBe("pending_draft");
@@ -262,10 +215,10 @@ test("compare true at plan time yields pending draft with no writes", async () =
     expect(requestLog[0]?.method).toBe("GET");
     expect(requestLog[0]?.path).toContain("/compare");
     clearRequestLog();
-    const draftPlan = await withPatchedToken(() =>
+    const draftPlan = await withToken(() =>
       planContentFixes({
-        siteUrl: patched.origin,
-        entryMapPath: patched.entryMapPath,
+        siteUrl: fixture.origin,
+        entryMapPath: fixture.entryMapPath,
         fixes: [
           { dataPath: "src/data/locations/north-town.json", sectionId: "story", field: "heading", newValue: "U1R2 Pending Attempt 2" },
           { dataPath: "src/data/locations/north-town.json", field: "seo.title", newValue: "U1R2 SEO Pending" },
@@ -292,16 +245,21 @@ test("compare true at plan time yields pending draft with no writes", async () =
     expect(planMethods).not.toContain("POST");
     for (const raw of draftPlan.items) {
       clearRequestLog();
-      const res = await withPatchedToken(() => applyContentFix(raw as PlannedContentFix, patched.origin));
+      const res = await withToken(() => applyContentFix(raw as PlannedContentFix, fixture.origin));
       expect(res.status).toBe("returned_for_review");
       if (res.status !== "returned_for_review") throw new Error("expected return");
       expect(res.reason).toBe("pending_draft");
       expect(requestLog.length).toBe(0);
     }
-    await patchedDiscard(plannable.collection, plannable.entryId);
-    expect(await patchedGetCompare(plannable.collection, plannable.entryId)).toBe(false);
   } finally {
-    await patched.stop();
+    if (draftStaged && plannable !== undefined) {
+      await fetch(fixture.origin + "/_emdash/api/content/" + encodeURIComponent(plannable.collection) + "/" + plannable.entryId + "/discard-draft", {
+        method: "POST",
+        headers: { ...authHeaders(), "Content-Type": "application/json", "X-EmDash-Request": "1" },
+        body: JSON.stringify({}),
+      });
+      expect(await rawGetCompare(plannable.collection, plannable.entryId)).toBe(false);
+    }
   }
 }, 600000);
 

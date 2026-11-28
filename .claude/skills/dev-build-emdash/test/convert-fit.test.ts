@@ -3,7 +3,8 @@ import { rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { collectConvertFitFindings } from "../scripts/lib/convert-fit";
-import { copyFixture } from "./helpers/index";
+import { scanRouteFamilies } from "../scripts/lib/route-families";
+import { addServiceLocationRoute, copyFixture } from "./helpers/index";
 
 const HERE = import.meta.dir;
 const WRITE_PROFILE = path.join(HERE, "..", "scripts", "write-profile.ts");
@@ -167,4 +168,74 @@ test("a role shared between a page component and the grouped offer is not a fork
     offerSlug: "spring-sale",
   };
   expect(collectConvertFitFindings(input).some((finding) => finding.code === "ROLE_COMPONENT_FORK")).toBe(false);
+});
+
+// seed-fits-emdash criterion 1 refusals: a bucket name EmDash cannot hold is
+// a convert-fit finding, never a silent fallback to the family collection.
+// Main produces no COLLECTION_SLUG_* finding for any of these and falls back
+// to the family name, so every case is red there.
+
+async function rootRoutesCopy(): Promise<string> {
+  const projectDir = await copyFixture("fixture-root-routes", os.tmpdir());
+  scratchParents.push(path.dirname(projectDir));
+  return projectDir;
+}
+
+test("two deep buckets whose shortened names clash refuse conversion with COLLECTION_SLUG_TOO_LONG", async () => {
+  const projectDir = await rootRoutesCopy();
+  addServiceLocationRoute(projectDir, {
+    route: "/seasonal-home-protection/extended-yard-guard-plans/amherst-ny",
+    unitId: "clash-unit-one",
+  });
+  addServiceLocationRoute(projectDir, {
+    route: "/seasonal-home-guardrails/extended-yard-guard-plans/amherst-ny",
+    unitId: "clash-unit-two",
+  });
+  const tooLong = collectConvertFitFindings({
+    projectDir,
+    deployConfigPath: path.join(projectDir, "inputs", "deploy.yaml"),
+    compositionMapsDir: path.join(projectDir, "inputs", "composition-maps"),
+    offerSlug: null,
+  }).filter((finding) => finding.code === "COLLECTION_SLUG_TOO_LONG");
+  const seasonalParents = tooLong.filter((finding) => finding.detail.includes("seasonal-home-protection/extended-yard-guard-plans"));
+  expect(seasonalParents.length).toBeGreaterThan(0);
+  const guardrailParents = tooLong.filter((finding) => finding.detail.includes("seasonal-home-guardrails/extended-yard-guard-plans"));
+  expect(guardrailParents.length).toBeGreaterThan(0);
+});
+
+test("a bucket whose shortened name is still over 63 characters refuses conversion with COLLECTION_SLUG_TOO_LONG", async () => {
+  const projectDir = await rootRoutesCopy();
+  addServiceLocationRoute(projectDir, {
+    route: "/deep/this-location-name-is-deliberately-far-too-long/amherst-ny",
+    unitId: "toolong-unit",
+  });
+  const tooLong = collectConvertFitFindings({
+    projectDir,
+    deployConfigPath: path.join(projectDir, "inputs", "deploy.yaml"),
+    compositionMapsDir: path.join(projectDir, "inputs", "composition-maps"),
+    offerSlug: null,
+  }).filter((finding) => finding.code === "COLLECTION_SLUG_TOO_LONG");
+  expect(tooLong.length).toBeGreaterThan(0);
+  expect(tooLong.some((finding) => finding.detail.includes("deep/this-location-name-is-deliberately-far-too-long"))).toBe(true);
+});
+
+test("a bucket parent with a character the schema slug rule refuses stops conversion with COLLECTION_SLUG_INVALID", async () => {
+  const projectDir = await rootRoutesCopy();
+  addServiceLocationRoute(projectDir, {
+    route: "/BedBugs/deep/amherst-ny",
+    unitId: "invalid-slug-unit",
+  });
+  const invalid = collectConvertFitFindings({
+    projectDir,
+    deployConfigPath: path.join(projectDir, "inputs", "deploy.yaml"),
+    compositionMapsDir: path.join(projectDir, "inputs", "composition-maps"),
+    offerSlug: null,
+  }).filter((finding) => finding.code === "COLLECTION_SLUG_INVALID");
+  expect(invalid.length).toBeGreaterThan(0);
+  expect(invalid[0]?.detail).toContain("SCHEMA_SLUG_INVALID");
+  // No fallback: the scan never names the failing bucket after its family.
+  const scan = scanRouteFamilies(projectDir, path.join(projectDir, "inputs", "composition-maps"), null);
+  const failing = scan.buckets.find((bucket) => bucket.parent === "BedBugs/deep");
+  expect(failing).toBeDefined();
+  expect(failing?.collection).not.toBe("service_location");
 });
