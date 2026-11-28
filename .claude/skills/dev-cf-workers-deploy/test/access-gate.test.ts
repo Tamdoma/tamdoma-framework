@@ -499,8 +499,9 @@ test("proveGate paths plan checks allow gated, bypass and public pass, authed pa
   ]);
 });
 
-test("proveGate paths plan authed probes fail ACCESS_PROOF_FAILED on 401, 403, and 404", async () => {
-  for (const authedStatus of [401, 403, 404]) {
+test.each([401, 403, 404])(
+  "proveGate paths plan authed probes fail ACCESS_PROOF_FAILED on %i",
+  async (authedStatus: number): Promise<void> => {
     const calls: ProbeCall[] = [];
     const fetch = gateFetch(calls, (call) => {
       const authed = call.headers["cf-access-client-id"] !== undefined;
@@ -516,8 +517,8 @@ test("proveGate paths plan authed probes fail ACCESS_PROOF_FAILED on 401, 403, a
     );
     expect(error.code).toBe("ACCESS_PROOF_FAILED");
     expect(error.context.status).toBe(authedStatus);
-  }
-});
+  },
+);
 
 test("proveGate paths plan authed probe fails ACCESS_PROOF_FAILED on the Access 302", async () => {
   const calls: ProbeCall[] = [];
