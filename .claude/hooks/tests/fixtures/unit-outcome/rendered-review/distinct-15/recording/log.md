@@ -1,7 +1,6 @@
 ---
 skill: test-rendered-satellite-batch
 result: DONE
-status: success
 coverage: complete
 units:
   - unit_id: site-1
@@ -11,15 +10,10 @@ units:
     findings: []
 inventory:
   - seo/satellite-network/u6-review-net-2026-07/site-1/08-review/site-review.json
-local_plans: []
 ---
 
-# Rendered satellite review, batch b1
+Batch b1 judged one review unit, site-1, under phases/rendered-satellite-review.
 
-## site-1 (review unit, re-judged fresh)
+site-1 has 24 P1 entries across 9 captured pages (home, service, geo_cluster, service_city, about, contact, thank_you, depth-2 service, not_found). The states covered are default, menu-open, header at 360/390/1024/1440, and scrolled. All 24 pass. Measured fields are clean: overflow 0, no console errors or failed requests, minimum contrast 5.21, no JS-off text loss, nothing newly hidden under reduced motion. The menu opens, closes, and keeps focus with JS on and off. Header forms are collapsed at 1024 and inline at 1440 with no wraps or broken labels. The site is pinned and pinned_visible is true. The PNGs show readable layouts with no hero photos. Inter 700 and Playfair Display 400 report `unloaded` but the overall font status is `loaded`, and the PNGs render both families correctly, so these faces are unused rather than stuck. No impeccable hard-fail match.
 
-Result: pass. 24 P1 entries and 14 P2 entries (7 shared page kinds x chrome/main), each compared against site-2 through site-15 at their current manifest hashes. No findings.
-
-P1: every default capture has overflow_x_px 0, no console errors or failed requests, minimum contrast 5.21, focus order reaching the header, menu toggle, and footer controls, js-off text delta 0, and no newly hidden content under reduced motion. Fonts show `unloaded` only for weights the page never requested (overall status `loaded`). Menu-open at 390: open, 3 controls, last link visible, tap closes with focus on toggle, opens and closes with JS off. Header at 360/390: brand not clipped, toggle visible. Header at 1024 (rows 0, collapsed to the menu toggle) and 1440 (rows 1) have no overflow. Scrolled thank-you at 1440 reports pinned_visible true at scroll_y 0 (page too short to scroll). The handoff item carries no `pinned_modules`, so the header mode could not be cross-checked. Judged pass. No photos.json exists and the captures show no placed photos. No impeccable rule match on the plain single-column renders.
-
-P2: the closest peer is site-3. It shares the logo-left/tagline-center/nav-right header and a single-column main, but its hero has no lead line and its footer is two-column where site-1's is stacked. That is at most one shared slot per region, and the renders do not look like the same site. All other peers differ in header arrangement, sidebar/Explore columns, or carded heroes.
+The site has no 06-images/photos.json and carry_path is null, so `photos` is empty. Result: pass, no findings. The review was written through writeSiteReview (exit 0) with review_session_id unit-outcome-rendered-review-r1-b1/site-1.
