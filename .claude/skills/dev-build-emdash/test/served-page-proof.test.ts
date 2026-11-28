@@ -70,6 +70,25 @@ test("prove decodes entities once, so an escaped ampersand keeps its escaped sha
   }
 }, 10000);
 
+test("prove matches uppercase hexadecimal references and replaces out-of-range code points", async () => {
+  const server = Bun.serve({
+    port: 0,
+    fetch(): Response {
+      return new Response("<html><body><p>Mila&#X27;s bakery 5e9f</p><p>broken &#1114112; glyph 6a1b</p></body></html>", { headers: { "Content-Type": "text/html" } });
+    },
+  });
+  try {
+    const url: string = "http://127.0.0.1:" + String(server.port) + "/";
+    const proof = await proveServedPage(url, { present: ["Mila's bakery 5e9f", "broken \uFFFD glyph 6a1b"], absent: ["no-such-copy-zz"] }, 1500);
+    expect(proof.ok).toBe(true);
+    const last = proof.polls[proof.polls.length - 1];
+    expect(last?.foundPresent).toEqual(["Mila's bakery 5e9f", "broken \uFFFD glyph 6a1b"]);
+    expect(last?.missingPresent).toEqual([]);
+    expect(last?.foundAbsent).toEqual([]);
+  } finally {
+    server.stop();
+  }
+}, 10000);
 test("prove passes when new appears and old is gone on the canonical URL", async () => {
   let count: number = 0;
   const server = Bun.serve({
