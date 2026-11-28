@@ -92,6 +92,11 @@
         "required": false
       },
       {
+        "name": "heading",
+        "type": "text",
+        "required": false
+      },
+      {
         "name": "body",
         "type": "text",
         "required": false,

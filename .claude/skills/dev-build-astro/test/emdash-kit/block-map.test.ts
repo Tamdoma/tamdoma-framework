@@ -17,6 +17,7 @@ const EXPECTED_MAP: BlockMapRow[] = [
       "ctaText",
       "ctaHref",
       "subheadline",
+      "body",
       "eyebrow",
       "formTitle",
       "submitLabel",
@@ -36,6 +37,7 @@ const EXPECTED_MAP: BlockMapRow[] = [
       { name: "ctaText", type: "string", required: false },
       { name: "ctaHref", type: "string", required: false },
       { name: "subheadline", type: "text", required: false },
+      { name: "body", type: "text", required: false, markdown: true },
       { name: "eyebrow", type: "text", required: false },
       { name: "formTitle", type: "string", required: false },
       { name: "submitLabel", type: "string", required: false },
@@ -46,6 +48,7 @@ const EXPECTED_MAP: BlockMapRow[] = [
     blockType: "cta",
     pageFields: null,
     fields: [
+      { name: "headline", type: "string", required: false },
       { name: "heading", type: "text", required: false },
       { name: "body", type: "text", required: false, markdown: true },
       { name: "content", type: "text", required: false, markdown: true },
@@ -59,6 +62,7 @@ const EXPECTED_MAP: BlockMapRow[] = [
     pageFields: null,
     fields: [
       { name: "heading", type: "text", required: false },
+      { name: "body", type: "text", required: false, markdown: true },
       { name: "content", type: "text", required: false, markdown: true },
       { name: "intro", type: "text", required: false, markdown: true },
       { name: "eyebrow", type: "text", required: false },
@@ -69,6 +73,16 @@ const EXPECTED_MAP: BlockMapRow[] = [
         items: [
           { name: "heading", type: "text", required: false },
           { name: "content", type: "text", required: false, markdown: true },
+        ],
+      },
+      {
+        name: "blocks",
+        type: "repeater",
+        required: false,
+        items: [
+          { name: "heading", type: "text", required: false },
+          { name: "content", type: "text", required: false, markdown: true },
+          { name: "shape", type: "string", required: false },
         ],
       },
     ],
@@ -249,6 +263,25 @@ const EXPECTED_MAP: BlockMapRow[] = [
           { name: "candidates", type: "string", required: false },
         ],
       },
+      {
+        name: "items",
+        type: "repeater",
+        required: false,
+        items: [
+          { name: "title", type: "string", required: false },
+          { name: "description", type: "text", required: false },
+        ],
+      },
+      {
+        name: "images",
+        type: "repeater",
+        required: false,
+        items: [
+          { name: "slot", type: "string", required: false },
+          { name: "media_path", type: "image", required: false },
+          { name: "media_path_alt", type: "string", required: false },
+        ],
+      },
     ],
   },
   {
@@ -320,6 +353,7 @@ test("shape rule: hero is page field names with null blockType and defs in field
     "ctaText",
     "ctaHref",
     "subheadline",
+    "body",
     "eyebrow",
     "formTitle",
     "submitLabel",
@@ -334,12 +368,17 @@ test("shape rule: X[] paths group into flat repeater fields, no blocks row anywh
   const map = buildBlockMap();
   for (const row of map) {
     for (const field of row.fields) {
-      expect(field.name).not.toBe("blocks");
+      // The body-prose row is the one sanctioned exception: conversion data
+      // carries nested content units under the blocks key (the consumer
+      // contract comp-section-body renders), proven end-to-end by the
+      // crawl-compare chain. Every other row stays free of the name so the
+      // reserved EmDash blocks concept never collides with a field slug.
+      if (row.role !== "body-prose") expect(field.name).not.toBe("blocks");
       if (field.type === "repeater") {
         expect(field.items).toBeDefined();
         for (const item of field.items ?? []) {
           expect(item.type).not.toBe("repeater");
-          expect(item.name).not.toBe("shape");
+          if (!(row.role === "body-prose" && field.name === "blocks")) expect(item.name).not.toBe("shape");
           expect((item as { items?: unknown }).items).toBeUndefined();
         }
       }
