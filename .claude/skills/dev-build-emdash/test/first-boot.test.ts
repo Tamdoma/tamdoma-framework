@@ -217,6 +217,7 @@ function makeStub(base: string, opts: StubOpts): { fetchImpl: typeof fetch; spaw
       if (opts.fieldMode === "fail-served" && slug.startsWith("first-boot-fields-")) {
         return new Response("<html><body><p>empty</p></body></html>", { status: 200, headers: { "Content-Type": "text/html" } });
       }
+      state.callOrder.push("serve:" + u);
       return new Response("<html><body><p>" + JSON.stringify(found.data) + "</p></body></html>", { status: 200, headers: { "Content-Type": "text/html" } });
     }
     if (u.startsWith(base + "/_emdash/api/content/") && u.endsWith("/publish") && method === "POST") {
@@ -557,6 +558,7 @@ test("check 5 writes all six values into the first text field of a custom home c
   expect(lines.some((l) => l.includes("Field line one"))).toBe(true);
   expect(lines.some((l) => l.includes("Field line two"))).toBe(true);
   expect(combined.includes("[about](/about)") || combined.includes("/about")).toBe(true);
+  expect(stub.state.callOrder).toContain("serve:" + base + "/ofis/" + temp.slug);
   expect(stub.state.deletes.includes("ofis/" + temp.id)).toBe(true);
 }, 30000);
 test("check 5 fails naming the missing text field when no home block has one", async () => {
