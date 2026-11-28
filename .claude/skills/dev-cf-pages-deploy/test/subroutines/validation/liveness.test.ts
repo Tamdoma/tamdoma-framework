@@ -1,5 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { checkLiveness, settleAddresses } from "../../../subroutines/validation/liveness";
+import { DeployHalt } from "../../../scripts/libraries/halt-codes";
 import type { DohQueryInput, DohQueryResult } from "../../../../_shared/libraries/cf-transport";
 
 const originalFetch = globalThis.fetch;
@@ -239,4 +240,95 @@ test("a redirect hop is resolved once through DoH and pinned", async () => {
   expect(hopResolves[0]?.signal).toBeDefined();
   const hopPin = pinnedCalls.find((call) => call.url.includes("hop.example.test"));
   expect(hopPin?.address).toBe("203.0.113.20");
+});
+
+// Retry criteria seams: a status-serving pinned double recording its calls,
+// and a sleep recording each wait in milliseconds. `statuses` is consumed in
+// order; an empty queue keeps serving the last status.
+const statusPinned = (statuses: number[]) => {
+  const queue = [...statuses];
+  const calls: string[] = [];
+  const pinned: NonNullable<Parameters<typeof checkLiveness>[1]>["pinned"] = async (url, address) => {
+    calls.push(`${String(url)} @ ${address}`);
+    const status = queue.length > 1 ? (queue.shift() as number) : queue[0] as number;
+    return new Response("<!doctype html><title>ok</title>", { status, headers: { "content-type": "text/html" } });
+  };
+  return { pinned, calls };
+};
+
+const recordingSleep = () => {
+  const waits: number[] = [];
+  const sleep = async (ms: number): Promise<void> => {
+    waits.push(ms);
+  };
+  return { sleep, waits };
+};
+
+const haltOf = async (run: Promise<unknown>): Promise<DeployHalt> => {
+  const thrown = await run.then(
+    () => {
+      throw new Error("expected a halt");
+    },
+    (error) => error,
+  );
+  expect(thrown).toBeInstanceOf(DeployHalt);
+  return thrown as DeployHalt;
+};
+
+// Criterion 1: a 500 then 503 then a good 200 rides the backoff budget and
+// passes with attempts: 3 and two configured waits — the #913 defect. Two
+// settled addresses keep exactly-3-calls proof that a 5xx never fails over.
+test("liveness retries a transient 5xx through backoff until success", async () => {
+  const { pinned, calls } = statusPinned([500, 503, 200]);
+  const { sleep, waits } = recordingSleep();
+  const { doh } = dohOf(uniform({ addresses: ["203.0.113.1", "203.0.113.2"] }));
+  const result = await checkLiveness(input({ liveness_check_backoff_seconds: 7 }), { doh, pinned, sleep });
+  expect(result.livenessCheck.skipped).toBe(false);
+  if (!result.livenessCheck.skipped) expect(result.livenessCheck.attempts).toBe(3);
+  expect(waits).toEqual([7000, 7000]);
+  expect(calls).toHaveLength(3);
+});
+
+// Criterion 2: a 500 on every attempt exhausts the budget, then the existing
+// halt fires on the last attempt carrying status_code 500.
+test("a lasting 500 halts LIVENESS_HTTP_ERROR with status_code after exactly the configured attempts", async () => {
+  const { pinned, calls } = statusPinned([500]);
+  const { sleep, waits } = recordingSleep();
+  const error = await haltOf(
+    checkLiveness(input({ liveness_check_attempts: 3, liveness_check_backoff_seconds: 7 }), { doh: settledDoh(), pinned, sleep }),
+  );
+  expect(error.code).toBe("LIVENESS_HTTP_ERROR");
+  expect(error.context.status_code).toBe(500);
+  expect(calls).toHaveLength(3);
+  expect(waits).toEqual([7000, 7000]);
+});
+
+// Criterion 2: a 4xx is permanent — one attempt, no wait, no retry.
+test("a 404 halts LIVENESS_HTTP_ERROR on attempt 1 with no backoff", async () => {
+  const { pinned, calls } = statusPinned([404]);
+  const { sleep, waits } = recordingSleep();
+  const error = await haltOf(
+    checkLiveness(input({ liveness_check_attempts: 3, liveness_check_backoff_seconds: 7 }), { doh: settledDoh(), pinned, sleep }),
+  );
+  expect(error.code).toBe("LIVENESS_HTTP_ERROR");
+  expect(error.context.status_code).toBe(404);
+  expect(calls).toHaveLength(1);
+  expect(waits).toEqual([]);
+});
+
+// Criterion 2: a 200 with the wrong content type is permanent — one attempt,
+// no wait, no retry.
+test("a non-html 200 halts LIVENESS_HTTP_ERROR on attempt 1 with no backoff", async () => {
+  const calls: string[] = [];
+  const pinned: NonNullable<Parameters<typeof checkLiveness>[1]>["pinned"] = async (url, address) => {
+    calls.push(`${String(url)} @ ${address}`);
+    return new Response("{}", { status: 200, headers: { "content-type": "application/json" } });
+  };
+  const { sleep, waits } = recordingSleep();
+  const error = await haltOf(
+    checkLiveness(input({ liveness_check_attempts: 3, liveness_check_backoff_seconds: 7 }), { doh: settledDoh(), pinned, sleep }),
+  );
+  expect(error.code).toBe("LIVENESS_HTTP_ERROR");
+  expect(calls).toHaveLength(1);
+  expect(waits).toEqual([]);
 });
