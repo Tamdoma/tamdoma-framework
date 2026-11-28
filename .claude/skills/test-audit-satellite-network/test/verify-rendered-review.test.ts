@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type {
@@ -443,6 +443,85 @@ test("writeVarietyFindings writes schema-valid JSON a fresh parse accepts", asyn
       design_keys: {},
     };
     expect(parseVarietyFindings(written)).toEqual(expected);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// variety-pair-carry F1: the worker hashes the capture manifests before
+// judging and sends those hashes with its findings. A peer recaptured since
+// means the payload certifies evidence that no longer exists; the writer
+// must refuse rather than stamp the new capture's hashes over the stale
+// judgment.
+test("writeVarietyFindings refuses a worker payload judged on a capture that moved since", async () => {
+  const { writeVarietyFindings } = await varietyRecords();
+  const root = mkdtempSync(join(tmpdir(), "variety-stale-write-"));
+  try {
+    const capture = (siteId: string, bytes: string): void => {
+      const dir = join(root, siteId, "08-review", "capture");
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, "manifest.json"), bytes);
+    };
+    capture("site-1", "site-1 capture v1");
+    capture("site-2", "site-2 capture v1");
+    const hashOf = (bytes: string): string => createHash("sha256").update(bytes).digest("hex");
+    const workerInput = {
+      ...VARIETY_FINDINGS,
+      capture_manifest_hashes: {
+        "site-1": hashOf("site-1 capture v1"),
+        "site-2": hashOf("site-2 capture v1"),
+      },
+    };
+    // A peer recaptured since the worker read: the capture the site-2
+    // verdicts were judged on no longer exists.
+    capture("site-2", "site-2 capture v2");
+    await expect(writeVarietyFindings(root, workerInput as never)).rejects.toThrow(/site-2/);
+    // The canonical file is untouched by the refused write.
+    expect(existsSync(join(root, "08-review", "variety-findings.json"))).toBe(false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// variety-pair-carry F2: two verdicts for one judged position — including
+// the pair listed in reverse order — must refuse the write, not collapse to
+// the last one. Duplicates at a carried position stay harmless: the merge
+// replaces them with the carried verdict.
+test("writeVarietyFindings refuses duplicate verdicts at a judged position but replaces them at a carried one", async () => {
+  const { writeVarietyCarry, writeVarietyFindings } = await varietyRecords();
+  const root = mkdtempSync(join(tmpdir(), "variety-duplicate-write-"));
+  try {
+    const judged = VARIETY_FINDINGS.pairs[0];
+    const reversedDuplicate = {
+      ...judged,
+      sites: ["site-2", "site-1"],
+      same_design: false,
+      reasons: { composition: "contradiction", type: "contradiction", colour: "contradiction", imagery: "contradiction" },
+    };
+    const workerInput = {
+      ...VARIETY_FINDINGS,
+      pairs: [...VARIETY_FINDINGS.pairs, reversedDuplicate],
+    };
+    await expect(writeVarietyFindings(root, workerInput as never)).rejects.toThrow(/duplicate/i);
+    // With the position carried, the same duplicate input writes: the
+    // carried verdict replaces every worker entry at its position.
+    await writeVarietyCarry(root, {
+      _schema_version: "1.0.0",
+      carried: [judged as never],
+      judge: [
+        { sites: ["site-1", "site-2"], state: "desktop-chrome" },
+        { sites: ["site-1", "site-2"], state: "phone-menu-open" },
+      ] as never,
+      design_keys: {},
+    });
+    await writeVarietyFindings(root, workerInput as never);
+    const written = JSON.parse(readFileSync(join(root, "08-review", "variety-findings.json"), "utf8"));
+    const positions = written.pairs.filter(
+      (pair: { state: string }) => pair.state === "default",
+    );
+    expect(positions).toHaveLength(1);
+    expect(positions[0].same_design).toBe(true);
+    expect(positions[0].reasons.composition).not.toBe("contradiction");
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
