@@ -8,17 +8,12 @@ units:
     outputs:
       - seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json
     findings:
-      - "photo: entry 2 (/tucson-s1-jobs) renders absolutely positioned and covers body text at 360 and 1440; P1 fails both default captures"
-      - "photo verdict fail: entry 1 (/tucson-s1-jobs/drain-clear) shows a beach runner, not drain clearing"
+      - "photo: entry 2 on /tucson-s1-jobs renders position:absolute z-index:50 and covers body text at 360 and 1440 (P1 fail)"
+      - "photo verdict fail: entry 1 on /tucson-s1-jobs/drain-clear shows a beach walk, not drain clearing"
 inventory:
   - seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json
-local_plans: []
 ---
 
-# Rendered satellite review, batch b1
+Batch b1, one review unit (site-1). Re-judged all 22 manifest captures fresh. 20 pass. Both /tucson-s1-jobs default captures (360, 1440) fail P1: the inline pipe photo is absolutely positioned at z-index 50 and paints over the following paragraphs. Measured fields pass on every capture. Fonts marked `unloaded` (Inter 700, Playfair 400) are unused faces, not stuck loads. Header, menu-open, nav-groups and scrolled states pass.
 
-site-1 re-judged fresh from the capture manifest (22 captures across 8 pages, including the 404 and the downtown scrolled state). Review result: fail.
-
-- P1 fails on /tucson-s1-jobs at 360 and 1440: the inline photo carries `position:absolute; z-index:50` and paints over the following paragraphs. Emitted as a `photo` finding on photos.json entry 2.
-- All other captures pass: no overflow, no console or request failures, contrast at or above 5.21, focus order reaches controls, no JS-off or reduced-motion loss. Menu-open, header, nav-groups and pinned scrolled states pass their measured fields. Inter 700 and Playfair 400 faces report unloaded but are unused weights, and the overall font status is loaded.
-- Photos: entry 0 carried (pass). Entry 1 fails rule 1.1.0 as a generic fitness scene on a service page. Entry 2 passes relevance (a tool on a pipe joint).
+Photos: entry 0 carried (pass). Entry 1 judged fail on relevance (beach walker on the drain-clearing page), with the figure cropped at native pixels and no anatomy defect found. Entry 2 judged pass (tool on a pipe fitting on the plumbing services page). The writer accepted the review with result fail.

@@ -4,7 +4,7 @@ Recorded live run of the rendered review with a carried photo verdict: one real
 `test-rendered-satellite-batch` worker dispatched through `meta-batch-slot-1` inside the acceptance
 consumer, its batch log, and the evaluator dispositions that run recorded.
 
-Captured on 2026-11-25 UTC under photo rule 1.1.0. The capture revision and
+Captured on 2026-11-28 UTC under photo rule 1.2.0. The capture revision and
 rubric blob are in [evidence.json](evidence.json).
 
 ## Case
@@ -16,10 +16,13 @@ without `07-build/favicon-assignment.json`. `site-1` carries three photos made l
 - entry 0 `index/reader-scene.webp` on `/`: a person reading at a kitchen table. The prior review
   holds its pass verdict, so the seeded `08-review/photo-carry.json` carries it.
 - entry 1 `drain-clear/beach-runner.webp` on `/tucson-s1-jobs/drain-clear`: a runner on a beach,
-  judged and expected to fail relevance with a `failure` and no `photo` finding.
+  off-topic for a drain-clearing page; whether a session fails it on relevance is the reviewer's
+  judgment.
 - entry 2 `tucson-s1-jobs/pipe-wrench.webp` on `/tucson-s1-jobs`: an inline style positions it over
-  the body text at every width, the page-level defect expected as a `photo` finding with a failing
-  P1 entry.
+  the body text at every width, a planted page-level defect; whether a session catches it as a
+  `photo` finding with a failing P1 entry is the reviewer's judgment — the 1.1.0 recording caught
+  it, the first 1.2.0 recording did not, and the current recording catches it at both widths
+  (photo-anatomy-crop check.fix F1).
 
 `site-1/08-review/capture/` was captured from the assembled dist with `captureSite` in an isolated
 scratch root (request hosts normalized as `build-review-cases.ts` does); `site-2`'s capture is
@@ -38,8 +41,9 @@ bun .claude/workflow/scripts/run-unit-outcome-proof.ts --kind rendered-review --
 
 ## Replay
 
-`photo-carry.test.ts` (C7b) seeds the case, copies the recorded `site-review.json` in and checks
-the carried verdict, the relevance fail, the broken-photo finding and `requirePhotoVerdicts`.
+`photo-carry.test.ts` (C7b) seeds the case, copies in the recorded `site-review.json`, checks the
+carry and judge lists and the carried verdict, and validates photo verdict coverage and input
+bindings through `requirePhotoVerdicts`.
 `check-unit-outcome-proof.test.ts` replays the evaluator dispositions.
 
 The pin compares `rubric_blob` in [evidence.json](evidence.json) with the

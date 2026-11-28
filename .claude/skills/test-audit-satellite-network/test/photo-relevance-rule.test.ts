@@ -87,10 +87,15 @@ describe("photo relevance rule copies", () => {
 
   // photo-rule-judges-anatomy criterion 1: the rule moves to 1.1.0 with the
   // anatomy and plausibility clause, and the example review JSON's verdict
-  // version is held to the constant like the stated copies.
-  test("the rule is version 1.1.0 and asks for physically possible anatomy and objects", () => {
-    expect(PHOTO_RELEVANCE_RULE_VERSION).toBe("1.1.0");
+  // version is held to the constant like the stated copies. photo-anatomy-crop
+  // criterion 1: the rule moves to 1.2.0 requiring the crop view of each
+  // visible hand, foot and face at its own pixels or larger.
+  test("the rule is version 1.2.0 and requires the crop view of each visible hand, foot and face", () => {
+    expect(PHOTO_RELEVANCE_RULE_VERSION).toBe("1.2.0");
     expect(PHOTO_RELEVANCE_RULE_TEXT).toContain("physically possible");
+    expect(PHOTO_RELEVANCE_RULE_TEXT).toContain(
+      "Before a pass, view each visible hand, foot and face in a crop of the image at its own pixels or larger",
+    );
   });
 
   test("an example rule_version that differs from the constant is refused", () => {

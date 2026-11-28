@@ -45,7 +45,7 @@ import { satelliteConfigFixture } from '../../../hooks/tests/harness/satellite-c
 import { networkArtifactRoot, networkControlRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
 import { publishSnapshot } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
 import { repoRoot, resolveRepoPathField } from '../../../hooks/infrastructure/paths';
-import { parseReviewEnvelopeValue, parseSiteReview, photoCarryPath, photoInputKey, photoKeyInputs, writeSiteReview, type RenderedReviewEnvelope, type ReviewFinding, type SiteReview } from '../../_shared/libraries/satellite-review-records';
+import { PHOTO_RELEVANCE_RULE_VERSION, parseReviewEnvelopeValue, parseSiteReview, photoCarryPath, photoInputKey, photoKeyInputs, writeSiteReview, type RenderedReviewEnvelope, type ReviewFinding, type SiteReview } from '../../_shared/libraries/satellite-review-records';
 import { type CaptureState, captureSite } from '../../_shared/libraries/satellite-site-capture';
 import { sitePackageHash } from '../../_shared/libraries/site-design';
 import { currentBuildInputHashes, currentBuildInputHashesSync, parseBuildRecord, staleBuildInputs, writeBuildRecord } from '../../_shared/libraries/build-record';
@@ -7084,7 +7084,7 @@ async function run(): Promise<CaseResult[]> {
       ], {
         'site-1': { result: 'fail', findings: [{ kind: 'photo', photos_path: 'site-1/06-images/photos.json', entry_index: 0, failure: 'hero photo visibly broken' }] }
       }, { updateCycles: [varietyCycle('site-1', 'site-2')] });
-      writeKeyedPhotoVerdicts(networkRoot, 'site-1', [{ entry_index: 0, url_path: '/', asset_href: photoAssetHref('home', 'hero-bytes', 'webp'), rule_version: '1.1.0', result: 'pass', shows: 'a treatment room' }]);
+      writeKeyedPhotoVerdicts(networkRoot, 'site-1', [{ entry_index: 0, url_path: '/', asset_href: photoAssetHref('home', 'hero-bytes', 'webp'), rule_version: PHOTO_RELEVANCE_RULE_VERSION, result: 'pass', shows: 'a treatment room' }]);
       writeJson(join(networkRoot, '08-review', 'variety-findings.json'), varietyFindingsFixture(networkRoot, ['site-1', 'site-2'], [
         { sites: ['site-1', 'site-2'], same_design: true, reasons: varietyReasons(true) }
       ]));
@@ -7123,7 +7123,7 @@ async function run(): Promise<CaseResult[]> {
   const homePhotoSite = (siteId: string, designed: boolean, bytes: string): ReviewSiteSpec =>
     ({ siteId, pages: [{ url_path: '/', page_kind: 'home', photos: [{ file: 'hero.webp', bytes }] }], designed });
   const homePhotoVerdicts = (networkRoot: string, siteId: string, bytes: string): void =>
-    writeKeyedPhotoVerdicts(networkRoot, siteId, [{ entry_index: 0, url_path: '/', asset_href: photoAssetHref('home', bytes, 'webp'), rule_version: '1.1.0', result: 'pass', shows: 'an empty treatment room' }]);
+    writeKeyedPhotoVerdicts(networkRoot, siteId, [{ entry_index: 0, url_path: '/', asset_href: photoAssetHref('home', bytes, 'webp'), rule_version: PHOTO_RELEVANCE_RULE_VERSION, result: 'pass', shows: 'an empty treatment room' }]);
   const writeConvergence = (networkRoot: string, siteIds: string[], groups: Array<{ sites: string[]; subject: string }>, samePairs: VarietyPairFixture[] = []): void =>
     writeJson(join(networkRoot, '08-review', 'variety-findings.json'), {
       ...varietyFindingsFor(networkRoot, siteIds, samePairs),
@@ -7329,7 +7329,7 @@ async function run(): Promise<CaseResult[]> {
     photoSiteWith('site-1', ['laser-bytes', 'filler-bytes']),
     { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }
   ];
-  const photoVerdict = (entryIndex: number, urlPath: string, slug: string, bytes: string, result = 'pass', version = '1.1.0'): Record<string, unknown> => ({
+  const photoVerdict = (entryIndex: number, urlPath: string, slug: string, bytes: string, result = 'pass', version = PHOTO_RELEVANCE_RULE_VERSION): Record<string, unknown> => ({
     entry_index: entryIndex,
     url_path: urlPath,
     asset_href: photoAssetHref(slug, bytes, 'webp'),

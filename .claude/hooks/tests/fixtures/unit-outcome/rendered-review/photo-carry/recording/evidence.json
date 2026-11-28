@@ -16,23 +16,23 @@
     "Skill"
   ],
   "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
-  "claude_version": "2.1.331",
-  "session_id": "4bdcbbfc-4633-4fab-850b-f223d380339b",
-  "started_at": "2026-11-25T01:34:24.160Z",
-  "finished_at": "2026-11-25T01:36:23.321Z",
-  "wall_seconds": 119.16,
+  "claude_version": "2.1.332",
+  "session_id": "561d8ed8-5be4-418a-8c6b-7c1c8ec8228f",
+  "started_at": "2026-11-28T21:39:17.934Z",
+  "finished_at": "2026-11-28T21:41:26.106Z",
+  "wall_seconds": 128.17,
   "dispatch": {
-    "session_id": "4bdcbbfc-4633-4fab-850b-f223d380339b",
+    "session_id": "561d8ed8-5be4-418a-8c6b-7c1c8ec8228f",
     "skill": "meta-batch-slot-1",
     "handoff_path": ".temp/unit-outcome-proof/handoffs/rendered-review.json",
-    "tool_use_id": "toolu_019rAagCkbsUUjQiLbHfwZjz",
-    "agent_id": "aefcb97939071da7f",
-    "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/4bdcbbfc-4633-4fab-850b-f223d380339b/subagents/agent-aefcb97939071da7f.jsonl",
-    "dispatched_at": "2026-11-25T01:34:26.957Z",
-    "stopped_at": "2026-11-25T01:36:18.479Z"
+    "tool_use_id": "toolu_01Kt63E3mqfQUMBuKcRBMo9P",
+    "agent_id": "ab746007e4abbfc5e",
+    "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/561d8ed8-5be4-418a-8c6b-7c1c8ec8228f/subagents/agent-ab746007e4abbfc5e.jsonl",
+    "dispatched_at": "2026-11-28T21:39:20.908Z",
+    "stopped_at": "2026-11-28T21:41:23.442Z"
   },
-  "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-11-25-unit-outcome-rendered-review-r1-b1.md",
-  "log_sha256": "1dc93d52aeead952a4fdece429369f76bccf79e9468850a3cf3daf429144cddb",
+  "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-11-28-unit-outcome-rendered-review-r1-b1.md",
+  "log_sha256": "affe91657e4d35a1cd7b79681e55fafad76996ab372a1968e119fcc92e661340",
   "facts": {
     "skill": "test-rendered-satellite-batch",
     "outcome": "DONE",
@@ -47,8 +47,8 @@
           "seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json"
         ],
         "findings": [
-          "photo: entry 2 (/tucson-s1-jobs) renders absolutely positioned and covers body text at 360 and 1440; P1 fails both default captures",
-          "photo verdict fail: entry 1 (/tucson-s1-jobs/drain-clear) shows a beach runner, not drain clearing"
+          "photo: entry 2 on /tucson-s1-jobs renders position:absolute z-index:50 and covers body text at 360 and 1440 (P1 fail)",
+          "photo verdict fail: entry 1 on /tucson-s1-jobs/drain-clear shows a beach walk, not drain clearing"
         ]
       }
     ],
@@ -66,35 +66,30 @@
       "request_id": "sha256:0eb9bcd6d3db8e7c0601abfdae768cc186d69c6f4e98d662c3f847d3d0680cdc",
       "attempt_id": "unit-outcome-rendered-review-r1-b1",
       "artifact_revision": {
-        "/seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json": "47b0a3cc66d41d4bfef5e10db099331fd1b84d9bd1014dfb1660a71df3b481d9",
-        "seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json": "47b0a3cc66d41d4bfef5e10db099331fd1b84d9bd1014dfb1660a71df3b481d9"
+        "/seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json": "52bf896b1232e673d253b6675c5f53bb6dfc461164037a94121a7604511ba994",
+        "seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json": "52bf896b1232e673d253b6675c5f53bb6dfc461164037a94121a7604511ba994"
       },
-      "input_revision": "sha256:d522ed915a3f24f5198f220327f121f368a509c452366aa7a2cb8d7a98f8d5e5",
+      "input_revision": "sha256:41a6b6238ae2916cfc1be7eddfd788b20f6239911254ae6619f582958b10b00c",
       "evidence": {
-        "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-11-25-unit-outcome-rendered-review-r1-b1.md",
+        "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-11-28-unit-outcome-rendered-review-r1-b1.md",
         "result": "done",
         "outputs": [
           "seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json"
         ],
         "findings": [
-          "photo: entry 2 (/tucson-s1-jobs) renders absolutely positioned and covers body text at 360 and 1440; P1 fails both default captures",
-          "photo verdict fail: entry 1 (/tucson-s1-jobs/drain-clear) shows a beach runner, not drain clearing"
+          "photo: entry 2 on /tucson-s1-jobs renders position:absolute z-index:50 and covers body text at 360 and 1440 (P1 fail)",
+          "photo verdict fail: entry 1 on /tucson-s1-jobs/drain-clear shows a beach walk, not drain clearing"
         ]
       },
-      "recorded_at": "2026-11-25T01:36:23.295Z",
-      "log_fingerprint": "1dc93d52aeead952a4fdece429369f76bccf79e9468850a3cf3daf429144cddb"
+      "recorded_at": "2026-11-28T21:41:26.074Z",
+      "log_fingerprint": "affe91657e4d35a1cd7b79681e55fafad76996ab372a1968e119fcc92e661340"
     }
   ],
   "eval_error": null,
   "model": "claude-opus-5-5",
   "effort": "medium",
-  "date": "2026-11-25",
-  "capture_command": "bun .claude/workflow/scripts/run-unit-outcome-proof.ts --kind rendered-review --case /home/ivan/.akrogon/worktrees/framework/photo-rule-judges-anatomy/.claude/hooks/tests/fixtures/unit-outcome/rendered-review/photo-carry/case",
-  "source_revision": "423d42138ef8c51bf5e35b9282a7db1d892d2781",
-  "rubric_blob": "3acb6996db86e06d046b87484ee58159f809e2ed",
-  "re_derived": {
-    "at": "2026-11-26",
-    "revision": "24061cb98aace66ddd835a722c3b6053d730ae27",
-    "reason": "word-split-judged (header word splits judged at every width) adds broken_labels to the phone header measure and judges it at all four widths, changing the rubric blob and measurement identity. Every capture in this case is measured: both sites were re-captured through a real captureSite run against their committed dist trees and read broken_labels 0 at all four widths (the leaf zero precondition, verified before copy-back). Because the new field reads 0 everywhere it cannot fail any measured P1 entry, so no recorded judgment can change and no model call ran. The re-derivation also absorbed the byte-identity drift the case seeds carried against current seeding: the build-record design input-hash key, the site_url trailing-slash normalization, and the capture-manifest measurement_hash/png rebinding, each recomputed by seedRenderedReviewCase at seed time.  The completion bindings were re-derived with the inputs: input_revision in unit-outcomes.json and in the recorded dispositions was rewritten to the evaluator-computed revision over the re-derived capture manifests, so the evaluator replay reads the same complete disposition the recording carries. Re-derivation mechanics follow precedent 3f6e2e05cd and a904c2db53. The check.fix repair round re-derived this case again: the F1 word-grouping measure repair changed measurementIdentity, so both sites were re-captured through a real captureSite run against their committed dist trees (broken_labels 0 at all four widths verified before copy-back); the F2 recorded-tuple reconciliation dropped every fresh capture tuple the recording carries no P1 entry for, so every committed capture tuple stands behind recorded evidence. input_revision in unit-outcomes.json and the recorded dispositions was recomputed to the evaluator revision over the repaired inputs and rewritten where it moved, and no capture byte was typed and no model call ran. The check.fix round-2 surgical refresh re-derived this case again: the F4 whitespace-boundary measure repair changed measurementIdentity, so both sites were re-captured through a real captureSite run against their committed dist trees (broken_labels 0 at all four widths) purely as validation — every shared capture tuple byte-matched the committed bytes including the restored historical defaults the current protocol no longer produces, zero capture files were copied back, and only the manifest measurement_hash moved, rebound in place. input_revision in unit-outcomes.json and the recorded dispositions was recomputed to the evaluator revision over the rebound manifests and rewritten where it moved — nowhere else in those records — and no capture byte was typed, no PNG copied back and no model call ran."
-  }
+  "date": "2026-11-28",
+  "capture_command": "bun .claude/workflow/scripts/run-unit-outcome-proof.ts --kind rendered-review --case /home/ivan/.akrogon/worktrees/framework/photo-anatomy-crop/.claude/hooks/tests/fixtures/unit-outcome/rendered-review/photo-carry/case",
+  "source_revision": "6a1af276d651f7ec561574ccb61eacc53bdb56e6",
+  "rubric_blob": "3e727a986cd27724e5ee854daed5e6f960931a46"
 }
