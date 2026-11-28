@@ -6371,6 +6371,49 @@ async function run(): Promise<CaseResult[]> {
     }
   }));
 
+  results.push(await captureCase('variety-prep recaptures peers with independent build-record and package drift', async () => {
+    const { networkId, networkRoot, controlRoot } = reviewNet('variety-peer-bindings-2026-q2');
+    try {
+      await writeReviewNetwork(networkId, controlRoot, [
+        varietyReviewSite('site-1', false),
+        varietyReviewSite('site-2', false),
+        varietyReviewSite('site-3', true)
+      ], { updateCycles: [varietyCycle('site-1')] });
+      await withCaptureStub(() => prepareRenderedReview(networkId));
+
+      const recordSite = join(networkRoot, 'site-2');
+      const recordHash = await writeBuildRecord(recordSite, {
+        ...await parseBuildRecord(recordSite),
+        renderer_version: '1.0.1'
+      });
+
+      const packageSite = join(networkRoot, 'site-3');
+      const packageCapturePath = join(packageSite, '08-review', 'capture', 'manifest.json');
+      const packageCapture = readJsonFile<CaptureManifest & { site_package_hash: string }>(packageCapturePath);
+      const stylesheet = join(packageSite, '05-design-system', 'site-design', 'site.css');
+      writeText(stylesheet, readFileSync(stylesheet, 'utf8') + '/* updated package source */\n');
+      const packageRecordHash = await writeBuildRecord(packageSite, {
+        ...await parseBuildRecord(packageSite),
+        input_hashes: await currentBuildInputHashes(packageSite)
+      });
+      // Bind the capture to the fresh build record so only its package hash is stale.
+      writeJson(packageCapturePath, { ...packageCapture, build_record_hash: packageRecordHash });
+
+      await withCaptureStub(() => prepareRenderedReview(networkId));
+
+      if (captureManifest(networkRoot, 'site-2').build_record_hash !== recordHash) {
+        fail('peer with build-record-only drift was not recaptured');
+      }
+      const recapturedPackage = readJsonFile<{ site_package_hash: string }>(packageCapturePath);
+      if (recapturedPackage.site_package_hash !== await sitePackageHash(packageSite)) {
+        fail('peer with package-binding drift was not recaptured');
+      }
+      return 'pass' as const;
+    } finally {
+      cleanupReviewNets();
+    }
+  }));
+
   results.push(await captureCase('variety-prep resumes without recapture when the requirements fingerprint matches', async () => {
     const { networkId, networkRoot, controlRoot } = reviewNet('variety-resume-2026-q2');
     try {
