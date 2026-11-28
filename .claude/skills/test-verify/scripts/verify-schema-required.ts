@@ -135,11 +135,12 @@ const literalSourceShape = (distRoot: string, stem: string): "flat" | "nested" |
 
 // Dynamic templates live in src/pages even when the project lacks the
 // page-map integration, and the template file itself carries the shape
-// evidence: a flat-shaped [...param].astro emits flat under preserve.
-// Matching reproduces Astro's segment structure: a single [param] consumes
-// exactly one segment and a [...rest] one or more, so a template requiring
-// a trailing static segment can never emit a stem that lacks it. Shapes
-// conflict across candidate templates degrade to checking every file.
+// evidence. Matching and ordering replicate Astro's own grammar and
+// priority (core/routing/parts.js, pattern.js, priority.js): segments mix
+// literal and parameter text, a rest segment may consume zero segments,
+// and overlapping patterns resolve winner-takes-all by the comparator —
+// static beats dynamic beats spread — so the winning template's shape is
+// the evidence, never a union of every structurally matching template.
 const listFilesRecursive = (rootPath: string): string[] => {
   try {
     return fs.readdirSync(rootPath, { withFileTypes: true }).flatMap((entry) => {
@@ -152,36 +153,100 @@ const listFilesRecursive = (rootPath: string): string[] => {
   }
 };
 
-const matchSegments = (pattern: string[], stem: string[]): boolean => {
-  if (pattern.length === 0) return stem.length === 0;
-  const [head, ...tail] = pattern;
-  if (head.startsWith("[...")) {
-    if (tail.length === 0) return stem.length >= 1;
-    for (let consumed = 1; consumed <= stem.length; consumed += 1) {
-      if (matchSegments(tail, stem.slice(consumed))) return true;
-    }
-    return false;
+interface RoutePart {
+  content: string;
+  dynamic: boolean;
+  spread: boolean;
+}
+
+const ROUTE_DYNAMIC_SPLIT = /\[(.+?\(.+?\)|.+?)\]/;
+const ROUTE_SPREAD = /^\.{3}.+$/;
+
+const getParts = (segment: string): RoutePart[] => {
+  const result: RoutePart[] = [];
+  for (const [index, str] of segment.split(ROUTE_DYNAMIC_SPLIT).entries()) {
+    if (!str) continue;
+    const dynamic = index % 2 === 1;
+    const content = dynamic ? (/([^(]+)$/.exec(str)?.[1] ?? "") : str;
+    if (content === "") continue;
+    result.push({ content, dynamic, spread: dynamic && ROUTE_SPREAD.test(content) });
   }
-  if (stem.length === 0) return false;
-  if (head.startsWith("[") || head === stem[0]) return matchSegments(tail, stem.slice(1));
-  return false;
+  return result;
+};
+
+const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const getPattern = (segments: RoutePart[][]): RegExp => {
+  const pathname = segments
+    .map((segment) => {
+      if (segment.length === 1 && segment[0].spread) return "(?:\\/(.*?))?";
+      return `\\/${segment
+        .map((part) => {
+          if (part.spread) return "(.*?)";
+          if (part.dynamic) return "([^/]+?)";
+          return escapeRegExp(part.content).replace(/%3F/gi, "\\?").replace(/%23/gi, "#");
+        })
+        .join("")}`;
+    })
+    .join("");
+  return new RegExp(`^${pathname}/?$`);
+};
+
+// Astro's routeComparator ordering, faithful to priority.js: static
+// segments outrank dynamic, fully-dynamic outrank mixed, spread is lowest;
+// longer patterns outrank shorter except when the longer ends in rest.
+const compareRoutes = (left: RoutePart[][], right: RoutePart[][]): number => {
+  const commonLength = Math.min(left.length, right.length);
+  for (let index = 0; index < commonLength; index += 1) {
+    const a = left[index];
+    const b = right[index];
+    const aStatic = a.every((part) => !part.dynamic && !part.spread);
+    const bStatic = b.every((part) => !part.dynamic && !part.spread);
+    if (aStatic && bStatic) {
+      const aContent = a.map((part) => part.content).join("");
+      const bContent = b.map((part) => part.content).join("");
+      if (aContent !== bContent) return aContent.localeCompare(bContent);
+    }
+    if (aStatic !== bStatic) return aStatic ? -1 : 1;
+    const aAllDynamic = a.every((part) => part.dynamic);
+    const bAllDynamic = b.every((part) => part.dynamic);
+    if (aAllDynamic !== bAllDynamic) return aAllDynamic ? 1 : -1;
+    const aSpread = a.some((part) => part.spread);
+    const bSpread = b.some((part) => part.spread);
+    if (aSpread !== bSpread) return aSpread ? 1 : -1;
+  }
+  if (left.length !== right.length) {
+    const aEndsRest = left[left.length - 1]?.some((part) => part.spread) ?? false;
+    const bEndsRest = right[right.length - 1]?.some((part) => part.spread) ?? false;
+    if (aEndsRest !== bEndsRest && Math.abs(left.length - right.length) === 1) {
+      if (left.length > right.length && aEndsRest) return 1;
+      if (right.length > left.length && bEndsRest) return -1;
+    }
+    return left.length > right.length ? -1 : 1;
+  }
+  return 0;
 };
 
 const dynamicTemplateShapes = (distRoot: string, stem: string): Set<"flat" | "nested"> => {
   const srcPages = path.join(distRoot, "..", "src", "pages");
-  const shapes = new Set<"flat" | "nested">();
-  const stemSegments = stem.split("/");
+  const candidates: Array<{ segments: RoutePart[][]; inner: string }> = [];
   for (const absolute of listFilesRecursive(srcPages)) {
     const relative = path.relative(srcPages, absolute).split(path.sep).join("/");
     if (!relative.includes("[")) continue;
     const match = /^(.+)\.(astro|md|html)$/.exec(relative);
     if (match === null) continue;
     const inner = match[1];
-    const routePattern = inner.endsWith("/index") ? inner.split("/").slice(0, -1) : inner.split("/");
-    if (!matchSegments(routePattern, stemSegments)) continue;
-    shapes.add(inner === "index" || inner.endsWith("/index") ? "nested" : "flat");
+    const routeInner = inner.endsWith("/index") ? inner.slice(0, -"/index".length) : inner;
+    const segments = routeInner.split("/").filter((piece) => piece !== "").map(getParts);
+    const encodedStem = stem.split("/").map((piece) => encodeURIComponent(piece)).join("/");
+    if (!getPattern(segments).test(`/${encodedStem}`)) continue;
+    candidates.push({ segments, inner });
   }
-  return shapes;
+  if (candidates.length === 0) return new Set();
+  candidates.sort((left, right) => compareRoutes(left.segments, right.segments));
+  const winner = candidates[0];
+  const shape = winner.inner === "index" || winner.inner.endsWith("/index") ? "nested" : "flat";
+  return new Set([shape as "flat" | "nested"]);
 };
 
 // The page map at the project root binds each concrete route to its
