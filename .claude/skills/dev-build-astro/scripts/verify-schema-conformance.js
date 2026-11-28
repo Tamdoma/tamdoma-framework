@@ -7,7 +7,8 @@ const {
   walkHtmlFiles,
   MetaSliceDistError
 } = require('../../_shared/libraries/meta-slice');
-const { readUrlPolicy, fileUrl, fileRoute } = require('../../_shared/libraries/file-route');
+const { jsonLdNodes, parseJsonLd, arrayFromType, collectObjects } = require('../../_shared/libraries/meta-slice/jsonld-walker');
+const { readUrlPolicy, fileRoute, canonicalRouteKey, emittedRouteKey } = require('../../_shared/libraries/file-route');
 const { parseSchemaPlan, TOKEN_PATTERN, canonicalToken } = require('../../_shared/libraries/schema-plan');
 const { parseDistRoot, assertDistRoot } = require('./lib/dist-dir');
 
@@ -81,24 +82,6 @@ function routeTokensFor(binding, site) {
   return tokens;
 }
 
-// Plan keys are authored in route form ('/x/'); built files only carry
-// shape. Both project through the build record's URL policy: emitted side is
-// fileUrl's pathname, plan side is the authored key slash-normalized to the
-// record's trailing_slash rule.
-function canonicalRouteKey(pathname, policy) {
-  const parsed = new URL(pathname, policy.site);
-  let route = parsed.pathname;
-  if (route.length > 1) {
-    if (policy.trailing_slash === 'always' && !route.endsWith('/')) route += '/';
-    if (policy.trailing_slash === 'never' && route.endsWith('/')) route = route.slice(0, -1);
-  }
-  return route;
-}
-
-function emittedRouteKey(distPath, htmlFile, policy) {
-  return canonicalRouteKey(new URL(fileUrl(path.relative(distPath, htmlFile), policy)).pathname, policy);
-}
-
 // '*' in an @id pattern is a wildcard and runs first; literal ids compare
 // as WHATWG URLs when both sides parse as absolute URLs ('https://h' and
 // 'https://h/' are the same href), otherwise as exact strings.
@@ -125,23 +108,6 @@ function robotsContent(root) {
   return (robotsNode ? robotsNode.getAttribute('content') || '' : '').toLowerCase();
 }
 
-function jsonLdNodes(root) {
-  return root.querySelectorAll('script').filter((node) => (
-    (node.getAttribute('type') || '').toLowerCase() === 'application/ld+json'
-  ));
-}
-
-function parseJsonLd(node, route) {
-  const raw = node.text.replace(/<\\\/script>/gi, '</script>');
-  try {
-    return JSON.parse(raw);
-  } catch (error) {
-    return {
-      finding: `SCHEMA_JSONLD_PARSE:${route}:${error.message}`
-    };
-  }
-}
-
 function isBoundGraphBlock(value) {
   return Boolean(
     value &&
@@ -149,26 +115,6 @@ function isBoundGraphBlock(value) {
     value['@context'] === 'https://schema.org' &&
     Array.isArray(value['@graph'])
   );
-}
-
-function arrayFromType(value) {
-  if (Array.isArray(value)) return value;
-  if (typeof value === 'string') return [value];
-  return [];
-}
-
-function collectObjects(value, objects) {
-  if (Array.isArray(value)) {
-    for (const item of value) collectObjects(item, objects);
-    return objects;
-  }
-  if (!value || typeof value !== 'object') return objects;
-
-  objects.push(value);
-  for (const child of Object.values(value)) {
-    collectObjects(child, objects);
-  }
-  return objects;
 }
 
 function graphTypes(graph) {

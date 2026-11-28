@@ -124,4 +124,22 @@ function readUrlPolicy(distRoot) {
   return { policy: { site, base, trailing_slash: parsed.trailing_slash, format: parsed.format } };
 }
 
-module.exports = { fileRoute, fileUrl, readUrlPolicy, formatPolicy };
+// Plan keys are authored in route form ('/x/'); built files only carry
+// shape. Both project through the build record's URL policy: emitted side is
+// fileUrl's pathname, plan side is the authored key slash-normalized to the
+// record's trailing_slash rule.
+function canonicalRouteKey(pathname, policy) {
+  const parsed = new URL(pathname, policy.site);
+  let route = parsed.pathname;
+  if (route.length > 1) {
+    if (policy.trailing_slash === 'always' && !route.endsWith('/')) route += '/';
+    if (policy.trailing_slash === 'never' && route.endsWith('/')) route = route.slice(0, -1);
+  }
+  return route;
+}
+
+function emittedRouteKey(distPath, htmlFile, policy) {
+  return canonicalRouteKey(new URL(fileUrl(path.relative(distPath, htmlFile), policy)).pathname, policy);
+}
+
+module.exports = { fileRoute, fileUrl, readUrlPolicy, formatPolicy, canonicalRouteKey, emittedRouteKey };

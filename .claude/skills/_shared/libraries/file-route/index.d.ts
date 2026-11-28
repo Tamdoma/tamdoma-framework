@@ -17,5 +17,7 @@ export type UrlPolicyResult = { policy: UrlPolicy } | { error: UrlPolicyError };
 
 export function fileRoute(rel: string): string;
 export function fileUrl(rel: string, policy: UrlPolicy): string;
+export function canonicalRouteKey(pathname: string, policy: UrlPolicy): string;
+export function emittedRouteKey(distPath: string, htmlFile: string, policy: UrlPolicy): string;
 export function readUrlPolicy(distRoot: string): UrlPolicyResult;
 export function formatPolicy(): { formats: readonly string[]; slashes: readonly string[] };

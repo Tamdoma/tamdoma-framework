@@ -101,7 +101,7 @@ const readManifest = (runDir: string): Manifest => {
 	return manifest as unknown as Manifest;
 };
 
-const readRules = (): RuleFile => {
+export const readRules = (): RuleFile => {
 	const rules = yaml.load(fs.readFileSync(RULES_FILE, "utf8")) as RuleFile;
 	if (
 		rules === null ||
@@ -258,13 +258,17 @@ const businessTypeSets = (rules: RuleFile): BusinessTypes => ({
 const isBusiness = (entity: SchemaEntity, types: BusinessTypes): boolean =>
 	entity.types.some((type) => types.local.has(type) || types.org.has(type));
 
-const propertyListKey = (
-	entity: SchemaEntity,
-	types: BusinessTypes,
+// Type-list form: the type-to-group rule keeps one home here. Callers hand
+// over the entity's type list (JSON-LD arrayFromType of @type) and the rule
+// file; local types win over organization types when both appear.
+export const propertyListKey = (
+	entityTypes: string[],
+	rules: RuleFile,
 ): "LocalBusiness" | "Organization" | null => {
-	if (entity.types.some((type) => types.local.has(type)))
+	const types = businessTypeSets(rules);
+	if (entityTypes.some((type) => types.local.has(type)))
 		return "LocalBusiness";
-	if (entity.types.some((type) => types.org.has(type))) return "Organization";
+	if (entityTypes.some((type) => types.org.has(type))) return "Organization";
 	return null;
 };
 
@@ -539,7 +543,7 @@ const applyFlags = (
 	}
 
 	if (main !== null) {
-		const listKey = propertyListKey(main.occurrences[0].entity, types);
+		const listKey = propertyListKey(main.occurrences[0].entity.types, rules);
 		const list =
 			listKey === null ? undefined : rules.incomplete_entity[listKey];
 		if (listKey !== null && typeof list === "object" && list !== null) {
