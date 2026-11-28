@@ -233,7 +233,27 @@ function parsePsiMeasured(body: string, apiKey: string): LabSlot {
         isRecord(audit.metricSavings) &&
         typeof audit.metricSavings.LCP === 'number'
     )
-    .map(([id, audit]) => ({ id, savings_ms: (audit as { metricSavings: { LCP: number } }).metricSavings.LCP }))
+    .map(([id, audit]) => {
+      const source = audit as { metricSavings: { LCP: number }; details?: unknown };
+      const urls: string[] = [];
+      if (isRecord(source.details) && Array.isArray(source.details.items)) {
+        for (const item of source.details.items) {
+          if (!isRecord(item) || typeof item.url !== 'string') {
+            continue;
+          }
+          const strippedUrl = new URL(item.url);
+          const stripped = strippedUrl.origin + strippedUrl.pathname;
+          if (!urls.includes(stripped)) {
+            urls.push(stripped);
+          }
+        }
+      }
+      return {
+        id,
+        savings_ms: source.metricSavings.LCP,
+        ...(urls.length > 0 ? { urls: urls.slice(0, 3) } : {})
+      };
+    })
     .sort((left, right) => right.savings_ms - left.savings_ms)
     .slice(0, 5);
   return {
