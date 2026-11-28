@@ -10,8 +10,7 @@
  * before use, resolves the account by deploy config account_label, halts
  * LAUNCH_PREFLIGHT_FAILED naming env var names only when any registry
  * emdash key (email_sender_domain_env, admin_email_env, footer_label_env)
- * is missing or its env value is empty, halts naming the missing role and
- * dir when public/images/brand/ lacks logo.* or favicon.*, halts listing
+ * is missing or its env value is empty, halts listing
  * every convert fit check finding, halts pointing to the L10 join
  * extension when evidence launch.json records a verified import unless
  * worker.runtime is already emdash (rerun pass), then writes preflight.json
@@ -27,7 +26,7 @@
  * Failure codes: LAUNCH_PREFLIGHT_FAILED, EMDASH_PIN_INVALID.
  */
 
-import { chmod, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -213,23 +212,6 @@ export async function runLaunchPreflight(input: RunLaunchPreflightInput): Promis
         "env var " + envName + " is not set (named by registry emdash." + (key as string) + ")",
       );
     }
-  }
-
-  // Brand files: any logo.* and favicon.* under public/images/brand/.
-  const brandDir = path.join(projectRoot, "public", "images", "brand");
-  let brandFiles: string[] = [];
-  try {
-    brandFiles = await readdir(brandDir);
-  } catch {
-    brandFiles = [];
-  }
-  const hasLogo = brandFiles.some((name) => /^logo\..+/.test(name));
-  const hasFavicon = brandFiles.some((name) => /^favicon\..+/.test(name));
-  if (!hasLogo) {
-    throw new CodedError("LAUNCH_PREFLIGHT_FAILED", "logo file missing: " + brandDir + " needs logo.*");
-  }
-  if (!hasFavicon) {
-    throw new CodedError("LAUNCH_PREFLIGHT_FAILED", "favicon file missing: " + brandDir + " needs favicon.*");
   }
 
   // Read-only convert fit check: every finding in one refusal, before the

@@ -151,18 +151,38 @@ test("AC1 brand: missing logo or favicon halts naming the missing file", async (
   const fix = await setupCompleteFixture();
   const brandDir = path.join(fix.projectRoot, "public", "images", "brand");
 
+  // The preflight's own logo.* / favicon.* filename check is deleted: its
+  // brandDir assertion was the only writer of that message, so the outdated
+  // assertions change with the decision as their reason. Convert-fit is the
+  // one logo and favicon rule: a missing logo.src file halts with its
+  // BRAND_FILE_MISSING finding and no second launch finding.
   await rm(path.join(brandDir, "logo.svg"), { force: true });
   const noLogo = await captureCoded(() => runLaunchPreflight(fix));
   expect(noLogo.code).toBe("LAUNCH_PREFLIGHT_FAILED");
-  expect(noLogo.message).toContain("logo");
-  expect(noLogo.message).toContain(brandDir);
+  expect(noLogo.message).toContain("BRAND_FILE_MISSING");
+  expect((noLogo.message.match(/BRAND_FILE_MISSING/g) ?? []).length).toBe(1);
+  expect(noLogo.message).toContain("public/images/brand/logo.svg is missing");
+  expect(noLogo.message).not.toContain(brandDir);
 
-  await writeFile(path.join(brandDir, "logo.svg"), "<svg></svg>\n");
+  // A logo.src naming an existing file under /images/brand not called logo.*
+  // raises no logo finding.
+  await writeFile(path.join(brandDir, "brandmark.svg"), "<svg></svg>\n");
+  const chromePath = path.join(fix.projectRoot, "src", "data", "shared", "site-chrome.json");
+  const chrome = JSON.parse(await readFile(chromePath, "utf8")) as { logo?: { src?: string } };
+  if (chrome.logo !== undefined) chrome.logo.src = "/images/brand/brandmark.svg";
+  await writeFile(chromePath, JSON.stringify(chrome, null, 2) + "\n");
+  const renamed = await runLaunchPreflight(fix);
+  expect(renamed.callbackUrl).toContain("https://");
+
+  // A missing favicon gets convert-fit's finding once, not the deleted
+  // filename halt.
   await rm(path.join(brandDir, "favicon.svg"), { force: true });
   const noFavicon = await captureCoded(() => runLaunchPreflight(fix));
   expect(noFavicon.code).toBe("LAUNCH_PREFLIGHT_FAILED");
-  expect(noFavicon.message).toContain("favicon");
-  expect(noFavicon.message).toContain(brandDir);
+  expect(noFavicon.message).toContain("BRAND_FILE_MISSING");
+  expect((noFavicon.message.match(/BRAND_FILE_MISSING/g) ?? []).length).toBe(1);
+  expect(noFavicon.message).toContain("favicon.svg");
+  expect(noFavicon.message).not.toContain(brandDir);
 });
 
 test("AC1 import guard: verified launch.json halts pointing to L10, rerun passes with runtime emdash", async () => {

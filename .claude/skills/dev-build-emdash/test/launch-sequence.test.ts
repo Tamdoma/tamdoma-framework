@@ -1180,17 +1180,16 @@ test("email-ready: halts EMAIL_READY_FAILED on 503, non-2xx success and thrown f
   expect(calls.length).toBe(1);
 });
 
-test("go-live-ready doc declares registry_path, runs --email-ready and lists it in SKILL.md", async () => {
+test("go-live-ready doc declares registry_path and runs --email-ready", async () => {
   const root: string = path.resolve(import.meta.dir, "..");
   const doc: string = await readFile(path.join(root, "subroutines", "launch", "go-live-ready.md"), "utf8");
-  const skillDoc: string = await readFile(path.join(root, "SKILL.md"), "utf8");
   // Fixed references only (function over form): the declared input and the
   // literal run line. Receipt-question and passkey wording are judged by the
   // reviewing seat and recorded in implementation/report.md, never here.
+  // The SKILL.md catalog row assertions are deleted: e52c065536 dropped the
+  // key-inputs catalog cells, so the catalog no longer lists inputs and the
+  // row assertions were outdated by that approved change.
   expect(doc).toContain("registry_path");
   expect(doc).toContain("--email-ready");
   expect(doc).toContain("--registry <registry_path>");
-  const row: string | undefined = skillDoc.split("\n").find((line) => line.includes("launch/go-live-ready") && line.includes("project_path"));
-  expect(row).toBeDefined();
-  expect(row as string).toContain("registry_path");
 });
