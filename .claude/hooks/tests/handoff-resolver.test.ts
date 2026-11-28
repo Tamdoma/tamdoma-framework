@@ -27,6 +27,7 @@ const {
 } = require('../infrastructure/handoff-resolver') as typeof import('../infrastructure/handoff-resolver');
 const { loadSubroutineInputs } = require('../infrastructure/subroutine-registry') as typeof import('../infrastructure/subroutine-registry');
 const { validateHandoffSchema, createHandoffValidationContext } = require('../validation/validate-handoff-schema') as typeof import('../validation/validate-handoff-schema');
+const { extractH2Sections } = require('../validation/validate-body-blocks') as typeof import('../validation/validate-body-blocks');
 const { collectObligations } = require('../infrastructure/deliverable-verification') as typeof import('../infrastructure/deliverable-verification');
 const { activeWorkspace, repoRelativePath, resetWorkspaceCache, resolveInRepo, rootSpecPath } = require('../infrastructure/paths') as typeof import('../infrastructure/paths');
 const { resolveAnalysisDirectory } = require('../../skills/test-audit-technical-seo/scripts/prepare-analysis-directory') as typeof import('../../skills/test-audit-technical-seo/scripts/prepare-analysis-directory');
@@ -3312,20 +3313,29 @@ test('handoff-resolver draft over folders missing argument-kind prints no regist
   }
 });
 
-// The bind lines are the orchestrator's Step 5 source for the audit walk
-// (blueprint `## Handoffs`, live-site-audit.md form): this test reads them
-// from the temp-root blueprint copy, never a hand-copied path, so the
-// pre-edit blueprint with no bind lines fails the parse-and-resolve chain.
 test('technical SEO audit bind lines resolve deliverable_dir for preflight, crawl and analysis drafts', () => {
   const blueprintPath = path.join(tempRoot, '.claude', 'workspaces', 'seo', 'blueprints', 'technical-seo-audit.md');
   const blueprintBody = fs.readFileSync(blueprintPath, 'utf8');
-  const bindMatches = [...blueprintBody.matchAll(/Bind `outputs\.deliverable_dir` to `([^`\n]+)`/g)];
-  expect(bindMatches.length, 'technical-seo-audit.md must carry a bind line for outputs.deliverable_dir').toBeGreaterThan(0);
-  const packRoot = bindMatches[0][1];
+  const handoffs: string | undefined = extractH2Sections(blueprintBody).find(({ heading }) => heading === 'Handoffs')?.content;
+  if (handoffs === undefined) throw new Error('technical-seo-audit.md must have a Handoffs section');
+  const sections: string[] = handoffs.split(/^### /m);
+  const readBinding = (heading: string, pattern: RegExp): string => {
+    const section: string | undefined = sections.find((text) => text.split('\n', 1)[0].trimEnd() === heading);
+    const value: string | undefined = section?.match(pattern)?.[1];
+    if (value === undefined) throw new Error(`technical-seo-audit.md must bind deliverable_dir under ${heading}`);
+    return value;
+  };
+  const packRootBinding: RegExp = /^- Bind `outputs\.deliverable_dir` to `([^`\r\n]+)`/m;
+  const preflightPackRoot: string = readBinding('Into Preflight', packRootBinding);
+  const crawlPackRoot: string = readBinding('Preflight -> Crawl', packRootBinding);
+  const analysisScript: string = readBinding(
+    'Crawl -> Analysis',
+    /^- Bind `inputs\.deliverable_dir` and `outputs\.deliverable_dir`[^\r\n]*`(scripts\/prepare-analysis-directory\.ts)`[^\r\n]*\bC4\b/m
+  );
 
   const fixtureSlug = 'seo-audit-paths-fixture';
   const preparation = spawnSync('bun', [
-    path.join(sourceRoot, '.claude', 'skills', 'test-audit-technical-seo', 'scripts', 'prepare-analysis-directory.ts'),
+    path.join(sourceRoot, '.claude', 'skills', 'test-audit-technical-seo', analysisScript),
     '--site-slug',
     fixtureSlug
   ], {
@@ -3339,15 +3349,16 @@ test('technical SEO audit bind lines resolve deliverable_dir for preflight, craw
   expect(JSON.parse(preparation.stdout).directory, 'preparer output must be resolveAnalysisDirectory').toBe(analysisDirectoryAbsolute);
   const analysisDirectory = repoRelativePath(analysisDirectoryAbsolute);
   const parentDirectory = repoRelativePath(path.dirname(analysisDirectoryAbsolute));
-  expect(packRoot.replace(/^\/+/, ''), 'pack-root bind line must be the parent of the analysis directory the script builds').toBe(`${parentDirectory}/`);
-
   const phases: Array<{ phase: string; route: string; bound: string; analysisInput: boolean }> = [
-    { phase: 'seo-spider-preflight', route: 'setup', bound: packRoot, analysisInput: false },
-    { phase: 'seo-spider-crawl', route: 'crawl', bound: packRoot, analysisInput: false },
+    { phase: 'seo-spider-preflight', route: 'setup', bound: preflightPackRoot, analysisInput: false },
+    { phase: 'seo-spider-crawl', route: 'crawl', bound: crawlPackRoot, analysisInput: false },
     { phase: 'seo-analysis', route: 'analysis', bound: analysisDirectory, analysisInput: true }
   ];
 
   for (const { phase, route, bound, analysisInput } of phases) {
+    if (!analysisInput) {
+      expect(bound.replace(/^\/+/, ''), `${phase} pack root must be the parent of the analysis directory`).toBe(`${parentDirectory}/`);
+    }
     setBlueprintState('seo/technical-seo-audit', phase);
     const overlayPath = path.join(TEST_DIR, `audit-bind-${phase}-overlay.json`);
     fs.writeFileSync(overlayPath, JSON.stringify({
