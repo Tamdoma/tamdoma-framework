@@ -55,8 +55,8 @@ Cross-reference:
    - FAIL citing the unverifiable entry if any execution-plan entry is too vague for deterministic verification or names an ambiguous surface.
 2. INTEGRITY CHECK
    - Run this stage only if coverage passes.
-   - Collect the affected route targets: pass each `affected_files` entry that is a page file (under `src/pages/`, ending `.astro`, `.md` or `.html`) to the verifier as the source path itself, for example `src/pages/foo/index.astro`; add any explicit route targets the execution plan specifies unchanged, as public URL paths. Keep the two forms distinct — a flattened route spelling can collide with a public path that names a different page.
-   - FAIL unless the execution plan specifies explicit route targets when any affected file cannot be mapped to a route deterministically, including shared components, layouts, middleware, or data files.
+   - Collect the affected route targets. Pass statically routed page files from `affected_files` (under `src/pages/`, ending `.astro`, `.md` or `.html`, with no bracketed route parameters) as source paths such as `src/pages/foo/index.astro`. Pass explicit route targets from the execution plan unchanged as public URL paths.
+   - FAIL unless the execution plan specifies explicit public URL paths for affected files without a deterministic route, including dynamic page files, shared components, layouts, middleware, or data files.
    - Run `npm run build` in the project directory. Build failure is an immediate FAIL with the build error output.
    - On a static runtime (deploy.yaml `worker.runtime` absent or `static`), run `bun .claude/skills/_shared/libraries/form-delivery/verify-form-delivery.ts <dist>` over the built dist; findings FAIL the verification.
    - Run `bun .claude/skills/test-verify/scripts/verify-schema-required.ts <dist> <target>...` over the collected targets; a non-zero exit FAILs with the script's output.
