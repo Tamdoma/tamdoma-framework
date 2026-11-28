@@ -6,12 +6,15 @@
  * (recorded build version, else RENDERER_VERSION), halt
  * PHOTO_RENDERER_UNSUPPORTED below the photo-capable version, create
  * 06-images/pages/<slug>/ drop folders for every sitemap slug except
- * thank_you / not_found / /404, write <networkRoot>/photo-request.md and print
- * the same operator message, then run the frozen bundle's prepare mode so
+ * thank_you / not_found / /404, and print the operator message on stdout
+ * (photo-gate-scoped-run: no photo-request.md file is written; the stdout
+ * print is the only relay), then run the frozen bundle's prepare mode so
  * tokens, the variant assignment and the no-photo preview exist before any
  * placement input is consumed. A site resolving at or above the package
- * floor with no site-design package skips prepare entirely: it still gets
- * drop folders, photo-request.md and photos.json, but no render outputs.
+ * floor skips prepare entirely whether or not it holds a site-design
+ * package: it still gets drop folders and photos.json, but no render
+ * outputs — the build writes tokens and commits the package favicon itself
+ * (photo-gate-scoped-run 2c).
  *
  * Reply input: "skip" or "done" with empty folders writes an empty photos.json
  * per site; "done" with placements validates the canned entries (ajv schema
@@ -51,7 +54,6 @@ import { fileURLToPath } from "node:url";
 import Ajv2020, { type ValidateFunction } from "ajv/dist/2020";
 import { sha256 as sha256Hex } from "../../../hooks/infrastructure/hash-canonical";
 import {
-	networkArtifactRoot,
 	siteArtifactRoot,
 } from "../../../workspaces/seo/satellite-network/lib/network-paths";
 import { affectedSites } from "../../../workspaces/seo/satellite-network/lib/update-cycle";
@@ -75,16 +77,13 @@ import {
 	versionDirFor,
 	versionLt,
 } from "./render-sites";
-import { hasSitePackage } from "../../_shared/libraries/site-design";
 import { stagePersonasFor } from "../../_shared/libraries/frozen-bundle-inputs";
-import { prepareSiteDist, SiteRenderHalt } from "./site-dist";
 import {
 	ensureNetworkAssignments,
 	VariantAssignmentHalt,
 } from "./variant-assignment";
 import {
 	commitFavicon,
-	commitPackageFavicon,
 	FAVICON_MIN_VERSION,
 	faviconRecordPath,
 	planFavicons,
@@ -142,7 +141,6 @@ interface SitePlan {
 
 export interface PhotoGateResult {
 	status: "awaiting_reply" | "completed";
-	requestPath: string;
 	folders: string[];
 	written: string[];
 }
@@ -426,7 +424,6 @@ export async function runPhotoGate(
 			);
 		}
 	}
-	const networkRoot = networkArtifactRoot(input.network_id);
 
 	// Renderer support check runs before any folder exists (criterion 2).
 	const plans: SitePlan[] = [];
@@ -521,57 +518,18 @@ export async function runPhotoGate(
 		}
 	}
 	const request = requestMessage(plans);
-	const requestPath = path.join(networkRoot, "photo-request.md");
-	writeFileSync(requestPath, request.text);
 	process.stdout.write(request.text);
 
 	// Bundle prepare per site before any placement input is consumed
 	// (criterion 5): tokens, variant assignment and 06-images/preview exist.
 	// A site resolving to a bundle below the favicon floor gets no favicon
 	// verification or PNG commit: those bundles emit no favicon reference.
-	const written: string[] = ["photo-request.md"];
+	const written: string[] = [];
 	for (const plan of plans) {
-		// Package sites prepare through the source pipeline and commit the
-		// mark.svg favicon (renderer-package-cutover D7); the catalog plan
-		// already skipped them.
-		if (hasSitePackage(plan.siteRoot)) {
-			try {
-				const prepared = await prepareSiteDist({
-					siteId: plan.siteId,
-					siteRoot: plan.siteRoot,
-					rendererVersion: plan.rendererVersion,
-				});
-				written.push(
-					...prepared.written.map((rel) => `${plan.siteId}/${rel}`),
-				);
-			} catch (error) {
-				if (error instanceof SiteRenderHalt) {
-					throw new PhotoGateHalt(error.code, plan.siteId, error.message);
-				}
-				throw error;
-			}
-			const hadRecord = existsSync(faviconRecordPath(plan.siteRoot));
-			try {
-				const committed = await commitPackageFavicon({
-					siteId: plan.siteId,
-					siteRoot: plan.siteRoot,
-					distDir: path.join(plan.siteRoot, "06-images"),
-				});
-				if (committed !== null) {
-					written.push(`${plan.siteId}/06-images/favicon.png`);
-					if (!hadRecord)
-						written.push(`${plan.siteId}/07-build/favicon-assignment.json`);
-				}
-			} catch (error) {
-				if (error instanceof RenderNetworkHalt) {
-					throw new PhotoGateHalt(error.code, plan.siteId, error.message);
-				}
-				throw error;
-			}
-			continue;
-		}
-		// Package-era site without a package: folders, request and
-		// photos.json only — no prepare, no favicon, no variant assignment.
+		// Package-era site (at or above the package floor), with or without a
+		// site-design package: folders, request and photos.json only — no
+		// prepare, no favicon, no variant assignment (photo-gate-scoped-run
+		// 2c). The build writes tokens and commits the package favicon itself.
 		if (!versionLt(plan.rendererVersion, PACKAGE_MIN_RENDERER)) continue;
 		if (versionLt(plan.rendererVersion, FAVICON_MIN_VERSION)) {
 			written.push(
@@ -619,7 +577,7 @@ export async function runPhotoGate(
 	}
 
 	if (input.reply === undefined) {
-		return { status: "awaiting_reply", requestPath, folders, written };
+		return { status: "awaiting_reply", folders, written };
 	}
 
 	const placements = (input.placements ?? []).map(parsePlacementGroup);
@@ -718,7 +676,7 @@ export async function runPhotoGate(
 			}
 		}
 	}
-	return { status: "completed", requestPath, folders, written };
+	return { status: "completed", folders, written };
 }
 
 // ---------- CLI ----------
@@ -795,7 +753,7 @@ async function main(): Promise<number> {
 		});
 		console.log(
 			`photo-gate ${result.status}: ${result.folders.length} folders, ` +
-				`${result.written.length} writes, request=${result.requestPath}`,
+				`${result.written.length} writes`,
 		);
 		return 0;
 	} catch (error) {
