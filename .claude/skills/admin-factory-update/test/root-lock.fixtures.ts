@@ -578,9 +578,8 @@ const criteriaFailures: string[] = [];
       if (result.exitCode !== 1) {
         throw new Error("expected exit 1, got " + String(result.exitCode) + " out=" + result.stdout.slice(0, 500));
       }
-      const combined: string = result.stdout + result.stderr;
-      if (!combined.includes("sharp")) {
-        throw new Error("output lacks bun stderr detail: " + JSON.stringify(combined.slice(0, 800)));
+      if (!result.stderr.includes("sharp")) {
+        throw new Error("output lacks bun stderr detail: " + JSON.stringify(result.stderr.slice(0, 800)));
       }
       assertTreeUnchanged(dir, before, pair.pre);
       assertMarker(dir, pair.oldReleaseSha);

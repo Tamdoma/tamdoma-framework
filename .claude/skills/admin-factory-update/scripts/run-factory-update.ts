@@ -751,7 +751,10 @@ const runInstall = (cwd: string): void => {
     rmSync(nm, { recursive: true, force: true });
     failBoth("bun install failed (exit " + String(code) + ")" + NL + RECOVERY_COMMAND, 1);
   }
-  process.stdout.write(result.stdout);
+  // Success-path install output goes to stderr alone: stdout is exit-0
+  // result lines only, so install noise can never strand on stdout when a
+  // later step fails (harness-owns-empty-stdout).
+  process.stderr.write(result.stdout);
   process.stderr.write(result.stderr);
 };
 const writeMarker = (cwd: string, incoming: string): void => {
