@@ -39,7 +39,7 @@ The diagram above is the network machine. The site machine is defined by `SITE_S
 | `/satellite-decommission-stage2` | teardown stage2 | Cooldown elapsed | `current_state: archived` |
 | `/satellite-decommission-abort` | teardown abort | Teardown before stage2 | Abort event |
 | `/satellite-mark-handoff` | mark_handoff | Site live | Site `handed_off` |
-| `/satellite-republish` | republish | Site live, `--confirm` | Open update-cycle entry (deployed snapshot baseline, no ideas), republish phase-log event; site stays live. A live site with no deployed snapshot halts REPUBLISH_BASELINE_MISSING; an open cycle already holding a deployed/discarded entry for the site halts REPUBLISH_CYCLE_BUSY |
+| `/satellite-republish` | republish | Site live, `--confirm` | Open update-cycle entry (deployed snapshot baseline), republish phase-log event; site stays live. Refresh pairs append pending refresh ideas to the opened or already-open entry. A live site with no deployed snapshot halts REPUBLISH_BASELINE_MISSING; an open cycle already holding a deployed/discarded entry for the site halts REPUBLISH_CYCLE_BUSY |
 | `/satellite-help` | documentation | None | None |
 
 Alias-smoke-check status: the integration runner verifies that `getSkillByName('satellite-status')` resolves through the live skill registry alias map. Canonical commands are `/admin-satellite-*`. Deprecated `/pbn-*` aliases still resolve during the migration window.
@@ -69,6 +69,7 @@ The replan route runs `network-plan.ts --preview` (the run command in `arch-plan
 | Defect | Entry phase |
 |---|---|
 | Copy, body or claim defects | `content-review` |
+| Operator-requested refresh rewrites of named live pages | On a recorded network, optionally refresh citations and topic-facts first. Run `/satellite-republish <network_id> <site_id> --confirm --refresh <slug> --angle "<text>"` with one pair per page, then use plain blueprint entry with no `--at`. The angle adds no facts. |
 | `NETWORK_TEXT_REPEAT` halt (cross-site text repeat or word-producing CSS `content`) | the entry phase the carrier line names — `content-review`, `network-photo-gate` (via corrected placements reply) or `network-homepage-design`; a `cycle-pages` carrier re-enters through `/satellite-republish` |
 | Photo or placement defects; bodies changed by a content-review rerun leaving `_content_hashes` stale | `network-photo-gate` |
 | Homepage design or variety defects; exhausted design repair (site in 00-network/homepage-design-blocked.json) | `network-homepage-design` — to redesign named sites, write `00-network/homepage-design-request.json` with `operator_named_sites` (the site ids to redesign) and `operator_reasons` (one non-blank reason per named site, keyed by site id, required until the request is consumed for that site; prep refuses `DESIGN_REQUEST_INVALID` otherwise); prep emits `00-network/renderer-upgrade.json` (`{to_version, site_ids[]}` over designed sites pinned below the floor; members stay listed until their build record reaches the target); pass it to `run-sites.ts --upgrade`/`photo-gate.ts --upgrade` when the build or photo gate reruns so below-`DESIGN_MIN_RENDERER` sites upgrade instead of halting |

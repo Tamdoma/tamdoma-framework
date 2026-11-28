@@ -3456,6 +3456,58 @@ describe('planRun on a live republish-and-swap ledger', () => {
     expect(choiceUnits[0].group).toBe('site-1');
     expect(choiceUnits[0].unit_id).toContain('dilutor-choice-');
   });
+
+  // republish-refresh-ideas criterion 2: a refresh idea the real republishSite
+  // writes into the open entry is accepted by prepare-briefs — it stays
+  // pending (no SOURCE_CHANGED or SOURCE_MISSING rejection) and emits its
+  // review_only unit and brief.
+  test('a republish-written refresh idea is accepted by prepare-briefs and emits the review_only unit', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writePools(repo);
+    writeSite(repo, 'site-1', [{ slug: 'page-a', page_kind: 'article', display_title: 'Page A' }]);
+    writePage(repo, 'site-1', 'page-a', 'article', 'Body the operator wants rewritten.\n');
+    writeWeaveManifest(repo, 'site-1', ['home', 'page-a']);
+    writeLedger(repo, ['site-1'], [
+      {
+        cycle_id: 'cycle-1',
+        opened_at: '2026-09-02T00:00:00Z',
+        sites: [cycleSite('site-1', [])],
+        gate_intent: null
+      }
+    ]);
+
+    const outcome = await runBound(repo, () => republishSite(NETWORK_ID, 'site-1', undefined, [
+      { slug: 'page-a', angle: 'seasonal pricing angle' }
+    ]));
+    expect(outcome.outcome).toBe('already_open');
+
+    const prep = await runPrep(repo);
+    expectOk(prep);
+
+    const ledgerAfter = JSON.parse(fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8')) as {
+      update_cycles: { sites: { ideas: { idea: { kind: string; idea_id: string; source_body_sha256: string }; outcome: { status: string; reason?: string } }[] }[] }[]
+    };
+    const rows = ledgerAfter.update_cycles[0].sites[0].ideas;
+    expect(rows.length).toBe(1);
+    expect(rows[0].idea.kind).toBe('refresh');
+    expect(rows[0].outcome.status, 'the refresh idea must stay pending, not rejected: ' + JSON.stringify(rows[0].outcome)).toBe('pending');
+
+    const pageFile = path.join(repo.artifact, 'site-1/04-content/pages/page-a.md');
+    expect(rows[0].idea.source_body_sha256).toBe(pageBodySha256(pageFile));
+
+    const manifest = readManifest(repo);
+    const unit = manifest.units.find((entry) => entry.unit_id === 'site-1/page-a') as { review_only?: boolean } | undefined;
+    expect(unit, 'prepare-briefs should emit one unit for the refresh idea').toBeDefined();
+    expect(unit!.review_only).toBe(true);
+
+    const brief = JSON.parse(fs.readFileSync(path.join(repo.artifact, 'site-1/04-content/briefs/page-a.json'), 'utf8')) as {
+      update: { cycle_id: string; ideas: { idea: { idea_id: string; angle: string } }[] }
+    };
+    expect(brief.update.cycle_id).toBe('cycle-1');
+    expect(brief.update.ideas.map((entry) => entry.idea.idea_id)).toEqual([rows[0].idea.idea_id]);
+    expect(brief.update.ideas[0].idea.angle).toBe('seasonal pricing angle');
+  });
 });
 
 // publisher-natural-names criterion 1: a publisher named on the discovery
