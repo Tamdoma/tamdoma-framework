@@ -8,17 +8,13 @@ units:
     outputs:
       - seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json
     findings:
-      - "photo: entry 2 (/tucson-s1-jobs) renders absolutely positioned and covers body text at 360 and 1440; P1 fails both default captures"
-      - "photo verdict fail: entry 1 (/tucson-s1-jobs/drain-clear) shows a beach runner, not drain clearing"
+      - "photo entry 1 (/tucson-s1-jobs/drain-clear) fails relevance rule 1.2.0: beach runner, generic wellness association, not drain clearing"
 inventory:
   - seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json
-local_plans: []
 ---
 
-# Rendered satellite review, batch b1
+Batch b1, one review unit (site-1). Rewrote site-review.json through writeSiteReview (exit 0).
 
-site-1 re-judged fresh from the capture manifest (22 captures across 8 pages, including the 404 and the downtown scrolled state). Review result: fail.
+All 22 P1 captures pass. That covers 7 pages plus the menu-open, header, nav-groups and scrolled states. Measured fields are clean: no overflow, console errors or failed requests, minimum contrast 5.21, and no JS-off or reduced-motion loss. The only unloaded font faces are the unused weights (Inter 700, Playfair 400). The site is pinned (sticky header) and pinned_visible is true.
 
-- P1 fails on /tucson-s1-jobs at 360 and 1440: the inline photo carries `position:absolute; z-index:50` and paints over the following paragraphs. Emitted as a `photo` finding on photos.json entry 2.
-- All other captures pass: no overflow, no console or request failures, contrast at or above 5.21, focus order reaches controls, no JS-off or reduced-motion loss. Menu-open, header, nav-groups and pinned scrolled states pass their measured fields. Inter 700 and Playfair 400 faces report unloaded but are unused weights, and the overall font status is loaded.
-- Photos: entry 0 carried (pass). Entry 1 fails rule 1.1.0 as a generic fitness scene on a service page. Entry 2 passes relevance (a tool on a pipe joint).
+Photos: entry 0 is carried as a pass. Entry 1 (beach-runner, drain-clear service page) fails relevance. Entry 2 (pipe tee with red handle, jobs page) passes. The site result is fail because of the entry 1 photo verdict. No findings were emitted because the photo renders intact.
