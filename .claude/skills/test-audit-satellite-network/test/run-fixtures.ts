@@ -6598,7 +6598,9 @@ async function run(): Promise<CaseResult[]> {
   // a state the variety unit reads (menu-open, header — stripped here) is
   // recaptured through the same route a rebuilt peer takes, and verify then
   // halts PEER_REVIEW_STALE naming it instead of passing on incomplete
-  // variety evidence. The control peer loses only nav-groups entries —
+  // variety evidence. A second stripped peer loses only its home default
+  // captures — the default evidence the variety unit reads per judged kind.
+  // The control peer loses only nav-groups entries —
   // never variety evidence — and must stay byte-identical. Verify runs
   // before the recapture assertions so the pre-fix world fails at its own
   // observable: verify passing silently.
@@ -6609,12 +6611,13 @@ async function run(): Promise<CaseResult[]> {
         varietyReviewSite('site-1', true),
         varietyReviewSite('site-2', false),
         varietyReviewSite('site-3', false),
-        varietyReviewSite('site-4', false)
+        varietyReviewSite('site-4', false),
+        varietyReviewSite('site-5', false)
       ], {}, { updateCycles: [varietyCycle('site-1', 'site-2')] });
       await withCaptureStub(() => prepareRenderedReview(networkId));
       const manifestPath = (siteId: string): string =>
         join(networkRoot, siteId, '08-review', 'capture', 'manifest.json');
-      const ids = ['site-1', 'site-2', 'site-3', 'site-4'];
+      const ids = ['site-1', 'site-2', 'site-3', 'site-4', 'site-5'];
       // The manifest is the only surface prep's peer freshness reads, so the
       // strip edits the entries alone — a capture directory from before the
       // state captures existed. Reviews and findings rebind to the mutated
@@ -6630,7 +6633,16 @@ async function run(): Promise<CaseResult[]> {
       };
       stripCaptureStates('site-3', ['menu-open', 'header']);
       stripCaptureStates('site-4', ['nav-groups']);
-      for (const siteId of ['site-3', 'site-4']) {
+      // site-5 keeps every shell state and loses only its home default
+      // captures — the default-evidence-per-judged-kind omission of
+      // review-B F1.
+      const site5Path = manifestPath('site-5');
+      const site5Manifest = readJsonFile<CaptureManifest>(site5Path);
+      for (const page of site5Manifest.pages) {
+        if (page.url_path === '/') page.captures = page.captures.filter((capture) => capture.state !== 'default');
+      }
+      writeFileSync(site5Path, JSON.stringify(site5Manifest, null, 2) + '\n');
+      for (const siteId of ['site-3', 'site-4', 'site-5']) {
         await writeFreshSiteReview(networkId, siteId, { result: 'pass', findings: [] });
       }
       await writeNetworkVarietyFindings(networkId, ids);
@@ -6673,6 +6685,16 @@ async function run(): Promise<CaseResult[]> {
       }
       if (await treeHash(join(networkRoot, 'site-4'), []) !== controlTreeBefore) {
         fail('control peer capture tree changed');
+      }
+      // The peer missing only its home default captures is recaptured too:
+      // the variety unit judges a default per shared kind at both widths.
+      const recapturedDefaults = captureManifest(networkRoot, 'site-5');
+      const recapturedHome = recapturedDefaults.pages.find((page) => page.url_path === '/');
+      const recapturedDefaultWidths = new Set(
+        (recapturedHome?.captures ?? []).filter((capture) => capture.state === 'default').map((capture) => capture.width)
+      );
+      for (const width of [360, 1440]) {
+        if (!recapturedDefaultWidths.has(width)) fail('recaptured manifest missing default@' + width);
       }
       return 'pass' as const;
     } finally {
