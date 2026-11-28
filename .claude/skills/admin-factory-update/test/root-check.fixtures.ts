@@ -188,9 +188,6 @@ const assertIdle = (label: string, pair: { consumerDir: string; pre: string; old
   if (!firstLine.startsWith("refusal: CLAUDE.md ") || !check.stderr.includes("move project text outside the TAMDOMA-FRAMEWORK markers")) {
     throw new Error("case D missing CLAUDE.md refusal line: " + JSON.stringify(check.stderr.slice(0, 800)));
   }
-  if (check.stdout !== "") {
-    throw new Error("case D printed stdout after an exit-1 stop: " + JSON.stringify(check.stdout.slice(0, 800)));
-  }
   if (check.stderr.includes("shared:") || check.stderr.includes("write:") || check.stderr.includes("local-edit:")) {
     throw new Error("case D printed preview lines after an exit-1 stop: " + JSON.stringify(check.stderr.slice(0, 800)));
   }

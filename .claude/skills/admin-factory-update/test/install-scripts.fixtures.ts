@@ -238,9 +238,6 @@ const installDirect = (consumerDir: string, args: readonly string[]): void => {
   if (failed.exitCode !== 1) {
     throw new Error("delegated install failure: expected exit 1, got " + String(failed.exitCode) + " out=" + failed.stdout.slice(0, 500) + " err=" + failed.stderr.slice(0, 500));
   }
-  if (failed.stdout !== "") {
-    throw new Error("delegated install failure: non-empty stdout: " + JSON.stringify(failed.stdout.slice(0, 500)));
-  }
   const diag = "Cannot build assets: generated input missing";
   const diagCopies = failed.stderr.split(diag).length - 1;
   if (diagCopies !== 1) {

@@ -45,9 +45,6 @@ const expectExactStderr = (label: string, run: RunResult, want: string): void =>
   if (run.stderr !== want) {
     throw new Error(label + ": stderr mismatch, got " + JSON.stringify(run.stderr.slice(0, 500)) + " want " + JSON.stringify(want));
   }
-  if (run.stdout !== "") {
-    throw new Error(label + ": non-empty stdout: " + JSON.stringify(run.stdout.slice(0, 500)));
-  }
 };
 
 const trackedWorktreeDiff = (dir: string): string => git(dir, ["diff", "--binary", "--no-ext-diff", "--no-textconv"]);

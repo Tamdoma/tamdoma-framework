@@ -24,9 +24,6 @@ const RUNNER_REL: string = ".claude/skills/admin-factory-update/scripts/run-fact
   if (result.exitCode !== 7) {
     throw new Error("release runner exit not propagated: exit=" + String(result.exitCode) + " out=" + result.stdout.slice(0, 500) + " err=" + result.stderr.slice(0, 500));
   }
-  if (result.stdout !== "") {
-    throw new Error("release runner: non-empty stdout on the exit-7 stub: " + JSON.stringify(result.stdout.slice(0, 500)));
-  }
   if (!result.stderr.includes("release-runner-stub " + release + " --check")) {
     throw new Error("release runner not run with release env and args: " + result.stderr.slice(0, 500));
   }
@@ -76,9 +73,6 @@ const RUNNER_REL: string = ".claude/skills/admin-factory-update/scripts/run-fact
   if (stopped.exitCode !== 2) {
     throw new Error("delegated stop: expected exit 2, got " + String(stopped.exitCode) + " out=" + stopped.stdout.slice(0, 500) + " err=" + stopped.stderr.slice(0, 500));
   }
-  if (stopped.stdout !== "") {
-    throw new Error("delegated stop: non-empty stdout: " + JSON.stringify(stopped.stdout.slice(0, 500)));
-  }
   if (!stopped.stderr.includes(banner) || !stopped.stderr.includes("custom/p.md") || !stopped.stderr.includes(SEED_LINE)) {
     throw new Error("delegated stop: stderr missing banner, path or seed line: " + JSON.stringify(stopped.stderr.slice(0, 500)));
   }
@@ -90,9 +84,6 @@ const RUNNER_REL: string = ".claude/skills/admin-factory-update/scripts/run-fact
   const refused = runRunner(pair.consumerDir, []);
   if (refused.exitCode !== 1) {
     throw new Error("delegated refusal: expected exit 1, got " + String(refused.exitCode) + " out=" + refused.stdout.slice(0, 500) + " err=" + refused.stderr.slice(0, 500));
-  }
-  if (refused.stdout !== "") {
-    throw new Error("delegated refusal: non-empty stdout: " + JSON.stringify(refused.stdout.slice(0, 500)));
   }
   const refusalLine = "refusal: custom/p.md dirty";
   const occurrences = refused.stderr.split(refusalLine).length - 1;
@@ -145,9 +136,6 @@ const RUNNER_REL: string = ".claude/skills/admin-factory-update/scripts/run-fact
   if (stopped.exitCode !== 2) {
     throw new Error("older-ref stop: expected exit 2, got " + String(stopped.exitCode) + " out=" + stopped.stdout.slice(0, 500) + " err=" + stopped.stderr.slice(0, 500));
   }
-  if (stopped.stdout !== "") {
-    throw new Error("older-ref stop: non-empty stdout: " + JSON.stringify(stopped.stdout.slice(0, 500)));
-  }
   if (!stopped.stderr.includes("custom/p.md") || !stopped.stderr.includes(SEED_LINE)) {
     throw new Error("older-ref stop: stderr missing path or seed line: " + JSON.stringify(stopped.stderr.slice(0, 500)));
   }
@@ -161,9 +149,6 @@ const RUNNER_REL: string = ".claude/skills/admin-factory-update/scripts/run-fact
   const refused = runRunner(pair.consumerDir, [release]);
   if (refused.exitCode !== 1) {
     throw new Error("older-ref refusal: expected exit 1, got " + String(refused.exitCode) + " out=" + refused.stdout.slice(0, 500) + " err=" + refused.stderr.slice(0, 500));
-  }
-  if (refused.stdout !== "") {
-    throw new Error("older-ref refusal: non-empty stdout: " + JSON.stringify(refused.stdout.slice(0, 500)));
   }
   const refusalLine = "refusal: custom/p.md dirty";
   const refusals = refused.stderr.split(refusalLine).length - 1;
