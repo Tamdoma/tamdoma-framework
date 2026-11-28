@@ -53,7 +53,7 @@ test("hyphenated offer plus hyphenated role prefixes the block type", function (
   expect(plan.collection.slug).toBe("spring_sale");
   expect(plan.collection.urlPattern).toBe("/spring-sale");
   expect(plan.collection.group).toBe("Offers");
-  expect(plan.collection.supports).toEqual(["seo"]);
+  expect(plan.collection.supports).toEqual(["seo", "revisions", "drafts"]);
   expect(plan.blockTypes.length).toBe(1);
   const block = plan.blockTypes[0] as { slug: string; label: string };
   expect(block.slug).toBe("spring_sale_body_prose");
