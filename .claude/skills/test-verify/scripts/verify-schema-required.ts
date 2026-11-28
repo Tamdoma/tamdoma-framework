@@ -7,9 +7,8 @@
 // Routes not named are not checked. A named route with no built file or an
 // unparseable JSON-LD block are findings. Routes accept source-derived
 // spellings and explicit public paths alike: the input percent-decodes, the
-// record base strips when the input carries it, and every matching file
-// (both x.html and x/index.html where they coexist) is checked, so the join
-// needs no URL-policy fields and works for every build-record writer era.
+// record base strips when the input is or carries it, and where flat and
+// nested files coexist the build format picks the page the input names.
 // Finding lines report the route exactly as the operator named it.
 //
 // usage: bun verify-schema-required.ts <dist> <route>...
@@ -77,35 +76,35 @@ const groupEntities = (objects: JsonLdObject[]): EntityGroup[] => {
   return groups;
 };
 
-// A named route resolves to the first existing built file in shape order.
-// Every stem maps to both file shapes because the build format picks one
-// per page and public/ copies can place the other beside it: preferring one
-// shape can read the wrong file, so every existing candidate is checked and
-// a violation in any of them fails the route. The stem is percent-decoded
-// (raw inputs decode to themselves; malformed sequences stay raw) because
-// explicit targets may name the public URL path while filenames stay raw.
-// The build record's base, present in every writer era, strips exactly when
-// the input carries it: files never move into base-named directories, so a
-// base-prefixed public path and its source-derived spelling resolve to the
-// same files, while a genuinely missing deep route cannot be confused with
-// an unrelated same-named page. An absent or unreadable record only means
-// no stripping, never a failure.
-const candidateFiles = (stem: string): string[] => {
-  if (stem === "") return ["index.html"];
-  return [`${stem}.html`, `${stem}/index.html`];
-};
-
-const readBase = (distRoot: string): string | null => {
+// A named route resolves to the one page it names. The input percent-
+// decodes (raw inputs decode to themselves; malformed sequences stay raw)
+// because explicit targets may name the public URL path while filenames
+// stay raw. The record base strips exactly when the input is the base or
+// carries it as a prefix: inputs are read as public paths, so there is no
+// literal fallback and based routes resolve independently. The base itself
+// strips to the root homepage. Where both file shapes coexist, the build
+// format discriminates: source pages emit flat under format file and nested
+// under format directory, so the other shape can only be a public/ copy
+// the input never names; a legacy record without format selects the flat
+// file, the kit shape those projects build with. Non-colliding single files
+// resolve in either shape.
+const readRecordPolicy = (distRoot: string): { base: string | null; format: string | null } => {
   try {
-    const record = JSON.parse(fs.readFileSync(path.join(distRoot, ".build-origin.json"), "utf8")) as { base?: unknown };
-    if (typeof record.base !== "string" || record.base === "/" || record.base === "") return null;
-    return `/${record.base.replace(/^\/+/, "").replace(/\/+$/, "")}/`;
+    const record = JSON.parse(fs.readFileSync(path.join(distRoot, ".build-origin.json"), "utf8")) as {
+      base?: unknown;
+      format?: unknown;
+    };
+    const rawBase = typeof record.base === "string" ? record.base.replace(/^\/+/, "").replace(/\/+$/, "") : "";
+    return {
+      base: rawBase === "" ? null : `/${rawBase}`,
+      format: typeof record.format === "string" && record.format !== "" ? record.format : null,
+    };
   } catch {
-    return null;
+    return { base: null, format: null };
   }
 };
 
-const resolveRouteFiles = (distRoot: string, route: string, base: string | null): string[] => {
+const resolveRouteFiles = (distRoot: string, route: string, policy: { base: string | null; format: string | null }): string[] => {
   let decoded = route;
   try {
     decoded = decodeURIComponent(route);
@@ -114,20 +113,28 @@ const resolveRouteFiles = (distRoot: string, route: string, base: string | null)
   }
   const clean = path.posix.normalize(decoded);
   if (clean.split("/").includes("..")) return [];
-  const stem = clean.replace(/^\/+/, "").replace(/\/+$/, "");
-  const stems: string[] = [stem];
-  if (base !== null && clean.startsWith(base)) {
-    const stripped = clean.slice(base.length - 1).replace(/^\/+/, "").replace(/\/+$/, "");
-    if (stripped !== stem) stems.push(stripped);
-  }
-  const files = new Set<string>();
-  for (const candidateStem of stems) {
-    for (const candidate of candidateFiles(candidateStem)) {
-      const absolute = path.join(distRoot, candidate);
-      if (fs.existsSync(absolute)) files.add(absolute);
+  let stem = clean.replace(/^\/+/, "").replace(/\/+$/, "");
+  if (policy.base !== null) {
+    if (clean === policy.base || clean === `${policy.base}/`) {
+      stem = "";
+    } else if (clean.startsWith(`${policy.base}/`)) {
+      stem = clean.slice(policy.base.length + 1).replace(/\/+$/, "");
     }
   }
-  return [...files].sort();
+  if (stem === "") {
+    const index = path.join(distRoot, "index.html");
+    return fs.existsSync(index) ? [index] : [];
+  }
+  const flat = path.join(distRoot, `${stem}.html`);
+  const nested = path.join(distRoot, stem, "index.html");
+  const flatExists = fs.existsSync(flat);
+  const nestedExists = fs.existsSync(nested);
+  if (flatExists && nestedExists) {
+    return [policy.format === "directory" ? nested : flat];
+  }
+  if (flatExists) return [flat];
+  if (nestedExists) return [nested];
+  return [];
 };
 
 const verifyRouteSchemaRequired = (distRoot: string, routes: string[]): string[] => {
@@ -138,9 +145,9 @@ const verifyRouteSchemaRequired = (distRoot: string, routes: string[]): string[]
     return [`DIST_DIR_MISSING:${distRoot}`];
   }
 
-  const base = readBase(distRoot);
+  const policy = readRecordPolicy(distRoot);
   for (const route of [...new Set(routes)]) {
-    const htmlFiles = resolveRouteFiles(distRoot, route, base);
+    const htmlFiles = resolveRouteFiles(distRoot, route, policy);
     if (htmlFiles.length === 0) {
       findings.push(`SCHEMA_REQUIRED_ROUTE_MISSING:${route}`);
       continue;
