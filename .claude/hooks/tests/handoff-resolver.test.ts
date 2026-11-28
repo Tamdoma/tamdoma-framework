@@ -1998,6 +1998,45 @@ test('CLI accepts repeated --prior-log flags', () => {
   expect(result.status, `CLI should pass: ${result.stderr}`).toBe(0);
 }, { timeout: 120000 });
 
+test('direct draft of the apply-change route on meta-mapping inputs resolves with nothing missing', () => {
+  // meta-row-change done-criterion 1: route apply-change requires only
+  // meta_mapping_path; deliverable_dir is the mapping's own folder.
+  const mappingDir = path.join(TEST_DIR, 'meta-row');
+  fs.mkdirSync(mappingDir, { recursive: true });
+  fs.copyFileSync(
+    path.join(sourceRoot, '.claude/hooks/tests/fixtures/schema-spine/recordings/producer-local/output/meta-mapping.md'),
+    path.join(mappingDir, 'meta-mapping.md')
+  );
+  const overlayPath = path.join(TEST_DIR, 'meta-row-overlay.json');
+  fs.writeFileSync(overlayPath, JSON.stringify({
+    route: 'apply-change',
+    objective: 'Apply the named meta row edits.',
+    inputs: { meta_mapping_path: '.temp/handoff-resolver-tests/meta-row/meta-mapping.md' },
+    outputs: { deliverable_dir: '.temp/handoff-resolver-tests/meta-row/' }
+  }), 'utf8');
+  const result = spawnSync('bun', [
+    '.claude/hooks/infrastructure/handoff-resolver.ts',
+    'draft',
+    'test-audit-technical-seo',
+    '--mode',
+    'direct',
+    '--overlay',
+    overlayPath
+  ], {
+    cwd: sourceRoot,
+    encoding: 'utf8',
+    env: childEnvironment
+  });
+
+  expect(result.status, `CLI should exit 0: ${result.stderr}`).toBe(0);
+  const report = JSON.parse(result.stdout) as ResolverReport;
+  expect(report.status, `draft should resolve: ${JSON.stringify(report.missing_fields)}`).toBe('RESOLVED');
+  expect(report.missing_fields.length, 'nothing missing without page plan, wireframes, business data or scope').toBe(0);
+  expect(report.draft_handoff.inputs?.meta_mapping_path, 'mapping input round-trips').toBe('.temp/handoff-resolver-tests/meta-row/meta-mapping.md');
+  expect(report.draft_handoff.inputs?.scope, 'no scope is required or injected').toBe(undefined);
+  expect(report.draft_handoff.outputs?.deliverable_dir, 'deliverable_dir is the mapping folder').toBe('.temp/handoff-resolver-tests/meta-row/');
+}, { timeout: 120000 });
+
 test('CLI carries satellite blueprint phase inputs into deploy handoff', () => {
   setBlueprintState('seo/satellite-network-v2', 'network-deploy');
   const result = spawnSync('bun', [
