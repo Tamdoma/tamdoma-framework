@@ -83,7 +83,7 @@ const verdict = async (root: string, index: number, overrides: Partial<CarriedVe
     entry_index: index,
     url_path: photo.urlPath,
     asset_href: assetHref(photo.page, photo.bytes),
-    rule_version: "1.1.0",
+    rule_version: "1.2.0",
     result: "pass",
     shows: "subject " + index,
     input_key: photoInputKey(root, "site-1", index),
