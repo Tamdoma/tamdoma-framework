@@ -144,6 +144,7 @@ export interface UpgradeDeps {
   proveGate?: (
     record: GateRecord,
     credentials: AccessCredentials,
+    recordPath: string,
     deps?: { fetch?: typeof globalThis.fetch; sleep?: (milliseconds: number) => Promise<void> },
   ) => Promise<GateProof>;
   closeGate?: (client: CfRestClient, record: GateRecord, recordPath: string) => Promise<GateClosure>;
@@ -1375,7 +1376,7 @@ const cmdRun = async (args: CliArgs, deps: UpgradeDeps): Promise<void> => {
     };
     await saveRecord(ctx, recordPath, record);
     const proveGate = deps.proveGate ?? proveGateReal;
-    record.prove = await proveGate(opened.record, credentials, { fetch: ctx.fetchImpl, sleep: ctx.sleep });
+    record.prove = await proveGate(opened.record, credentials, ctx.gateRecordPath, { fetch: ctx.fetchImpl, sleep: ctx.sleep });
     await saveRecord(ctx, recordPath, record);
     const pkgAfter = await ensurePlaywright(ctx, pkg);
     const freezeCheck = await runFreezeCheck(ctx, "pre");
