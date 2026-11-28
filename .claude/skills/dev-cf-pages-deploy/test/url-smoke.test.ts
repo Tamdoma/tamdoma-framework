@@ -56,7 +56,7 @@ const makeDist = async (name: string, origin: string = ORIGIN): Promise<string> 
 // function override is resolved per request with the 1-based call count for
 // that pathname and may return "throw" to fake a refused or timed-out request.
 type Override = { status: number; html?: string; location?: string };
-type OverrideRule = Override | ((call: number) => Override | "throw");
+type OverrideRule = Override | ((call: number) => Override | "throw" | undefined);
 
 const serveDist = (dist: string, overrides: Record<string, OverrideRule> = {}) => {
   const seen: string[] = [];
@@ -369,8 +369,8 @@ test("the smoke retries transient 5xx and thrown requests in a later round", asy
   const dist = await makeDist("retry-pass");
   const [host500, throwing] = await selfCanonicalPages(dist, 2);
   const { fetch, seen } = serveDist(dist, {
-    [host500]: (call) => (call === 1 ? { status: 500, html: "booting" } : { status: 200 }),
-    [throwing]: (call) => (call === 1 ? "throw" : { status: 200 }),
+    [host500]: (call) => (call === 1 ? { status: 500, html: "booting" } : undefined),
+    [throwing]: (call) => (call === 1 ? "throw" : undefined),
   });
   const { sleep, waits } = recordingSleep();
   const result = await checkUrlSmoke({ distPath: dist, origin: ORIGIN, config: retryConfig }, { fetch, sleep });
