@@ -977,12 +977,6 @@ export function makeAcceptanceFetch(base: string, options: AcceptanceStubOptions
       if (publish[1] === "home-id" && body["_rev"] !== "rev-" + String(rev)) {
         return json({ success: false, error: { code: "CONFLICT", message: "stale revision" } }, 409);
       }
-      if (publish[1] === "home-id" && options.concurrentEditAfterPublish === true && JSON.stringify(homeData).includes("ACC-BLOCK-")) {
-        homeData = structuredClone(homeData);
-        homeData["title"] = "Editor post-publish save";
-        apiRev();
-        options.concurrentEditAfterPublish = false;
-      }
       if ((publish[1] as string) === "home-id" && typeof options.publishFailsOnContent === "string" && JSON.stringify(homeData).includes(options.publishFailsOnContent)) {
         return new Response("publish down", { status: 500 });
       }
@@ -996,6 +990,12 @@ export function makeAcceptanceFetch(base: string, options: AcceptanceStubOptions
       }
       if (temp !== undefined) temp.published = true;
       if (publish[1] === "home-id") liveData = structuredClone(homeData);
+      if (publish[1] === "home-id" && options.concurrentEditAfterPublish === true && JSON.stringify(homeData).includes("ACC-BLOCK-")) {
+        homeData = structuredClone(homeData);
+        homeData["title"] = "Editor post-publish save";
+        apiRev();
+        options.concurrentEditAfterPublish = false;
+      }
       return json({ success: true, data: { item: { updatedAt: "2026-10-01T00:00:00Z", liveRevisionId: "live-1" }, _rev: apiRev() } }, 200);
     }
     const del = /\/_emdash\/api\/content\/pages\/([^/]+)$/.exec(u);
