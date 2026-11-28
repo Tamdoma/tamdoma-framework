@@ -387,6 +387,47 @@ describe("rank-pagespeed lcp sample spread", () => {
     expect(measuredSlots).toBeGreaterThan(0);
     rmSync(tmp, { recursive: true, force: true });
   });
+
+  test("an api_error slot keeps its status and carries the counted samples' spread and slowest opportunities", () => {
+    tmp = mkdtempSync(join(tmpdir(), "rank-ps-apierr-"));
+    // Realistic source: a PSI call failing after retries writes api_error to
+    // the main slot while earlier counted samples stay in the sidecar (the
+    // collect test 'page_error attempts count while api_error and retried
+    // calls are not attempts' covers that collector state).
+    const slowestOpportunities = [
+      {
+        id: "cache-insight",
+        savings_ms: 1050,
+        urls: ["https://www.googletagmanager.com/gtm.js", "https://connect.facebook.net/en_US/fbevents.js"],
+      },
+    ];
+    const file = minimalFile({
+      labMobile: { status: "api_error", reason: "upstream 500 after retries" },
+    });
+    const runDir = seedRunWithSamples(tmp, file, {
+      lab: {
+        "https://example.com/": {
+          mobile: labSampleSlot([
+            { lcp: 2400 },
+            { lcp: 4800, opportunities: slowestOpportunities },
+          ]),
+        },
+      },
+    });
+    const { status, stderr } = runScript(runDir);
+    expect(stderr).toBe("");
+    expect(status).toBe(0);
+    const ranked = readRanked(runDir) as { urls: { lab: { mobile: Record<string, unknown> } }[] };
+    const mobile = ranked.urls[0]!.lab.mobile;
+    // The slot's own status and content are preserved untouched.
+    expect(mobile["status"]).toBe("api_error");
+    expect(mobile["reason"]).toBe("upstream 500 after retries");
+    // The counted spread ranks anyway: low 2400 good, high 4800 poor, two
+    // different bands, so the slowest counted sample's opportunities ride.
+    expect(mobile["lcp_spread"]).toEqual({ low: 2400, low_band: "good", high: 4800, high_band: "poor" });
+    expect(mobile["slowest_sample_opportunities"]).toEqual(slowestOpportunities);
+    rmSync(tmp, { recursive: true, force: true });
+  });
 });
 
 describe("rank-pagespeed file mechanics", () => {
