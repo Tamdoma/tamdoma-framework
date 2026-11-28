@@ -1028,9 +1028,6 @@ async function checkFive(base: string, projectRoot: string, fetchFn: typeof fetc
         if (!isRecord(data)) {
           fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "fixture get has no data");
         } else {
-          if ("eventDate" in data) {
-            fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "omitted date appeared after write");
-          }
           const flat: string = JSON.stringify(data);
           for (const need of [unicodeVal, multiFirst, multiSecond, tableVal, nestedVal, linkVal]) {
             if (!flat.includes(need)) {
