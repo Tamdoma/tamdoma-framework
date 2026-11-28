@@ -15,6 +15,7 @@ interface WriteProjectOptions {
   homeCollection?: string;
   homeUrlPattern?: string | null;
   textField?: boolean;
+  homeEventDate?: boolean;
 }
 function writeProject(options: WriteProjectOptions = {}): string {
   const root: string = mkdtempSync(join(os.tmpdir(), "firstboot-"));
@@ -22,7 +23,9 @@ function writeProject(options: WriteProjectOptions = {}): string {
   mkdirSync(join(root, ".emdash"), { recursive: true });
   const homeCollection: string = options.homeCollection ?? "pages";
   writeFileSync(join(root, "src", "emdash", "entry-ids.json"), JSON.stringify({ home: "home-id-1", site: "site-id-1" }));
-  const homeRow: Record<string, unknown> = { slug: homeCollection, label: "Pages", labelSingular: "Page", supports: ["seo"], fields: [{ slug: "title", label: "Title", type: "string", required: true }, { slug: "blocks", label: "Blocks", type: "blocks" }] };
+  const homeFields: Array<Record<string, unknown>> = [{ slug: "title", label: "Title", type: "string", required: true }, { slug: "blocks", label: "Blocks", type: "blocks" }];
+  if (options.homeEventDate === true) homeFields.push({ slug: "eventDate", label: "Event date", type: "date" });
+  const homeRow: Record<string, unknown> = { slug: homeCollection, label: "Pages", labelSingular: "Page", supports: ["seo"], fields: homeFields };
   if (options.homeUrlPattern !== null) homeRow["urlPattern"] = options.homeUrlPattern ?? "/{slug}";
   const homeBlockFields: Array<Record<string, unknown>> = [{ slug: "heading", label: "Heading", type: "string" }];
   if (options.textField !== false) homeBlockFields.push({ slug: "body", label: "Body", type: "text" });
@@ -57,6 +60,7 @@ interface StubOpts {
   pendingDraft?: boolean;
   createStatus?: number;
   createProbe?: string;
+  homeEventDate?: boolean;
   /** Live edge behavior: an anonymous 404 stays cached for its exact URL after publish. */
   edgeCaches404?: boolean;
   /** Live edge behavior: sitemap reads right after a delete return the pre-delete copy this many times. */
@@ -102,6 +106,7 @@ function makeStub(base: string, opts: StubOpts): { fetchImpl: typeof fetch; spaw
     return xml + "</urlset>";
   };
   let storedData: Record<string, unknown> = { title: "Home title", eyebrow: "Home eyebrow", heading: "Home heading", subheadline: "Home subheadline", body: "Home body", kind: "page", cta_text: "Start", cta_href: "/contact", blocks: [{ _key: "b1", _type: "body_prose", heading: "Intro heading", body: "Hero body first paragraph" }, { _key: "b2", _type: "body_prose", body: "Second block body" }] };
+  if (opts.homeEventDate === true) storedData["eventDate"] = "2026-05-01";
   const strict: boolean = opts.strictRev !== false;
   function nextRev(): string {
     state.rev += 1;
@@ -561,6 +566,19 @@ test("check 5 writes all six values into the first text field of a custom home c
   expect(stub.state.callOrder).toContain("serve:" + base + "/ofis/" + temp.slug);
   expect(stub.state.deletes.includes("ofis/" + temp.id)).toBe(true);
 }, 30000);
+test("check 5 carries a schema-declared eventDate through the verbatim clone", async () => {
+  const root: string = writeProject({ homeEventDate: true });
+  const base = "https://first-boot.invalid";
+  const stub = makeStub(base, { homeEventDate: true });
+  const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl }));
+  expect(result.ok).toBe(true);
+  let fieldsTemp: TempRec | null = null;
+  for (const t of Object.values(stub.state.temps)) {
+    if (t.slug.startsWith("first-boot-fields-")) fieldsTemp = t;
+  }
+  expect(fieldsTemp).not.toBeNull();
+  expect((fieldsTemp as TempRec).data["eventDate"]).toBe("2026-05-01");
+}, 30000);
 test("check 5 fails naming the missing text field when no home block has one", async () => {
   const root: string = writeProject({ textField: false });
   const base = "https://first-boot.invalid";
@@ -870,10 +888,13 @@ export interface AcceptanceStubOptions {
   mediaUploadFails?: boolean;
   imageField?: boolean;
   publishFailsOnContent?: string;
+  draftPublishFails?: boolean;
+  concurrentEdit?: boolean;
+  concurrentEditSameField?: boolean;
   menuHidden?: boolean;
   settingHidden?: boolean;
   edgeCaches404?: boolean;
-  record?: { puts: Array<{ url: string; body: Record<string, unknown> }>; menuPuts: Array<{ itemId: string; body: Record<string, unknown> }>; settingPosts: Array<Record<string, unknown>>; mediaDeletes: string[]; calls: string[] };
+  record?: { puts: Array<{ url: string; body: Record<string, unknown> }>; menuPuts: Array<{ itemId: string; body: Record<string, unknown> }>; settingPosts: Array<Record<string, unknown>>; mediaDeletes: string[]; calls: string[]; contentDeletes?: string[] };
 }
 export function makeAcceptanceFetch(base: string, options: AcceptanceStubOptions = {}): typeof fetch {
   const firstBlock: Record<string, unknown> = { _key: "b1", _type: "body_prose", heading: "Intro heading", body: "Hero body first paragraph" };
@@ -916,6 +937,20 @@ export function makeAcceptanceFetch(base: string, options: AcceptanceStubOptions
     if (method === "GET" && u === base + "/_emdash/api/content/pages/home-id") return json({ success: true, data: { item: { id: "home-id", data: homeData }, _rev: "rev-" + String(rev) } }, 200);
     if (method === "PUT" && u === base + "/_emdash/api/content/pages/home-id") {
       homeData = body["data"] as Record<string, unknown>;
+      const isFirstBlockEdit: boolean = JSON.stringify(homeData).includes("ACC-BLOCK-");
+      if (isFirstBlockEdit && options.concurrentEdit === true) {
+        homeData["title"] = "Editor concurrent save";
+        options.concurrentEdit = false;
+      }
+      if (isFirstBlockEdit && options.concurrentEditSameField === true) {
+        const blocksArr: unknown = homeData["blocks"];
+        if (Array.isArray(blocksArr)) {
+          for (const b of blocksArr) {
+            if (typeof b === "object" && b !== null && (b as Record<string, unknown>)["_key"] === "b1") (b as Record<string, unknown>)["body"] = "Editor body save";
+          }
+        }
+        options.concurrentEditSameField = false;
+      }
       if (options.record !== undefined) {
         options.record.puts.push({ url: u, body });
         options.record.calls.push("put:home");
@@ -933,11 +968,19 @@ export function makeAcceptanceFetch(base: string, options: AcceptanceStubOptions
         return new Response("publish down", { status: 500 });
       }
       const temp = temps[publish[1] as string];
+      if (temp !== undefined && temp.slug.startsWith("acc-draft-") && options.draftPublishFails === true) {
+        return new Response("draft publish down", { status: 500 });
+      }
       if (temp !== undefined) temp.published = true;
       return json({ success: true, data: { item: { updatedAt: "2026-10-01T00:00:00Z", liveRevisionId: "live-1" }, _rev: apiRev() } }, 200);
     }
     const del = /\/_emdash\/api\/content\/pages\/([^/]+)$/.exec(u);
     if (method === "DELETE" && del !== null) {
+      if (options.record !== undefined) {
+        if (options.record.contentDeletes === undefined) options.record.contentDeletes = [];
+        options.record.contentDeletes.push(del[1] as string);
+        options.record.calls.push("content-delete:" + (del[1] as string));
+      }
       const temp = temps[del[1] as string];
       if (temp !== undefined) temp.deleted = true;
       return json({ success: true, data: {} }, 200);
@@ -1065,6 +1108,83 @@ test("acceptance deletes the uploaded media when no image field exists", async (
   expect(record.mediaDeletes.includes("acc-media-1")).toBe(true);
 }, 60000);
 
+test("acceptance undo preserves a concurrent editor save to another field", async () => {
+  const base = "https://acceptance-undo-concurrent.invalid";
+  const record: NonNullable<AcceptanceStubOptions["record"]> = { puts: [], menuPuts: [], settingPosts: [], mediaDeletes: [], calls: [] };
+  const outcome = await runAcceptanceAgainst(base, { edgeCaches404: false, publishFailsOnContent: "ACC-BLOCK-", concurrentEdit: true }, record);
+  expect(outcome.error).not.toBeNull();
+  const undoPut: Record<string, unknown> | undefined = record.puts[record.puts.length - 1]?.body;
+  expect(undoPut !== undefined).toBe(true);
+  const flat: string = JSON.stringify(undoPut);
+  expect(flat.includes("Editor concurrent save")).toBe(true);
+}, 60000);
+test("acceptance undo refuses to overwrite a concurrent editor save of the same field", async () => {
+  const base = "https://acceptance-undo-samefield.invalid";
+  const record: NonNullable<AcceptanceStubOptions["record"]> = { puts: [], menuPuts: [], settingPosts: [], mediaDeletes: [], calls: [] };
+  const outcome = await runAcceptanceAgainst(base, { edgeCaches404: false, publishFailsOnContent: "ACC-BLOCK-", concurrentEditSameField: true }, record);
+  expect(outcome.error).not.toBeNull();
+  const err: Error = outcome.error as Error;
+  const undo: string = undoRecordOf(err);
+  expect(undo).not.toBe("null");
+  expect(undo.includes("block-edit")).toBe(true);
+  expect(record.puts.length).toBe(1);
+}, 60000);
+test("acceptance deletes the draft entry when its publish fails", async () => {
+  const base = "https://acceptance-undo-draft.invalid";
+  const record: NonNullable<AcceptanceStubOptions["record"]> = { puts: [], menuPuts: [], settingPosts: [], mediaDeletes: [], calls: [], contentDeletes: [] };
+  const outcome = await runAcceptanceAgainst(base, { edgeCaches404: false, draftPublishFails: true }, record);
+  expect(outcome.error).not.toBeNull();
+  const err: Error = outcome.error as Error;
+  expect(err.message.includes("draft")).toBe(true);
+  const deletes: string[] = record.contentDeletes as string[];
+  expect(deletes.length).toBeGreaterThan(0);
+  expect(deletes.some((id) => id.startsWith("temp-"))).toBe(true);
+}, 60000);
+test("acceptance surfaces a failed media delete instead of treating it as completed cleanup", async () => {
+  const base = "https://acceptance-media-delete.invalid";
+  const record: NonNullable<AcceptanceStubOptions["record"]> = { puts: [], menuPuts: [], settingPosts: [], mediaDeletes: [], calls: [] };
+  const outcome = await runAcceptanceAgainst(base, { edgeCaches404: false, mediaUploadFails: false, imageField: true, mediaDeleteFails: true }, record);
+  expect(outcome.error).not.toBeNull();
+  const err: Error = outcome.error as Error;
+  expect(err.message.includes("media")).toBe(true);
+}, 60000);
+test("acceptance CLI reports the undo failure beside the original error with redaction", async () => {
+  const probeToken: string = "cli-undo-probe-41cf";
+  let putCount = 0;
+  const homeEntry: Record<string, unknown> = { blocks: [{ _key: "b1", _type: "body_prose", body: "Hero body" }] };
+  const server = Bun.serve({
+    port: 0,
+    fetch(req: Request): Response {
+      const u: string = new URL(req.url).pathname;
+      const method: string = req.method.toUpperCase();
+      const json = (obj: unknown, status: number): Response => new Response(JSON.stringify(obj), { status, headers: { "Content-Type": "application/json" } });
+      if (method === "GET" && u === "/") return new Response("<html><body>home</body></html>", { status: 200, headers: { "cf-cache-status": "HIT" } });
+      if (method === "GET" && u === "/_emdash/api/content/pages") return json({ success: true, data: { items: [{ id: "home-id", slug: "home" }] } }, 200);
+      if (method === "GET" && u === "/_emdash/api/content/pages/home-id") return json({ success: true, data: { item: { id: "home-id", data: homeEntry }, _rev: "rev-1" } }, 200);
+      if (method === "PUT" && u === "/_emdash/api/content/pages/home-id") {
+        putCount += 1;
+        if (putCount === 1) return json({ success: true, data: { item: { id: "home-id" }, _rev: "rev-2" } }, 200);
+        return new Response("undo write down, echoed " + probeToken, { status: 500 });
+      }
+      if (method === "POST" && u.endsWith("/publish")) return new Response("publish down", { status: 500 });
+      return new Response("unexpected " + method + " " + u, { status: 404 });
+    },
+  });
+  try {
+    const base: string = "http://127.0.0.1:" + String(server.port);
+    const evidence: string = mkdtempSync(join(os.tmpdir(), "acceptance-cli-"));
+    const proc = Bun.spawn(["bun", ".claude/skills/dev-build-emdash/scripts/run-acceptance.ts", "--site-url", base, "--evidence-dir", evidence], { env: { ...process.env, EMDASH_TOKEN: probeToken }, stdout: "pipe", stderr: "pipe" });
+    const exitCode: number = await proc.exited;
+    const stderr: string = await new Response(proc.stderr).text();
+    expect(exitCode).toBe(1);
+    expect(stderr.includes("publish")).toBe(true);
+    expect(stderr.includes("undo")).toBe(true);
+    expect(stderr.includes("block-edit")).toBe(true);
+    expect(stderr.includes(probeToken)).toBe(false);
+  } finally {
+    server.stop();
+  }
+}, 60000);
 test("revert conflict fails", async () => {
   const root: string = writeProject();
   const base = "https://first-boot.invalid";
