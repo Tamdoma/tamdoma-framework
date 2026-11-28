@@ -1,0 +1,8 @@
+{
+  "name": "dynamic-no-map-preserve",
+  "routes": ["/docs/regions/north"],
+  "expect_exit": 0,
+  "expect_findings": [],
+  "expect_empty_stderr": true,
+  "why": "review F14: existing projects can lack the page-map integration, but the dynamic template file itself is the shape evidence — a flat-shaped [...region].astro emits flat under preserve, so the complete flat emission passes beside the incomplete unlisted nested copy"
+}
