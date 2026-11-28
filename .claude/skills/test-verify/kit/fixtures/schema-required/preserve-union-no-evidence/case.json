@@ -1,0 +1,8 @@
+{
+  "name": "preserve-union-no-evidence",
+  "routes": ["/about"],
+  "expect_exit": 1,
+  "expect_findings": ["SCHEMA_INCOMPLETE_ENTITY:/about:Physician.address"],
+  "expect_finding_count": 1,
+  "why": "with no source evidence a preserve collision is undecidable — neither file is provably the emission — so every coexisting file is checked and the violation in any of them fails the route"
+}
