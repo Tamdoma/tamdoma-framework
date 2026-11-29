@@ -784,7 +784,10 @@ test('F1: every new site draws the contact page at /contact and a missing contac
   for (const mode of ['present', 'missing'] as const) {
     stage();
     if (mode === 'missing') {
-      rmSync(join(artifactRoot, '00-network', 'pools', 'slug-pools', 'contact', 'default.json'));
+      // research-sourced-facts: the re-recorded snapshot no longer freezes a
+      // contact slug pool (contact is a fixed slug at build time), so the
+      // missing leg's removal tolerates an already-absent file.
+      rmSync(join(artifactRoot, '00-network', 'pools', 'slug-pools', 'contact', 'default.json'), { force: true });
     }
     const result = await preview(null);
     expect(result.status).toBe('certified');
