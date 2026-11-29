@@ -198,7 +198,7 @@ export function canRewriteStaticRoute(source: string): boolean {
   return source.indexOf("\n---", source.indexOf("---") + 3) >= 0;
 }
 
-export function rewriteStaticRoute(source: string, routeFile: string, projectDir: string, siteTitle: string, staticOrigin: string | null, titleForm: "suffixed" | "bare" = "suffixed"): string | null {
+export function rewriteStaticRoute(source: string, routeFile: string, projectDir: string, siteTitle: string, staticOrigin: string | null, titleForm: "suffixed" | "bare" = "suffixed", noindexRoutes: readonly string[] = []): string | null {
   if (!canRewriteStaticRoute(source)) return null;
   const baseMatch = /<BaseLayout\b[^>]*\btitle\s*=\s*(?:\{([^}]+)\}|"([^"]*)")[^>]*>/.exec(source) as RegExpExecArray;
   const titleExpr = baseMatch[1] !== undefined ? baseMatch[1].trim() : JSON.stringify(baseMatch[2]);
@@ -224,6 +224,16 @@ export function rewriteStaticRoute(source: string, routeFile: string, projectDir
     out.unshift(sharedImports);
   }
   let joined = out.join("\n");
+  // A noindexed retained route keeps its robots decision through
+  // conversion: the rewritten file resolves membership per render (the
+  // slashless pathname, since the noindex detector keys routes slashless
+  // and astro pathnames differ by the build's trailing-slash policy),
+  // matching the canonical's dynamic use of Astro.url.pathname. The
+  // canonical stays pinned either way — the static page's canonical is the
+  // parity truth for retained pages.
+  const robotsExpr = noindexRoutes.length === 0
+    ? "  robots: null,\n"
+    : "  robots: [" + noindexRoutes.map((route) => JSON.stringify(route)).join(", ") + "].includes(Astro.url.pathname === '/' ? Astro.url.pathname : Astro.url.pathname.replace(/\\/$/, '')) ? 'noindex' : null,\n";
   const seoBlock = "const siteName = '" + escapeJsString(siteTitle) + "';\n" +
     "const pageTitle = " + titleExpr + ";\n" +
     "const pageDescription = " + (descExpr === null ? "null" : descExpr) + ";\n" +
@@ -236,7 +246,7 @@ export function rewriteStaticRoute(source: string, routeFile: string, projectDir
     "  canonical: " + (staticOrigin === null
     ? "null"
     : "new URL(Astro.url.pathname, '" + escapeJsString(staticOrigin) + "').href") + ",\n" +
-    "  robots: null,\n" +
+    robotsExpr +
     "};";
   // Insert seo block before closing frontmatter --- (second ---)
   const fmClose = joined.indexOf("\n---", joined.indexOf("---") + 3);

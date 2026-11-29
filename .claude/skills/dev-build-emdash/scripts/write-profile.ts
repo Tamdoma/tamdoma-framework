@@ -49,6 +49,7 @@ import {
   GENERATED_MIDDLEWARE_MARKER,
   extractSiteTitle,
   listFilesRecursive,
+  noindexRoutes,
   readBuildOrigin,
   readConvertWrittenHashes,
   rewriteChrome,
@@ -65,6 +66,7 @@ import {
 } from "./lib/overlay-bindings";
 import { escapeJsString, offerRouteWrites, pinSiteUrl } from "./lib/offer-routes";
 import { ensurePrerender, existingRouteIsSsr, rewriteStaticRoute, scanRouteFamilies } from "./lib/route-families";
+import { readPageMap, toRepoRelativePosix } from "../../_shared/libraries/page-map";
 import { recordStep, resetStepRecords, writeRemovedPaths } from "./lib/step-record";
 import { fileURLToPath } from "node:url";
 
@@ -413,6 +415,27 @@ async function main(): Promise<void> {
 
   const staticDir = staticDistDir(projectDir);
   const staticOrigin = readBuildOrigin(staticDir);
+  // Retained-route noindex parity: the static build's robots decisions,
+  // keyed by slashless route, scoped per rewritten file through the
+  // page-map sources binding (the same mapping the storefront and
+  // kept-route conversions rely on). A file no entry binds serves no
+  // compared route, so it carries an empty list.
+  const noindexed = noindexRoutes(projectDir);
+  const routesByFile = new Map<string, string[]>();
+  try {
+    for (const entry of readPageMap(projectDir)) {
+      for (const source of entry.sources) {
+        const list = routesByFile.get(source) ?? [];
+        list.push(entry.route);
+        routesByFile.set(source, list);
+      }
+    }
+  } catch {
+    // The fit gate's STATIC_BUILD_EVIDENCE findings own page-map validity;
+    // a project whose map cannot be read has already refused conversion.
+  }
+  const fileNoindexRoutes = (absFile: string): string[] =>
+    (routesByFile.get(toRepoRelativePosix(projectDir, absFile)) ?? []).filter((route) => noindexed.has(route));
   // The build profile records the approved build's slash policy verbatim
   // and the title form the fit gate already vetted as uniform; a build
   // with no meta-derived pages keeps the historical suffixed rewrite.
@@ -560,7 +583,7 @@ async function main(): Promise<void> {
       if (!file.endsWith(".astro")) continue;
       const rel = path.relative(projectDir, file);
       const current = writes.has(rel) ? (writes.get(rel) as string) : readFileSync(file, "utf8");
-      const rewritten = rewriteStaticRoute(current, file, projectDir, siteTitle, staticOrigin, titleForm);
+      const rewritten = rewriteStaticRoute(current, file, projectDir, siteTitle, staticOrigin, titleForm, fileNoindexRoutes(file));
       if (rewritten !== null) put(rel, rewritten);
     }
   }
@@ -572,7 +595,7 @@ async function main(): Promise<void> {
     // must opt out of server rendering: prerender = true comes first,
     // then the usual kept-route rewrite adapts its chrome imports.
     const pinned = ensurePrerender(current);
-    const rewritten = rewriteStaticRoute(pinned, abs, projectDir, siteTitle, staticOrigin, titleForm);
+    const rewritten = rewriteStaticRoute(pinned, abs, projectDir, siteTitle, staticOrigin, titleForm, fileNoindexRoutes(abs));
     put(rel, rewritten ?? pinned);
   }
 
@@ -628,8 +651,14 @@ async function main(): Promise<void> {
     removed.push(rel.split(path.sep).join("/"));
   }
 
+  // Stage dist/ aside only when it is the static build's output: the
+  // static build emits .build-origin.json at its root and never a server/
+  // directory, while the emdash production build leaves dist/server/ (SSR
+  // output). A dist/ failing either check is the emdash tree — touching it
+  // would stage emdash output over the approved static tree.
   const distDir = path.join(projectDir, "dist");
-  if (existsSync(distDir) && statSync(distDir).isDirectory()) {
+  const distIsStaticOutput = existsSync(path.join(distDir, ".build-origin.json")) && !existsSync(path.join(distDir, "server"));
+  if (existsSync(distDir) && statSync(distDir).isDirectory() && distIsStaticOutput) {
     for (const file of listFilesRecursive(distDir)) removed.push(path.relative(projectDir, file));
     const staticDir = path.join(projectDir, "dist-static");
     if (existsSync(staticDir)) rmSync(staticDir, { recursive: true });

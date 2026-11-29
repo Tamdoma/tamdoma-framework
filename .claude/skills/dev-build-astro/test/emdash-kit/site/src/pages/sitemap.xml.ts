@@ -186,7 +186,11 @@ export const GET: APIRoute = async (context) => {
   const urls = buildSitemapUrls(
     pages,
     (collection, entry) => resolveEntryPath(record, collection, entry),
-    staticRoutesJson.routes,
+    // Noindex retained rows leave the sitemap: build-seed records them
+    // beside routes; older records carry no key and filter nothing.
+    staticRoutesJson.routes.filter(
+      (route) => !((staticRoutesJson as { noindex?: string[] }).noindex ?? []).includes(route),
+    ),
     entryIds.home,
     (staticBuild as { trailing_slash: string }).trailing_slash,
   );

@@ -72,13 +72,12 @@ import {
   type CustomComposition,
 } from "./lib/offer-content";
 import {
-  listFilesRecursive,
   loadCustomCompositions,
   loadTemplateCompositions,
+  noindexRoutes,
   staticDistDir,
   type TemplateComposition,
 } from "./lib/convert-shared";
-import { parse } from "node-html-parser";
 import { scanRouteFamilies } from "./lib/route-families";
 import { toCompImportName } from "./lib/offer-registry";
 import { splitRedirects, type RedirectEntry } from "./lib/redirect-split";
@@ -176,30 +175,6 @@ function detectLang(projectDir: string): string {
     return null;
   };
   return walk(distDir) ?? "en";
-}
-
-/**
- * Routes of the static build whose HTML page carries a robots meta content
- * holding "noindex" (case-insensitive substring, matching the sitemap
- * finalizer's read). The HTML is the only source: a data file or
- * composition never marks an entry noindex. Both astro output formats map
- * to the same slashless route ("about.html" and "about/index.html" ->
- * "/about").
- */
-function noindexRoutes(projectDir: string): Set<string> {
-  const out = new Set<string>();
-  const distDir = staticDistDir(projectDir);
-  if (distDir === null) return out;
-  for (const file of listFilesRecursive(distDir)) {
-    if (!file.endsWith(".html")) continue;
-    const metas = parse(readFileSync(file, "utf8")).querySelectorAll("meta");
-    const robots = metas.find((el) => (el.getAttribute("name") ?? "").toLowerCase() === "robots");
-    const content = robots?.getAttribute("content");
-    if (content === undefined || !content.toLowerCase().includes("noindex")) continue;
-    const rel = path.relative(distDir, file).split(path.sep).join("/");
-    out.add(("/" + rel.slice(0, -".html".length)).replace(/\/index$/, "") || "/");
-  }
-  return out;
 }
 
 function readSiteTitle(projectDir: string): string {
@@ -750,7 +725,10 @@ async function main(): Promise<void> {
   const outputs: Array<[string, string]> = [
     [path.join("seed", "seed.json"), JSON.stringify(setupSeed, null, 2) + "\n"],
     [path.join(".emdash", "seed.json"), JSON.stringify(fillSeed, null, 2) + "\n"],
-    [path.join("src", "emdash", "static-routes.json"), JSON.stringify({ routes: staticRoutes }, null, 2) + "\n"],
+    [path.join("src", "emdash", "static-routes.json"), JSON.stringify({
+      routes: staticRoutes,
+      noindex: staticRoutes.filter((route) => noindexed.has(route)).sort(),
+    }, null, 2) + "\n"],
     [path.join("src", "emdash", "route-collections.json"), JSON.stringify(routeCollections, null, 2) + "\n"],
     [path.join("src", "emdash", "worker-redirects.json"), JSON.stringify({ version: 1, rules: workerRules }, null, 2) + "\n"],
     [path.join("src", "emdash", "redirect-sources.json"), JSON.stringify({ version: 1, sources: redirectSourceRows }, null, 2) + "\n"],
