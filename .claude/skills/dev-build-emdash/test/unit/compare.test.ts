@@ -419,6 +419,25 @@ test("f3: a fractional class definition does not satisfy the integer class", fun
   expect(comparePages(emdashFull, staticPage).filter(function (i: { aspect: string }): boolean { return i.aspect === "css"; })).toEqual([]);
 });
 
+test("f7: an unescaped ID suffix does not swallow the scoped class definition", function (): void {
+  // Tailwind emits .\[\&\#main-content\]\:flex#main-content{display:flex} for
+  // the scoped utility [&#main-content]:flex a site author can write for the
+  // kit layout's <main id="main-content">. The unescaped # ends the class
+  // token in a selector, so the definition must count for the class (review
+  // F7). Both sides use the compiler-emitted selector text.
+  const HTML_SCOPED = '<html><head><title>T</title></head><body><main id="main-content" class="[&#main-content]:flex">x</main></body></html>';
+  const SCOPED_CSS = '.\\[\\&\\#main-content\\]\\:flex#main-content{display:flex}';
+  const staticPage = pageWithCss(HTML_SCOPED, SCOPED_CSS);
+  const emdashMissing = pageWithCss(HTML_SCOPED, '');
+  const missingIssues = comparePages(emdashMissing, staticPage).filter(function (i: { aspect: string }): boolean {
+    return i.aspect === "css";
+  });
+  expect(missingIssues.length).toBe(1);
+  expect(missingIssues[0]?.detail).toContain("[&#main-content]:flex");
+  const emdashFull = pageWithCss(HTML_SCOPED, SCOPED_CSS);
+  expect(comparePages(emdashFull, staticPage).filter(function (i: { aspect: string }): boolean { return i.aspect === "css"; })).toEqual([]);
+});
+
 test("criterion2: same fixture with the rule present passes", function (): void {
   const staticPage = pageWithCss(HTML_WITH_CLASSES, STATIC_CSS_FULL);
   const emdashPage = pageWithCss(HTML_WITH_CLASSES, EMDASH_CSS_FULL);
