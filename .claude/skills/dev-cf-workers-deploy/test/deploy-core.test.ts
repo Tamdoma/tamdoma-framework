@@ -1973,7 +1973,7 @@ test("review widget probe prioritizes observed CSP refusal over placement failur
     expect(error).toBeInstanceOf(DeployHalt);
     expect((error as DeployHalt).code).toBe("REVIEW_CSP_REFUSED");
     expect((error as DeployHalt).context.policies).toBeString();
-    expect((error as DeployHalt).context.failing_request_kinds).toBe('["script-element","stylesheet-element","api-connection","inline-style"]');
+    expect((error as DeployHalt).context.failing_request_kinds).toBe(JSON.stringify(REVIEW_REQUEST_KINDS));
     expect(JSON.parse((error as DeployHalt).context.failing_verdicts as string)[0]).toMatchObject({
       source: "header",
       index: 0,
@@ -1984,6 +1984,27 @@ test("review widget probe prioritizes observed CSP refusal over placement failur
     return;
   }
   throw new Error("combined placement and CSP failure should prioritize CSP refusal");
+});
+
+test("review widget probe refuses an image-blocking enforced policy naming image-element", async () => {
+  Bun.sleep = (async (): Promise<void> => {}) as typeof Bun.sleep;
+  globalThis.fetch = fixtureFetch(async () => new Response(
+    `<html><head><script src="${REVIEW_RUNTIME_URL}"></script></head><body><script src="${REVIEW_WIDGET_URL}"></script></body></html>`,
+    {
+      status: 200,
+      headers: { "content-type": "text/html", "content-security-policy": "img-src 'none'" },
+    },
+  ));
+  try {
+    await probeReviewWidget("https://fixture-site.tamdoma.workers.dev/", "present");
+  } catch (error) {
+    expect(error).toBeInstanceOf(DeployHalt);
+    expect((error as DeployHalt).code).toBe("REVIEW_CSP_REFUSED");
+    // One element by construction: nothing else in this policy can fail.
+    expect((error as DeployHalt).context.failing_request_kinds).toBe('["image-element"]');
+    return;
+  }
+  throw new Error("a policy refusing image loads from the Lens API origin should have halted the review probe");
 });
 
 test("review widget probe classifies restrictive CSP only after response eligibility", async () => {
@@ -2149,7 +2170,10 @@ test("review_deploy config-only first enable commits the wrapper config and pers
   expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
   const persisted = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-review-deploy.json"), "utf8"));
   expect(persisted.widget_probe.csp_proof.policies).toHaveLength(1);
-  expect(persisted.widget_probe.csp_proof.verdicts).toHaveLength(4);
+  // Each kind is evaluated exactly once per policy, whatever the kind count.
+  expect(persisted.widget_probe.csp_proof.verdicts).toHaveLength(REVIEW_REQUEST_KINDS.length);
+  expect(persisted.widget_probe.csp_proof.verdicts.map((verdict: { request_kind: string }) => verdict.request_kind))
+    .toEqual([...REVIEW_REQUEST_KINDS]);
   expect(validateWithSchema(deployLogSchema, persisted)).toBe(true);
   await expectDoneFacts(path.join(fixture.logsDir, "review-deploy.log"), "workers-review-deploy.json");
 });
@@ -2272,6 +2296,35 @@ test("review CSP verdict schema binds request kinds to canonical directive chain
     };
     expect(validateWithSchema(deployLogSchema, invalid)).toBe(false);
   }
+
+  // An image-element proof governed by img-src, by default-src and by no
+  // directive validates; the same verdict governed by connect-src is rejected.
+  const imageProof = evaluatePolicyOccurrences([
+    { source: "header", index: 0, policy: parsePolicy(`img-src ${REVIEW_API_ORIGIN}`) },
+    { source: "header", index: 1, policy: parsePolicy(`default-src ${REVIEW_API_ORIGIN}`) },
+    { source: "header", index: 2, policy: parsePolicy("base-uri 'self'") },
+  ]);
+  const imageVerdicts = imageProof.verdicts.filter((verdict) => verdict.request_kind === "image-element");
+  expect(imageVerdicts.map((verdict) => verdict.governing_directives)).toEqual([["img-src"], ["default-src"], [null]]);
+  const imageEvidence = {
+    ...evidence,
+    widget_probe: {
+      ...evidence.widget_probe,
+      csp_proof: { status: "verified" as const, policies: imageProof.policies, verdicts: imageVerdicts },
+    },
+  };
+  expect(validateWithSchema(deployLogSchema, imageEvidence)).toBe(true);
+  const connectGoverned = {
+    ...imageEvidence,
+    widget_probe: {
+      ...imageEvidence.widget_probe,
+      csp_proof: {
+        ...imageEvidence.widget_probe.csp_proof,
+        verdicts: [{ ...imageVerdicts[0], governing_directives: ["connect-src"] }],
+      },
+    },
+  };
+  expect(validateWithSchema(deployLogSchema, connectGoverned)).toBe(false);
 });
 
 test("review_deploy build failure leaves conservative review-on state without evidence pointers", async () => {

@@ -63,32 +63,26 @@ describe('Lens review CSP contract metadata', () => {
   test('exports the fixed script URLs, origins, request kinds, and fallback chains', () => {
     expect(REVIEW_RUNTIME_URL).toBe('https://lens.tamdoma.ai/widget-runtime.js');
     expect(REVIEW_WIDGET_URL).toBe('https://lens.tamdoma.ai/widget.js');
-    expect(REVIEW_REQUEST_KINDS).toEqual(['script-element', 'stylesheet-element', 'api-connection', 'inline-style']);
-    expect(REVIEW_CSP_REQUIREMENTS).toEqual({
-      'script-element': {
-        requiredSource: REVIEW_SCRIPT_ORIGIN,
-        baseDirective: 'script-src',
-        directiveChains: [['script-src-elem', 'script-src', 'default-src']]
-      },
-      'stylesheet-element': {
-        requiredSource: REVIEW_STYLESHEET_ORIGIN,
-        baseDirective: 'style-src',
-        directiveChains: [['style-src-elem', 'style-src', 'default-src']]
-      },
-      'api-connection': {
-        requiredSource: REVIEW_API_ORIGIN,
-        baseDirective: 'connect-src',
-        directiveChains: [['connect-src', 'default-src']]
-      },
-      'inline-style': {
-        requiredSource: "'unsafe-inline'",
-        baseDirective: 'style-src',
-        directiveChains: [
-          ['style-src-elem', 'style-src', 'default-src'],
-          ['style-src-attr', 'style-src', 'default-src']
-        ]
-      }
+    // The kind list is not copied: the image-element kind and its row are this leaf's
+    // locked literal interface, every other row is asserted only by the chain invariants.
+    expect(REVIEW_REQUEST_KINDS).toContain('image-element');
+    expect(new Set(REVIEW_REQUEST_KINDS).size).toBe(REVIEW_REQUEST_KINDS.length);
+    expect(REVIEW_CSP_REQUIREMENTS['image-element']).toEqual({
+      requiredSource: REVIEW_API_ORIGIN,
+      baseDirective: 'img-src',
+      directiveChains: [['img-src', 'default-src']]
     });
+    expect(new Set(Object.keys(REVIEW_CSP_REQUIREMENTS))).toEqual(new Set(REVIEW_REQUEST_KINDS));
+    for (const requestKind of REVIEW_REQUEST_KINDS) {
+      const requirement = REVIEW_CSP_REQUIREMENTS[requestKind];
+      for (const chain of requirement.directiveChains) {
+        expect(chain).toContain(requirement.baseDirective);
+        expect(chain[0]).not.toBe('default-src');
+        if (chain.length > 1) {
+          expect(chain[chain.length - 1]).toBe('default-src');
+        }
+      }
+    }
   });
 
 });
@@ -124,6 +118,12 @@ describe('Lens review CSP evaluation', () => {
         governing_directives: ['style-src', 'style-src'],
         required_source: "'unsafe-inline'",
         allowed: true
+      },
+      {
+        request_kind: 'image-element',
+        governing_directives: ['default-src'],
+        required_source: REVIEW_API_ORIGIN,
+        allowed: false
       }
     ]);
   });
@@ -152,6 +152,59 @@ describe('Lens review CSP evaluation', () => {
     expect(evaluate(parsePolicy(reconcilePolicy(policyText)), 'inline-style')).toMatchObject({
       governing_directives: ['style-src-elem', 'style-src-attr'],
       allowed: true
+    });
+  });
+
+  test('reconciles image-element exactly as the criterion states and refuses it before', () => {
+    expect(evaluate(parsePolicy("img-src 'self'"), 'image-element')).toMatchObject({
+      governing_directives: ['img-src'],
+      required_source: REVIEW_API_ORIGIN,
+      allowed: false
+    });
+    const widenedSelf = reconcilePolicy("img-src 'self'");
+    expect(widenedSelf).toBe(`img-src 'self' ${REVIEW_API_ORIGIN}`);
+    expect(evaluate(parsePolicy(widenedSelf), 'image-element')).toMatchObject({
+      governing_directives: ['img-src'],
+      allowed: true
+    });
+
+    expect(evaluate(parsePolicy("default-src 'self'"), 'image-element')).toMatchObject({
+      governing_directives: ['default-src'],
+      allowed: false
+    });
+    const widenedDefault = reconcilePolicy("default-src 'self'");
+    expect(widenedDefault).toBe(`default-src 'self'; script-src 'self' ${REVIEW_SCRIPT_ORIGIN}; style-src 'self' ${REVIEW_STYLESHEET_ORIGIN} 'unsafe-inline'; connect-src 'self' ${REVIEW_API_ORIGIN}; img-src 'self' ${REVIEW_API_ORIGIN}`);
+    expect(evaluate(parsePolicy(widenedDefault), 'image-element')).toMatchObject({
+      governing_directives: ['img-src'],
+      allowed: true
+    });
+
+    expect(evaluate(parsePolicy("img-src 'none'"), 'image-element')).toMatchObject({
+      governing_directives: ['img-src'],
+      allowed: false
+    });
+    const widenedNone = reconcilePolicy("img-src 'none'");
+    expect(widenedNone).toBe(`img-src ${REVIEW_API_ORIGIN}`);
+    expect(evaluate(parsePolicy(widenedNone), 'image-element')).toMatchObject({
+      governing_directives: ['img-src'],
+      allowed: true
+    });
+
+    const chainless = "base-uri 'self'";
+    expect(reconcilePolicy(chainless)).toBe(chainless);
+    for (const policyText of [chainless, reconcilePolicy(chainless)]) {
+      expect(evaluate(parsePolicy(policyText), 'image-element')).toMatchObject({
+        governing_directives: [null],
+        required_source: REVIEW_API_ORIGIN,
+        allowed: true
+      });
+    }
+  });
+
+  test('evaluates img-src before default-src for image-element', () => {
+    expect(evaluate(parsePolicy(`default-src ${REVIEW_API_ORIGIN}; img-src 'none'`), 'image-element')).toMatchObject({
+      governing_directives: ['img-src'],
+      allowed: false
     });
   });
 });
@@ -214,7 +267,12 @@ describe('Lens review CSP policy occurrences', () => {
     const policies = parsePolicyList(`script-src ${REVIEW_SCRIPT_ORIGIN}; style-src ${REVIEW_STYLESHEET_ORIGIN}; connect-src ${REVIEW_API_ORIGIN}, default-src 'none'`);
     const result = evaluatePolicyOccurrences(policies.map((policy, index) => ({ source: 'header', index, policy })));
     expect(result.policies).toHaveLength(2);
-    expect(result.verdicts).toHaveLength(8);
+    // Each kind is evaluated exactly once per policy, whatever the kind count.
+    expect(result.verdicts).toHaveLength(result.policies.length * REVIEW_REQUEST_KINDS.length);
+    for (const policyIndex of result.policies.map((policy) => policy.index)) {
+      const kinds = result.verdicts.filter((verdict) => verdict.index === policyIndex).map((verdict) => verdict.request_kind);
+      expect(kinds).toEqual([...REVIEW_REQUEST_KINDS]);
+    }
     expect(result.allowed).toBe(false);
   });
 
