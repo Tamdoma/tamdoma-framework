@@ -349,6 +349,17 @@ test("bare static titles convert unchanged on collection and kept static routes"
           }
         }
       }
+      // Strip the suffix from the dist titles a second time: the fixture's
+      // rendered titles carry the suffix twice (meta.title itself ends with
+      // it), so one strip leaves rendered equal to the new meta.title plus
+      // the suffix — the suffixed form, not the bare one this test builds.
+      for (const rel of htmlFiles(path.join(projectDir, "dist"))) {
+        const file = path.join(projectDir, "dist", ...rel.split("/"));
+        const html = readFileSync(file, "utf8");
+        writeFileSync(file, html.replace(/<title>([^<]*)<\/title>/, (_all, title: string) => {
+          return "<title>" + (title.endsWith(suffix) ? title.slice(0, -suffix.length) : title) + "</title>";
+        }));
+      }
     },
   });
 
