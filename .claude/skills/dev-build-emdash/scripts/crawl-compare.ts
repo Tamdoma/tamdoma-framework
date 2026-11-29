@@ -14,9 +14,13 @@
  * original behind their href plus a check that the served image decodes.
  * The crawl is read-only: no setup, auth, or
  * mutating call, only GET fetches. Writes dist-emdash/ with route HTML in
- * dist-static file form (about.html, locations/north-town.html), sitemap.xml,
+ * the layout the carried slash policy implies (read once at crawl start
+ * from src/emdash/static-build.json; a missing or malformed file is a hard
+ * error): trailing_slash "always" writes <route>/index.html in directory
+ * form, "never" writes <route>.html in file form. Plus sitemap.xml,
  * robots.txt, one unknown URL as 404.html, .crawl-manifest.json
- * ([{route,status,location?}]), .build-origin.json ({site,base,built_root,build_id,built_at,routes}), a
+ * ([{route,status,location?}]), .build-origin.json ({site,base,format,trailing_slash,built_root,build_id,built_at,routes})
+ * carrying the same policy, a
  * matching <project>/.build-published.json pointer, and
  * .compare-report.json ({version,routes,issues}). Collection sitemaps
  * /sitemap-<slug>.xml for every seed/seed.json collection and every
@@ -180,15 +184,38 @@ function serveApproved(staticDir: string, publicDir: string): { origin: string; 
   return { origin: "http://127.0.0.1:" + String(server.port), stop: () => server.stop(true) };
 }
 
-function fileForRoute(route: string, staticDir: string): string {
+function fileForRoute(route: string, trailingSlash: string): string {
   if (route === "/") return "index.html";
   const rel = route.replace(/^\//, "").replace(/\/$/, "");
-  const fileForm = rel + ".html";
-  if (existsSync(path.join(staticDir, fileForm))) return fileForm;
-  return fileForm;
+  return trailingSlash === "always" ? rel + "/index.html" : rel + ".html";
 }
 
-async function fetchManual(url: string): Promise<{ status: number; location: string | null; text: string; contentType: string }> {
+// The carried slash policy is the converter's contract in
+// src/emdash/static-build.json, written by write-profile on every
+// conversion; a missing or malformed file fails the crawl naming the file
+// (the design's missing-file-fails rule at the crawl boundary). Only
+// "always" and "never" convert: write-profile can carry "ignore" verbatim,
+// but nothing in the kit runtime or this crawl can serve or lay out that
+// policy, so it is malformed input here.
+function readTrailingSlashPolicy(projectPath: string): string {
+  const policyPath = path.join(projectPath, "src", "emdash", "static-build.json");
+  if (!existsSync(policyPath)) throw new CodedError("CRAWL_INPUT_MISSING", "missing " + policyPath);
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(readFileSync(policyPath, "utf8"));
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : String(error);
+    throw new CodedError("CRAWL_COMPARE_FAILED", "malformed " + policyPath + ": " + message);
+  }
+  if (!isRecord(parsed)) throw new CodedError("CRAWL_COMPARE_FAILED", "malformed " + policyPath + ": not an object");
+  const trailingSlash = parsed["trailing_slash"];
+  if (trailingSlash !== "always" && trailingSlash !== "never") {
+    throw new CodedError("CRAWL_COMPARE_FAILED", "malformed " + policyPath + ": trailing_slash " + JSON.stringify(trailingSlash));
+  }
+  return trailingSlash;
+}
+
+async function fetchManual(url: string): Promise<{ status: number; location: string | null; text: string }> {
   let res: Response;
   try {
     res = await fetch(url, { redirect: "manual" });
@@ -197,7 +224,7 @@ async function fetchManual(url: string): Promise<{ status: number; location: str
     throw new CodedError("CRAWL_FETCH_FAILED", "GET " + JSON.stringify(url) + ": " + message);
   }
   const text = await res.text();
-  return { status: res.status, location: res.headers.get("location"), text, contentType: res.headers.get("content-type") ?? "" };
+  return { status: res.status, location: res.headers.get("location"), text };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -231,6 +258,7 @@ async function main(): Promise<void> {
   if (!existsSync(pageMapPath)) throw new CodedError("CRAWL_INPUT_MISSING", "missing " + pageMapPath);
   if (!existsSync(setupSeedPath)) throw new CodedError("CRAWL_INPUT_MISSING", "missing " + setupSeedPath);
   if (!existsSync(staticDir)) throw new CodedError("APPROVED_BUILD_MISSING", "missing " + staticDir);
+  const trailingSlash = readTrailingSlashPolicy(projectPath);
 
   const pageMap = JSON.parse(readFileSync(pageMapPath, "utf8")) as PageMapEntry[];
   const setupSeed = JSON.parse(readFileSync(setupSeedPath, "utf8")) as { collections: Array<{ slug: string }> };
@@ -274,7 +302,7 @@ async function main(): Promise<void> {
         issues.push(...comparePages(emdash, approvedPage));
         routeReports.push({ route, statusEmdash: emdash.status, statusApproved: approvedPage.status });
         manifest.push({ route, status: emdash.status });
-        const rel = fileForRoute(route, staticDir);
+        const rel = fileForRoute(route, trailingSlash);
         const abs = path.join(outDir, rel);
         await mkdir(path.dirname(abs), { recursive: true });
         await writeFile(abs, emdash.html);
@@ -343,14 +371,10 @@ async function main(): Promise<void> {
 
       const unknown = await fetchManual(origin + UNKNOWN_ROUTE);
       manifest.push({ route: UNKNOWN_ROUTE, status: unknown.status });
-      if (unknown.contentType.includes("text/html")) {
-        await writeFile(path.join(outDir, "404.html"), unknown.text);
-      } else {
-        // Dev servers answer unmatched routes with plain-text 404; the /404
-        // page route carries the real 404 HTML the gates expect.
-        const notFound = await fetchManual(origin + "/404");
-        await writeFile(path.join(outDir, "404.html"), notFound.text);
-      }
+      // dist-emdash/404.html is exactly what the serve answered for the
+      // unknown-path probe — the site's real 404 page. A runtime that
+      // answers plain text ships those bytes here and fails the gates.
+      await writeFile(path.join(outDir, "404.html"), unknown.text);
 
       manifest.sort((a, b) => (a.route < b.route ? -1 : a.route > b.route ? 1 : 0));
       routeReports.sort((a, b) => (a.route < b.route ? -1 : a.route > b.route ? 1 : 0));
@@ -363,10 +387,11 @@ async function main(): Promise<void> {
       const record = {
         site: origin,
         base: "/",
-        // The crawled tree emits <route>.html files: build.format "file" with
-        // trailingSlash "never", matching the emdash astro config.
-        format: "file",
-        trailing_slash: "never",
+        // The record carries the same policy the layout write read: under
+        // "always" the tree is <route>/index.html (directory), under "never"
+        // <route>.html (file).
+        format: trailingSlash === "always" ? "directory" : "file",
+        trailing_slash: trailingSlash,
         built_root: outDir,
         build_id: buildId,
         built_at: new Date().toISOString(),
