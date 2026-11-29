@@ -120,6 +120,59 @@ test("offer-conversion shape passes: offer loc extra to the crawl, adapted page 
   }
 });
 
+// check.repair F10: a conversion-added offer the editor noindexes is
+// correctly omitted from the sitemap. The crawl never writes offer html into
+// the parity snapshot, so the gate's only runtime indexability evidence is
+// the inventory row's robots answer in the crawl manifest. A phantom member
+// whose manifest row carries robots noindex must not be expected in the
+// sitemap.
+test("a noindex inventory offer omitted from the sitemap passes", () => {
+  const project = scratchCopy();
+  try {
+    const mapPath = join(project, "page-entry-map.json");
+    const pageMap = JSON.parse(readFileSync(mapPath, "utf8")) as Array<Record<string, unknown>>;
+    pageMap.push({ route: "/spring-sale", data_file: null, collection: "offers", entry_id: "01J0000000000000000000099", blocks: [] });
+    writeFileSync(mapPath, JSON.stringify(pageMap, null, 2) + "\n");
+    // No sitemap loc for /spring-sale: the editor noindexed it, so the
+    // production sitemap correctly omits it. The inventory manifest row
+    // carries the robots evidence the runtime answered with.
+    const manifestPath = join(project, "dist-emdash", ".crawl-manifest.json");
+    const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as Array<Record<string, unknown>>;
+    manifest.push({ route: "/spring-sale", status: 200, robots: "noindex" });
+    writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
+    const result = runGate(project);
+    expect(result.stderr).toBe("");
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain("sitemap-shape: ok");
+  } finally {
+    rmSync(project, { recursive: true, force: true });
+  }
+});
+
+test("a noindex inventory offer listed in the sitemap fails SITEMAP_NOINDEX_LISTED", () => {
+  const project = scratchCopy();
+  try {
+    const mapPath = join(project, "page-entry-map.json");
+    const pageMap = JSON.parse(readFileSync(mapPath, "utf8")) as Array<Record<string, unknown>>;
+    pageMap.push({ route: "/spring-sale", data_file: null, collection: "offers", entry_id: "01J0000000000000000000099", blocks: [] });
+    writeFileSync(mapPath, JSON.stringify(pageMap, null, 2) + "\n");
+    const sitemapPath = join(project, "dist-emdash", "sitemap.xml");
+    writeFileSync(
+      sitemapPath,
+      readFileSync(sitemapPath, "utf8").replace("</urlset>", "  <url><loc>https://fixture-static.test/spring-sale</loc></url>\n</urlset>"),
+    );
+    const manifestPath = join(project, "dist-emdash", ".crawl-manifest.json");
+    const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as Array<Record<string, unknown>>;
+    manifest.push({ route: "/spring-sale", status: 200, robots: "noindex" });
+    writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
+    const result = runGate(project);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("SITEMAP_NOINDEX_LISTED:/spring-sale");
+  } finally {
+    rmSync(project, { recursive: true, force: true });
+  }
+});
+
 // social-preview-card criterion 9: the EmDash sitemap-shape branch runs the
 // shared social-image check against dist-emdash HTML pages with URL identity
 // from the approved static origin (dist-static), not the crawl transport

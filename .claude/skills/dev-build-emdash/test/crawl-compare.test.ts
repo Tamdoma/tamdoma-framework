@@ -541,6 +541,90 @@ console.log("serving");
   }
 }, 180000);
 
+// check.repair F10: the inventory fetch for a conversion-added route records
+// the runtime's robots answer in the crawl manifest — the only indexability
+// evidence the sitemap gate can use for a member whose html never enters the
+// parity snapshot. The served side is the static tree plus one extra page
+// answering robots noindex, standing in for the editor-noindexed offer.
+test("a conversion-added route's inventory row carries the runtime robots answer", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  const { cpSync } = await import("node:fs");
+  cpSync(path.join(projectDir, "dist"), path.join(projectDir, "dist-static"), { recursive: true });
+  mkdirSync(path.join(projectDir, "seed"), { recursive: true });
+  writeFileSync(path.join(projectDir, "seed", "seed.json"), JSON.stringify({ collections: [] }) + "\n");
+  mkdirSync(path.join(projectDir, "src", "emdash"), { recursive: true });
+  writeFileSync(
+    path.join(projectDir, "src", "emdash", "static-build.json"),
+    JSON.stringify({ version: 1, trailing_slash: "never", title_form: "suffixed" }) + "\n",
+  );
+  writeFileSync(
+    path.join(projectDir, "src", "emdash", "redirect-sources.json"),
+    JSON.stringify({ version: 1, sources: [] }) + "\n",
+  );
+  // The conversion-added member: a page-entry-map row with no crawled
+  // counterpart in the parity snapshot.
+  writeFileSync(
+    path.join(projectDir, "page-entry-map.json"),
+    JSON.stringify([{ route: "/spring-sale", data_file: null, collection: "offers", entry_id: "01J0000000000000000000099", blocks: [] }]) + "\n",
+  );
+
+  const serverScript = path.join(projectDir, "serve-static.ts");
+  writeFileSync(serverScript, `
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+const root = process.argv[2] as string;
+const port = Number(process.argv[3]);
+const types: Record<string, string> = {
+  ".html": "text/html", ".css": "text/css", ".js": "text/javascript",
+  ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png",
+  ".svg": "image/svg+xml", ".webp": "image/webp", ".xml": "application/xml",
+  ".txt": "text/plain", ".woff2": "font/woff2",
+};
+const OFFER = '<!doctype html><html><head><title>Spring sale</title><meta name="robots" content="noindex, follow"></head><body><h1>Spring sale</h1></body></html>';
+Bun.serve({
+  port,
+  fetch(req) {
+    const url = new URL(req.url);
+    if (url.pathname === "/spring-sale") {
+      return new Response(OFFER, { headers: { "Content-Type": "text/html" } });
+    }
+    const rel = url.pathname === "/" ? "index.html" : url.pathname.slice(1);
+    const file = path.join(root, rel);
+    if (existsSync(file)) {
+      const ext = path.extname(file);
+      return new Response(readFileSync(file), { headers: { "Content-Type": types[ext] ?? "application/octet-stream" } });
+    }
+    return new Response("not found", { status: 404 });
+  },
+});
+console.log("serving");
+`);
+
+  const port = await freePort();
+  const server = Bun.spawn([process.execPath, serverScript, path.join(projectDir, "dist-static"), String(port)], {
+    stdout: "pipe", stderr: "pipe",
+  });
+  try {
+    const origin = "http://127.0.0.1:" + String(port);
+    let up = false;
+    for (let i = 0; i < 40 && !up; i++) {
+      try { const probe = await fetch(origin + "/"); up = probe.status === 200; } catch { /* not yet */ }
+      if (!up) await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+    expect(up).toBe(true);
+    run(CRAWL_COMPARE, ["--project", projectDir, "--base-url", origin]);
+    const manifest = JSON.parse(readFileSync(path.join(projectDir, "dist-emdash", ".crawl-manifest.json"), "utf8")) as Array<{ route: string; status: number; robots?: string }>;
+    const row = manifest.find((entry) => entry.route === "/spring-sale");
+    expect(row).toBeDefined();
+    expect(row?.status).toBe(200);
+    expect(row?.robots).toBe("noindex, follow");
+    // The inventory contract stands: no offer html inside the parity tree.
+    expect(existsSync(path.join(projectDir, "dist-emdash", "spring-sale.html"))).toBe(false);
+  } finally {
+    server.kill();
+  }
+}, 180000);
+
 test("root-routes fixture crawls clean in production under offer conversion", async () => {
   // F6: the root-routes fixture's conversion passes --offer-slug spring-sale;
   // the offer is a conversion addition with no static counterpart, so the
