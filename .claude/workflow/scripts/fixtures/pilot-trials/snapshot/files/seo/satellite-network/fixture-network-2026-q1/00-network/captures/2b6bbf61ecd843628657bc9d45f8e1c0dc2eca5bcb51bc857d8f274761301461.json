@@ -1,10 +1,10 @@
 {
-  "captured_at": "2026-10-23T15:26:54.120Z",
+  "captured_at": "2026-11-29T00:01:30.537Z",
   "chars": 316,
   "final_url": "https://www.accuweather.com/en/winter-weather/how-to-prevent-frozen-pipes-during-a-winter-storm-and-what-to-do-if-they-freeze/1855471",
-  "sha256": "f59489bcbdb194a1b7b02cef5b1cd9529be669ead5d11390753c83240097fff3",
+  "sha256": "de6a1fe1a11fe5f776bbccb2a7ce8cb3138e0b9ae2d9657a2761a5b9a9f21d77",
   "status": 403,
-  "text": "Access Denied Access Denied You don't have permission to access \"http://www.accuweather.com/en/winter-weather/how-to-prevent-frozen-pipes-during-a-winter-storm-and-what-to-do-if-they-freeze/1855471\" on this server. Reference #18.8c17655f.1792769214.bcfd02a https://errors.edgesuite.net/18.8c17655f.1792769214.bcfd02a",
+  "text": "Access Denied Access Denied You don't have permission to access \"http://www.accuweather.com/en/winter-weather/how-to-prevent-frozen-pipes-during-a-winter-storm-and-what-to-do-if-they-freeze/1855471\" on this server. Reference #18.104e1202.1795910490.5967884 https://errors.edgesuite.net/18.104e1202.1795910490.5967884",
   "url": "https://www.accuweather.com/en/winter-weather/how-to-prevent-frozen-pipes-during-a-winter-storm-and-what-to-do-if-they-freeze/1855471",
   "url_sha256": "2b6bbf61ecd843628657bc9d45f8e1c0dc2eca5bcb51bc857d8f274761301461",
   "usable": false

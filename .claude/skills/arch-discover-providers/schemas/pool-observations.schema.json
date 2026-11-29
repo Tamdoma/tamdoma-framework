@@ -279,6 +279,7 @@
       "required": [
         "url",
         "title",
+        "publisher",
         "source_url",
         "observed_at",
         "probe"
@@ -294,7 +295,7 @@
         },
         "publisher": {
           "type": "string",
-          "minLength": 1
+          "pattern": "\\S"
         },
         "source_url": {
           "type": "string",

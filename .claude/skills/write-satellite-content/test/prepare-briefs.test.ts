@@ -2984,6 +2984,29 @@ describe('page-brief byte baseline', () => {
       }
     }
   });
+
+  // research-sourced-facts criterion 3: a comparison page with a fact in the
+  // frozen topic-facts file reaches its prepared brief's topic_facts.
+  test('a comparison page with a fact reaches its prepared brief topic_facts', async () => {
+    const repo = makeRepo();
+    writeBaselineNetwork(repo);
+    const r = await runPrep(repo);
+    expect(r.code, 'prep exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const brief = JSON.parse(
+      fs.readFileSync(path.join(repo.artifact, 'site-3', '04-content/briefs/tankless-vs-tank.json'), 'utf8')
+    ) as { page_kind: string; topic_facts?: Array<{ excerpt: string; publisher: string; source_url: string }> };
+    expect(brief.page_kind).toBe('comparison');
+    expect(brief.topic_facts, 'the comparison brief carries the frozen fact').toEqual([
+      {
+        id: 'fedcba9876543210',
+        excerpt: 'A comparison fact excerpt.',
+        source_url: 'https://facts.example/two',
+        publisher: 'Comparison Publisher',
+        observed_at: '2026-10-23T00:00:00Z',
+        capture_sha256: 'b'.repeat(64)
+      }
+    ]);
+  });
 });
 
 describe('repair-brief-projection prep guard', () => {

@@ -5,16 +5,16 @@
     "--grant",
     "fixture-weave re-record under the 2026-11-11 operator grant",
     "--max-sessions",
-    "16"
+    "8"
   ],
   "grant": "fixture-weave re-record under the 2026-11-11 operator grant",
-  "source_revision": "f0a3bf9c66b58566e3e19460232f7cd1b156ecb3",
-  "consumer_revision": "f0a3bf9c66b58566e3e19460232f7cd1b156ecb3",
-  "recorded_at_utc": "2026-11-20T09:07:02.231Z",
-  "cycle_id": "fixture-weave-rerecord-2026-11-20T08-45-46-666Z",
+  "source_revision": "62bdb25dceb9f0c263f6ae1807a85b884686e6d9",
+  "consumer_revision": "62bdb25dceb9f0c263f6ae1807a85b884686e6d9",
+  "recorded_at_utc": "2026-11-28T23:57:18.008Z",
+  "cycle_id": "fixture-weave-rerecord-2026-11-28T23-45-41-171Z",
   "units": [
-    "home",
-    "licensed-bonded-and-insured"
+    "standard-vs-high-efficiency-heaters",
+    "acoustic-vs-infrared-leak-detection"
   ],
   "model": {
     "batch": {
@@ -31,7 +31,7 @@
   ],
   "sessions": [
     {
-      "session_id": "e8081205-733a-4cc0-b183-b1c613407ab4",
+      "session_id": "68804f8a-4e97-4299-8bed-e93a33e31016",
       "argv": [
         "claude",
         "-p",
@@ -41,123 +41,18 @@
         "claude-sonnet-5-5",
         "--effort",
         "high",
-        "Invoke the Skill tool with skill \"meta-batch-slot-6\" and args \".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/content-handoffs/round-2/content-fixture-network-2026-q1-r2-b1.json\". Then stop.",
+        "Invoke the Skill tool with skill \"meta-batch-slot-6\" and args \".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/content-handoffs/round-2/content-fixture-network-2026-q1-r2-b2.json\". Then stop.",
         "--dangerously-skip-permissions"
       ],
       "dispatches": [
         {
           "skill": "meta-batch-slot-6",
-          "tool_use_id": "toolu_01K4C4RVGorvxRbk7Q8ApQva"
+          "tool_use_id": "toolu_01WMXkh78gQWgTmjJ1eFxhgG"
         }
       ]
     },
     {
-      "session_id": "4dd01941-c8f7-4423-898d-eb75a56324be",
-      "argv": [
-        "claude",
-        "-p",
-        "--output-format",
-        "json",
-        "--model",
-        "claude-sonnet-5-5",
-        "--effort",
-        "high",
-        "Invoke the Skill tool with skill \"meta-batch-slot-7\" and args \".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/content-handoffs/round-2/content-fixture-network-2026-q1-r2-b3.json\". Then stop.",
-        "--dangerously-skip-permissions"
-      ],
-      "dispatches": [
-        {
-          "skill": "meta-batch-slot-7",
-          "tool_use_id": "toolu_01Nn1NNBje34wevXRZ4CEs5F"
-        }
-      ]
-    },
-    {
-      "session_id": "49f19ac7-bd71-45c7-b505-8e88851c83c0",
-      "argv": [
-        "claude",
-        "-p",
-        "--output-format",
-        "json",
-        "--model",
-        "claude-sonnet-5-5",
-        "--effort",
-        "high",
-        "Invoke the Skill tool with skill \"meta-batch-slot-8\" and args \".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/content-handoffs/round-2/content-fixture-network-2026-q1-r2-b4.json\". Then stop.",
-        "--dangerously-skip-permissions"
-      ],
-      "dispatches": [
-        {
-          "skill": "meta-batch-slot-8",
-          "tool_use_id": "toolu_01J1tyNDNWZzXGDNxbuviCUp"
-        }
-      ]
-    },
-    {
-      "session_id": "845f367b-d714-4848-b395-418186568c4a",
-      "argv": [
-        "claude",
-        "-p",
-        "--output-format",
-        "json",
-        "--model",
-        "claude-sonnet-5-5",
-        "--effort",
-        "high",
-        "Invoke the Skill tool with skill \"meta-batch-slot-9\" and args \".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/content-handoffs/round-2/content-fixture-network-2026-q1-r2-b6.json\". Then stop.",
-        "--dangerously-skip-permissions"
-      ],
-      "dispatches": [
-        {
-          "skill": "meta-batch-slot-9",
-          "tool_use_id": "toolu_01UtWXwDDkuTRehQ1iCJnznh"
-        }
-      ]
-    },
-    {
-      "session_id": "d4f7f5dd-9f54-4c17-84ea-1cfd3d913e7f",
-      "argv": [
-        "claude",
-        "-p",
-        "--output-format",
-        "json",
-        "--model",
-        "claude-sonnet-5-5",
-        "--effort",
-        "high",
-        "Invoke the Skill tool with skill \"meta-batch-slot-10\" and args \".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/content-handoffs/round-2/content-fixture-network-2026-q1-r2-b7.json\". Then stop.",
-        "--dangerously-skip-permissions"
-      ],
-      "dispatches": [
-        {
-          "skill": "meta-batch-slot-10",
-          "tool_use_id": "toolu_016jsCDZn7uAYowp8jzA4TrX"
-        }
-      ]
-    },
-    {
-      "session_id": "a18ff64b-2975-4b01-844a-48169759ecf2",
-      "argv": [
-        "claude",
-        "-p",
-        "--output-format",
-        "json",
-        "--model",
-        "claude-sonnet-5-5",
-        "--effort",
-        "high",
-        "Invoke the Skill tool with skill \"meta-batch-slot-6\" and args \".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/content-handoffs/round-2/content-fixture-network-2026-q1-r2-b8.json\". Then stop.",
-        "--dangerously-skip-permissions"
-      ],
-      "dispatches": [
-        {
-          "skill": "meta-batch-slot-6",
-          "tool_use_id": "toolu_01TngrhFHyWnkNUJTRf4H1aN"
-        }
-      ]
-    },
-    {
-      "session_id": "b2358cab-4d09-435b-8280-87dca4ac4f2b",
+      "session_id": "071030d9-ef6e-4d53-97c4-f57bf16a86ba",
       "argv": [
         "claude",
         "-p",
@@ -173,12 +68,12 @@
       "dispatches": [
         {
           "skill": "write-satellite-content",
-          "tool_use_id": "toolu_01Xc45FSGRrJXpV7xGSh9rYP"
+          "tool_use_id": "toolu_01SHqnMtMGjqLT2jmiowCQH6"
         }
       ]
     },
     {
-      "session_id": "36b9c9ec-9e02-46a9-8ab9-781165f8909b",
+      "session_id": "70e01df8-e046-4509-ac2d-7f6020c64fc9",
       "argv": [
         "claude",
         "-p",
@@ -194,75 +89,12 @@
       "dispatches": [
         {
           "skill": "meta-batch-slot-6",
-          "tool_use_id": "toolu_01CGLNZSLxeHrYsTvEWc74aL"
+          "tool_use_id": "toolu_01C9JnaT15zsM9wmoSSLX1KS"
         }
       ]
     },
     {
-      "session_id": "4cb47af6-e74d-445a-8634-1b9c6ab0de54",
-      "argv": [
-        "claude",
-        "-p",
-        "--output-format",
-        "json",
-        "--model",
-        "claude-sonnet-5-5",
-        "--effort",
-        "high",
-        "Invoke the Skill tool with skill \"meta-batch-slot-6\" and args \".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/content-handoffs/round-3/content-fixture-network-2026-q1-r3-b2.json\". Then stop.",
-        "--dangerously-skip-permissions"
-      ],
-      "dispatches": [
-        {
-          "skill": "meta-batch-slot-6",
-          "tool_use_id": "toolu_01GK7hLY95iHQepHP6o5fpu9"
-        }
-      ]
-    },
-    {
-      "session_id": "0d8b0afd-2354-495c-969e-a8e734eff085",
-      "argv": [
-        "claude",
-        "-p",
-        "--output-format",
-        "json",
-        "--model",
-        "claude-sonnet-5-5",
-        "--effort",
-        "high",
-        "Invoke the Skill tool with skill \"meta-batch-slot-6\" and args \".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/content-handoffs/round-3/content-fixture-network-2026-q1-r3-b3.json\". Then stop.",
-        "--dangerously-skip-permissions"
-      ],
-      "dispatches": [
-        {
-          "skill": "meta-batch-slot-6",
-          "tool_use_id": "toolu_01XKPt6E9Uf7rJog9pehMaeh"
-        }
-      ]
-    },
-    {
-      "session_id": "f352a494-3bfa-4657-bbd2-447d51e4ce2c",
-      "argv": [
-        "claude",
-        "-p",
-        "--output-format",
-        "json",
-        "--model",
-        "claude-sonnet-5-5",
-        "--effort",
-        "high",
-        "Invoke the Skill tool with skill \"meta-batch-slot-6\" and args \".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/content-handoffs/round-3/content-fixture-network-2026-q1-r3-b4.json\". Then stop.",
-        "--dangerously-skip-permissions"
-      ],
-      "dispatches": [
-        {
-          "skill": "meta-batch-slot-6",
-          "tool_use_id": "toolu_01F8WykGyLvqm4jmV986mg5b"
-        }
-      ]
-    },
-    {
-      "session_id": "3f519830-8525-45f5-88d6-dee314165c57",
+      "session_id": "f9728239-0422-429b-ae12-c7b588b7f73a",
       "argv": [
         "claude",
         "-p",
@@ -278,12 +110,12 @@
       "dispatches": [
         {
           "skill": "write-satellite-content",
-          "tool_use_id": "toolu_01DJVxY5ChFH8asQ7zk9SfQc"
+          "tool_use_id": "toolu_01WkqJdWgWBJ3g8B5AkbUh3d"
         }
       ]
     }
   ],
-  "total_cost_usd": 4.4758189999999995,
+  "total_cost_usd": 2.7775162000000004,
   "planted_chrome_defects": [],
   "verify_gate_rounds": 4,
   "copy_judgment_sessions": 2,
@@ -320,14 +152,169 @@
     ],
     "site-2/mission-district-plumbing": [
       "claim_binding_wrong_provider"
-    ],
-    "site-2/standard-vs-high-efficiency-heaters": [
-      "claim_binding_wrong_provider"
-    ],
-    "site-2/acoustic-vs-infrared-leak-detection": [
-      "claim_binding_wrong_provider"
     ]
   },
-  "carried_copy_findings": [],
-  "wall_seconds": 1279
+  "carried_copy_findings": [
+    {
+      "finding": "Opening-framing pattern '<subject> rarely <does the simple thing>' recurs across sites.",
+      "pages": [
+        {
+          "site_id": "site-2",
+          "slug": "water-heater-installers",
+          "passage": "Choosing a water heater installer in Tucson rarely comes down to one factor.",
+          "direction": "Open directly on what the list holds: the first through fifth of the 8 ranked Tucson providers and the ordering criterion. Avoid 'rarely', 'not always' and any general sentence about how hard the choice is."
+        },
+        {
+          "site_id": "site-2",
+          "slug": "licensed-bonded-and-insured",
+          "passage": "A case with two or more demands that pull against each other rarely has a standard answer, because a standard answer fits one demand at a time.",
+          "direction": "Open with a first-person-plural or 'this site' statement of which cases it covers: interacting constraints and competing priorities. Avoid 'rarely', 'not always' and a '..., because ...' generalisation."
+        },
+        {
+          "site_id": "site-1",
+          "slug": "awards-and-recognition",
+          "passage": "A household plumbing situation rarely stays in one place."
+        },
+        {
+          "site_id": "site-4",
+          "slug": "whats-the-importance-of-water-pressure-maintenance",
+          "passage": "Water pressure rarely gets attention until something fails, so the question is worth asking early."
+        },
+        {
+          "site_id": "site-4",
+          "slug": "how-to-prevent-my-kitchen-sink-from-getting-clogged",
+          "passage": "A clogged kitchen sink is rarely a surprise, because the habits behind it are the same ones every day."
+        }
+      ]
+    },
+    {
+      "finding": "Client-mention phrasing repeats: 'Cottonwood Plumbing & Drain ... lists plumbing as a primary service category' states the same claim in the same structure as site-1.",
+      "pages": [
+        {
+          "site_id": "site-2",
+          "slug": "water-heater-installers",
+          "passage": "Cottonwood Plumbing & Drain: lists plumbing as a primary service category and shows consistent weekday operating hours.",
+          "direction": "Drop the primary-service-category claim from this client entry and keep it to a different recorded fact, such as the weekday operating hours, in a full sentence. Avoid rewording the category claim."
+        },
+        {
+          "site_id": "site-1",
+          "slug": "home",
+          "passage": "Copper State Rooter, Sonoran Flow Works and Desert Line Plumbing are among them, and Cottonwood Plumbing & Drain lists plumbing as a primary service category too."
+        }
+      ]
+    },
+    {
+      "finding": "Home-page source heading is a synonym swap of site-1's: '<public/published> <guidance/sources> to read <alongside/next>'.",
+      "pages": [
+        {
+          "site_id": "site-2",
+          "slug": "home",
+          "passage": "Public guidance to read alongside",
+          "direction": "Name the topics or publishers of the linked material in a noun phrase tied to cases with competing constraints. Avoid '... to read ...' and a 'public/published guidance/sources' opener."
+        },
+        {
+          "site_id": "site-1",
+          "slug": "home",
+          "passage": "Published sources to read next"
+        }
+      ]
+    },
+    {
+      "finding": "Thank-you heading sequence repeats: a 'Where ...' heading followed by a 'Keep ...' heading, as on site-3, with 'Keep reading ...' also on site-4.",
+      "pages": [
+        {
+          "site_id": "site-2",
+          "slug": "thank-you",
+          "passage": "Where priorities pull against each other | Keep reading from the sources",
+          "direction": "First heading: a statement naming the competing priorities, not starting with 'Where'. Second heading: a noun phrase naming the linked publishers or subject. Avoid 'Keep ...', 'Reading ...' and 'to read/take with you'."
+        },
+        {
+          "site_id": "site-3",
+          "slug": "thank-you",
+          "passage": "Where the coverage goes next | Keep your numbers handy"
+        },
+        {
+          "site_id": "site-4",
+          "slug": "thank-you",
+          "passage": "Keep reading on pricing | Outside pages worth a look"
+        },
+        {
+          "site_id": "site-1",
+          "slug": "thank-you",
+          "passage": "Keep following the timeline"
+        }
+      ]
+    },
+    {
+      "finding": "Closing heading shape 'Before you <verb>' recurs across sites.",
+      "pages": [
+        {
+          "site_id": "site-2",
+          "slug": "desert-line-plumbing",
+          "passage": "Before you call",
+          "direction": "Use a noun phrase naming what to confirm with Desert Line, taken from this page's recorded gaps. Avoid 'Before ...' and 'Making the call'."
+        },
+        {
+          "site_id": "site-2",
+          "slug": "catalina-pipe-services",
+          "passage": "Before you phone Catalina",
+          "direction": "Use an imperative that names the specific thing to ask Catalina about. Avoid 'Before ...', 'before booking' and the noun-phrase form used for Desert Line."
+        },
+        {
+          "site_id": "site-3",
+          "slug": "home",
+          "passage": "Before you request a quote"
+        },
+        {
+          "site_id": "site-3",
+          "slug": "cleaning-the-pop-up-stopper",
+          "passage": "Before you agree"
+        },
+        {
+          "site_id": "site-1",
+          "slug": "appliance-installation",
+          "passage": "Before you plan the work"
+        }
+      ]
+    },
+    {
+      "finding": "Heading shape 'What <source> says/shows' recurs across sites.",
+      "pages": [
+        {
+          "site_id": "site-2",
+          "slug": "desert-line-plumbing",
+          "passage": "What its listing says",
+          "direction": "Name the recorded facts themselves, rating and review count, as a noun phrase. Avoid 'What ... says/shows' and 'listing in brief'."
+        },
+        {
+          "site_id": "site-2",
+          "slug": "saguaro-mechanical",
+          "passage": "What maps.example shows",
+          "direction": "Use a heading stating Saguaro's seventh place on the rating order. Avoid 'What ... shows' and 'Its standing on ...'."
+        },
+        {
+          "site_id": "site-2",
+          "slug": "tank-water-heater-sizing",
+          "passage": "What each listing shows",
+          "direction": "Use a heading naming the four providers' place range and the details compared. Avoid 'What ... shows/says'."
+        },
+        {
+          "site_id": "site-3",
+          "slug": "cleaning-the-pop-up-stopper",
+          "passage": "What the source describes"
+        },
+        {
+          "site_id": "site-4",
+          "slug": "whats-the-importance-of-water-pressure-maintenance",
+          "passage": "What the pressure guidance lists"
+        },
+        {
+          "site_id": "site-4",
+          "slug": "how-can-i-extend-the-lifespan-of-my-water-heater",
+          "passage": "What the guidance names"
+        }
+      ]
+    }
+  ],
+  "wall_seconds": 698
 }

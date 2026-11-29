@@ -1,11 +1,677 @@
 {
   "binding": {
-    "captures_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+    "captures_sha256": "6281359bfaec880d6f2604783050067a1af3a522951cbed7c64d1e278ab2b684",
     "citations_sha256": "aa1c98d4ca4b14a22cc93ab6f2e177ab3b7ffb643ddd15575f959a1f95ffe4f7",
     "config_sha256": "0a931119d55f0b37117bed8c24909f114f69804b922a1aee40b2a4b3661b7e43",
-    "pages_sha256": "28fc62b12e8be7f5ebe37c96516ca656497e29e5a53f0d42ccccfbf8fd8335dc"
+    "pages_sha256": "074b5fc2072b96188fead1f22d014643437750b15225f0f131b9137c466eec78"
   },
-  "captures": [],
+  "captures": [
+    {
+      "chars": 6706,
+      "error_page_tokens": [
+        "404"
+      ],
+      "file": "021421db630577edef23c26f78284e13c4d6f7d6960076f8d7bc95051b0c1cff.json",
+      "url": "https://www.abcwua.org/sewer-system-avoid-sewer-backups/",
+      "usable": true
+    },
+    {
+      "chars": 10980,
+      "error_page_tokens": [],
+      "file": "04ae688cfeb58b98fae4921600f852236d139093b9618cd3654a9b48499aaf0e.json",
+      "url": "https://www.thisoldhouse.com/bathrooms/21017864/how-to-fix-a-leaky-or-runny-toilet",
+      "usable": true
+    },
+    {
+      "chars": 4407,
+      "error_page_tokens": [],
+      "file": "07237bb11aedf8d92d1920d39f2f955e87274985c2585582bfc041b2dbd966f0.json",
+      "url": "https://irinfo.org/tip-of-week-alphabeta/combining-ir-imaging-and-ultrasound-to-find-pipe-leak",
+      "usable": true
+    },
+    {
+      "chars": 7674,
+      "error_page_tokens": [
+        "404"
+      ],
+      "file": "0735f47469226178c3e90b4202bc3ec049dbdca06bbcea97043bee6507737ce2.json",
+      "url": "https://www.abcwua.org/conservation-rebates-overview/",
+      "usable": true
+    },
+    {
+      "chars": 17708,
+      "error_page_tokens": [],
+      "file": "14b2e57529e9fc91798a150f621abcf7ff8f982b61d53bf96bf08b29bee08d09.json",
+      "url": "https://en.wikipedia.org/wiki/Roto-Rooter",
+      "usable": true
+    },
+    {
+      "chars": 1045,
+      "error_page_tokens": [],
+      "file": "169af67ecdb95642f08ffc992cf34eb7ba8baf8203cc5ce455d7f9bfc6ec9124.json",
+      "url": "https://www.env.nm.gov/septic/information-for-homeowners/",
+      "usable": false
+    },
+    {
+      "chars": 10149,
+      "error_page_tokens": [],
+      "file": "16d77899a552e426f5251941d66bf02d688c03b96b67af78c24f9e5a44620782.json",
+      "url": "https://www.cdc.gov/drinking-water/safety/guidelines-for-testing-well-water.html",
+      "usable": true
+    },
+    {
+      "chars": 32493,
+      "error_page_tokens": [
+        "403"
+      ],
+      "file": "1a003af33e88d30ed8aca0e333ace0db487f1abb7ecc6bddbdae5c5d55862205.json",
+      "url": "https://en.wikipedia.org/wiki/Torrance_County,_New_Mexico",
+      "usable": true
+    },
+    {
+      "chars": 6259,
+      "error_page_tokens": [],
+      "file": "20c8439b05acab11b51707493f1963e01926bc69505200df0040a49285917d75.json",
+      "url": "https://en.wikipedia.org/wiki/International_Plumbing_Code",
+      "usable": true
+    },
+    {
+      "chars": 4948,
+      "error_page_tokens": [
+        "not found",
+        "page not found"
+      ],
+      "file": "28de335f8d7f99f3bf474c654dc2bd56ea22e53a318e1b68f7e4edc92d6eeaab.json",
+      "url": "https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962",
+      "usable": false
+    },
+    {
+      "chars": 4255,
+      "error_page_tokens": [],
+      "file": "295c372fe3b23d0f76390635b7eac50c72a614a89115f71e98c5e7560b17c877.json",
+      "url": "https://www.phccweb.org/about/",
+      "usable": true
+    },
+    {
+      "chars": 4398,
+      "error_page_tokens": [],
+      "file": "2a02b68b1785de3cc7ec9ccac0c7e96ffc607063eb6c3417d57ec4d78ce04ea7.json",
+      "url": "https://www.epa.gov/newsreleases/watersense-program-encourages-homeowners-join-fix-leak-week-and-save-water",
+      "usable": true
+    },
+    {
+      "chars": 316,
+      "error_page_tokens": [
+        "access denied"
+      ],
+      "file": "2b6bbf61ecd843628657bc9d45f8e1c0dc2eca5bcb51bc857d8f274761301461.json",
+      "url": "https://www.accuweather.com/en/winter-weather/how-to-prevent-frozen-pipes-during-a-winter-storm-and-what-to-do-if-they-freeze/1855471",
+      "usable": false
+    },
+    {
+      "chars": 17423,
+      "error_page_tokens": [],
+      "file": "2ccf4e1e045055dd4ec84f8c8350e944591e8f3cc3bd3ab9f35b8cf8883a9622.json",
+      "url": "https://www.epa.gov/indoor-air-quality-iaq/legionella-indoor-environment",
+      "usable": true
+    },
+    {
+      "chars": 7350,
+      "error_page_tokens": [],
+      "file": "2f54e92f9f1fddcb015bd02d6728b12de3c510f9cc8089100685a33cb0938bf6.json",
+      "url": "https://www.familyhandyman.com/article/how-to-unclog-drains-without-chemicals/",
+      "usable": true
+    },
+    {
+      "chars": 13245,
+      "error_page_tokens": [],
+      "file": "34680e1d543c5b04f9f416d4f4834da73b2dd1e73f1f34802ecdd3ef71cb71ca.json",
+      "url": "https://www.rheem.com/water-heating/articles/the-ultimate-guide-to-water-heater-noises-whats-normal-and-what-isnt/",
+      "usable": true
+    },
+    {
+      "chars": 6631,
+      "error_page_tokens": [],
+      "file": "34eb9677a859bf731af7bf2240f8f699802cbd79c821fdbe06798aca498bb050.json",
+      "url": "https://www.rotorooter.com/blog/four-precautions-for-thawing-frozen-pipes/",
+      "usable": true
+    },
+    {
+      "chars": 12981,
+      "error_page_tokens": [],
+      "file": "35dd9ba859678edb1a198be63eff7aae435e76edd15c79e073a6ede168703b14.json",
+      "url": "https://www.thisoldhouse.com/plumbing/how-to-diagnose-a-gurgling-sink",
+      "usable": true
+    },
+    {
+      "chars": 6242,
+      "error_page_tokens": [],
+      "file": "36a0a04ff380d0c5fc3c098d0c6588fde22751eeaa87100c08c19fd8ebf21aae.json",
+      "url": "https://en.wikipedia.org/wiki/American_Society_of_Plumbing_Engineers",
+      "usable": true
+    },
+    {
+      "chars": 12253,
+      "error_page_tokens": [],
+      "file": "385043e44e2e0f7ddf3cc06cb1ea8316ce3cc6858a8c02929e5c75edb6f0c9f6.json",
+      "url": "https://www.energy.gov/articles/doe-finalizes-efficiency-standards-water-heaters-save-americans-over-7-billion-household",
+      "usable": true
+    },
+    {
+      "chars": 25051,
+      "error_page_tokens": [],
+      "file": "3c1c16aa688639b44cf2d61c2edfdc4da212ec9aaa0e2da8aa587813349a9043.json",
+      "url": "https://www.energy.gov/cmei/femp/purchasing-energy-efficient-residential-water-heaters",
+      "usable": true
+    },
+    {
+      "chars": 6593,
+      "error_page_tokens": [],
+      "file": "431e847efe4cc528b812bd4df87fade9032f401ba71febc3b5211e1c494460aa.json",
+      "url": "https://azagc.org/industry-resources/contractor-licensing-arizona",
+      "usable": true
+    },
+    {
+      "chars": 299,
+      "error_page_tokens": [
+        "access denied"
+      ],
+      "file": "467078c3adc9a8317e14c5416c49e5224a78551739bbd2735219fa4af850946a.json",
+      "url": "https://www.redcross.org/get-help/how-to-prepare-for-emergencies/types-of-emergencies/winter-storm/frozen-pipes.html",
+      "usable": false
+    },
+    {
+      "chars": 4948,
+      "error_page_tokens": [
+        "not found",
+        "page not found"
+      ],
+      "file": "49474aa452f07593453375fb806437bfd719218534393b21fee52c7eb76140df.json",
+      "url": "https://www.energy.gov/energysaver/articles/which-water-heater-right-you",
+      "usable": false
+    },
+    {
+      "chars": 71,
+      "error_page_tokens": [
+        "not found",
+        "404"
+      ],
+      "file": "4ff62e388b995633404ee0b8321f7f3a6e7ec1e13d57a9ba56d55640dd20540b.json",
+      "url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
+      "usable": false
+    },
+    {
+      "chars": 227,
+      "error_page_tokens": [],
+      "file": "512a73eb71db7a5291d5d81e1baf37088bd75a3cd9d2570d06b5d13a8491b263.json",
+      "url": "https://www.krqe.com/news/albuquerque-metro/water-authority-offers-tips-to-avoid-frozen-pipes/",
+      "usable": false
+    },
+    {
+      "chars": 8915,
+      "error_page_tokens": [],
+      "file": "540004a63483c897ec5246de103b3863092f7ca26ed05ce9ea580963622708ee.json",
+      "url": "https://www.epa.gov/watersense/how-we-use-water",
+      "usable": true
+    },
+    {
+      "chars": 8808,
+      "error_page_tokens": [],
+      "file": "57cb62b11580949cb52df3776c643cb110951781b2893c1f2aacd8e426bd3961.json",
+      "url": "https://pubs.nmsu.edu/_g/G533/index.html",
+      "usable": true
+    },
+    {
+      "chars": 9381,
+      "error_page_tokens": [],
+      "file": "59200d57f7426b950a6d5e01f21758fb18b8e1c128f0253e7e5e86c2c195595f.json",
+      "url": "https://www.familyhandyman.com/list/how-to-unclog-anything/",
+      "usable": true
+    },
+    {
+      "chars": 3157,
+      "error_page_tokens": [
+        "not found"
+      ],
+      "file": "5c4980bf6682b03bcc94b79b653b0893a491e35fbd354517bca4f227255bd101.json",
+      "url": "https://www.phccma.org/consumers",
+      "usable": true
+    },
+    {
+      "chars": 1978,
+      "error_page_tokens": [],
+      "file": "5d85835d32b6bdf98818c73775fae0cdefef0450c084539b3d33abcf4788edf2.json",
+      "url": "https://products.geappliances.com/appliance/gea-support-search-content?contentId=39732",
+      "usable": true
+    },
+    {
+      "chars": 8015,
+      "error_page_tokens": [],
+      "file": "6e27d6c254bb204e4775178bed7850a7e8473b0a8b432724cf89816076705ca7.json",
+      "url": "https://www.rotorooter.com/blog/plumbing/roto-rooter-jingle-turns-67/",
+      "usable": true
+    },
+    {
+      "chars": 550,
+      "error_page_tokens": [
+        "access denied"
+      ],
+      "file": "7032e7472eb5d61b3f578747ed90935e7d87eb6769f06a0a77eb881885e86ceb.json",
+      "url": "https://www.bls.gov/ooh/construction-and-extraction/plumbers-pipefitters-and-steamfitters.htm",
+      "usable": false
+    },
+    {
+      "chars": 6803,
+      "error_page_tokens": [],
+      "file": "71bf06409d667873b31c8f5eeccc5051376fbccc9fad064e32af086589fcde67.json",
+      "url": "https://www.energystar.gov/products/water_heaters/residential_water_heaters_key_product_criteria",
+      "usable": true
+    },
+    {
+      "chars": 1045,
+      "error_page_tokens": [],
+      "file": "7700f4a2efbadb188ca9498a5e01bb506c924c690f14c954b5cdf32eb3ee668b.json",
+      "url": "https://www.env.nm.gov/septic/apply-for-a-permit/",
+      "usable": false
+    },
+    {
+      "chars": 227,
+      "error_page_tokens": [],
+      "file": "7809f597838e0e8deb8bfca100c514fc92651880fe1f8208d746c052afd7f7eb.json",
+      "url": "https://www.krqe.com/news/albuquerque-metro/albuquerque-water-authority-reminds-customers-how-to-prevent-frozen-pipes/",
+      "usable": false
+    },
+    {
+      "chars": 1846,
+      "error_page_tokens": [],
+      "file": "7812ceb8ab0482a71cb09148576e4479d2fd8a72b3c9163a0535e8863bd24aee.json",
+      "url": "https://www.pima.gov/1076/Sewer-Connection-Permits",
+      "usable": true
+    },
+    {
+      "chars": 1346,
+      "error_page_tokens": [],
+      "file": "79ea46b40e1ea41924c2af4b722ebd24509079e7cda59ae6005fe6421aebb96a.json",
+      "url": "https://products.geappliances.com/appliance/gea-support-search-content?contentId=39706",
+      "usable": true
+    },
+    {
+      "chars": 10115,
+      "error_page_tokens": [],
+      "file": "7a5471b4455283a65fda1ed4dbfe18bdea7671472f5544de67ccf89f26485bde.json",
+      "url": "https://moraextension.nmsu.edu/water.html",
+      "usable": true
+    },
+    {
+      "chars": 0,
+      "error_page_tokens": [],
+      "file": "7a56d6d396e903242e7db5f5479c6a525ddf836fd00680f10cd7fd94bbeb3e7a.json",
+      "url": "https://www.energystar.gov/products/ask-the-experts/heat-pump-water-heater-right-your-home",
+      "usable": false
+    },
+    {
+      "chars": 10792,
+      "error_page_tokens": [],
+      "file": "7ab19dde5b47da3b0767c631246a9e8e311b89948d0dcf10ab6723e8bbb0910c.json",
+      "url": "https://www.familyhandyman.com/project/unclog-a-kitchen-sink/",
+      "usable": true
+    },
+    {
+      "chars": 16434,
+      "error_page_tokens": [],
+      "file": "7e62881292ddf28ec4ab8a1a0d69850a64da88853c70ab9b2ba327f17aece61b.json",
+      "url": "https://www.thisoldhouse.com/plumbing/how-to-unfreeze-pipes",
+      "usable": true
+    },
+    {
+      "chars": 28372,
+      "error_page_tokens": [],
+      "file": "800a16f05cd4895bbc79fbe186f6021923c6f15066387df2242815eb9907cb8b.json",
+      "url": "https://en.wikipedia.org/wiki/Corrales,_New_Mexico",
+      "usable": true
+    },
+    {
+      "chars": 261,
+      "error_page_tokens": [
+        "access denied"
+      ],
+      "file": "82c79999cd1a8877a5da27910295d65d746edc6a5975849ceb2c6f1f01c07900.json",
+      "url": "https://www.tucsonaz.gov/Departments/Water/Water-Quality/Aesthetics/Hard-Water",
+      "usable": false
+    },
+    {
+      "chars": 14147,
+      "error_page_tokens": [],
+      "file": "833a2f2fd2e0e9196818248b977f5b031bffdc4aaff8d51f134c2e9a9234ad4e.json",
+      "url": "https://www.epa.gov/watersense/fix-leak-week",
+      "usable": true
+    },
+    {
+      "chars": 24774,
+      "error_page_tokens": [],
+      "file": "89d6967eafaeafaec37fa2e1e869ff91783ed2341879b0a6f82567e918fccca7.json",
+      "url": "https://www.consumerreports.org/appliances/water-heaters/buying-guide/",
+      "usable": true
+    },
+    {
+      "chars": 10346,
+      "error_page_tokens": [],
+      "file": "89f11775267527ad065b3ba36e0aabeffcee1fdb9f6c8f062ccfd35212d53624.json",
+      "url": "https://www.consumerreports.org/appliances/water-heaters/",
+      "usable": true
+    },
+    {
+      "chars": 761,
+      "error_page_tokens": [],
+      "file": "8b28cdf2416bc4602aa2f5311623aeef16d485c186a663fa6b7a578459085f33.json",
+      "url": "https://www.nsf.org/knowledge-library/understanding-north-american-plumbing-codes",
+      "usable": false
+    },
+    {
+      "chars": 10050,
+      "error_page_tokens": [],
+      "file": "8be5509bd2a38387bd1eb30428cd55cfdc6106c8296bd14b3e09209b77fb923f.json",
+      "url": "https://www.consumerreports.org/appliances/water-heaters/c201059/",
+      "usable": true
+    },
+    {
+      "chars": 7545,
+      "error_page_tokens": [
+        "404"
+      ],
+      "file": "8c1319964c6325a11106ff90d8dbadfc66ea6b262f2b44406b9d7ebf503333e9.json",
+      "url": "https://www.abcwua.org/conservation-rebates-report-water-waste/",
+      "usable": true
+    },
+    {
+      "chars": 10454,
+      "error_page_tokens": [],
+      "file": "8cccbeef3957abaaa07922d21c8aed3b2cf19b96e16d0b220909d25c8649a360.json",
+      "url": "https://www.epa.gov/watersense/showerheads",
+      "usable": true
+    },
+    {
+      "chars": 14464,
+      "error_page_tokens": [],
+      "file": "8e541c87a79885a284e64879ab2387333d9f246bd1ac745a8f831fe8833852c7.json",
+      "url": "https://epa.gov/watersense/products/bathroom_sink_faucets.html",
+      "usable": true
+    },
+    {
+      "chars": 7323,
+      "error_page_tokens": [],
+      "file": "8f0dafba175af53c9787dda4c0cec373466a5880c065dd8acfaa57e36c6fb5d2.json",
+      "url": "https://www.energystar.gov/products/heat_pump_water_heaters",
+      "usable": true
+    },
+    {
+      "chars": 58,
+      "error_page_tokens": [],
+      "file": "9681ed60173d1d2642d030d48d755b2bb845965c5e92f641643ab964b804a752.json",
+      "url": "https://roc.az.gov/license-classifications",
+      "usable": false
+    },
+    {
+      "chars": 12654,
+      "error_page_tokens": [
+        "not found"
+      ],
+      "file": "a24c5307722a16e372e3511fb0e59cbc60e2c670c931bfe1850e51add95e8a8d.json",
+      "url": "https://iapmo.org/codes-standards-development/code-development/uniform-plumbing-code",
+      "usable": true
+    },
+    {
+      "chars": 7248,
+      "error_page_tokens": [],
+      "file": "a4bcda21e5c6c1d797945d73bcf7acf9926e8194e591073d9b581cf42571be00.json",
+      "url": "https://www.consumerreports.org/youtest/what-type-of-water-heater-is-right-for-you",
+      "usable": true
+    },
+    {
+      "chars": 10316,
+      "error_page_tokens": [],
+      "file": "a9b00a84471e3ee3f9badc8ce0ed9ef7c00e48b0489f221113f5ef6a1ade4618.json",
+      "url": "https://www.rotorooter.com/blog/How-to-Turn-Off-the-Main-Water-Shut-Off-Valve",
+      "usable": true
+    },
+    {
+      "chars": 7644,
+      "error_page_tokens": [],
+      "file": "ab708fc8f3d5f8430e3f231b0ed0b30665e5bd2d0dedaca7b5463aa45ad4b8da.json",
+      "url": "https://www.epa.gov/watersense/statistics-and-facts",
+      "usable": true
+    },
+    {
+      "chars": 18211,
+      "error_page_tokens": [],
+      "file": "ac0eaab83a9f8dfd685cf164970f39d2fa9ce0c73f2f171290ea762fcfd531dd.json",
+      "url": "https://www.consumerreports.org/appliances/water-heaters/best-heat-pump-water-heaters-of-the-year-a1171798033/",
+      "usable": true
+    },
+    {
+      "chars": 767,
+      "error_page_tokens": [],
+      "file": "b13b5d140688a30624e34c7499ffc9478b12dc3dcb1db81154fd61495f7889d2.json",
+      "url": "https://www.wsscwater.com/customer-service/report-problem/find-and-operate-your-main-water-valve",
+      "usable": false
+    },
+    {
+      "chars": 14452,
+      "error_page_tokens": [
+        "404"
+      ],
+      "file": "b25ecf73de23dbb4ee290eebf600bc84e8279904f4df99733413a21e000e880c.json",
+      "url": "https://www.abcwua.org/your-drinking-water-faqs/",
+      "usable": true
+    },
+    {
+      "chars": 32615,
+      "error_page_tokens": [],
+      "file": "b2dab798249902e00fc6519675aa8f16e334a9e9b3331c3f3e2e22a6bd597805.json",
+      "url": "https://en.wikipedia.org/wiki/Leak_detection",
+      "usable": true
+    },
+    {
+      "chars": 9710,
+      "error_page_tokens": [
+        "403"
+      ],
+      "file": "b716b73e140cac0434a5a2a72c871613636f69457b37af60c353f7b13ffd1967.json",
+      "url": "https://www.ose.nm.gov/WUC/wuc_homeOwners.php",
+      "usable": true
+    },
+    {
+      "chars": 10604,
+      "error_page_tokens": [],
+      "file": "be6e0279b00f162b1d88005d2a661b5dfcd4670b766e12c0caf9920b4d62592e.json",
+      "url": "https://www.epa.gov/watersense/residential-toilets",
+      "usable": true
+    },
+    {
+      "chars": 8543,
+      "error_page_tokens": [],
+      "file": "c111c0e4edf3e6fcf9738243a6e4751a73adedfa28dc1c2513a80902847ebb78.json",
+      "url": "https://www.consumerreports.org/appliances/water-heaters/electric-water-heater/recommended/c200221/",
+      "usable": true
+    },
+    {
+      "chars": 6497,
+      "error_page_tokens": [],
+      "file": "c56be415120e67fe96e105ae7c0e5b78c07229b166fde01da8c4b7ba1c7a475f.json",
+      "url": "https://www.energystar.gov/products/whole_home_tankless_gas_water_heaters",
+      "usable": true
+    },
+    {
+      "chars": 10860,
+      "error_page_tokens": [],
+      "file": "c93ef63a2a77a50d420e49982e05bf0fac1a9a3c111b8e7108e540100c211f4f.json",
+      "url": "https://www.consumerreports.org/cro/news/2015/03/read-this-before-replacing-your-water-heater/index.htm",
+      "usable": true
+    },
+    {
+      "chars": 13237,
+      "error_page_tokens": [],
+      "file": "ca6febb11326cea8c8b179a528a7fa8b33aafcee666388b9c2eae20018fa7da9.json",
+      "url": "https://www.familyhandyman.com/project/how-to-unclog-a-drain-with-drain-auger/",
+      "usable": true
+    },
+    {
+      "chars": 16984,
+      "error_page_tokens": [],
+      "file": "cd6f54e73d268fd0e5f399306bf25bc0cdad86aed69c8ffbebd8f97ae3717c63.json",
+      "url": "https://www.flir.com/discover/professional-tools/how-to-detect-a-water-leak-with-thermal-imaging",
+      "usable": true
+    },
+    {
+      "chars": 13904,
+      "error_page_tokens": [],
+      "file": "cde5c86b06be3b8f63142e0aeb2dae21d25d309a2632567415cb844b9fd2651f.json",
+      "url": "https://www.thisoldhouse.com/plumbing/how-to-fix-a-running-toilet",
+      "usable": true
+    },
+    {
+      "chars": 15810,
+      "error_page_tokens": [],
+      "file": "d287afdee5ff332665f3d24595cd271e853d98ca107180f61661f1c108b97f0f.json",
+      "url": "https://pubs.nmsu.edu/_m/M118/index.html",
+      "usable": true
+    },
+    {
+      "chars": 3611,
+      "error_page_tokens": [],
+      "file": "d3e9152964e2de8c6f261f080030d89b2a7ea4a17527e1637b32e33932d28327.json",
+      "url": "https://www.onetonline.org/help/bright/47-2152.00",
+      "usable": true
+    },
+    {
+      "chars": 7582,
+      "error_page_tokens": [],
+      "file": "d840db7681398fe5360ae393e20523c033345370a41105ba2e1a182bcb8a9cdb.json",
+      "url": "https://www.thisoldhouse.com/bathrooms/how-to-troubleshoot-a-running-toilet",
+      "usable": true
+    },
+    {
+      "chars": 10529,
+      "error_page_tokens": [],
+      "file": "d858655e3a2011627fd2843f91d729e55a0e4ff5daabae3ec04f4ff71fcdd630.json",
+      "url": "https://www.energy.gov/articles/doe-proposes-new-energy-efficiency-standards-water-heaters-save-americans-more-11-billion",
+      "usable": true
+    },
+    {
+      "chars": 34041,
+      "error_page_tokens": [],
+      "file": "d9acf0430849ffccf8e217f2ee45f116af22c3bfe4b8f339133158c8dc146c82.json",
+      "url": "https://en.wikipedia.org/wiki/Tankless_water_heating",
+      "usable": true
+    },
+    {
+      "chars": 4215,
+      "error_page_tokens": [],
+      "file": "dba6c8d09d9a2038d84a4289a36016d8e2ba4195a808b219134d9a895f906a7d.json",
+      "url": "https://aspe.org/",
+      "usable": true
+    },
+    {
+      "chars": 27053,
+      "error_page_tokens": [],
+      "file": "dc3240ce4dcdf2ce0dd082d7ec82d93d47ed32105d1be10ff5467f777963b57b.json",
+      "url": "https://inspectapedia.com/plumbing/Electric_Water_Heater_High_Temp_Cutoff.php",
+      "usable": true
+    },
+    {
+      "chars": 6646,
+      "error_page_tokens": [
+        "404"
+      ],
+      "file": "ddd97ce3762462a2b4906b7700e89fd76629854412bf61cc5c2bd58bcde2f7d5.json",
+      "url": "https://www.abcwua.org/sewer-system-fats-oils-and-grease-fog/",
+      "usable": true
+    },
+    {
+      "chars": 12550,
+      "error_page_tokens": [],
+      "file": "e87da68bf35a04549bfbfa4ef214c9dad9d53c7c3ad06778ac8bfc4a235e4934.json",
+      "url": "https://www.finehomebuilding.com/2018/11/09/purging-air-in-hydronic-heating-lines",
+      "usable": true
+    },
+    {
+      "chars": 9059,
+      "error_page_tokens": [],
+      "file": "ec4bb402984d0c0d6a02011f2497e2255b28abdbf3d57c320774ac27f24cce61.json",
+      "url": "https://www.cdc.gov/environmental-health-practice/php/gateway/private-well-water-testing-program.html",
+      "usable": true
+    },
+    {
+      "chars": 42412,
+      "error_page_tokens": [],
+      "file": "efec3f6afd50a9c28cccf99a1be8db675d2e24eea01c8b4e9d5c7188a0c3be2d.json",
+      "url": "https://en.wikipedia.org/wiki/Plumbing",
+      "usable": true
+    },
+    {
+      "chars": 7268,
+      "error_page_tokens": [
+        "404"
+      ],
+      "file": "f046477db87d83c1b5036cb784e3dc464dd0aca1c19ac3cada5d0da6f671d754.json",
+      "url": "https://www.abcwua.org/notice-freeze-warning/",
+      "usable": true
+    },
+    {
+      "chars": 5129,
+      "error_page_tokens": [],
+      "file": "f26a1a286dfecebada7375aec08542fbfa4303cfe28b178d3ce74140e8cdf27c.json",
+      "url": "https://www.epa.gov/newsreleases/watersense-challenges-homeowners-take-10-minutes-find-and-fix-leak-week",
+      "usable": true
+    },
+    {
+      "chars": 5047,
+      "error_page_tokens": [],
+      "file": "f341381e79bc37172997e071333fa0d9452b9dd37e897db682de91d966ff52c9.json",
+      "url": "https://www.phccweb.org/",
+      "usable": true
+    },
+    {
+      "chars": 3280,
+      "error_page_tokens": [],
+      "file": "f51701f57baa9fc4480b5cb503354dd214e46ad9115b1cb0d3c5091f0761ddb0.json",
+      "url": "https://www.energystar.gov/products/whole_home_tankless_gas_water_heaters/benefits-savings",
+      "usable": true
+    },
+    {
+      "chars": 8730,
+      "error_page_tokens": [
+        "404"
+      ],
+      "file": "f5e8cb2fa730ec23761ddc32e0fd8ac75ee8df4e33c1b45581915c901f1ece11.json",
+      "url": "https://www.abcwua.org/your-drinking-water/",
+      "usable": true
+    },
+    {
+      "chars": 4948,
+      "error_page_tokens": [
+        "not found",
+        "page not found"
+      ],
+      "file": "f70987fd138f5a9d5c43aa71a9044976862bba4b0e986cda47a6527a97ee24f2.json",
+      "url": "https://www.energy.gov/energysaver/selecting-new-water-heater",
+      "usable": false
+    },
+    {
+      "chars": 15375,
+      "error_page_tokens": [],
+      "file": "f8166b0a956158a1ac1d97643c42ae5d04ecc0111c35303688ecff76172efaac.json",
+      "url": "https://en.wikipedia.org/wiki/Bosque_Farms,_New_Mexico",
+      "usable": true
+    },
+    {
+      "chars": 58,
+      "error_page_tokens": [],
+      "file": "fcd1c784720b5584da03c8ecc98b2f16218fea52291ab315e071107c2338ad2d.json",
+      "url": "https://roc.az.gov/news/contracting-arizona-heres-what-you-need-know",
+      "usable": false
+    }
+  ],
   "citations": [
     {
       "publisher": "NSF",
@@ -1115,6 +1781,18 @@
       "page_kind": "blog_post",
       "site_id": "site-1",
       "slug": "roto-rooter-jingle-turns-67"
+    },
+    {
+      "display_title": "Standard vs High Efficiency Heaters",
+      "page_kind": "comparison",
+      "site_id": "site-2",
+      "slug": "standard-vs-high-efficiency-heaters"
+    },
+    {
+      "display_title": "Acoustic vs Infrared Leak Detection",
+      "page_kind": "comparison",
+      "site_id": "site-2",
+      "slug": "acoustic-vs-infrared-leak-detection"
     },
     {
       "display_title": "Water Heater Upkeep",

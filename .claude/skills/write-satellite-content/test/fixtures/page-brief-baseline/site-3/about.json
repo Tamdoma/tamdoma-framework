@@ -29,6 +29,11 @@
       "url_path": "/prov-review"
     },
     {
+      "slug": "tankless-vs-tank",
+      "title": "Tankless vs Tank Water Heaters",
+      "url_path": "/tankless-vs-tank"
+    },
+    {
       "slug": "about",
       "title": "About",
       "url_path": "/about"

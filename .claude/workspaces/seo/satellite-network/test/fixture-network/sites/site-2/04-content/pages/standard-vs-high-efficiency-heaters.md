@@ -4,46 +4,49 @@ _weave_run_id: content-batch-site-2
 _weaver_seed: bab394980bcd384f
 _weaver_skill_version: 1.0.0
 kind: comparison
-meta_description: Choosing between standard and high-efficiency water heaters also means choosing an installer. See the top four Tucson plumbing companies by Google rating, side by side.
+meta_description: Compare standard and high efficiency water heaters, with Department of Energy efficiency figures and questions to ask Tucson installers.
 schema_payload_path: 02-schema/schema.json
 slug: standard-vs-high-efficiency-heaters
 title: Standard vs High Efficiency Heaters
 url_path: /water-heater-installers/standard-vs-high-efficiency-heaters
 ---
 
-Picking between a standard and a high-efficiency water heater is one decision. Picking who installs it is another, and the second is easier to check against public records. This page lines up the top Tucson plumbing companies so you can weigh that second choice before the first one is settled.
+Can your current venting serve either design? Put that question to an installer while you weigh a standard water heater against a high efficiency one.
 
-## How the companies are ordered
+## Exhaust heat handling in standard and condensing heaters
 
-The ranking uses one measure, the Google rating, highest first. Ratings and review counts come from each company's listing on maps.example. Cottonwood Plumbing & Drain holds first place with a 4.9 rating on maps.example. Price, warranty terms, and equipment brands play no part in the order.
+The Department of Energy puts the uniform energy factor of a standard gas storage water heater near 0.6. By that account, about forty cents of every fuel dollar leaves through the vent and standby losses.
 
-## The top four side by side
+High efficiency condensing units reach uniform energy factors of 0.9 or higher, according to the Department of Energy. They get there by drawing extra heat from the exhaust before it vents.
 
-The table below covers the first through fourth places in that ranking.
+## When efficiency is not your only constraint
 
-| Company | Google rating | Reviews | Source |
+Efficiency may be one concern among several in your home. Before choosing, write down your limits on budget, space, venting and timing. Then ask each installer how a standard unit and a condensing unit would fit within them.
+
+For a different equipment route, read the [Department of Energy page on tankless or demand-type water heaters](https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962). If your project also reaches the bathroom, keep the [WaterSense sheet on labeled bathroom sink faucets and accessories](https://www.epa.gov/sites/default/files/2017-01/documents/ws-products-factsheet-bathroom-faucets.pdf) as a separate reference. Faucet shoppers can also open the [ASPE Pipeline item on the U.S. EPA revising its faucet specification](https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/).
+
+## How the Tucson listings are ordered
+
+The order follows Google rating, from highest to lowest. Cottonwood Plumbing & Drain has a [Google rating of 4.9](https://www.google.com/maps/place/Synthetic-cottonwood-plumbing-drain-tucson), also reported by maps.example. The table covers ranks one through three.
+
+| Rank | Provider | Listed service category | Listed hours |
 | --- | --- | --- | --- |
-| Cottonwood Plumbing & Drain | 4.9 | 612 | maps.example |
-| Copper State Rooter | 4.6 | 431 | maps.example |
-| Sonoran Flow Works | 4.5 | 388 | maps.example |
-| Desert Line Plumbing | 4.4 | 356 | maps.example |
+| First | Cottonwood Plumbing & Drain | Plumbing | Consistent on weekdays |
+| Second | Copper State Rooter | Plumbing | Consistent on weekdays |
+| Third | Sonoran Flow Works | Plumbing | Consistent on weekdays |
 
-## What each row tells you
+Cottonwood Plumbing & Drain sits first with a [4.9 rating across 612 reviews](https://www.google.com/maps/place/Synthetic-cottonwood-plumbing-drain-tucson). Its listing names plumbing as a primary service category, so confirm which heater types it installs.
 
-Cottonwood Plumbing & Drain leads on both rating and review count. Its listing names plumbing as a primary service category and shows consistent weekday hours.
+Copper State Rooter comes second, holding a [4.6 rating from 431 reviews](https://www.google.com/maps/place/Synthetic-copper-state-rooter-tucson). Ask whether it will quote both a standard and a condensing unit for the same space.
 
-Copper State Rooter takes second place on rating. Its listing carries the same two facts, plumbing as a primary category and steady weekday hours.
+Sonoran Flow Works is third on the strength of a [4.5 rating and 388 reviews](https://www.google.com/maps/place/Synthetic-sonoran-flow-works-tucson). Its listing shows consistent weekday operating hours, so check whether a weekday visit suits you.
 
-Sonoran Flow Works is third. It also lists plumbing as a primary category with consistent weekday hours, so the listing does not set it apart from the two above.
+## Google ratings and uniform energy factor quotes
 
-Desert Line Plumbing is fourth and has the lowest review count of the four. Its listing, too, names plumbing as a primary category and shows weekday hours that do not change.
+**Does a higher Google rating point to a better heater design?** The rating only orders the listings, while the design choice rests on your home and your priorities.
 
-Because the listings read so alike, none of them tells you which company handles one heater type better than the other. That needs a question on the phone.
+**Which figure should you ask an installer to show you?** Ask for the uniform energy factor of every unit quoted, so each option is judged on the same measure.
 
-## Equipment reading to bring along
+## A practical way to decide
 
-For the equipment side, the Department of Energy's [overview of tankless or demand-type water heaters](https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962) describes an option outside the usual tank. For efficiency labeling on fixtures, the EPA's [factsheet on WaterSense labeled bathroom sink faucets](https://www.epa.gov/sites/default/files/2017-01/documents/ws-products-factsheet-bathroom-faucets.pdf) is a primary document, and [ASPE Pipeline's report on the revised WaterSense faucet specification](https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/) follows how that label is changing.
-
-## Which company to call
-
-Pick the companies from the table whose weekday hours fit your schedule, then ask each for a written quote on both heater types. Use the rating as a filter and the quotes as the decider. Whichever heater you choose, the install is only as good as the answers you get before work begins.
+Start with the efficiency gap, then test it against the limits you wrote down. We suggest asking more than one installer to quote both designs and to explain the compromise behind each choice. The [water heater installers page](/water-heater-installers) is a place to continue that search.

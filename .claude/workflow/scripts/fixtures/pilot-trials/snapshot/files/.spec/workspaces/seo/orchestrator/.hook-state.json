@@ -1,61 +1,43 @@
 {
+  "agent_ledger_transition": {
+    "boot_id": "5dbc5150-1e1f-40c7-849d-800109703555",
+    "cutoff_ms": 228486000
+  },
   "agent_lifecycle": {
-    "385a96d0-1949-42da-aae1-5075343e176a:ae4b74f0cc9c2ab5c": {
-      "session_id": "385a96d0-1949-42da-aae1-5075343e176a",
-      "agent_id": "ae4b74f0cc9c2ab5c",
+    "ab189a92-3173-4c64-91f1-b14af37d67da:a0dde90257d48c76c": {
+      "session_id": "ab189a92-3173-4c64-91f1-b14af37d67da",
+      "agent_id": "a0dde90257d48c76c",
       "launched_agents": [],
       "launched_shells": [],
       "events": [
         {
           "kind": "start",
-          "at": 1792769135897
+          "at": 1795910337639
         },
         {
           "kind": "stop",
-          "at": 1792769494784,
+          "at": 1795910784130,
           "outcome": "terminal",
+          "child_positions": {},
           "offer": {
             "state": "not-offered",
             "detail": null
           },
-          "message": "All four finalize steps ran in order with no halts, and the final checks pass. The recorded observation files were used unchanged, and no discovery search ran.\n\n| Step | Result |\n|---|---|\n| `build-providers-file` | `providers.json` written. It is active with one geography: Tucson, 8 providers. `min_providers 8` and the Google-rating ranking went to the script exactly as given in the handoff. |\n| `build-pools-file` | The pre-check printed `EMPTY`. The build exited 0 and wrote 97 pool files plus `citations.json`. |\n| `dilutor-fit` | 75 pages were judged against 219 citations. No page ended up with fewer eligible citations than its count. Freeze exited 0, and `--check` printed `OK 75 pages`. |\n| `topic-facts` | 40 topic pages. 57 citation URLs were captured, and 5 failed on DNS or TLS. For the 17 pages no citation answered, targeted searches added 28 usable sources, which stay out of `citations.json`. Every excerpt was checked as exact text in its capture. Freeze exited 0, and `--check` printed `OK 40 pages`. |\n\nThe final pool check printed `OK 17 files pass`.\n\nThings to know:\n1. `fit-input.json` pages have no `subject` field, so dilutor fit was judged on each page's title and kind.\n2. Some fact sources are weak. The anode-rod page rests on one clause from Consumer Reports. The radiant-loop page rests on two forum posts. Several of the searched sources are plumbing company blogs.\n3. Many citation captures were unusable because the sites returned 403 or 404. Examples are energy.gov, roc.az.gov, krqe.com, redcross.org and azdeq.gov.\n\nEverything is in `/home/ivan/.akrogon/worktrees/framework/topic-facts-research/.temp/pilot-trials/0f99ae080161-snapshot-20261023T152523147Z-b2da5a/consumer/`:\n- Outputs: `seo/satellite-network/fixture-network-2026-q1/00-network/`\n- Execution log: `.spec/workspaces/seo/logs/architecture/arch-discover-providers/2026-10-23-live-network-research.md` (result `DONE`, coverage `complete`)"
+          "message": "The finalize route ran all six steps on the recorded observations, and every check passes. No discovery search ran.\n\n**Final checks**\n- Providers: `OK providers.json`, built with `min_providers` 8 and your Google-rating ranking passed through unchanged.\n- Pools: `OK 16 files pass`.\n- Dilutor fit: `OK 75 pages`.\n- Topic facts: `OK 42 pages`.\n\n**What each step did**\n1. **Providers:** the check reported `MISSING providers.json`, so I built it. It wrote `providers.json`.\n2. **Pools stock freeze:** the pools check reported `EMPTY`, so I froze the pools from the recorded `pool-observations.json`. It wrote `pools/` and `citations.json`.\n3. **About titles:** I froze the 4 titles already in `about-titles-research.json` without changing them.\n4. **Topic ownership:** all topic records fit every site's plumbing theme, so I split them by site role:\n   - site-3, the maintenance guide, owns the topic hubs and articles.\n   - site-2, the comparison desk, owns the top-N lists and comparisons.\n   - site-4, the QA desk, owns all QA material.\n   - site-1 owns nothing.\n\n   The draw gate passed on the first try, so no top-up was needed.\n5. **Dilutor fit:** I matched 219 citations against 75 pages. Every page reached its required count.\n6. **Topic facts:** I captured 73 citation URLs. 13 subjects had no usable citation, so I ran targeted searches for them only:\n   - career, the Roto-Rooter jingle, acoustic vs infrared leak detection\n   - gurgling drains, radiant loop bleeding, the high-limit switch, thawing pipes\n   - the main shutoff, no hot water, heater noises\n   - Corrales, Bosque Farms, Torrance County\n\n   I captured 21 sources from those searches and 19 were usable. Sources found this way stay out of `citations.json`. Every excerpt matches its capture word for word.\n\n**Things to check before writing**\n- **F1:** The About titles were frozen exactly as the research file had them. Some are weak, for example \"How We Plan For Each Stage\" for site-1. They can't be replaced now.\n- **F2:** Three site-3 articles carry a topic that doesn't match their title. \"Bleeding the Radiant Loop\", \"Testing High Limit Switch\" and \"Draining Scale Fast\" are all tagged \"tank sediment flush\". I matched facts to the titles.\n- **F3:** Two QA answers only partly answer their question. The vacation question uses a water-heater vacation-mode excerpt. \"Water under my kitchen sink\" uses a faucet-gasket leak check.\n- **F4:** bls.gov, wsscwater.com and hometips.com blocked capture. I used other sources for those pages.\n\n**Main sources from the targeted searches**\n- [O*NET Bright Outlook](https://www.onetonline.org/help/bright/47-2152.00)\n- [Roto-Rooter jingle](https://www.rotorooter.com/blog/plumbing/roto-rooter-jingle-turns-67/)\n- [Infraspection IR + ultrasound](https://irinfo.org/tip-of-week-alphabeta/combining-ir-imaging-and-ultrasound-to-find-pipe-leak)\n- [FLIR](https://www.flir.com/discover/professional-tools/how-to-detect-a-water-leak-with-thermal-imaging)\n- [This Old House gurgling sink](https://www.thisoldhouse.com/plumbing/how-to-diagnose-a-gurgling-sink)\n- [This Old House frozen pipes](https://www.thisoldhouse.com/plumbing/how-to-unfreeze-pipes)\n- [Fine Homebuilding](https://www.finehomebuilding.com/2018/11/09/purging-air-in-hydronic-heating-lines)\n- [GE ECO](https://products.geappliances.com/appliance/gea-support-search-content?contentId=39706)\n- [GE no hot water](https://products.geappliances.com/appliance/gea-support-search-content?contentId=39732)\n- [Roto-Rooter shutoff](https://www.rotorooter.com/blog/How-to-Turn-Off-the-Main-Water-Shut-Off-Valve)\n- [Rheem noises](https://www.rheem.com/water-heating/articles/the-ultimate-guide-to-water-heater-noises-whats-normal-and-what-isnt/)\n- Wikipedia: [Corrales](https://en.wikipedia.org/wiki/Corrales,_New_Mexico), [Bosque Farms](https://en.wikipedia.org/wiki/Bosque_Farms,_New_Mexico), [Torrance County](https://en.wikipedia.org/wiki/Torrance_County,_New_Mexico)\n\nThe execution log is at `/home/ivan/.akrogon/worktrees/framework/research-sourced-facts/.temp/pilot-trials/a815b4292da0-snapshot-20261128T235848446Z-7930b4/consumer/.spec/workspaces/seo/logs/architecture/arch-discover-providers/2026-11-28-live-network-research.md` (result DONE, coverage complete).\n\nEverything else is in `/home/ivan/.akrogon/worktrees/framework/research-sourced-facts/.temp/pilot-trials/a815b4292da0-snapshot-20261128T235848446Z-7930b4/consumer/seo/satellite-network/fixture-network-2026-q1/00-network/`."
         }
       ],
-      "updated_at": 1792769494784
-    }
-  },
-  "attempt_records": {
-    ".spec/workspaces/seo/orchestrator/handoffs/live-network-research-1.json:1792769130040": {
-      "dispatch_id": ".spec/workspaces/seo/orchestrator/handoffs/live-network-research-1.json",
-      "handoff_path": ".spec/workspaces/seo/orchestrator/handoffs/live-network-research-1.json",
-      "units": [],
-      "opened_at": 1792769130040,
-      "termination": null,
-      "preserved_at": 1792769494889,
-      "skill": "arch-discover-providers",
-      "log_path": "/.spec/workspaces/seo/logs/architecture/arch-discover-providers/2026-10-23-live-network-research.md",
-      "work_identity": {
-        "skill": "arch-discover-providers",
-        "handoff_path": ".spec/workspaces/seo/orchestrator/handoffs/live-network-research-1.json",
-        "blueprint": "satellite-network-v2",
-        "bindings": {
-          "network_id": "fixture-network-2026-q1"
-        },
-        "phase": "network-research",
-        "phase_entered_at": 1792769127432,
-        "units": []
-      }
+      "updated_at": 1795910784130
     }
   },
   "retired_completion_notices": {
-    ".spec/workspaces/seo/orchestrator/handoffs/live-network-research-1.json:1792769130040": {
-      "session_id": "385a96d0-1949-42da-aae1-5075343e176a",
+    ".spec/workspaces/seo/orchestrator/handoffs/live-network-research-1.json:1795910335817": {
+      "session_id": "ab189a92-3173-4c64-91f1-b14af37d67da",
       "window_key": ".spec/workspaces/seo/orchestrator/handoffs/live-network-research-1.json",
-      "log_path": "/.spec/workspaces/seo/logs/architecture/arch-discover-providers/2026-10-23-live-network-research.md",
-      "opened_at": 1792769130040,
-      "completed_at": 1792769494889,
+      "log_path": "/.spec/workspaces/seo/logs/architecture/arch-discover-providers/2026-11-28-live-network-research.md",
+      "opened_at": 1795910335817,
+      "completed_at": 1795910784404,
       "notice_pending": true,
-      "notice_line": "Skill arch-discover-providers passed — log: /.spec/workspaces/seo/logs/architecture/arch-discover-providers/2026-10-23-live-network-research.md"
+      "notice_line": "Skill arch-discover-providers passed — log: /.spec/workspaces/seo/logs/architecture/arch-discover-providers/2026-11-28-live-network-research.md"
     }
   }
 }

@@ -22,3 +22,13 @@ bun .claude/skills/arch-discover-providers/scripts/build-pools.ts \
 
 The rebuild left every other snapshot file byte-identical. Only the frozen
 record is listed in the manifest. The judgments input is not kept.
+
+Re-recorded 2026-11-28 on the research-sourced-facts head through
+`bun .claude/workflow/scripts/run-satellite-live-replay.ts trial --record-snapshot`
+under the 2026-11-23 standing answer 3b. The real network-research session
+replayed the existing pool observations and judged fresh topic facts for the
+comparison pages. All 219 citation publisher labels came from the seeded
+observations. The replay skipped pool discovery, so this recording leaves the
+new publisher-writing instruction untested.
+The recorder rewrites the whole tree; this file is restored by hand because
+it documents the snapshot, not the session.

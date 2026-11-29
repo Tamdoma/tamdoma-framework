@@ -1,0 +1,12 @@
+{
+  "captured_at": "2026-11-29T00:04:06.763Z",
+  "chars": 550,
+  "final_url": "https://www.bls.gov/ooh/construction-and-extraction/plumbers-pipefitters-and-steamfitters.htm",
+  "publisher": "U.S. Bureau of Labor Statistics",
+  "sha256": "a3c3de5c05e2174d2e90eff05cdfc700e1edb320ab9eebd076437e281c315374",
+  "status": 403,
+  "text": "Access Denied Bureau of Labor Statistics Access Denied The BLS is committed to providing data promptly and according to established schedules. Automated retrieval programs (commonly called \"robots\" or \"bots\") can cause delays and interfere with other customers' timely access to information. Therefore, bot activity that doesn't conform to BLS usage policy is prohibited. We apologize for any inconvenience. If you believe we have made an error, please contact us . Please contact your administrator with the error code: 0.c4e1202.1795910646.233aed70",
+  "url": "https://www.bls.gov/ooh/construction-and-extraction/plumbers-pipefitters-and-steamfitters.htm",
+  "url_sha256": "7032e7472eb5d61b3f578747ed90935e7d87eb6769f06a0a77eb881885e86ceb",
+  "usable": false
+}

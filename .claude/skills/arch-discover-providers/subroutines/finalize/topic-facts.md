@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Produce `<output_path>/topic-facts.json`: for every planned topic page, verbatim excerpts from captured source text that answer the page's `display_title`, bound to the config, the drawn pages, the frozen citations and the captures. `scripts/topic-facts.ts` owns the page draw, the excerpt-presence and binding checks and the schema; this subroutine owns the judgment and surfaces halts verbatim. Only `blog_post`, `article`, `topic_hub`, `question_detail`, `topic_cluster` and `geo_cluster` pages carry facts; every other page kind needs none.
+Produce `<output_path>/topic-facts.json`: for every planned topic page, verbatim excerpts from captured source text that answer the page's `display_title`, bound to the config, the drawn pages, the frozen citations and the captures. `scripts/topic-facts.ts` owns the page draw, the excerpt-presence and binding checks and the schema; this subroutine owns the judgment and surfaces halts verbatim. Only `blog_post`, `article`, `topic_hub`, `question_detail`, `topic_cluster`, `geo_cluster` and `comparison` pages carry facts; every other page kind needs none.
 
 ## The excerpt rule
 
@@ -53,7 +53,7 @@ bun scripts/topic-facts.ts --freeze \
   --now <iso-8601 timestamp>
 ```
 
-Exit code 0 writes `topic-facts.json`. Exit code 1 is a halt surfaced verbatim: `HALT: TOPIC_FACTS_UNCOVERED` names every uncovered site, slug and display title in one message; `HALT: TOPIC_FACTS_EXCERPT_ABSENT` names the fact id and source URL whose excerpt the capture does not contain; `HALT: TOPIC_FACTS_INVALID` names the schema failure, a judgment on a non-topic page, a missing capture, or a fact on an unusable capture. Surface it verbatim, re-judge or re-capture, and rerun; never edit `facts-input.json`, the judgments file, `citations.json` or a capture record to pass.
+Exit code 0 writes `topic-facts.json`. Exit code 1 is a halt surfaced verbatim: `HALT: TOPIC_FACTS_UNCOVERED` names every uncovered site, slug and display title in one message; `HALT: TOPIC_FACTS_EXCERPT_ABSENT` names the fact id and source URL whose excerpt the capture does not contain; `HALT: TOPIC_FACTS_INVALID` names the schema failure, a judgment on a non-topic page, a missing capture, a fact on an unusable capture, or a fact whose source carries neither a citation nor a capture publisher — the remedy the halt prints: re-capture the source with `--capture --url <url> --publisher <name>` naming the organization the page prints, then rerun. Surface it verbatim, re-judge or re-capture, and rerun; never edit `facts-input.json`, the judgments file, `citations.json` or a capture record to pass.
 
 6. Confirm the artifact is current:
 

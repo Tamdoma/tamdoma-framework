@@ -49,9 +49,12 @@ async function writeSeededFacts(configPath: string, outputDir: string, ledgerPat
     }
     const capturesDir = join(outputDir, 'captures');
     mkdirSync(capturesDir, { recursive: true });
+    // research-sourced-facts: the seeded fact credits the capture publisher;
+    // the hostname fallback is gone, so the seed capture must carry a name or
+    // every writeAllEligible seed would halt the freeze TOPIC_FACTS_INVALID.
     writeJsonFile(
       join(capturesDir, captureFileName(citation.url)),
-      buildCaptureRecord({ url: citation.url, final_url: citation.url, status: 200, captured_at: now, text: (SEEDED_EXCERPT + ' ').repeat(80) })
+      buildCaptureRecord({ url: citation.url, final_url: citation.url, status: 200, captured_at: now, text: (SEEDED_EXCERPT + ' ').repeat(80), publisher: 'Seeded Fixture Publisher' })
     );
     // Rebind after writing the capture so captures_sha256 covers it.
     bound = await boundFactsInput(configPath, outputDir, ledgerPath, pages);
