@@ -651,16 +651,18 @@ async function main(): Promise<void> {
     removed.push(rel.split(path.sep).join("/"));
   }
 
-  // Stage dist/ aside only when it is the static build's output: the
-  // static build emits .build-origin.json at its root, while the emdash
-  // production build is marked by dist/server/wrangler.json (the cloudflare
-  // adapter's emitted worker config — startProductionEmDash runs wrangler
-  // dev against it). A site-owned public/server/ asset directory copies
-  // into dist verbatim but never carries wrangler.json, so only the SSR
-  // build suppresses staging; touching the emdash tree would stage emdash
-  // output over the approved static tree.
+  // Stage dist/ aside only when it is the static build's output, classified
+  // positive-only on the root .build-origin.json: the emdash SSR build never
+  // emits a root record — the cloudflare adapter layout puts client assets
+  // in dist/client/ (the build-origin integration's record lands there) and
+  // the worker in dist/server/, and public assets copy into dist/client/ in
+  // SSR mode, never to the dist root. In the static build the integration
+  // writes the root record at astro:build:done after the public copy, so its
+  // presence is build-owned evidence no copied asset can forge. Any filename
+  // test loses to a copied public asset — Astro's own docs ship a
+  // downloadable sample worker config as public/server/wrangler.json.
   const distDir = path.join(projectDir, "dist");
-  const distIsStaticOutput = existsSync(path.join(distDir, ".build-origin.json")) && !existsSync(path.join(distDir, "server", "wrangler.json"));
+  const distIsStaticOutput = existsSync(path.join(distDir, ".build-origin.json"));
   if (existsSync(distDir) && statSync(distDir).isDirectory() && distIsStaticOutput) {
     for (const file of listFilesRecursive(distDir)) removed.push(path.relative(projectDir, file));
     const staticDir = path.join(projectDir, "dist-static");
