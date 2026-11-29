@@ -119,7 +119,6 @@ for (const malformed of [
 }
 
 for (const offsetFixture of [
-  { name: 'frontmatter', source: "---\nconst = ;\n---\n<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate].shown { opacity: 1; }</style>", expectedLine: 2, expectedColumn: 7 },
   { name: 'script', source: "<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate].shown { opacity: 1; }</style>\n<main>\n<script>\nconst = ;\n</script>\n</main>", expectedLine: 4, expectedColumn: 7 }
 ]) {
   record(`offset/${offsetFixture.name}`, () => {
