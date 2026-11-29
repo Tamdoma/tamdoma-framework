@@ -302,6 +302,68 @@ test('a fact credits the citation publisher before the capture publisher, and an
   }
 });
 
+// research-sourced-facts check.repair F1: a whitespace-only publisher is a
+// blank name. A blank on one source never masks the other source's real
+// name; a fact blank on both halts like an entirely unnamed one.
+test('a whitespace-only publisher masks nothing: the other source is credited, and blank on both halts', async () => {
+  const blankCitationUrl = sourceUrl(0);
+  const namedCitationUrl = sourceUrl(1);
+  const excerpt = 'Whitespace guidance sentence.';
+  writeCapture(blankCitationUrl, excerpt + ' ' + 'Whitespace detail text. '.repeat(40), 'Whitespace Capture House');
+  writeCapture(namedCitationUrl, excerpt + ' ' + 'Named citation detail text. '.repeat(40), ' \t');
+  const citationsOriginal = readFileSync(citationsPath, 'utf8');
+  try {
+    const citationsDoc = JSON.parse(citationsOriginal) as { citations: Array<{ url: string; publisher?: string }> };
+    const blankEntry = citationsDoc.citations.find((citation) => citation.url === blankCitationUrl);
+    const namedEntry = citationsDoc.citations.find((citation) => citation.url === namedCitationUrl);
+    expect(blankEntry, 'the fixture names both citation URLs').toBeTruthy();
+    expect(namedEntry, 'the fixture names both citation URLs').toBeTruthy();
+    blankEntry!.publisher = ' \t';
+    writeFileSync(citationsPath, JSON.stringify(citationsDoc, null, 2) + '\n');
+
+    // The blank citation publisher must not mask the capture's real name,
+    // and the blank capture publisher must not mask the citation's real name.
+    writeJudgments(defaultJudgments().map((page, index) => {
+      if (index === 0) {
+        return { ...page, facts: [{ excerpt, source_url: blankCitationUrl }] };
+      }
+      if (index === 1) {
+        return { ...page, facts: [{ excerpt, source_url: namedCitationUrl }] };
+      }
+      return page;
+    }));
+    rmSync(factsPath, { force: true });
+    const frozen = await runFacts(['--freeze', '--network-config', configPath, '--output-dir', net00, '--judgments', judgmentsPath, '--now', NOW]);
+    expect(frozen.code, 'freeze beside blank publishers: ' + frozen.stderr).toBe(0);
+    const file = JSON.parse(readFileSync(factsPath, 'utf8')) as FactsFile;
+    const blankCitationFact = file.pages[0].facts.find((fact) => (fact as { source_url: string }).source_url === blankCitationUrl) as { publisher: string };
+    const namedCitationFact = file.pages[1].facts.find((fact) => (fact as { source_url: string }).source_url === namedCitationUrl) as { publisher: string };
+    expect(blankCitationFact.publisher, 'the capture name stands when the citation publisher is blank').toBe('Whitespace Capture House');
+    expect(namedCitationFact.publisher, 'the citation name stands when the capture publisher is blank').toBe(namedEntry!.publisher);
+
+    // Blank on both sources halts exactly like an entirely unnamed source.
+    writeCapture(blankCitationUrl, excerpt + ' ' + 'Whitespace detail text. '.repeat(40), ' \t');
+    writeJudgments(defaultJudgments().map((page, index) =>
+      index === 0 ? { ...page, facts: [{ excerpt, source_url: blankCitationUrl }] } : page
+    ));
+    rmSync(factsPath, { force: true });
+    const halted = await runFacts(['--freeze', '--network-config', configPath, '--output-dir', net00, '--judgments', judgmentsPath, '--now', NOW]);
+    expect(halted.code, 'a fact blank on both sources must refuse the freeze').toBe(1);
+    expect(halted.stderr).toContain('TOPIC_FACTS_INVALID');
+    const key = factsInput.topic_pages[0].site_id + '/' + factsInput.topic_pages[0].slug;
+    expect(halted.stderr).toContain(key);
+    expect(halted.stderr).toContain(blankCitationUrl);
+    expect(halted.stderr).toContain('--capture --url ' + blankCitationUrl + ' --publisher <name>');
+    expect(existsSync(factsPath), 'a refused freeze writes nothing').toBe(false);
+  } finally {
+    writeFileSync(citationsPath, citationsOriginal);
+    writeJudgments(defaultJudgments());
+    writeCapture(blankCitationUrl, answeringExcerpt + ' ' + 'General plumbing guidance text. '.repeat(60));
+    writeCapture(namedCitationUrl, answeringExcerpt + ' ' + 'General plumbing guidance text. '.repeat(60));
+    rmSync(factsPath, { force: true });
+  }
+});
+
 test('C3: --check prints MISSING then OK then STALE; build-pools --check exits 4 on each facts verdict', async () => {
   rmSync(factsPath, { force: true });
   const missing = await runFacts(['--check', '--network-config', configPath, '--output-dir', net00]);

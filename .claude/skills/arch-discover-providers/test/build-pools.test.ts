@@ -328,6 +328,14 @@ describe("negative cases (plan C7)", () => {
     }, { code: "POOLS_SCHEMA_INVALID", matches: [/pool-observations schema/] });
   });
 
+  // check.repair F1: minLength alone accepts a whitespace-only publisher;
+  // the blank refusal covers every string without a non-space character.
+  test("citation with a whitespace-only publisher halts POOLS_SCHEMA_INVALID", async () => {
+    await expectHalt((doc) => {
+      doc.citations[0].publisher = " \t";
+    }, { code: "POOLS_SCHEMA_INVALID", matches: [/pool-observations schema/] });
+  });
+
   test("a citation with a publisher freezes citations.json carrying that name", async () => {
     const dir = tempDir();
     try {
