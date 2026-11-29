@@ -20,6 +20,7 @@ semantic:
 `;
 const SOCIAL_CARD = path.join(HERE, "..", "..", "dev-build-astro", "scripts", "social-card.ts");
 const VERIFY_SITEMAP = path.join(HERE, "..", "..", "dev-build-astro", "scripts", "verify-sitemap.js");
+const VERIFY_PAGE_MAP = path.join(HERE, "..", "..", "dev-build-astro", "scripts", "verify-page-map.js");
 const WRITE_PROFILE = path.join(HERE, "..", "scripts", "write-profile.ts");
 const BUILD_SEED = path.join(HERE, "..", "scripts", "build-seed.ts");
 const FILL_LOCAL = path.join(HERE, "..", "scripts", "fill-local.ts");
@@ -578,4 +579,14 @@ test("root-routes fixture crawls clean in production under offer conversion", as
   expect(notFound).toContain('<meta name="robots" content="noindex"');
   expect(notFound).toContain("Page not found");
   expect(notFound).toContain("<header");
+
+  // check.repair F9: both blocking gates pass over the same real offer
+  // conversion output — the sitemap gate for the membership contract, the
+  // page-map gate for the parity snapshot. The conversion-added offer must
+  // not break either.
+  const sitemapGate = run(VERIFY_SITEMAP, [projectDir, "--dist-root", crawlDir, "--runtime", "emdash"]);
+  expect(sitemapGate.exitCode).toBe(0);
+  expect(sitemapGate.out).toContain("sitemap-shape: ok");
+  const pageMapGate = run(VERIFY_PAGE_MAP, [projectDir, "--dist-root", crawlDir]);
+  expect(pageMapGate.exitCode).toBe(0);
 }, 480000);
