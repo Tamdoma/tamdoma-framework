@@ -8,6 +8,7 @@ function page(html: string, extra?: Partial<CapturedPage>): CapturedPage {
     url: "https://site.test/test",
     status: 200,
     html: html,
+    keyedHtml: html,
     images: [],
   };
   if (extra === undefined) return base;
@@ -17,7 +18,8 @@ function page(html: string, extra?: Partial<CapturedPage>): CapturedPage {
     deliveryFailed: false,
     ...img,
   }));
-  return { route: extra.route === undefined ? base.route : extra.route, url: extra.url === undefined ? base.url : extra.url, status: extra.status === undefined ? base.status : extra.status, html: extra.html === undefined ? base.html : extra.html, images: images };
+  const mergedHtml = extra.html === undefined ? base.html : extra.html;
+  return { route: extra.route === undefined ? base.route : extra.route, url: extra.url === undefined ? base.url : extra.url, status: extra.status === undefined ? base.status : extra.status, html: mergedHtml, keyedHtml: extra.keyedHtml === undefined ? mergedHtml : extra.keyedHtml, images: images };
 }
 
 const BASE = '<html><head><title>T</title><meta name="description" content="d"><link rel="canonical" href="https://site.test/test"><meta name="robots" content="index"></head><body><h1>Hi</h1><section class="s"><p>Body text</p></section><nav><a href="/a">A</a></nav><form action="/f" method="post"><input type="text" name="q"></form><script src="/app.js"></script></body></html>';

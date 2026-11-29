@@ -77,7 +77,13 @@ export interface CapturedPage {
   route: string;
   url: string;
   status: number;
+  // The served page bytes verbatim — the crawl writes this into dist-emdash
+  // as the route snapshot, so hashed asset URLs must stay real here.
   html: string;
+  // The comparison-keyed variant: hashed asset URLs replaced with their
+  // content keys so bundle-shape noise never reaches the diff. comparePages
+  // reads this, never html.
+  keyedHtml: string;
   images: CapturedImage[];
   css?: { text: string; failed: string[] };
   moduleChunks?: Record<string, string>;
@@ -449,6 +455,7 @@ export async function capturePage(url: URL): Promise<CapturedPage> {
   for (const match of html.matchAll(HASHED_ASSET_URL)) {
     hashedAssets.add(match[0]);
   }
+  let keyedHtml = html;
   for (const asset of hashedAssets) {
     let assetUrl: URL | null = null;
     try {
@@ -463,13 +470,14 @@ export async function capturePage(url: URL): Promise<CapturedPage> {
     const key = asset.endsWith(".css")
       ? "asset:" + sha256Hex(canonicalizeChunkBody(assetBody))
       : "asset:" + await fingerprintModuleGraph(assetBody, assetUrl);
-    html = html.split(asset).join(key);
+    keyedHtml = keyedHtml.split(asset).join(key);
   }
   return {
     route: route,
     url: href,
     status: status,
     html: html,
+    keyedHtml: keyedHtml,
     images: images,
     css: { text: cssParts.join("\n"), failed: cssFailed },
     moduleChunks: moduleChunks,
@@ -716,8 +724,8 @@ export function comparePages(emdash: CapturedPage, approved: CapturedPage, optio
   const ao = originOf(approved.url);
   if (eo !== null) origins.push(eo);
   if (ao !== null && ao !== eo) origins.push(ao);
-  const eHtml = normalizeHtml(emdash.html, { origins: origins, mediaMap: options === undefined ? undefined : options.mediaMap, assetMap: options === undefined ? undefined : options.assetMap });
-  const aHtml = normalizeHtml(approved.html, { origins: origins, mediaMap: options === undefined ? undefined : options.mediaMap, assetMap: options === undefined ? undefined : options.assetMap });
+  const eHtml = normalizeHtml(emdash.keyedHtml, { origins: origins, mediaMap: options === undefined ? undefined : options.mediaMap, assetMap: options === undefined ? undefined : options.assetMap });
+  const aHtml = normalizeHtml(approved.keyedHtml, { origins: origins, mediaMap: options === undefined ? undefined : options.mediaMap, assetMap: options === undefined ? undefined : options.assetMap });
   const eRoot = parse(eHtml);
   const aRoot = parse(aHtml);
   const out: CompareIssue[] = [];

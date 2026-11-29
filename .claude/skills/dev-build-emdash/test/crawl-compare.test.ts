@@ -275,6 +275,11 @@ test("crawl-compare crawls local and --base-url on a filled project", async () =
   const crawled404 = readFileSync(path.join(projectDir, "dist-emdash", "404.html"), "utf8");
   expect((crawled404.match(/<script type="module"/g) ?? []).length).toBe(1);
 
+  // F1: the snapshot is the served page verbatim — real hashed asset URLs
+  // survive in the written route HTML; asset keys exist only inside compare.
+  expect(crawledIndex).not.toContain("asset:");
+  expect(crawledIndex).toMatch(/\/_astro\//);
+
   // production-compare: the --base-url half crawls a production build serve
   // too — same product surface as the local path (startProductionEmDash).
   const port = await freePort();
