@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import sharp from "sharp";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import net from "node:net";
 import path from "node:path";
@@ -192,6 +192,10 @@ if (!underBun) {
         dispose(): void;
       };
       SITE = fixtureRoot.fixtureDir;
+      copyFileSync(
+        path.join(HERE, "../../kit/emdash/pattern-emdash-rest-route.astro"),
+        path.join(SITE, "src/pages/[...route].astro"),
+      );
       WRANGLER_JSONC = path.join(SITE, "wrangler.jsonc");
       LOCAL_WRANGLER = path.join(SITE, ".emdash", "wrangler.local.jsonc");
       wranglerHashBefore = createHash("sha256")
@@ -565,7 +569,7 @@ if (!underBun) {
     });
 
     test("unknown URLs return the site's real 404 page", async ({ request }) => {
-      for (const route of ["/no-such-page", "/locations/nowhere", "/spring-sale/v/nope", "/home"]) {
+      for (const route of ["/no-such-page", "/locations/nowhere", "/spring-sale/v/nope", "/home", "/locations/nowhere/unmapped"]) {
         const res = await request.get(`${originOf()}${route}`);
         expect(res.status(), route).toBe(404);
         const body = await res.text();

@@ -503,4 +503,11 @@ test("root-routes fixture crawls clean in production under offer conversion", as
   expect(compare.exitCode).toBe(0);
   const report = JSON.parse(readFileSync(path.join(projectDir, "dist-emdash", ".compare-report.json"), "utf8")) as { issues: Array<{ route: string; aspect: string; code: string; detail: string }> };
   expect(report.issues).toEqual([]);
+  const crawlDir = path.join(projectDir, "dist-emdash");
+  const manifest = JSON.parse(readFileSync(path.join(crawlDir, ".crawl-manifest.json"), "utf8")) as Array<{ route: string; status: number }>;
+  expect(manifest).toContainEqual({ route: "/__emdash-unknown-404-probe", status: 404 });
+  const notFound = readFileSync(path.join(crawlDir, "404.html"), "utf8");
+  expect(notFound).toContain('<meta name="robots" content="noindex"');
+  expect(notFound).toContain("Page not found");
+  expect(notFound).toContain("<header");
 }, 480000);
