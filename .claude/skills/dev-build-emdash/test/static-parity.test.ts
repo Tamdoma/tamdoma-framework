@@ -3,6 +3,7 @@ import { mkdir, rm, writeFile } from "node:fs/promises";
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { parse } from "node-html-parser";
 import { copyFixture, freePort, stampJsonLd } from "./helpers/index";
 import { startProductionEmDash, startLocalEmDash } from "../../dev-build-astro/kit/emdash/local-dev";
 
@@ -289,7 +290,8 @@ test("an always-slash static build converts keeping slashes, noindex and the rea
     const slashed = await fetch(server.origin + "/locations/north-town/", { redirect: "manual" });
     expect(slashed.status).toBe(200);
     const api = await fetch(server.origin + "/_emdash/api/content/locations", { redirect: "manual" });
-    expect(api.status).not.toBe(307);
+    expect(api.status).toBe(401);
+    expect(api.headers.get("content-type")).toContain("application/json");
     const file = await fetch(server.origin + "/og-image.jpg", { redirect: "manual" });
     expect(file.status).toBe(200);
   } finally {
@@ -317,9 +319,10 @@ test("an always-slash static build converts keeping slashes, noindex and the rea
     });
     expect(created.status).toBe(201);
     const page = await fetch(local.origin + "/");
-    const homeHtml = await page.text();
-    expect(homeHtml).toContain("Editor Pick");
-    expect(homeHtml).toContain('href="/locations/north-town/"');
+    const editorHrefs = parse(await page.text()).querySelectorAll("a")
+      .filter((link) => link.text.trim() === "Editor Pick")
+      .map((link) => link.getAttribute("href"));
+    expect([...new Set(editorHrefs)]).toEqual(["/locations/north-town/"]);
   } finally {
     await local.stop();
   }

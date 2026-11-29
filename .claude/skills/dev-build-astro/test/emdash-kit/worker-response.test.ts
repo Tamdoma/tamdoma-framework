@@ -173,6 +173,12 @@ const ADAPTER_STUB = `const routes = {
   "/_astro/chunk.js": () => new Response("<html><body>astro path</body></html>", {
     headers: { "Content-Type": "text/html; charset=utf-8" },
   }),
+  "/_astro/chunk": () => new Response("<html><body>astro path</body></html>", {
+    headers: { "Content-Type": "text/html; charset=utf-8" },
+  }),
+  "/feed": () => new Response("{}", {
+    headers: { "Content-Type": "application/json" },
+  }),
 };
 export default { fetch: async (request) => {
   const route = routes[new URL(request.url).pathname];
@@ -539,7 +545,7 @@ test("the slash redirect skips HEAD exceptions, excluded prefixes, extensions, n
   });
   expect(post.status).toBe(200);
   // Excluded prefixes even when the answer is HTML.
-  for (const excluded of ["/_emdash/api/ping", "/_image", "/_astro/chunk.js"]) {
+  for (const excluded of ["/_emdash/api/ping", "/_image", "/_astro/chunk.js", "/_astro/chunk"]) {
     const res = await dispatch(CANONICAL + excluded, serverOrigin);
     expect(res.status, excluded).toBe(200);
   }
@@ -551,9 +557,11 @@ test("the slash redirect skips HEAD exceptions, excluded prefixes, extensions, n
   expect(missing.status).toBe(404);
   expect(missing.headers.get("location")).toBeNull();
   // A non-html 200 passes through unchanged.
-  const api = await dispatch(CANONICAL + "/_emdash/api/health", serverOrigin);
-  expect(api.status).toBe(200);
-  expect(api.headers.get("location")).toBeNull();
+  for (const route of ["/_emdash/api/health", "/feed"]) {
+    const res = await dispatch(CANONICAL + route, serverOrigin);
+    expect(res.status, route).toBe(200);
+    expect(res.headers.get("location"), route).toBeNull();
+  }
 });
 
 test("a never-slash static build never redirects a slashless path", async () => {
