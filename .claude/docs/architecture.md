@@ -39,7 +39,7 @@ PROJECT ROOT
 
 Framework paths are never edited in a consumer; fixes travel through `/seed-issue`.
 
-Transition: run your previous updater one last time before this release. `admin-pre-update-check`, `admin-fetchmerge`, `admin-schema-sync` and `admin-apply-framework-update` are retired as skills; `admin-schema-sync`/`admin-apply-framework-update` are superseded notices and `admin-fetchmerge/scripts/run-root-artifact-merge.ts` runs the updater and stops.
+See the [updater transition instructions](../skills/admin-factory-update/SKILL.md#transition) before upgrading. `admin-pre-update-check`, `admin-fetchmerge`, `admin-schema-sync` and `admin-apply-framework-update` are retired as skills; `admin-schema-sync`/`admin-apply-framework-update` are superseded notices and `admin-fetchmerge/scripts/run-root-artifact-merge.ts` runs the updater and stops.
 
 ## Deliverable Placement
 
