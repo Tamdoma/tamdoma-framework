@@ -83,117 +83,198 @@ function scriptIsExecutable(attributesText) {
   return type === '' || EXECUTABLE_SCRIPT_TYPES.has(type);
 }
 
-function scanLineComment(code, start) {
-  const end = code.indexOf('\n', start);
-  return end === -1 ? code.length : end;
+// The Astro frontmatter lexer, ported from the compiler's own scanner
+// (biome_html_parser's JsScanner subset embedded in @astrojs/compiler-rs), so the
+// template boundary is exactly what `astro build` compiles and no valid project
+// can be read as a browser script.
+const SCANNER_WHITESPACE = ' \t\n\r\f';
+const LEXER_WHITESPACE = ' \t\n\v\f\r';
+
+function isScannerWhitespace(char) {
+  return SCANNER_WHITESPACE.includes(char);
 }
 
-function scanBlockComment(code, start) {
-  const end = code.indexOf('*/', start);
-  return end === -1 ? code.length : end + 2;
+function isJsWordByte(char) {
+  return /[\w$]/.test(char);
 }
 
-function scanQuotedString(code, start, quote) {
-  for (let index = start + 1; index < code.length; index += 1) {
-    if (code[index] === '\\') {
-      index += 1;
-    } else if (code[index] === quote) {
-      return index + 1;
-    }
+// The reserved words an expression can directly follow. Contextual keywords such
+// as `of` stay out because they are also plain names, and a word after `.` or `#`
+// is a property name, like the operand in `pool.yield / 100`.
+function endsWithExpressionKeyword(code) {
+  let start = code.length;
+  while (start > 0 && isJsWordByte(code[start - 1])) start -= 1;
+  let before = start - 1;
+  while (before >= 0 && isScannerWhitespace(code[before])) before -= 1;
+  if (before >= 0 && (code[before] === '.' || code[before] === '#')) return false;
+  const word = code.slice(start);
+  return ['await', 'case', 'delete', 'do', 'else', 'in', 'instanceof', 'new', 'return', 'throw', 'typeof', 'void', 'yield'].includes(word);
+}
+
+function slashStartsRegex(scanned) {
+  let end = scanned.length - 1;
+  while (end >= 0 && isScannerWhitespace(scanned[end])) end -= 1;
+  if (end < 0) return true;
+  const char = scanned[end];
+  if (isJsWordByte(char) && char !== '$' && !/[0-9]/.test(char)) {
+    return endsWithExpressionKeyword(scanned.slice(0, end + 1));
   }
-  return code.length;
+  if ('$)]`+-'.includes(char) || /[0-9]/.test(char)) return false;
+  return true;
 }
 
-function scanRegexLiteral(code, start) {
-  let inClass = false;
-  for (let index = start + 1; index < code.length; index += 1) {
-    const char = code[index];
-    if (char === '\\') {
-      index += 1;
-    } else if (char === '[') {
-      inClass = true;
-    } else if (char === ']') {
-      inClass = false;
-    } else if (char === '/' && !inClass) {
-      while (index + 1 < code.length && /[\w$]/.test(code[index + 1])) index += 1;
-      return index + 1;
-    }
+// Whether the previous token leaves the scanner where an operand must start
+// (after `(`, `,`, `=`, `=>`, `return`, ...), so a `/` there can only open a
+// regex literal, never close a tag.
+function atOperandStart(scanned) {
+  let end = scanned.length - 1;
+  while (end >= 0 && isScannerWhitespace(scanned[end])) end -= 1;
+  if (end < 0) return true;
+  const char = scanned[end];
+  if (char === '>') return end > 0 && scanned[end - 1] === '=';
+  if ('(,=:[!&?;{~^%*|'.includes(char)) return true;
+  if (isJsWordByte(char) && char !== '$' && !/[0-9]/.test(char)) {
+    return endsWithExpressionKeyword(scanned.slice(0, end + 1));
   }
-  return code.length;
+  return false;
 }
 
-const REGEX_PREFIX_WORDS = new Set([
-  'return', 'typeof', 'instanceof', 'in', 'of', 'new', 'delete', 'void', 'throw', 'case', 'do', 'else', 'yield', 'await'
-]);
-
-function regexStartsAt(code, index) {
-  let cursor = index - 1;
-  while (cursor >= 0 && /\s/.test(code[cursor])) cursor -= 1;
-  if (cursor < 0) return true;
-  const char = code[cursor];
-  if (char === ')' || char === ']' || char === '}') return false;
-  if (!/[\w$]/.test(char)) return true;
-  let wordStart = cursor;
-  while (wordStart > 0 && /[\w$]/.test(code[wordStart - 1])) wordStart -= 1;
-  return REGEX_PREFIX_WORDS.has(code.slice(wordStart, cursor + 1));
-}
-
-function scanCode(code, start, inInterpolation) {
-  let depth = 0;
-  for (let index = start; index < code.length; index += 1) {
-    const char = code[index];
-    if (!inInterpolation && char === '-' && code[index + 1] === '-' && code[index + 2] === '-') return index + 3;
-    if (inInterpolation && char === '{') depth += 1;
-    if (inInterpolation && char === '}') {
-      if (depth === 0) return index + 1;
-      depth -= 1;
+function scanFrontmatterBody(body) {
+  let position = 0;
+  const stack = [];
+  const advance = (count) => {
+    position = Math.min(position + count, body.length);
+  };
+  const scanned = () => body.slice(0, position);
+  const skipString = (quote) => {
+    advance(1);
+    while (position < body.length) {
+      const char = body[position];
+      advance(1);
+      if (char === '\\') {
+        advance(1);
+      } else if (char === quote) {
+        break;
+      }
     }
-    if (char === "'" || char === '"') {
-      index = scanQuotedString(code, index, char) - 1;
+  };
+  const skipLineComment = () => {
+    while (position < body.length) {
+      const char = body[position];
+      advance(1);
+      if (char === '\n') break;
+    }
+  };
+  const skipBlockComment = () => {
+    while (position < body.length) {
+      if (body[position] === '*' && body[position + 1] === '/') {
+        advance(2);
+        return;
+      }
+      advance(1);
+    }
+  };
+  const skipRegex = () => {
+    let inCharacterClass = false;
+    while (position < body.length) {
+      const char = body[position];
+      advance(1);
+      if (char === '\\') {
+        advance(1);
+      } else if (char === '[') {
+        inCharacterClass = true;
+      } else if (char === ']') {
+        inCharacterClass = false;
+      } else if (char === '/' && !inCharacterClass) {
+        break;
+      }
+    }
+  };
+  const skipSlash = () => {
+    const next = body[position + 1];
+    if (next === '/') {
+      advance(2);
+      skipLineComment();
+    } else if (next === '*') {
+      advance(2);
+      skipBlockComment();
+    } else if (next === '>' && !atOperandStart(scanned())) {
+      advance(1);
+    } else if (body[position - 1] !== '<' && slashStartsRegex(scanned())) {
+      advance(1);
+      skipRegex();
+    } else {
+      advance(1);
+    }
+  };
+  while (position < body.length) {
+    const char = body[position];
+    const top = stack[stack.length - 1];
+    if (top === 'template') {
+      if (char === '\\') {
+        advance(2);
+      } else if (char === '`') {
+        stack.pop();
+        advance(1);
+      } else if (char === '$' && body[position + 1] === '{') {
+        stack.push({ kind: 'code', closer: '}' });
+        advance(2);
+      } else {
+        advance(1);
+      }
+    } else if (char === '"' || char === "'") {
+      skipString(char);
     } else if (char === '`') {
-      index = scanTemplateLiteral(code, index) - 1;
-    } else if (char === '/' && code[index + 1] === '/') {
-      index = scanLineComment(code, index + 2) - 1;
-    } else if (char === '/' && code[index + 1] === '*') {
-      index = scanBlockComment(code, index + 2) - 1;
-    } else if (char === '/' && regexStartsAt(code, index)) {
-      index = scanRegexLiteral(code, index) - 1;
+      stack.push('template');
+      advance(1);
+    } else if (char === '/') {
+      skipSlash();
+    } else if (char === '{') {
+      stack.push({ kind: 'code', closer: '}' });
+      advance(1);
+    } else if (char === '}') {
+      if (top && top.kind === 'code' && top.closer === '}') stack.pop();
+      advance(1);
+    } else if (char === '-' && stack.length === 0 && body.startsWith('---', position)) {
+      return position;
+    } else {
+      advance(1);
     }
   }
-  return -1;
-}
-
-function scanTemplateLiteral(code, start) {
-  for (let index = start + 1; index < code.length; index += 1) {
-    const char = code[index];
-    if (char === '\\') {
-      index += 1;
-    } else if (char === '`') {
-      return index + 1;
-    } else if (char === '$' && code[index + 1] === '{') {
-      const end = scanCode(code, index + 2, true);
-      if (end === -1) return code.length;
-      index = end - 1;
-    }
-  }
-  return code.length;
+  return body.length;
 }
 
 function frontmatterEnd(code) {
-  let index = 0;
-  for (;;) {
-    while (index < code.length && /\s/.test(code[index])) index += 1;
-    if (code[index] === '/' && code[index + 1] === '/') {
-      index = scanLineComment(code, index + 2);
-    } else if (code[index] === '/' && code[index + 1] === '*') {
-      index = scanBlockComment(code, index + 2);
+  // Frontmatter detection mirrors the compiler's byte scan: the first `---` run
+  // anywhere before a `<`, `{` or `}` byte opens the component script, whatever
+  // text precedes it. Markup before the fence disqualifies it.
+  let position = -1;
+  let dashes = 0;
+  for (let index = 0; index < code.length; index += 1) {
+    const char = code[index];
+    if (char === '<' || char === '{' || char === '}') return 0;
+    if (char === '-') {
+      dashes += 1;
+      if (dashes === 3) {
+        position = index - 2;
+        break;
+      }
     } else {
-      break;
+      dashes = 0;
     }
   }
-  if (code[index] !== '-' || code[index + 1] !== '-' || code[index + 2] !== '-') return 0;
-  const end = scanCode(code, index + 3, false);
-  return end === -1 ? 0 : end;
+  if (position === -1) return 0;
+  let content = position + 3;
+  while (content < code.length && LEXER_WHITESPACE.includes(code[content])) content += 1;
+  // Frontmatter never starts with markup: a `<` as the first content byte ends
+  // it at once, so the template starts there.
+  if (code[content] === '<') return content;
+  const body = code.slice(position + 3);
+  const fence = scanFrontmatterBody(body);
+  // Without a closing fence the compiler treats the whole file as template
+  // text, dashes included, so nothing is skipped.
+  if (fence === body.length) return 0;
+  return position + 3 + fence + 3;
 }
 
 function extractMarkupSourceRecords(record) {
