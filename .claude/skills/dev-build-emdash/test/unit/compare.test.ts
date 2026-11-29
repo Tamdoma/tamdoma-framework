@@ -399,6 +399,26 @@ test("criterion2: missing utility class fails css aspect naming route and class"
   expect(cssIssues[0]?.detail).toContain("max-w-[1200px]");
 });
 
+test("f3: a fractional class definition does not satisfy the integer class", function (): void {
+  // Tailwind emits .py-1\.5 for the py-1.5 utility the kit's small button
+  // uses; a page needing py-1 must not read that fractional selector as a
+  // definition of py-1 (review F3). Both sides use the selector text the
+  // pinned Tailwind compiler emits.
+  const HTML_INT = '<html><head><title>T</title></head><body><div class="py-1">x</div></body></html>';
+  const FRACTIONAL_CSS = '@layer utilities{.py-1\\.5{padding-top:0.375rem;padding-bottom:0.375rem}}';
+  const staticPage = pageWithCss(HTML_INT, '.py-1{padding-top:0.25rem;padding-bottom:0.25rem}');
+  const emdashFractionalOnly = pageWithCss(HTML_INT, FRACTIONAL_CSS);
+  const issues = comparePages(emdashFractionalOnly, staticPage);
+  const cssIssues = issues.filter(function (i: { aspect: string }): boolean {
+    return i.aspect === "css";
+  });
+  expect(cssIssues.length).toBe(1);
+  expect(cssIssues[0]?.detail).toContain("py-1");
+  // the integer class really present passes the same check
+  const emdashFull = pageWithCss(HTML_INT, '.py-1{padding-top:0.25rem;padding-bottom:0.25rem}' + FRACTIONAL_CSS);
+  expect(comparePages(emdashFull, staticPage).filter(function (i: { aspect: string }): boolean { return i.aspect === "css"; })).toEqual([]);
+});
+
 test("criterion2: same fixture with the rule present passes", function (): void {
   const staticPage = pageWithCss(HTML_WITH_CLASSES, STATIC_CSS_FULL);
   const emdashPage = pageWithCss(HTML_WITH_CLASSES, EMDASH_CSS_FULL);
