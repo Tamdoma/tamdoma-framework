@@ -592,7 +592,7 @@ function scriptSources(root: HTMLElement, moduleChunks: Record<string, string> |
 // class token inside a string or a url() can count as defined; that
 // direction only ever weakens the check, never invents a missing class.
 function classDefinedInCss(css: string, className: string): boolean {
-  for (const match of css.matchAll(/\.((?:\\.|[^\\.\s>+~{},:;()\[\]])+)/g)) {
+  for (const match of css.matchAll(/\.((?:\\.|[^\\.\s>+~{},:;()\[\]#])+)/g)) {
     const token = match[1].replace(/\\(.)/g, "$1");
     if (token === className) return true;
   }
