@@ -10,17 +10,18 @@
 import {
   getEmDashEntry,
   getMenuWithCacheHint,
-  getSeoMeta,
   type StoredBlockValue,
 } from "emdash";
 
 import {
   heroFromEntry,
+  kitSeoMeta,
   menuToNavigation,
   siteEntryToChrome,
   type NavPanels,
 } from "../emdash/adapters";
 import entryIds from "../emdash/entry-ids.json";
+import staticBuildJson from "../emdash/static-build.json";
 import { toSchemaSlug } from "../emdash/schema-slug";
 import { loadSiteSettings } from "../emdash/site-settings";
 import Layout from "../layouts/BaseLayout.astro";
@@ -31,6 +32,12 @@ import Sections from "../components/Sections.astro";
 // plain link or dropdown).
 const NAV_PANELS: NavPanels = {};
 
+// The static build's carried slash policy drives menu URL resolution.
+const staticBuild = staticBuildJson as {
+  trailing_slash: "never" | "always";
+  title_form: "suffixed" | "bare";
+};
+
 const collectionSlug = toSchemaSlug("[OFFER_SLUG]");
 const entryId = (entryIds.offers as Record<string, string>)[collectionSlug];
 const [result, site, primary, footer, settings] = await Promise.all([
@@ -38,8 +45,8 @@ const [result, site, primary, footer, settings] = await Promise.all([
     ? Promise.resolve(null)
     : getEmDashEntry(collectionSlug, entryId),
   getEmDashEntry("site", entryIds.site),
-  getMenuWithCacheHint("primary", { trailingSlash: "never" }),
-  getMenuWithCacheHint("footer", { trailingSlash: "never" }),
+  getMenuWithCacheHint("primary", { trailingSlash: staticBuild.trailing_slash }),
+  getMenuWithCacheHint("footer", { trailingSlash: staticBuild.trailing_slash }),
   loadSiteSettings(["title", "seo"]),
 ]);
 
@@ -53,12 +60,12 @@ if (result?.error) throw result.error;
 if (site.error) throw site.error;
 if (!site.entry) throw new Error("offer route: no site entry for entryIds.site");
 if (!result?.entry) {
-  return new Response("Not Found", { status: 404 });
+  return Astro.rewrite("/404");
 }
 const entry = result.entry;
 
 const defaultOgImage = settings.values.seo?.defaultOgImage?.url;
-const seo = getSeoMeta(entry, {
+const seo = kitSeoMeta(entry, {
   siteTitle: settings.values.title,
   path: Astro.url.pathname,
   siteUrl: Astro.site?.origin,
