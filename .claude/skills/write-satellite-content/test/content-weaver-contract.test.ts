@@ -1121,6 +1121,18 @@ describe("excerpt-sourced page nouns", () => {
     assert.equal(unknownProperNoun("American Clinic reviewed the patch.\n", allowlist), "American Clinic");
   });
 
+  // criterion 2, check.fix F1 reproduction: a plain Title-case opener of a
+  // later sentence inside one excerpt is skipped the same way the excerpt
+  // opener is. The excerpt shape is the real Creators Syndicate capture
+  // sentences B traced ("three typical sources of dampness" then "The first
+  // is the hot and cold water supply lines"): with the defect "The" enters
+  // the allowlist after standard ". " spacing, erasing it from scans.
+  test("sentence openers after whitespace-spaced punctuation inside one excerpt are skipped", () => {
+    const excerpt = "There are three typical sources of dampness under a kitchen sink. The first is the hot and cold water supply lines or fittings. Why does this matter? After drying the cabinet, watch where the first drop forms.";
+    const allowlist = buildPageProperNounAllowlist(["Tucson"], "Frozen Pipes", {}, [{ publisher: "Pub", excerpt }]);
+    assert.deepEqual(allowlist, ["Frozen Pipes", "Tucson", "Pub"]);
+  });
+
   // criterion 2, case 3: a marked or internal-capital token opening a sentence
   // is kept, because plain Title-case is checked before marks are stripped.
   test("marked and internal-capital sentence openers are kept", () => {
