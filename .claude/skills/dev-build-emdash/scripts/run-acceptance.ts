@@ -148,11 +148,12 @@ export async function runAcceptance(input: RunAcceptanceInput): Promise<RunAccep
     if (typeof next !== "string" || next === "") throw new CodedError("ACCEPTANCE_FAILED", label + " has no _rev");
     return next;
   };
-  const getCompare = async (label: string): Promise<{ live: Record<string, unknown> | null }> => {
+  const getCompare = async (label: string): Promise<{ live: Record<string, unknown> | null; draft: Record<string, unknown> | null }> => {
     const env = await fetchJson(base + "/_emdash/api/content/" + ref.collection + "/" + ref.id + "/compare", { headers: auth }, label + " compare");
     const d = dataOf(env, label + " compare");
     const live: unknown = d["live"];
-    return { live: isRecord(live) ? live : null };
+    const draft: unknown = d["draft"];
+    return { live: isRecord(live) ? live : null, draft: isRecord(draft) ? draft : null };
   };
   try {
     const first = await getEntry();
@@ -348,17 +349,19 @@ export async function runAcceptance(input: RunAcceptanceInput): Promise<RunAccep
     const upItem: unknown = upData["item"];
     if (!isRecord(upItem) || typeof upItem["id"] !== "string") throw new CodedError("ACCEPTANCE_FAILED", "media upload has no id");
     const mediaId: string = upItem["id"] as string;
-    registerUndo("media-upload", async (): Promise<void> => {
-      const fresh = await getEntry();
-      const cmp = await getCompare("media-upload undo");
-      const draftReferences: boolean = JSON.stringify(fresh.data).includes(mediaId);
-      const liveReferences: boolean = cmp.live !== null && JSON.stringify(cmp.live).includes(mediaId);
-      if (draftReferences || liveReferences) {
-        throw new CodedError("ACCEPTANCE_FAILED", "media-upload undo refused: the upload is still referenced in the entry and could not be safely removed");
+    const deleteMediaIfUnreferenced = async (mode: "undo" | "cleanup"): Promise<void> => {
+      const undoMode: boolean = mode === "undo";
+      const cmp = await getCompare(undoMode ? "media-upload undo" : "media cleanup");
+      const referenced: boolean = (cmp.live !== null && JSON.stringify(cmp.live).includes(mediaId)) || (cmp.draft !== null && JSON.stringify(cmp.draft).includes(mediaId));
+      if (referenced) {
+        throw new CodedError("ACCEPTANCE_FAILED", undoMode ? "media-upload undo refused: the upload is still referenced in the entry and could not be safely removed" : "media cleanup refused: the upload is still referenced in the entry and could not be safely removed");
       }
-      const undoRes: Response = await fetch(base + "/_emdash/api/media/" + mediaId, { method: "DELETE", headers: auth });
-      const undoText: string = await undoRes.text();
-      if (!undoRes.ok) throw new CodedError("ACCEPTANCE_FAILED", "media-upload undo delete status " + String(undoRes.status) + ": " + redact(undoText).slice(0, 400));
+      const delRes: Response = await fetch(base + "/_emdash/api/media/" + mediaId, { method: "DELETE", headers: auth });
+      const delText: string = await delRes.text();
+      if (!delRes.ok) throw new CodedError("ACCEPTANCE_FAILED", (undoMode ? "media-upload undo delete status " : "media delete status ") + String(delRes.status) + ": " + redact(delText).slice(0, 400));
+    };
+    registerUndo("media-upload", async (): Promise<void> => {
+      await deleteMediaIfUnreferenced("undo");
     });
     const third = await getEntry();
     const imgData: Record<string, unknown> = JSON.parse(JSON.stringify(third.data)) as Record<string, unknown>;
@@ -508,9 +511,7 @@ export async function runAcceptance(input: RunAcceptanceInput): Promise<RunAccep
     await rollbackImageWrite("image revert");
     dischargeUndo("image-write");
     mark("image-revert", true, "image reverted");
-    const mediaDelRes: Response = await fetch(base + "/_emdash/api/media/" + mediaId, { method: "DELETE", headers: auth });
-    const mediaDelText: string = await mediaDelRes.text();
-    if (!mediaDelRes.ok) throw new CodedError("ACCEPTANCE_FAILED", "media delete status " + String(mediaDelRes.status) + ": " + redact(mediaDelText).slice(0, 400));
+    await deleteMediaIfUnreferenced("cleanup");
     dischargeUndo("media-upload");
     const menuEnv = await fetchJson(base + "/_emdash/api/menus/primary", { headers: auth }, "get menu");
     const menuData = dataOf(menuEnv, "get menu");
