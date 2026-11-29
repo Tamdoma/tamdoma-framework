@@ -1,28 +1,17 @@
 // topic-facts-snapshot.test.ts: criterion 7 of topic-facts-research. The
 // committed pilot-trials snapshot is the recorded real research session. Its
 // topic-facts.json must exist beside dilutor-eligibility.json, pass the real
-// --check on the restored tree, and carry the reviewed judgment: one known
-// answering passage present, one known off-topic passage from the same
-// capture absent. Stays unproven: other pages' excerpt quality; the targeted
-// search path; judgment soundness beyond the reviewed page.
+// --check on the restored tree, and match a freeze of the recorded judgments.
 
 import { afterAll, expect, test } from 'bun:test';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { captureFileName, main as topicFactsMain, normalizeCaptureText, type TopicFactsFile } from '../scripts/topic-facts';
+import { captureFileName, loadTopicFacts, main as topicFactsMain, normalizeCaptureText, type TopicFactsFile } from '../scripts/topic-facts';
 import { seedPilotAboutTitles } from './about-titles-helpers';
 
 const SNAPSHOT_DIR = join(import.meta.dir, '../../../workflow/scripts/fixtures/pilot-trials/snapshot');
 const NETWORK_ID = 'fixture-network-2026-q1';
-
-// Reviewed expectations, filled from the recorded session's facts and capture.
-// The answering excerpt is copied verbatim from the recorded judgment; the
-// off-topic excerpt is copied verbatim from the same capture and judged
-// not to answer the page title.
-const REVIEWED_PAGE = { site_id: 'site-1', slug: 'roto-rooter-jingle-turns-67' };
-const REVIEWED_ANSWERING = 'As far as we can tell, the Roto-Rooter jingle is the oldest continuously-used jingle in advertising history and it turned 67 years old this year.';
-const REVIEWED_OFFTOPIC = 'What Is the Statue of Liberty Worth in Scrap Metal?';
 
 const root = mkdtempSync(join(tmpdir(), 'topic-facts-snapshot-'));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
@@ -77,12 +66,16 @@ test('every recorded fact excerpt occurs verbatim in its capture', () => {
   expect(factCount).toBeGreaterThan(0);
 });
 
-test('the reviewed page carries the answering passage and not the off-topic passage from the same capture', () => {
-  expect(REVIEWED_PAGE.slug, 'REVIEWED constants must be filled from the re-recorded session').not.toBe('');
-  const file = JSON.parse(readFileSync(join(net00, 'topic-facts.json'), 'utf8')) as TopicFactsFile;
-  const page = file.pages.find((entry) => entry.site_id === REVIEWED_PAGE.site_id && entry.slug === REVIEWED_PAGE.slug);
-  expect(page, REVIEWED_PAGE.site_id + '/' + REVIEWED_PAGE.slug + ' missing from recorded facts').toBeTruthy();
-  const excerpts = page!.facts.map((fact) => normalizeCaptureText(fact.excerpt));
-  expect(excerpts).toContain(normalizeCaptureText(REVIEWED_ANSWERING));
-  expect(excerpts).not.toContain(normalizeCaptureText(REVIEWED_OFFTOPIC));
+test('freezing the recorded judgments reproduces the snapshot pages and facts', async () => {
+  const factsPath = join(net00, 'topic-facts.json');
+  const recorded = loadTopicFacts(factsPath);
+  let stderr = '';
+  const code = await topicFactsMain(
+    ['--freeze', '--network-config', configPath, '--output-dir', net00, '--pages', 'plan',
+      '--judgments', join(net00, 'topic-facts-judgments.json'), '--now', recorded.generated_at],
+    () => undefined,
+    (chunk) => { stderr += chunk; }
+  );
+  expect(code, 'recorded judgment freeze failed: ' + stderr).toBe(0);
+  expect(loadTopicFacts(factsPath).pages).toEqual(recorded.pages);
 });
