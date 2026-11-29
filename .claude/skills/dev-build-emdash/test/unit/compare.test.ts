@@ -526,6 +526,60 @@ test("d11: module scripts compare by graph literals, not bundle shape", async fu
   }
 });
 
+test("f2: motion threshold change in the real emitted module graph mismatches", async function (): Promise<void> {
+  // Uses the fixture's real emitted chunks: the motion observer carries
+  // threshold:.1 (src/scripts/motion-observer.js configures 0.1) and regex
+  // literals. A build shipping threshold 0.9 reveals elements at a different
+  // time, so the scripts aspect must catch it (review F2).
+  const { readFileSync } = await import("node:fs");
+  const pathMod = await import("node:path");
+  const assetDir = pathMod.join(import.meta.dir, "..", "fixture", "dist", "_assets");
+  const OBSERVER = readFileSync(pathMod.join(assetDir, "motion-observer.BVPJ5otb.js"), "utf8");
+  const BOOTSTRAP = readFileSync(pathMod.join(assetDir, "BaseLayout.astro_astro_type_script_index_0_lang.BC5dnDeR.js"), "utf8");
+  expect(OBSERVER).toContain("threshold:.1");
+  const OBSERVER_CHANGED = OBSERVER.replace("threshold:.1", "threshold:.9");
+  expect(OBSERVER_CHANGED).not.toBe(OBSERVER);
+  const server = Bun.serve({
+    port: 0,
+    hostname: "127.0.0.1",
+    fetch: function (req: Request): Response {
+      const url = new URL(req.url);
+      if (url.pathname === "/_assets/motion-observer.BVPJ5otb.js") {
+        return new Response(OBSERVER, { status: 200, headers: { "content-type": "text/javascript" } });
+      }
+      if (url.pathname === "/_assets/changed-motion.BVPJ5otb.js") {
+        return new Response(OBSERVER_CHANGED, { status: 200, headers: { "content-type": "text/javascript" } });
+      }
+      if (url.pathname === "/_assets/BaseLayout.astro_astro_type_script_index_0_lang.BC5dnDeR.js") {
+        return new Response(BOOTSTRAP, { status: 200, headers: { "content-type": "text/javascript" } });
+      }
+      if (url.pathname === "/_assets/changed-boot.9z8y7x6w.js") {
+        return new Response(BOOTSTRAP.replace("./motion-observer.BVPJ5otb.js", "./changed-motion.BVPJ5otb.js"), { status: 200, headers: { "content-type": "text/javascript" } });
+      }
+      if (url.pathname === "/same") {
+        return new Response("<html><head><title>T</title></head><body><h1>Hi</h1><script type=\"module\" src=\"/_assets/BaseLayout.astro_astro_type_script_index_0_lang.BC5dnDeR.js\"></script></body></html>", { status: 200, headers: { "content-type": "text/html" } });
+      }
+      if (url.pathname === "/changed") {
+        return new Response("<html><head><title>T</title></head><body><h1>Hi</h1><script type=\"module\" src=\"/_assets/changed-boot.9z8y7x6w.js\"></script></body></html>", { status: 200, headers: { "content-type": "text/html" } });
+      }
+      return new Response("missing", { status: 404 });
+    },
+  });
+  try {
+    const origin = "http://127.0.0.1:" + String(server.port);
+    const sameA = await capturePage(new URL(origin + "/same"));
+    const sameB = await capturePage(new URL(origin + "/same"));
+    const changed = await capturePage(new URL(origin + "/changed"));
+    // positive control: the unchanged graph compares clean
+    expect(comparePages(sameA, sameB).filter(function (i: { aspect: string }): boolean { return i.aspect === "scripts"; })).toEqual([]);
+    // the threshold change must surface as a scripts mismatch
+    const scriptIssues = comparePages(changed, sameA).filter(function (i: { aspect: string }): boolean { return i.aspect === "scripts"; });
+    expect(scriptIssues.length > 0).toBe(true);
+  } finally {
+    server.stop(true);
+  }
+});
+
 test("d11: graph fingerprint still catches real literal differences", async function (): Promise<void> {
   const OBSERVER_OTHER =
     "var e=`[data-focus]`;function c(){document.querySelectorAll(e)}export{c as t};";
