@@ -53,6 +53,8 @@ Does not write:
 
 ## Input
 
+Target: $ARGUMENTS
+
 - Package-qualified blueprint reference such as `website/local-business-website`
 - Bare blueprint name only when the resolver can prove it is unambiguous
 - Workspace/package name directly
@@ -71,7 +73,7 @@ Must produce:
 
 ## Process
 
-1. Validate `$ARGUMENTS` and resolve the target through `/.claude/hooks/infrastructure/blueprint-resolution.ts`, or locate the package manifest directly when the input is already a workspace/package name.
+1. Validate the target and resolve it through `/.claude/hooks/infrastructure/blueprint-resolution.ts`, or locate the package manifest directly when the input is already a workspace/package name.
 2. Read placement metadata from the resolved blueprint or package manifest and determine whether the target is `named` or `global`.
 3. Set `workspace: <name>` in `/.spec/orchestrator/state.md`. The sentinel must precede any `/.spec/workspaces/<name>/` write because the spec-path hook admits workspace runtime paths only for the active workspace.
 4. Ensure runtime state exists at `/.spec/workspaces/<name>/`:
