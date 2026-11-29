@@ -43,7 +43,7 @@ import type {
 } from "../../dev-cf-workers-deploy/scripts/libraries/contracts";
 import { mergeSecurityHeaders } from "../../_shared/libraries/csp/scripts/write-policy";
 import { readSecret } from "../../_shared/libraries/secret-env";
-import { collectConvertFitFindings } from "./lib/convert-fit";
+import { collectConvertFitFindings, detectStaticTitleForm } from "./lib/convert-fit";
 import {
   CHROME_FILES,
   GENERATED_MIDDLEWARE_MARKER,
@@ -413,6 +413,18 @@ async function main(): Promise<void> {
 
   const staticDir = staticDistDir(projectDir);
   const staticOrigin = readBuildOrigin(staticDir);
+  // The build profile records the approved build's slash policy verbatim
+  // and the title form the fit gate already vetted as uniform; a build
+  // with no meta-derived pages keeps the historical suffixed rewrite.
+  // The fit gate's STATIC_BUILD_EVIDENCE findings already proved
+  // .build-origin.json readable, so the parse here trusts that invariant.
+  let trailingSlash = "ignore";
+  if (staticDir !== null) {
+    const record = JSON.parse(readFileSync(path.join(staticDir, ".build-origin.json"), "utf8")) as { trailing_slash?: unknown };
+    if (typeof record.trailing_slash === "string" && record.trailing_slash.length > 0) trailingSlash = record.trailing_slash;
+  }
+  const titleForm = detectStaticTitleForm(projectDir, staticDir).uniform ?? "suffixed";
+  put(path.join("src", "emdash", "static-build.json"), JSON.stringify({ version: 1, trailing_slash: trailingSlash, title_form: titleForm }, null, 2) + "\n");
   const markup = extractLayoutMarkup(staticDir);
 
   const jsonLdByRoute = jsonLdRouteMap(staticDir);
@@ -548,7 +560,7 @@ async function main(): Promise<void> {
       if (!file.endsWith(".astro")) continue;
       const rel = path.relative(projectDir, file);
       const current = writes.has(rel) ? (writes.get(rel) as string) : readFileSync(file, "utf8");
-      const rewritten = rewriteStaticRoute(current, file, projectDir, siteTitle, staticOrigin);
+      const rewritten = rewriteStaticRoute(current, file, projectDir, siteTitle, staticOrigin, titleForm);
       if (rewritten !== null) put(rel, rewritten);
     }
   }
@@ -560,7 +572,7 @@ async function main(): Promise<void> {
     // must opt out of server rendering: prerender = true comes first,
     // then the usual kept-route rewrite adapts its chrome imports.
     const pinned = ensurePrerender(current);
-    const rewritten = rewriteStaticRoute(pinned, abs, projectDir, siteTitle, staticOrigin);
+    const rewritten = rewriteStaticRoute(pinned, abs, projectDir, siteTitle, staticOrigin, titleForm);
     put(rel, rewritten ?? pinned);
   }
 

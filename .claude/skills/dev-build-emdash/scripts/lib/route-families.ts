@@ -198,7 +198,7 @@ export function canRewriteStaticRoute(source: string): boolean {
   return source.indexOf("\n---", source.indexOf("---") + 3) >= 0;
 }
 
-export function rewriteStaticRoute(source: string, routeFile: string, projectDir: string, siteTitle: string, staticOrigin: string | null): string | null {
+export function rewriteStaticRoute(source: string, routeFile: string, projectDir: string, siteTitle: string, staticOrigin: string | null, titleForm: "suffixed" | "bare" = "suffixed"): string | null {
   if (!canRewriteStaticRoute(source)) return null;
   const baseMatch = /<BaseLayout\b[^>]*\btitle\s*=\s*(?:\{([^}]+)\}|"([^"]*)")[^>]*>/.exec(source) as RegExpExecArray;
   const titleExpr = baseMatch[1] !== undefined ? baseMatch[1].trim() : JSON.stringify(baseMatch[2]);
@@ -228,7 +228,7 @@ export function rewriteStaticRoute(source: string, routeFile: string, projectDir
     "const pageTitle = " + titleExpr + ";\n" +
     "const pageDescription = " + (descExpr === null ? "null" : descExpr) + ";\n" +
     "const seo = {\n" +
-    "  title: pageTitle + ' | ' + siteName,\n" +
+    (titleForm === "bare" ? "  title: pageTitle,\n" : "  title: pageTitle + ' | ' + siteName,\n") +
     "  description: (pageDescription as string | null | undefined) ?? null,\n" +
     "  ogTitle: pageTitle,\n" +
     "  ogDescription: (pageDescription as string | null | undefined) ?? null,\n" +
