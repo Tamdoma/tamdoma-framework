@@ -1,0 +1,13 @@
+{
+  "status": "fail",
+  "mode": "variant-fan-out",
+  "failed_files": ["variant-02-bodyless.html"],
+  "expected_sentences": [
+    {"text": "A homepage fixture for the split label-body rule.", "status": "MATCHED"},
+    {"text": "Meridian booking note: rooms open at nine", "status": "MATCHED"},
+    {"text": "**Meridian booking note:** rooms open at nine", "status": "MATCHED"},
+    {"text": "A homepage fixture for the split label-body rule.", "status": "MATCHED"},
+    {"text": "Meridian booking note: rooms open at nine", "status": "MISSING"},
+    {"text": "**Meridian booking note:** rooms open at nine", "status": "MISSING"}
+  ]
+}
