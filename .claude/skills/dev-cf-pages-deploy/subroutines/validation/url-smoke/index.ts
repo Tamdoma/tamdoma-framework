@@ -186,6 +186,16 @@ export const checkUrlSmoke = async (
         if (response.status !== 200) {
           if (isTransientStatus(response.status)) retrying.set(url, `${url} answered ${response.status}`);
           else failures.push(`${url} answered ${response.status}`);
+          // The body is never read, so the transfer stays open until it is
+          // cancelled — release the worker slot only after the socket is torn
+          // down, or slow error bodies pile past the concurrency limit and
+          // outlive the run (review F4). The received status is already
+          // classified above, so a failing cancel must not mask it.
+          try {
+            await response.body?.cancel();
+          } catch {
+            // Cancellation cleanup failed; the status entry stands.
+          }
           continue;
         }
         // The body is needed only for the canonical rule on a 200. A socket
