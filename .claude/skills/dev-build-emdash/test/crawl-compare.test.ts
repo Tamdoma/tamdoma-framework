@@ -248,9 +248,7 @@ function assertExitNamesFirstIssue(out: string, code: "COMPARE_MISMATCH" | "TEXT
 
 test("crawl-compare crawls local and --base-url on a filled project", async () => {
   const projectDir = await setupFilledProject();
-  // production-compare criterion 1: the compare serves the production build,
-  // never astro dev. fill-local's own dev state is removed after the fill so
-  // a re-created .astro/dev.json during the compare proves an astro dev start.
+  // Clear fill-local's dev log before observing the crawl.
   await rm(path.join(projectDir, ".astro"), { recursive: true, force: true });
 
   const local = run(CRAWL_COMPARE, ["--project", projectDir]);
@@ -260,10 +258,9 @@ test("crawl-compare crawls local and --base-url on a filled project", async () =
   expect(localOrigin.startsWith("http://127.0.0.1:")).toBe(true);
   assertCrawlOutput(projectDir, localOrigin);
 
-  // criterion 1 production-serve assertions: the build output exists and no
-  // astro dev lock re-appeared during the compare.
+  // Astro dev removes its lock on shutdown and leaves its log.
   expect(existsSync(path.join(projectDir, "dist", "server", "wrangler.json"))).toBe(true);
-  expect(existsSync(path.join(projectDir, ".astro", "dev.json"))).toBe(false);
+  expect(existsSync(path.join(projectDir, ".astro", "dev.log"))).toBe(false);
 
   // criterion 3 production parity: the crawled production page carries the
   // hoisted motion module chunk and the island runtime exactly once each.
