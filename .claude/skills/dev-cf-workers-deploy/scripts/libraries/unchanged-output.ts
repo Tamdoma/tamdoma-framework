@@ -559,9 +559,11 @@ const isContextDisposed = (err: unknown): boolean =>
 
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 
-// Unroutable TEST-NET-1 origin for distDir captures: a local request that
-// escapes the route handler fails closed instead of reaching a real listener.
-const LOCAL_ORIGIN = "http://192.0.2.1";
+// Unresolvable RFC 2606 origin for distDir captures: https is a secure
+// context in Chromium whatever the host, so service worker registration
+// runs against the routed fulfillment, and a local request that escapes
+// the route handler dies in DNS instead of reaching a real listener.
+const LOCAL_ORIGIN = "https://capture.invalid";
 
 // Route interception shared by every route a captureSite call visits: the
 // handler promises captureSite drains after context.close(), the first
@@ -727,30 +729,43 @@ const captureRoute = async (
     responses.push({ url: req.url(), sha256 });
   };
   // Registration entries merge into one Node-side record by fragmentless
-  // URL (the browser drops fragments from worker script URLs). A page-side
-  // entry is a single call object flipped in place, so the same object
-  // arriving twice merges idempotently. Resolved always wins and is final
-  // for a key — a later rejection never replaces it; a terminal rejection
-  // retires a pending observation of the same call; a fresh pending call
-  // supersedes a rejected one so its own outcome decides. Two concurrent
-  // calls for one URL can transiently mask a sibling's pending state, a
-  // residual that corrects when the surviving call resolves.
+  // URL (the browser drops fragments from worker script URLs) in two steps:
+  // entries fold within each poll first, because same-URL entries seen in
+  // one round-trip can be separate live calls whose states only combine,
+  // and only then update the cross-poll record, which is memory for keys
+  // absent from the poll plus an absorbing resolved. A cross-width terminal
+  // entry for a URL with no live call is memory that a fresh same-URL call
+  // replaces.
   type RegEntry = { url: string; state: "pending" | "resolved" | "rejected" };
   const fragmentless = (url: string): string => url.split("#")[0];
   const regRecord = new Map<string, RegEntry>();
   const mergeRegs = (entries: Array<RegEntry>): void => {
+    // First fold within this poll: for one fragmentless URL, entries seen
+    // in the same round-trip can come from separate live calls, so their
+    // states combine as resolved else pending else rejected. Two entries
+    // with the same fragmentless key differ only in fragment, so the
+    // first-seen URL speaks for all of them.
+    const poll = new Map<string, { url: string; state: "pending" | "resolved" | "rejected" }>();
     for (const entry of entries) {
       const key = fragmentless(entry.url);
-      const prev = regRecord.get(key);
-      if (prev === undefined) {
-        regRecord.set(key, { url: entry.url, state: entry.state });
-      } else if (entry.state === "resolved" && prev.state !== "resolved") {
-        regRecord.set(key, { url: entry.url, state: "resolved" });
-      } else if (entry.state === "rejected" && prev.state === "pending") {
-        regRecord.set(key, { url: entry.url, state: "rejected" });
-      } else if (entry.state === "pending" && prev.state === "rejected") {
-        regRecord.set(key, { url: entry.url, state: "pending" });
+      const existing = poll.get(key);
+      if (existing === undefined) {
+        poll.set(key, { url: entry.url, state: entry.state });
+      } else if (entry.state === "resolved") {
+        existing.state = "resolved";
+      } else if (entry.state === "pending" && existing.state === "rejected") {
+        existing.state = "pending";
       }
+    }
+    // Then update the cross-poll record: a key present in this poll is
+    // live, and its folded state is the truth — except that resolved is
+    // final once observed (registrations are global and never unresolve).
+    // A key absent from this poll keeps its record untouched: its frame
+    // is dead or its document was reset, and memory is all that remains.
+    for (const [key, folded] of poll) {
+      const prev = regRecord.get(key);
+      if (prev !== undefined && prev.state === "resolved") continue;
+      regRecord.set(key, { url: folded.url, state: folded.state });
     }
   };
   // An attach event is decided only by a poll issued after it was recorded:
@@ -916,10 +931,10 @@ const captureRoute = async (
     // resolution or rejection exactly as before.
     if (navigator.serviceWorker) {
       const originalRegister = navigator.serviceWorker.register.bind(navigator.serviceWorker);
-      navigator.serviceWorker.register = function (scriptURL) {
+      navigator.serviceWorker.register = function (scriptURL, options) {
         const index = counts.regs.length;
         counts.regs.push({ url: new URL(String(scriptURL), document.baseURI).href, state: "pending" });
-        const result = originalRegister(scriptURL);
+        const result = originalRegister(scriptURL, options);
         result.then(
           () => { counts.regs[index].state = "resolved"; },
           () => { counts.regs[index].state = "rejected"; },
@@ -1072,6 +1087,10 @@ const captureRoute = async (
               (async (): Promise<void> => {
                 if (width === WIDTHS[0]) documentStatus = nav?.status() ?? null;
                 if (width === WIDTHS[0] && nav) html = await nav.text();
+                if (aborted) {
+                  clearTimeout(timer);
+                  return;
+                }
                 await settle();
               })(),
               timedOut,
