@@ -404,7 +404,15 @@ test("a noindex retained storefront page keeps robots parity and leaves the site
     beforeConvert: (projectDir) => {
       const file = path.join(projectDir, "dist", "products", "widget-a.html");
       const html = readFileSync(file, "utf8");
-      writeFileSync(file, html.replace("</title>", '</title><meta name="robots" content="noindex, follow">'));
+      // The valid static noindex form the sitemap-shape gate requires:
+      // robots noindex with no canonical at all.
+      expect(html).toContain('<link rel="canonical"');
+      writeFileSync(
+        file,
+        html
+          .replace(/<link rel="canonical"[^>]*>/, "")
+          .replace("</title>", '</title><meta name="robots" content="noindex, follow">'),
+      );
     },
   });
 
@@ -415,6 +423,12 @@ test("a noindex retained storefront page keeps robots parity and leaves the site
 
   const sitemap = readFileSync(path.join(projectDir, "dist-emdash", "sitemap.xml"), "utf8");
   expect(sitemap).not.toContain("/products/widget-a");
+
+  // The crawled retained page carries robots noindex and no canonical —
+  // the valid static noindex form, not a canonical pinned beside it.
+  const product = readFileSync(path.join(projectDir, "dist-emdash", "products", "widget-a.html"), "utf8");
+  expect(product).toContain('<meta name="robots" content="noindex"');
+  expect(product).not.toContain('rel="canonical"');
 }, 600000);
 
 // static-head-and-urls criterion 2, refusal half: a static build mixing
