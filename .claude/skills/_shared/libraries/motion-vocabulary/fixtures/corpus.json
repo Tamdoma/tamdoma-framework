@@ -562,5 +562,29 @@
     "expectedCodes": [
       "MOTION_HIDE_WITHOUT_DRIVER"
     ]
+  },
+  {
+    "name": "astro-fence-blank-prefix",
+    "kind": "astro",
+    "source": "\n---\nconst example = '<script>';\nif (!example) { return; }\n---\n<script>\ndocument.querySelectorAll('[data-animate]').forEach((element) => element.classList.add('shown'));\n</script>\n<style>\n[data-animate] { visibility: hidden; transition: visibility 200ms ease; }\n[data-animate].shown { visibility: visible; }\n</style>\n<section data-animate>x</section>",
+    "expectedCodes": []
+  },
+  {
+    "name": "astro-fence-bom-prefix",
+    "kind": "astro",
+    "source": "\ufeff---\nconst example = '<script>';\nif (!example) { return; }\n---\n<script>\ndocument.querySelectorAll('[data-animate]').forEach((element) => element.classList.add('shown'));\n</script>\n<style>\n[data-animate] { visibility: hidden; transition: visibility 200ms ease; }\n[data-animate].shown { visibility: visible; }\n</style>\n<section data-animate>x</section>",
+    "expectedCodes": []
+  },
+  {
+    "name": "astro-fence-inline-open",
+    "kind": "astro",
+    "source": "--- const example = '<script>'; if (!example) { return; }\n---\n<script>\ndocument.querySelectorAll('[data-animate]').forEach((element) => element.classList.add('shown'));\n</script>\n<style>\n[data-animate] { visibility: hidden; transition: visibility 200ms ease; }\n[data-animate].shown { visibility: visible; }\n</style>\n<section data-animate>x</section>",
+    "expectedCodes": []
+  },
+  {
+    "name": "astro-fence-inline-close",
+    "kind": "astro",
+    "source": "---\nconst example = '<script>';\nif (!example) { return; } ---\n<script>\ndocument.querySelectorAll('[data-animate]').forEach((element) => element.classList.add('shown'));\n</script>\n<style>\n[data-animate] { visibility: hidden; transition: visibility 200ms ease; }\n[data-animate].shown { visibility: visible; }\n</style>\n<section data-animate>x</section>",
+    "expectedCodes": []
   }
 ]
