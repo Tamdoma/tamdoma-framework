@@ -893,6 +893,8 @@ export interface AcceptanceStubOptions {
   concurrentEditSameField?: boolean;
   concurrentEditAfterPublish?: boolean;
   editorSaveAfterImage?: boolean;
+  editorImageRefInDraft?: boolean;
+  editorSecondImageRef?: boolean;
   publishCommitThenFail?: boolean;
   publishCommitDeferred?: boolean;
   menuHidden?: boolean;
@@ -951,6 +953,12 @@ export function makeAcceptanceFetch(base: string, options: AcceptanceStubOptions
       }
       const putRev: string = apiRev();
       homeData = body["data"] as Record<string, unknown>;
+      if (options.editorImageRefInDraft === true && JSON.stringify(body["data"]).includes("orig-media")) {
+        homeData = structuredClone(homeData);
+        (homeData["blocks"] as unknown[]).push({ _key: "editor-draft-block", _type: "body_prose", heading: "Editor draft ref", gallery: [{ media: { id: "acc-media-1" }, altText: "Editor draft image" }] });
+        apiRev();
+        options.editorImageRefInDraft = false;
+      }
       const isFirstBlockEdit: boolean = JSON.stringify(homeData).includes("ACC-BLOCK-");
       if (isFirstBlockEdit && options.concurrentEdit === true) {
         homeData["title"] = "Editor concurrent save";
@@ -1013,6 +1021,13 @@ export function makeAcceptanceFetch(base: string, options: AcceptanceStubOptions
         homeData["title"] = "Editor image-time save";
         apiRev();
         options.editorSaveAfterImage = false;
+      }
+      if (publish[1] === "home-id" && options.editorSecondImageRef === true && JSON.stringify(homeData).includes("acc-media-1")) {
+        homeData = structuredClone(homeData);
+        (homeData["blocks"] as unknown[]).push({ _key: "editor-live-block", _type: "body_prose", heading: "Editor live ref", gallery: [{ media: { id: "acc-media-1" }, altText: "Editor published image" }] });
+        liveData = structuredClone(homeData);
+        apiRev();
+        options.editorSecondImageRef = false;
       }
       return json({ success: true, data: { item: { updatedAt: "2026-10-01T00:00:00Z", liveRevisionId: "live-1" }, _rev: apiRev() } }, 200);
     }
@@ -1343,6 +1358,24 @@ test("acceptance keeps the upload when the live image revert is refused", async 
   const undo: string = undoRecordOf(err);
   expect(undo).toContain("image-write");
   expect(undo).toContain("media-upload");
+  expect(record.mediaDeletes).toEqual([]);
+}, 60000);
+test("acceptance keeps the upload when an editor draft references it during cleanup", async () => {
+  const base = "https://acceptance-media-draft-ref.invalid";
+  const record: NonNullable<AcceptanceStubOptions["record"]> = { puts: [], menuPuts: [], settingPosts: [], mediaDeletes: [], calls: [] };
+  const outcome = await runAcceptanceAgainst(base, { edgeCaches404: false, mediaUploadFails: false, imageField: true, editorImageRefInDraft: true }, record);
+  expect(outcome.error).not.toBeNull();
+  const err: Error = outcome.error as Error;
+  expect(undoRecordOf(err)).toContain("media-upload");
+  expect(record.mediaDeletes).toEqual([]);
+}, 60000);
+test("acceptance keeps the upload when a second published reference survives the image revert", async () => {
+  const base = "https://acceptance-media-live-ref.invalid";
+  const record: NonNullable<AcceptanceStubOptions["record"]> = { puts: [], menuPuts: [], settingPosts: [], mediaDeletes: [], calls: [] };
+  const outcome = await runAcceptanceAgainst(base, { edgeCaches404: false, mediaUploadFails: false, imageField: true, editorSecondImageRef: true }, record);
+  expect(outcome.error).not.toBeNull();
+  const err: Error = outcome.error as Error;
+  expect(err.message.includes("media")).toBe(true);
   expect(record.mediaDeletes).toEqual([]);
 }, 60000);
 test("revert conflict fails", async () => {
