@@ -183,10 +183,21 @@ export const checkUrlSmoke = async (
           retrying.set(url, `${url} request failed ${error instanceof Error ? error.message : String(error)}`);
           continue;
         }
-        const body = await response.text();
         if (response.status !== 200) {
           if (isTransientStatus(response.status)) retrying.set(url, `${url} answered ${response.status}`);
           else failures.push(`${url} answered ${response.status}`);
+          continue;
+        }
+        // The body is needed only for the canonical rule on a 200. A socket
+        // closed mid-body rejects the read outside the request catch, and the
+        // received status has already classified non-200 answers above; a 200
+        // whose body never arrives can never prove its self-canonical, so it
+        // is a permanent failure of this round, not a raw escape (review F1).
+        let body: string;
+        try {
+          body = await response.text();
+        } catch (error) {
+          failures.push(`${url} answered 200 with an unreadable body (${error instanceof Error ? error.message : String(error)})`);
           continue;
         }
         if (isIndexable(body)) {
