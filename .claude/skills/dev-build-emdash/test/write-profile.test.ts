@@ -225,6 +225,52 @@ test("happy path converts the fixture", async () => {
   expect(productRoute).toContain("data/shared/navigation.json");
   const layout = readFileSync(path.join(projectDir, "src", "layouts", "BaseLayout.astro"), "utf8");
   expect(layout).toContain('lang = "hr"');
+
+  // static-head-and-urls criteria 1+2: the converter-written build profile
+  // carries the static build's slash policy and title form, and it is a
+  // converter-written path.
+  const staticBuild = JSON.parse(
+    readFileSync(path.join(projectDir, "src", "emdash", "static-build.json"), "utf8"),
+  ) as { trailing_slash?: string; title_form?: string };
+  expect(staticBuild.trailing_slash).toBe("never");
+  expect(staticBuild.title_form).toBe("suffixed");
+  expect(computeWrittenPaths(projectDir)).toContain("src/emdash/static-build.json");
+}, 120000);
+
+// static-head-and-urls criterion 4: staticDistDir prefers dist-static over
+// dist, so a rerun after the emdash build created dist/ still reads the
+// approved static tree, and build-seed uses the same pick.
+test("staticDistDir prefers dist-static over dist", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  const { staticDistDir } = await import("../scripts/lib/convert-shared");
+  expect(staticDistDir(projectDir)).toBe(path.join(projectDir, "dist"));
+  const { mkdirSync } = await import("node:fs");
+  mkdirSync(path.join(projectDir, "dist-static"), { recursive: true });
+  expect(staticDistDir(projectDir)).toBe(path.join(projectDir, "dist-static"));
+}, 120000);
+
+// Criterion 4's behavioral half at the same boundary: with both trees
+// present, write-profile's build profile comes from dist-static even when
+// dist/ records a different slash policy.
+test("write-profile reads the build profile from dist-static when both trees exist", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  const { cpSync, renameSync } = await import("node:fs");
+  // The post-conversion shape: dist-static holds the approved build, dist/
+  // is the emdash build's tree. Its record disagrees on the slash policy.
+  renameSync(path.join(projectDir, "dist"), path.join(projectDir, "dist-static"));
+  cpSync(path.join(projectDir, "dist-static"), path.join(projectDir, "dist"), { recursive: true });
+  const recordPath = path.join(projectDir, "dist", ".build-origin.json");
+  const record = JSON.parse(readFileSync(recordPath, "utf8")) as { trailing_slash?: string };
+  record.trailing_slash = "always";
+  writeFileSync(recordPath, JSON.stringify(record) + "\n");
+
+  const { exitCode, stderr } = runStdout(baseArgs(projectDir));
+  expect(stderr).toBe("");
+  expect(exitCode).toBe(0);
+  const staticBuild = JSON.parse(
+    readFileSync(path.join(projectDir, "src", "emdash", "static-build.json"), "utf8"),
+  ) as { trailing_slash?: string };
+  expect(staticBuild.trailing_slash).toBe("never");
 }, 120000);
 
 test("a layout-mounted overlay component keeps its mount in the converted layout", async () => {

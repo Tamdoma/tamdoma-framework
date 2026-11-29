@@ -526,12 +526,6 @@ if (!underBun) {
       });
       expect(del.status).toBe(200);
 
-      // The entry page still serves, now with robots noindex and the local-origin
-      // canonical the write set.
-      const page = await (await fetch(`${originOf()}/locations/north-town`)).text();
-      expect(page).toContain('<meta name="robots" content="noindex, nofollow"');
-      expect(page).toContain(`<link rel="canonical" href="${originOf()}/locations/north-town"`);
-
       const paths = await sitemapPaths(originOf());
       expect(paths).toContain("/blog/e2e-post");
       expect(paths).not.toContain("/locations/south-town");
@@ -570,11 +564,25 @@ if (!underBun) {
       expect(await res.text()).toContain("Spring Sale headline");
     });
 
-    test("unknown URLs return real 404", async ({ request }) => {
+    test("unknown URLs return the site's real 404 page", async ({ request }) => {
       for (const route of ["/no-such-page", "/locations/nowhere", "/spring-sale/v/nope", "/home"]) {
         const res = await request.get(`${originOf()}${route}`);
         expect(res.status(), route).toBe(404);
+        const body = await res.text();
+        // The site's 404 page, not a plain-text body: robots noindex, the
+        // 404 copy and the rendered chrome.
+        expect(body, route).toContain('<meta name="robots" content="noindex"');
+        expect(body, route).toContain("Page not found");
+        expect(body, route).toContain("<header");
       }
+
+      // static-head-and-urls: north-town is still noindexed from the earlier
+      // sitemap test; its head carries the static-kit form — robots noindex
+      // and no canonical. The earlier expectation of "noindex, nofollow"
+      // plus canonical is outdated by that decision.
+      const page = await (await fetch(`${originOf()}/locations/north-town`)).text();
+      expect(page).toContain('<meta name="robots" content="noindex"');
+      expect(page).not.toContain('rel="canonical"');
     });
 
     test("local origin everywhere; wrangler.jsonc byte-identical", async ({ request }) => {

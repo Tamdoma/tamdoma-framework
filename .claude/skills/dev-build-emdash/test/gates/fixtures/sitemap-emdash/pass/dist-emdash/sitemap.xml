@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>http://127.0.0.1:9999/</loc></url>
-  <url><loc>http://127.0.0.1:9999/about</loc></url>
-  <url><loc>http://127.0.0.1:9999/locations/north-town</loc></url>
-  <url><loc>http://127.0.0.1:9999/products/widget</loc></url>
+  <url><loc>https://fixture-static.test/</loc></url>
+  <url><loc>https://fixture-static.test/about</loc></url>
+  <url><loc>https://fixture-static.test/locations/north-town</loc></url>
+  <url><loc>https://fixture-static.test/products/widget</loc></url>
 </urlset>

@@ -33,30 +33,53 @@ test("emdash sitemap passes on the flat urlset with matching counts and 404 coll
   }
 });
 
-test("one entry removed fails SITEMAP_COLLECTION_COUNT_MISMATCH", () => {
+// static-head-and-urls: the SITEMAP_COLLECTION_COUNT_MISMATCH cases are
+// retired with 7a — the emdash branch takes its indexable route set from
+// expectedPages over dist-emdash instead of per-collection counts. A
+// missing entry fails SITEMAP_MISSING_ROUTE; a listed noindex page fails
+// SITEMAP_NOINDEX_LISTED.
+test("one entry removed fails SITEMAP_MISSING_ROUTE naming the pathname", () => {
   const project = scratchCopy();
   try {
     const sitemapPath = join(project, "dist-emdash", "sitemap.xml");
-    writeFileSync(sitemapPath, readFileSync(sitemapPath, "utf8").replace("  <url><loc>http://127.0.0.1:9999/about</loc></url>\n", ""));
+    writeFileSync(sitemapPath, readFileSync(sitemapPath, "utf8").replace("  <url><loc>https://fixture-static.test/about</loc></url>\n", ""));
     const result = runGate(project);
     expect(result.status).toBe(1);
-    expect(result.stderr).toContain("SITEMAP_COLLECTION_COUNT_MISMATCH:pages:expected=2:actual=1");
+    expect(result.stderr).toContain("SITEMAP_MISSING_ROUTE:/about");
   } finally {
     rmSync(project, { recursive: true, force: true });
   }
 });
 
-test("static route removed fails SITEMAP_COLLECTION_COUNT_MISMATCH on the static bucket", () => {
+test("static route removed fails SITEMAP_MISSING_ROUTE naming the pathname", () => {
   const project = scratchCopy();
   try {
     const sitemapPath = join(project, "dist-emdash", "sitemap.xml");
     writeFileSync(
       sitemapPath,
-      readFileSync(sitemapPath, "utf8").replace("  <url><loc>http://127.0.0.1:9999/products/widget</loc></url>\n", ""),
+      readFileSync(sitemapPath, "utf8").replace("  <url><loc>https://fixture-static.test/products/widget</loc></url>\n", ""),
     );
     const result = runGate(project);
     expect(result.status).toBe(1);
-    expect(result.stderr).toContain("SITEMAP_COLLECTION_COUNT_MISMATCH:static:expected=1:actual=0");
+    expect(result.stderr).toContain("SITEMAP_MISSING_ROUTE:/products/widget");
+  } finally {
+    rmSync(project, { recursive: true, force: true });
+  }
+});
+
+// criterion 3's gate half: a noindex page listed in the sitemap fails
+// SITEMAP_NOINDEX_LISTED because the static build records the same page
+// noindex. The /about html carries no robots meta in the pass fixture; this
+// case adds it, so expectedPages counts /about noindex.
+test("a noindex page listed in the sitemap fails SITEMAP_NOINDEX_LISTED", () => {
+  const project = scratchCopy();
+  try {
+    const page = join(project, "dist-emdash", "about.html");
+    const html = readFileSync(page, "utf8");
+    writeFileSync(page, html.replace("</title>", '</title><meta name="robots" content="noindex">'));
+    const result = runGate(project);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("SITEMAP_NOINDEX_LISTED:/about");
   } finally {
     rmSync(project, { recursive: true, force: true });
   }

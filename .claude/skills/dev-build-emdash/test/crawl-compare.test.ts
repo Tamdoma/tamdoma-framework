@@ -274,6 +274,12 @@ test("crawl-compare crawls local and --base-url on a filled project", async () =
   // by content hash).
   const crawled404 = readFileSync(path.join(projectDir, "dist-emdash", "404.html"), "utf8");
   expect((crawled404.match(/<script type="module"/g) ?? []).length).toBe(1);
+  // static-head-and-urls criterion 5, production half: the crawl's 404.html
+  // is the site's real 404 page the unknown-path probe answered — robots
+  // noindex, the 404 copy, the site chrome — never a plain-text fallback.
+  expect(crawled404).toContain('<meta name="robots" content="noindex"');
+  expect(crawled404).toContain("Page not found");
+  expect(crawled404).toContain("<header");
 
   // F1: the snapshot is the served page verbatim — real hashed asset URLs
   // survive in the written route HTML; asset keys exist only inside compare.
