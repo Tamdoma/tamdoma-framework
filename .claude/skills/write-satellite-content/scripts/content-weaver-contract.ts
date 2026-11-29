@@ -1435,9 +1435,10 @@ export function extractPageSubjectEntities(title: string, page: { city?: string;
 // runs are found; a one-token run gives that token, a multi-token run gives
 // its contiguous sub-runs of two or more tokens, never its tokens one by one.
 // A token is skipped only when it opens its run, follows the excerpt start or
-// . ! ? in the raw text, and is plain Title-case on the raw token (no mark,
-// no internal capital, digit or colon); the skip drops that one token, never
-// the run after it. Entries are stripped of marks and edge punctuation.
+// . ! ? across intervening whitespace, and is plain Title-case on the raw
+// token (no mark, no internal capital, digit or colon); the skip drops that
+// one token, never the run after it. Entries are stripped of marks and edge
+// punctuation.
 const EXCERPT_MARK_STRIP = /[\u00ae\u2122\u2120]/g;
 
 function stripExcerptEntry(value: string): string {
@@ -1477,8 +1478,14 @@ export function excerptProperNouns(excerpt: string): string[] {
       }
       const run = tokens.slice(index, end + 1);
       const first = run[0];
-      const before = first.at === 0 ? "" : excerpt[first.at - 1];
-      const opensSentence = first.at === 0 || ".!?".includes(before);
+      // A token opens a sentence when the last non-whitespace character
+      // before it is the excerpt start or one of . ! ? — the whitespace
+      // after sentence punctuation is spacing, not part of the boundary.
+      let boundary = first.at - 1;
+      while (boundary >= 0 && /\s/.test(excerpt[boundary])) {
+        boundary -= 1;
+      }
+      const opensSentence = boundary < 0 || ".!?".includes(excerpt[boundary]);
       const effective = opensSentence && isPlainTitleOpener(first.raw) ? run.slice(1) : run;
       if (effective.length === 1) {
         const entry = stripExcerptEntry(effective[0].raw);
