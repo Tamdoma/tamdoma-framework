@@ -312,6 +312,31 @@ test("a write-profile rerun with a public server asset in the static dist still 
   expect(existsSync(path.join(projectDir, "dist-static", "server", "readme.txt"))).toBe(true);
 }, 120000);
 
+// check.repair F8 round 2: the downloadable-worker shape is real — Astro's
+// own docs ship a sample Worker configuration as a public asset, which the
+// static build copies to dist/server/wrangler.json verbatim. The output is
+// still the approved static build: the build-owned evidence is the root
+// .build-origin.json the build writes after copying public assets, which the
+// emdash SSR build never emits at dist root (its record lands in
+// dist/client/). Staging must ignore the copied filename collision.
+test("a write-profile rerun with a public worker config download in the static dist still stages the approved tree", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  const { mkdirSync } = await import("node:fs");
+  // The shape Astro produces for public/server/wrangler.json after a real
+  // build: the copied download inside the static output, next to the
+  // build-owned root .build-origin.json.
+  mkdirSync(path.join(projectDir, "dist", "server"), { recursive: true });
+  writeFileSync(
+    path.join(projectDir, "dist", "server", "wrangler.json"),
+    JSON.stringify({ name: "example-worker", main: "src/index.ts", compatibility_date: "2025-01-01" }) + "\n",
+  );
+  const first = runStdout(baseArgs(projectDir));
+  expect(first.exitCode).toBe(0);
+  expect(existsSync(path.join(projectDir, "dist-static", "about.html"))).toBe(true);
+  expect(existsSync(path.join(projectDir, "dist-static", ".build-origin.json"))).toBe(true);
+  expect(existsSync(path.join(projectDir, "dist-static", "server", "wrangler.json"))).toBe(true);
+}, 120000);
+
 test("a layout-mounted overlay component keeps its mount in the converted layout", async () => {
   const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
   const { exitCode } = runStdout(baseArgs(projectDir));
