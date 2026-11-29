@@ -56,8 +56,8 @@ describe('section vocabulary field roles', () => {
   test('entries omit extractor_projection and only body-prose carries the conversion block paths', () => {
     for (const entry of SECTION_SHAPE_VOCABULARY) {
       expect('extractor_projection' in entry, `${entry.role} carries extractor_projection`).toBe(false);
-      const blockPaths = entry.fields.filter((fieldPath) => fieldPath.startsWith('blocks'));
-      const expectedBlockPaths = entry.role === 'body-prose'
+      const blockPaths: string[] = entry.fields.filter((fieldPath) => fieldPath.startsWith('blocks'));
+      const expectedBlockPaths: string[] = entry.role === 'body-prose'
         ? ['blocks[].content', 'blocks[].heading', 'blocks[].shape']
         : [];
       expect(blockPaths.sort(), `${entry.role} block paths`).toEqual(expectedBlockPaths);
