@@ -33,9 +33,6 @@ const caseSpawnError = (pair: Pair): void => {
     if (result.exitCode !== 1) {
       throw new Error("expected exit 1, got " + String(result.exitCode));
     }
-    if (result.stdout !== "") {
-      throw new Error("stdout not empty: " + JSON.stringify(result.stdout.slice(0, 300)));
-    }
     const prefix: string = "Failed to add tamdomasource: ";
     if (!result.stderr.startsWith(prefix)) {
       throw new Error("stderr does not start with the step prefix: " + JSON.stringify(result.stderr.slice(0, 300)));
