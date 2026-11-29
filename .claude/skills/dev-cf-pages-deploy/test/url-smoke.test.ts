@@ -3,6 +3,7 @@ import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "fs/promise
 import os from "os";
 import path from "path";
 import { checkUrlSmoke } from "../subroutines/validation/url-smoke";
+import { DeployHalt } from "../scripts/libraries/halt-codes";
 import { renderWorkersStaticAssetsConfig } from "../../_shared/libraries/cf-workers-deploy";
 import type { NetworkConfig } from "../scripts/libraries/contracts";
 
@@ -51,18 +52,27 @@ const makeDist = async (name: string, origin: string = ORIGIN): Promise<string> 
 };
 
 // Local HTTP answers: every emitted URL on the smoke host is served the real
-// dist bytes; overrides fake the pre-fix redirect or a doctored page.
+// dist bytes; overrides fake the pre-fix redirect or a doctored page. A
+// function override is resolved per request with the 1-based call count for
+// that pathname and may return "throw" to fake a refused or timed-out request.
 type Override = { status: number; html?: string; location?: string };
+type OverrideRule = Override | ((call: number) => Override | "throw" | undefined);
 
-const serveDist = (dist: string, overrides: Record<string, Override> = {}) => {
+const serveDist = (dist: string, overrides: Record<string, OverrideRule> = {}) => {
   const seen: string[] = [];
+  const perPathCalls = new Map<string, number>();
   const fetcher = async (input: RequestInfo | URL): Promise<Response> => {
     const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
     if (url.hostname !== "smoke.test") {
       return new Response("unexpected host", { status: 500 });
     }
     seen.push(`${url.origin}${url.pathname}`);
-    const override = overrides[url.pathname];
+    const rule = overrides[url.pathname];
+    const override = typeof rule === "function"
+      ? rule((perPathCalls.get(url.pathname) ?? 0) + 1)
+      : rule;
+    perPathCalls.set(url.pathname, (perPathCalls.get(url.pathname) ?? 0) + 1);
+    if (override === "throw") throw new Error("request timed out");
     if (override !== undefined) {
       return new Response(override.html ?? "", {
         status: override.status,
@@ -305,4 +315,245 @@ test("a failed resolve halts LIVENESS_SETTLE_TIMEOUT, not URL_SMOKE_FAILED", asy
   );
   expect(error.message).toContain("LIVENESS_SETTLE_TIMEOUT");
   expect(error.message).not.toContain("URL_SMOKE_FAILED");
+});
+
+// Retry criteria seams: two distinct self-canonical pages, a sleep recording
+// each wait, per-URL request counts and a typed halt read-back.
+const selfCanonicalPages = async (dist: string, count: number): Promise<string[]> => {
+  const pages: string[] = [];
+  for (const route of await expectedRoutes(dist)) {
+    const file = path.join(dist, route === "/" ? "index.html" : `${route.slice(1)}/index.html`);
+    const html = await readFile(file, "utf8");
+    if (html.includes(`rel="canonical" href="${ORIGIN}${route === "/" ? "/" : route}"`)) pages.push(route);
+    if (pages.length === count) return pages;
+  }
+  throw new Error(`fixture dist has fewer than ${count} self-canonical pages`);
+};
+
+const recordingSleep = () => {
+  const waits: number[] = [];
+  const sleep = async (ms: number): Promise<void> => {
+    waits.push(ms);
+  };
+  return { sleep, waits };
+};
+
+const countsByPath = (seen: string[]): Map<string, number> => {
+  const counts = new Map<string, number>();
+  for (const url of seen) counts.set(new URL(url).pathname, (counts.get(new URL(url).pathname) ?? 0) + 1);
+  return counts;
+};
+
+const smokeHalt = async (run: Promise<unknown>): Promise<DeployHalt> => {
+  const thrown = await run.then(
+    () => {
+      throw new Error("expected the smoke to halt");
+    },
+    (error) => error,
+  );
+  expect(thrown).toBeInstanceOf(DeployHalt);
+  return thrown as DeployHalt;
+};
+
+const failureEntries = (halted: DeployHalt): string[] => String(halted.context.failures ?? "").split("; ");
+
+const retryConfig: NetworkConfig = {
+  network_id: "smoke-test",
+  infrastructure: { cf_hosting_pool: [], liveness_check_attempts: 3, liveness_check_backoff_seconds: 7 },
+};
+
+// Criterion 3: round 1 answers transiently — one URL 500, one throws — and
+// round 2 passes; every URL answered 200 in round 1 is requested exactly once,
+// the two transient ones exactly twice, with one configured wait between rounds.
+test("the smoke retries transient 5xx and thrown requests in a later round", async () => {
+  const dist = await makeDist("retry-pass");
+  const routes = await expectedRoutes(dist);
+  const [host500, throwing] = await selfCanonicalPages(dist, 2);
+  const { fetch, seen } = serveDist(dist, {
+    [host500]: (call) => (call === 1 ? { status: 500, html: "booting" } : undefined),
+    [throwing]: (call) => (call === 1 ? "throw" : undefined),
+  });
+  const { sleep, waits } = recordingSleep();
+  let completedRequests: number = 0;
+  const trackedFetch = (async (...args: Parameters<typeof fetch>): Promise<Response> => {
+    try {
+      return await fetch(...args);
+    } finally {
+      completedRequests += 1;
+    }
+  }) as typeof fetch;
+  const requestsAtBackoff: { completedBeforeWait: number; startedBeforeResume: string[] }[] = [];
+  const result = await checkUrlSmoke({ distPath: dist, origin: ORIGIN, config: retryConfig }, {
+    fetch: trackedFetch,
+    sleep: async (ms) => {
+      const completedBeforeWait = completedRequests;
+      await sleep(ms);
+      requestsAtBackoff.push({ completedBeforeWait, startedBeforeResume: [...seen].sort() });
+    },
+  });
+  expect(result.skipped).toBe(false);
+  const counts = countsByPath(seen);
+  expect(counts.get(host500)).toBe(2);
+  expect(counts.get(throwing)).toBe(2);
+  for (const route of routes) {
+    if (route !== host500 && route !== throwing) expect(counts.get(route), `route ${route}`).toBe(1);
+  }
+  expect(waits).toEqual([7000]);
+  expect(requestsAtBackoff).toEqual([{
+    completedBeforeWait: routes.length,
+    startedBeforeResume: routes.map((route) => `${ORIGIN}${route}`).sort(),
+  }]);
+});
+
+// Criterion 4: a 500 in every round exhausts the rounds, then the halt names
+// the URL once with its last status.
+test("a url answering 500 in every round halts after exactly the configured rounds", async () => {
+  const dist = await makeDist("retry-exhausted");
+  const broken = await selfCanonicalPage(dist);
+  const { fetch, seen } = serveDist(dist, { [broken]: { status: 500, html: "down" } });
+  const { sleep, waits } = recordingSleep();
+  const error = await smokeHalt(checkUrlSmoke({ distPath: dist, origin: ORIGIN, config: retryConfig }, { fetch, sleep }));
+  expect(error.code).toBe("URL_SMOKE_FAILED");
+  expect(countsByPath(seen).get(broken)).toBe(3);
+  expect(waits).toEqual([7000, 7000]);
+  const entries = failureEntries(error);
+  expect(entries.filter((entry) => entry.includes(broken))).toHaveLength(1);
+  expect(entries.find((entry) => entry.includes(broken))).toContain("500");
+});
+
+// Criterion 4: a permanent failure — 404, 307 or foreign canonical — stops
+// the run after round 1: no wait and no second request for any URL.
+const permanentNoRetry = async (name: string, overrideFor: (page: string, dist: string) => Promise<OverrideRule>): Promise<void> => {
+  const dist = await makeDist(name);
+  const page = await selfCanonicalPage(dist);
+  const { fetch, seen } = serveDist(dist, { [page]: await overrideFor(page, dist) });
+  const { sleep, waits } = recordingSleep();
+  const error = await smokeHalt(checkUrlSmoke({ distPath: dist, origin: ORIGIN, config: retryConfig }, { fetch, sleep }));
+  expect(error.code).toBe("URL_SMOKE_FAILED");
+  const counts = countsByPath(seen);
+  for (const route of await expectedRoutes(dist)) expect(counts.get(route), `route ${route}`).toBe(1);
+  expect(waits).toEqual([]);
+};
+
+test("a 404 halts the smoke after round 1 with no retry", async () => {
+  await permanentNoRetry("perm-404", async () => ({ status: 404, html: "missing" }));
+});
+
+test("a redirect halts the smoke after round 1 with no retry", async () => {
+  await permanentNoRetry("perm-redirect", async (page) => ({ status: 307, location: `${ORIGIN}${page}` }));
+});
+
+test("a foreign canonical halts the smoke after round 1 with no retry", async () => {
+  await permanentNoRetry("perm-canonical", async (page, dist) => {
+    const file = path.join(dist, page === "/" ? "index.html" : `${page.slice(1)}/index.html`);
+    const original = await readFile(file, "utf8");
+    const doctored = original.replace(`<link rel="canonical" href="${ORIGIN}${page}">`, `<link rel="canonical" href="${ORIGIN}/other-page">`);
+    expect(doctored).not.toBe(original);
+    return { status: 200, html: doctored };
+  });
+});
+
+// F1 reproduction: the headers arrive, then the server closes the socket
+// mid-body — a real serving interruption of the fresh-domain 500 window. The
+// received 500 is a status the retry rule classifies, so the round must record
+// it as retriable instead of letting the body read escape the round as a raw
+// error; round 2 recovers and the smoke passes.
+test("a 500 whose body read fails retries as its received status and recovers", async () => {
+  const dist = await makeDist("body-interrupted");
+  const target = await selfCanonicalPage(dist);
+  const served = serveDist(dist);
+  const seen: string[] = [];
+  let first = true;
+  const fetcher = (async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
+    if (first && url.hostname === "smoke.test" && url.pathname === target) {
+      first = false;
+      seen.push(`${url.origin}${url.pathname}`);
+      return new Response(
+        new ReadableStream({
+          start(controller) {
+            controller.enqueue(new TextEncoder().encode("partial"));
+            controller.error(new Error("socket closed mid-body"));
+          },
+        }),
+        { status: 500, headers: { "content-type": "text/html" } },
+      );
+    }
+    return served.fetch(input, init);
+  }) as typeof fetch;
+  const { sleep, waits } = recordingSleep();
+  const result = await checkUrlSmoke({ distPath: dist, origin: ORIGIN, config: retryConfig }, { fetch: fetcher, sleep });
+  expect(result.skipped).toBe(false);
+  const counts = countsByPath([...served.seen, ...seen]);
+  expect(counts.get(target)).toBe(2);
+  for (const route of await expectedRoutes(dist)) {
+    if (route !== target) expect(counts.get(route), `route ${route}`).toBe(1);
+  }
+  expect(waits).toEqual([7000]);
+});
+
+// F4 reproduction: a non-200 body is never consumed, so the worker releases
+// its slot with the transfer still open — on the real pinned transport these
+// sockets pile past the concurrency limit and outlast the run. The unused
+// body must be cancelled before the worker proceeds: round 1's hanging 503
+// stream has to be cancelled before the round-2 fetch for the same URL
+// starts, with the received status still driving the retry. Round 2 answers
+// the real dist bytes and the smoke passes.
+test("an unused non-200 body is cancelled before the worker proceeds to the retry round", async () => {
+  const dist = await makeDist("body-cancel");
+  const target = await selfCanonicalPage(dist);
+  const served = serveDist(dist);
+  let round1Cancelled = false;
+  const order: string[] = [];
+  const hanging503 = (): Response =>
+    new Response(
+      new ReadableStream({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode("partial"));
+        },
+        cancel() {
+          round1Cancelled = true;
+          order.push("cancel");
+        },
+      }),
+      { status: 503, headers: { "content-type": "text/html" } },
+    );
+  let rounds = 0;
+  const fetcher = (async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
+    if (url.hostname === "smoke.test" && url.pathname === target) {
+      rounds += 1;
+      if (rounds === 1) return hanging503();
+      order.push(`retry-start cancelled=${round1Cancelled}`);
+    }
+    return served.fetch(input, init);
+  }) as typeof fetch;
+  const { sleep, waits } = recordingSleep();
+  const result = await checkUrlSmoke({ distPath: dist, origin: ORIGIN, config: retryConfig }, { fetch: fetcher, sleep });
+  expect(result.skipped).toBe(false);
+  expect(rounds).toBe(2);
+  expect(waits).toEqual([7000]);
+  expect(order).toEqual(["cancel", "retry-start cancelled=true"]);
+});
+
+// Criterion 4: a round holding a permanent failure runs no second round even
+// when another URL answered transiently; the failure list holds one entry for
+// each — the transient one with the status it was never retried past.
+test("a round holding both a permanent failure and a transient answer runs no second round", async () => {
+  const dist = await makeDist("mixed-stop");
+  const [perm, transient] = await selfCanonicalPages(dist, 2);
+  const { fetch, seen } = serveDist(dist, {
+    [perm]: { status: 404, html: "missing" },
+    [transient]: { status: 500, html: "booting" },
+  });
+  const { sleep, waits } = recordingSleep();
+  const error = await smokeHalt(checkUrlSmoke({ distPath: dist, origin: ORIGIN, config: retryConfig }, { fetch, sleep }));
+  expect(error.code).toBe("URL_SMOKE_FAILED");
+  const counts = countsByPath(seen);
+  for (const route of await expectedRoutes(dist)) expect(counts.get(route), `route ${route}`).toBe(1);
+  expect(waits).toEqual([]);
+  const entries = failureEntries(error);
+  expect(entries).toHaveLength(2);
+  expect(entries.some((entry) => entry.includes(perm) && entry.includes("404"))).toBe(true);
+  expect(entries.some((entry) => entry.includes(transient) && entry.includes("500"))).toBe(true);
 });

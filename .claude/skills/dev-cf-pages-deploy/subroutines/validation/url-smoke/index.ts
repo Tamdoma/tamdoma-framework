@@ -3,7 +3,7 @@ import path from "path";
 import { DeployLog, NetworkConfig } from "../../../scripts/libraries/contracts";
 import { cloudflareTransport } from "../../../../_shared/libraries/cf-transport";
 import { halt } from "../../../scripts/libraries/halt-codes";
-import { resolveLivenessAddresses, type DohDeps } from "../liveness";
+import { isTransientStatus, resolveLivenessAddresses, type DohDeps } from "../liveness";
 
 export type UrlSmokeInput = {
   distPath: string;
@@ -70,6 +70,8 @@ const walkHtml = async (dir: string): Promise<string[]> => {
   return files;
 };
 
+const defaultSleep = (ms: number): Promise<void> => Bun.sleep(ms);
+
 const pageRouteOf = (distPath: string, file: string): string =>
   file === path.join(distPath, "index.html")
     ? "/"
@@ -112,9 +114,17 @@ const emittedPageUrls = async (distPath: string, origin: string): Promise<Set<st
   return urls;
 };
 
-// The smoke derives the emitted URL set from the real dist, requests each once
-// with redirects off and requires a direct 200 plus a self-canonical on every
-// indexable page (design "Trailing slash", brief criteria 3-5).
+// Round 1 requests every URL emitted by the real dist with redirects off.
+// Every URL must answer a direct 200. Each indexable page must have a
+// self-canonical (design "Trailing slash", brief criteria 3-5).
+//
+// A 5xx answer or thrown request marks the URL for retry. A redirect, any
+// other non-200, or a foreign canonical is recorded as a permanent failure.
+// After the round completes, the smoke passes if all URLs have passed. A
+// permanent failure or the liveness_check_attempts limit ends the smoke with
+// URL_SMOKE_FAILED if any URLs still fail. Otherwise, wait the liveness backoff
+// and retry only the marked URLs. The halt lists each failed URL once, with
+// the last status or error for those marked for retry.
 //
 // Resolution: with `input.addresses` (passed down from liveness in the same
 // call) nothing resolves; without them the origin host settles once per run
@@ -150,35 +160,70 @@ export const checkUrlSmoke = async (
       throw new Error(`no settled address answered ${url}`);
     };
   }
+  const attempts = input.config.infrastructure.liveness_check_attempts ?? 60;
+  const backoffSeconds = input.config.infrastructure.liveness_check_backoff_seconds ?? 30;
+  const sleep = deps.sleep ?? defaultSleep;
   const failures: string[] = [];
   const started = performance.now();
-  let cursor = 0;
-  const worker = async (): Promise<void> => {
-    while (cursor < urls.length) {
-      const url = urls[cursor] as string;
-      cursor += 1;
-      let response: Response;
-      try {
-        response = await request(url);
-      } catch (error) {
-        failures.push(`${url} request failed ${error instanceof Error ? error.message : String(error)}`);
-        continue;
-      }
-      const body = await response.text();
-      if (response.status !== 200) {
-        failures.push(`${url} answered ${response.status}`);
-        continue;
-      }
-      if (isIndexable(body)) {
-        const canonical = canonicalOf(body);
-        const expected = toEmittedUrl(canonical ?? "", input.origin, "/");
-        if (canonical === null || expected !== url) {
-          failures.push(`${url} answered 200 with canonical ${canonical ?? "none"}`);
+  const retrying = new Map<string, string>();
+  let round = 0;
+  for (;;) {
+    round += 1;
+    const sweep = round === 1 ? urls : [...retrying.keys()].sort();
+    retrying.clear();
+    let cursor = 0;
+    const worker = async (): Promise<void> => {
+      while (cursor < sweep.length) {
+        const url = sweep[cursor] as string;
+        cursor += 1;
+        let response: Response;
+        try {
+          response = await request(url);
+        } catch (error) {
+          retrying.set(url, `${url} request failed ${error instanceof Error ? error.message : String(error)}`);
+          continue;
+        }
+        if (response.status !== 200) {
+          if (isTransientStatus(response.status)) retrying.set(url, `${url} answered ${response.status}`);
+          else failures.push(`${url} answered ${response.status}`);
+          // The body is never read, so the transfer stays open until it is
+          // cancelled — release the worker slot only after the socket is torn
+          // down, or slow error bodies pile past the concurrency limit and
+          // outlive the run (review F4). The received status is already
+          // classified above, so a failing cancel must not mask it.
+          try {
+            await response.body?.cancel();
+          } catch {
+            // Cancellation cleanup failed; the status entry stands.
+          }
+          continue;
+        }
+        // The body is needed only for the canonical rule on a 200. A socket
+        // closed mid-body rejects the read outside the request catch, and the
+        // received status has already classified non-200 answers above; a 200
+        // whose body never arrives can never prove its self-canonical, so it
+        // is a permanent failure of this round, not a raw escape (review F1).
+        let body: string;
+        try {
+          body = await response.text();
+        } catch (error) {
+          failures.push(`${url} answered 200 with an unreadable body (${error instanceof Error ? error.message : String(error)})`);
+          continue;
+        }
+        if (isIndexable(body)) {
+          const canonical = canonicalOf(body);
+          const expected = toEmittedUrl(canonical ?? "", input.origin, "/");
+          if (canonical === null || expected !== url) {
+            failures.push(`${url} answered 200 with canonical ${canonical ?? "none"}`);
+          }
         }
       }
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(concurrency, urls.length) }, () => worker()));
+    };
+    await Promise.all(Array.from({ length: Math.min(concurrency, sweep.length) }, () => worker()));
+    if (failures.length > 0 || retrying.size === 0 || round >= attempts) break;
+    await sleep(backoffSeconds * 1000);
+  }
+  for (const url of [...retrying.keys()].sort()) failures.push(retrying.get(url) as string);
   if (failures.length > 0) {
     halt("URL_SMOKE_FAILED", `${failures.length} emitted URL(s) failed: ${failures.join("; ")}`, "validation/url-smoke", { failures: failures.join("; ") });
   }
