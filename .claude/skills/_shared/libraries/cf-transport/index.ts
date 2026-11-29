@@ -32,6 +32,7 @@ export type CfResultInfo = {
   count?: number;
   total_count?: number;
   total_pages?: number;
+  cursor?: string;
 };
 
 export type CfEnvelope<T> = {
