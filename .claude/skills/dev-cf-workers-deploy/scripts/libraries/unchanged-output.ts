@@ -925,9 +925,9 @@ const captureRoute = async (
     // Service worker registrations are recorded in the page, synchronously
     // per call, so the settle boundary decides the refusal instead of the
     // browser's attach-event timing. The counters and the load flag install
-    // first, and the wrapper only where the API exists: insecure origins
-    // (dist captures at LOCAL_ORIGIN) have no navigator.serviceWorker. The
-    // original promise returns unchanged, so page code sees its own
+    // first, and the wrapper only where the API exists: an insecure-origin
+    // baseUrl capture of a plain-http site has no navigator.serviceWorker.
+    // The original promise returns unchanged, so page code sees its own
     // resolution or rejection exactly as before.
     if (navigator.serviceWorker) {
       const originalRegister = navigator.serviceWorker.register.bind(navigator.serviceWorker);
