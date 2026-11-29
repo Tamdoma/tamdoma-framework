@@ -83,7 +83,7 @@ const gitTry = (args: readonly string[], cwd?: string): GitTryResult => {
     const outText: string = failure.stdout == null ? "" : failure.stdout.toString();
     const errText: string = failure.stderr == null ? "" : failure.stderr.toString();
     const st: number | null = failure.status == null ? null : failure.status;
-    return { ok: false, stdout: outText, stderr: errText, status: st };
+    return { ok: false, stdout: outText, stderr: errText === "" ? failure.message : errText, status: st };
   }
 };
 const parseArgs = (argv: readonly string[]): ParsedArgs => {
@@ -586,7 +586,7 @@ const gitStdoutToFile = (args: readonly string[]): { file: string | null; err: s
     const res: SpawnSyncReturns<string> = spawnSync("git", args as string[], { stdio: ["ignore", fd, "pipe"], encoding: "utf8" });
     const errText: string = res.stderr === undefined || res.stderr === null ? "" : String(res.stderr);
     if (res.error !== undefined || res.status !== 0) {
-      return { file: null, err: errText };
+      return { file: null, err: errText === "" && res.error !== undefined ? res.error.message : errText };
     }
     return { file: file, err: "" };
   } finally {

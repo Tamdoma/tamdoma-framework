@@ -48,7 +48,7 @@ Subroutines are techniques loaded inside a skill. They pass their own gates: sin
 - `admin-factory-update` — Snapshot framework update with `--check` preview and `--overwrite` completion
 - `admin-satellite-network-decommission` — Two-stage operator-triggered tear-down for satellite networks with a cooldown window (Stage 1 snapshot + graceful-decay link removal, Stage 2 domain retirement + CF Pages archival)
 
-Transition: run your previous updater one last time before this release. `admin-pre-update-check`, `admin-fetchmerge`, `admin-schema-sync` and `admin-apply-framework-update` are retired as skills; `admin-schema-sync`/`admin-apply-framework-update` are superseded notices and `admin-fetchmerge/scripts/run-root-artifact-merge.ts` runs the updater and stops.
+See the [updater transition instructions](../skills/admin-factory-update/SKILL.md#transition) before upgrading. `admin-pre-update-check`, `admin-fetchmerge`, `admin-schema-sync` and `admin-apply-framework-update` are retired as skills; `admin-schema-sync`/`admin-apply-framework-update` are superseded notices and `admin-fetchmerge/scripts/run-root-artifact-merge.ts` runs the updater and stops.
 
 **arch/** — information architecture
 - `arch-create-ia` — Design URL hierarchy, page taxonomy, navigation (does NOT write content)

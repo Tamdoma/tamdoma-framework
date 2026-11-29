@@ -34,4 +34,4 @@ When an update removes a root dependency the site itself uses, restore the site'
 
 ## Transition
 
-Run your previous updater one last time before this release. `admin-pre-update-check`, `admin-fetchmerge`, `admin-schema-sync` and `admin-apply-framework-update` are retired; `admin-schema-sync` and `admin-apply-framework-update` are superseded notices and `admin-fetchmerge/scripts/run-root-artifact-merge.ts` runs this updater and stops.
+Run your previous updater one last time before this release. An updater older than 01ddfdd047 (2026-09-26) cannot update itself: extract the release's `.claude/skills/admin-factory-update/scripts/` folder with `git show` into a scratch folder and run that copy once from the repo root. `admin-pre-update-check`, `admin-fetchmerge`, `admin-schema-sync` and `admin-apply-framework-update` are retired; `admin-schema-sync` and `admin-apply-framework-update` are superseded notices and `admin-fetchmerge/scripts/run-root-artifact-merge.ts` runs this updater and stops.
