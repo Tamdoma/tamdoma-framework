@@ -91,7 +91,8 @@ export const REVIEW_CSP_CASES: readonly ReviewCspCase[] = [
       'script-element': [null],
       'stylesheet-element': ['style-src-elem'],
       'api-connection': [null],
-      'inline-style': ['style-src-elem', 'style-src-attr']
+      'inline-style': ['style-src-elem', 'style-src-attr'],
+      'image-element': [null]
     }],
     connector: { headerPolicyCount: 1, expectedAllowed: false }
   },
@@ -103,7 +104,8 @@ export const REVIEW_CSP_CASES: readonly ReviewCspCase[] = [
       'script-element': [null],
       'stylesheet-element': ['style-src-elem'],
       'api-connection': [null],
-      'inline-style': ['style-src-elem', 'style-src-attr']
+      'inline-style': ['style-src-elem', 'style-src-attr'],
+      'image-element': [null]
     }],
     connector: { headerPolicyCount: 1, expectedAllowed: true }
   },
