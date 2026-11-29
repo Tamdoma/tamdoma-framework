@@ -69,6 +69,11 @@ export function stage(net: StagedNetwork): void {
   rmSync(net.artifactRoot, { recursive: true, force: true });
   cpSync(join(SNAPSHOT_FILES, '.spec/workspaces/seo/satellite-network', NETWORK_ID), net.controlRoot, { recursive: true });
   cpSync(join(SNAPSHOT_FILES, 'seo/satellite-network', NETWORK_ID), net.artifactRoot, { recursive: true });
+  // research-sourced-facts: the re-recorded snapshot ships the session's own
+  // frozen about-titles.json; the stage must start without the file so the
+  // missing-file verdicts and the refusal tests' writes-nothing assertions
+  // mean what they did before the re-record. Tests write the file themselves.
+  rmSync(join(net.net00, 'pools', 'about-titles.json'), { force: true });
   writeBoundOwnership(net.configPath, net.net00);
 }
 
