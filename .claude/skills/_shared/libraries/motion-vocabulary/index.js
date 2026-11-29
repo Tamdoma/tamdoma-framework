@@ -84,9 +84,10 @@ function scriptIsExecutable(attributesText) {
 }
 
 // The Astro frontmatter lexer, ported from the compiler's own scanner
-// (biome_html_parser's JsScanner subset embedded in @astrojs/compiler-rs), so the
-// template boundary is exactly what `astro build` compiles and no valid project
-// can be read as a browser script.
+// (biome_html_parser's JsScanner subset at biome rev b88f1ea3, the revision
+// @astrojs/compiler-rs 0.4.1 pins in its Cargo.toml — the compiler Astro 7
+// consumers install), so the template boundary is exactly what `astro build`
+// compiles and no valid project can be read as a browser script.
 const SCANNER_WHITESPACE = ' \t\n\r\f';
 const LEXER_WHITESPACE = ' \t\n\v\f\r';
 
@@ -94,49 +95,20 @@ function isScannerWhitespace(char) {
   return SCANNER_WHITESPACE.includes(char);
 }
 
-function isJsWordByte(char) {
-  return /[\w$]/.test(char);
-}
-
-// The reserved words an expression can directly follow. Contextual keywords such
-// as `of` stay out because they are also plain names, and a word after `.` or `#`
-// is a property name, like the operand in `pool.yield / 100`.
-function endsWithExpressionKeyword(code) {
-  let start = code.length;
-  while (start > 0 && isJsWordByte(code[start - 1])) start -= 1;
-  let before = start - 1;
-  while (before >= 0 && isScannerWhitespace(code[before])) before -= 1;
-  if (before >= 0 && (code[before] === '.' || code[before] === '#')) return false;
-  const word = code.slice(start);
-  return ['await', 'case', 'delete', 'do', 'else', 'in', 'instanceof', 'new', 'return', 'throw', 'typeof', 'void', 'yield'].includes(word);
-}
-
+// The pinned classifier has no keyword logic at all: a `/` opens a regex unless
+// the last non-whitespace byte before it ends an operand — an identifier byte
+// (letters, digits, `_`), `$`, `)`, `]`, a backtick, `+` or `-`. Keywords such
+// as `yield` or `return` are identifier bytes like any name, so a division after
+// them stays division; and because only the last byte matters, a comment between
+// the dot and the property name in `cms./* yield is a percent */yield / 100`
+// cannot change the answer.
 function slashStartsRegex(scanned) {
   let end = scanned.length - 1;
   while (end >= 0 && isScannerWhitespace(scanned[end])) end -= 1;
   if (end < 0) return true;
   const char = scanned[end];
-  if (isJsWordByte(char) && char !== '$' && !/[0-9]/.test(char)) {
-    return endsWithExpressionKeyword(scanned.slice(0, end + 1));
-  }
-  if ('$)]`+-'.includes(char) || /[0-9]/.test(char)) return false;
+  if (/[\w$]/.test(char) || char === ')' || char === ']' || char === '`' || char === '+' || char === '-') return false;
   return true;
-}
-
-// Whether the previous token leaves the scanner where an operand must start
-// (after `(`, `,`, `=`, `=>`, `return`, ...), so a `/` there can only open a
-// regex literal, never close a tag.
-function atOperandStart(scanned) {
-  let end = scanned.length - 1;
-  while (end >= 0 && isScannerWhitespace(scanned[end])) end -= 1;
-  if (end < 0) return true;
-  const char = scanned[end];
-  if (char === '>') return end > 0 && scanned[end - 1] === '=';
-  if ('(,=:[!&?;{~^%*|'.includes(char)) return true;
-  if (isJsWordByte(char) && char !== '$' && !/[0-9]/.test(char)) {
-    return endsWithExpressionKeyword(scanned.slice(0, end + 1));
-  }
-  return false;
 }
 
 function scanFrontmatterBody(body) {
@@ -198,7 +170,8 @@ function scanFrontmatterBody(body) {
     } else if (next === '*') {
       advance(2);
       skipBlockComment();
-    } else if (next === '>' && !atOperandStart(scanned())) {
+    } else if (next === '>') {
+      // `/>` closes a tag; it never opens a regex.
       advance(1);
     } else if (body[position - 1] !== '<' && slashStartsRegex(scanned())) {
       advance(1);
