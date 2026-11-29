@@ -102,9 +102,17 @@ const SHORT_LEAVES = new Set([
   'formTitle',
   'submitLabel',
   'subhead',
+  'shape',
+  'slot',
+  'media_path_alt',
 ]);
 
+// media_path leaves carry a public/ image file path; the image type is what
+// engages conversion-time media tracking (trackImage in offer-content).
+const IMAGE_LEAVES = new Set(['media_path']);
+
 const toField = (leaf: string, required: boolean): BlockMapSubField => {
+  if (IMAGE_LEAVES.has(leaf)) return { name: leaf, type: 'image', required };
   if (SHORT_LEAVES.has(leaf)) return { name: leaf, type: 'string', required };
   const field: BlockMapSubField = { name: leaf, type: 'text', required };
   if (MARKDOWN_LEAVES.has(leaf)) field.markdown = true;

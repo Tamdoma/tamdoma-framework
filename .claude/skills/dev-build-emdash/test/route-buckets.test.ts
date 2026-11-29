@@ -168,6 +168,10 @@ test("route-buckets conversion writes the handler, removes rest files, keeps the
 
 test("route-buckets standalone build-seed computes patterns and slugs from the page map alone", async () => {
   const projectDir = await copyFixture("fixture-root-routes", os.tmpdir());
+  // No-offer input correction (production-compare F6): the offer composition
+  // is handoff input, so a run without the offer slug drops it like a real
+  // no-offer conversion.
+  await rm(path.join(projectDir, "inputs", "composition-maps", "custom", "spring-sale.json"));
   try {
     const seed = run(BUILD_SEED, seedArgs(projectDir, null));
     expect(seed.out).not.toContain("FAILED");
@@ -186,6 +190,7 @@ test("route-buckets standalone build-seed computes patterns and slugs from the p
 
 test("route-buckets a-b versus a/b bucket names clash in seed validation", async () => {
   const projectDir = await copyFixture("fixture-root-routes", os.tmpdir());
+  await rm(path.join(projectDir, "inputs", "composition-maps", "custom", "spring-sale.json"));
   try {
     const mapsDir = path.join(projectDir, "inputs", "composition-maps");
     const templatePath = path.join(mapsDir, "templates", "service-location.json");
@@ -231,6 +236,7 @@ test("route-buckets an over-63 joined bucket name seeds under family plus last p
       route: "/seasonal-home-protection/extended-yard-guard-plans/amherst-ny",
       unitId: "deep-seasonal-unit",
     });
+    await rm(path.join(projectDir, "inputs", "composition-maps", "custom", "spring-sale.json"));
     const scan = scanRouteFamilies(projectDir, path.join(projectDir, "inputs", "composition-maps"), null);
     expect(scan.findings.filter((f) => f.code.startsWith("COLLECTION_SLUG"))).toEqual([]);
     const deep = scan.buckets.find((bucket) => bucket.parent === "seasonal-home-protection/extended-yard-guard-plans");

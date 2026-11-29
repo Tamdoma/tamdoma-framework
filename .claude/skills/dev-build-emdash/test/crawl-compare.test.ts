@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { copyFixture, freePort, stampJsonLd } from "./helpers/index";
 import { treeHashSync } from "../../_shared/libraries/tree-hash";
-import { startLocalEmDash } from "../../dev-build-astro/kit/emdash/local-dev";
+import { startProductionEmDash } from "../../dev-build-astro/kit/emdash/local-dev";
 
 const HERE = import.meta.dir;
 const CARD_TOKENS = `meta:
@@ -248,6 +248,8 @@ function assertExitNamesFirstIssue(out: string, code: "COMPARE_MISMATCH" | "TEXT
 
 test("crawl-compare crawls local and --base-url on a filled project", async () => {
   const projectDir = await setupFilledProject();
+  // Clear fill-local's dev log before observing the crawl.
+  await rm(path.join(projectDir, ".astro"), { recursive: true, force: true });
 
   const local = run(CRAWL_COMPARE, ["--project", projectDir]);
   expect(local.out).not.toContain("FAILED");
@@ -256,8 +258,32 @@ test("crawl-compare crawls local and --base-url on a filled project", async () =
   expect(localOrigin.startsWith("http://127.0.0.1:")).toBe(true);
   assertCrawlOutput(projectDir, localOrigin);
 
+  // Astro dev removes its lock on shutdown and leaves its log.
+  expect(existsSync(path.join(projectDir, "dist", "server", "wrangler.json"))).toBe(true);
+  expect(existsSync(path.join(projectDir, ".astro", "dev.log"))).toBe(false);
+
+  // criterion 3 production parity: the crawled production page carries the
+  // hoisted motion module chunk and the island runtime exactly once each.
+  const crawledIndex = readFileSync(path.join(projectDir, "dist-emdash", "index.html"), "utf8");
+  const moduleScripts = crawledIndex.match(/<script type="module"/g) ?? [];
+  expect(moduleScripts.length).toBe(1);
+  const islandRuntimes = crawledIndex.split('customElements.define("astro-island"').length - 1;
+  expect(islandRuntimes).toBe(1);
+  // the same hold for the 404 route, whose static file mounts its own copy
+  // of the motion script (chunk basenames differ there; compare keys them
+  // by content hash).
+  const crawled404 = readFileSync(path.join(projectDir, "dist-emdash", "404.html"), "utf8");
+  expect((crawled404.match(/<script type="module"/g) ?? []).length).toBe(1);
+
+  // F1: the snapshot is the served page verbatim — real hashed asset URLs
+  // survive in the written route HTML; asset keys exist only inside compare.
+  expect(crawledIndex).not.toContain("asset:");
+  expect(crawledIndex).toMatch(/\/_astro\//);
+
+  // production-compare: the --base-url half crawls a production build serve
+  // too — same product surface as the local path (startProductionEmDash).
   const port = await freePort();
-  const server = await startLocalEmDash({ projectPath: projectDir, port, localId: "emdash-src" });
+  const server = await startProductionEmDash({ projectPath: projectDir, port, localId: "emdash-src" });
   try {
     await rm(path.join(projectDir, "dist-emdash"), { recursive: true, force: true });
     const remote = run(CRAWL_COMPARE, ["--project", projectDir, "--base-url", server.origin]);
@@ -439,3 +465,36 @@ test("crawl-compare exits TEXT_NOT_ON_STATIC with priority and still writes file
     expect(existsSync(path.join(outDir, rel))).toBe(true);
   }
 }, 300000);
+
+test("root-routes fixture crawls clean in production under offer conversion", async () => {
+  // F6: the root-routes fixture's conversion passes --offer-slug spring-sale;
+  // the offer is a conversion addition with no static counterpart, so the
+  // static page map lists no offer row and the production crawl proves parity
+  // on the fixture's real static routes. This is the third fixture's
+  // production parity proof.
+  const projectDir = trackScratch(await copyFixture("fixture-root-routes", os.tmpdir()));
+  const mapsDir = path.join(projectDir, "inputs", "composition-maps");
+  const profile = run(WRITE_PROFILE, [
+    "--project", projectDir,
+    "--deploy-config", path.join(projectDir, "inputs", "deploy.yaml"),
+    "--analytics-config", path.join(projectDir, "inputs", "analytics-config.yaml"),
+    "--registry", path.join(projectDir, "inputs", "deploy-registry.json"),
+    "--composition-maps", mapsDir,
+    "--offer-slug", "spring-sale",
+  ]);
+  expect(profile.exitCode).toBe(0);
+  const seed = run(BUILD_SEED, [
+    "--project", projectDir,
+    "--composition-maps", mapsDir,
+    "--offer-slug", "spring-sale",
+  ]);
+  expect(seed.exitCode).toBe(0);
+  const fill = run(FILL_LOCAL, ["--project", projectDir]);
+  expect(fill.exitCode).toBe(0);
+  runSocialCard(projectDir);
+  const compare = run(CRAWL_COMPARE, ["--project", projectDir]);
+  expect(compare.out).not.toContain("SOCIAL_IMAGE_FETCH_FAILED");
+  expect(compare.exitCode).toBe(0);
+  const report = JSON.parse(readFileSync(path.join(projectDir, "dist-emdash", ".compare-report.json"), "utf8")) as { issues: Array<{ route: string; aspect: string; code: string; detail: string }> };
+  expect(report.issues).toEqual([]);
+}, 480000);

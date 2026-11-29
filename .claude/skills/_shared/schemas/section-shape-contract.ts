@@ -35,6 +35,7 @@ export const SECTION_SHAPE_VOCABULARY = [
       'eyebrow',
       'heading',
       'subheadline',
+      'body',
       'content',
       'cta[].text',
       'cta[].href',
@@ -47,6 +48,7 @@ export const SECTION_SHAPE_VOCABULARY = [
       eyebrow: 'copy',
       heading: 'copy',
       subheadline: 'copy',
+      body: 'copy',
       content: 'copy',
       'cta[].text': 'copy',
       'cta[].href': 'link',
@@ -64,6 +66,7 @@ export const SECTION_SHAPE_VOCABULARY = [
       ctaText: 'prose',
       ctaHref: 'links',
       subheadline: 'lead',
+      body: 'prose',
       eyebrow: 'lead',
       formTitle: 'prose',
       submitLabel: 'prose'
@@ -73,8 +76,13 @@ export const SECTION_SHAPE_VOCABULARY = [
   {
     role: 'cta',
     shape_kind: 'cards',
-    fields: ['heading', 'body', 'content', 'ctaText', 'ctaHref'],
+    // headline and heading coexist: conversions carry whichever the source
+    // data shape uses (fixture ctas use headline; composition-authored
+    // cta-banner sections use heading) and mapRowFields drops undeclared
+    // fields, so both must stay declared to survive conversion.
+    fields: ['headline', 'heading', 'body', 'content', 'ctaText', 'ctaHref'],
     field_roles: {
+      headline: 'copy',
       heading: 'copy',
       body: 'copy',
       content: 'copy',
@@ -84,6 +92,7 @@ export const SECTION_SHAPE_VOCABULARY = [
     required_fields: [],
     writer_pattern: 'H3 plus card-shaped paragraph with CTA line',
     component_props: {
+      headline: 'heading',
       heading: 'heading',
       body: 'lead',
       content: 'prose',
@@ -95,23 +104,29 @@ export const SECTION_SHAPE_VOCABULARY = [
   {
     role: 'body-prose',
     shape_kind: 'paragraphs',
-    fields: ['heading', 'content', 'intro', 'eyebrow', 'items[].heading', 'items[].content'],
+    fields: ['heading', 'body', 'content', 'intro', 'eyebrow', 'items[].heading', 'items[].content', 'blocks[].heading', 'blocks[].content', 'blocks[].shape'],
     field_roles: {
       heading: 'copy',
+      body: 'copy',
       content: 'copy',
       intro: 'copy',
       eyebrow: 'copy',
       'items[].heading': 'copy',
-      'items[].content': 'copy'
+      'items[].content': 'copy',
+      'blocks[].heading': 'copy',
+      'blocks[].content': 'copy',
+      'blocks[].shape': 'structure'
     } as Record<string, SectionFieldRole>,
     required_fields: [],
     writer_pattern: 'H3 plus plain paragraphs',
     component_props: {
       heading: 'heading',
+      body: 'prose',
       content: 'prose',
       intro: 'lead',
       eyebrow: 'lead',
-      items: { kind: 'prose-units', item_fields: ['heading', 'content'] }
+      items: { kind: 'prose-units', item_fields: ['heading', 'content'] },
+      blocks: { kind: 'prose-units', item_fields: ['heading', 'content', 'shape'] }
     } as Record<string, PropSpec>,
     allows_absent_when: 'conditional composition section is absent'
   },
@@ -377,7 +392,12 @@ export const SECTION_SHAPE_VOCABULARY = [
       'photos[].alt',
       'photos[].width',
       'photos[].height',
-      'photos[].candidates'
+      'photos[].candidates',
+      'items[].title',
+      'items[].description',
+      'images[].slot',
+      'images[].media_path',
+      'images[].media_path_alt'
     ],
     field_roles: {
       headline: 'copy',
@@ -388,7 +408,12 @@ export const SECTION_SHAPE_VOCABULARY = [
       'photos[].alt': 'asset',
       'photos[].width': 'asset',
       'photos[].height': 'asset',
-      'photos[].candidates': 'asset'
+      'photos[].candidates': 'asset',
+      'items[].title': 'copy',
+      'items[].description': 'copy',
+      'images[].slot': 'structure',
+      'images[].media_path': 'asset',
+      'images[].media_path_alt': 'asset'
     } as Record<string, SectionFieldRole>,
     required_fields: [],
     writer_pattern: 'H3 plus card-shaped project summaries',
@@ -398,6 +423,11 @@ export const SECTION_SHAPE_VOCABULARY = [
       photos: {
         kind: 'gallery',
         item_fields: ['heading', 'caption', 'src', 'alt', 'width', 'height', 'candidates']
+      },
+      items: { kind: 'prose-units', item_fields: ['title', 'description'] },
+      images: {
+        kind: 'gallery',
+        item_fields: ['slot', 'media_path', 'media_path_alt']
       }
     } as Record<string, PropSpec>,
     allows_absent_when: 'absent when the pool holds no client photo'

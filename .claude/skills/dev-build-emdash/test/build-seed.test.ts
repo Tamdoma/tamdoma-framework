@@ -162,6 +162,12 @@ test("happy path builds setup and fill seeds", async () => {
   expect(home.status).toBe("published");
   expect(home.data.kind).toBe("standardna");
   expect(home.data.blocks.length).toBe(6);
+  // the hero body markdown rides the page fields (hero role has no blockType);
+  // the fixture's comp-hero renders it as the hero paragraph copy. Dropping it
+  // loses the hero body in conversion — asserted here because the crawl-compare
+  // section-structure parity downstream depends on it.
+  expect(home.data.body).toBe("Hero body first paragraph.\n\nHero body second paragraph about the site.");
+  expect(home.data.eyebrow).toBe("Fixture");
   expect(home.data.blocks[0]._key).toBe("section_intro-home-1");
   const gallery = home.data.blocks.find((b: { _type: string }) => b._type === "client_gallery");
   expect(gallery.images[0].media_path).toBe("/images/gallery-1.jpg");
@@ -489,6 +495,10 @@ test("ROLE_UNMAPPED for an unknown composition shape", async () => {
 // every bucket, so the uniqueness and suffix assertions are red there.
 test("multi-bucket families label the root bucket with the family label and others with their parent path", async () => {
   const projectDir = trackScratch(await copyFixture("fixture-root-routes", os.tmpdir()));
+  // No-offer input correction (production-compare F6): the offer composition
+  // is handoff input, so a run without the offer slug drops it like a real
+  // no-offer conversion.
+  await rm(path.join(projectDir, "inputs", "composition-maps", "custom", "spring-sale.json"));
   const { exitCode, out } = run(BUILD_SEED, seedArgs(projectDir, null, null));
   expect(out).not.toContain("FAILED");
   expect(exitCode).toBe(0);

@@ -5,9 +5,9 @@
  * Usage:
  *   bun scripts/crawl-compare.ts --project <path> [--base-url <url>] [--resolve <host:443:ip>]
  *
- * Without --base-url the project is started with startLocalEmDash
- * (localId emdash-src); with --base-url that origin is crawled (with an
- * optional curl-style --resolve pin). The approved side is served from
+ * Without --base-url the project's production build is started with
+ * startProductionEmDash (localId emdash-src); with --base-url that origin
+ * is crawled (with an optional curl-style --resolve pin). The approved side is served from
  * <project>/dist-static with a public/ fallback. Every .page-map.json route
  * is captured on both sides only through capturePage and compared only
  * through comparePages; images under /_image compare by the sha1 of the
@@ -46,7 +46,7 @@ import path from "node:path";
 import { parse } from "node-html-parser";
 import sharp from "sharp";
 import { treeHash } from "../../_shared/libraries/tree-hash";
-import { startLocalEmDash } from "../../dev-build-astro/kit/emdash/local-dev";
+import { startProductionEmDash } from "../../dev-build-astro/kit/emdash/local-dev";
 import { capturePage, comparePages, type CompareIssue } from "./lib/compare";
 import { readBuildOrigin } from "./lib/convert-shared";
 import { recordStep } from "./lib/step-record";
@@ -138,6 +138,7 @@ function contentType(abs: string): string {
   if (lower.endsWith(".html")) return "text/html; charset=utf-8";
   if (lower.endsWith(".xml")) return "application/xml; charset=utf-8";
   if (lower.endsWith(".txt")) return "text/plain; charset=utf-8";
+  if (lower.endsWith(".css")) return "text/css; charset=utf-8";
   if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) return "image/jpeg";
   if (lower.endsWith(".png")) return "image/png";
   if (lower.endsWith(".webp")) return "image/webp";
@@ -243,7 +244,7 @@ async function main(): Promise<void> {
       origin = args.baseUrl.replace(/\/$/, "");
     } else {
       const port = await freePort();
-      const server = await startLocalEmDash({ projectPath, port, localId: "emdash-src" });
+      const server = await startProductionEmDash({ projectPath, port, localId: "emdash-src" });
       stopLocal = server.stop;
       origin = server.origin;
     }

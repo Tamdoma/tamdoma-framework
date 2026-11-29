@@ -13,9 +13,10 @@ import Footer from '../components/Footer.astro';
 <link rel="icon" type="image/svg+xml" href="/images/brand/favicon.svg" />
 
 <title>Page not found</title>
-<script>window.dataLayer = window.dataLayer || [];function gtag(){window.dataLayer.push(arguments);}gtag('consent', 'default', { 'analytics_storage': 'denied', 'ad_storage': 'denied', 'ad_user_data': 'denied', 'ad_personalization': 'denied' });</script>
-<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-BANN01');</script>
-<script src="/gtm.js?id=GTM-BANN01"></script>
+<script is:inline>window.dataLayer = window.dataLayer || [];function gtag(){window.dataLayer.push(arguments);}gtag('consent', 'default', { 'analytics_storage': 'denied', 'ad_storage': 'denied', 'ad_user_data': 'denied', 'ad_personalization': 'denied' });</script>
+<script is:inline>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-BANN01');</script>
+<script is:inline src="/gtm.js?id=GTM-BANN01"></script>
+
 </head>
 <body>
 <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-BANN01" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
@@ -33,7 +34,7 @@ import Footer from '../components/Footer.astro';
 <button type="button" data-consent-accept>Accept</button>
 <button type="button" data-consent-reject>Reject</button>
 </div>
-<script>
+<script is:inline>
 document.addEventListener('click', function (event) {
   var target = event.target;
   if (!(target instanceof Element)) return;
@@ -49,6 +50,21 @@ document.addEventListener('click', function (event) {
     if (banner) banner.remove();
   }
 });
+</script>
+<script>
+  import { initMotion, teardownMotion } from "../scripts/motion-observer.js";
+
+  function init() {
+    initMotion();
+  }
+
+  document.addEventListener("DOMContentLoaded", init);
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) {
+      init();
+    }
+  });
+  window.addEventListener("pagehide", teardownMotion);
 </script>
 </body>
 </html>

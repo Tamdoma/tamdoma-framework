@@ -186,6 +186,17 @@ function extractLayoutMarkup(staticDir: string | null): { head: string; body: st
         // application/ld+json blocks are captured per route into the layout's
         // route map; they are not common analytics markup.
         if (el.getAttribute("type") === "application/ld+json") continue;
+        if (el.tagName === "SCRIPT") {
+          // Astro-emitted scripts are the renderer's own machinery, not layout
+          // markup: type="module" hoisted bundles and the inline island
+          // runtime/loader stubs. The converted layout renders its own islands
+          // so capturing them duplicates what Astro emits on every page.
+          const type = el.getAttribute("type");
+          if (type !== undefined && type.toLowerCase() === "module") continue;
+          const text = el.innerHTML;
+          if (text.includes('customElements.define("astro-island"')) continue;
+          if (text.includes("(self.Astro||(self.Astro={}))")) continue;
+        }
         const html = el.outerHTML;
         tags.set(html.replace(/\s+/g, " "), html);
       }
@@ -572,6 +583,14 @@ async function main(): Promise<void> {
   pkg.dependencies["react"] = EMDASH_BASELINE.react;
   pkg.dependencies["react-dom"] = EMDASH_BASELINE.reactDom;
   pkg.devDependencies["wrangler"] = EMDASH_BASELINE.wrangler;
+  // Baseline tailwind only fills an absence: a project carrying either
+  // dependency in dependencies or devDependencies keeps its own spec verbatim.
+  if (!("tailwindcss" in pkg.dependencies) && !("tailwindcss" in pkg.devDependencies)) {
+    pkg.dependencies["tailwindcss"] = EMDASH_BASELINE.tailwindcss;
+  }
+  if (!("@tailwindcss/vite" in pkg.dependencies) && !("@tailwindcss/vite" in pkg.devDependencies)) {
+    pkg.dependencies["@tailwindcss/vite"] = EMDASH_BASELINE.tailwindcssVite;
+  }
   delete pkg.dependencies["@astrojs/sitemap"];
   pkg.emdash = { seed: "seed/seed.json" };
   writes.set("package.json", JSON.stringify(pkg, null, 2) + "\n");

@@ -13,11 +13,13 @@ import Footer from '../components/Footer.astro';
 <link rel="icon" type="image/svg+xml" href="/images/brand/favicon.svg" />
 
 <title>Page not found</title>
-<script>window.dataLayer = window.dataLayer || [];function gtag(){window.dataLayer.push(arguments);}gtag('consent', 'default', { 'analytics_storage': 'granted', 'ad_storage': 'denied', 'ad_user_data': 'denied', 'ad_personalization': 'denied' });</script>
-<script src="/gtm.js?id=GTM-FIXT01"></script>
-<script src="https://www.googletagmanager.com/gtm.js?id=GTM-FIXT01" async></script>
+<script is:inline>window.dataLayer = window.dataLayer || [];function gtag(){window.dataLayer.push(arguments);}gtag('consent', 'default', { 'analytics_storage': 'denied', 'ad_storage': 'denied', 'ad_user_data': 'denied', 'ad_personalization': 'denied' });</script>
+<script is:inline>document.addEventListener('consent_update', function (ev) { gtag('consent', 'update', ev.detail); });</script>
+<script is:inline>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-FIXT01');</script>
+<script is:inline src="/gtm.js?id=GTM-FIXT01"></script>
 </head>
 <body>
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-FIXT01" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <a href="#main-content">Skip to main content</a>
 <header><Header /><MobileNav /></header>
 <main id="main-content">
@@ -27,30 +29,21 @@ import Footer from '../components/Footer.astro';
 </div></section>
 </main>
 <footer><Footer /></footer>
-<!--
-      INLINE SCRIPT COMPLIANCE (MPA):
-
-      Scripts must:
-      1. Initialize on 'DOMContentLoaded'
-      2. Re-run on 'pageshow' when event.persisted is true (bfcache restore)
-      3. Tear down on 'pagehide'
-      4. Re-query DOM nodes (no stale references)
-      5. Use event delegation or prevent duplicate listeners
-    -->
+<div class="action-bar"><a href="tel:5550100">Call 555-0100</a></div>
 <script>
-      import { initMotion, teardownMotion } from "../scripts/motion-observer.js";
+  import { initMotion, teardownMotion } from "../scripts/motion-observer.js";
 
-      function init() {
-        initMotion();
-      }
+  function init() {
+    initMotion();
+  }
 
-      document.addEventListener("DOMContentLoaded", init);
-      document.addEventListener("pageshow", (event) => {
-        if (event.persisted) {
-          init();
-        }
-      });
-      document.addEventListener("pagehide", teardownMotion);
-    </script>
+  document.addEventListener("DOMContentLoaded", init);
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) {
+      init();
+    }
+  });
+  window.addEventListener("pagehide", teardownMotion);
+</script>
 </body>
 </html>

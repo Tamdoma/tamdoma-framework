@@ -11,6 +11,7 @@
 import cloudflare from '@astrojs/cloudflare';
 import react from '@astrojs/react';
 import svelte from '@astrojs/svelte';
+import tailwindcss from '@tailwindcss/vite';
 import { d1, r2 } from '@emdash-cms/cloudflare';
 import { cloudflareEmail } from '@emdash-cms/cloudflare/plugins/cloudflare-email';
 import { defineConfig } from 'astro/config';
@@ -85,6 +86,14 @@ export default defineConfig({
     // dist/.build-origin.json and the .build-published.json pointer at root
     buildOrigin,
   ],
+
+  // Vite plugins
+  vite: {
+    plugins: [
+      // Tailwind v4 with CSS-first configuration
+      tailwindcss(),
+    ],
+  },
 
   devToolbar: { enabled: false },
 

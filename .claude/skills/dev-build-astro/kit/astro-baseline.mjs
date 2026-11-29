@@ -36,4 +36,6 @@ export const EMDASH_BASELINE = {
   react: '19.3.0', // react
   reactDom: '19.3.0', // react-dom
   wrangler: '4.143.1', // wrangler
+  tailwindcss: '4.3.3', // tailwindcss
+  tailwindcssVite: '4.3.3', // @tailwindcss/vite
 };

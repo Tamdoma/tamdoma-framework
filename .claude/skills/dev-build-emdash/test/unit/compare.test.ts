@@ -8,6 +8,7 @@ function page(html: string, extra?: Partial<CapturedPage>): CapturedPage {
     url: "https://site.test/test",
     status: 200,
     html: html,
+    keyedHtml: html,
     images: [],
   };
   if (extra === undefined) return base;
@@ -17,7 +18,8 @@ function page(html: string, extra?: Partial<CapturedPage>): CapturedPage {
     deliveryFailed: false,
     ...img,
   }));
-  return { route: extra.route === undefined ? base.route : extra.route, url: extra.url === undefined ? base.url : extra.url, status: extra.status === undefined ? base.status : extra.status, html: extra.html === undefined ? base.html : extra.html, images: images };
+  const mergedHtml = extra.html === undefined ? base.html : extra.html;
+  return { route: extra.route === undefined ? base.route : extra.route, url: extra.url === undefined ? base.url : extra.url, status: extra.status === undefined ? base.status : extra.status, html: mergedHtml, keyedHtml: extra.keyedHtml === undefined ? mergedHtml : extra.keyedHtml, images: images };
 }
 
 const BASE = '<html><head><title>T</title><meta name="description" content="d"><link rel="canonical" href="https://site.test/test"><meta name="robots" content="index"></head><body><h1>Hi</h1><section class="s"><p>Body text</p></section><nav><a href="/a">A</a></nav><form action="/f" method="post"><input type="text" name="q"></form><script src="/app.js"></script></body></html>';
@@ -143,33 +145,6 @@ test("whitespace collapses outside pre but pre diffs still mismatch", function (
     return i.aspect;
   });
   expect(diff).toContain("section-text");
-});
-
-test("dev nodes strip but real diffs still mismatch", function (): void {
-  const e = page('<html><body><script src="/@vite/client"></script><p>hi</p></body></html>');
-  const s = page('<html><body><p>hi</p></body></html>');
-  expect(comparePages(e, s).filter(function (i: { aspect: string }): boolean {
-    return i.aspect === "scripts";
-  })).toEqual([]);
-});
-
-const ISLAND_RUNTIME_A = '<script type="module">globalThis.process??={};const el=document.querySelector("[data-motion-armed]");el.classList.add("motion-visible");matchMedia("(prefers-reduced-motion: reduce)");</script>';
-const ISLAND_RUNTIME_B = '<script type="module">globalThis.process??={};/* prod-hash-b */const el=document.querySelector("[data-motion-armed]");el.classList.add("motion-visible");matchMedia("(prefers-reduced-motion: reduce)");</script>';
-
-test("island runtime on deployed side only still passes", function (): void {
-  const e = page(BASE.replace("</body>", ISLAND_RUNTIME_A + "</body>"));
-  const s = page(BASE);
-  expect(comparePages(e, s).filter(function (i: { aspect: string }): boolean {
-    return i.aspect === "scripts";
-  })).toEqual([]);
-});
-
-test("island runtime on both sides still passes", function (): void {
-  const e = page(BASE.replace("</body>", ISLAND_RUNTIME_A + "</body>"));
-  const s = page(BASE.replace("</body>", ISLAND_RUNTIME_B + "</body>"));
-  expect(comparePages(e, s).filter(function (i: { aspect: string }): boolean {
-    return i.aspect === "scripts";
-  })).toEqual([]);
 });
 
 test("other inline module scripts still mismatch", function (): void {
@@ -394,4 +369,329 @@ test("asset map equalizes verified hashes", function (): void {
     return i.aspect;
   });
   expect(diff).toContain("scripts");
+});
+
+// production-compare criterion 2: per-route CSS check — every class used in
+// the static HTML that the static CSS defines must be defined in the CSS the
+// EmDash page serves; failure names route and class. Classes the static CSS
+// never defines are skipped.
+
+function pageWithCss(html: string, cssText: string): CapturedPage {
+  const base = page(html);
+  return { ...base, css: { text: cssText, failed: [] } } as CapturedPage;
+}
+
+const HTML_WITH_CLASSES = '<html><head><title>T</title></head><body><div class="py-8 max-w-[1200px] min-h-screen">x</div></body></html>';
+const STATIC_CSS_FULL = '@layer utilities{.py-8{padding-top:2rem}.max-w-\\[1200px\\]{max-width:1200px}}';
+const EMDASH_CSS_MISSING = '@layer utilities{.py-8{padding-top:2rem}}';
+const EMDASH_CSS_FULL = '@layer utilities{.py-8{padding-top:2rem}.max-w-\\[1200px\\]{max-width:1200px}}';
+
+test("criterion2: missing utility class fails css aspect naming route and class", function (): void {
+  const staticPage = pageWithCss(HTML_WITH_CLASSES, STATIC_CSS_FULL);
+  const emdashPage = pageWithCss(HTML_WITH_CLASSES, EMDASH_CSS_MISSING);
+  const issues = comparePages(emdashPage, staticPage);
+  const cssIssues = issues.filter(function (i: { aspect: string }): boolean {
+    return i.aspect === "css";
+  });
+  expect(cssIssues.length).toBe(1);
+  expect(cssIssues[0]?.code).toBe("COMPARE_MISMATCH");
+  expect(cssIssues[0]?.route).toBe("/test");
+  expect(cssIssues[0]?.detail).toContain("max-w-[1200px]");
+});
+
+test("f3: a fractional class definition does not satisfy the integer class", function (): void {
+  // Tailwind emits .py-1\.5 for the py-1.5 utility the kit's small button
+  // uses; a page needing py-1 must not read that fractional selector as a
+  // definition of py-1 (review F3). Both sides use the selector text the
+  // pinned Tailwind compiler emits.
+  const HTML_INT = '<html><head><title>T</title></head><body><div class="py-1">x</div></body></html>';
+  const FRACTIONAL_CSS = '@layer utilities{.py-1\\.5{padding-top:0.375rem;padding-bottom:0.375rem}}';
+  const staticPage = pageWithCss(HTML_INT, '.py-1{padding-top:0.25rem;padding-bottom:0.25rem}');
+  const emdashFractionalOnly = pageWithCss(HTML_INT, FRACTIONAL_CSS);
+  const issues = comparePages(emdashFractionalOnly, staticPage);
+  const cssIssues = issues.filter(function (i: { aspect: string }): boolean {
+    return i.aspect === "css";
+  });
+  expect(cssIssues.length).toBe(1);
+  expect(cssIssues[0]?.detail).toContain("py-1");
+  // the integer class really present passes the same check
+  const emdashFull = pageWithCss(HTML_INT, '.py-1{padding-top:0.25rem;padding-bottom:0.25rem}' + FRACTIONAL_CSS);
+  expect(comparePages(emdashFull, staticPage).filter(function (i: { aspect: string }): boolean { return i.aspect === "css"; })).toEqual([]);
+});
+
+test("f7: an unescaped ID suffix does not swallow the scoped class definition", function (): void {
+  // Tailwind emits .\[\&\#main-content\]\:flex#main-content{display:flex} for
+  // the scoped utility [&#main-content]:flex a site author can write for the
+  // kit layout's <main id="main-content">. The unescaped # ends the class
+  // token in a selector, so the definition must count for the class (review
+  // F7). Both sides use the compiler-emitted selector text.
+  const HTML_SCOPED = '<html><head><title>T</title></head><body><main id="main-content" class="[&#main-content]:flex">x</main></body></html>';
+  const SCOPED_CSS = '.\\[\\&\\#main-content\\]\\:flex#main-content{display:flex}';
+  const staticPage = pageWithCss(HTML_SCOPED, SCOPED_CSS);
+  const emdashMissing = pageWithCss(HTML_SCOPED, '');
+  const missingIssues = comparePages(emdashMissing, staticPage).filter(function (i: { aspect: string }): boolean {
+    return i.aspect === "css";
+  });
+  expect(missingIssues.length).toBe(1);
+  expect(missingIssues[0]?.detail).toContain("[&#main-content]:flex");
+  const emdashFull = pageWithCss(HTML_SCOPED, SCOPED_CSS);
+  expect(comparePages(emdashFull, staticPage).filter(function (i: { aspect: string }): boolean { return i.aspect === "css"; })).toEqual([]);
+});
+
+test("criterion2: same fixture with the rule present passes", function (): void {
+  const staticPage = pageWithCss(HTML_WITH_CLASSES, STATIC_CSS_FULL);
+  const emdashPage = pageWithCss(HTML_WITH_CLASSES, EMDASH_CSS_FULL);
+  const issues = comparePages(emdashPage, staticPage);
+  const cssIssues = issues.filter(function (i: { aspect: string }): boolean {
+    return i.aspect === "css";
+  });
+  expect(cssIssues).toEqual([]);
+});
+
+test("criterion2: classes the static css never defines are skipped", function (): void {
+  const staticPage = pageWithCss(HTML_WITH_CLASSES, ".py-8{padding-top:2rem}");
+  const emdashPage = pageWithCss(HTML_WITH_CLASSES, "");
+  const issues = comparePages(emdashPage, staticPage);
+  const cssIssues = issues.filter(function (i: { aspect: string }): boolean {
+    return i.aspect === "css";
+  });
+  // min-h-screen and max-w-[1200px] are not defined in static css -> skipped;
+  // py-8 is defined in static css but missing in emdash css -> exactly one issue.
+  expect(cssIssues.length).toBe(1);
+  expect(cssIssues[0]?.detail).toContain("py-8");
+});
+
+// production-compare D11: module script srcs compare by fetched content
+// hash after the adapter banner strip, so chunk shapes differing only by
+// importer basename (and banner presence) compare equal when content is
+// equal, and differ when content differs. End-to-end through capturePage so
+// the chunk fetch wiring is proven too.
+const BANNER = "globalThis.process??={},globalThis.process.env??={};";
+const MOTION_BODY = "var e=`[data-animate]`;function n(){init()}document.addEventListener(`DOMContentLoaded`,n);";
+
+function d11Server(): ReturnType<typeof Bun.serve> {
+  return Bun.serve({
+    port: 0,
+    hostname: "127.0.0.1",
+    fetch: function (req: Request): Response {
+      const url = new URL(req.url);
+      if (url.pathname === "/static-chunk.js") {
+        return new Response(MOTION_BODY, { status: 200, headers: { "content-type": "text/javascript" } });
+      }
+      if (url.pathname === "/emdash-chunk.js") {
+        return new Response(BANNER + MOTION_BODY, { status: 200, headers: { "content-type": "text/javascript" } });
+      }
+      if (url.pathname === "/other-chunk.js") {
+        return new Response("var other=true;", { status: 200, headers: { "content-type": "text/javascript" } });
+      }
+      if (url.pathname === "/static-page" || url.pathname === "/emdash-page" || url.pathname === "/emdash-other") {
+        const chunk = url.pathname === "/static-page" ? "/static-chunk.js" : url.pathname === "/emdash-page" ? "/emdash-chunk.js" : "/other-chunk.js";
+        const html = "<html><head><title>T</title></head><body><h1>Hi</h1><script type=\"module\" src=\"" + chunk + "\"></script></body></html>";
+        return new Response(html, { status: 200, headers: { "content-type": "text/html" } });
+      }
+      return new Response("missing", { status: 404 });
+    },
+  });
+}
+
+test("d11: same-content module chunks with different basenames and banner compare equal", async function (): Promise<void> {
+  const server = d11Server();
+  try {
+    const origin = "http://127.0.0.1:" + String(server.port);
+    const staticPage = await capturePage(new URL(origin + "/static-page"));
+    const emdashPage = await capturePage(new URL(origin + "/emdash-page"));
+    const issues = comparePages(emdashPage, staticPage);
+    const scriptIssues = issues.filter(function (i: { aspect: string }): boolean {
+      return i.aspect === "scripts";
+    });
+    expect(scriptIssues).toEqual([]);
+  } finally {
+    server.stop(true);
+  }
+});
+
+test("d11: module scripts compare by graph literals, not bundle shape", async function (): Promise<void> {
+  // Reproduces the production divergence seen on the convert fixture: one
+  // build ships the hoisted script as an external chunk importing a sibling
+  // chunk with unfolded constants, the other inlines the same script into
+  // the page with constant propagation folding the shared constants into
+  // each function body. Same module, same behavior, different bundle shape.
+  const FOLDED = BANNER +
+    "var e=`[data-animate]`,t=`data-motion-armed`,n=null;" +
+    "function o(){let r=new IntersectionObserver(()=>{});window.matchMedia(`(prefers-reduced-motion: reduce)`);" +
+    "document.querySelectorAll(e).forEach(s=>{s.classList.add(`motion-visible`);s.setAttribute(t,``);r.observe(s)})}" +
+    "function i(){document.querySelectorAll(e).forEach(s=>s.removeAttribute(t))}" +
+    "function c(){o()}document.addEventListener(`DOMContentLoaded`,c),window.addEventListener(`pagehide`,i);";
+  const OBSERVER_BODY =
+    "var e=`[data-animate]`,t=`motion-visible`,n=`(prefers-reduced-motion: reduce)`,r=`data-motion-armed`,i=null;" +
+    "function c(){let l=new IntersectionObserver(()=>{});document.querySelectorAll(e).forEach(u=>{u.classList.add(t);u.setAttribute(r,``);l.observe(u)});window.matchMedia(n)}" +
+    "function x(){document.querySelectorAll(e).forEach(u=>u.removeAttribute(r))}" +
+    "export{x as n,c as t};";
+  const BOOTSTRAP =
+    "import{n as e,t}from\"./observer.1a2b3c4d.js\";function n(){t()}document.addEventListener(`DOMContentLoaded`,n),window.addEventListener(`pagehide`,e);";
+  const server = Bun.serve({
+    port: 0,
+    hostname: "127.0.0.1",
+    fetch: function (req: Request): Response {
+      const url = new URL(req.url);
+      if (url.pathname === "/_assets/boot.9z8y7x6w.js") {
+        return new Response(BOOTSTRAP, { status: 200, headers: { "content-type": "text/javascript" } });
+      }
+      if (url.pathname === "/_assets/observer.1a2b3c4d.js") {
+        return new Response(OBSERVER_BODY, { status: 200, headers: { "content-type": "text/javascript" } });
+      }
+      if (url.pathname === "/split") {
+        const html = "<html><head><title>T</title></head><body><h1>Hi</h1><script type=\"module\" src=\"/_assets/boot.9z8y7x6w.js\"></script></body></html>";
+        return new Response(html, { status: 200, headers: { "content-type": "text/html" } });
+      }
+      if (url.pathname === "/inline") {
+        const html = "<html><head><title>T</title></head><body><h1>Hi</h1><script type=\"module\">" + FOLDED + "</script></body></html>";
+        return new Response(html, { status: 200, headers: { "content-type": "text/html" } });
+      }
+      return new Response("missing", { status: 404 });
+    },
+  });
+  try {
+    const origin = "http://127.0.0.1:" + String(server.port);
+    const splitPage = await capturePage(new URL(origin + "/split"));
+    const inlinePage = await capturePage(new URL(origin + "/inline"));
+    const issues = comparePages(inlinePage, splitPage);
+    const scriptIssues = issues.filter(function (i: { aspect: string }): boolean {
+      return i.aspect === "scripts";
+    });
+    expect(scriptIssues).toEqual([]);
+  } finally {
+    server.stop(true);
+  }
+});
+
+test("f2: motion threshold change in the real emitted module graph mismatches", async function (): Promise<void> {
+  // Uses the fixture's real emitted chunks: the motion observer carries
+  // threshold:.1 (src/scripts/motion-observer.js configures 0.1) and regex
+  // literals. A build shipping threshold 0.9 reveals elements at a different
+  // time, so the scripts aspect must catch it (review F2).
+  const { readFileSync } = await import("node:fs");
+  const pathMod = await import("node:path");
+  const assetDir = pathMod.join(import.meta.dir, "..", "fixture", "dist", "_assets");
+  const OBSERVER = readFileSync(pathMod.join(assetDir, "motion-observer.BVPJ5otb.js"), "utf8");
+  const BOOTSTRAP = readFileSync(pathMod.join(assetDir, "BaseLayout.astro_astro_type_script_index_0_lang.BC5dnDeR.js"), "utf8");
+  expect(OBSERVER).toContain("threshold:.1");
+  const OBSERVER_CHANGED = OBSERVER.replace("threshold:.1", "threshold:.9");
+  expect(OBSERVER_CHANGED).not.toBe(OBSERVER);
+  const server = Bun.serve({
+    port: 0,
+    hostname: "127.0.0.1",
+    fetch: function (req: Request): Response {
+      const url = new URL(req.url);
+      if (url.pathname === "/_assets/motion-observer.BVPJ5otb.js") {
+        return new Response(OBSERVER, { status: 200, headers: { "content-type": "text/javascript" } });
+      }
+      if (url.pathname === "/_assets/changed-motion.BVPJ5otb.js") {
+        return new Response(OBSERVER_CHANGED, { status: 200, headers: { "content-type": "text/javascript" } });
+      }
+      if (url.pathname === "/_assets/BaseLayout.astro_astro_type_script_index_0_lang.BC5dnDeR.js") {
+        return new Response(BOOTSTRAP, { status: 200, headers: { "content-type": "text/javascript" } });
+      }
+      if (url.pathname === "/_assets/changed-boot.9z8y7x6w.js") {
+        return new Response(BOOTSTRAP.replace("./motion-observer.BVPJ5otb.js", "./changed-motion.BVPJ5otb.js"), { status: 200, headers: { "content-type": "text/javascript" } });
+      }
+      if (url.pathname === "/same") {
+        return new Response("<html><head><title>T</title></head><body><h1>Hi</h1><script type=\"module\" src=\"/_assets/BaseLayout.astro_astro_type_script_index_0_lang.BC5dnDeR.js\"></script></body></html>", { status: 200, headers: { "content-type": "text/html" } });
+      }
+      if (url.pathname === "/changed") {
+        return new Response("<html><head><title>T</title></head><body><h1>Hi</h1><script type=\"module\" src=\"/_assets/changed-boot.9z8y7x6w.js\"></script></body></html>", { status: 200, headers: { "content-type": "text/html" } });
+      }
+      return new Response("missing", { status: 404 });
+    },
+  });
+  try {
+    const origin = "http://127.0.0.1:" + String(server.port);
+    const sameA = await capturePage(new URL(origin + "/same"));
+    const sameB = await capturePage(new URL(origin + "/same"));
+    const changed = await capturePage(new URL(origin + "/changed"));
+    // positive control: the unchanged graph compares clean
+    expect(comparePages(sameA, sameB).filter(function (i: { aspect: string }): boolean { return i.aspect === "scripts"; })).toEqual([]);
+    // the threshold change must surface as a scripts mismatch
+    const scriptIssues = comparePages(changed, sameA).filter(function (i: { aspect: string }): boolean { return i.aspect === "scripts"; });
+    expect(scriptIssues.length > 0).toBe(true);
+  } finally {
+    server.stop(true);
+  }
+});
+
+test("d11: graph fingerprint still catches real literal differences", async function (): Promise<void> {
+  const OBSERVER_OTHER =
+    "var e=`[data-focus]`;function c(){document.querySelectorAll(e)}export{c as t};";
+  const BOOTSTRAP =
+    "import{t}from\"./observer.1a2b3c4d.js\";function n(){t()}document.addEventListener(`DOMContentLoaded`,n);";
+  const INLINE = "function n(){}document.addEventListener(`DOMContentLoaded`,n);";
+  const server = Bun.serve({
+    port: 0,
+    hostname: "127.0.0.1",
+    fetch: function (req: Request): Response {
+      const url = new URL(req.url);
+      if (url.pathname === "/_assets/boot.9z8y7x6w.js") {
+        return new Response(BOOTSTRAP, { status: 200, headers: { "content-type": "text/javascript" } });
+      }
+      if (url.pathname === "/_assets/observer.1a2b3c4d.js") {
+        return new Response(OBSERVER_OTHER, { status: 200, headers: { "content-type": "text/javascript" } });
+      }
+      if (url.pathname === "/split") {
+        return new Response("<html><body><script type=\"module\" src=\"/_assets/boot.9z8y7x6w.js\"></script></body></html>", { status: 200, headers: { "content-type": "text/html" } });
+      }
+      if (url.pathname === "/inline") {
+        return new Response("<html><body><script type=\"module\">" + INLINE + "</script></body></html>", { status: 200, headers: { "content-type": "text/html" } });
+      }
+      return new Response("missing", { status: 404 });
+    },
+  });
+  try {
+    const origin = "http://127.0.0.1:" + String(server.port);
+    const splitPage = await capturePage(new URL(origin + "/split"));
+    const inlinePage = await capturePage(new URL(origin + "/inline"));
+    const issues = comparePages(inlinePage, splitPage);
+    const scriptIssues = issues.filter(function (i: { aspect: string }): boolean {
+      return i.aspect === "scripts";
+    });
+    expect(scriptIssues.length).toBe(1);
+  } finally {
+    server.stop(true);
+  }
+});
+
+test("d11: differing module chunk content is a scripts mismatch", async function (): Promise<void> {
+  const server = d11Server();
+  try {
+    const origin = "http://127.0.0.1:" + String(server.port);
+    const staticPage = await capturePage(new URL(origin + "/static-page"));
+    const emdashPage = await capturePage(new URL(origin + "/emdash-other"));
+    const issues = comparePages(emdashPage, staticPage);
+    const scriptIssues = issues.filter(function (i: { aspect: string }): boolean {
+      return i.aspect === "scripts";
+    });
+    expect(scriptIssues.length).toBe(1);
+  } finally {
+    server.stop(true);
+  }
+});
+
+test("island uid differences alone do not mismatch", function (): void {
+  const island = '<astro-island uid="UIDHERE" component-export="default" props="{}" ssr client="load"><a href="/x">X</a></astro-island>';
+  const wrap = function (inner: string): string {
+    return "<nav>" + inner + "</nav>";
+  };
+  const a = page(BASE.replace("</body>", wrap(island.replace("UIDHERE", "13jBp4")) + "</body>"));
+  const b = page(BASE.replace("</body>", wrap(island.replace("UIDHERE", "17AvFO")) + "</body>"));
+  expect(comparePages(a, b)).toEqual([]);
+});
+
+test("island server-rendered content differences still mismatch", function (): void {
+  const island = '<astro-island uid="13jBp4" component-export="default" props="{}" ssr client="load"><a href="/x">X</a></astro-island>';
+  const other = island.replace('>X<', '>Y<');
+  const a = page(BASE.replace("</body>", "<nav>" + island + "</nav></body>"));
+  const b = page(BASE.replace("</body>", "<nav>" + other + "</nav></body>"));
+  const aspects = comparePages(a, b).map(function (i: { aspect: string }): string {
+    return i.aspect;
+  });
+  expect(aspects.length > 0).toBe(true);
 });

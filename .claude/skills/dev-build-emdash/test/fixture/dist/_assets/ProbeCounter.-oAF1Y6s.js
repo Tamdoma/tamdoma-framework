@@ -1,0 +1,1 @@
+import{c as e,d as t,f as n,h as r,i,l as a,m as o,o as s,s as c,u as l}from"./client.Dug_4nB9.js";typeof window<`u`&&((window.__svelte??={}).v??=new Set).add(`5`);var u=c(`<button class="probe-counter"> </button>`);function d(e){let c=r(0);var d=u(),f=n(d);t(()=>i(f,`count ${l(c)??``}`)),a(`click`,d,()=>o(c,l(c)+1)),s(e,d)}e([`click`]);export{d as default};

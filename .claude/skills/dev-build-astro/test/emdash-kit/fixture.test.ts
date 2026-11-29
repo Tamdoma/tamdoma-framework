@@ -32,6 +32,8 @@ const EXPECTED_DEPENDENCIES = {
   '@astrojs/react': EMDASH_BASELINE.astroReact,
   react: EMDASH_BASELINE.react,
   'react-dom': EMDASH_BASELINE.reactDom,
+  tailwindcss: EMDASH_BASELINE.tailwindcss,
+  '@tailwindcss/vite': EMDASH_BASELINE.tailwindcssVite,
   // src/utils/markdown.ts imports marked; declared explicitly at the exact
   // version bun.lock hoists for @emdash-cms/admin rather than left transitive.
   marked: '17.0.6',
