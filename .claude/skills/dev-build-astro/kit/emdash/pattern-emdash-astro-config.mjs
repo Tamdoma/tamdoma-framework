@@ -19,6 +19,9 @@ import emdash from 'emdash/astro';
 import { github } from 'emdash/auth/providers/github';
 import { loadEnv } from 'vite';
 import { createRequire } from 'node:module';
+// The build record write-profile.ts writes before the build; a missing
+// file fails the config load. trailing_slash drives trailingSlash below.
+import staticBuild from './src/emdash/static-build.json';
 
 const require = createRequire(import.meta.url);
 const buildOrigin = require('./build-origin.cjs');
@@ -97,5 +100,8 @@ export default defineConfig({
 
   devToolbar: { enabled: false },
 
-  trailingSlash: 'never',
+  // Always-slash static builds need API paths at their slashless form, so
+  // Astro normalizes nothing ('ignore'); the worker owns the page slash
+  // redirect. Never-slash and ignore-carrying builds stay 'never' as today.
+  trailingSlash: staticBuild.trailing_slash === 'always' ? 'ignore' : 'never',
 });

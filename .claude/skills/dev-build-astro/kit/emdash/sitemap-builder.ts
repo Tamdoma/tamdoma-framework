@@ -37,13 +37,17 @@ export type SitemapResolver = (collection: string, entry: SitemapEntry) => strin
  * resolver returns null are dropped; the `site` collection never lists. The
  * entry whose data.id is homeId maps to "/". Static code routes append last.
  * A collection returning fewer entries than expectedCount throws
- * SITEMAP_PARTIAL_WALK instead of publishing a partial map.
+ * SITEMAP_PARTIAL_WALK instead of publishing a partial map. On an
+ * always-slash static build (trailingSlash "always") every emitted path
+ * other than "/" gains the trailing slash; any other policy emits the
+ * paths exactly as resolved.
  */
 export function buildSitemapUrls(
   pages: readonly CollectionPage[],
   resolver: SitemapResolver,
   staticRoutes: readonly string[],
   homeId: string,
+  trailingSlash?: string,
 ): string[] {
   const urls: string[] = [];
   const walked = new Map<string, number>();
@@ -75,6 +79,9 @@ export function buildSitemapUrls(
     }
   }
   urls.push(...staticRoutes);
+  if (trailingSlash === "always") {
+    return urls.map((path) => (path !== "/" && !path.endsWith("/") ? path + "/" : path));
+  }
   return urls;
 }
 
