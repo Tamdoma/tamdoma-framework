@@ -1,0 +1,17 @@
+---
+const example = '<script>';
+const title = 'Fixture variant';
+if (!title) {
+  return;
+}
+const cms = { yield: 100 };
+const fraction = cms./* yield is a percent */yield / 100;
+---
+<script>
+document.querySelectorAll('[data-animate]').forEach((element) => element.classList.add('shown'));
+</script>
+<style>
+[data-animate] { visibility: hidden; transition: visibility 200ms ease; }
+[data-animate].shown { visibility: visible; }
+</style>
+<section data-animate>{title}</section>

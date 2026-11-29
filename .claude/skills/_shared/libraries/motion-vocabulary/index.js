@@ -83,35 +83,200 @@ function scriptIsExecutable(attributesText) {
   return type === '' || EXECUTABLE_SCRIPT_TYPES.has(type);
 }
 
+// The Astro frontmatter lexer, ported from the compiler's own scanner
+// (biome_html_parser's JsScanner subset at biome rev b88f1ea3, the revision
+// @astrojs/compiler-rs 0.4.1 pins in its Cargo.toml — the compiler Astro 7
+// consumers install), so the template boundary is exactly what `astro build`
+// compiles and no valid project can be read as a browser script.
+const SCANNER_WHITESPACE = ' \t\n\r\f';
+const LEXER_WHITESPACE = ' \t\n\v\f\r';
+
+function isScannerWhitespace(char) {
+  return SCANNER_WHITESPACE.includes(char);
+}
+
+// The pinned classifier has no keyword logic at all: a `/` opens a regex unless
+// the last non-whitespace byte before it ends an operand — an identifier byte
+// (letters, digits, `_`), `$`, `)`, `]`, a backtick, `+` or `-`. Keywords such
+// as `yield` or `return` are identifier bytes like any name, so a division after
+// them stays division; and because only the last byte matters, a comment between
+// the dot and the property name in `cms./* yield is a percent */yield / 100`
+// cannot change the answer.
+function slashStartsRegex(scanned) {
+  let end = scanned.length - 1;
+  while (end >= 0 && isScannerWhitespace(scanned[end])) end -= 1;
+  if (end < 0) return true;
+  const char = scanned[end];
+  if (/[\w$]/.test(char) || char === ')' || char === ']' || char === '`' || char === '+' || char === '-') return false;
+  return true;
+}
+
+function scanFrontmatterBody(body) {
+  let position = 0;
+  const stack = [];
+  const advance = (count) => {
+    position = Math.min(position + count, body.length);
+  };
+  const scanned = () => body.slice(0, position);
+  const skipString = (quote) => {
+    advance(1);
+    while (position < body.length) {
+      const char = body[position];
+      advance(1);
+      if (char === '\\') {
+        advance(1);
+      } else if (char === quote) {
+        break;
+      }
+    }
+  };
+  const skipLineComment = () => {
+    while (position < body.length) {
+      const char = body[position];
+      advance(1);
+      if (char === '\n') break;
+    }
+  };
+  const skipBlockComment = () => {
+    while (position < body.length) {
+      if (body[position] === '*' && body[position + 1] === '/') {
+        advance(2);
+        return;
+      }
+      advance(1);
+    }
+  };
+  const skipRegex = () => {
+    let inCharacterClass = false;
+    while (position < body.length) {
+      const char = body[position];
+      advance(1);
+      if (char === '\\') {
+        advance(1);
+      } else if (char === '[') {
+        inCharacterClass = true;
+      } else if (char === ']') {
+        inCharacterClass = false;
+      } else if (char === '/' && !inCharacterClass) {
+        break;
+      }
+    }
+  };
+  const skipSlash = () => {
+    const next = body[position + 1];
+    if (next === '/') {
+      advance(2);
+      skipLineComment();
+    } else if (next === '*') {
+      advance(2);
+      skipBlockComment();
+    } else if (next === '>') {
+      // `/>` closes a tag; it never opens a regex.
+      advance(1);
+    } else if (body[position - 1] !== '<' && slashStartsRegex(scanned())) {
+      advance(1);
+      skipRegex();
+    } else {
+      advance(1);
+    }
+  };
+  while (position < body.length) {
+    const char = body[position];
+    const top = stack[stack.length - 1];
+    if (top === 'template') {
+      if (char === '\\') {
+        advance(2);
+      } else if (char === '`') {
+        stack.pop();
+        advance(1);
+      } else if (char === '$' && body[position + 1] === '{') {
+        stack.push({ kind: 'code', closer: '}' });
+        advance(2);
+      } else {
+        advance(1);
+      }
+    } else if (char === '"' || char === "'") {
+      skipString(char);
+    } else if (char === '`') {
+      stack.push('template');
+      advance(1);
+    } else if (char === '/') {
+      skipSlash();
+    } else if (char === '{') {
+      stack.push({ kind: 'code', closer: '}' });
+      advance(1);
+    } else if (char === '}') {
+      if (top && top.kind === 'code' && top.closer === '}') stack.pop();
+      advance(1);
+    } else if (char === '-' && stack.length === 0 && body.startsWith('---', position)) {
+      return position;
+    } else {
+      advance(1);
+    }
+  }
+  return body.length;
+}
+
+function frontmatterEnd(code) {
+  // Frontmatter detection mirrors the compiler's byte scan: the first `---` run
+  // anywhere before a `<`, `{` or `}` byte opens the component script, whatever
+  // text precedes it. Markup before the fence disqualifies it.
+  let position = -1;
+  let dashes = 0;
+  for (let index = 0; index < code.length; index += 1) {
+    const char = code[index];
+    if (char === '<' || char === '{' || char === '}') return 0;
+    if (char === '-') {
+      dashes += 1;
+      if (dashes === 3) {
+        position = index - 2;
+        break;
+      }
+    } else {
+      dashes = 0;
+    }
+  }
+  if (position === -1) return 0;
+  let content = position + 3;
+  while (content < code.length && LEXER_WHITESPACE.includes(code[content])) content += 1;
+  // Frontmatter never starts with markup: a `<` as the first content byte ends
+  // it at once, so the template starts there.
+  if (code[content] === '<') return content;
+  const body = code.slice(position + 3);
+  const fence = scanFrontmatterBody(body);
+  // Without a closing fence the compiler treats the whole file as template
+  // text, dashes included, so nothing is skipped.
+  if (fence === body.length) return 0;
+  return position + 3 + fence + 3;
+}
+
 function extractMarkupSourceRecords(record) {
+  const scanStart = record.kind === 'astro' ? frontmatterEnd(record.content) : 0;
+  const template = record.content.slice(scanStart);
   try {
-    parseHtml(record.content);
+    parseHtml(template);
   } catch (error) {
     throw new MotionVocabularyInputError('MOTION_HTML_PARSE_ERROR', record, 'node-html-parser', error);
   }
 
   const records = [];
-  const frontmatter = record.content.match(/^---\s*\r?\n([\s\S]*?)\r?\n---/);
-  if (frontmatter) {
-    records.push(embeddedRecord(record, 'js', frontmatter[1], frontmatter.index + frontmatter[0].indexOf(frontmatter[1])));
-  }
 
-  for (const match of record.content.matchAll(/<(style|script)(\s[^>]*)?>([\s\S]*?)<\/\1\s*>/gi)) {
+  for (const match of template.matchAll(/<(style|script)(\s[^>]*)?>([\s\S]*?)<\/\1\s*>/gi)) {
     const isStyle = match[1].toLowerCase() === 'style';
     if (!isStyle && !scriptIsExecutable(match[2] ?? '')) continue;
-    records.push(embeddedRecord(record, isStyle ? 'css' : 'js', match[3], match.index + match[0].indexOf(match[3])));
+    records.push(embeddedRecord(record, isStyle ? 'css' : 'js', match[3], scanStart + match.index + match[0].indexOf(match[3])));
   }
 
-  for (const match of record.content.matchAll(/\bstyle\s*=\s*(["'])([\s\S]*?)\1/gi)) {
-    const tagStart = record.content.lastIndexOf('<', match.index);
-    const tagPrefix = record.content.slice(tagStart).match(/^<(?:[^>"']|"[^"]*"|'[^']*')*>/)[0];
+  for (const match of template.matchAll(/\bstyle\s*=\s*(["'])([\s\S]*?)\1/gi)) {
+    const tagStart = template.lastIndexOf('<', match.index);
+    const tagPrefix = template.slice(tagStart).match(/^<(?:[^>"']|"[^"]*"|'[^']*')*>/)[0];
     const tagName = tagPrefix.match(/^<([A-Za-z][\w-]*)/)?.[1]?.toLowerCase() ?? '*';
     const id = tagPrefix.match(/\bid\s*=\s*["']([^"']+)["']/i)?.[1];
     const classes = tagPrefix.match(/\bclass\s*=\s*["']([^"']+)["']/i)?.[1].trim().split(/\s+/).filter(Boolean) ?? [];
     const animate = tagPrefix.match(/\bdata-animate(?:\s*=\s*["']([^"']+)["'])?/i);
     const selector = `${tagName}${id ? `#${id}` : ''}${classes.map((value) => `.${value}`).join('')}${animate ? (animate[1] ? `[data-animate="${animate[1]}"]` : '[data-animate]') : ''}[style]`;
     records.push({
-      ...embeddedRecord(record, 'inline-style', match[2], match.index + match[0].indexOf(match[2])),
+      ...embeddedRecord(record, 'inline-style', match[2], scanStart + match.index + match[0].indexOf(match[2])),
       selector
     });
   }
