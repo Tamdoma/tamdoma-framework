@@ -24,9 +24,9 @@ const VALID_ROLES = new Set(['copy', 'link', 'asset', 'structure']);
 
 // D3 role table: the props each role's component_props map declares.
 const COMPONENT_PROPS_BY_ROLE: Record<string, string[]> = {
-  hero: ['heading', 'content', 'cta', 'ctaText', 'ctaHref', 'subheadline', 'eyebrow', 'formTitle', 'submitLabel'],
-  cta: ['heading', 'body', 'content', 'ctaText', 'ctaHref'],
-  'body-prose': ['heading', 'content', 'intro', 'eyebrow', 'items'],
+  hero: ['heading', 'body', 'content', 'cta', 'ctaText', 'ctaHref', 'subheadline', 'eyebrow', 'formTitle', 'submitLabel'],
+  cta: ['headline', 'heading', 'body', 'content', 'ctaText', 'ctaHref'],
+  'body-prose': ['heading', 'body', 'content', 'intro', 'eyebrow', 'items', 'blocks'],
   'section-intro': ['heading', 'body'],
   'list-items': ['heading', 'intro', 'content', 'items'],
   testimonials: ['heading', 'intro', 'items'],
@@ -36,7 +36,7 @@ const COMPONENT_PROPS_BY_ROLE: Record<string, string[]> = {
   'process-steps': ['heading', 'content', 'steps'],
   'related-links': ['heading', 'intro', 'items'],
   'child-listing': ['heading', 'intro', 'items', 'outro', 'groups'],
-  'client-gallery': ['headline', 'subhead', 'photos'],
+  'client-gallery': ['headline', 'subhead', 'photos', 'items', 'images'],
   stats: ['stats'],
   callout: ['quote', 'attribution'],
   'service-area-grid': ['eyebrow', 'headline', 'subhead', 'items'],
@@ -53,12 +53,14 @@ describe('section vocabulary field roles', () => {
     }
   });
 
-  test('no entry carries extractor_projection or blocks paths', () => {
+  test('entries omit extractor_projection and only body-prose carries the conversion block paths', () => {
     for (const entry of SECTION_SHAPE_VOCABULARY) {
       expect('extractor_projection' in entry, `${entry.role} carries extractor_projection`).toBe(false);
-      for (const fieldPath of entry.fields) {
-        expect(fieldPath.startsWith('blocks'), `${entry.role}:${fieldPath} is a blocks path`).toBe(false);
-      }
+      const blockPaths = entry.fields.filter((fieldPath) => fieldPath.startsWith('blocks'));
+      const expectedBlockPaths = entry.role === 'body-prose'
+        ? ['blocks[].content', 'blocks[].heading', 'blocks[].shape']
+        : [];
+      expect(blockPaths.sort(), `${entry.role} block paths`).toEqual(expectedBlockPaths);
     }
   });
 
