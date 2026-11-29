@@ -355,7 +355,6 @@ function toTypedParagraph(value: string, file: string, line: number): WriterPara
 function toTypedResult(text: string, file: string, line: number): WriterParagraph | null {
   const normalized = normalizeText(text);
   if (normalized.length === 0) return null;
-  const pair = labelBodyPair(text);
   return {
     id: `${file}:${line}:typed`,
     file,
@@ -363,7 +362,6 @@ function toTypedResult(text: string, file: string, line: number): WriterParagrap
     text,
     normalized,
     typed: true,
-    ...(pair === undefined ? {} : { pair }),
   };
 }
 
@@ -375,20 +373,7 @@ function toRenderedParagraph(paragraph: WriterParagraph): WriterParagraph[] {
   const text = extractHtmlText(paragraph.text).trim();
   const normalized = normalizeText(text);
   if (normalized.length === 0) return [];
-  const pair = labelBodyPair(text);
-  return [{ ...paragraph, text, normalized, ...(pair === undefined ? {} : { pair }) }];
-}
-
-// A value shaped "label: body" renders as two elements in some components;
-// the pair keeps the relation so a deleted body side still fails.
-function labelBodyPair(text: string): [string, string] | undefined {
-  const parts = text.split(': ');
-  if (parts.length !== 2) return undefined;
-  const label = parts[0].trim();
-  const body = parts[1].trim();
-  if (label.length === 0 || body.length === 0) return undefined;
-  if (label.length > 80 || /[.!?]/.test(label)) return undefined;
-  return [label, body];
+  return [{ ...paragraph, text, normalized }];
 }
 
 function joinPath(base: string, fieldName: string): string {
