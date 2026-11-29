@@ -36,10 +36,11 @@
  * TEXT_NOT_ON_STATIC, all other diffs are COMPARE_MISMATCH.
  * Images are matched by order. Only img src is fetched, not srcset,
  * picture source, or data URLs.
- * ponytail: the css "class is defined" scan is a regex over unescaped CSS
- * text bounded by a name-terminator lookahead, so it cannot tell a decimal
- * class name (.w-1\.5 unescapes to .w-1.5) apart from a class chain. Upgrade
- * path is a real CSS parser pass if a fixture ever uses escaped dots.
+ * ponytail: the css "class is defined" scan matches raw selector tokens
+ * and unescapes each token before comparison, so escaped fractional names
+ * compare exactly — a token inside a string or url() still counts as a
+ * definition, which only ever weakens the check. Upgrade path is a real
+ * CSS parser pass if that noise class ever surfaces.
  */
 
 import { parse, type HTMLElement } from "node-html-parser";
@@ -583,17 +584,19 @@ function scriptSources(root: HTMLElement, moduleChunks: Record<string, string> |
   return out;
 }
 
-function escapeRegExp(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-function unescapeCss(css: string): string {
-  return css.replace(/\\(.)/g, "$1");
-}
-
+// Class selector tokens decoded one at a time from the raw stylesheet.
+// Tokens are matched before unescaping so an escape inside a fractional
+// utility name (.py-1\.5 for the py-1.5 class) never reads as a definition
+// of its integer prefix: the token `py-1\.5` unescapes to `py-1.5`, which
+// is not `py-1`. Selector scanning stays regex-based text matching, so a
+// class token inside a string or a url() can count as defined; that
+// direction only ever weakens the check, never invents a missing class.
 function classDefinedInCss(css: string, className: string): boolean {
-  const selector = new RegExp("\\." + escapeRegExp(className) + "(?![\\w/\\-\\]])");
-  return selector.test(unescapeCss(css));
+  for (const match of css.matchAll(/\.((?:\\.|[^\\.\s>+~{},:;()\[\]])+)/g)) {
+    const token = match[1].replace(/\\(.)/g, "$1");
+    if (token === className) return true;
+  }
+  return false;
 }
 
 function htmlClasses(root: HTMLElement): string[] {
