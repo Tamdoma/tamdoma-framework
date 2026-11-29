@@ -138,14 +138,22 @@ function htmlFiles(root: string): string[] {
  * rewrite .build-origin.json and the page map at build end.
  */
 function rebuildStaticDist(projectDir: string): void {
+  // NODE_ENV must not leak in: bun test sets it to "test", and vite-plugin-svelte
+  // compiles dev-mode islands (locator tuples) for any non-production value,
+  // deviating the rebuilt static chunks from the production-compiled EmDash
+  // build by construction (local-dev.ts pins NODE_ENV production for the same
+  // reason). Deleting it yields vite's production default for a build.
+  const cleanEnv: Record<string, string | undefined> = { ...process.env };
+  delete cleanEnv["NODE_ENV"];
   const install = Bun.spawnSync([process.execPath, "install", "--backend=copyfile"], {
     cwd: projectDir, stdout: "pipe", stderr: "pipe",
+    env: cleanEnv,
   });
   expect(install.exitCode).toBe(0);
   const astro = path.join(projectDir, "node_modules", ".bin", "astro");
   const build = Bun.spawnSync([astro, "build"], {
     cwd: projectDir, stdout: "pipe", stderr: "pipe",
-    env: { ...process.env, SITE: "https://fixture-static.test" },
+    env: { ...cleanEnv, SITE: "https://fixture-static.test" },
   });
   expect(build.exitCode).toBe(0);
 }
