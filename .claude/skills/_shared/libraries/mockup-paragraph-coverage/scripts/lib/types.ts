@@ -18,9 +18,6 @@ export interface WriterSentence {
   // Typed payload (render census only): short structured values such as
   // prices and stats are matched even below MIN_PROSE_CHARS.
   typed?: boolean;
-  // Render census only: the two raw sides of a "label: body" typed value,
-  // re-normalized at match time so both sides must render.
-  pair?: [string, string];
 }
 
 export interface WriterFile {

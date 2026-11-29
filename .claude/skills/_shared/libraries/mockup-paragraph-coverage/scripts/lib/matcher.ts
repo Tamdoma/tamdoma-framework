@@ -1,4 +1,4 @@
-import { MIN_PROSE_CHARS, normalizeText } from './normalizer';
+import { MIN_PROSE_CHARS } from './normalizer';
 import type { MatchVerdict, MockupCorpus, SentenceReport, WriterSentence } from './types';
 
 export function matchSentence(sentence: WriterSentence, corpus: MockupCorpus): MatchVerdict {
@@ -11,17 +11,24 @@ export function matchSentence(sentence: WriterSentence, corpus: MockupCorpus): M
   if (corpus.normalized_text.includes(sentence.normalized)) {
     return { status: 'MATCHED', matched_file: corpus.file };
   }
-  if (sentence.pair !== undefined && pairMatches(sentence.pair, corpus)) {
+  const pair = labelBodyPair(sentence.normalized);
+  if (pair !== undefined && corpus.normalized_text.includes(pair[0]) && corpus.normalized_text.includes(pair[1])) {
     return { status: 'MATCHED', matched_file: corpus.file };
   }
   return { status: 'MISSING' };
 }
 
-function pairMatches(pair: [string, string], corpus: MockupCorpus): boolean {
-  const label = normalizeText(pair[0]);
-  const body = normalizeText(pair[1]);
-  if (label.length === 0 || body.length === 0) return false;
-  return corpus.normalized_text.includes(label) && corpus.normalized_text.includes(body);
+// A value shaped "label: body" renders as two elements in some components;
+// the pair is derived from the normalized sentence so writer markup never
+// hides the split, and both sides must render.
+function labelBodyPair(normalized: string): [string, string] | undefined {
+  const first = normalized.indexOf(': ');
+  if (first === -1 || normalized.indexOf(': ', first + 1) !== -1) return undefined;
+  const label = normalized.slice(0, first).trim();
+  const body = normalized.slice(first + 2).trim();
+  if (label.length === 0 || body.length === 0) return undefined;
+  if (label.length > 80 || /[.!?]/.test(label)) return undefined;
+  return [label, body];
 }
 
 export function sentenceReport(sentence: WriterSentence, verdict: MatchVerdict): SentenceReport {

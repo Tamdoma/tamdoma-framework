@@ -244,6 +244,79 @@ test('cli prints one-line coverage summary and writes report under deliverable d
   }
 });
 
+// matcher-owns-label-pair criterion 1: the CLI, run as the real process on the
+// fixture, reports MATCHED for both spellings in the split mockup and MISSING
+// for the bodyless one (criterion 2). The verdicts are read from the report
+// the CLI writes, keyed by mockup file, so the split outcome and the bodyless
+// outcome are never aggregated away.
+test('cli matches a label-body item split across elements in both spellings and misses a bodyless render', () => {
+  const scratch = mkdtempSync(join(tmpdir(), 'mockup-coverage-split-cli-'));
+  const path = join(scratch, 'split-label-body');
+  try {
+    cpSync(join(fixtureRoot, 'edge', 'split-label-body'), path, { recursive: true });
+    const { testVerifyHandoffPath } = writeHandoffs(path, readExpected(path));
+    const reportPath = join(path, 'mockups', '_coverage-report.json');
+    const result = spawnSync('bun', [runnerPath, '--handoff', testVerifyHandoffPath], { encoding: 'utf8' });
+    if (result.status !== 1) {
+      throw new Error(`expected exit 1 (variant-02 misses its body), got exit ${result.status}: stdout "${result.stdout.trim()}" stderr "${result.stderr.trim()}"`);
+    }
+    if (!/^COVERAGE fail matched=\d+ missing=2 invented=\d+$/.test(result.stdout.trim())) {
+      throw new Error(`stdout "${result.stdout.trim()}" does not report exactly the two bodyless sentences missing`);
+    }
+    if (!existsSync(reportPath)) throw new Error(`missing report file ${reportPath}`);
+    const report = JSON.parse(readFileSync(reportPath, 'utf8')) as CoverageReport;
+    const itemStatuses = (mockupName: string): string[] => {
+      const fileReport = report.reports.find((candidate) => candidate.mockup_file.endsWith(mockupName));
+      if (fileReport === undefined) throw new Error(`no report for ${mockupName}`);
+      return fileReport.sentences
+        .filter((sentence) => sentence.text.includes('Meridian booking note'))
+        .map((sentence) => `${sentence.text} => ${sentence.status}`)
+        .sort();
+    };
+    const wantedSplit = [
+      '**Meridian booking note:** rooms open at nine => MATCHED',
+      'Meridian booking note: rooms open at nine => MATCHED',
+    ];
+    const splitStatuses = itemStatuses('variant-01-split.html');
+    if (JSON.stringify(splitStatuses) !== JSON.stringify(wantedSplit)) {
+      throw new Error(`split mockup verdicts [${splitStatuses.join(', ')}] != wanted [${wantedSplit.join(', ')}]: both spellings must match when label and body render in separate elements`);
+    }
+    const wantedBodyless = [
+      '**Meridian booking note:** rooms open at nine => MISSING',
+      'Meridian booking note: rooms open at nine => MISSING',
+    ];
+    const bodylessStatuses = itemStatuses('variant-02-bodyless.html');
+    if (JSON.stringify(bodylessStatuses) !== JSON.stringify(wantedBodyless)) {
+      throw new Error(`bodyless mockup verdicts [${bodylessStatuses.join(', ')}] != wanted [${wantedBodyless.join(', ')}]: a render keeping the label but dropping the body must miss`);
+    }
+  } finally {
+    rmSync(scratch, { force: true, recursive: true });
+  }
+});
+
+// matcher-owns-label-pair criterion 3, second half: the split label-body rule
+// has one definition, in the shared matcher. Render data-extractor.ts had its
+// own copy (`labelBodyPair`) plus two spreads passing it into the pair field,
+// and types.ts declared the field; this scan fails while any of those survive
+// or when the matcher's own copy disappears.
+test('the split label-body rule is defined only in the shared matcher', () => {
+  const extractor = readFileSync('.claude/skills/_shared/libraries/render-paragraph-coverage/scripts/lib/data-extractor.ts', 'utf8');
+  if (/labelBodyPair/.test(extractor)) {
+    throw new Error('data-extractor.ts still carries the pair producer: the split rule must live only in mockup-paragraph-coverage/scripts/lib/matcher.ts');
+  }
+  if (/\.\.\.\(pair === undefined \? \{\} : \{ pair \}\)/.test(extractor)) {
+    throw new Error('data-extractor.ts still spreads pair into paragraphs');
+  }
+  const types = readFileSync('.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/lib/types.ts', 'utf8');
+  if (/^\s+pair\?:/m.test(types)) {
+    throw new Error('types.ts still declares the WriterSentence pair field');
+  }
+  const matcher = readFileSync('.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/lib/matcher.ts', 'utf8');
+  if (!/function labelBodyPair/.test(matcher)) {
+    throw new Error('matcher.ts no longer defines the split label-body rule');
+  }
+});
+
 // Gate inputs: assignments_path and state_path are read from the test-verify
 // (gate) handoff, never from the producer handoff; the gate names the
 // mockups-prep handoff.
