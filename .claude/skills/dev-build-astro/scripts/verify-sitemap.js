@@ -567,8 +567,31 @@ async function verifyEmdashDist(projectPath, distPath, pageEntryMapPath = undefi
     crawledMembers.add(route);
     records.push({ route, robots_content: emdashRobotsContent(filePath) });
   }
+  // Phantom-member robots evidence: the inventory rows in
+  // .crawl-manifest.json carry the runtime's own robots answer for members
+  // whose html never enters the parity snapshot. A missing or malformed
+  // manifest yields no evidence here — its contract failure is recorded by
+  // the manifest validation below. Rows for non-member routes (sitemap.xml,
+  // the 404 probe, redirect sources) never match because membership decides
+  // which members consult the map, on exact slashless route equality.
+  const inventoryRobots = new Map();
+  const inventoryManifestPath = path.join(distPath, '.crawl-manifest.json');
+  if (fs.existsSync(inventoryManifestPath)) {
+    try {
+      const inventoryManifest = JSON.parse(fs.readFileSync(inventoryManifestPath, 'utf8'));
+      if (Array.isArray(inventoryManifest)) {
+        for (const row of inventoryManifest) {
+          if (row !== null && typeof row === 'object' && typeof row.route === 'string' && typeof row.robots === 'string') {
+            inventoryRobots.set(slashless(row.route), row.robots);
+          }
+        }
+      }
+    } catch {
+      // No robots evidence; the manifest validation below reports it.
+    }
+  }
   for (const member of memberRoutes) {
-    if (!crawledMembers.has(member)) records.push({ route: member, robots_content: '' });
+    if (!crawledMembers.has(member)) records.push({ route: member, robots_content: inventoryRobots.get(member) || '' });
   }
   // The carried format/trailing_slash in dist-emdash/.build-origin.json shapes
   // the expected pathnames the same way it shapes the static branch's. The

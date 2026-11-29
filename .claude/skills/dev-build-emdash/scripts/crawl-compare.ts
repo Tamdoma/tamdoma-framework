@@ -19,7 +19,7 @@
  * error): trailing_slash "always" writes <route>/index.html in directory
  * form, "never" and "ignore" write <route>.html in file form. Plus sitemap.xml,
  * robots.txt, one unknown URL as 404.html, .crawl-manifest.json
- * ([{route,status,location?}]), .build-origin.json ({site,base,format,trailing_slash,built_root,build_id,built_at,routes})
+ * ([{route,status,location?,robots?}]), .build-origin.json ({site,base,format,trailing_slash,built_root,build_id,built_at,routes})
  * carrying the same policy, a
  * matching <project>/.build-published.json pointer, and
  * .compare-report.json ({version,routes,issues}). Member routes from
@@ -88,6 +88,7 @@ interface ManifestEntry {
   route: string;
   status: number;
   location?: string;
+  robots?: string;
 }
 
 interface RouteReport {
@@ -380,6 +381,19 @@ async function main(): Promise<void> {
         const fetched = await fetchManual(origin + route);
         const inventoryRow: ManifestEntry = { route, status: fetched.status };
         if (fetched.location !== null) inventoryRow.location = fetched.location;
+        // A 2xx html answer carries the runtime's own robots answer in its
+        // meta; record it on the row. For a member whose html never enters
+        // the parity snapshot this row is the only runtime indexability
+        // evidence the sitemap gate can use. Absent meta means no robots
+        // key — absent evidence keeps the indexable default.
+        if (fetched.status >= 200 && fetched.status < 300) {
+          for (const meta of parse(fetched.text).querySelectorAll("meta")) {
+            if ((meta.getAttribute("name") ?? "").toLowerCase() !== "robots") continue;
+            const content = meta.getAttribute("content");
+            if (content !== undefined) inventoryRow.robots = content.trim();
+            break;
+          }
+        }
         manifest.push(inventoryRow);
       }
 
