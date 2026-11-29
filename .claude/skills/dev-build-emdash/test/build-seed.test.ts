@@ -495,6 +495,10 @@ test("ROLE_UNMAPPED for an unknown composition shape", async () => {
 // every bucket, so the uniqueness and suffix assertions are red there.
 test("multi-bucket families label the root bucket with the family label and others with their parent path", async () => {
   const projectDir = trackScratch(await copyFixture("fixture-root-routes", os.tmpdir()));
+  // No-offer input correction (production-compare F6): the offer composition
+  // is handoff input, so a run without the offer slug drops it like a real
+  // no-offer conversion.
+  await rm(path.join(projectDir, "inputs", "composition-maps", "custom", "spring-sale.json"));
   const { exitCode, out } = run(BUILD_SEED, seedArgs(projectDir, null, null));
   expect(out).not.toContain("FAILED");
   expect(exitCode).toBe(0);
