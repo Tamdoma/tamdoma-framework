@@ -45,7 +45,11 @@
 import { parse, type HTMLElement } from "node-html-parser";
 import { createHash } from "node:crypto";
 import sharp from "sharp";
+import * as babelParser from "@babel/parser";
+import traverseModule from "@babel/traverse";
 import { normalizeHtml } from "./normalize";
+
+const traverse = (traverseModule as { default?: typeof traverseModule }).default ?? traverseModule;
 
 export const IMAGE_SIZE_BUDGET = 20 * 1024 * 1024;
 
@@ -118,118 +122,81 @@ function canonicalizeChunkBody(body: string): string {
   return stripped.replace(/((?:from|import)\s*["'`][^"'`]*)\.[A-Za-z0-9_-]{8,}(\.(?:js|css))(["'`])/g, "$1$2$3");
 }
 
-// One scanned segment of a module body: literal contents, import/export
-// linkage ranges, and the specifier strings of relative imports. Regex
-// cannot carry this because minified chunks write `import{x}from"./a.js"`
-// with no space after the keyword, and string contents must never be
-// mistaken for statements.
+// One scanned module body: literal contents (strings, template quasis,
+// regex sources, numbers), member-access names and import specifiers. The
+// scan is a babel AST walk, not a character scanner: minified chunks write
+// `import{x}from"./a.js"` with no space after the keyword, regex literals
+// can carry quotes and double slashes a character scanner misreads as
+// string or comment starts, and string contents must never be mistaken for
+// statements.
 interface ScannedModule {
-  withoutLinkage: string;
-  literals: string[];
+  entries: string[];
   importSpecifiers: string[];
 }
 
+const GLOBAL_SURFACE_NAMES: ReadonlySet<string> = new Set([
+  "window",
+  "document",
+  "self",
+  "navigator",
+  "customElements",
+  "IntersectionObserver",
+  "MutationObserver",
+  "location",
+  "localStorage",
+  "sessionStorage",
+  "performance",
+]);
+
+function isLinkageSource(node: { type: string }, parent: { type: string } | undefined): boolean {
+  return parent !== undefined && (parent.type === "ImportDeclaration" || parent.type === "ExportNamedDeclaration" || parent.type === "ExportAllDeclaration") && node.type === "StringLiteral";
+}
+
 function scanModuleBody(body: string): ScannedModule {
-  const literals: string[] = [];
+  const ast = babelParser.parse(body, { sourceType: "module" });
+  const entries: string[] = [];
   const specifiers: string[] = [];
-  const linkage: Array<[number, number]> = [];
-  let index = 0;
-  const length = body.length;
-  function readQuoted(cursor: number): { inner: string; end: number } {
-    const quote = body[cursor];
-    let inner = "";
-    let q = cursor + 1;
-    while (q < length) {
-      const c = body[q];
-      if (c === "\\") {
-        inner += body.slice(q, q + 2);
-        q += 2;
-        continue;
+  traverse(ast, {
+    StringLiteral(path) {
+      const parent = path.parentPath === null ? undefined : path.parentPath.node;
+      if (isLinkageSource(path.node, parent)) return;
+      entries.push(path.node.value);
+    },
+    NumericLiteral(path) {
+      entries.push(String(path.node.value));
+    },
+    TemplateLiteral(path) {
+      for (const quasi of path.node.quasis) {
+        entries.push(quasi.value.cooked === undefined || quasi.value.cooked === null ? quasi.value.raw : quasi.value.cooked);
       }
-      if (c === quote) break;
-      inner += c;
-      q += 1;
-    }
-    return { inner: inner, end: q + 1 };
-  }
-  while (index < length) {
-    const ch = body[index];
-    if (ch === '"' || ch === "'" || ch === "`") {
-      const read = readQuoted(index);
-      literals.push(ch + read.inner);
-      index = read.end;
-      continue;
-    }
-    if (ch === "/" && body[index + 1] === "/") {
-      while (index < length && body[index] !== "\n") index += 1;
-      continue;
-    }
-    if (ch === "/" && body[index + 1] === "*") {
-      index += 2;
-      while (index + 1 < length && !(body[index] === "*" && body[index + 1] === "/")) index += 1;
-      index += 2;
-      continue;
-    }
-    if (/[A-Za-z_$]/.test(ch)) {
-      const wordMatch = /^[A-Za-z_$][A-Za-z0-9_$]*/.exec(body.slice(index, index + 40));
-      const word = wordMatch === null ? null : wordMatch[0];
-      if ((word === "import" || word === "export") && (index === 0 || !/[A-Za-z0-9_$.]/.test(body[index - 1]))) {
-        const start = index;
-        let cursor = index + word.length;
-        if (word === "import" && body[cursor] === "(") {
-          index = cursor;
-          continue;
-        }
-        if (/^\s*(?:async\s+)?(?:function|class|const|let|var)\b/.test(body.slice(cursor, cursor + 40))) {
-          linkage.push([start, cursor]);
-          index = cursor;
-          continue;
-        }
-        let spec: string | null = null;
-        let braceDepth = 0;
-        while (cursor < length) {
-          const c = body[cursor];
-          if (c === '"' || c === "'" || c === "`") {
-            const read = readQuoted(cursor);
-            if (c !== "`" && /^\.{1,2}\//.test(read.inner) && spec === null) spec = read.inner;
-            cursor = read.end;
-            if (word === "import" && braceDepth === 0) break;
-            continue;
-          }
-          if (c === "{") {
-            braceDepth += 1;
-            cursor += 1;
-            continue;
-          }
-          if (c === "}") {
-            if (braceDepth === 0) break;
-            braceDepth -= 1;
-            cursor += 1;
-            continue;
-          }
-          if (c === ";" && braceDepth === 0) {
-            cursor += 1;
-            break;
-          }
-          cursor += 1;
-        }
-        linkage.push([start, cursor]);
-        if (spec !== null) specifiers.push(spec);
-        index = cursor;
-        continue;
+    },
+    RegExpLiteral(path) {
+      entries.push("/" + path.node.pattern + "/" + path.node.flags);
+    },
+    MemberExpression(path) {
+      if (!path.node.computed && path.node.property.type === "Identifier") {
+        entries.push("." + path.node.property.name);
       }
-    }
-    index += 1;
-  }
-  let without = "";
-  let cursor = 0;
-  const ordered = linkage.sort((a, b) => a[0] - b[0]);
-  for (const [a, b] of ordered) {
-    without += body.slice(cursor, a);
-    cursor = b;
-  }
-  without += body.slice(cursor);
-  return { withoutLinkage: without, literals: literals, importSpecifiers: specifiers };
+    },
+    OptionalMemberExpression(path) {
+      if (!path.node.computed && path.node.property.type === "Identifier") {
+        entries.push("." + path.node.property.name);
+      }
+    },
+    Identifier(path) {
+      if (GLOBAL_SURFACE_NAMES.has(path.node.name)) entries.push(path.node.name);
+    },
+    ImportDeclaration(path) {
+      if (/^\.{1,2}\//.test(path.node.source.value)) specifiers.push(path.node.source.value);
+    },
+    ExportNamedDeclaration(path) {
+      if (path.node.source !== null && /^\.{1,2}\//.test(path.node.source.value)) specifiers.push(path.node.source.value);
+    },
+    ExportAllDeclaration(path) {
+      if (/^\.{1,2}\//.test(path.node.source.value)) specifiers.push(path.node.source.value);
+    },
+  });
+  return { entries: entries, importSpecifiers: specifiers };
 }
 
 // Relative import/export specifiers of one chunk body. Hash segments stay as
@@ -238,23 +205,20 @@ function chunkImportSpecifiers(body: string): string[] {
   return scanModuleBody(body).importSpecifiers;
 }
 
-// String and template literal contents plus member-access/global identifier
-// names, linkage excluded (specifiers are bundling, not behavior). The same
+// Fingerprint entries of one module body across the bundle shapes astro
+// emits: literals (string, template, regex and numeric contents) plus
+// member-access and global-surface identifier names, linkage excluded
+// (specifiers are bundling, not behavior), deduplicated and sorted. The same
 // module minifies into different shapes per build — constants fold or stay
 // hoisted, module graphs split or inline — but literals, builtin member
-// names and remaining globals survive every shape. Variable names do not
-// survive and are deliberately absent.
+// names and remaining globals survive every shape. Minified local variable
+// names do not survive and are deliberately absent. Numeric literals carry
+// behavioral meaning (observer thresholds, timing constants) and rollup
+// emits one canonical numeric form per shape, so they belong in the
+// fingerprint.
 function moduleLiteralsAndNames(body: string): string[] {
   const scanned = scanModuleBody(stripAdapterBanner(canonicalizeChunkBody(body)));
-  const names = new Set<string>();
-  for (const match of scanned.withoutLinkage.matchAll(/\.(?=[A-Za-z_$])([A-Za-z_$][A-Za-z0-9_$]*)/g)) {
-    names.add("." + match[1]);
-  }
-  for (const match of scanned.withoutLinkage.matchAll(/\b(window|document|self|navigator|customElements|IntersectionObserver|MutationObserver|location|localStorage|sessionStorage|performance)\b/g)) {
-    names.add(match[1]);
-  }
-  const all = new Set<string>([...scanned.literals, ...names]);
-  return [...all].sort();
+  return [...new Set(scanned.entries)].sort();
 }
 
 // Fingerprint of one module script across the bundle shapes astro emits:
