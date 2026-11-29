@@ -98,6 +98,8 @@ export type GateResult = {
 };
 
 type CaptureSource = ({ distDir: string } | { baseUrl: string; routes: string[] }) & {
+  // Captures a distDir at the insecure origin instead of the secure default (meaningful only with distDir).
+  insecureDistOrigin?: boolean;
   browser?: Chromium;
   launchOptions?: Parameters<(typeof import("@playwright/test"))["chromium"]["launch"]>[0];
   // Per-route bound covering the load wait and request settlement after
@@ -565,6 +567,10 @@ const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 // the route handler dies in DNS instead of reaching a real listener.
 const LOCAL_ORIGIN = "https://capture.invalid";
 
+// Opt-in insecure dist capture origin: unroutable TEST-NET-1, never a
+// secure context, so navigator.serviceWorker does not exist there.
+const INSECURE_DIST_ORIGIN = "http://192.0.2.1";
+
 // Route interception shared by every route a captureSite call visits: the
 // handler promises captureSite drains after context.close(), the first
 // genuine failure, and the deferred any in-flight navigation races.
@@ -631,7 +637,8 @@ const captureRoute = async (
   // own page-side fetch ever requests. It rides the same request path
   // (announce, route, fulfill, finish) as every page request, so a marker
   // observed means nothing initiated before it is still unseen.
-  const markerBase = `${new URL(url).origin}/.capture-order/${randomUUID()}`;
+  const pageOrigin = new URL(url).origin;
+  const markerBase = `${pageOrigin}/.capture-order/${randomUUID()}`;
   const markerSession: Awaited<ReturnType<BrowserContext["newCDPSession"]>> = await context.newCDPSession(page);
   const markerFrameId: string = (await markerSession.send("Page.getFrameTree")).frameTree.frame.id;
   const sendMarker = async (markerUrl: string): Promise<void> => {
@@ -659,7 +666,7 @@ const captureRoute = async (
         return;
       }
       const requestUrl = new URL(request.url());
-      if (diskRoot !== undefined && requestUrl.origin === LOCAL_ORIGIN) {
+      if (diskRoot !== undefined && requestUrl.origin === pageOrigin) {
         const pathname = decodeURIComponent(requestUrl.pathname);
         const resolved = resolveDistFile(diskRoot, pathname);
         if (resolved.status !== 200) {
@@ -926,7 +933,8 @@ const captureRoute = async (
     // per call, so the settle boundary decides the refusal instead of the
     // browser's attach-event timing. The counters and the load flag install
     // first, and the wrapper only where the API exists: an insecure-origin
-    // baseUrl capture of a plain-http site has no navigator.serviceWorker.
+    // capture (plain-http baseUrl or the insecure dist option) has no
+    // navigator.serviceWorker.
     // The original promise returns unchanged, so page code sees its own
     // resolution or rejection exactly as before.
     if (navigator.serviceWorker) {
@@ -1180,7 +1188,7 @@ export const captureSite = async (source: CaptureSource, observe?: { routeFetchC
     const distDir = path.resolve(source.distDir);
     routes = discoverDistRoutes(distDir);
     sitemaps = sitemapsFromDist(distDir);
-    baseUrl = LOCAL_ORIGIN;
+    baseUrl = source.insecureDistOrigin === true ? INSECURE_DIST_ORIGIN : LOCAL_ORIGIN;
     diskRoot = distDir;
   } else {
     baseUrl = source.baseUrl.replace(/\/+$/, "");
