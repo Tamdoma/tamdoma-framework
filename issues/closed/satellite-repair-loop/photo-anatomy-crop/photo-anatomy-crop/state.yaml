@@ -1,0 +1,38 @@
+slug: photo-anatomy-crop
+phase: merged
+created: 2026-11-28
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#917"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak7046f09c82c8d33134133addcb3c01
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4h2
+  B:
+    session: infra
+    address: t4h6
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-28T21:58:07.628Z
+frozen:
+  .claude/skills/test-audit-satellite-network/test/photo-carry.test.ts: e9a7b9aa609b3ce8cf3c8677392fc03c73d9b673
+  .claude/skills/test-audit-satellite-network/test/photo-relevance-rule.test.ts: 73c5460ac2af0ca0105ecbdd49a643658841cba7
+frozen_cited: []

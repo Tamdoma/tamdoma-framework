@@ -1,8 +1,0 @@
-slug: photo-gate-scoped-run
-phase: plan.synthesis
-created: '2026-11-28'
-repo: framework
-blocked-by: []
-sources:
-  - "Tamdoma/tamdoma-framework#915"
-  - "Tamdoma/tamdoma-framework#916"

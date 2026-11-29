@@ -1,0 +1,38 @@
+slug: republish-refresh-ideas
+phase: merged
+created: 2026-11-28
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#923"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akbd63ea703ae603154b2d796868db50
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4hb
+  B:
+    session: infra
+    address: t4hg
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-28T22:40:16.630Z
+frozen:
+  .claude/hooks/tests/republish.test.ts: 4b01dbd0711a87cd1548159b6694cc3c04dc84ec
+  .claude/skills/write-satellite-content/test/prepare-briefs.test.ts: fbf38e46a77ab7619d3a324031ccd3df444bb78d
+frozen_cited: []

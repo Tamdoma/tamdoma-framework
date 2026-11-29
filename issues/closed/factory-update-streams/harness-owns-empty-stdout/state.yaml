@@ -1,0 +1,48 @@
+slug: harness-owns-empty-stdout
+phase: merged
+created: 2026-11-28
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#933"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak9c9e0f16b6c668fa86c59e0a0696af
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4hd
+  B:
+    session: infra
+    address: t4hp
+prompted:
+  B:
+    turn: 2
+    address: t4hp
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-28T23:33:02.483Z
+broadcast:
+  kind: issue
+  name: factory-update-streams
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/factory-update-streams
+  pushed: 70c01326cbb16d13cc188727123c3522e10bd737
+  sources:
+    - "Tamdoma/tamdoma-framework#933"
+frozen:
+  .claude/skills/admin-factory-update/test/fixture-harness-proof.test.ts: 476df69d18ab3e03ee041c650a2289549fc80f66
+  .claude/skills/admin-factory-update/test/fixture-harness.ts: 62dd686ba2fb4789b196e7b30820067860c36e9f
+frozen_cited: []

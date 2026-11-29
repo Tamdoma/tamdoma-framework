@@ -1,0 +1,38 @@
+slug: photo-gate-scoped-run
+phase: merged
+created: 2026-11-28
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#915"
+  - "Tamdoma/tamdoma-framework#916"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak019aa0595a9651edc4b2d5d63e4d6c
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4gw
+  B:
+    session: infra
+    address: t4gy
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-28T20:33:34.166Z
+frozen:
+  .claude/skills/dev-render-satellite/test/photo-gate.test.ts: aebcbf9e563eacd38ce97715e0ce7cd760e39353
+frozen_cited: []

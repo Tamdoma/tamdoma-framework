@@ -1,7 +1,0 @@
-slug: variety-pair-carry
-phase: plan.synthesis
-created: '2026-11-28'
-repo: framework
-blocked-by: [peer-capture-freshness]
-sources:
-  - "Tamdoma/tamdoma-framework#918"

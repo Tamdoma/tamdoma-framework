@@ -1,7 +1,41 @@
 slug: maps-reads-one-tab
-phase: plan.synthesis
-created: '2026-11-28'
+phase: check.repair
+created: 2026-11-28
 repo: framework
 blocked-by: []
 sources:
-- Tamdoma/tamdoma-framework#934
+  - "Tamdoma/tamdoma-framework#934"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ake7525d32004bdaf04452e6c3d8bedb
+worktree: /home/ivan/.akrogon/worktrees/framework/maps-reads-one-tab
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4jg
+  B:
+    session: infra
+    address: t4jj
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-29T01:02:36.229Z
+frozen: {}
+frozen_cited: []
+merge_exit:
+  reason: gate
+  refusal: "Refusing over an abandoned capture pair in /home/ivan/Work/infra/tamdoma/framework/issues/open/maps-one-tab/maps-reads-one-tab: read the pair, run the leaf grant's discovery, cleanup and absence read for that run, then write a non-blank cleared-<run>.md beside it.\n/home/ivan/Work/infra/tamdoma/framework/issues/open/maps-one-tab/maps-reads-one-tab/implementation/capture-verify-eed59fa9-7cf2-4923-805a-3f75047f7ecb-out.log /home/ivan/Work/infra/tamdoma/framework/issues/open/maps-one-tab/maps-reads-one-tab/implementation/capture-verify-eed59fa9-7cf2-4923-805a-3f75047f7ecb-err.log -> /home/ivan/Work/infra/tamdoma/framework/issues/open/maps-one-tab/maps-reads-one-tab/implementation/cleared-eed59fa9-7cf2-4923-805a-3f75047f7ecb.md\n/home/ivan/Work/infra/tamdoma/framework/issues/open/maps-one-tab/maps-reads-one-tab/implementation/capture-verify-4c2a68ef-d076-4f80-998e-9bc1556261a9-out.log /home/ivan/Work/infra/tamdoma/framework/issues/open/maps-one-tab/maps-reads-one-tab/implementation/capture-verify-4c2a68ef-d076-4f80-998e-9bc1556261a9-err.log -> /home/ivan/Work/infra/tamdoma/framework/issues/open/maps-one-tab/maps-reads-one-tab/implementation/cleared-4c2a68ef-d076-4f80-998e-9bc1556261a9.md"
+  top: 1dc531ca553b8fab14975be5c32db52edac0c4e8

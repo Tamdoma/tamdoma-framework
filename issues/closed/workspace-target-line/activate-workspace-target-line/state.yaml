@@ -1,0 +1,46 @@
+slug: activate-workspace-target-line
+phase: merged
+created: 2026-11-28
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#927"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak79b3e603de732a437ce08ce428bd06
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4j9
+  B:
+    session: infra
+    address: t4jb
+prompted:
+  B:
+    turn: 1
+    address: t4jb
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-29T00:39:00.264Z
+broadcast:
+  kind: issue
+  name: workspace-target-line
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/workspace-target-line
+  pushed: 26fe92195e85041d8639e0e7f334bee0de2aef3e
+  sources:
+    - "Tamdoma/tamdoma-framework#927"
+frozen: {}
+frozen_cited: []

@@ -1,5 +1,5 @@
 slug: seed-fits-emdash
-phase: implement
+phase: merged
 created: 2026-11-28
 repo: framework
 blocked-by: []
@@ -9,8 +9,7 @@ sources:
   - "Tamdoma/tamdoma-framework#890"
   - "Tamdoma/tamdoma-framework#897"
   - "Tamdoma/tamdoma-framework#898"
-busy_since:
-  A: 2026-11-28T19:19:43.600Z
+busy_since: {}
 busy_notified: {}
 blocked_notified: {}
 attempts:
@@ -20,10 +19,9 @@ lost:
   A: 0
   B: 0
 done: []
-fix_rounds: 0
+fix_rounds: 1
 verdict: {}
 tab: ak54862042d973a6022da54858570f7f
-worktree: /home/ivan/.akrogon/worktrees/framework/seed-fits-emdash
 env_names: []
 env_generation: 0
 pane: {}
@@ -31,12 +29,13 @@ seat:
   A:
     session: infra
     address: t4g7
-prompted:
-  A:
-    turn: 1
-    address: t4g7
+  B:
+    session: infra
+    address: t4gx
+prompted: {}
 prompted_at: {}
 delivery_error: {}
+merge_stamp: 2026-11-28T20:57:39.381Z
 frozen:
   .claude/skills/dev-build-astro/test/emdash-kit/block-map.test.ts: fe5b410a8050ba6b544a5ac5df7548821dd47c65
   .claude/skills/dev-build-emdash/test/add-offer.test.ts: 5762ec9c84b5960582f17b8072d6096a5cd1d870

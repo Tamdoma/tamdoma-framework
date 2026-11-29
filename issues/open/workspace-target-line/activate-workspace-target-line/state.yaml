@@ -1,7 +1,0 @@
-slug: activate-workspace-target-line
-phase: plan.synthesis
-created: '2026-11-28'
-repo: framework
-blocked-by: []
-sources:
-- Tamdoma/tamdoma-framework#927

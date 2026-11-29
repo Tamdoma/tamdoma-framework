@@ -1,0 +1,37 @@
+slug: homepage-zero-close
+phase: merged
+created: 2026-11-28
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#919"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akceaaa347a67e9e2b23ff8ef8ac0368
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4h3
+  B:
+    session: infra
+    address: t4h8
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-28T21:42:15.233Z
+frozen:
+  .claude/skills/design-satellite-homepage/test/design-prep.test.ts: baf6d135885b6c2654d7c88fba65b606b8a552a3
+frozen_cited: []

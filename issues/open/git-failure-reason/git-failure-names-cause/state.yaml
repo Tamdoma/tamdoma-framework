@@ -1,7 +1,38 @@
 slug: git-failure-names-cause
-phase: plan.synthesis
-created: '2026-11-28'
+phase: merge
+created: 2026-11-28
 repo: framework
 blocked-by: []
 sources:
-- Tamdoma/tamdoma-framework#940
+  - "Tamdoma/tamdoma-framework#940"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akd80806d29c057c04ed8be8b8c6f9ae
+worktree: /home/ivan/.akrogon/worktrees/framework/git-failure-names-cause
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4jf
+  B:
+    session: infra
+    address: t4jk
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-29T01:11:58.995Z
+frozen:
+  .claude/skills/admin-factory-update/test/spawn-error-reason.fixtures.ts: 095e2d7bcec7cb4d6da7df31a6e7136bfba08c55
+frozen_cited: []

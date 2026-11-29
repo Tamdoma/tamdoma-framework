@@ -132,7 +132,10 @@ Fixture test inputs are final and verified in the worktree: all three dists rebu
 
 ## Implementation notes
 
-(To be appended by implement A for any locked-means replacement.)
+- 2026-11-28 (implement, wave 1): plan correction recorded — three pre-existing tests in `test/unit/compare.test.ts` (`dev nodes strip but real diffs still mismatch`, `island runtime on deployed side only still passes`, `island runtime on both sides still passes`) pinned exactly the dev-era mechanisms D3/D5 delete (vite-dev node stripping and the motion-marker skip), a planning miss: the plan deleted the mechanisms and their `normalize.test.ts` tests but not these dependents in `compare.test.ts`. Corrected under the test-writing rule (outdated expectation deleted with its reason; design-locked D3/D5 cited): A deleted the three tests and their unused constants in commit `81560083dd` with the `Test-Change` trailer. No locked decision changed — the deleted tests contradicted the design, not the reverse.
+
+
+- 2026-11-29 (check.repair, B F5): criterion 1 requires zero Astro dev launches. The existing crawl test now checks the absence of `.astro/dev.log` after fill-local's state is cleared. Normal `astro dev stop` removes `.astro/dev.json`, so the old check passed despite a deliberate launch after the production build. `c1-repair-no-dev-deliberate-break` exited 1 at the log assertion. `c1-repair-no-dev` exited 0 with all eight cases passing.
 
 ## Pre-existing main-state failures observed during the pass (not caused by this leaf)
 

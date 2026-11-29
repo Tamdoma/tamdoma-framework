@@ -1,0 +1,51 @@
+slug: review-image-kind
+phase: merged
+created: 2026-11-28
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#935"
+  - "Tamdoma/tamdoma-framework#939"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak7aae7edb80e7345d7f0427926312e2
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4hv
+  B:
+    session: infra
+    address: t4j4
+prompted:
+  B:
+    turn: 1
+    address: t4j4
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-29T00:08:57.348Z
+broadcast:
+  kind: issue
+  name: lens-review-wrapper
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/lens-review-wrapper
+  pushed: bf8b485b5bbea521bb037ac38e97a86369cec8f0
+  sources:
+    - "Tamdoma/tamdoma-framework#935"
+    - "Tamdoma/tamdoma-framework#939"
+frozen:
+  .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts: 56a0eac685ebb5c878e3fbced925cae54d8b9af1
+  .claude/skills/dev-cf-workers-deploy/test/review-csp-cases.ts: 143b8718b9202a9ac35c0703d68f75852742cbc4
+  integrations/tests/lens.test.ts: c3671c027eb7587f47a1ee71557cefdbf03ca3f6
+frozen_cited: []

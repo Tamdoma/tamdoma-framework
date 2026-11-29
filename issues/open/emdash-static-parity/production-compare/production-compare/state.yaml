@@ -1,5 +1,5 @@
 slug: production-compare
-phase: implement
+phase: check.fix
 created: 2026-11-28
 repo: framework
 blocked-by: []
@@ -8,17 +8,17 @@ sources:
   - "Tamdoma/tamdoma-framework#888"
   - "Tamdoma/tamdoma-framework#910"
 busy_since:
-  A: 2026-11-28T19:27:37.919Z
+  A: 2026-11-29T07:47:28.693Z
 busy_notified: {}
 blocked_notified: {}
 attempts:
-  A: 0
+  A: 1
   B: 0
 lost:
   A: 0
   B: 0
 done: []
-fix_rounds: 0
+fix_rounds: 1
 verdict: {}
 tab: ak34c8b1009851b4400099501169abc4
 worktree: /home/ivan/.akrogon/worktrees/framework/production-compare
@@ -28,11 +28,14 @@ pane: {}
 seat:
   A:
     session: infra
-    address: t4fx
+    address: t4jn
+  B:
+    session: infra
+    address: t4j5
 prompted:
   A:
-    turn: 1
-    address: t4fx
+    turn: 0
+    address: t4jn
 prompted_at: {}
 delivery_error: {}
 frozen:

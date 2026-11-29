@@ -1,0 +1,70 @@
+slug: variety-pair-carry
+phase: merged
+created: 2026-11-28
+repo: framework
+blocked-by:
+  - peer-capture-freshness
+sources:
+  - "Tamdoma/tamdoma-framework#918"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: akbd9ebac365e8f2234e9394338311ec
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4h1
+  B:
+    session: infra
+    address: t4h9
+prompted:
+  B:
+    turn: 5
+    address: t4h9
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-28T23:17:06.895Z
+broadcast:
+  kind: epic
+  name: satellite-repair-loop
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/satellite-repair-loop
+  pushed: 9c04920ffceb8a6552aa2d28d6b1cceacede7c05
+  sources:
+    - "Tamdoma/tamdoma-framework#924"
+    - "Tamdoma/tamdoma-framework#919"
+    - "Tamdoma/tamdoma-framework#917"
+    - "Tamdoma/tamdoma-framework#915"
+    - "Tamdoma/tamdoma-framework#916"
+    - "Tamdoma/tamdoma-framework#923"
+    - "Tamdoma/tamdoma-framework#918"
+frozen:
+  .claude/hooks/tests/satellite-review-spine.test.ts: 6f50b4ff7f1583db1d95d756a278edd696abfa35
+  .claude/hooks/tests/unit-outcomes.test.ts: 9551c1ddd0db079d435f8ea652142fff0f372dc9
+  .claude/skills/_shared/libraries/satellite-review-records.test.ts: 4c0b9114f6f77f354742568c34aa3a2be6b98b61
+  .claude/skills/_shared/libraries/satellite-review-records.ts: 07f9068757ed4ef95bb4be231e1f9b04915a7eac
+  .claude/skills/_shared/libraries/variety-findings.schema.json: 32f228b15ff8e2ecaf544519a43a4c5366acf091
+  .claude/skills/test-audit-design-impeccable/subroutines/phases/rendered-satellite-variety.md: 16e18057f39a4588c22e102b4df53f1f93257043
+  .claude/skills/test-audit-satellite-network/scripts/prepare-rendered-review.ts: 4853e29b8e29b50beb5d2207488555c9d82ff5bb
+  .claude/skills/test-audit-satellite-network/subroutines/phases/rendered-review-prep.md: 5f09be4b2f84b28a37a696309ddc061e25cfa987
+  .claude/skills/test-audit-satellite-network/subroutines/phases/rendered-review-verify.md: 73e1834c7249f06cfcfe0e23361b99e92b312476
+  .claude/skills/test-audit-satellite-network/test/all-kind-review.test.ts: ad440389c1f3369109263fd41f311e04a33689e6
+  .claude/skills/test-audit-satellite-network/test/run-fixtures.ts: baad60eb2acfbbcc965c68613c495775b5a2b9a9
+  .claude/skills/test-audit-satellite-network/test/verify-rendered-review.test.ts: 10e2afe24071d2a01e1af88b323ed7da26e50077
+  .claude/workspaces/seo/satellite-network/test/fixture-network/homepage-chain/review/accept/variety-findings.json: 0c2e91809cbb04de51a736950214a1e099548746
+  .claude/workspaces/seo/satellite-network/test/fixture-network/homepage-chain/review/favicon/variety-findings.json: f4076975d47589670ecdbfef74f36f02337a4b88
+  .claude/workspaces/seo/satellite-network/test/fixture-network/homepage-chain/review/negative/variety-findings.json: e03b1e11707efa98b4a3c992ccc121ec2fe7f776
+  .claude/workspaces/seo/satellite-network/test/fixture-network/phases/rendered-pairs-test.ts: 580af1136c824be305d99edbe124341458f458c4
+  .claude/workspaces/seo/satellite-network/test/homepage-chain-review.test.ts: ba52201ee62968553fb2acddae659bbe4addea84
+frozen_cited: []

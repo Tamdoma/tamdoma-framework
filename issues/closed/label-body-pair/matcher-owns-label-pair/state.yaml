@@ -1,0 +1,52 @@
+slug: matcher-owns-label-pair
+phase: merged
+created: 2026-11-28
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#912"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak2f4d5b26f0d7e14933af17b3d0656e
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4j6
+  B:
+    session: infra
+    address: t4jd
+prompted:
+  B:
+    turn: 1
+    address: t4jd
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-29T00:47:44.928Z
+broadcast:
+  kind: issue
+  name: label-body-pair
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/label-body-pair
+  pushed: 39324d9017e5ce5a30095fbf1f84085257421823
+  sources:
+    - "Tamdoma/tamdoma-framework#912"
+frozen:
+  .claude/skills/_shared/libraries/mockup-paragraph-coverage/kit/fixtures/edge/split-label-body/content/manifest.yaml: 3cc834034f187985c8fb735c17a31902fb250cc2
+  .claude/skills/_shared/libraries/mockup-paragraph-coverage/kit/fixtures/edge/split-label-body/content/sample.md: 7be5bc9fece31c0284b82ec4857f754c853b213d
+  .claude/skills/_shared/libraries/mockup-paragraph-coverage/kit/fixtures/edge/split-label-body/expected.json: 25b52089aa7ba333ecd45fe54a53531554e21d51
+  .claude/skills/_shared/libraries/mockup-paragraph-coverage/kit/fixtures/edge/split-label-body/mockups/variant-01-split.html: fa24822138398391f0028999cb7c4ec712837b42
+  .claude/skills/_shared/libraries/mockup-paragraph-coverage/kit/fixtures/edge/split-label-body/mockups/variant-02-bodyless.html: 4f114d0ee98e009762e1f5d8f62366a35a377718
+  .claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/verify-fixtures.test.ts: 7c5a7dfb09c43378d130b54aef54421668c4bd2f
+frozen_cited: []

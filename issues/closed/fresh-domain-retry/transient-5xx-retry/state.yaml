@@ -1,0 +1,50 @@
+slug: transient-5xx-retry
+phase: merged
+created: 2026-11-28
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#913"
+  - "Tamdoma/tamdoma-framework#920"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: ak203b10c772910ad21488ec4d171988
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4hf
+  B:
+    session: infra
+    address: t4hw
+prompted:
+  B:
+    turn: 5
+    address: t4hw
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-29T00:23:10.412Z
+broadcast:
+  kind: issue
+  name: fresh-domain-retry
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/fresh-domain-retry
+  pushed: 650f863be5dbc7eea683a231a2edb2ded989a0a1
+  sources:
+    - "Tamdoma/tamdoma-framework#913"
+    - "Tamdoma/tamdoma-framework#920"
+frozen:
+  .claude/skills/dev-cf-pages-deploy/test/subroutines/validation/liveness.test.ts: f2274e91269423b30597a24e00a67dca1ab9c67d
+  .claude/skills/dev-cf-pages-deploy/test/url-smoke.test.ts: 9d9ee356f80377d2ff3e22ea6023b769027828c7
+frozen_cited: []
