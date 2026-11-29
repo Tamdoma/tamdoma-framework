@@ -1,10 +1,10 @@
 {
-  "captured_at": "2026-10-23T15:26:54.051Z",
-  "chars": 301,
+  "captured_at": "2026-11-29T00:01:36.814Z",
+  "chars": 299,
   "final_url": "https://www.redcross.org/get-help/how-to-prepare-for-emergencies/types-of-emergencies/winter-storm/frozen-pipes.html",
-  "sha256": "7ebb4516e0e182b1981f49fcbb49e89043bfd8a08c3f7ff7303d186a17104ac5",
+  "sha256": "66ad7d7c787cc851ac75a3fcd876a422539c0bab4659ff19205b805fb9efdbd2",
   "status": 403,
-  "text": "Access Denied Access Denied You don't have permission to access \"http://www.redcross.org/get-help/how-to-prepare-for-emergencies/types-of-emergencies/winter-storm/frozen-pipes.html\" on this server. Reference #18.44496768.1792769213.406f0b16 https://errors.edgesuite.net/18.44496768.1792769213.406f0b16",
+  "text": "Access Denied Access Denied You don't have permission to access \"http://www.redcross.org/get-help/how-to-prepare-for-emergencies/types-of-emergencies/winter-storm/frozen-pipes.html\" on this server. Reference #18.64e1202.1795910496.55ff9511 https://errors.edgesuite.net/18.64e1202.1795910496.55ff9511",
   "url": "https://www.redcross.org/get-help/how-to-prepare-for-emergencies/types-of-emergencies/winter-storm/frozen-pipes.html",
   "url_sha256": "467078c3adc9a8317e14c5416c49e5224a78551739bbd2735219fa4af850946a",
   "usable": false

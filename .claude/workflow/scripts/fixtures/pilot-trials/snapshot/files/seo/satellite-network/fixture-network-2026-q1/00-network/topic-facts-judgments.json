@@ -5,12 +5,8 @@
       "slug": "why-you-should-consider-plumbing-as-a-career",
       "facts": [
         {
-          "excerpt": "Bright Outlook occupations are expected to grow rapidly in the next several years, will have large numbers of job openings, or are new and emerging occupations.",
+          "excerpt": "Bright Outlook: Plumbers, Pipefitters, and Steamfitters Bright Outlook occupations are expected to grow rapidly in the next several years, will have large numbers of job openings, or are new and emerging occupations.",
           "source_url": "https://www.onetonline.org/help/bright/47-2152.00"
-        },
-        {
-          "excerpt": "Our members work in the residential, commercial, new construction, industrial and service and repair segments of the construction industry.",
-          "source_url": "https://www.phccweb.org/about/"
         }
       ]
     },
@@ -21,10 +17,34 @@
         {
           "excerpt": "As far as we can tell, the Roto-Rooter jingle is the oldest continuously-used jingle in advertising history and it turned 67 years old this year.",
           "source_url": "https://www.rotorooter.com/blog/plumbing/roto-rooter-jingle-turns-67/"
+        }
+      ]
+    },
+    {
+      "site_id": "site-2",
+      "slug": "standard-vs-high-efficiency-heaters",
+      "facts": [
+        {
+          "excerpt": "They use about 60 percent less energy than standard electric water heaters.",
+          "source_url": "https://www.consumerreports.org/appliances/water-heaters/"
         },
         {
-          "excerpt": "The Roto-Rooter jingle was written and performed for the first time in 1954 as a live commercial at WLS Radio in Chicago by Captain Stubby and The Buccaneers.",
-          "source_url": "https://www.rotorooter.com/blog/plumbing/roto-rooter-jingle-turns-67/"
+          "excerpt": "the cost savings resulting from ENERGY STAR Certified products being more efficient than other models are increased with more water usage.",
+          "source_url": "https://www.energy.gov/cmei/femp/purchasing-energy-efficient-residential-water-heaters"
+        }
+      ]
+    },
+    {
+      "site_id": "site-2",
+      "slug": "acoustic-vs-infrared-leak-detection",
+      "facts": [
+        {
+          "excerpt": "An IR inspection can often ‘see’ thermal profiles created by wet building materials, but an airborne ultrasonic detector can be useful to ‘hear’ and help pinpoint the leak source.",
+          "source_url": "https://irinfo.org/tip-of-week-alphabeta/combining-ir-imaging-and-ultrasound-to-find-pipe-leak"
+        },
+        {
+          "excerpt": "A thermal imaging camera cannot “see” moisture in walls, but it can detect subtle temperature differences and patterns that reveal the existence of water.",
+          "source_url": "https://www.flir.com/discover/professional-tools/how-to-detect-a-water-leak-with-thermal-imaging"
         }
       ]
     },
@@ -35,10 +55,6 @@
         {
           "excerpt": "If you have a storage water heater, maintenance may include flushing a quart of water from the tank every few months, checking the temperature and pressure valves every six months, and inspecting the anode rod (meant to protect the tank from corrosion) every few years.",
           "source_url": "https://www.consumerreports.org/appliances/water-heaters/buying-guide/"
-        },
-        {
-          "excerpt": "Many manufacturers recommend periodic flushing of water heaters to remove sediment that can build up.",
-          "source_url": "https://www.abcwua.org/your-drinking-water-faqs/"
         }
       ]
     },
@@ -47,11 +63,11 @@
       "slug": "drain-and-sewer-care-hub",
       "facts": [
         {
-          "excerpt": "You can do your part to avoid backups by using the sewer system as it was intended.",
+          "excerpt": "You can do your part to avoid backups by using the sewer system as it was intended. Never use it to dispose of rags and other garbage.",
           "source_url": "https://www.abcwua.org/sewer-system-avoid-sewer-backups/"
         },
         {
-          "excerpt": "Especially important: Don’t put FOG (fats, oils and grease) down the drain.",
+          "excerpt": "Don’t put FOG (fats, oils and grease) down the drain.",
           "source_url": "https://www.abcwua.org/sewer-system-avoid-sewer-backups/"
         }
       ]
@@ -61,12 +77,12 @@
       "slug": "draining-scale-fast",
       "facts": [
         {
-          "excerpt": "If the particles are calcium carbonate, you probably need to flush your water heater.",
+          "excerpt": "They may be bits of calcium carbonate scale coming from your water heater.",
           "source_url": "https://www.abcwua.org/your-drinking-water-faqs/"
         },
         {
-          "excerpt": "Regularly flush your water heater.",
-          "source_url": "https://www.tucsonaz.gov/Departments/Water/Water-Quality/Aesthetics/Hard-Water"
+          "excerpt": "Many manufacturers recommend periodic flushing of water heaters to remove sediment that can build up.",
+          "source_url": "https://www.abcwua.org/your-drinking-water-faqs/"
         }
       ]
     },
@@ -75,11 +91,7 @@
       "slug": "decoding-gurgle-sounds",
       "facts": [
         {
-          "excerpt": "This common household problem occurs when air becomes trapped in the drain system, creating that distinctive gurgling sound.",
-          "source_url": "https://www.thisoldhouse.com/plumbing/how-to-diagnose-a-gurgling-sink"
-        },
-        {
-          "excerpt": "If the system isn’t properly vented, air will seek the path of least resistance—often through your sink drain—causing the gurgling noise.",
+          "excerpt": "The gurgling sound you hear when flushing a nearby toilet is often due to improper venting in your plumbing system.",
           "source_url": "https://www.thisoldhouse.com/plumbing/how-to-diagnose-a-gurgling-sink"
         }
       ]
@@ -89,8 +101,8 @@
       "slug": "calibrating-a-heater-thermostat",
       "facts": [
         {
-          "excerpt": "Set water heater to 120-125 degrees.",
-          "source_url": "https://www.tucsonaz.gov/Departments/Water/Water-Quality/Aesthetics/Hard-Water"
+          "excerpt": "Setting the thermostat at or above 140⁰F can often keep temperatures high enough (above 124⁰F) throughout the plumbing system to prevent Legionella growth.",
+          "source_url": "https://www.epa.gov/indoor-air-quality-iaq/legionella-indoor-environment"
         },
         {
           "excerpt": "The scaling may be worsened because the water heater thermostat is set too high.",
@@ -103,12 +115,12 @@
       "slug": "choosing-a-safer-drain-cleaner",
       "facts": [
         {
-          "excerpt": "Combine baking soda with a little vinegar and some boiling water and you’ve got yourself a powerful, chemical-free unclogging compound.",
-          "source_url": "https://www.familyhandyman.com/article/how-to-unclog-drains-without-chemicals/"
+          "excerpt": "When the water in your kitchen sink won’t drain, or drains slowly, don’t reach for the chemical drain cleaner.",
+          "source_url": "https://www.familyhandyman.com/project/unclog-a-kitchen-sink/"
         },
         {
-          "excerpt": "Never attempt to remove a cleanout plug from, or run a cable into, a drain that contains chemical drain cleaner.",
-          "source_url": "https://www.familyhandyman.com/project/how-to-unclog-a-drain-with-drain-auger/"
+          "excerpt": "To break up a grease clog, attack it with something you likely have sitting right next to your sink — dish soap.",
+          "source_url": "https://www.familyhandyman.com/article/how-to-unclog-drains-without-chemicals/"
         }
       ]
     },
@@ -119,10 +131,6 @@
         {
           "excerpt": "Fix a clogged tub drain quickly and easily by removing the stopper and fishing out the hair and gunk that causes the problem 80 percent of the time.",
           "source_url": "https://www.familyhandyman.com/list/how-to-unclog-anything/"
-        },
-        {
-          "excerpt": "Install drain strainers in sinks, showers, and floor drains to catch hair, food particles, soap residue, and other debris.",
-          "source_url": "https://www.oatey.com/faqs-blog-videos-case-studies/blog/sewer-gas-odor-your-house-and-what-do-about-it"
         }
       ]
     },
@@ -131,16 +139,12 @@
       "slug": "bleeding-the-radiant-loop",
       "facts": [
         {
-          "excerpt": "Put a short hose on the boiler drain and put end into a bucket.",
-          "source_url": "https://forum.heatinghelp.com/discussion/comment/1672336/"
+          "excerpt": "Generally, it’s still pretty easy to bleed air from these systems via the service valves on the return lines running to the boiler.",
+          "source_url": "https://www.finehomebuilding.com/2018/11/09/purging-air-in-hydronic-heating-lines"
         },
         {
-          "excerpt": "If some loops work better than others, close off the good ones and see if you can force water through the others.",
-          "source_url": "https://www.brownstoner.com/forum-archive/2008/02/how-to-purge-ai"
-        },
-        {
-          "excerpt": "A well-designed hydronic system will include one or more automatic air elimination devices at the boiler.",
-          "source_url": "https://www.brownstoner.com/forum-archive/2008/02/how-to-purge-ai"
+          "excerpt": "You’re essentially flushing new water into the system and pushing the old water out, along with the air bubbles.",
+          "source_url": "https://www.finehomebuilding.com/2018/11/09/purging-air-in-hydronic-heating-lines"
         }
       ]
     },
@@ -149,12 +153,8 @@
       "slug": "reading-a-main-cleanout-cap",
       "facts": [
         {
-          "excerpt": "The cap also prevents backflow of the sewage so that it doesn’t get into your house and protects your landscaping because plumbers will not have to dig up your yard to access piping.",
-          "source_url": "https://www.dayandnightair.com/blog/how-to-find-the-main-sewer-line-in-your-house"
-        },
-        {
-          "excerpt": "This is the easiest point of access to diagnose any clogging issues before you have a sewage emergency in your home or on your property.",
-          "source_url": "https://www.dayandnightair.com/blog/how-to-find-the-main-sewer-line-in-your-house"
+          "excerpt": "A seasoned pro shows you how to remove a stuck cleanout plug to gain access to a stubborn clog in a drain line using pipe wrenches, heat and/or a hacksaw.",
+          "source_url": "https://www.familyhandyman.com/list/how-to-unclog-anything/"
         }
       ]
     },
@@ -163,12 +163,8 @@
       "slug": "testing-high-limit-switch",
       "facts": [
         {
-          "excerpt": "If you don't hear the button click or don't have power after pressing it, then the high limit is bad.",
-          "source_url": "https://www.waterheaterrescue.com/troubleshooting/tanklets/electric-water-heater-issues.html"
-        },
-        {
-          "excerpt": "If you cannot reset the control then this device is not working and it needs to be replaced.",
-          "source_url": "https://inspectapedia.com/plumbing/Electric_Water_Heater_High_Temp_Cutoff.php"
+          "excerpt": "If for any reason the water temperature becomes excessively high, the high limit control (ECO) breaks the power circuit to the heating element. Once the control opens, it must be reset manually.",
+          "source_url": "https://products.geappliances.com/appliance/gea-support-search-content?contentId=39706"
         }
       ]
     },
@@ -179,10 +175,6 @@
         {
           "excerpt": "The pop-up stopper on your bathroom sink is a magnet for hair, dental floss and other yucky stuff.",
           "source_url": "https://www.familyhandyman.com/list/how-to-unclog-anything/"
-        },
-        {
-          "excerpt": "When you notice that your bathroom sink is draining slowly, remove the stopper and clean it.",
-          "source_url": "https://www.familyhandyman.com/list/how-to-unclog-anything/"
         }
       ]
     },
@@ -191,7 +183,7 @@
       "slug": "testing-the-pressure-relief-valve",
       "facts": [
         {
-          "excerpt": "For instance, nearly all hot water heaters have a pressure relief valve (a valve that prevents excess pressure from building up) that should be checked annually.",
+          "excerpt": "nearly all hot water heaters have a pressure relief valve (a valve that prevents excess pressure from building up) that should be checked annually.",
           "source_url": "https://www.consumerreports.org/appliances/water-heaters/buying-guide/"
         }
       ]
@@ -201,11 +193,11 @@
       "slug": "water-heaters",
       "facts": [
         {
-          "excerpt": "Tankless water heaters have a life expectancy of 20 years, much longer than any conventional tank-type water heater.",
-          "source_url": "https://www.energystar.gov/products/whole_home_tankless_gas_water_heaters/benefits-savings"
+          "excerpt": "Heat pump (hybrid) water heaters capture heat from the air and transfer it to the water.",
+          "source_url": "https://www.consumerreports.org/appliances/water-heaters/"
         },
         {
-          "excerpt": "If you have a storage water heater, maintenance may include flushing a quart of water from the tank every few months, checking the temperature and pressure valves every six months, and inspecting the anode rod (meant to protect the tank from corrosion) every few years.",
+          "excerpt": "a little regular TLC can extend your water heater’s life and make sure it’s working as efficiently as possible.",
           "source_url": "https://www.consumerreports.org/appliances/water-heaters/buying-guide/"
         }
       ]
@@ -215,12 +207,8 @@
       "slug": "kitchen-plumbing",
       "facts": [
         {
-          "excerpt": "Garbage disposals and grease are the two biggest contributors to clogged sink drains.",
+          "excerpt": "Kitchen sink clogs, usually caused by grease or overworked garbage disposers, can be easily removed in minutes with these simple tools and common-sense tips.",
           "source_url": "https://www.familyhandyman.com/project/unclog-a-kitchen-sink/"
-        },
-        {
-          "excerpt": "Most leaks from kitchen faucets are due to an old O-ring",
-          "source_url": "https://www.chowhound.com/1865829/reasons-kitchen-sink-leaking-how-fix"
         }
       ]
     },
@@ -229,12 +217,8 @@
       "slug": "maintenance-and-prevention",
       "facts": [
         {
-          "excerpt": "The average household's leaks can account for nearly 10,000 gallons of water wasted every year, but many of these leaks can be easily avoided with regular maintenance or fixed when they are identified.",
-          "source_url": "https://www.epa.gov/newsreleases/watersense-program-encourages-homeowners-join-fix-leak-week-and-save-water"
-        },
-        {
-          "excerpt": "Regular plumbing system maintenance is important for preventing odors because it identifies leaks, damaged pipes, or blockages before they become serious problems.",
-          "source_url": "https://www.oatey.com/faqs-blog-videos-case-studies/blog/sewer-gas-odor-your-house-and-what-do-about-it"
+          "excerpt": "The average household's leaks can account for more than 9,300 gallons of water wasted every year and nine percent of homes have leaks that waste 50 gallons or more per day.",
+          "source_url": "https://www.epa.gov/watersense/fix-leak-week"
         }
       ]
     },
@@ -243,11 +227,7 @@
       "slug": "corrales",
       "facts": [
         {
-          "excerpt": "Corrales is part of the Albuquerque metropolitan area",
-          "source_url": "https://en.wikipedia.org/wiki/Corrales,_New_Mexico"
-        },
-        {
-          "excerpt": "The Rio Grande Bosque on the eastern edge of the village provides refuge for native animals and plants",
+          "excerpt": "Corrales is a village in southern Sandoval County, New Mexico , United States.",
           "source_url": "https://en.wikipedia.org/wiki/Corrales,_New_Mexico"
         }
       ]
@@ -257,11 +237,7 @@
       "slug": "bosque-farms",
       "facts": [
         {
-          "excerpt": "Bosque Farms is situated along the braided routes of the famous Camino Real (the Royal Road) which follows the Rio Grande and provided connections among historic trading centers scattered throughout the Rio Grande valley.",
-          "source_url": "https://bosquefarmsnm.gov/residents/village-history/"
-        },
-        {
-          "excerpt": "The RA renamed the land Bosque Farms and turned it into an agricultural resettlement project for Dust Bowl refugees.",
+          "excerpt": "Bosque Farms is a village in Valencia County , New Mexico , United States.",
           "source_url": "https://en.wikipedia.org/wiki/Bosque_Farms,_New_Mexico"
         }
       ]
@@ -271,16 +247,8 @@
       "slug": "torrance-county",
       "facts": [
         {
-          "excerpt": "Torrance County is included in the Albuquerque metropolitan area",
+          "excerpt": "Torrance County is a county located in the center of the U.S. state of New Mexico .",
           "source_url": "https://en.wikipedia.org/wiki/Torrance_County,_New_Mexico"
-        },
-        {
-          "excerpt": "Following years of drought, the wells in Estancia, New Mexico, are running dry.",
-          "source_url": "https://grist.org/drought/a-new-mexico-town-is-running-dry-an-immigration-detention-center-is-its-biggest-water-customer/"
-        },
-        {
-          "excerpt": "After declaring a water emergency last week, the small town in Torrance County is hauling in water to fill its pipes.",
-          "source_url": "https://grist.org/drought/a-new-mexico-town-is-running-dry-an-immigration-detention-center-is-its-biggest-water-customer/"
         }
       ]
     },
@@ -289,12 +257,12 @@
       "slug": "whats-the-importance-of-water-pressure-maintenance",
       "facts": [
         {
-          "excerpt": "Sustained pressure that exceeds 80 psi can damage on-site plumbing systems and may affect your water fixtures.",
-          "source_url": "https://www.lvvwd.com/customer-service/water-service/water-pressure.html"
+          "excerpt": "When you use a sprayer on the end of a hose, a change in water pressure could cause the water, and the chemicals, to flow in the opposite direction into your home.",
+          "source_url": "https://www.abcwua.org/your-drinking-water-faqs/"
         },
         {
-          "excerpt": "Most plumbing professionals recommend a PRV setting between 35 and 60 psi.",
-          "source_url": "https://www.lvvwd.com/customer-service/water-service/water-pressure.html"
+          "excerpt": "Low or no water: If your water pressure is low or some faucets don’t work at all, your pipes may have ice and water that can’t flow through the system.",
+          "source_url": "https://www.thisoldhouse.com/plumbing/how-to-unfreeze-pipes"
         }
       ]
     },
@@ -303,12 +271,12 @@
       "slug": "whats-the-best-way-to-thaw-frozen-pipes",
       "facts": [
         {
-          "excerpt": "One of the best and safest ways to thaw the pipe is to heat the area with a high power hair dryer.",
-          "source_url": "https://broomfield.org/3426/Frozen-Pipes"
+          "excerpt": "The only way to thaw your pipes is to heat them carefully and with the right precautions.",
+          "source_url": "https://www.thisoldhouse.com/plumbing/how-to-unfreeze-pipes"
         },
         {
-          "excerpt": "Apply heat to the section of pipe using an electric heating pad wrapped around the pipe, an electric hair dryer, a portable space heater (kept away from flammable materials), or by wrapping pipes with towels soaked in hot water.",
-          "source_url": "https://solutions.moen.com/Smart_Water_Security_Products/Help_Center/FAQ's/How_to_Thaw_Frozen_Pipes"
+          "excerpt": "From there, thaw it out slowly using a hair dryer set on high.",
+          "source_url": "https://www.thisoldhouse.com/plumbing/how-to-unfreeze-pipes"
         }
       ]
     },
@@ -317,11 +285,11 @@
       "slug": "what-are-the-signs-of-a-hidden-water-leak",
       "facts": [
         {
-          "excerpt": "Check your water meter before and after a two-hour period when no water is being used.",
+          "excerpt": "Check your water meter before and after a two-hour period when no water is being used. If the meter changes at all, you probably have a leak.",
           "source_url": "https://www.epa.gov/watersense/fix-leak-week"
         },
         {
-          "excerpt": "If the meter changes at all, you probably have a leak.",
+          "excerpt": "If a family of four exceeds 12,000 gallons per month, there could be serious leaks.",
           "source_url": "https://www.epa.gov/watersense/fix-leak-week"
         }
       ]
@@ -341,12 +309,12 @@
       "slug": "what-are-some-tips-to-conserve-water-at-home",
       "facts": [
         {
-          "excerpt": "A 10-minute shower with a low-flow showerhead uses about 25 gallons.",
+          "excerpt": "Install a low-flow toilet if your home does not have one.",
           "source_url": "https://pubs.nmsu.edu/_g/G533/index.html"
         },
         {
-          "excerpt": "Letting your faucet run for five minutes while washing dishes can waste 10 gallons of water and uses enough energy to power a 60-watt light bulb for 18 hours.",
-          "source_url": "https://www.epa.gov/watersense/statistics-and-facts"
+          "excerpt": "A 10-minute shower with a low-flow showerhead uses about 25 gallons.",
+          "source_url": "https://pubs.nmsu.edu/_g/G533/index.html"
         }
       ]
     },
@@ -355,11 +323,11 @@
       "slug": "how-to-prevent-my-kitchen-sink-from-getting-clogged",
       "facts": [
         {
-          "excerpt": "Here’s the first rule for avoiding clogs: Don’t use your garbage disposals like a trash can.",
+          "excerpt": "Garbage disposals and grease are the two biggest contributors to clogged sink drains.",
           "source_url": "https://www.familyhandyman.com/project/unclog-a-kitchen-sink/"
         },
         {
-          "excerpt": "The second rule: Never pour grease down the drain.",
+          "excerpt": "Here’s the first rule for avoiding clogs: Don’t use your garbage disposals like a trash can.",
           "source_url": "https://www.familyhandyman.com/project/unclog-a-kitchen-sink/"
         }
       ]
@@ -369,12 +337,8 @@
       "slug": "how-can-i-prevent-foul-odors-from-my-drains",
       "facts": [
         {
-          "excerpt": "Run water in all sinks, showers, and floor drains at least once a month.",
-          "source_url": "https://www.sdsdut.gov/what-s-that-smell-understanding-sewer-odors-and-p-traps"
-        },
-        {
-          "excerpt": "Mineral oil can be used in seldom-used P-traps to prevent the water seal from drying out.",
-          "source_url": "https://www.sdsdut.gov/what-s-that-smell-understanding-sewer-odors-and-p-traps"
+          "excerpt": "Bacteria growing in sink drains can make hydrogen sulfide gas. The gas causes rotten egg smells that appear to be coming from the water. The smell is really coming from the drain.",
+          "source_url": "https://www.abcwua.org/your-drinking-water-faqs/"
         }
       ]
     },
@@ -383,7 +347,11 @@
       "slug": "how-often-should-i-flush-my-tankless-water-heater",
       "facts": [
         {
-          "excerpt": "For this reason most manufacturers require accurate water testing and installation of a water treatment system before installing the unit and yearly descaling using permanently installed service valves.",
+          "excerpt": "Needs routine maintenance that includes descaling and flushing every one to two years.",
+          "source_url": "https://www.consumerreports.org/appliances/water-heaters/buying-guide/"
+        },
+        {
+          "excerpt": "most manufacturers require accurate water testing and installation of a water treatment system before installing the unit and yearly descaling using permanently installed service valves.",
           "source_url": "https://en.wikipedia.org/wiki/Tankless_water_heating"
         }
       ]
@@ -393,12 +361,12 @@
       "slug": "how-can-i-extend-the-lifespan-of-my-water-heater",
       "facts": [
         {
-          "excerpt": "Many manufacturers recommend periodic flushing of water heaters to remove sediment that can build up.",
-          "source_url": "https://www.abcwua.org/your-drinking-water-faqs/"
+          "excerpt": "a little regular TLC can extend your water heater’s life and make sure it’s working as efficiently as possible.",
+          "source_url": "https://www.consumerreports.org/appliances/water-heaters/buying-guide/"
         },
         {
-          "excerpt": "The changing mineral levels in hard water can influence how water tastes, with mineral buildup shortening appliance life and clogging pipes.",
-          "source_url": "https://www.tucsonaz.gov/Departments/Water/Water-Quality/Aesthetics/Hard-Water"
+          "excerpt": "Many manufacturers recommend periodic flushing of water heaters to remove sediment that can build up.",
+          "source_url": "https://www.abcwua.org/your-drinking-water-faqs/"
         }
       ]
     },
@@ -409,10 +377,6 @@
         {
           "excerpt": "The main water shut-off valve is typically located near where the water line enters your home.",
           "source_url": "https://www.rotorooter.com/blog/How-to-Turn-Off-the-Main-Water-Shut-Off-Valve"
-        },
-        {
-          "excerpt": "To make sure your shut-off valve is always ready to go, test it at least once a year to prevent it from seizing up.",
-          "source_url": "https://www.rotorooter.com/blog/How-to-Turn-Off-the-Main-Water-Shut-Off-Valve"
         }
       ]
     },
@@ -421,12 +385,12 @@
       "slug": "how-to-maintain-my-plumbing-system-to-prevent-issues",
       "facts": [
         {
-          "excerpt": "Professional plumbers recommend annual inspections for homes over 25 years old and bi-annual inspections for homes with older plumbing systems.",
-          "source_url": "https://www.oatey.com/faqs-blog-videos-case-studies/blog/sewer-gas-odor-your-house-and-what-do-about-it"
+          "excerpt": "Examine faucet gaskets and pipe fittings for any water on the outside of the pipe to check for surface leaks.",
+          "source_url": "https://www.epa.gov/watersense/fix-leak-week"
         },
         {
-          "excerpt": "The average household's leaks can account for nearly 10,000 gallons of water wasted every year, but many of these leaks can be easily avoided with regular maintenance or fixed when they are identified.",
-          "source_url": "https://www.epa.gov/newsreleases/watersense-program-encourages-homeowners-join-fix-leak-week-and-save-water"
+          "excerpt": "Don’t put FOG (fats, oils and grease) down the drain.",
+          "source_url": "https://www.abcwua.org/sewer-system-avoid-sewer-backups/"
         }
       ]
     },
@@ -435,12 +399,12 @@
       "slug": "how-can-i-avoid-clogs-in-my-garbage-disposal",
       "facts": [
         {
-          "excerpt": "Scrape the big stuff into the garbage can and use the disposer for the small stuff.",
+          "excerpt": "Garbage disposers are notorious for causing clogs, especially at the baffle.",
           "source_url": "https://www.familyhandyman.com/project/unclog-a-kitchen-sink/"
         },
         {
-          "excerpt": "Keeping your disposal clean will also help it last longer — run water through it for several seconds after each use, and occasionally run an ice cube through it to clean the blade.",
-          "source_url": "https://www.chowhound.com/1865829/reasons-kitchen-sink-leaking-how-fix"
+          "excerpt": "Here’s the first rule for avoiding clogs: Don’t use your garbage disposals like a trash can.",
+          "source_url": "https://www.familyhandyman.com/project/unclog-a-kitchen-sink/"
         }
       ]
     },
@@ -449,12 +413,8 @@
       "slug": "why-is-there-water-under-my-kitchen-sink",
       "facts": [
         {
-          "excerpt": "a likely culprit is a faulty supply line — that is, one of the lines that directs water into your faucet.",
-          "source_url": "https://www.chowhound.com/1865829/reasons-kitchen-sink-leaking-how-fix"
-        },
-        {
-          "excerpt": "The first is the hot and cold water supply lines or fittings, which attach to the kitchen faucet.",
-          "source_url": "https://www.creators.com/read/heres-how/11/13/find-and-repair-water-leak-underneath-kitchen-sink"
+          "excerpt": "Examine faucet gaskets and pipe fittings for any water on the outside of the pipe to check for surface leaks.",
+          "source_url": "https://www.epa.gov/watersense/fix-leak-week"
         }
       ]
     },
@@ -463,12 +423,8 @@
       "slug": "should-i-turn-off-the-water-for-vacations",
       "facts": [
         {
-          "excerpt": "For extended trips, shutting off your home’s main water supply is one of the best ways to prevent a plumbing disaster while you’re away.",
-          "source_url": "https://www.kltv.com/sponsored/benjamin-franklin-plumbing/heading-out-town-dont-forget-these-plumbing-checks-before-vacation/"
-        },
-        {
-          "excerpt": "Even a small leak can cause significant damage if left unnoticed for several days.",
-          "source_url": "https://www.kltv.com/sponsored/benjamin-franklin-plumbing/heading-out-town-dont-forget-these-plumbing-checks-before-vacation/"
+          "excerpt": "Vacation : Used during periods of extended absences when the water heater sits idle. The water temperature is allowed to drop well below the set point to minimize standby losses.",
+          "source_url": "https://www.energy.gov/cmei/femp/purchasing-energy-efficient-residential-water-heaters"
         }
       ]
     },
@@ -477,8 +433,8 @@
       "slug": "how-do-i-prevent-a-smelly-kitchen-sink",
       "facts": [
         {
-          "excerpt": "The overflow drain is the small opening near the top of your sink basin designed to prevent overflows, but it often becomes a breeding ground for bacteria.",
-          "source_url": "https://www.oatey.com/faqs-blog-videos-case-studies/blog/sewer-gas-odor-your-house-and-what-do-about-it"
+          "excerpt": "Bacteria growing in sink drains can make hydrogen sulfide gas.",
+          "source_url": "https://www.abcwua.org/your-drinking-water-faqs/"
         },
         {
           "excerpt": "If water squirts out the air gap’s vent holes or you notice a foul smell coming from it, it’s time to clean it.",
@@ -491,11 +447,11 @@
       "slug": "what-to-do-if-kitchen-sink-is-leaking-from-the-faucet-base",
       "facts": [
         {
-          "excerpt": "Most leaks from kitchen faucets are due to an old O-ring",
-          "source_url": "https://www.chowhound.com/1865829/reasons-kitchen-sink-leaking-how-fix"
+          "excerpt": "Examine faucet gaskets and pipe fittings for any water on the outside of the pipe to check for surface leaks.",
+          "source_url": "https://www.epa.gov/watersense/fix-leak-week"
         },
         {
-          "excerpt": "Faucet Leaks Old and worn faucet washers and gaskets frequently cause leaks in faucets.",
+          "excerpt": "Tip: Don't forget to turn off the water line before you start!",
           "source_url": "https://www.epa.gov/watersense/fix-leak-week"
         }
       ]
@@ -505,12 +461,12 @@
       "slug": "why-do-i-not-have-hot-water",
       "facts": [
         {
-          "excerpt": "If you can successfully light the pilot light but the flame doesn’t stay on after you release the control knob, the thermocouple—a safety device that shuts off gas flow if it senses that the pilot light is out—may be at fault.",
-          "source_url": "https://www.bobvila.com/articles/no-hot-water/"
+          "excerpt": "Water temperature may be set too low Increase the water temperature setpoint.",
+          "source_url": "https://products.geappliances.com/appliance/gea-support-search-content?contentId=39732"
         },
         {
-          "excerpt": "First check the power at the circuit breaker to make sure the breaker isn't bad.",
-          "source_url": "https://www.waterheaterrescue.com/troubleshooting/tanklets/electric-water-heater-issues.html"
+          "excerpt": "Leaking or open hot water faucets Make sure all faucets are closed.",
+          "source_url": "https://products.geappliances.com/appliance/gea-support-search-content?contentId=39732"
         }
       ]
     },
@@ -519,11 +475,11 @@
       "slug": "why-is-my-water-heater-making-strange-noises",
       "facts": [
         {
-          "excerpt": "Over time, minerals settle at the bottom of tank-style units, causing the water heater to make a popping noise or rumble as water heats beneath the debris.",
+          "excerpt": "However, others can mean pressure issues, sediment buildup or even potential safety risks.",
           "source_url": "https://www.rheem.com/water-heating/articles/the-ultimate-guide-to-water-heater-noises-whats-normal-and-what-isnt/"
         },
         {
-          "excerpt": "In many cases, sediment buildup is the culprit.",
+          "excerpt": "If your water heater sounds like a tea kettle, or you notice your water heater hissing, crackling or popping, it may mean a more serious issue.",
           "source_url": "https://www.rheem.com/water-heating/articles/the-ultimate-guide-to-water-heater-noises-whats-normal-and-what-isnt/"
         }
       ]
@@ -533,16 +489,12 @@
       "slug": "how-can-i-prevent-plumbing-leaks",
       "facts": [
         {
-          "excerpt": "Dripping faucets and leaky showerheads can often be fixed with a wrench or pipe tape, but if a fixture needs replacing, homeowners can look for the WaterSense label when selecting faucets, toilets, or showerheads.",
-          "source_url": "https://www.epa.gov/newsreleases/watersense-challenges-homeowners-take-10-minutes-find-and-fix-leak-week"
-        },
-        {
-          "excerpt": "Examine faucet gaskets and pipe fittings for any water on the outside of the pipe to check for surface leaks.",
+          "excerpt": "Common types of leaks found in the home are worn toilet flappers, dripping faucets, and other leaking valves.",
           "source_url": "https://www.epa.gov/watersense/fix-leak-week"
         },
         {
-          "excerpt": "Sustained pressure that exceeds 80 psi can damage on-site plumbing systems and may affect your water fixtures.",
-          "source_url": "https://www.lvvwd.com/customer-service/water-service/water-pressure.html"
+          "excerpt": "the flapper should be checked periodically and replaced at least every five years",
+          "source_url": "https://www.epa.gov/watersense/fix-leak-week"
         }
       ]
     },
@@ -551,16 +503,16 @@
       "slug": "what-can-go-into-the-garbage-disposal",
       "facts": [
         {
-          "excerpt": "Disposing of turkey carcasses, gummy foods like pasta and fibrous items like banana peels in the sink is asking for trouble.",
+          "excerpt": "Don’t use your garbage disposals like a trash can.",
           "source_url": "https://www.familyhandyman.com/project/unclog-a-kitchen-sink/"
         },
         {
-          "excerpt": "Scrape the big stuff into the garbage can and use the disposer for the small stuff.",
-          "source_url": "https://www.familyhandyman.com/project/unclog-a-kitchen-sink/"
-        },
-        {
-          "excerpt": "Remember to Cool It, Can It, Chuck It: Let the grease COOL, put it in an old coffee CAN, and CHUCK IT in the trash.",
+          "excerpt": "Don’t put FOG (fats, oils and grease) down the drain.",
           "source_url": "https://www.abcwua.org/sewer-system-avoid-sewer-backups/"
+        },
+        {
+          "excerpt": "Compost food waste or dispose of it in the trash.",
+          "source_url": "https://pubs.nmsu.edu/_g/G533/index.html"
         }
       ]
     }

@@ -2,79 +2,102 @@
   "binding": {
     "citations_sha256": "aa1c98d4ca4b14a22cc93ab6f2e177ab3b7ffb643ddd15575f959a1f95ffe4f7",
     "config_sha256": "0a931119d55f0b37117bed8c24909f114f69804b922a1aee40b2a4b3661b7e43",
-    "pages_sha256": "69ad37437728cb94b7c06577eba298010c78db483ff2e7cd6b26c43844b94eb9"
+    "pages_sha256": "074b5fc2072b96188fead1f22d014643437750b15225f0f131b9137c466eec78"
   },
-  "generated_at": "2026-10-23T15:26:41Z",
+  "generated_at": "2026-11-29T00:01:13Z",
   "network_id": "fixture-network-2026-q1",
   "pages": [
     {
       "eligible": [
+        "https://roc.az.gov/before-hire",
+        "https://roc.az.gov/",
+        "https://roc.az.gov/license-classifications",
+        "https://www.tucsonaz.gov/Departments/Planning-Development-Services/Permits/Residential-Permits",
+        "https://www.tucsonaz.gov/Departments/Planning-Development-Services/Permits",
         "https://www.nsf.org/knowledge-library/understanding-north-american-plumbing-codes",
-        "https://en.wikipedia.org/wiki/Plumbing",
         "https://iapmo.org/codes-standards-development/code-development/uniform-plumbing-code",
         "https://en.wikipedia.org/wiki/International_Plumbing_Code",
-        "https://roc.az.gov/before-hire"
+        "https://www.phccweb.org/"
       ],
       "site_id": "site-1",
       "slug": "home"
     },
     {
       "eligible": [
-        "https://www.energy.gov/energysaver/selecting-new-water-heater",
-        "https://www.energy.gov/energysaver/articles/which-water-heater-right-you",
         "https://www.energy.gov/cmei/femp/purchasing-energy-efficient-residential-water-heaters",
-        "https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962",
         "https://www.energystar.gov/products/heat_pump_water_heaters",
-        "https://www.energystar.gov/products/ask-the-experts/heat-pump-water-heater-right-your-home"
+        "https://www.energy.gov/energysaver/articles/which-water-heater-right-you",
+        "https://www.energy.gov/energysaver/selecting-new-water-heater",
+        "https://research-hub.nrel.gov/en/publications/selecting-a-new-water-heater/",
+        "https://www.consumerreports.org/appliances/water-heaters/",
+        "https://www.consumerreports.org/appliances/water-heaters/buying-guide/",
+        "https://www.consumerreports.org/appliances/water-heaters/c201059/",
+        "https://www.consumerreports.org/youtest/what-type-of-water-heater-is-right-for-you",
+        "https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962"
       ],
       "site_id": "site-1",
       "slug": "water-heater-services"
     },
     {
       "eligible": [
-        "https://www.tucsonaz.gov/files/sharedassets/public/v/1/pdsd/documents/permits/residential-permits/gas_handout_2018_irc_2019.2.4.pdf",
+        "https://www.energy.gov/cmei/femp/purchasing-energy-efficient-residential-water-heaters",
+        "https://www.energystar.gov/products/heat_pump_water_heaters",
+        "https://www.energy.gov/energysaver/selecting-new-water-heater",
+        "https://www.abcwua.org/conservation-rebates-washing-machines/",
         "https://www.tucsonaz.gov/Departments/Planning-Development-Services/Permits/Residential-Permits",
         "https://www.tucsonaz.gov/Departments/Planning-Development-Services/Permits/Tucson-Permit-Exemptions",
-        "https://www.energy.gov/energysaver/selecting-new-water-heater"
+        "https://www.energystar.gov/products/whole_home_tankless_gas_water_heaters"
       ],
       "site_id": "site-1",
       "slug": "appliance-installation"
     },
     {
       "eligible": [
+        "https://www.nsf.org/knowledge-library/understanding-north-american-plumbing-codes",
         "https://iapmo.org/codes-standards-development/code-development/uniform-plumbing-code",
         "https://en.wikipedia.org/wiki/International_Plumbing_Code",
         "https://www.tucsonaz.gov/Departments/Planning-Development-Services/Permits/Residential-Permits",
         "https://www.tucsonaz.gov/Departments/Planning-Development-Services/Permits/Tucson-Permit-Exemptions",
-        "https://www.tucsonaz.gov/Departments/Planning-Development-Services/Permits"
+        "https://www.tucsonaz.gov/Departments/Planning-Development-Services/Permits",
+        "https://roc.az.gov/before-hire"
       ],
       "site_id": "site-1",
       "slug": "plumbing-installation-services"
     },
     {
       "eligible": [
-        "https://www.tucsonaz.gov/Departments/Water/Water-Quality/Aesthetics/Hard-Water",
         "https://www.tucsonaz.gov/Departments/Planning-Development-Services/Permits/Residential-Permits",
-        "https://www.tucsonaz.gov/Departments/Water/Commercial-and-Multifamily-Customers/Backflow-Prevention"
+        "https://www.tucsonaz.gov/Departments/Planning-Development-Services/Permits/Tucson-Permit-Exemptions",
+        "https://www.tucsonaz.gov/Departments/Water/Commercial-and-Multifamily-Customers/Backflow-Prevention",
+        "https://www.tucsonaz.gov/Departments/Water/Water-Quality/Aesthetics/Hard-Water",
+        "https://thisistucson.com/tucsonlife/hack-your-water-bill-6-valuable-tucson-water-rebates/article_dbe066ee-5e75-11e6-b2e4-c75dee3ef0fd.html",
+        "https://www.tucsonaz.gov/files/sharedassets/public/v/1/city-services/tucson-water/customer-service/documents/tucson_water_rebate_program_policy_updates_05-2022.pdf",
+        "https://roc.az.gov/"
       ],
       "site_id": "site-1",
       "slug": "iron-horse"
     },
     {
       "eligible": [
-        "https://www.tucsonaz.gov/Departments/Water/Water-Quality/Aesthetics/Hard-Water",
         "https://www.tucsonaz.gov/Departments/Planning-Development-Services/Permits/Residential-Permits",
-        "https://www.tucsonaz.gov/Departments/Water/Commercial-and-Multifamily-Customers/Backflow-Prevention/Backflow-Prevention-Most-Requested-Information"
+        "https://www.tucsonaz.gov/Departments/Planning-Development-Services/Permits/Tucson-Permit-Exemptions",
+        "https://www.tucsonaz.gov/Departments/Water/Commercial-and-Multifamily-Customers/Backflow-Prevention",
+        "https://www.tucsonaz.gov/Departments/Water/Water-Quality/Aesthetics/Hard-Water",
+        "https://thisistucson.com/tucsonlife/hack-your-water-bill-6-valuable-tucson-water-rebates/article_dbe066ee-5e75-11e6-b2e4-c75dee3ef0fd.html",
+        "https://www.tucsonaz.gov/files/sharedassets/public/v/1/city-services/tucson-water/customer-service/documents/tucson_water_rebate_program_policy_updates_05-2022.pdf",
+        "https://roc.az.gov/"
       ],
       "site_id": "site-1",
       "slug": "poets-square"
     },
     {
       "eligible": [
-        "https://aspe.org/",
+        "https://roc.az.gov/license-classifications",
         "https://www.phccweb.org/",
         "https://www.phccweb.org/about/",
-        "https://en.wikipedia.org/wiki/American_Society_of_Plumbing_Engineers"
+        "https://roc.az.gov/before-hire",
+        "https://roc.az.gov/news/contracting-arizona-heres-what-you-need-know",
+        "https://roc.az.gov/"
       ],
       "site_id": "site-1",
       "slug": "awards-and-recognition"
@@ -82,10 +105,9 @@
     {
       "eligible": [
         "https://roc.az.gov/before-hire",
-        "https://roc.az.gov/news/contracting-arizona-heres-what-you-need-know",
-        "https://www.epa.gov/watersense/fix-leak-week",
-        "https://www.epa.gov/watersense/about-watersense",
-        "https://www.tucsonaz.gov/Departments/Water/Commercial-and-Multifamily-Customers/Backflow-Prevention"
+        "https://roc.az.gov/",
+        "https://www.tucsonaz.gov/Departments/Planning-Development-Services/Permits/Residential-Permits",
+        "https://www.tucsonaz.gov/Departments/Planning-Development-Services/Permits"
       ],
       "site_id": "site-1",
       "slug": "contact"
@@ -94,9 +116,12 @@
       "eligible": [
         "https://roc.az.gov/license-classifications",
         "https://azagc.org/industry-resources/contractor-licensing-arizona",
+        "https://en.wikipedia.org/wiki/American_Society_of_Plumbing_Engineers",
+        "https://aspe.org/",
         "https://www.phccweb.org/",
         "https://www.phccweb.org/about/",
-        "https://en.wikipedia.org/wiki/Plumbing"
+        "https://www.phccma.org/consumers",
+        "https://roc.az.gov/news/contracting-arizona-heres-what-you-need-know"
       ],
       "site_id": "site-1",
       "slug": "why-you-should-consider-plumbing-as-a-career"
@@ -104,8 +129,9 @@
     {
       "eligible": [
         "https://en.wikipedia.org/wiki/Plumbing",
-        "https://www2.familyhandyman.com/plumbing/drain-repair/how-to-unclog-a-drain-that-s-hopelessly-clogged/view-all",
-        "https://www.familyhandyman.com/list/how-to-unclog-anything/"
+        "https://en.wikipedia.org/wiki/American_Society_of_Plumbing_Engineers",
+        "https://www.phccweb.org/",
+        "https://www.phccweb.org/about/"
       ],
       "site_id": "site-1",
       "slug": "roto-rooter-jingle-turns-67"
@@ -113,8 +139,8 @@
     {
       "eligible": [
         "https://roc.az.gov/before-hire",
-        "https://www.epa.gov/watersense/fix-leak-week",
-        "https://www.epa.gov/watersense/about-watersense"
+        "https://roc.az.gov/",
+        "https://en.wikipedia.org/wiki/Plumbing"
       ],
       "site_id": "site-1",
       "slug": "thank-you"
@@ -122,9 +148,12 @@
     {
       "eligible": [
         "https://roc.az.gov/before-hire",
+        "https://www.azag.gov/press-release/attorney-general-mayes-reminds-arizonans-protect-themselves-home-construction-scams",
         "https://roc.az.gov/news/contracting-arizona-heres-what-you-need-know",
         "https://roc.az.gov/",
-        "https://www.azag.gov/press-release/attorney-general-mayes-reminds-arizonans-protect-themselves-home-construction-scams"
+        "https://roc.az.gov/license-classifications",
+        "https://www.consumerreports.org/appliances/water-heaters/",
+        "https://www.consumerreports.org/appliances/water-heaters/c201059/"
       ],
       "site_id": "site-2",
       "slug": "home"
@@ -134,29 +163,36 @@
         "https://www.epa.gov/watersense/fix-leak-week",
         "https://www.epa.gov/newsreleases/watersense-program-encourages-homeowners-join-fix-leak-week-and-save-water",
         "https://www.epa.gov/newsreleases/watersense-challenges-homeowners-take-10-minutes-find-and-fix-leak-week",
-        "https://www.epa.gov/watersense/statistics-and-facts"
+        "https://www.abcwua.org/conservation-rebates-report-water-waste/",
+        "https://www.thisoldhouse.com/plumbing/how-to-fix-a-running-toilet",
+        "https://www.thisoldhouse.com/bathrooms/how-to-troubleshoot-a-running-toilet",
+        "https://www.thisoldhouse.com/bathrooms/21017864/how-to-fix-a-leaky-or-runny-toilet"
       ],
       "site_id": "site-2",
       "slug": "leak-detection-services"
     },
     {
       "eligible": [
+        "https://www.energy.gov/energysaver/articles/which-water-heater-right-you",
         "https://www.energy.gov/energysaver/selecting-new-water-heater",
         "https://research-hub.nrel.gov/en/publications/selecting-a-new-water-heater/",
-        "https://www.energy.gov/energysaver/articles/which-water-heater-right-you",
-        "https://www.consumerreports.org/youtest/what-type-of-water-heater-is-right-for-you",
-        "https://www.consumerreports.org/appliances/water-heaters/buying-guide/"
+        "https://www.consumerreports.org/appliances/water-heaters/",
+        "https://www.consumerreports.org/appliances/water-heaters/buying-guide/",
+        "https://www.consumerreports.org/youtest/what-type-of-water-heater-is-right-for-you"
       ],
       "site_id": "site-2",
       "slug": "tank-water-heater-sizing"
     },
     {
       "eligible": [
+        "https://www.energy.gov/cmei/femp/purchasing-energy-efficient-residential-water-heaters",
         "https://www.energy.gov/energysaver/selecting-new-water-heater",
-        "https://www.energy.gov/energysaver/articles/which-water-heater-right-you",
-        "https://www.tucsonaz.gov/files/sharedassets/public/v/1/pdsd/documents/permits/residential-permits/gas_handout_2018_irc_2019.2.4.pdf",
+        "https://www.consumerreports.org/appliances/water-heaters/",
+        "https://www.consumerreports.org/appliances/water-heaters/buying-guide/",
+        "https://www.consumerreports.org/appliances/water-heaters/c201059/",
+        "https://www.consumerreports.org/youtest/what-type-of-water-heater-is-right-for-you",
         "https://roc.az.gov/before-hire",
-        "https://www.consumerreports.org/appliances/water-heaters/"
+        "https://roc.az.gov/"
       ],
       "site_id": "site-2",
       "slug": "water-heater-installers"
@@ -164,9 +200,11 @@
     {
       "eligible": [
         "https://www2.familyhandyman.com/plumbing/drain-repair/how-to-unclog-a-drain-that-s-hopelessly-clogged/view-all",
-        "https://www.familyhandyman.com/article/how-to-unclog-drains-without-chemicals/",
         "https://www.familyhandyman.com/project/how-to-unclog-a-drain-with-drain-auger/",
-        "https://www.familyhandyman.com/list/how-to-unclog-anything/"
+        "https://www.familyhandyman.com/list/how-to-unclog-anything/",
+        "https://roc.az.gov/before-hire",
+        "https://roc.az.gov/",
+        "https://www.abcwua.org/sewer-system-avoid-sewer-backups/"
       ],
       "site_id": "site-2",
       "slug": "drain-specialists"
@@ -174,9 +212,9 @@
     {
       "eligible": [
         "https://roc.az.gov/before-hire",
+        "https://www.azag.gov/press-release/attorney-general-mayes-reminds-arizonans-protect-themselves-home-construction-scams",
         "https://roc.az.gov/news/contracting-arizona-heres-what-you-need-know",
         "https://roc.az.gov/",
-        "https://www.azag.gov/press-release/attorney-general-mayes-reminds-arizonans-protect-themselves-home-construction-scams",
         "https://roc.az.gov/license-classifications"
       ],
       "site_id": "site-2",
@@ -185,9 +223,9 @@
     {
       "eligible": [
         "https://roc.az.gov/before-hire",
+        "https://www.azag.gov/press-release/attorney-general-mayes-reminds-arizonans-protect-themselves-home-construction-scams",
         "https://roc.az.gov/news/contracting-arizona-heres-what-you-need-know",
         "https://roc.az.gov/",
-        "https://www.azag.gov/press-release/attorney-general-mayes-reminds-arizonans-protect-themselves-home-construction-scams",
         "https://roc.az.gov/license-classifications"
       ],
       "site_id": "site-2",
@@ -196,9 +234,9 @@
     {
       "eligible": [
         "https://roc.az.gov/before-hire",
+        "https://www.azag.gov/press-release/attorney-general-mayes-reminds-arizonans-protect-themselves-home-construction-scams",
         "https://roc.az.gov/news/contracting-arizona-heres-what-you-need-know",
         "https://roc.az.gov/",
-        "https://www.azag.gov/press-release/attorney-general-mayes-reminds-arizonans-protect-themselves-home-construction-scams",
         "https://roc.az.gov/license-classifications"
       ],
       "site_id": "site-2",
@@ -207,9 +245,9 @@
     {
       "eligible": [
         "https://roc.az.gov/before-hire",
+        "https://www.azag.gov/press-release/attorney-general-mayes-reminds-arizonans-protect-themselves-home-construction-scams",
         "https://roc.az.gov/news/contracting-arizona-heres-what-you-need-know",
         "https://roc.az.gov/",
-        "https://www.azag.gov/press-release/attorney-general-mayes-reminds-arizonans-protect-themselves-home-construction-scams",
         "https://roc.az.gov/license-classifications"
       ],
       "site_id": "site-2",
@@ -218,9 +256,9 @@
     {
       "eligible": [
         "https://roc.az.gov/before-hire",
+        "https://www.azag.gov/press-release/attorney-general-mayes-reminds-arizonans-protect-themselves-home-construction-scams",
         "https://roc.az.gov/news/contracting-arizona-heres-what-you-need-know",
         "https://roc.az.gov/",
-        "https://www.azag.gov/press-release/attorney-general-mayes-reminds-arizonans-protect-themselves-home-construction-scams",
         "https://roc.az.gov/license-classifications"
       ],
       "site_id": "site-2",
@@ -229,9 +267,9 @@
     {
       "eligible": [
         "https://roc.az.gov/before-hire",
+        "https://www.azag.gov/press-release/attorney-general-mayes-reminds-arizonans-protect-themselves-home-construction-scams",
         "https://roc.az.gov/news/contracting-arizona-heres-what-you-need-know",
         "https://roc.az.gov/",
-        "https://www.azag.gov/press-release/attorney-general-mayes-reminds-arizonans-protect-themselves-home-construction-scams",
         "https://roc.az.gov/license-classifications"
       ],
       "site_id": "site-2",
@@ -240,9 +278,9 @@
     {
       "eligible": [
         "https://roc.az.gov/before-hire",
+        "https://www.azag.gov/press-release/attorney-general-mayes-reminds-arizonans-protect-themselves-home-construction-scams",
         "https://roc.az.gov/news/contracting-arizona-heres-what-you-need-know",
         "https://roc.az.gov/",
-        "https://www.azag.gov/press-release/attorney-general-mayes-reminds-arizonans-protect-themselves-home-construction-scams",
         "https://roc.az.gov/license-classifications"
       ],
       "site_id": "site-2",
@@ -251,9 +289,9 @@
     {
       "eligible": [
         "https://roc.az.gov/before-hire",
+        "https://www.azag.gov/press-release/attorney-general-mayes-reminds-arizonans-protect-themselves-home-construction-scams",
         "https://roc.az.gov/news/contracting-arizona-heres-what-you-need-know",
         "https://roc.az.gov/",
-        "https://www.azag.gov/press-release/attorney-general-mayes-reminds-arizonans-protect-themselves-home-construction-scams",
         "https://roc.az.gov/license-classifications"
       ],
       "site_id": "site-2",
@@ -262,11 +300,13 @@
     {
       "eligible": [
         "https://www.energy.gov/cmei/femp/purchasing-energy-efficient-residential-water-heaters",
-        "https://www.energystar.gov/products/water_heaters/residential_water_heaters_key_product_criteria",
-        "https://www.energy.gov/articles/doe-proposes-new-energy-efficiency-standards-water-heaters-save-americans-more-11-billion",
-        "https://www.energy.gov/articles/doe-finalizes-efficiency-standards-water-heaters-save-americans-over-7-billion-household",
         "https://www.energystar.gov/products/heat_pump_water_heaters",
+        "https://www.energy.gov/articles/doe-proposes-new-energy-efficiency-standards-water-heaters-save-americans-more-11-billion",
+        "https://www.energystar.gov/products/water_heaters/residential_water_heaters_key_product_criteria",
+        "https://www.energy.gov/energysaver/articles/which-water-heater-right-you",
+        "https://www.energy.gov/articles/doe-finalizes-efficiency-standards-water-heaters-save-americans-over-7-billion-household",
         "https://www.energystar.gov/products/ask-the-experts/heat-pump-water-heater-right-your-home",
+        "https://www.consumerreports.org/appliances/water-heaters/buying-guide/",
         "https://www.consumerreports.org/appliances/water-heaters/best-heat-pump-water-heaters-of-the-year-a1171798033/"
       ],
       "site_id": "site-2",
@@ -275,17 +315,18 @@
     {
       "eligible": [
         "https://www.epa.gov/watersense/fix-leak-week",
+        "https://www.epa.gov/newsreleases/watersense-program-encourages-homeowners-join-fix-leak-week-and-save-water",
         "https://www.epa.gov/newsreleases/watersense-challenges-homeowners-take-10-minutes-find-and-fix-leak-week",
-        "https://www.epa.gov/watersense/statistics-and-facts"
+        "https://www.abcwua.org/conservation-rebates-report-water-waste/",
+        "https://www.thisoldhouse.com/bathrooms/21017864/how-to-fix-a-leaky-or-runny-toilet"
       ],
       "site_id": "site-2",
       "slug": "acoustic-vs-infrared-leak-detection"
     },
     {
       "eligible": [
-        "https://roc.az.gov/license-classifications",
-        "https://azagc.org/industry-resources/contractor-licensing-arizona",
         "https://roc.az.gov/before-hire",
+        "https://www.azag.gov/press-release/attorney-general-mayes-reminds-arizonans-protect-themselves-home-construction-scams",
         "https://roc.az.gov/news/contracting-arizona-heres-what-you-need-know",
         "https://roc.az.gov/"
       ],
@@ -296,7 +337,7 @@
       "eligible": [
         "https://roc.az.gov/before-hire",
         "https://roc.az.gov/news/contracting-arizona-heres-what-you-need-know",
-        "https://www.redcross.org/get-help/how-to-prepare-for-emergencies/types-of-emergencies/winter-storm/frozen-pipes.html"
+        "https://roc.az.gov/"
       ],
       "site_id": "site-2",
       "slug": "contact"
@@ -304,90 +345,104 @@
     {
       "eligible": [
         "https://roc.az.gov/before-hire",
-        "https://www.epa.gov/watersense/fix-leak-week"
+        "https://www.azag.gov/press-release/attorney-general-mayes-reminds-arizonans-protect-themselves-home-construction-scams",
+        "https://roc.az.gov/"
       ],
       "site_id": "site-2",
       "slug": "thank-you"
     },
     {
       "eligible": [
-        "https://en.wikipedia.org/wiki/Plumbing",
-        "https://www.nsf.org/knowledge-library/understanding-north-american-plumbing-codes",
-        "https://www.epa.gov/watersense/about-watersense",
-        "https://www2.familyhandyman.com/plumbing/drain-repair/how-to-unclog-a-drain-that-s-hopelessly-clogged/view-all",
-        "https://www.energy.gov/energysaver/selecting-new-water-heater"
+        "https://www.abcwua.org/conservation-rebates-overview/",
+        "https://pubs.nmsu.edu/_g/G533/index.html",
+        "https://www.ose.nm.gov/WUC/wuc_homeOwners.php",
+        "https://www.abcwua.org/sewer-system-fats-oils-and-grease-fog/",
+        "https://www.abcwua.org/sewer-system-avoid-sewer-backups/",
+        "https://www.abcwua.org/notice-freeze-warning/",
+        "https://www.krqe.com/news/albuquerque-metro/water-authority-offers-tips-to-avoid-frozen-pipes/",
+        "https://www.cabq.gov/planning/building-safety-division/permits"
       ],
       "site_id": "site-3",
       "slug": "home"
     },
     {
       "eligible": [
-        "https://www.energy.gov/energysaver/selecting-new-water-heater",
         "https://www.energy.gov/energysaver/articles/which-water-heater-right-you",
-        "https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962",
-        "https://www.consumerreports.org/youtest/what-type-of-water-heater-is-right-for-you",
-        "https://www.consumerreports.org/appliances/water-heaters/buying-guide/"
+        "https://www.energy.gov/energysaver/selecting-new-water-heater",
+        "https://research-hub.nrel.gov/en/publications/selecting-a-new-water-heater/",
+        "https://www.epa.gov/indoor-air-quality-iaq/legionella-indoor-environment",
+        "https://www.energystar.gov/products/ask-the-experts/heat-pump-water-heater-right-your-home",
+        "https://www.consumerreports.org/appliances/water-heaters/buying-guide/",
+        "https://www.consumerreports.org/cro/news/2015/03/read-this-before-replacing-your-water-heater/index.htm",
+        "https://www.consumerreports.org/youtest/what-type-of-water-heater-is-right-for-you"
       ],
       "site_id": "site-3",
       "slug": "water-heater-upkeep-hub"
     },
     {
       "eligible": [
-        "https://www.abcwua.org/sewer-system-avoid-sewer-backups/",
-        "https://www.abcwua.org/sewer-system-fats-oils-and-grease-fog/",
         "https://www2.familyhandyman.com/plumbing/drain-repair/how-to-unclog-a-drain-that-s-hopelessly-clogged/view-all",
         "https://www.familyhandyman.com/article/how-to-unclog-drains-without-chemicals/",
-        "https://extension.arizona.edu/sites/extension.arizona.edu/files/pubs/az1158-2018.pdf"
+        "https://www2.familyhandyman.com/plumbing/drain-repair/how-to-clear-clogged-sink-drains/view-all",
+        "https://www.familyhandyman.com/list/how-to-unclog-anything/",
+        "https://www.abcwua.org/sewer-system-fats-oils-and-grease-fog/",
+        "https://www.abcwua.org/sewer-system-avoid-sewer-backups/",
+        "https://www.abcwua.org/wp-content/uploads/Sewer_system/20140521-Fats-Oil-and-Grease-Policy.pdf"
       ],
       "site_id": "site-3",
       "slug": "drain-and-sewer-care-hub"
     },
     {
       "eligible": [
-        "https://www.tucsonaz.gov/Departments/Water/Water-Quality/Aesthetics/Hard-Water",
-        "https://www.tucsonaz.gov/files/sharedassets/public/v/1/city-services/tucson-water/water-quality/parameter-explanation-table.pdf",
         "https://www.energy.gov/energysaver/selecting-new-water-heater",
-        "https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962"
+        "https://research-hub.nrel.gov/en/publications/selecting-a-new-water-heater/",
+        "https://www.tucsonaz.gov/files/sharedassets/public/v/1/city-services/tucson-water/water-quality/parameter-explanation-table.pdf",
+        "https://www.tucsonaz.gov/Departments/Water/Water-Quality/Aesthetics/Hard-Water",
+        "https://www.consumerreports.org/appliances/water-heaters/buying-guide/"
       ],
       "site_id": "site-3",
       "slug": "draining-scale-fast"
     },
     {
       "eligible": [
-        "https://www.abcwua.org/sewer-system-avoid-sewer-backups/",
         "https://www2.familyhandyman.com/plumbing/drain-repair/how-to-unclog-a-drain-that-s-hopelessly-clogged/view-all",
         "https://www.familyhandyman.com/article/how-to-unclog-drains-without-chemicals/",
-        "https://www.familyhandyman.com/list/how-to-unclog-anything/"
+        "https://www.familyhandyman.com/project/unclog-a-kitchen-sink/",
+        "https://www2.familyhandyman.com/plumbing/drain-repair/how-to-clear-clogged-sink-drains/view-all",
+        "https://www.familyhandyman.com/list/how-to-unclog-anything/",
+        "https://www.abcwua.org/sewer-system-avoid-sewer-backups/"
       ],
       "site_id": "site-3",
       "slug": "decoding-gurgle-sounds"
     },
     {
       "eligible": [
-        "https://www.energy.gov/energysaver/selecting-new-water-heater",
         "https://www.energy.gov/energysaver/articles/which-water-heater-right-you",
-        "https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962",
-        "https://www.consumerreports.org/youtest/what-type-of-water-heater-is-right-for-you"
+        "https://www.energy.gov/energysaver/selecting-new-water-heater",
+        "https://www.epa.gov/indoor-air-quality-iaq/legionella-indoor-environment",
+        "https://www.energystar.gov/products/ask-the-experts/heat-pump-water-heater-right-your-home",
+        "https://www.consumerreports.org/appliances/water-heaters/buying-guide/"
       ],
       "site_id": "site-3",
       "slug": "calibrating-a-heater-thermostat"
     },
     {
       "eligible": [
+        "https://www2.familyhandyman.com/plumbing/drain-repair/how-to-unclog-a-drain-that-s-hopelessly-clogged/view-all",
         "https://www.familyhandyman.com/article/how-to-unclog-drains-without-chemicals/",
         "https://www2.familyhandyman.com/plumbing/drain-repair/unclog-a-bathtub-drain-without-chemicals/view-all",
-        "https://extension.arizona.edu/sites/default/files/2024-09/az1258-2018_Antibacterial%20Products%20in%20Septic%20Systems.pdf",
-        "https://www.abcwua.org/sewer-system-fats-oils-and-grease-fog/",
-        "https://azdeq.gov/septicsmart"
+        "https://www2.familyhandyman.com/plumbing/drain-repair/how-to-clear-clogged-sink-drains/view-all",
+        "https://www.familyhandyman.com/list/how-to-unclog-anything/",
+        "https://www.abcwua.org/sewer-system-fats-oils-and-grease-fog/"
       ],
       "site_id": "site-3",
       "slug": "choosing-a-safer-drain-cleaner"
     },
     {
       "eligible": [
-        "https://www2.familyhandyman.com/plumbing/drain-repair/unclog-a-bathtub-drain-without-chemicals/view-all",
         "https://www2.familyhandyman.com/plumbing/drain-repair/how-to-unclog-a-drain-that-s-hopelessly-clogged/view-all",
         "https://www.familyhandyman.com/article/how-to-unclog-drains-without-chemicals/",
+        "https://www2.familyhandyman.com/plumbing/drain-repair/unclog-a-bathtub-drain-without-chemicals/view-all",
         "https://www.familyhandyman.com/list/how-to-unclog-anything/"
       ],
       "site_id": "site-3",
@@ -395,18 +450,21 @@
     },
     {
       "eligible": [
-        "https://www.energy.gov/energysaver/articles/which-water-heater-right-you",
-        "https://en.wikipedia.org/wiki/Plumbing"
+        "https://www.energy.gov/energysaver/selecting-new-water-heater",
+        "https://research-hub.nrel.gov/en/publications/selecting-a-new-water-heater/",
+        "https://www.consumerreports.org/appliances/water-heaters/buying-guide/",
+        "https://www.consumerreports.org/cro/news/2015/03/read-this-before-replacing-your-water-heater/index.htm"
       ],
       "site_id": "site-3",
       "slug": "bleeding-the-radiant-loop"
     },
     {
       "eligible": [
-        "https://www.abcwua.org/sewer-system-avoid-sewer-backups/",
         "https://www.pima.gov/1076/Sewer-Connection-Permits",
         "https://www2.familyhandyman.com/plumbing/drain-repair/how-to-unclog-a-drain-that-s-hopelessly-clogged/view-all",
-        "https://www.familyhandyman.com/project/how-to-unclog-a-drain-with-drain-auger/"
+        "https://www.familyhandyman.com/project/how-to-unclog-a-drain-with-drain-auger/",
+        "https://www.familyhandyman.com/list/how-to-unclog-anything/",
+        "https://www.abcwua.org/sewer-system-avoid-sewer-backups/"
       ],
       "site_id": "site-3",
       "slug": "reading-a-main-cleanout-cap"
@@ -414,17 +472,20 @@
     {
       "eligible": [
         "https://www.energy.gov/energysaver/selecting-new-water-heater",
-        "https://www.energy.gov/energysaver/articles/which-water-heater-right-you"
+        "https://research-hub.nrel.gov/en/publications/selecting-a-new-water-heater/",
+        "https://www.consumerreports.org/appliances/water-heaters/buying-guide/",
+        "https://www.consumerreports.org/cro/news/2015/03/read-this-before-replacing-your-water-heater/index.htm",
+        "https://www.consumerreports.org/appliances/water-heaters/c201059/"
       ],
       "site_id": "site-3",
       "slug": "testing-high-limit-switch"
     },
     {
       "eligible": [
-        "https://www2.familyhandyman.com/plumbing/drain-repair/how-to-clear-clogged-sink-drains/view-all",
         "https://www2.familyhandyman.com/plumbing/drain-repair/how-to-unclog-a-drain-that-s-hopelessly-clogged/view-all",
-        "https://www.familyhandyman.com/list/how-to-unclog-anything/",
-        "https://epa.gov/watersense/products/bathroom_sink_faucets.html"
+        "https://www2.familyhandyman.com/plumbing/drain-repair/unclog-a-bathtub-drain-without-chemicals/view-all",
+        "https://www2.familyhandyman.com/plumbing/drain-repair/how-to-clear-clogged-sink-drains/view-all",
+        "https://www.familyhandyman.com/list/how-to-unclog-anything/"
       ],
       "site_id": "site-3",
       "slug": "cleaning-the-pop-up-stopper"
@@ -432,52 +493,64 @@
     {
       "eligible": [
         "https://www.energy.gov/energysaver/selecting-new-water-heater",
-        "https://www.energy.gov/energysaver/articles/which-water-heater-right-you"
+        "https://research-hub.nrel.gov/en/publications/selecting-a-new-water-heater/",
+        "https://iapmo.org/codes-standards-development/code-development/uniform-plumbing-code",
+        "https://en.wikipedia.org/wiki/International_Plumbing_Code",
+        "https://www.consumerreports.org/cro/news/2015/03/read-this-before-replacing-your-water-heater/index.htm"
       ],
       "site_id": "site-3",
       "slug": "testing-the-pressure-relief-valve"
     },
     {
       "eligible": [
-        "https://en.wikipedia.org/wiki/Plumbing",
-        "https://www.phccweb.org/",
-        "https://aspe.org/"
+        "https://www.abcwua.org/wp-content/uploads/2024/01/Water-Conservation-Rebate-Administrative-Procedures_Effective-April-19-2023.pdf",
+        "https://www.abcwua.org/conservation-rebates-rebates/",
+        "https://www.abcwua.org/conservation-rebates-overview/",
+        "https://www.consumerreports.org/appliances/water-heaters/buying-guide/",
+        "https://pubs.nmsu.edu/_g/G533/index.html"
       ],
       "site_id": "site-3",
       "slug": "our-story"
     },
     {
       "eligible": [
-        "https://roc.az.gov/before-hire",
-        "https://roc.az.gov/news/contracting-arizona-heres-what-you-need-know"
+        "https://www.abcwua.org/conservation-rebates-overview/",
+        "https://www.cabq.gov/planning/building-safety-division",
+        "https://www.abcwua.org/your-drinking-water/",
+        "https://www.ose.nm.gov/WUC/wuc_homeOwners.php"
       ],
       "site_id": "site-3",
       "slug": "contact"
     },
     {
       "eligible": [
-        "https://en.wikipedia.org/wiki/Plumbing",
-        "https://roc.az.gov/before-hire"
+        "https://www.abcwua.org/conservation-rebates-overview/",
+        "https://www.abcwua.org/your-drinking-water/"
       ],
       "site_id": "site-3",
       "slug": "thank-you"
     },
     {
       "eligible": [
-        "https://www.cabq.gov/planning/building-safety-division",
-        "https://www.cabq.gov/planning/building-safety-division/permits",
+        "https://www.abcwua.org/conservation-rebates-overview/",
+        "https://www.abcwua.org/notice-freeze-warning/",
         "https://www.abcwua.org/your-drinking-water-faqs/",
-        "https://www.ose.nm.gov/WUC/wuc_homeOwners.php"
+        "https://www.abcwua.org/your-drinking-water/",
+        "https://pubs.nmsu.edu/_g/G533/index.html",
+        "https://www.ose.nm.gov/WUC/wuc_homeOwners.php",
+        "https://www.abcwua.org/sewer-system-avoid-sewer-backups/"
       ],
       "site_id": "site-4",
       "slug": "home"
     },
     {
       "eligible": [
-        "https://www.energy.gov/energysaver/selecting-new-water-heater",
         "https://www.energy.gov/energysaver/articles/which-water-heater-right-you",
-        "https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962",
-        "https://www.energystar.gov/products/heat_pump_water_heaters"
+        "https://www.energy.gov/energysaver/selecting-new-water-heater",
+        "https://research-hub.nrel.gov/en/publications/selecting-a-new-water-heater/",
+        "https://www.consumerreports.org/appliances/water-heaters/buying-guide/",
+        "https://www.consumerreports.org/youtest/what-type-of-water-heater-is-right-for-you",
+        "https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962"
       ],
       "site_id": "site-4",
       "slug": "water-heaters"
@@ -494,83 +567,91 @@
     },
     {
       "eligible": [
-        "https://www.abcwua.org/sewer-system-avoid-sewer-backups/",
         "https://www.epa.gov/watersense/fix-leak-week",
+        "https://www.abcwua.org/notice-freeze-warning/",
+        "https://www.krqe.com/news/albuquerque-metro/water-authority-offers-tips-to-avoid-frozen-pipes/",
+        "https://www.krqe.com/news/albuquerque-metro/albuquerque-water-authority-reminds-customers-how-to-prevent-frozen-pipes/",
         "https://www.redcross.org/get-help/how-to-prepare-for-emergencies/types-of-emergencies/winter-storm/frozen-pipes.html",
-        "https://www.krqe.com/news/albuquerque-metro/albuquerque-water-authority-reminds-customers-how-to-prevent-frozen-pipes/"
+        "https://pubs.nmsu.edu/_g/G533/index.html",
+        "https://www.abcwua.org/sewer-system-avoid-sewer-backups/"
       ],
       "site_id": "site-4",
       "slug": "maintenance-and-prevention"
     },
     {
       "eligible": [
+        "https://www.abcwua.org/conservation-rebates-overview/",
+        "https://www.abcwua.org/notice-freeze-warning/",
         "https://www.abcwua.org/your-drinking-water-faqs/",
         "https://www.abcwua.org/your-drinking-water/",
-        "https://www.abcwua.org/notice-freeze-warning/",
-        "https://www.ose.nm.gov/WUC/wuc_homeOwners.php"
+        "https://www.env.nm.gov/septic/apply-for-a-permit/",
+        "https://www.env.nm.gov/septic/information-for-homeowners/"
       ],
       "site_id": "site-4",
       "slug": "corrales"
     },
     {
       "eligible": [
-        "https://www.abcwua.org/your-drinking-water-faqs/",
-        "https://www.ose.nm.gov/WUC/wuc_homeOwners.php",
-        "https://www.env.nm.gov/septic/information-for-homeowners/",
-        "https://www.abcwua.org/notice-freeze-warning/"
+        "https://www.abcwua.org/conservation-rebates-overview/",
+        "https://www.abcwua.org/your-drinking-water/",
+        "https://www.env.nm.gov/septic/apply-for-a-permit/",
+        "https://www.env.nm.gov/septic/information-for-homeowners/"
       ],
       "site_id": "site-4",
       "slug": "bosque-farms"
     },
     {
       "eligible": [
-        "https://www.env.nm.gov/septic/information-for-homeowners/",
-        "https://www.env.nm.gov/septic/apply-for-a-permit/",
-        "https://pubs.nmsu.edu/_m/M118/index.html",
+        "https://www.cdc.gov/environmental-health-practice/php/gateway/private-well-water-testing-program.html",
+        "https://www.cdc.gov/drinking-water/safety/guidelines-for-testing-well-water.html",
         "https://www.ose.nm.gov/WUC/PDF/nm-water-manual.pdf",
-        "https://www.ose.nm.gov/WUC/wuc_homeOwners.php"
+        "https://pubs.nmsu.edu/_m/M118/index.html",
+        "https://www.ose.nm.gov/WUC/wuc_homeOwners.php",
+        "https://www.env.nm.gov/septic/apply-for-a-permit/",
+        "https://www.env.nm.gov/septic/information-for-homeowners/"
       ],
       "site_id": "site-4",
       "slug": "torrance-county"
     },
     {
       "eligible": [
-        "https://www.srca.nm.gov/parts/title14/14.006.0004.html",
-        "https://www.cabq.gov/planning/building-safety-division",
-        "https://www.cabq.gov/planning/building-safety-division/permits",
-        "https://www.cabq.gov/planning/planning-faqs/building-safety-faqs"
+        "https://www.abcwua.org/wp-content/uploads/2024/01/Water-Conservation-Rebate-Administrative-Procedures_Effective-April-19-2023.pdf",
+        "https://www.abcwua.org/conservation-rebates-rebates/",
+        "https://www.abcwua.org/conservation-rebates-overview/",
+        "https://www.consumerreports.org/appliances/water-heaters/buying-guide/"
       ],
       "site_id": "site-4",
       "slug": "licenses-certifications-and-insurance"
     },
     {
       "eligible": [
-        "https://www.abcwua.org/your-drinking-water/",
-        "https://www.abcwua.org/your-drinking-water-faqs/",
+        "https://www.abcwua.org/conservation-rebates-overview/",
         "https://www.cabq.gov/planning/building-safety-division",
-        "https://www.abcwua.org/notice-freeze-warning/"
+        "https://www.abcwua.org/your-drinking-water-faqs/",
+        "https://www.abcwua.org/your-drinking-water/",
+        "https://www.ose.nm.gov/WUC/wuc_homeOwners.php"
       ],
       "site_id": "site-4",
       "slug": "contact"
     },
     {
       "eligible": [
-        "https://en.wikipedia.org/wiki/Plumbing_code",
-        "https://en.wikipedia.org/wiki/Plumbing",
+        "https://www.nsf.org/knowledge-library/understanding-north-american-plumbing-codes",
         "https://iapmo.org/codes-standards-development/code-development/uniform-plumbing-code",
         "https://en.wikipedia.org/wiki/International_Plumbing_Code",
-        "https://www.abcwua.org/your-drinking-water-faqs/"
+        "https://www.abcwua.org/your-drinking-water-faqs/",
+        "https://www.abcwua.org/your-drinking-water/"
       ],
       "site_id": "site-4",
       "slug": "whats-the-importance-of-water-pressure-maintenance"
     },
     {
       "eligible": [
-        "https://www.redcross.org/get-help/how-to-prepare-for-emergencies/types-of-emergencies/winter-storm/frozen-pipes.html",
-        "https://www.accuweather.com/en/winter-weather/how-to-prevent-frozen-pipes-during-a-winter-storm-and-what-to-do-if-they-freeze/1855471",
+        "https://www.abcwua.org/notice-freeze-warning/",
         "https://www.krqe.com/news/albuquerque-metro/water-authority-offers-tips-to-avoid-frozen-pipes/",
         "https://www.krqe.com/news/albuquerque-metro/albuquerque-water-authority-reminds-customers-how-to-prevent-frozen-pipes/",
-        "https://www.abcwua.org/notice-freeze-warning/"
+        "https://www.redcross.org/get-help/how-to-prepare-for-emergencies/types-of-emergencies/winter-storm/frozen-pipes.html",
+        "https://www.accuweather.com/en/winter-weather/how-to-prevent-frozen-pipes-during-a-winter-storm-and-what-to-do-if-they-freeze/1855471"
       ],
       "site_id": "site-4",
       "slug": "whats-the-best-way-to-thaw-frozen-pipes"
@@ -580,8 +661,9 @@
         "https://www.epa.gov/watersense/fix-leak-week",
         "https://www.epa.gov/newsreleases/watersense-program-encourages-homeowners-join-fix-leak-week-and-save-water",
         "https://www.epa.gov/newsreleases/watersense-challenges-homeowners-take-10-minutes-find-and-fix-leak-week",
-        "https://www.epa.gov/watersense/statistics-and-facts",
-        "https://www.abcwua.org/conservation-rebates-report-water-waste/"
+        "https://www.abcwua.org/conservation-rebates-report-water-waste/",
+        "https://www.thisoldhouse.com/bathrooms/21017864/how-to-fix-a-leaky-or-runny-toilet",
+        "https://www.epa.gov/watersense/statistics-and-facts"
       ],
       "site_id": "site-4",
       "slug": "what-are-the-signs-of-a-hidden-water-leak"
@@ -589,30 +671,37 @@
     {
       "eligible": [
         "https://www.energy.gov/energysaver/selecting-new-water-heater",
-        "https://www.energy.gov/energysaver/articles/which-water-heater-right-you",
         "https://research-hub.nrel.gov/en/publications/selecting-a-new-water-heater/",
-        "https://www.energystar.gov/products/water_heaters/residential_water_heaters_key_product_criteria"
+        "https://www.consumerreports.org/appliances/water-heaters/buying-guide/",
+        "https://www.consumerreports.org/cro/news/2015/03/read-this-before-replacing-your-water-heater/index.htm",
+        "https://www.consumerreports.org/youtest/what-type-of-water-heater-is-right-for-you"
       ],
       "site_id": "site-4",
       "slug": "what-is-the-anode-rod-in-a-water-heater"
     },
     {
       "eligible": [
+        "https://www.abcwua.org/conservation-rebates-overview/",
+        "https://www.epa.gov/watersense/residential-toilets",
+        "https://www.epa.gov/watersense/showerheads",
+        "https://www.epa.gov/watersense/statistics-and-facts",
+        "https://www.epa.gov/watersense/how-we-use-water",
         "https://pubs.nmsu.edu/_g/G533/index.html",
         "https://aces.nmsu.edu/county/mora/water-conserve.html",
+        "https://www.ose.nm.gov/WUC/PDF/nm-water-manual.pdf",
         "https://moraextension.nmsu.edu/water.html",
-        "https://www.ose.nm.gov/WUC/wuc_homeOwners.php",
-        "https://www.epa.gov/watersense/how-we-use-water",
-        "https://www.epa.gov/watersense/statistics-and-facts"
+        "https://moraextension.nmsu.edu/documents/waterhome.pdf",
+        "https://www.ose.nm.gov/WUC/wuc_homeOwners.php"
       ],
       "site_id": "site-4",
       "slug": "what-are-some-tips-to-conserve-water-at-home"
     },
     {
       "eligible": [
-        "https://www.abcwua.org/sewer-system-fats-oils-and-grease-fog/",
+        "https://www.familyhandyman.com/article/how-to-unclog-drains-without-chemicals/",
         "https://www.familyhandyman.com/project/unclog-a-kitchen-sink/",
         "https://www2.familyhandyman.com/plumbing/drain-repair/how-to-clear-clogged-sink-drains/view-all",
+        "https://www.abcwua.org/sewer-system-fats-oils-and-grease-fog/",
         "https://www.abcwua.org/wp-content/uploads/Sewer_system/20140521-Fats-Oil-and-Grease-Policy.pdf"
       ],
       "site_id": "site-4",
@@ -620,10 +709,11 @@
     },
     {
       "eligible": [
-        "https://www.abcwua.org/sewer-system-avoid-sewer-backups/",
-        "https://www.familyhandyman.com/article/how-to-unclog-drains-without-chemicals/",
         "https://www2.familyhandyman.com/plumbing/drain-repair/how-to-unclog-a-drain-that-s-hopelessly-clogged/view-all",
-        "https://www.familyhandyman.com/list/how-to-unclog-anything/"
+        "https://www.familyhandyman.com/article/how-to-unclog-drains-without-chemicals/",
+        "https://www2.familyhandyman.com/plumbing/drain-repair/how-to-clear-clogged-sink-drains/view-all",
+        "https://www.abcwua.org/sewer-system-fats-oils-and-grease-fog/",
+        "https://www.abcwua.org/sewer-system-avoid-sewer-backups/"
       ],
       "site_id": "site-4",
       "slug": "how-can-i-prevent-foul-odors-from-my-drains"
@@ -631,8 +721,9 @@
     {
       "eligible": [
         "https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962",
-        "https://en.wikipedia.org/wiki/Tankless_water_heating",
+        "https://www.energystar.gov/sites/default/files/asset/document/Technical_Bulletin_ENERGY_STAR_Demand_Water_Heaters_508_0.pdf",
         "https://www.energystar.gov/products/whole_home_tankless_gas_water_heaters/benefits-savings",
+        "https://en.wikipedia.org/wiki/Tankless_water_heating",
         "https://www.energystar.gov/products/whole_home_tankless_gas_water_heaters"
       ],
       "site_id": "site-4",
@@ -640,20 +731,22 @@
     },
     {
       "eligible": [
-        "https://www.energy.gov/energysaver/selecting-new-water-heater",
         "https://www.energy.gov/energysaver/articles/which-water-heater-right-you",
+        "https://www.energy.gov/energysaver/selecting-new-water-heater",
         "https://research-hub.nrel.gov/en/publications/selecting-a-new-water-heater/",
-        "https://www.consumerreports.org/youtest/what-type-of-water-heater-is-right-for-you",
-        "https://www.consumerreports.org/appliances/water-heaters/buying-guide/"
+        "https://www.consumerreports.org/appliances/water-heaters/buying-guide/",
+        "https://www.consumerreports.org/cro/news/2015/03/read-this-before-replacing-your-water-heater/index.htm",
+        "https://www.consumerreports.org/youtest/what-type-of-water-heater-is-right-for-you"
       ],
       "site_id": "site-4",
       "slug": "how-can-i-extend-the-lifespan-of-my-water-heater"
     },
     {
       "eligible": [
-        "https://www.redcross.org/get-help/how-to-prepare-for-emergencies/types-of-emergencies/winter-storm/frozen-pipes.html",
-        "https://www.accuweather.com/en/winter-weather/how-to-prevent-frozen-pipes-during-a-winter-storm-and-what-to-do-if-they-freeze/1855471",
-        "https://www.epa.gov/watersense/fix-leak-week"
+        "https://www.epa.gov/watersense/fix-leak-week",
+        "https://www.krqe.com/news/albuquerque-metro/water-authority-offers-tips-to-avoid-frozen-pipes/",
+        "https://www.krqe.com/news/albuquerque-metro/albuquerque-water-authority-reminds-customers-how-to-prevent-frozen-pipes/",
+        "https://www.redcross.org/get-help/how-to-prepare-for-emergencies/types-of-emergencies/winter-storm/frozen-pipes.html"
       ],
       "site_id": "site-4",
       "slug": "how-do-i-shut-off-the-water-supply-to-my-house"
@@ -661,20 +754,22 @@
     {
       "eligible": [
         "https://www.epa.gov/watersense/fix-leak-week",
-        "https://www.abcwua.org/sewer-system-avoid-sewer-backups/",
+        "https://www.epa.gov/newsreleases/watersense-program-encourages-homeowners-join-fix-leak-week-and-save-water",
+        "https://www.abcwua.org/notice-freeze-warning/",
         "https://www.redcross.org/get-help/how-to-prepare-for-emergencies/types-of-emergencies/winter-storm/frozen-pipes.html",
         "https://pubs.nmsu.edu/_g/G533/index.html",
-        "https://www.epa.gov/watersense/statistics-and-facts"
+        "https://www.abcwua.org/sewer-system-fats-oils-and-grease-fog/",
+        "https://www.abcwua.org/sewer-system-avoid-sewer-backups/"
       ],
       "site_id": "site-4",
       "slug": "how-to-maintain-my-plumbing-system-to-prevent-issues"
     },
     {
       "eligible": [
-        "https://www.abcwua.org/sewer-system-fats-oils-and-grease-fog/",
-        "https://www.abcwua.org/wp-content/uploads/Sewer_system/20140521-Fats-Oil-and-Grease-Policy.pdf",
         "https://www.familyhandyman.com/project/unclog-a-kitchen-sink/",
-        "https://www.abcwua.org/sewer-system-avoid-sewer-backups/"
+        "https://www2.familyhandyman.com/plumbing/drain-repair/how-to-clear-clogged-sink-drains/view-all",
+        "https://www.abcwua.org/sewer-system-fats-oils-and-grease-fog/",
+        "https://www.abcwua.org/wp-content/uploads/Sewer_system/20140521-Fats-Oil-and-Grease-Policy.pdf"
       ],
       "site_id": "site-4",
       "slug": "how-can-i-avoid-clogs-in-my-garbage-disposal"
@@ -682,7 +777,8 @@
     {
       "eligible": [
         "https://www.epa.gov/watersense/fix-leak-week",
-        "https://www.epa.gov/watersense/statistics-and-facts",
+        "https://www.epa.gov/newsreleases/watersense-program-encourages-homeowners-join-fix-leak-week-and-save-water",
+        "https://www.epa.gov/newsreleases/watersense-challenges-homeowners-take-10-minutes-find-and-fix-leak-week",
         "https://www.familyhandyman.com/project/unclog-a-kitchen-sink/"
       ],
       "site_id": "site-4",
@@ -690,21 +786,21 @@
     },
     {
       "eligible": [
-        "https://www.redcross.org/get-help/how-to-prepare-for-emergencies/types-of-emergencies/winter-storm/frozen-pipes.html",
-        "https://www.accuweather.com/en/winter-weather/how-to-prevent-frozen-pipes-during-a-winter-storm-and-what-to-do-if-they-freeze/1855471",
         "https://www.epa.gov/watersense/fix-leak-week",
-        "https://www.krqe.com/news/albuquerque-metro/albuquerque-water-authority-reminds-customers-how-to-prevent-frozen-pipes/",
-        "https://www.abcwua.org/notice-freeze-warning/"
+        "https://www.epa.gov/newsreleases/watersense-program-encourages-homeowners-join-fix-leak-week-and-save-water",
+        "https://www.abcwua.org/notice-freeze-warning/",
+        "https://www.redcross.org/get-help/how-to-prepare-for-emergencies/types-of-emergencies/winter-storm/frozen-pipes.html",
+        "https://www.accuweather.com/en/winter-weather/how-to-prevent-frozen-pipes-during-a-winter-storm-and-what-to-do-if-they-freeze/1855471"
       ],
       "site_id": "site-4",
       "slug": "should-i-turn-off-the-water-for-vacations"
     },
     {
       "eligible": [
-        "https://www2.familyhandyman.com/plumbing/drain-repair/how-to-clear-clogged-sink-drains/view-all",
         "https://www.familyhandyman.com/project/unclog-a-kitchen-sink/",
+        "https://www2.familyhandyman.com/plumbing/drain-repair/how-to-clear-clogged-sink-drains/view-all",
         "https://www.abcwua.org/sewer-system-fats-oils-and-grease-fog/",
-        "https://www.familyhandyman.com/article/how-to-unclog-drains-without-chemicals/"
+        "https://www.abcwua.org/wp-content/uploads/Sewer_system/20140521-Fats-Oil-and-Grease-Policy.pdf"
       ],
       "site_id": "site-4",
       "slug": "how-do-i-prevent-a-smelly-kitchen-sink"
@@ -712,6 +808,7 @@
     {
       "eligible": [
         "https://www.epa.gov/watersense/fix-leak-week",
+        "https://www.epa.gov/newsreleases/watersense-program-encourages-homeowners-join-fix-leak-week-and-save-water",
         "https://www.epa.gov/newsreleases/watersense-challenges-homeowners-take-10-minutes-find-and-fix-leak-week",
         "https://epa.gov/watersense/products/bathroom_sink_faucets.html",
         "https://www.epa.gov/sites/default/files/2017-01/documents/ws-products-factsheet-bathroom-faucets.pdf"
@@ -721,8 +818,9 @@
     },
     {
       "eligible": [
-        "https://www.energy.gov/energysaver/selecting-new-water-heater",
         "https://www.energy.gov/energysaver/articles/which-water-heater-right-you",
+        "https://www.energy.gov/energysaver/selecting-new-water-heater",
+        "https://www.consumerreports.org/cro/news/2015/03/read-this-before-replacing-your-water-heater/index.htm",
         "https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962"
       ],
       "site_id": "site-4",
@@ -731,9 +829,10 @@
     {
       "eligible": [
         "https://www.energy.gov/energysaver/selecting-new-water-heater",
-        "https://www.energy.gov/energysaver/articles/which-water-heater-right-you",
-        "https://www.tucsonaz.gov/Departments/Water/Water-Quality/Aesthetics/Hard-Water",
-        "https://research-hub.nrel.gov/en/publications/selecting-a-new-water-heater/"
+        "https://research-hub.nrel.gov/en/publications/selecting-a-new-water-heater/",
+        "https://www.tucsonaz.gov/files/sharedassets/public/v/1/city-services/tucson-water/water-quality/parameter-explanation-table.pdf",
+        "https://www.consumerreports.org/appliances/water-heaters/buying-guide/",
+        "https://www.consumerreports.org/cro/news/2015/03/read-this-before-replacing-your-water-heater/index.htm"
       ],
       "site_id": "site-4",
       "slug": "why-is-my-water-heater-making-strange-noises"
@@ -742,25 +841,27 @@
       "eligible": [
         "https://www.epa.gov/watersense/fix-leak-week",
         "https://www.epa.gov/newsreleases/watersense-program-encourages-homeowners-join-fix-leak-week-and-save-water",
-        "https://www.epa.gov/newsreleases/watersense-challenges-homeowners-take-10-minutes-find-and-fix-leak-week"
+        "https://www.epa.gov/newsreleases/watersense-challenges-homeowners-take-10-minutes-find-and-fix-leak-week",
+        "https://www.abcwua.org/conservation-rebates-report-water-waste/",
+        "https://www.redcross.org/get-help/how-to-prepare-for-emergencies/types-of-emergencies/winter-storm/frozen-pipes.html"
       ],
       "site_id": "site-4",
       "slug": "how-can-i-prevent-plumbing-leaks"
     },
     {
       "eligible": [
+        "https://www.familyhandyman.com/project/unclog-a-kitchen-sink/",
         "https://www.abcwua.org/sewer-system-fats-oils-and-grease-fog/",
-        "https://www.abcwua.org/wp-content/uploads/Sewer_system/20140521-Fats-Oil-and-Grease-Policy.pdf",
-        "https://www.abcwua.org/sewer-system-avoid-sewer-backups/"
+        "https://www.abcwua.org/wp-content/uploads/Sewer_system/20140521-Fats-Oil-and-Grease-Policy.pdf"
       ],
       "site_id": "site-4",
       "slug": "what-can-go-into-the-garbage-disposal"
     },
     {
       "eligible": [
-        "https://www.abcwua.org/your-drinking-water/",
-        "https://www.ose.nm.gov/WUC/wuc_homeOwners.php",
-        "https://www.abcwua.org/notice-freeze-warning/"
+        "https://www.abcwua.org/conservation-rebates-overview/",
+        "https://www.abcwua.org/your-drinking-water-faqs/",
+        "https://www.abcwua.org/your-drinking-water/"
       ],
       "site_id": "site-4",
       "slug": "thank-you"

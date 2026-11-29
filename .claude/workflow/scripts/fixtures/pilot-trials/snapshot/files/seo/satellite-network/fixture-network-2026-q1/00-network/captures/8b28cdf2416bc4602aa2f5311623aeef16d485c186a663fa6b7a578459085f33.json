@@ -1,0 +1,11 @@
+{
+  "captured_at": "2026-11-29T00:01:37.989Z",
+  "chars": 761,
+  "final_url": "https://www.nsf.org/knowledge-library/understanding-north-american-plumbing-codes",
+  "sha256": "ea1f6227ecce9e8cdd651d8bc5a696fc6df02a635d75d4a20fd69d25b45e1e61",
+  "status": 403,
+  "text": "Attention Required! | Cloudflare Please enable cookies. Sorry, you have been blocked You are unable to access nsf.org Why have I been blocked? This website is using a security service to protect itself from online attacks. The action you just performed triggered the security solution. There are several actions that could trigger this block including submitting a certain word or phrase, a SQL command or malformed data. What can I do to resolve this? You can email the site owner to let them know you were blocked. Please include what you were doing when this page came up and the Cloudflare Ray ID found at the bottom of this page. Cloudflare Ray ID: a61d56c45dd6c42e &bull; Your IP: Click to reveal 187.15.168.234 &bull; Performance & security by Cloudflare",
+  "url": "https://www.nsf.org/knowledge-library/understanding-north-american-plumbing-codes",
+  "url_sha256": "8b28cdf2416bc4602aa2f5311623aeef16d485c186a663fa6b7a578459085f33",
+  "usable": false
+}

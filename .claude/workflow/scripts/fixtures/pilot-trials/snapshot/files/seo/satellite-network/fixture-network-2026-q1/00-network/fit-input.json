@@ -2,7 +2,7 @@
   "binding": {
     "citations_sha256": "aa1c98d4ca4b14a22cc93ab6f2e177ab3b7ffb643ddd15575f959a1f95ffe4f7",
     "config_sha256": "0a931119d55f0b37117bed8c24909f114f69804b922a1aee40b2a4b3661b7e43",
-    "pages_sha256": "28fc62b12e8be7f5ebe37c96516ca656497e29e5a53f0d42ccccfbf8fd8335dc"
+    "pages_sha256": "074b5fc2072b96188fead1f22d014643437750b15225f0f131b9137c466eec78"
   },
   "citations": [
     {
@@ -885,7 +885,7 @@
   "pages": [
     {
       "count": 4,
-      "display_title": "Home",
+      "display_title": "Valley Route Plumbing Co",
       "page_kind": "home",
       "site_id": "site-1",
       "slug": "home"
@@ -927,17 +927,17 @@
     },
     {
       "count": 4,
-      "display_title": "Awards And Recognition",
+      "display_title": "How We Plan For Each Stage",
       "page_kind": "about",
       "site_id": "site-1",
       "slug": "awards-and-recognition"
     },
     {
-      "count": 3,
-      "display_title": "Helpful Resources",
+      "count": 2,
+      "display_title": "Contact",
       "page_kind": "contact",
       "site_id": "site-1",
-      "slug": "helpful-resources"
+      "slug": "contact"
     },
     {
       "count": 4,
@@ -962,7 +962,7 @@
     },
     {
       "count": 4,
-      "display_title": "Home",
+      "display_title": "Tucson Plumbing Scout",
       "page_kind": "home",
       "site_id": "site-2",
       "slug": "home"
@@ -1073,17 +1073,17 @@
     },
     {
       "count": 2,
-      "display_title": "Licensed Bonded And Insured",
+      "display_title": "How We Handle Situations That Do Not Fit The Guide",
       "page_kind": "about",
       "site_id": "site-2",
       "slug": "licensed-bonded-and-insured"
     },
     {
       "count": 2,
-      "display_title": "24 7 Services",
+      "display_title": "Contact",
       "page_kind": "contact",
       "site_id": "site-2",
-      "slug": "24-7-services"
+      "slug": "contact"
     },
     {
       "count": 2,
@@ -1094,7 +1094,7 @@
     },
     {
       "count": 4,
-      "display_title": "Home",
+      "display_title": "Rio Grande Pipe Notes",
       "page_kind": "home",
       "site_id": "site-3",
       "slug": "home"
@@ -1197,17 +1197,17 @@
     },
     {
       "count": 3,
-      "display_title": "Our Story",
+      "display_title": "Where Our Cost Numbers Come From",
       "page_kind": "about",
       "site_id": "site-3",
       "slug": "our-story"
     },
     {
-      "count": 2,
-      "display_title": "Request Service",
+      "count": 4,
+      "display_title": "Contact",
       "page_kind": "contact",
       "site_id": "site-3",
-      "slug": "request-service"
+      "slug": "contact"
     },
     {
       "count": 2,
@@ -1218,7 +1218,7 @@
     },
     {
       "count": 3,
-      "display_title": "Home",
+      "display_title": "Albuquerque Plumbing Answers",
       "page_kind": "home",
       "site_id": "site-4",
       "slug": "home"
@@ -1267,17 +1267,17 @@
     },
     {
       "count": 2,
-      "display_title": "Licenses Certifications And Insurance",
+      "display_title": "How We Make Pricing Legible",
       "page_kind": "about",
       "site_id": "site-4",
       "slug": "licenses-certifications-and-insurance"
     },
     {
       "count": 4,
-      "display_title": "Service Hours",
+      "display_title": "Contact",
       "page_kind": "contact",
       "site_id": "site-4",
-      "slug": "service-hours"
+      "slug": "contact"
     },
     {
       "count": 4,
