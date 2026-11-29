@@ -29,6 +29,10 @@ import { sql } from "kysely";
 
 import entryIds from "../emdash/entry-ids.json";
 import routeCollections from "../emdash/route-collections.json";
+// The build record write-profile.ts writes before the build; it always
+// matches the contract shape ({ version, trailing_slash, title_form }) and
+// only trailing_slash is read here: always-slash locs carry the slash.
+import staticBuild from "../emdash/static-build.json";
 import {
   buildSitemapUrls,
   entryPattern,
@@ -182,8 +186,13 @@ export const GET: APIRoute = async (context) => {
   const urls = buildSitemapUrls(
     pages,
     (collection, entry) => resolveEntryPath(record, collection, entry),
-    staticRoutesJson.routes,
+    // Noindex retained rows leave the sitemap: build-seed records them
+    // beside routes; older records carry no key and filter nothing.
+    staticRoutesJson.routes.filter(
+      (route) => !((staticRoutesJson as { noindex?: string[] }).noindex ?? []).includes(route),
+    ),
     entryIds.home,
+    (staticBuild as { trailing_slash: string }).trailing_slash,
   );
 
   context.cache.set(sitemapCacheHint(pages));

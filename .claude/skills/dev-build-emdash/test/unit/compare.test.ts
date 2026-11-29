@@ -695,3 +695,36 @@ test("island server-rendered content differences still mismatch", function (): v
   });
   expect(aspects.length > 0).toBe(true);
 });
+
+// static-head-and-urls criterion 3 (compare half): robots compares as a
+// token set without the defaults index and follow — "noindex, follow" on
+// the static side equals "noindex" on the EmDash side, in any order.
+test("robots default tokens do not mismatch", function (): void {
+  const withRobots = function (robots: string): string {
+    return BASE.replace('<meta name="robots" content="index">', '<meta name="robots" content="' + robots + '">');
+  };
+  expect(comparePages(page(withRobots("noindex, follow")), page(withRobots("noindex")))).toEqual([]);
+  expect(comparePages(page(withRobots("noindex")), page(withRobots("follow, noindex")))).toEqual([]);
+  expect(comparePages(page(withRobots("index, follow")), page(withRobots("index")))).toEqual([]);
+});
+
+// The same criterion's mismatch half: only the default tokens are dropped,
+// so a nofollow one side carries and the other does not is still reported.
+test("robots nofollow on one side is a mismatch", function (): void {
+  const withRobots = function (robots: string): string {
+    return BASE.replace('<meta name="robots" content="index">', '<meta name="robots" content="' + robots + '">');
+  };
+  const aspects = comparePages(page(withRobots("noindex, nofollow")), page(withRobots("noindex"))).map(function (i: { aspect: string }): string {
+    return i.aspect;
+  });
+  expect(aspects).toContain("robots");
+});
+
+test("robots meta absent on one side is a mismatch against noindex", function (): void {
+  const without = BASE.replace('<meta name="robots" content="index">', "");
+  const withNoindex = BASE.replace('<meta name="robots" content="index">', '<meta name="robots" content="noindex">');
+  const aspects = comparePages(page(withNoindex), page(without)).map(function (i: { aspect: string }): string {
+    return i.aspect;
+  });
+  expect(aspects).toContain("robots");
+});

@@ -3,7 +3,7 @@
     "title": "About | Fixture Site",
     "description": "Fixture static about page."
   },
-  "route": "/about",
+  "route": "/about/team",
   "featured": false,
   "sections": {
     "hero": {
@@ -22,7 +22,7 @@
       "parseStatus": "structured",
       "component": "comp-section-body",
       "heading": "About story",
-      "body": "O nama: tekst s unicode znakovima čćžšđ.\n\nDrugi odlomak s povratkom na pocetnu.",
+      "body": "O nama: tekst s unicode znakovima \u010d\u0107\u017e\u0161\u0111.\n\nDrugi odlomak s povratkom na pocetnu.",
       "blocks": [
         {
           "heading": "More",

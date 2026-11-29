@@ -482,6 +482,16 @@ function emdashPageRoute(rel) {
   return route;
 }
 
+function emdashRobotsContent(filePath) {
+  const metas = parse(fs.readFileSync(filePath, 'utf8')).querySelectorAll('meta');
+  for (const meta of metas) {
+    if ((meta.getAttribute('name') || '').toLowerCase() === 'robots') {
+      return (meta.getAttribute('content') || '').trim();
+    }
+  }
+  return '';
+}
+
 async function verifyEmdashDist(projectPath, distPath, pageEntryMapPath = undefined) {
   const findings = [];
   const review = [];
@@ -492,11 +502,11 @@ async function verifyEmdashDist(projectPath, distPath, pageEntryMapPath = undefi
     return 1;
   }
 
-  const locs = collectSitemapLocs(distPath, path.join(distPath, 'sitemap.xml'), findings, review) || [];
+  const locs = collectSitemapLocs(distPath, path.join(distPath, 'sitemap.xml'), findings, review);
 
   const seenLocs = new Set();
-  const pathnames = [];
-  for (const loc of locs) {
+  const pathnames = new Set();
+  for (const loc of locs === null ? [] : locs) {
     let parsed;
     try {
       parsed = new URL(loc);
@@ -513,13 +523,98 @@ async function verifyEmdashDist(projectPath, distPath, pageEntryMapPath = undefi
     } else {
       seenLocs.add(loc);
     }
-    pathnames.push(normalizePathname(parsed.pathname));
+    pathnames.add(normalizePathname(parsed.pathname));
   }
 
   const mapPath = pageEntryMapPath || path.join(projectPath, 'page-entry-map.json');
   const pageMap = readJsonInput(mapPath, 'SITEMAP_PAGE_ENTRY_MAP_MISSING', 'SITEMAP_PAGE_ENTRY_MAP_MALFORMED', findings);
   const staticRoutesPath = path.join(projectPath, 'src', 'emdash', 'static-routes.json');
   const staticRoutesJson = readJsonInput(staticRoutesPath, 'SITEMAP_STATIC_ROUTES_MISSING', 'SITEMAP_STATIC_ROUTES_MALFORMED', findings);
+
+  // The indexable input follows the sitemap membership contract: members are
+  // the union of page-entry-map routes and static-routes rows, compared
+  // slashless-normalized so /products/widget matches either form. Crawled
+  // html outside membership (adapted pages like /contact, served but neither
+  // entries nor static rows) contributes nothing because the sitemap omits
+  // those routes by contract. A member with no crawled html (the
+  // conversion-added offer the compare pass never crawls) contributes a
+  // phantom record carrying its membership pathname as an indexable
+  // expectation; a member with crawled html contributes its real robots
+  // answer, keeping SITEMAP_NOINDEX_LISTED real.
+  const slashless = (route) => (route.length > 1 && route.endsWith('/') ? route.slice(0, -1) : route);
+  const memberRoutes = new Set();
+  if (Array.isArray(pageMap)) {
+    for (const entry of pageMap) {
+      if (entry !== null && typeof entry === 'object' && typeof entry.route === 'string') {
+        memberRoutes.add(slashless(entry.route));
+      }
+    }
+  }
+  if (staticRoutesJson !== undefined && staticRoutesJson !== null) {
+    const staticRows = Array.isArray(staticRoutesJson) ? staticRoutesJson : staticRoutesJson.routes;
+    if (Array.isArray(staticRows)) {
+      for (const row of staticRows) {
+        if (typeof row === 'string') memberRoutes.add(slashless(row));
+      }
+    }
+  }
+  const htmlFiles = emdashHtmlFiles(distPath);
+  const records = [];
+  const crawledMembers = new Set();
+  for (const filePath of htmlFiles) {
+    const route = slashless(emdashPageRoute(path.relative(distPath, filePath).split(path.sep).join('/')));
+    if (!memberRoutes.has(route)) continue;
+    crawledMembers.add(route);
+    records.push({ route, robots_content: emdashRobotsContent(filePath) });
+  }
+  // Phantom-member robots evidence: the inventory rows in
+  // .crawl-manifest.json carry the runtime's own robots answer for members
+  // whose html never enters the parity snapshot. A missing or malformed
+  // manifest yields no evidence here — its contract failure is recorded by
+  // the manifest validation below. Rows for non-member routes (sitemap.xml,
+  // the 404 probe, redirect sources) never match because membership decides
+  // which members consult the map, on exact slashless route equality.
+  const inventoryRobots = new Map();
+  const inventoryManifestPath = path.join(distPath, '.crawl-manifest.json');
+  if (fs.existsSync(inventoryManifestPath)) {
+    try {
+      const inventoryManifest = JSON.parse(fs.readFileSync(inventoryManifestPath, 'utf8'));
+      if (Array.isArray(inventoryManifest)) {
+        for (const row of inventoryManifest) {
+          if (row !== null && typeof row === 'object' && typeof row.route === 'string' && typeof row.robots === 'string') {
+            inventoryRobots.set(slashless(row.route), row.robots);
+          }
+        }
+      }
+    } catch {
+      // No robots evidence; the manifest validation below reports it.
+    }
+  }
+  for (const member of memberRoutes) {
+    if (!crawledMembers.has(member)) records.push({ route: member, robots_content: inventoryRobots.get(member) || '' });
+  }
+  // The carried format/trailing_slash in dist-emdash/.build-origin.json shapes
+  // the expected pathnames the same way it shapes the static branch's. The
+  // comparison is pathname-only because the emdash sitemap's locs carry the
+  // build's site rather than the crawl transport origin, so SITEMAP_DIRTY_LOC
+  // and SITEMAP_MIXED_HOST_LOC never apply here.
+  const policyResult = readUrlPolicy(distPath);
+  if (policyResult.error) {
+    findings.push(`${policyResult.error.code}:${policyResult.error.detail}`);
+  } else if (locs !== null) {
+    const pages = expectedPages(distPath, records, policyResult.policy);
+    for (const pathname of pages.routes) {
+      if (!pathnames.has(pathname)) findings.push(`SITEMAP_MISSING_ROUTE:${pathname}`);
+    }
+    for (const pathname of pathnames) {
+      if (pages.routes.has(pathname)) continue;
+      if (pages.noindex.has(pathname)) {
+        findings.push(`SITEMAP_NOINDEX_LISTED:${pathname}`);
+      } else {
+        findings.push(`SITEMAP_EXTRA_ROUTE:${pathname}`);
+      }
+    }
+  }
 
   if (pageMap !== undefined && staticRoutesJson !== undefined) {
     if (!Array.isArray(pageMap)) {
@@ -534,42 +629,6 @@ async function verifyEmdashDist(projectPath, distPath, pageEntryMapPath = undefi
         ));
         if (malformedEntry !== undefined) {
           findings.push(`SITEMAP_PAGE_ENTRY_MAP_MALFORMED:${mapPath}:entries require route and collection strings`);
-        } else {
-          const expectedByBucket = new Map();
-          const routeBucket = new Map();
-          for (const entry of pageMap) {
-            const route = normalizePathname(entry.route);
-            if (!expectedByBucket.has(entry.collection)) expectedByBucket.set(entry.collection, new Set());
-            expectedByBucket.get(entry.collection).add(route);
-            routeBucket.set(route, entry.collection);
-          }
-          const staticExclusive = new Set();
-          for (const route of staticRoutes) {
-            const normalized = normalizePathname(route);
-            if (!routeBucket.has(normalized)) {
-              staticExclusive.add(normalized);
-              routeBucket.set(normalized, 'static');
-            }
-          }
-          expectedByBucket.set('static', staticExclusive);
-
-          const actualByBucket = new Map();
-          for (const pathname of pathnames) {
-            const bucket = routeBucket.get(pathname);
-            if (bucket === undefined) {
-              findings.push(`SITEMAP_EXTRA_ROUTE:${pathname}`);
-            } else {
-              actualByBucket.set(bucket, (actualByBucket.get(bucket) || 0) + 1);
-            }
-          }
-          const locSet = new Set(pathnames);
-          for (const [bucket, expectedRoutes] of expectedByBucket) {
-            const actual = actualByBucket.get(bucket) || 0;
-            if (actual !== expectedRoutes.size) {
-              const missing = Array.from(expectedRoutes).sort().find((route) => !locSet.has(route));
-              findings.push(`SITEMAP_COLLECTION_COUNT_MISMATCH:${bucket}:expected=${expectedRoutes.size}:actual=${actual}${missing ? `:missing=${missing}` : ''}`);
-            }
-          }
         }
       }
     }

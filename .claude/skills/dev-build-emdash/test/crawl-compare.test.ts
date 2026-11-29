@@ -20,6 +20,7 @@ semantic:
 `;
 const SOCIAL_CARD = path.join(HERE, "..", "..", "dev-build-astro", "scripts", "social-card.ts");
 const VERIFY_SITEMAP = path.join(HERE, "..", "..", "dev-build-astro", "scripts", "verify-sitemap.js");
+const VERIFY_PAGE_MAP = path.join(HERE, "..", "..", "dev-build-astro", "scripts", "verify-page-map.js");
 const WRITE_PROFILE = path.join(HERE, "..", "scripts", "write-profile.ts");
 const BUILD_SEED = path.join(HERE, "..", "scripts", "build-seed.ts");
 const FILL_LOCAL = path.join(HERE, "..", "scripts", "fill-local.ts");
@@ -274,6 +275,12 @@ test("crawl-compare crawls local and --base-url on a filled project", async () =
   // by content hash).
   const crawled404 = readFileSync(path.join(projectDir, "dist-emdash", "404.html"), "utf8");
   expect((crawled404.match(/<script type="module"/g) ?? []).length).toBe(1);
+  // static-head-and-urls criterion 5, production half: the crawl's 404.html
+  // is the site's real 404 page the unknown-path probe answered — robots
+  // noindex, the 404 copy, the site chrome — never a plain-text fallback.
+  expect(crawled404).toContain('<meta name="robots" content="noindex"');
+  expect(crawled404).toContain("Page not found");
+  expect(crawled404).toContain("<header");
 
   // F1: the snapshot is the served page verbatim — real hashed asset URLs
   // survive in the written route HTML; asset keys exist only inside compare.
@@ -466,6 +473,273 @@ test("crawl-compare exits TEXT_NOT_ON_STATIC with priority and still writes file
   }
 }, 300000);
 
+// check.repair F2: a valid Astro build with the default trailingSlash
+// policy records trailing_slash "ignore" and converts fine; the crawl must
+// carry it instead of hard-erroring. The served side is the static tree
+// itself (parity is trivially exact), isolating the policy carry.
+test("a static build with trailing_slash ignore crawls instead of failing the policy read", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  const { cpSync } = await import("node:fs");
+  cpSync(path.join(projectDir, "dist"), path.join(projectDir, "dist-static"), { recursive: true });
+  mkdirSync(path.join(projectDir, "seed"), { recursive: true });
+  writeFileSync(path.join(projectDir, "seed", "seed.json"), JSON.stringify({ collections: [] }) + "\n");
+  mkdirSync(path.join(projectDir, "src", "emdash"), { recursive: true });
+  writeFileSync(
+    path.join(projectDir, "src", "emdash", "static-build.json"),
+    JSON.stringify({ version: 1, trailing_slash: "ignore", title_form: "suffixed" }) + "\n",
+  );
+  writeFileSync(
+    path.join(projectDir, "src", "emdash", "redirect-sources.json"),
+    JSON.stringify({ version: 1, sources: [] }) + "\n",
+  );
+
+  const serverScript = path.join(projectDir, "serve-static.ts");
+  writeFileSync(serverScript, `
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+const root = process.argv[2] as string;
+const port = Number(process.argv[3]);
+const types: Record<string, string> = {
+  ".html": "text/html", ".css": "text/css", ".js": "text/javascript",
+  ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png",
+  ".svg": "image/svg+xml", ".webp": "image/webp", ".xml": "application/xml",
+  ".txt": "text/plain", ".woff2": "font/woff2",
+};
+Bun.serve({
+  port,
+  fetch(req) {
+    const url = new URL(req.url);
+    const rel = url.pathname === "/" ? "index.html" : url.pathname.slice(1);
+    const file = path.join(root, rel);
+    if (existsSync(file)) {
+      const ext = path.extname(file);
+      return new Response(readFileSync(file), { headers: { "Content-Type": types[ext] ?? "application/octet-stream" } });
+    }
+    return new Response("not found", { status: 404 });
+  },
+});
+console.log("serving");
+`);
+
+  const port = await freePort();
+  const server = Bun.spawn([process.execPath, serverScript, path.join(projectDir, "dist-static"), String(port)], {
+    stdout: "pipe", stderr: "pipe",
+  });
+  try {
+    const origin = "http://127.0.0.1:" + String(port);
+    let up = false;
+    for (let i = 0; i < 40 && !up; i++) {
+      try { const probe = await fetch(origin + "/"); up = probe.status === 200; } catch { /* not yet */ }
+      if (!up) await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+    expect(up).toBe(true);
+    const compare = run(CRAWL_COMPARE, ["--project", projectDir, "--base-url", origin]);
+    expect(compare.exitCode).toBe(0);
+    expect(compare.out).toContain("crawl-compare: ok");
+  } finally {
+    server.kill();
+  }
+}, 180000);
+
+// check.repair F10 round 2: the real always-slash offer conversion — the
+// bare page-entry-map route answers 307 to the slash form in workerd, and
+// the robots evidence lives on the final HTML page the carried slash policy
+// selects. Correct omission must pass both gates; incorrect listing must
+// fail SITEMAP_NOINDEX_LISTED. The offer is editor-noindexed through the
+// seed-time seo plan, the same entry seo update an editor save writes.
+test("an always-slash conversion passes both gates for an editor-noindexed offer and rejects its listing", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture-root-routes", os.tmpdir()));
+  // The always-slash mutation: policy flip plus directory build plus slashed
+  // navigation hrefs, then a full static rebuild so the approved tree is the
+  // real Astro output for the mutation.
+  const configPath = path.join(projectDir, "astro.config.mjs");
+  let config = readFileSync(configPath, "utf8");
+  config = config.replace("trailingSlash: 'never',", "trailingSlash: 'always',");
+  config = config.replace("    format: 'file',", "    format: 'directory',");
+  expect(config).toContain("trailingSlash: 'always'");
+  writeFileSync(configPath, config);
+  const navPath = path.join(projectDir, "src", "data", "shared", "navigation.json");
+  const nav = JSON.parse(readFileSync(navPath, "utf8")) as unknown;
+  const slashNav = (node: unknown): void => {
+    if (Array.isArray(node)) {
+      for (const item of node) slashNav(item);
+      return;
+    }
+    if (node !== null && typeof node === "object") {
+      for (const [key, value] of Object.entries(node as Record<string, unknown>)) {
+        if (key === "href" && typeof value === "string" && value.startsWith("/") && value !== "/" && !value.endsWith("/") && !value.split("/").pop()?.includes(".")) {
+          (node as Record<string, unknown>)[key] = value + "/";
+        } else {
+          slashNav(value);
+        }
+      }
+    }
+  };
+  slashNav(nav);
+  writeFileSync(navPath, JSON.stringify(nav, null, 2) + "\n");
+  const cleanEnv: Record<string, string | undefined> = { ...process.env };
+  delete cleanEnv["NODE_ENV"];
+  const install = Bun.spawnSync([process.execPath, "install", "--backend=copyfile"], {
+    cwd: projectDir, stdout: "pipe", stderr: "pipe", env: cleanEnv,
+  });
+  expect(install.exitCode).toBe(0);
+  await rm(path.join(projectDir, "dist"), { recursive: true, force: true });
+  const astroBin = path.join(projectDir, "node_modules", ".bin", "astro");
+  const build = Bun.spawnSync([astroBin, "build"], {
+    cwd: projectDir, stdout: "pipe", stderr: "pipe",
+    env: { ...cleanEnv, SITE: "https://fixture-static.test" },
+  });
+  expect(build.exitCode).toBe(0);
+  const rebuiltRecord = JSON.parse(readFileSync(path.join(projectDir, "dist", ".build-origin.json"), "utf8")) as { trailing_slash: string };
+  expect(rebuiltRecord.trailing_slash).toBe("always");
+
+  const mapsDir = path.join(projectDir, "inputs", "composition-maps");
+  const profile = run(WRITE_PROFILE, [
+    "--project", projectDir,
+    "--deploy-config", path.join(projectDir, "inputs", "deploy.yaml"),
+    "--analytics-config", path.join(projectDir, "inputs", "analytics-config.yaml"),
+    "--registry", path.join(projectDir, "inputs", "deploy-registry.json"),
+    "--composition-maps", mapsDir,
+    "--offer-slug", "spring-sale",
+  ]);
+  expect(profile.exitCode).toBe(0);
+  const seed = run(BUILD_SEED, [
+    "--project", projectDir,
+    "--composition-maps", mapsDir,
+    "--offer-slug", "spring-sale",
+  ]);
+  expect(seed.exitCode).toBe(0);
+  // The editor's noindex: the seo plan carries the entry seo update
+  // fill-local PUTs with the entry, the same write an editor save sends.
+  const fillSeed = JSON.parse(readFileSync(path.join(projectDir, ".emdash", "seed.json"), "utf8")) as { content: Record<string, Array<{ slug?: string }>> };
+  const offerCollection = Object.keys(fillSeed.content).find((key) => key.includes("spring"));
+  expect(offerCollection).toBeDefined();
+  const offerSlugEntry = (fillSeed.content[offerCollection as string] ?? [])[0]?.slug;
+  expect(typeof offerSlugEntry).toBe("string");
+  const seoPlanPath = path.join(projectDir, ".emdash", "seo-plan.json");
+  const seoPlan = JSON.parse(readFileSync(seoPlanPath, "utf8")) as { version: number; entries: Array<{ collection: string; slug: string; seo: Record<string, unknown> }> };
+  seoPlan.entries.push({ collection: offerCollection as string, slug: offerSlugEntry as string, seo: { noIndex: true } });
+  writeFileSync(seoPlanPath, JSON.stringify(seoPlan, null, 2) + "\n");
+  const fill = run(FILL_LOCAL, ["--project", projectDir]);
+  expect(fill.exitCode).toBe(0);
+  runSocialCard(projectDir);
+  const compare = run(CRAWL_COMPARE, ["--project", projectDir]);
+  expect(compare.out).not.toContain("SOCIAL_IMAGE_FETCH_FAILED");
+  expect(compare.exitCode).toBe(0);
+
+  // The inventory row keeps the page-entry-map route identity: the bare
+  // route, the 307 the worker answers, and the robots evidence from the
+  // final slashed HTML page.
+  const crawlDir = path.join(projectDir, "dist-emdash");
+  const manifest = JSON.parse(readFileSync(path.join(crawlDir, ".crawl-manifest.json"), "utf8")) as Array<{ route: string; status: number; location?: string; robots?: string }>;
+  const offerRow = manifest.find((entry) => entry.route === "/spring-sale");
+  expect(offerRow).toBeDefined();
+  expect(offerRow?.status).toBe(307);
+  expect(offerRow?.robots).toContain("noindex");
+  expect(existsSync(path.join(crawlDir, "spring-sale", "index.html"))).toBe(false);
+
+  // Correct omission passes both gates.
+  const sitemapGate = run(VERIFY_SITEMAP, [projectDir, "--dist-root", crawlDir, "--runtime", "emdash"]);
+  expect(sitemapGate.exitCode).toBe(0);
+  expect(sitemapGate.out).toContain("sitemap-shape: ok");
+  const pageMapGate = run(VERIFY_PAGE_MAP, [projectDir, "--dist-root", crawlDir]);
+  expect(pageMapGate.exitCode).toBe(0);
+
+  // Incorrect listing fails SITEMAP_NOINDEX_LISTED.
+  const sitemapPath = path.join(crawlDir, "sitemap.xml");
+  writeFileSync(
+    sitemapPath,
+    readFileSync(sitemapPath, "utf8").replace("</urlset>", "  <url><loc>https://fixture-static.test/spring-sale/</loc></url>\n</urlset>"),
+  );
+  const listed = run(VERIFY_SITEMAP, [projectDir, "--dist-root", crawlDir, "--runtime", "emdash"]);
+  expect(listed.exitCode).toBe(1);
+  expect(listed.out).toContain("SITEMAP_NOINDEX_LISTED");
+}, 480000);
+
+// check.repair F10: the inventory fetch for a conversion-added route records
+// the runtime's robots answer in the crawl manifest — the only indexability
+// evidence the sitemap gate can use for a member whose html never enters the
+// parity snapshot. The served side is the static tree plus one extra page
+// answering robots noindex, standing in for the editor-noindexed offer.
+test("a conversion-added route's inventory row carries the runtime robots answer", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  const { cpSync } = await import("node:fs");
+  cpSync(path.join(projectDir, "dist"), path.join(projectDir, "dist-static"), { recursive: true });
+  mkdirSync(path.join(projectDir, "seed"), { recursive: true });
+  writeFileSync(path.join(projectDir, "seed", "seed.json"), JSON.stringify({ collections: [] }) + "\n");
+  mkdirSync(path.join(projectDir, "src", "emdash"), { recursive: true });
+  writeFileSync(
+    path.join(projectDir, "src", "emdash", "static-build.json"),
+    JSON.stringify({ version: 1, trailing_slash: "never", title_form: "suffixed" }) + "\n",
+  );
+  writeFileSync(
+    path.join(projectDir, "src", "emdash", "redirect-sources.json"),
+    JSON.stringify({ version: 1, sources: [] }) + "\n",
+  );
+  // The conversion-added member: a page-entry-map row with no crawled
+  // counterpart in the parity snapshot.
+  writeFileSync(
+    path.join(projectDir, "page-entry-map.json"),
+    JSON.stringify([{ route: "/spring-sale", data_file: null, collection: "offers", entry_id: "01J0000000000000000000099", blocks: [] }]) + "\n",
+  );
+
+  const serverScript = path.join(projectDir, "serve-static.ts");
+  writeFileSync(serverScript, `
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+const root = process.argv[2] as string;
+const port = Number(process.argv[3]);
+const types: Record<string, string> = {
+  ".html": "text/html", ".css": "text/css", ".js": "text/javascript",
+  ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png",
+  ".svg": "image/svg+xml", ".webp": "image/webp", ".xml": "application/xml",
+  ".txt": "text/plain", ".woff2": "font/woff2",
+};
+const OFFER = '<!doctype html><html><head><title>Spring sale</title><meta name="robots" content="noindex, follow"></head><body><h1>Spring sale</h1></body></html>';
+Bun.serve({
+  port,
+  fetch(req) {
+    const url = new URL(req.url);
+    if (url.pathname === "/spring-sale") {
+      return new Response(OFFER, { headers: { "Content-Type": "text/html" } });
+    }
+    const rel = url.pathname === "/" ? "index.html" : url.pathname.slice(1);
+    const file = path.join(root, rel);
+    if (existsSync(file)) {
+      const ext = path.extname(file);
+      return new Response(readFileSync(file), { headers: { "Content-Type": types[ext] ?? "application/octet-stream" } });
+    }
+    return new Response("not found", { status: 404 });
+  },
+});
+console.log("serving");
+`);
+
+  const port = await freePort();
+  const server = Bun.spawn([process.execPath, serverScript, path.join(projectDir, "dist-static"), String(port)], {
+    stdout: "pipe", stderr: "pipe",
+  });
+  try {
+    const origin = "http://127.0.0.1:" + String(port);
+    let up = false;
+    for (let i = 0; i < 40 && !up; i++) {
+      try { const probe = await fetch(origin + "/"); up = probe.status === 200; } catch { /* not yet */ }
+      if (!up) await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+    expect(up).toBe(true);
+    run(CRAWL_COMPARE, ["--project", projectDir, "--base-url", origin]);
+    const manifest = JSON.parse(readFileSync(path.join(projectDir, "dist-emdash", ".crawl-manifest.json"), "utf8")) as Array<{ route: string; status: number; robots?: string }>;
+    const row = manifest.find((entry) => entry.route === "/spring-sale");
+    expect(row).toBeDefined();
+    expect(row?.status).toBe(200);
+    expect(row?.robots).toBe("noindex, follow");
+    // The inventory contract stands: no offer html inside the parity tree.
+    expect(existsSync(path.join(projectDir, "dist-emdash", "spring-sale.html"))).toBe(false);
+  } finally {
+    server.kill();
+  }
+}, 180000);
+
 test("root-routes fixture crawls clean in production under offer conversion", async () => {
   // F6: the root-routes fixture's conversion passes --offer-slug spring-sale;
   // the offer is a conversion addition with no static counterpart, so the
@@ -497,4 +771,21 @@ test("root-routes fixture crawls clean in production under offer conversion", as
   expect(compare.exitCode).toBe(0);
   const report = JSON.parse(readFileSync(path.join(projectDir, "dist-emdash", ".compare-report.json"), "utf8")) as { issues: Array<{ route: string; aspect: string; code: string; detail: string }> };
   expect(report.issues).toEqual([]);
+  const crawlDir = path.join(projectDir, "dist-emdash");
+  const manifest = JSON.parse(readFileSync(path.join(crawlDir, ".crawl-manifest.json"), "utf8")) as Array<{ route: string; status: number }>;
+  expect(manifest).toContainEqual({ route: "/__emdash-unknown-404-probe", status: 404 });
+  const notFound = readFileSync(path.join(crawlDir, "404.html"), "utf8");
+  expect(notFound).toContain('<meta name="robots" content="noindex"');
+  expect(notFound).toContain("Page not found");
+  expect(notFound).toContain("<header");
+
+  // check.repair F9: both blocking gates pass over the same real offer
+  // conversion output — the sitemap gate for the membership contract, the
+  // page-map gate for the parity snapshot. The conversion-added offer must
+  // not break either.
+  const sitemapGate = run(VERIFY_SITEMAP, [projectDir, "--dist-root", crawlDir, "--runtime", "emdash"]);
+  expect(sitemapGate.exitCode).toBe(0);
+  expect(sitemapGate.out).toContain("sitemap-shape: ok");
+  const pageMapGate = run(VERIFY_PAGE_MAP, [projectDir, "--dist-root", crawlDir]);
+  expect(pageMapGate.exitCode).toBe(0);
 }, 480000);

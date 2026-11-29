@@ -74,6 +74,8 @@ import {
 import {
   loadCustomCompositions,
   loadTemplateCompositions,
+  noindexRoutes,
+  staticDistDir,
   type TemplateComposition,
 } from "./lib/convert-shared";
 import { scanRouteFamilies } from "./lib/route-families";
@@ -157,25 +159,22 @@ function detectLang(projectDir: string): string {
     const tag = /<html\b[^>]*\blang\s*=\s*["']([^"']+)["']/.exec(layout);
     if (tag !== null && tag[1] !== undefined) return tag[1].split(/[-_]/)[0] as string;
   }
-  for (const dir of [path.join(projectDir, "dist-static"), path.join(projectDir, "dist")]) {
-    if (!existsSync(dir)) continue;
-    const walk = (d: string): string | null => {
-      for (const entry of readdirSync(d, { withFileTypes: true })) {
-        const full = path.join(d, entry.name);
-        if (entry.isDirectory()) {
-          const hit = walk(full);
-          if (hit !== null) return hit;
-        } else if (entry.isFile() && entry.name.endsWith(".html")) {
-          const tag = /<html\b[^>]*\blang\s*=\s*["']([^"']+)["']/.exec(readFileSync(full, "utf8"));
-          if (tag !== null && tag[1] !== undefined) return tag[1].split(/[-_]/)[0] as string;
-        }
+  const distDir = staticDistDir(projectDir);
+  if (distDir === null) return "en";
+  const walk = (d: string): string | null => {
+    for (const entry of readdirSync(d, { withFileTypes: true })) {
+      const full = path.join(d, entry.name);
+      if (entry.isDirectory()) {
+        const hit = walk(full);
+        if (hit !== null) return hit;
+      } else if (entry.isFile() && entry.name.endsWith(".html")) {
+        const tag = /<html\b[^>]*\blang\s*=\s*["']([^"']+)["']/.exec(readFileSync(full, "utf8"));
+        if (tag !== null && tag[1] !== undefined) return tag[1].split(/[-_]/)[0] as string;
       }
-      return null;
-    };
-    const hit = walk(dir);
-    if (hit !== null) return hit;
-  }
-  return "en";
+    }
+    return null;
+  };
+  return walk(distDir) ?? "en";
 }
 
 function readSiteTitle(projectDir: string): string {
@@ -263,9 +262,14 @@ async function main(): Promise<void> {
 
   const pageMap = JSON.parse(readFileSync(path.join(projectDir, ".page-map.json"), "utf8")) as PageMapEntry[];
   const dataFileFor = new Map<string, string>();
+  const routeByDataFile = new Map<string, string>();
   for (const entry of pageMap) {
-    if (typeof entry.route === "string" && typeof entry.data_file === "string") dataFileFor.set(entry.route, entry.data_file);
+    if (typeof entry.route === "string" && typeof entry.data_file === "string") {
+      dataFileFor.set(entry.route, entry.data_file);
+      routeByDataFile.set(entry.data_file, entry.route);
+    }
   }
+  const noindexed = noindexRoutes(projectDir);
 
   const toSections = (sections: CompositionSection[], file: string): Array<{ id: string; role: string }> =>
     sections.map((s, i) => ({ id: file + ":" + String(i), role: sectionRole(s, file) }));
@@ -417,7 +421,7 @@ async function main(): Promise<void> {
     const doc = pageDataDocs.get(comp.page) as Record<string, unknown>;
     const dataSections = (doc["sections"] ?? {}) as Record<string, unknown>;
     const kindRaw = doc["kind"];
-    const entry = buildPageEntry(ctx, pagePlan, comp.sections, doc, dataSections, slug, "custom/" + file, typeof kindRaw === "string" ? kindRaw : labelFor(labels, "kind-standard"), pageCollection);
+    const entry = buildPageEntry(ctx, pagePlan, comp.sections, doc, dataSections, slug, "custom/" + file, typeof kindRaw === "string" ? kindRaw : labelFor(labels, "kind-standard"), pageCollection, noindexed.has(comp.page));
     if (kindRaw !== undefined && typeof kindRaw !== "string") {
       (entry.data as Record<string, unknown>)["kind"] = kindRaw;
     }
@@ -449,7 +453,7 @@ async function main(): Promise<void> {
       for (const route of bucket.routes) {
         if (route.dataFile === null) continue;
         const doc = JSON.parse(readFileSync(path.join(projectDir, route.dataFile), "utf8")) as Record<string, unknown>;
-        const entry = buildPageEntry(ctx, plan, sectionsForType(rawType), doc, doc, route.slug, "templates/" + rawType + ".json", null, bucket.collection);
+        const entry = buildPageEntry(ctx, plan, sectionsForType(rawType), doc, doc, route.slug, "templates/" + rawType + ".json", null, bucket.collection, noindexed.has(route.route));
         entries.push({ id: entry.id, slug: entry.slug, status: "published", data: entry.data });
       }
     }
@@ -467,7 +471,9 @@ async function main(): Promise<void> {
       for (const dataFile of readdirSync(dataDir).filter((f) => f.endsWith(".json")).sort()) {
         const slug = dataFile.slice(0, -5);
         const doc = JSON.parse(readFileSync(path.join(dataDir, dataFile), "utf8")) as Record<string, unknown>;
-        const entry = buildPageEntry(ctx, plan, sectionsForType(name), doc, doc, slug, file, null, bucket.collection);
+        const dataRel = "src/data/" + name + "/" + dataFile;
+        const route = routeByDataFile.get(dataRel);
+        const entry = buildPageEntry(ctx, plan, sectionsForType(name), doc, doc, slug, file, null, bucket.collection, route === undefined ? false : noindexed.has(route));
         entries.push({ id: entry.id, slug: entry.slug, status: "published", data: entry.data });
       }
     }
@@ -491,6 +497,7 @@ async function main(): Promise<void> {
       offerSlug: args.offerSlug,
       sections: (offerCustom as { comp: CustomComposition }).comp.sections,
       file: "custom/" + (offerCustom as { file: string }).file,
+      noIndex: noindexed.has("/" + args.offerSlug),
     });
     content[offerPlan.collection.slug] = [{ id: entry.id, slug: entry.slug, status: "published", data: entry.data }];
   }
@@ -718,7 +725,10 @@ async function main(): Promise<void> {
   const outputs: Array<[string, string]> = [
     [path.join("seed", "seed.json"), JSON.stringify(setupSeed, null, 2) + "\n"],
     [path.join(".emdash", "seed.json"), JSON.stringify(fillSeed, null, 2) + "\n"],
-    [path.join("src", "emdash", "static-routes.json"), JSON.stringify({ routes: staticRoutes }, null, 2) + "\n"],
+    [path.join("src", "emdash", "static-routes.json"), JSON.stringify({
+      routes: staticRoutes,
+      noindex: staticRoutes.filter((route) => noindexed.has(route)).sort(),
+    }, null, 2) + "\n"],
     [path.join("src", "emdash", "route-collections.json"), JSON.stringify(routeCollections, null, 2) + "\n"],
     [path.join("src", "emdash", "worker-redirects.json"), JSON.stringify({ version: 1, rules: workerRules }, null, 2) + "\n"],
     [path.join("src", "emdash", "redirect-sources.json"), JSON.stringify({ version: 1, sources: redirectSourceRows }, null, 2) + "\n"],

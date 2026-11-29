@@ -43,12 +43,13 @@ import type {
 } from "../../dev-cf-workers-deploy/scripts/libraries/contracts";
 import { mergeSecurityHeaders } from "../../_shared/libraries/csp/scripts/write-policy";
 import { readSecret } from "../../_shared/libraries/secret-env";
-import { collectConvertFitFindings } from "./lib/convert-fit";
+import { collectConvertFitFindings, detectStaticTitleForm } from "./lib/convert-fit";
 import {
   CHROME_FILES,
   GENERATED_MIDDLEWARE_MARKER,
   extractSiteTitle,
   listFilesRecursive,
+  noindexRoutes,
   readBuildOrigin,
   readConvertWrittenHashes,
   rewriteChrome,
@@ -65,6 +66,7 @@ import {
 } from "./lib/overlay-bindings";
 import { escapeJsString, offerRouteWrites, pinSiteUrl } from "./lib/offer-routes";
 import { ensurePrerender, existingRouteIsSsr, rewriteStaticRoute, scanRouteFamilies } from "./lib/route-families";
+import { readPageMap, toRepoRelativePosix } from "../../_shared/libraries/page-map";
 import { recordStep, resetStepRecords, writeRemovedPaths } from "./lib/step-record";
 import { fileURLToPath } from "node:url";
 
@@ -413,6 +415,39 @@ async function main(): Promise<void> {
 
   const staticDir = staticDistDir(projectDir);
   const staticOrigin = readBuildOrigin(staticDir);
+  // Retained-route noindex parity: the static build's robots decisions,
+  // keyed by slashless route, scoped per rewritten file through the
+  // page-map sources binding (the same mapping the storefront and
+  // kept-route conversions rely on). A file no entry binds serves no
+  // compared route, so it carries an empty list.
+  const noindexed = noindexRoutes(projectDir);
+  const routesByFile = new Map<string, string[]>();
+  try {
+    for (const entry of readPageMap(projectDir)) {
+      for (const source of entry.sources) {
+        const list = routesByFile.get(source) ?? [];
+        list.push(entry.route);
+        routesByFile.set(source, list);
+      }
+    }
+  } catch {
+    // The fit gate's STATIC_BUILD_EVIDENCE findings own page-map validity;
+    // a project whose map cannot be read has already refused conversion.
+  }
+  const fileNoindexRoutes = (absFile: string): string[] =>
+    (routesByFile.get(toRepoRelativePosix(projectDir, absFile)) ?? []).filter((route) => noindexed.has(route));
+  // The build profile records the approved build's slash policy verbatim
+  // and the title form the fit gate already vetted as uniform; a build
+  // with no meta-derived pages keeps the historical suffixed rewrite.
+  // The fit gate's STATIC_BUILD_EVIDENCE findings already proved
+  // .build-origin.json readable, so the parse here trusts that invariant.
+  let trailingSlash = "ignore";
+  if (staticDir !== null) {
+    const record = JSON.parse(readFileSync(path.join(staticDir, ".build-origin.json"), "utf8")) as { trailing_slash?: unknown };
+    if (typeof record.trailing_slash === "string" && record.trailing_slash.length > 0) trailingSlash = record.trailing_slash;
+  }
+  const titleForm = detectStaticTitleForm(projectDir, staticDir).uniform ?? "suffixed";
+  put(path.join("src", "emdash", "static-build.json"), JSON.stringify({ version: 1, trailing_slash: trailingSlash, title_form: titleForm }, null, 2) + "\n");
   const markup = extractLayoutMarkup(staticDir);
 
   const jsonLdByRoute = jsonLdRouteMap(staticDir);
@@ -548,7 +583,7 @@ async function main(): Promise<void> {
       if (!file.endsWith(".astro")) continue;
       const rel = path.relative(projectDir, file);
       const current = writes.has(rel) ? (writes.get(rel) as string) : readFileSync(file, "utf8");
-      const rewritten = rewriteStaticRoute(current, file, projectDir, siteTitle, staticOrigin);
+      const rewritten = rewriteStaticRoute(current, file, projectDir, siteTitle, staticOrigin, titleForm, fileNoindexRoutes(file));
       if (rewritten !== null) put(rel, rewritten);
     }
   }
@@ -560,7 +595,7 @@ async function main(): Promise<void> {
     // must opt out of server rendering: prerender = true comes first,
     // then the usual kept-route rewrite adapts its chrome imports.
     const pinned = ensurePrerender(current);
-    const rewritten = rewriteStaticRoute(pinned, abs, projectDir, siteTitle, staticOrigin);
+    const rewritten = rewriteStaticRoute(pinned, abs, projectDir, siteTitle, staticOrigin, titleForm, fileNoindexRoutes(abs));
     put(rel, rewritten ?? pinned);
   }
 
@@ -616,8 +651,19 @@ async function main(): Promise<void> {
     removed.push(rel.split(path.sep).join("/"));
   }
 
+  // Stage dist/ aside only when it is the static build's output, classified
+  // positive-only on the root .build-origin.json: the emdash SSR build never
+  // emits a root record — the cloudflare adapter layout puts client assets
+  // in dist/client/ (the build-origin integration's record lands there) and
+  // the worker in dist/server/, and public assets copy into dist/client/ in
+  // SSR mode, never to the dist root. In the static build the integration
+  // writes the root record at astro:build:done after the public copy, so its
+  // presence is build-owned evidence no copied asset can forge. Any filename
+  // test loses to a copied public asset — Astro's own docs ship a
+  // downloadable sample worker config as public/server/wrangler.json.
   const distDir = path.join(projectDir, "dist");
-  if (existsSync(distDir) && statSync(distDir).isDirectory()) {
+  const distIsStaticOutput = existsSync(path.join(distDir, ".build-origin.json"));
+  if (existsSync(distDir) && statSync(distDir).isDirectory() && distIsStaticOutput) {
     for (const file of listFilesRecursive(distDir)) removed.push(path.relative(projectDir, file));
     const staticDir = path.join(projectDir, "dist-static");
     if (existsSync(staticDir)) rmSync(staticDir, { recursive: true });

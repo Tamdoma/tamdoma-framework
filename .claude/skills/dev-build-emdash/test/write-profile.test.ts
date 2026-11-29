@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import os from "node:os";
 import path from "node:path";
@@ -225,6 +225,116 @@ test("happy path converts the fixture", async () => {
   expect(productRoute).toContain("data/shared/navigation.json");
   const layout = readFileSync(path.join(projectDir, "src", "layouts", "BaseLayout.astro"), "utf8");
   expect(layout).toContain('lang = "hr"');
+
+  // static-head-and-urls criteria 1+2: the converter-written build profile
+  // carries the static build's slash policy and title form, and it is a
+  // converter-written path.
+  const staticBuild = JSON.parse(
+    readFileSync(path.join(projectDir, "src", "emdash", "static-build.json"), "utf8"),
+  ) as { trailing_slash?: string; title_form?: string };
+  expect(staticBuild.trailing_slash).toBe("never");
+  expect(staticBuild.title_form).toBe("suffixed");
+  expect(computeWrittenPaths(projectDir)).toContain("src/emdash/static-build.json");
+}, 120000);
+
+// static-head-and-urls criterion 4: staticDistDir prefers dist-static over
+// dist, so a rerun after the emdash build created dist/ still reads the
+// approved static tree, and build-seed uses the same pick.
+test("staticDistDir prefers dist-static over dist", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  const { staticDistDir } = await import("../scripts/lib/convert-shared");
+  expect(staticDistDir(projectDir)).toBe(path.join(projectDir, "dist"));
+  const { mkdirSync } = await import("node:fs");
+  mkdirSync(path.join(projectDir, "dist-static"), { recursive: true });
+  expect(staticDistDir(projectDir)).toBe(path.join(projectDir, "dist-static"));
+}, 120000);
+
+// Criterion 4's behavioral half at the same boundary: with both trees
+// present, write-profile's build profile comes from dist-static even when
+// dist/ records a different slash policy.
+test("write-profile reads the build profile from dist-static when both trees exist", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  const { cpSync, renameSync } = await import("node:fs");
+  // The post-conversion shape: dist-static holds the approved build, dist/
+  // is the emdash build's tree. Its record disagrees on the slash policy.
+  renameSync(path.join(projectDir, "dist"), path.join(projectDir, "dist-static"));
+  cpSync(path.join(projectDir, "dist-static"), path.join(projectDir, "dist"), { recursive: true });
+  const recordPath = path.join(projectDir, "dist", ".build-origin.json");
+  const record = JSON.parse(readFileSync(recordPath, "utf8")) as { trailing_slash?: string };
+  record.trailing_slash = "always";
+  writeFileSync(recordPath, JSON.stringify(record) + "\n");
+
+  const { exitCode, stderr } = runStdout(baseArgs(projectDir));
+  expect(stderr).toBe("");
+  expect(exitCode).toBe(0);
+  const staticBuild = JSON.parse(
+    readFileSync(path.join(projectDir, "src", "emdash", "static-build.json"), "utf8"),
+  ) as { trailing_slash?: string };
+  expect(staticBuild.trailing_slash).toBe("never");
+}, 120000);
+
+// check.repair F1: re-running write-profile after a real conversion and a
+// production build must not stage the emdash output over the approved
+// static tree. The emdash build leaves a server/ directory in dist/; the
+// approved static build does not.
+test("a write-profile rerun with the emdash build in dist preserves the approved static tree", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  const first = runStdout(baseArgs(projectDir));
+  expect(first.exitCode).toBe(0);
+  // The shape a production astro build leaves behind: client + server in
+  // dist/, with no static-build artifacts of its own.
+  const { mkdirSync } = await import("node:fs");
+  const serverDir = path.join(projectDir, "dist", "server");
+  mkdirSync(serverDir, { recursive: true });
+  writeFileSync(path.join(serverDir, "wrangler.json"), "{}\n");
+  mkdirSync(path.join(projectDir, "dist", "client"), { recursive: true });
+
+  const rerun = runStdout(baseArgs(projectDir));
+  expect(rerun.exitCode).toBe(0);
+  expect(existsSync(path.join(projectDir, "dist-static", "about.html"))).toBe(true);
+  expect(existsSync(path.join(projectDir, "dist-static", ".build-origin.json"))).toBe(true);
+}, 120000);
+
+// check.repair F8: a static site can legitimately own a server/ directory
+// in its public assets, which Astro copies into dist verbatim. That output
+// is still the approved static build and must stage normally; only the
+// emdash SSR output (dist/server/wrangler.json) suppresses staging.
+test("a write-profile rerun with a public server asset in the static dist still stages the approved tree", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  const { mkdirSync } = await import("node:fs");
+  // The shape Astro produces for public/server/readme.txt after a real
+  // build: the copied asset directory inside the static output.
+  mkdirSync(path.join(projectDir, "dist", "server"), { recursive: true });
+  writeFileSync(path.join(projectDir, "dist", "server", "readme.txt"), "site-owned asset\n");
+  const first = runStdout(baseArgs(projectDir));
+  expect(first.exitCode).toBe(0);
+  expect(existsSync(path.join(projectDir, "dist-static", "about.html"))).toBe(true);
+  expect(existsSync(path.join(projectDir, "dist-static", "server", "readme.txt"))).toBe(true);
+}, 120000);
+
+// check.repair F8 round 2: the downloadable-worker shape is real — Astro's
+// own docs ship a sample Worker configuration as a public asset, which the
+// static build copies to dist/server/wrangler.json verbatim. The output is
+// still the approved static build: the build-owned evidence is the root
+// .build-origin.json the build writes after copying public assets, which the
+// emdash SSR build never emits at dist root (its record lands in
+// dist/client/). Staging must ignore the copied filename collision.
+test("a write-profile rerun with a public worker config download in the static dist still stages the approved tree", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  const { mkdirSync } = await import("node:fs");
+  // The shape Astro produces for public/server/wrangler.json after a real
+  // build: the copied download inside the static output, next to the
+  // build-owned root .build-origin.json.
+  mkdirSync(path.join(projectDir, "dist", "server"), { recursive: true });
+  writeFileSync(
+    path.join(projectDir, "dist", "server", "wrangler.json"),
+    JSON.stringify({ name: "example-worker", main: "src/index.ts", compatibility_date: "2025-01-01" }) + "\n",
+  );
+  const first = runStdout(baseArgs(projectDir));
+  expect(first.exitCode).toBe(0);
+  expect(existsSync(path.join(projectDir, "dist-static", "about.html"))).toBe(true);
+  expect(existsSync(path.join(projectDir, "dist-static", ".build-origin.json"))).toBe(true);
+  expect(existsSync(path.join(projectDir, "dist-static", "server", "wrangler.json"))).toBe(true);
 }, 120000);
 
 test("a layout-mounted overlay component keeps its mount in the converted layout", async () => {

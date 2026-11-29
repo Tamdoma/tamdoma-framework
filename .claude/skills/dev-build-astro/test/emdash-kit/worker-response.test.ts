@@ -155,6 +155,30 @@ const ADAPTER_STUB = `const routes = {
       "Content-Security-Policy": "default-src 'boundary'",
     },
   }),
+  // static-head-and-urls redirect cases: html pages on paths the slash
+  // redirect must and must not touch. Extensions and the reserved prefixes
+  // answer HTML on purpose so only the path rule can stop the redirect.
+  "/about": () => new Response("<html><body>about</body></html>", {
+    headers: { "Content-Type": "text/html; charset=utf-8" },
+  }),
+  "/style.css": () => new Response("<html><body>css path</body></html>", {
+    headers: { "Content-Type": "text/html; charset=utf-8" },
+  }),
+  "/_emdash/api/ping": () => new Response("<html><body>emdash path</body></html>", {
+    headers: { "Content-Type": "text/html; charset=utf-8" },
+  }),
+  "/_image": () => new Response("<html><body>image path</body></html>", {
+    headers: { "Content-Type": "text/html; charset=utf-8" },
+  }),
+  "/_astro/chunk.js": () => new Response("<html><body>astro path</body></html>", {
+    headers: { "Content-Type": "text/html; charset=utf-8" },
+  }),
+  "/_astro/chunk": () => new Response("<html><body>astro path</body></html>", {
+    headers: { "Content-Type": "text/html; charset=utf-8" },
+  }),
+  "/feed": () => new Response("{}", {
+    headers: { "Content-Type": "application/json" },
+  }),
 };
 export default { fetch: async (request) => {
   const route = routes[new URL(request.url).pathname];
@@ -468,6 +492,85 @@ test("reserved names in the map cannot undo CSP or noindex", async () => {
 //    event) does not arrive while the handler's waitUntil promise is still
 //    pending: the scheduled promise is sampled while the hanging fetch is
 //    held, then released and must settle ok with the /done mark present.
+
+// static-head-and-urls criterion 1 (worker half): a fixture site whose
+// src/emdash/static-build.json carries trailing_slash "always" turns a
+// GET/HEAD 200 HTML answer on a slashless page path into a 307 with a
+// relative Location at the slash form, query kept — never under /_emdash,
+// /_image, /_astro or a path with a file extension, never for a non-200
+// answer, and never for a slashless path on a never-slash site.
+async function bootWithStaticBuild(trailingSlash: string): Promise<MiniflareInstance> {
+  const scratchFx: { fixtureDir: string; dispose(): void } = createFixtureRoot(
+    path.join(import.meta.dir, "site"),
+    { installs: [] },
+  );
+  const scratch: string = scratchFx.fixtureDir;
+  writeFileSync(
+    path.join(scratch, "src", "emdash", "static-build.json"),
+    JSON.stringify({ version: 1, trailing_slash: trailingSlash, title_form: "suffixed" }) + "\n",
+  );
+  const booted = await bootWorker(scratch);
+  extraBoots.push(booted);
+  return booted;
+}
+
+test("an always-slash site redirects a slashless 200 html page path to the slash form", async () => {
+  const booted = await bootWithStaticBuild("always");
+  const res = await dispatch(CANONICAL + "/about?utm=x", await booted.ready);
+  expect(res.status).toBe(307);
+  expect(res.headers.get("location")).toBe("/about/?utm=x");
+  expect(res.headers.get("cache-control") ?? "").not.toContain("max-age");
+  expect(res.headers.get("content-security-policy")).toBe(cspPolicy.header);
+});
+
+test("the slash redirect skips HEAD exceptions, excluded prefixes, extensions, non-html and non-200", async () => {
+  const booted = await bootWithStaticBuild("always");
+  const serverOrigin = await booted.ready;
+  // Already-slashed: no redirect loop.
+  const slashed = await dispatch(CANONICAL + "/about/", serverOrigin);
+  expect(slashed.status).toBe(200);
+  // HEAD on a slashless html path redirects the same way GET does.
+  const headRes = await fetch(new URL("/about", serverOrigin), {
+    method: "HEAD",
+    redirect: "manual",
+    headers: { "MF-Original-URL": CANONICAL + "/about" },
+  });
+  expect(headRes.status).toBe(307);
+  expect(headRes.headers.get("location")).toBe("/about/");
+  // POST never redirects.
+  const post = await fetch(new URL("/about", serverOrigin), {
+    method: "POST",
+    redirect: "manual",
+    headers: { "MF-Original-URL": CANONICAL + "/about" },
+  });
+  expect(post.status).toBe(200);
+  // Excluded prefixes even when the answer is HTML.
+  for (const excluded of ["/_emdash/api/ping", "/_image", "/_astro/chunk.js", "/_astro/chunk"]) {
+    const res = await dispatch(CANONICAL + excluded, serverOrigin);
+    expect(res.status, excluded).toBe(200);
+  }
+  // A path carrying a file extension never redirects.
+  const css = await dispatch(CANONICAL + "/style.css", serverOrigin);
+  expect(css.status).toBe(200);
+  // A non-200 answer passes through: /missing is a 404 html answer.
+  const missing = await dispatch(CANONICAL + "/missing", serverOrigin);
+  expect(missing.status).toBe(404);
+  expect(missing.headers.get("location")).toBeNull();
+  // A non-html 200 passes through unchanged.
+  for (const route of ["/_emdash/api/health", "/feed"]) {
+    const res = await dispatch(CANONICAL + route, serverOrigin);
+    expect(res.status, route).toBe(200);
+    expect(res.headers.get("location"), route).toBeNull();
+  }
+});
+
+test("a never-slash static build never redirects a slashless path", async () => {
+  const booted = await bootWithStaticBuild("never");
+  const res = await dispatch(CANONICAL + "/about", await booted.ready);
+  expect(res.status).toBe(200);
+  expect(res.headers.get("location")).toBeNull();
+});
+
 test("a scheduled event sweeps through the default entrypoint and settles after waitUntil", async () => {
   const scheduledUrl = new URL(
     "/cdn-cgi/local/scheduled?cron=" + encodeURIComponent("*/15 * * * *"),

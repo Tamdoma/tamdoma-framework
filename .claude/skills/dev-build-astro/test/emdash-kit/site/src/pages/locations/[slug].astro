@@ -14,17 +14,18 @@
 import {
   getEmDashEntry,
   getMenuWithCacheHint,
-  getSeoMeta,
   type StoredBlockValue,
 } from "emdash";
 
 import {
   heroFromEntry,
+  kitSeoMeta,
   menuToNavigation,
   siteEntryToChrome,
   type NavPanels,
 } from "../../emdash/adapters";
 import entryIds from "../../emdash/entry-ids.json";
+import staticBuildJson from "../../emdash/static-build.json";
 import { loadSiteSettings } from "../../emdash/site-settings";
 import Layout from "../../layouts/BaseLayout.astro";
 import Sections from "../../components/Sections.astro";
@@ -34,14 +35,20 @@ import Sections from "../../components/Sections.astro";
 // plain link or dropdown).
 const NAV_PANELS: NavPanels = {};
 
+// The static build's carried slash policy drives menu URL resolution.
+const staticBuild = staticBuildJson as {
+  trailing_slash: "never" | "always";
+  title_form: "suffixed" | "bare";
+};
+
 const slug = Astro.params.slug;
 const [result, site, primary, footer, settings] = await Promise.all([
   slug === undefined
     ? Promise.resolve(null)
     : getEmDashEntry("locations", slug),
   getEmDashEntry("site", entryIds.site),
-  getMenuWithCacheHint("primary", { trailingSlash: "never" }),
-  getMenuWithCacheHint("footer", { trailingSlash: "never" }),
+  getMenuWithCacheHint("primary", { trailingSlash: staticBuild.trailing_slash }),
+  getMenuWithCacheHint("footer", { trailingSlash: staticBuild.trailing_slash }),
   loadSiteSettings(["title", "seo"]),
 ]);
 
@@ -56,11 +63,11 @@ if (site.error) throw site.error;
 if (!site.entry) throw new Error("entry route: no site entry for entryIds.site");
 const entry = result?.entry;
 if (!entry || entry.data.id === entryIds.home) {
-  return new Response("Not Found", { status: 404 });
+  return Astro.rewrite("/404");
 }
 
 const defaultOgImage = settings.values.seo?.defaultOgImage?.url;
-const seo = getSeoMeta(entry, {
+const seo = kitSeoMeta(entry, {
   siteTitle: settings.values.title,
   path: Astro.url.pathname,
   siteUrl: Astro.site?.origin,

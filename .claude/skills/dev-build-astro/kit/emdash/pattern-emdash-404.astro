@@ -18,6 +18,7 @@ import {
   type NavPanels,
 } from "../emdash/adapters";
 import entryIds from "../emdash/entry-ids.json";
+import staticBuildJson from "../emdash/static-build.json";
 import { loadSiteSettings } from "../emdash/site-settings";
 import Layout from "../layouts/BaseLayout.astro";
 
@@ -26,10 +27,16 @@ import Layout from "../layouts/BaseLayout.astro";
 // plain link or dropdown).
 const NAV_PANELS: NavPanels = {};
 
+// The static build's carried slash policy drives menu URL resolution.
+const staticBuild = staticBuildJson as {
+  trailing_slash: "never" | "always";
+  title_form: "suffixed" | "bare";
+};
+
 const [site, primary, footer, settings] = await Promise.all([
   getEmDashEntry("site", entryIds.site),
-  getMenuWithCacheHint("primary", { trailingSlash: "never" }),
-  getMenuWithCacheHint("footer", { trailingSlash: "never" }),
+  getMenuWithCacheHint("primary", { trailingSlash: staticBuild.trailing_slash }),
+  getMenuWithCacheHint("footer", { trailingSlash: staticBuild.trailing_slash }),
   loadSiteSettings(["title"]),
 ]);
 

@@ -40,3 +40,35 @@ export function matchWorkerRedirect(url: URL, table: WorkerRedirectTable): Worke
   }
   return { destination: destination.href, status: rule.status };
 }
+
+/**
+ * Trailing-slash normalization redirect (static-head-and-urls D4). On an
+ * always-slash static build, a GET/HEAD request whose 200 HTML answer sits
+ * on a slashless page path is redirected to the slash form. The root is
+ * already slashed; paths under /_emdash, /_image or /_astro (exact or "/"
+ * prefix) and paths whose last segment carries a file extension never
+ * redirect, so API endpoints and asset paths keep answering at their
+ * slashless form. Returns the relative Location — pathname plus one slash,
+ * query kept verbatim — or null when the request/answer pair does not
+ * redirect.
+ */
+export function slashRedirectLocation(
+  url: URL,
+  method: string,
+  status: number,
+  contentType: string | null,
+  policy: string,
+): string | null {
+  if (policy !== "always") return null;
+  if (method !== "GET" && method !== "HEAD") return null;
+  if (status !== 200) return null;
+  if (!contentType?.toLowerCase().startsWith("text/html")) return null;
+  const pathname = url.pathname;
+  if (pathname.endsWith("/")) return null;
+  for (const prefix of ["/_emdash", "/_image", "/_astro"]) {
+    if (pathname === prefix || pathname.startsWith(prefix + "/")) return null;
+  }
+  const lastSegment = pathname.slice(pathname.lastIndexOf("/") + 1);
+  if (lastSegment.includes(".")) return null;
+  return pathname + "/" + url.search;
+}

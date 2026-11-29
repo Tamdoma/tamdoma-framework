@@ -14,11 +14,22 @@
  * original behind their href plus a check that the served image decodes.
  * The crawl is read-only: no setup, auth, or
  * mutating call, only GET fetches. Writes dist-emdash/ with route HTML in
- * dist-static file form (about.html, locations/north-town.html), sitemap.xml,
+ * the layout the carried slash policy implies (read once at crawl start
+ * from src/emdash/static-build.json; a missing or malformed file is a hard
+ * error): trailing_slash "always" writes <route>/index.html in directory
+ * form, "never" and "ignore" write <route>.html in file form. Plus sitemap.xml,
  * robots.txt, one unknown URL as 404.html, .crawl-manifest.json
- * ([{route,status,location?}]), .build-origin.json ({site,base,built_root,build_id,built_at,routes}), a
+ * ([{route,status,location?,robots?}]), .build-origin.json ({site,base,format,trailing_slash,built_root,build_id,built_at,routes})
+ * carrying the same policy, a
  * matching <project>/.build-published.json pointer, and
- * .compare-report.json ({version,routes,issues}). Collection sitemaps
+ * .compare-report.json ({version,routes,issues}). Member routes from
+ * page-entry-map.json the .page-map.json capture never visited
+ * (conversion additions like the offer) are fetched with redirect manual
+ * as inventory: a manifest row only, no files — the page-map gate's
+ * parity snapshot contract (.page-map.json routes ↔ dist-emdash html)
+ * means conversion-added html can never live in dist-emdash, and the
+ * sitemap gate's phantom-member fallback covers the route's sitemap
+ * expectation. Collection sitemaps
  * /sitemap-<slug>.xml for every seed/seed.json collection and every
  * approved redirect source from src/emdash/redirect-sources.json
  * (via seed|worker only) are fetched with redirect manual and recorded
@@ -77,6 +88,7 @@ interface ManifestEntry {
   route: string;
   status: number;
   location?: string;
+  robots?: string;
 }
 
 interface RouteReport {
@@ -180,15 +192,38 @@ function serveApproved(staticDir: string, publicDir: string): { origin: string; 
   return { origin: "http://127.0.0.1:" + String(server.port), stop: () => server.stop(true) };
 }
 
-function fileForRoute(route: string, staticDir: string): string {
+function fileForRoute(route: string, trailingSlash: string): string {
   if (route === "/") return "index.html";
   const rel = route.replace(/^\//, "").replace(/\/$/, "");
-  const fileForm = rel + ".html";
-  if (existsSync(path.join(staticDir, fileForm))) return fileForm;
-  return fileForm;
+  return trailingSlash === "always" ? rel + "/index.html" : rel + ".html";
 }
 
-async function fetchManual(url: string): Promise<{ status: number; location: string | null; text: string; contentType: string }> {
+// The carried slash policy is the converter's contract in
+// src/emdash/static-build.json, written by write-profile on every
+// conversion; a missing or malformed file fails the crawl naming the file
+// (the design's missing-file-fails rule at the crawl boundary). "always",
+// "never" and "ignore" all carry: "ignore" is Astro's schema default and
+// lays out in file form here, since the uniform runtime policy for an
+// ignore build is slashless.
+function readTrailingSlashPolicy(projectPath: string): string {
+  const policyPath = path.join(projectPath, "src", "emdash", "static-build.json");
+  if (!existsSync(policyPath)) throw new CodedError("CRAWL_INPUT_MISSING", "missing " + policyPath);
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(readFileSync(policyPath, "utf8"));
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : String(error);
+    throw new CodedError("CRAWL_COMPARE_FAILED", "malformed " + policyPath + ": " + message);
+  }
+  if (!isRecord(parsed)) throw new CodedError("CRAWL_COMPARE_FAILED", "malformed " + policyPath + ": not an object");
+  const trailingSlash = parsed["trailing_slash"];
+  if (trailingSlash !== "always" && trailingSlash !== "never" && trailingSlash !== "ignore") {
+    throw new CodedError("CRAWL_COMPARE_FAILED", "malformed " + policyPath + ": trailing_slash " + JSON.stringify(trailingSlash));
+  }
+  return trailingSlash;
+}
+
+async function fetchManual(url: string): Promise<{ status: number; location: string | null; text: string }> {
   let res: Response;
   try {
     res = await fetch(url, { redirect: "manual" });
@@ -197,7 +232,48 @@ async function fetchManual(url: string): Promise<{ status: number; location: str
     throw new CodedError("CRAWL_FETCH_FAILED", "GET " + JSON.stringify(url) + ": " + message);
   }
   const text = await res.text();
-  return { status: res.status, location: res.headers.get("location"), text, contentType: res.headers.get("content-type") ?? "" };
+  return { status: res.status, location: res.headers.get("location"), text };
+}
+
+// The first robots meta's content, or undefined when no robots meta exists.
+function robotsMetaContent(html: string): string | undefined {
+  for (const meta of parse(html).querySelectorAll("meta")) {
+    if ((meta.getAttribute("name") ?? "").toLowerCase() !== "robots") continue;
+    const content = meta.getAttribute("content");
+    return content === undefined ? undefined : content.trim();
+  }
+  return undefined;
+}
+
+// Bounded manual redirect walk for inventory robots extraction: starting
+// from the bare route's first location, resolve each hop against the URL
+// that produced it, end on any cross-origin (or unparseable) location or at
+// five hops, and answer the first 2xx html response's body. Anything else —
+// a non-2xx final answer, a non-html 2xx, a chain that never reaches a 2xx —
+// is absent evidence.
+async function followRobotsChain(fetchedUrl: string, firstLocation: string): Promise<string | null> {
+  const chainOrigin = new URL(fetchedUrl).origin;
+  let location: string | null = firstLocation;
+  let base = fetchedUrl;
+  for (let hop = 0; hop < 5 && location !== null; hop++) {
+    let next: URL;
+    try { next = new URL(location, base); } catch { return null; }
+    if (next.origin !== chainOrigin) return null;
+    let res: Response;
+    try {
+      res = await fetch(next.href, { redirect: "manual" });
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      throw new CodedError("CRAWL_FETCH_FAILED", "GET " + JSON.stringify(next.href) + ": " + message);
+    }
+    const text = await res.text();
+    if (res.status >= 200 && res.status < 300) {
+      return (res.headers.get("content-type") ?? "").toLowerCase().includes("text/html") ? text : null;
+    }
+    base = next.href;
+    location = res.headers.get("location");
+  }
+  return null;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -231,6 +307,7 @@ async function main(): Promise<void> {
   if (!existsSync(pageMapPath)) throw new CodedError("CRAWL_INPUT_MISSING", "missing " + pageMapPath);
   if (!existsSync(setupSeedPath)) throw new CodedError("CRAWL_INPUT_MISSING", "missing " + setupSeedPath);
   if (!existsSync(staticDir)) throw new CodedError("APPROVED_BUILD_MISSING", "missing " + staticDir);
+  const trailingSlash = readTrailingSlashPolicy(projectPath);
 
   const pageMap = JSON.parse(readFileSync(pageMapPath, "utf8")) as PageMapEntry[];
   const setupSeed = JSON.parse(readFileSync(setupSeedPath, "utf8")) as { collections: Array<{ slug: string }> };
@@ -265,16 +342,35 @@ async function main(): Promise<void> {
         try { approvedHost = new URL(approvedSite).host; } catch { approvedHost = null; }
       }
       const socialImages = new Map<string, string>();
+      const capturedRoutes = new Set<string>();
 
       for (const entry of pageMap) {
         const route = entry.route;
         if (typeof route !== "string" || !route.startsWith("/")) continue;
-        const emdash = await capturePage(new URL(origin + route));
-        const approvedPage = await capturePage(new URL(approved.origin + route));
+        capturedRoutes.add(route);
+        let emdash = await capturePage(new URL(origin + route));
+        let approvedPage = await capturePage(new URL(approved.origin + route));
+        // File-layout policies ("never", "ignore") write <route>.html, and a
+        // static host serving the ignore build's own tree may answer the
+        // bare route non-200 while the file form serves the page. Retry the
+        // file form as a pair and adopt it only when the crawled side
+        // answers 200 there: a runtime answering the file form non-200 too
+        // (the real /404 never upgrades) keeps its original pair, so real
+        // 404 pages still compare as 404.
+        if (route !== "/" && trailingSlash !== "always" && emdash.status !== 200) {
+          const fileForm = route + ".html";
+          const emdashFile = await capturePage(new URL(origin + fileForm));
+          if (emdashFile.status === 200) {
+            emdashFile.route = route;
+            emdash = emdashFile;
+            approvedPage = await capturePage(new URL(approved.origin + fileForm));
+            approvedPage.route = route;
+          }
+        }
         issues.push(...comparePages(emdash, approvedPage));
         routeReports.push({ route, statusEmdash: emdash.status, statusApproved: approvedPage.status });
         manifest.push({ route, status: emdash.status });
-        const rel = fileForRoute(route, staticDir);
+        const rel = fileForRoute(route, trailingSlash);
         const abs = path.join(outDir, rel);
         await mkdir(path.dirname(abs), { recursive: true });
         await writeFile(abs, emdash.html);
@@ -293,6 +389,58 @@ async function main(): Promise<void> {
             }
           }
         }
+      }
+
+      // page-entry-map.json is a fill artifact naming every conversion
+      // route, including conversion additions with no static counterpart
+      // (the offer); absent in some conversion shapes, treated as empty.
+      // Member routes the .page-map.json capture never visited are fetched
+      // as inventory: a manifest row only, no dist-emdash write — the
+      // page-map gate's parity snapshot contract means conversion-added
+      // html can never live in dist-emdash, and the sitemap gate's
+      // phantom-member fallback covers the route's sitemap expectation.
+      // No compare row and no approved-side fetch: no approved static
+      // counterpart exists for them.
+      const entryMapPath = path.join(projectPath, "page-entry-map.json");
+      const entryRoutes: string[] = [];
+      if (existsSync(entryMapPath)) {
+        try {
+          const parsedEntryMap = JSON.parse(readFileSync(entryMapPath, "utf8")) as unknown;
+          if (Array.isArray(parsedEntryMap)) {
+            for (const row of parsedEntryMap) {
+              if (isRecord(row) && typeof row["route"] === "string") entryRoutes.push(row["route"]);
+            }
+          }
+        } catch {
+          // A malformed fill artifact yields no inventory input; the
+          // sitemap gate's input validation is where malformed maps fail.
+        }
+      }
+      for (const route of new Set(entryRoutes)) {
+        if (!route.startsWith("/") || capturedRoutes.has(route)) continue;
+        capturedRoutes.add(route);
+        const fetched = await fetchManual(origin + route);
+        const inventoryRow: ManifestEntry = { route, status: fetched.status };
+        if (fetched.location !== null) inventoryRow.location = fetched.location;
+        // The row's identity is the runtime's answer to the bare route; the
+        // robots evidence belongs to the final HTML page the carried slash
+        // policy selects, which is what a crawler indexes. A direct 2xx
+        // answers from its own body; a redirect is walked manually to the
+        // first 2xx html. For a member whose html never enters the parity
+        // snapshot this row is the only runtime indexability evidence the
+        // sitemap gate can use. Absent meta means no robots key — absent
+        // evidence keeps the indexable default.
+        let robotsSource: string | null = null;
+        if (fetched.status >= 200 && fetched.status < 300) {
+          robotsSource = fetched.text;
+        } else if (fetched.location !== null) {
+          robotsSource = await followRobotsChain(origin + route, fetched.location);
+        }
+        if (robotsSource !== null) {
+          const robotsContent = robotsMetaContent(robotsSource);
+          if (robotsContent !== undefined) inventoryRow.robots = robotsContent;
+        }
+        manifest.push(inventoryRow);
       }
 
       // Refetch each same-site social image from the crawled runtime (the
@@ -343,14 +491,10 @@ async function main(): Promise<void> {
 
       const unknown = await fetchManual(origin + UNKNOWN_ROUTE);
       manifest.push({ route: UNKNOWN_ROUTE, status: unknown.status });
-      if (unknown.contentType.includes("text/html")) {
-        await writeFile(path.join(outDir, "404.html"), unknown.text);
-      } else {
-        // Dev servers answer unmatched routes with plain-text 404; the /404
-        // page route carries the real 404 HTML the gates expect.
-        const notFound = await fetchManual(origin + "/404");
-        await writeFile(path.join(outDir, "404.html"), notFound.text);
-      }
+      // dist-emdash/404.html is exactly what the serve answered for the
+      // unknown-path probe — the site's real 404 page. A runtime that
+      // answers plain text ships those bytes here and fails the gates.
+      await writeFile(path.join(outDir, "404.html"), unknown.text);
 
       manifest.sort((a, b) => (a.route < b.route ? -1 : a.route > b.route ? 1 : 0));
       routeReports.sort((a, b) => (a.route < b.route ? -1 : a.route > b.route ? 1 : 0));
@@ -363,10 +507,11 @@ async function main(): Promise<void> {
       const record = {
         site: origin,
         base: "/",
-        // The crawled tree emits <route>.html files: build.format "file" with
-        // trailingSlash "never", matching the emdash astro config.
-        format: "file",
-        trailing_slash: "never",
+        // The record carries the same policy the layout write read: under
+        // "always" the tree is <route>/index.html (directory), under "never"
+        // and "ignore" <route>.html (file), trailing_slash verbatim.
+        format: trailingSlash === "always" ? "directory" : "file",
+        trailing_slash: trailingSlash,
         built_root: outDir,
         build_id: buildId,
         built_at: new Date().toISOString(),

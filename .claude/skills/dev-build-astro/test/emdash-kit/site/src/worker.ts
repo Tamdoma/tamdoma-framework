@@ -34,11 +34,16 @@ import emdashHandler, {
 
 import {
   matchWorkerRedirect,
+  slashRedirectLocation,
   type WorkerRedirectTable,
 } from "./emdash/worker-redirects";
 // JSON module types widen status to number; the file is written by
 // conversion and always matches the contract shape.
 import redirectTableJson from "./emdash/worker-redirects.json";
+// The build record write-profile.ts writes beside this file before the
+// build; it always matches the contract shape ({ version, trailing_slash,
+// title_form }) and only trailing_slash is read here.
+import staticBuildJson from "./emdash/static-build.json";
 // The file is written by write-policy.ts before the build and always
 // matches the contract shape ({ contributions, contributions_sha256,
 // header }); only the compiled header is used here.
@@ -101,7 +106,23 @@ export default class KitWorker extends WorkerEntrypoint {
         request,
       );
     }
-    return wrapResponse(await emdashFetch(request, this.env, this.ctx), request);
+    const answer = await emdashFetch(request, this.env, this.ctx);
+    const url = new URL(request.url);
+    const location = slashRedirectLocation(
+      url,
+      request.method,
+      answer.status,
+      answer.headers.get("Content-Type"),
+      (staticBuildJson as { trailing_slash: string }).trailing_slash,
+    );
+    // The 307 is built fresh (never Response.redirect, whose headers are
+    // immutable) so the answer's Cache-Control is not copied: page cache
+    // headers must not pin a redirect. wrapResponse still stamps the
+    // security headers, CSP and noindex.
+    if (location !== null) {
+      return wrapResponse(new Response(null, { status: 307, headers: { Location: location } }), request);
+    }
+    return wrapResponse(answer, request);
   }
 
   async scheduled(controller: ScheduledController): Promise<void> {

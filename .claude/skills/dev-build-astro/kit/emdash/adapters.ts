@@ -6,6 +6,11 @@
  * block -> section props, pages entry -> hero props.
  */
 
+import { getSeoMeta, type SeoMeta } from "emdash";
+// JSON module types widen strings; the file is written by conversion and
+// always matches the contract shape.
+import staticBuildJson from "./static-build.json";
+
 /** Menu item as getMenu/getMenuWithCacheHint returns it (resolved URL). */
 export interface EmdashMenuItem {
   id: string;
@@ -180,9 +185,37 @@ const toFieldSlug = (key: string): string =>
 /** Internal media file route the /_image delivery URL wraps. */
 const MEDIA_FILE_ROUTE_PREFIX = "/_emdash/api/media/file/";
 
+const staticBuild = staticBuildJson as {
+  trailing_slash: "never" | "always";
+  title_form: "suffixed" | "bare";
+};
+
+type KitSeoContent = Parameters<typeof getSeoMeta>[0];
+
+/**
+ * getSeoMeta carrying the static build's title and noindex policies. The
+ * site title suffix applies only when the static build's titles carried
+ * it (title_form "suffixed"); a "bare" static build drops it. An entry
+ * whose seo fold is noindexed answers robots "noindex" with no canonical
+ * at all, even when a canonical was written on the entry (the layout
+ * renders canonical only when seo.canonical is set).
+ */
+export function kitSeoMeta(
+  content: KitSeoContent,
+  options: Parameters<typeof getSeoMeta>[1],
+): SeoMeta {
+  const seo = getSeoMeta(content, {
+    ...options,
+    siteTitle: staticBuild.title_form === "suffixed" ? options?.siteTitle : undefined,
+  });
+  const fold = content.seo ?? content.data.seo;
+  if (fold?.noIndex === true) return { ...seo, canonical: null, robots: "noindex" };
+  return seo;
+}
+
 /** The /_image delivery URL for an internal media file route. */
 const imageDeliverySrc = (fileRoute: string): string =>
-  `/_image?href=${encodeURIComponent(fileRoute)}&w=1920&f=webp`;
+  `/_image?href=${encodeURIComponent(fileRoute)}&w=1920&f=webp&q=80`;
 
 const withAlt = (value: unknown, alt: unknown): unknown => {
   if (value === null || value === undefined) return value;

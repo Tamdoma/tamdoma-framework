@@ -301,7 +301,7 @@ test("blockToSectionProps wraps a stored media record's file route in the /_imag
     width: 800,
     height: 600,
     alt: "Alt",
-    src: "/_image?href=%2F_emdash%2Fapi%2Fmedia%2Ffile%2Fkey-123.png&w=1920&f=webp",
+    src: "/_image?href=%2F_emdash%2Fapi%2Fmedia%2Ffile%2Fkey-123.png&w=1920&f=webp&q=80",
   });
 });
 
@@ -312,7 +312,7 @@ test("blockToSectionProps wraps a root-relative file-route string the same way",
     media_path_alt: "Alt",
   });
   expect(props.mediaPath).toEqual({
-    src: "/_image?href=%2F_emdash%2Fapi%2Fmedia%2Ffile%2Fkey-123.png&w=1920&f=webp",
+    src: "/_image?href=%2F_emdash%2Fapi%2Fmedia%2Ffile%2Fkey-123.png&w=1920&f=webp&q=80",
     alt: "Alt",
   });
 });

@@ -475,6 +475,23 @@ function metaContent(root: HTMLElement, name: string): string | null {
   return null;
 }
 
+// Robots meta compares as a token set: comma-separated, lowercased and
+// trimmed, with the defaults index and follow dropped — an absent meta is
+// the empty set, which those defaults already mean.
+function robotsTokens(content: string | null): Set<string> {
+  const tokens = new Set<string>();
+  if (content === null) {
+    return tokens;
+  }
+  for (const raw of content.split(",")) {
+    const token = raw.trim().toLowerCase();
+    if (token !== "" && token !== "index" && token !== "follow") {
+      tokens.add(token);
+    }
+  }
+  return tokens;
+}
+
 function canonicalHref(root: HTMLElement): string | null {
   const nodes = root.querySelectorAll("link");
   for (const node of nodes) {
@@ -718,7 +735,9 @@ export function comparePages(emdash: CapturedPage, approved: CapturedPage, optio
 
   const eRobots = metaContent(eRoot, "robots");
   const aRobots = metaContent(aRoot, "robots");
-  if (eRobots !== aRobots) {
+  const eTokens = robotsTokens(eRobots);
+  const aTokens = robotsTokens(aRobots);
+  if (eTokens.size !== aTokens.size || !Array.from(eTokens).every(function (token: string): boolean { return aTokens.has(token); })) {
     out.push(issue(route, "robots", "COMPARE_MISMATCH", "robots " + JSON.stringify(eRobots) + " != " + JSON.stringify(aRobots)));
   }
 

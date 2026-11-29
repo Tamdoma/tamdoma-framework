@@ -31,47 +31,89 @@
     ]
   },
   {
-    "route": "/categories/widgets",
-    "unit_id": "widgets",
-    "data_file": "src/data/categories/widgets.json",
+    "route": "/about/team",
+    "unit_id": "about-team",
+    "data_file": "src/data/pages/about-team.json",
     "template": "src/layouts/BaseLayout.astro",
     "sources": [
-      "src/data/categories/widgets.json",
+      "src/data/pages/about-team.json",
       "src/layouts/BaseLayout.astro",
-      "src/pages/categories/[slug].astro"
+      "src/pages/about/team.astro"
     ]
   },
   {
-    "route": "/locations/north-town",
-    "unit_id": "north-town",
-    "data_file": "src/data/locations/north-town.json",
+    "route": "/contact",
+    "unit_id": "contact",
+    "data_file": null,
     "template": "src/layouts/BaseLayout.astro",
     "sources": [
-      "src/data/locations/north-town.json",
-      "src/layouts/BaseLayout.astro",
-      "src/pages/locations/[slug].astro"
+      "src/pages/contact.astro"
     ]
   },
   {
-    "route": "/locations/south-ville",
-    "unit_id": "south-ville",
-    "data_file": "src/data/locations/south-ville.json",
+    "route": "/bed-bugs",
+    "unit_id": "bed-bugs",
+    "data_file": "src/data/services/bed-bugs.json",
     "template": "src/layouts/BaseLayout.astro",
     "sources": [
-      "src/data/locations/south-ville.json",
+      "src/data/services/bed-bugs.json",
       "src/layouts/BaseLayout.astro",
-      "src/pages/locations/[slug].astro"
+      "src/pages/[...service].astro"
     ]
   },
   {
-    "route": "/products/widget-a",
-    "unit_id": "widget-a",
-    "data_file": "src/data/products/widget-a.json",
+    "route": "/ants",
+    "unit_id": "ants",
+    "data_file": "src/data/services/ants.json",
     "template": "src/layouts/BaseLayout.astro",
     "sources": [
-      "src/data/products/widget-a.json",
+      "src/data/services/ants.json",
       "src/layouts/BaseLayout.astro",
-      "src/pages/products/[slug].astro"
+      "src/pages/[...service].astro"
+    ]
+  },
+  {
+    "route": "/bed-bugs/amherst-ny",
+    "unit_id": "bed-bugs-amherst-ny",
+    "data_file": "src/data/service_locations/bed-bugs-town.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/data/service_locations/bed-bugs-town.json",
+      "src/layouts/BaseLayout.astro",
+      "src/pages/[...service_location].astro"
+    ]
+  },
+  {
+    "route": "/services/termites/amherst-ny",
+    "unit_id": "termites-amherst-ny",
+    "data_file": "src/data/service_locations/termites-town.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/data/service_locations/termites-town.json",
+      "src/layouts/BaseLayout.astro",
+      "src/pages/[...service_location].astro"
+    ]
+  },
+  {
+    "route": "/3d-printing/amherst-ny",
+    "unit_id": "printing-amherst-ny",
+    "data_file": "src/data/service_locations/printing-town.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/data/service_locations/printing-town.json",
+      "src/layouts/BaseLayout.astro",
+      "src/pages/[...service_location].astro"
+    ]
+  },
+  {
+    "route": "/products/skillet",
+    "unit_id": "skillet",
+    "data_file": "src/data/products/skillet.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/data/products/skillet.json",
+      "src/layouts/BaseLayout.astro",
+      "src/pages/[...product].astro"
     ]
   }
 ]

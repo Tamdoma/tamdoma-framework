@@ -47,10 +47,16 @@ interface Props {
 const { seo, siteName, nav, footerNav, chrome, favicon, lang = "en" } = Astro.props;
 
 /** Route -> application/ld+json blocks captured from the static build,
- *  inlined by write-profile; Astro.url.pathname is the lookup key and a
- *  route with no entry emits no JSON-LD. */
+ *  inlined by write-profile; the map keys are slashless, so the pathname
+ *  lookup strips one trailing slash (root excepted) and slashed and
+ *  unslashed requests hit the same key. A route with no entry emits no
+ *  JSON-LD. */
 const JSON_LD_BY_ROUTE: Record<string, string[]> = "[JSON_LD_BY_ROUTE]";
-const jsonLdBlocks = JSON_LD_BY_ROUTE[Astro.url.pathname] ?? [];
+const jsonLdPath =
+  Astro.url.pathname.length > 1 && Astro.url.pathname.endsWith("/")
+    ? Astro.url.pathname.slice(0, -1)
+    : Astro.url.pathname;
+const jsonLdBlocks = JSON_LD_BY_ROUTE[jsonLdPath] ?? [];
 
 /** Approved tracking markup from the static build, substituted verbatim by
  *  write-profile: consent defaults and grant wiring from the project's

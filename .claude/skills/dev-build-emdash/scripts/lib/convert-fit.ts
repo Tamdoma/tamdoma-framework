@@ -15,8 +15,10 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { load as loadYaml } from "js-yaml";
+import { parse } from "node-html-parser";
 import ts from "typescript";
 import { formsYamlPathForConfig } from "../../../dev-cf-workers-deploy/scripts/deploy-core";
+import { normalizeRoute, readPageMap } from "../../../_shared/libraries/page-map";
 import { toSchemaSlug } from "../../../dev-build-astro/kit/emdash/schema-slug";
 import { loadMergedBlockMap, type BlockMapRow } from "./block-mapping";
 import {
@@ -120,6 +122,7 @@ export function collectConvertFitFindings(input: ConvertFitInput): FitFinding[] 
     ]),
     ...sorted(brandFileFindings(projectDir, siteChromePath, siteChromeRead)),
     ...sorted(staticBuildFindings(projectDir)),
+    ...sorted(titleFormFindings(projectDir)),
     ...sorted(compositions.findings),
     ...sorted(importFindings(projectDir, input.offerSlug, scan.skipDataImports)),
     ...sorted(scan.findings),
@@ -268,6 +271,105 @@ function staticBuildFindings(projectDir: string): FitFinding[] {
     });
   }
   return findings;
+}
+
+export type TitleForm = "suffixed" | "bare";
+
+export interface TitleFormPage {
+  route: string;
+  form: TitleForm;
+}
+
+export interface TitleFormDetection {
+  /** Participating pages (a data meta title whose rendered form matches one of the two computed forms), sorted by route. */
+  pages: TitleFormPage[];
+  /** The uniform form, or null when the forms mix or no page participates. */
+  uniform: TitleForm | null;
+}
+
+/** The site title source build-seed reads: the converted config's siteName literal, then the layout's siteTitle const, else null. */
+function readDetectionSiteTitle(projectDir: string): string | null {
+  const configPath = path.join(projectDir, "astro.config.mjs");
+  if (existsSync(configPath)) {
+    const match = /siteName:\s*'((?:[^'\\]|\\.)*)'/.exec(readFileSync(configPath, "utf8"));
+    if (match !== null && match[1] !== undefined) return match[1].replace(/\\'/g, "'").replace(/\\\\/g, "\\");
+  }
+  const layoutPath = path.join(projectDir, "src", "layouts", "BaseLayout.astro");
+  if (!existsSync(layoutPath)) return null;
+  const title = attempt(() => extractSiteTitle(readFileSync(layoutPath, "utf8")));
+  return title.ok ? title.value : null;
+}
+
+/**
+ * The static build's title form. Every dist html page with a .page-map.json
+ * data file carrying meta.title compares its rendered <title> against
+ * meta.title + " | " + the site title (suffixed) and against meta.title
+ * alone (bare); suffix presence inside the data title never decides — only
+ * the rendered comparison does. Pages without a data meta title (the 404,
+ * code-rendered pages) and pages matching neither form (a dedicated page
+ * file rendering its own literal title) carry no meta-derived evidence and
+ * are excluded. An unreadable .page-map.json participates in nothing; its
+ * validity findings belong to the static-build evidence check.
+ */
+export function detectStaticTitleForm(projectDir: string, distDir: string | null): TitleFormDetection {
+  const empty: TitleFormDetection = { pages: [], uniform: null };
+  if (distDir === null) return empty;
+  const siteTitle = readDetectionSiteTitle(projectDir);
+  if (siteTitle === null) return empty;
+  const dataFileByRoute = new Map<string, string>();
+  try {
+    for (const entry of readPageMap(projectDir)) {
+      if (entry.data_file === null) continue;
+      const route = normalizeRoute(entry.route);
+      if (!dataFileByRoute.has(route)) dataFileByRoute.set(route, entry.data_file);
+    }
+  } catch {
+    return empty;
+  }
+  const pages: TitleFormPage[] = [];
+  for (const file of listFilesRecursive(distDir)) {
+    if (!file.endsWith(".html")) continue;
+    const rel = path.relative(distDir, file).split(path.sep).join("/");
+    const route = normalizeRoute(("/" + rel.slice(0, -".html".length)).replace(/\/index$/, "") || "/");
+    const dataFile = dataFileByRoute.get(route);
+    if (dataFile === undefined) continue;
+    let metaTitle: unknown;
+    try {
+      metaTitle = (JSON.parse(readFileSync(path.join(projectDir, dataFile), "utf8")) as { meta?: { title?: unknown } }).meta?.title;
+    } catch {
+      continue;
+    }
+    if (typeof metaTitle !== "string" || metaTitle.length === 0) continue;
+    const rendered = parse(readFileSync(file, "utf8")).querySelector("title")?.text;
+    if (rendered === undefined) continue;
+    const form: TitleForm | null = rendered === metaTitle + " | " + siteTitle
+      ? "suffixed"
+      : rendered === metaTitle ? "bare" : null;
+    if (form === null) continue;
+    pages.push({ route, form });
+  }
+  pages.sort((left, right) => (left.route < right.route ? -1 : left.route > right.route ? 1 : 0));
+  const forms = new Set<TitleForm>(pages.map((page) => page.form));
+  const first = pages[0];
+  return { pages, uniform: forms.size === 1 && first !== undefined ? first.form : null };
+}
+
+/** Mixed title forms stop the conversion: the converted site can render only one form. */
+function titleFormFindings(projectDir: string): FitFinding[] {
+  const distDir = staticDistDir(projectDir);
+  const detection = detectStaticTitleForm(projectDir, distDir);
+  if (detection.uniform !== null || detection.pages.length === 0 || distDir === null) return [];
+  const counts = { suffixed: 0, bare: 0 };
+  for (const page of detection.pages) counts[page.form]++;
+  const majority: TitleForm = counts.bare > counts.suffixed ? "bare" : "suffixed";
+  const group = (form: TitleForm): string =>
+    form + ": " + detection.pages.filter((page) => page.form === form).map((page) => page.route).join(", ");
+  return [{
+    code: "TITLE_FORM_MIXED",
+    path: projectRelative(projectDir, distDir),
+    detail: "the static build mixes title forms (majority " + JSON.stringify(majority) + "): " + group("suffixed") + "; " + group("bare"),
+    fix: "give every page's rendered title one form — meta.title alone or meta.title plus the site suffix — and rebuild the static site",
+  }];
 }
 
 function compositionInvalidFinding(compositionPath: string, detail: string): FitFinding {
