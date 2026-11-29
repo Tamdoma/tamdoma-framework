@@ -83,11 +83,121 @@ function scriptIsExecutable(attributesText) {
   return type === '' || EXECUTABLE_SCRIPT_TYPES.has(type);
 }
 
+function scanLineComment(code, start) {
+  const end = code.indexOf('\n', start);
+  return end === -1 ? code.length : end;
+}
+
+function scanBlockComment(code, start) {
+  const end = code.indexOf('*/', start);
+  return end === -1 ? code.length : end + 2;
+}
+
+function scanQuotedString(code, start, quote) {
+  for (let index = start + 1; index < code.length; index += 1) {
+    if (code[index] === '\\') {
+      index += 1;
+    } else if (code[index] === quote) {
+      return index + 1;
+    }
+  }
+  return code.length;
+}
+
+function scanRegexLiteral(code, start) {
+  let inClass = false;
+  for (let index = start + 1; index < code.length; index += 1) {
+    const char = code[index];
+    if (char === '\\') {
+      index += 1;
+    } else if (char === '[') {
+      inClass = true;
+    } else if (char === ']') {
+      inClass = false;
+    } else if (char === '/' && !inClass) {
+      while (index + 1 < code.length && /[\w$]/.test(code[index + 1])) index += 1;
+      return index + 1;
+    }
+  }
+  return code.length;
+}
+
+const REGEX_PREFIX_WORDS = new Set([
+  'return', 'typeof', 'instanceof', 'in', 'of', 'new', 'delete', 'void', 'throw', 'case', 'do', 'else', 'yield', 'await'
+]);
+
+function regexStartsAt(code, index) {
+  let cursor = index - 1;
+  while (cursor >= 0 && /\s/.test(code[cursor])) cursor -= 1;
+  if (cursor < 0) return true;
+  const char = code[cursor];
+  if (char === ')' || char === ']' || char === '}') return false;
+  if (!/[\w$]/.test(char)) return true;
+  let wordStart = cursor;
+  while (wordStart > 0 && /[\w$]/.test(code[wordStart - 1])) wordStart -= 1;
+  return REGEX_PREFIX_WORDS.has(code.slice(wordStart, cursor + 1));
+}
+
+function scanCode(code, start, inInterpolation) {
+  let depth = 0;
+  for (let index = start; index < code.length; index += 1) {
+    const char = code[index];
+    if (!inInterpolation && char === '-' && code[index + 1] === '-' && code[index + 2] === '-') return index + 3;
+    if (inInterpolation && char === '{') depth += 1;
+    if (inInterpolation && char === '}') {
+      if (depth === 0) return index + 1;
+      depth -= 1;
+    }
+    if (char === "'" || char === '"') {
+      index = scanQuotedString(code, index, char) - 1;
+    } else if (char === '`') {
+      index = scanTemplateLiteral(code, index) - 1;
+    } else if (char === '/' && code[index + 1] === '/') {
+      index = scanLineComment(code, index + 2) - 1;
+    } else if (char === '/' && code[index + 1] === '*') {
+      index = scanBlockComment(code, index + 2) - 1;
+    } else if (char === '/' && regexStartsAt(code, index)) {
+      index = scanRegexLiteral(code, index) - 1;
+    }
+  }
+  return -1;
+}
+
+function scanTemplateLiteral(code, start) {
+  for (let index = start + 1; index < code.length; index += 1) {
+    const char = code[index];
+    if (char === '\\') {
+      index += 1;
+    } else if (char === '`') {
+      return index + 1;
+    } else if (char === '$' && code[index + 1] === '{') {
+      const end = scanCode(code, index + 2, true);
+      if (end === -1) return code.length;
+      index = end - 1;
+    }
+  }
+  return code.length;
+}
+
+function frontmatterEnd(code) {
+  let index = 0;
+  for (;;) {
+    while (index < code.length && /\s/.test(code[index])) index += 1;
+    if (code[index] === '/' && code[index + 1] === '/') {
+      index = scanLineComment(code, index + 2);
+    } else if (code[index] === '/' && code[index + 1] === '*') {
+      index = scanBlockComment(code, index + 2);
+    } else {
+      break;
+    }
+  }
+  if (code[index] !== '-' || code[index + 1] !== '-' || code[index + 2] !== '-') return 0;
+  const end = scanCode(code, index + 3, false);
+  return end === -1 ? 0 : end;
+}
+
 function extractMarkupSourceRecords(record) {
-  const frontmatter = record.kind === 'astro'
-    ? record.content.match(/^---\s*\r?\n(?:[\s\S]*?\r?\n)?---/)
-    : null;
-  const scanStart = frontmatter ? frontmatter[0].length : 0;
+  const scanStart = record.kind === 'astro' ? frontmatterEnd(record.content) : 0;
   const template = record.content.slice(scanStart);
   try {
     parseHtml(template);
