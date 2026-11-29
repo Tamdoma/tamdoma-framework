@@ -51,7 +51,7 @@ function verifyProject(projectPath) {
 async function selfTest() {
   const fixtureRoot = process.env.MOTION_COVERAGE_FIXTURE_ROOT || path.join(__dirname, 'fixtures', 'motion-coverage');
   let failures = 0;
-  const cases = [['pass', 0], ['fail', 1], ['frontmatter-driver', 0], ['frontmatter-empty', 0]];
+  const cases = [['pass', 0], ['fail', 1], ['frontmatter-driver', 0], ['frontmatter-empty', 0], ['frontmatter-comment-division', 0]];
   for (const [name, expected] of cases) {
     const status = verifyProject(path.join(fixtureRoot, name));
     if (status !== expected) {
