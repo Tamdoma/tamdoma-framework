@@ -783,12 +783,21 @@ test('contact-form-profiles: an affected site with a recorded contact pair repla
 test('F1: every new site draws the contact page at /contact and a missing contact pool blocks nothing', async () => {
   for (const mode of ['present', 'missing'] as const) {
     stage();
-    if (mode === 'missing') {
-      // research-sourced-facts: the re-recorded snapshot no longer freezes a
-      // contact slug pool (contact is a fixed slug at build time), so the
-      // missing leg's removal tolerates an already-absent file.
-      rmSync(join(artifactRoot, '00-network', 'pools', 'slug-pools', 'contact', 'default.json'), { force: true });
+    const contactPool = join(artifactRoot, '00-network', 'pools', 'slug-pools', 'contact', 'default.json');
+    if (mode === 'present') {
+      mkdirSync(dirname(contactPool), { recursive: true });
+      writeFileSync(contactPool, JSON.stringify({
+        _schema_version: '0.1.0',
+        niche: 'plumbing',
+        page_kind: 'contact',
+        route_key: 'default',
+        slugs: ['contact-us'],
+        sources: ['https://plumbersserviceinc.org/contact-us/']
+      }));
+    } else {
+      rmSync(contactPool, { force: true });
     }
+    expect(existsSync(contactPool), 'contact pool state: ' + mode).toBe(mode === 'present');
     const result = await preview(null);
     expect(result.status).toBe('certified');
     expect(result.run_failures).toEqual([]);
