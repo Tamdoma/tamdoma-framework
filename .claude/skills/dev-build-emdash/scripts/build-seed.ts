@@ -72,10 +72,13 @@ import {
   type CustomComposition,
 } from "./lib/offer-content";
 import {
+  listFilesRecursive,
   loadCustomCompositions,
   loadTemplateCompositions,
+  staticDistDir,
   type TemplateComposition,
 } from "./lib/convert-shared";
+import { parse } from "node-html-parser";
 import { scanRouteFamilies } from "./lib/route-families";
 import { toCompImportName } from "./lib/offer-registry";
 import { splitRedirects, type RedirectEntry } from "./lib/redirect-split";
@@ -157,25 +160,46 @@ function detectLang(projectDir: string): string {
     const tag = /<html\b[^>]*\blang\s*=\s*["']([^"']+)["']/.exec(layout);
     if (tag !== null && tag[1] !== undefined) return tag[1].split(/[-_]/)[0] as string;
   }
-  for (const dir of [path.join(projectDir, "dist-static"), path.join(projectDir, "dist")]) {
-    if (!existsSync(dir)) continue;
-    const walk = (d: string): string | null => {
-      for (const entry of readdirSync(d, { withFileTypes: true })) {
-        const full = path.join(d, entry.name);
-        if (entry.isDirectory()) {
-          const hit = walk(full);
-          if (hit !== null) return hit;
-        } else if (entry.isFile() && entry.name.endsWith(".html")) {
-          const tag = /<html\b[^>]*\blang\s*=\s*["']([^"']+)["']/.exec(readFileSync(full, "utf8"));
-          if (tag !== null && tag[1] !== undefined) return tag[1].split(/[-_]/)[0] as string;
-        }
+  const distDir = staticDistDir(projectDir);
+  if (distDir === null) return "en";
+  const walk = (d: string): string | null => {
+    for (const entry of readdirSync(d, { withFileTypes: true })) {
+      const full = path.join(d, entry.name);
+      if (entry.isDirectory()) {
+        const hit = walk(full);
+        if (hit !== null) return hit;
+      } else if (entry.isFile() && entry.name.endsWith(".html")) {
+        const tag = /<html\b[^>]*\blang\s*=\s*["']([^"']+)["']/.exec(readFileSync(full, "utf8"));
+        if (tag !== null && tag[1] !== undefined) return tag[1].split(/[-_]/)[0] as string;
       }
-      return null;
-    };
-    const hit = walk(dir);
-    if (hit !== null) return hit;
+    }
+    return null;
+  };
+  return walk(distDir) ?? "en";
+}
+
+/**
+ * Routes of the static build whose HTML page carries a robots meta content
+ * holding "noindex" (case-insensitive substring, matching the sitemap
+ * finalizer's read). The HTML is the only source: a data file or
+ * composition never marks an entry noindex. Both astro output formats map
+ * to the same slashless route ("about.html" and "about/index.html" ->
+ * "/about").
+ */
+function noindexRoutes(projectDir: string): Set<string> {
+  const out = new Set<string>();
+  const distDir = staticDistDir(projectDir);
+  if (distDir === null) return out;
+  for (const file of listFilesRecursive(distDir)) {
+    if (!file.endsWith(".html")) continue;
+    const metas = parse(readFileSync(file, "utf8")).querySelectorAll("meta");
+    const robots = metas.find((el) => (el.getAttribute("name") ?? "").toLowerCase() === "robots");
+    const content = robots?.getAttribute("content");
+    if (content === undefined || !content.toLowerCase().includes("noindex")) continue;
+    const rel = path.relative(distDir, file).split(path.sep).join("/");
+    out.add(("/" + rel.slice(0, -".html".length)).replace(/\/index$/, "") || "/");
   }
-  return "en";
+  return out;
 }
 
 function readSiteTitle(projectDir: string): string {
@@ -263,9 +287,14 @@ async function main(): Promise<void> {
 
   const pageMap = JSON.parse(readFileSync(path.join(projectDir, ".page-map.json"), "utf8")) as PageMapEntry[];
   const dataFileFor = new Map<string, string>();
+  const routeByDataFile = new Map<string, string>();
   for (const entry of pageMap) {
-    if (typeof entry.route === "string" && typeof entry.data_file === "string") dataFileFor.set(entry.route, entry.data_file);
+    if (typeof entry.route === "string" && typeof entry.data_file === "string") {
+      dataFileFor.set(entry.route, entry.data_file);
+      routeByDataFile.set(entry.data_file, entry.route);
+    }
   }
+  const noindexed = noindexRoutes(projectDir);
 
   const toSections = (sections: CompositionSection[], file: string): Array<{ id: string; role: string }> =>
     sections.map((s, i) => ({ id: file + ":" + String(i), role: sectionRole(s, file) }));
@@ -417,7 +446,7 @@ async function main(): Promise<void> {
     const doc = pageDataDocs.get(comp.page) as Record<string, unknown>;
     const dataSections = (doc["sections"] ?? {}) as Record<string, unknown>;
     const kindRaw = doc["kind"];
-    const entry = buildPageEntry(ctx, pagePlan, comp.sections, doc, dataSections, slug, "custom/" + file, typeof kindRaw === "string" ? kindRaw : labelFor(labels, "kind-standard"), pageCollection);
+    const entry = buildPageEntry(ctx, pagePlan, comp.sections, doc, dataSections, slug, "custom/" + file, typeof kindRaw === "string" ? kindRaw : labelFor(labels, "kind-standard"), pageCollection, noindexed.has(comp.page));
     if (kindRaw !== undefined && typeof kindRaw !== "string") {
       (entry.data as Record<string, unknown>)["kind"] = kindRaw;
     }
@@ -449,7 +478,7 @@ async function main(): Promise<void> {
       for (const route of bucket.routes) {
         if (route.dataFile === null) continue;
         const doc = JSON.parse(readFileSync(path.join(projectDir, route.dataFile), "utf8")) as Record<string, unknown>;
-        const entry = buildPageEntry(ctx, plan, sectionsForType(rawType), doc, doc, route.slug, "templates/" + rawType + ".json", null, bucket.collection);
+        const entry = buildPageEntry(ctx, plan, sectionsForType(rawType), doc, doc, route.slug, "templates/" + rawType + ".json", null, bucket.collection, noindexed.has(route.route));
         entries.push({ id: entry.id, slug: entry.slug, status: "published", data: entry.data });
       }
     }
@@ -467,7 +496,9 @@ async function main(): Promise<void> {
       for (const dataFile of readdirSync(dataDir).filter((f) => f.endsWith(".json")).sort()) {
         const slug = dataFile.slice(0, -5);
         const doc = JSON.parse(readFileSync(path.join(dataDir, dataFile), "utf8")) as Record<string, unknown>;
-        const entry = buildPageEntry(ctx, plan, sectionsForType(name), doc, doc, slug, file, null, bucket.collection);
+        const dataRel = "src/data/" + name + "/" + dataFile;
+        const route = routeByDataFile.get(dataRel);
+        const entry = buildPageEntry(ctx, plan, sectionsForType(name), doc, doc, slug, file, null, bucket.collection, route === undefined ? false : noindexed.has(route));
         entries.push({ id: entry.id, slug: entry.slug, status: "published", data: entry.data });
       }
     }
@@ -491,6 +522,7 @@ async function main(): Promise<void> {
       offerSlug: args.offerSlug,
       sections: (offerCustom as { comp: CustomComposition }).comp.sections,
       file: "custom/" + (offerCustom as { file: string }).file,
+      noIndex: noindexed.has("/" + args.offerSlug),
     });
     content[offerPlan.collection.slug] = [{ id: entry.id, slug: entry.slug, status: "published", data: entry.data }];
   }

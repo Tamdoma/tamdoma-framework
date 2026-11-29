@@ -195,7 +195,7 @@ function heroTitle(data: Record<string, unknown>, hero: Record<string, unknown> 
  * serve origins differ, and route files render the canonical through
  * getSeoMeta's siteUrl fallback instead.
  */
-function seoFor(data: Record<string, unknown>): Record<string, unknown> | null {
+function seoFor(data: Record<string, unknown>, noIndex: boolean): Record<string, unknown> | null {
   const meta = data["meta"];
   const metaRecord =
     typeof meta === "object" && meta !== null && !Array.isArray(meta)
@@ -204,6 +204,7 @@ function seoFor(data: Record<string, unknown>): Record<string, unknown> | null {
   const seo: Record<string, unknown> = {};
   if (typeof metaRecord.title === "string" && metaRecord.title.length > 0) seo.title = metaRecord.title;
   if (typeof metaRecord.description === "string" && metaRecord.description.length > 0) seo.description = metaRecord.description;
+  if (noIndex) seo.noIndex = true;
   return Object.keys(seo).length === 0 ? null : seo;
 }
 
@@ -224,6 +225,7 @@ export function buildPageEntry(
   file: string,
   kind: string | null,
   storageCollection: string,
+  noIndex: boolean,
 ): BuiltEntry {
   const heroRow = ctx.rows.get("hero");
   const heroSection = sections.find((s) => sectionRole(s, file) === "hero");
@@ -259,7 +261,7 @@ export function buildPageEntry(
   }
   const title = heroTitle(data, heroData, slug);
   if (typeof title === "string") checkMetadataBoundary(title, plan.collection.slug + "/" + slug + ".title", ctx.boundary);
-  const seo = seoFor(data);
+  const seo = seoFor(data, noIndex);
   if (seo !== null) ctx.seo.set(storageCollection + "/" + slug, seo);
   return {
     id: storageCollection + ":" + slug,
@@ -293,6 +295,8 @@ export interface OfferEntryInput {
   sections: CompositionSection[];
   /** Composition file label used in error messages, e.g. "custom/spring-sale.json". */
   file: string;
+  /** Robots noindex read from the offer page's static HTML; absent in add-offer (no static read there). */
+  noIndex?: boolean;
 }
 
 export function buildOfferEntry(input: OfferEntryInput): BuiltEntry {
@@ -302,7 +306,7 @@ export function buildOfferEntry(input: OfferEntryInput): BuiltEntry {
   }
   const doc = JSON.parse(readFileSync(offerDataPath, "utf8")) as Record<string, unknown>;
   const dataSections = (doc["sections"] ?? {}) as Record<string, unknown>;
-  return buildPageEntry(input.ctx, input.plan, input.sections, doc, dataSections, input.offerSlug, input.file, null, input.plan.collection.slug);
+  return buildPageEntry(input.ctx, input.plan, input.sections, doc, dataSections, input.offerSlug, input.file, null, input.plan.collection.slug, input.noIndex ?? false);
 }
 
 export function offerMediaPlan(ctx: ContentContext): MediaImage[] {

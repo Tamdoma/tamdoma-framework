@@ -75,9 +75,9 @@ export function rewriteChrome(source: string): string | null {
   return "---\n" + CHROME_PREAMBLE + "\n" + joined.slice(3).replace(/^\n/, "");
 }
 
-/** The approved static output: dist/ on first run, dist-static/ after conversion moved it. */
+/** The approved static output: dist-static/ after conversion moved it, dist/ only on a first run before the move. */
 export function staticDistDir(projectDir: string): string | null {
-  for (const name of ["dist", "dist-static"]) {
+  for (const name of ["dist-static", "dist"]) {
     const dir = path.join(projectDir, name);
     if (existsSync(dir) && statSync(dir).isDirectory()) return dir;
   }
