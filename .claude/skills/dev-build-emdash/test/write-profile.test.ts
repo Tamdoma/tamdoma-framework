@@ -295,6 +295,23 @@ test("a write-profile rerun with the emdash build in dist preserves the approved
   expect(existsSync(path.join(projectDir, "dist-static", ".build-origin.json"))).toBe(true);
 }, 120000);
 
+// check.repair F8: a static site can legitimately own a server/ directory
+// in its public assets, which Astro copies into dist verbatim. That output
+// is still the approved static build and must stage normally; only the
+// emdash SSR output (dist/server/wrangler.json) suppresses staging.
+test("a write-profile rerun with a public server asset in the static dist still stages the approved tree", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  const { mkdirSync } = await import("node:fs");
+  // The shape Astro produces for public/server/readme.txt after a real
+  // build: the copied asset directory inside the static output.
+  mkdirSync(path.join(projectDir, "dist", "server"), { recursive: true });
+  writeFileSync(path.join(projectDir, "dist", "server", "readme.txt"), "site-owned asset\n");
+  const first = runStdout(baseArgs(projectDir));
+  expect(first.exitCode).toBe(0);
+  expect(existsSync(path.join(projectDir, "dist-static", "about.html"))).toBe(true);
+  expect(existsSync(path.join(projectDir, "dist-static", "server", "readme.txt"))).toBe(true);
+}, 120000);
+
 test("a layout-mounted overlay component keeps its mount in the converted layout", async () => {
   const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
   const { exitCode } = runStdout(baseArgs(projectDir));
