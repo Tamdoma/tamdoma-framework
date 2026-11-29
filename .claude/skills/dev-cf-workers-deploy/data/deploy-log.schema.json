@@ -475,6 +475,19 @@
             "allowed": { "type": "boolean" }
           },
           "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["source", "index", "request_kind", "governing_directives", "required_source", "allowed"],
+          "properties": {
+            "source": { "enum": ["header", "meta"] },
+            "index": { "type": "integer", "minimum": 0 },
+            "request_kind": { "const": "image-element" },
+            "governing_directives": { "type": "array", "minItems": 1, "prefixItems": [{ "enum": [null, "img-src", "default-src"] }], "items": false },
+            "required_source": { "type": "string" },
+            "allowed": { "type": "boolean" }
+          },
+          "additionalProperties": false
         }
       ]
     },

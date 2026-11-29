@@ -5,7 +5,7 @@ export const REVIEW_SCRIPT_ORIGIN = 'https://lens.tamdoma.ai';
 export const REVIEW_STYLESHEET_ORIGIN = 'https://tamdoma-lens-widget-production.withered-silence-050f.workers.dev';
 export const REVIEW_API_ORIGIN = 'https://tamdoma-lens-api-production.withered-silence-050f.workers.dev';
 
-export const REVIEW_REQUEST_KINDS = ['script-element', 'stylesheet-element', 'api-connection', 'inline-style'] as const;
+export const REVIEW_REQUEST_KINDS = ['script-element', 'stylesheet-element', 'api-connection', 'inline-style', 'image-element'] as const;
 
 export type ReviewRequestKind = (typeof REVIEW_REQUEST_KINDS)[number];
 
@@ -32,6 +32,11 @@ export const REVIEW_CSP_REQUIREMENTS = {
       ['style-src-elem', 'style-src', 'default-src'],
       ['style-src-attr', 'style-src', 'default-src']
     ]
+  },
+  'image-element': {
+    requiredSource: REVIEW_API_ORIGIN,
+    baseDirective: 'img-src',
+    directiveChains: [['img-src', 'default-src']]
   }
 } as const satisfies Record<ReviewRequestKind, {
   requiredSource: string;

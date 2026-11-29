@@ -23,21 +23,24 @@ const specificDirectives: EffectiveDirectives = {
   'script-element': ['script-src'],
   'stylesheet-element': ['style-src'],
   'api-connection': ['connect-src'],
-  'inline-style': ['style-src', 'style-src']
+  'inline-style': ['style-src', 'style-src'],
+  'image-element': [null]
 };
 
 const elementDirectives: EffectiveDirectives = {
   'script-element': ['script-src-elem'],
   'stylesheet-element': ['style-src-elem'],
   'api-connection': ['connect-src'],
-  'inline-style': ['style-src-elem', 'style-src']
+  'inline-style': ['style-src-elem', 'style-src'],
+  'image-element': [null]
 };
 
 const unrestrictedDirectives: EffectiveDirectives = {
   'script-element': [null],
   'stylesheet-element': [null],
   'api-connection': [null],
-  'inline-style': [null, null]
+  'inline-style': [null, null],
+  'image-element': [null]
 };
 
 const allowedPolicy = `script-src ${REVIEW_SCRIPT_ORIGIN}; style-src ${REVIEW_STYLESHEET_ORIGIN} 'unsafe-inline'; connect-src ${REVIEW_API_ORIGIN}`;
@@ -59,14 +62,14 @@ export const REVIEW_CSP_CASES: readonly ReviewCspCase[] = [
   {
     name: 'default-only-self',
     inputPolicies: ["default-src 'self'; base-uri 'self'"],
-    expectedOutputPolicies: [`default-src 'self'; base-uri 'self'; script-src 'self' ${REVIEW_SCRIPT_ORIGIN}; style-src 'self' ${REVIEW_STYLESHEET_ORIGIN} 'unsafe-inline'; connect-src 'self' ${REVIEW_API_ORIGIN}`],
-    expectedEffectiveDirectives: [specificDirectives]
+    expectedOutputPolicies: [`default-src 'self'; base-uri 'self'; script-src 'self' ${REVIEW_SCRIPT_ORIGIN}; style-src 'self' ${REVIEW_STYLESHEET_ORIGIN} 'unsafe-inline'; connect-src 'self' ${REVIEW_API_ORIGIN}; img-src 'self' ${REVIEW_API_ORIGIN}`],
+    expectedEffectiveDirectives: [{ ...specificDirectives, 'image-element': ['img-src'] }]
   },
   {
     name: 'default-only-none',
     inputPolicies: ["default-src 'none'; frame-ancestors 'none'"],
-    expectedOutputPolicies: [`default-src 'none'; frame-ancestors 'none'; script-src ${REVIEW_SCRIPT_ORIGIN}; style-src ${REVIEW_STYLESHEET_ORIGIN} 'unsafe-inline'; connect-src ${REVIEW_API_ORIGIN}`],
-    expectedEffectiveDirectives: [specificDirectives]
+    expectedOutputPolicies: [`default-src 'none'; frame-ancestors 'none'; script-src ${REVIEW_SCRIPT_ORIGIN}; style-src ${REVIEW_STYLESHEET_ORIGIN} 'unsafe-inline'; connect-src ${REVIEW_API_ORIGIN}; img-src ${REVIEW_API_ORIGIN}`],
+    expectedEffectiveDirectives: [{ ...specificDirectives, 'image-element': ['img-src'] }]
   },
   {
     name: 'explicit-base-directives',
@@ -77,8 +80,8 @@ export const REVIEW_CSP_CASES: readonly ReviewCspCase[] = [
   {
     name: 'explicit-element-overrides',
     inputPolicies: ["default-src 'self'; script-src 'self'; script-src-elem 'self'; style-src 'self'; style-src-elem 'self'; connect-src 'self'"],
-    expectedOutputPolicies: [`default-src 'self'; script-src 'self'; script-src-elem 'self' ${REVIEW_SCRIPT_ORIGIN}; style-src 'self' 'unsafe-inline'; style-src-elem 'self' ${REVIEW_STYLESHEET_ORIGIN} 'unsafe-inline'; connect-src 'self' ${REVIEW_API_ORIGIN}`],
-    expectedEffectiveDirectives: [elementDirectives]
+    expectedOutputPolicies: [`default-src 'self'; script-src 'self'; script-src-elem 'self' ${REVIEW_SCRIPT_ORIGIN}; style-src 'self' 'unsafe-inline'; style-src-elem 'self' ${REVIEW_STYLESHEET_ORIGIN} 'unsafe-inline'; connect-src 'self' ${REVIEW_API_ORIGIN}; img-src 'self' ${REVIEW_API_ORIGIN}`],
+    expectedEffectiveDirectives: [{ ...elementDirectives, 'image-element': ['img-src'] }]
   },
   {
     name: 'explicit-inline-style-overrides',
@@ -88,7 +91,8 @@ export const REVIEW_CSP_CASES: readonly ReviewCspCase[] = [
       'script-element': [null],
       'stylesheet-element': ['style-src-elem'],
       'api-connection': [null],
-      'inline-style': ['style-src-elem', 'style-src-attr']
+      'inline-style': ['style-src-elem', 'style-src-attr'],
+      'image-element': [null]
     }],
     connector: { headerPolicyCount: 1, expectedAllowed: false }
   },
@@ -100,7 +104,8 @@ export const REVIEW_CSP_CASES: readonly ReviewCspCase[] = [
       'script-element': [null],
       'stylesheet-element': ['style-src-elem'],
       'api-connection': [null],
-      'inline-style': ['style-src-elem', 'style-src-attr']
+      'inline-style': ['style-src-elem', 'style-src-attr'],
+      'image-element': [null]
     }],
     connector: { headerPolicyCount: 1, expectedAllowed: true }
   },
@@ -125,12 +130,15 @@ export const REVIEW_CSP_CASES: readonly ReviewCspCase[] = [
   },
   {
     name: 'multiple-enforced-policies',
-    inputPolicies: ["default-src 'self'", "script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'none'"],
+    inputPolicies: ["default-src 'self'", "script-src 'self'; style-src 'self'; connect-src 'self'; font-src 'none'"],
     expectedOutputPolicies: [
-      `default-src 'self'; script-src 'self' ${REVIEW_SCRIPT_ORIGIN}; style-src 'self' ${REVIEW_STYLESHEET_ORIGIN} 'unsafe-inline'; connect-src 'self' ${REVIEW_API_ORIGIN}`,
-      `script-src 'self' ${REVIEW_SCRIPT_ORIGIN}; style-src 'self' ${REVIEW_STYLESHEET_ORIGIN} 'unsafe-inline'; connect-src 'self' ${REVIEW_API_ORIGIN}; img-src 'none'`
+      `default-src 'self'; script-src 'self' ${REVIEW_SCRIPT_ORIGIN}; style-src 'self' ${REVIEW_STYLESHEET_ORIGIN} 'unsafe-inline'; connect-src 'self' ${REVIEW_API_ORIGIN}; img-src 'self' ${REVIEW_API_ORIGIN}`,
+      `script-src 'self' ${REVIEW_SCRIPT_ORIGIN}; style-src 'self' ${REVIEW_STYLESHEET_ORIGIN} 'unsafe-inline'; connect-src 'self' ${REVIEW_API_ORIGIN}; font-src 'none'`
     ],
-    expectedEffectiveDirectives: [specificDirectives, specificDirectives],
+    expectedEffectiveDirectives: [
+      { ...specificDirectives, 'image-element': ['img-src'] },
+      specificDirectives
+    ],
     connector: { headerPolicyCount: 1, expectedAllowed: false }
   },
   {
@@ -143,9 +151,9 @@ export const REVIEW_CSP_CASES: readonly ReviewCspCase[] = [
   },
   {
     name: 'already-reconciled',
-    inputPolicies: [`${allowedPolicy}; img-src 'none'`],
-    expectedOutputPolicies: [`${allowedPolicy}; img-src 'none'`],
-    expectedEffectiveDirectives: [specificDirectives],
+    inputPolicies: [`${allowedPolicy}; font-src 'none'; img-src ${REVIEW_API_ORIGIN}`],
+    expectedOutputPolicies: [`${allowedPolicy}; font-src 'none'; img-src ${REVIEW_API_ORIGIN}`],
+    expectedEffectiveDirectives: [{ ...specificDirectives, 'image-element': ['img-src'] }],
     connector: { headerPolicyCount: 1, expectedAllowed: true }
   },
   {
@@ -171,9 +179,9 @@ export const REVIEW_CSP_CASES: readonly ReviewCspCase[] = [
   },
   {
     name: 'comma-bearing-meta-source-path',
-    inputPolicies: [`${allowedPolicy}; img-src https://cdn.example/assets/a,b`],
-    expectedOutputPolicies: [`${allowedPolicy}; img-src https://cdn.example/assets/a,b`],
-    expectedEffectiveDirectives: [specificDirectives],
+    inputPolicies: [`${allowedPolicy}; font-src https://cdn.example/assets/a,b; img-src ${REVIEW_API_ORIGIN}`],
+    expectedOutputPolicies: [`${allowedPolicy}; font-src https://cdn.example/assets/a,b; img-src ${REVIEW_API_ORIGIN}`],
+    expectedEffectiveDirectives: [{ ...specificDirectives, 'image-element': ['img-src'] }],
     connector: { headerPolicyCount: 0, expectedAllowed: true }
   },
   {
@@ -255,5 +263,26 @@ export const REVIEW_CSP_CASES: readonly ReviewCspCase[] = [
     expectedOutputPolicies: [allowedPolicy, `${allowedPolicy}; base-uri 'self'`],
     expectedEffectiveDirectives: [specificDirectives, specificDirectives],
     connector: { headerPolicyCount: 2, expectedAllowed: true }
+  },
+  {
+    name: 'image-element-img-src-self',
+    inputPolicies: ["img-src 'self'"],
+    expectedOutputPolicies: [`img-src 'self' ${REVIEW_API_ORIGIN}`],
+    expectedEffectiveDirectives: [{ ...unrestrictedDirectives, 'image-element': ['img-src'] }],
+    connector: { headerPolicyCount: 1, expectedAllowed: false }
+  },
+  {
+    name: 'image-element-img-src-none',
+    inputPolicies: ["img-src 'none'"],
+    expectedOutputPolicies: [`img-src ${REVIEW_API_ORIGIN}`],
+    expectedEffectiveDirectives: [{ ...unrestrictedDirectives, 'image-element': ['img-src'] }],
+    connector: { headerPolicyCount: 1, expectedAllowed: false }
+  },
+  {
+    name: 'image-element-img-src-beats-default',
+    inputPolicies: ["default-src 'self'; img-src 'none'"],
+    expectedOutputPolicies: [`default-src 'self'; img-src ${REVIEW_API_ORIGIN}; script-src 'self' ${REVIEW_SCRIPT_ORIGIN}; style-src 'self' ${REVIEW_STYLESHEET_ORIGIN} 'unsafe-inline'; connect-src 'self' ${REVIEW_API_ORIGIN}`],
+    expectedEffectiveDirectives: [{ ...specificDirectives, 'image-element': ['img-src'] }],
+    connector: { headerPolicyCount: 1, expectedAllowed: false }
   }
 ];
