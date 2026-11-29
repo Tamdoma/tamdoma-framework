@@ -84,34 +84,35 @@ function scriptIsExecutable(attributesText) {
 }
 
 function extractMarkupSourceRecords(record) {
+  const frontmatter = record.kind === 'astro'
+    ? record.content.match(/^---\s*\r?\n(?:[\s\S]*?\r?\n)?---/)
+    : null;
+  const scanStart = frontmatter ? frontmatter[0].length : 0;
+  const template = record.content.slice(scanStart);
   try {
-    parseHtml(record.content);
+    parseHtml(template);
   } catch (error) {
     throw new MotionVocabularyInputError('MOTION_HTML_PARSE_ERROR', record, 'node-html-parser', error);
   }
 
   const records = [];
-  const frontmatter = record.content.match(/^---\s*\r?\n([\s\S]*?)\r?\n---/);
-  if (frontmatter) {
-    records.push(embeddedRecord(record, 'js', frontmatter[1], frontmatter.index + frontmatter[0].indexOf(frontmatter[1])));
-  }
 
-  for (const match of record.content.matchAll(/<(style|script)(\s[^>]*)?>([\s\S]*?)<\/\1\s*>/gi)) {
+  for (const match of template.matchAll(/<(style|script)(\s[^>]*)?>([\s\S]*?)<\/\1\s*>/gi)) {
     const isStyle = match[1].toLowerCase() === 'style';
     if (!isStyle && !scriptIsExecutable(match[2] ?? '')) continue;
-    records.push(embeddedRecord(record, isStyle ? 'css' : 'js', match[3], match.index + match[0].indexOf(match[3])));
+    records.push(embeddedRecord(record, isStyle ? 'css' : 'js', match[3], scanStart + match.index + match[0].indexOf(match[3])));
   }
 
-  for (const match of record.content.matchAll(/\bstyle\s*=\s*(["'])([\s\S]*?)\1/gi)) {
-    const tagStart = record.content.lastIndexOf('<', match.index);
-    const tagPrefix = record.content.slice(tagStart).match(/^<(?:[^>"']|"[^"]*"|'[^']*')*>/)[0];
+  for (const match of template.matchAll(/\bstyle\s*=\s*(["'])([\s\S]*?)\1/gi)) {
+    const tagStart = template.lastIndexOf('<', match.index);
+    const tagPrefix = template.slice(tagStart).match(/^<(?:[^>"']|"[^"]*"|'[^']*')*>/)[0];
     const tagName = tagPrefix.match(/^<([A-Za-z][\w-]*)/)?.[1]?.toLowerCase() ?? '*';
     const id = tagPrefix.match(/\bid\s*=\s*["']([^"']+)["']/i)?.[1];
     const classes = tagPrefix.match(/\bclass\s*=\s*["']([^"']+)["']/i)?.[1].trim().split(/\s+/).filter(Boolean) ?? [];
     const animate = tagPrefix.match(/\bdata-animate(?:\s*=\s*["']([^"']+)["'])?/i);
     const selector = `${tagName}${id ? `#${id}` : ''}${classes.map((value) => `.${value}`).join('')}${animate ? (animate[1] ? `[data-animate="${animate[1]}"]` : '[data-animate]') : ''}[style]`;
     records.push({
-      ...embeddedRecord(record, 'inline-style', match[2], match.index + match[0].indexOf(match[2])),
+      ...embeddedRecord(record, 'inline-style', match[2], scanStart + match.index + match[0].indexOf(match[2])),
       selector
     });
   }
