@@ -115,15 +115,5 @@
       "src/layouts/BaseLayout.astro",
       "src/pages/[...product].astro"
     ]
-  },
-  {
-    "route": "/spring-sale",
-    "unit_id": "spring-sale",
-    "data_file": "src/offers/spring-sale/data/pages/spring-sale.json",
-    "template": "src/layouts/BaseLayout.astro",
-    "sources": [
-      "src/offers/spring-sale/data/pages/spring-sale.json",
-      "src/layouts/BaseLayout.astro"
-    ]
   }
 ]

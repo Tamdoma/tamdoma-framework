@@ -466,10 +466,12 @@ test("crawl-compare exits TEXT_NOT_ON_STATIC with priority and still writes file
   }
 }, 300000);
 
-test("root-routes fixture crawls clean in production including the mapped offer", async () => {
-  // F6: the root-routes fixture's page map carries /spring-sale and its
-  // conversion passes --offer-slug spring-sale; the approved build must serve
-  // the same route. This is the third fixture's production parity proof.
+test("root-routes fixture crawls clean in production under offer conversion", async () => {
+  // F6: the root-routes fixture's conversion passes --offer-slug spring-sale;
+  // the offer is a conversion addition with no static counterpart, so the
+  // static page map lists no offer row and the production crawl proves parity
+  // on the fixture's real static routes. This is the third fixture's
+  // production parity proof.
   const projectDir = trackScratch(await copyFixture("fixture-root-routes", os.tmpdir()));
   const mapsDir = path.join(projectDir, "inputs", "composition-maps");
   const profile = run(WRITE_PROFILE, [
