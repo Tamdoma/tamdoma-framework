@@ -47,8 +47,12 @@ const realRmSync = rmSync; // fs rm cannot be stubbed by wrangler test stubs; al
 declare global {
   // Set by the capture init script inside every captured document; typed
   // here so Node-side evaluate callbacks and the serialized init function
-  // need no casts.
-  var __captureCounts: { fetch: number; xhr: number } | undefined;
+  // need no casts. regs carries one entry per navigator.serviceWorker.register
+  // call, recorded pending at call time and flipped in place with the
+  // registration promise.
+  var __captureCounts:
+    | { fetch: number; xhr: number; regs: Array<{ url: string; state: "pending" | "resolved" | "rejected" }> }
+    | undefined;
   var __captureLoadDone: boolean | undefined;
 }
 
@@ -568,6 +572,11 @@ type RouteInterception = {
   failed: Promise<never>;
   fail: (err: unknown) => void;
   firstFailure: unknown;
+  // The in-flight width loop, captured by captureRoute so captureSite can
+  // wait for it after close: a failure rejects the capture long before the
+  // loop's pending page calls end, and the rejection must not reach the
+  // caller while that work is still issuing calls into a closing page.
+  navigate: Promise<void> | undefined;
 };
 
 const createRouteInterception = (): RouteInterception => {
@@ -587,6 +596,7 @@ const createRouteInterception = (): RouteInterception => {
       reject(interception.firstFailure);
     },
     firstFailure: undefined,
+    navigate: undefined,
   };
   return interception;
 };
@@ -683,9 +693,14 @@ const captureRoute = async (
       await r.fulfill({ response: fetched, body, headers });
     } catch (err) {
       if (interception.closing && isContextDisposed(err)) return;
+      // Teardown noise: once the capture is closing with a failure already
+      // recorded, another handler error adds nothing and its 500 fallback
+      // can only fail again on the dead context.
+      if (interception.closing && interception.firstFailure !== undefined) return;
       interception.fail(new Error(`asset fetch failed for ${request.url()}: ${err instanceof Error ? err.message : err}`, { cause: err }));
       // Leave the page's request handled; the failure rejects the capture.
       await r.fulfill({ status: 500 }).catch((fallbackErr: unknown) => {
+        if (interception.closing && interception.firstFailure !== undefined) return;
         if (!(interception.closing && isContextDisposed(fallbackErr))) interception.fail(fallbackErr);
       });
     }
@@ -711,8 +726,42 @@ const captureRoute = async (
     seen.add(key);
     responses.push({ url: req.url(), sha256 });
   };
+  // Registration entries merge into one Node-side record by fragmentless
+  // URL (the browser drops fragments from worker script URLs). A page-side
+  // entry is a single call object flipped in place, so the same object
+  // arriving twice merges idempotently. Resolved always wins and is final
+  // for a key — a later rejection never replaces it; a terminal rejection
+  // retires a pending observation of the same call; a fresh pending call
+  // supersedes a rejected one so its own outcome decides. Two concurrent
+  // calls for one URL can transiently mask a sibling's pending state, a
+  // residual that corrects when the surviving call resolves.
+  type RegEntry = { url: string; state: "pending" | "resolved" | "rejected" };
+  const fragmentless = (url: string): string => url.split("#")[0];
+  const regRecord = new Map<string, RegEntry>();
+  const mergeRegs = (entries: Array<RegEntry>): void => {
+    for (const entry of entries) {
+      const key = fragmentless(entry.url);
+      const prev = regRecord.get(key);
+      if (prev === undefined) {
+        regRecord.set(key, { url: entry.url, state: entry.state });
+      } else if (entry.state === "resolved" && prev.state !== "resolved") {
+        regRecord.set(key, { url: entry.url, state: "resolved" });
+      } else if (entry.state === "rejected" && prev.state === "pending") {
+        regRecord.set(key, { url: entry.url, state: "rejected" });
+      } else if (entry.state === "pending" && prev.state === "rejected") {
+        regRecord.set(key, { url: entry.url, state: "pending" });
+      }
+    }
+  };
+  // An attach event is decided only by a poll issued after it was recorded:
+  // a poll already in flight can carry page state from before the register()
+  // call, and refusing on it would fault a worker whose registration later
+  // rejects. An undecided attach holds the page not quiet so settle cannot
+  // return before that poll runs.
+  let pollsIssued = 0;
+  const attachEvents: Array<{ url: string; pollsAtEvent: number; decided: boolean }> = [];
   const onServiceWorker = (worker: Worker): void => {
-    interception.fail(new Error(`service worker registered during capture: ${worker.url()}`));
+    attachEvents.push({ url: worker.url(), pollsAtEvent: pollsIssued, decided: false });
   };
 
   // Settlement accounting: every observed page request stays pending until
@@ -750,6 +799,20 @@ const captureRoute = async (
         },
       );
     });
+  // Every early failure funnels through interception.fail, so the abort
+  // wiring lives here: once the capture has failed, the width loop and the
+  // settle loop stop issuing page calls, and settle's pending wrapper
+  // resolves instead of waiting on a page that is already closing. The
+  // flag is read at width-loop entry, right after page.goto, before the
+  // NAVIGATED_AWAY continue, and before each subframe frame.evaluate in
+  // pageTask; settle's post-poll settleCancelled check is the loop guard.
+  let aborted = false;
+  const originalFail = interception.fail;
+  interception.fail = (err: unknown): void => {
+    aborted = true;
+    settleCancel();
+    originalFail(err);
+  };
   // The main-frame document request seen since the last commit: a
   // same-document navigation fires framenavigated without one, so pruning
   // only when it is set cannot drop in-flight requests.
@@ -820,8 +883,8 @@ const captureRoute = async (
   await context.addInitScript(() => {
     // Plain JavaScript only: this function's source is serialized into the
     // page, so type syntax would reach the renderer unparseable.
-    const counts = { fetch: 0, xhr: 0 };
-    globalThis.__captureCounts = counts;
+    globalThis.__captureCounts = { fetch: 0, xhr: 0, regs: [] };
+    const counts = globalThis.__captureCounts;
     globalThis.__captureLoadDone = false;
     globalThis.fetch = new Proxy(globalThis.fetch, {
       apply(target, thisArg, args) {
@@ -844,6 +907,26 @@ const captureRoute = async (
     globalThis.addEventListener("load", () => {
       setTimeout(() => { globalThis.__captureLoadDone = true; }, 0);
     });
+    // Service worker registrations are recorded in the page, synchronously
+    // per call, so the settle boundary decides the refusal instead of the
+    // browser's attach-event timing. The counters and the load flag install
+    // first, and the wrapper only where the API exists: insecure origins
+    // (dist captures at LOCAL_ORIGIN) have no navigator.serviceWorker. The
+    // original promise returns unchanged, so page code sees its own
+    // resolution or rejection exactly as before.
+    if (navigator.serviceWorker) {
+      const originalRegister = navigator.serviceWorker.register.bind(navigator.serviceWorker);
+      navigator.serviceWorker.register = function (scriptURL) {
+        const index = counts.regs.length;
+        counts.regs.push({ url: new URL(String(scriptURL), document.baseURI).href, state: "pending" });
+        const result = originalRegister(scriptURL);
+        result.then(
+          () => { counts.regs[index].state = "resolved"; },
+          () => { counts.regs[index].state = "rejected"; },
+        );
+        return result;
+      };
+    }
   });
 
   await context.route("**/*", invoke);
@@ -871,7 +954,8 @@ const captureRoute = async (
     // The renderer-side started counts ride the same round-trips, so a
     // check that answers them is never behind an undelivered
     // requestWillBeSent for a fetch or XHR.
-    const pageTask = async (): Promise<{ starts: number; loadDone: boolean } | null> => {
+    const pageTask = async (): Promise<{ starts: number; loadDone: boolean; regs: Array<RegEntry> } | null> => {
+      pollsIssued += 1;
       const main = await page.evaluate(
         () => new Promise((resolve) => setTimeout(resolve, 0)).then(() => ({
           counts: globalThis.__captureCounts,
@@ -880,9 +964,11 @@ const captureRoute = async (
       );
       if (main.counts === undefined) return null;
       let total: number = main.counts.fetch + main.counts.xhr;
+      const regs: Array<RegEntry> = [...(main.counts.regs ?? [])];
       for (const frame of page.frames()) {
         if (frame === page.mainFrame()) continue;
-        let counts: { fetch: number; xhr: number } | undefined;
+        if (aborted) break;
+        let counts: { fetch: number; xhr: number; regs: Array<RegEntry> } | undefined;
         try {
           counts = await frame.evaluate(() => globalThis.__captureCounts);
         } catch {
@@ -890,14 +976,48 @@ const captureRoute = async (
           // their terminal events arrive as delivered traffic.
           continue;
         }
-        if (counts !== undefined) total += counts.fetch + counts.xhr;
+        if (counts !== undefined) {
+          total += counts.fetch + counts.xhr;
+          regs.push(...(counts.regs ?? []));
+        }
       }
-      return { starts: total, loadDone: main.loadDone };
+      return { starts: total, loadDone: main.loadDone, regs };
     };
     while (true) {
-      const pageSide: { starts: number; loadDone: boolean } | null = await cancelled(pageTask(), null);
+      const pageSide: { starts: number; loadDone: boolean; regs: Array<RegEntry> } | null = await cancelled(pageTask(), null);
       if (settleCancelled) return;
-      const quiet: boolean = loaded && pending.size === 0
+      // Registration entries merge at poll completion, so a frame that
+      // navigates away later has already handed over what it registered
+      // while live; page.goto resets page-side entries each width, and the
+      // merged record carries that state across the widths.
+      if (pageSide !== null) mergeRegs(pageSide.regs);
+      // The registration decision is made here, before the quiet check, on
+      // every poll: a resolved entry refuses, a pending entry holds the
+      // page not quiet, and a rejected entry excuses its attach event. An
+      // attach with no entry refuses — iframes whose entries are gone —
+      // but only once a poll issued after the event has run.
+      for (const entry of regRecord.values()) {
+        if (entry.state === "resolved") {
+          interception.fail(new Error(`service worker registered during capture: ${entry.url}`));
+          return;
+        }
+      }
+      let undecidedAttach = false;
+      for (const attach of attachEvents) {
+        if (attach.decided || pollsIssued <= attach.pollsAtEvent) {
+          if (!attach.decided) undecidedAttach = true;
+          continue;
+        }
+        const entry = regRecord.get(fragmentless(attach.url));
+        if (entry === undefined || entry.state === "resolved") {
+          interception.fail(new Error(`service worker registered during capture: ${attach.url}`));
+          return;
+        }
+        if (entry.state === "rejected") attach.decided = true;
+        else undecidedAttach = true;
+      }
+      const quiet: boolean = loaded && pending.size === 0 && !undecidedAttach
+        && ![...regRecord.values()].some((entry) => entry.state === "pending")
         && (pageSide === null || (pageSide.loadDone && pageSide.starts <= seenScriptRequests));
       if (!quiet) {
         quietEpoch = false;
@@ -927,16 +1047,23 @@ const captureRoute = async (
   try {
     const navigate = async (): Promise<void> => {
       for (const width of WIDTHS) {
+        if (aborted) return;
         await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
         try {
           const nav = await page.goto(url, { waitUntil: "commit", timeout: 30_000 });
+          if (aborted) return;
           let timer!: ReturnType<typeof setTimeout>;
           const timedOut: Promise<never> = new Promise((_resolve, reject) => {
             timer = setTimeout(() => {
               settleCancel();
               const urls: string = [...pending.values()].map((entry) => entry.url).join(", ");
+              const pendingRegs: string = [...regRecord.values()]
+                .filter((entry) => entry.state === "pending")
+                .map((entry) => entry.url)
+                .join(", ");
               reject(new Error(
-                `capture did not settle for route "${route}" at ${width}px within ${settleTimeout}ms; unfinished requests: ${urls}`,
+                `capture did not settle for route "${route}" at ${width}px within ${settleTimeout}ms; unfinished requests: ${urls}`
+                  + (pendingRegs === "" ? "" : `; pending service worker registrations: ${pendingRegs}`),
               ));
             }, settleTimeout);
           });
@@ -959,12 +1086,16 @@ const captureRoute = async (
         } catch (err) {
           // The page navigated away from this URL; that width is skipped.
           // Any other goto rejection propagates.
-          if (err instanceof Error && NAVIGATED_AWAY.test(err.message)) continue;
+          if (err instanceof Error && NAVIGATED_AWAY.test(err.message)) {
+            if (aborted) return;
+            continue;
+          }
           throw err;
         }
       }
     };
-    await Promise.race([navigate(), interception.failed]);
+    interception.navigate = navigate();
+    await Promise.race([interception.navigate, interception.failed]);
   } finally {
     // The route stays installed: unrouting fallback-continues a handler still
     // in flight, so its fulfill fails with "Route is already handled!".
@@ -1058,10 +1189,15 @@ export const captureSite = async (source: CaptureSource, observe?: { routeFetchC
           captured[route] = await captureRoute(page, `${baseUrl}${route === "/" ? "/" : route}`, route, interception, diskRoot, observe, source.settleTimeout);
         } catch (err) {
           routeError = err;
+          // Mirrored into the interception so handle() can tell teardown of
+          // an already-failed capture from a first failure during close.
+          interception.fail(err);
         } finally {
           // context.close() is the terminator for in-flight route fetches;
           // their handlers then settle, and context-disposal cancellations
-          // are ignored.
+          // are ignored. The width loop's promise is awaited only after the
+          // close and the handler drain: the caller is never told the
+          // capture failed while its page work is still issuing calls.
           interception.closing = true;
           await context.close();
           while (interception.handlers.size > 0) {
@@ -1069,6 +1205,7 @@ export const captureSite = async (source: CaptureSource, observe?: { routeFetchC
               if (result.status === "rejected" && !(interception.closing && isContextDisposed(result.reason))) interception.fail(result.reason);
             }
           }
+          await interception.navigate?.catch(() => undefined);
         }
         const failure = routeError ?? interception.firstFailure;
         if (failure !== undefined) {
