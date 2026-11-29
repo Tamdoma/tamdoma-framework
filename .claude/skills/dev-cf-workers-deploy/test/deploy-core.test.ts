@@ -10879,16 +10879,32 @@ test("capture resolves past a request the server never answers", async () => {
   }
 }, 300000);
 
-// capture-sw-settle criterion 4: distDir captures run at LOCAL_ORIGIN,
-// which is not a secure context, so navigator.serviceWorker does not exist
-// there. The counters and the load flag must still be installed, and a
-// fetch started from a load handler is recorded and awaited at both
-// widths. Green on base and head; the guard against the wrapper running
-// without its presence check is the injection recorded in plan.md.
+// capture-sw-settle criterion 4: on a distDir capture where
+// navigator.serviceWorker does not exist, the counters and the load flag
+// must still be installed, and a fetch started from a load handler is
+// recorded and awaited at both widths. The absence is produced by a first
+// init script deleting Navigator.prototype.serviceWorker — probed
+// 2026-11-29: the deletion sticks for the document and init scripts run
+// in registration order, so the deletion precedes the product wrapper in
+// every document. The product path exercised is the identical one a real
+// insecure-origin site hits. Green on base and head; the guard against
+// the wrapper running without its presence check is the injection
+// recorded in plan.md.
 test("capture records a load-handler fetch on a dist capture with no service worker API", async () => {
   globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => await originalFetch(input, init));
   const parent = await mkdtemp(path.join(tmpdir(), "capture-dist-no-sw-"));
   const distDir = path.join(parent, "dist");
+  const originalNewContext: typeof sharedCaptureBrowser.newContext = sharedCaptureBrowser.newContext.bind(sharedCaptureBrowser);
+  const contextSpy = spyOn(sharedCaptureBrowser, "newContext").mockImplementation(async (options): Promise<BrowserContext> => {
+    const context: BrowserContext = await originalNewContext(options);
+    // Registered before captureRoute adds its own init script, and init
+    // scripts run in registration order, so every document deletes the API
+    // before the product's wrapper probes it.
+    await context.addInitScript(() => {
+      delete (Navigator.prototype as { serviceWorker?: unknown }).serviceWorker;
+    });
+    return context;
+  });
   try {
     await mkdir(distDir, { recursive: true });
     await writeFile(
@@ -10905,6 +10921,40 @@ test("capture records a load-handler fetch on a dist capture with no service wor
       });
       expect(record?.sha256).toBe(createHash("sha256").update("late").digest("hex"));
     }
+  } finally {
+    contextSpy.mockRestore();
+    await rm(parent, { recursive: true, force: true });
+  }
+}, 300000);
+
+// capture-sw-settle review F1 reproduction: the unchanged-output gate
+// captures built artifacts through captureSite's distDir mode, so a build
+// that registers a service worker must be refused there. On head
+// 37f97fc1a2 dist captures run at an insecure origin where registration
+// cannot even start, the capture resolves, and this test is red — the
+// join-prep gate passed exactly such a build in B's Chromium trace
+// (implementation/check-review-b-classic-and-module-1795976415233-4157034.log).
+test("capture refuses a dist capture whose built page registers a service worker", async () => {
+  globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => await originalFetch(input, init));
+  const parent = await mkdtemp(path.join(tmpdir(), "capture-dist-sw-"));
+  const distDir = path.join(parent, "dist");
+  try {
+    await mkdir(distDir, { recursive: true });
+    await writeFile(
+      path.join(distDir, "index.html"),
+      "<!doctype html><script>navigator.serviceWorker.register('/sw.js');</script>",
+    );
+    await writeFile(path.join(distDir, "sw.js"), "self.addEventListener('fetch', () => undefined);");
+    const failure = await captureSite({ distDir, browser: sharedCaptureBrowser }).then(
+      () => {
+        throw new Error("captureSite resolved a dist page that registers a service worker");
+      },
+      (err: unknown) => err,
+    );
+    const message = String(failure instanceof Error ? failure.message : failure);
+    expect(message).toContain("service worker registered during capture");
+    expect(message).toContain("/sw.js");
+    await expectNoUnhandledRejection();
   } finally {
     await rm(parent, { recursive: true, force: true });
   }
@@ -10977,6 +11027,247 @@ test("capture issues no page call after close begins when a route handler failur
     contextSpy.mockRestore();
     hold.release();
     slowRes?.end();
+    await served.close();
+  }
+}, 300000);
+
+// capture-sw-settle review F2 reproduction: a module worker with a static
+// import registers only when its options reach the native call — probed
+// 2026-11-29: classic parsing of a static import rejects the registration
+// while { type: "module" } resolves. On head 37f97fc1a2 the wrapper drops
+// the options argument, the registration rejects inside the capture, the
+// page runs its rejection fetch, and this test is red: the capture
+// resolves instead of refusing the worker that really registers.
+test("capture refuses a module worker that registers only with its options", async () => {
+  globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => await originalFetch(input, init));
+  const served = await serveHttp((req, res) => {
+    const pathname = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
+    if (pathname === "/") {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(
+        '<!doctype html><script>navigator.serviceWorker.register("/swmod.js", { type: "module" }).then('
+          + "() => fetch('/mod-registered'), () => fetch('/mod-rejected'));</script>",
+      );
+      return;
+    }
+    if (pathname === "/swmod.js") {
+      res.writeHead(200, { "content-type": "text/javascript" }).end(
+        "import './swmod-dep.js';\nself.addEventListener('fetch', () => undefined);",
+      );
+      return;
+    }
+    if (pathname === "/swmod-dep.js") {
+      res.writeHead(200, { "content-type": "text/javascript" }).end("globalThis.__swmodDep = 1;");
+      return;
+    }
+    if (pathname === "/mod-registered" || pathname === "/mod-rejected") {
+      res.writeHead(200, { "content-type": "text/plain" }).end("ok");
+      return;
+    }
+    res.writeHead(404).end();
+  });
+  try {
+    const failure = await captureSite({ baseUrl: served.url, routes: ["/"], browser: sharedCaptureBrowser }).then(
+      () => {
+        throw new Error("captureSite resolved a page whose module worker registers");
+      },
+      (err: unknown) => err,
+    );
+    const message = String(failure instanceof Error ? failure.message : failure);
+    expect(message).toContain("service worker registered during capture");
+    expect(message).toContain("/swmod.js");
+    await expectNoUnhandledRejection();
+  } finally {
+    await served.close();
+  }
+}, 300000);
+
+// capture-sw-settle review F3 reproduction: the top-level page's
+// registration of /sw.js is pending forever because the worker script is
+// never answered, while a same-origin iframe's registration of the same
+// URL rejects at once under its worker-src 'none' policy. On head
+// 37f97fc1a2 the one-by-one merge lets the iframe's rejection overwrite
+// the live pending entry, quiet opens, the capture resolves, and this
+// test is red — B reproduced exactly this in the trace
+// implementation/check-review-b-pending-sibling-1795976356233-4155118.log.
+// The fixed merge folds entries per poll, so the pending call always
+// outranks its rejected sibling and the capture is refused at the driven
+// bound naming the pending script URL.
+test("capture's settle bound survives a rejected sibling registration of the same URL", async () => {
+  globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => await originalFetch(input, init));
+  const sentinel = 1534567891;
+  const driver = driveSettleBound(sentinel);
+  let swSeenFlag = false;
+  let rejectionSeen = false;
+  let swRes: http.ServerResponse | undefined;
+  const served = await serveHttp((req, res) => {
+    const pathname = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
+    if (pathname === "/") {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(
+        '<!doctype html><script>navigator.serviceWorker.register("/sw.js");</script><iframe src="/frame"></iframe>',
+      );
+      return;
+    }
+    if (pathname === "/frame") {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8", "content-security-policy": "worker-src 'none'" }).end(
+        '<!doctype html><script>navigator.serviceWorker.register("/sw.js").then(undefined, () => fetch("/rejected-beacon"));</script>',
+      );
+      return;
+    }
+    if (pathname === "/rejected-beacon") {
+      rejectionSeen = true;
+      res.writeHead(200, { "content-type": "text/plain" }).end("ok");
+      return;
+    }
+    if (pathname === "/sw.js") {
+      swSeenFlag = true;
+      res.writeHead(200, { "content-type": "text/javascript" });
+      res.flushHeaders();
+      swRes = res;
+      return;
+    }
+    res.writeHead(404).end();
+  });
+  let pollsAfterRejection = 0;
+  const originalNewContext: typeof sharedCaptureBrowser.newContext = sharedCaptureBrowser.newContext.bind(sharedCaptureBrowser);
+  const contextSpy = spyOn(sharedCaptureBrowser, "newContext").mockImplementation(async (options): Promise<BrowserContext> => {
+    const context: BrowserContext = await originalNewContext(options);
+    context.on("page", (page: Page) => {
+      const originalEvaluate = page.evaluate.bind(page);
+      page.evaluate = function (this: Page, ...args: unknown[]): unknown {
+        return Promise.resolve((originalEvaluate as (...inner: unknown[]) => unknown)(...args)).then((value) => {
+          // The beacon fetch starts in the entry-flip microtask, so one
+          // completed poll after the beacon means the flip is already
+          // merged on a broken head: the bound can only fire once quiet
+          // really is open there, keeping both colours deterministic.
+          if (swSeenFlag && rejectionSeen) {
+            pollsAfterRejection += 1;
+            if (pollsAfterRejection === 1) driver.fire();
+          }
+          return value;
+        });
+      } as typeof page.evaluate;
+    });
+    return context;
+  });
+  try {
+    const failure = await captureSite({ baseUrl: served.url, routes: ["/"], browser: sharedCaptureBrowser, settleTimeout: sentinel }).then(
+      () => {
+        throw new Error("captureSite resolved while a registration was still pending");
+      },
+      (err: unknown) => err,
+    );
+    const message = String(failure instanceof Error ? failure.message : failure);
+    expect(message).toContain("did not settle");
+    expect(message).toContain(served.url + "/sw.js");
+    expect(driver.count()).toBe(1);
+    await expectNoUnhandledRejection();
+  } finally {
+    driver.restore();
+    contextSpy.mockRestore();
+    swRes?.end("self.addEventListener('fetch', () => undefined);");
+    await served.close();
+  }
+}, 300000);
+
+// capture-sw-settle review F4 reproduction: the route failure lands while
+// the navigation's document text is still being read, before the first
+// pageTask poll exists. The document text result is computed eagerly and
+// held at the text() call; /app.js is reset once both the text read is
+// entered and its request was seen. The held text is released from the
+// context.close wrapper, so close always begins while the width loop sits
+// at the document-read boundary. On head 37f97fc1a2 the loop proceeds
+// into settle() without rechecking the abort and issues its first
+// page.evaluate after close began — red; the fixed head checks the abort
+// at the boundary and issues zero page calls after close.
+test("capture issues no page call after close begins when a route failure lands before polling starts", async () => {
+  globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => await originalFetch(input, init));
+  let appSocket: import("node:net").Socket | undefined;
+  let appSeenResolve!: () => void;
+  const appSeen: Promise<void> = new Promise<void>((resolve) => {
+    appSeenResolve = resolve;
+  });
+  const served = await serveHttp((req, res) => {
+    const pathname = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
+    if (pathname === "/") {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(
+        '<!doctype html><script>fetch("/app.js");</script>',
+      );
+      return;
+    }
+    if (pathname === "/app.js") {
+      res.writeHead(200, { "content-type": "text/javascript" });
+      res.flushHeaders();
+      appSocket = req.socket;
+      appSeenResolve();
+      return;
+    }
+    res.writeHead(404).end();
+  });
+  let closeBegan = false;
+  let callsAfter = 0;
+  let textEnteredResolve!: () => void;
+  const textEntered: Promise<void> = new Promise<void>((resolve) => {
+    textEnteredResolve = resolve;
+  });
+  let textRelease: null | (() => void) = null;
+  let firstGoto = true;
+  const originalNewContext: typeof sharedCaptureBrowser.newContext = sharedCaptureBrowser.newContext.bind(sharedCaptureBrowser);
+  const contextSpy = spyOn(sharedCaptureBrowser, "newContext").mockImplementation(async (options): Promise<BrowserContext> => {
+    const context: BrowserContext = await originalNewContext(options);
+    context.on("page", (page: Page) => {
+      const originalEvaluate = page.evaluate.bind(page);
+      page.evaluate = function (this: Page, ...args: unknown[]): unknown {
+        if (closeBegan) callsAfter += 1;
+        return (originalEvaluate as (...inner: unknown[]) => unknown)(...args);
+      } as typeof page.evaluate;
+      const originalGoto = page.goto.bind(page);
+      page.goto = async function (this: Page, ...args: unknown[]): Promise<unknown> {
+        const nav = await (originalGoto as (...inner: unknown[]) => Promise<unknown>)(...args);
+        if (firstGoto && nav !== null) {
+          firstGoto = false;
+          const response = nav as { text: () => Promise<string> };
+          const originalText = response.text.bind(response);
+          const eagerText = originalText();
+          response.text = async (): Promise<string> => {
+            const body = await eagerText;
+            textEnteredResolve();
+            await new Promise<void>((resolve) => {
+              textRelease = (): void => resolve();
+              if (closeBegan) resolve();
+            });
+            return body;
+          };
+        }
+        return nav;
+      } as typeof page.goto;
+    });
+    const originalClose = context.close.bind(context);
+    context.close = async (...args: unknown[]): Promise<void> => {
+      closeBegan = true;
+      await originalClose(...args);
+      textRelease?.();
+    };
+    return context;
+  });
+  const orchestration = (async (): Promise<void> => {
+    await Promise.all([textEntered, appSeen]);
+    appSocket?.destroy();
+  })();
+  try {
+    const failure = await captureSite({ baseUrl: served.url, routes: ["/"], browser: sharedCaptureBrowser }).then(
+      () => {
+        throw new Error("captureSite resolved despite the reset /app.js");
+      },
+      (err: unknown) => err,
+    );
+    await orchestration;
+    const message = String(failure instanceof Error ? failure.message : failure);
+    expect(message).toContain(served.url + "/app.js");
+    expect(callsAfter).toBe(0);
+    await expectNoUnhandledRejection();
+  } finally {
+    contextSpy.mockRestore();
+    textRelease?.();
     await served.close();
   }
 }, 300000);
