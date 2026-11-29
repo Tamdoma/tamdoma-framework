@@ -85,6 +85,41 @@ test("a noindex page listed in the sitemap fails SITEMAP_NOINDEX_LISTED", () => 
   }
 });
 
+// check.repair F3: the root-routes offer conversion's real shape. The
+// sitemap lists the conversion-added offer route; /contact is served but is
+// an adapted page that is neither an entry nor a static-routes row, so the
+// sitemap omits it by contract. The gate's indexable input must follow the
+// membership contract instead of treating every crawled file as a sitemap
+// member.
+test("offer-conversion shape passes: offer loc extra to the crawl, adapted page absent from the sitemap", () => {
+  const project = scratchCopy();
+  try {
+    // The conversion-added offer: a page-entry-map row and a sitemap loc,
+    // with no crawled html (the offer never was part of the static build).
+    const mapPath = join(project, "page-entry-map.json");
+    const pageMap = JSON.parse(readFileSync(mapPath, "utf8")) as Array<Record<string, unknown>>;
+    pageMap.push({ route: "/spring-sale", data_file: null, collection: "offers", entry_id: "01J0000000000000000000099", blocks: [] });
+    writeFileSync(mapPath, JSON.stringify(pageMap, null, 2) + "\n");
+    const sitemapPath = join(project, "dist-emdash", "sitemap.xml");
+    writeFileSync(
+      sitemapPath,
+      readFileSync(sitemapPath, "utf8").replace("</urlset>", "  <url><loc>https://fixture-static.test/spring-sale</loc></url>\n</urlset>"),
+    );
+    // /contact: served, crawled, indexable — but an adapted page outside
+    // the sitemap membership contract, so no loc lists it.
+    writeFileSync(
+      join(project, "dist-emdash", "contact.html"),
+      readFileSync(join(project, "dist-emdash", "about.html"), "utf8"),
+    );
+    const result = runGate(project);
+    expect(result.stderr).toBe("");
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain("sitemap-shape: ok");
+  } finally {
+    rmSync(project, { recursive: true, force: true });
+  }
+});
+
 // social-preview-card criterion 9: the EmDash sitemap-shape branch runs the
 // shared social-image check against dist-emdash HTML pages with URL identity
 // from the approved static origin (dist-static), not the crawl transport
