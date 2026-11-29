@@ -395,6 +395,28 @@ test("bare static titles convert unchanged on collection and kept static routes"
   expect(product).not.toContain("Widget A | Fixture Site</title>");
 }, 600000);
 
+// check.repair F4: a noindex retained storefront page keeps its noindex
+// decision through conversion — robots parity in the crawl and exclusion
+// from the sitemap. The /products/widget-a page is the fixture's retained
+// static route (a static-routes.json row), the surface F4 proved broken.
+test("a noindex retained storefront page keeps robots parity and leaves the sitemap", async () => {
+  const projectDir = await setupFilledProject({
+    beforeConvert: (projectDir) => {
+      const file = path.join(projectDir, "dist", "products", "widget-a.html");
+      const html = readFileSync(file, "utf8");
+      writeFileSync(file, html.replace("</title>", '</title><meta name="robots" content="noindex, follow">'));
+    },
+  });
+
+  const result = run(CRAWL_COMPARE, ["--project", projectDir]);
+  expect(result.exitCode).toBe(0);
+  const report = JSON.parse(readFileSync(path.join(projectDir, "dist-emdash", ".compare-report.json"), "utf8")) as { issues: unknown[] };
+  expect(report.issues).toEqual([]);
+
+  const sitemap = readFileSync(path.join(projectDir, "dist-emdash", "sitemap.xml"), "utf8");
+  expect(sitemap).not.toContain("/products/widget-a");
+}, 600000);
+
 // static-head-and-urls criterion 2, refusal half: a static build mixing
 // title forms stops at convert-fit naming the mixed pages.
 test("a static build mixing title forms stops at convert-fit naming the pages", async () => {
