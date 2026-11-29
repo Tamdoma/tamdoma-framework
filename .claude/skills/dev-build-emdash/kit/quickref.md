@@ -62,7 +62,7 @@ fill-local: `MANIFEST_COLLECTION_MISSING` when a seed slug is absent from the ma
 
 crawl-compare: `COMPARE_MISMATCH` names route and aspect, `TEXT_NOT_ON_STATIC` for prose only on EmDash.
 
-sitemap-shape: `SITEMAP_COLLECTION_COUNT_MISMATCH` on count drift, `SITEMAP_COLLECTION_ROUTE_SERVED` when a collection sitemap returns 200.
+sitemap-shape reports `SITEMAP_MISSING_ROUTE` for a missing indexable pathname, `SITEMAP_EXTRA_ROUTE` for an unexpected pathname, `SITEMAP_NOINDEX_LISTED` for a listed noindex page, and `SITEMAP_COLLECTION_ROUTE_SERVED` when a collection sitemap answers with a status other than 404.
 
 e2e: `LOGO_CONTRAST_LOW` below the minimum ratio.
 
