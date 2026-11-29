@@ -1,10 +1,10 @@
 {
   "renderer_version": "1.10.0",
-  "recorded_with_bun": "1.4.4",
+  "recorded_with_bun": "1.4.5",
   "site_url_pattern": "https://<site_id>.fixture.test",
   "sites": {
     "site-1": {
-      "dist_tree_hash": "2a54d13e855b94a1e344a5faa7cd97e9b55892b963d6d9d39833e0cd21ac8980",
+      "dist_tree_hash": "fb52a42829fee2588f1fc5786bb6c7754ea3501f80fee1c39516b5a6a527bf60",
       "tokens_sha256": "9f6f1829e4d9f06a6ddf1f5cb8be9832a9e49ddd29aa3d5ecaeee68d6b8db49c",
       "manifest_sha256": ""
     },
@@ -19,7 +19,7 @@
       "manifest_sha256": ""
     },
     "site-4": {
-      "dist_tree_hash": "8caae59b4f7e086c9d3ccac58034573902010ff8ef02e96dd270608ad8e9f833",
+      "dist_tree_hash": "a99200f3765e71057a337b9203a2696ac1d4759947e73110fc446b0977d0e3e4",
       "tokens_sha256": "a0b312e92852f08cc56ce806edd679df8ada48c9a41f9e7a6479383622f4c080",
       "manifest_sha256": ""
     }

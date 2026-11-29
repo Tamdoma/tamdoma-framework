@@ -65,50 +65,42 @@
     {
       "site_id": "site-4",
       "page_slug": "corrales",
-      "url": "https://codes.iccsafe.org/content/Ipc2018",
-      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+      "url": "https://codes.iccsafe.org/content/Ipc2018"
     },
     {
       "site_id": "site-4",
       "page_slug": "corrales",
-      "url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
-      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+      "url": "https://aces.nmsu.edu/county/mora/water-conserve.html"
     },
     {
       "site_id": "site-4",
       "page_slug": "bosque-farms",
-      "url": "https://codes.iccsafe.org/content/Ipc2018",
-      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+      "url": "https://codes.iccsafe.org/content/Ipc2018"
     },
     {
       "site_id": "site-4",
       "page_slug": "bosque-farms",
-      "url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
-      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+      "url": "https://aces.nmsu.edu/county/mora/water-conserve.html"
     },
     {
       "site_id": "site-4",
       "page_slug": "torrance-county",
-      "url": "https://codes.iccsafe.org/content/Ipc2018",
-      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+      "url": "https://codes.iccsafe.org/content/Ipc2018"
     },
     {
       "site_id": "site-4",
       "page_slug": "torrance-county",
-      "url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
-      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+      "url": "https://aces.nmsu.edu/county/mora/water-conserve.html"
     },
     {
       "site_id": "site-4",
       "page_slug": "torrance-county",
-      "url": "https://www.abcwua.org/conservation-rebates-washing-machines/",
-      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+      "url": "https://www.abcwua.org/conservation-rebates-washing-machines/"
     },
     {
       "site_id": "site-4",
       "page_slug": "torrance-county",
-      "url": "https://extension.arizona.edu/publication/understanding-your-household-septic-system",
-      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+      "url": "https://extension.arizona.edu/publication/understanding-your-household-septic-system"
     },
     {
       "site_id": "site-4",
@@ -443,38 +435,32 @@
     {
       "site_id": "site-4",
       "page_slug": "how-do-i-prevent-a-smelly-kitchen-sink",
-      "url": "https://codes.iccsafe.org/content/Ipc2018",
-      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+      "url": "https://codes.iccsafe.org/content/Ipc2018"
     },
     {
       "site_id": "site-4",
       "page_slug": "how-do-i-prevent-a-smelly-kitchen-sink",
-      "url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
-      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+      "url": "https://aces.nmsu.edu/county/mora/water-conserve.html"
     },
     {
       "site_id": "site-4",
       "page_slug": "how-do-i-prevent-a-smelly-kitchen-sink",
-      "url": "https://www.abcwua.org/conservation-rebates-washing-machines/",
-      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+      "url": "https://www.abcwua.org/conservation-rebates-washing-machines/"
     },
     {
       "site_id": "site-4",
       "page_slug": "what-to-do-if-kitchen-sink-is-leaking-from-the-faucet-base",
-      "url": "https://codes.iccsafe.org/content/Ipc2018",
-      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+      "url": "https://codes.iccsafe.org/content/Ipc2018"
     },
     {
       "site_id": "site-4",
       "page_slug": "what-to-do-if-kitchen-sink-is-leaking-from-the-faucet-base",
-      "url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
-      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+      "url": "https://aces.nmsu.edu/county/mora/water-conserve.html"
     },
     {
       "site_id": "site-4",
       "page_slug": "what-to-do-if-kitchen-sink-is-leaking-from-the-faucet-base",
-      "url": "https://www.abcwua.org/conservation-rebates-washing-machines/",
-      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+      "url": "https://www.abcwua.org/conservation-rebates-washing-machines/"
     },
     {
       "site_id": "site-4",
@@ -912,7 +898,8 @@
       "kind": "geo_cluster",
       "generation": {
         "source": "session",
-        "body_sha256": "eb0da4a870f0ff487b13ff56d0e6e0d9ce3fa8cfc4325d0649c7ee5199602525"
+        "body_sha256": "c1440ef59695071bb4d5a9b127a249d1edcd03a20a6b5f1b00162e9910f8badb",
+        "brief": "briefs/repairs/corrales.json"
       },
       "links": [
         {
@@ -924,25 +911,43 @@
         },
         {
           "kind": "dilutor",
-          "anchor_text": "NMSU: Water Conservation",
+          "anchor_text": "NMSU water conservation page",
           "anchor_type": "dilutor",
           "target_url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
           "position": "dilutor"
         }
       ],
-      "anchor_judgments_body_sha256": "eb0da4a870f0ff487b13ff56d0e6e0d9ce3fa8cfc4325d0649c7ee5199602525",
+      "anchor_judgments_body_sha256": "c1440ef59695071bb4d5a9b127a249d1edcd03a20a6b5f1b00162e9910f8badb",
       "anchor_judgments": [
         {
           "anchor_text": "2018 International Plumbing Code",
           "target_url": "https://codes.iccsafe.org/content/Ipc2018",
           "verdict": "YES",
-          "rationale": "Anchor names the linked code title."
+          "rationale": "The anchor names the code edition the target publishes."
         },
         {
-          "anchor_text": "NMSU: Water Conservation",
+          "anchor_text": "NMSU water conservation page",
           "target_url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
           "verdict": "YES",
-          "rationale": "Anchor is the linked page title and the sentence calls it a water-use page."
+          "rationale": "The anchor names the publisher and topic of the target."
+        },
+        {
+          "anchor_text": "how we make pricing legible",
+          "target_url": "/licenses-certifications-and-insurance",
+          "verdict": "YES",
+          "rationale": "The anchor matches the title of the linked route."
+        },
+        {
+          "anchor_text": "Bosque Farms",
+          "target_url": "/bosque-farms",
+          "verdict": "YES",
+          "rationale": "The anchor names the linked area page."
+        },
+        {
+          "anchor_text": "Torrance County",
+          "target_url": "/torrance-county",
+          "verdict": "YES",
+          "rationale": "The anchor names the linked area page."
         }
       ]
     },
@@ -951,37 +956,50 @@
       "kind": "geo_cluster",
       "generation": {
         "source": "session",
-        "body_sha256": "c9093ffda72ef8025e4224dc3e35fe43f997c95aeeed27d249911dcb0a4203c2"
+        "body_sha256": "a1b49c55637e471a1203f37c1712e6960dd37d157c2849fe9703316034d5c34a",
+        "brief": "briefs/repairs/bosque-farms.json"
       },
       "links": [
         {
           "kind": "dilutor",
-          "anchor_text": "2018 International Plumbing Code",
+          "anchor_text": "International Plumbing Code, 2018 edition",
           "anchor_type": "dilutor",
           "target_url": "https://codes.iccsafe.org/content/Ipc2018",
           "position": "dilutor"
         },
         {
           "kind": "dilutor",
-          "anchor_text": "NMSU: Water Conservation",
+          "anchor_text": "water conservation guidance from NMSU",
           "anchor_type": "dilutor",
           "target_url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
           "position": "dilutor"
         }
       ],
-      "anchor_judgments_body_sha256": "c9093ffda72ef8025e4224dc3e35fe43f997c95aeeed27d249911dcb0a4203c2",
+      "anchor_judgments_body_sha256": "a1b49c55637e471a1203f37c1712e6960dd37d157c2849fe9703316034d5c34a",
       "anchor_judgments": [
         {
-          "anchor_text": "2018 International Plumbing Code",
+          "anchor_text": "International Plumbing Code, 2018 edition",
           "target_url": "https://codes.iccsafe.org/content/Ipc2018",
           "verdict": "YES",
-          "rationale": "Anchor names the linked code title."
+          "rationale": "The anchor names the code and edition at the target."
         },
         {
-          "anchor_text": "NMSU: Water Conservation",
+          "anchor_text": "water conservation guidance from NMSU",
           "target_url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
           "verdict": "YES",
-          "rationale": "Anchor is the linked page title and the sentence offers it as a look at water use."
+          "rationale": "The anchor describes the target topic and publisher."
+        },
+        {
+          "anchor_text": "maintenance and prevention",
+          "target_url": "/maintenance-and-prevention",
+          "verdict": "YES",
+          "rationale": "The anchor matches the title of the linked section."
+        },
+        {
+          "anchor_text": "Corrales",
+          "target_url": "/corrales",
+          "verdict": "YES",
+          "rationale": "The anchor names the linked area page."
         }
       ]
     },
@@ -990,63 +1008,76 @@
       "kind": "geo_cluster",
       "generation": {
         "source": "session",
-        "body_sha256": "bcd703aed8f22fe940e7e9766c50e64725af33887def50123a799c9bdc0d7d9a"
+        "body_sha256": "cc9163c11d94682d361a692f585e98dba9abcd837d204e15b7e986066e279d3d",
+        "brief": "briefs/repairs/torrance-county.json"
       },
       "links": [
         {
           "kind": "dilutor",
-          "anchor_text": "2018 International Plumbing Code",
+          "anchor_text": "2018 IPC text",
           "anchor_type": "dilutor",
           "target_url": "https://codes.iccsafe.org/content/Ipc2018",
           "position": "dilutor"
         },
         {
           "kind": "dilutor",
-          "anchor_text": "NMSU: Water Conservation",
+          "anchor_text": "NMSU advice on conserving water",
           "anchor_type": "dilutor",
           "target_url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
           "position": "dilutor"
         },
         {
           "kind": "dilutor",
-          "anchor_text": "conservation and rebates for efficient washing machines",
+          "anchor_text": "rebates for efficient washing machines",
           "anchor_type": "dilutor",
           "target_url": "https://www.abcwua.org/conservation-rebates-washing-machines/",
           "position": "dilutor"
         },
         {
           "kind": "dilutor",
-          "anchor_text": "Understanding Your Household Septic System",
+          "anchor_text": "understanding a household septic system",
           "anchor_type": "dilutor",
           "target_url": "https://extension.arizona.edu/publication/understanding-your-household-septic-system",
           "position": "dilutor"
         }
       ],
-      "anchor_judgments_body_sha256": "bcd703aed8f22fe940e7e9766c50e64725af33887def50123a799c9bdc0d7d9a",
+      "anchor_judgments_body_sha256": "cc9163c11d94682d361a692f585e98dba9abcd837d204e15b7e986066e279d3d",
       "anchor_judgments": [
         {
-          "anchor_text": "2018 International Plumbing Code",
+          "anchor_text": "2018 IPC text",
           "target_url": "https://codes.iccsafe.org/content/Ipc2018",
           "verdict": "YES",
-          "rationale": "Anchor names the linked code title."
+          "rationale": "The anchor names the code edition at the target."
         },
         {
-          "anchor_text": "NMSU: Water Conservation",
+          "anchor_text": "NMSU advice on conserving water",
           "target_url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
           "verdict": "YES",
-          "rationale": "Anchor is the linked page title and the sentence says it covers water use."
+          "rationale": "The anchor describes the target topic and publisher."
         },
         {
-          "anchor_text": "conservation and rebates for efficient washing machines",
+          "anchor_text": "rebates for efficient washing machines",
           "target_url": "https://www.abcwua.org/conservation-rebates-washing-machines/",
           "verdict": "YES",
-          "rationale": "Anchor restates the linked page title."
+          "rationale": "The anchor matches the subject of the rebate page."
         },
         {
-          "anchor_text": "Understanding Your Household Septic System",
+          "anchor_text": "understanding a household septic system",
           "target_url": "https://extension.arizona.edu/publication/understanding-your-household-septic-system",
           "verdict": "YES",
-          "rationale": "Anchor is the linked publication title and the sentence names its publisher."
+          "rationale": "The anchor matches the publication title."
+        },
+        {
+          "anchor_text": "water heaters",
+          "target_url": "/water-heaters",
+          "verdict": "YES",
+          "rationale": "The anchor matches the title of the linked section."
+        },
+        {
+          "anchor_text": "Bosque Farms",
+          "target_url": "/bosque-farms",
+          "verdict": "YES",
+          "rationale": "The anchor names the linked area page."
         }
       ]
     },
@@ -1996,19 +2027,20 @@
       "kind": "question_detail",
       "generation": {
         "source": "session",
-        "body_sha256": "1432fd478a39f04059e31e82ef4d1a2f53eac1d58d3e8d451cabc274ee027064"
+        "body_sha256": "d92998587cf57a70c0b124e43bbbc9a363bcf14f16741da1542a7ef294300b37",
+        "brief": "briefs/repairs/how-do-i-prevent-a-smelly-kitchen-sink.json"
       },
       "links": [
         {
           "kind": "dilutor",
-          "anchor_text": "2018 International Plumbing Code",
+          "anchor_text": "2018 edition of the International Plumbing Code",
           "anchor_type": "dilutor",
           "target_url": "https://codes.iccsafe.org/content/Ipc2018",
           "position": "dilutor"
         },
         {
           "kind": "dilutor",
-          "anchor_text": "NMSU's water conservation page",
+          "anchor_text": "NMSU's page on water conservation",
           "anchor_type": "dilutor",
           "target_url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
           "position": "dilutor"
@@ -2021,25 +2053,25 @@
           "position": "dilutor"
         }
       ],
-      "anchor_judgments_body_sha256": "1432fd478a39f04059e31e82ef4d1a2f53eac1d58d3e8d451cabc274ee027064",
+      "anchor_judgments_body_sha256": "d92998587cf57a70c0b124e43bbbc9a363bcf14f16741da1542a7ef294300b37",
       "anchor_judgments": [
         {
-          "anchor_text": "2018 International Plumbing Code",
+          "anchor_text": "2018 edition of the International Plumbing Code",
           "target_url": "https://codes.iccsafe.org/content/Ipc2018",
           "verdict": "YES",
-          "rationale": "Names the published 2018 plumbing code, which the sentence offers as a code text reference without any claim about its contents."
+          "rationale": "The anchor names the document and edition given in the target title."
         },
         {
-          "anchor_text": "NMSU's water conservation page",
+          "anchor_text": "NMSU's page on water conservation",
           "target_url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
           "verdict": "YES",
-          "rationale": "Points to a water conservation page as a companion read on household water habits, matching its title."
+          "rationale": "The anchor names the publisher and subject given in the target title."
         },
         {
           "anchor_text": "rebates for efficient washing machines",
           "target_url": "https://www.abcwua.org/conservation-rebates-washing-machines/",
           "verdict": "YES",
-          "rationale": "Points to the local water utility's efficient washing machine rebate page, matching its title and the surrounding wording."
+          "rationale": "The anchor names the target subject, and the sentence marks it as water use beyond the kitchen."
         }
       ]
     },
@@ -2048,7 +2080,8 @@
       "kind": "question_detail",
       "generation": {
         "source": "session",
-        "body_sha256": "2dcfb12703a1dfed71bc6629c60d18436cfed6b7dfa010092bbf20b7f1ced1ac"
+        "body_sha256": "6bbda7d1e35210aed578a05a8264284ebfce0a3892d162f98c95f8a2046a3df9",
+        "brief": "briefs/repairs/what-to-do-if-kitchen-sink-is-leaking-from-the-faucet-base.json"
       },
       "links": [
         {
@@ -2060,38 +2093,50 @@
         },
         {
           "kind": "dilutor",
-          "anchor_text": "NMSU's water conservation page",
+          "anchor_text": "water conservation from NMSU",
           "anchor_type": "dilutor",
           "target_url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
           "position": "dilutor"
         },
         {
           "kind": "dilutor",
-          "anchor_text": "efficient washing machine rebates",
+          "anchor_text": "rebates for efficient washing machines",
           "anchor_type": "dilutor",
           "target_url": "https://www.abcwua.org/conservation-rebates-washing-machines/",
           "position": "dilutor"
         }
       ],
-      "anchor_judgments_body_sha256": "2dcfb12703a1dfed71bc6629c60d18436cfed6b7dfa010092bbf20b7f1ced1ac",
+      "anchor_judgments_body_sha256": "6bbda7d1e35210aed578a05a8264284ebfce0a3892d162f98c95f8a2046a3df9",
       "anchor_judgments": [
+        {
+          "anchor_text": "why there is water under a kitchen sink",
+          "target_url": "/kitchen-plumbing/why-is-there-water-under-my-kitchen-sink",
+          "verdict": "YES",
+          "rationale": "The anchor names the target question and sits where the reader finds water in the cabinet."
+        },
+        {
+          "anchor_text": "shutting off the water supply",
+          "target_url": "/maintenance-and-prevention/how-do-i-shut-off-the-water-supply-to-my-house",
+          "verdict": "YES",
+          "rationale": "The anchor matches the target page and sits in the step about closing the supply."
+        },
         {
           "anchor_text": "2018 International Plumbing Code",
           "target_url": "https://codes.iccsafe.org/content/Ipc2018",
           "verdict": "YES",
-          "rationale": "Anchor names the linked code; the sentence says only that the ICC publishes it online."
+          "rationale": "The anchor names the target document and is offered as a reference for a quoted item."
         },
         {
-          "anchor_text": "NMSU's water conservation page",
+          "anchor_text": "water conservation from NMSU",
           "target_url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
           "verdict": "YES",
-          "rationale": "Anchor matches the linked page title; the sentence presents it as a read on household water use."
+          "rationale": "The anchor matches the target title and is offered as further reading on water use."
         },
         {
-          "anchor_text": "efficient washing machine rebates",
+          "anchor_text": "rebates for efficient washing machines",
           "target_url": "https://www.abcwua.org/conservation-rebates-washing-machines/",
           "verdict": "YES",
-          "rationale": "Anchor restates the linked page title about efficient washing machine rebates from the water utility."
+          "rationale": "The anchor matches the target title, and the sentence says it is a side topic to the faucet."
         }
       ]
     },

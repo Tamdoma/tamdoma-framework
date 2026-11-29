@@ -4,49 +4,41 @@ _weave_run_id: content-batch-site-1
 _weaver_seed: 7a1c2adc54dd8b68
 _weaver_skill_version: 1.0.0
 kind: blog_post
-meta_description: The Roto-Rooter jingle as a timeline marker, with questions to ask any plumber and reading to try before you call.
+meta_description: 'A familiar plumbing jingle is a cue to plan ahead: record your starting point, note changes, and ask what comes next before later work.'
 schema_payload_path: 02-schema/schema.json
 slug: roto-rooter-jingle-turns-67
 title: Roto Rooter Jingle Turns 67
 url_path: /roto-rooter-jingle-turns-67
 ---
 
-Some trade slogans outlast the people who first heard them. One jingle in particular gives a timeline worth looking at.
+A familiar jingle can bring a plumbing company to mind while everything at home seems quiet. That is a comfortable moment to think past the next fix.
 
-## Two points on the timeline
+According to PHCC Trade Journal, the Roto-Rooter jingle was first broadcast in the nineteen fifties and still opens the company ads today. The same journal calls it one of the longest-running advertising slogans in the trades. Let the tune be your reminder, then let your own notes shape the questions you ask.
 
-PHCC Trade Journal reports that the Roto-Rooter jingle, first broadcast in the nineteen fifties, remains one of the longest-running advertising slogans in the trades and still opens the company ads today.
+Each stage of this timeline, drawn from published guidance and documented cases in many situations, asks something of your household. The quiet stage asks for a record, a change asks for a dated entry, and later work asks for a look ahead. For a household in Tucson, AZ, you can start a timeline of your own with a single page of notes.
 
-That sentence marks a start and a present. The first broadcast sits in the nineteen fifties and today's company ads still open with it. Everything a Tucson household needs to plan for sits between those two points.
+## While things are quiet, record your starting point
 
-## What a long-running slogan can and cannot tell you
+A starting record gives you something to compare against later. Keep it short enough that you will actually update it.
 
-A slogan is a way to recognize a company. It does not tell you who should work on your pipes. For that you need questions and references, which the sections below cover.
+- Main water shutoff: its location.
+- Water-using fixtures and appliances: one line for each.
+- New parts: the part name and the standard stated for it.
 
-## Questions to ask any plumber
+A part entry lets you compare a later replacement with what you chose before. The ANSI webstore lists a [standard on drinking water system components and health effects](https://webstore.ansi.org/standards/nsf/nsfansi612010), a useful reference to set beside that line.
 
-Whatever name is on the truck, ask the same things:
+## When something looks different, write it down
 
-- Which licensed plumber will do the work?
-- What will the work include, and what is left out?
-- How do they document what they find?
+Give each change its own dated line in the timeline and set it against your starting record. Enter the earlier state first, then the later state, with the location and any repeat.
 
-## Drinking water equipment
+Add a pipe material entry for the line that brings water to your home. Beside it, save the US EPA page where [agency researchers share ways to identify lead service lines](https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines). After reading it, record the material if known, how it is known, and what remains uncertain.
 
-The document [NSF/ANSI 61-2010 on drinking water system components and health effects](https://webstore.ansi.org/standards/nsf/nsfansi612010) is one reference you can read yourself before a conversation about water equipment.
+## Before later work, ask what comes next
 
-## Wastewater paperwork
+Ask what is being repaired now, what is being left for later, and what should prompt a second look. Then give any deferred item a timeline entry with its date and what would reopen it.
 
-UA Cooperative Extension lists [rules, forms and other aides for designers](https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers) under its onsite wastewater program. Read it before you talk to anyone about wastewater.
+If a project involves an onsite wastewater system, ask who is preparing the design and which rules apply at your address. The University of Arizona Cooperative Extension offers a page of [rules, forms, and other aides for designers](https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers) that can inform your questions.
 
-## Service lines
+## Close the quiet stage with one logged action
 
-The US EPA write-up [EPA Researchers Share Approaches to Identify Lead Service Lines](https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines) is a place to read about one more topic you can raise with a plumber.
-
-## Using the jingle as a marker only
-
-Treat a famous jingle as a starting point for curiosity and a plumber's answers as the basis for decisions. Compare what you read with what you are told.
-
-## Your first question
-
-Choose one question from the list and ask it the next time you speak with a plumber.
+A starting record, dated changes, and deferred items together show how your home's plumbing story has moved. As a modest next step, file the dates and receipts of past work together, then log the day you did it. If a question remains, you can [reach us through the contact page](/contact).

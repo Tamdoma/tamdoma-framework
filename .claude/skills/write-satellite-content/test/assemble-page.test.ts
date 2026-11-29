@@ -2597,6 +2597,36 @@ describe('topic-facts assembly', () => {
     expect(res.stdout).toContain('outbound_link_unplanned: ' + FACT.source_url);
     expect(fs.existsSync(fx.pagePath)).toBe(false);
   });
+
+  // excerpt-allowlist-names criterion 3 (assembly leg): a body repeating the
+  // brands printed inside the page's own excerpt assembles clean from the one
+  // allowlist, while an unsourced two-word name still refuses.
+  const FILLER_FACT = {
+    id: 'fedcba9876543210',
+    excerpt: 'There are many different brands of lip fillers, including Juvederm®, Restylane® and Perlane®.',
+    source_url: 'https://www.cdc.gov/falls/',
+    publisher: 'Publisher Weekly',
+    observed_at: '2026-10-23T00:00:00Z',
+    capture_sha256: 'b'.repeat(64),
+  };
+  const fillerBrief = () => baseBrief({ topic_facts: [FILLER_FACT] });
+  const BRAND_SENTENCE = 'Juvederm, Restylane and Perlane are compared by licensed injectors.';
+
+  test('a body repeating its excerpt brands assembles clean', async () => {
+    const fx = makeSite();
+    const res = await assembling(fx, fillerBrief(), factBody(BRAND_SENTENCE));
+    expect(res.exit, res.stdout + res.stderr).toBe(0);
+    expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
+  });
+
+  test('the same body naming an unsourced two-word name fails unknown_proper_noun', async () => {
+    const fx = makeSite();
+    const res = await assembling(fx, fillerBrief(), factBody(BRAND_SENTENCE + '\n\nInvented Health Group reviewed the fillers.\n'));
+    expect(res.exit).toBe(1);
+    expect(res.stdout).toContain('unknown_proper_noun');
+    expect(res.stdout).toContain('Invented Health Group');
+    expect(fs.existsSync(fx.pagePath)).toBe(false);
+  });
 });
 
 test('a repair copied from a pre-direction stored brief assembles without rewriting it', async () => {

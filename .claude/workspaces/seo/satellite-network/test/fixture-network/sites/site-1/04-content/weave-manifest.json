@@ -161,20 +161,17 @@
     {
       "site_id": "site-1",
       "page_slug": "roto-rooter-jingle-turns-67",
-      "url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
-      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+      "url": "https://webstore.ansi.org/standards/nsf/nsfansi612010"
     },
     {
       "site_id": "site-1",
       "page_slug": "roto-rooter-jingle-turns-67",
-      "url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
-      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+      "url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers"
     },
     {
       "site_id": "site-1",
       "page_slug": "roto-rooter-jingle-turns-67",
-      "url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
-      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+      "url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines"
     },
     {
       "site_id": "site-1",
@@ -693,50 +690,57 @@
       "kind": "blog_post",
       "generation": {
         "source": "session",
-        "body_sha256": "b3bae7d548fcd48e2f48d8b507a9b24d2323736a97f5a02ed2231cbde8c4d91b"
+        "body_sha256": "6d511795ed72a9f1798b6bede4ac31088195c4323404e05701908989adc207f6",
+        "brief": "briefs/repairs/roto-rooter-jingle-turns-67.json"
       },
       "links": [
         {
           "kind": "dilutor",
-          "anchor_text": "NSF/ANSI 61-2010 on drinking water system components and health effects",
+          "anchor_text": "standard on drinking water system components and health effects",
           "anchor_type": "dilutor",
           "target_url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
           "position": "dilutor"
         },
         {
           "kind": "dilutor",
-          "anchor_text": "rules, forms and other aides for designers",
+          "anchor_text": "rules, forms, and other aides for designers",
           "anchor_type": "dilutor",
           "target_url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
           "position": "dilutor"
         },
         {
           "kind": "dilutor",
-          "anchor_text": "EPA Researchers Share Approaches to Identify Lead Service Lines",
+          "anchor_text": "agency researchers share ways to identify lead service lines",
           "anchor_type": "dilutor",
           "target_url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
           "position": "dilutor"
         }
       ],
-      "anchor_judgments_body_sha256": "b3bae7d548fcd48e2f48d8b507a9b24d2323736a97f5a02ed2231cbde8c4d91b",
+      "anchor_judgments_body_sha256": "6d511795ed72a9f1798b6bede4ac31088195c4323404e05701908989adc207f6",
       "anchor_judgments": [
         {
-          "anchor_text": "NSF/ANSI 61-2010 on drinking water system components and health effects",
+          "anchor_text": "standard on drinking water system components and health effects",
           "target_url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
           "verdict": "YES",
-          "rationale": "The anchor words name the linked page and the sentence around it points the reader to that page for further reading."
+          "rationale": "The anchor matches the linked standard's title and sits beside the record line for new parts and their stated standards."
         },
         {
-          "anchor_text": "rules, forms and other aides for designers",
-          "target_url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
-          "verdict": "YES",
-          "rationale": "The anchor words name the linked page and the sentence around it points the reader to that page for further reading."
-        },
-        {
-          "anchor_text": "EPA Researchers Share Approaches to Identify Lead Service Lines",
+          "anchor_text": "agency researchers share ways to identify lead service lines",
           "target_url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
           "verdict": "YES",
-          "rationale": "The anchor words name the linked page and the sentence around it points the reader to that page for further reading."
+          "rationale": "The anchor restates the linked page's title in the pipe material entry for the line bringing water to the home."
+        },
+        {
+          "anchor_text": "rules, forms, and other aides for designers",
+          "target_url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+          "verdict": "YES",
+          "rationale": "The anchor matches the page title and sits in a paragraph about onsite wastewater design rules."
+        },
+        {
+          "anchor_text": "reach us through the contact page",
+          "target_url": "/contact",
+          "verdict": "YES",
+          "rationale": "The anchor plainly names the contact route as the next step for a remaining question."
         }
       ]
     },

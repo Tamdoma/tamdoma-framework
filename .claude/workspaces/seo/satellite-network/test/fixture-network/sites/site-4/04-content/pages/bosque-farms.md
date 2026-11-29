@@ -4,23 +4,29 @@ _weave_run_id: content-batch-site-4
 _weaver_seed: 2062bf0adc6b443d
 _weaver_skill_version: 1.0.0
 kind: geo_cluster
-meta_description: Plumbing in Bosque Farms, a village of acre lots, with well pressure tank and service lateral points to raise when comparing quotes.
+meta_description: How to check what a Bosque Farms plumbing price covers, including pressure tanks and service laterals, and whether the figure is an estimate or firm.
 schema_payload_path: 02-schema/schema.json
 slug: bosque-farms
 title: Bosque Farms
 url_path: /bosque-farms
 ---
 
-## Bosque Farms and its acre lots
+Price the well pressure tank and the service lateral as two distinct items on a Bosque Farms acre lot. FEMA Mitigation Guides describes Bosque Farms as a Valencia County village of irrigated acre lots, where plumbing work often involves well pressure tanks and long service laterals between the meter and the house. Bring both items up early, while the scope can still be put in writing.
 
-This page carries the site's Albuquerque coverage out to Bosque Farms.
+## Does the price cover the tank, the lateral, or both?
 
-FEMA Mitigation Guides describes Bosque Farms as a village of irrigated acre lots where plumbing work often involves well pressure tanks and long service laterals between the meter and the house.
+Ask the person quoting to name the equipment and the stretch of pipe included in the figure. For a pressure tank, request the proposed size, the model and whether removal of the old unit is part of the total. For a service lateral, ask how much length the number assumes and where the work starts and stops.
 
-## What that means for a quote
+Digging deserves its own line of questions. Find out who restores the ground afterward, what happens if the route changes, and how any extra length would be priced.
 
-Well pressure tanks and long service laterals are items a price can turn on. A reader weighing offers for a Bosque Farms property can ask each company to name them in the figure and to say whether the number is a ballpark or a firm quote.
+## How firm is the figure you were given?
 
-## Rules that matter on a larger lot
+Ask directly whether you are holding a rough estimate or a firm quote, and how long it stays valid. A firm answer should list the conditions that could reopen the price and say who must approve a change. You can negotiate on scope, fixture choice and scheduling by asking what each option does to a specific line.
 
-Code language is in the [2018 International Plumbing Code](https://codes.iccsafe.org/content/Ipc2018), and [NMSU: Water Conservation](https://aces.nmsu.edu/county/mora/water-conserve.html) offers a further look at water use.
+On the service lateral, ask what any code rule adds to the price of that run of pipe. The [International Plumbing Code, 2018 edition](https://codes.iccsafe.org/content/Ipc2018), from the ICC, gives you model text to read alongside the answer. If water use is part of your decision, the [water conservation guidance from NMSU](https://aces.nmsu.edu/county/mora/water-conserve.html) is worth reading before you choose replacement fixtures.
+
+## What can you compare before agreeing?
+
+Set the quotes side by side and mark every item that appears on one but not on another. Check each of your competing totals against published rate guides or cost databases, then ask each bidder why their figure sits where it does.
+
+For related topics, see our [maintenance and prevention](/maintenance-and-prevention) section or the questions collected for [Corrales](/corrales).

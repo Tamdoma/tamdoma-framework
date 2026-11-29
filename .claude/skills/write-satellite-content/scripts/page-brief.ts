@@ -70,7 +70,7 @@ export function pageBriefAllowlist(
     inputs.allowlist,
     fields.title,
     sitemapPage ?? {},
-    (factsEntry?.facts ?? []).map((fact) => fact.publisher),
+    factsEntry?.facts ?? [],
     { dilutors: inputs.dilutorsBySlug.get(fields.slug) ?? [], citations: inputs.citations, regions: inputs.regions },
   );
 }

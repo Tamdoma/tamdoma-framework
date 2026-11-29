@@ -1428,16 +1428,93 @@ export function extractPageSubjectEntities(title: string, page: { city?: string;
   return [...entries].sort((left, right) => right.length - left.length);
 }
 
+
+// excerpt-allowlist-names: an excerpt is captured source text verified
+// verbatim against its capture, so a page may repeat the names its own facts
+// print. Within each segment split on the delimiters, maximal capitalized
+// runs are found; a one-token run gives that token, a multi-token run gives
+// its contiguous sub-runs of two or more tokens, never its tokens one by one.
+// A token is skipped only when it opens its run, follows the excerpt start or
+// . ! ? across intervening whitespace, and is plain Title-case on the raw
+// token (no mark, no internal capital, digit or colon); the skip drops that
+// one token, never the run after it. Entries are stripped of marks and edge
+// punctuation.
+const EXCERPT_MARK_STRIP = /[\u00ae\u2122\u2120]/g;
+
+function stripExcerptEntry(value: string): string {
+  return value.replace(EXCERPT_MARK_STRIP, "").replace(/^[^A-Za-z0-9]+/, "").replace(/[^A-Za-z0-9]+$/, "");
+}
+
+function isPlainTitleOpener(token: string): boolean {
+  if (!/^[A-Z]/.test(token)) return false;
+  if (/[\u00ae\u2122\u2120]/.test(token)) return false;
+  if (/[0-9:]/.test(token)) return false;
+  return !/[A-Z]/.test(token.slice(1));
+}
+
+export function excerptProperNouns(excerpt: string): string[] {
+  const entries = new Set<string>();
+  const segments: { text: string; start: number }[] = [];
+  let cursor = 0;
+  for (const match of excerpt.matchAll(/[,;()\[\]]/g)) {
+    segments.push({ text: excerpt.slice(cursor, match.index), start: cursor });
+    cursor = match.index + 1;
+  }
+  segments.push({ text: excerpt.slice(cursor), start: cursor });
+  for (const segment of segments) {
+    const tokens: { raw: string; at: number }[] = [];
+    for (const match of segment.text.matchAll(/\S+/g)) {
+      tokens.push({ raw: match[0], at: segment.start + match.index });
+    }
+    let index = 0;
+    while (index < tokens.length) {
+      if (!/^[A-Z]/.test(tokens[index].raw)) {
+        index += 1;
+        continue;
+      }
+      let end = index;
+      while (end + 1 < tokens.length && /^[A-Z]/.test(tokens[end + 1].raw)) {
+        end += 1;
+      }
+      const run = tokens.slice(index, end + 1);
+      const first = run[0];
+      // A token opens a sentence when the last non-whitespace character
+      // before it is the excerpt start or one of . ! ? — the whitespace
+      // after sentence punctuation is spacing, not part of the boundary.
+      let boundary = first.at - 1;
+      while (boundary >= 0 && /\s/.test(excerpt[boundary])) {
+        boundary -= 1;
+      }
+      const opensSentence = boundary < 0 || ".!?".includes(excerpt[boundary]);
+      const effective = opensSentence && isPlainTitleOpener(first.raw) ? run.slice(1) : run;
+      if (effective.length === 1) {
+        const entry = stripExcerptEntry(effective[0].raw);
+        if (entry.length > 0) entries.add(entry);
+      } else {
+        for (let start = 0; start < effective.length; start += 1) {
+          for (let stop = start + 2; stop <= effective.length; stop += 1) {
+            const entry = stripExcerptEntry(effective.slice(start, stop).map((token) => token.raw).join(" "));
+            if (entry.length > 0) entries.add(entry);
+          }
+        }
+      }
+      index = end + 1;
+    }
+  }
+  return [...entries].sort((left, right) => right.length - left.length);
+}
+
 // The one page-noun allowlist (page-noun-builder): the site list, the
-// page's own subject entities, and extras as before, plus — when named
-// inputs are passed — capitalized runs from each page dilutor's title, the
-// verbatim recorded publisher of citations whose URL is a page dilutor, and
-// the site's region names. No name is ever derived from a URL host.
+// page's own subject entities, each fact's verbatim publisher and the names
+// printed inside its excerpt, plus — when named inputs are passed —
+// capitalized runs from each page dilutor's title, the verbatim recorded
+// publisher of citations whose URL is a page dilutor, and the site's region
+// names. No name is ever derived from a URL host.
 export function buildPageProperNounAllowlist(
   siteAllowlist: string[],
   title: string,
   page: { city?: string; geo_scope?: string },
-  extra: string[] = [],
+  facts: { publisher: string; excerpt: string }[] = [],
   named?: {
     dilutors?: { url: string; title: string }[];
     citations?: { url: string; title: string; publisher?: string }[];
@@ -1445,7 +1522,13 @@ export function buildPageProperNounAllowlist(
   }
 ): string[] {
   const dilutorUrls = new Set((named?.dilutors ?? []).map((dilutor) => dilutor.url));
-  const entries = new Set<string>([...siteAllowlist, ...extractPageSubjectEntities(title, page), ...extra]);
+  const entries = new Set<string>([...siteAllowlist, ...extractPageSubjectEntities(title, page)]);
+  for (const fact of facts) {
+    entries.add(fact.publisher);
+    for (const entry of excerptProperNouns(fact.excerpt)) {
+      entries.add(entry);
+    }
+  }
   for (const dilutor of named?.dilutors ?? []) {
     for (const entry of runEntries(dilutor.title)) {
       entries.add(entry);

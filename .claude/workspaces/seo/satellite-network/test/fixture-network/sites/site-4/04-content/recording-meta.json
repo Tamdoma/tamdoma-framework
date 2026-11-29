@@ -8,13 +8,16 @@
     "16"
   ],
   "grant": "fixture-weave re-record under the 2026-11-11 operator grant",
-  "source_revision": "f0a3bf9c66b58566e3e19460232f7cd1b156ecb3",
-  "consumer_revision": "f0a3bf9c66b58566e3e19460232f7cd1b156ecb3",
-  "recorded_at_utc": "2026-11-20T09:07:02.235Z",
-  "cycle_id": "fixture-weave-rerecord-2026-11-20T08-45-46-666Z",
+  "source_revision": "f95e66cbc27f7e021c0d8409e1c47717331406ff",
+  "consumer_revision": "f95e66cbc27f7e021c0d8409e1c47717331406ff",
+  "recorded_at_utc": "2026-11-29T00:11:12.561Z",
+  "cycle_id": "fixture-weave-rerecord-2026-11-28T23-58-50-091Z",
   "units": [
-    "home",
-    "licenses-certifications-and-insurance"
+    "corrales",
+    "bosque-farms",
+    "torrance-county",
+    "how-do-i-prevent-a-smelly-kitchen-sink",
+    "what-to-do-if-kitchen-sink-is-leaking-from-the-faucet-base"
   ],
   "model": {
     "batch": {
@@ -31,7 +34,7 @@
   ],
   "sessions": [
     {
-      "session_id": "e8081205-733a-4cc0-b183-b1c613407ab4",
+      "session_id": "473b5a06-ffc8-4a8f-88cf-507a882df3ae",
       "argv": [
         "claude",
         "-p",
@@ -41,18 +44,18 @@
         "claude-sonnet-5-5",
         "--effort",
         "high",
-        "Invoke the Skill tool with skill \"meta-batch-slot-6\" and args \".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/content-handoffs/round-2/content-fixture-network-2026-q1-r2-b1.json\". Then stop.",
+        "Invoke the Skill tool with skill \"meta-batch-slot-6\" and args \".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/content-handoffs/round-2/content-fixture-network-2026-q1-r2-b2.json\". Then stop.",
         "--dangerously-skip-permissions"
       ],
       "dispatches": [
         {
           "skill": "meta-batch-slot-6",
-          "tool_use_id": "toolu_01K4C4RVGorvxRbk7Q8ApQva"
+          "tool_use_id": "toolu_018xtZdY1tNDAJD1EKsgxQry"
         }
       ]
     },
     {
-      "session_id": "4dd01941-c8f7-4423-898d-eb75a56324be",
+      "session_id": "4653d876-ebe4-420f-97a6-9f34afa4c2a9",
       "argv": [
         "claude",
         "-p",
@@ -68,12 +71,12 @@
       "dispatches": [
         {
           "skill": "meta-batch-slot-7",
-          "tool_use_id": "toolu_01Nn1NNBje34wevXRZ4CEs5F"
+          "tool_use_id": "toolu_01JKB6dpW5UV5GRXWP15tBQE"
         }
       ]
     },
     {
-      "session_id": "49f19ac7-bd71-45c7-b505-8e88851c83c0",
+      "session_id": "62ad9afd-febe-4bad-a0c4-39459404edf9",
       "argv": [
         "claude",
         "-p",
@@ -83,18 +86,18 @@
         "claude-sonnet-5-5",
         "--effort",
         "high",
-        "Invoke the Skill tool with skill \"meta-batch-slot-8\" and args \".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/content-handoffs/round-2/content-fixture-network-2026-q1-r2-b4.json\". Then stop.",
+        "Invoke the Skill tool with skill \"meta-batch-slot-8\" and args \".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/content-handoffs/round-2/content-fixture-network-2026-q1-r2-b5.json\". Then stop.",
         "--dangerously-skip-permissions"
       ],
       "dispatches": [
         {
           "skill": "meta-batch-slot-8",
-          "tool_use_id": "toolu_01J1tyNDNWZzXGDNxbuviCUp"
+          "tool_use_id": "toolu_01WdbHvbrVe1BjjkAgUfjXdo"
         }
       ]
     },
     {
-      "session_id": "845f367b-d714-4848-b395-418186568c4a",
+      "session_id": "7c7cfce1-ded5-4f2d-a3d9-e384703c333b",
       "argv": [
         "claude",
         "-p",
@@ -110,54 +113,12 @@
       "dispatches": [
         {
           "skill": "meta-batch-slot-9",
-          "tool_use_id": "toolu_01UtWXwDDkuTRehQ1iCJnznh"
+          "tool_use_id": "toolu_0122MEYciWU6SEdZLQ9kyfUS"
         }
       ]
     },
     {
-      "session_id": "d4f7f5dd-9f54-4c17-84ea-1cfd3d913e7f",
-      "argv": [
-        "claude",
-        "-p",
-        "--output-format",
-        "json",
-        "--model",
-        "claude-sonnet-5-5",
-        "--effort",
-        "high",
-        "Invoke the Skill tool with skill \"meta-batch-slot-10\" and args \".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/content-handoffs/round-2/content-fixture-network-2026-q1-r2-b7.json\". Then stop.",
-        "--dangerously-skip-permissions"
-      ],
-      "dispatches": [
-        {
-          "skill": "meta-batch-slot-10",
-          "tool_use_id": "toolu_016jsCDZn7uAYowp8jzA4TrX"
-        }
-      ]
-    },
-    {
-      "session_id": "a18ff64b-2975-4b01-844a-48169759ecf2",
-      "argv": [
-        "claude",
-        "-p",
-        "--output-format",
-        "json",
-        "--model",
-        "claude-sonnet-5-5",
-        "--effort",
-        "high",
-        "Invoke the Skill tool with skill \"meta-batch-slot-6\" and args \".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/content-handoffs/round-2/content-fixture-network-2026-q1-r2-b8.json\". Then stop.",
-        "--dangerously-skip-permissions"
-      ],
-      "dispatches": [
-        {
-          "skill": "meta-batch-slot-6",
-          "tool_use_id": "toolu_01TngrhFHyWnkNUJTRf4H1aN"
-        }
-      ]
-    },
-    {
-      "session_id": "b2358cab-4d09-435b-8280-87dca4ac4f2b",
+      "session_id": "18043f37-c4f2-4762-ad0c-31816801d8bd",
       "argv": [
         "claude",
         "-p",
@@ -173,12 +134,12 @@
       "dispatches": [
         {
           "skill": "write-satellite-content",
-          "tool_use_id": "toolu_01Xc45FSGRrJXpV7xGSh9rYP"
+          "tool_use_id": "toolu_0155xJn42UE8xLEUCQt82UhC"
         }
       ]
     },
     {
-      "session_id": "36b9c9ec-9e02-46a9-8ab9-781165f8909b",
+      "session_id": "5a1baed2-4ddc-4251-a06e-7250595cac20",
       "argv": [
         "claude",
         "-p",
@@ -194,12 +155,12 @@
       "dispatches": [
         {
           "skill": "meta-batch-slot-6",
-          "tool_use_id": "toolu_01CGLNZSLxeHrYsTvEWc74aL"
+          "tool_use_id": "toolu_01LfoWnTJ3h2tTUNe7qpWDRz"
         }
       ]
     },
     {
-      "session_id": "4cb47af6-e74d-445a-8634-1b9c6ab0de54",
+      "session_id": "ced6c0bd-b6c6-4ab9-af88-5692d043705f",
       "argv": [
         "claude",
         "-p",
@@ -215,54 +176,12 @@
       "dispatches": [
         {
           "skill": "meta-batch-slot-6",
-          "tool_use_id": "toolu_01GK7hLY95iHQepHP6o5fpu9"
+          "tool_use_id": "toolu_01YZwjkVEjU7xWZ2XTMSNgkJ"
         }
       ]
     },
     {
-      "session_id": "0d8b0afd-2354-495c-969e-a8e734eff085",
-      "argv": [
-        "claude",
-        "-p",
-        "--output-format",
-        "json",
-        "--model",
-        "claude-sonnet-5-5",
-        "--effort",
-        "high",
-        "Invoke the Skill tool with skill \"meta-batch-slot-6\" and args \".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/content-handoffs/round-3/content-fixture-network-2026-q1-r3-b3.json\". Then stop.",
-        "--dangerously-skip-permissions"
-      ],
-      "dispatches": [
-        {
-          "skill": "meta-batch-slot-6",
-          "tool_use_id": "toolu_01XKPt6E9Uf7rJog9pehMaeh"
-        }
-      ]
-    },
-    {
-      "session_id": "f352a494-3bfa-4657-bbd2-447d51e4ce2c",
-      "argv": [
-        "claude",
-        "-p",
-        "--output-format",
-        "json",
-        "--model",
-        "claude-sonnet-5-5",
-        "--effort",
-        "high",
-        "Invoke the Skill tool with skill \"meta-batch-slot-6\" and args \".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/content-handoffs/round-3/content-fixture-network-2026-q1-r3-b4.json\". Then stop.",
-        "--dangerously-skip-permissions"
-      ],
-      "dispatches": [
-        {
-          "skill": "meta-batch-slot-6",
-          "tool_use_id": "toolu_01F8WykGyLvqm4jmV986mg5b"
-        }
-      ]
-    },
-    {
-      "session_id": "3f519830-8525-45f5-88d6-dee314165c57",
+      "session_id": "c046305c-8b2f-424b-9d4d-2e44a5ee8250",
       "argv": [
         "claude",
         "-p",
@@ -278,16 +197,208 @@
       "dispatches": [
         {
           "skill": "write-satellite-content",
-          "tool_use_id": "toolu_01DJVxY5ChFH8asQ7zk9SfQc"
+          "tool_use_id": "toolu_01H1NKWAcPL4HCT8KccvGSs6"
         }
       ]
     }
   ],
-  "total_cost_usd": 4.4758189999999995,
+  "total_cost_usd": 3.4457351000000003,
   "planted_chrome_defects": [],
   "verify_gate_rounds": 4,
   "copy_judgment_sessions": 2,
   "verify_baseline_findings": {},
-  "carried_copy_findings": [],
-  "wall_seconds": 1279
+  "carried_copy_findings": [
+    {
+      "finding": "Contact openings on site-1, site-4 and site-2 share the frame 'this site does X, so these questions are welcome or fit'.",
+      "pages": [
+        {
+          "site_id": "site-1",
+          "slug": "contact",
+          "passage": "This site takes the long view, so questions about what comes next are as welcome as questions about what is happening now.",
+          "direction": "Stop after the instruction to name the stage and the change, adding what to say about plans. No this-site-so sentence."
+        },
+        {
+          "site_id": "site-4",
+          "slug": "contact",
+          "passage": "This site works through pricing mechanics, negotiation levers, and the gap between a ballpark figure and a firm quote, so questions in that territory fit best.",
+          "direction": "Ask the reader to state the figure they hold and what it covers. No this-site-so sentence."
+        },
+        {
+          "site_id": "site-2",
+          "slug": "contact",
+          "passage": "This site covers plumbing in Tucson, AZ where constraints interact and priorities compete, so a plain description of your situation is a good place to start."
+        }
+      ]
+    },
+    {
+      "finding": "Headings narrate the drafting source itself (the guidance, the description, the note, the source).",
+      "pages": [
+        {
+          "site_id": "site-4",
+          "slug": "what-is-the-anode-rod-in-a-water-heater",
+          "passage": "Reading that description",
+          "direction": "Head the section with what the rod's wear means for the tank owner. No reference to a description."
+        },
+        {
+          "site_id": "site-4",
+          "slug": "how-can-i-extend-the-lifespan-of-my-water-heater",
+          "passage": "What the guidance names",
+          "direction": "Name the three heater jobs themselves in the heading. No 'guidance'."
+        },
+        {
+          "site_id": "site-4",
+          "slug": "how-can-i-avoid-clogs-in-my-garbage-disposal",
+          "passage": "Turning the note into habits",
+          "direction": "Head with the sink-side habits at the disposal. No 'note'."
+        },
+        {
+          "site_id": "site-3",
+          "slug": "cleaning-the-pop-up-stopper",
+          "passage": "What the source describes"
+        }
+      ]
+    },
+    {
+      "finding": "The 'What <authority> says about <topic>' heading shape recurs on site-4 and site-3.",
+      "pages": [
+        {
+          "site_id": "site-4",
+          "slug": "water-heaters",
+          "passage": "What the Department of Energy says about tank and tankless units",
+          "direction": "Head with the tank versus tankless choice, attributing in the body."
+        },
+        {
+          "site_id": "site-4",
+          "slug": "why-do-i-not-have-hot-water",
+          "passage": "What the Department of Energy says about electric units",
+          "direction": "Head with the electric-unit check the section walks through, attributing in the body."
+        },
+        {
+          "site_id": "site-3",
+          "slug": "drain-and-sewer-care-hub",
+          "passage": "What the code says about drain access"
+        }
+      ]
+    },
+    {
+      "finding": "Counted headings opening with 'Three' recur on site-4 and site-3.",
+      "pages": [
+        {
+          "site_id": "site-4",
+          "slug": "home",
+          "passage": "Three questions behind every figure",
+          "direction": "Head with what a figure has to answer, without a leading count."
+        },
+        {
+          "site_id": "site-4",
+          "slug": "how-to-prevent-my-kitchen-sink-from-getting-clogged",
+          "passage": "Three habits to keep",
+          "direction": "Head with the daily sink routine, without a count or 'to keep'."
+        },
+        {
+          "site_id": "site-4",
+          "slug": "how-can-i-prevent-foul-odors-from-my-drains",
+          "passage": "Three places to check",
+          "direction": "Name the locations along the drain in the heading, without a count."
+        },
+        {
+          "site_id": "site-3",
+          "slug": "bleeding-the-radiant-loop",
+          "passage": "Three conditions, counted"
+        }
+      ]
+    },
+    {
+      "finding": "Openings that define a component as 'a small part' repeat between site-4 and site-3.",
+      "pages": [
+        {
+          "site_id": "site-4",
+          "slug": "what-is-the-anode-rod-in-a-water-heater",
+          "passage": "The anode rod is a small part inside the tank, and it is easy to forget because it never shows.",
+          "direction": "Open on the reader never seeing the rod and why that matters for planning. No 'is a small part' definition."
+        },
+        {
+          "site_id": "site-3",
+          "slug": "reading-a-main-cleanout-cap",
+          "passage": "A main cleanout cap is a small part with a clear job"
+        }
+      ]
+    },
+    {
+      "finding": "Site-1 and site-4 still share one opening frame: the subject is easier to judge, weigh or read once you can see or know some context. The Bosque Farms, Torrance County and Corrales openings no longer use it.",
+      "reference": 3,
+      "pages": [
+        {
+          "site_id": "site-1",
+          "slug": "water-heater-services",
+          "passage": "Water heater services are easier to weigh when you can see where your situation sits on a longer timeline.",
+          "direction": "Open on a concrete stage the household may be in now. No easier-to-X-when comparative."
+        },
+        {
+          "site_id": "site-1",
+          "slug": "appliance-installation",
+          "passage": "Appliance installation reads better when you know which point on the timeline it occupies.",
+          "direction": "Open with what comes before and after an installation, as a sequence. No reads-better-when-you-know frame."
+        },
+        {
+          "site_id": "site-1",
+          "slug": "why-you-should-consider-plumbing-as-a-career",
+          "passage": "Looking at the whole span before you start makes the first step easier to judge.",
+          "direction": "End the opening on what the first apprentice stage asks for. No easier-to-judge payoff."
+        },
+        {
+          "site_id": "site-4",
+          "slug": "home",
+          "passage": "A price is easier to judge when you can see how it is built.",
+          "direction": "Open on a direct question about what sits inside a total. No comparative frame."
+        }
+      ]
+    },
+    {
+      "finding": "The closing next-step heading shape still recurs between site-1 and site-2. The faucet-leak page no longer carries it.",
+      "reference": 8,
+      "pages": [
+        {
+          "site_id": "site-1",
+          "slug": "poets-square",
+          "passage": "What to do next in Poets Square",
+          "direction": "Name the later installation stage the section covers, with no 'next' or 'what to do'."
+        },
+        {
+          "site_id": "site-2",
+          "slug": "mission-district-plumbing",
+          "passage": "Next steps"
+        }
+      ]
+    },
+    {
+      "finding": "The 'Keep ...' closing heading shape still recurs on all four sites. The jingle post no longer carries it.",
+      "reference": 9,
+      "pages": [
+        {
+          "site_id": "site-1",
+          "slug": "thank-you",
+          "passage": "Keep following the timeline",
+          "direction": "Use a heading naming the stage-to-page choice. Do not start with 'Keep'."
+        },
+        {
+          "site_id": "site-4",
+          "slug": "thank-you",
+          "passage": "Keep reading on pricing",
+          "direction": "Use a noun-phrase heading about comparing two figures. Do not start with 'Keep'."
+        },
+        {
+          "site_id": "site-2",
+          "slug": "thank-you",
+          "passage": "Keep reading from the sources"
+        },
+        {
+          "site_id": "site-3",
+          "slug": "thank-you",
+          "passage": "Keep your numbers handy"
+        }
+      ]
+    }
+  ],
+  "wall_seconds": 744
 }

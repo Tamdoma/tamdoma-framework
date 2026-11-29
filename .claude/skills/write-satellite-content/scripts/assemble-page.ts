@@ -356,12 +356,10 @@ function assemble(briefPath: string, bodyPath: string): number {
   // fact's publisher and the rebuilt page names (dilutor titles, citation
   // publishers for page dilutors, region names). Absent records contribute
   // nothing.
-  const topicPublishers = (brief.topic_facts ?? []).map((fact) => fact.publisher);
   const properNounAllowlist = [...new Set([
     ...brief.proper_noun_allowlist,
     ...(brief.provider_context === null ? [] : buildReviewProperNounAllowlist(brief.provider_context, {})),
-    ...topicPublishers,
-    ...buildPageProperNounAllowlist(brief.proper_noun_allowlist, brief.title, {}, topicPublishers, { dilutors: brief.dilutors, citations, regions }),
+    ...buildPageProperNounAllowlist(brief.proper_noun_allowlist, brief.title, {}, brief.topic_facts ?? [], { dilutors: brief.dilutors, citations, regions }),
   ])];
   const pagePath = join(contentDir, 'pages', brief.slug + '.md');
   const evidencePath = join(contentDir, 'evidence', brief.slug + '.json');

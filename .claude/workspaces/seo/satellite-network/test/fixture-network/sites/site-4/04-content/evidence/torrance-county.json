@@ -1,46 +1,58 @@
 {
-  "slug": "torrance-county",
-  "meta_description": "Plumbing in Torrance County, where residential code and deeper east-mountain frost lines shape the details worth raising when comparing quotes.",
-  "applied_ideas": [],
+  "meta_description": "What to ask before accepting a Torrance County plumbing price, covering permits, burial depth, rebate checks, septic scope and firm quote terms.",
+  "anchor_judgments_body_sha256": "cc9163c11d94682d361a692f585e98dba9abcd837d204e15b7e986066e279d3d",
+  "anchor_judgments": [
+    {
+      "anchor_text": "2018 IPC text",
+      "target_url": "https://codes.iccsafe.org/content/Ipc2018",
+      "verdict": "YES",
+      "rationale": "The anchor names the code edition at the target."
+    },
+    {
+      "anchor_text": "NMSU advice on conserving water",
+      "target_url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
+      "verdict": "YES",
+      "rationale": "The anchor describes the target topic and publisher."
+    },
+    {
+      "anchor_text": "rebates for efficient washing machines",
+      "target_url": "https://www.abcwua.org/conservation-rebates-washing-machines/",
+      "verdict": "YES",
+      "rationale": "The anchor matches the subject of the rebate page."
+    },
+    {
+      "anchor_text": "understanding a household septic system",
+      "target_url": "https://extension.arizona.edu/publication/understanding-your-household-septic-system",
+      "verdict": "YES",
+      "rationale": "The anchor matches the publication title."
+    },
+    {
+      "anchor_text": "water heaters",
+      "target_url": "/water-heaters",
+      "verdict": "YES",
+      "rationale": "The anchor matches the title of the linked section."
+    },
+    {
+      "anchor_text": "Bosque Farms",
+      "target_url": "/bosque-farms",
+      "verdict": "YES",
+      "rationale": "The anchor names the linked area page."
+    }
+  ],
   "claim_bindings": [],
   "topic_bindings": [
     {
       "fact_id": "4e04f4411e529384",
-      "passage": "FEMA Mitigation Guides says Torrance County plumbing work runs under residential code through the state construction industries division, and the east-mountain elevation means deeper frost lines on buried service lines."
+      "passage": "FEMA Mitigation Guides notes that Torrance County plumbing work runs under New Mexico residential code through the state construction industries division, and that the east-mountain elevation means deeper frost lines on buried service lines."
     }
   ],
-  "quotations": [],
-  "anchor_judgments": [
-    {
-      "anchor_text": "2018 International Plumbing Code",
-      "target_url": "https://codes.iccsafe.org/content/Ipc2018",
-      "verdict": "YES",
-      "rationale": "Anchor names the linked code title."
-    },
-    {
-      "anchor_text": "NMSU: Water Conservation",
-      "target_url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
-      "verdict": "YES",
-      "rationale": "Anchor is the linked page title and the sentence says it covers water use."
-    },
-    {
-      "anchor_text": "conservation and rebates for efficient washing machines",
-      "target_url": "https://www.abcwua.org/conservation-rebates-washing-machines/",
-      "verdict": "YES",
-      "rationale": "Anchor restates the linked page title."
-    },
-    {
-      "anchor_text": "Understanding Your Household Septic System",
-      "target_url": "https://extension.arizona.edu/publication/understanding-your-household-septic-system",
-      "verdict": "YES",
-      "rationale": "Anchor is the linked publication title and the sentence names its publisher."
-    }
-  ],
-  "anchor_judgments_body_sha256": "bcd703aed8f22fe940e7e9766c50e64725af33887def50123a799c9bdc0d7d9a",
-  "_schema_version": "1.0.0",
+  "applied_ideas": [],
   "refusals": [],
+  "_schema_version": "1.0.0",
+  "slug": "torrance-county",
   "generation": {
     "source": "session",
-    "body_sha256": "bcd703aed8f22fe940e7e9766c50e64725af33887def50123a799c9bdc0d7d9a"
+    "body_sha256": "cc9163c11d94682d361a692f585e98dba9abcd837d204e15b7e986066e279d3d",
+    "brief": "briefs/repairs/torrance-county.json"
   }
 }
