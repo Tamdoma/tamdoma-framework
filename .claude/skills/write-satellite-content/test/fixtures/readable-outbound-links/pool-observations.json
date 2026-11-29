@@ -3167,7 +3167,8 @@
         "final_url": "https://standards.example/refrigerant-handling",
         "fetched_title": "Refrigerant Handling Rules",
         "probed_at": "2026-09-26"
-      }
+      },
+      "publisher": "Standards Council"
     },
     {
       "url": "https://energy.example/duct-sealing",
