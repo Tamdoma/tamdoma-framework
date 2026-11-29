@@ -554,5 +554,13 @@
     "expectedCodes": [
       "MOTION_HIDE_WITHOUT_DRIVER"
     ]
+  },
+  {
+    "name": "astro-empty-frontmatter-template-dashes",
+    "kind": "astro",
+    "source": "---\n---\n<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate].shown { opacity: 1; }</style>\n<section data-animate>x</section>\n<pre>\n---\n</pre>",
+    "expectedCodes": [
+      "MOTION_HIDE_WITHOUT_DRIVER"
+    ]
   }
 ]
