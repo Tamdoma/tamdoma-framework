@@ -22,7 +22,14 @@
  * ([{route,status,location?}]), .build-origin.json ({site,base,format,trailing_slash,built_root,build_id,built_at,routes})
  * carrying the same policy, a
  * matching <project>/.build-published.json pointer, and
- * .compare-report.json ({version,routes,issues}). Collection sitemaps
+ * .compare-report.json ({version,routes,issues}). Member routes from
+ * page-entry-map.json the .page-map.json capture never visited
+ * (conversion additions like the offer) are fetched with redirect manual
+ * as inventory: a manifest row only, no files — the page-map gate's
+ * parity snapshot contract (.page-map.json routes ↔ dist-emdash html)
+ * means conversion-added html can never live in dist-emdash, and the
+ * sitemap gate's phantom-member fallback covers the route's sitemap
+ * expectation. Collection sitemaps
  * /sitemap-<slug>.xml for every seed/seed.json collection and every
  * approved redirect source from src/emdash/redirect-sources.json
  * (via seed|worker only) are fetched with redirect manual and recorded
@@ -215,7 +222,7 @@ function readTrailingSlashPolicy(projectPath: string): string {
   return trailingSlash;
 }
 
-async function fetchManual(url: string): Promise<{ status: number; location: string | null; contentType: string | null; text: string }> {
+async function fetchManual(url: string): Promise<{ status: number; location: string | null; text: string }> {
   let res: Response;
   try {
     res = await fetch(url, { redirect: "manual" });
@@ -224,7 +231,7 @@ async function fetchManual(url: string): Promise<{ status: number; location: str
     throw new CodedError("CRAWL_FETCH_FAILED", "GET " + JSON.stringify(url) + ": " + message);
   }
   const text = await res.text();
-  return { status: res.status, location: res.headers.get("location"), contentType: res.headers.get("content-type"), text };
+  return { status: res.status, location: res.headers.get("location"), text };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -346,10 +353,12 @@ async function main(): Promise<void> {
       // route, including conversion additions with no static counterpart
       // (the offer); absent in some conversion shapes, treated as empty.
       // Member routes the .page-map.json capture never visited are fetched
-      // as inventory: a manifest row always, and a 200 HTML answer lands in
-      // dist-emdash at the layout the carried policy implies. No compare
-      // row and no approved-side fetch: no approved static counterpart
-      // exists for them.
+      // as inventory: a manifest row only, no dist-emdash write — the
+      // page-map gate's parity snapshot contract means conversion-added
+      // html can never live in dist-emdash, and the sitemap gate's
+      // phantom-member fallback covers the route's sitemap expectation.
+      // No compare row and no approved-side fetch: no approved static
+      // counterpart exists for them.
       const entryMapPath = path.join(projectPath, "page-entry-map.json");
       const entryRoutes: string[] = [];
       if (existsSync(entryMapPath)) {
@@ -372,13 +381,6 @@ async function main(): Promise<void> {
         const inventoryRow: ManifestEntry = { route, status: fetched.status };
         if (fetched.location !== null) inventoryRow.location = fetched.location;
         manifest.push(inventoryRow);
-        const isHtml = typeof fetched.contentType === "string" && fetched.contentType.toLowerCase().includes("text/html");
-        if (fetched.status === 200 && isHtml) {
-          const rel = fileForRoute(route, trailingSlash);
-          const abs = path.join(outDir, rel);
-          await mkdir(path.dirname(abs), { recursive: true });
-          await writeFile(abs, fetched.text);
-        }
       }
 
       // Refetch each same-site social image from the crawled runtime (the
