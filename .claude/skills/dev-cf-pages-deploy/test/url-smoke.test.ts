@@ -492,6 +492,50 @@ test("a 500 whose body read fails retries as its received status and recovers", 
   expect(waits).toEqual([7000]);
 });
 
+// F4 reproduction: a non-200 body is never consumed, so the worker releases
+// its slot with the transfer still open — on the real pinned transport these
+// sockets pile past the concurrency limit and outlast the run. The unused
+// body must be cancelled before the worker proceeds: round 1's hanging 503
+// stream has to be cancelled before the round-2 fetch for the same URL
+// starts, with the received status still driving the retry. Round 2 answers
+// the real dist bytes and the smoke passes.
+test("an unused non-200 body is cancelled before the worker proceeds to the retry round", async () => {
+  const dist = await makeDist("body-cancel");
+  const target = await selfCanonicalPage(dist);
+  const served = serveDist(dist);
+  let round1Cancelled = false;
+  const order: string[] = [];
+  const hanging503 = (): Response =>
+    new Response(
+      new ReadableStream({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode("partial"));
+        },
+        cancel() {
+          round1Cancelled = true;
+          order.push("cancel");
+        },
+      }),
+      { status: 503, headers: { "content-type": "text/html" } },
+    );
+  let rounds = 0;
+  const fetcher = (async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
+    if (url.hostname === "smoke.test" && url.pathname === target) {
+      rounds += 1;
+      if (rounds === 1) return hanging503();
+      order.push(`retry-start cancelled=${round1Cancelled}`);
+    }
+    return served.fetch(input, init);
+  }) as typeof fetch;
+  const { sleep, waits } = recordingSleep();
+  const result = await checkUrlSmoke({ distPath: dist, origin: ORIGIN, config: retryConfig }, { fetch: fetcher, sleep });
+  expect(result.skipped).toBe(false);
+  expect(rounds).toBe(2);
+  expect(waits).toEqual([7000]);
+  expect(order).toEqual(["cancel", "retry-start cancelled=true"]);
+});
+
 // Criterion 4: a round holding a permanent failure runs no second round even
 // when another URL answered transiently; the failure list holds one entry for
 // each — the transient one with the status it was never retried past.
