@@ -908,6 +908,7 @@ export function makeAcceptanceFetch(base: string, options: AcceptanceStubOptions
   let homeData: Record<string, unknown> = { blocks: [firstBlock] };
   let liveData: Record<string, unknown> = structuredClone(homeData);
   let pendingDeferredCommit: Record<string, unknown> | null = null;
+  let imageRefSeen = false;
   const settings: Record<string, unknown> = { tagline: "Line" };
   let rev = 1;
   const temps: Record<string, { slug: string; data: Record<string, unknown>; published: boolean; deleted: boolean }> = {};
@@ -944,6 +945,12 @@ export function makeAcceptanceFetch(base: string, options: AcceptanceStubOptions
     if (method === "GET" && u === base + "/_emdash/api/content/pages?limit=100") return json({ success: true, data: { items: [{ id: "home-id", slug: "home" }] } }, 200);
     if (method === "GET" && u === base + "/_emdash/api/content/pages/home-id") return json({ success: true, data: { item: { id: "home-id", data: homeData }, _rev: "rev-" + String(rev) } }, 200);
     if (method === "GET" && u === base + "/_emdash/api/content/pages/home-id/compare") {
+      if (options.editorImageRefInDraft === true && imageRefSeen && !JSON.stringify(liveData).includes("acc-media-1") && !JSON.stringify(homeData).includes("acc-media-1")) {
+        homeData = structuredClone(homeData);
+        (homeData["blocks"] as unknown[]).push({ _key: "editor-draft-block", _type: "body_prose", heading: "Editor draft ref", gallery: [{ media: { id: "acc-media-1" }, altText: "Editor draft image" }] });
+        apiRev();
+        options.editorImageRefInDraft = false;
+      }
       return json({ success: true, data: { hasChanges: true, live: structuredClone(liveData), draft: structuredClone(homeData) } }, 200);
     }
     if (method === "PUT" && u === base + "/_emdash/api/content/pages/home-id") {
@@ -952,13 +959,8 @@ export function makeAcceptanceFetch(base: string, options: AcceptanceStubOptions
         pendingDeferredCommit = null;
       }
       const putRev: string = apiRev();
+      if (JSON.stringify(body["data"]).includes("acc-media-1")) imageRefSeen = true;
       homeData = body["data"] as Record<string, unknown>;
-      if (options.editorImageRefInDraft === true && JSON.stringify(body["data"]).includes("orig-media")) {
-        homeData = structuredClone(homeData);
-        (homeData["blocks"] as unknown[]).push({ _key: "editor-draft-block", _type: "body_prose", heading: "Editor draft ref", gallery: [{ media: { id: "acc-media-1" }, altText: "Editor draft image" }] });
-        apiRev();
-        options.editorImageRefInDraft = false;
-      }
       const isFirstBlockEdit: boolean = JSON.stringify(homeData).includes("ACC-BLOCK-");
       if (isFirstBlockEdit && options.concurrentEdit === true) {
         homeData["title"] = "Editor concurrent save";
