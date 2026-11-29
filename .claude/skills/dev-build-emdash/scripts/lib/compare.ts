@@ -191,7 +191,7 @@ function scanModuleBody(body: string): ScannedModule {
       if (/^\.{1,2}\//.test(path.node.source.value)) specifiers.push(path.node.source.value);
     },
     ExportNamedDeclaration(path) {
-      if (path.node.source !== null && /^\.{1,2}\//.test(path.node.source.value)) specifiers.push(path.node.source.value);
+      if (path.node.source !== null && path.node.source !== undefined && /^\.{1,2}\//.test(path.node.source.value)) specifiers.push(path.node.source.value);
     },
     ExportAllDeclaration(path) {
       if (/^\.{1,2}\//.test(path.node.source.value)) specifiers.push(path.node.source.value);
