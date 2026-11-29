@@ -652,12 +652,15 @@ async function main(): Promise<void> {
   }
 
   // Stage dist/ aside only when it is the static build's output: the
-  // static build emits .build-origin.json at its root and never a server/
-  // directory, while the emdash production build leaves dist/server/ (SSR
-  // output). A dist/ failing either check is the emdash tree — touching it
-  // would stage emdash output over the approved static tree.
+  // static build emits .build-origin.json at its root, while the emdash
+  // production build is marked by dist/server/wrangler.json (the cloudflare
+  // adapter's emitted worker config — startProductionEmDash runs wrangler
+  // dev against it). A site-owned public/server/ asset directory copies
+  // into dist verbatim but never carries wrangler.json, so only the SSR
+  // build suppresses staging; touching the emdash tree would stage emdash
+  // output over the approved static tree.
   const distDir = path.join(projectDir, "dist");
-  const distIsStaticOutput = existsSync(path.join(distDir, ".build-origin.json")) && !existsSync(path.join(distDir, "server"));
+  const distIsStaticOutput = existsSync(path.join(distDir, ".build-origin.json")) && !existsSync(path.join(distDir, "server", "wrangler.json"));
   if (existsSync(distDir) && statSync(distDir).isDirectory() && distIsStaticOutput) {
     for (const file of listFilesRecursive(distDir)) removed.push(path.relative(projectDir, file));
     const staticDir = path.join(projectDir, "dist-static");

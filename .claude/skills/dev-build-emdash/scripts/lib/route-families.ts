@@ -225,16 +225,27 @@ export function rewriteStaticRoute(source: string, routeFile: string, projectDir
   }
   let joined = out.join("\n");
   // A noindexed retained route keeps its robots decision through
-  // conversion: the rewritten file resolves membership per render (the
-  // slashless pathname, since the noindex detector keys routes slashless
-  // and astro pathnames differ by the build's trailing-slash policy),
-  // matching the canonical's dynamic use of Astro.url.pathname. The
-  // canonical stays pinned either way — the static page's canonical is the
-  // parity truth for retained pages.
-  const robotsExpr = noindexRoutes.length === 0
+  // conversion: the rewritten file resolves membership once per render
+  // (the slashless pathname, since the noindex detector keys routes
+  // slashless and astro pathnames differ by the build's trailing-slash
+  // policy) and drives both robots and canonical from it, because the
+  // valid static noindex form is canonical-free — a noindexed page pins
+  // canonical: null, matching the layout's omission of the canonical,
+  // og:url and twitter:url tags. With no noindexed routes the seo block
+  // stays byte-identical to the unpinned form.
+  const membershipExpr = noindexRoutes.length === 0
+    ? null
+    : "[" + noindexRoutes.map((route) => JSON.stringify(route)).join(", ") + "].includes(Astro.url.pathname === '/' ? Astro.url.pathname : Astro.url.pathname.replace(/\\/$/, ''))";
+  const canonicalExpr = staticOrigin === null
+    ? "null"
+    : membershipExpr === null
+      ? "new URL(Astro.url.pathname, '" + escapeJsString(staticOrigin) + "').href"
+      : "seoNoindex ? null : new URL(Astro.url.pathname, '" + escapeJsString(staticOrigin) + "').href";
+  const robotsExpr = membershipExpr === null
     ? "  robots: null,\n"
-    : "  robots: [" + noindexRoutes.map((route) => JSON.stringify(route)).join(", ") + "].includes(Astro.url.pathname === '/' ? Astro.url.pathname : Astro.url.pathname.replace(/\\/$/, '')) ? 'noindex' : null,\n";
-  const seoBlock = "const siteName = '" + escapeJsString(siteTitle) + "';\n" +
+    : "  robots: seoNoindex ? 'noindex' : null,\n";
+  const seoBlock = (membershipExpr === null ? "" : "const seoNoindex = " + membershipExpr + ";\n") +
+    "const siteName = '" + escapeJsString(siteTitle) + "';\n" +
     "const pageTitle = " + titleExpr + ";\n" +
     "const pageDescription = " + (descExpr === null ? "null" : descExpr) + ";\n" +
     "const seo = {\n" +
@@ -243,9 +254,7 @@ export function rewriteStaticRoute(source: string, routeFile: string, projectDir
     "  ogTitle: pageTitle,\n" +
     "  ogDescription: (pageDescription as string | null | undefined) ?? null,\n" +
     "  ogImage: null,\n" +
-    "  canonical: " + (staticOrigin === null
-    ? "null"
-    : "new URL(Astro.url.pathname, '" + escapeJsString(staticOrigin) + "').href") + ",\n" +
+    "  canonical: " + canonicalExpr + ",\n" +
     robotsExpr +
     "};";
   // Insert seo block before closing frontmatter --- (second ---)
