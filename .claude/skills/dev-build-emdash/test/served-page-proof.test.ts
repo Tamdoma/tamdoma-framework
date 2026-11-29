@@ -11,6 +11,84 @@ function htmlWith(text: string): string {
   return "<html><body><h1>" + text + "</h1></body></html>";
 }
 
+test("prove matches present and absent strings against entity-decoded page text", async () => {
+  const server = Bun.serve({
+    port: 0,
+    fetch(): Response {
+      return new Response("<html><body><p>Petar &amp; Mila opened 7f3a</p><p>Mila's &#34;best&#34; cake 9b1e</p></body></html>", { headers: { "Content-Type": "text/html" } });
+    },
+  });
+  try {
+    const url: string = "http://127.0.0.1:" + String(server.port) + "/";
+    const proof = await proveServedPage(url, { present: ["Petar & Mila opened 7f3a", "Mila's \"best\" cake 9b1e"], absent: ["no-such-copy-zz"], }, 1500);
+    expect(proof.ok).toBe(true);
+    const last = proof.polls[proof.polls.length - 1];
+    expect(last?.foundPresent).toEqual(["Petar & Mila opened 7f3a", "Mila's \"best\" cake 9b1e"]);
+    expect(last?.missingPresent).toEqual([]);
+    expect(last?.foundAbsent).toEqual([]);
+  } finally {
+    server.stop();
+  }
+}, 10000);
+
+test("prove reports absent strings served only in escaped form as found", async () => {
+  const server = Bun.serve({
+    port: 0,
+    fetch(): Response {
+      return new Response("<html><body><p>Petar &amp; Mila opened 7f3a</p><p>current 8c2d</p></body></html>", { headers: { "Content-Type": "text/html" } });
+    },
+  });
+  try {
+    const url: string = "http://127.0.0.1:" + String(server.port) + "/";
+    const proof = await proveServedPage(url, { present: ["current 8c2d"], absent: ["Petar & Mila opened 7f3a"] }, 1500);
+    expect(proof.ok).toBe(false);
+    const last = proof.polls[proof.polls.length - 1];
+    expect(last?.missingPresent).toEqual([]);
+    expect(last?.foundAbsent).toEqual(["Petar & Mila opened 7f3a"]);
+  } finally {
+    server.stop();
+  }
+}, 10000);
+
+test("prove decodes entities once, so an escaped ampersand keeps its escaped shape", async () => {
+  const server = Bun.serve({
+    port: 0,
+    fetch(): Response {
+      return new Response("<html><body><p>Petar &amp;amp; Mila code &amp;lt;tag&amp;gt; here</p></body></html>", { headers: { "Content-Type": "text/html" } });
+    },
+  });
+  try {
+    const url: string = "http://127.0.0.1:" + String(server.port) + "/";
+    const proof = await proveServedPage(url, { present: ["Petar &amp; Mila", "&lt;tag&gt;"], absent: ["<tag>"] }, 1500);
+    expect(proof.ok).toBe(true);
+    const last = proof.polls[proof.polls.length - 1];
+    expect(last?.foundPresent).toEqual(["Petar &amp; Mila", "&lt;tag&gt;"]);
+    expect(last?.missingPresent).toEqual([]);
+    expect(last?.foundAbsent).toEqual([]);
+  } finally {
+    server.stop();
+  }
+}, 10000);
+
+test("prove matches uppercase hexadecimal references and replaces out-of-range code points", async () => {
+  const server = Bun.serve({
+    port: 0,
+    fetch(): Response {
+      return new Response("<html><body><p>Mila&#X27;s bakery 5e9f</p><p>broken &#1114112; glyph 6a1b</p></body></html>", { headers: { "Content-Type": "text/html" } });
+    },
+  });
+  try {
+    const url: string = "http://127.0.0.1:" + String(server.port) + "/";
+    const proof = await proveServedPage(url, { present: ["Mila's bakery 5e9f", "broken \uFFFD glyph 6a1b"], absent: ["no-such-copy-zz"] }, 1500);
+    expect(proof.ok).toBe(true);
+    const last = proof.polls[proof.polls.length - 1];
+    expect(last?.foundPresent).toEqual(["Mila's bakery 5e9f", "broken \uFFFD glyph 6a1b"]);
+    expect(last?.missingPresent).toEqual([]);
+    expect(last?.foundAbsent).toEqual([]);
+  } finally {
+    server.stop();
+  }
+}, 10000);
 test("prove passes when new appears and old is gone on the canonical URL", async () => {
   let count: number = 0;
   const server = Bun.serve({

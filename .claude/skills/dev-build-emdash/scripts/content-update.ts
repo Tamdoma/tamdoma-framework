@@ -9,6 +9,7 @@
 
 import { readFileSync } from "node:fs";
 import { redact, resolveSecret } from "../../_shared/libraries/secret-env";
+import { decodeHtml } from "../../../../shared/html-entities";
 
 export const requestLog: Array<{ method: string; path: string; body: unknown }> = [];
 
@@ -323,7 +324,7 @@ async function authedJson(siteUrl: string, method: string, apiPath: string, body
   }
   const text: string = await res.text();
   if (!res.ok) {
-    const truncated: string = text.slice(0, 500);
+    const truncated: string = redact(text).slice(0, 500);
     const emdashCode: string | null = emdashCodeFromBody(text);
     throw new ContentUpdateError({
       code: emdashCode ?? "EMDASH_REQUEST_FAILED",
@@ -332,7 +333,7 @@ async function authedJson(siteUrl: string, method: string, apiPath: string, body
       status: res.status,
       body: truncated,
       emdashCode,
-      message: redact("EMDASH_REQUEST_FAILED: " + method + " " + apiPath + " status " + String(res.status) + ": " + truncated),
+      message: "EMDASH_REQUEST_FAILED: " + method + " " + apiPath + " status " + String(res.status) + ": " + truncated,
     });
   }
   let parsed: unknown;
@@ -344,7 +345,7 @@ async function authedJson(siteUrl: string, method: string, apiPath: string, body
       method,
       path: apiPath,
       status: res.status,
-      body: text.slice(0, 500),
+      body: redact(text).slice(0, 500),
       emdashCode: null,
       message: redact("EMDASH_ENVELOPE_DRIFT: " + method + " " + apiPath + " returned non-JSON"),
     });
@@ -355,7 +356,7 @@ async function authedJson(siteUrl: string, method: string, apiPath: string, body
       method,
       path: apiPath,
       status: res.status,
-      body: text.slice(0, 500),
+      body: redact(text).slice(0, 500),
       emdashCode: null,
       message: redact("EMDASH_ENVELOPE_DRIFT: " + method + " " + apiPath + " returned non-object JSON"),
     });
@@ -842,15 +843,16 @@ export async function proveServedPage(url: string, expect: { present: string[]; 
       status = 0;
       html = "";
     }
+    const decodedHtml: string = decodeHtml(html);
     const foundPresent: string[] = [];
     const missingPresent: string[] = [];
     for (const s of expect.present) {
-      if (html.includes(s)) foundPresent.push(s);
+      if (decodedHtml.includes(s)) foundPresent.push(s);
       else missingPresent.push(s);
     }
     const foundAbsent: string[] = [];
     for (const s of expect.absent) {
-      if (html.includes(s)) foundAbsent.push(s);
+      if (decodedHtml.includes(s)) foundAbsent.push(s);
     }
     polls.push({ at, status, cfCacheStatus, age, foundPresent, missingPresent, foundAbsent });
     if (missingPresent.length === 0 && foundAbsent.length === 0) {

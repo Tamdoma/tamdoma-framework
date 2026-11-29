@@ -162,6 +162,72 @@ export async function verifyFirstBoot(input: VerifyFirstBootInput): Promise<Veri
   }
   return { ok: findings.length === 0, findings };
 }
+interface SeedRead {
+  seed: Record<string, unknown> | null;
+  invalidRel: string | null;
+}
+function readSeed(projectRoot: string): SeedRead {
+  for (const rel of [".emdash/seed.json", "seed/seed.json"]) {
+    const abs: string = path.join(projectRoot, rel);
+    if (!existsSync(abs)) continue;
+    try {
+      const parsed: unknown = readJson(abs);
+      return { seed: isRecord(parsed) ? parsed : null, invalidRel: null };
+    } catch {
+      return { seed: null, invalidRel: rel };
+    }
+  }
+  return { seed: null, invalidRel: null };
+}
+interface SeedTextField {
+  blockKey: string;
+  field: string;
+}
+function seedTextFieldFor(seed: Record<string, unknown>, liveData: Record<string, unknown>): SeedTextField | null {
+  const blocks: unknown = liveData["blocks"];
+  if (!Array.isArray(blocks)) return null;
+  const blockTypes: unknown = seed["blockTypes"];
+  if (!Array.isArray(blockTypes)) return null;
+  for (const b of blocks) {
+    if (!isRecord(b)) continue;
+    const key: unknown = b["_key"];
+    const type: unknown = b["_type"];
+    if (typeof key !== "string" || key === "" || typeof type !== "string" || type === "") continue;
+    for (const bt of blockTypes) {
+      if (!isRecord(bt) || bt["slug"] !== type) continue;
+      const versions: unknown = bt["versions"];
+      if (!Array.isArray(versions) || versions.length === 0) break;
+      const current: unknown = bt["currentVersion"];
+      let version: unknown = versions[0];
+      for (const v of versions) {
+        if (isRecord(v) && v["version"] === current) version = v;
+      }
+      if (!isRecord(version)) break;
+      const fields: unknown = version["fields"];
+      if (!Array.isArray(fields)) break;
+      for (const f of fields) {
+        if (isRecord(f) && f["type"] === "text" && typeof f["slug"] === "string" && f["slug"] !== "") {
+          return { blockKey: key, field: f["slug"] as string };
+        }
+      }
+      break;
+    }
+  }
+  return null;
+}
+function seedCollectionRow(seed: Record<string, unknown>, slug: string): Record<string, unknown> | null {
+  const collections: unknown = seed["collections"];
+  if (!Array.isArray(collections)) return null;
+  for (const c of collections) {
+    if (isRecord(c) && c["slug"] === slug) return c;
+  }
+  return null;
+}
+function urlForPattern(pattern: string, slug: string): string {
+  const joined: string = pattern.split("{slug}").join(slug);
+  const stripped: string = joined.replace(/\/+$/, "");
+  return stripped === "" ? "/" : stripped;
+}
 async function checkOne(base: string, projectRoot: string, fetchFn: typeof fetch, token: string | null, fail: (check: string, code: string, detail: string) => void): Promise<void> {
   const entryIdsPath: string = path.join(projectRoot, "src", "emdash", "entry-ids.json");
   if (!existsSync(entryIdsPath)) {
@@ -194,20 +260,14 @@ async function checkOne(base: string, projectRoot: string, fetchFn: typeof fetch
     return;
   }
   let seedSlugs: string[] = [];
-  for (const rel of [".emdash/seed.json", "seed/seed.json"]) {
-    const abs: string = path.join(projectRoot, rel);
-    if (!existsSync(abs)) continue;
-    try {
-      const parsed: unknown = readJson(abs);
-      if (isRecord(parsed) && Array.isArray(parsed["collections"])) {
-        for (const c of parsed["collections"] as unknown[]) {
-          if (isRecord(c) && typeof c["slug"] === "string") seedSlugs.push(c["slug"] as string);
-        }
-      }
-      break;
-    } catch {
-      fail("1", "FIRST_BOOT_COLLECTION_DRIFT", rel + " is not JSON");
-      return;
+  const seedRead: SeedRead = readSeed(projectRoot);
+  if (seedRead.invalidRel !== null) {
+    fail("1", "FIRST_BOOT_COLLECTION_DRIFT", seedRead.invalidRel + " is not JSON");
+    return;
+  }
+  if (seedRead.seed !== null && Array.isArray(seedRead.seed["collections"])) {
+    for (const c of seedRead.seed["collections"] as unknown[]) {
+      if (isRecord(c) && typeof c["slug"] === "string") seedSlugs.push(c["slug"] as string);
     }
   }
   if (seedSlugs.length > 0) {
@@ -893,6 +953,23 @@ async function checkFive(base: string, projectRoot: string, fetchFn: typeof fetc
     fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "home get failed: " + msg);
     return;
   }
+  const seedRead: SeedRead = readSeed(projectRoot);
+  if (seedRead.seed === null) {
+    fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "missing seed.json at .emdash/seed.json or seed/seed.json");
+    return;
+  }
+  const seed: Record<string, unknown> = seedRead.seed;
+  const collectionRow: Record<string, unknown> | null = seedCollectionRow(seed, home.collection);
+  const urlPattern: unknown = collectionRow === null ? null : collectionRow["urlPattern"];
+  if (typeof urlPattern !== "string" || urlPattern === "") {
+    fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "home collection " + JSON.stringify(home.collection) + " has no urlPattern in the seed");
+    return;
+  }
+  const textTarget: SeedTextField | null = seedTextFieldFor(seed, liveData as Record<string, unknown>);
+  if (textTarget === null) {
+    fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "no home block holds a text field in the seed blockTypes");
+    return;
+  }
   const stamp: string = String(Date.now() % 1000000);
   const slug: string = "first-boot-fields-" + stamp;
   const unicodeVal = "\u010d\u0107\u017e-" + stamp;
@@ -902,28 +979,18 @@ async function checkFive(base: string, projectRoot: string, fetchFn: typeof fetc
   const nestedVal = "Nested 1a";
   const linkVal = "/about";
   const fixtureData: Record<string, unknown> = JSON.parse(JSON.stringify(liveData)) as Record<string, unknown>;
-  for (const k of ["title", "eyebrow", "heading", "subheadline"]) {
-    if (typeof fixtureData[k] !== "string" || (fixtureData[k] as string) === "") {
-      fixtureData[k] = "Field " + k + " " + stamp;
+  const combined: string = unicodeVal + "\n\n" + multiFirst + "\n" + multiSecond + "\n\n| " + tableVal + " | Col2 |\n| --- | --- |\n| A | B |\n\n- Item 1\n  - " + nestedVal + "\n\nSee [about](" + linkVal + ")";
+  if (Array.isArray(fixtureData["blocks"])) {
+    for (const b of fixtureData["blocks"] as unknown[]) {
+      if (isRecord(b) && b["_key"] === textTarget.blockKey) b[textTarget.field] = combined;
     }
   }
-  if (!Array.isArray(fixtureData["blocks"])) fixtureData["blocks"] = [];
-  const blocks = fixtureData["blocks"] as unknown[];
-  blocks.push(
-    { _key: "fb-" + stamp + "-1", _type: "body_prose", body: unicodeVal + "\n\n" + multiFirst + "\n" + multiSecond },
-    { _key: "fb-" + stamp + "-2", _type: "body_prose", body: "| " + tableVal + " | Col2 |\n| --- | --- |\n| A | B |" },
-    { _key: "fb-" + stamp + "-3", _type: "body_prose", body: "- Item 1\n  - " + nestedVal },
-    { _key: "fb-" + stamp + "-4", _type: "body_prose", body: "See [about](" + linkVal + ")" },
-  );
-  delete fixtureData["featured"];
-  delete fixtureData["archived"];
-  delete fixtureData["eventDate"];
   let tempId: string | null = null;
   let currentRev = "";
   try {
     let createRes: Response;
     try {
-      createRes = await fetchFn(base + "/_emdash/api/content/pages", { method: "POST", headers, body: JSON.stringify({ data: fixtureData, slug, seo: { noIndex: true } }) });
+      createRes = await fetchFn(base + "/_emdash/api/content/" + encodeURIComponent(home.collection), { method: "POST", headers, body: JSON.stringify({ data: fixtureData, slug, seo: { noIndex: true } }) });
     } catch (error: unknown) {
       const msg: string = error instanceof Error ? error.message : String(error);
       fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "fixture create failed: " + msg);
@@ -931,7 +998,7 @@ async function checkFive(base: string, projectRoot: string, fetchFn: typeof fetc
     }
     const createText: string = await createRes.text();
     if (createRes.status !== 201) {
-      fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "fixture create status " + String(createRes.status));
+      fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "fixture create status " + String(createRes.status) + ": " + redact(createText).slice(0, 400));
       return;
     }
     let createParsed: unknown = null;
@@ -950,7 +1017,7 @@ async function checkFive(base: string, projectRoot: string, fetchFn: typeof fetc
     tempId = newId;
     currentRev = newRev;
     try {
-      const getRes: Response = await fetchFn(base + "/_emdash/api/content/pages/" + newId, { headers: readHeaders });
+      const getRes: Response = await fetchFn(base + "/_emdash/api/content/" + encodeURIComponent(home.collection) + "/" + newId, { headers: readHeaders });
       const getText: string = await getRes.text();
       if (!getRes.ok) {
         fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "fixture get status " + String(getRes.status));
@@ -961,9 +1028,6 @@ async function checkFive(base: string, projectRoot: string, fetchFn: typeof fetc
         if (!isRecord(data)) {
           fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "fixture get has no data");
         } else {
-          if ("eventDate" in data) {
-            fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "omitted date appeared after write");
-          }
           const flat: string = JSON.stringify(data);
           for (const need of [unicodeVal, multiFirst, multiSecond, tableVal, nestedVal, linkVal]) {
             if (!flat.includes(need)) {
@@ -982,7 +1046,7 @@ async function checkFive(base: string, projectRoot: string, fetchFn: typeof fetc
       fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "fixture get failed: " + msg);
     }
     try {
-      const offRes: Response = await fetchFn(base + "/_emdash/api/content/pages/" + newId, { method: "PUT", headers, body: JSON.stringify({ seo: { noIndex: false }, _rev: currentRev }) });
+      const offRes: Response = await fetchFn(base + "/_emdash/api/content/" + encodeURIComponent(home.collection) + "/" + newId, { method: "PUT", headers, body: JSON.stringify({ seo: { noIndex: false }, _rev: currentRev }) });
       const offText: string = await offRes.text();
       if (!offRes.ok) {
         fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "noIndex off put status " + String(offRes.status));
@@ -994,7 +1058,7 @@ async function checkFive(base: string, projectRoot: string, fetchFn: typeof fetc
         } else {
           currentRev = offRev;
           try {
-            const get2: Response = await fetchFn(base + "/_emdash/api/content/pages/" + newId, { headers: readHeaders });
+            const get2: Response = await fetchFn(base + "/_emdash/api/content/" + encodeURIComponent(home.collection) + "/" + newId, { headers: readHeaders });
             const get2Text: string = await get2.text();
             if (!get2.ok) {
               fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "fixture get2 status " + String(get2.status));
@@ -1018,14 +1082,14 @@ async function checkFive(base: string, projectRoot: string, fetchFn: typeof fetc
     }
     let published = false;
     try {
-      await withPatchedFetch(fetchImpl, async () => await publishRevision("pages", newId, currentRev, base));
+      await withPatchedFetch(fetchImpl, async () => await publishRevision(home.collection, newId, currentRev, base));
       published = true;
     } catch {
       fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "fixture publish failed");
     }
     if (published) {
       try {
-        const served = await fetchText(fetchFn, base + "/" + slug);
+        const served = await fetchText(fetchFn, base + urlForPattern(urlPattern, slug));
         if (served.status !== 200) {
           fail("5", "FIRST_BOOT_FIELD_ROUNDTRIP", "fixture served status " + String(served.status));
         } else {
@@ -1044,7 +1108,7 @@ async function checkFive(base: string, projectRoot: string, fetchFn: typeof fetc
   } finally {
     if (tempId !== null) {
       try {
-        await fetchFn(base + "/_emdash/api/content/pages/" + tempId, { method: "DELETE", headers: readHeaders }).catch(() => null);
+        await fetchFn(base + "/_emdash/api/content/" + encodeURIComponent(home.collection) + "/" + tempId, { method: "DELETE", headers: readHeaders }).catch(() => null);
       } catch {
       }
     }
