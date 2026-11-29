@@ -235,6 +235,47 @@ async function fetchManual(url: string): Promise<{ status: number; location: str
   return { status: res.status, location: res.headers.get("location"), text };
 }
 
+// The first robots meta's content, or undefined when no robots meta exists.
+function robotsMetaContent(html: string): string | undefined {
+  for (const meta of parse(html).querySelectorAll("meta")) {
+    if ((meta.getAttribute("name") ?? "").toLowerCase() !== "robots") continue;
+    const content = meta.getAttribute("content");
+    return content === undefined ? undefined : content.trim();
+  }
+  return undefined;
+}
+
+// Bounded manual redirect walk for inventory robots extraction: starting
+// from the bare route's first location, resolve each hop against the URL
+// that produced it, end on any cross-origin (or unparseable) location or at
+// five hops, and answer the first 2xx html response's body. Anything else —
+// a non-2xx final answer, a non-html 2xx, a chain that never reaches a 2xx —
+// is absent evidence.
+async function followRobotsChain(fetchedUrl: string, firstLocation: string): Promise<string | null> {
+  const chainOrigin = new URL(fetchedUrl).origin;
+  let location: string | null = firstLocation;
+  let base = fetchedUrl;
+  for (let hop = 0; hop < 5 && location !== null; hop++) {
+    let next: URL;
+    try { next = new URL(location, base); } catch { return null; }
+    if (next.origin !== chainOrigin) return null;
+    let res: Response;
+    try {
+      res = await fetch(next.href, { redirect: "manual" });
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      throw new CodedError("CRAWL_FETCH_FAILED", "GET " + JSON.stringify(next.href) + ": " + message);
+    }
+    const text = await res.text();
+    if (res.status >= 200 && res.status < 300) {
+      return (res.headers.get("content-type") ?? "").toLowerCase().includes("text/html") ? text : null;
+    }
+    base = next.href;
+    location = res.headers.get("location");
+  }
+  return null;
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -381,18 +422,23 @@ async function main(): Promise<void> {
         const fetched = await fetchManual(origin + route);
         const inventoryRow: ManifestEntry = { route, status: fetched.status };
         if (fetched.location !== null) inventoryRow.location = fetched.location;
-        // A 2xx html answer carries the runtime's own robots answer in its
-        // meta; record it on the row. For a member whose html never enters
-        // the parity snapshot this row is the only runtime indexability
-        // evidence the sitemap gate can use. Absent meta means no robots
-        // key — absent evidence keeps the indexable default.
+        // The row's identity is the runtime's answer to the bare route; the
+        // robots evidence belongs to the final HTML page the carried slash
+        // policy selects, which is what a crawler indexes. A direct 2xx
+        // answers from its own body; a redirect is walked manually to the
+        // first 2xx html. For a member whose html never enters the parity
+        // snapshot this row is the only runtime indexability evidence the
+        // sitemap gate can use. Absent meta means no robots key — absent
+        // evidence keeps the indexable default.
+        let robotsSource: string | null = null;
         if (fetched.status >= 200 && fetched.status < 300) {
-          for (const meta of parse(fetched.text).querySelectorAll("meta")) {
-            if ((meta.getAttribute("name") ?? "").toLowerCase() !== "robots") continue;
-            const content = meta.getAttribute("content");
-            if (content !== undefined) inventoryRow.robots = content.trim();
-            break;
-          }
+          robotsSource = fetched.text;
+        } else if (fetched.location !== null) {
+          robotsSource = await followRobotsChain(origin + route, fetched.location);
+        }
+        if (robotsSource !== null) {
+          const robotsContent = robotsMetaContent(robotsSource);
+          if (robotsContent !== undefined) inventoryRow.robots = robotsContent;
         }
         manifest.push(inventoryRow);
       }
