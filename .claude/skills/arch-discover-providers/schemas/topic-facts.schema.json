@@ -127,7 +127,7 @@
         },
         "publisher": {
           "type": "string",
-          "minLength": 1
+          "pattern": "\\S"
         },
         "observed_at": {
           "type": "string",

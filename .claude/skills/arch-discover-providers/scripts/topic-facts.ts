@@ -167,6 +167,8 @@ function parseArgs(argv: string[]): CliArgs {
   if (!flags.has('--output-dir')) throw new Error('missing required flag --output-dir');
   const mode = modes[0];
   if (mode === 'capture' && !flags.has('--url')) throw new Error('missing required flag --url');
+  const publisherFlag = flags.get('--publisher');
+  if (mode === 'capture' && publisherFlag !== undefined && !/\S/.test(publisherFlag)) throw new Error('--publisher must be a non-blank name');
   if (mode !== 'capture' && !flags.has('--network-config')) throw new Error('missing required flag --network-config');
   if (mode === 'preview' && !flags.has('--out')) throw new Error('missing required flag --out');
   if (mode === 'freeze' && !flags.has('--judgments')) throw new Error('missing required flag --judgments');
@@ -462,7 +464,14 @@ export function buildTopicFactsFile(judgments: FactsJudgments, input: BoundFacts
         throw new Error('HALT: TOPIC_FACTS_EXCERPT_ABSENT: ' + id + ': ' + fact.source_url);
       }
       const citation = citationsByUrl.get(fact.source_url);
-      const publisher = citation?.publisher ?? capture.publisher;
+      // A name with no non-whitespace character counts as absent on each
+      // source independently, so one blank never masks the other's real
+      // name; nothing is trimmed and a padded real name passes whole.
+      const publisher = citation?.publisher !== undefined && /\S/.test(citation.publisher)
+        ? citation.publisher
+        : capture.publisher !== undefined && /\S/.test(capture.publisher)
+          ? capture.publisher
+          : undefined;
       if (publisher === undefined) {
         throw new Error(
           'HALT: TOPIC_FACTS_INVALID: ' + key + ': ' + fact.source_url
