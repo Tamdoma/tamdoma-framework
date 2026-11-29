@@ -17,7 +17,7 @@
  * the layout the carried slash policy implies (read once at crawl start
  * from src/emdash/static-build.json; a missing or malformed file is a hard
  * error): trailing_slash "always" writes <route>/index.html in directory
- * form, "never" writes <route>.html in file form. Plus sitemap.xml,
+ * form, "never" and "ignore" write <route>.html in file form. Plus sitemap.xml,
  * robots.txt, one unknown URL as 404.html, .crawl-manifest.json
  * ([{route,status,location?}]), .build-origin.json ({site,base,format,trailing_slash,built_root,build_id,built_at,routes})
  * carrying the same policy, a
@@ -193,10 +193,10 @@ function fileForRoute(route: string, trailingSlash: string): string {
 // The carried slash policy is the converter's contract in
 // src/emdash/static-build.json, written by write-profile on every
 // conversion; a missing or malformed file fails the crawl naming the file
-// (the design's missing-file-fails rule at the crawl boundary). Only
-// "always" and "never" convert: write-profile can carry "ignore" verbatim,
-// but nothing in the kit runtime or this crawl can serve or lay out that
-// policy, so it is malformed input here.
+// (the design's missing-file-fails rule at the crawl boundary). "always",
+// "never" and "ignore" all carry: "ignore" is Astro's schema default and
+// lays out in file form here, since the uniform runtime policy for an
+// ignore build is slashless.
 function readTrailingSlashPolicy(projectPath: string): string {
   const policyPath = path.join(projectPath, "src", "emdash", "static-build.json");
   if (!existsSync(policyPath)) throw new CodedError("CRAWL_INPUT_MISSING", "missing " + policyPath);
@@ -209,13 +209,13 @@ function readTrailingSlashPolicy(projectPath: string): string {
   }
   if (!isRecord(parsed)) throw new CodedError("CRAWL_COMPARE_FAILED", "malformed " + policyPath + ": not an object");
   const trailingSlash = parsed["trailing_slash"];
-  if (trailingSlash !== "always" && trailingSlash !== "never") {
+  if (trailingSlash !== "always" && trailingSlash !== "never" && trailingSlash !== "ignore") {
     throw new CodedError("CRAWL_COMPARE_FAILED", "malformed " + policyPath + ": trailing_slash " + JSON.stringify(trailingSlash));
   }
   return trailingSlash;
 }
 
-async function fetchManual(url: string): Promise<{ status: number; location: string | null; text: string }> {
+async function fetchManual(url: string): Promise<{ status: number; location: string | null; contentType: string | null; text: string }> {
   let res: Response;
   try {
     res = await fetch(url, { redirect: "manual" });
@@ -224,7 +224,7 @@ async function fetchManual(url: string): Promise<{ status: number; location: str
     throw new CodedError("CRAWL_FETCH_FAILED", "GET " + JSON.stringify(url) + ": " + message);
   }
   const text = await res.text();
-  return { status: res.status, location: res.headers.get("location"), text };
+  return { status: res.status, location: res.headers.get("location"), contentType: res.headers.get("content-type"), text };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -293,12 +293,31 @@ async function main(): Promise<void> {
         try { approvedHost = new URL(approvedSite).host; } catch { approvedHost = null; }
       }
       const socialImages = new Map<string, string>();
+      const capturedRoutes = new Set<string>();
 
       for (const entry of pageMap) {
         const route = entry.route;
         if (typeof route !== "string" || !route.startsWith("/")) continue;
-        const emdash = await capturePage(new URL(origin + route));
-        const approvedPage = await capturePage(new URL(approved.origin + route));
+        capturedRoutes.add(route);
+        let emdash = await capturePage(new URL(origin + route));
+        let approvedPage = await capturePage(new URL(approved.origin + route));
+        // File-layout policies ("never", "ignore") write <route>.html, and a
+        // static host serving the ignore build's own tree may answer the
+        // bare route non-200 while the file form serves the page. Retry the
+        // file form as a pair and adopt it only when the crawled side
+        // answers 200 there: a runtime answering the file form non-200 too
+        // (the real /404 never upgrades) keeps its original pair, so real
+        // 404 pages still compare as 404.
+        if (route !== "/" && trailingSlash !== "always" && emdash.status !== 200) {
+          const fileForm = route + ".html";
+          const emdashFile = await capturePage(new URL(origin + fileForm));
+          if (emdashFile.status === 200) {
+            emdashFile.route = route;
+            emdash = emdashFile;
+            approvedPage = await capturePage(new URL(approved.origin + fileForm));
+            approvedPage.route = route;
+          }
+        }
         issues.push(...comparePages(emdash, approvedPage));
         routeReports.push({ route, statusEmdash: emdash.status, statusApproved: approvedPage.status });
         manifest.push({ route, status: emdash.status });
@@ -320,6 +339,45 @@ async function main(): Promise<void> {
               if (!socialImages.has(parsed.pathname)) socialImages.set(parsed.pathname, parsed.href);
             }
           }
+        }
+      }
+
+      // page-entry-map.json is a fill artifact naming every conversion
+      // route, including conversion additions with no static counterpart
+      // (the offer); absent in some conversion shapes, treated as empty.
+      // Member routes the .page-map.json capture never visited are fetched
+      // as inventory: a manifest row always, and a 200 HTML answer lands in
+      // dist-emdash at the layout the carried policy implies. No compare
+      // row and no approved-side fetch: no approved static counterpart
+      // exists for them.
+      const entryMapPath = path.join(projectPath, "page-entry-map.json");
+      const entryRoutes: string[] = [];
+      if (existsSync(entryMapPath)) {
+        try {
+          const parsedEntryMap = JSON.parse(readFileSync(entryMapPath, "utf8")) as unknown;
+          if (Array.isArray(parsedEntryMap)) {
+            for (const row of parsedEntryMap) {
+              if (isRecord(row) && typeof row["route"] === "string") entryRoutes.push(row["route"]);
+            }
+          }
+        } catch {
+          // A malformed fill artifact yields no inventory input; the
+          // sitemap gate's input validation is where malformed maps fail.
+        }
+      }
+      for (const route of new Set(entryRoutes)) {
+        if (!route.startsWith("/") || capturedRoutes.has(route)) continue;
+        capturedRoutes.add(route);
+        const fetched = await fetchManual(origin + route);
+        const inventoryRow: ManifestEntry = { route, status: fetched.status };
+        if (fetched.location !== null) inventoryRow.location = fetched.location;
+        manifest.push(inventoryRow);
+        const isHtml = typeof fetched.contentType === "string" && fetched.contentType.toLowerCase().includes("text/html");
+        if (fetched.status === 200 && isHtml) {
+          const rel = fileForRoute(route, trailingSlash);
+          const abs = path.join(outDir, rel);
+          await mkdir(path.dirname(abs), { recursive: true });
+          await writeFile(abs, fetched.text);
         }
       }
 
@@ -389,7 +447,7 @@ async function main(): Promise<void> {
         base: "/",
         // The record carries the same policy the layout write read: under
         // "always" the tree is <route>/index.html (directory), under "never"
-        // <route>.html (file).
+        // and "ignore" <route>.html (file), trailing_slash verbatim.
         format: trailingSlash === "always" ? "directory" : "file",
         trailing_slash: trailingSlash,
         built_root: outDir,

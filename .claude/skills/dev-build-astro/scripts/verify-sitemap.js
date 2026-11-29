@@ -526,17 +526,55 @@ async function verifyEmdashDist(projectPath, distPath, pageEntryMapPath = undefi
     pathnames.add(normalizePathname(parsed.pathname));
   }
 
-  // The indexable route set comes from expectedPages over dist-emdash: the
-  // carried format/trailing_slash in dist-emdash/.build-origin.json shapes
+  const mapPath = pageEntryMapPath || path.join(projectPath, 'page-entry-map.json');
+  const pageMap = readJsonInput(mapPath, 'SITEMAP_PAGE_ENTRY_MAP_MISSING', 'SITEMAP_PAGE_ENTRY_MAP_MALFORMED', findings);
+  const staticRoutesPath = path.join(projectPath, 'src', 'emdash', 'static-routes.json');
+  const staticRoutesJson = readJsonInput(staticRoutesPath, 'SITEMAP_STATIC_ROUTES_MISSING', 'SITEMAP_STATIC_ROUTES_MALFORMED', findings);
+
+  // The indexable input follows the sitemap membership contract: members are
+  // the union of page-entry-map routes and static-routes rows, compared
+  // slashless-normalized so /products/widget matches either form. Crawled
+  // html outside membership (adapted pages like /contact, served but neither
+  // entries nor static rows) contributes nothing because the sitemap omits
+  // those routes by contract. A member with no crawled html (the
+  // conversion-added offer the compare pass never crawls) contributes a
+  // phantom record carrying its membership pathname as an indexable
+  // expectation; a member with crawled html contributes its real robots
+  // answer, keeping SITEMAP_NOINDEX_LISTED real.
+  const slashless = (route) => (route.length > 1 && route.endsWith('/') ? route.slice(0, -1) : route);
+  const memberRoutes = new Set();
+  if (Array.isArray(pageMap)) {
+    for (const entry of pageMap) {
+      if (entry !== null && typeof entry === 'object' && typeof entry.route === 'string') {
+        memberRoutes.add(slashless(entry.route));
+      }
+    }
+  }
+  if (staticRoutesJson !== undefined && staticRoutesJson !== null) {
+    const staticRows = Array.isArray(staticRoutesJson) ? staticRoutesJson : staticRoutesJson.routes;
+    if (Array.isArray(staticRows)) {
+      for (const row of staticRows) {
+        if (typeof row === 'string') memberRoutes.add(slashless(row));
+      }
+    }
+  }
+  const htmlFiles = emdashHtmlFiles(distPath);
+  const records = [];
+  const crawledMembers = new Set();
+  for (const filePath of htmlFiles) {
+    const route = slashless(emdashPageRoute(path.relative(distPath, filePath).split(path.sep).join('/')));
+    if (!memberRoutes.has(route)) continue;
+    crawledMembers.add(route);
+    records.push({ route, robots_content: emdashRobotsContent(filePath) });
+  }
+  for (const member of memberRoutes) {
+    if (!crawledMembers.has(member)) records.push({ route: member, robots_content: '' });
+  }
+  // The carried format/trailing_slash in dist-emdash/.build-origin.json shapes
   // the expected pathnames the same way it shapes the static branch's. The
   // comparison is pathname-only because the emdash sitemap's locs carry the
   // build's site rather than the crawl transport origin, so SITEMAP_DIRTY_LOC
   // and SITEMAP_MIXED_HOST_LOC never apply here.
-  const htmlFiles = emdashHtmlFiles(distPath);
-  const records = htmlFiles.map((filePath) => ({
-    route: emdashPageRoute(path.relative(distPath, filePath).split(path.sep).join('/')),
-    robots_content: emdashRobotsContent(filePath)
-  }));
   const policyResult = readUrlPolicy(distPath);
   if (policyResult.error) {
     findings.push(`${policyResult.error.code}:${policyResult.error.detail}`);
@@ -554,11 +592,6 @@ async function verifyEmdashDist(projectPath, distPath, pageEntryMapPath = undefi
       }
     }
   }
-
-  const mapPath = pageEntryMapPath || path.join(projectPath, 'page-entry-map.json');
-  const pageMap = readJsonInput(mapPath, 'SITEMAP_PAGE_ENTRY_MAP_MISSING', 'SITEMAP_PAGE_ENTRY_MAP_MALFORMED', findings);
-  const staticRoutesPath = path.join(projectPath, 'src', 'emdash', 'static-routes.json');
-  const staticRoutesJson = readJsonInput(staticRoutesPath, 'SITEMAP_STATIC_ROUTES_MISSING', 'SITEMAP_STATIC_ROUTES_MALFORMED', findings);
 
   if (pageMap !== undefined && staticRoutesJson !== undefined) {
     if (!Array.isArray(pageMap)) {
