@@ -10879,40 +10879,33 @@ test("capture resolves past a request the server never answers", async () => {
   }
 }, 300000);
 
-// capture-sw-settle criterion 4: on a distDir capture where
-// navigator.serviceWorker does not exist, the counters and the load flag
-// must still be installed, and a fetch started from a load handler is
-// recorded and awaited at both widths. The absence is produced by a first
-// init script deleting Navigator.prototype.serviceWorker — probed
-// 2026-11-29: the deletion sticks for the document and init scripts run
-// in registration order, so the deletion precedes the product wrapper in
-// every document. The product path exercised is the identical one a real
-// insecure-origin site hits. Green on base and head; the guard against
-// the wrapper running without its presence check is the injection
-// recorded in plan.md.
+// capture-sw-settle criterion 4: on a real insecure distDir capture where
+// navigator.serviceWorker naturally does not exist, a fetch started from
+// a load handler is still recorded and awaited at both widths. The
+// absence is proven behaviorally, not assumed: the page's load handler
+// fetches /sw-absent or /sw-present by the real 'serviceWorker' in
+// navigator check, and the capture must record /sw-absent only. Red on
+// head 4513291bac — no insecure dist capture exists there, the capture
+// runs secure and the page fetches /sw-present. Green on base and on the
+// repaired head. The guard against the wrapper running without its
+// presence check is the injection recorded in plan.md.
 test("capture records a load-handler fetch on a dist capture with no service worker API", async () => {
   globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => await originalFetch(input, init));
   const parent = await mkdtemp(path.join(tmpdir(), "capture-dist-no-sw-"));
   const distDir = path.join(parent, "dist");
-  const originalNewContext: typeof sharedCaptureBrowser.newContext = sharedCaptureBrowser.newContext.bind(sharedCaptureBrowser);
-  const contextSpy = spyOn(sharedCaptureBrowser, "newContext").mockImplementation(async (options): Promise<BrowserContext> => {
-    const context: BrowserContext = await originalNewContext(options);
-    // Registered before captureRoute adds its own init script, and init
-    // scripts run in registration order, so every document deletes the API
-    // before the product's wrapper probes it.
-    await context.addInitScript(() => {
-      delete (Navigator.prototype as { serviceWorker?: unknown }).serviceWorker;
-    });
-    return context;
-  });
   try {
     await mkdir(distDir, { recursive: true });
     await writeFile(
       path.join(distDir, "index.html"),
-      "<!doctype html><script>addEventListener('load', () => fetch('/late.txt?w=' + innerWidth));</script>",
+      "<!doctype html><script>addEventListener('load', () => {"
+        + " fetch('/late.txt?w=' + innerWidth);"
+        + " fetch(('serviceWorker' in navigator ? '/sw-present.txt' : '/sw-absent.txt') + '?w=' + innerWidth);"
+        + " });</script>",
     );
     await writeFile(path.join(distDir, "late.txt"), "late");
-    const capture = await captureSite({ distDir, browser: sharedCaptureBrowser });
+    await writeFile(path.join(distDir, "sw-absent.txt"), "absent");
+    await writeFile(path.join(distDir, "sw-present.txt"), "present");
+    const capture = await captureSite({ distDir, browser: sharedCaptureBrowser, insecureDistOrigin: true });
     expect(capture.routes["/"].documentStatus).toBe(200);
     for (const width of ["390", "1440"]) {
       const record = capture.routes["/"].responses.find((response) => {
@@ -10920,9 +10913,14 @@ test("capture records a load-handler fetch on a dist capture with no service wor
         return url.pathname === "/late.txt" && url.searchParams.get("w") === width;
       });
       expect(record?.sha256).toBe(createHash("sha256").update("late").digest("hex"));
+      const absent = capture.routes["/"].responses.find((response) => {
+        const url: URL = new URL(response.url);
+        return url.pathname === "/sw-absent.txt" && url.searchParams.get("w") === width;
+      });
+      expect(absent?.sha256).toBe(createHash("sha256").update("absent").digest("hex"));
     }
+    expect(capture.routes["/"].responses.some((response) => new URL(response.url).pathname === "/sw-present.txt")).toBe(false);
   } finally {
-    contextSpy.mockRestore();
     await rm(parent, { recursive: true, force: true });
   }
 }, 300000);
