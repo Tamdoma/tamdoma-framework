@@ -465,3 +465,34 @@ test("crawl-compare exits TEXT_NOT_ON_STATIC with priority and still writes file
     expect(existsSync(path.join(outDir, rel))).toBe(true);
   }
 }, 300000);
+
+test("root-routes fixture crawls clean in production including the mapped offer", async () => {
+  // F6: the root-routes fixture's page map carries /spring-sale and its
+  // conversion passes --offer-slug spring-sale; the approved build must serve
+  // the same route. This is the third fixture's production parity proof.
+  const projectDir = trackScratch(await copyFixture("fixture-root-routes", os.tmpdir()));
+  const mapsDir = path.join(projectDir, "inputs", "composition-maps");
+  const profile = run(WRITE_PROFILE, [
+    "--project", projectDir,
+    "--deploy-config", path.join(projectDir, "inputs", "deploy.yaml"),
+    "--analytics-config", path.join(projectDir, "inputs", "analytics-config.yaml"),
+    "--registry", path.join(projectDir, "inputs", "deploy-registry.json"),
+    "--composition-maps", mapsDir,
+    "--offer-slug", "spring-sale",
+  ]);
+  expect(profile.exitCode).toBe(0);
+  const seed = run(BUILD_SEED, [
+    "--project", projectDir,
+    "--composition-maps", mapsDir,
+    "--offer-slug", "spring-sale",
+  ]);
+  expect(seed.exitCode).toBe(0);
+  const fill = run(FILL_LOCAL, ["--project", projectDir]);
+  expect(fill.exitCode).toBe(0);
+  runSocialCard(projectDir);
+  const compare = run(CRAWL_COMPARE, ["--project", projectDir]);
+  expect(compare.out).not.toContain("SOCIAL_IMAGE_FETCH_FAILED");
+  expect(compare.exitCode).toBe(0);
+  const report = JSON.parse(readFileSync(path.join(projectDir, "dist-emdash", ".compare-report.json"), "utf8")) as { issues: Array<{ route: string; aspect: string; code: string; detail: string }> };
+  expect(report.issues).toEqual([]);
+}, 480000);
