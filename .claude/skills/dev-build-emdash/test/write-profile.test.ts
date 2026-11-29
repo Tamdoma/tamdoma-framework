@@ -273,6 +273,28 @@ test("write-profile reads the build profile from dist-static when both trees exi
   expect(staticBuild.trailing_slash).toBe("never");
 }, 120000);
 
+// check.repair F1: re-running write-profile after a real conversion and a
+// production build must not stage the emdash output over the approved
+// static tree. The emdash build leaves a server/ directory in dist/; the
+// approved static build does not.
+test("a write-profile rerun with the emdash build in dist preserves the approved static tree", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  const first = runStdout(baseArgs(projectDir));
+  expect(first.exitCode).toBe(0);
+  // The shape a production astro build leaves behind: client + server in
+  // dist/, with no static-build artifacts of its own.
+  const { mkdirSync } = await import("node:fs");
+  const serverDir = path.join(projectDir, "dist", "server");
+  mkdirSync(serverDir, { recursive: true });
+  writeFileSync(path.join(serverDir, "wrangler.json"), "{}\n");
+  mkdirSync(path.join(projectDir, "dist", "client"), { recursive: true });
+
+  const rerun = runStdout(baseArgs(projectDir));
+  expect(rerun.exitCode).toBe(0);
+  expect(existsSync(path.join(projectDir, "dist-static", "about.html"))).toBe(true);
+  expect(existsSync(path.join(projectDir, "dist-static", ".build-origin.json"))).toBe(true);
+}, 120000);
+
 test("a layout-mounted overlay component keeps its mount in the converted layout", async () => {
   const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
   const { exitCode } = runStdout(baseArgs(projectDir));
