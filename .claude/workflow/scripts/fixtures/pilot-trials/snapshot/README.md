@@ -25,9 +25,10 @@ record is listed in the manifest. The judgments input is not kept.
 
 Re-recorded 2026-11-28 on the research-sourced-facts head through
 `bun .claude/workflow/scripts/run-satellite-live-replay.ts trial --record-snapshot`
-under the 2026-11-23 standing answer 3b: one real network-research session
-whose observations now require a publisher per citation, so every citation in
-`citations.json` carries its printed organization name, and whose topic-facts
-judgment covers the comparison pages `comparison` joins the fact kinds with.
+under the 2026-11-23 standing answer 3b. The real network-research session
+replayed the existing pool observations and judged fresh topic facts for the
+comparison pages. All 219 citation publisher labels came from the seeded
+observations. The replay skipped pool discovery, so this recording leaves the
+new publisher-writing instruction untested.
 The recorder rewrites the whole tree; this file is restored by hand because
 it documents the snapshot, not the session.
