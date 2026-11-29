@@ -9680,7 +9680,7 @@ const captureFixtureSite = (siteDir: string): Promise<SiteCapture> => {
 // unchanged-output.ts (which exports only captureSite); the
 // `URL capture equals dist capture` test guards this port against drift.
 
-const DIST_ORIGIN = "http://192.0.2.1";
+const DIST_ORIGIN = "https://capture.invalid";
 
 type DistHtmlTag = {
   name: string;
