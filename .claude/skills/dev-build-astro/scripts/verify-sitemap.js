@@ -482,6 +482,16 @@ function emdashPageRoute(rel) {
   return route;
 }
 
+function emdashRobotsContent(filePath) {
+  const metas = parse(fs.readFileSync(filePath, 'utf8')).querySelectorAll('meta');
+  for (const meta of metas) {
+    if ((meta.getAttribute('name') || '').toLowerCase() === 'robots') {
+      return (meta.getAttribute('content') || '').trim();
+    }
+  }
+  return '';
+}
+
 async function verifyEmdashDist(projectPath, distPath, pageEntryMapPath = undefined) {
   const findings = [];
   const review = [];
@@ -492,11 +502,11 @@ async function verifyEmdashDist(projectPath, distPath, pageEntryMapPath = undefi
     return 1;
   }
 
-  const locs = collectSitemapLocs(distPath, path.join(distPath, 'sitemap.xml'), findings, review) || [];
+  const locs = collectSitemapLocs(distPath, path.join(distPath, 'sitemap.xml'), findings, review);
 
   const seenLocs = new Set();
-  const pathnames = [];
-  for (const loc of locs) {
+  const pathnames = new Set();
+  for (const loc of locs === null ? [] : locs) {
     let parsed;
     try {
       parsed = new URL(loc);
@@ -513,7 +523,36 @@ async function verifyEmdashDist(projectPath, distPath, pageEntryMapPath = undefi
     } else {
       seenLocs.add(loc);
     }
-    pathnames.push(normalizePathname(parsed.pathname));
+    pathnames.add(normalizePathname(parsed.pathname));
+  }
+
+  // The indexable route set comes from expectedPages over dist-emdash: the
+  // carried format/trailing_slash in dist-emdash/.build-origin.json shapes
+  // the expected pathnames the same way it shapes the static branch's. The
+  // comparison is pathname-only because the emdash sitemap's locs carry the
+  // build's site rather than the crawl transport origin, so SITEMAP_DIRTY_LOC
+  // and SITEMAP_MIXED_HOST_LOC never apply here.
+  const htmlFiles = emdashHtmlFiles(distPath);
+  const records = htmlFiles.map((filePath) => ({
+    route: emdashPageRoute(path.relative(distPath, filePath).split(path.sep).join('/')),
+    robots_content: emdashRobotsContent(filePath)
+  }));
+  const policyResult = readUrlPolicy(distPath);
+  if (policyResult.error) {
+    findings.push(`${policyResult.error.code}:${policyResult.error.detail}`);
+  } else if (locs !== null) {
+    const pages = expectedPages(distPath, records, policyResult.policy);
+    for (const pathname of pages.routes) {
+      if (!pathnames.has(pathname)) findings.push(`SITEMAP_MISSING_ROUTE:${pathname}`);
+    }
+    for (const pathname of pathnames) {
+      if (pages.routes.has(pathname)) continue;
+      if (pages.noindex.has(pathname)) {
+        findings.push(`SITEMAP_NOINDEX_LISTED:${pathname}`);
+      } else {
+        findings.push(`SITEMAP_EXTRA_ROUTE:${pathname}`);
+      }
+    }
   }
 
   const mapPath = pageEntryMapPath || path.join(projectPath, 'page-entry-map.json');
@@ -534,42 +573,6 @@ async function verifyEmdashDist(projectPath, distPath, pageEntryMapPath = undefi
         ));
         if (malformedEntry !== undefined) {
           findings.push(`SITEMAP_PAGE_ENTRY_MAP_MALFORMED:${mapPath}:entries require route and collection strings`);
-        } else {
-          const expectedByBucket = new Map();
-          const routeBucket = new Map();
-          for (const entry of pageMap) {
-            const route = normalizePathname(entry.route);
-            if (!expectedByBucket.has(entry.collection)) expectedByBucket.set(entry.collection, new Set());
-            expectedByBucket.get(entry.collection).add(route);
-            routeBucket.set(route, entry.collection);
-          }
-          const staticExclusive = new Set();
-          for (const route of staticRoutes) {
-            const normalized = normalizePathname(route);
-            if (!routeBucket.has(normalized)) {
-              staticExclusive.add(normalized);
-              routeBucket.set(normalized, 'static');
-            }
-          }
-          expectedByBucket.set('static', staticExclusive);
-
-          const actualByBucket = new Map();
-          for (const pathname of pathnames) {
-            const bucket = routeBucket.get(pathname);
-            if (bucket === undefined) {
-              findings.push(`SITEMAP_EXTRA_ROUTE:${pathname}`);
-            } else {
-              actualByBucket.set(bucket, (actualByBucket.get(bucket) || 0) + 1);
-            }
-          }
-          const locSet = new Set(pathnames);
-          for (const [bucket, expectedRoutes] of expectedByBucket) {
-            const actual = actualByBucket.get(bucket) || 0;
-            if (actual !== expectedRoutes.size) {
-              const missing = Array.from(expectedRoutes).sort().find((route) => !locSet.has(route));
-              findings.push(`SITEMAP_COLLECTION_COUNT_MISMATCH:${bucket}:expected=${expectedRoutes.size}:actual=${actual}${missing ? `:missing=${missing}` : ''}`);
-            }
-          }
         }
       }
     }
