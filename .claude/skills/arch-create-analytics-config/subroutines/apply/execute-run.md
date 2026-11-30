@@ -138,13 +138,21 @@ script header. No rollback exists.
 Before any change the script reads the `google_ads` record of the
 integrations file. For `method: ga4_import` it lists the GA4 property's Google
 Ads links (`GET properties/{property}/googleAdsLinks`) and matches
-`customer_id`; no match HALTs `ADS_LINK_MISSING`. `outputs.json` records
-`google_ads` as the matched link (`ga4_import`), the operator `source`
-(`none`), or `null` when the file has no record.
+`customer_id`; no match HALTs `ADS_LINK_MISSING`. For `method: native_tags` it
+reads no Ads links: instead it checks the import file's Ads tags agree with the
+record before any write (`ADS_IMPORT_MISMATCH` — missing or duplicate
+`dest_aw`/`gclidw`, wrong AW ID or digits, wrong label, wrong trigger, extra
+parameter key) and halts `DUPLICATE_GOOGLE_TAG` when a foreign unpaused config
+tag (`dest_aw`/`googtag`) for the record's AW ID or a foreign unpaused `awct`
+with the same conversion ID and label already exists in the container.
+`outputs.json` records `google_ads` as the matched link (`ga4_import`), the
+record echo `{method: "native_tags", conversion_id, labels}` (`native_tags`),
+the operator `source` (`none`), or `null` when the file has no record.
 
 The `googleAdsLinks` check runs only on this API arm. The declined arm makes no
 Google call, so `apply/declined-import` Step 6 logs the manual GA4-Ads link and
-key-event import and returns `google_ads` with `link: "unverified"`.
+key-event import (`ga4_import`) or the signed-import caveat (`native_tags`)
+and returns `google_ads` with `link: "unverified"` or the native record echo.
 
 The content check proves Google stored what the file says. It does not prove
 the tags send events: real GA4 event receipt is not checked.
@@ -193,6 +201,9 @@ This procedure never:
 | `BRANCH_DECISION_UNSUPPORTED` | Decision is neither apply-elected nor declined | `HALT: BRANCH_DECISION_UNSUPPORTED: analytics-apply-branch.json decision {value}` |
 | `APPLY_NEEDS_GTM_CONTAINER` | Apply elected on a non-GTM container | `HALT: APPLY_NEEDS_GTM_CONTAINER: ...` |
 | `ADS_LINK_MISSING` | `google_ads.method` ga4_import and no GA4 Google Ads link for `customer_id` | `ADS_LINK_MISSING: properties/{id} has no Google Ads link for customer {customer_id} ...` |
+| `ADS_IMPORT_MISMATCH` | `google_ads.method` native_tags and the import file's Ads tags disagree with the record (missing or duplicate `dest_aw`/`gclidw`, wrong AW ID or digits, wrong label, wrong trigger, extra parameter key) | Propagated from scripts/apply-gtm-api.ts before any write; remedy: rebuild the import through the documented steps or fix the record |
+| `DUPLICATE_GOOGLE_TAG` (AW) | `google_ads.method` native_tags and a foreign unpaused config tag (`dest_aw`/`googtag`) for the record's AW ID, or a foreign unpaused `awct` with the same conversion ID and label, exists | Propagated from scripts/apply-gtm-api.ts before any write; remedy: remove the foreign tag in Tag Manager, then rerun |
+| `ADS_EVENT_MISSING` | `google_ads.method` native_tags and a label's event has no goal/`gaawe` tag | Planning/emission halt, propagated from generate-desired-state through `apply/declined-import` |
 | Any `scripts/apply-gtm-api.ts` halt | Propagated | stderr verbatim; fixes in `google-oauth.md` Troubleshooting |
 | `MISSING_IMPORT_INPUT` / `INVALID_TRIGGER_REF` | Propagated | From `apply/declined-import` |
 
@@ -202,6 +213,8 @@ This procedure never:
 - [ ] Apply arm builds and verifies gtm-container-import.json before any Google call
 - [ ] scripts/apply-gtm-api.ts wrote outputs.json with readback.matched true
 - [ ] `google_ads.method` ga4_import: outputs.json `google_ads` names the matched GA4 Google Ads link
+- [ ] `google_ads.method` native_tags: outputs.json `google_ads` echoes `{method: "native_tags", conversion_id, labels}` and no Ads-link readback runs
+- [ ] `google_ads.method` native_tags: `ADS_IMPORT_MISMATCH` and the AW `DUPLICATE_GOOGLE_TAG` fire before any write on disagreement or foreign duplicates
 - [ ] Declined arm runs declined-import inline with zero API calls
 - [ ] Declined arm with `google_ads.method` ga4_import: api-log.md names the manual GA4-Ads link and the `generate_lead` / `phone_call` import, and `google_ads` returns `link: "unverified"`
 - [ ] Unknown decision HALTs `BRANCH_DECISION_UNSUPPORTED` naming the value

@@ -333,6 +333,14 @@ IF providers.ga4 == false:
 # Importing GA4 key events into Google Ads needs the record's ad consent
 IF google_ads?.method == "ga4_import" AND privacy_context.advertising != "on":
   HALT: ADS_CONSENT_MISSING: google_ads.method ga4_import imports GA4 key events into Google Ads, but {privacy_context_path} lacks advertising: on. Amend the privacy-context record, or set google_ads.method none with an operator source.
+
+# Native Google Ads conversion tags send conversion data to Google Ads and need the record's ad consent
+IF google_ads?.method == "native_tags" AND privacy_context.advertising != "on":
+  HALT: ADS_CONSENT_MISSING: google_ads.method native_tags emits Google Ads conversion tags (conversion_id {google_ads.conversion_id}), but {privacy_context_path} lacks advertising: on. Amend the privacy-context record, or set google_ads.method none with an operator source.
+
+# Native Google Ads conversion tags are emitted and applied inside the GTM container only
+IF google_ads?.method == "native_tags" AND container_type != "gtm":
+  HALT: INVALID_CONFIG: google_ads.method native_tags requires a gtm container (container.type gtm), got "{container_type}". Set container.type to "gtm", or set google_ads.method none with an operator source.
 ```
 
 ### Step 7: Determine E-commerce Mode
@@ -429,6 +437,8 @@ Returns normalized configuration object:
 | `INVALID_CONFIG` | GA4 disabled | `HALT: INVALID_CONFIG: GA4 is required...` |
 | `INVALID_CONFIG` | Consent required but mode "none" | `HALT: INVALID_CONFIG: consent mode "none" is not valid...` |
 | `ADS_CONSENT_MISSING` | `google_ads.method` is `ga4_import` and the privacy-context record lacks `advertising: on` | `HALT: ADS_CONSENT_MISSING: google_ads.method ga4_import ...` |
+| `ADS_CONSENT_MISSING` | `google_ads.method` is `native_tags` and the privacy-context record lacks `advertising: on` | `HALT: ADS_CONSENT_MISSING: google_ads.method native_tags ...` |
+| `INVALID_CONFIG` | `google_ads.method` is `native_tags` and the container type is not `gtm` | `HALT: INVALID_CONFIG: google_ads.method native_tags requires a gtm container ...` |
 
 ## Validation
 
@@ -442,5 +452,7 @@ Returns normalized configuration object:
 - [ ] `inputs-derived.json` written on both supplied and derived paths with `privacy_context_path` and `conflicts[]`
 - [ ] Clarity + GTM compatibility checked
 - [ ] `google_ads.method` ga4_import only with the record's `advertising: on`
+- [ ] `google_ads.method` native_tags only with the record's `advertising: on`
+- [ ] `google_ads.method` native_tags only with a `gtm` container
 - [ ] E-commerce detection complete
 - [ ] All custom events have name and description

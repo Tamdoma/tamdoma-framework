@@ -325,8 +325,11 @@ Execute: subroutines/api/fetch-docs.md
   → fetched documentation
 
 Execute: subroutines/planning/generate-desired-state.md
+  inputs include: google_ads
   # On the declined GTM branch, pass integrations.ga4_measurement_id and the
-  # normalized clarity.project_id as the import fidelity inputs.
+  # normalized clarity.project_id as the import fidelity inputs. Pass the
+  # google_ads record: the native_tags Google Ads step emits the signed Ads
+  # tags from it.
   → gtm-desired-state.json content
 
 IF mode == "plan":
@@ -347,6 +350,7 @@ IF mode == "apply":
 
 ```
 Execute: subroutines/output/security-hints.md
+  inputs include: google_ads
   → csp_contributions, csp_posture
 
 IF clarity_enabled:
