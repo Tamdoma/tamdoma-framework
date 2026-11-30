@@ -157,12 +157,14 @@ routes:
     - decisions/container-type
     - api/fetch-docs
     - planning/generate-desired-state
+    - output/security-hints
     - output/write-deliverables
   plan:
     - prep/analyze-requirements
     - decisions/container-type
     - api/fetch-docs
     - planning/generate-desired-state
+    - output/security-hints
     - output/write-deliverables
   preflight:
     - api/check-credentials

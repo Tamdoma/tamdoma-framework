@@ -15,7 +15,9 @@
   ],
   "firingTriggerId": ["__EVENT_TRIGGER_REF__"],
   "tagFiringOption": "oncePerEvent",
+  "notes": "Created by arch-create-analytics-config",
   "_notes": {
+    "signature": "The top-level notes field carries the skill signature; it is a real GTM import-format field and passes the serializer unchanged (only keys in INTERNAL_KEYS like _notes are stripped). The API apply writes the same notes value, so the file, the console import and the API path agree on ownership",
     "purpose": "Google Ads conversion tag for one recorded label under the native_tags method - emit one copy per label in label order (generate_lead, then phone_call)",
     "substitution": {
       "__EVENT_NAME__": "The label's GA4 event name (generate_lead or phone_call), producing the tag name 'Google Ads - generate_lead' / 'Google Ads - phone_call'",

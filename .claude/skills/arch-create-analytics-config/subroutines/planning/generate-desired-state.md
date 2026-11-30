@@ -103,6 +103,12 @@ IF google_ads.method == "native_tags":
     tags.push(conversion_tag)
 
   Log: "Added Google Ads tags: 1 config, 1 linker, 2 conversions"
+
+  # Signing: the templates already carry notes "Created by arch-create-analytics-config"
+  # as a real import-format field (never the stripped _notes key), so the emitted
+  # tags keep the signature through the serializer. The API apply writes the same
+  # notes value, so the API apply owns the tags after either path (console import
+  # or API write) instead of reading them as foreign.
 ```
 
 **Apply-side agreement rule (Q4):** the apply halts before any write when the

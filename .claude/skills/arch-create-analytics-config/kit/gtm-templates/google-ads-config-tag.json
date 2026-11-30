@@ -9,7 +9,9 @@
     }
   ],
   "firingTriggerId": ["__TRIGGER_REF__all_pages__"],
+  "notes": "Created by arch-create-analytics-config",
   "_notes": {
+    "signature": "The top-level notes field carries the skill signature; it is a real GTM import-format field and passes the serializer unchanged (only keys in INTERNAL_KEYS like _notes are stripped). The API apply writes the same notes value, so the file, the console import and the API path agree on ownership",
     "purpose": "Google Ads destination (Google tag) for the native_tags method, loading the Ads gtag on every page",
     "substitution": {
       "__CONVERSION_ID__": "The google_ads record's full conversion_id exactly as recorded, in the AW-<digits> form - do NOT strip the AW- prefix here"
