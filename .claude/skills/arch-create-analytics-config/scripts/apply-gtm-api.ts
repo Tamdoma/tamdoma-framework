@@ -18,7 +18,15 @@
 // GA4 Google Ads link for its customer_id; a missing link halts
 // ADS_LINK_MISSING before any change.
 //
-//   bun apply-gtm-api.ts --deliverable-dir <dir> --integrations-path <google-analytics.yaml>
+//   bun apply-gtm-api.ts --deliverable-dir <dir> --integrations-path <google-analytics.yaml> [--blueprint <blueprint>]
+//
+// --blueprint scopes the google_ads record the way the import builder does:
+// a native_tags record applies only when the blueprint basename is
+// advertising-landing-page (a missing or other blueprint ignores it exactly
+// as if absent). ga4_import/none records apply on every blueprint. The
+// import file's Ads tags are validated against the scoped record before any
+// Google call; a disagreement halts ADS_IMPORT_MISMATCH even when the run
+// would later die at credentials.
 //
 // Reads analytics-apply-branch.json, gtm-container-import.json and
 // gtm-desired-state.json from the directory; writes outputs.json and appends
@@ -95,18 +103,38 @@ const desiredStateSchema = z.object({ conversions: z.array(z.string()).default([
 // AW-<digits> conversion ID and one non-blank conversion label per GA4 key
 // event; the digits never leave the string unparsed.
 const label = z.string().regex(/\S/);
-// Every method's source is the same operator-decision record: nonblank.
-const source = z.string().regex(/\S/);
+// native_tags carries the operator-decision record: nonblank. ga4_import and
+// none keep the pre-existing nonempty admission.
+const nativeSource = z.string().regex(/\S/);
 const googleAdsSchema = z.discriminatedUnion("method", [
-  z.object({ method: z.literal("ga4_import"), customer_id: z.string().regex(/^\d{3}-?\d{3}-?\d{4}$/), source }),
-  z.object({ method: z.literal("none"), source }),
-  z.object({ method: z.literal("native_tags"), conversion_id: z.string().regex(/^AW-\d+$/), labels: z.strictObject({ generate_lead: label, phone_call: label }), source }),
+  z.object({ method: z.literal("ga4_import"), customer_id: z.string().regex(/^\d{3}-?\d{3}-?\d{4}$/), source: z.string().min(1) }),
+  z.object({ method: z.literal("none"), source: z.string().min(1) }),
+  z.object({ method: z.literal("native_tags"), conversion_id: z.string().regex(/^AW-\d+$/), labels: z.strictObject({ generate_lead: label, phone_call: label }), source: nativeSource }),
 ]);
 export type GoogleAds = z.infer<typeof googleAdsSchema>;
 const integrationsSchema = z.object({ google_ads: googleAdsSchema.nullable().default(null) });
 
 export const readGoogleAds = (integrationsPath: string): GoogleAds | null =>
   integrationsSchema.parse(load(readFileSync(integrationsPath, "utf8"), { schema: CORE_SCHEMA })).google_ads;
+
+// The blueprint scope the import builder applies: a native_tags record is in
+// scope only for the advertising-landing-page blueprint (matched by basename,
+// a trailing .md stripped); on any other or no blueprint it is ignored as
+// absent. Every other record, and null, passes through unchanged. The return
+// is the same reference, never a copy, so the record stays the Q4 reference.
+export const scopeGoogleAdsByBlueprint = (googleAds: GoogleAds | null, blueprint: string | null | undefined): GoogleAds | null =>
+  googleAds !== null && googleAds.method === "native_tags" && path.basename(blueprint ?? "", ".md") !== "advertising-landing-page" ? null : googleAds;
+
+// The import file's Ads tags must agree with the record before any write; a
+// null record skips the check. The CLI runs this before client creation so a
+// disagreement halts even when the run would die at credentials.
+const assertAdsImportMatches = (container: ImportContainer, googleAds: GoogleAds | null): void => {
+  if (googleAds === null) return;
+  const mismatches: string[] = rules.adsImportMismatches(container, googleAds);
+  if (mismatches.length > 0) {
+    throw new ApplyHalt("ADS_IMPORT_MISMATCH", `the import file's Google Ads tags disagree with the google_ads record: ${mismatches.join("; ")}`);
+  }
+};
 
 type Kind = "variable" | "trigger" | "tag";
 const KINDS: readonly Kind[] = ["variable", "trigger", "tag"];
@@ -469,14 +497,7 @@ export const runApply = async (client: GoogleClient, deliverableDir: string, now
   const awConfigId = googleAds !== null && googleAds.method === "native_tags" ? googleAds.conversion_id : null;
   const expected = expectedOf(container, branch.existing_targets.ga4_measurement_id, awConfigId);
 
-  // The import file's Ads tags must agree with the record before any write;
-  // a null record skips the check.
-  if (googleAds !== null) {
-    const mismatches: string[] = rules.adsImportMismatches(container, googleAds);
-    if (mismatches.length > 0) {
-      throw new ApplyHalt("ADS_IMPORT_MISMATCH", `the import file's Google Ads tags disagree with the google_ads record: ${mismatches.join("; ")}`);
-    }
-  }
+  assertAdsImportMatches(container, googleAds);
 
   const targets = await resolveTargets(client, {
     gtmContainerPublicId: branch.existing_targets.gtm_container_public_id,
@@ -592,14 +613,20 @@ export const appendApiLog = (deliverableDir: string, outputs: ApplyOutputs): voi
 };
 
 if (import.meta.main) {
-  const { values } = parseArgs({ options: { "deliverable-dir": { type: "string" }, "integrations-path": { type: "string" } }, strict: true });
+  const { values } = parseArgs({ options: { "deliverable-dir": { type: "string" }, "integrations-path": { type: "string" }, blueprint: { type: "string" } }, strict: true });
   const deliverableDir = values["deliverable-dir"];
   const integrationsPath = values["integrations-path"];
-  if (deliverableDir === undefined || integrationsPath === undefined) throw new Error("usage: apply-gtm-api.ts --deliverable-dir <dir> --integrations-path <google-analytics.yaml>");
+  if (deliverableDir === undefined || integrationsPath === undefined) throw new Error("usage: apply-gtm-api.ts --deliverable-dir <dir> --integrations-path <google-analytics.yaml> [--blueprint <blueprint>]");
   const dir = path.resolve(deliverableDir);
   rmSync(path.join(dir, "outputs.json"), { force: true });
-  const googleAds = readGoogleAds(integrationsPath);
-  createGoogleClient()
+  const googleAds = scopeGoogleAdsByBlueprint(readGoogleAds(integrationsPath), values.blueprint);
+  Promise.resolve()
+    .then(() => {
+      if (googleAds !== null) {
+        assertAdsImportMatches(importFileSchema.parse(readJsonFile(path.join(dir, "gtm-container-import.json"))).containerVersion, googleAds);
+      }
+    })
+    .then(() => createGoogleClient())
     .then((client) => runApply(client, dir, new Date(), googleAds))
     .then((outputs) => {
       appendApiLog(dir, outputs);
