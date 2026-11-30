@@ -50,11 +50,6 @@ Target container: `{analytics_public_id_value}`
 
 A **Deleted** row in the preview means the wrong import option was selected. Never use **Overwrite** (the workspace-level option): it replaces the container's built-in variable set and removes resources the file does not declare.
 
-- The operator exports the container first and saves it as `{deliverable_dir}/gtm-export-before.json` for offer `{offer_slug}` before importing.
-- The import preview for `{offer_slug}` must show no Deleted rows and no overwritten resource whose name does not end with ` - {offer_slug}` unless the import file declares it as shared.
-- The preview screenshot is saved as `{deliverable_dir}/gtm-import-preview.png` in the offer `{offer_slug}` analytics folder.
-- Then the after-export is saved as `{deliverable_dir}/gtm-export-after.json` for offer `{offer_slug}` and the workspace is published.
-
 ---
 
 ## Consent Mode Setup

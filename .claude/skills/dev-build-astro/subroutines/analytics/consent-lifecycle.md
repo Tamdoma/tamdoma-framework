@@ -115,7 +115,7 @@ tracking, public ID sink imports, layout injection, and GTM noscript behavior.
 
 ## Process
 
-When `offer_slug` is bound, offer runs install analytics through the offer path and this entry ends and logs itself as not applicable.
+When `offer_slug` is bound and `src/data/analytics.public.json` already exists in the Astro project, the offer joins a site that already loads its workspace container, so this entry ends and logs itself as not applicable. A bound offer whose site has no sink yet (it creates the site) installs analytics like an unbound run.
 
 ### 1. Resolve Region Requirement
 
@@ -141,8 +141,8 @@ Read `privacy.consent.ad_signals` from the config. The offered scope is
 `["analytics_storage","ad_storage","ad_user_data","ad_personalization"]`
 when `ad_signals: true`.
 
-The default command always denies the three ad signals. `default: granted`
-grants analytics only:
+`default: granted` grants the offered scope. With `ad_signals` absent or false
+it grants `analytics_storage` and denies the three ad signals:
 
 ```javascript
 gtag('consent', 'default', {
@@ -150,6 +150,17 @@ gtag('consent', 'default', {
   'ad_storage': 'denied',
   'ad_user_data': 'denied',
   'ad_personalization': 'denied'
+});
+```
+
+With `ad_signals: true` it grants all four Consent Mode v2 signals:
+
+```javascript
+gtag('consent', 'default', {
+  'analytics_storage': 'granted',
+  'ad_storage': 'granted',
+  'ad_user_data': 'granted',
+  'ad_personalization': 'granted'
 });
 ```
 
@@ -164,15 +175,15 @@ gtag('consent', 'default', {
 });
 ```
 
-Even with `ad_signals: true`, a `granted` default grants `analytics_storage`
-only; ad signals are granted solely through the `simple_banner` accept or
-`external_cmp` forwarding below.
+A `denied` default grants nothing, even with `ad_signals: true`. On
+deny-first sites ad signals are granted solely through the `simple_banner`
+accept or `external_cmp` forwarding below.
 
 ### 3. Dispatch Mode Closure
 
 | Mode | Required closure |
 |---|---|
-| `none` | Emits only the configured default. Valid with `default: granted` only when consent is not required. `default: denied` with no opener is not a closed lifecycle. |
+| `none` | Emits only the configured default. Valid with `default: granted` only when consent is not required; the default grants the offered scope (all four signals when `ad_signals: true`, `analytics_storage` only otherwise). `default: denied` with no opener is not a closed lifecycle. |
 | `simple_banner` | Emits deny-first default, visible accept/reject controls (`data-consent-accept` and `data-consent-reject`), consent persistence, and `gtag('consent', 'update', ...)` on choice. Accept queues an update granting every offered signal (all four when `ad_signals: true`, `analytics_storage` only otherwise); reject queues all denied. |
 | `external_cmp` | Emits deny-first default and a bridge that listens on `window` for the CMP's `consent_update` CustomEvent and forwards `event.detail` to `gtag('consent', 'update', ...)` as given — the CMP's decision applies whole, including ad signals when the CMP offers them. |
 
@@ -214,7 +225,7 @@ The provider route entries embed this contract in their `Analytics.astro` output
 - Keep provider-specific loading, SPA page views, custom event handling, public
   ID sink imports, layout injection, and GTM noscript fallback in the provider
   subroutine.
-- Banner updates grant exactly the offered scope; the default command never
+- Banner updates grant exactly the offered scope; a `denied` default never
   grants ad signals.
 
 ### 5. Verifier detection shape
@@ -236,8 +247,9 @@ Consent lifecycle instructions for the provider entries to embed in
 
 - [ ] Region requirement is resolved before default mapping
 - [ ] `regions: []` is treated as consent-required
-- [ ] `default: granted` grants `analytics_storage` only; the default command
-  always denies the three ad signals
+- [ ] `default: granted` grants the offered scope: all four signals with
+  `ad_signals: true`, `analytics_storage` only with the three ad signals denied
+  otherwise
 - [ ] `default: denied` denies all four Consent Mode v2 signals
 - [ ] `simple_banner` has reachable `gtag('consent', 'update', ...)` wiring,
   accept grants the offered scope, reject denies all, and the choice persists

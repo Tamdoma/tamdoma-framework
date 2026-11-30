@@ -61,12 +61,6 @@ context_loading:
       apply/execute-run:
         libraries:
           - libraries/goal-event-mapping.md
-      apply/offer-import:
-        libraries: []
-      apply/offer-import-preflight:
-        libraries: []
-      apply/offer-import-verify:
-        libraries: []
       decisions/clarity-decision:
         libraries: []
       decisions/container-type:
@@ -176,12 +170,6 @@ routes:
     - apply/execute-run
   targeted:
     - targeted/apply-change
-  offer-import-preflight:
-    - apply/offer-import-preflight
-  offer-import:
-    - apply/offer-import
-  offer-import-verify:
-    - apply/offer-import-verify
 ---
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" arch-create-analytics-config "$ARGUMENTS" --page 1`
@@ -207,9 +195,6 @@ routes:
 | `api/gsc-site-check` | Verifies that a site is verified in Google Search Console and retrieves existing sitemap information. | After credentials check confirms GSC is configured - In apply mode only (plan mode skips API calls) | yes |
 | `apply/declined-import` | Rebuilds the desired state and serializes gtm-container-import.json, the one container definition both execute arms use. | `container.type=gtm` - Called by `apply/execute-run` on the apply-elected and declined branches | yes |
 | `apply/execute-run` | Single receiving procedure for the execute route: reads the recorded apply branch, builds and verifies gtm-container-import.json, and on apply-elected pushes it through `scripts/apply-gtm-api.ts` (key events, workspace, resources, version, publish, readback, outputs.json). | Execute route entry - After the preflight recorded `analytics-apply-branch.json` | yes |
-| `apply/offer-import` | Runs the operator Merge import checkpoint and collects the preview screenshot and after-export. | Landing offer-import execute step - After the before-export is saved | yes |
-| `apply/offer-import-preflight` | Records the offer-import branch decision, collects the operator-saved before-export, prepares the plan import inputs, and serializes the offer import. | Landing offer-import preflight step - Before the import checkpoint | yes |
-| `apply/offer-import-verify` | Runs the offer-import-verify gate over the operator import evidence and the live tracking check. | Landing offer-import verify step - After the import checkpoint | yes |
 | `decisions/clarity-decision` | Determines if Microsoft Clarity (heatmaps + session recording) should be enabled. | After `prep/analyze-requirements` completes - Before generating GTM configuration | yes |
 | `decisions/container-type` | Determines the analytics container type and generates the container configuration. | After `prep/analyze-requirements` completes - Before generating analytics-config.yaml | yes |
 | `output/clarity-config` | Generates all Clarity-specific configuration elements when Microsoft Clarity is enabled. | Only when `clarity_enabled == true` - After Clarity decision is made | yes |
@@ -378,8 +363,7 @@ Execute: subroutines/output/write-deliverables.md
 ```
 Write execution log to: handoff.outputs.log_path
 
-# Plan route only (never on apply/execute/targeted/offer-import routes, whose
-# offer-import-preflight rewrites gtm-desired-state.json): after writing the
+# Plan route only (never on apply/execute/targeted routes): after writing the
 # log, run the open-event-items script over the final artifacts. It generates
 # the client-side-tracking.md events section, and inserts the dated open-item
 # block into notes.md Follow-up Required and this log's Handoff Notes.

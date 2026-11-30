@@ -230,7 +230,9 @@ function consentRequired(regions) {
   return regions.length === 0 || regions.some((region) => OPT_IN_REGIONS.has(region));
 }
 
-function verifyDefaultBlocks(blocks, expectedDefault) {
+// A granted default grants the offered scope: the three ad signals follow
+// ad_signals (granted when true, denied otherwise).
+function verifyDefaultBlocks(blocks, expectedDefault, adSignals) {
   const findings = [];
 
   if (blocks.length === 0) {
@@ -242,9 +244,10 @@ function verifyDefaultBlocks(blocks, expectedDefault) {
       if (!blockHasSignal(block, 'analytics_storage', 'granted')) {
         findings.push(`CONSENT_ANALYTICS_GRANT_MISSING: ${filePath}`);
       }
+      const expectedAdState = adSignals ? 'granted' : 'denied';
       for (const signal of ['ad_storage', 'ad_user_data', 'ad_personalization']) {
-        if (!blockHasSignal(block, signal, 'denied')) {
-          findings.push(`CONSENT_AD_SIGNAL_OVERGRANT: ${filePath}: ${signal} must remain denied`);
+        if (!blockHasSignal(block, signal, expectedAdState)) {
+          findings.push(`CONSENT_AD_DEFAULT_MISMATCH: ${filePath}: ${signal} must be ${expectedAdState} when ad_signals is ${adSignals}`);
         }
       }
     }
@@ -295,7 +298,7 @@ function verifyConsentLifecycle(analyticsConfigPath, distPath) {
   const required = consentRequired(regions);
   const defaultBlocks = findConsentDefaultBlocks(htmlFiles);
 
-  blockingFindings.push(...verifyDefaultBlocks(defaultBlocks, defaultState));
+  blockingFindings.push(...verifyDefaultBlocks(defaultBlocks, defaultState, consent.ad_signals === true));
 
   if (required && defaultState === 'granted') {
     blockingFindings.push(`CONSENT_DEFAULT_OVERGRANT: ${analyticsConfigPath}: consent-required regions require deny-first consent`);
@@ -303,10 +306,6 @@ function verifyConsentLifecycle(analyticsConfigPath, distPath) {
 
   if (mode === 'none' && defaultState === 'denied') {
     blockingFindings.push(`CONSENT_LIFECYCLE_OPEN: ${analyticsConfigPath}: mode none with default denied has no reachable grant path`);
-  }
-
-  if (mode === 'none' && consent.ad_signals === true) {
-    blockingFindings.push(`CONSENT_AD_SIGNALS_MODE_NONE: ${analyticsConfigPath}: mode: none cannot carry ad_signals: true`);
   }
 
   if (mode === 'simple_banner') {
@@ -372,7 +371,9 @@ function selfTest() {
     ['simple_banner-denied-fail', 1],
     ['simple_banner-shared-helper-pass', 0],
     ['simple_banner-no-storage-key-fail', 1],
-    ['mode-none-ad-signals-fail', 1],
+    ['mode-none-ads-granted-pass', 0],
+    ['mode-none-ads-denied-fail', 1],
+    ['adsoff-granted-fail', 1],
     ['external_cmp-denied-pass', 0],
     ['external_cmp-denied-fail', 1],
     ['external_cmp-cosmetic-marker-fail', 1],

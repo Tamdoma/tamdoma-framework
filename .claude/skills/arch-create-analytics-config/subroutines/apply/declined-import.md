@@ -17,10 +17,6 @@ inputs:
     - key: project_slug
       type: string
       description: "Project identifier (kebab-case)"
-  optional:
-    - key: offer_slug
-      type: string
-      description: "Offer slug carried on the handoff; declared for input parity only, unused on the declined branch"
 outputs:
   - key: gtm_container_import_path
     type: path
@@ -28,6 +24,9 @@ outputs:
   - key: applicable
     type: boolean
     description: "True when the GTM branch applied and the import was written"
+  - key: google_ads
+    type: object
+    description: "Declined only: google_ads in the outputs.json shape, link \"unverified\" for ga4_import; null when the record is absent"
 ---
 
 # Declined Import
@@ -60,7 +59,6 @@ config container type is not `gtm`.
 | `deliverable_dir` | Handoff | Deliverable directory |
 | `analytics_config_path` | Handoff | Path to the written analytics-config.yaml |
 | `project_slug` | Handoff | Project identifier |
-| `offer_slug` | Handoff (optional) | Declared for input parity; unused here |
 
 ## Process
 
@@ -163,12 +161,30 @@ own apply note.
 IF decision == "apply-elected": SKIP to Step 7
 IF {deliverable_dir}/api-log.md does not exist:
   Write it with an "# API Log" header for {project_slug}
+    and the header lines "Mode: apply" and "API Mode: disabled"
+ELSE:
+  Rewrite its header lines to "Mode: apply" and "API Mode: disabled"
+    (the plan-mode header still says "Mode: plan")
 
 Append:
   "## Declined GTM import ({ISO timestamp})"
   "- No API calls were made: the apply/decline branch artifact records decision=declined."
   "- gtm-container-import.json was generated for manual import via the Tag Manager console."
+
+google_ads = the google_ads record of .spec/shared/business/integrations/google-analytics.yaml (null when absent)
+IF google_ads.method == "ga4_import":
+  Append:
+    "- Google Ads: unverified. Link GA4 property {ga4.property_id} to Google Ads customer {google_ads.customer_id} and import the key events generate_lead and phone_call in Google Ads manually."
+  google_ads_output = {method: "ga4_import", customer_id: {customer_id digits}, link: "unverified"}
+ELSE IF google_ads.method == "none":
+  google_ads_output = {method: "none", source: {google_ads.source}}
+ELSE:
+  google_ads_output = null
 ```
+
+The `googleAdsLinks` readback runs only on the apply-elected arm
+(`scripts/apply-gtm-api.ts`). `google_ads_output` has the same shape as
+`outputs.json` `google_ads` and is returned, not written to a file.
 
 ### Step 7: Return
 
@@ -194,6 +210,7 @@ This step never:
 |-------|------|-------------|
 | `gtm_container_import_path` | path/null | Path to the written import, null when not applicable |
 | `applicable` | boolean | Whether the GTM branch applied |
+| `google_ads` | object/null | Declined only: `google_ads_output` from Step 6 |
 
 ## Error Handling
 
@@ -210,5 +227,6 @@ This step never:
 - [ ] gtm-desired-state.json rebuilt via goal-to-gtm plus generate-desired-state Steps 2-5
 - [ ] _metadata.import_requirements carries applicable, clarity_enabled, clarity_project_id (enabled only), public_id
 - [ ] Serializer run via the exact write-deliverables Step 4 command
-- [ ] api-log.md gained one no-API-call note (declined only)
+- [ ] api-log.md gained one no-API-call note and the header lines `Mode: apply` / `API Mode: disabled` (declined only)
+- [ ] `google_ads.method` ga4_import on the declined arm: the note names the manual GA4-Ads link and `generate_lead` / `phone_call` import, and `google_ads` returns `link: "unverified"`
 - [ ] No outputs.json written; no decision/fetch-docs/rewrite side effects

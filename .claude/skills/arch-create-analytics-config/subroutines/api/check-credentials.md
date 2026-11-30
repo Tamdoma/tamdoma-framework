@@ -17,6 +17,10 @@ inputs:
       values: [apply, decline]
       description: "apply (blueprint default: the API path) or decline (operator asked for the JSON container import this run)"
   optional:
+    - key: gtm_container
+      type: enum
+      values: [workspace]
+      description: "workspace: resolve the GTM container only from gtm.workspace_containers.<workspace>; a missing entry halts apply instead of falling back to gtm.container_public_id"
     - key: deliverable_dir
       type: path
       description: "Where to write the apply/decline branch artifact (apply mode)"
@@ -77,6 +81,7 @@ stored election, and never elects apply because credentials exist.
 |-------|--------|-------------|
 | `mode` | From load-handoff | "plan" or "apply" |
 | `analytics_election` | Handoff | "apply" (blueprint default) or "decline" (JSON container import) |
+| `gtm_container` | Handoff (optional) | "workspace": target only `gtm.workspace_containers.<workspace>`, no default container |
 
 ## Process
 
@@ -109,14 +114,29 @@ IF file exists at integrations_path:
   integrations = Read(integrations_path)
 
   # Public target IDs (non-secret), collected at info-gathering.
-  gtm_container_public_id = integrations.gtm?.container_public_id      # GTM-XXXX
+  # Each workspace owns its own container: the apply run replaces every
+  # resource this skill created in the target container, so two workspaces
+  # sharing one container would delete each other's tags. A workspace entry
+  # under gtm.workspace_containers wins over the default container_public_id.
+  # workspace = the <ws> segment of the handoff's /.spec/workspaces/<ws>/
+  # paths (analytics_config_path, deliverable_dir or outputs.log_path), never
+  # the SKILL.md `workspace:` category.
+  # gtm_container == "workspace" (bound by blueprints whose site must never
+  # share the default container) allows no default: a missing workspace entry
+  # is a missing integration, so apply halts MISSING_CREDENTIALS.
+  IF gtm_container == "workspace":
+    gtm_container_public_id = integrations.gtm?.workspace_containers?[workspace]   # GTM-XXXX
+  ELSE:
+    gtm_container_public_id = integrations.gtm?.workspace_containers?[workspace]
+                              ?? integrations.gtm?.container_public_id            # GTM-XXXX
   ga4_measurement_id      = integrations.ga4?.measurement_id           # G-XXXX
   ga4_property_id         = integrations.ga4?.property_id
 
   # Apply needs all three: the access check and apply-gtm-api.ts resolve the
   # container and the web stream from them.
   missing_integrations = []
-  IF gtm_container_public_id is empty: missing_integrations.push("gtm.container_public_id")
+  IF gtm_container_public_id is empty:
+    missing_integrations.push(gtm_container == "workspace" ? "gtm.workspace_containers.{workspace}" : "gtm.container_public_id")
   IF ga4_property_id is empty: missing_integrations.push("ga4.property_id")
   IF ga4_measurement_id is empty: missing_integrations.push("ga4.measurement_id")
   integrations_present = (missing_integrations is empty)
@@ -128,7 +148,7 @@ IF file exists at integrations_path:
     Log: "Integrations config: INCOMPLETE (missing {missing_integrations.join(', ')})"
 ELSE:
   integrations_present = false
-  missing_integrations = ["gtm.container_public_id", "ga4.property_id", "ga4.measurement_id"]
+  missing_integrations = [gtm_container == "workspace" ? "gtm.workspace_containers.{workspace}" : "gtm.container_public_id", "ga4.property_id", "ga4.measurement_id"]
   Log: "Integrations config: NOT FOUND at {integrations_path}"
 ```
 

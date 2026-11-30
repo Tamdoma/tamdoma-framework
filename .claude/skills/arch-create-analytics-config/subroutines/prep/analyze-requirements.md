@@ -42,7 +42,7 @@ outputs:
     description: "Regions requiring consent (record-confirmed)"
   - key: consent.ad_signals
     type: boolean
-    description: "Record-owned flag derived from the record's advertising (on → true); true makes consent required"
+    description: "Record-owned flag derived from the record's advertising (on → true); true adds the three ad signals to the offered consent scope"
   - key: tracking.spa_mode
     type: boolean
     description: "Framework default (false); written by analytics/apply-config to the sink"
@@ -84,6 +84,7 @@ Builds the effective `analytics_requirements` as a record-derived base plus a pr
 | `privacy_context_path` | From load-handoff | Path to the confirmed privacy-context record |
 | `privacy_context` | From load-handoff | Parsed privacy-context record |
 | `analytics_requirements` | From load-handoff | Supplied requirements overlay (or null) |
+| `google_ads` | From load-handoff | google_ads record (or null) |
 
 ## Process
 
@@ -253,17 +254,17 @@ opt_in_regions = ["eu", "uk", "br"]
 has_opt_in_region = consent_regions contains any opt_in_regions
 regions_apply_to_all = consent_regions.length == 0
 clarity_risk = providers.clarity == true
-ad_signals_risk = analytics_requirements.consent?.ad_signals == true
 ad_tag_risk = analytics_requirements.ad_tags is truthy
             OR any providers key outside {ga4, gtm, clarity} is truthy
 consent_required = (analytics_requirements.consent?.required OR false)
                  OR regions_apply_to_all OR has_opt_in_region
-                 OR clarity_risk OR ad_signals_risk OR ad_tag_risk
+                 OR clarity_risk OR ad_tag_risk
 
 # Determine consent mode
 explicit_consent_mode = analytics_requirements.consent?.mode
-# ad_signals: true makes consent required, so mode "none" never carries
-# ad_signals: true — that combination reaches the INVALID_CONFIG halt below.
+# ad_signals does not make consent required. It adds the three ad signals to
+# the offered scope: under mode "none" with default granted, all four signals
+# are granted.
 IF consent_required AND explicit_consent_mode == "none":
   HALT: INVALID_CONFIG: consent mode "none" is not valid when opt-in or unknown/empty regions apply. Choose "simple_banner" or "external_cmp".
 ELSE IF consent_required AND explicit_consent_mode == "external_cmp":
@@ -328,6 +329,10 @@ IF providers.clarity == true AND container_type != "gtm":
 # GA4 is required
 IF providers.ga4 == false:
   HALT: INVALID_CONFIG: GA4 is required. Cannot disable GA4.
+
+# Importing GA4 key events into Google Ads needs the record's ad consent
+IF google_ads?.method == "ga4_import" AND privacy_context.advertising != "on":
+  HALT: ADS_CONSENT_MISSING: google_ads.method ga4_import imports GA4 key events into Google Ads, but {privacy_context_path} lacks advertising: on. Amend the privacy-context record, or set google_ads.method none with an operator source.
 ```
 
 ### Step 7: Determine E-commerce Mode
@@ -405,7 +410,7 @@ Returns normalized configuration object:
 | `consent.mode` | enum | none/external_cmp/simple_banner |
 | `consent.default` | enum | "denied" when consent is required, "granted" only for confirmed opt-out-only/no-consent-required analytics |
 | `consent.regions` | array | Regions requiring consent (record-confirmed) |
-| `consent.ad_signals` | boolean | Record-owned flag from the record's `advertising` (on → true); true makes consent required |
+| `consent.ad_signals` | boolean | Record-owned flag from the record's `advertising` (on → true); true adds the three ad signals to the offered scope (granted by a `granted` default) |
 | `tracking.spa_mode` | boolean | Framework default false; written by analytics/apply-config |
 | `tracking.spa_event` | string | Event name for SPA nav |
 | `tracking.custom_events` | array | Custom events to track |
@@ -423,6 +428,7 @@ Returns normalized configuration object:
 | `INVALID_CONFIG` | Clarity without GTM | `HALT: INVALID_CONFIG: Clarity requires GTM...` |
 | `INVALID_CONFIG` | GA4 disabled | `HALT: INVALID_CONFIG: GA4 is required...` |
 | `INVALID_CONFIG` | Consent required but mode "none" | `HALT: INVALID_CONFIG: consent mode "none" is not valid...` |
+| `ADS_CONSENT_MISSING` | `google_ads.method` is `ga4_import` and the privacy-context record lacks `advertising: on` | `HALT: ADS_CONSENT_MISSING: google_ads.method ga4_import ...` |
 
 ## Validation
 
@@ -435,5 +441,6 @@ Returns normalized configuration object:
 - [ ] Record-owned keys (`consent.regions`, `providers.clarity`, `consent.ad_signals`) emit `HANDOFF_CONFLICT` on differing supplied values and keep the record value
 - [ ] `inputs-derived.json` written on both supplied and derived paths with `privacy_context_path` and `conflicts[]`
 - [ ] Clarity + GTM compatibility checked
+- [ ] `google_ads.method` ga4_import only with the record's `advertising: on`
 - [ ] E-commerce detection complete
 - [ ] All custom events have name and description

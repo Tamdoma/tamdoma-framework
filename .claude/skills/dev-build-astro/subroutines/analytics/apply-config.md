@@ -20,6 +20,11 @@ inputs:
   - key: offer_slug
     type: string
     description: Bound offer slug (join mode).
+  - key: gtm_container
+    type: enum
+    values:
+    - workspace
+    description: 'workspace: resolve the GTM container only from gtm.workspace_containers.<workspace>; a missing entry halts MISSING_ANALYTICS_ID instead of falling back to gtm.container_public_id'
   - key: mockup_path
     type: path
     description: Path to HTML/Tailwind mockup file(s) to convert
@@ -106,7 +111,7 @@ Reads an analytics configuration YAML file (from `arch-create-analytics-config`)
 
 ## Process
 
-When `offer_slug` is bound, offer runs install analytics through the offer path and this entry ends and logs itself as not applicable.
+When `offer_slug` is bound and `src/data/analytics.public.json` already exists in the Astro project, the offer joins a site that already loads its workspace container, so this entry ends and logs itself as not applicable. A bound offer whose site has no sink yet (it creates the site) installs analytics like an unbound run.
 
 ### 1. Validate Config File
 
@@ -126,7 +131,7 @@ Framework constants:
 
 | Container Type | Integrations key | Sink file | Sink key |
 |----------------|------------------|-----------|----------|
-| `gtm` | `gtm.container_public_id` | `src/data/analytics.public.json` | `gtm_container_id` |
+| `gtm` | `gtm.workspace_containers.<workspace>`, then `gtm.container_public_id` (only `gtm.workspace_containers.<workspace>` when `gtm_container` is `workspace`) | `src/data/analytics.public.json` | `gtm_container_id` |
 | `ga4-direct` | `ga4.measurement_id` | `src/data/analytics.public.json` | `ga4_measurement_id` |
 
 Read `/.spec/shared/business/integrations/google-analytics.yaml` and resolve the
@@ -134,8 +139,22 @@ key for the configured `container.type`:
 
 ```
 IF container.type == "gtm":
-  resolved_public_id = integrations.gtm.container_public_id
+  # A workspace entry wins: each workspace owns its own GTM container.
+  # workspace = the <ws> segment of the handoff's /.spec/workspaces/<ws>/ paths.
+  # gtm_container == "workspace" (bound by blueprints whose site must never
+  # share the default container) allows no default: a missing workspace entry
+  # halts MISSING_ANALYTICS_ID naming gtm.workspace_containers.{workspace}.
+  IF gtm_container == "workspace":
+    integrations_key = "gtm.workspace_containers.{workspace}"
+    resolved_public_id = integrations.gtm.workspace_containers?[workspace]
+  ELSE IF integrations.gtm.workspace_containers?[workspace] is set:
+    integrations_key = "gtm.workspace_containers.{workspace}"
+    resolved_public_id = integrations.gtm.workspace_containers[workspace]
+  ELSE:
+    integrations_key = "gtm.container_public_id"
+    resolved_public_id = integrations.gtm.container_public_id
 ELSE IF container.type == "ga4-direct":
+  integrations_key = "ga4.measurement_id"
   resolved_public_id = integrations.ga4.measurement_id
 
 IF resolved_public_id is missing or empty:
@@ -217,7 +236,7 @@ This subroutine writes `src/data/analytics.public.json` and verifies the install
 - `HALT: MISSING_INPUT: analytics_config_path` - Config path not provided
 - `HALT: CONFIG_NOT_FOUND` - Config file doesn't exist at path
 - `HALT: INVALID_CONFIG` - Config file invalid or wrong schema
-- `HALT: MISSING_ANALYTICS_ID` - `/.spec/shared/business/integrations/google-analytics.yaml` is missing or has an empty/invalid `gtm.container_public_id` or `ga4.measurement_id` for the configured `container.type`
+- `HALT: MISSING_ANALYTICS_ID` - `/.spec/shared/business/integrations/google-analytics.yaml` is missing or has an empty/invalid resolved key for the configured `container.type`: `gtm.workspace_containers.<workspace>` or `gtm.container_public_id` for `gtm` (only `gtm.workspace_containers.<workspace>` when `gtm_container` is `workspace`), `ga4.measurement_id` for `ga4-direct`
 - `HALT: UNSUPPORTED_CONTAINER: [type]` - Container type not `gtm` or `ga4-direct`
 - `HALT: NO_LAYOUTS` - No layout files found to inject Analytics component
 - `HALT: LAYOUT_PARSE_ERROR` - Could not parse layout file

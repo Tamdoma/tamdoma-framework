@@ -7,8 +7,8 @@
  * code lands.
  *
  * Exercises the real script boundary: click-selector.js exports, the
- * serialize-gtm-import.js CLI (standard and --offer-slug/--before-export
- * paths), and the verify-gtm-import.js CLI over assembled deliverable dirs.
+ * serialize-gtm-import.js CLI, and the verify-gtm-import.js CLI over
+ * assembled deliverable dirs.
  */
 
 import * as fs from 'node:fs';
@@ -34,7 +34,6 @@ const scriptsDir = path.join(skillRoot, 'scripts');
 const serializerPath = path.join(scriptsDir, 'serialize-gtm-import.js');
 const verifierPath = path.join(scriptsDir, 'verify-gtm-import.js');
 const gtmFixtureRoot = path.join(scriptsDir, 'fixtures', 'gtm-import');
-const offerFixtureRoot = path.join(scriptsDir, 'fixtures', 'offer-import');
 const tempParent = fs.mkdtempSync(path.join(os.tmpdir(), 'click-selector-'));
 
 interface GtmParameter {
@@ -53,7 +52,6 @@ interface GtmTrigger {
   name: string;
   type: string;
   _trigger_ref?: string;
-  scope?: string;
   filter?: TriggerCondition[];
   waitForTags?: GtmParameter;
   checkValidation?: GtmParameter;
@@ -65,7 +63,6 @@ interface GtmTag {
   type: string;
   parameter: GtmParameter[];
   firingTriggerId: string[];
-  scope?: string;
   [key: string]: unknown;
 }
 
@@ -113,10 +110,8 @@ function writeJson(filePath: string, value: unknown): void {
   fs.writeFileSync(filePath, `${JSON.stringify(value, null, 2)}\n`);
 }
 
-function serialize(desiredPath: string, outputPath: string, offer?: { slug: string; beforePath: string }): RunResult {
-  const args = ['--desired-state', desiredPath, '--output', outputPath];
-  if (offer) args.push('--offer-slug', offer.slug, '--before-export', offer.beforePath);
-  return runNode(serializerPath, args);
+function serialize(desiredPath: string, outputPath: string): RunResult {
+  return runNode(serializerPath, ['--desired-state', desiredPath, '--output', outputPath]);
 }
 
 function arg1Of(trigger: GtmTrigger | undefined): string | undefined {
@@ -127,7 +122,7 @@ function arg1Of(trigger: GtmTrigger | undefined): string | undefined {
 const MAPS_INTENT = 'a[href*="maps.google"], a[href*="google.com/maps"]';
 const MAPS_EXPANDED = 'a[href*="maps.google"], a[href*="google.com/maps"], a[href*="maps.google"] *, a[href*="google.com/maps"] *';
 
-function mapsClickTrigger(name: string, ref: string, extra?: Partial<GtmTrigger>): GtmTrigger {
+function mapsClickTrigger(name: string, ref: string): GtmTrigger {
   return {
     name,
     type: 'click',
@@ -140,8 +135,7 @@ function mapsClickTrigger(name: string, ref: string, extra?: Partial<GtmTrigger>
         ]
       }
     ],
-    _trigger_ref: ref,
-    ...extra
+    _trigger_ref: ref
   };
 }
 
@@ -235,59 +229,6 @@ test('standard import expands the click selector and sets Just Links flags false
   expect(pagePath?.parameter.find((param) => param.key === 'arg1')?.value).toBe('^/thank-you/?$');
 });
 
-// --- criterion 1: offer serializer path ------------------------------------
-
-test('offer import expands the click selector on the emitted trigger', () => {
-  const desired = readJson<DesiredState>(path.join(offerFixtureRoot, 'serialize-first-offer-empty', 'gtm-desired-state.json'));
-  desired.triggers.push(mapsClickTrigger('Click - Maps - offer-a', 'offer_a_maps', {
-    filter: [
-      {
-        type: 'matchRegex',
-        parameter: [
-          { type: 'template', key: 'arg0', value: '{{Page Path}}' },
-          { type: 'template', key: 'arg1', value: '^/offer-a(/|$)' }
-        ]
-      },
-      {
-        type: 'cssSelector',
-        parameter: [
-          { type: 'template', key: 'arg0', value: '{{Click Element}}' },
-          { type: 'template', key: 'arg1', value: MAPS_INTENT }
-        ]
-      }
-    ],
-    scope: 'offer'
-  }));
-  const tag = ctaTag('offer_a_maps');
-  tag.name = 'GA4 - cta_click - offer-a';
-  tag.parameter.push({
-    type: 'list',
-    key: 'eventSettingsTable',
-    list: [
-      { type: 'map', map: [
-        { type: 'template', key: 'parameter', value: 'offer_slug' },
-        { type: 'template', key: 'parameterValue', value: 'offer-a' }
-      ] },
-      { type: 'map', map: [
-        { type: 'template', key: 'parameter', value: 'variant' },
-        { type: 'template', key: 'parameterValue', value: '{{dlv - variant}}' }
-      ] }
-    ]
-  });
-  tag.scope = 'offer';
-  desired.tags.push(tag);
-  const dir = tempDir('offer');
-  const desiredPath = path.join(dir, 'gtm-desired-state.json');
-  const outputPath = path.join(dir, 'gtm-container-import.json');
-  writeJson(desiredPath, desired);
-  const beforePath = path.join(offerFixtureRoot, 'serialize-first-offer-empty', 'gtm-export-before.json');
-  const result = serialize(desiredPath, outputPath, { slug: 'offer-a', beforePath });
-  expect(result.status).toBe(0);
-  const emitted = readJson<{ containerVersion: { trigger: GtmTrigger[] } }>(outputPath);
-  const click = emitted.containerVersion.trigger.find((trigger) => trigger.name === 'Click - Maps - offer-a');
-  expect(arg1Of(click)).toBe(MAPS_EXPANDED);
-});
-
 // --- criterion 2: invalid selector stops serialization, no file ------------
 
 test('a selector that does not parse stops serialization and writes no import', () => {
@@ -368,73 +309,6 @@ test('verify-gtm-import passes a correctly expanded standard import and reports 
   writeJson(importPath, drifted);
   const drift2 = runNode(verifierPath, ['--deliverable-dir', dir]);
   expect(drift2.status).toBe(1);
-});
-
-function buildOfferDeliverable(): string {
-  const dir = tempDir('verify-offer');
-  const gateDir = path.join(offerFixtureRoot, 'gate-clean-pass');
-  for (const name of ['analytics-apply-branch.json', 'analytics-config.yaml']) {
-    fs.copyFileSync(path.join(gateDir, name), path.join(dir, name));
-  }
-  const desired = readJson<DesiredState>(path.join(gateDir, 'gtm-desired-state.json'));
-  desired.triggers.push(mapsClickTrigger('Click - Maps - offer-a', 'offer_a_maps', {
-    filter: [
-      {
-        type: 'matchRegex',
-        parameter: [
-          { type: 'template', key: 'arg0', value: '{{Page Path}}' },
-          { type: 'template', key: 'arg1', value: '^/offer-a(/|$)' }
-        ]
-      },
-      {
-        type: 'cssSelector',
-        parameter: [
-          { type: 'template', key: 'arg0', value: '{{Click Element}}' },
-          { type: 'template', key: 'arg1', value: MAPS_INTENT }
-        ]
-      }
-    ],
-    scope: 'offer'
-  }));
-  const tag = ctaTag('offer_a_maps');
-  tag.name = 'GA4 - cta_click - offer-a';
-  tag.parameter.push({
-    type: 'list',
-    key: 'eventSettingsTable',
-    list: [
-      { type: 'map', map: [
-        { type: 'template', key: 'parameter', value: 'offer_slug' },
-        { type: 'template', key: 'parameterValue', value: 'offer-a' }
-      ] },
-      { type: 'map', map: [
-        { type: 'template', key: 'parameter', value: 'variant' },
-        { type: 'template', key: 'parameterValue', value: '{{dlv - variant}}' }
-      ] }
-    ]
-  });
-  tag.scope = 'offer';
-  desired.tags.push(tag);
-  const desiredPath = path.join(dir, 'gtm-desired-state.json');
-  const outputPath = path.join(dir, 'gtm-container-import.json');
-  writeJson(desiredPath, desired);
-  const beforePath = path.join(offerFixtureRoot, 'serialize-first-offer-empty', 'gtm-export-before.json');
-  expect(serialize(desiredPath, outputPath, { slug: 'offer-a', beforePath }).status).toBe(0);
-  const emitted = readJson<{ containerVersion: { trigger: GtmTrigger[] } }>(outputPath);
-  expect(arg1Of(requireTrigger(emitted.containerVersion.trigger, 'Click - Maps - offer-a'))).toBe(MAPS_EXPANDED);
-  return dir;
-}
-
-test('verify-gtm-import passes a correctly expanded offer import and reports drift', () => {
-  const dir = buildOfferDeliverable();
-  const importPath = path.join(dir, 'gtm-container-import.json');
-  const pass = runNode(verifierPath, ['--deliverable-dir', dir]);
-  expect(pass.status).toBe(0);
-  const drifted = readJson<{ containerVersion: { trigger: GtmTrigger[] } }>(importPath);
-  setSelectorArg1(requireTrigger(drifted.containerVersion.trigger, 'Click - Maps - offer-a'), 'a[href*="other.example"]');
-  writeJson(importPath, drifted);
-  const drift = runNode(verifierPath, ['--deliverable-dir', dir]);
-  expect(drift.status).toBe(1);
-  expect(drift.stderr).toContain('Click - Maps - offer-a');
 });
 
 // --- one shared function ----------------------------------------------------

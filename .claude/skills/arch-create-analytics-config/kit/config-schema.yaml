@@ -104,7 +104,7 @@ privacy:
       type: string
       enum: [granted, denied]
       default: denied  # GDPR-safe fallback
-      description: "Initial consent state; granted is allowed only for confirmed opt-out-only/no-consent-required analytics and grants analytics_storage only"
+      description: "Initial consent state; granted is allowed only for confirmed opt-out-only/no-consent-required analytics and grants the offered scope: analytics_storage, plus the three ad signals when ad_signals is true"
     regions:
       type: array
       items:
@@ -117,9 +117,10 @@ privacy:
       default: false
       description: |
         Advertising data signals flag; record-owned, derived from the privacy-context
-        record's advertising (on → true, absent/off → false). true means the analytics
-        setup uses advertising signals and requires deny-first consent, so it never
-        combines with mode: none.
+        record's advertising (on → true, absent/off → false). true adds ad_storage,
+        ad_user_data and ad_personalization to the offered consent scope. It does not
+        make consent required: with mode: none and default: granted all four signals
+        are granted; a deny-first lifecycle grants them on accept.
 
 # Tracking configuration
 tracking:
@@ -240,7 +241,7 @@ example:
       mode: none
       default: granted
       regions: [us]
-      ad_signals: false  # mode: none never carries ad_signals: true
+      ad_signals: false  # true would grant all four signals under default: granted
 
   tracking:
     page_views:

@@ -40,6 +40,12 @@ outputs:
   - key: analytics_requirements
     type: object
     description: "Provider and consent requirements overlay (or null to derive)"
+  - key: blueprint
+    type: string
+    description: "Blueprint name from a blueprint-mode handoff (or null)"
+  - key: google_ads
+    type: object
+    description: "google_ads record of google-analytics.yaml (advertising-landing-page blueprint only; else null)"
   - key: log_path
     type: path
     description: "Where to write execution log"
@@ -170,7 +176,34 @@ timezone: handoff.inputs.timezone OR "America/Los_Angeles"
 mode: handoff.inputs.mode OR "plan"
 ecommerce_platform: handoff.inputs.ecommerce_platform OR "custom"
 subroutines: resolved route entries OR []
+blueprint: handoff.blueprint OR null   # set on blueprint-mode handoffs
 ```
+
+### Step 6b: Load the Google Ads Record (advertising-landing-page)
+
+```yaml
+google_ads = null
+integrations_path = "/.spec/shared/business/integrations/google-analytics.yaml"
+
+IF blueprint == "advertising-landing-page":
+  google_ads = ParseYAML(Read(integrations_path)).google_ads   # file missing = record absent
+
+  IF google_ads is missing:
+    HALT: ADS_METHOD_MISSING: {integrations_path} has no google_ads record; the advertising-landing-page blueprint needs google_ads.method ga4_import or none (shape: _shared/subroutines/connectors/setup/google-oauth.md Step 6)
+
+  IF google_ads.method not in ["ga4_import", "none"]:
+    HALT: ADS_METHOD_MISSING: google_ads.method must be "ga4_import" or "none", got "{google_ads.method}"; other ad platforms are unsupported
+
+  IF google_ads.source is missing OR empty:
+    HALT: ADS_METHOD_MISSING: google_ads.source is missing; record the operator decision for method {google_ads.method}
+
+  IF google_ads.method == "ga4_import" AND google_ads.customer_id is not 10 digits (dashes optional):
+    HALT: ADS_METHOD_MISSING: google_ads.customer_id must be the 10-digit Google Ads customer ID for method ga4_import, got "{google_ads.customer_id}"
+```
+
+The consent check for `ga4_import` (`ADS_CONSENT_MISSING`) runs in
+`prep/analyze-requirements` Step 6. The apply run proves the GA4 Google Ads
+link (`ADS_LINK_MISSING` in `apply/execute-run`).
 
 ### Step 7: Extract Output Paths
 
@@ -213,6 +246,8 @@ mode: {mode}
 ecommerce_platform: {ecommerce_platform}
 privacy_context_path: {privacy_context_path}
 subroutines: {subroutines}
+blueprint: {blueprint}
+google_ads: {google_ads}
 --- END INPUTS ---
 
 --- PRIVACY_CONTEXT ---
@@ -248,6 +283,8 @@ Returns extracted handoff data for use by subsequent subroutines:
 | `ecommerce_platform` | enum | Platform for implementation hints |
 | `analytics_election` | enum | "apply" or "decline" or null (preflight route only) |
 | `analytics_requirements` | object | Provider and consent requirements overlay |
+| `blueprint` | string/null | Blueprint name from a blueprint-mode handoff |
+| `google_ads` | object/null | google_ads record (advertising-landing-page only) |
 | `log_path` | path | Where to write execution log |
 | `deliverable_dir` | path | Where to write deliverables |
 
@@ -263,6 +300,7 @@ Returns extracted handoff data for use by subsequent subroutines:
 | `MISSING_INPUT` | Record file missing, unparseable, or missing a required key | `HALT: MISSING_INPUT: [privacy_context_path] — <cause>` |
 | `MISSING_OUTPUT_PATH` | Output path missing | `HALT: MISSING_OUTPUT_PATH: [field]` |
 | `INVALID_MODE` | Mode not plan/apply | `HALT: INVALID_MODE: ...` |
+| `ADS_METHOD_MISSING` | advertising-landing-page blueprint and the google_ads record is absent, has another method, lacks `source`, or ga4_import lacks a 10-digit `customer_id` | `HALT: ADS_METHOD_MISSING: <cause>` |
 
 ## Validation
 
@@ -278,3 +316,4 @@ Returns extracted handoff data for use by subsequent subroutines:
 - [ ] `log_path` present
 - [ ] `deliverable_dir` present
 - [ ] `mode` is valid enum value
+- [ ] On the advertising-landing-page blueprint, `google_ads` has method `ga4_import` (with `customer_id`) or `none`, and a `source`

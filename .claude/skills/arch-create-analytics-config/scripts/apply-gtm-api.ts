@@ -14,11 +14,15 @@
 // Resources without this skill's note are never changed; a same-named one
 // halts RESOURCE_NAME_CONFLICT before any change.
 //
-//   bun apply-gtm-api.ts --deliverable-dir <dir>
+// A google_ads record with method ga4_import in the integrations file needs a
+// GA4 Google Ads link for its customer_id; a missing link halts
+// ADS_LINK_MISSING before any change.
+//
+//   bun apply-gtm-api.ts --deliverable-dir <dir> --integrations-path <google-analytics.yaml>
 //
 // Reads analytics-apply-branch.json, gtm-container-import.json and
 // gtm-desired-state.json from the directory; writes outputs.json and appends
-// api-log.md there.
+// api-log.md there, setting its Mode and API Mode header lines.
 
 import {
 	appendFileSync,
@@ -29,6 +33,7 @@ import {
 } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
+import { CORE_SCHEMA, load } from "js-yaml";
 import { z } from "zod";
 import { createGoogleClient, GoogleApiHalt, type GoogleClient, type JsonObject, type JsonValue } from "../../_shared/libraries/google-api";
 import { GA4_ADMIN_API, GTM_API, objects, resolveTargets, TargetHalt, type ResolvedTargets } from "./google-targets";
@@ -47,7 +52,8 @@ export type ApplyHaltCode =
   | "VERSION_COMPILE_FAILED"
   | "VERSION_CONTENT_MISMATCH"
   | "PUBLISH_FAILED"
-  | "READBACK_MISMATCH";
+  | "READBACK_MISMATCH"
+  | "ADS_LINK_MISSING";
 
 export class ApplyHalt extends Error {
   readonly code: ApplyHaltCode;
@@ -82,6 +88,18 @@ const branchSchema = z.object({
 });
 
 const desiredStateSchema = z.object({ conversions: z.array(z.string()).default([]) });
+
+// google_ads record of google-analytics.yaml. customer_id is the 10-digit
+// Google Ads customer ID, dashes optional.
+const googleAdsSchema = z.discriminatedUnion("method", [
+  z.object({ method: z.literal("ga4_import"), customer_id: z.string().regex(/^\d{3}-?\d{3}-?\d{4}$/), source: z.string().min(1) }),
+  z.object({ method: z.literal("none"), source: z.string().min(1) }),
+]);
+export type GoogleAds = z.infer<typeof googleAdsSchema>;
+const integrationsSchema = z.object({ google_ads: googleAdsSchema.nullable().default(null) });
+
+export const readGoogleAds = (integrationsPath: string): GoogleAds | null =>
+  integrationsSchema.parse(load(readFileSync(integrationsPath, "utf8"), { schema: CORE_SCHEMA })).google_ads;
 
 type Kind = "variable" | "trigger" | "tag";
 const KINDS: readonly Kind[] = ["variable", "trigger", "tag"];
@@ -228,6 +246,9 @@ export const contentDiff = (expected: Expected, version: JsonObject): string[] =
 // --- API steps ----------------------------------------------------------------
 
 export type AppliedResource = { name: string; id: string };
+export type GoogleAdsOutput =
+  | { method: "ga4_import"; customer_id: string; link: string }
+  | { method: "none"; source: string };
 export type ApplyRun = "built" | "published-existing" | "readback-only";
 
 export type ApplyOutputs = {
@@ -245,6 +266,7 @@ export type ApplyOutputs = {
   triggers_created: AppliedResource[];
   tags_created: AppliedResource[];
   conversions_marked: string[];
+  google_ads: GoogleAdsOutput | null;
   readback: { live_version: string; content_differences: string[]; key_events_missing: string[]; matched: boolean };
 };
 
@@ -266,6 +288,22 @@ const keyEventsUrl = (targets: ResolvedTargets): string => `${GA4_ADMIN_API}/${t
 
 const listKeyEvents = async (client: GoogleClient, targets: ResolvedTargets): Promise<Set<string>> =>
   new Set((await listAll(client, `${keyEventsUrl(targets)}?pageSize=200`, "keyEvents")).map((entry) => text(entry.eventName)));
+
+const digits = (value: string): string => value.replace(/\D/g, "");
+
+// ga4_import needs a GA4 Google Ads link for the record's customer ID so the
+// key events can be imported into Google Ads as conversions.
+const googleAdsOutput = async (client: GoogleClient, targets: ResolvedTargets, googleAds: GoogleAds | null): Promise<GoogleAdsOutput | null> => {
+  if (googleAds === null) return null;
+  if (googleAds.method === "none") return { method: "none", source: googleAds.source };
+  const customerId = digits(googleAds.customer_id);
+  const links = await listAll(client, `${GA4_ADMIN_API}/${targets.propertyName}/googleAdsLinks?pageSize=200`, "googleAdsLinks");
+  const link = links.find((entry) => digits(text(entry.customerId)) === customerId);
+  if (link === undefined) {
+    throw new ApplyHalt("ADS_LINK_MISSING", `${targets.propertyName} has no Google Ads link for customer ${googleAds.customer_id} (links: ${links.map((entry) => text(entry.customerId)).join(", ") || "none"}); link the Google Ads account in GA4 Admin > Product links > Google Ads links, then rerun`);
+  }
+  return { method: "ga4_import", customer_id: customerId, link: text(link.name) };
+};
 
 const ensureKeyEvents = async (client: GoogleClient, targets: ResolvedTargets, conversions: string[]): Promise<void> => {
   const existing = await listKeyEvents(client, targets);
@@ -369,7 +407,7 @@ const publish = async (client: GoogleClient, version: JsonObject): Promise<void>
   }
 };
 
-export const runApply = async (client: GoogleClient, deliverableDir: string, now: Date): Promise<ApplyOutputs> => {
+export const runApply = async (client: GoogleClient, deliverableDir: string, now: Date, googleAds: GoogleAds | null): Promise<ApplyOutputs> => {
   rmSync(path.join(deliverableDir, "outputs.json"), { force: true });
   const branch = branchSchema.parse(readJsonFile(path.join(deliverableDir, "analytics-apply-branch.json")));
   if (branch.decision !== "apply-elected") {
@@ -385,6 +423,9 @@ export const runApply = async (client: GoogleClient, deliverableDir: string, now
     ga4MeasurementId: branch.existing_targets.ga4_measurement_id,
   });
   const containerUrl = `${GTM_API}/${targets.containerPath}`;
+
+  // Read-only Google Ads link check before any change.
+  const ads = await googleAdsOutput(client, targets, googleAds);
 
   // GA4 first: a GA4 permission failure changes nothing in Tag Manager.
   await ensureKeyEvents(client, targets, conversions);
@@ -443,6 +484,7 @@ export const runApply = async (client: GoogleClient, deliverableDir: string, now
     triggers_created: liveOwn("trigger"),
     tags_created: liveOwn("tag"),
     conversions_marked: conversions,
+    google_ads: ads,
     readback: { live_version: liveVersion, content_differences: differences, key_events_missing: keyEventsMissing, matched },
   };
   writeFileSync(path.join(deliverableDir, "outputs.json"), `${JSON.stringify(outputs, null, 2)}\n`);
@@ -457,11 +499,15 @@ export const runSummary = (outputs: ApplyOutputs): string =>
     ? `readback-only: live version ${outputs.readback.live_version} on ${outputs.container.public_id} matched the import file`
     : `published version ${outputs.version.published_version} on ${outputs.container.public_id}; readback matched`;
 
+// The header's Mode and API Mode lines describe the latest run.
+export const applyLogHeader = (log: string): string =>
+  log.replace(/^Mode: .*$/m, "Mode: apply").replace(/^API Mode: .*$/m, "API Mode: enabled");
+
 export const appendApiLog = (deliverableDir: string, outputs: ApplyOutputs): void => {
   const logPath = path.join(deliverableDir, "api-log.md");
-  const header = existsSync(logPath) ? "" : "# API Log\n";
+  writeFileSync(logPath, existsSync(logPath) ? applyLogHeader(readFileSync(logPath, "utf8")) : "# API Log\n\nMode: apply\nAPI Mode: enabled\n");
   appendFileSync(logPath, [
-    header,
+    "",
     `## Apply elected (${outputs.generated}, run: ${outputs.run})`,
     `- Container: ${outputs.container.public_id} (${outputs.container.container_path})`,
     `- ${runSummary(outputs)}`,
@@ -474,13 +520,15 @@ export const appendApiLog = (deliverableDir: string, outputs: ApplyOutputs): voi
 };
 
 if (import.meta.main) {
-  const { values } = parseArgs({ options: { "deliverable-dir": { type: "string" } }, strict: true });
+  const { values } = parseArgs({ options: { "deliverable-dir": { type: "string" }, "integrations-path": { type: "string" } }, strict: true });
   const deliverableDir = values["deliverable-dir"];
-  if (deliverableDir === undefined) throw new Error("usage: apply-gtm-api.ts --deliverable-dir <dir>");
+  const integrationsPath = values["integrations-path"];
+  if (deliverableDir === undefined || integrationsPath === undefined) throw new Error("usage: apply-gtm-api.ts --deliverable-dir <dir> --integrations-path <google-analytics.yaml>");
   const dir = path.resolve(deliverableDir);
   rmSync(path.join(dir, "outputs.json"), { force: true });
+  const googleAds = readGoogleAds(integrationsPath);
   createGoogleClient()
-    .then((client) => runApply(client, dir, new Date()))
+    .then((client) => runApply(client, dir, new Date(), googleAds))
     .then((outputs) => {
       appendApiLog(dir, outputs);
       console.log(`analytics-apply: ${runSummary(outputs)}`);

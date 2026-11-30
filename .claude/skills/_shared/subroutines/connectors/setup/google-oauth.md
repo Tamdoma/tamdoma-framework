@@ -89,9 +89,24 @@ Info-gathering writes the public, non-secret target IDs to
 ```yaml
 gtm:
   container_public_id: "GTM-XXXXXXX"
+  # Optional: a workspace that needs its own container (for example a
+  # landing-pages site on its own subdomain). The API apply replaces every
+  # resource it created in its target container, so two workspaces must
+  # never share one. A workspace entry wins over container_public_id.
+  workspace_containers:
+    landing-pages: "GTM-YYYYYYY"
 ga4:
   measurement_id: "G-XXXXXXXXXX"
   property_id: "987654321"
+# Required on the advertising-landing-page blueprint. ga4_import: the GA4 key
+# events are imported into Google Ads through the property's Google Ads link
+# for customer_id (10 digits, dashes optional); the privacy-context record
+# must say advertising: on. none: no Google Ads conversions; source names the
+# operator decision. Other ad platforms are unsupported.
+google_ads:
+  method: ga4_import   # ga4_import | none
+  customer_id: "123-456-7890"
+  source: "operator <name> YYYY-MM-DD"
 gsc:
   default_site_url: "https://example.com/"
 ```
@@ -130,8 +145,9 @@ apply run makes roughly 20-40 Tag Manager calls. The APIs have no charge.
 | `WORKSPACE_SYNC_FAILED` | The `Tamdoma apply` workspace left by a failed run conflicts with the latest version | Delete that workspace in Tag Manager, then rerun |
 | `UNPUBLISHED_VERSION_AHEAD` | Someone saved a container version newer than live that holds other resources; a new workspace would publish it | Publish it, or in Tag Manager Versions use Set as Latest Version on the live version, then rerun |
 | `DUPLICATE_GOOGLE_TAG` | The container already has its own active GA4 destination tag, Google tag or legacy GA4 Configuration tag for the measurement ID | Remove or pause it in Tag Manager (or decline the API path), then rerun |
-| `TARGET_NOT_FOUND` | The account cannot see the container | Step 5, or fix `gtm.container_public_id` |
+| `TARGET_NOT_FOUND` | The account cannot see the container | Step 5, or fix `gtm.container_public_id` (or the workspace entry under `gtm.workspace_containers`) |
 | `STREAM_NOT_FOUND` | No web stream with that measurement ID | Fix `ga4.measurement_id` or `ga4.property_id` |
+| `ADS_LINK_MISSING` | `google_ads.method` is `ga4_import` but the GA4 property has no Google Ads link for `google_ads.customer_id` | GA4 Admin > Product links > Google Ads links: link that account (or fix `customer_id`), then rerun |
 
 ## See Also
 

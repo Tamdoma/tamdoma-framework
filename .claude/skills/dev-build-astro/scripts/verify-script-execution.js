@@ -367,6 +367,11 @@ async function verifyScriptExecution(projectPath, analyticsConfigPath, baseUrl =
   // consent-lifecycle.md (accept through legacy_granted) instead of the
   // single analytics-only grant; external_cmp forwarding is unchanged.
   const adsOnConsent = denyFirst && consent.mode === 'simple_banner' && consent.ad_signals === true;
+  // mode none with a granted default: the default command alone must grant
+  // the offered scope (all four signals with ad_signals true, analytics only
+  // otherwise), checked as the folded consent state after load.
+  const grantedDefault = consent.mode === 'none' && consent.default === 'granted';
+  const grantedDefaultMerged = consent.ad_signals === true ? GRANTED_MERGED : ANALYTICS_MERGED;
   const grantStep = adsOnConsent
     ? 'consent cases'
     : consent.mode === 'simple_banner'
@@ -604,6 +609,9 @@ async function verifyScriptExecution(projectPath, analyticsConfigPath, baseUrl =
       } else {
         consentReport.grant = { step: grantStep, result: 'dispatched' };
       }
+    } else if (grantedDefault) {
+      const defaultCase = await assertConsentCase('default', { merged: grantedDefaultMerged });
+      if (defaultCase !== null) return defaultCase;
     } else if (adsOnConsent) {
       // accept: nothing stored shows the banner over an all-denied fold;
       // the click grants the offered scope (all four signals) and hides it.
@@ -852,6 +860,24 @@ async function selfTest() {
     ['gtm-missing-fail', { exit: 1, artifact: { verdict: 'fail' } }],
     ['no-config-noop', { exit: 0, artifact: { verdict: 'noop', reason: true } }],
     ['ga4-pass', { exit: 0, artifact: { verdict: 'pass', containerGlobal: true, loaderRequest: true, consent: { mode: 'none' } } }],
+    // mode none + default granted: the emitted default must grant the
+    // offered scope, all four signals with ad_signals true, analytics only
+    // with ad_signals false; a mismatch either way fails before any poll.
+    ['mode-none-ads-granted-pass', {
+      exit: 0,
+      artifact: { verdict: 'pass', containerGlobal: true, loaderRequest: true, consent: { mode: 'none' } },
+      ops: ['navigate', 'consent_eval', 'poll_eval', 'poll_net', 'stop']
+    }],
+    ['mode-none-ads-denied-fail', {
+      exit: 1,
+      artifact: { verdict: 'fail', reason: 'SCRIPT_EXECUTION_CONSENT_CASE_FAIL: default', consent: { mode: 'none' } },
+      ops: ['navigate', 'consent_eval', 'stop']
+    }],
+    ['adsoff-granted-fail', {
+      exit: 1,
+      artifact: { verdict: 'fail', reason: 'SCRIPT_EXECUTION_CONSENT_CASE_FAIL: default', consent: { mode: 'none' } },
+      ops: ['navigate', 'consent_eval', 'stop']
+    }],
     // #485: deny-first site whose loader only fires after the accept click.
     // The grant click must precede the polls; the report records the step.
     ['banner-deferred-pass', {

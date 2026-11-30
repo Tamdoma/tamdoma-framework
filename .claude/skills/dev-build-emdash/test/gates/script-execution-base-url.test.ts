@@ -59,7 +59,7 @@ test(
         return new Response(`window.google_tag_manager = { "${CONTAINER_ID}": {} };`);
       }
       return new Response(
-        `<!doctype html><html><head><title>t</title><script src="/gtm.js?id=${CONTAINER_ID}"></script></head><body><h1>t</h1></body></html>`,
+        `<!doctype html><html><head><title>t</title><script>window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('consent', 'default', {'analytics_storage': 'granted', 'ad_storage': 'denied', 'ad_user_data': 'denied', 'ad_personalization': 'denied'});</script><script src="/gtm.js?id=${CONTAINER_ID}"></script></head><body><h1>t</h1></body></html>`,
         { headers: { "Content-Type": "text/html" } },
       );
     },

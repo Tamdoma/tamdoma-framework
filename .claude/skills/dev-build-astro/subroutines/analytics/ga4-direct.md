@@ -111,7 +111,7 @@ Implements direct GA4 tracking via gtag.js in an Astro project with SPA-safe pag
 
 ## Process
 
-When `offer_slug` is bound, offer runs install analytics through the offer path and this entry ends and logs itself as not applicable. Otherwise read `analytics-config.yaml` from `analytics_config_path`; when `container.type` is not `ga4-direct`, this entry ends and logs itself as not applicable.
+When `offer_slug` is bound and `src/data/analytics.public.json` already exists in the Astro project, the offer joins a site that already loads its workspace container, so this entry ends and logs itself as not applicable. A bound offer whose site has no sink yet (it creates the site) installs analytics like an unbound run. Otherwise read `analytics-config.yaml` from `analytics_config_path`; when `container.type` is not `ga4-direct`, this entry ends and logs itself as not applicable.
 
 ### 1. Create Analytics Component
 
@@ -246,9 +246,9 @@ One delegated `click` listener binds every entry with `on: click` to its own sel
 
 Note: `generate_lead` is emitted by the thank-you page seed.
 
-### 3. Update Layout
+### 3. Update Layouts
 
-Find the main layout file and add Analytics component in `<head>`:
+Patch every `src/layouts/*.astro` that renders `<head>`: render `<Analytics />` in `<head>` before the layout's existing `<slot name="head" />`. Add `<slot name="head" />` right after `<Analytics />` only when the layout has none (`kit/pattern-layout-template.astro` and `kit/emdash/pattern-emdash-layout.astro` already have one). Never add a second head slot.
 
 ```astro
 ---
@@ -261,6 +261,7 @@ import Analytics from '../components/Analytics.astro';
 <head>
   <!-- ... meta tags ... -->
   <Analytics debug={import.meta.env.DEV} />
+  <slot name="head" /> <!-- the layout's existing head slot; added only when missing -->
 </head>
 <body>
   <!-- ... content ... -->
@@ -272,7 +273,7 @@ import Analytics from '../components/Analytics.astro';
 
 Files created/modified:
 - `src/components/Analytics.astro` (created)
-- `src/layouts/[Layout].astro` (modified - import added)
+- every `src/layouts/*.astro` that renders `<head>` (modified - Analytics added before the head slot, head slot added only when missing)
 - `src/data/analytics.public.json` (created by `analytics/apply-config`)
 
 ## Validation
@@ -283,7 +284,7 @@ Files created/modified:
 - [ ] When `analytics.spa_mode` is true, uses `astro:page-load` event with `{ once: false }` for SPA page views; when false, emits standard `gtag('config')` on load plus `pageshow`-persisted restore measurement
 - [ ] Consent Mode v2 initialized through `analytics/consent-lifecycle`
 - [ ] Custom event handlers use event delegation
-- [ ] Layout imports and renders Analytics component in `<head>`
+- [ ] Every layout that renders `<head>` imports and renders Analytics component in `<head>`, followed by `<slot name="head" />`
 
 ## HALT Conditions
 

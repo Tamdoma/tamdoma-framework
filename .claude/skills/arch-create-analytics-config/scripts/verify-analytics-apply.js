@@ -13,9 +13,6 @@
  *   ship un-configured; outputs.json is legitimately absent, so the gate passes.
  * - decision "declined" with container type gtm (or an absent container.type):
  *   gtm-container-import.json must exist and passes verify-gtm-import.js.
- * - decision "offer-import": the operator imports via the console; outputs.json
- *   is legitimately absent, so the gate passes (fidelity is proven by
- *   offer-import-verify instead).
  * - decision "apply-elected": gtm-container-import.json must pass
  *   verify-gtm-import.js, and outputs.json must exist for the branch's
  *   targets with a real published version that is live and whose readback
@@ -23,7 +20,7 @@
  *
  * Fail conditions:
  * - branch artifact missing (preflight never recorded a decision)
- * - decision is neither "apply-elected", "declined", nor "offer-import"
+ * - decision is neither "apply-elected" nor "declined"
  * - apply elected but outputs.json missing, unpublished, for other targets,
  *   or its readback did not match, or the import file it was built from fails
  * - declined run missing analytics-config.yaml, or declined GTM run missing a
@@ -84,13 +81,8 @@ function verifyApplyOutput(deliverableDir) {
     return verifyDeclinedBranch(deliverableDir);
   }
 
-  if (decision === 'offer-import') {
-    console.log('analytics-apply-output: ok (offer-import — covered by offer-import-verify)');
-    return 0;
-  }
-
   if (decision !== 'apply-elected') {
-    console.error(`ANALYTICS_APPLY_BRANCH_INVALID: ${branchPath}: decision must be "apply-elected", "declined", or "offer-import", got ${JSON.stringify(decision)}`);
+    console.error(`ANALYTICS_APPLY_BRANCH_INVALID: ${branchPath}: decision must be "apply-elected" or "declined", got ${JSON.stringify(decision)}`);
     return 1;
   }
 
@@ -203,7 +195,6 @@ function selfTest() {
     ['declined-pass', 0],
     ['declined-gtm-import-pass', 0],
     ['declined-gtm-missing-import-fail', 1],
-    ['offer-import-pass', 0],
     ['existing-incomplete-pass', 0]
   ];
 

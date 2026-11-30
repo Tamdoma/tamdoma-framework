@@ -1,7 +1,0 @@
-{
-  "$schema": "analytics-apply-branch-v1",
-  "decision": "offer-import",
-  "offer_slug": "offer-b",
-  "mode": "apply",
-  "api_mode": "disabled"
-}

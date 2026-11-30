@@ -1,0 +1,6 @@
+gtm:
+  container_public_id: "GTM-DEFAULT1"
+  workspace_containers:
+    landing-pages: "GTM-LANDING1"
+ga4:
+  measurement_id: "G-FIXTURE1"
