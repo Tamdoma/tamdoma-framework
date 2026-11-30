@@ -497,6 +497,64 @@ test('native_tags is named in the blueprint and the apply-side documents', () =>
   }
 });
 
+// check.fix reproductions: exact CSP table verification, route wiring and
+// execute-time enforcement pins (review-B F2/F6). Fixed references only.
+
+test('security-hints gated rows exactly match the Google Ads CSP table per directive', () => {
+  const doc = readText('.claude/skills/arch-create-analytics-config/subroutines/output/security-hints.md');
+  const lines = doc.split('\n');
+  const gatedIndex = lines.findIndex((line) => /native_tags/.test(line) && /step/i.test(line));
+  expect(gatedIndex >= 0, 'security-hints must name the native_tags gated step').toBe(true);
+  const stepEnd = lines.findIndex((line, index) => index > gatedIndex && /^### Step/.test(line));
+  const block = lines.slice(gatedIndex, stepEnd > 0 ? stepEnd : lines.length);
+  const rows: Array<{ directive: string; source: string }> = [];
+  for (const line of block) {
+    const match = /directive:\s*'([a-z-]+)'\s*,\s*source:\s*'([^']+)'/.exec(line);
+    if (match) rows.push({ directive: match[1], source: match[2] });
+  }
+  expect(rows.length, 'the gated step must carry push rows').toBeGreaterThan(0);
+  const byDirective = new Map<string, string[]>();
+  for (const row of rows) {
+    byDirective.set(row.directive, [...(byDirective.get(row.directive) ?? []), row.source]);
+  }
+  // Google's Tag Platform CSP guide Google Ads table, script-src-elem written
+  // as script-src per the schema enum; no regional www.google.<TLD> rows.
+  const want: Record<string, string[]> = {
+    'script-src': ['https://www.googleadservices.com', 'https://www.google.com'],
+    'img-src': ['https://www.googleadservices.com', 'https://googleads.g.doubleclick.net', 'https://pagead2.googlesyndication.com', 'https://www.google.com'],
+    'connect-src': ['https://www.googleadservices.com', 'https://googleads.g.doubleclick.net', 'https://pagead2.googlesyndication.com', 'https://www.google.com', 'https://ad.doubleclick.net']
+  };
+  expect(Object.fromEntries([...byDirective.entries()].map(([key, value]) => [key, [...value].sort()]))).toEqual(
+    Object.fromEntries(Object.entries(want).map(([key, value]) => [key, [...value].sort()]))
+  );
+});
+
+test('the SKILL routes wire output/security-hints before output/write-deliverables', () => {
+  const doc = readText('.claude/skills/arch-create-analytics-config/SKILL.md');
+  const frontmatter = doc.slice(doc.indexOf('---'), doc.indexOf('---', 4));
+  const routesMatch = /\nroutes:\n([\s\S]*?)\n---/.exec(frontmatter);
+  expect(routesMatch, 'SKILL.md frontmatter must carry a routes map').not.toBeNull();
+  const routes = routesMatch![1];
+  for (const route of ['default', 'plan']) {
+    const block = new RegExp(`  ${route}:\\n((?:    - [^\\n]+\\n)+)`).exec(routes);
+    expect(block, `route ${route} must exist`).not.toBeNull();
+    const entries = block![1].split('\n').filter((line) => line.trim().startsWith('- ')).map((line) => line.trim().slice(2));
+    const hintsIndex = entries.indexOf('output/security-hints');
+    const writeIndex = entries.indexOf('output/write-deliverables');
+    expect(hintsIndex, `route ${route} must execute output/security-hints`).toBeGreaterThanOrEqual(0);
+    expect(hintsIndex < writeIndex, `route ${route} must run output/security-hints before output/write-deliverables`).toBe(true);
+  }
+});
+
+test('execute-time native enforcement and blueprint scope are pinned in the apply documents', () => {
+  const declined = readText('.claude/skills/arch-create-analytics-config/subroutines/apply/declined-import.md');
+  expectWindow(declined, 'declined-import native scope', ['native_tags', 'advertising-landing-page'], 6);
+  expectWindow(declined, 'declined-import execute consent', ['native_tags', 'ADS_CONSENT_MISSING', 'privacy-context'], 6);
+  expectWindow(declined, 'declined-import execute container', ['native_tags', 'INVALID_CONFIG', 'gtm'], 6);
+  const execute = readText('.claude/skills/arch-create-analytics-config/subroutines/apply/execute-run.md');
+  expectWindow(execute, 'execute-run native consent halt', ['native_tags', 'ADS_CONSENT_MISSING', 'advertising'], 6);
+});
+
 test('execute-route handoff built from a website blueprint analytics-apply-execute phase validates', () => {
   // The execute handoff carries only values that exist at dispatch: the
   // deliverable directory, the analytics config path, the project slug and

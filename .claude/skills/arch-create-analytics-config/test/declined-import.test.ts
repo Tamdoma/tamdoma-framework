@@ -308,6 +308,52 @@ afterAll(() => {
   fs.rmSync(tempParent, { recursive: true, force: true });
 });
 
+// F4 reproduction: the import file the declined route hands to the operator
+// must carry the skill's signature on the emitted Google Ads tags, so a later
+// API apply does not read the operator-imported tags as foreign and the
+// unsigned-duplicate instruction can be followed.
+test('the serialized import signs the emitted Google Ads tags', () => {
+  const { dir, serialize } = runStep('clarity-disabled');
+  expect(serialize.status).toBe(0);
+  const desired = JSON.parse(fs.readFileSync(path.join(dir, 'gtm-desired-state.json'), 'utf8')) as DesiredState;
+  const stripNotes = (resource: GtmTag): GtmTag => {
+    const copy = { ...resource } as Record<string, unknown>;
+    delete copy._notes;
+    return copy as unknown as GtmTag;
+  };
+  const configTemplate = JSON.parse(fs.readFileSync(path.join(skillRoot, 'kit', 'gtm-templates', 'google-ads-config-tag.json'), 'utf8')) as GtmTag & { _notes?: unknown };
+  const linkerTemplate = JSON.parse(fs.readFileSync(path.join(skillRoot, 'kit', 'gtm-templates', 'google-ads-linker-tag.json'), 'utf8')) as GtmTag & { _notes?: unknown };
+  const awctRaw = fs.readFileSync(path.join(skillRoot, 'kit', 'gtm-templates', 'google-ads-conversion-tag.json'), 'utf8');
+  const adsTags: GtmTag[] = [];
+  const configTag = stripNotes(configTemplate);
+  (configTag.parameter[0] as { value: string }).value = 'AW-000000000';
+  adsTags.push(configTag);
+  adsTags.push(stripNotes(linkerTemplate));
+  for (const [eventName, label] of [['generate_lead', 'abc123']] as const) {
+    const gaawe = desired.tags.find((tag) => tag.type === 'gaawe' && tag.parameter.some((parameter) => parameter.key === 'eventName' && parameter.value === eventName));
+    if (!gaawe) throw new Error(`no gaawe for ${eventName}`);
+    const awct = stripNotes(JSON.parse(awctRaw.replaceAll('__EVENT_NAME__', eventName).replaceAll('__CONVERSION_ID_DIGITS__', '000000000').replaceAll('__CONVERSION_LABEL__', label)) as GtmTag);
+    awct.firingTriggerId = [...gaawe.firingTriggerId];
+    adsTags.push(awct);
+  }
+  desired.tags.push(...adsTags);
+  const desiredPath = path.join(dir, 'gtm-desired-state.json');
+  fs.writeFileSync(desiredPath, `${JSON.stringify(desired, null, 2)}\n`);
+  const importPath = path.join(dir, 'gtm-container-import.json');
+  fs.rmSync(importPath, { force: true });
+  const rerun = runNode(serializerPath, ['--desired-state', desiredPath, '--output', importPath]);
+  expect(rerun.status).toBe(0);
+  const verify = runNode(verifierPath, ['--deliverable-dir', dir]);
+  expect(verify.status).toBe(0);
+  const parsed = JSON.parse(fs.readFileSync(importPath, 'utf8')) as GtmImportEnvelope & { containerVersion: { tag: Array<{ name: string; type: string; notes?: string }> } };
+  const adsTypes = new Set(['dest_aw', 'awct', 'gclidw']);
+  const emitted = parsed.containerVersion.tag.filter((tag) => adsTypes.has(tag.type));
+  expect(emitted.length).toBeGreaterThanOrEqual(3);
+  for (const tag of emitted) {
+    expect(tag.notes, `import tag ${tag.name} must carry the skill signature so the API apply owns it`).toBe('Created by arch-create-analytics-config');
+  }
+});
+
 test('declined gtm import serializes and verifies (clarity disabled)', () => {
   const { dir, serialize } = runStep('clarity-disabled');
   expect(serialize.status).toBe(0);

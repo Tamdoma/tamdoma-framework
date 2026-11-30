@@ -942,6 +942,71 @@ test("the google_ads record parses the native_tags variant and refuses malformed
   expect(() => readGoogleAds(file)).toThrow(/source/);
 });
 
+// Switching away from native_tags retires the skill-signed Ads tags: the
+// rebuilt import holds none, the rerun rebuilds instead of matching the stale
+// live version, and unsigned foreign resources are never touched.
+test("switching the record to none rebuilds and retires the signed Ads tags", async () => {
+  const fake = fakeGoogle();
+  const dir = nativeDeliverable();
+  await runApply(fake.client, dir, new Date(), NATIVE_RECORD as never);
+
+  fs.copyFileSync(path.join(fixture, "gtm-container-import.json"), path.join(dir, "gtm-container-import.json"));
+  const outputs = await runApply(fake.client, dir, new Date(), { method: "none", source: "operator: switched off" } as never);
+  expect(outputs.run).toBe("built");
+  expect(outputs.readback.matched).toBe(true);
+  const liveTags = (fake.liveVersion()?.tag ?? []) as JsonObject[];
+  for (const type of ["dest_aw", "awct", "gclidw"]) {
+    expect(liveTags.some((tag) => tag.type === type), `live version must hold no ${type} after switching to none`).toBe(false);
+  }
+});
+
+test("switching the record to ga4_import rebuilds and retires the signed Ads tags", async () => {
+  const fake = fakeGoogle({ adsLinks: ["1234567890"] });
+  const dir = nativeDeliverable();
+  await runApply(fake.client, dir, new Date(), NATIVE_RECORD as never);
+
+  fs.copyFileSync(path.join(fixture, "gtm-container-import.json"), path.join(dir, "gtm-container-import.json"));
+  const outputs = await runApply(fake.client, dir, new Date(), { method: "ga4_import", customer_id: "123-456-7890", source: "operator" } as never);
+  expect(outputs.run).toBe("built");
+  expect(outputs.readback.matched).toBe(true);
+  const liveTags = (fake.liveVersion()?.tag ?? []) as JsonObject[];
+  for (const type of ["dest_aw", "awct", "gclidw"]) {
+    expect(liveTags.some((tag) => tag.type === type), `live version must hold no ${type} after switching to ga4_import`).toBe(false);
+  }
+});
+
+test("switching away from native_tags never deletes an unsigned foreign Ads tag", async () => {
+  // A client edit adds an unsigned foreign awct after the native publish;
+  // switching off retires only the signed resources.
+  const clean = fakeGoogle();
+  const dir2 = nativeDeliverable();
+  await runApply(clean.client, dir2, new Date(), NATIVE_RECORD as never);
+  clean.liveVersion()?.tag.push({ ...NATIVE_BASE.leadAwct, tagId: "90" });
+  fs.copyFileSync(path.join(fixture, "gtm-container-import.json"), path.join(dir2, "gtm-container-import.json"));
+  const outputs = await runApply(clean.client, dir2, new Date(), { method: "none", source: "operator: switched off" } as never);
+  expect(outputs.run).toBe("built");
+  const liveTags = (clean.liveVersion()?.tag ?? []) as JsonObject[];
+  expect(liveTags.some((tag) => tag.tagId === "90" || tag.name === "Client awct"), "the unsigned foreign awct must survive the retirement rebuild").toBe(true);
+  expect(liveTags.some((tag) => tag.type === "awct" && String(tag.notes) === SIGNATURE), "no signed awct may survive the retirement rebuild").toBe(false);
+});
+
+test("native_tags halts before any write on a foreign awct whose constant variable resolves to the record's label", async () => {
+  const constant = { name: "Ads Label", type: "c", variableId: "73", notes: "client made", parameter: [{ type: "template", key: "value", value: "abc123" }] };
+  const viaConstant = { ...NATIVE_BASE.leadAwct, parameter: [{ type: "template", key: "conversionId", value: "000000000" }, { type: "template", key: "conversionLabel", value: "{{Ads Label}}" }] };
+  const fake = fakeGoogle({ base: { variable: [constant], tag: [viaConstant] } });
+  await expect(runApply(fake.client, nativeDeliverable(), new Date(), NATIVE_RECORD as never)).rejects.toThrow(/DUPLICATE_GOOGLE_TAG/);
+  expect(fake.calls.every((call) => call.method === "GET")).toBe(true);
+});
+
+test("the native record rejects a whitespace-only source and an extra label key", () => {
+  const dir = fs.mkdtempSync(path.join(tempParent, "integrations-native-extra-"));
+  const file = path.join(dir, "google-analytics.yaml");
+  fs.writeFileSync(file, 'google_ads:\n  method: native_tags\n  conversion_id: "AW-000000000"\n  labels:\n    generate_lead: abc123\n    phone_call: def456\n  source: "   "\n');
+  expect(() => readGoogleAds(file)).toThrow(/source/);
+  fs.writeFileSync(file, 'google_ads:\n  method: native_tags\n  conversion_id: "AW-000000000"\n  labels:\n    generate_lead: abc123\n    phone_call: def456\n    email_click: eee999\n  source: operator\n');
+  expect(() => readGoogleAds(file)).toThrow();
+});
+
 // --- shared google-api client -------------------------------------------------
 
 const withEnv = async (run: () => Promise<void>): Promise<void> => {
