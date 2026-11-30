@@ -1056,6 +1056,35 @@ test("scopeGoogleAdsByBlueprint ignores native outside the advertising landing b
   expect(scopeGoogleAdsByBlueprint(null, "website/blueprints/local-business-website.md")).toBeNull();
 });
 
+test("runApply with a null effective record halts on Ads tags in the import before any write", async () => {
+  // Website execution scopes the shared native record out (review-B F10): the
+  // effective record is null, and the Ads tags in the import file must halt
+  // exactly as they do for ga4_import/none — never publish.
+  const fake = fakeGoogle();
+  await expect(runApply(fake.client, nativeDeliverable(), new Date(), null as never)).rejects.toThrow(/ADS_IMPORT_MISMATCH/);
+  expect(fake.calls.every((call) => call.method === "GET")).toBe(true);
+});
+
+test("the CLI halts a stale native import when the record is scoped out, before reaching Google", () => {
+  const dir = nativeDeliverable();
+  const integrations = path.join(dir, "google-analytics.yaml");
+  fs.writeFileSync(integrations, 'google_ads:\n  method: native_tags\n  conversion_id: "AW-000000000"\n  labels:\n    generate_lead: abc123\n    phone_call: def456\n  source: operator\n');
+  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("GOOGLE_OAUTH")));
+  const run = (blueprint: string | null) => Bun.spawnSync({
+    cmd: ["bun", ".claude/skills/arch-create-analytics-config/scripts/apply-gtm-api.ts", "--deliverable-dir", dir, "--integrations-path", integrations, ...(blueprint === null ? [] : ["--blueprint", blueprint])],
+    cwd: process.cwd(),
+    env,
+    stdout: "pipe",
+    stderr: "pipe"
+  });
+  for (const [name, blueprint] of [["website", "website/blueprints/local-business-website.md"], ["no blueprint", null]] as const) {
+    const outcome = run(blueprint);
+    const text = outcome.stderr.toString() + outcome.stdout.toString();
+    expect(text, `${name} execution must reject the Ads tags in the import when native is out of scope`).toMatch(/ADS_IMPORT_MISMATCH/);
+    expect(outcome.exitCode).toBe(1);
+  }
+});
+
 // --- shared google-api client -------------------------------------------------
 
 const withEnv = async (run: () => Promise<void>): Promise<void> => {
