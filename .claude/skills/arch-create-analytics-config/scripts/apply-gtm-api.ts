@@ -125,11 +125,13 @@ export const readGoogleAds = (integrationsPath: string): GoogleAds | null =>
 export const scopeGoogleAdsByBlueprint = (googleAds: GoogleAds | null, blueprint: string | null | undefined): GoogleAds | null =>
   googleAds !== null && googleAds.method === "native_tags" && path.basename(blueprint ?? "", ".md") !== "advertising-landing-page" ? null : googleAds;
 
-// The import file's Ads tags must agree with the record before any write; a
-// null record skips the check. The CLI runs this before client creation so a
-// disagreement halts even when the run would die at credentials.
+// The import file's Ads tags must agree with the record before any write. A
+// null effective record (no record in the file, or native_tags scoped out by
+// blueprint) rejects Ads tags exactly as ga4_import/none do; the matcher never
+// requires tags, checks labels or reads record fields for it. The CLI runs
+// this before client creation so a disagreement halts even when the run would
+// die at credentials.
 const assertAdsImportMatches = (container: ImportContainer, googleAds: GoogleAds | null): void => {
-  if (googleAds === null) return;
   const mismatches: string[] = rules.adsImportMismatches(container, googleAds);
   if (mismatches.length > 0) {
     throw new ApplyHalt("ADS_IMPORT_MISMATCH", `the import file's Google Ads tags disagree with the google_ads record: ${mismatches.join("; ")}`);
@@ -622,9 +624,7 @@ if (import.meta.main) {
   const googleAds = scopeGoogleAdsByBlueprint(readGoogleAds(integrationsPath), values.blueprint);
   Promise.resolve()
     .then(() => {
-      if (googleAds !== null) {
-        assertAdsImportMatches(importFileSchema.parse(readJsonFile(path.join(dir, "gtm-container-import.json"))).containerVersion, googleAds);
-      }
+      assertAdsImportMatches(importFileSchema.parse(readJsonFile(path.join(dir, "gtm-container-import.json"))).containerVersion, googleAds);
     })
     .then(() => createGoogleClient())
     .then((client) => runApply(client, dir, new Date(), googleAds))

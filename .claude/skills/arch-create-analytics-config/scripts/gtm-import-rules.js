@@ -56,9 +56,13 @@ function parameterValue(resource, key) {
 function adsImportMismatches(containerVersion, googleAds) {
   const tags = (containerVersion.tag || []).filter((tag) => tag && typeof tag === 'object');
   const mismatches = [];
+  // A null record (no record in the file, or native_tags scoped out by
+  // blueprint) takes this same arm: Ads tags in the import are stale and
+  // rejected, while the native checks below never fire for it.
   if (!googleAds || googleAds.method !== 'native_tags') {
+    const target = googleAds ? 'method ' + googleAds.method : 'an absent google_ads record';
     for (const tag of tags.filter((entry) => entry.type === 'dest_aw' || entry.type === 'awct' || entry.type === 'gclidw')) {
-      mismatches.push('extra tag: ' + tag.type + ' "' + tag.name + '" in an import file for method ' + (googleAds && googleAds.method));
+      mismatches.push('extra tag: ' + tag.type + ' "' + tag.name + '" in an import file for ' + target);
     }
     return mismatches;
   }

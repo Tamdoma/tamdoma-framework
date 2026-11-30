@@ -162,7 +162,9 @@ record before any write (`ADS_IMPORT_MISMATCH` — missing or duplicate
 parameter key) and halts `DUPLICATE_GOOGLE_TAG` when a foreign unpaused config
 tag (`dest_aw`/`googtag`) for the record's AW ID or a foreign unpaused `awct`
 with the same conversion ID and label already exists in the container.
-For `ga4_import` or `none`, any `dest_aw`, `awct`, or `gclidw` in the import
+For `ga4_import` or `none`, or an absent effective record (no `google_ads`
+record in the file, or a `native_tags` record scoped out by the blueprint),
+any `dest_aw`, `awct`, or `gclidw` in the import
 file also halts `ADS_IMPORT_MISMATCH` before any write. After switching
 methods, rebuild the import from the current record to clear stale Ads tags.
 `outputs.json` records `google_ads` as the matched link (`ga4_import`), the
@@ -222,7 +224,7 @@ This procedure never:
 | `APPLY_NEEDS_GTM_CONTAINER` | Apply elected on a non-GTM container | `HALT: APPLY_NEEDS_GTM_CONTAINER: ...` |
 | `ADS_LINK_MISSING` | `google_ads.method` ga4_import and no GA4 Google Ads link for `customer_id` | `ADS_LINK_MISSING: properties/{id} has no Google Ads link for customer {customer_id} ...` |
 | `ADS_IMPORT_MISMATCH` | `google_ads.method` native_tags and the import file's Ads tags disagree with the record (missing or duplicate `dest_aw`/`gclidw`, wrong AW ID or digits, wrong label, wrong trigger, extra parameter key) | Propagated from scripts/apply-gtm-api.ts before any write; remedy: rebuild the import through the documented steps or fix the record |
-| `ADS_IMPORT_MISMATCH` | `google_ads.method` is `ga4_import` or `none` and the import file contains `dest_aw`, `awct`, or `gclidw` | Rebuild the import from the current record so it contains no Ads tags, then rerun |
+| `ADS_IMPORT_MISMATCH` | `google_ads.method` is `ga4_import` or `none` or the effective record is absent (no `google_ads` record, or `native_tags` scoped out by blueprint) and the import file contains `dest_aw`, `awct`, or `gclidw` | Rebuild the import from the current record so it contains no Ads tags, then rerun |
 | `DUPLICATE_GOOGLE_TAG` (AW) | `google_ads.method` native_tags and a foreign unpaused config tag (`dest_aw`/`googtag`) for the record's AW ID, or a foreign unpaused `awct` with the same conversion ID and label, exists | Propagated from scripts/apply-gtm-api.ts before any write; remedy: remove the foreign tag in Tag Manager, then rerun |
 | `ADS_CONSENT_MISSING` | `google_ads.method` `native_tags` applies on the advertising-landing-page blueprint and the freshly read privacy record lacks `advertising: on` | Propagated from `apply/declined-import` before any emission or write; remedy: amend the privacy-context record or switch the method with an operator source |
 | `INVALID_CONFIG` | `google_ads.method` `native_tags` applies on the advertising-landing-page blueprint and the container type is not `gtm` | Propagated from `apply/declined-import` before the applicability gate; remedy: `container.type` `gtm`, or switch the method with an operator source |
