@@ -17,6 +17,10 @@ inputs:
     - key: project_slug
       type: string
       description: "Project identifier (kebab-case)"
+  optional:
+    - key: blueprint
+      type: string
+      description: "Blueprint name from the handoff envelope, passed through apply/execute-run; null outside blueprint mode. Gates native_tags scoping."
 outputs:
   - key: gtm_container_import_path
     type: path
@@ -85,12 +89,43 @@ google_ads = ParseYAML(Read("/.spec/shared/business/integrations/google-analytic
 
 The record read runs on both arms (apply-elected and declined), the same idiom
 as `prep/load-handoff` Step 6b; the native generator step in Step 4 and the
-Step 6 output both consume it. A missing file or a file without a `google_ads`
-record means null, not a halt: blueprint validation already requires the
-record on the advertising-landing-page blueprint.
+Step 6 output both consume the scoped record of Step 2b. A missing file or a
+file without a `google_ads` record means null, not a halt: blueprint
+validation already requires the record on the advertising-landing-page
+blueprint.
 
 The nested `analytics.clarity` form is canonical; the top-level `clarity`
 form is the fallback for older configs.
+
+### Step 2b: Scope the Record by Blueprint and Enforce Native Prerequisites
+
+Blueprint scoping: a `native_tags` record applies only when the execution runs
+for the advertising-landing-page blueprint. Match by basename so both
+`advertising-landing-page` and `landing-pages/advertising-landing-page` forms
+work; on any other blueprint, or when the handoff carries no blueprint, the
+record is ignored exactly as if it were absent. `ga4_import`/`none` records
+apply unchanged on every blueprint.
+
+```
+blueprint_name = basename(blueprint)   # null blueprint = no match
+native_applies = (google_ads?.method == "native_tags") AND (blueprint_name == "advertising-landing-page")
+
+IF native_applies:
+  # These checks run before the Step 3 applicability gate, because a native
+  # record makes the execute non-optional.
+  privacy_context = ParseYAML(Read("/.spec/shared/business/legal/privacy-context.yaml"))   # fresh read at execute time
+  IF privacy_context.advertising != "on":
+    HALT: ADS_CONSENT_MISSING: google_ads.method native_tags emits Google Ads conversion tags (conversion_id {google_ads.conversion_id}), but /.spec/shared/business/legal/privacy-context.yaml lacks advertising: on. Amend the privacy-context record, or set google_ads.method none with an operator source.
+  IF container_type != "gtm":
+    HALT: INVALID_CONFIG: google_ads.method native_tags requires a gtm container (container.type gtm), got "{container_type}". Set container.type to "gtm", or set google_ads.method none with an operator source.
+ELSE IF google_ads?.method == "native_tags":
+  google_ads = null   # out of scope: not the advertising-landing-page blueprint, ignored as if absent
+```
+
+The execute-time enforcement mirrors `prep/analyze-requirements` Step 6
+exactly but runs against the fresh record and privacy context at execute
+time, closing the plan-to-execute window. `ga4_import`/`none` records skip the
+scoping and the halts: they apply unchanged on every blueprint.
 
 ### Step 3: Applicability Gate
 
@@ -229,6 +264,8 @@ This step never:
 
 | Error | Condition | Message |
 |-------|-----------|---------|
+| `ADS_CONSENT_MISSING` | Blueprint-scoped `native_tags` record applies and the privacy-context record lacks `advertising: on` | `HALT: ADS_CONSENT_MISSING: google_ads.method native_tags ... lacks advertising: on ...` before any emission or write |
+| `INVALID_CONFIG` | Blueprint-scoped `native_tags` record applies and container type is not `gtm` | `HALT: INVALID_CONFIG: google_ads.method native_tags requires a gtm container ...` before the applicability gate |
 | `MISSING_IMPORT_INPUT` | Required public value missing | Propagated verbatim from serialize-gtm-import.js naming all missing fields |
 | `INVALID_TRIGGER_REF` | Unknown trigger ref | Propagated from generate-desired-state Step 5 |
 | `ADS_EVENT_MISSING` | `native_tags` record and a label's event has no goal/`gaawe` tag | Propagated from the `native_tags` Google Ads step of generate-desired-state |
@@ -245,4 +282,7 @@ This step never:
 - [ ] `google_ads.method` ga4_import on the declined arm: the note names the manual GA4-Ads link and `generate_lead` / `phone_call` import, and `google_ads` returns `link: "unverified"`
 - [ ] `google_ads.method` native_tags on the declined arm: the note names the signed Ads tags already in the import file and the unsigned-duplicate caveat, and `google_ads` returns `{method: "native_tags", conversion_id, labels}`
 - [ ] The `google_ads` record is read from the fixed integrations path on both arms (null when absent)
+- [ ] A `native_tags` record applies only on the advertising-landing-page blueprint (basename match); on any other blueprint it is ignored as if absent, while `ga4_import`/`none` records apply unchanged on every blueprint
+- [ ] An in-scope `native_tags` record halts `ADS_CONSENT_MISSING` when the freshly read privacy-context record lacks `advertising: on`, before any emission or write
+- [ ] An in-scope `native_tags` record halts `INVALID_CONFIG` when the container type is not `gtm`; both halts run before the applicability gate
 - [ ] No outputs.json written; no decision/fetch-docs/rewrite side effects

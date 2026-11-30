@@ -109,8 +109,18 @@ Invoke subroutine: apply/declined-import
   deliverable_dir: {deliverable_dir}
   analytics_config_path: {analytics_config_path}
   project_slug: {project_slug}
+  blueprint: {handoff.blueprint OR null}
 → gtm_container_import_path, applicable
 ```
+
+`apply/declined-import` receives the handoff's `blueprint` and applies the
+blueprint scoping rule: a `native_tags` record applies only on the
+advertising-landing-page blueprint (basename match) and is ignored as if
+absent on any other blueprint, while `ga4_import`/`none` records apply
+unchanged on every blueprint. Its execute-time enforcement halts propagate:
+`ADS_CONSENT_MISSING` when an in-scope `native_tags` record lacks the privacy
+record's `advertising: on`, and `INVALID_CONFIG` when the container type is
+not `gtm`.
 
 ```bash
 node .claude/skills/arch-create-analytics-config/scripts/verify-gtm-import.js \
@@ -207,6 +217,8 @@ This procedure never:
 | `ADS_IMPORT_MISMATCH` | `google_ads.method` native_tags and the import file's Ads tags disagree with the record (missing or duplicate `dest_aw`/`gclidw`, wrong AW ID or digits, wrong label, wrong trigger, extra parameter key) | Propagated from scripts/apply-gtm-api.ts before any write; remedy: rebuild the import through the documented steps or fix the record |
 | `ADS_IMPORT_MISMATCH` | `google_ads.method` is `ga4_import` or `none` and the import file contains `dest_aw`, `awct`, or `gclidw` | Rebuild the import from the current record so it contains no Ads tags, then rerun |
 | `DUPLICATE_GOOGLE_TAG` (AW) | `google_ads.method` native_tags and a foreign unpaused config tag (`dest_aw`/`googtag`) for the record's AW ID, or a foreign unpaused `awct` with the same conversion ID and label, exists | Propagated from scripts/apply-gtm-api.ts before any write; remedy: remove the foreign tag in Tag Manager, then rerun |
+| `ADS_CONSENT_MISSING` | `google_ads.method` `native_tags` applies on the advertising-landing-page blueprint and the freshly read privacy record lacks `advertising: on` | Propagated from `apply/declined-import` before any emission or write; remedy: amend the privacy-context record or switch the method with an operator source |
+| `INVALID_CONFIG` | `google_ads.method` `native_tags` applies on the advertising-landing-page blueprint and the container type is not `gtm` | Propagated from `apply/declined-import` before the applicability gate; remedy: `container.type` `gtm`, or switch the method with an operator source |
 | `ADS_EVENT_MISSING` | `google_ads.method` native_tags and a label's event has no goal/`gaawe` tag | Planning/emission halt, propagated from generate-desired-state through `apply/declined-import` |
 | Any `scripts/apply-gtm-api.ts` halt | Propagated | stderr verbatim; fixes in `google-oauth.md` Troubleshooting |
 | `MISSING_IMPORT_INPUT` / `INVALID_TRIGGER_REF` | Propagated | From `apply/declined-import` |
@@ -219,6 +231,8 @@ This procedure never:
 - [ ] `google_ads.method` ga4_import: outputs.json `google_ads` names the matched GA4 Google Ads link
 - [ ] `google_ads.method` native_tags: outputs.json `google_ads` echoes `{method: "native_tags", conversion_id, labels}` and no Ads-link readback runs
 - [ ] `google_ads.method` native_tags: `ADS_IMPORT_MISMATCH` and the AW `DUPLICATE_GOOGLE_TAG` fire before any write on disagreement or foreign duplicates
+- [ ] The handoff's `blueprint` is passed into `apply/declined-import`; a `native_tags` record applies only on the advertising-landing-page blueprint and is ignored as if absent elsewhere
+- [ ] `ADS_CONSENT_MISSING` (missing `advertising: on`) and `INVALID_CONFIG` (container type not `gtm`) propagate from `apply/declined-import` for an in-scope `native_tags` record before emission and writes
 - [ ] Declined arm runs declined-import inline with zero API calls
 - [ ] Declined arm with `google_ads.method` ga4_import: api-log.md names the manual GA4-Ads link and the `generate_lead` / `phone_call` import, and `google_ads` returns `link: "unverified"`
 - [ ] Unknown decision HALTs `BRANCH_DECISION_UNSUPPORTED` naming the value

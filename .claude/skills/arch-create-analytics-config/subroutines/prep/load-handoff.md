@@ -194,8 +194,8 @@ IF blueprint == "advertising-landing-page":
   IF google_ads.method not in ["ga4_import", "native_tags", "none"]:
     HALT: ADS_METHOD_MISSING: google_ads.method must be exactly one of "ga4_import", "native_tags" or "none", got "{google_ads.method}"; other ad platforms are unsupported
 
-  IF google_ads.source is missing OR empty:
-    HALT: ADS_METHOD_MISSING: google_ads.source is missing; record the operator decision for method {google_ads.method}
+  IF google_ads.source is missing, empty OR whitespace-only:
+    HALT: ADS_METHOD_MISSING: google_ads.source is missing, empty or whitespace-only; record the operator decision for method {google_ads.method}
 
   IF google_ads.method == "ga4_import" AND google_ads.customer_id is not 10 digits (dashes optional):
     HALT: ADS_METHOD_MISSING: google_ads.customer_id must be the 10-digit Google Ads customer ID for method ga4_import, got "{google_ads.customer_id}"
@@ -205,6 +205,8 @@ IF blueprint == "advertising-landing-page":
       HALT: ADS_METHOD_MISSING: google_ads.method native_tags needs conversion_id as the full Ads conversion ID in the form AW-<digits>, got "{google_ads.conversion_id}"
     IF google_ads.labels is missing OR google_ads.labels.generate_lead is missing or blank OR google_ads.labels.phone_call is missing or blank:
       HALT: ADS_METHOD_MISSING: google_ads.method native_tags needs non-blank labels generate_lead and phone_call (labels: {generate_lead: ..., phone_call: ...}); both conversion labels come from the Google Ads account
+    IF google_ads.labels carries any key other than exactly generate_lead and phone_call:
+      HALT: ADS_METHOD_MISSING: google_ads.method native_tags labels are exactly generate_lead and phone_call; extra label key(s) rejected: {extra keys} — one conversion action per goal, no other keys
 ```
 
 The consent checks (`ADS_CONSENT_MISSING` for `ga4_import` and `native_tags`)
@@ -308,7 +310,7 @@ Returns extracted handoff data for use by subsequent subroutines:
 | `MISSING_INPUT` | Record file missing, unparseable, or missing a required key | `HALT: MISSING_INPUT: [privacy_context_path] — <cause>` |
 | `MISSING_OUTPUT_PATH` | Output path missing | `HALT: MISSING_OUTPUT_PATH: [field]` |
 | `INVALID_MODE` | Mode not plan/apply | `HALT: INVALID_MODE: ...` |
-| `ADS_METHOD_MISSING` | advertising-landing-page blueprint and the google_ads record is absent, has another method, lacks `source`, ga4_import lacks a 10-digit `customer_id`, or native_tags lacks a `conversion_id` in the form `AW-<digits>` or non-blank `labels` `generate_lead`/`phone_call` | `HALT: ADS_METHOD_MISSING: <cause>` |
+| `ADS_METHOD_MISSING` | advertising-landing-page blueprint and the google_ads record is absent, has another method, has a missing, empty or whitespace-only `source`, ga4_import lacks a 10-digit `customer_id`, or native_tags lacks a `conversion_id` in the form `AW-<digits>`, lacks non-blank `labels` `generate_lead`/`phone_call`, or carries extra `labels` keys beyond exactly `generate_lead` and `phone_call` | `HALT: ADS_METHOD_MISSING: <cause>` |
 
 ## Validation
 
@@ -324,4 +326,4 @@ Returns extracted handoff data for use by subsequent subroutines:
 - [ ] `log_path` present
 - [ ] `deliverable_dir` present
 - [ ] `mode` is valid enum value
-- [ ] On the advertising-landing-page blueprint, `google_ads` has exactly one method — `ga4_import` (with a 10-digit `customer_id`), `native_tags` (with `conversion_id` in the form `AW-<digits>` and non-blank `labels` `generate_lead` and `phone_call`) or `none` — and a `source`
+- [ ] On the advertising-landing-page blueprint, `google_ads` has exactly one method — `ga4_import` (with a 10-digit `customer_id`), `native_tags` (with `conversion_id` in the form `AW-<digits>`, non-blank `labels` `generate_lead` and `phone_call`, and no extra `labels` keys) or `none` — and a non-blank, non-whitespace `source`
