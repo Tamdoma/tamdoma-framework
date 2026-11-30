@@ -531,7 +531,7 @@ test('security-hints gated rows exactly match the Google Ads CSP table per direc
 
 test('the SKILL routes wire output/security-hints before output/write-deliverables', () => {
   const doc = readText('.claude/skills/arch-create-analytics-config/SKILL.md');
-  const frontmatter = doc.slice(doc.indexOf('---'), doc.indexOf('---', 4));
+  const frontmatter = doc.slice(doc.indexOf('---'), doc.indexOf('---', 4) + 3);
   const routesMatch = /\nroutes:\n([\s\S]*?)\n---/.exec(frontmatter);
   expect(routesMatch, 'SKILL.md frontmatter must carry a routes map').not.toBeNull();
   const routes = routesMatch![1];
