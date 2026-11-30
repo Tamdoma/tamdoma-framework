@@ -95,10 +95,12 @@ const desiredStateSchema = z.object({ conversions: z.array(z.string()).default([
 // AW-<digits> conversion ID and one non-blank conversion label per GA4 key
 // event; the digits never leave the string unparsed.
 const label = z.string().regex(/\S/);
+// Every method's source is the same operator-decision record: nonblank.
+const source = z.string().regex(/\S/);
 const googleAdsSchema = z.discriminatedUnion("method", [
-  z.object({ method: z.literal("ga4_import"), customer_id: z.string().regex(/^\d{3}-?\d{3}-?\d{4}$/), source: z.string().min(1) }),
-  z.object({ method: z.literal("none"), source: z.string().min(1) }),
-  z.object({ method: z.literal("native_tags"), conversion_id: z.string().regex(/^AW-\d+$/), labels: z.strictObject({ generate_lead: label, phone_call: label }), source: z.string().min(1) }),
+  z.object({ method: z.literal("ga4_import"), customer_id: z.string().regex(/^\d{3}-?\d{3}-?\d{4}$/), source }),
+  z.object({ method: z.literal("none"), source }),
+  z.object({ method: z.literal("native_tags"), conversion_id: z.string().regex(/^AW-\d+$/), labels: z.strictObject({ generate_lead: label, phone_call: label }), source }),
 ]);
 export type GoogleAds = z.infer<typeof googleAdsSchema>;
 const integrationsSchema = z.object({ google_ads: googleAdsSchema.nullable().default(null) });
@@ -227,10 +229,14 @@ const expectedOf = (container: ImportContainer, measurementId: string, awConfigI
 // active config tag loads GA4 for the target ID (two send the page view twice).
 export const contentDiff = (expected: Expected, version: JsonObject): string[] => {
   const triggerNames = new Map(objects(version.trigger).map((entry) => [text(entry.triggerId), text(entry.name)]));
-  const stored = new Map(KINDS.flatMap((kind) => objects(version[kind]).map((entry) => {
-    const shape = shapeOf(kind, toApiValue(entry) as JsonObject, triggerNames);
-    return [shape.key, shape] as const;
-  })));
+  const entries = KINDS.flatMap((kind) => objects(version[kind]).map((entry) => ({ kind, entry, shape: shapeOf(kind, toApiValue(entry) as JsonObject, triggerNames) })));
+  const stored = new Map(entries.map(({ shape }) => [shape.key, shape] as const));
+  // A signed tag the expected shapes no longer name is retired: the version
+  // holding it never matches, so a rerun rebuilds instead of reading back the
+  // stale resources. Signed triggers and variables need no detection: they
+  // are inert without their tag. Foreign unsigned resources never count.
+  const expectedKeys = new Set(expected.shapes.map((shape) => shape.key));
+  const retired = entries.filter(({ kind, entry, shape }) => kind === "tag" && text(entry.notes) === SIGNATURE && !expectedKeys.has(shape.key)).map(({ entry }) => `retired signed tag "${text(entry.name)}" (${text(entry.type)})`);
   const builtIns = new Set(objects(version.builtInVariable).map((entry) => text(entry.type)));
   const configTags = objects(version.tag).filter((entry) => CONFIG_TAG_LABEL.has(text(entry.type)) && entry.paused !== true
     && rules.configTagId(entry, objects(version.variable)) === expected.measurementId);
@@ -247,6 +253,7 @@ export const contentDiff = (expected: Expected, version: JsonObject): string[] =
       const refs = want.triggers.join(",") === got.triggers.join(",") ? [] : [`${want.key} triggers ${got.triggers.join(",") || "none"} (want ${want.triggers.join(",")})`];
       return [...changed, ...refs];
     }),
+    ...retired,
     ...expected.builtIns.filter((type) => !builtIns.has(type)).map((type) => `missing built-in ${type}`),
     ...(configTags.length === 1 ? [] : [`${configTags.length} active config tags for ${expected.measurementId} (want 1)`]),
     ...(expected.awConfigId === null || awConfigTags.length === 1 ? [] : [`${awConfigTags.length} active config tags for ${expected.awConfigId} (want 1)`]),
@@ -369,8 +376,8 @@ const foreignAdsDuplicates = (tags: JsonObject[], variables: JsonObject[], googl
       return [`${name} already loads ${googleAds.conversion_id}`];
     }
     if (text(entry.type) === "awct" && rules.resolveConstant(parameterValue(entry, "conversionId"), variables) === conversionDigits
-      && labels.includes(text(parameterValue(entry, "conversionLabel")))) {
-      return [`${name} already counts conversion ${conversionDigits}/${text(parameterValue(entry, "conversionLabel"))}`];
+      && labels.includes(text(rules.resolveConstant(parameterValue(entry, "conversionLabel"), variables)))) {
+      return [`${name} already counts conversion ${conversionDigits}/${text(rules.resolveConstant(parameterValue(entry, "conversionLabel"), variables))}`];
     }
     return [];
   });
