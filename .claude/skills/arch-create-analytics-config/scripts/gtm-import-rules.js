@@ -17,21 +17,86 @@ function measurementParameter(tag) {
   return key === undefined ? undefined : (tag.parameter || []).find((entry) => entry && entry.key === key);
 }
 
-// The measurement ID a GA4 destination tag, Google tag or legacy GA4
-// Configuration tag loads. A `{{name}}` value resolves through the
-// container's constant variables, the way most client containers hold the ID.
+// A `{{name}}` value resolves through the container's constant variables,
+// the way most client containers hold the ID. A reference naming no
+// constant (or a constant without a value) counts as no match: an unresolved
+// reference never equals a real ID.
+function resolveConstant(value, variables) {
+  const reference = typeof value === 'string' ? /^\{\{(.+)\}\}$/.exec(value) : null;
+  if (reference === null) return value;
+  const constant = (variables || []).find((variable) => variable && variable.name === reference[1] && variable.type === 'c');
+  if (constant === undefined) return undefined;
+  const resolved = (constant.parameter || []).find((parameter) => parameter && parameter.key === 'value');
+  return resolved === undefined ? undefined : resolved.value;
+}
+
+// The measurement or conversion ID a GA4 destination tag, Google tag, legacy
+// GA4 Configuration tag or Google Ads destination tag loads, constant
+// references resolved.
 function configTagId(tag, variables) {
-  const idKey = tag.type === 'dest_ga' ? 'destinationId'
+  const idKey = tag.type === 'dest_ga' || tag.type === 'dest_aw' ? 'destinationId'
     : tag.type === 'googtag' ? 'tagId'
       : tag.type === 'gaawc' ? LEGACY_CONFIG_ID_KEY
         : undefined;
   const entry = (tag.parameter || []).find((parameter) => parameter && parameter.key === idKey);
-  const value = entry === undefined ? undefined : entry.value;
-  const reference = typeof value === 'string' ? /^\{\{(.+)\}\}$/.exec(value) : null;
-  if (reference === null) return value;
-  const constant = (variables || []).find((variable) => variable && variable.name === reference[1] && variable.type === 'c');
-  const resolved = constant === undefined ? undefined : (constant.parameter || []).find((parameter) => parameter && parameter.key === 'value');
-  return resolved === undefined ? value : resolved.value;
+  return entry === undefined ? undefined : resolveConstant(entry.value, variables);
+}
+
+function parameterValue(resource, key) {
+  const entry = (resource.parameter || []).find((parameter) => parameter && parameter.key === key);
+  return entry === undefined ? undefined : entry.value;
+}
+
+// The one record-to-tag rule generate-desired-state.md states in prose: how
+// the import file's Google Ads tags must agree with the google_ads record.
+// Returns the disagreement lines, empty when the file matches the record.
+// ga4_import/none hold no Ads tags at all; native_tags holds exactly the
+// destination tag, the conversion linker and one conversion tag per label.
+// Import-file IDs compare verbatim: both sides come from the same file.
+function adsImportMismatches(containerVersion, googleAds) {
+  const tags = (containerVersion.tag || []).filter((tag) => tag && typeof tag === 'object');
+  const mismatches = [];
+  if (!googleAds || googleAds.method !== 'native_tags') {
+    for (const tag of tags.filter((entry) => entry.type === 'dest_aw' || entry.type === 'awct' || entry.type === 'gclidw')) {
+      mismatches.push('extra tag: ' + tag.type + ' "' + tag.name + '" in an import file for method ' + (googleAds && googleAds.method));
+    }
+    return mismatches;
+  }
+  const wantedId = googleAds.conversion_id;
+  const wantedDigits = wantedId.replace(/^AW-/, '');
+  const destinationTags = tags.filter((tag) => tag.type === 'dest_aw');
+  const linkers = tags.filter((tag) => tag.type === 'gclidw');
+  const conversions = tags.filter((tag) => tag.type === 'awct');
+  if (destinationTags.length === 0) mismatches.push('missing tag: no dest_aw destination tag for ' + wantedId);
+  if (destinationTags.length > 1) mismatches.push('duplicate tag: ' + destinationTags.length + ' dest_aw destination tags (want 1)');
+  for (const tag of destinationTags) {
+    if (parameterValue(tag, 'destinationId') !== wantedId) mismatches.push('wrong ID: dest_aw "' + tag.name + '" destinationId is ' + JSON.stringify(parameterValue(tag, 'destinationId')) + ', want ' + wantedId);
+  }
+  if (linkers.length === 0) mismatches.push('missing tag: no gclidw conversion linker');
+  if (linkers.length > 1) mismatches.push('duplicate tag: ' + linkers.length + ' gclidw conversion linkers (want 1)');
+  const labels = googleAds.labels || {};
+  for (const key of ['generate_lead', 'phone_call']) {
+    const count = conversions.filter((tag) => parameterValue(tag, 'conversionLabel') === labels[key]).length;
+    if (count === 0) mismatches.push('missing tag: no awct with conversionLabel ' + JSON.stringify(labels[key]) + ' for ' + key);
+    if (count > 1) mismatches.push('duplicate tag: ' + count + ' awct tags with conversionLabel ' + JSON.stringify(labels[key]) + ' for ' + key + ' (want 1)');
+  }
+  for (const tag of conversions) {
+    const keys = (tag.parameter || []).map((parameter) => parameter && parameter.key);
+    const extra = keys.filter((key) => key !== 'conversionId' && key !== 'conversionLabel');
+    if (extra.length > 0) mismatches.push('extra parameter key: awct "' + tag.name + '" carries ' + extra.join(', '));
+    if (parameterValue(tag, 'conversionId') !== wantedDigits) mismatches.push('wrong digits: awct "' + tag.name + '" conversionId is ' + JSON.stringify(parameterValue(tag, 'conversionId')) + ', want ' + wantedDigits);
+    const label = parameterValue(tag, 'conversionLabel');
+    const key = Object.keys(labels).find((name) => labels[name] === label);
+    if (key === undefined) {
+      mismatches.push('wrong label: awct "' + tag.name + '" conversionLabel ' + JSON.stringify(label) + ' is not a recorded label');
+    } else {
+      const gaawe = tags.find((entry) => entry.type === 'gaawe' && parameterValue(entry, 'eventName') === key);
+      if (gaawe === undefined || JSON.stringify(tag.firingTriggerId) !== JSON.stringify(gaawe.firingTriggerId)) {
+        mismatches.push('wrong trigger: awct "' + tag.name + '" fires on ' + JSON.stringify(tag.firingTriggerId) + ', the ' + key + ' gaawe fires on ' + JSON.stringify(gaawe === undefined ? undefined : gaawe.firingTriggerId));
+      }
+    }
+  }
+  return mismatches;
 }
 const IMPORT_CONSENT_TYPE_PARAMETER = Object.freeze({
   type: 'LIST',
@@ -295,5 +360,7 @@ module.exports = {
   builtinVariableEntries,
   MEASUREMENT_PARAMETER_KEYS,
   measurementParameter,
-  configTagId
+  configTagId,
+  resolveConstant,
+  adsImportMismatches
 };
