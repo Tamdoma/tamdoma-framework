@@ -17,8 +17,8 @@
  *   offer-lane writes survive.
  * - Targeted apply rounds carry writer/composition inputs and the
  *   edit-evidence contract gains `source_files`.
- * - The offer lane byte-freeze: offer-data-extraction-prep.md and
- *   extract-offer-data.ts are unchanged versus main.
+ * - Offer reservation and routing stay unchanged versus main, and the landing
+ *   blueprint dispatches offer extraction with its offer project binding.
  *
  * These tests are RED before implementation: build-entry.ts does not exist
  * and the write-back sentences are still present.
@@ -28,6 +28,7 @@ import { describe, expect, test } from 'bun:test';
 import { spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { parseBlueprintPhases, parseBlueprintProjectBinding, type ParsedPhase } from '../infrastructure/phase-actor';
 
 const repoRoot: string = path.resolve(import.meta.dir, '../../..');
 const SKILLS: string = path.join(repoRoot, '.claude', 'skills');
@@ -214,15 +215,9 @@ describe('build-verify required inputs (criterion: writer and compositions are m
 });
 
 describe('offer lane byte-freeze', () => {
-  // The offer lane's owned surface: the route-reservation contract, the
-  // offer routing script and the landing blueprint. extract-template-family.ts
-  // is shared with the website lane (it gains the `derived` marker) and
-  // cannot byte-freeze; its offer behavior is covered by the offer-scoping
-  // fixtures instead.
   const frozen: readonly string[] = [
     '.claude/skills/dev-build-astro/subroutines/prep/offer-reservation.md',
     '.claude/skills/_shared/scripts/offer-routes.ts',
-    '.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md',
   ];
 
   for (const rel of frozen) {
@@ -232,4 +227,12 @@ describe('offer lane byte-freeze', () => {
       expect(read(path.join(repoRoot, rel))).toBe(show.stdout);
     });
   }
+});
+
+test('advertising landing-page dispatch uses the offer extraction route and project binding', () => {
+  const blueprint: string = 'landing-pages/advertising-landing-page';
+  const phase: ParsedPhase | undefined = parseBlueprintPhases(blueprint)
+    ?.find((entry: ParsedPhase) => entry.name === 'development-data-extraction-prep');
+  expect(phase).toMatchObject({ skill: 'dev-build-astro', route: 'offer-data-extraction-prep' });
+  expect(parseBlueprintProjectBinding(blueprint)).toBe('offer_slug');
 });
