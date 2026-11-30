@@ -13,7 +13,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { afterAll, expect, test } from "bun:test";
 import { createGoogleClient, GoogleApiHalt, type GoogleClient, type GoogleClientDeps, type JsonObject, type JsonScalar } from "../../_shared/libraries/google-api";
-import { appendApiLog, builtInApiType, contentDiff, readGoogleAds, runApply, runSummary, SIGNATURE, toApiResource } from "../scripts/apply-gtm-api";
+import { appendApiLog, builtInApiType, contentDiff, type GoogleAds, readGoogleAds, runApply, runSummary, SIGNATURE, toApiResource } from "../scripts/apply-gtm-api";
 import { APPLY_SCOPES, missingScopes } from "../scripts/google-targets";
 
 const fixture = path.resolve(__dirname, "..", "scripts", "fixtures", "gtm-import", "clarity-disabled-pass");
@@ -830,6 +830,30 @@ test("native_tags halts before any write on duplicate Ads tags in the import fil
   await expect(runApply(fake.client, dir, new Date(), NATIVE_RECORD as never)).rejects.toThrow(/ADS_IMPORT_MISMATCH/);
   expect(fake.calls.every((call) => call.method === "GET")).toBe(true);
 });
+
+const nonNativeRecords: readonly GoogleAds[] = [
+  { method: "ga4_import", customer_id: "123-456-7890", source: "operator" },
+  { method: "none", source: "operator" },
+];
+const nativeAdsTypes: readonly string[] = ["dest_aw", "awct", "gclidw"];
+
+for (const record of nonNativeRecords) {
+  for (const tagType of nativeAdsTypes) {
+    test(`${record.method} halts before any write when the import still contains ${tagType}`, async () => {
+      const fake = fakeGoogle({ adsLinks: ["1234567890"] });
+      const dir = nativeMutated((containerVersion) => {
+        const staleTag = containerVersion.tag.find((tag) => tag.type === tagType);
+        expect(staleTag).toBeDefined();
+        containerVersion.tag = containerVersion.tag.filter(
+          (tag) => tag === staleTag || !nativeAdsTypes.includes(String(tag.type)),
+        );
+      });
+
+      await expect(runApply(fake.client, dir, new Date(), record)).rejects.toMatchObject({ code: "ADS_IMPORT_MISMATCH" });
+      expect(fake.calls.every((call) => call.method === "GET")).toBe(true);
+    });
+  }
+}
 
 // Q5 and the duplicate rule: foreign active Ads resources for the record's ID halt.
 test("native_tags halts before any write on a foreign active dest_aw for the record's AW ID", async () => {
