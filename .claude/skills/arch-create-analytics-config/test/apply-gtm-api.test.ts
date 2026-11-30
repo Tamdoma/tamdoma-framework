@@ -682,11 +682,12 @@ const nativeImportInjections = (labels: { generate_lead: string; phone_call: str
   };
 };
 
-// Rewrites the import file in an existing deliverable dir as the serializer
-// would have written it for the native shape, then marks both conversions.
-// The same writer serves the relabel rerun: build is fed whatever the file
-// holds.
+// Rebuilds the import file as the serializer would write it for the native
+// shape: the fixture resources plus the injections. Every call, the relabel
+// rerun included, rebuilds from the pristine fixture the way the serializer
+// regenerates the file — stale resources never carry over.
 const writeNativeImport = (dir: string, labels: { generate_lead: string; phone_call: string } = NATIVE_RECORD.labels): void => {
+  fs.copyFileSync(path.join(fixture, "gtm-container-import.json"), path.join(dir, "gtm-container-import.json"));
   const importFile = JSON.parse(fs.readFileSync(path.join(dir, "gtm-container-import.json"), "utf8"));
   const injections = nativeImportInjections(labels);
   importFile.containerVersion.tag.push(...injections.tags);

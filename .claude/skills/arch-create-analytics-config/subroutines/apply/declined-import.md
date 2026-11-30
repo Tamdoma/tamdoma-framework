@@ -118,14 +118,14 @@ Invoke subroutine: _shared/mapping/goal-to-gtm
 Parse result to extract: triggers[], tags[], conversions[], variables[]
 ```
 
-Then apply `subroutines/planning/generate-desired-state.md` Steps 2-5 against
+Then apply `subroutines/planning/generate-desired-state.md` Steps 2-6 against
 that mapping result, unchanged:
 
 - Step 2 (add the Clarity tag from `kit/gtm-templates/clarity-tag.json` when `clarity_enabled`)
 - the `native_tags` Google Ads step (when the Step 2 record's method is `native_tags`, emit the signed Google Ads tags from the record — `Google Ads - Config` `dest_aw`, one `Google Ads - Conversion Linker` `gclidw` and one `awct` per record label, each `awct` on the trigger of the `gaawe` tag whose event equals its label key; `HALT: ADS_EVENT_MISSING` propagates when a label's event has no goal/`gaawe` tag)
-- Step 3 (assign `_trigger_ref` values)
-- Step 4 (validate every `__TRIGGER_REF__*__` resolves; `HALT: INVALID_TRIGGER_REF` propagates)
-- Step 5 (build the desired-state object) with `mode: "apply"`,
+- Step 4 (assign `_trigger_ref` values)
+- Step 5 (validate every `__TRIGGER_REF__*__` resolves; `HALT: INVALID_TRIGGER_REF` propagates)
+- Step 6 (build the desired-state object) with `mode: "apply"`,
   `decision: {decision from Step 1}`, `project_slug` from the handoff, and:
 
 ```json
@@ -230,7 +230,7 @@ This step never:
 | Error | Condition | Message |
 |-------|-----------|---------|
 | `MISSING_IMPORT_INPUT` | Required public value missing | Propagated verbatim from serialize-gtm-import.js naming all missing fields |
-| `INVALID_TRIGGER_REF` | Unknown trigger ref | Propagated from generate-desired-state Step 4 |
+| `INVALID_TRIGGER_REF` | Unknown trigger ref | Propagated from generate-desired-state Step 5 |
 | `ADS_EVENT_MISSING` | `native_tags` record and a label's event has no goal/`gaawe` tag | Propagated from the `native_tags` Google Ads step of generate-desired-state |
 | `DESIRED_STATE_PARSE_ERROR` / serializer failures | Malformed desired state or unresolved references | Propagated from serialize-gtm-import.js |
 
@@ -238,7 +238,7 @@ This step never:
 
 - [ ] Branch artifact read; decision checked before any write
 - [ ] Entry ends as not applicable (logged) when decision is neither apply-elected nor declined, or container is not gtm
-- [ ] gtm-desired-state.json rebuilt via goal-to-gtm plus generate-desired-state Steps 2-5
+- [ ] gtm-desired-state.json rebuilt via goal-to-gtm plus generate-desired-state Steps 2-6
 - [ ] _metadata.import_requirements carries applicable, clarity_enabled, clarity_project_id (enabled only), public_id
 - [ ] Serializer run via the exact write-deliverables Step 4 command
 - [ ] api-log.md gained one no-API-call note and the header lines `Mode: apply` / `API Mode: disabled` (declined only)

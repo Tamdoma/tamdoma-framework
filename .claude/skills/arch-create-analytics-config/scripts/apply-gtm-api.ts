@@ -376,7 +376,7 @@ const foreignAdsDuplicates = (tags: JsonObject[], variables: JsonObject[], googl
   });
 };
 
-const build = async (client: GoogleClient, targets: ResolvedTargets, container: ImportContainer, expected: Expected, now: Date, googleAds: GoogleAds | null): Promise<JsonObject> => {
+const build = async (client: GoogleClient, targets: ResolvedTargets, container: ImportContainer, expected: Expected, now: Date): Promise<JsonObject> => {
   const workspacePath = await applyWorkspace(client, targets.containerPath);
   const workspaceUrl = `${GTM_API}/${workspacePath}`;
 
@@ -401,13 +401,6 @@ const build = async (client: GoogleClient, targets: ResolvedTargets, container: 
   if (duplicates.length > 0) {
     throw new ApplyHalt("DUPLICATE_GOOGLE_TAG", `${targets.publicContainerId} already has ${duplicates.join(", ")} for ${targets.measurementId}, not created by this skill; remove or pause it in Tag Manager, or decline the API path, then rerun`);
   }
-  if (googleAds !== null && googleAds.method === "native_tags") {
-    const adsDuplicates = foreignAdsDuplicates(listed.tag, listed.variable, googleAds);
-    if (adsDuplicates.length > 0) {
-      throw new ApplyHalt("DUPLICATE_GOOGLE_TAG", `${targets.publicContainerId} already has ${adsDuplicates.join(", ")}, not created by this skill; remove it in Tag Manager, then rerun`);
-    }
-  }
-
   // Replace this skill's own resources: tags first (they reference
   // triggers), then triggers, then variables.
   const own = (kind: Kind): JsonObject[] => listed[kind].filter((entry) => text(entry.notes) === SIGNATURE);
@@ -458,31 +451,13 @@ const publish = async (client: GoogleClient, version: JsonObject): Promise<void>
   }
 };
 
-// A rewritten import file can repeat a resource id (the serializer rewrites
-// the file in place): the later occurrence is the rewrite, earlier ones are
-// stale. Entries without an id are never deduplicated.
-const dedupeById = (items: ImportResource[], idKey: string): ImportResource[] => {
-  const byId = new Map<string, ImportResource>();
-  for (const item of items) {
-    const id = text(item[idKey]);
-    byId.set(id === "" ? `#${byId.size}` : id, item);
-  }
-  return [...byId.values()];
-};
-
 export const runApply = async (client: GoogleClient, deliverableDir: string, now: Date, googleAds: GoogleAds | null): Promise<ApplyOutputs> => {
   rmSync(path.join(deliverableDir, "outputs.json"), { force: true });
   const branch = branchSchema.parse(readJsonFile(path.join(deliverableDir, "analytics-apply-branch.json")));
   if (branch.decision !== "apply-elected") {
     throw new ApplyHalt("BRANCH_NOT_APPLY", `analytics-apply-branch.json decision is ${branch.decision}`);
   }
-  const parsed = importFileSchema.parse(readJsonFile(path.join(deliverableDir, "gtm-container-import.json"))).containerVersion;
-  const container: ImportContainer = {
-    ...parsed,
-    variable: dedupeById(parsed.variable, "variableId"),
-    trigger: dedupeById(parsed.trigger, "triggerId"),
-    tag: dedupeById(parsed.tag, "tagId"),
-  };
+  const container = importFileSchema.parse(readJsonFile(path.join(deliverableDir, "gtm-container-import.json"))).containerVersion;
   const conversions = desiredStateSchema.parse(readJsonFile(path.join(deliverableDir, "gtm-desired-state.json"))).conversions;
   const awConfigId = googleAds !== null && googleAds.method === "native_tags" ? googleAds.conversion_id : null;
   const expected = expectedOf(container, branch.existing_targets.ga4_measurement_id, awConfigId);
@@ -539,7 +514,7 @@ export const runApply = async (client: GoogleClient, deliverableDir: string, now
       && !Bun.deepEquals(versionResources(latest), versionResources(liveId !== null ? live.json : {}), true)) {
       throw new ApplyHalt("UNPUBLISHED_VERSION_AHEAD", `version ${latestId} is newer than live version ${liveId ?? "none"}, was not made by this skill and holds different resources; nothing was changed. Publish it, or in Tag Manager Versions use Set as Latest Version on the live version, then rerun`);
     }
-    return build(client, targets, container, expected, now, googleAds);
+    return build(client, targets, container, expected, now);
   };
   const plan: { run: ApplyRun; version: JsonObject; previous: string | null } =
     liveId !== null && ours(live.json)
