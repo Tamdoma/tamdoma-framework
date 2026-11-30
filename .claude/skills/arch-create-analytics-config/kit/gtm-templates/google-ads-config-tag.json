@@ -1,0 +1,21 @@
+{
+  "name": "Google Ads - Config",
+  "type": "dest_aw",
+  "parameter": [
+    {
+      "type": "template",
+      "key": "destinationId",
+      "value": "__CONVERSION_ID__"
+    }
+  ],
+  "firingTriggerId": ["__TRIGGER_REF__all_pages__"],
+  "_notes": {
+    "purpose": "Google Ads destination (Google tag) for the native_tags method, loading the Ads gtag on every page",
+    "substitution": {
+      "__CONVERSION_ID__": "The google_ads record's full conversion_id exactly as recorded, in the AW-<digits> form - do NOT strip the AW- prefix here"
+    },
+    "trigger": "Fires on the existing All Pages pageview trigger (probe P7: no Initialization trigger needed)",
+    "create_order": "The apply must post this tag before any awct tag; created first, Tag Manager adds no unsigned copy of its own",
+    "shape_contract": "Exactly one template parameter (destinationId). The Q4 pre-write check halts the apply if the serialized file disagrees with the record"
+  }
+}

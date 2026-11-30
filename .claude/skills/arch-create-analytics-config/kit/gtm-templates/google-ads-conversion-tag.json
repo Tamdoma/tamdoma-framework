@@ -1,0 +1,29 @@
+{
+  "name": "Google Ads - __EVENT_NAME__",
+  "type": "awct",
+  "parameter": [
+    {
+      "type": "template",
+      "key": "conversionId",
+      "value": "__CONVERSION_ID_DIGITS__"
+    },
+    {
+      "type": "template",
+      "key": "conversionLabel",
+      "value": "__CONVERSION_LABEL__"
+    }
+  ],
+  "firingTriggerId": ["__EVENT_TRIGGER_REF__"],
+  "tagFiringOption": "oncePerEvent",
+  "_notes": {
+    "purpose": "Google Ads conversion tag for one recorded label under the native_tags method - emit one copy per label in label order (generate_lead, then phone_call)",
+    "substitution": {
+      "__EVENT_NAME__": "The label's GA4 event name (generate_lead or phone_call), producing the tag name 'Google Ads - generate_lead' / 'Google Ads - phone_call'",
+      "__CONVERSION_ID_DIGITS__": "The digits of the record's conversion_id with the AW- prefix stripped - GTM refuses the prefixed form with HTTP 400 (probe P1)",
+      "__CONVERSION_LABEL__": "The record's label value for this event"
+    },
+    "trigger_copy": "Replace the entire firingTriggerId array by copying the firingTriggerId array verbatim from the gaawe tag whose eventName parameter equals this event - never recompute the trigger and never index by goal position",
+    "shape_contract": "Exactly the two template parameters conversionId and conversionLabel, never any other parameter key (probe P2: GTM stores exactly what is sent). The Q4 pre-write check halts the apply if the serialized file disagrees with the record",
+    "firing_option": "tagFiringOption oncePerEvent matches the GA4 event-tag shape"
+  }
+}

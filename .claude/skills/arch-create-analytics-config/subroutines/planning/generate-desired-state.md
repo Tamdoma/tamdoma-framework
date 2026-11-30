@@ -29,6 +29,7 @@ Generates the `gtm-desired-state.json` file containing all GTM resources that wi
 | `clarity_project_id` | From normalized `analytics_requirements.clarity.project_id` | Non-secret Clarity project ID for declined GTM imports |
 | `gtm_container_public_id` | From `integrations.gtm_container_public_id` | Operator-supplied container id for declined GTM imports |
 | `decision` | From check-credentials | Apply election |
+| `google_ads` | From the integrations record via analyze-requirements | Google Ads method record; `native_tags` activates Step 3 |
 | `container.type` | From container decision | `gtm` or `ga4-direct` |
 | `mode` | From load-handoff | plan or apply |
 | `project_slug` | From load-handoff | Project identifier |
@@ -68,7 +69,54 @@ IF clarity_enabled:
   Log: "Added Clarity Custom HTML tag"
 ```
 
-### Step 3: Assign Trigger References
+### Step 3: Add Google Ads Tags (native_tags Only)
+
+```
+IF google_ads.method == "native_tags":
+  # The record carries conversion_id "AW-<digits>" and labels for exactly two
+  # GA4 events: generate_lead and phone_call. Both labels are always required,
+  # so a landing page with no phone link cannot use native_tags.
+
+  # 1. Config tag first
+  config_tag = Read("kit/gtm-templates/google-ads-config-tag.json")
+  substitute __CONVERSION_ID__ <- google_ads.conversion_id exactly as recorded ("AW-<digits>")
+  tags.push(config_tag)
+
+  # 2. Conversion Linker second - no substitutions, parameter stays the explicit empty array
+  linker_tag = Read("kit/gtm-templates/google-ads-linker-tag.json")
+  tags.push(linker_tag)
+
+  # 3. One conversion tag per label, in label order: generate_lead, then phone_call
+  FOR event_name, label IN [(generate_lead, google_ads.labels.generate_lead), (phone_call, google_ads.labels.phone_call)]:
+    # Find the GA4 event tag for this event: the tag of type gaawe whose
+    # parameter with key "eventName" has value == event_name
+    gaawe_tag = tags.find(type == "gaawe" AND parameter[key="eventName"].value == event_name)
+
+    IF gaawe_tag is missing:
+      HALT: ADS_EVENT_MISSING: no gaawe tag for "{event_name}", required by the native_tags labels. Remedy: add the corresponding goal so the gaawe tag exists, or use google_ads method ga4_import or none.
+
+    conversion_tag = Read("kit/gtm-templates/google-ads-conversion-tag.json")
+    substitute __EVENT_NAME__ <- event_name
+    substitute __CONVERSION_ID_DIGITS__ <- digits of google_ads.conversion_id with the "AW-" prefix stripped
+    substitute __CONVERSION_LABEL__ <- label
+    conversion_tag.firingTriggerId = copy of gaawe_tag.firingTriggerId verbatim  # never recomputed, never by goal index
+    tags.push(conversion_tag)
+
+  Log: "Added Google Ads tags: 1 config, 1 linker, 2 conversions"
+```
+
+**Apply-side agreement rule (Q4):** the apply halts before any write when the
+serialized import file's Ads tags disagree with the record. This step must
+therefore produce exactly the shapes the apply checks: exactly one `dest_aw`
+carrying the record's full `AW-<digits>` in `destinationId`, exactly one
+`gclidw` with an explicit empty `parameter` array, exactly one `awct` per
+recorded label whose `conversionId` is the digits without `AW-` (GTM refuses
+the prefixed form, HTTP 400) and whose only parameter keys are `conversionId`
+and `conversionLabel`, each `awct` firing on the trigger array copied from the
+`gaawe` tag whose `eventName` equals the label's event. No other awct
+parameter keys and no `googtag`/`gaawc` shapes.
+
+### Step 4: Assign Trigger References
 
 ```
 # Ensure each trigger has a trigger_ref for reliable resolution
@@ -88,7 +136,7 @@ FOR index, trigger in triggers:
 Log: "Trigger references assigned: {Object.keys(trigger_refs).length}"
 ```
 
-### Step 4: Validate Tag Firing References
+### Step 5: Validate Tag Firing References
 
 ```
 FOR each tag in tags:
@@ -101,7 +149,7 @@ FOR each tag in tags:
 Log: "Tag firing references validated"
 ```
 
-### Step 5: Build Desired State Object
+### Step 6: Build Desired State Object
 
 For the declined GTM branch only, build the import fidelity carrier before the
 desired-state object:
@@ -140,7 +188,7 @@ desired_state = {
 }
 ```
 
-### Step 6: Return Desired State
+### Step 7: Return Desired State
 
 ```
 DESIRED_STATE_GENERATED
@@ -249,6 +297,7 @@ Trigger references (`__TRIGGER_REF__*__`) allow tags to reference triggers witho
 | Error | Condition | Message |
 |-------|-----------|---------|
 | `INVALID_TRIGGER_REF` | Unknown trigger ref | `HALT: INVALID_TRIGGER_REF: ...` |
+| `ADS_EVENT_MISSING` | `native_tags` record but no `gaawe` tag for a label's event (`generate_lead` or `phone_call`) | `HALT: ADS_EVENT_MISSING: no gaawe tag for "{event}", required by the native_tags labels. Remedy: add the corresponding goal so the gaawe tag exists, or use google_ads method ga4_import or none.` |
 | Mapping errors | From goal-to-gtm | Propagated from mapping |
 
 ## Validation
@@ -258,4 +307,6 @@ Trigger references (`__TRIGGER_REF__*__`) allow tags to reference triggers witho
 - [ ] GA4 - Config tag present
 - [ ] All trigger references valid
 - [ ] Clarity tag added if enabled
+- [ ] Under a `native_tags` record: exactly one `dest_aw` (full `AW-<digits>`), one `gclidw` (empty `parameter` array) and one `awct` per recorded label, in config-linker-conversion order
+- [ ] Every `awct` carries exactly the `conversionId` (digits, no `AW-`) and `conversionLabel` parameter keys and the copied `gaawe` trigger array
 - [ ] Desired state JSON valid

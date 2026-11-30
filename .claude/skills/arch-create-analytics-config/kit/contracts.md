@@ -386,6 +386,48 @@ When GTM is enabled, add `https://www.googletagmanager.com` contributions for `s
 
 When GA4 is enabled, add `https://www.google-analytics.com` and `https://region1.google-analytics.com` `img-src` contributions, and `https://www.google-analytics.com`, `https://analytics.google.com`, and `https://region1.google-analytics.com` `connect-src` contributions.
 
+When the `google_ads` record method is `native_tags`, add Google's documented
+Ads origins per the Tag Platform CSP guide table (its `script-src-elem` rows
+written as `script-src` per the schema enum; no `www.google.<TLD>` regional
+rows). Under `ga4_import` or `none` no Ads origins are added (each item also
+carries `producer: analytics`, `origin: analytics-config`,
+`applicability: production`):
+```yaml
+- directive: script-src
+  source: https://www.googleadservices.com
+  request_kind: script
+- directive: script-src
+  source: https://www.google.com
+  request_kind: script
+- directive: img-src
+  source: https://www.googleadservices.com
+  request_kind: image
+- directive: img-src
+  source: https://googleads.g.doubleclick.net
+  request_kind: image
+- directive: img-src
+  source: https://pagead2.googlesyndication.com
+  request_kind: image
+- directive: img-src
+  source: https://www.google.com
+  request_kind: image
+- directive: connect-src
+  source: https://www.googleadservices.com
+  request_kind: fetch
+- directive: connect-src
+  source: https://googleads.g.doubleclick.net
+  request_kind: fetch
+- directive: connect-src
+  source: https://pagead2.googlesyndication.com
+  request_kind: fetch
+- directive: connect-src
+  source: https://www.google.com
+  request_kind: fetch
+- directive: connect-src
+  source: https://ad.doubleclick.net
+  request_kind: fetch
+```
+
 ## Consent Mode Contract
 
 ### Consent Modes
