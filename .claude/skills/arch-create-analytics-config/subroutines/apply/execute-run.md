@@ -136,8 +136,15 @@ call. `applicable = false` (container type not `gtm`) HALTs
 ```bash
 bun .claude/skills/arch-create-analytics-config/scripts/apply-gtm-api.ts \
   --deliverable-dir "{deliverable_dir}" \
-  --integrations-path ".spec/shared/business/integrations/google-analytics.yaml"
+  --integrations-path ".spec/shared/business/integrations/google-analytics.yaml" \
+  --blueprint "{handoff.blueprint}"
 ```
+
+`--blueprint` passes the handoff envelope's blueprint value verbatim: the CLI
+applies the same Step 2b scoping as the import builder (basename matching
+inside, same as the builder), so the effective `google_ads` record agrees on
+both arms. Omit the flag only outside blueprint mode — a null blueprint
+matches no scope, and a `native_tags` record is then ignored as absent.
 
 The script reads `analytics-apply-branch.json`, `gtm-container-import.json` and
 `gtm-desired-state.json`, configures the existing container and GA4 property,
@@ -146,7 +153,7 @@ and appends the apply note to `api-log.md`. Rerun behavior and halt codes live i
 script header. No rollback exists.
 
 Before any change the script reads the `google_ads` record of the
-integrations file. For `method: ga4_import` it lists the GA4 property's Google
+integrations file through the same Step 2b blueprint scoping. For `method: ga4_import` it lists the GA4 property's Google
 Ads links (`GET properties/{property}/googleAdsLinks`) and matches
 `customer_id`; no match HALTs `ADS_LINK_MISSING`. For `method: native_tags` it
 reads no Ads links: instead it checks the import file's Ads tags agree with the
@@ -231,7 +238,7 @@ This procedure never:
 - [ ] `google_ads.method` ga4_import: outputs.json `google_ads` names the matched GA4 Google Ads link
 - [ ] `google_ads.method` native_tags: outputs.json `google_ads` echoes `{method: "native_tags", conversion_id, labels}` and no Ads-link readback runs
 - [ ] `google_ads.method` native_tags: `ADS_IMPORT_MISMATCH` and the AW `DUPLICATE_GOOGLE_TAG` fire before any write on disagreement or foreign duplicates
-- [ ] The handoff's `blueprint` is passed into `apply/declined-import`; a `native_tags` record applies only on the advertising-landing-page blueprint and is ignored as if absent elsewhere
+- [ ] The handoff's `blueprint` is passed into `apply/declined-import` and as `--blueprint` into scripts/apply-gtm-api.ts (omitted only outside blueprint mode); a `native_tags` record applies only on the advertising-landing-page blueprint and is ignored as if absent elsewhere
 - [ ] `ADS_CONSENT_MISSING` (missing `advertising: on`) and `INVALID_CONFIG` (container type not `gtm`) propagate from `apply/declined-import` for an in-scope `native_tags` record before emission and writes
 - [ ] Declined arm runs declined-import inline with zero API calls
 - [ ] Declined arm with `google_ads.method` ga4_import: api-log.md names the manual GA4-Ads link and the `generate_lead` / `phone_call` import, and `google_ads` returns `link: "unverified"`
