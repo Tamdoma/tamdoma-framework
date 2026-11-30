@@ -13,7 +13,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { afterAll, expect, test } from "bun:test";
 import { createGoogleClient, GoogleApiHalt, type GoogleClient, type GoogleClientDeps, type JsonObject, type JsonScalar } from "../../_shared/libraries/google-api";
-import { appendApiLog, builtInApiType, contentDiff, type GoogleAds, readGoogleAds, runApply, runSummary, SIGNATURE, toApiResource } from "../scripts/apply-gtm-api";
+import { appendApiLog, builtInApiType, contentDiff, type GoogleAds, readGoogleAds, runApply, scopeGoogleAdsByBlueprint, runSummary, SIGNATURE, toApiResource } from "../scripts/apply-gtm-api";
 import { APPLY_SCOPES, missingScopes } from "../scripts/google-targets";
 
 const fixture = path.resolve(__dirname, "..", "scripts", "fixtures", "gtm-import", "clarity-disabled-pass");
@@ -1005,6 +1005,55 @@ test("the native record rejects a whitespace-only source and an extra label key"
   expect(() => readGoogleAds(file)).toThrow(/source/);
   fs.writeFileSync(file, 'google_ads:\n  method: native_tags\n  conversion_id: "AW-000000000"\n  labels:\n    generate_lead: abc123\n    phone_call: def456\n    email_click: eee999\n  source: operator\n');
   expect(() => readGoogleAds(file)).toThrow();
+});
+
+test("a ga4_import or none record still accepts a quoted whitespace-only source, as before the native repair", () => {
+  // Legacy admission: the native-only whitespace rejection must not widen to
+  // the pre-existing methods (review-B F9).
+  const dir = fs.mkdtempSync(path.join(tempParent, "integrations-legacy-source-"));
+  const file = path.join(dir, "google-analytics.yaml");
+  fs.writeFileSync(file, 'google_ads:\n  method: ga4_import\n  customer_id: "123-456-7890"\n  source: "   "\n');
+  expect((readGoogleAds(file) as { source: string }).source).toBe("   ");
+  fs.writeFileSync(file, 'google_ads:\n  method: none\n  source: "  "\n');
+  expect((readGoogleAds(file) as { source: string }).source).toBe("  ");
+});
+
+test("the CLI applies the same blueprint scope as the import builder", async () => {
+  // Website execution: the native record is out of scope, so the stale Ads
+  // tags in the import file raise no ADS_IMPORT_MISMATCH — the run dies at
+  // credentials instead. Landing execution keeps the record and halts.
+  const dir = fs.mkdtempSync(path.join(tempParent, "deliverable-cli-scope-"));
+  fs.copyFileSync(path.join(fixture, "gtm-container-import.json"), path.join(dir, "gtm-container-import.json"));
+  fs.writeFileSync(path.join(dir, "gtm-desired-state.json"), fs.readFileSync(path.join(fixture, "gtm-desired-state.json"), "utf8"));
+  const integrations = path.join(dir, "google-analytics.yaml");
+  fs.writeFileSync(integrations, 'google_ads:\n  method: native_tags\n  conversion_id: "AW-000000000"\n  labels:\n    generate_lead: abc123\n    phone_call: def456\n  source: operator\n');
+  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("GOOGLE_OAUTH")));
+  const run = (blueprint: string | null) => Bun.spawnSync({
+    cmd: ["bun", ".claude/skills/arch-create-analytics-config/scripts/apply-gtm-api.ts", "--deliverable-dir", dir, "--integrations-path", integrations, ...(blueprint === null ? [] : ["--blueprint", blueprint])],
+    cwd: process.cwd(),
+    env,
+    stdout: "pipe",
+    stderr: "pipe"
+  });
+  const website = run("website/blueprints/local-business-website.md");
+  const websiteErr = website.stderr.toString() + website.stdout.toString();
+  expect(websiteErr, "website execution must not halt ADS_IMPORT_MISMATCH: the native record is out of scope").not.toMatch(/ADS_IMPORT_MISMATCH/);
+  const landing = run("landing-pages/blueprints/advertising-landing-page.md");
+  const landingErr = landing.stderr.toString() + landing.stdout.toString();
+  expect(landingErr, "landing execution keeps the record and rejects the stale Ads import").toMatch(/ADS_IMPORT_MISMATCH/);
+  const none = run(null);
+  expect((none.stderr.toString() + none.stdout.toString()), "no blueprint means no scope match: native is ignored as absent").not.toMatch(/ADS_IMPORT_MISMATCH/);
+});
+
+test("scopeGoogleAdsByBlueprint ignores native outside the advertising landing blueprint and keeps every other record", () => {
+  const native = { method: "native_tags", conversion_id: "AW-000000000", labels: { generate_lead: "abc123", phone_call: "def456" }, source: "operator" } as never;
+  expect(scopeGoogleAdsByBlueprint(native, "website/blueprints/local-business-website.md")).toBeNull();
+  expect(scopeGoogleAdsByBlueprint(native, null)).toBeNull();
+  expect(scopeGoogleAdsByBlueprint(native, "landing-pages/blueprints/advertising-landing-page.md")).toBe(native);
+  expect(scopeGoogleAdsByBlueprint(native, "advertising-landing-page")).toBe(native);
+  const legacy = { method: "none", source: "operator" } as never;
+  expect(scopeGoogleAdsByBlueprint(legacy, "website/blueprints/local-business-website.md")).toBe(legacy);
+  expect(scopeGoogleAdsByBlueprint(null, "website/blueprints/local-business-website.md")).toBeNull();
 });
 
 // --- shared google-api client -------------------------------------------------
