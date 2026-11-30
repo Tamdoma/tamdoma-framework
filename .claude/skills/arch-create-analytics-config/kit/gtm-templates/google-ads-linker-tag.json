@@ -1,0 +1,15 @@
+{
+  "name": "Google Ads - Conversion Linker",
+  "type": "gclidw",
+  "parameter": [],
+  "firingTriggerId": ["__TRIGGER_REF__all_pages__"],
+  "notes": "Created by arch-create-analytics-config",
+  "_notes": {
+    "signature": "The top-level notes field carries the skill signature; it is a real GTM import-format field and passes the serializer unchanged (only keys in INTERNAL_KEYS like _notes are stripped). The API apply writes the same notes value, so the file, the console import and the API path agree on ownership",
+    "purpose": "Conversion Linker for the native_tags method, writing the click-id first-party cookie on every page",
+    "substitution": "No substitutions - the linker carries no values from the record",
+    "parameter_empty": "The parameter array is explicitly empty ([]). The import verifier requires a parameter array on every tag, and probe P3 shows GTM stores the linker with no parameters",
+    "trigger": "Fires on the existing All Pages pageview trigger",
+    "shape_contract": "Exactly one gclidw in the serialized file; the Q4 pre-write check halts the apply if the serialized file disagrees with the record"
+  }
+}

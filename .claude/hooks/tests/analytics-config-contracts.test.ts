@@ -434,6 +434,127 @@ test('analytics-config template renders csp_contributions and no header placehol
   expect(!template.includes('csp_hints'), 'analytics-config.yaml.j2 must not render csp_hints').toBe(true);
 });
 
+// native_tags: fixed references with one right answer the documents must name.
+// The prose guidance is model-read by the reviewing seat; these assertions pin
+// only the locked halt codes, validation fields, the gated CSP origins and the
+// blueprint offer wording.
+
+const expectWindow = (doc: string, label: string, needles: string[], span = 3): void => {
+  const lines = doc.split('\n');
+  for (const needle of needles) {
+    const indexes = lines.map((line, index) => (line.includes(needle) ? index : -1)).filter((index) => index >= 0);
+    expect(indexes.length > 0, `${label}: missing "${needle}"`).toBe(true);
+    for (const other of needles.filter((entry) => entry !== needle)) {
+      const near = lines.some((line, index) => line.includes(other) && indexes.some((hit) => Math.abs(hit - index) <= span));
+      expect(near, `${label}: "${needle}" never appears within ${span} lines of "${other}"`).toBe(true);
+    }
+  }
+};
+
+test('native_tags consent and container halts are pinned in analyze-requirements', () => {
+  const doc = readText('.claude/skills/arch-create-analytics-config/subroutines/prep/analyze-requirements.md');
+  expectWindow(doc, 'analyze-requirements native consent halt', ['native_tags', 'ADS_CONSENT_MISSING', 'advertising: on']);
+  expectWindow(doc, 'analyze-requirements native container halt', ['native_tags', 'INVALID_CONFIG', 'gtm']);
+});
+
+test('native_tags record validation is pinned in load-handoff', () => {
+  const doc = readText('.claude/skills/arch-create-analytics-config/subroutines/prep/load-handoff.md');
+  expectWindow(doc, 'load-handoff native validation', ['native_tags', 'conversion_id', 'AW-']);
+  expectWindow(doc, 'load-handoff native labels', ['native_tags', 'labels', 'generate_lead']);
+});
+
+test('security-hints gates exactly the documented Ads origins on native_tags', () => {
+  const doc = readText('.claude/skills/arch-create-analytics-config/subroutines/output/security-hints.md');
+  const hosts = ['googleadservices.com', 'googleads.g.doubleclick.net', 'pagead2.googlesyndication.com', 'ad.doubleclick.net'];
+  expectWindow(doc, 'security-hints native gate', ['native_tags', 'googleadservices.com'], 10);
+  // No Ads host appears outside the native_tags-gated step.
+  const lines = doc.split('\n');
+  const gatedIndex = lines.findIndex((line) => /native_tags/.test(line) && /step/i.test(line));
+  expect(gatedIndex >= 0, 'security-hints must name the native_tags gated step').toBe(true);
+  const stepEnd = lines.findIndex((line, index) => index > gatedIndex && /^### Step/.test(line));
+  const outside = lines.filter((line, index) => (index < gatedIndex || (stepEnd > 0 && index >= stepEnd)) && hosts.some((host) => line.includes(host)));
+  expect(outside, `Ads origins outside the gated step: ${JSON.stringify(outside)}`).toEqual([]);
+  // Per-directive pairs, Google's Ads table with script-src-elem written as script-src.
+  expectWindow(doc, 'ads script-src', ['script-src', 'googleadservices.com'], 6);
+  expectWindow(doc, 'ads script-src google.com', ['script-src', 'www.google.com'], 6);
+  expectWindow(doc, 'ads img-src doubleclick', ['img-src', 'googleads.g.doubleclick.net'], 6);
+  expectWindow(doc, 'ads img-src syndication', ['img-src', 'pagead2.googlesyndication.com'], 6);
+  expectWindow(doc, 'ads connect-src ad.doubleclick', ['connect-src', 'ad.doubleclick.net'], 6);
+  const contracts = readText('.claude/skills/arch-create-analytics-config/kit/contracts.md');
+  expectWindow(contracts, 'contracts CSP native rows', ['native_tags', 'googleadservices.com'], 12);
+});
+
+test('native_tags is named in the blueprint and the apply-side documents', () => {
+  const blueprint = readText('.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md');
+  expectWindow(blueprint, 'blueprint native offer', ['native_tags', 'conversion_id', 'AW-'], 6);
+  expectWindow(blueprint, 'blueprint native consent', ['native_tags', 'advertising: on'], 6);
+  for (const relPath of [
+    '.claude/skills/arch-create-analytics-config/subroutines/apply/declined-import.md',
+    '.claude/skills/arch-create-analytics-config/subroutines/apply/execute-run.md',
+    '.claude/skills/_shared/subroutines/connectors/setup/google-oauth.md'
+  ]) {
+    expect(readText(relPath).includes('native_tags'), `${relPath} must name native_tags`).toBe(true);
+  }
+});
+
+// check.fix reproductions: exact CSP table verification, route wiring and
+// execute-time enforcement pins (review-B F2/F6). Fixed references only.
+
+test('security-hints gated rows exactly match the Google Ads CSP table per directive', () => {
+  const doc = readText('.claude/skills/arch-create-analytics-config/subroutines/output/security-hints.md');
+  const lines = doc.split('\n');
+  const gatedIndex = lines.findIndex((line) => /native_tags/.test(line) && /step/i.test(line));
+  expect(gatedIndex >= 0, 'security-hints must name the native_tags gated step').toBe(true);
+  const stepEnd = lines.findIndex((line, index) => index > gatedIndex && /^### Step/.test(line));
+  const block = lines.slice(gatedIndex, stepEnd > 0 ? stepEnd : lines.length);
+  const rows: Array<{ directive: string; source: string }> = [];
+  for (const line of block) {
+    const match = /directive:\s*'([a-z-]+)'\s*,\s*source:\s*'([^']+)'/.exec(line);
+    if (match) rows.push({ directive: match[1], source: match[2] });
+  }
+  expect(rows.length, 'the gated step must carry push rows').toBeGreaterThan(0);
+  const byDirective = new Map<string, string[]>();
+  for (const row of rows) {
+    byDirective.set(row.directive, [...(byDirective.get(row.directive) ?? []), row.source]);
+  }
+  // Google's Tag Platform CSP guide Google Ads table, script-src-elem written
+  // as script-src per the schema enum; no regional www.google.<TLD> rows.
+  const want: Record<string, string[]> = {
+    'script-src': ['https://www.googleadservices.com', 'https://www.google.com'],
+    'img-src': ['https://www.googleadservices.com', 'https://googleads.g.doubleclick.net', 'https://pagead2.googlesyndication.com', 'https://www.google.com'],
+    'connect-src': ['https://www.googleadservices.com', 'https://googleads.g.doubleclick.net', 'https://pagead2.googlesyndication.com', 'https://www.google.com', 'https://ad.doubleclick.net']
+  };
+  expect(Object.fromEntries([...byDirective.entries()].map(([key, value]) => [key, [...value].sort()]))).toEqual(
+    Object.fromEntries(Object.entries(want).map(([key, value]) => [key, [...value].sort()]))
+  );
+});
+
+test('the SKILL routes wire output/security-hints before output/write-deliverables', () => {
+  const doc = readText('.claude/skills/arch-create-analytics-config/SKILL.md');
+  const frontmatter = doc.slice(doc.indexOf('---'), doc.indexOf('---', 4) + 3);
+  const routesMatch = /\nroutes:\n([\s\S]*?)\n---/.exec(frontmatter);
+  expect(routesMatch, 'SKILL.md frontmatter must carry a routes map').not.toBeNull();
+  const routes = routesMatch![1];
+  for (const route of ['default', 'plan']) {
+    const block = new RegExp(`  ${route}:\\n((?:    - [^\\n]+\\n)+)`).exec(routes);
+    expect(block, `route ${route} must exist`).not.toBeNull();
+    const entries = block![1].split('\n').filter((line) => line.trim().startsWith('- ')).map((line) => line.trim().slice(2));
+    const hintsIndex = entries.indexOf('output/security-hints');
+    const writeIndex = entries.indexOf('output/write-deliverables');
+    expect(hintsIndex, `route ${route} must execute output/security-hints`).toBeGreaterThanOrEqual(0);
+    expect(hintsIndex < writeIndex, `route ${route} must run output/security-hints before output/write-deliverables`).toBe(true);
+  }
+});
+
+test('execute-time native enforcement and blueprint scope are pinned in the apply documents', () => {
+  const declined = readText('.claude/skills/arch-create-analytics-config/subroutines/apply/declined-import.md');
+  expectWindow(declined, 'declined-import native scope', ['native_tags', 'advertising-landing-page'], 6);
+  expectWindow(declined, 'declined-import execute consent', ['native_tags', 'ADS_CONSENT_MISSING', 'privacy-context'], 6);
+  expectWindow(declined, 'declined-import execute container', ['native_tags', 'INVALID_CONFIG', 'gtm'], 6);
+  const execute = readText('.claude/skills/arch-create-analytics-config/subroutines/apply/execute-run.md');
+  expectWindow(execute, 'execute-run native consent halt', ['native_tags', 'ADS_CONSENT_MISSING', 'advertising'], 6);
+});
+
 test('execute-route handoff built from a website blueprint analytics-apply-execute phase validates', () => {
   // The execute handoff carries only values that exist at dispatch: the
   // deliverable directory, the analytics config path, the project slug and

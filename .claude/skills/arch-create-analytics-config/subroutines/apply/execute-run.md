@@ -109,8 +109,18 @@ Invoke subroutine: apply/declined-import
   deliverable_dir: {deliverable_dir}
   analytics_config_path: {analytics_config_path}
   project_slug: {project_slug}
+  blueprint: {handoff.blueprint OR null}
 → gtm_container_import_path, applicable
 ```
+
+`apply/declined-import` receives the handoff's `blueprint` and applies the
+blueprint scoping rule: a `native_tags` record applies only on the
+advertising-landing-page blueprint (basename match) and is ignored as if
+absent on any other blueprint, while `ga4_import`/`none` records apply
+unchanged on every blueprint. Its execute-time enforcement halts propagate:
+`ADS_CONSENT_MISSING` when an in-scope `native_tags` record lacks the privacy
+record's `advertising: on`, and `INVALID_CONFIG` when the container type is
+not `gtm`.
 
 ```bash
 node .claude/skills/arch-create-analytics-config/scripts/verify-gtm-import.js \
@@ -126,8 +136,15 @@ call. `applicable = false` (container type not `gtm`) HALTs
 ```bash
 bun .claude/skills/arch-create-analytics-config/scripts/apply-gtm-api.ts \
   --deliverable-dir "{deliverable_dir}" \
-  --integrations-path ".spec/shared/business/integrations/google-analytics.yaml"
+  --integrations-path ".spec/shared/business/integrations/google-analytics.yaml" \
+  --blueprint "{handoff.blueprint}"
 ```
+
+`--blueprint` passes the handoff envelope's blueprint value verbatim: the CLI
+applies the same Step 2b scoping as the import builder (basename matching
+inside, same as the builder), so the effective `google_ads` record agrees on
+both arms. Omit the flag only outside blueprint mode — a null blueprint
+matches no scope, and a `native_tags` record is then ignored as absent.
 
 The script reads `analytics-apply-branch.json`, `gtm-container-import.json` and
 `gtm-desired-state.json`, configures the existing container and GA4 property,
@@ -136,15 +153,28 @@ and appends the apply note to `api-log.md`. Rerun behavior and halt codes live i
 script header. No rollback exists.
 
 Before any change the script reads the `google_ads` record of the
-integrations file. For `method: ga4_import` it lists the GA4 property's Google
+integrations file through the same Step 2b blueprint scoping. For `method: ga4_import` it lists the GA4 property's Google
 Ads links (`GET properties/{property}/googleAdsLinks`) and matches
-`customer_id`; no match HALTs `ADS_LINK_MISSING`. `outputs.json` records
-`google_ads` as the matched link (`ga4_import`), the operator `source`
-(`none`), or `null` when the file has no record.
+`customer_id`; no match HALTs `ADS_LINK_MISSING`. For `method: native_tags` it
+reads no Ads links: instead it checks the import file's Ads tags agree with the
+record before any write (`ADS_IMPORT_MISMATCH` — missing or duplicate
+`dest_aw`/`gclidw`, wrong AW ID or digits, wrong label, wrong trigger, extra
+parameter key) and halts `DUPLICATE_GOOGLE_TAG` when a foreign unpaused config
+tag (`dest_aw`/`googtag`) for the record's AW ID or a foreign unpaused `awct`
+with the same conversion ID and label already exists in the container.
+For `ga4_import` or `none`, or an absent effective record (no `google_ads`
+record in the file, or a `native_tags` record scoped out by the blueprint),
+any `dest_aw`, `awct`, or `gclidw` in the import
+file also halts `ADS_IMPORT_MISMATCH` before any write. After switching
+methods, rebuild the import from the current record to clear stale Ads tags.
+`outputs.json` records `google_ads` as the matched link (`ga4_import`), the
+record echo `{method: "native_tags", conversion_id, labels}` (`native_tags`),
+the operator `source` (`none`), or `null` when the file has no record.
 
 The `googleAdsLinks` check runs only on this API arm. The declined arm makes no
 Google call, so `apply/declined-import` Step 6 logs the manual GA4-Ads link and
-key-event import and returns `google_ads` with `link: "unverified"`.
+key-event import (`ga4_import`) or the signed-import caveat (`native_tags`)
+and returns `google_ads` with `link: "unverified"` or the native record echo.
 
 The content check proves Google stored what the file says. It does not prove
 the tags send events: real GA4 event receipt is not checked.
@@ -193,6 +223,12 @@ This procedure never:
 | `BRANCH_DECISION_UNSUPPORTED` | Decision is neither apply-elected nor declined | `HALT: BRANCH_DECISION_UNSUPPORTED: analytics-apply-branch.json decision {value}` |
 | `APPLY_NEEDS_GTM_CONTAINER` | Apply elected on a non-GTM container | `HALT: APPLY_NEEDS_GTM_CONTAINER: ...` |
 | `ADS_LINK_MISSING` | `google_ads.method` ga4_import and no GA4 Google Ads link for `customer_id` | `ADS_LINK_MISSING: properties/{id} has no Google Ads link for customer {customer_id} ...` |
+| `ADS_IMPORT_MISMATCH` | `google_ads.method` native_tags and the import file's Ads tags disagree with the record (missing or duplicate `dest_aw`/`gclidw`, wrong AW ID or digits, wrong label, wrong trigger, extra parameter key) | Propagated from scripts/apply-gtm-api.ts before any write; remedy: rebuild the import through the documented steps or fix the record |
+| `ADS_IMPORT_MISMATCH` | `google_ads.method` is `ga4_import` or `none` or the effective record is absent (no `google_ads` record, or `native_tags` scoped out by blueprint) and the import file contains `dest_aw`, `awct`, or `gclidw` | Rebuild the import from the current record so it contains no Ads tags, then rerun |
+| `DUPLICATE_GOOGLE_TAG` (AW) | `google_ads.method` native_tags and a foreign unpaused config tag (`dest_aw`/`googtag`) for the record's AW ID, or a foreign unpaused `awct` with the same conversion ID and label, exists | Propagated from scripts/apply-gtm-api.ts before any write; remedy: remove the foreign tag in Tag Manager, then rerun |
+| `ADS_CONSENT_MISSING` | `google_ads.method` `native_tags` applies on the advertising-landing-page blueprint and the freshly read privacy record lacks `advertising: on` | Propagated from `apply/declined-import` before any emission or write; remedy: amend the privacy-context record or switch the method with an operator source |
+| `INVALID_CONFIG` | `google_ads.method` `native_tags` applies on the advertising-landing-page blueprint and the container type is not `gtm` | Propagated from `apply/declined-import` before the applicability gate; remedy: `container.type` `gtm`, or switch the method with an operator source |
+| `ADS_EVENT_MISSING` | `google_ads.method` native_tags and a label's event has no goal/`gaawe` tag | Planning/emission halt, propagated from generate-desired-state through `apply/declined-import` |
 | Any `scripts/apply-gtm-api.ts` halt | Propagated | stderr verbatim; fixes in `google-oauth.md` Troubleshooting |
 | `MISSING_IMPORT_INPUT` / `INVALID_TRIGGER_REF` | Propagated | From `apply/declined-import` |
 
@@ -202,6 +238,10 @@ This procedure never:
 - [ ] Apply arm builds and verifies gtm-container-import.json before any Google call
 - [ ] scripts/apply-gtm-api.ts wrote outputs.json with readback.matched true
 - [ ] `google_ads.method` ga4_import: outputs.json `google_ads` names the matched GA4 Google Ads link
+- [ ] `google_ads.method` native_tags: outputs.json `google_ads` echoes `{method: "native_tags", conversion_id, labels}` and no Ads-link readback runs
+- [ ] `google_ads.method` native_tags: `ADS_IMPORT_MISMATCH` and the AW `DUPLICATE_GOOGLE_TAG` fire before any write on disagreement or foreign duplicates
+- [ ] The handoff's `blueprint` is passed into `apply/declined-import` and as `--blueprint` into scripts/apply-gtm-api.ts (omitted only outside blueprint mode); a `native_tags` record applies only on the advertising-landing-page blueprint and is ignored as if absent elsewhere
+- [ ] `ADS_CONSENT_MISSING` (missing `advertising: on`) and `INVALID_CONFIG` (container type not `gtm`) propagate from `apply/declined-import` for an in-scope `native_tags` record before emission and writes
 - [ ] Declined arm runs declined-import inline with zero API calls
 - [ ] Declined arm with `google_ads.method` ga4_import: api-log.md names the manual GA4-Ads link and the `generate_lead` / `phone_call` import, and `google_ads` returns `link: "unverified"`
 - [ ] Unknown decision HALTs `BRANCH_DECISION_UNSUPPORTED` naming the value

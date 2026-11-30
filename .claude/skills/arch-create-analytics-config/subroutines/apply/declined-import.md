@@ -17,6 +17,10 @@ inputs:
     - key: project_slug
       type: string
       description: "Project identifier (kebab-case)"
+  optional:
+    - key: blueprint
+      type: string
+      description: "Blueprint name from the handoff envelope, passed through apply/execute-run; null outside blueprint mode. Gates native_tags scoping."
 outputs:
   - key: gtm_container_import_path
     type: path
@@ -26,7 +30,7 @@ outputs:
     description: "True when the GTM branch applied and the import was written"
   - key: google_ads
     type: object
-    description: "Declined only: google_ads in the outputs.json shape, link \"unverified\" for ga4_import; null when the record is absent"
+    description: "Declined only: google_ads in the outputs.json shape — link \"unverified\" for ga4_import, the record echo {method: \"native_tags\", conversion_id, labels} for native_tags; null when the record is absent"
 ---
 
 # Declined Import
@@ -71,7 +75,7 @@ gtm_container_public_id = branch.existing_targets.gtm_container_public_id
 ga4_measurement_id = branch.existing_targets.ga4_measurement_id
 ```
 
-### Step 2: Read the Analytics Config
+### Step 2: Read the Analytics Config and the Google Ads Record
 
 ```
 config = Read(analytics_config_path)
@@ -79,10 +83,49 @@ container_type = config.container.type
 goals = config.goals[]
 clarity_enabled = config.analytics?.clarity?.enabled OR config.clarity?.enabled OR false
 clarity_project_id = config.analytics?.clarity?.project_id OR config.clarity?.project_id
+
+google_ads = ParseYAML(Read("/.spec/shared/business/integrations/google-analytics.yaml")).google_ads   # file missing = record absent (null)
 ```
+
+The record read runs on both arms (apply-elected and declined), the same idiom
+as `prep/load-handoff` Step 6b; the native generator step in Step 4 and the
+Step 6 output both consume the scoped record of Step 2b. A missing file or a
+file without a `google_ads` record means null, not a halt: blueprint
+validation already requires the record on the advertising-landing-page
+blueprint.
 
 The nested `analytics.clarity` form is canonical; the top-level `clarity`
 form is the fallback for older configs.
+
+### Step 2b: Scope the Record by Blueprint and Enforce Native Prerequisites
+
+Blueprint scoping: a `native_tags` record applies only when the execution runs
+for the advertising-landing-page blueprint. Match by basename so both
+`advertising-landing-page` and `landing-pages/advertising-landing-page` forms
+work; on any other blueprint, or when the handoff carries no blueprint, the
+record is ignored exactly as if it were absent. `ga4_import`/`none` records
+apply unchanged on every blueprint.
+
+```
+blueprint_name = basename(blueprint)   # null blueprint = no match
+native_applies = (google_ads?.method == "native_tags") AND (blueprint_name == "advertising-landing-page")
+
+IF native_applies:
+  # These checks run before the Step 3 applicability gate, because a native
+  # record makes the execute non-optional.
+  privacy_context = ParseYAML(Read("/.spec/shared/business/legal/privacy-context.yaml"))   # fresh read at execute time
+  IF privacy_context.advertising != "on":
+    HALT: ADS_CONSENT_MISSING: google_ads.method native_tags emits Google Ads conversion tags (conversion_id {google_ads.conversion_id}), but /.spec/shared/business/legal/privacy-context.yaml lacks advertising: on. Amend the privacy-context record, or set google_ads.method none with an operator source.
+  IF container_type != "gtm":
+    HALT: INVALID_CONFIG: google_ads.method native_tags requires a gtm container (container.type gtm), got "{container_type}". Set container.type to "gtm", or set google_ads.method none with an operator source.
+ELSE IF google_ads?.method == "native_tags":
+  google_ads = null   # out of scope: not the advertising-landing-page blueprint, ignored as if absent
+```
+
+The execute-time enforcement mirrors `prep/analyze-requirements` Step 6
+exactly but runs against the fresh record and privacy context at execute
+time, closing the plan-to-execute window. `ga4_import`/`none` records skip the
+scoping and the halts: they apply unchanged on every blueprint.
 
 ### Step 3: Applicability Gate
 
@@ -110,13 +153,14 @@ Invoke subroutine: _shared/mapping/goal-to-gtm
 Parse result to extract: triggers[], tags[], conversions[], variables[]
 ```
 
-Then apply `subroutines/planning/generate-desired-state.md` Steps 2-5 against
+Then apply `subroutines/planning/generate-desired-state.md` Steps 2-6 against
 that mapping result, unchanged:
 
 - Step 2 (add the Clarity tag from `kit/gtm-templates/clarity-tag.json` when `clarity_enabled`)
-- Step 3 (assign `_trigger_ref` values)
-- Step 4 (validate every `__TRIGGER_REF__*__` resolves; `HALT: INVALID_TRIGGER_REF` propagates)
-- Step 5 (build the desired-state object) with `mode: "apply"`,
+- the `native_tags` Google Ads step (when the Step 2 record's method is `native_tags`, emit the signed Google Ads tags from the record — `Google Ads - Config` `dest_aw`, one `Google Ads - Conversion Linker` `gclidw` and one `awct` per record label, each `awct` on the trigger of the `gaawe` tag whose event equals its label key; `HALT: ADS_EVENT_MISSING` propagates when a label's event has no goal/`gaawe` tag)
+- Step 4 (assign `_trigger_ref` values)
+- Step 5 (validate every `__TRIGGER_REF__*__` resolves; `HALT: INVALID_TRIGGER_REF` propagates)
+- Step 6 (build the desired-state object) with `mode: "apply"`,
   `decision: {decision from Step 1}`, `project_slug` from the handoff, and:
 
 ```json
@@ -171,11 +215,15 @@ Append:
   "- No API calls were made: the apply/decline branch artifact records decision=declined."
   "- gtm-container-import.json was generated for manual import via the Tag Manager console."
 
-google_ads = the google_ads record of .spec/shared/business/integrations/google-analytics.yaml (null when absent)
+google_ads = the record read in Step 2 (null when absent)
 IF google_ads.method == "ga4_import":
   Append:
     "- Google Ads: unverified. Link GA4 property {ga4.property_id} to Google Ads customer {google_ads.customer_id} and import the key events generate_lead and phone_call in Google Ads manually."
   google_ads_output = {method: "ga4_import", customer_id: {customer_id digits}, link: "unverified"}
+ELSE IF google_ads.method == "native_tags":
+  Append:
+    "- Google Ads: unverified. gtm-container-import.json already holds the skill-signed Google Ads tags for native_tags (Google Ads - Config dest_aw {google_ads.conversion_id}, Conversion Linker, one awct per label); whether the console import adds a second, unsigned dest_aw config tag is unproven — after importing, check the container in Tag Manager and remove any unsigned duplicate."
+  google_ads_output = {method: "native_tags", conversion_id: {google_ads.conversion_id}, labels: {google_ads.labels}}
 ELSE IF google_ads.method == "none":
   google_ads_output = {method: "none", source: {google_ads.source}}
 ELSE:
@@ -216,17 +264,25 @@ This step never:
 
 | Error | Condition | Message |
 |-------|-----------|---------|
+| `ADS_CONSENT_MISSING` | Blueprint-scoped `native_tags` record applies and the privacy-context record lacks `advertising: on` | `HALT: ADS_CONSENT_MISSING: google_ads.method native_tags ... lacks advertising: on ...` before any emission or write |
+| `INVALID_CONFIG` | Blueprint-scoped `native_tags` record applies and container type is not `gtm` | `HALT: INVALID_CONFIG: google_ads.method native_tags requires a gtm container ...` before the applicability gate |
 | `MISSING_IMPORT_INPUT` | Required public value missing | Propagated verbatim from serialize-gtm-import.js naming all missing fields |
-| `INVALID_TRIGGER_REF` | Unknown trigger ref | Propagated from generate-desired-state Step 4 |
+| `INVALID_TRIGGER_REF` | Unknown trigger ref | Propagated from generate-desired-state Step 5 |
+| `ADS_EVENT_MISSING` | `native_tags` record and a label's event has no goal/`gaawe` tag | Propagated from the `native_tags` Google Ads step of generate-desired-state |
 | `DESIRED_STATE_PARSE_ERROR` / serializer failures | Malformed desired state or unresolved references | Propagated from serialize-gtm-import.js |
 
 ## Validation
 
 - [ ] Branch artifact read; decision checked before any write
 - [ ] Entry ends as not applicable (logged) when decision is neither apply-elected nor declined, or container is not gtm
-- [ ] gtm-desired-state.json rebuilt via goal-to-gtm plus generate-desired-state Steps 2-5
+- [ ] gtm-desired-state.json rebuilt via goal-to-gtm plus generate-desired-state Steps 2-6
 - [ ] _metadata.import_requirements carries applicable, clarity_enabled, clarity_project_id (enabled only), public_id
 - [ ] Serializer run via the exact write-deliverables Step 4 command
 - [ ] api-log.md gained one no-API-call note and the header lines `Mode: apply` / `API Mode: disabled` (declined only)
 - [ ] `google_ads.method` ga4_import on the declined arm: the note names the manual GA4-Ads link and `generate_lead` / `phone_call` import, and `google_ads` returns `link: "unverified"`
+- [ ] `google_ads.method` native_tags on the declined arm: the note names the signed Ads tags already in the import file and the unsigned-duplicate caveat, and `google_ads` returns `{method: "native_tags", conversion_id, labels}`
+- [ ] The `google_ads` record is read from the fixed integrations path on both arms (null when absent)
+- [ ] A `native_tags` record applies only on the advertising-landing-page blueprint (basename match); on any other blueprint it is ignored as if absent, while `ga4_import`/`none` records apply unchanged on every blueprint
+- [ ] An in-scope `native_tags` record halts `ADS_CONSENT_MISSING` when the freshly read privacy-context record lacks `advertising: on`, before any emission or write
+- [ ] An in-scope `native_tags` record halts `INVALID_CONFIG` when the container type is not `gtm`; both halts run before the applicability gate
 - [ ] No outputs.json written; no decision/fetch-docs/rewrite side effects

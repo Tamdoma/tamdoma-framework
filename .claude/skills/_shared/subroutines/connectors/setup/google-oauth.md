@@ -98,14 +98,23 @@ gtm:
 ga4:
   measurement_id: "G-XXXXXXXXXX"
   property_id: "987654321"
-# Required on the advertising-landing-page blueprint. ga4_import: the GA4 key
-# events are imported into Google Ads through the property's Google Ads link
-# for customer_id (10 digits, dashes optional); the privacy-context record
-# must say advertising: on. none: no Google Ads conversions; source names the
-# operator decision. Other ad platforms are unsupported.
+# Required on the advertising-landing-page blueprint, exactly one method.
+# ga4_import: the GA4 key events are imported into Google Ads through the
+# property's Google Ads link for customer_id (10 digits, dashes optional);
+# the privacy-context record must say advertising: on. native_tags: signed
+# Google Ads conversion tags are built in the GTM container from
+# conversion_id (the full conversion ID in the form AW-<digits>) and the two
+# labels generate_lead and phone_call copied from the Google Ads account;
+# labels replace the customer_id key, the privacy-context record must say
+# advertising: on, and the container must be gtm. none: no Google Ads
+# conversions; source names the operator decision. Every method requires
+# source. Other ad platforms are unsupported.
 google_ads:
-  method: ga4_import   # ga4_import | none
+  method: ga4_import   # ga4_import | native_tags | none
   customer_id: "123-456-7890"
+  # method native_tags instead:
+  #   conversion_id: "AW-123456789"
+  #   labels: {generate_lead: "<label>", phone_call: "<label>"}
   source: "operator <name> YYYY-MM-DD"
 gsc:
   default_site_url: "https://example.com/"
@@ -145,6 +154,10 @@ apply run makes roughly 20-40 Tag Manager calls. The APIs have no charge.
 | `WORKSPACE_SYNC_FAILED` | The `Tamdoma apply` workspace left by a failed run conflicts with the latest version | Delete that workspace in Tag Manager, then rerun |
 | `UNPUBLISHED_VERSION_AHEAD` | Someone saved a container version newer than live that holds other resources; a new workspace would publish it | Publish it, or in Tag Manager Versions use Set as Latest Version on the live version, then rerun |
 | `DUPLICATE_GOOGLE_TAG` | The container already has its own active GA4 destination tag, Google tag or legacy GA4 Configuration tag for the measurement ID | Remove or pause it in Tag Manager (or decline the API path), then rerun |
+| `DUPLICATE_GOOGLE_TAG` naming `AW-<digits>` | `native_tags`: a foreign unpaused config tag (`dest_aw`/`googtag`) for the record's AW ID, or a foreign unpaused conversion tag (`awct`) with the same conversion ID and label, already exists | Remove it in Tag Manager, then rerun |
+| `ADS_IMPORT_MISMATCH` | `native_tags`: the import file's Ads tags disagree with the record (missing or duplicate `dest_aw`/`gclidw`, wrong AW ID or digits, wrong label, wrong trigger, extra parameter key) | Rebuild the import through the documented steps or fix the record, then rerun |
+| `ADS_IMPORT_MISMATCH` | `ga4_import` or `none` with `dest_aw`, `awct`, or `gclidw` still in the import file | Rebuild the import from the current record so it contains no Ads tags, then rerun |
+| `ADS_EVENT_MISSING` | `native_tags`: a label's event has no goal/`gaawe` tag (a landing page without a phone link cannot use native) | Make conversion.md carry goals for both `generate_lead` and `phone_call`, then rerun planning |
 | `TARGET_NOT_FOUND` | The account cannot see the container | Step 5, or fix `gtm.container_public_id` (or the workspace entry under `gtm.workspace_containers`) |
 | `STREAM_NOT_FOUND` | No web stream with that measurement ID | Fix `ga4.measurement_id` or `ga4.property_id` |
 | `ADS_LINK_MISSING` | `google_ads.method` is `ga4_import` but the GA4 property has no Google Ads link for `google_ads.customer_id` | GA4 Admin > Product links > Google Ads links: link that account (or fix `customer_id`), then rerun |

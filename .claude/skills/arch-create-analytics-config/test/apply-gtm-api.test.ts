@@ -13,7 +13,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { afterAll, expect, test } from "bun:test";
 import { createGoogleClient, GoogleApiHalt, type GoogleClient, type GoogleClientDeps, type JsonObject, type JsonScalar } from "../../_shared/libraries/google-api";
-import { appendApiLog, builtInApiType, readGoogleAds, runApply, runSummary, SIGNATURE, toApiResource } from "../scripts/apply-gtm-api";
+import { appendApiLog, builtInApiType, contentDiff, type GoogleAds, readGoogleAds, runApply, scopeGoogleAdsByBlueprint, runSummary, SIGNATURE, toApiResource } from "../scripts/apply-gtm-api";
 import { APPLY_SCOPES, missingScopes } from "../scripts/google-targets";
 
 const fixture = path.resolve(__dirname, "..", "scripts", "fixtures", "gtm-import", "clarity-disabled-pass");
@@ -189,6 +189,7 @@ const fakeGoogle = (options: FakeOptions = {}) => {
     client,
     calls,
     live: () => live,
+    liveVersion: (): Version | null => (live === null ? null : versions[Number(live) - 1]),
     allowPublish: () => { publishFails = false; },
     clearKeyEvents: () => { keyEvents.length = 0; },
   };
@@ -594,6 +595,494 @@ test("the readback-only summary does not claim zero writes after restoring a GA4
 
   appendApiLog(dir, outputs);
   expect(fs.readFileSync(path.join(dir, "api-log.md"), "utf8")).not.toContain("no writes");
+});
+
+// --- native_tags: the import file the planning step must emit ------------------
+
+const NATIVE_RECORD = {
+  method: "native_tags",
+  conversion_id: "AW-000000000",
+  labels: { generate_lead: "abc123", phone_call: "def456" },
+  source: "operator ivan 2026-11-30",
+} as const;
+
+// The desired state serialized for a project with form_submission and
+// phone_click goals and a native_tags record: a LINK_CLICK phone trigger, its
+// gaawe phone_call tag, and the three Ads tags exactly as the kit templates
+// emit them (probe shapes: AW- stripped from conversionId, parameter: [] on
+// the linker). All references must resolve inside the import file.
+const nativeImportInjections = (labels: { generate_lead: string; phone_call: string } = NATIVE_RECORD.labels) => {
+  const phoneTrigger = {
+    name: "Link Click - Phone",
+    type: "LINK_CLICK",
+    filter: [
+      {
+        type: "CSS_SELECTOR",
+        parameter: [
+          { type: "TEMPLATE", key: "arg0", value: "{{Click Element}}" },
+          { type: "TEMPLATE", key: "arg1", value: "a[href^=\"tel:\"]" },
+        ],
+      },
+    ],
+    waitForTags: { type: "BOOLEAN", value: "false" },
+    checkValidation: { type: "BOOLEAN", value: "false" },
+    triggerId: "13",
+  };
+  const phoneTag = {
+    name: "GA4 - phone_call",
+    type: "gaawe",
+    parameter: [
+      { type: "TEMPLATE", key: "measurementIdOverride", value: "G-TEST123456" },
+      { type: "TEMPLATE", key: "eventName", value: "phone_call" },
+    ],
+    firingTriggerId: ["13"],
+    tagFiringOption: "ONCE_PER_EVENT",
+    tagId: "20",
+  };
+  const adsConfig = {
+    name: "Google Ads - Config",
+    type: "dest_aw",
+    parameter: [{ type: "TEMPLATE", key: "destinationId", value: "AW-000000000" }],
+    firingTriggerId: ["2"],
+    tagId: "21",
+  };
+  const adsLead = {
+    name: "Google Ads - generate_lead",
+    type: "awct",
+    parameter: [
+      { type: "TEMPLATE", key: "conversionId", value: "000000000" },
+      { type: "TEMPLATE", key: "conversionLabel", value: labels.generate_lead },
+    ],
+    firingTriggerId: ["1"],
+    tagFiringOption: "ONCE_PER_EVENT",
+    tagId: "22",
+  };
+  const adsPhone = {
+    name: "Google Ads - phone_call",
+    type: "awct",
+    parameter: [
+      { type: "TEMPLATE", key: "conversionId", value: "000000000" },
+      { type: "TEMPLATE", key: "conversionLabel", value: labels.phone_call },
+    ],
+    firingTriggerId: ["13"],
+    tagFiringOption: "ONCE_PER_EVENT",
+    tagId: "23",
+  };
+  const adsLinker = {
+    name: "Google Ads - Conversion Linker",
+    type: "gclidw",
+    parameter: [],
+    firingTriggerId: ["2"],
+    tagId: "24",
+  };
+  return {
+    triggers: [phoneTrigger],
+    tags: [phoneTag, adsConfig, adsLead, adsPhone, adsLinker],
+    builtInVariables: [{ type: "CLICK_ELEMENT", name: "Click Element" }],
+  };
+};
+
+// Rebuilds the import file as the serializer would write it for the native
+// shape: the fixture resources plus the injections. Every call, the relabel
+// rerun included, rebuilds from the pristine fixture the way the serializer
+// regenerates the file — stale resources never carry over.
+const writeNativeImport = (dir: string, labels: { generate_lead: string; phone_call: string } = NATIVE_RECORD.labels): void => {
+  fs.copyFileSync(path.join(fixture, "gtm-container-import.json"), path.join(dir, "gtm-container-import.json"));
+  const importFile = JSON.parse(fs.readFileSync(path.join(dir, "gtm-container-import.json"), "utf8"));
+  const injections = nativeImportInjections(labels);
+  importFile.containerVersion.tag.push(...injections.tags);
+  importFile.containerVersion.trigger.push(...injections.triggers);
+  importFile.containerVersion.builtInVariable.push(...injections.builtInVariables);
+  fs.writeFileSync(path.join(dir, "gtm-container-import.json"), JSON.stringify(importFile));
+  const desired = JSON.parse(fs.readFileSync(path.join(dir, "gtm-desired-state.json"), "utf8")) as JsonObject;
+  fs.writeFileSync(path.join(dir, "gtm-desired-state.json"), JSON.stringify({ ...desired, conversions: ["generate_lead", "phone_call"] }));
+};
+
+const nativeDeliverable = (labels: { generate_lead: string; phone_call: string } = NATIVE_RECORD.labels): string => {
+  const dir = deliverable();
+  writeNativeImport(dir, labels);
+  return dir;
+};
+
+const NATIVE_BASE = {
+  adsConfigTag: {
+    name: "Google Ads AW-000000000", type: "dest_aw", tagId: "70", notes: "client made", parameter: [{ type: "template", key: "destinationId", value: "AW-000000000" }], firingTriggerId: [],
+  },
+  leadAwct: {
+    name: "Client awct", type: "awct", tagId: "71", notes: "client made", parameter: [
+      { type: "template", key: "conversionId", value: "000000000" },
+      { type: "template", key: "conversionLabel", value: "abc123" },
+    ], firingTriggerId: [],
+  },
+};
+
+test("native_tags applies the Ads tags, records the native output and reads no Ads links", async () => {
+  const fake = fakeGoogle();
+  const dir = nativeDeliverable();
+  const outputs = await runApply(fake.client, dir, new Date(), NATIVE_RECORD as never);
+
+  expect(outputs.run).toBe("built");
+  expect(outputs.readback).toEqual({ live_version: "1", content_differences: [], key_events_missing: [], matched: true });
+  expect(outputs.google_ads).toEqual({ method: "native_tags", conversion_id: "AW-000000000", labels: { generate_lead: "abc123", phone_call: "def456" } });
+  expect(fake.calls.some((call) => call.url.includes("googleAdsLinks"))).toBe(false);
+  const names = outputs.tags_created.map((tag) => tag.name);
+  for (const wanted of ["Google Ads - Config", "Google Ads - Conversion Linker", "Google Ads - generate_lead", "Google Ads - phone_call"]) {
+    expect(names).toContain(wanted);
+  }
+
+  const tagPosts = posts(fake.calls, "/tags").map((call) => call.body);
+  const config = tagPosts.find((body) => body?.type === "dest_aw");
+  const linker = tagPosts.find((body) => body?.type === "gclidw");
+  const lead = tagPosts.find((body) => body?.type === "awct" && (body.parameter as JsonObject[]).some((parameter) => parameter.key === "conversionLabel" && parameter.value === "abc123"));
+  const phone = tagPosts.find((body) => body?.type === "awct" && (body.parameter as JsonObject[]).some((parameter) => parameter.key === "conversionLabel" && parameter.value === "def456"));
+  expect(config?.parameter).toEqual([{ type: "template", key: "destinationId", value: "AW-000000000" }]);
+  expect(linker?.parameter).toEqual([]);
+  for (const awct of [lead, phone]) {
+    const parameters = (awct?.parameter ?? []) as JsonObject[];
+    expect(parameters).toHaveLength(2);
+    expect(parameters.find((parameter) => parameter.key === "conversionId")?.value).toBe("000000000");
+  }
+  // Each awct fires on the trigger of the gaawe tag whose event equals its label key.
+  const gaLead = tagPosts.find((body) => body?.type === "gaawe" && (body.parameter as JsonObject[]).some((parameter) => parameter.key === "eventName" && parameter.value === "generate_lead"));
+  const gaPhone = tagPosts.find((body) => body?.type === "gaawe" && (body.parameter as JsonObject[]).some((parameter) => parameter.key === "eventName" && parameter.value === "phone_call"));
+  expect(lead?.firingTriggerId).toEqual(gaLead?.firingTriggerId);
+  expect(phone?.firingTriggerId).toEqual(gaPhone?.firingTriggerId);
+  expect(lead?.firingTriggerId).not.toEqual(config?.firingTriggerId);
+
+  // Config tags are posted before every non-config tag (the probe-proved order).
+  const types = tagPosts.map((body) => String(body?.type));
+  const configTypes = new Set(["dest_ga", "dest_aw"]);
+  const lastConfig = types.map((type, index) => (configTypes.has(type) ? index : -1)).reduce((highest, index) => Math.max(highest, index), -1);
+  const firstOther = types.findIndex((type) => !configTypes.has(type));
+  expect(lastConfig).toBeGreaterThanOrEqual(0);
+  expect(firstOther).toBeGreaterThan(lastConfig);
+
+  // The rerun converges without duplicating or orphaning an Ads tag.
+  fake.calls.length = 0;
+  const second = await runApply(fake.client, dir, new Date(), NATIVE_RECORD as never);
+  expect(second.run).toBe("readback-only");
+  expect(second.readback.matched).toBe(true);
+  expect(writes(fake.calls)).toEqual([]);
+  expect(second.tags_created.filter((tag) => tag.name === "Google Ads - Config")).toHaveLength(1);
+  expect(second.tags_created.filter((tag) => tag.name === "Google Ads - generate_lead")).toHaveLength(1);
+});
+
+test("a relabeled record rebuilds the awct and leaves no tag with the old label", async () => {
+  const fake = fakeGoogle();
+  const dir = nativeDeliverable();
+  await runApply(fake.client, dir, new Date(), NATIVE_RECORD as never);
+
+  const relabeled = { ...NATIVE_RECORD, labels: { generate_lead: "xyz789", phone_call: "def456" } } as const;
+  writeNativeImport(dir, relabeled.labels);
+  const outputs = await runApply(fake.client, dir, new Date(), relabeled as never);
+  expect(outputs.run).toBe("built");
+  expect(outputs.version.previous_version).toBe("1");
+  expect(outputs.readback.matched).toBe(true);
+
+  const liveTags = ((fake.liveVersion()?.tag ?? []) as JsonObject[]);
+  const awctLabels = liveTags.filter((tag) => tag.type === "awct").flatMap((tag) => (tag.parameter as JsonObject[]).filter((parameter) => parameter.key === "conversionLabel").map((parameter) => String(parameter.value)));
+  expect(awctLabels).toContain("xyz789");
+  expect(awctLabels).not.toContain("abc123");
+  expect(liveTags.filter((tag) => tag.type === "dest_aw")).toHaveLength(1);
+  expect(liveTags.filter((tag) => tag.type === "gclidw")).toHaveLength(1);
+  expect(outputs.tags_created.filter((tag) => tag.name === "Google Ads - Config")).toHaveLength(1);
+});
+
+// Q4: the import file's Ads tags must agree with the record before any write.
+const nativeMutated = (mutate: (containerVersion: { tag: JsonObject[]; trigger: JsonObject[]; builtInVariable: JsonObject[] }) => void): string => {
+  const dir = deliverable();
+  const importFile = JSON.parse(fs.readFileSync(path.join(dir, "gtm-container-import.json"), "utf8"));
+  const injections = nativeImportInjections();
+  importFile.containerVersion.tag.push(...injections.tags);
+  importFile.containerVersion.trigger.push(...injections.triggers);
+  importFile.containerVersion.builtInVariable.push(...injections.builtInVariables);
+  mutate(importFile.containerVersion);
+  fs.writeFileSync(path.join(dir, "gtm-container-import.json"), JSON.stringify(importFile));
+  const desired = JSON.parse(fs.readFileSync(path.join(dir, "gtm-desired-state.json"), "utf8")) as JsonObject;
+  fs.writeFileSync(path.join(dir, "gtm-desired-state.json"), JSON.stringify({ ...desired, conversions: ["generate_lead", "phone_call"] }));
+  return dir;
+};
+
+const mismatchCases: Array<[string, (containerVersion: { tag: JsonObject[]; trigger: JsonObject[]; builtInVariable: JsonObject[] }) => void]> = [
+  ["the dest_aw config tag is missing", (cv) => { cv.tag = cv.tag.filter((tag) => tag.type !== "dest_aw"); }],
+  ["the conversion linker is missing", (cv) => { cv.tag = cv.tag.filter((tag) => tag.type !== "gclidw"); }],
+  ["the dest_aw carries the digits without the AW- prefix", (cv) => { cv.tag.find((tag) => tag.type === "dest_aw").parameter[0].value = "000000000"; }],
+  ["an awct for the generate_lead label is missing", (cv) => { cv.tag = cv.tag.filter((tag) => !(tag.type === "awct" && tag.parameter.some((parameter) => parameter.key === "conversionLabel" && parameter.value === "abc123"))); }],
+  ["an awct conversionId still carries the AW- prefix", (cv) => { cv.tag.filter((tag) => tag.type === "awct").forEach((tag) => { tag.parameter.find((parameter) => parameter.key === "conversionId").value = "AW-000000000"; }); }],
+  ["an awct carries a parameter key beyond conversionId and conversionLabel", (cv) => { cv.tag.filter((tag) => tag.type === "awct")[0].parameter.push({ type: "TEMPLATE", key: "value", value: "1" }); }],
+  ["an awct fires on a trigger that is not its event's gaawe trigger", (cv) => { cv.tag.filter((tag) => tag.type === "awct")[0].firingTriggerId = ["2"]; }],
+];
+
+for (const [title, mutate] of mismatchCases) {
+  test(`native_tags halts before any write when ${title}`, async () => {
+    const fake = fakeGoogle();
+    await expect(runApply(fake.client, nativeMutated(mutate), new Date(), NATIVE_RECORD as never)).rejects.toThrow(/ADS_IMPORT_MISMATCH/);
+    expect(fake.calls.every((call) => call.method === "GET")).toBe(true);
+  });
+}
+
+test("native_tags halts before any write on duplicate Ads tags in the import file", async () => {
+  const fake = fakeGoogle();
+  const dir = nativeMutated((cv) => {
+    cv.tag.push({ ...cv.tag.find((tag) => tag.type === "dest_aw"), tagId: "30" });
+    cv.tag.push({ ...cv.tag.find((tag) => tag.type === "gclidw"), tagId: "31" });
+  });
+  await expect(runApply(fake.client, dir, new Date(), NATIVE_RECORD as never)).rejects.toThrow(/ADS_IMPORT_MISMATCH/);
+  expect(fake.calls.every((call) => call.method === "GET")).toBe(true);
+});
+
+const nonNativeRecords: readonly GoogleAds[] = [
+  { method: "ga4_import", customer_id: "123-456-7890", source: "operator" },
+  { method: "none", source: "operator" },
+];
+const nativeAdsTypes: readonly string[] = ["dest_aw", "awct", "gclidw"];
+
+for (const record of nonNativeRecords) {
+  for (const tagType of nativeAdsTypes) {
+    test(`${record.method} halts before any write when the import still contains ${tagType}`, async () => {
+      const fake = fakeGoogle({ adsLinks: ["1234567890"] });
+      const dir = nativeMutated((containerVersion) => {
+        const staleTag = containerVersion.tag.find((tag) => tag.type === tagType);
+        expect(staleTag).toBeDefined();
+        containerVersion.tag = containerVersion.tag.filter(
+          (tag) => tag === staleTag || !nativeAdsTypes.includes(String(tag.type)),
+        );
+      });
+
+      await expect(runApply(fake.client, dir, new Date(), record)).rejects.toMatchObject({ code: "ADS_IMPORT_MISMATCH" });
+      expect(fake.calls.every((call) => call.method === "GET")).toBe(true);
+    });
+  }
+}
+
+// Q5 and the duplicate rule: foreign active Ads resources for the record's ID halt.
+test("native_tags halts before any write on a foreign active dest_aw for the record's AW ID", async () => {
+  const fake = fakeGoogle({ base: { tag: [NATIVE_BASE.adsConfigTag] } });
+  await expect(runApply(fake.client, nativeDeliverable(), new Date(), NATIVE_RECORD as never)).rejects.toThrow(/DUPLICATE_GOOGLE_TAG: .*AW-000000000/);
+  expect(fake.calls.every((call) => call.method === "GET")).toBe(true);
+});
+
+test("native_tags halts before any write on a foreign googtag carrying the record's AW ID", async () => {
+  const foreign = { ...NATIVE_BASE.adsConfigTag, type: "googtag", parameter: [{ type: "template", key: "tagId", value: "AW-000000000" }] };
+  const fake = fakeGoogle({ base: { tag: [foreign] } });
+  await expect(runApply(fake.client, nativeDeliverable(), new Date(), NATIVE_RECORD as never)).rejects.toThrow(/DUPLICATE_GOOGLE_TAG: .*AW-000000000/);
+  expect(fake.calls.every((call) => call.method === "GET")).toBe(true);
+});
+
+test("native_tags halts before any write on a foreign active awct for the record's ID and label", async () => {
+  const fake = fakeGoogle({ base: { tag: [NATIVE_BASE.leadAwct] } });
+  await expect(runApply(fake.client, nativeDeliverable(), new Date(), NATIVE_RECORD as never)).rejects.toThrow(/DUPLICATE_GOOGLE_TAG/);
+  expect(fake.calls.every((call) => call.method === "GET")).toBe(true);
+});
+
+test("native_tags halts on a foreign awct whose constant variable resolves to the record's conversion ID", async () => {
+  const constant = { name: "Ads ID", type: "c", variableId: "72", notes: "client made", parameter: [{ type: "template", key: "value", value: "000000000" }] };
+  const viaConstant = { ...NATIVE_BASE.leadAwct, parameter: [{ type: "template", key: "conversionId", value: "{{Ads ID}}" }, { type: "template", key: "conversionLabel", value: "def456" }] };
+  const fake = fakeGoogle({ base: { variable: [constant], tag: [viaConstant] } });
+  await expect(runApply(fake.client, nativeDeliverable(), new Date(), NATIVE_RECORD as never)).rejects.toThrow(/DUPLICATE_GOOGLE_TAG/);
+  expect(fake.calls.every((call) => call.method === "GET")).toBe(true);
+});
+
+test("native_tags ignores foreign Ads resources that cannot double-count", async () => {
+  const nonConstant = { name: "Ads lookup", type: "smm", variableId: "73", notes: "client made" };
+  const foreignTags: JsonObject[] = [
+    { ...NATIVE_BASE.adsConfigTag, paused: true },
+    { ...NATIVE_BASE.adsConfigTag, name: "Other AW config", tagId: "74", parameter: [{ type: "template", key: "destinationId", value: "AW-111111111" }] },
+    { ...NATIVE_BASE.leadAwct, name: "Other label awct", tagId: "75", parameter: [{ type: "template", key: "conversionId", value: "000000000" }, { type: "template", key: "conversionLabel", value: "other999" }] },
+    { ...NATIVE_BASE.leadAwct, name: "Other conversion awct", tagId: "76", parameter: [{ type: "template", key: "conversionId", value: "111111111" }, { type: "template", key: "conversionLabel", value: "abc123" }] },
+    { ...NATIVE_BASE.leadAwct, name: "Paused label awct", tagId: "77", paused: true },
+    { ...NATIVE_BASE.leadAwct, name: "Nonconstant awct", tagId: "78", parameter: [{ type: "template", key: "conversionId", value: "{{Ads lookup}}" }, { type: "template", key: "conversionLabel", value: "abc123" }] },
+    { name: "Client linker", type: "gclidw", tagId: "79", notes: "client made", parameter: [], firingTriggerId: [] },
+  ];
+  const fake = fakeGoogle({ base: { variable: [nonConstant], tag: foreignTags } });
+  const outputs = await runApply(fake.client, nativeDeliverable(), new Date(), NATIVE_RECORD as never);
+  expect(outputs.readback.matched).toBe(true);
+});
+
+// contentDiff's AW count: exactly one active config tag may carry the AW ID.
+const countFixture = (tags: JsonObject[]): string[] =>
+  contentDiff({ shapes: [], builtIns: [], measurementId: "G-TEST123456", awConfigId: "AW-000000000" } as never, { tag: tags });
+
+test("contentDiff demands exactly one active config tag for the AW ID", () => {
+  const own = NATIVE_BASE.adsConfigTag;
+  expect(countFixture([{ name: "GA4 - Config", type: "dest_ga", parameter: [{ type: "template", key: "destinationId", value: "G-TEST123456" }] }, own])).toEqual([]);
+  expect(countFixture([{ name: "GA4 - Config", type: "dest_ga", parameter: [{ type: "template", key: "destinationId", value: "G-TEST123456" }] }])).toEqual(["0 active config tags for AW-000000000 (want 1)"]);
+  expect(countFixture([
+    { name: "GA4 - Config", type: "dest_ga", parameter: [{ type: "template", key: "destinationId", value: "G-TEST123456" }] },
+    own,
+    { ...own, name: "Google Ads AW-000000000 auto", tagId: "80" },
+  ])).toEqual(["2 active config tags for AW-000000000 (want 1)"]);
+  expect(countFixture([
+    { name: "GA4 - Config", type: "dest_ga", parameter: [{ type: "template", key: "destinationId", value: "G-TEST123456" }] },
+    own,
+    { ...own, name: "Paused AW config", tagId: "81", paused: true },
+    { ...own, name: "Other AW config", tagId: "82", parameter: [{ type: "template", key: "destinationId", value: "AW-111111111" }] },
+  ])).toEqual([]);
+  // The measurement-ID count is unchanged: two active config tags for G-TEST123456 still count.
+  const lines = countFixture([
+    { name: "GA4 - Config", type: "dest_ga", parameter: [{ type: "template", key: "destinationId", value: "G-TEST123456" }] },
+    { name: "Google Tag", type: "googtag", parameter: [{ type: "template", key: "tagId", value: "G-TEST123456" }] },
+    own,
+  ]);
+  expect(lines).toEqual(["2 active config tags for G-TEST123456 (want 1)"]);
+});
+
+test("the google_ads record parses the native_tags variant and refuses malformed ones", () => {
+  const dir = fs.mkdtempSync(path.join(tempParent, "integrations-native-"));
+  const file = path.join(dir, "google-analytics.yaml");
+  fs.writeFileSync(file, 'google_ads:\n  method: native_tags\n  conversion_id: "AW-000000000"\n  labels:\n    generate_lead: abc123\n    phone_call: def456\n  source: "operator ivan 2026-11-30"\n');
+  expect(readGoogleAds(file)).toEqual({ method: "native_tags", conversion_id: "AW-000000000", labels: { generate_lead: "abc123", phone_call: "def456" }, source: "operator ivan 2026-11-30" });
+  fs.writeFileSync(file, 'google_ads:\n  method: native_tags\n  conversion_id: "000000000"\n  labels:\n    generate_lead: abc123\n    phone_call: def456\n  source: operator\n');
+  expect(() => readGoogleAds(file)).toThrow(/conversion_id/);
+  fs.writeFileSync(file, 'google_ads:\n  method: native_tags\n  conversion_id: "AW-000000000"\n  labels:\n    generate_lead: abc123\n  source: operator\n');
+  expect(() => readGoogleAds(file)).toThrow(/phone_call|generate_lead/);
+  fs.writeFileSync(file, 'google_ads:\n  method: native_tags\n  conversion_id: "AW-000000000"\n  labels:\n    generate_lead: " "\n    phone_call: def456\n  source: operator\n');
+  expect(() => readGoogleAds(file)).toThrow();
+  fs.writeFileSync(file, 'google_ads:\n  method: native_tags\n  conversion_id: "AW-000000000"\n  labels:\n    generate_lead: abc123\n    phone_call: def456\n');
+  expect(() => readGoogleAds(file)).toThrow(/source/);
+});
+
+// Switching away from native_tags retires the skill-signed Ads tags: the
+// rebuilt import holds none, the rerun rebuilds instead of matching the stale
+// live version, and unsigned foreign resources are never touched.
+test("switching the record to none rebuilds and retires the signed Ads tags", async () => {
+  const fake = fakeGoogle();
+  const dir = nativeDeliverable();
+  await runApply(fake.client, dir, new Date(), NATIVE_RECORD as never);
+
+  fs.copyFileSync(path.join(fixture, "gtm-container-import.json"), path.join(dir, "gtm-container-import.json"));
+  const outputs = await runApply(fake.client, dir, new Date(), { method: "none", source: "operator: switched off" } as never);
+  expect(outputs.run).toBe("built");
+  expect(outputs.readback.matched).toBe(true);
+  const liveTags = (fake.liveVersion()?.tag ?? []) as JsonObject[];
+  for (const type of ["dest_aw", "awct", "gclidw"]) {
+    expect(liveTags.some((tag) => tag.type === type), `live version must hold no ${type} after switching to none`).toBe(false);
+  }
+});
+
+test("switching the record to ga4_import rebuilds and retires the signed Ads tags", async () => {
+  const fake = fakeGoogle({ adsLinks: ["1234567890"] });
+  const dir = nativeDeliverable();
+  await runApply(fake.client, dir, new Date(), NATIVE_RECORD as never);
+
+  fs.copyFileSync(path.join(fixture, "gtm-container-import.json"), path.join(dir, "gtm-container-import.json"));
+  const outputs = await runApply(fake.client, dir, new Date(), { method: "ga4_import", customer_id: "123-456-7890", source: "operator" } as never);
+  expect(outputs.run).toBe("built");
+  expect(outputs.readback.matched).toBe(true);
+  const liveTags = (fake.liveVersion()?.tag ?? []) as JsonObject[];
+  for (const type of ["dest_aw", "awct", "gclidw"]) {
+    expect(liveTags.some((tag) => tag.type === type), `live version must hold no ${type} after switching to ga4_import`).toBe(false);
+  }
+});
+
+test("switching away from native_tags never deletes an unsigned foreign Ads tag", async () => {
+  // A client edit adds an unsigned foreign awct after the native publish;
+  // switching off retires only the signed resources.
+  const clean = fakeGoogle();
+  const dir2 = nativeDeliverable();
+  await runApply(clean.client, dir2, new Date(), NATIVE_RECORD as never);
+  clean.liveVersion()?.tag.push({ ...NATIVE_BASE.leadAwct, tagId: "90" });
+  fs.copyFileSync(path.join(fixture, "gtm-container-import.json"), path.join(dir2, "gtm-container-import.json"));
+  const outputs = await runApply(clean.client, dir2, new Date(), { method: "none", source: "operator: switched off" } as never);
+  expect(outputs.run).toBe("built");
+  const liveTags = (clean.liveVersion()?.tag ?? []) as JsonObject[];
+  expect(liveTags.some((tag) => tag.tagId === "90" || tag.name === "Client awct"), "the unsigned foreign awct must survive the retirement rebuild").toBe(true);
+  expect(liveTags.some((tag) => tag.type === "awct" && String(tag.notes) === SIGNATURE), "no signed awct may survive the retirement rebuild").toBe(false);
+});
+
+test("native_tags halts before any write on a foreign awct whose constant variable resolves to the record's label", async () => {
+  const constant = { name: "Ads Label", type: "c", variableId: "73", notes: "client made", parameter: [{ type: "template", key: "value", value: "abc123" }] };
+  const viaConstant = { ...NATIVE_BASE.leadAwct, parameter: [{ type: "template", key: "conversionId", value: "000000000" }, { type: "template", key: "conversionLabel", value: "{{Ads Label}}" }] };
+  const fake = fakeGoogle({ base: { variable: [constant], tag: [viaConstant] } });
+  await expect(runApply(fake.client, nativeDeliverable(), new Date(), NATIVE_RECORD as never)).rejects.toThrow(/DUPLICATE_GOOGLE_TAG/);
+  expect(fake.calls.every((call) => call.method === "GET")).toBe(true);
+});
+
+test("the native record rejects a whitespace-only source and an extra label key", () => {
+  const dir = fs.mkdtempSync(path.join(tempParent, "integrations-native-extra-"));
+  const file = path.join(dir, "google-analytics.yaml");
+  fs.writeFileSync(file, 'google_ads:\n  method: native_tags\n  conversion_id: "AW-000000000"\n  labels:\n    generate_lead: abc123\n    phone_call: def456\n  source: "   "\n');
+  expect(() => readGoogleAds(file)).toThrow(/source/);
+  fs.writeFileSync(file, 'google_ads:\n  method: native_tags\n  conversion_id: "AW-000000000"\n  labels:\n    generate_lead: abc123\n    phone_call: def456\n    email_click: eee999\n  source: operator\n');
+  expect(() => readGoogleAds(file)).toThrow();
+});
+
+test("a ga4_import or none record still accepts a quoted whitespace-only source, as before the native repair", () => {
+  // Legacy admission: the native-only whitespace rejection must not widen to
+  // the pre-existing methods (review-B F9).
+  const dir = fs.mkdtempSync(path.join(tempParent, "integrations-legacy-source-"));
+  const file = path.join(dir, "google-analytics.yaml");
+  fs.writeFileSync(file, 'google_ads:\n  method: ga4_import\n  customer_id: "123-456-7890"\n  source: "   "\n');
+  expect((readGoogleAds(file) as { source: string }).source).toBe("   ");
+  fs.writeFileSync(file, 'google_ads:\n  method: none\n  source: "  "\n');
+  expect((readGoogleAds(file) as { source: string }).source).toBe("  ");
+});
+
+test("the CLI applies the same blueprint scope as the import builder", async () => {
+  // Website execution: the native record is out of scope, so the stale Ads
+  // tags in the import file raise no ADS_IMPORT_MISMATCH — the run dies at
+  // credentials instead. Landing execution keeps the record and halts.
+  const dir = fs.mkdtempSync(path.join(tempParent, "deliverable-cli-scope-"));
+  fs.copyFileSync(path.join(fixture, "gtm-container-import.json"), path.join(dir, "gtm-container-import.json"));
+  fs.writeFileSync(path.join(dir, "gtm-desired-state.json"), fs.readFileSync(path.join(fixture, "gtm-desired-state.json"), "utf8"));
+  const integrations = path.join(dir, "google-analytics.yaml");
+  fs.writeFileSync(integrations, 'google_ads:\n  method: native_tags\n  conversion_id: "AW-000000000"\n  labels:\n    generate_lead: abc123\n    phone_call: def456\n  source: operator\n');
+  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("GOOGLE_OAUTH")));
+  const run = (blueprint: string | null) => Bun.spawnSync({
+    cmd: ["bun", ".claude/skills/arch-create-analytics-config/scripts/apply-gtm-api.ts", "--deliverable-dir", dir, "--integrations-path", integrations, ...(blueprint === null ? [] : ["--blueprint", blueprint])],
+    cwd: process.cwd(),
+    env,
+    stdout: "pipe",
+    stderr: "pipe"
+  });
+  const website = run("website/blueprints/local-business-website.md");
+  const websiteErr = website.stderr.toString() + website.stdout.toString();
+  expect(websiteErr, "website execution must not halt ADS_IMPORT_MISMATCH: the native record is out of scope").not.toMatch(/ADS_IMPORT_MISMATCH/);
+  const landing = run("landing-pages/blueprints/advertising-landing-page.md");
+  const landingErr = landing.stderr.toString() + landing.stdout.toString();
+  expect(landingErr, "landing execution keeps the record and rejects the stale Ads import").toMatch(/ADS_IMPORT_MISMATCH/);
+  const none = run(null);
+  expect((none.stderr.toString() + none.stdout.toString()), "no blueprint means no scope match: native is ignored as absent").not.toMatch(/ADS_IMPORT_MISMATCH/);
+});
+
+test("scopeGoogleAdsByBlueprint ignores native outside the advertising landing blueprint and keeps every other record", () => {
+  const native = { method: "native_tags", conversion_id: "AW-000000000", labels: { generate_lead: "abc123", phone_call: "def456" }, source: "operator" } as never;
+  expect(scopeGoogleAdsByBlueprint(native, "website/blueprints/local-business-website.md")).toBeNull();
+  expect(scopeGoogleAdsByBlueprint(native, null)).toBeNull();
+  expect(scopeGoogleAdsByBlueprint(native, "landing-pages/blueprints/advertising-landing-page.md")).toBe(native);
+  expect(scopeGoogleAdsByBlueprint(native, "advertising-landing-page")).toBe(native);
+  const legacy = { method: "none", source: "operator" } as never;
+  expect(scopeGoogleAdsByBlueprint(legacy, "website/blueprints/local-business-website.md")).toBe(legacy);
+  expect(scopeGoogleAdsByBlueprint(null, "website/blueprints/local-business-website.md")).toBeNull();
+});
+
+test("runApply with a null effective record halts on Ads tags in the import before any write", async () => {
+  // Website execution scopes the shared native record out (review-B F10): the
+  // effective record is null, and the Ads tags in the import file must halt
+  // exactly as they do for ga4_import/none — never publish.
+  const fake = fakeGoogle();
+  await expect(runApply(fake.client, nativeDeliverable(), new Date(), null as never)).rejects.toThrow(/ADS_IMPORT_MISMATCH/);
+  expect(fake.calls.every((call) => call.method === "GET")).toBe(true);
+});
+
+test("the CLI halts a stale native import when the record is scoped out, before reaching Google", () => {
+  const dir = nativeDeliverable();
+  const integrations = path.join(dir, "google-analytics.yaml");
+  fs.writeFileSync(integrations, 'google_ads:\n  method: native_tags\n  conversion_id: "AW-000000000"\n  labels:\n    generate_lead: abc123\n    phone_call: def456\n  source: operator\n');
+  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("GOOGLE_OAUTH")));
+  const run = (blueprint: string | null) => Bun.spawnSync({
+    cmd: ["bun", ".claude/skills/arch-create-analytics-config/scripts/apply-gtm-api.ts", "--deliverable-dir", dir, "--integrations-path", integrations, ...(blueprint === null ? [] : ["--blueprint", blueprint])],
+    cwd: process.cwd(),
+    env,
+    stdout: "pipe",
+    stderr: "pipe"
+  });
+  for (const [name, blueprint] of [["website", "website/blueprints/local-business-website.md"], ["no blueprint", null]] as const) {
+    const outcome = run(blueprint);
+    const text = outcome.stderr.toString() + outcome.stdout.toString();
+    expect(text, `${name} execution must reject the Ads tags in the import when native is out of scope`).toMatch(/ADS_IMPORT_MISMATCH/);
+    expect(outcome.exitCode).toBe(1);
+  }
 });
 
 // --- shared google-api client -------------------------------------------------

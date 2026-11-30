@@ -18,7 +18,15 @@
 // GA4 Google Ads link for its customer_id; a missing link halts
 // ADS_LINK_MISSING before any change.
 //
-//   bun apply-gtm-api.ts --deliverable-dir <dir> --integrations-path <google-analytics.yaml>
+//   bun apply-gtm-api.ts --deliverable-dir <dir> --integrations-path <google-analytics.yaml> [--blueprint <blueprint>]
+//
+// --blueprint scopes the google_ads record the way the import builder does:
+// a native_tags record applies only when the blueprint basename is
+// advertising-landing-page (a missing or other blueprint ignores it exactly
+// as if absent). ga4_import/none records apply on every blueprint. The
+// import file's Ads tags are validated against the scoped record before any
+// Google call; a disagreement halts ADS_IMPORT_MISMATCH even when the run
+// would later die at credentials.
 //
 // Reads analytics-apply-branch.json, gtm-container-import.json and
 // gtm-desired-state.json from the directory; writes outputs.json and appends
@@ -53,7 +61,8 @@ export type ApplyHaltCode =
   | "VERSION_CONTENT_MISMATCH"
   | "PUBLISH_FAILED"
   | "READBACK_MISMATCH"
-  | "ADS_LINK_MISSING";
+  | "ADS_LINK_MISSING"
+  | "ADS_IMPORT_MISMATCH";
 
 export class ApplyHalt extends Error {
   readonly code: ApplyHaltCode;
@@ -90,10 +99,17 @@ const branchSchema = z.object({
 const desiredStateSchema = z.object({ conversions: z.array(z.string()).default([]) });
 
 // google_ads record of google-analytics.yaml. customer_id is the 10-digit
-// Google Ads customer ID, dashes optional.
+// Google Ads customer ID, dashes optional. native_tags carries the full
+// AW-<digits> conversion ID and one non-blank conversion label per GA4 key
+// event; the digits never leave the string unparsed.
+const label = z.string().regex(/\S/);
+// native_tags carries the operator-decision record: nonblank. ga4_import and
+// none keep the pre-existing nonempty admission.
+const nativeSource = z.string().regex(/\S/);
 const googleAdsSchema = z.discriminatedUnion("method", [
   z.object({ method: z.literal("ga4_import"), customer_id: z.string().regex(/^\d{3}-?\d{3}-?\d{4}$/), source: z.string().min(1) }),
   z.object({ method: z.literal("none"), source: z.string().min(1) }),
+  z.object({ method: z.literal("native_tags"), conversion_id: z.string().regex(/^AW-\d+$/), labels: z.strictObject({ generate_lead: label, phone_call: label }), source: nativeSource }),
 ]);
 export type GoogleAds = z.infer<typeof googleAdsSchema>;
 const integrationsSchema = z.object({ google_ads: googleAdsSchema.nullable().default(null) });
@@ -101,10 +117,32 @@ const integrationsSchema = z.object({ google_ads: googleAdsSchema.nullable().def
 export const readGoogleAds = (integrationsPath: string): GoogleAds | null =>
   integrationsSchema.parse(load(readFileSync(integrationsPath, "utf8"), { schema: CORE_SCHEMA })).google_ads;
 
+// The blueprint scope the import builder applies: a native_tags record is in
+// scope only for the advertising-landing-page blueprint (matched by basename,
+// a trailing .md stripped); on any other or no blueprint it is ignored as
+// absent. Every other record, and null, passes through unchanged. The return
+// is the same reference, never a copy, so the record stays the Q4 reference.
+export const scopeGoogleAdsByBlueprint = (googleAds: GoogleAds | null, blueprint: string | null | undefined): GoogleAds | null =>
+  googleAds !== null && googleAds.method === "native_tags" && path.basename(blueprint ?? "", ".md") !== "advertising-landing-page" ? null : googleAds;
+
+// The import file's Ads tags must agree with the record before any write. A
+// null effective record (no record in the file, or native_tags scoped out by
+// blueprint) rejects Ads tags exactly as ga4_import/none do; the matcher never
+// requires tags, checks labels or reads record fields for it. The CLI runs
+// this before client creation so a disagreement halts even when the run would
+// die at credentials.
+const assertAdsImportMatches = (container: ImportContainer, googleAds: GoogleAds | null): void => {
+  const mismatches: string[] = rules.adsImportMismatches(container, googleAds);
+  if (mismatches.length > 0) {
+    throw new ApplyHalt("ADS_IMPORT_MISMATCH", `the import file's Google Ads tags disagree with the google_ads record: ${mismatches.join("; ")}`);
+  }
+};
+
 type Kind = "variable" | "trigger" | "tag";
 const KINDS: readonly Kind[] = ["variable", "trigger", "tag"];
-// Tag types that load GA4 for a measurement ID, with the name Tag Manager shows.
-const CONFIG_TAG_LABEL: ReadonlyMap<string, string> = new Map([["dest_ga", "GA4 destination tag"], ["googtag", "Google tag"], ["gaawc", "legacy GA4 Configuration tag"]]);
+// Tag types that load GA4 for a measurement ID or Google Ads for a
+// conversion ID, with the name Tag Manager shows.
+const CONFIG_TAG_LABEL: ReadonlyMap<string, string> = new Map([["dest_ga", "GA4 destination tag"], ["googtag", "Google tag"], ["gaawc", "legacy GA4 Configuration tag"], ["dest_aw", "Google Ads destination tag"]]);
 const ID_KEY: Record<Kind, string> = { variable: "variableId", trigger: "triggerId", tag: "tagId" };
 const COLLECTION: Record<Kind, string> = { variable: "variables", trigger: "triggers", tag: "tags" };
 const IMPORT_ONLY_KEYS = new Set(["accountId", "containerId", "workspaceId", "variableId", "triggerId", "tagId", "fingerprint", "path", "tagManagerUrl", "parentFolderId"]);
@@ -202,9 +240,9 @@ const shapeOf = (kind: Kind, body: JsonObject, triggerNames: Map<string, string>
   triggers: TRIGGER_REF_KEYS.flatMap((key) => ids(body[key]).map((id) => `${key}:${triggerNames.get(id) ?? `#${id}`}`)).sort(),
 });
 
-type Expected = { shapes: Shape[]; builtIns: string[]; measurementId: string };
+type Expected = { shapes: Shape[]; builtIns: string[]; measurementId: string; awConfigId: string | null };
 
-const expectedOf = (container: ImportContainer, measurementId: string): Expected => {
+const expectedOf = (container: ImportContainer, measurementId: string, awConfigId: string | null): Expected => {
   const identity = new Map(container.trigger.map((trigger) => [text(trigger.triggerId), text(trigger.triggerId)]));
   const names = new Map(container.trigger.map((trigger) => [text(trigger.triggerId), trigger.name]));
   return {
@@ -212,6 +250,7 @@ const expectedOf = (container: ImportContainer, measurementId: string): Expected
       .map((item) => shapeOf(kind, toApiResource(kind, item, identity), names))),
     builtIns: container.builtInVariable.map((entry) => builtInApiType(entry.type)),
     measurementId,
+    awConfigId,
   };
 };
 
@@ -220,13 +259,19 @@ const expectedOf = (container: ImportContainer, measurementId: string): Expected
 // active config tag loads GA4 for the target ID (two send the page view twice).
 export const contentDiff = (expected: Expected, version: JsonObject): string[] => {
   const triggerNames = new Map(objects(version.trigger).map((entry) => [text(entry.triggerId), text(entry.name)]));
-  const stored = new Map(KINDS.flatMap((kind) => objects(version[kind]).map((entry) => {
-    const shape = shapeOf(kind, toApiValue(entry) as JsonObject, triggerNames);
-    return [shape.key, shape] as const;
-  })));
+  const entries = KINDS.flatMap((kind) => objects(version[kind]).map((entry) => ({ kind, entry, shape: shapeOf(kind, toApiValue(entry) as JsonObject, triggerNames) })));
+  const stored = new Map(entries.map(({ shape }) => [shape.key, shape] as const));
+  // A signed tag the expected shapes no longer name is retired: the version
+  // holding it never matches, so a rerun rebuilds instead of reading back the
+  // stale resources. Signed triggers and variables need no detection: they
+  // are inert without their tag. Foreign unsigned resources never count.
+  const expectedKeys = new Set(expected.shapes.map((shape) => shape.key));
+  const retired = entries.filter(({ kind, entry, shape }) => kind === "tag" && text(entry.notes) === SIGNATURE && !expectedKeys.has(shape.key)).map(({ entry }) => `retired signed tag "${text(entry.name)}" (${text(entry.type)})`);
   const builtIns = new Set(objects(version.builtInVariable).map((entry) => text(entry.type)));
   const configTags = objects(version.tag).filter((entry) => CONFIG_TAG_LABEL.has(text(entry.type)) && entry.paused !== true
     && rules.configTagId(entry, objects(version.variable)) === expected.measurementId);
+  const awConfigTags = expected.awConfigId === null ? [] : objects(version.tag).filter((entry) => CONFIG_TAG_LABEL.has(text(entry.type)) && entry.paused !== true
+    && rules.configTagId(entry, objects(version.variable)) === expected.awConfigId);
   return [
     ...expected.shapes.flatMap((want) => {
       const got = stored.get(want.key);
@@ -238,8 +283,10 @@ export const contentDiff = (expected: Expected, version: JsonObject): string[] =
       const refs = want.triggers.join(",") === got.triggers.join(",") ? [] : [`${want.key} triggers ${got.triggers.join(",") || "none"} (want ${want.triggers.join(",")})`];
       return [...changed, ...refs];
     }),
+    ...retired,
     ...expected.builtIns.filter((type) => !builtIns.has(type)).map((type) => `missing built-in ${type}`),
     ...(configTags.length === 1 ? [] : [`${configTags.length} active config tags for ${expected.measurementId} (want 1)`]),
+    ...(expected.awConfigId === null || awConfigTags.length === 1 ? [] : [`${awConfigTags.length} active config tags for ${expected.awConfigId} (want 1)`]),
   ];
 };
 
@@ -248,7 +295,8 @@ export const contentDiff = (expected: Expected, version: JsonObject): string[] =
 export type AppliedResource = { name: string; id: string };
 export type GoogleAdsOutput =
   | { method: "ga4_import"; customer_id: string; link: string }
-  | { method: "none"; source: string };
+  | { method: "none"; source: string }
+  | { method: "native_tags"; conversion_id: string; labels: { generate_lead: string; phone_call: string } };
 export type ApplyRun = "built" | "published-existing" | "readback-only";
 
 export type ApplyOutputs = {
@@ -296,6 +344,9 @@ const digits = (value: string): string => value.replace(/\D/g, "");
 const googleAdsOutput = async (client: GoogleClient, targets: ResolvedTargets, googleAds: GoogleAds | null): Promise<GoogleAdsOutput | null> => {
   if (googleAds === null) return null;
   if (googleAds.method === "none") return { method: "none", source: googleAds.source };
+  // native_tags needs no Google Ads link: the conversions fire in the
+  // browser, so no link read happens at all.
+  if (googleAds.method === "native_tags") return { method: "native_tags", conversion_id: googleAds.conversion_id, labels: googleAds.labels };
   const customerId = digits(googleAds.customer_id);
   const links = await listAll(client, `${GA4_ADMIN_API}/${targets.propertyName}/googleAdsLinks?pageSize=200`, "googleAdsLinks");
   const link = links.find((entry) => digits(text(entry.customerId)) === customerId);
@@ -336,6 +387,32 @@ const applyWorkspace = async (client: GoogleClient, containerPath: string): Prom
   return workspacePath;
 };
 
+// The value of a resource's named parameter, or undefined when it is absent.
+const parameterValue = (resource: JsonObject, key: string): JsonValue | undefined =>
+  objects(resource.parameter).find((entry) => entry.key === key)?.value;
+
+// Foreign unpaused Google Ads resources that double-count the record's
+// conversions: a config tag already loading the AW ID, or a conversion tag
+// for the same conversion ID and either recorded label. Paused tags, other
+// IDs, other labels, non-constant variable references and conversion linkers
+// can never double-count and are ignored.
+const foreignAdsDuplicates = (tags: JsonObject[], variables: JsonObject[], googleAds: Extract<GoogleAds, { method: "native_tags" }>): string[] => {
+  const conversionDigits = googleAds.conversion_id.slice("AW-".length);
+  const labels: readonly string[] = Object.values(googleAds.labels);
+  return tags.flatMap((entry) => {
+    if (text(entry.notes) === SIGNATURE || entry.paused === true) return [];
+    const name = `tag "${text(entry.name)}"`;
+    if (CONFIG_TAG_LABEL.has(text(entry.type)) && rules.configTagId(entry, variables) === googleAds.conversion_id) {
+      return [`${name} already loads ${googleAds.conversion_id}`];
+    }
+    if (text(entry.type) === "awct" && rules.resolveConstant(parameterValue(entry, "conversionId"), variables) === conversionDigits
+      && labels.includes(text(rules.resolveConstant(parameterValue(entry, "conversionLabel"), variables)))) {
+      return [`${name} already counts conversion ${conversionDigits}/${text(rules.resolveConstant(parameterValue(entry, "conversionLabel"), variables))}`];
+    }
+    return [];
+  });
+};
+
 const build = async (client: GoogleClient, targets: ResolvedTargets, container: ImportContainer, expected: Expected, now: Date): Promise<JsonObject> => {
   const workspacePath = await applyWorkspace(client, targets.containerPath);
   const workspaceUrl = `${GTM_API}/${workspacePath}`;
@@ -361,7 +438,6 @@ const build = async (client: GoogleClient, targets: ResolvedTargets, container: 
   if (duplicates.length > 0) {
     throw new ApplyHalt("DUPLICATE_GOOGLE_TAG", `${targets.publicContainerId} already has ${duplicates.join(", ")} for ${targets.measurementId}, not created by this skill; remove or pause it in Tag Manager, or decline the API path, then rerun`);
   }
-
   // Replace this skill's own resources: tags first (they reference
   // triggers), then triggers, then variables.
   const own = (kind: Kind): JsonObject[] => listed[kind].filter((entry) => text(entry.notes) === SIGNATURE);
@@ -375,9 +451,14 @@ const build = async (client: GoogleClient, targets: ResolvedTargets, container: 
     await client.request("POST", `${workspaceUrl}/built_in_variables?${toEnable.map((type) => `type=${type}`).join("&")}`);
   }
 
+  // Config tags post before every other tag: creating an awct first makes
+  // Tag Manager add its own unsigned destination tag (probe P9), and the
+  // import file's own order is not relied on. File order holds inside each
+  // group.
+  const orderedTags = [...wanted.tag.filter((item) => CONFIG_TAG_LABEL.has(text(item.type))), ...wanted.tag.filter((item) => !CONFIG_TAG_LABEL.has(text(item.type)))];
   const triggerIds = new Map<string, string>();
   for (const kind of KINDS) {
-    for (const item of wanted[kind]) {
+    for (const item of kind === "tag" ? orderedTags : wanted[kind]) {
       const created = (await client.request("POST", `${workspaceUrl}/${COLLECTION[kind]}`, toApiResource(kind, item, triggerIds))).json;
       const id = text(created[ID_KEY[kind]]);
       if (id === "") throw new GoogleApiHalt("GOOGLE_API_ERROR", "POST", `${workspaceUrl}/${COLLECTION[kind]}`, 200, `created ${kind} "${item.name}" has no ${ID_KEY[kind]}: ${JSON.stringify(created)}`);
@@ -415,7 +496,10 @@ export const runApply = async (client: GoogleClient, deliverableDir: string, now
   }
   const container = importFileSchema.parse(readJsonFile(path.join(deliverableDir, "gtm-container-import.json"))).containerVersion;
   const conversions = desiredStateSchema.parse(readJsonFile(path.join(deliverableDir, "gtm-desired-state.json"))).conversions;
-  const expected = expectedOf(container, branch.existing_targets.ga4_measurement_id);
+  const awConfigId = googleAds !== null && googleAds.method === "native_tags" ? googleAds.conversion_id : null;
+  const expected = expectedOf(container, branch.existing_targets.ga4_measurement_id, awConfigId);
+
+  assertAdsImportMatches(container, googleAds);
 
   const targets = await resolveTargets(client, {
     gtmContainerPublicId: branch.existing_targets.gtm_container_public_id,
@@ -424,19 +508,30 @@ export const runApply = async (client: GoogleClient, deliverableDir: string, now
   });
   const containerUrl = `${GTM_API}/${targets.containerPath}`;
 
+  const live = await client.request("GET", `${containerUrl}/versions:live`, undefined, [404]);
+  const liveId = live.status === 200 ? versionId(live.json) : null;
+
+  const header = await client.request("GET", `${containerUrl}/version_headers:latest`, undefined, [404]);
+  const latestId = header.status === 200 && header.json.deleted !== true ? versionId(header.json) : null;
+  const latest = latestId !== null && latestId !== liveId ? (await client.request("GET", `${containerUrl}/versions/${latestId}`)).json : null;
+
+  // Foreign Ads resources that would double-count halt before any write;
+  // they are read from the newest version, the state the build builds on.
+  const newest = latest ?? (liveId !== null ? live.json : null);
+  if (googleAds !== null && googleAds.method === "native_tags" && newest !== null) {
+    const adsDuplicates = foreignAdsDuplicates(objects(newest.tag), objects(newest.variable), googleAds);
+    if (adsDuplicates.length > 0) {
+      throw new ApplyHalt("DUPLICATE_GOOGLE_TAG", `${targets.publicContainerId} already has ${adsDuplicates.join(", ")}, not created by this skill; remove it in Tag Manager, then rerun`);
+    }
+  }
+
   // Read-only Google Ads link check before any change.
   const ads = await googleAdsOutput(client, targets, googleAds);
 
   // GA4 first: a GA4 permission failure changes nothing in Tag Manager.
   await ensureKeyEvents(client, targets, conversions);
 
-  const live = await client.request("GET", `${containerUrl}/versions:live`, undefined, [404]);
-  const liveId = live.status === 200 ? versionId(live.json) : null;
   const ours = (version: JsonObject): boolean => text(version.description) === SIGNATURE && contentDiff(expected, version).length === 0;
-
-  const header = await client.request("GET", `${containerUrl}/version_headers:latest`, undefined, [404]);
-  const latestId = header.status === 200 && header.json.deleted !== true ? versionId(header.json) : null;
-  const latest = latestId !== null && latestId !== liveId ? (await client.request("GET", `${containerUrl}/versions/${latestId}`)).json : null;
 
   // A new workspace starts from the newest version, so building on a newer
   // version someone else saved would publish their unpublished changes.
@@ -520,14 +615,18 @@ export const appendApiLog = (deliverableDir: string, outputs: ApplyOutputs): voi
 };
 
 if (import.meta.main) {
-  const { values } = parseArgs({ options: { "deliverable-dir": { type: "string" }, "integrations-path": { type: "string" } }, strict: true });
+  const { values } = parseArgs({ options: { "deliverable-dir": { type: "string" }, "integrations-path": { type: "string" }, blueprint: { type: "string" } }, strict: true });
   const deliverableDir = values["deliverable-dir"];
   const integrationsPath = values["integrations-path"];
-  if (deliverableDir === undefined || integrationsPath === undefined) throw new Error("usage: apply-gtm-api.ts --deliverable-dir <dir> --integrations-path <google-analytics.yaml>");
+  if (deliverableDir === undefined || integrationsPath === undefined) throw new Error("usage: apply-gtm-api.ts --deliverable-dir <dir> --integrations-path <google-analytics.yaml> [--blueprint <blueprint>]");
   const dir = path.resolve(deliverableDir);
   rmSync(path.join(dir, "outputs.json"), { force: true });
-  const googleAds = readGoogleAds(integrationsPath);
-  createGoogleClient()
+  const googleAds = scopeGoogleAdsByBlueprint(readGoogleAds(integrationsPath), values.blueprint);
+  Promise.resolve()
+    .then(() => {
+      assertAdsImportMatches(importFileSchema.parse(readJsonFile(path.join(dir, "gtm-container-import.json"))).containerVersion, googleAds);
+    })
+    .then(() => createGoogleClient())
     .then((client) => runApply(client, dir, new Date(), googleAds))
     .then((outputs) => {
       appendApiLog(dir, outputs);
