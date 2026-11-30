@@ -322,7 +322,7 @@ async function runDeferredGtm(gtmProjectDir, { name, spec }, outputRoot) {
 
 async function runExtractedGtm(gtmProjectDir, { name, spec }, outputRoot) {
   // Extracted component: the same project rebuilt with Analytics.astro written
-  // from gtm.md's fenced block (consent filled), then the deferred-start cases
+  // from gtm.md's fenced block (consent filled), then the immediate-start cases
   // and the three dist gates. Runs after defer_gtm, which needs the project's
   // own consent-gated Analytics.astro. The component file is restored after.
   const componentPath = path.join(gtmProjectDir, 'src', 'components', 'Analytics.astro');

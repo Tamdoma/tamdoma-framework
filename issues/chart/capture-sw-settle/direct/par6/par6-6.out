@@ -1,0 +1,36 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts:
+(pass) emittedOptionalRoutes intersects optional routes with the candidate capture [13.16ms]
+(pass) gate form keys: captured ?form= decodeURIComponent-compares to declared form_key [6.82ms]
+(pass) gate wiring: fixture sites with identical inputs are captured once [79.21ms]
+(pass) gate wiring: URL capture equals dist capture [2099.96ms]
+(pass) capture reset asset rejects naming its URL and settles every handler [341.84ms]
+(pass) capture cancels a fetched response disposed during its own context close [581.62ms]
+(pass) capture records the sha256 of a zero-byte response [693.88ms]
+(pass) capture fulfills the page with decoded gzip bytes and digests them [596.33ms]
+(pass) capture rejects naming a registered service worker and settles every handler [313.26ms]
+(pass) capture replays redirect statuses for the browser and digests non-redirect bodies [584.33ms]
+(pass) capture resolves past a request the server never answers [488.36ms]
+(pass) capture records and finishes a page that pings past load without a quiet window [305.71ms]
+(pass) capture waits for a fetch chained off a delayed response at both widths [1111.18ms]
+(pass) capture fails its settle bound naming route, width and a load-blocking request [1380.20ms]
+(pass) capture fails its settle bound naming route, width and a request hung after load [1225.80ms]
+(pass) capture enforces its settle bound while a load handler blocks page tasks [771.93ms]
+(pass) capture waits for the current document load after a previous document loads during goto [1218.06ms]
+(pass) capture settles a fetch the page starts inside its own load handler [600.91ms]
+(pass) capture defaults its settle bound to the current 30 s [83.14ms]
+(pass) capture records requests whose observation stalls past the old quiet window [2612.52ms]
+(pass) capture enforces its settle bound while a page task blocks the order proof [806.64ms]
+(pass) capture settles a CSP-restricted document without allowing its blocked assets [388.98ms]
+(pass) disk capture refuses an encoded traversal request that escapes the dist root [592.27ms]
+(pass) disk capture resolveDistFile returns 404 for traversal pathnames [9.97ms]
+(pass) disk capture resolves local requests without route.fetch and matches server capture [1204.21ms]
+(pass) captureSite runs on the injected browser and opens a fresh context per route [705.66ms]
+(pass) captureSite rejects once with the launch error when its browser cannot start [78.34ms]
+
+ 27 pass
+ 441 filtered out
+ 0 fail
+ 113 expect() calls
+Ran 27 tests across 1 file. [21.02s]

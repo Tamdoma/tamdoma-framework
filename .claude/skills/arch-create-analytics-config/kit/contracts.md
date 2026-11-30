@@ -250,7 +250,7 @@ DataLayer variables required:
 2. `project_slug` must match handoff input
 3. Container type should be `gtm` (recommended); `ga4-direct` supported but limits features (no Clarity, no custom tags)
 4. `mode` and `api_mode` fields must reflect actual execution
-5. Consent default must be `denied` when consent is required or jurisdiction is unknown; it may be `granted` only for confirmed opt-out-only/no-consent-required analytics, and that grant means `analytics_storage` only
+5. Consent default must be `denied` when consent is required or jurisdiction is unknown; it may be `granted` only for confirmed opt-out-only/no-consent-required analytics, and that grant covers the offered scope: `analytics_storage`, plus the three ad signals when `consent.ad_signals` is true
 6. Public analytics IDs are non-secret and must be written to the committed generated-project sink `src/data/analytics.public.json`
 7. `container.public_id_sink.key` must be `gtm_container_id` for `gtm` and `ga4_measurement_id` for `ga4-direct`
 
@@ -261,17 +261,15 @@ The election rules live in `api/check-credentials` Step 4.
 ### Branch Artifact (`analytics-apply-branch.json`)
 
 `api/check-credentials` writes this file into `deliverable_dir` on every apply-mode
-run on the apply-elected and declined branches, and `apply/offer-import-preflight`
-writes it on the `offer-import` branch. It is the source of truth
-for the `analytics-apply-output` and `offer-import-verify` gates and must exist
-even when `outputs.json` does not (declined/plan-only/offer-import runs never
+run on the apply-elected and declined branches. It is the source of truth
+for the `analytics-apply-output` gate and must exist
+even when `outputs.json` does not (declined/plan-only runs never
 produce `outputs.json`).
 
 ```json
 {
   "$schema": "analytics-apply-branch-v1",
-  "decision": "apply-elected | declined | offer-import",
-  "offer_slug": "string | null",
+  "decision": "apply-elected | declined",
   "mode": "apply",
   "api_mode": "enabled | disabled",
   "oauth_present": true,
@@ -299,7 +297,6 @@ missing-env-var NAMES. OAuth secret values are env-only and never written here.
 | `apply` | Missing | apply | `HALT: MISSING_CREDENTIALS` with the missing NAMES; add them to `.env` and re-run `analytics-apply-preflight` |
 | `apply` | Present, access check fails | apply | `HALT: ACCESS_CHECK_FAILED` with Google's error; fix access or IDs and re-run |
 | `apply` | Any | decline | `declined` → JSON container import for the operator, zero API calls (records `analytics-apply-branch.json`) |
-| `apply` | (n/a) | landing offer walk | `offer-import` → operator Merge import; gates pass via `offer-import-verify` |
 
 ### Declined GTM Import Matrix
 
@@ -319,6 +316,17 @@ serializer validates all required values before writing the import file.
 ### Apply Target
 
 Apply configures existing resources only. See `apply/execute-run` Step 3c.
+
+### Shared GA4 Property
+
+- One GA4 property and one web stream serve every workspace. Reports split
+  landing-pages traffic from website traffic by the built-in Hostname dimension.
+- Add no extra event parameter, custom dimension, or per-workspace property key
+  for this split.
+- Each workspace has one GTM container with one hub-level tag set. Resource
+  names are never offer-scoped. `page_location` on every event identifies the
+  page, offer and variant. Lead events also carry `form_location`
+  (`offer/<slug>/<form>` on offer pages).
 
 ## Clarity Configuration Contract
 

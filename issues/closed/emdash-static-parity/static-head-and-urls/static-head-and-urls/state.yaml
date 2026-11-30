@@ -1,0 +1,72 @@
+slug: static-head-and-urls
+phase: merged
+created: 2026-11-28
+repo: framework
+blocked-by:
+  - production-compare
+sources:
+  - "Tamdoma/tamdoma-framework#883"
+  - "Tamdoma/tamdoma-framework#884"
+  - "Tamdoma/tamdoma-framework#894"
+  - "Tamdoma/tamdoma-framework#900"
+  - "Tamdoma/tamdoma-framework#905"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 4
+verdict: {}
+tab: ak61799e64314b273785f71ffc1d8928
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4kd
+  B:
+    session: infra
+    address: t4kf
+prompted:
+  B:
+    turn: 10
+    address: t4kf
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-29T16:15:46.688Z
+broadcast:
+  kind: epic
+  name: emdash-static-parity
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/emdash-static-parity
+  pushed: eb70443fa4d4d34505a06b0abb758e7039902a8a
+  sources:
+    - "Tamdoma/tamdoma-framework#887"
+    - "Tamdoma/tamdoma-framework#888"
+    - "Tamdoma/tamdoma-framework#910"
+    - "Tamdoma/tamdoma-framework#885"
+    - "Tamdoma/tamdoma-framework#886"
+    - "Tamdoma/tamdoma-framework#890"
+    - "Tamdoma/tamdoma-framework#897"
+    - "Tamdoma/tamdoma-framework#898"
+    - "Tamdoma/tamdoma-framework#883"
+    - "Tamdoma/tamdoma-framework#884"
+    - "Tamdoma/tamdoma-framework#894"
+    - "Tamdoma/tamdoma-framework#900"
+    - "Tamdoma/tamdoma-framework#905"
+frozen:
+  .claude/skills/dev-build-astro/test/emdash-kit/adapters.test.ts: 86bea8675764bbcf17cc05113fa372b8db1705b7
+  .claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts: 817b4f16d017e561b90ee79a1a5be765bfff6269
+  .claude/skills/dev-build-astro/test/emdash-kit/worker-response.test.ts: 0ea319a1153edffc962f7c3f82c13905a7bfc50d
+  .claude/skills/dev-build-emdash/test/crawl-compare.test.ts: ab4c869630c55aebbd05e9bfefda4cafe3891031
+  .claude/skills/dev-build-emdash/test/gates/fixtures/sitemap-emdash/pass/dist-emdash/sitemap.xml: 09af99834c26e51dbc75bb3b7140f169eadd935e
+  .claude/skills/dev-build-emdash/test/gates/sitemap-emdash.test.ts: 4e5a3634b79b71b81b15d8a7cd1b226f0bbbef7a
+  .claude/skills/dev-build-emdash/test/static-parity.test.ts: b4b743245c3a136c8b3bad039950fe5e82b795da
+  .claude/skills/dev-build-emdash/test/unit/compare.test.ts: fc39c86cc912d6c8332f0257c812fc51f545ba02
+  .claude/skills/dev-build-emdash/test/write-profile.test.ts: 5884b102257faac92c75618e2893078c53427a67
+frozen_cited: []

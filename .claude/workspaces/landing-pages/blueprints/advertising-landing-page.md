@@ -165,6 +165,9 @@ phases:
     skill: dev-build-astro
     checkpoint: false
     scope: page-assembly-prep
+    inputs:
+      analytics_config_path: /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-config.yaml
+      gtm_container: workspace
     route: page-assembly-prep
   - name: development-page-assembly
     skill: dev-assemble-batch
@@ -177,6 +180,9 @@ phases:
     skill: dev-build-astro
     checkpoint: false
     scope: page-assembly-finalize
+    inputs:
+      analytics_config_path: /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-config.yaml
+      gtm_container: workspace
     route: page-assembly-finalize
   - name: development-forms-declaration
     skill: dev-build-astro
@@ -190,6 +196,7 @@ phases:
     inputs:
       forms_path: /.spec/workspaces/[workspace]/deliverables/development/forms/forms.yaml
       analytics_config_path: /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-config.yaml
+      gtm_container: workspace
     route: build-verify
   - name: development-render-verify
     skill: test-verify
@@ -217,25 +224,21 @@ phases:
     route: bring-up
   - name: analytics-apply-preflight
     skill: arch-create-analytics-config
-    checkpoint: true
+    checkpoint: false
     scope: preflight
     inputs:
       mode: apply
-    route: offer-import-preflight
+      analytics_election: apply
+      gtm_container: workspace
+    route: preflight
   - name: analytics-apply-execute
     skill: arch-create-analytics-config
-    checkpoint: true
+    checkpoint: false
     scope: execute
     inputs:
       mode: apply
-    route: offer-import
-  - name: analytics-apply-verify
-    skill: arch-create-analytics-config
-    checkpoint: false
-    scope: verify
-    inputs:
-      mode: apply
-    route: offer-import-verify
+      analytics_config_path: /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-config.yaml
+    route: execute
   - name: deployment-go-live
     skill: dev-cf-workers-deploy
     checkpoint: false
@@ -335,13 +338,10 @@ Phase 6-bringup  Deployment Bring-Up
                     |
                     v
 ANALYTICS APPLY
-  6a Analytics Apply Preflight [checkpoint]
+  6a Analytics Apply Preflight
         |
         v
-  6b Analytics Apply Execute [checkpoint]
-        |
-        v
-  6c Analytics Apply Verify
+  6b Analytics Apply Execute
         |
         v
 COMPLETED
@@ -425,12 +425,11 @@ Every skill phase receives deterministic deliverable verification before the orc
 | `pre-deploy-validation` | internal | system | Yes | No |
 | `deployment-prep` | dev-cf-workers-deploy | prep | Yes | No |
 | `deployment-bringup` | dev-cf-workers-deploy | bring_up | No | No |
-| `analytics-apply-preflight` | arch-create-analytics-config | preflight | Yes | No |
-| `analytics-apply-execute` | arch-create-analytics-config | execute | Yes | No |
-| `analytics-apply-verify` | arch-create-analytics-config | verify | No | No |
+| `analytics-apply-preflight` | arch-create-analytics-config | preflight | No | No |
+| `analytics-apply-execute` | arch-create-analytics-config | execute | No | No |
 | `deployment-go-live` | dev-cf-workers-deploy | go_live | No | No |
 
-**Extension point.** `emdash-cms` may attach after `analytics-apply-execute`. When the operator selects it, the six launch phases run between `analytics-apply-execute` and `analytics-apply-verify`. The on-demand `go-live-checks` route runs right after `deployment-go-live`, and `client-acceptance` runs after the client gets access. When it is not selected, the sequence above is unchanged.
+**Extension point.** `emdash-cms` may attach after `analytics-apply-execute`. When the operator selects it, the six launch phases run between `analytics-apply-execute` and `deployment-go-live`. The on-demand `go-live-checks` route runs right after `deployment-go-live`, and `client-acceptance` runs after the client gets access. When it is not selected, the sequence above is unchanged.
 
 **Extension point (later offer).** `emdash-add-offer` may attach after `deployment-bringup` only when the walk's hub is a launched EmDash site. When the operator selects it, its six phases (`emdash-add-offer-check`, `emdash-add-offer-schema`, `emdash-add-offer-routes`, `emdash-add-offer-prep`, `emdash-add-offer-bringup`, `emdash-add-offer-publish`) run between `deployment-bringup` and `analytics-apply-preflight`. The on-demand `end-offer` route of `dev-build-emdash` runs when the operator asks to end one EmDash offer. When it is not selected, the sequence above is unchanged.
 
@@ -460,7 +459,7 @@ Every skill phase receives deterministic deliverable verification before the orc
 |-- voc/
 |   `-- research.md        # Written by info-gathering-research, not by the owner
 |-- integrations/
-|   `-- ad-pixel-config.md     # provision writes formspark.yaml here (see Phase 4c)
+|   `-- google-analytics.yaml  # GTM, GA4 and google_ads records; provision writes formspark.yaml here (see Phase 4c)
 `-- competitors/
     `-- swipe-file/
 ```
@@ -476,13 +475,13 @@ Every skill phase receives deterministic deliverable verification before the orc
 - **Skill:** Manual
 - **Type:** user
 - **Checkpoint:** Yes
-- **Purpose:** Collect campaign inputs, conversion goals, ad-pixel requirements, swipe references, and brand assets before copy prep begins. The operator supplies them, or the agent fills them when the operator asks during info-gathering.
+- **Purpose:** Collect campaign inputs, conversion goals, the Google Ads conversion method, swipe references, and brand assets before copy prep begins. The operator supplies them, or the agent fills them when the operator asks during info-gathering.
 
 **Required Files:**
 - `/.spec/shared/business/campaigns/brief.md`
 - `/.spec/shared/business/goals/audience.md`
 - `/.spec/shared/business/goals/conversion.md`
-- `/.spec/shared/business/integrations/ad-pixel-config.md`
+- `/.spec/shared/business/integrations/google-analytics.yaml`
 - `/.spec/shared/business/legal/privacy-context.yaml`
 
 **Recommended Files:**
@@ -493,10 +492,10 @@ Every skill phase receives deterministic deliverable verification before the orc
 **Actions:**
 1. The operator populates campaign, audience, conversion, and integration files, or asks the agent in the main session to fill them.
 2. The operator adds brand assets and any swipe-file references or screenshots.
-3. Orchestrator verifies required files exist and checks `ad-pixel-config.md` includes platform names, pixel or conversion IDs, and expected conversion events.
+3. Orchestrator verifies required files exist.
 4. Orchestrator runs the photo intake optimizer (`bun .claude/skills/_shared/scripts/photo-intake-optimizer.ts --spec-root <project>`) so supplied photos become managed WebP derivatives plus `photo-map.json`; checkpoint approval refuses without a current complete result. Unsupported uploads (HEIC, animated, multipage TIFF) go through residue triage: name each file with the fix `export as JPEG` and wait for the operator's per-problem answer.
 5. Orchestrator declares each planned video use in `/.spec/shared/business/media/video-uses.json` from the brief (a `role` of `uncertain` is allowed), then runs the video intake optimizer (`bun .claude/skills/_shared/scripts/video-intake-optimizer.ts --spec-root <project>`) after the photo optimizer so declared videos become managed H.264 MP4 derivatives plus `video-map.json`; checkpoint approval refuses without a current complete result. Post-encode holds (missing or rejected quality judgment, missing or stale listening review) keep their produced bytes and the map's `holds[].candidate` records their output path, hash, captions and poster. The orchestrator judges each candidate by a rendered comparison against its original (extract frames at fixed timestamps with the project ffmpeg and compare), then writes `/.spec/shared/business/media/video-judgments/<use_id>.json` as `{verdict, reasons, recording, compared: {source: {sha256}, output: {sha256}}}` binding the candidate's recorded hashes, and reruns the optimizer (`--judgments` may override the conventional dir). For a content or uncertain use with audio, a named operator or client listens to the retained candidate and the review goes into `video-uses.json` before rerunning, binding `video_revision`/`caption_revision` to the candidate's recorded hashes. Holds (unencodable sources, image-based subtitles, oversized outputs, missing listening reviews) go through residue triage with their named remedies and wait for the operator's per-problem answer.
-6. Orchestrator asks whether the client already has a Google Tag Manager container and a GA4 property. When the client lacks any of them, the operator creates only the missing ones in the client's Google account — a web GTM container left unpublished, a GA4 property, and a web stream for the intended production domain — keeping any existing IDs. The orchestrator then writes the GTM container public ID (`gtm.container_public_id`), GA4 measurement ID (`ga4.measurement_id`) and GA4 property ID (`ga4.property_id`) to `/.spec/shared/business/integrations/google-analytics.yaml`, before the build
+6. Orchestrator asks whether the client already has a Google Tag Manager container and a GA4 property. When the client lacks any of them, the operator creates only the missing ones in the client's Google account — a web GTM container left unpublished, a GA4 property, and a web stream for the intended production domain — keeping any existing IDs. The landing site needs its own GTM container, never the website's: when none exists yet, the operator (or the orchestrator through the Tag Manager API) creates an empty web container for the landing domain. The orchestrator then writes that container's public ID under `gtm.workspace_containers.<workspace>`, GA4 measurement ID (`ga4.measurement_id`) and GA4 property ID (`ga4.property_id`) to `/.spec/shared/business/integrations/google-analytics.yaml`, before the build. The orchestrator writes the `google_ads` record `{method: ga4_import | none, customer_id, source}` to the same file, and `advertising: on` to the privacy record when the method is `ga4_import`. `ga4_import` imports the GA4 key events `generate_lead` and `phone_call` into the Google Ads account `customer_id` through a GA4-Ads link and needs `advertising: on` in the privacy record. Both methods require `source`, the line recording the operator's decision. Other ad platforms are unsupported.
 7. User confirms inputs are complete and ready for copy prep.
 
 ### Phase 1r: Info Gathering Research
@@ -805,7 +804,7 @@ Landing pages do not use a separate wireframing phase. Copy prep produces the se
 
 **Input:**
 - `/.spec/shared/business/goals/conversion.md`
-- `/.spec/shared/business/integrations/ad-pixel-config.md`
+- `google_ads` record from `/.spec/shared/business/integrations/google-analytics.yaml`
 - `/.spec/workspaces/[workspace]/deliverables/design/compositions/[project]/custom/`
 - Landing routes implied by Phase 3d
 - Privacy consent scope and Clarity choice from `/.spec/shared/business/legal/privacy-context.yaml`
@@ -822,9 +821,9 @@ Landing pages do not use a separate wireframing phase. Copy prep produces the se
 - `/.claude/skills/arch-create-analytics-config/subroutines/output/write-deliverables.md`
 
 **Actions:**
-1. Map ad-platform pixel requirements and expected conversion events from `ad-pixel-config.md`.
+1. Read the `google_ads` record; a missing record halts `ADS_METHOD_MISSING`, and `ga4_import` without `advertising: on` in the privacy record halts `ADS_CONSENT_MISSING`. When `google-analytics.yaml` or `privacy-context.yaml` already exists, the remedy is to add the `google_ads` record or `advertising: on` through `admin-amend-business-records`, as Phase 6a does for `gtm.workspace_containers`, then rerun this phase.
 2. Generate GTM, GA4, and optional Clarity configuration aligned to landing routes and form-conversion goals.
-3. Produce implementation guidance for dataLayer events, conversion tags, consent handling, and CSP hints.
+3. Produce implementation guidance for dataLayer events, GA4 key events for Google Ads import, consent handling, and CSP hints.
 4. Keep this handoff continuous into development rather than as a detached later add-on.
 
 ### Development Group (Phases 4a-4c)
@@ -1011,86 +1010,46 @@ There is one `deploy.yaml` per workspace. Join mode engages when `offer_slug` is
 
 When `emdash-cms` is selected, run the on-demand `go-live-checks` route right after `deployment-go-live`, and `client-acceptance` after the client gets access.
 
-### Analytics Apply Group (Phases 6a-6c)
+### Analytics Apply Group (Phases 6a-6b)
 
-These three phases are a continuous post-build handoff. Preflight records the offer-import branch, collects the before-export, prepares the plan import inputs, and serializes the offer import; execute runs the operator Merge import checkpoint and collects the preview screenshot and after-export; verify runs the offer-import-verify gate over that evidence, then runs the live tracking check.
+Same API path as the website blueprint. Each workspace owns its own GTM container: the apply run replaces every resource this skill created in its target container, so the landing workspace must never target the website's container. The target is `gtm.workspace_containers.<workspace>` in `/.spec/shared/business/integrations/google-analytics.yaml`. Preflight binds `gtm_container: workspace`, so a missing entry halts `MISSING_CREDENTIALS` instead of falling back to `gtm.container_public_id`. The page-assembly and build-verify phases bind the same input, so the build loads only this container and halts `MISSING_ANALYTICS_ID` when the entry is missing.
+
+Both containers send to one GA4 property and one web stream. Reports split landing from website traffic by the built-in Hostname dimension, and leads also carry `form_location`. No extra event parameter, custom dimension, or per-workspace property key is added.
+
+**Input (shared across sub-phases):**
+- `project_slug` from project context
+- `website_url` (verified `workers.dev` URL produced by `deployment-bringup`)
+- `analytics_config_path` from Phase 3e (re-uses existing desired state)
+- `deliverable_dir` from Phase 3e (writes `outputs.json` alongside existing files)
 
 #### Phase 6a: Analytics Apply Preflight
 - **Skill:** arch-create-analytics-config
 - **Scope:** `preflight`
-- **Route:** `offer-import-preflight`
+- **Route:** `preflight`
 - **Type:** artifact
-- **Checkpoint:** Yes
-- **Purpose:** Record the offer-import branch decision, collect the operator-saved before-export of the shared container, prepare the plan import inputs, and serialize the offer import against that before-export.
+- **Checkpoint:** No
+- **Purpose:** Record the apply/decline election (bound to apply) and, on apply, check the `.env` OAuth keys, the integrations file and analytics-config.yaml, then sign in read-only to find this workspace's GTM container and the GA4 web stream before any change.
 
-**Input:**
-- `offer_slug` from project context
-- `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/gtm-desired-state.json`
-- Shared container public ID from `/.spec/shared/business/integrations/google-analytics.yaml` (optional)
+The phase binds `inputs.analytics_election: apply`, so the Google API path is the default: the operator only adds `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` and `GOOGLE_OAUTH_REFRESH_TOKEN` to the project-root `.env` (setup: `.claude/skills/_shared/subroutines/connectors/setup/google-oauth.md`). When the landing workspace has no container of its own yet, the operator creates an empty web container (in Tag Manager or via the API) and records its public ID under `gtm.workspace_containers.<workspace>` through `admin-amend-business-records` before this phase. The orchestrator sets `analytics_election: decline` only when the operator asks for the JSON container import for this run, or when the analytics config uses `container.type: ga4-direct` (the API arm configures GTM containers only and halts `APPLY_NEEDS_GTM_CONTAINER`).
 
 **Output:**
-- `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-apply-branch.json` (`decision: "offer-import"`)
-- `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/gtm-export-before.json`
-- `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/gtm-desired-state.plan.json`
-- `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/gtm-container-import.json`
-
-**Actions:**
-1. Write the branch artifact with `decision: "offer-import"` and the bound `offer_slug`.
-2. Checkpoint: the operator exports the shared container and saves it as `gtm-export-before.json`.
-3. Confirm the before-export exists and parses as JSON.
-4. Run the preparation (`node scripts/prepare-offer-import.js --deliverable-dir {deliverable_dir} --offer-slug {offer_slug} --integrations /.spec/shared/business/integrations/google-analytics.yaml`) to back up the plan output to `gtm-desired-state.plan.json` and write the prepared `gtm-desired-state.json` in place.
-5. Run the serializer (`node scripts/serialize-gtm-import.js --desired-state {deliverable_dir}/gtm-desired-state.json --output {deliverable_dir}/gtm-container-import.json --offer-slug {offer_slug} --before-export {deliverable_dir}/gtm-export-before.json`) to write `gtm-container-import.json` against the before-export from the prepared state.
+- `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-apply-branch.json`
 
 #### Phase 6b: Analytics Apply Execute
 - **Skill:** arch-create-analytics-config
 - **Scope:** `execute`
-- **Route:** `offer-import`
-- **Type:** artifact
-- **Checkpoint:** Yes
-- **Purpose:** Run the operator Merge import checkpoint and collect the preview screenshot and after-export.
-
-**Input:**
-- `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-apply-branch.json`
-- `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/gtm-export-before.json`
-- `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/gtm-container-import.json`
-
-**Output:**
-- `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/gtm-import-preview.png`
-- `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/gtm-export-after.json`
-
-**Actions:**
-1. Verify the branch artifact carries `decision: "offer-import"` for this `offer_slug` and the before-export plus import file exist.
-2. Checkpoint: the operator imports with Merge and the overwrite-conflicting choice, reviews the preview (no Deleted rows, no overwrite of another offer's resource), saves `gtm-import-preview.png`, confirms the import, saves `gtm-export-after.json`, then publishes.
-3. Confirm the preview screenshot and after-export exist and the after-export parses as JSON.
-
-#### Phase 6c: Analytics Apply Verify
-- **Skill:** arch-create-analytics-config
-- **Scope:** `verify`
-- **Route:** `offer-import-verify`
+- **Route:** `execute`
 - **Type:** artifact
 - **Checkpoint:** No
-- **Purpose:** Run the offer-import-verify gate over the operator import evidence and the live tracking check.
-
-**Input:**
-- `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-apply-branch.json`
-- `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/gtm-export-before.json`
-- `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/gtm-container-import.json`
-- `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/gtm-import-preview.png`
-- `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/gtm-export-after.json`
-- Live site URL (`live_url`) from project context
-- Offers list (`offers.yaml`) from project context
-- Desired-state directory (`analytics_config_dir`) from project context
-- Analytics config (`analytics-config.yaml`) from project context
+- **Purpose:** Execute the branch recorded in `analytics-apply-branch.json`: an `apply-elected` decision publishes GTM/GA4 resources via API and writes outputs, a `declined` decision writes the console import with zero API calls.
 
 **Output:**
-- `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/offer-import-verify.json`
-- `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/offer-tracking/offer-tracking.json`
-- `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/offer-tracking/` (trace directory)
+- `decision: apply-elected` -> `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/outputs.json` (real resource IDs and the live readback) and `gtm-container-import.json` (the file that was applied)
+- `decision: declined` -> `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/gtm-container-import.json` (manual console import)
+- Updated `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/api-log.md`
 
-**Actions:**
-1. Run the `offer-import-verify` gate over the before-export, import file, after-export, and preview screenshot.
-2. Run the live tracking check (`bun scripts/verify-offer-tracking.ts --base-url {live_url} --offers-yaml {offers_yaml} --desired-state-dir {analytics_config_dir} --analytics-config {analytics_config_yaml} --out {deliverable_dir}/offer-tracking`); halt nonzero on failure, writing `offer-tracking.json` under `offer-tracking/`.
-3. Pass only when the after-export equals the before-export plus exactly the planned import-file resources and the tracking check passes; otherwise block with the gate findings.
+**What the skill does in execute mode:**
+- Runs `apply/execute-run` on the branch recorded in `analytics-apply-branch.json`
 
 ## Skill Assignments
 
@@ -1120,9 +1079,8 @@ These three phases are a continuous post-build handoff. Preflight records the of
 | 5 | (internal) | system | pre-deploy validation report |
 | 6-prep | dev-cf-workers-deploy (`prep`) | artifact | deploy config + preview-safe wrangler.jsonc |
 | 6-bringup | dev-cf-workers-deploy (`bring_up`) | log | verified workers.dev URL |
-| 6a | arch-create-analytics-config (`offer-import-preflight`) | artifact | branch artifact + before-export |
-| 6b | arch-create-analytics-config (`offer-import`) | artifact | preview screenshot + after-export |
-| 6c | arch-create-analytics-config (`offer-import-verify`) | artifact | offer-import-verify.json |
+| 6a | arch-create-analytics-config (`preflight`) | artifact | branch artifact + read-only access check |
+| 6b | arch-create-analytics-config (`execute`) | artifact | outputs.json (live readback) |
 | 6-go-live | dev-cf-workers-deploy (`go_live`) | log | custom-domain cutover evidence |
 
 ## Handoffs
@@ -1134,7 +1092,7 @@ These three phases are a continuous post-build handoff. Preflight records the of
 
 **Validation criteria:**
 - All required folders exist
-- `integrations/ad-pixel-config.md` path exists
+- `integrations/` path exists
 - `competitors/swipe-file/` path exists
 
 **Failure action:** block
@@ -1150,12 +1108,12 @@ These three phases are a continuous post-build handoff. Preflight records the of
 - Brand assets and voice guidance
 - `voc_research_path`: `/.spec/shared/business/voc/research.md`, and `no_customer_words_approval` when the operator gave one
 - Testimonials at `customers/testimonials.md`, if provided
-- `ad-pixel-config.md` as a pass-through dependency for later analytics planning
+- `google-analytics.yaml` `google_ads` record as a pass-through dependency for later analytics planning
 - Swipe-file references, if provided
 
 **Validation criteria:**
 - Required Phase 1 files exist
-- `ad-pixel-config.md` lists ad platforms plus expected conversion events
+- `google-analytics.yaml` carries the `google_ads` record with `method` `ga4_import` or `none`
 - Form intents in `conversion.md` and `campaigns/brief.md` are complete enough for `prep/forms-provision` (purposes and any stated recipients per rendered form)
 
 **Failure action:** block
@@ -1265,13 +1223,13 @@ These three phases are a continuous post-build handoff. Preflight records the of
 **Context to pass:**
 - Composition maps for the landing page and approved variants
 - Declared boilerplate legal-page layout
-- `ad-pixel-config.md` carried forward from Phase 1
+- `google_ads` record carried forward from Phase 1
 - Conversion goals from `goals/conversion.md`
 
 **Validation criteria:**
 - Composition files exist for every variant-bearing landing surface
 - Legal-page boilerplate layout is declared in Phase 3d documentation
-- `ad-pixel-config.md` remains available and complete
+- `google_ads` record remains present
 
 **Failure action:** retry
 
@@ -1334,53 +1292,36 @@ These three phases are a continuous post-build handoff. Preflight records the of
 
 ### Handoff 15: Phase 6-bringup -> Phase 6a
 **Context to pass:**
-- Live production URL
-- Existing desired-state analytics files from Phase 3e
+- `project_slug`
+- `website_url` (verified `workers.dev` URL in create mode, the recorded hub domain in join mode)
+- `analytics_config_path` and `deliverable_dir` from Phase 3e
 - Deployment confirmation and host context
-- Bound `offer_slug` for the import
 
 **Validation criteria:**
 - User confirmed the site is live
-- Verified `workers.dev` URL is available for analytics apply
+- The live site loads this workspace's container (`src/data/analytics.public.json` holds its public ID)
 - `analytics-config.yaml` still matches the deployed landing package
-- `gtm-container-import.json` exists for the bound offer
+- `/.spec/shared/business/integrations/google-analytics.yaml` names this workspace's own container under `gtm.workspace_containers` and carries `ga4.measurement_id` and `ga4.property_id`
 
 **Failure action:** block
 
 ### Handoff 16: Phase 6a -> Phase 6b
 **Context to pass:**
-- Branch artifact with `decision: "offer-import"`
-- Operator-saved before-export
-- Offer import file from Phase 3e
+- Branch artifact from preflight
 
 **Validation criteria:**
-- `analytics-apply-branch.json` carries `decision: "offer-import"` for the bound `offer_slug`
-- `gtm-export-before.json` exists and parses as JSON
-- `gtm-container-import.json` exists for the bound offer
+- `analytics-apply-branch.json` exists with `decision: "apply-elected"` or `"declined"`
+- On `apply-elected`, the three `GOOGLE_OAUTH_*` keys are present in `.env` and the read-only access check resolved this workspace's container and the GA4 web stream
 
 **Failure action:** block
 
-### Handoff 17: Phase 6b -> Phase 6c
+### Handoff 17: Phase 6b -> Phase 6-go-live
 **Context to pass:**
-- All Phase 6b inputs
-- Operator-saved preview screenshot
-- Operator-saved after-export
+- `outputs.json` with the published version and live readback
 
 **Validation criteria:**
-- `gtm-import-preview.png` exists
-- `gtm-export-after.json` exists and parses as JSON
-- Container was published after the import
-
-**Failure action:** block
-
-### Handoff 18: Phase 6c -> Phase 6-go-live
-**Context to pass:**
-- `offer-import-verify.json` pass result
-- Full operator import evidence set
-
-**Validation criteria:**
-- `offer-import-verify` gate passed for the bound `offer_slug`
-- After-export equals before-export plus exactly the planned import-file resources
+- On `apply-elected`, the live container version matches `gtm-container-import.json`
+- On `declined`, `gtm-container-import.json` exists for the operator import
 
 **Failure action:** block
 
@@ -1397,8 +1338,8 @@ These three phases are a continuous post-build handoff. Preflight records the of
 | Development | Emits static route variants and a variant manifest | Landing pages require bounded A/B testing without client-side switching. |
 | Typed nav render coverage | Excluded from `development-render-verify` | This blueprint validates `validation/no-navigation` at pre-deploy and does not emit a typed navigation header. |
 | Pre-deploy validation | Uses conversion-focused validators | Message match, no navigation, page speed, form integration, and build integrity matter more than SEO validation here. |
-| Deployment follow-up | Adds analytics apply preflight, execute, and verify | Paid campaigns need GTM and GA4 resources activated after the site is live. |
-| Inputs | Adds `ad-pixel-config.md` and swipe-file references | Ad-to-page continuity and competitive reference patterns are core landing-page inputs. |
+| Deployment follow-up | Adds analytics apply preflight and execute | Paid campaigns need GTM and GA4 resources activated after the site is live. |
+| Inputs | Adds the `google_ads` record and swipe-file references | Ad conversion import and competitive reference patterns are core landing-page inputs. |
 
 ## Subroutine Implementation Priority Tiers
 
@@ -1428,14 +1369,12 @@ These three phases are a continuous post-build handoff. Preflight records the of
 
 ## User Checkpoints
 
-1. **After Phase 1:** Confirm campaign inputs, ad pixels, and form access are complete.
+1. **After Phase 1:** Confirm campaign inputs, the `google_ads` record, and form access are complete.
 2. **After Phase 1r:** Review the saved customer quotes, or the empty result and its sources, before copy prep.
 3. **After Phase 3b-r:** Relay the client's chosen variant and edits-done; the orchestrator then pulls the annotation snapshot.
 4. **After Phase 3b-f:** Loop back to Lens Client Review for another round, or approve the refined canon (one batch confirmation resolves the annotations).
 5. **After Phase 5:** Review validation results and confirm deployment readiness.
 6. **After Phase 6-prep:** Push the prepared repository and confirm it is ready for Workers bring-up.
-7. **After Phase 6a:** Confirm the shared container before-export is saved as `gtm-export-before.json`.
-8. **After Phase 6b:** Confirm the Merge import preview shows no Deleted rows, the preview screenshot and after-export are saved, and the container is published.
 
 ## Constraints
 
@@ -1482,10 +1421,10 @@ These three phases are a continuous post-build handoff. Preflight records the of
 - Form validation, confirmation, and error states must be implemented before deployment.
 
 ### Analytics Requirements
-- `ad-pixel-config.md` must map ad platforms to expected conversion events.
+- The `google_ads` record in `google-analytics.yaml` sets the Google Ads conversion method: `ga4_import` (GA4 key events imported through a GA4-Ads link) or `none`. Other ad platforms are unsupported.
 - Analytics config must produce desired-state files before development begins.
 - Deployment must be complete before analytics apply preflight can run.
-- Analytics apply preflight writes the `offer-import` branch artifact and collects the before-export; execute collects the preview screenshot and after-export; verify writes `offer-import-verify.json` beside the plan artifacts.
+- Analytics apply preflight writes the branch artifact and checks access read-only; execute publishes this workspace's own GTM container via the API and writes `outputs.json` with the live readback.
 
 ## Prerequisites
 
@@ -1501,7 +1440,7 @@ These three phases are a continuous post-build handoff. Preflight records the of
 | `dev-lens-connector` | Exists | Lens client review publish/pull/resolve |
 | `design-create-components` | Exists | component library extraction |
 | `design-create-compositions` | Exists | composition mapping |
-| `arch-create-analytics-config` | Exists | planning plus offer-import preflight, import, and verify routes |
+| `arch-create-analytics-config` | Exists | planning plus API preflight and execute routes |
 | `dev-build-astro` | Exists | split development lifecycle |
 
 ### Required Folders
@@ -1521,9 +1460,8 @@ These three phases are a continuous post-build handoff. Preflight records the of
 | Lens review or refine checkpoint rejection | return to the requested mockup review or refine phase |
 | Validation failure in Phase 5 | block deployment until fixed in Phase 4c |
 | Build failure during development | retry the failing development sub-phase with specific correction |
-| Analytics preflight failure | block execute until the branch artifact and before-export are corrected |
-| Analytics import checkpoint failure | stop and report the missing preview, after-export, or publish step |
-| Analytics verify failure | block go-live until the container matches before-export plus the planned import |
+| Analytics preflight failure | block execute until credentials, the workspace container entry, or access are corrected |
+| Analytics execute failure | block go-live until the live container version matches `gtm-container-import.json` |
 
 ## Handoff Notes
 
@@ -1531,7 +1469,7 @@ These three phases are a continuous post-build handoff. Preflight records the of
 2. Copy prep replaces wireframing by producing section order, trust placement, and copy mode before design begins.
 3. The mockup variant set is judged by the `rendered-variants` review before variant selection.
 4. The component library is authoritative for component internals; composition maps are authoritative for page-level layout and variant-bearing surfaces.
-5. `ad-pixel-config.md` is an upstream input, not a late deployment note. Its event expectations flow into analytics planning and then into Astro implementation.
+5. The `google_ads` record is an upstream input, not a late deployment note. It flows into analytics planning and the apply readback.
 6. Development is a fork/join flow: data extraction and component build happen in parallel, but page assembly waits for both.
 7. Analytics apply is a continuous post-build follow-through from deployment, not a separate discovery cycle.
 8. Existing legacy subroutines remain valid. This blueprint adds new stub contracts without renaming or normalizing old ones.

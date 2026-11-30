@@ -10,6 +10,9 @@
 //   in .build-origin.json), a target path that is not a built route reports
 //   FORM_TARGET_NOT_BUILT; a target on another origin is not compared, query
 //   and fragment never count, and unparseable values are left to href-gate.
+//   When the site loads analytics (transport gtm or ga4-direct), a built
+//   `_redirect` target page must call initStatusLead, else
+//   FORM_LEAD_SEED_MISSING names that target route.
 //   Forms posting elsewhere (alternate providers,
 //   site search) and non-formspark entries are not checked here.
 
@@ -52,8 +55,25 @@ function renderedForms(distRoot) {
   });
 }
 
-function builtRoutes(distRoot) {
-  return new Set(walkFiles(distRoot, '.html').map((file) => routeForFile(distRoot, file)));
+function builtPages(distRoot) {
+  return new Map(walkFiles(distRoot, '.html').map((file) => [routeForFile(distRoot, file), file]));
+}
+
+// Same sink reading as generate-status-pages.mjs resolveTransport.
+function resolveTransport(projectPath) {
+  const sinkPath = path.join(projectPath, 'src', 'data', 'analytics.public.json');
+  if (!fs.existsSync(sinkPath)) return 'none';
+  const analytics = JSON.parse(fs.readFileSync(sinkPath, 'utf8'));
+  if (analytics.gtm_container_id) return 'gtm';
+  if (analytics.ga4_measurement_id) return 'ga4-direct';
+  return 'none';
+}
+
+// A call `initStatusLead({...})` outside JS comments; the kit's own usage
+// comment and `function initStatusLead(opts)` do not count.
+function hasLeadSeed(html) {
+  const code = html.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
+  return /(?<![\w.])initStatusLead\(\s*\{/.test(code);
 }
 
 // The build's own origin from the record assertDistRoot already bound; null
@@ -75,26 +95,42 @@ function buildSiteContext(distRoot) {
   return { origin, base };
 }
 
-// A comparable target must be inside the configured base and match a built
-// route. Query and fragment never participate.
-function isMissingTarget(value, site, routes) {
+// A comparable target is on the build's own origin (or root-relative); it
+// resolves to a route key inside the configured base, or to outside-base.
+// Query and fragment never participate.
+function targetRoute(value, site) {
   let pathname;
   try {
     const url = new URL(value);
-    if (site === null || site.origin === null || url.origin !== site.origin) return false;
+    if (site === null || site.origin === null || url.origin !== site.origin) return { kind: 'foreign' };
     pathname = url.pathname;
   } catch {
-    if (!value.startsWith('/') || value.startsWith('//')) return false;
+    if (!value.startsWith('/') || value.startsWith('//')) return { kind: 'foreign' };
     pathname = value.split('?')[0].split('#')[0];
   }
   if (site !== null && site.base !== '') {
-    if (pathname !== site.base && !pathname.startsWith(site.base + '/')) return true;
+    if (pathname !== site.base && !pathname.startsWith(site.base + '/')) return { kind: 'outside-base' };
     pathname = pathname.slice(site.base.length);
   }
-  return !routes.has(routeKey(pathname));
+  return { kind: 'route', route: routeKey(pathname) };
 }
 
-function verify(formsPath, distRoot) {
+function isMissingTarget(value, site, routes) {
+  const target = targetRoute(value, site);
+  return target.kind === 'outside-base' || (target.kind === 'route' && !routes.has(target.route));
+}
+
+function leadSeedFindings(forms, site, pages, transport) {
+  if (transport === 'none') return [];
+  return forms.flatMap((form) => form.targets
+    .filter((target) => target.name === '_redirect')
+    .map((target) => targetRoute(target.value, site))
+    .filter((target) => target.kind === 'route' && pages.has(target.route))
+    .filter((target) => !hasLeadSeed(fs.readFileSync(pages.get(target.route), 'utf8')))
+    .map((target) => `FORM_LEAD_SEED_MISSING:${target.route}`));
+}
+
+function verify(formsPath, distRoot, transport) {
   let doc;
   try {
     doc = yaml.load(fs.readFileSync(formsPath, 'utf8'));
@@ -111,7 +147,8 @@ function verify(formsPath, distRoot) {
     .map((entry) => ({ route: routeKey(String(entry.source)), action: String(entry.action) }));
   const all = renderedForms(distRoot);
   const forms = all.filter((form) => form.action !== DEFERRED_MARKER);
-  const routes = builtRoutes(distRoot);
+  const pages = builtPages(distRoot);
+  const routes = new Set(pages.keys());
   const site = buildSiteContext(distRoot);
   const pair = (item) => `${item.route} ${item.action}`;
   const declared = new Set(entries.map(pair));
@@ -133,6 +170,7 @@ function verify(formsPath, distRoot) {
     ...all.flatMap((form) => form.targets
       .filter((target) => isMissingTarget(target.value, site, routes))
       .map((target) => `FORM_TARGET_NOT_BUILT:${form.route}:${form.action}:${target.value}`)),
+    ...leadSeedFindings(forms, site, pages, transport),
   ];
   return { findings: [...new Set(findings)], entries: entries.length, forms: forms.length };
 }
@@ -157,6 +195,9 @@ function selfTest() {
     { provider: 'other', action: 'https://example.com/f', source: '/elsewhere' },
   ] });
   const site = 'https://example.com';
+  const leadKit = '<script>// Call initStatusLead({transport, forms}).\nfunction initStatusLead(opts) {}\nwindow.initStatusLead = initStatusLead;</script>';
+  const unseeded = leadKit;
+  const seeded = leadKit + '<script>initStatusLead({"transport":"gtm","forms":[]});</script>';
   const controlled = (redirect, error) => page(
     `<form method="POST" action="${action}"><input type="hidden" name="_redirect" value="${redirect}">` +
     (error === null ? '' : `<input type="hidden" name="_error" value="${error}">`) + '<button>Send</button></form>');
@@ -173,14 +214,17 @@ function selfTest() {
     ['target-ok', { 'index.html': controlled(`${site}/thank-you/?form=k`, `${site}/form-error/`), 'thank-you/index.html': page('<p>ty</p>'), 'form-error/index.html': page('<p>err</p>') }, ['/'], []],
     ['target-foreign', { 'index.html': controlled('https://other.example/nowhere/?form=k', 'https://cdn.other.example/oops/') }, ['/'], []],
     ['target-relative', { 'index.html': controlled('/gone/?form=k', null) }, ['/'], ['FORM_TARGET_NOT_BUILT:/']],
+    ['lead-seed-ok', { 'index.html': controlled(`${site}/thank-you/?form=k`, null), 'thank-you/index.html': page(seeded) }, ['/'], [], 'gtm'],
+    ['lead-seed-missing', { 'index.html': controlled(`${site}/thank-you/?form=k`, null), 'thank-you/index.html': page(unseeded) }, ['/'], ['FORM_LEAD_SEED_MISSING:/thank-you'], 'ga4-direct'],
+    ['lead-seed-no-transport', { 'index.html': controlled(`${site}/thank-you/?form=k`, null), 'thank-you/index.html': page(unseeded) }, ['/'], [], 'none'],
   ];
   let failures = 0;
-  for (const [name, files, sources, expected] of cases) {
+  for (const [name, files, sources, expected, transport = 'none'] of cases) {
     const dir = path.join(root, name);
     for (const [rel, text] of Object.entries(files)) write(path.join(dir, 'dist'), rel, text);
     write(dir, 'dist/.build-origin.json', JSON.stringify({ build_id: 'self', site }));
     write(dir, 'forms.yaml', sources === null ? 'forms: []\n' : forms(sources));
-    const { findings } = verify(path.join(dir, 'forms.yaml'), path.join(dir, 'dist'));
+    const { findings } = verify(path.join(dir, 'forms.yaml'), path.join(dir, 'dist'), transport);
     const ok = expected.length === 0
       ? findings.length === 0
       : findings.length === expected.length && expected.every((prefix) => findings.some((finding) => finding.startsWith(prefix)));
@@ -220,7 +264,7 @@ if (asserted.error) {
   console.error(`${asserted.error.code}: ${asserted.error.message}`);
   process.exit(1);
 }
-const result = verify(formsPath, asserted.distRoot);
+const result = verify(formsPath, asserted.distRoot, resolveTransport(projectPath));
 for (const finding of result.findings) console.error(finding);
 if (result.findings.length > 0) process.exit(1);
 console.log(`verify-form-declarations: ok (${result.entries} entries, ${result.forms} rendered forms)`);

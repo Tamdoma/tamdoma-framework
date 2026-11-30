@@ -19,6 +19,11 @@
  * ads-off fixtures omit or false the key: accept must queue an update
  * granting analytics_storage with all ad signals denied, and an
  * installed-style banner without a reject marker or restore call passes.
+ *
+ * mode-none fixtures (no banner, default granted) check the emitted default
+ * grants the offered scope: all four signals with ad_signals: true,
+ * analytics_storage only with ad_signals: false. A mismatch either way
+ * fails naming the "default" case.
  */
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
@@ -85,6 +90,10 @@ const CASES: Case[] = [
   { fixture: "accept-scope-fail", exit: 1, verdict: "fail", token: "accept_scope_change" },
   { fixture: "legacy-pass", exit: 0, verdict: "pass" },
   { fixture: "legacy-fail", exit: 1, verdict: "fail", token: "legacy_granted" },
+  // mode none + default granted: the default grants the offered scope
+  { fixture: "mode-none-ads-granted-pass", exit: 0, verdict: "pass" },
+  { fixture: "mode-none-ads-denied-fail", exit: 1, verdict: "fail", token: "SCRIPT_EXECUTION_CONSENT_CASE_FAIL: default" },
+  { fixture: "adsoff-granted-fail", exit: 1, verdict: "fail", token: "SCRIPT_EXECUTION_CONSENT_CASE_FAIL: default" },
 ];
 
 function fixtureFiles(dir: string): string[] {

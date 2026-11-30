@@ -8,10 +8,12 @@
 // injects), and a consent_update listener in the HTML models the CMP bridge
 // (data-bridge-loader marks the loader the bridge injects on dispatch).
 // Every op appends a line to SCRIPT_EXECUTION_STUB_OPS so the self-test can
-// assert grant-before-polls order. Post-click the stub models the ads-off
-// consent cases: the fold eval answers the stored-choice shape
-// {choice, merged} (analytics granted, ad signals denied after accept) and
-// the banner eval answers 'visible' until a choice lands, 'hidden' after.
+// assert grant-before-polls order. The fold eval answers the stored-choice
+// shape {choice, merged}: merged starts from the page's emitted
+// gtag('consent', 'default', {...}) payload (all denied when the page emits
+// none), and after an accept click models the ads-off grant (analytics
+// granted). The banner eval answers 'visible' until a choice lands, 'hidden'
+// after.
 
 import { appendFileSync, existsSync, readFileSync, writeFileSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
@@ -40,6 +42,18 @@ function readState() {
     };
   }
   return JSON.parse(readFileSync(STATE_PATH, 'utf8'));
+}
+
+const CONSENT_SIGNALS = ['analytics_storage', 'ad_storage', 'ad_user_data', 'ad_personalization'];
+
+// The page's consent default: the first gtag('consent', 'default', {...})
+// payload in the served HTML, read as Consent Mode signal: state pairs.
+function consentDefaults(html) {
+  const block = html.match(/gtag\(\s*['"]consent['"]\s*,\s*['"]default['"]\s*,\s*\{([^}]*)\}/);
+  const pairs = block ? Array.from(block[1].matchAll(/['"]?(\w+)['"]?\s*:\s*['"](granted|denied)['"]/g)) : [];
+  return Object.fromEntries(pairs
+    .filter(([, signal]) => CONSENT_SIGNALS.includes(signal))
+    .map(([, signal, value]) => [signal, value]));
 }
 
 function writeState(state) {
@@ -112,6 +126,7 @@ async function navigate(url) {
   state.bridge = html.includes('consent_update');
   const bridgeMatch = html.match(/data-bridge-loader=["']([^"']+)["']/);
   state.bridgeLoader = bridgeMatch ? bridgeMatch[1] : null;
+  state.defaults = consentDefaults(html);
 
   for (const src of loaderSrcs(html)) {
     const loaderUrl = new URL(src, url).href;
@@ -141,12 +156,13 @@ async function evaluate(expression) {
     return;
   }
   // Consent-state fold: the gate's dataLayer eval. The stub keeps no
-  // dataLayer, so the accepted choice maps to the ads-off grant shape and
-  // every other state folds to all-denied, matching a fresh navigation.
+  // dataLayer, so the fold starts from the page's emitted default and the
+  // accepted choice maps to the ads-off grant shape.
   if (expression.includes('window.dataLayer') && expression.includes('analytics_consent')) {
     logOp('consent_eval');
     const denied = { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' };
-    const merged = state.choice === 'accept' ? { ...denied, analytics_storage: 'granted' } : denied;
+    const base = { ...denied, ...(state.defaults || {}) };
+    const merged = state.choice === 'accept' ? { ...base, analytics_storage: 'granted' } : base;
     console.log(JSON.stringify({ choice: state.choice, merged }));
     return;
   }

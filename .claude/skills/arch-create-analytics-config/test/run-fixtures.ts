@@ -228,11 +228,10 @@ function runMirror(caseDir: string): Actual {
   const hasOptInRegion: boolean = regions.some((region) => OPT_IN_REGIONS.includes(region));
   const regionsApplyToAll: boolean = regions.length === 0;
   const clarityRisk: boolean = providers.clarity === true;
-  const adSignalsRisk: boolean = consent.ad_signals === true;
   const adTagRisk: boolean = Boolean(requirements.ad_tags)
     || Object.entries(providers).some(([key, value]) => !['ga4', 'gtm', 'clarity'].includes(key) && Boolean(value));
   const required: boolean = Boolean(consent.required)
-    || regionsApplyToAll || hasOptInRegion || clarityRisk || adSignalsRisk || adTagRisk;
+    || regionsApplyToAll || hasOptInRegion || clarityRisk || adTagRisk;
 
   const explicitMode: unknown = consent.mode;
   let mode: ConsentMode;
@@ -353,7 +352,8 @@ const CASES: string[] = [
   'record-advertising-absent',
   'record-advertising-invalid',
   'overlay-ad-signals-conflict',
-  'advertising-on-mode-none-invalid'
+  'advertising-on-mode-none-valid',
+  'record-eu-advertising-on'
 ];
 
 let failures = 0;

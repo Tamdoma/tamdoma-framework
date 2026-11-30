@@ -26,16 +26,6 @@ The output feeds `planning/generate-desired-state` and the GTM import serializer
 | `goals` | Yes | Array of goal objects (see goals-schema.yaml) |
 | `measurement_id` | Yes | GA4 measurement ID for tag configuration |
 
-## Offer rule (offer_slug bound)
-
-When `offer_slug` is bound, apply this rule to every generated resource. Single source: `scripts/gtm-import-rules.js` (`SHARED_RESOURCE_NAMES`, `OFFER_NAME_SUFFIX`, `offerPathRegex`, `isOfferResource`).
-
-- Shared base is exactly `SHARED_RESOURCE_NAMES`: `GA4 - Config`, `Pageview - All Pages`, `dlv - variant`.
-- Every non-shared resource name ends with ` - <offer_slug>` (`OFFER_NAME_SUFFIX`).
-- Every non-shared trigger carries a `{{Page Path}}` matches-regex (`matchRegex`) condition `^/<offer_slug>(/|$)` (`offerPathRegex`).
-- Every offer event tag carries event parameters `offer_slug` and `variant`.
-- Every resource carries `scope: shared` or `scope: offer`.
-
 ## Process
 
 ### Step 1: Initialize Output Arrays

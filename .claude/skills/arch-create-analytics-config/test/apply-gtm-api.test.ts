@@ -13,7 +13,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { afterAll, expect, test } from "bun:test";
 import { createGoogleClient, GoogleApiHalt, type GoogleClient, type GoogleClientDeps, type JsonObject, type JsonScalar } from "../../_shared/libraries/google-api";
-import { appendApiLog, builtInApiType, runApply, runSummary, SIGNATURE, toApiResource } from "../scripts/apply-gtm-api";
+import { appendApiLog, builtInApiType, readGoogleAds, runApply, runSummary, SIGNATURE, toApiResource } from "../scripts/apply-gtm-api";
 import { APPLY_SCOPES, missingScopes } from "../scripts/google-targets";
 
 const fixture = path.resolve(__dirname, "..", "scripts", "fixtures", "gtm-import", "clarity-disabled-pass");
@@ -47,6 +47,8 @@ type FakeOptions = {
   // Store like Tag Manager may: reversed parameter order, an added default
   // parameter, notSet consent left out.
   storeLikeGoogle?: boolean;
+  // Google Ads customer IDs the GA4 property is linked to.
+  adsLinks?: string[];
 };
 
 const likeGoogle = (body: JsonObject): JsonObject => {
@@ -130,6 +132,7 @@ const fakeGoogle = (options: FakeOptions = {}) => {
       };
       if (p === "accounts/containers:lookup") return ok({ path: CONTAINER, containerId: "22", publicId: "GTM-TEST123" });
       if (p === `${PROPERTY}/dataStreams`) return ok({ dataStreams: [{ name: `${PROPERTY}/dataStreams/444`, webStreamData: { measurementId: "G-TEST123456" } }] });
+      if (p === `${PROPERTY}/googleAdsLinks`) return ok({ googleAdsLinks: (options.adsLinks ?? []).map((customerId, index) => ({ name: `${PROPERTY}/googleAdsLinks/${index + 1}`, customerId })) });
       if (p === `${PROPERTY}/keyEvents` && method === "GET") return ok({ keyEvents: keyEvents.map((eventName) => ({ eventName })) });
       if (p === `${PROPERTY}/keyEvents`) { keyEvents.push(String(body?.eventName)); return ok({}); }
       if (p === `${CONTAINER}/versions:live`) return live === null ? missing() : ok(versions[Number(live) - 1]);
@@ -197,7 +200,7 @@ const writes = (calls: Call[]): Call[] => calls.filter((call) => call.method !==
 test("publishes the import file and proves the live content matches", async () => {
   const dir = deliverable();
   const { client, calls } = fakeGoogle();
-  const outputs = await runApply(client, dir, new Date("2026-11-20T00:00:00Z"));
+  const outputs = await runApply(client, dir, new Date("2026-11-20T00:00:00Z"), null);
 
   expect(outputs.run).toBe("built");
   expect(outputs.version).toEqual({ published_version: "1", previous_version: null });
@@ -225,9 +228,9 @@ test("publishes the import file and proves the live content matches", async () =
 
 test("a rerun after a successful publish only reads back", async () => {
   const fake = fakeGoogle();
-  await runApply(fake.client, deliverable(), new Date());
+  await runApply(fake.client, deliverable(), new Date(), null);
   fake.calls.length = 0;
-  const outputs = await runApply(fake.client, deliverable(), new Date());
+  const outputs = await runApply(fake.client, deliverable(), new Date(), null);
   expect(outputs.run).toBe("readback-only");
   expect(outputs.readback.matched).toBe(true);
   expect(writes(fake.calls)).toEqual([]);
@@ -235,11 +238,11 @@ test("a rerun after a successful publish only reads back", async () => {
 
 test("a failed publish resumes by publishing the version it already built", async () => {
   const fake = fakeGoogle({ publishFails: true });
-  await expect(runApply(fake.client, deliverable(), new Date())).rejects.toThrow(/publish denied/);
+  await expect(runApply(fake.client, deliverable(), new Date(), null)).rejects.toThrow(/publish denied/);
   expect(fake.live()).toBeNull();
   fake.allowPublish();
   fake.calls.length = 0;
-  const outputs = await runApply(fake.client, deliverable(), new Date());
+  const outputs = await runApply(fake.client, deliverable(), new Date(), null);
   expect(outputs.run).toBe("published-existing");
   expect(outputs.version.published_version).toBe("1");
   expect(outputs.readback.matched).toBe(true);
@@ -249,8 +252,8 @@ test("a failed publish resumes by publishing the version it already built", asyn
 test("finds a client Google tag that holds the ID in a constant, and ignores a paused one", async () => {
   const constant = { name: "GA4 ID", type: "c", variableId: "8", notes: "", parameter: [{ type: "template", key: "value", value: "G-TEST123456" }] };
   const viaConstant = { name: "Google Tag", type: "googtag", tagId: "7", notes: "", parameter: [{ type: "template", key: "tagId", value: "{{GA4 ID}}" }], firingTriggerId: [] };
-  await expect(runApply(fakeGoogle({ base: { variable: [constant], tag: [viaConstant] } }).client, deliverable(), new Date())).rejects.toThrow(/DUPLICATE_GOOGLE_TAG/);
-  const outputs = await runApply(fakeGoogle({ base: { variable: [constant], tag: [{ ...viaConstant, paused: true }] } }).client, deliverable(), new Date());
+  await expect(runApply(fakeGoogle({ base: { variable: [constant], tag: [viaConstant] } }).client, deliverable(), new Date(), null)).rejects.toThrow(/DUPLICATE_GOOGLE_TAG/);
+  const outputs = await runApply(fakeGoogle({ base: { variable: [constant], tag: [{ ...viaConstant, paused: true }] } }).client, deliverable(), new Date(), null);
   expect(outputs.readback.matched).toBe(true);
 });
 
@@ -258,7 +261,7 @@ test("a stale earlier build is replaced", async () => {
   const config = { name: "GA4 - Config", type: "googtag", tagId: "5", notes: SIGNATURE, parameter: [{ type: "template", key: "tagId", value: "G-OLD" }], firingTriggerId: [] };
   const event = { name: "GA4 - generate_lead", type: "gaawe", tagId: "6", notes: SIGNATURE, parameter: [{ type: "template", key: "measurementIdOverride", value: "G-OLD" }], firingTriggerId: [] };
   const { client, calls } = fakeGoogle({ base: { tag: [config, event] } });
-  const outputs = await runApply(client, deliverable(), new Date());
+  const outputs = await runApply(client, deliverable(), new Date(), null);
   expect(outputs.run).toBe("built");
   expect(outputs.version.previous_version).toBe("1");
   const deletes = calls.filter((call) => call.method === "DELETE").map((call) => call.url.split("/").pop());
@@ -269,9 +272,9 @@ test("a stale earlier build is replaced", async () => {
 
 test("a workspace left by a failed build is synced and reused, never deleted", async () => {
   const fake = fakeGoogle({ compilerError: true });
-  await expect(runApply(fake.client, deliverable(), new Date())).rejects.toThrow(/VERSION_COMPILE_FAILED/);
+  await expect(runApply(fake.client, deliverable(), new Date(), null)).rejects.toThrow(/VERSION_COMPILE_FAILED/);
   fake.calls.length = 0;
-  await expect(runApply(fake.client, deliverable(), new Date())).rejects.toThrow(/VERSION_COMPILE_FAILED/);
+  await expect(runApply(fake.client, deliverable(), new Date(), null)).rejects.toThrow(/VERSION_COMPILE_FAILED/);
   expect(fake.calls.some((call) => call.url.endsWith(":sync"))).toBe(true);
   expect(fake.calls.some((call) => call.method === "POST" && call.url.endsWith("/workspaces"))).toBe(false);
   expect(fake.calls.some((call) => call.method === "DELETE" && /workspaces\/\d+$/.test(call.url))).toBe(false);
@@ -281,28 +284,28 @@ test("a workspace left by a failed build is synced and reused, never deleted", a
 
 test("a sync conflict on the left workspace stops before any change", async () => {
   const left = fakeGoogle({ compilerError: true, syncConflict: true });
-  await expect(runApply(left.client, deliverable(), new Date())).rejects.toThrow(/VERSION_COMPILE_FAILED/);
+  await expect(runApply(left.client, deliverable(), new Date(), null)).rejects.toThrow(/VERSION_COMPILE_FAILED/);
   left.calls.length = 0;
-  await expect(runApply(left.client, deliverable(), new Date())).rejects.toThrow(/WORKSPACE_SYNC_FAILED/);
+  await expect(runApply(left.client, deliverable(), new Date(), null)).rejects.toThrow(/WORKSPACE_SYNC_FAILED/);
   expect(left.calls.some((call) => call.method === "DELETE" || (call.method === "POST" && /\/(variables|triggers|tags)$/.test(call.url)))).toBe(false);
 });
 
 test("Google reordering parameters, adding defaults and leaving out notSet consent still matches", async () => {
   const { client } = fakeGoogle({ storeLikeGoogle: true });
-  const outputs = await runApply(client, deliverable(), new Date());
+  const outputs = await runApply(client, deliverable(), new Date(), null);
   expect(outputs.readback).toEqual({ live_version: "1", content_differences: [], key_events_missing: [], matched: true });
 });
 
 test("stops before any change when a same-named resource is not ours", async () => {
   const { client, calls } = fakeGoogle({ base: { tag: [{ name: "GA4 - Config", type: "html", tagId: "5", notes: "client tag" }] } });
-  await expect(runApply(client, deliverable(), new Date())).rejects.toThrow(/RESOURCE_NAME_CONFLICT: .*tag "GA4 - Config"/);
+  await expect(runApply(client, deliverable(), new Date(), null)).rejects.toThrow(/RESOURCE_NAME_CONFLICT: .*tag "GA4 - Config"/);
   expect(calls.some((call) => call.method === "POST" && /\/(variables|triggers|tags)$/.test(call.url))).toBe(false);
   expect(calls.some((call) => call.method === "DELETE" && /\/(variables|triggers|tags)\//.test(call.url))).toBe(false);
 });
 
 test("sends the destination tag with destinationId and event tags with measurementIdOverride", async () => {
   const { client, calls } = fakeGoogle();
-  await runApply(client, deliverable(true), new Date());
+  await runApply(client, deliverable(true), new Date(), null);
   const bodies = posts(calls, "/tags").map((call) => call.body);
   const config = bodies.find((body) => body?.name === "GA4 - Config");
   const event = bodies.find((body) => body?.name === "GA4 - generate_lead");
@@ -314,21 +317,21 @@ test("sends the destination tag with destinationId and event tags with measureme
 
 test("an unpublished client version with other resources halts before any change", async () => {
   const { client, calls, live } = fakeGoogle({ base: {}, draft: { tag: [{ name: "Meta Pixel", type: "html", tagId: "7" }] } });
-  await expect(runApply(client, deliverable(), new Date())).rejects.toThrow(/UNPUBLISHED_VERSION_AHEAD: version 2 is newer than live version 1/);
+  await expect(runApply(client, deliverable(), new Date(), null)).rejects.toThrow(/UNPUBLISHED_VERSION_AHEAD: version 2 is newer than live version 1/);
   expect(calls.filter((call) => call.method !== "GET" && !call.url.includes("keyEvents"))).toEqual([]);
   expect(live()).toBe("1");
 });
 
 test("an unpublished client version with the same resources as live is built on", async () => {
   const { client, live } = fakeGoogle({ base: {}, draft: {} });
-  await runApply(client, deliverable(), new Date());
+  await runApply(client, deliverable(), new Date(), null);
   expect(live()).toBe("3");
 });
 
 test("an unpublished client version holding a same-name content change halts before any change", async () => {
   const tag = { name: "Meta Pixel", type: "html", tagId: "7", path: "accounts/11/containers/22/tags/7" };
   const { client, calls, live } = fakeGoogle({ base: { tag: [tag] }, draft: { tag: [{ ...tag, paused: true }] } });
-  await expect(runApply(client, deliverable(), new Date())).rejects.toThrow(/UNPUBLISHED_VERSION_AHEAD: version 2 is newer than live version 1/);
+  await expect(runApply(client, deliverable(), new Date(), null)).rejects.toThrow(/UNPUBLISHED_VERSION_AHEAD: version 2 is newer than live version 1/);
   expect(calls.filter((call) => call.method !== "GET" && !call.url.includes("keyEvents"))).toEqual([]);
   expect(live()).toBe("1");
 });
@@ -351,53 +354,53 @@ test("an unpublished custom template edit halts before publishing", async () => 
     },
   };
 
-  await expect(runApply(client, deliverable(), new Date())).rejects.toThrow(/UNPUBLISHED_VERSION_AHEAD/);
+  await expect(runApply(client, deliverable(), new Date(), null)).rejects.toThrow(/UNPUBLISHED_VERSION_AHEAD/);
   expect(writes(fake.calls)).toEqual([]);
   expect(fake.live()).toBe("1");
 });
 
 test("a false boolean parameter left out on store passes the content check", async () => {
   const { client, live } = fakeGoogle({ dropParameterOnCreate: { name: "dlv - form_name", key: "setDefaultValue" } });
-  await runApply(client, deliverable(), new Date());
+  await runApply(client, deliverable(), new Date(), null);
   expect(live()).not.toBeNull();
 });
 
 test("a second active destination tag for the ID added during the creates fails the content check before publish", async () => {
   const { client, calls } = fakeGoogle({ addDestinationOnEvent: true });
-  await expect(runApply(client, deliverable(), new Date())).rejects.toThrow(/VERSION_CONTENT_MISMATCH: .*2 active config tags for G-TEST123456/);
+  await expect(runApply(client, deliverable(), new Date(), null)).rejects.toThrow(/VERSION_CONTENT_MISMATCH: .*2 active config tags for G-TEST123456/);
   expect(calls.some((call) => call.url.endsWith(":publish"))).toBe(false);
 });
 
 test("event-setting rows stored with swapped values fail the content check", async () => {
   const { client } = fakeGoogle({ swapRowsOnCreate: "GA4 - generate_lead" });
-  await expect(runApply(client, deliverable(), new Date())).rejects.toThrow(/VERSION_CONTENT_MISMATCH: .*GA4 - generate_lead/);
+  await expect(runApply(client, deliverable(), new Date(), null)).rejects.toThrow(/VERSION_CONTENT_MISMATCH: .*GA4 - generate_lead/);
 });
 
 test("stops before any change when the client already has a Google tag for the ID", async () => {
   const theirs = { name: "Google Tag", type: "googtag", tagId: "7", notes: "", parameter: [{ type: "template", key: "tagId", value: "G-TEST123456" }], firingTriggerId: [] };
   const { client, calls } = fakeGoogle({ base: { tag: [theirs] } });
-  await expect(runApply(client, deliverable(), new Date())).rejects.toThrow(/DUPLICATE_GOOGLE_TAG: .*tag "Google Tag" \(googtag, Google tag\)/);
+  await expect(runApply(client, deliverable(), new Date(), null)).rejects.toThrow(/DUPLICATE_GOOGLE_TAG: .*tag "Google Tag" \(googtag, Google tag\)/);
   expect(calls.some((call) => call.method === "DELETE" || (call.method === "POST" && /\/(variables|triggers|tags)$/.test(call.url)))).toBe(false);
 });
 
 test("stops before any change when the client already has an active destination tag for the ID, and ignores a paused one", async () => {
   const theirs = { name: "Google Analytics G-TEST123456", type: "dest_ga", tagId: "7", notes: "", parameter: [{ type: "template", key: "destinationId", value: "G-TEST123456" }], firingTriggerId: [] };
   const { client, calls } = fakeGoogle({ base: { tag: [theirs] } });
-  await expect(runApply(client, deliverable(), new Date())).rejects.toThrow(/DUPLICATE_GOOGLE_TAG: .*tag "Google Analytics G-TEST123456" \(dest_ga, GA4 destination tag\)/);
+  await expect(runApply(client, deliverable(), new Date(), null)).rejects.toThrow(/DUPLICATE_GOOGLE_TAG: .*tag "Google Analytics G-TEST123456" \(dest_ga, GA4 destination tag\)/);
   expect(calls.some((call) => call.method === "DELETE" || (call.method === "POST" && /\/(variables|triggers|tags)$/.test(call.url)))).toBe(false);
-  const outputs = await runApply(fakeGoogle({ base: { tag: [{ ...theirs, paused: true }] } }).client, deliverable(), new Date());
+  const outputs = await runApply(fakeGoogle({ base: { tag: [{ ...theirs, paused: true }] } }).client, deliverable(), new Date(), null);
   expect(outputs.readback.matched).toBe(true);
 });
 
 test("a version that does not store what was sent is not published", async () => {
   const { client, calls } = fakeGoogle({ dropFieldOnCreate: { name: "GA4 - generate_lead", key: "parameter" } });
-  await expect(runApply(client, deliverable(), new Date())).rejects.toThrow(/VERSION_CONTENT_MISMATCH: .*tag "GA4 - generate_lead" parameter/);
+  await expect(runApply(client, deliverable(), new Date(), null)).rejects.toThrow(/VERSION_CONTENT_MISMATCH: .*tag "GA4 - generate_lead" parameter/);
   expect(calls.some((call) => call.url.endsWith(":publish"))).toBe(false);
 });
 
 test("a version missing a created resource is not published", async () => {
   const { client, calls } = fakeGoogle({ dropOnCreate: "Dom Ready - Thank You - Contact Form" });
-  await expect(runApply(client, deliverable(), new Date())).rejects.toThrow(/VERSION_CONTENT_MISMATCH: .*missing trigger "Dom Ready - Thank You - Contact Form"/);
+  await expect(runApply(client, deliverable(), new Date(), null)).rejects.toThrow(/VERSION_CONTENT_MISMATCH: .*missing trigger "Dom Ready - Thank You - Contact Form"/);
   expect(calls.some((call) => call.url.endsWith(":publish"))).toBe(false);
 });
 
@@ -407,7 +410,7 @@ test("a declined branch is refused", async () => {
     decision: "declined",
     existing_targets: { gtm_container_public_id: "GTM-TEST123", ga4_property_id: "333", ga4_measurement_id: "G-TEST123456" },
   }));
-  await expect(runApply(fakeGoogle().client, dir, new Date())).rejects.toThrow(/BRANCH_NOT_APPLY/);
+  await expect(runApply(fakeGoogle().client, dir, new Date(), null)).rejects.toThrow(/BRANCH_NOT_APPLY/);
 });
 
 test("import spellings convert to API spellings and trigger refs map strictly", () => {
@@ -437,7 +440,7 @@ const applyGate = (dir: string): { status: number | null; output: string } => {
 
 const successfulDir = async (): Promise<string> => {
   const dir = deliverable();
-  await runApply(fakeGoogle().client, dir, new Date());
+  await runApply(fakeGoogle().client, dir, new Date(), null);
   const gate = applyGate(dir);
   expect(gate.status, `apply gate on a successful run: ${gate.output}`).toBe(0);
   return dir;
@@ -446,7 +449,7 @@ const successfulDir = async (): Promise<string> => {
 test("a rerun halted on an unreadable branch file leaves no outputs.json", async () => {
   const dir = await successfulDir();
   fs.writeFileSync(path.join(dir, "analytics-apply-branch.json"), "{not json");
-  await expect(runApply(fakeGoogle().client, dir, new Date())).rejects.toThrow();
+  await expect(runApply(fakeGoogle().client, dir, new Date(), null)).rejects.toThrow();
   expect(fs.existsSync(path.join(dir, "outputs.json"))).toBe(false);
   expect(applyGate(dir).status).toBe(1);
 });
@@ -457,7 +460,7 @@ test("a rerun halted on a declined branch leaves no outputs.json", async () => {
     decision: "declined",
     existing_targets: { gtm_container_public_id: "GTM-TEST123", ga4_property_id: "333", ga4_measurement_id: "G-TEST123456" },
   }));
-  await expect(runApply(fakeGoogle().client, dir, new Date())).rejects.toThrow(/BRANCH_NOT_APPLY/);
+  await expect(runApply(fakeGoogle().client, dir, new Date(), null)).rejects.toThrow(/BRANCH_NOT_APPLY/);
   expect(fs.existsSync(path.join(dir, "outputs.json"))).toBe(false);
   // The test rewrote the deliverable's decision to declined before the
   // rerun (a recorded preflight decline); the halt cleared outputs.json
@@ -473,21 +476,22 @@ test("a rerun halted on a measurement ID the property has no stream for leaves n
     decision: "apply-elected",
     existing_targets: { gtm_container_public_id: "GTM-TEST123", ga4_property_id: "333", ga4_measurement_id: "G-NOSTREAM" },
   }));
-  await expect(runApply(fakeGoogle().client, dir, new Date())).rejects.toThrow(/STREAM_NOT_FOUND/);
+  await expect(runApply(fakeGoogle().client, dir, new Date(), null)).rejects.toThrow(/STREAM_NOT_FOUND/);
   expect(fs.existsSync(path.join(dir, "outputs.json"))).toBe(false);
   expect(applyGate(dir).status).toBe(1);
 });
 
 test("a rerun halted before readback leaves no outputs.json", async () => {
   const dir = await successfulDir();
-  await expect(runApply(fakeGoogle({ compilerError: true }).client, dir, new Date())).rejects.toThrow(/VERSION_COMPILE_FAILED/);
+  await expect(runApply(fakeGoogle({ compilerError: true }).client, dir, new Date(), null)).rejects.toThrow(/VERSION_COMPILE_FAILED/);
   expect(fs.existsSync(path.join(dir, "outputs.json"))).toBe(false);
   expect(applyGate(dir).status).toBe(1);
 });
 
 test("the CLI removes the previous outputs.json before the credential step", async () => {
   const dir = await successfulDir();
-  const result = Bun.spawnSync([process.execPath, path.resolve(__dirname, "..", "scripts", "apply-gtm-api.ts"), "--deliverable-dir", dir], {
+  fs.writeFileSync(path.join(dir, "google-analytics.yaml"), 'gtm:\n  container_public_id: "GTM-TEST123"\n');
+  const result = Bun.spawnSync([process.execPath, path.resolve(__dirname, "..", "scripts", "apply-gtm-api.ts"), "--deliverable-dir", dir, "--integrations-path", path.join(dir, "google-analytics.yaml")], {
     env: { ...process.env, GOOGLE_OAUTH_CLIENT_ID: "", GOOGLE_OAUTH_CLIENT_SECRET: "", GOOGLE_OAUTH_REFRESH_TOKEN: "" },
   });
   expect(result.exitCode).not.toBe(0);
@@ -497,8 +501,8 @@ test("the CLI removes the previous outputs.json before the credential step", asy
 
 test("the run summary for a readback-only run names the run kind and never a published version", async () => {
   const fake = fakeGoogle();
-  await runApply(fake.client, deliverable(), new Date());
-  const outputs = await runApply(fake.client, deliverable(), new Date());
+  await runApply(fake.client, deliverable(), new Date(), null);
+  const outputs = await runApply(fake.client, deliverable(), new Date(), null);
   expect(outputs.run).toBe("readback-only");
   const summary = runSummary(outputs);
   expect(summary).toContain("readback-only");
@@ -506,7 +510,7 @@ test("the run summary for a readback-only run names the run kind and never a pub
 });
 
 test("the run summary for a built run names the version it published", async () => {
-  const outputs = await runApply(fakeGoogle().client, deliverable(), new Date());
+  const outputs = await runApply(fakeGoogle().client, deliverable(), new Date(), null);
   expect(outputs.run).toBe("built");
   const summary = runSummary(outputs);
   expect(summary).toContain(`version ${outputs.version.published_version}`);
@@ -516,8 +520,8 @@ test("the run summary for a built run names the version it published", async () 
 test("the api log writes the run summary instead of a published version line", async () => {
   const fake = fakeGoogle();
   const dir = deliverable();
-  await runApply(fake.client, dir, new Date());
-  const outputs = await runApply(fake.client, dir, new Date());
+  await runApply(fake.client, dir, new Date(), null);
+  const outputs = await runApply(fake.client, dir, new Date(), null);
   expect(outputs.run).toBe("readback-only");
   appendApiLog(dir, outputs);
   const log = fs.readFileSync(path.join(dir, "api-log.md"), "utf8");
@@ -525,14 +529,66 @@ test("the api log writes the run summary instead of a published version line", a
   expect(log).not.toMatch(/publish/i);
 });
 
+test("the api log header is rewritten to apply mode with the API enabled", async () => {
+  const dir = deliverable();
+  fs.writeFileSync(path.join(dir, "api-log.md"), "# API Call Log\n\nGenerated: 2026-11-30\nProject: p\nMode: plan\nAPI Mode: disabled\n\n---\n");
+  appendApiLog(dir, await runApply(fakeGoogle().client, dir, new Date(), null));
+  const log = fs.readFileSync(path.join(dir, "api-log.md"), "utf8");
+  expect(log).toContain("\nMode: apply\nAPI Mode: enabled\n");
+  expect(log).not.toMatch(/Mode: plan|API Mode: disabled/);
+  expect(log).toContain("## Apply elected");
+
+  const fresh = deliverable();
+  appendApiLog(fresh, await runApply(fakeGoogle().client, fresh, new Date(), null));
+  expect(fs.readFileSync(path.join(fresh, "api-log.md"), "utf8")).toStartWith("# API Log\n\nMode: apply\nAPI Mode: enabled\n");
+});
+
+test("ga4_import records the GA4 Google Ads link for the customer ID", async () => {
+  const { client, calls } = fakeGoogle({ adsLinks: ["9876543210", "1234567890"] });
+  const dir = deliverable();
+  const outputs = await runApply(client, dir, new Date(), { method: "ga4_import", customer_id: "123-456-7890", source: "operator" });
+  expect(outputs.google_ads).toEqual({ method: "ga4_import", customer_id: "1234567890", link: `${PROPERTY}/googleAdsLinks/2` });
+  expect(JSON.parse(fs.readFileSync(path.join(dir, "outputs.json"), "utf8")).google_ads.customer_id).toBe("1234567890");
+  expect(calls.filter((call) => call.url.includes("googleAdsLinks")).every((call) => call.method === "GET")).toBe(true);
+});
+
+test("ga4_import without a Google Ads link for the customer ID halts before any change", async () => {
+  const { client, calls } = fakeGoogle({ adsLinks: ["9876543210"] });
+  const dir = deliverable();
+  await expect(runApply(client, dir, new Date(), { method: "ga4_import", customer_id: "1234567890", source: "operator" })).rejects.toThrow(/ADS_LINK_MISSING: properties\/333 has no Google Ads link for customer 1234567890/);
+  expect(calls.filter((call) => call.method !== "GET")).toEqual([]);
+  expect(fs.existsSync(path.join(dir, "outputs.json"))).toBe(false);
+});
+
+test("method none records its source and reads no Google Ads links; no record records null", async () => {
+  const none = fakeGoogle();
+  const outputs = await runApply(none.client, deliverable(), new Date(), { method: "none", source: "operator: no Google Ads" });
+  expect(outputs.google_ads).toEqual({ method: "none", source: "operator: no Google Ads" });
+  expect(none.calls.some((call) => call.url.includes("googleAdsLinks"))).toBe(false);
+  expect((await runApply(fakeGoogle().client, deliverable(), new Date(), null)).google_ads).toBeNull();
+});
+
+test("the google_ads record parses from the integrations file", () => {
+  const dir = fs.mkdtempSync(path.join(tempParent, "integrations-"));
+  const file = path.join(dir, "google-analytics.yaml");
+  fs.writeFileSync(file, 'gtm:\n  container_public_id: "GTM-TEST123"\ngoogle_ads:\n  method: ga4_import\n  customer_id: "123-456-7890"\n  source: "operator"\n');
+  expect(readGoogleAds(file)).toEqual({ method: "ga4_import", customer_id: "123-456-7890", source: "operator" });
+  fs.writeFileSync(file, 'gtm:\n  container_public_id: "GTM-TEST123"\n');
+  expect(readGoogleAds(file)).toBeNull();
+  fs.writeFileSync(file, "google_ads:\n  method: none\n");
+  expect(() => readGoogleAds(file)).toThrow(/source/);
+  fs.writeFileSync(file, "google_ads:\n  method: ga4_import\n  customer_id: \"12345\"\n  source: operator\n");
+  expect(() => readGoogleAds(file)).toThrow(/customer_id/);
+});
+
 test("the readback-only summary does not claim zero writes after restoring a GA4 key event", async () => {
   const fake = fakeGoogle();
   const dir = deliverable();
-  await runApply(fake.client, dir, new Date());
+  await runApply(fake.client, dir, new Date(), null);
   fake.clearKeyEvents();
   fake.calls.length = 0;
 
-  const outputs = await runApply(fake.client, dir, new Date());
+  const outputs = await runApply(fake.client, dir, new Date(), null);
   expect(outputs.run).toBe("readback-only");
   expect(posts(fake.calls, "/keyEvents").map((call) => call.body?.eventName)).toEqual(["generate_lead"]);
 

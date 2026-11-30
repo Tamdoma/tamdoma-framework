@@ -1,0 +1,45 @@
+slug: capture-sw-settle
+phase: merged
+created: 2026-11-29
+repo: framework
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: ak32ea88c5de585ade1396da361b016a
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4kk
+  B:
+    session: infra
+    address: t4km
+prompted:
+  B:
+    turn: 5
+    address: t4km
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-29T19:26:16.200Z
+broadcast:
+  kind: issue
+  name: capture-sw-settle
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/capture-sw-settle
+  pushed: be77b7cccd3d75b026e95a98a2ab3fb621bc286f
+  sources: []
+frozen:
+  .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts: 728e973429e2b96026075aad9e18170c747c0ca2
+frozen_cited: []

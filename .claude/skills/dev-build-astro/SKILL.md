@@ -84,6 +84,10 @@ inputs:
     - key: offer_slug
       type: string
       description: "Bound offer slug for join-mode (offer) builds; scopes pages, media map, analytics, and forms provision to /<offer_slug>"
+    - key: gtm_container
+      type: enum
+      values: [workspace]
+      description: "workspace: analytics/apply-config resolves the GTM container only from gtm.workspace_containers.<workspace>; a missing entry halts MISSING_ANALYTICS_ID instead of falling back to gtm.container_public_id"
     - key: business_data_path
       type: path
       description: "Path to the shared business lane (goals/conversion.md, campaigns/brief.md, business/info.md); read by prep/forms-provision for form purposes and recipients"
@@ -347,9 +351,9 @@ Phase ownership and evidence: [kit/ownership-record.md](kit/ownership-record.md)
 | id | purpose | use when | multi-fit |
 |---|---|---|---|
 | `analytics/apply-config` | Validates analytics-config.yaml, resolves the operator public analytics ID from the integrations file, writes `src/data/analytics.public.json`, and runs the verification checklist as the last analytics route entry. | The local plan needs the analytics/apply-config route entry. Runs last in the analytics group. | ordered-only |
-| `analytics/consent-lifecycle` | Emits the shared Consent Mode v2 lifecycle contract consumed by the provider entries; owns consent defaults and reachable grant paths. Ends itself when `offer_slug` is bound. | The local plan needs the analytics/consent-lifecycle route entry. | ordered-only |
-| `analytics/ga4-direct` | Implements direct GA4 tracking via gtag.js in an Astro project with SPA-safe page view handling. Ends itself when `container.type` is not `ga4-direct` or when `offer_slug` is bound. | The local plan needs the analytics/ga4-direct route entry. | ordered-only |
-| `analytics/gtm` | Implements Google Tag Manager container tracking in an Astro project with SPA-safe page view handling. GA4 is configured inside GTM, not via standalone gtag.js. Ends itself when `container.type` is not `gtm` or when `offer_slug` is bound. | The local plan needs the analytics/gtm route entry. | ordered-only |
+| `analytics/consent-lifecycle` | Emits the shared Consent Mode v2 lifecycle contract consumed by the provider entries; owns consent defaults and reachable grant paths. Ends itself when `offer_slug` is bound and the site already has `src/data/analytics.public.json`. | The local plan needs the analytics/consent-lifecycle route entry. | ordered-only |
+| `analytics/ga4-direct` | Implements direct GA4 tracking via gtag.js in an Astro project with SPA-safe page view handling. Ends itself when `container.type` is not `ga4-direct` or when `offer_slug` is bound and the site already has `src/data/analytics.public.json`. | The local plan needs the analytics/ga4-direct route entry. | ordered-only |
+| `analytics/gtm` | Implements Google Tag Manager container tracking in an Astro project with SPA-safe page view handling. GA4 is configured inside GTM, not via standalone gtag.js. Ends itself when `container.type` is not `gtm` or when `offer_slug` is bound and the site already has `src/data/analytics.public.json`. | The local plan needs the analytics/gtm route entry. | ordered-only |
 | `finalize/completion-check` | Verify all content extraction batch units completed or failed before single-writer integrations run. | The local plan needs the finalize/completion-check phase. | yes |
 | `finalize/coverage` | Verify content coverage across all extracted pages and apply the per-page-type hero field gate, then return. | The local plan needs the finalize/coverage phase. | yes |
 | `finalize/forms-declaration` | Single-writer declaration of forms.yaml by `scripts/declare-forms.ts` from form-keys.yaml and the provision receipt. | Page-assembly finalize has built the site. | yes |

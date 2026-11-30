@@ -1,0 +1,40 @@
+slug: excerpt-allowlist-names
+phase: merged
+created: 2026-11-28
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#922"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak57fa69c2bce38825e7ddc1d7283d36
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4hn
+  B:
+    session: infra
+    address: t4jc
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-29T01:11:40.266Z
+frozen:
+  .claude/skills/write-satellite-content/test/assemble-page.test.ts: 3073c4ec383d7dd734e91184f65091b77f76b614
+  .claude/skills/write-satellite-content/test/content-weaver-contract.test.ts: 4cd089819afef452ea4f6dba75d7c2e28ad84ad5
+  .claude/skills/write-satellite-content/test/prepare-briefs-live-plan.test.ts: fb4577b36924b54f8dfef45e8e5e22bee9214b64
+  .claude/skills/write-satellite-content/test/verify-network.test.ts: 456a609918ac00e1a126196545061d7fc30c0a1e
+frozen_cited: []

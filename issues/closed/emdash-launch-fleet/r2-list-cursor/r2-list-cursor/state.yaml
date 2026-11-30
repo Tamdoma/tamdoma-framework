@@ -1,0 +1,61 @@
+slug: r2-list-cursor
+phase: merged
+created: 2026-11-28
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#891"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak533817b1cb7afb00c3a9def6b06399
+env_names: []
+env_generation: 1
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4jp
+  B:
+    session: infra
+    address: t4k7
+prompted:
+  B:
+    turn: 1
+    address: t4k7
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-29T08:27:21.847Z
+broadcast:
+  kind: epic
+  name: emdash-launch-fleet
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/emdash-launch-fleet
+  pushed: 6c96e32c85d08c318036c40e3e49a171198e268f
+  sources:
+    - "Tamdoma/tamdoma-framework#899"
+    - "Tamdoma/tamdoma-framework#911"
+    - "Tamdoma/tamdoma-framework#891"
+    - "Tamdoma/tamdoma-framework#892"
+    - "Tamdoma/tamdoma-framework#895"
+    - "Tamdoma/tamdoma-framework#906"
+    - "Tamdoma/tamdoma-framework#907"
+    - "Tamdoma/tamdoma-framework#901"
+    - "Tamdoma/tamdoma-framework#902"
+    - "Tamdoma/tamdoma-framework#903"
+    - "Tamdoma/tamdoma-framework#904"
+    - "Tamdoma/tamdoma-framework#908"
+    - "Tamdoma/tamdoma-framework#909"
+frozen:
+  .claude/skills/_shared/libraries/cf-transport/index.ts: ff87925c2d050b6d9f11f04020fd9a8e8d6ffdf5
+  .claude/skills/dev-cf-workers-deploy/scripts/libraries/cf-rest.ts: 84769d6bddf14dd6d97955c9bda5204a4d27746b
+  .claude/skills/dev-cf-workers-deploy/test/emdash-profile.test.ts: 90ac789643751fba459b0e272cb4c72a1544c692
+frozen_cited: []

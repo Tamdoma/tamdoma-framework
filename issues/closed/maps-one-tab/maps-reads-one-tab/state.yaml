@@ -1,0 +1,46 @@
+slug: maps-reads-one-tab
+phase: merged
+created: 2026-11-28
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#934"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ake7525d32004bdaf04452e6c3d8bedb
+env_names: []
+env_generation: 1
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4jg
+  B:
+    session: infra
+    address: t4jv
+prompted:
+  B:
+    turn: 1
+    address: t4jv
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-29T01:02:36.229Z
+broadcast:
+  kind: issue
+  name: maps-one-tab
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/maps-one-tab
+  pushed: 0fb5b6bedcd278735f3360ee8a41aca10e2d37ff
+  sources:
+    - "Tamdoma/tamdoma-framework#934"
+frozen: {}
+frozen_cited: []

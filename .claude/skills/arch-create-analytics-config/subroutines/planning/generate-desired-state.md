@@ -33,14 +33,6 @@ Generates the `gtm-desired-state.json` file containing all GTM resources that wi
 | `mode` | From load-handoff | plan or apply |
 | `project_slug` | From load-handoff | Project identifier |
 
-## Offer rule (offer_slug bound)
-
-When `offer_slug` is bound, the Step 1 mapping emits offer-scoped resources under this rule. Single source: `scripts/gtm-import-rules.js` (`SHARED_RESOURCE_NAMES`, `OFFER_NAME_SUFFIX`, `offerPathRegex`, `isOfferResource`).
-
-- Shared base is exactly `SHARED_RESOURCE_NAMES`: `GA4 - Config`, `Pageview - All Pages`, `dlv - variant`. Shared resources carry `scope: shared`; all other resources carry `scope: offer` and their name ends with ` - <offer_slug>`.
-- Every non-shared trigger carries a `{{Page Path}}` matches-regex (`matchRegex`) condition `^/<offer_slug>(/|$)`.
-- Every offer event tag carries event parameters `offer_slug` and `variant`.
-
 ## Process
 
 ### Step 1: Invoke Goal-to-GTM Mapping

@@ -22,10 +22,6 @@ inputs:
     - key: mode
       type: string
       description: "Execution mode from load-handoff ('plan' or 'apply'); the execute route is apply"
-  optional:
-    - key: offer_slug
-      type: string
-      description: "Offer slug carried on the handoff; declared for input parity only, unused outside the declined arm"
 outputs_written:
   - path: "[deliverable_dir]/gtm-container-import.json"
     description: "Container definition on both GTM branches (console-import file on declined, API source on apply-elected)"
@@ -43,6 +39,9 @@ outputs:
   - key: gtm_container_import_path
     type: path
     description: "Path to gtm-container-import.json (both GTM branches)"
+  - key: google_ads
+    type: object
+    description: "Declined only: the google_ads record from apply/declined-import (link \"unverified\" for ga4_import); the apply arm records it in outputs.json"
 ---
 
 # Execute Run
@@ -73,7 +72,6 @@ declined, or `BRANCH_DECISION_UNSUPPORTED`.
 | `analytics_config_path` | Handoff | Path to the written analytics-config.yaml |
 | `project_slug` | Handoff | Project identifier |
 | `mode` | Handoff | Execution mode (apply on this route) |
-| `offer_slug` | Handoff (optional) | Passed to the declined arm for parity; unused elsewhere |
 
 ## Process
 
@@ -89,8 +87,7 @@ branch = Read(branch_path)                # schema analytics-apply-branch-v1
 decision = branch.decision
 ```
 
-The branch artifact is written by `api/check-credentials` (or
-`apply/offer-import-preflight` on the offer-import branch) and is the only
+The branch artifact is written by `api/check-credentials` and is the only
 source of the decision and the operator public IDs. Every arm below re-reads it
 by its own contract; this read exists to pick the arm.
 
@@ -103,9 +100,6 @@ ELSE:
   HALT: BRANCH_DECISION_UNSUPPORTED: analytics-apply-branch.json decision {decision}
 ```
 
-`offer-import` and any other value is unsupported here: the landing
-offer-import walk owns that branch through `apply/offer-import`.
-
 ### Step 3: Apply-Elected Arm
 
 #### Step 3b: Build and Verify the Container File
@@ -115,7 +109,6 @@ Invoke subroutine: apply/declined-import
   deliverable_dir: {deliverable_dir}
   analytics_config_path: {analytics_config_path}
   project_slug: {project_slug}
-  offer_slug: {offer_slug}
 → gtm_container_import_path, applicable
 ```
 
@@ -132,7 +125,8 @@ call. `applicable = false` (container type not `gtm`) HALTs
 
 ```bash
 bun .claude/skills/arch-create-analytics-config/scripts/apply-gtm-api.ts \
-  --deliverable-dir "{deliverable_dir}"
+  --deliverable-dir "{deliverable_dir}" \
+  --integrations-path ".spec/shared/business/integrations/google-analytics.yaml"
 ```
 
 The script reads `analytics-apply-branch.json`, `gtm-container-import.json` and
@@ -140,6 +134,17 @@ The script reads `analytics-apply-branch.json`, `gtm-container-import.json` and
 publishes, reads the live version back, writes `{deliverable_dir}/outputs.json`
 and appends the apply note to `api-log.md`. Rerun behavior and halt codes live in the
 script header. No rollback exists.
+
+Before any change the script reads the `google_ads` record of the
+integrations file. For `method: ga4_import` it lists the GA4 property's Google
+Ads links (`GET properties/{property}/googleAdsLinks`) and matches
+`customer_id`; no match HALTs `ADS_LINK_MISSING`. `outputs.json` records
+`google_ads` as the matched link (`ga4_import`), the operator `source`
+(`none`), or `null` when the file has no record.
+
+The `googleAdsLinks` check runs only on this API arm. The declined arm makes no
+Google call, so `apply/declined-import` Step 6 logs the manual GA4-Ads link and
+key-event import and returns `google_ads` with `link: "unverified"`.
 
 The content check proves Google stored what the file says. It does not prove
 the tags send events: real GA4 event receipt is not checked.
@@ -161,7 +166,7 @@ Decision: {decision}
 ```
 
 Apply arm returns `outputs_path` and `gtm_container_import_path`; declined arm
-returns `gtm_container_import_path`.
+returns `gtm_container_import_path` and `google_ads`.
 
 ## Exclusions
 
@@ -178,6 +183,7 @@ This procedure never:
 | `branch_decision` | string | Decision read from the branch artifact |
 | `outputs_path` | path/null | outputs.json path on the apply arm, null on declined |
 | `gtm_container_import_path` | path/null | gtm-container-import.json path on both GTM arms |
+| `google_ads` | object/null | Declined arm only: same shape as outputs.json `google_ads`, with `link: "unverified"` for ga4_import |
 
 ## Error Handling
 
@@ -186,6 +192,7 @@ This procedure never:
 | `ANALYTICS_APPLY_BRANCH_MISSING` | Branch artifact absent | `HALT: ANALYTICS_APPLY_BRANCH_MISSING: {path}` |
 | `BRANCH_DECISION_UNSUPPORTED` | Decision is neither apply-elected nor declined | `HALT: BRANCH_DECISION_UNSUPPORTED: analytics-apply-branch.json decision {value}` |
 | `APPLY_NEEDS_GTM_CONTAINER` | Apply elected on a non-GTM container | `HALT: APPLY_NEEDS_GTM_CONTAINER: ...` |
+| `ADS_LINK_MISSING` | `google_ads.method` ga4_import and no GA4 Google Ads link for `customer_id` | `ADS_LINK_MISSING: properties/{id} has no Google Ads link for customer {customer_id} ...` |
 | Any `scripts/apply-gtm-api.ts` halt | Propagated | stderr verbatim; fixes in `google-oauth.md` Troubleshooting |
 | `MISSING_IMPORT_INPUT` / `INVALID_TRIGGER_REF` | Propagated | From `apply/declined-import` |
 
@@ -194,5 +201,7 @@ This procedure never:
 - [ ] Branch artifact read first; missing file HALTs `ANALYTICS_APPLY_BRANCH_MISSING`
 - [ ] Apply arm builds and verifies gtm-container-import.json before any Google call
 - [ ] scripts/apply-gtm-api.ts wrote outputs.json with readback.matched true
+- [ ] `google_ads.method` ga4_import: outputs.json `google_ads` names the matched GA4 Google Ads link
 - [ ] Declined arm runs declined-import inline with zero API calls
+- [ ] Declined arm with `google_ads.method` ga4_import: api-log.md names the manual GA4-Ads link and the `generate_lead` / `phone_call` import, and `google_ads` returns `link: "unverified"`
 - [ ] Unknown decision HALTs `BRANCH_DECISION_UNSUPPORTED` naming the value

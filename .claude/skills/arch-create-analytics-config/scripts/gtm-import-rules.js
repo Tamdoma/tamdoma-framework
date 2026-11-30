@@ -3,15 +3,13 @@ const REQUIRED_CLARITY_CONSENT = 'analytics_storage';
 const REQUIRED_CLARITY_CONSENT_STATUS = 'NEEDED';
 const CLARITY_TAG_NAME = 'Clarity - Session Recording';
 const CLARITY_VARIABLE_NAME = 'const - Clarity Project ID';
-const INTERNAL_KEYS = new Set(['_metadata', '_notes', '_trigger_ref', 'scope']);
-const GA4_CONFIG_TAG_NAME = 'GA4 - Config';
-const SHARED_RESOURCE_NAMES = Object.freeze([GA4_CONFIG_TAG_NAME, 'Pageview - All Pages', 'dlv - variant']);
+const INTERNAL_KEYS = new Set(['_metadata', '_notes', '_trigger_ref']);
 // The parameter that carries the GA4 measurement ID on each tag type: the
 // GA4 destination tag (`dest_ga`) and every GA4 event tag (`gaawe`) hold it as a literal.
 const MEASUREMENT_PARAMETER_KEYS = Object.freeze({ dest_ga: 'destinationId', gaawe: 'measurementIdOverride' });
 // A client container may still hold a Google tag (`googtag`, `tagId`) or the
-// legacy GA4 Configuration tag (`gaawc`, `measurementId`); only offer-import
-// and the apply duplicate check read them, never emit them.
+// legacy GA4 Configuration tag (`gaawc`, `measurementId`); only the apply
+// duplicate check reads them, never emits them.
 const LEGACY_CONFIG_ID_KEY = 'measurementId';
 
 function measurementParameter(tag) {
@@ -274,22 +272,6 @@ function builtinVariableEntries(names) {
   });
 }
 
-function OFFER_NAME_SUFFIX(slug) {
-  return ' - ' + slug;
-}
-
-function offerPathRegex(slug) {
-  return new RegExp('^/' + slug + '(/|$)');
-}
-
-function isOfferResource(resource, slug) {
-  if (!resource || typeof resource.name !== 'string') return false;
-  if (SHARED_RESOURCE_NAMES.includes(resource.name)) return false;
-  if (Object.prototype.hasOwnProperty.call(BUILTIN_VARIABLE_TYPES, resource.name)) return false;
-  if (INTRINSIC_VARIABLE_NAMES.has(resource.name)) return false;
-  return resource.name.endsWith(OFFER_NAME_SUFFIX(slug));
-}
-
 module.exports = {
   SUPPORTED_EXPORT_FORMAT_VERSION,
   REQUIRED_CLARITY_CONSENT_STATUS,
@@ -311,12 +293,7 @@ module.exports = {
   normalizeResourceEnums,
   nonCanonicalEnums,
   builtinVariableEntries,
-  SHARED_RESOURCE_NAMES,
-  GA4_CONFIG_TAG_NAME,
   MEASUREMENT_PARAMETER_KEYS,
   measurementParameter,
-  configTagId,
-  OFFER_NAME_SUFFIX,
-  offerPathRegex,
-  isOfferResource
+  configTagId
 };

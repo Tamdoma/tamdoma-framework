@@ -19,7 +19,6 @@ test('merge verification reaches retained content and audit suites', (): void =>
     }
   }
   for (const name of [
-    'test:offer-tracking',
     'test:backlink-kit-smoke',
     'test:variant-review',
     'test:cast-draft-changelog',

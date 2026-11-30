@@ -1,0 +1,56 @@
+slug: research-sourced-facts
+phase: merged
+created: 2026-11-28
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#921"
+  - "Tamdoma/tamdoma-framework#925"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak44729d2f22838bf9f4c2fcdc8889d2
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4k8
+  B:
+    session: infra
+    address: t4jr
+prompted:
+  B:
+    turn: 3
+    address: t4jr
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-29T09:04:15.902Z
+broadcast:
+  kind: epic
+  name: satellite-sourced-names
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/satellite-sourced-names
+  pushed: 9ee0f9594edf31c6ecfcd5fca254bf850f00f1ce
+  sources:
+    - "Tamdoma/tamdoma-framework#922"
+    - "Tamdoma/tamdoma-framework#921"
+    - "Tamdoma/tamdoma-framework#925"
+frozen:
+  .claude/skills/arch-discover-providers/test/build-pools.test.ts: bfdae198263f8d915c3d5296ca20625066d810c1
+  .claude/skills/arch-discover-providers/test/fixtures/observations-pools.json: d986d892488e0e02587a3903717421c4f9ca0fdb
+  .claude/skills/arch-discover-providers/test/pool-parity.test.ts: 5f5e487552547baa19eaec1036de30854f401d82
+  .claude/skills/arch-discover-providers/test/topic-facts.test.ts: fb4b3aa95799e06e20f0ee898b337837ca1a7968
+  .claude/workspaces/seo/satellite-network/test/fixture-network/00-network/captures/5a6400ed1456aef822c8020853d1f2baf3d31081835b241a43746422229a2daa.json: 6d50b7fa663ba496838269a9a97c5bc329808f68
+  .claude/workspaces/seo/satellite-network/test/fixture-network/00-network/captures/67829d375f7fa3d9ab916d4f13599fb51dfaab6701b38017f7c333e047c6582b.json: ab0d88779d2df454b03941ea922bdb368c9d4f6c
+  .claude/workspaces/seo/satellite-network/test/fixture-network/00-network/topic-facts-judgments.json: 12b682c42d9bbc4f38e009bd1bb1bab8fd07bd07
+frozen_cited: []

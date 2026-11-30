@@ -14,33 +14,11 @@
         "--deliverable-dir",
         "${deliverable_dir}"
       ],
-      "description": "Blocking gate for analytics-apply-execute. Reads the always-written preflight branch artifact (analytics-apply-branch.json). Declined runs need a valid analytics-config.yaml: a GA4-direct decline passes un-configured, while a declined GTM run must carry a gtm-container-import.json that verify-gtm-import.js accepts; offer-import runs pass outright. Apply-elected runs pass only when outputs.json exists for the branch targets, records a published container version, its readback matched the import file and key events with the live version equal to the published one, and the import file itself verifies; fails when apply was elected but outputs.json is missing, unpublished, for other targets, or the readback did not match, so a halted run cannot pass on a previous run's file.",
+      "description": "Blocking gate for analytics-apply-execute. Reads the always-written preflight branch artifact (analytics-apply-branch.json). Declined runs need a valid analytics-config.yaml: a GA4-direct decline passes un-configured, while a declined GTM run must carry a gtm-container-import.json that verify-gtm-import.js accepts. Apply-elected runs pass only when outputs.json exists for the branch targets, records a published container version, its readback matched the import file and key events with the live version equal to the published one, and the import file itself verifies; fails when apply was elected but outputs.json is missing, unpublished, for other targets, or the readback did not match, so a halted run cannot pass on a previous run's file.",
       "timeout_ms": 15000,
       "artifacts": [
         "${deliverable_dir}/outputs.json",
         "${deliverable_dir}/analytics-apply-branch.json"
-      ]
-    },
-    {
-      "id": "offer-import-verify",
-      "phases": [
-        "analytics-apply-verify"
-      ],
-      "blocking": true,
-      "type": "script",
-      "script": "scripts/verify-offer-import.js",
-      "args": [
-        "--deliverable-dir",
-        "${deliverable_dir}"
-      ],
-      "description": "Blocking gate for analytics-apply-verify. Reads offer_slug from analytics-apply-branch.json, requires the before-export, import file, after-export, and preview screenshot, and passes only when the after-export equals the before-export plus exactly the planned import-file resources; writes offer-import-verify.json. Prevents a GTM console import from deleting or changing tags, triggers or variables that existed before it, including another offer's, or from adding resources the import file never planned. Accepts differences in volatile fields such as IDs, fingerprints and container version.",
-      "timeout_ms": 15000,
-      "artifacts": [
-        "${deliverable_dir}/analytics-apply-branch.json",
-        "${deliverable_dir}/gtm-export-before.json",
-        "${deliverable_dir}/gtm-container-import.json",
-        "${deliverable_dir}/gtm-export-after.json",
-        "${deliverable_dir}/gtm-import-preview.png"
       ]
     }
   ]

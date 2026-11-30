@@ -1,0 +1,53 @@
+slug: motion-frontmatter-out
+phase: merged
+created: 2026-11-28
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#889"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: akb970aaaa642f14a258ca5dfa955b8d
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4jq
+  B:
+    session: infra
+    address: t4kc
+prompted:
+  B:
+    turn: 3
+    address: t4kc
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-29T09:34:34.796Z
+broadcast:
+  kind: issue
+  name: motion-frontmatter
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/motion-frontmatter
+  pushed: 9f392942f7451ecb52cf2bf55ac9de1de619ad47
+  sources:
+    - "Tamdoma/tamdoma-framework#889"
+frozen:
+  .claude/skills/_shared/libraries/motion-vocabulary/fixtures/corpus.json: 5416c28d1291c93a535a772e801e7361b12cbda9
+  .claude/skills/_shared/libraries/motion-vocabulary/scripts/verify-fixtures.ts: 460730aad4d40bd37c553e25489a99bbdf2c7a90
+  .claude/skills/dev-build-astro/scripts/fixtures/motion-coverage/frontmatter-driver/src/index.astro: 71b530748b0b030ac598da66e59888c4ac970f73
+  .claude/skills/dev-build-astro/scripts/fixtures/motion-coverage/frontmatter-driver/src/scripts/motion-observer.js: 1fcc56d119ffcd32c5e57eb89cef546f26f46a4b
+  .claude/skills/dev-build-astro/scripts/fixtures/motion-coverage/frontmatter-empty/src/index.astro: afd8abaddbb338fdbf92c326d330c423741249a3
+  .claude/skills/dev-build-astro/scripts/fixtures/motion-coverage/frontmatter-empty/src/scripts/motion-observer.js: 1fcc56d119ffcd32c5e57eb89cef546f26f46a4b
+  .claude/skills/dev-build-astro/scripts/verify-motion-coverage.js: 667596981e7687cc59d4ec1c8946b03fe5b069c7
+frozen_cited: []

@@ -1,9 +1,9 @@
 {
   "consent": {
-    "mode": "simple_banner",
-    "default": "denied",
+    "mode": "none",
+    "default": "granted",
     "regions": ["us"],
-    "required": true,
+    "required": false,
     "ad_signals": true
   },
   "clarity": false,
