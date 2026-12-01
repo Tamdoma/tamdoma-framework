@@ -3,6 +3,7 @@ import fsp from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { parseCsv } from '../../.claude/skills/_shared/libraries/parse-csv';
 import { sshExec, TransportError, type SshExecOutcome } from '../_internal/ssh';
 import type { IntegrationCommandResult, IntegrationContext } from '../_internal/types';
 import seoSpider from '../seo-spider/index';
@@ -10,7 +11,7 @@ import doctor from '../seo-spider/commands/doctor';
 import project from '../seo-spider/commands/project';
 import pull from '../seo-spider/commands/pull';
 import resolve from '../seo-spider/commands/resolve';
-import { getSeoSiteArtifactRoot, setSeoSpiderRuntimeForTests } from '../seo-spider/shared';
+import { getSeoSiteArtifactRoot, setSeoSpiderRuntimeForTests, type CrawlManifest } from '../seo-spider/shared';
 
 const tempDirs: string[] = [];
 const repoRoot = process.cwd();
@@ -211,6 +212,12 @@ function writeRemoteCrawlEntries(crawlDir: string, entries: RemoteCrawlEntry[]):
 type InternalAllMode = 'failing-fixture' | 'missing' | 'zero-byte' | 'header-only' | 'no-status-code';
 
 const failingExportPath = path.join(fixtureRoot, 'buffaloexterminators-failed-2026-11-30', 'internal_all.csv');
+const failingExportContents: string = fs.readFileSync(failingExportPath, 'utf8');
+const [failingExportHeader, ...failingExportRows]: string[][] = parseCsv(failingExportContents);
+const failingExportStatusCodeColumn: number = failingExportHeader.indexOf('Status Code');
+const expectedRecordedStatus: CrawlManifest['status'] = failingExportRows.some(
+  (row: string[]): boolean => Number(row[failingExportStatusCodeColumn]) >= 100
+) ? 'complete' : 'failed';
 
 function writeInternalAllReplacement(crawlDir: string, mode: InternalAllMode): void {
   const target = path.join(crawlDir, 'internal_all.csv');
@@ -302,13 +309,16 @@ function readRunManifest(manifestPath: string): Record<string, unknown> {
   return JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as Record<string, unknown>;
 }
 
-function expectFailedPull(expectation: FailedPullExpectation): Record<string, unknown> {
+function expectFailedPull(
+  expectation: FailedPullExpectation,
+  expectedStatus: CrawlManifest['status'] = 'failed'
+): Record<string, unknown> {
   const crawl = expectation.result.crawl as { runId: string; manifestPath: string; failure_reason: string };
   expect(expectation.result.ok).toBe(false);
   expect(typeof crawl.manifestPath).toBe('string');
   expect(fs.existsSync(crawl.manifestPath)).toBe(true);
   const manifest = readRunManifest(crawl.manifestPath);
-  expect(manifest.status).toBe('failed');
+  expect(manifest.status).toBe(expectedStatus);
   expect(typeof manifest.failure_reason).toBe('string');
   expect((manifest.failure_reason as string).trim()).not.toBe('');
   expect(crawl.failure_reason).toBe(manifest.failure_reason);
@@ -1411,20 +1421,14 @@ describe('seo-spider pull and resolve', () => {
       })
     );
 
-    const manifest = expectFailedPull({ result, latestPath, latestBytes });
+    expectFailedPull({ result, latestPath, latestBytes }, expectedRecordedStatus);
     const crawl = result.crawl as { runId: string; manifestPath: string };
     expect(crawl.manifestPath).toContain(crawl.runId);
-    // The failing export is the recorded buffaloexterminators one verbatim, so the
-    // expected status derives from its rows, not a hand-copied outcome.
-    const exportRows = fs.readFileSync(failingExportPath, 'utf8').split(/\r?\n/).slice(1).filter((line) => line !== '');
-    expect(exportRows.length).toBe(1);
-    expect(exportRows[0]).toContain('"0"');
-    expect(exportRows[0]).toContain('Name Not Resolved');
-    expect(manifest.status).toBe('failed');
+    expect(failingExportRows).toHaveLength(1);
+    expect(failingExportRows[0][failingExportStatusCodeColumn]).toBe('0');
+    expect(failingExportRows[0][failingExportHeader.indexOf('Status')]).toBe('Name Not Resolved');
     const runDir = path.join(getSeoSiteArtifactRoot('example-com'), 'crawls', crawl.runId);
-    expect(fs.readFileSync(path.join(runDir, 'raw', 'internal_all.csv'), 'utf8')).toBe(
-      fs.readFileSync(failingExportPath, 'utf8')
-    );
+    expect(fs.readFileSync(path.join(runDir, 'raw', 'internal_all.csv'), 'utf8')).toBe(failingExportContents);
     expect(scratchResidue()).toEqual([]);
   });
 
@@ -1483,7 +1487,7 @@ describe('seo-spider pull and resolve', () => {
       })
     );
 
-    const manifest = expectFailedPull({ result, latestPath, latestBytes });
+    const manifest = expectFailedPull({ result, latestPath, latestBytes }, expectedRecordedStatus);
     expect(manifest.crawl_list).toBe('urls.txt');
   });
 
@@ -1507,7 +1511,7 @@ describe('seo-spider pull and resolve', () => {
       })
     );
 
-    expectFailedPull({ result, latestPath, latestBytes });
+    expectFailedPull({ result, latestPath, latestBytes }, expectedRecordedStatus);
   });
 
   test('pull over an export holding one row with an HTTP status writes a complete manifest, reports ok true and moves latest.json', async () => {
@@ -1566,7 +1570,7 @@ describe('seo-spider pull and resolve', () => {
     expect(failed.ok).toBe(false);
     const failedCrawl = failed.crawl as { manifestPath: string; failure_reason: string };
     const failedManifest = readRunManifest(failedCrawl.manifestPath);
-    expect(failedManifest.status).toBe('failed');
+    expect(failedManifest.status).toBe(expectedRecordedStatus);
     expect(typeof failedManifest.failure_reason).toBe('string');
     expect((failedManifest.failure_reason as string).trim()).not.toBe('');
     expect(failedCrawl.failure_reason).toBe(failedManifest.failure_reason);
