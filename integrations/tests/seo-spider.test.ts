@@ -233,19 +233,24 @@ function writeInternalAllReplacement(crawlDir: string, mode: InternalAllMode): v
   }
   // no-status-code: the failing fixture is quoted one comma per field, so a
   // naive comma split re-derives the column positions; a shape change breaks
-  // the test input instead of silently passing.
+  // the test input instead of silently passing. The Status Code index comes
+  // from the header line only: data rows hold values, not column names.
+  const dataLines = fixtureLines.filter((line) => line !== '');
+  const headerCells = dataLines[0].split(',');
+  const statusCodeIndex = headerCells.findIndex(
+    (cell) => cell.replace(/^\uFEFF/, '').replace(/^"|"$/g, '') === 'Status Code'
+  );
+  if (statusCodeIndex === -1) {
+    throw new Error('failing fixture has no Status Code column to drop');
+  }
   const dropStatusCodeColumn = (line: string): string => {
     const cells = line.split(',');
-    const index = cells.findIndex((cell) => cell.replace(/^\uFEFF/, '').replace(/^"|"$/g, '') === 'Status Code');
-    if (index === -1) {
-      throw new Error('failing fixture has no Status Code column to drop');
-    }
-    cells.splice(index, 1);
+    cells.splice(statusCodeIndex, 1);
     return cells.join(',');
   };
   fs.writeFileSync(
     target,
-    `${fixtureLines.filter((line) => line !== '').map(dropStatusCodeColumn).join('\n')}\n`,
+    `${dataLines.map(dropStatusCodeColumn).join('\n')}\n`,
     'utf8'
   );
 }
