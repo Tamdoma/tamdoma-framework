@@ -6287,8 +6287,9 @@ async function run(): Promise<CaseResult[]> {
   const varietyReviewSite = (siteId: string, designed: boolean): ReviewSiteSpec =>
     ({ siteId, pages: [{ url_path: '/', page_kind: 'home' }], designed });
 
+  const varietyCycleId: string = '2026-q2';
   const varietyCycle = (...openSiteIds: string[]) => ({
-    cycle_id: '2026-q2',
+    cycle_id: varietyCycleId,
     opened_at: '2026-05-10T00:00:00.000Z',
     sites: openSiteIds.map((siteId) => ({
       site_id: siteId,
@@ -7187,7 +7188,7 @@ async function run(): Promise<CaseResult[]> {
       // second-design-verdict.test.ts).
       const manifest2Path = join(networkRoot, 'site-2', '05-design-system', 'site-design', 'manifest.json');
       const manifest2 = readJsonFile<Record<string, unknown>>(manifest2Path);
-      writeJson(manifest2Path, { ...manifest2, repairs_used: 1 });
+      writeJson(manifest2Path, { ...manifest2, repairs_used: 1, repair_cycle_id: varietyCycleId });
       await writeFreshSiteReview(networkId, 'site-2', { result: 'pass', findings: [] });
       writeJson(join(networkRoot, '08-review', 'variety-findings.json'), varietyFindingsFixture(networkRoot, ['site-1', 'site-2'], [
         { sites: ['site-2', 'site-1'], same_design: true, reasons: varietyReasons(true) }
@@ -7221,7 +7222,7 @@ async function run(): Promise<CaseResult[]> {
       for (const siteId of ['site-1', 'site-2']) {
         const manifestPath = join(networkRoot, siteId, '05-design-system', 'site-design', 'manifest.json');
         const manifest = readJsonFile<Record<string, unknown>>(manifestPath);
-        writeJson(manifestPath, { ...manifest, repairs_used: 1 });
+        writeJson(manifestPath, { ...manifest, repairs_used: 1, repair_cycle_id: varietyCycleId });
         await writeFreshSiteReview(networkId, siteId, { result: 'pass', findings: [] });
       }
       writeJson(join(networkRoot, '08-review', 'variety-findings.json'), varietyFindingsFixture(networkRoot, ['site-1', 'site-2'], [
@@ -7261,7 +7262,7 @@ async function run(): Promise<CaseResult[]> {
       for (const siteId of ['site-1', 'site-2']) {
         const manifestPath = join(networkRoot, siteId, '05-design-system', 'site-design', 'manifest.json');
         const manifest = readJsonFile<Record<string, unknown>>(manifestPath);
-        writeJson(manifestPath, { ...manifest, repairs_used: 1 });
+        writeJson(manifestPath, { ...manifest, repairs_used: 1, repair_cycle_id: varietyCycleId });
         await writeFreshSiteReview(networkId, siteId, { result: 'pass', findings: [] });
       }
       writeJson(join(networkRoot, '08-review', 'variety-findings.json'), varietyFindingsFixture(networkRoot, ['site-1', 'site-2'], [
@@ -7403,7 +7404,7 @@ async function run(): Promise<CaseResult[]> {
       for (const siteId of ['site-1', 'site-2']) {
         const manifestPath = join(networkRoot, siteId, '05-design-system', 'site-design', 'manifest.json');
         const manifest = readJsonFile<Record<string, unknown>>(manifestPath);
-        writeJson(manifestPath, { ...manifest, repairs_used: 1 });
+        writeJson(manifestPath, { ...manifest, repairs_used: 1, repair_cycle_id: varietyCycleId });
       }
       await writeFreshSiteReview(networkId, 'site-1', { result: 'fail', findings: [{ kind: 'design', url_path: '/', heading: 'h1', failure: 'site.css wraps the Menu label' } as ReviewFinding] });
       await writeFreshSiteReview(networkId, 'site-2', { result: 'pass', findings: [] });
