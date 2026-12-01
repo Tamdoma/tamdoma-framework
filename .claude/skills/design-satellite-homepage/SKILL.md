@@ -20,6 +20,10 @@ inputs:
       type: path
     - key: network_config_path
       type: path
+  optional:
+    - key: repair
+      type: object
+      description: "Repair object design-prep emits on repair and rebind units ({kind, items}); absent on create and redesign units. record-design-step classifies its presence as the repair step."
 routes:
   network-plan: [units/network-plan]
   default: [units/site-design, repairs/site-design-repair]
