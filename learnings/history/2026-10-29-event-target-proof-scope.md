@@ -19,3 +19,4 @@ Reviewed head: db9805045a025fe37d9c5f995696af4aeddcee00.
 ## Learning
 
 When judging browser evidence, distinguish a simulated state transition from actual event delivery. Check the dispatch target and listener target before claiming compatibility. Passing provider checks on a first-paint loader does not prove the consent listener ran. This requires judgment about the claimed outcome and test scope, so no issue is seeded.
+Applied 2026-12-01 by .claude/skills/dev-build-astro/scripts/verify-script-execution.js (external_cmp self-verifying dispatch): the gate now proves the dispatch queues a consent update and refuses a bridge that never fires
