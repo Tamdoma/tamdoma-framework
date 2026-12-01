@@ -22,6 +22,7 @@ import {
 } from "../../../workspaces/seo/satellite-network/lib/network-paths";
 import {
   affectedSites,
+  openCycleSite,
 } from "../../../workspaces/seo/satellite-network/lib/update-cycle";
 import {
   readNetworkLedger,
@@ -32,7 +33,7 @@ import {
   writeJsonAtomic,
 } from "../../_shared/libraries/atomic-write";
 import {
-  DESIGN_REPAIR_ALLOWANCE,
+  holdsDesignRepairAllowance,
 } from "../../_shared/libraries/homepage-design";
 import {
   hasSitePackage,
@@ -709,7 +710,7 @@ export const BLOCKED_VARIETY_ROWS_SCHEMA = {
 // the pair rests on is deferred past the photo halt.
 export function mergeVarietyFindings(
   findings: VarietyFindings | null,
-  sites: ReadonlyMap<string, { repairs_used?: number; revision?: number }>,
+  sites: ReadonlyMap<string, { repairs_used?: number; revision?: number; repair_cycle_id?: string | null; open_cycle_id?: string | null }>,
   designFindings: ReadonlyMap<string, string[]>,
   haltingSites: ReadonlySet<string> = new Set<string>(),
 ): {
@@ -726,7 +727,11 @@ export function mergeVarietyFindings(
   >();
   const holdsAllowance = (siteId: string): boolean =>
     sites.has(siteId) &&
-    (sites.get(siteId)?.repairs_used ?? 0) < DESIGN_REPAIR_ALLOWANCE;
+    holdsDesignRepairAllowance(
+      sites.get(siteId)?.repairs_used ?? 0,
+      sites.get(siteId)?.repair_cycle_id ?? null,
+      sites.get(siteId)?.open_cycle_id ?? null,
+    );
   const blockSite = (siteId: string, reasons: string[], specPath: string): void => {
     const row = blocked.get(siteId);
     if (row === undefined) {
@@ -760,12 +765,24 @@ export function mergeVarietyFindings(
       const reasons = Object.entries(pair.reasons).map(
         ([aspect, text]) => `${aspect}: ${text}`,
       );
-      const repaired = pair.sites.filter(
-        (siteId) => sites.has(siteId) && !holdsAllowance(siteId),
-      );
-      if (repaired.length > 0) {
-        for (const siteId of repaired) {
-          blockSite(siteId, reasons, "08-review/variety-findings.json");
+      // repair-allowance-per-walk: an in-map non-holder blocks the pair
+      // unless another member holds through the walk rule — a walk-holder
+      // takes the request without moving the spent member's repair. Count
+      // holders never rescue a spent member: the pair writes rows for its
+      // non-holding members and dies. A peer outside the walk blocks rows
+      // only when no member holds through the walk rule.
+      const walkHolds = (siteId: string): boolean =>
+        sites.has(siteId) &&
+        holdsAllowance(siteId) &&
+        !holdsDesignRepairAllowance(
+          sites.get(siteId)?.repairs_used ?? 0,
+          sites.get(siteId)?.repair_cycle_id ?? null,
+          null,
+        );
+      const nonHolders = pair.sites.filter((siteId) => sites.has(siteId) && !holdsAllowance(siteId));
+      if (nonHolders.length > 0 && !pair.sites.some(walkHolds)) {
+        for (const siteId of pair.sites) {
+          if (!holdsAllowance(siteId)) blockSite(siteId, reasons, "08-review/variety-findings.json");
         }
         continue;
       }
@@ -1129,7 +1146,7 @@ async function runVerifyRenderedReview(
     }
     for (const line of groupLines) process.stdout.write(`${line}\n`);
   }
-  const mergeSites = new Map<string, { repairs_used: number; revision: number }>();
+  const mergeSites = new Map<string, { repairs_used: number; revision: number; repair_cycle_id: string | null; open_cycle_id: string | null }>();
   for (const siteId of designedSiteIds) {
     const manifest = parseSitePackage(
       readFileSync(
@@ -1144,6 +1161,8 @@ async function runVerifyRenderedReview(
     mergeSites.set(siteId, {
       repairs_used: manifest.repairs_used,
       revision: manifest.revision,
+      repair_cycle_id: manifest.repair_cycle_id,
+      open_cycle_id: ledger !== null ? openCycleSite(ledger, siteId)?.cycle_id ?? null : null,
     });
   }
   const merged = mergeVarietyFindings(findings, mergeSites, designFindings, haltingGroupSites);
