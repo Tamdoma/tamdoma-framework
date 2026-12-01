@@ -866,8 +866,59 @@ const printRefusalsAndExit = (refusals: readonly Refusal[]): never => {
   const lines: string[] = refusals.map((r: Refusal): string => "refusal: " + r.path + " " + r.reason);
   failBoth(lines.join(NL), 1);
 };
+// Accepted local edits (the accept-covered-edits leaf): the file lists
+// {path, reason} entries for local edits the release already covers;
+// those paths take the release version and their reasons join the commit
+// body instead of stopping the run. Exclusivity and the marker gate fire
+// in run order ahead of this read; validation here runs against the
+// computed plan. Duplicates dedupe silently into the returned map.
+const readAcceptedEdits = (acceptFile: string, plan: UpdatePlan): Map<string, string> => {
+  let raw: string = "";
+  try {
+    raw = readFileSync(acceptFile, "utf8");
+  } catch (error) {
+    const detail: string = error instanceof Error ? error.message : String(error);
+    failBoth("FRAMEWORK_UPDATE_ACCEPT file " + acceptFile + " unreadable: " + detail, 1);
+  }
+  let parsed: unknown = null;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    failBoth("FRAMEWORK_UPDATE_ACCEPT file " + acceptFile + " is not valid JSON", 1);
+  }
+  if (!Array.isArray(parsed)) {
+    failBoth("FRAMEWORK_UPDATE_ACCEPT file " + acceptFile + " is not a JSON list of {path, reason} entries", 1);
+  }
+  type Entry = { path: string; reason: string };
+  const entries: Entry[] = [];
+  for (let i: number = 0; i < parsed.length; i++) {
+    const item: unknown = parsed[i];
+    const shaped: boolean = typeof item === "object" && item !== null && !Array.isArray(item) && typeof (item as Record<string, unknown>)["path"] === "string" && typeof (item as Record<string, unknown>)["reason"] === "string";
+    if (!shaped) {
+      failBoth("FRAMEWORK_UPDATE_ACCEPT entry " + String(i) + " is not a {path, reason} object", 1);
+    }
+    entries.push({ path: (item as Record<string, unknown>)["path"] as string, reason: (item as Record<string, unknown>)["reason"] as string });
+  }
+  const localSet: Set<string> = new Set<string>(plan.localEdits);
+  const accepted: Map<string, string> = new Map<string, string>();
+  for (const entry of entries) {
+    if (entry.reason.trim().length === 0) {
+      failBoth("FRAMEWORK_UPDATE_ACCEPT entry " + entry.path + " has a blank reason", 1);
+    }
+    if (!localSet.has(entry.path)) {
+      failBoth("FRAMEWORK_UPDATE_ACCEPT entry " + entry.path + " is not a local edit in this run", 1);
+    }
+    accepted.set(entry.path, entry.reason);
+  }
+  return accepted;
+};
 export const runUpdateWithGenesis = (genesis: string): void => {
   const args: ParsedArgs = parseArgs(process.argv.slice(2));
+  const acceptEnv: string | undefined = process.env["FRAMEWORK_UPDATE_ACCEPT"];
+  const acceptFile: string | null = acceptEnv === undefined || acceptEnv === "" ? null : acceptEnv;
+  if (acceptFile !== null && args.check) {
+    failBoth("FRAMEWORK_UPDATE_ACCEPT and --check are exclusive", 1);
+  }
   const cwd: string = process.cwd();
   ensureRemote();
   const fetchRes: GitTryResult = gitTry(["fetch", REMOTE_NAME]);
@@ -890,6 +941,9 @@ export const runUpdateWithGenesis = (genesis: string): void => {
   }
   handleUnfinishedOp(cwd, incoming, args.check);
   const marker: MarkerRead = readMarker(cwd, incoming);
+  if (acceptFile !== null && !marker.hasMarker) {
+    failBoth("FRAMEWORK_UPDATE_ACCEPT is set but no installed release is recorded", 1);
+  }
   const hasMarker: boolean = marker.hasMarker;
   const installed: string = marker.installed;
   const installedTree: Tree | null = !hasMarker ? null : installed === incoming ? incomingTree : readTree(installed, false);
@@ -979,6 +1033,8 @@ export const runUpdateWithGenesis = (genesis: string): void => {
     }
   }
   const plan: UpdatePlan = planUpdate({ head: headTree, incoming: incomingTree, installed: installedTree, shipped: shipped, excluded: SHARED_SET });
+  const accepted: Map<string, string> = acceptFile === null ? new Map<string, string>() : readAcceptedEdits(acceptFile, plan);
+  const remainingEdits: string[] = plan.localEdits.filter((p: string): boolean => !accepted.has(p));
   if (plan.refusals.length > 0) {
     printRefusalsAndExit(plan.refusals);
   }
@@ -1110,9 +1166,14 @@ export const runUpdateWithGenesis = (genesis: string): void => {
       : { kind: "write", path: r.path, content: built.lock, note: r.note };
     lockWritten = (sharedResults[i] as SharedResult).kind === "write";
   }
-  if (!args.overwrite && (plan.localEdits.length > 0 || shared.stops.length > 0)) {
+  if (!args.overwrite && (remainingEdits.length > 0 || shared.stops.length > 0)) {
     const stopLines: string[] = shared.stops.map((s: SharedStop): string => s.key === undefined ? s.path : s.path + " " + s.key).sort();
-    failBoth(plan.localEdits.concat(stopLines).join(NL) + NL + SEED_LINE, 2);
+    // The accept guidance applies only when the run carries local edits at
+    // all; a shared-only stop keeps the bare seed line.
+    const guidance: string = plan.localEdits.length > 0
+      ? "The release may already cover some of these edits: for each path the release covers, compare the local diff against the release's change (installed " + installed + ", incoming " + incoming + "), write entries of the form {\"path\": \"<path>\", \"reason\": \"<why the release covers it>\"} as a JSON list in a file outside this repository, and rerun with FRAMEWORK_UPDATE_ACCEPT=<file>. " + SEED_LINE
+      : SEED_LINE;
+    failBoth(remainingEdits.concat(stopLines).join(NL) + NL + guidance, 2);
   }
   const overwrittenShared: string[] = args.overwrite
     ? shared.stops.filter((s: SharedStop): boolean => s.exit === 2).map((s: SharedStop): string => s.key === undefined ? s.path : s.path + " " + s.key)
@@ -1173,14 +1234,18 @@ export const runUpdateWithGenesis = (genesis: string): void => {
   let commitRes: GitTryResult;
   // N2: overwritten shared keys join the local-edit list; a rebuilt lock
   // records the building Bun version.
-  const editList: string[] = plan.localEdits.concat(overwrittenShared);
-  if (editList.length > 0 || lockWritten) {
+  const editList: string[] = remainingEdits.concat(overwrittenShared);
+  if (editList.length > 0 || accepted.size > 0 || lockWritten) {
     // The edit list can exceed MAX_ARG_STRLEN on large adoptions (measured:
     // E2BIG at ~393KB), so the body travels via a temp file, not -m.
     const dir: string = mkdtempSync(path.join(tmpdir(), "factory-body-"));
     const bodyFile: string = path.join(dir, "body.txt");
     try {
       let body: string = firstLine + NL + NL;
+      if (accepted.size > 0) {
+        const tookLines: string[] = [...accepted.keys()].sort().map((p: string): string => p + ": " + (accepted.get(p) as string));
+        body += "Took the release for covered local edits:" + NL + tookLines.join(NL) + NL;
+      }
       if (editList.length > 0) {
         body += "Overwrote local edits:" + NL + editList.join(NL) + NL;
       }
