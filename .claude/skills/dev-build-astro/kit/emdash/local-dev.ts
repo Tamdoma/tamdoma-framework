@@ -12,7 +12,7 @@
  */
 
 import { spawnSync } from "node:child_process";
-import { closeSync, openSync } from "node:fs";
+import { closeSync, existsSync, openSync, readFileSync } from "node:fs";
 import { mkdir, readFile, rm } from "node:fs/promises";
 import { createConnection } from "node:net";
 import { join } from "node:path";
@@ -213,7 +213,11 @@ export async function startLocalEmDash(input: {
   const exitCode: number | null = proc.exitCode;
   await stopChild();
   const reason: string = exitCode === null ? `reached its ${deadlineMs} ms deadline` : `exited ${exitCode}`;
-  throw new Error(`${command.join(" ")} ${reason} in ${projectPath} before ${origin} listened; see ${logPath}`);
+  // The project's scratch dirs are usually deleted by the caller right after
+  // this throw, so the log path alone is dead evidence; carry the tail in
+  // the message itself.
+  const tail: string = existsSync(logPath) ? readFileSync(logPath, "utf8").slice(-3000).trim() : "";
+  throw new Error(`${command.join(" ")} ${reason} in ${projectPath} before ${origin} listened; see ${logPath}${tail === "" ? "" : `\ndev.log tail:\n${tail}`}`);
 }
 
 /**
@@ -331,5 +335,9 @@ export async function startProductionEmDash(input: {
   const exitCode: number | null = proc.exitCode;
   await stopChild();
   const reason: string = exitCode === null ? `reached its ${deadlineMs} ms deadline` : `exited ${exitCode}`;
-  throw new Error(`${command.join(" ")} ${reason} in ${projectPath} before ${origin} listened; see ${logPath}`);
+  // The project's scratch dirs are usually deleted by the caller right after
+  // this throw, so the log path alone is dead evidence; carry the tail in
+  // the message itself.
+  const tail: string = existsSync(logPath) ? readFileSync(logPath, "utf8").slice(-3000).trim() : "";
+  throw new Error(`${command.join(" ")} ${reason} in ${projectPath} before ${origin} listened; see ${logPath}${tail === "" ? "" : `\ndev.log tail:\n${tail}`}`);
 }
