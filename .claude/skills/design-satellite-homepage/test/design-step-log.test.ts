@@ -323,8 +323,7 @@ describe("record-design-step", () => {
 				const logFile = fixture.logPath("test-network");
 				if (existsSync(logFile)) rmSync(logFile);
 				const handoff = fixture.writeHandoff(entry.name, entry.contents);
-				// Evidence seeded for every malformed handoff: a validation that
-				// runs after the evidence lookup wrongly proceeds and is caught.
+				// Matching evidence must not let a malformed handoff write a row.
 				seedEvidence(fixture, handoff);
 				const result = run(fixture, ["--handoff", handoff]);
 				expect(result.status, entry.name + " must exit non-zero: " + result.out).not.toBe(0);
@@ -336,6 +335,22 @@ describe("record-design-step", () => {
 			const result = run(fixture, ["--handoff", absent]);
 			expect(result.status, "absent file must exit non-zero: " + result.out).not.toBe(0);
 			expect(result.out).toContain("handoff");
+		} finally {
+			fixture.cleanup();
+		}
+	});
+
+	test("names the missing network field before looking for effort evidence", () => {
+		const fixture = cliFixture();
+		try {
+			const handoff = fixture.writeHandoff("no-network.json", {
+				...siteHandoffDoc("test-network", "site-1", 1, 1, false),
+				inputs: {},
+			});
+			const result = run(fixture, ["--handoff", handoff]);
+			expect(result.status, result.out).not.toBe(0);
+			expect(result.out).toContain("inputs.network_id");
+			expect(existsSync(fixture.logPath("test-network"))).toBe(false);
 		} finally {
 			fixture.cleanup();
 		}
