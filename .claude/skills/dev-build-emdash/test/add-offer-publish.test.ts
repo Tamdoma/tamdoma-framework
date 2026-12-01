@@ -29,7 +29,7 @@ import {
 import { createEmDashApi, type EmDashApi } from "../scripts/lib/emdash-api";
 import { CodedError } from "../scripts/lib/offer-content";
 import { SECOND_OFFER } from "./helpers/offer-hub";
-import { git, hubLog, recaptureBefore, startPublishHub, waitForRestart, type PublishHub } from "./helpers/offer-hub-publish";
+import { git, hubLog, startPublishHub, type PublishHub } from "./helpers/offer-hub-publish";
 
 const HOOK_TIMEOUT_MS = 900000;
 const COLLECTION = toSchemaSlug(SECOND_OFFER);
@@ -167,8 +167,7 @@ describe("routes", () => {
     baseSha = git(publishHub.hub.projectDir, "rev-parse", "HEAD");
     const commitsBefore = gitCount();
     const receipt = await runAddOfferRoutes(routesInput());
-    useToken(await waitForRestart(publishHub.hub.origin));
-    await recaptureBefore(publishHub.hub, SECOND_OFFER, COLLECTION);
+    useToken(await publishHub.hub.restart());
     routeCommit = stepOf(receipt, "route_commit")?.ids[0] as string;
     expect(gitCount()).toBe(commitsBefore + 1);
     expect(git(publishHub.hub.projectDir, "rev-parse", "HEAD")).toBe(routeCommit);
@@ -404,11 +403,9 @@ describe("served checks on a running offer's variant", () => {
     await Bun.write(variantsFile, original.replace("Spring Sale alternate headline", changedHeading));
     const approved = await serveDistDir(publishHub.approvedDist);
     try {
-      const deadline = Date.now() + 60000;
-      while (!(await (await fetch(new URL(RUNNING_VARIANT_ROUTE, publishHub.hub.origin))).text()).includes(changedHeading)) {
-        if (Date.now() > deadline) throw new Error(RUNNING_VARIANT_ROUTE + " never showed the changed heading");
-        await Bun.sleep(250);
-      }
+      await publishHub.hub.restart();
+      const served = await (await fetch(new URL(RUNNING_VARIANT_ROUTE, publishHub.hub.origin))).text();
+      if (!served.includes(changedHeading)) throw new Error(RUNNING_VARIANT_ROUTE + " does not show the changed heading after the rebuild");
       const evidenceDir = await scratchDir();
       let message = "";
       try {

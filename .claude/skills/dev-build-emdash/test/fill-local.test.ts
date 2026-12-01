@@ -249,3 +249,16 @@ test("fill-local fails MANIFEST_COLLECTION_MISSING on a ghost collection", async
   expect(exitCode).not.toBe(0);
   expect(out).toContain("MANIFEST_COLLECTION_MISSING");
 }, 240000);
+
+test("fill-local refuses a --token-out path that already exists", async () => {
+  const scratch = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  const parent = path.dirname(scratch);
+  const existing = path.join(parent, "token-dest");
+  await Bun.write(existing, "do not overwrite me");
+  const projectDir = path.join(parent, "no-such-project");
+
+  const { exitCode, out } = run(FILL_LOCAL, ["--project", projectDir, "--token-out", existing]);
+  expect(exitCode).not.toBe(0);
+  expect(out).toContain("TOKEN_OUT_EXISTS");
+  expect(readFileSync(existing, "utf8")).toBe("do not overwrite me");
+}, 60000);

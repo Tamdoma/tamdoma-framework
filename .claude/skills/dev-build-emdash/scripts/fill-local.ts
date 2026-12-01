@@ -4,10 +4,16 @@
  *
  * Usage:
  *   bun scripts/fill-local.ts --project <path> [--evidence-dir <path>]
+ *     [--token-out <path>]
  *
  * Starts the project with startLocalEmDash (localId emdash-src), signs in
  * through GET /_emdash/api/setup/dev-bypass?token=1 (token stays in memory,
- * never printed or written), deletes .emdash/seed.json, uploads every
+ * never printed or written — except under --token-out, a test-harness escape
+ * that writes it to the named path inside the throwaway project so the
+ * harness never boots a second dev server only to re-mint; the destination
+ * must not exist, so the token file is always created private at mode 0600
+ * and a pre-existing file is never overwritten), deletes
+ * .emdash/seed.json, uploads every
  * .emdash/media-plan.json image through POST /_emdash/api/media (verifying
  * contentHash equals sha1 of the source bytes) plus PUT alt, then
  * round-trips every entry in every seed collection with PUT {data,_rev}
@@ -91,10 +97,11 @@ interface ContentItem {
 interface CliArgs {
   project: string;
   evidenceDir: string | null;
+  tokenOut: string | null;
 }
 
 function parseArgs(argv: string[]): CliArgs {
-  const args: CliArgs = { project: "", evidenceDir: null };
+  const args: CliArgs = { project: "", evidenceDir: null, tokenOut: null };
   for (let i = 0; i < argv.length; i++) {
     const flag = argv[i] as string;
     const next = argv[i + 1] as string | undefined;
@@ -105,6 +112,11 @@ function parseArgs(argv: string[]): CliArgs {
     } else if (flag === "--evidence-dir" && hasValue) {
       args.evidenceDir = next as string;
       i++;
+    } else if (flag === "--token-out" && hasValue) {
+      args.tokenOut = next as string;
+      i++;
+    } else if (flag.startsWith("--token-out=")) {
+      args.tokenOut = flag.slice("--token-out=".length);
     } else if (flag.startsWith("--project=")) {
       args.project = flag.slice("--project=".length);
     } else if (flag.startsWith("--evidence-dir=")) {
@@ -116,6 +128,14 @@ function parseArgs(argv: string[]): CliArgs {
   if (args.project === "") throw new CodedError("USAGE", "required: --project <path>");
   args.project = path.resolve(args.project);
   if (args.evidenceDir !== null) args.evidenceDir = path.resolve(args.evidenceDir);
+  if (args.tokenOut !== null) {
+    args.tokenOut = path.resolve(args.tokenOut);
+    // The token authorizes every admin write against the hub. Writing into
+    // an existing file keeps that file's mode, so a group- or world-readable
+    // pre-existing file would publish the token; only a path the write
+    // itself creates is ever a destination.
+    if (existsSync(args.tokenOut)) throw new CodedError("TOKEN_OUT_EXISTS", "--token-out destination already exists: " + args.tokenOut);
+  }
   return args;
 }
 
@@ -326,13 +346,24 @@ async function main(): Promise<void> {
   await writeFile(fillSeedPath, JSON.stringify(fillSeed, null, 2) + "\n");
 
   const port = await freePort();
-  const server = await startLocalEmDash({ projectPath, port, localId: "emdash-src" });
+  // startLocalEmDash's error names the project dev.log, but conversion
+  // scratch is deleted with the project, so the tail is embedded here.
+  let server: Awaited<ReturnType<typeof startLocalEmDash>>;
+  try {
+    server = await startLocalEmDash({ projectPath, port, localId: "emdash-src" });
+  } catch (error: unknown) {
+    const devLogPath = path.join(projectPath, ".astro", "dev.log");
+    const tail = existsSync(devLogPath) ? readFileSync(devLogPath, "utf8").slice(-3000).trim() : "";
+    const message = error instanceof Error ? error.message : String(error);
+    throw new CodedError("FILL_LOCAL_FAILED", tail === "" ? message : message + "\ndev.log tail:\n" + tail);
+  }
   const origin = server.origin;
   try {
     const bypass = await fetchJson(origin + "/_emdash/api/setup/dev-bypass?token=1", {}, "FILL_LOCAL_FAILED", "dev-bypass");
     const bypassData = dataOf(bypass, "FILL_LOCAL_FAILED", "dev-bypass");
     const token = bypassData["token"];
     if (typeof token !== "string" || token === "") throw new CodedError("FILL_LOCAL_FAILED", "dev-bypass returned no token");
+    if (cliArgs.tokenOut !== null) await writeFile(cliArgs.tokenOut, token, { mode: 0o600, flag: "wx" });
 
     rmSync(fillSeedPath, { force: true });
 
@@ -559,7 +590,7 @@ try {
 } catch (error: unknown) {
   if (error instanceof CodedError) {
     console.error(error.message);
-    process.exit(error.code === "USAGE" ? 2 : 1);
+    process.exit(error.code === "USAGE" || error.code === "TOKEN_OUT_EXISTS" ? 2 : 1);
   }
   console.error("FILL_LOCAL_FAILED: " + (error instanceof Error ? error.message : String(error)));
   process.exit(1);

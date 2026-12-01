@@ -34,7 +34,9 @@ interface CacheMock {
 const holder: { impl: CacheMock } = {
   impl: { purge: async () => ({ success: true, errors: [] }) },
 };
-mock.module("cloudflare:workers", () => ({ cache: { purge: (input: { tags: string[] }) => holder.impl.purge(input) } }));
+const purge: CacheMock["purge"] = (input) => holder.impl.purge(input);
+const cache: Partial<CacheMock> = { purge };
+mock.module("cloudflare:workers", () => ({ cache }));
 
 interface ProviderFactory {
   (config?: Record<string, unknown>): {
@@ -111,6 +113,21 @@ test("a successful purge result writes no error", async () => {
     await provider.invalidate({ tags: ["entry:about"] });
     expect(errors.calls.length).toBe(0);
   } finally {
+    errors.restore();
+  }
+});
+
+test("a runtime without cache.purge logs the affected tags and resolves", async () => {
+  const factory: ProviderFactory = await loadFactory();
+  const errors = collectErrors();
+  delete cache.purge;
+  try {
+    await factory(undefined).invalidate({ tags: ["entry:about"] });
+    expect(errors.calls).toEqual([
+      { first: { message: expect.any(String), tags: ["entry:about"] }, second: undefined },
+    ]);
+  } finally {
+    cache.purge = purge;
     errors.restore();
   }
 });

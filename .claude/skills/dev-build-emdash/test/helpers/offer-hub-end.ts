@@ -4,27 +4,25 @@
  * startEndHub prepares the real hub from offer-hub.ts and overlays the ended
  * offer's fixture: spring-sale gets a second real variant (beta) and its
  * disclaimer and privacy pages (the hub fixture has neither). The overlay is
- * written into the prepared project before launch, then every route is
- * fetched once so the tests start from a hub that really serves them. A first
- * browser pass over every route follows: a cold Vite dev server loads
- * different assets on its first browser visit, which would read as a change
- * between two captureSite runs.
+ * written into the prepared project before the production build, so the first
+ * serve already holds it; then every overlaid route is fetched once as a
+ * construction check, so the tests start from a hub that really serves them.
  *
  * startCountingProxy sits in front of the real server and records every API
  * request, so the tests can inspect request order and the absence of DELETE.
  *
  * startKitWorker runs the project's real src/worker.ts (the kit worker) under
  * the pinned workerd, with the EmDash adapter stubbed (worker-response.test.ts
- * pattern): astro dev does not run the custom Worker, so only this proves an
- * off_site redirect. The pinned toolchain is installed from the kit test
- * site's package.json and bun.lock into a temp dir.
+ * pattern): the production twin's worker bundle is fixed at build time, so
+ * only this proves the written table answers an off_site redirect. The pinned
+ * toolchain is installed from the kit test site's package.json and bun.lock
+ * into a temp dir.
  */
 import { cp, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
-import { captureSite } from "../../../dev-cf-workers-deploy/scripts/libraries/unchanged-output";
-import { launchHub, prepareHub, FIRST_OFFER, WORKSPACE, type OfferHub, type PreparedHub } from "./offer-hub";
+import { prepareHub, serveProduction, FIRST_OFFER, WORKSPACE, type OfferHub, type PreparedHub } from "./offer-hub";
 
 const KIT_TEST_SITE = path.resolve(import.meta.dir, "..", "..", "..", "dev-build-astro", "test", "emdash-kit", "site");
 const ADMIN_API = "/_emdash/api";
@@ -64,10 +62,13 @@ export async function startEndHub(): Promise<OfferHub> {
     await writeFile(path.join(prepared.projectDir, "src", "offers", ENDED_OFFER, "variants.ts"), VARIANTS_SOURCE);
     await writeFile(path.join(prepared.projectDir, "src", "pages", ENDED_OFFER, "disclaimer.astro"), legalPage("Spring Sale disclaimer"));
     await writeFile(path.join(prepared.projectDir, "src", "pages", "privacy.astro"), legalPage("Privacy policy"));
-    const { server, stop } = await launchHub(prepared, "emdash-src");
+    const serve = await serveProduction(prepared, "emdash-src");
     try {
-      const bypass = (await (await fetch(server.origin + "/_emdash/api/setup/dev-bypass?token=1")).json()) as { data: { token: string } };
-      const hub: OfferHub = { origin: server.origin, token: bypass.data.token, projectDir: prepared.projectDir, evidenceDir: prepared.evidenceDir, deployEvidenceDir: prepared.deployEvidenceDir, workspace: WORKSPACE, compositionMaps: prepared.compositionMaps, stop };
+      const restart = async (): Promise<string> => {
+        await serve.restart();
+        return prepared.devToken;
+      };
+      const hub: OfferHub = { origin: serve.origin, token: prepared.devToken, projectDir: prepared.projectDir, evidenceDir: prepared.evidenceDir, deployEvidenceDir: prepared.deployEvidenceDir, workspace: WORKSPACE, compositionMaps: prepared.compositionMaps, restart, stop: serve.stop };
       const added: string[] = [DISCLAIMER_ROUTE, PRIVACY_ROUTE, "/" + ENDED_OFFER + "/v/" + ADDED_VARIANT];
       for (const route of added) {
         const res: Response = await fetch(hub.origin + route);
@@ -76,12 +77,9 @@ export async function startEndHub(): Promise<OfferHub> {
         }
         await res.arrayBuffer();
       }
-      const sitemap: string = await (await fetch(hub.origin + "/sitemap.xml")).text();
-      const listed: string[] = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match): string => new URL(match[1] as string).pathname);
-      await captureSite({ baseUrl: hub.origin, routes: [...new Set<string>([...listed, ...added])] });
       return hub;
     } catch (error: unknown) {
-      await stop();
+      await serve.stop();
       throw error;
     }
   } catch (error: unknown) {
