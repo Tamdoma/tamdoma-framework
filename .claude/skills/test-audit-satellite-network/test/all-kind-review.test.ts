@@ -323,10 +323,16 @@ describe('design repair routing across walks', () => {
     // The first pair lands its request on closed, count-holding site-1;
     // folding the [site-1, site-3] pair into it would lose site-3's repair,
     // because design-prep never serves a request on a site outside its walk.
-    const findings = parseVarietyFindings(baseFinding([
+    const pairs = [
       { sites: ['site-1', 'site-2'] as [string, string], page_kind: 'home', state: 'default', same_design: true, reasons: REASONS },
       { sites: ['site-1', 'site-3'] as [string, string], page_kind: 'home', state: 'default', same_design: true, reasons: REASONS },
-    ]));
+    ];
+    const findings = parseVarietyFindings({
+      ...baseFinding(pairs),
+      sites: ['site-1', 'site-2', 'site-3'],
+      capture_manifest_hashes: { 'site-1': H('a'), 'site-2': H('b'), 'site-3': H('c') },
+      homepage_photos: notConverged(['site-1', 'site-2', 'site-3']),
+    });
     const out = mergeVarietyFindings(
       findings,
       new Map([
