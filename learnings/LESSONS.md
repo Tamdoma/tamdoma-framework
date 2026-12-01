@@ -12,8 +12,6 @@
 
 - Source Markdown labels and rendered list positions can disagree across satellite content checks. Judge numbering against the stated content contract and real writer output before treating a synthetic difference as a Fix. Judgment Nit, 2026-11-03. Mechanism: raw rankItems labels versus rendered rankedListItems positions. History: [ranked-list source labels and rendered positions](history/2026-11-03-ranked-list-source-labels-vs-rendered-position.md).
 
-- A stubbed consent transition and a first-paint provider pass do not prove browser event delivery. Check dispatch and listener targets before claiming compatibility. Judgment Nit, 2026-10-29. History: [event target proof scope](history/2026-10-29-event-target-proof-scope.md).
-
 - A repair that replaces fabricated tool output with live tool runs inside the merge gate makes every later merge pay it, multiplied by every caller of the helper. Record one real run and replay it bound to its inputs. 2026-10-28. History: [live tool repair in merge gate](history/2026-10-28-live-tool-repair-in-merge-gate.md).
 
 - A shared detector can disagree across consumers when their input preparation differs. Trace each caller's normalization before claiming equivalent checks. Judgment Nit, 2026-10-26. History: [shared detector input preparation](history/2026-10-26-shared-detector-input-preparation.md).

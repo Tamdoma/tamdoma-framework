@@ -110,10 +110,11 @@ interface GateRun {
 }
 
 function runGate(fixture: string, rewritePage: (html: string) => string = (html: string): string => html): GateRun {
-  const src = path.join(FIXTURE_ROOT, fixture);
-  const scratch = mkdtempSync(path.join(os.tmpdir(), `cas-${fixture}-`));
+  const src: string = path.resolve(FIXTURE_ROOT, fixture);
+  const name: string = path.basename(src);
+  const scratch = mkdtempSync(path.join(os.tmpdir(), `cas-${name}-`));
   scratchRoots.push(scratch);
-  const projectDir = path.join(scratch, fixture);
+  const projectDir = path.join(scratch, name);
   cpSync(src, projectDir, { recursive: true });
   const pagePath: string = path.join(projectDir, "dist", "index.html");
   writeFileSync(pagePath, rewritePage(readFileSync(pagePath, "utf8")));
@@ -135,6 +136,15 @@ function runGate(fixture: string, rewritePage: (html: string) => string = (html:
     : null;
   return { exitCode: proc.status, stderr: proc.stderr ?? "", report };
 }
+
+test("external_cmp refuses a document bridge even when the provider loads on first paint", () => {
+  const fixture: string = path.join(
+    HERE, "..", "scripts", "fixtures", "script-execution-gate", "external-cmp-document-listener-fail",
+  );
+  const run: GateRun = runGate(fixture);
+  expect(run.exitCode, run.stderr).toBe(1);
+  expect(run.report?.reason).toBe("SCRIPT_EXECUTION_CONSENT_CASE_FAIL: bridge");
+}, SLOW);
 
 describe("consent-ad-signals", () => {
   test("fixtures reference no Google host", () => {

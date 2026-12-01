@@ -13,7 +13,6 @@ const OPT_IN_REGIONS = new Set(['eu', 'uk', 'br']);
 const LOADER_SOURCE_MARKERS = ['googletagmanager.com/gtm.js', 'googletagmanager.com/gtag/js'];
 const DYNAMIC_LOADER_PATTERN = /googletagmanager\.com\/(?:gtm\.js|gtag\/js)[^'"<>\s]*\bid=/;
 const CONSENT_UPDATE_PATTERN = /gtag\(\s*['"]consent['"]\s*,\s*['"]update['"]/;
-const CMP_BRIDGE_LISTENER_PATTERN = /addEventListener\(\s*['"]consent_update['"]\s*,/g;
 
 function parseArgs(args) {
   const parsed = {
@@ -182,12 +181,55 @@ function hasListenerBlock(scriptBodyList, listenerPattern, blockPredicate) {
   });
 }
 
+// The bridge receiver is resolved from the parsed call, never from the
+// spelling: member access permits whitespace after the dot, so a
+// line-broken `document.\n  addEventListener` is still a document
+// listener while the identical text on window is the contract receiver.
+// Accepted receivers: a bare call (the global object, window in a page
+// script) and the window object itself, however spelled inline; document
+// and element receivers are refused.
+function isWindowReceiver(objectNode) {
+  if (objectNode.type === 'Identifier' && objectNode.name === 'window') return true;
+  if (objectNode.type === 'MemberExpression' && !objectNode.computed
+    && objectNode.property.type === 'Identifier'
+    && (objectNode.property.name === 'self' || objectNode.property.name === 'window')) {
+    return isWindowReceiver(objectNode.object);
+  }
+  return false;
+}
+
+function isConsentUpdateCall(node) {
+  return node.arguments.length > 0
+    && node.arguments[0].type === 'StringLiteral'
+    && node.arguments[0].value === 'consent_update';
+}
+
+function hasCmpBridgeInBody(body) {
+  const ast = babelParser.parse(body, { sourceType: 'unambiguous' });
+  let present = false;
+  traverse(ast, {
+    CallExpression({ node }) {
+      if (!isConsentUpdateCall(node)) return;
+      const listener = node.arguments[1];
+      if (!listener || (listener.type !== 'FunctionExpression' && listener.type !== 'ArrowFunctionExpression')) return;
+      const callee = node.callee;
+      const bareCall = callee.type === 'Identifier' && callee.name === 'addEventListener';
+      const windowMember = callee.type === 'MemberExpression' && !callee.computed
+        && callee.property.type === 'Identifier' && callee.property.name === 'addEventListener'
+        && isWindowReceiver(callee.object);
+      const windowComputedMember = callee.type === 'MemberExpression' && callee.computed
+        && callee.property.type === 'StringLiteral' && callee.property.value === 'addEventListener'
+        && isWindowReceiver(callee.object);
+      if (!bareCall && !windowMember && !windowComputedMember) return;
+      const listenerSource = body.slice(listener.start, listener.end);
+      if (CONSENT_UPDATE_PATTERN.test(listenerSource)) present = true;
+    },
+  });
+  return present;
+}
+
 function hasCmpBridge(htmlFiles) {
-  return hasListenerBlock(
-    allScriptBodies(htmlFiles),
-    CMP_BRIDGE_LISTENER_PATTERN,
-    (listenerBlock) => CONSENT_UPDATE_PATTERN.test(listenerBlock)
-  );
+  return allScriptBodies(htmlFiles).some((body) => hasCmpBridgeInBody(body));
 }
 
 function hasConsentAcceptMarker(htmlFiles) {
@@ -357,11 +399,26 @@ function consentLifecycleFixtureRoot() {
   return process.env.CONSENT_LIFECYCLE_FIXTURE_ROOT || path.join(__dirname, 'fixtures', 'consent-lifecycle');
 }
 
-function runFixture(name, expected) {
+function runFixture(name, expected, expectedFinding) {
   const fixtureRoot = path.join(consentLifecycleFixtureRoot(), name);
   const configPath = path.join(fixtureRoot, 'analytics-config.yaml');
   const analyticsConfigPath = fs.existsSync(configPath) ? configPath : '';
-  return expectStatus(name, verifyConsentLifecycle(analyticsConfigPath, path.join(fixtureRoot, 'dist')), expected);
+  const findings = [];
+  const originalError = console.error;
+  console.error = (finding) => {
+    findings.push(finding);
+    originalError(finding);
+  };
+  try {
+    const status = verifyConsentLifecycle(analyticsConfigPath, path.join(fixtureRoot, 'dist'));
+    if (expectedFinding !== undefined && !findings.includes(expectedFinding)) {
+      originalError(`fixture ${name} expected finding ${expectedFinding}`);
+      return 1;
+    }
+    return expectStatus(name, status, expected);
+  } finally {
+    console.error = originalError;
+  }
 }
 
 function selfTest() {
@@ -377,6 +434,14 @@ function selfTest() {
     ['external_cmp-denied-pass', 0],
     ['external_cmp-denied-fail', 1],
     ['external_cmp-cosmetic-marker-fail', 1],
+    // A consent_update listener on document never receives the gate's
+    // window dispatch; the written contract binds the bridge to window,
+    // so the lifecycle check refuses it like a missing bridge.
+    ['external_cmp-document-listener-fail', 1, 'CONSENT_LIFECYCLE_OPEN: external_cmp lacks consent_update listener bridge'],
+    // The same document receiver split across a line break is still a
+    // document listener (member access permits whitespace after the dot):
+    // the refusal follows the receiver, not the spelling.
+    ['external_cmp-document-listener-linebreak-fail', 1, 'CONSENT_LIFECYCLE_OPEN: external_cmp lacks consent_update listener bridge'],
     ['none-granted-us-ca-pass', 0],
     ['none-granted-eu-fail', 1],
     ['none-granted-empty-regions-fail', 1],
@@ -389,8 +454,8 @@ function selfTest() {
   ];
 
   let failures = 0;
-  for (const [name, expected] of cases) {
-    const result = runFixture(name, expected);
+  for (const [name, expected, expectedFinding] of cases) {
+    const result = runFixture(name, expected, expectedFinding);
     if (result !== 0) failures += 1;
   }
   if (failures > 0) return 1;

@@ -123,7 +123,11 @@ async function navigate(url) {
   state.accept = html.includes('data-consent-accept');
   const bannerMatch = html.match(/data-consent-loader=["']([^"']+)["']/);
   state.bannerLoader = bannerMatch ? bannerMatch[1] : null;
-  state.bridge = html.includes('consent_update');
+  // The bridge models a real browser's dispatch: window.dispatchEvent does
+  // not propagate to document, so only a listener registered on window
+  // (spelled window.addEventListener or bare) receives the event. A listener
+  // on document or an element is a bridge that never fires.
+  state.bridge = /(?:^|[^\w$.])(?:window\.)?addEventListener\(\s*['"]consent_update['"]\s*,/.test(html);
   const bridgeMatch = html.match(/data-bridge-loader=["']([^"']+)["']/);
   state.bridgeLoader = bridgeMatch ? bridgeMatch[1] : null;
   state.defaults = consentDefaults(html);
@@ -198,8 +202,16 @@ async function evaluate(expression) {
       await injectLoader(state, state.bridgeLoader);
       writeState(state);
     }
-    // window.dispatchEvent returns true regardless of listener presence;
-    // a bridge-less page fails the polls, not the dispatch.
+    // The self-checking dispatch reads the dataLayer tail for the consent
+    // update its event would queue: only a window-registered bridge fires,
+    // so a document listener answers no_update exactly as a real browser's
+    // unchanged dataLayer would. The legacy expression returns true
+    // regardless of listener presence; a bridge-less page fails the polls,
+    // not the dispatch.
+    if (expression.includes('dataLayer')) {
+      console.log(state.bridge ? 'dispatched' : 'no_update');
+      return;
+    }
     console.log('true');
     return;
   }

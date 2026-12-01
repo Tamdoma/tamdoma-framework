@@ -6,17 +6,34 @@
  * The gate first probes the verifier without --base-url. A noop verdict
  * (no analytics config or no container) returns 0 with no server. Any
  * other pass, or a build with no HTML,
- * starts the project through kit startLocalEmDash, waits for the origin,
+ * copies the project into a scratch directory beside it and starts the
+ * copy through kit startProductionEmDash, waits for the origin,
  * runs the verifier with --base-url, then stops the server. Probe
  * failures that a live origin cannot fix (unsupported provider,
  * unresolvable id, missing browser adapter) propagate without starting
- * a server. Run with bun: startLocalEmDash needs Bun globals.
+ * a server. Run with bun: startProductionEmDash needs Bun globals
+ * (Bun.spawn, Bun.spawnSync, Bun.write).
+ *
+ * The copy is load-bearing isolation, not an optimization: the helper
+ * always rebuilds inside the project, and that rebuild rewrites
+ * .build-published.json to the SSR dist/client build (which carries no
+ * HTML — the crawled dist-emdash snapshot is what conversion publishes to
+ * gates) and clears the client's static asset tree. Run in place it would
+ * corrupt the consumer's dist-binding invariants and every later
+ * conversion-chain step. Everything except node_modules is copied with
+ * real bytes because astro/wrangler rewrite some of those files in place
+ * (.build-published.json, .emdash/wrangler.local.jsonc, .wrangler state);
+ * node_modules is hardlink-copied because package contents are inputs the
+ * build only reads. The scratch must sit beside the project: hardlinks
+ * need one filesystem and os.tmpdir() can live elsewhere.
  */
 
 import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import net from "node:net";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { startLocalEmDash } from "../../dev-build-astro/kit/emdash/local-dev";
+import { startProductionEmDash } from "../../dev-build-astro/kit/emdash/local-dev";
 
 const VERIFY_SCRIPT = fileURLToPath(
   new URL("../../dev-build-astro/scripts/verify-script-execution.js", import.meta.url),
@@ -90,6 +107,38 @@ function verifyArgs(args: GateArgs, baseUrl: string | undefined): string[] {
   return out;
 }
 
+/**
+ * Copy the project into <parent>/.gate-script-execution-<pid> for the
+ * mutation-heavy production build. Real bytes for everything except
+ * node_modules (in-place rewrites must not reach the consumer's files);
+ * node_modules is hardlinked (cp -al) so the multi-GB tree costs nothing
+ * and any cache rewrites inside it still replace rather than mutate
+ * package inputs. Same parent directory keeps the copy on one filesystem.
+ */
+function copyProjectForBuild(projectPath: string): { root: string; copy: string } {
+  const parent = path.dirname(path.resolve(projectPath));
+  const root = path.join(parent, `.gate-script-execution-${process.pid}-${Date.now()}`);
+  const copy = path.join(root, "project");
+  mkdirSync(copy, { recursive: true });
+  for (const entry of readdirSync(projectPath)) {
+    if (entry === "node_modules") continue;
+    const copied = spawnSync("cp", ["-a", path.join(projectPath, entry), path.join(copy, entry)], { encoding: "utf8" });
+    if (copied.status !== 0) {
+      rmSync(root, { recursive: true, force: true });
+      throw new Error(`cp -a ${entry} failed: ${(copied.stderr ?? "").toString().trim()}`);
+    }
+  }
+  const modulesSource = path.join(projectPath, "node_modules");
+  if (existsSync(modulesSource)) {
+    const linked = spawnSync("cp", ["-al", modulesSource, path.join(copy, "node_modules")], { encoding: "utf8" });
+    if (linked.status !== 0) {
+      rmSync(root, { recursive: true, force: true });
+      throw new Error(`cp -al node_modules failed: ${(linked.stderr ?? "").toString().trim()}`);
+    }
+  }
+  return { root, copy };
+}
+
 async function main(argv: string[]): Promise<number> {
   const args = parseArgs(argv);
   if (args === undefined) {
@@ -116,20 +165,25 @@ async function main(argv: string[]): Promise<number> {
   }
 
   const port = args.port ?? (await freePort());
-  const server = await startLocalEmDash({ projectPath: args.projectPath, port, localId: args.localId });
+  const scratch = copyProjectForBuild(args.projectPath);
   let exit = 1;
   let stopOk = true;
   try {
-    console.log(`[gate-script-execution] live origin ${server.origin}`);
-    const live = spawnSync(process.execPath, verifyArgs(args, server.origin), { stdio: "inherit" });
-    exit = live.status ?? 1;
-  } finally {
+    const server = await startProductionEmDash({ projectPath: scratch.copy, port, localId: args.localId });
     try {
-      await server.stop();
-    } catch (error) {
-      console.error(`GATE_STOP_FAILED: ${(error as Error).message}`);
-      stopOk = false;
+      console.log(`[gate-script-execution] live origin ${server.origin}`);
+      const live = spawnSync(process.execPath, verifyArgs(args, server.origin), { stdio: "inherit" });
+      exit = live.status ?? 1;
+    } finally {
+      try {
+        await server.stop();
+      } catch (error) {
+        console.error(`GATE_STOP_FAILED: ${(error as Error).message}`);
+        stopOk = false;
+      }
     }
+  } finally {
+    rmSync(scratch.root, { recursive: true, force: true });
   }
   return stopOk ? exit : 1;
 }

@@ -63,6 +63,15 @@ const CONSENT_STATE_EXPRESSION = "(function(){var v=localStorage.getItem('analyt
 
 const BANNER_VISIBLE_EXPRESSION = "(()=>{const b=document.querySelector('[data-consent-accept]'); return (b && b.getClientRects().length > 0) ? 'visible' : 'hidden'})()";
 const consentAcceptExpression = (expected) => `(()=>{const b=document.querySelector('[data-consent-accept]');if(!b)return 'missing';const start=window.dataLayer.length;b.click();const expected=${JSON.stringify(expected)};return window.dataLayer.slice(start).some(e=>e&&e[0]==='consent'&&e[1]==='update'&&e[2]&&Object.entries(expected).every(([key,value])=>e[2][key]===value||(value==='denied'&&e[2][key]===undefined)))?'clicked':'no_update'})()`;
+// The external_cmp grant: dispatches the CMP decision the consent-lifecycle
+// contract names, then scans the dataLayer tail appended since the dispatch
+// for the consent update the bridge must forward. A bridge that never
+// applies it (or never receives it, e.g. a document listener) answers
+// 'no_update' and the gate refuses it.
+const consentDispatchExpression = (expected) => {
+  const payload = JSON.stringify(expected);
+  return `(()=>{const start=(window.dataLayer||[]).length;window.dispatchEvent(new CustomEvent('consent_update',{detail:${payload}}));const expected=${payload};return (window.dataLayer||[]).slice(start).some(e=>e&&e[0]==='consent'&&e[1]==='update'&&e[2]&&Object.entries(expected).every(([key,value])=>e[2][key]===value||(value==='denied'&&e[2][key]===undefined)))?'dispatched':'no_update'})()`;
+};
 const CONSENT_REJECT_EXPRESSION = "(()=>{const b=document.querySelector('[data-consent-reject]'); if(!b) return 'missing'; b.click(); return 'clicked'})()";
 const CONSENT_CLEAR_EXPRESSION = "(localStorage.removeItem('analytics_consent'), 'cleared')";
 const consentSeedExpression = (value) => `(localStorage.setItem('analytics_consent', ${JSON.stringify(value)}), 'seeded')`;
@@ -377,10 +386,6 @@ async function verifyScriptExecution(projectPath, analyticsConfigPath, baseUrl =
     : consent.mode === 'simple_banner'
       ? 'click [data-consent-accept]'
       : 'consent_update dispatch';
-  if (denyFirst && consent.mode === 'external_cmp') {
-    consentReport.coverage = 'bridge';
-  }
-
   const id = resolvePublicId(projectPath, container);
   if (!id) {
     return finish(
@@ -575,7 +580,7 @@ async function verifyScriptExecution(projectPath, analyticsConfigPath, baseUrl =
     if (denyFirst && !adsOnConsent) {
       const grantExpression = consent.mode === 'simple_banner'
         ? consentAcceptExpression(ANALYTICS_MERGED)
-        : "window.dispatchEvent(new CustomEvent('consent_update', {detail: {analytics_storage: 'granted', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied'}}))";
+        : consentDispatchExpression(ANALYTICS_MERGED);
       const grantResult = await runAdapter(['eval', target, grantExpression]);
       if (grantResult.status !== 0) {
         return finish(
@@ -607,7 +612,23 @@ async function verifyScriptExecution(projectPath, analyticsConfigPath, baseUrl =
         const acceptCase = await assertConsentCase('accept', { merged: ANALYTICS_MERGED, banner: 'hidden' });
         if (acceptCase !== null) return acceptCase;
       } else {
-        consentReport.grant = { step: grantStep, result: 'dispatched' };
+        const grantOutcome = grantResult.stdout.trim();
+        consentReport.grant = { step: grantStep, result: grantOutcome };
+        if (grantOutcome === 'no_update') {
+          return finish(
+            report({ provider: container.type, id, url, verdict: 'fail', reason: 'SCRIPT_EXECUTION_CONSENT_CASE_FAIL: bridge' }),
+            1,
+            `SCRIPT_EXECUTION_CONSENT_CASE_FAIL: bridge: ${analyticsConfigPath}: consent_update dispatch did not queue a consent update granting the offered scope`
+          );
+        }
+        if (grantOutcome !== 'dispatched') {
+          return finish(
+            report({ provider: container.type, id, url, verdict: 'fail', reason: 'SCRIPT_EXECUTION_ADAPTER_FAILED' }),
+            1,
+            `SCRIPT_EXECUTION_ADAPTER_FAILED: grant ${grantStep}: unexpected eval result: ${grantOutcome.slice(0, 200)}`
+          );
+        }
+        consentReport.coverage = 'bridge';
       }
     } else if (grantedDefault) {
       const defaultCase = await assertConsentCase('default', { merged: grantedDefaultMerged });
@@ -781,7 +802,11 @@ function assertArtifact(name, fixtureRoot, expectations) {
       console.error(`fixture ${name}: expected no recorded grant, got ${JSON.stringify(consent.grant)}`);
       return 1;
     }
-    if (expectations.consent.coverage !== undefined && consent.coverage !== expectations.consent.coverage) {
+    if (expectations.consent.coverage === null && consent.coverage !== undefined && consent.coverage !== null) {
+      console.error(`fixture ${name}: expected no recorded coverage, got ${consent.coverage}`);
+      return 1;
+    }
+    if (typeof expectations.consent.coverage === 'string' && consent.coverage !== expectations.consent.coverage) {
       console.error(`fixture ${name}: expected coverage ${expectations.consent.coverage}, got ${consent.coverage}`);
       return 1;
     }
@@ -924,16 +949,28 @@ async function selfTest() {
       },
       ops: ['navigate', 'grant_dispatch', 'poll_eval', 'poll_net', 'stop']
     }],
-    // A bridge that does not load the provider fails naming the consent step.
+    // A bridge that does not load the provider fails naming the bridge:
+    // the self-verifying dispatch sees no consent update queued.
     ['external-cmp-bridge-fail', {
       exit: 1,
       artifact: {
         verdict: 'fail',
-        containerGlobal: false,
-        loaderRequest: false,
-        reason: 'checks did not hold within deadline (consent step: consent_update dispatch)',
-        consent: { mode: 'external_cmp', grant: { step: 'consent_update dispatch', result: 'dispatched' }, coverage: 'bridge' }
-      }
+        reason: 'SCRIPT_EXECUTION_CONSENT_CASE_FAIL: bridge',
+        consent: { mode: 'external_cmp', grant: { step: 'consent_update dispatch', result: 'no_update' }, coverage: null }
+      },
+      ops: ['navigate', 'grant_dispatch', 'stop']
+    }],
+    // A bridge listening on document never receives the window dispatch:
+    // the gate refuses it even when an unconditional first-paint loader
+    // passes the provider polls (the EmDash fixture false-pass shape).
+    ['external-cmp-document-listener-fail', {
+      exit: 1,
+      artifact: {
+        verdict: 'fail',
+        reason: 'SCRIPT_EXECUTION_CONSENT_CASE_FAIL: bridge',
+        consent: { mode: 'external_cmp', grant: { step: 'consent_update dispatch', result: 'no_update' }, coverage: null }
+      },
+      ops: ['navigate', 'grant_dispatch', 'stop']
     }],
     // A container config without privacy.consent is a named fail, not a throw,
     // and the gate never reaches the browser.

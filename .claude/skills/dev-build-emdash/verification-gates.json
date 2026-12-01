@@ -236,8 +236,8 @@
         "--dist-root",
         "${dist_root}"
       ],
-      "description": "Runtime gate: starts the local EmDash site and drives it through the browser adapter to prove the declared analytics container executes. Prevents a site whose HTML carries a valid analytics ID but whose container never runs in a browser, so no data is recorded. Accepts a project with no analytics config or no declared container, which returns noop without starting a server.",
-      "timeout_ms": 60000,
+      "description": "Runtime gate: starts the production-built twin of the local EmDash site and drives it through the browser adapter to prove the declared analytics container executes. Prevents a site whose HTML carries a valid analytics ID but whose container never runs in a browser, so no data is recorded. Accepts a project with no analytics config or no declared container, which returns noop without starting a server.",
+      "timeout_ms": 300000,
       "artifacts": []
     },
     {

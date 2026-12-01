@@ -26,7 +26,7 @@ const canonicalUrl = pageUrl(Astro.url.pathname, Astro.site ?? '', import.meta.e
 {Astro.site && <link rel="canonical" href={canonicalUrl} />}
 <title>{fullTitle}</title>
 <script is:inline>window.dataLayer = window.dataLayer || [];function gtag(){window.dataLayer.push(arguments);}gtag('consent', 'default', { 'analytics_storage': 'denied', 'ad_storage': 'denied', 'ad_user_data': 'denied', 'ad_personalization': 'denied' });</script>
-<script is:inline>document.addEventListener('consent_update', function (ev) { gtag('consent', 'update', ev.detail); });</script>
+<script is:inline>window.addEventListener('consent_update', function (ev) { gtag('consent', 'update', ev.detail); });</script>
 <script is:inline>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-FIXT01');</script>
 <script is:inline src="/gtm.js?id=GTM-FIXT01"></script>
 </head>

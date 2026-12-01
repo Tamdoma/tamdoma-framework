@@ -1,0 +1,11 @@
+$schema: analytics-config-v1
+container:
+  type: gtm
+  public_id_sink:
+    path: src/data/analytics.public.json
+    key: gtm_container_id
+privacy:
+  consent:
+    mode: external_cmp
+    default: denied
+    regions: [eu]
