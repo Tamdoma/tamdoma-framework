@@ -64,7 +64,7 @@
     "test:cf-domain-purchase:unit": "bun test --isolate ./.claude/skills/dev-cf-domain-purchase/test/purchase-approval.test.ts ./.claude/skills/dev-cf-domain-purchase/test/purchase-domains.test.ts ./.claude/skills/dev-cf-domain-purchase/test/check-domains.test.ts ./.claude/skills/dev-cf-domain-purchase/test/domain-ready.test.ts",
     "test:cf-domain-purchase": "bun run --sequential --no-exit-on-error test:cf-domain-purchase:fixtures test:cf-domain-purchase:unit",
     "test:emdash-kit": "bun test --isolate ./.claude/skills/dev-build-astro/test/emdash-kit/",
-    "test:emdash-conversion": "bun test --isolate --parallel=2 ./.claude/skills/dev-build-emdash/test/",
+    "test:emdash-conversion": "bun test --isolate ./.claude/skills/dev-build-emdash/test/",
     "spine:emdash": "bun .claude/skills/dev-build-emdash/scripts/spine.ts",
     "test:markdown-field-coverage": "bun .claude/skills/design-create-components/scripts/verify-markdown-field-coverage.ts",
     "test:section-root-band": "bun test --isolate ./.claude/skills/design-create-components/test/section-root-band.test.ts",
