@@ -3272,6 +3272,30 @@ describe('resolver-declared-workspace gate', () => {
     });
     expect(agreeing.draft_handoff.inputs?.workspace, 'An agreeing overlay value passes through unharmed').toBe('website');
   });
+
+  test('non-declaring receiver refuses a conflicting saved workspace even when the retry overlay agrees', () => {
+    const input = {
+      skillName: 'dev-lens-connector',
+      mode: 'direct' as const,
+      workspace: 'website',
+      dependencyRegistry,
+      existingHandoff: { id: 'hr-lens-retry', inputs: { workspace: 'seo' } },
+      userOverlay: { inputs: { workspace: 'website' }, outputs: { log_path: DEPLOY_LOG_PATH } }
+    };
+    assertThrowsWith(
+      () => draft(input),
+      'WORKSPACE_BINDING_CONFLICT',
+      'A saved conflicting inputs.workspace must be refused even when the retry overlay agrees with the CLI'
+    );
+    let conflictMessage = '';
+    try {
+      draft(input);
+    } catch (error) {
+      conflictMessage = error instanceof Error ? error.message : String(error);
+    }
+    assertContains(conflictMessage, 'seo', 'The conflict must name the saved value');
+    assertContains(conflictMessage, 'website', 'The conflict must name the supplied value');
+  });
 });
 
 describe('resolver-owned outputs.log_path (resolver-log-path leaf)', () => {
