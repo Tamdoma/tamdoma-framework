@@ -261,6 +261,7 @@ describe("extract-schema-values: foreign-host and placeholder-value flags", () =
         ["subject4", TYPE, schema("ListItem")],
         ["subject4", schema("item"), "subject6"],
         ["subject6", schema("identifier"), "https://static.example.org/about#item"],
+        ["subject6", schema("url"), "https://static.example.org/about"],
       ]),
       ld("https://example.test/about", "subject1", [
         ["subject1", TYPE, schema("WebSite")],
@@ -277,11 +278,21 @@ describe("extract-schema-values: foreign-host and placeholder-value flags", () =
     expect(hosts).toEqual(["cdn.example.net", "static.example.org"]);
     const evidence = JSON.stringify(foreign);
     expect(evidence).toContain("https://cdn.example.net/#biz");
-    expect(evidence).toContain("https://cdn.example.net/");
     expect(evidence).toContain("https://static.example.org/contact");
     expect(evidence).toContain("https://static.example.org/about#item");
     const cdnFlag = foreign.find((flag) => flag.evidence.host === "cdn.example.net");
     expect(cdnFlag?.pages, "business identifier and breadcrumb string item both sit on the home page").toEqual([home]);
+    expect(cdnFlag?.evidence.examples).toContainEqual({
+      page: home,
+      path: "itemListElement.item",
+      value: "https://cdn.example.net/",
+    });
+    const staticFlag = foreign.find((flag) => flag.evidence.host === "static.example.org");
+    expect(staticFlag?.evidence.examples).toContainEqual({
+      page: home,
+      path: "itemListElement.item.url",
+      value: "https://static.example.org/about",
+    });
   });
 
   test("foreign-host ignores positions outside the listed site-owned types", () => {
