@@ -732,6 +732,9 @@ export function mergeVarietyFindings(
       sites.get(siteId)?.repair_cycle_id ?? null,
       sites.get(siteId)?.open_cycle_id ?? null,
     );
+  const isOpenHolder = (siteId: string): boolean =>
+    holdsAllowance(siteId) &&
+    (sites.get(siteId)?.open_cycle_id ?? null) !== null;
   const blockSite = (siteId: string, reasons: string[], specPath: string): void => {
     const row = blocked.get(siteId);
     if (row === undefined) {
@@ -786,19 +789,29 @@ export function mergeVarietyFindings(
         }
         continue;
       }
-      const holder = pair.sites.find((siteId) => requests.has(siteId));
-      if (holder !== undefined) {
-        const request = requests.get(holder)!;
+      // re-check F1 round 2: folding follows the same recipient rule as the
+      // pick. A fold into an open member's existing request comes first; a
+      // fold into a closed member's request never happens while some member
+      // is an open holder — design-prep serves only the walk, so the open
+      // member's repair would be lost — and the pair falls through to the
+      // pick, which prefers the open holder.
+      const openHolderWithRequest = pair.sites.find(
+        (siteId) => requests.has(siteId) && isOpenHolder(siteId),
+      );
+      const closedHolderWithRequest = pair.sites.find(
+        (siteId) => requests.has(siteId) && !isOpenHolder(siteId),
+      );
+      const foldTarget =
+        openHolderWithRequest ??
+        (pair.sites.some(isOpenHolder) ? undefined : closedHolderWithRequest);
+      if (foldTarget !== undefined) {
+        const request = requests.get(foldTarget)!;
         request.pairs.push([pair.sites[0], pair.sites[1]]);
         request.reasons.push(...reasons);
         continue;
       }
       const picked =
-        pair.sites.find(
-          (siteId) =>
-            holdsAllowance(siteId) &&
-            (sites.get(siteId)?.open_cycle_id ?? null) !== null,
-        ) ?? pair.sites.find(holdsAllowance);
+        pair.sites.find(isOpenHolder) ?? pair.sites.find(holdsAllowance);
       if (picked !== undefined) {
         requests.set(picked, {
           reasons: [...reasons],
