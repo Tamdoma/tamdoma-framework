@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
-import { getSeoSiteArtifactRoot } from '../seo-spider/shared';
+import { getSeoSiteArtifactRoot, parseInternalAllCsv } from '../seo-spider/shared';
 
 export type Strategy = 'mobile' | 'desktop';
 export type FormFactor = 'PHONE' | 'DESKTOP';
@@ -382,69 +382,6 @@ export function spreadOfSamples(attempts: LabSampleAttempt[]): Record<string, { 
     }
   }
   return spread;
-}
-
-export function parseInternalAllCsv(csv: string): { header: string[]; rows: string[][] } {
-  const source = csv.charCodeAt(0) === 0xfeff ? csv.slice(1) : csv;
-  const records: string[][] = [];
-  let field = '';
-  let record: string[] = [];
-  let inQuotes = false;
-  let index = 0;
-  while (index < source.length) {
-    const char = source[index]!;
-    if (inQuotes) {
-      if (char === '"') {
-        if (source[index + 1] === '"') {
-          field += '"';
-          index += 2;
-          continue;
-        }
-        inQuotes = false;
-        index += 1;
-        continue;
-      }
-      field += char;
-      index += 1;
-      continue;
-    }
-    if (char === '"') {
-      inQuotes = true;
-      index += 1;
-      continue;
-    }
-    if (char === ',') {
-      record.push(field);
-      field = '';
-      index += 1;
-      continue;
-    }
-    if (char === '\n' || char === '\r') {
-      if (char === '\r' && source[index + 1] === '\n') {
-        index += 1;
-      }
-      record.push(field);
-      field = '';
-      if (record.length > 1 || record[0] !== '') {
-        records.push(record);
-      }
-      record = [];
-      index += 1;
-      continue;
-    }
-    field += char;
-    index += 1;
-  }
-  if (field !== '' || record.length > 0) {
-    record.push(field);
-    if (record.length > 1 || record[0] !== '') {
-      records.push(record);
-    }
-  }
-  if (records.length === 0) {
-    throw new Error('internal_all.csv is empty');
-  }
-  return { header: records[0]!, rows: records.slice(1) };
 }
 
 export async function listEligibleUrls(runDir: string): Promise<string[]> {

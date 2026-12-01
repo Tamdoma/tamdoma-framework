@@ -53,7 +53,8 @@ export interface CrawlManifest {
   structured_data_extraction: StructuredDataExtractionState;
   export_format: 'csv';
   files: CrawlFileEntry[];
-  status: 'complete';
+  status: 'complete' | 'failed';
+  failure_reason?: string;
   url_count: number;
   error_count: number;
 }
@@ -637,6 +638,69 @@ export function buildScreamingFrogCommand(options: BuildCommandOptions): string 
   return commandParts.join(' ');
 }
 
+export function parseInternalAllCsv(csv: string): { header: string[]; rows: string[][] } {
+  const source = csv.charCodeAt(0) === 0xfeff ? csv.slice(1) : csv;
+  const records: string[][] = [];
+  let field = '';
+  let record: string[] = [];
+  let inQuotes = false;
+  let index = 0;
+  while (index < source.length) {
+    const char = source[index]!;
+    if (inQuotes) {
+      if (char === '"') {
+        if (source[index + 1] === '"') {
+          field += '"';
+          index += 2;
+          continue;
+        }
+        inQuotes = false;
+        index += 1;
+        continue;
+      }
+      field += char;
+      index += 1;
+      continue;
+    }
+    if (char === '"') {
+      inQuotes = true;
+      index += 1;
+      continue;
+    }
+    if (char === ',') {
+      record.push(field);
+      field = '';
+      index += 1;
+      continue;
+    }
+    if (char === '\n' || char === '\r') {
+      if (char === '\r' && source[index + 1] === '\n') {
+        index += 1;
+      }
+      record.push(field);
+      field = '';
+      if (record.length > 1 || record[0] !== '') {
+        records.push(record);
+      }
+      record = [];
+      index += 1;
+      continue;
+    }
+    field += char;
+    index += 1;
+  }
+  if (field !== '' || record.length > 0) {
+    record.push(field);
+    if (record.length > 1 || record[0] !== '') {
+      records.push(record);
+    }
+  }
+  if (records.length === 0) {
+    return { header: [], rows: [] };
+  }
+  return { header: records[0]!, rows: records.slice(1) };
+}
+
 export async function countCsvRows(filePath: string): Promise<number> {
   const handle = await fsp.open(filePath, 'r');
   try {
@@ -694,13 +758,43 @@ function formatKilobytesAsGiB(kilobytes: number): string {
   return `${(kilobytes / 1024 / 1024).toFixed(2)} GiB`;
 }
 
-async function summarizeCrawl(rawDir: string): Promise<{ files: CrawlFileEntry[]; urlCount: number; errorCount: number }> {
+async function deriveCrawlOutcome(rawDir: string): Promise<{ status: 'complete' | 'failed'; failureReason?: string }> {
+  const csvPath = path.join(rawDir, 'internal_all.csv');
+  if (!fs.existsSync(csvPath)) {
+    return { status: 'failed', failureReason: 'internal_all.csv is missing' };
+  }
+  if ((await fsp.stat(csvPath)).size === 0) {
+    return { status: 'failed', failureReason: 'internal_all.csv is a zero-byte file' };
+  }
+  const { header, rows } = parseInternalAllCsv(await fsp.readFile(csvPath, 'utf8'));
+  if (rows.length === 0) {
+    return { status: 'failed', failureReason: 'internal_all.csv has no rows' };
+  }
+  const statusIndex = header.findIndex((name) => name.trim() === 'Status Code');
+  if (statusIndex === -1) {
+    return { status: 'failed', failureReason: 'internal_all.csv has no Status Code column' };
+  }
+  const reached = rows.some((row) => {
+    const field = (row[statusIndex] ?? '').trim();
+    return /^\d+$/.test(field) && Number.parseInt(field, 10) >= 100;
+  });
+  if (!reached) {
+    return {
+      status: 'failed',
+      failureReason: `no row reached a URL (all ${rows.length} rows lack an HTTP status)`
+    };
+  }
+  return { status: 'complete' };
+}
+
+async function summarizeCrawl(rawDir: string): Promise<{ files: CrawlFileEntry[]; urlCount: number; errorCount: number; status: 'complete' | 'failed'; failureReason?: string }> {
   const files = await collectManifestFiles(rawDir);
   const urlCount = files.find((file) => file.name.toLowerCase() === 'internal_all.csv')?.rows ?? 0;
   const errorCount = files
     .filter((file) => file.name.toLowerCase() === 'response_codes_client_error_(4xx).csv' || file.name.toLowerCase() === 'response_codes_server_error_(5xx).csv')
     .reduce((total, file) => total + file.rows, 0);
-  return { files, urlCount, errorCount };
+  const outcome = await deriveCrawlOutcome(rawDir);
+  return { files, urlCount, errorCount, status: outcome.status, failureReason: outcome.failureReason };
 }
 
 export async function writeManifest(options: {
@@ -727,7 +821,8 @@ export async function writeManifest(options: {
     structured_data_extraction: options.structuredDataExtraction,
     export_format: 'csv',
     files: summary.files,
-    status: 'complete',
+    status: summary.status,
+    ...(summary.failureReason !== undefined ? { failure_reason: summary.failureReason } : {}),
     url_count: summary.urlCount,
     error_count: summary.errorCount
   };
@@ -1142,7 +1237,7 @@ export async function executeCrawlAndFetch(options: CrawlExecutionOptions): Prom
       structuredDataExtraction
     });
     const crawlRelPath = path.posix.join('crawls', runId);
-    if (provenance.crawl_list === null) {
+    if (provenance.crawl_list === null && manifest.status === 'complete') {
       await writeLatestPointer({
         artifactRoot: localArtifactRoot,
         crawlRelPath,
