@@ -1698,15 +1698,17 @@ describe("claim-number-reader", () => {
     assertExactFailure("Peel Co offers 1, 2 tracks.", [], geo, "CLAIM_BINDING_MISSING: 2");
   });
 
-  test("a page printing only a wrong comma price no longer fails on fragments, and the dossier-figure guard stands (crit 4)", () => {
-    // Under the design-consistent reading the criterion's conflict resolves
-    // to: the "$1,900" print reads atomically as 1900, is not a dossier
-    // number, and is skipped — the fragment collision that failed the price
-    // at base no longer exists. The guard on a printed unbound comma-grouped
-    // dossier figure is unchanged and still fails claim_binding_missing.
-    assertPass("A competing spa lists $1,900 for a peel.", [], COMMA_GEO, COMMA_OPTS);
-    assertPass("A competing spa lists $1,900 for a peel." + sourceLine, [commaBinding("A chemical peel costs $1,800")], COMMA_GEO, COMMA_OPTS);
-    assertExactFailure("A competing spa lists $1,900 for a peel. Peel Co's chemical peel costs $1,800.", [], COMMA_GEO, "CLAIM_BINDING_MISSING: 1800");
+  test("a wrong comma price against the $1,800 fact: the fragment artifact is gone, the true guard stands (crit 4)", () => {
+    // Design-consistent outcomes of the criterion's scenario, probed:
+    // at base BOTH the wrong price and the correct price failed with
+    // CLAIM_BINDING_MISSING: 1 — the fragment collision could not tell right
+    // from wrong, so it never detected wrongness. At head the artifact is
+    // gone: 1900 reads atomically, is no dossier number, and passes, while
+    // the printed unbound dossier figure itself fails with the atomic value.
+    assertPass("Peel Co lists a chemical peel at $1,900.", [], COMMA_GEO, COMMA_OPTS);
+    assertPass("Peel Co lists a chemical peel at $1,900." + sourceLine, [commaBinding("A chemical peel costs $1,800")], COMMA_GEO, COMMA_OPTS);
+    assertExactFailure("Peel Co lists a chemical peel at $1,800.", [], COMMA_GEO, "CLAIM_BINDING_MISSING: 1800");
+    assertExactFailure("Peel Co lists a chemical peel at $1,900. Peel Co's verified price is $1,800.", [], COMMA_GEO, "CLAIM_BINDING_MISSING: 1800");
   });
 
   test("the masking path reads comma-grouped category totals consistently: of-scan, mask scan, and printed figures agree", () => {
