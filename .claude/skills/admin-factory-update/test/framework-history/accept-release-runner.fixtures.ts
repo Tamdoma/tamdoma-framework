@@ -5,6 +5,10 @@
 // commit; it knows nothing of FRAMEWORK_UPDATE_ACCEPT, so the accepted run
 // exits 0 only because its delegation forwards the environment to the
 // incoming release's updater. The first run (no variable) exits 2.
+// Lives in framework-history/ (repair round 1, review F4): the pin reads
+// framework history, so this fixture is release-dropped with the rest of
+// the folder and never runs in a consumer; requirePinned reports SKIP in
+// a shallow framework checkout.
 
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -18,11 +22,12 @@ import {
   assertMarker,
   cleanupPair,
   git,
+  requirePinned,
   setupPair,
   spawnRunner,
   writeFile,
-} from "./fixture-harness";
-import type { Pair } from "./fixture-harness";
+} from "../fixture-harness";
+import type { Pair } from "../fixture-harness";
 
 const NL: string = String.fromCharCode(10);
 // The leaf's merge-base commit: the pre-leaf updater generation this
@@ -47,6 +52,9 @@ const showAt = (sha: string, rel: string): string => {
   return out;
 };
 
+// The pin guard precedes the first git show: on a shallow worktree the
+// show itself would fatal and report FAIL instead of SKIP.
+requirePinned(WORKTREE_ROOT, [PRE_LEAF_BASE]);
 const preLeafRunner: string = showAt(PRE_LEAF_BASE, RUNNER_REL);
 const preLeafRootFiles: string = execFileSync("git", ["-C", WORKTREE_ROOT, "show", PRE_LEAF_BASE + ":" + ROOT_FILES_REL], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
 const postLeafRunner: string = readFileSync(RUNNER_PATH, "utf8");
