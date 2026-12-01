@@ -318,6 +318,8 @@ describe("record-design-step", () => {
 					field: "-c<cycle>-r<n>",
 					seed: true,
 				},
+				// Valid JSON that is not a handoff object: parses, lacks every field.
+				{ name: "null.json", contents: "null", field: "inputs.network_id", seed: true },
 			];
 			for (const entry of cases) {
 				const logFile = fixture.logPath("test-network");
