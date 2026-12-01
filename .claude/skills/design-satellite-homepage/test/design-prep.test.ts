@@ -1095,6 +1095,30 @@ describe("design-prep per-walk repair allowance", () => {
 		}
 	});
 
+	test("check.fix F2: a served repair drops the site's stale blocked row instead of carrying it", () => {
+		// review-B check.review F2: the #951 network already carries a blocked
+		// row at the design's current revision. Once the new walk serves the
+		// repair, the file must stop advertising the site as blocked.
+		const { sandbox, artifact } = ledgerSandbox({
+			"site-1": { hasPackage: true, built: true, repairsUsed: 1, reviewRequest: { reasons: ["same hero as site-2"] } },
+			"site-2": { hasPackage: true, built: true },
+			"site-3": { hasPackage: true, built: true },
+			"site-4": { hasPackage: true, built: true },
+		}, { cycle_id: "c2", sites: allOpen(IDS) });
+		try {
+			writeFileSync(join(artifact, "00-network", "homepage-design-blocked.json"), JSON.stringify([
+				{ site: "site-1", revision: 1, reasons: ["same hero as site-2"], at: "2026-11-30T00:00:00Z" },
+			]));
+			const result = ledgerRun(sandbox, ledgerNetworkId());
+			expect(result.status, result.out).toBe(0);
+			expect(handoffs(artifact)).toContain("site-1.json");
+			const blocked = JSON.parse(readFileSync(join(artifact, "00-network", "homepage-design-blocked.json"), "utf8"));
+			expect(blocked.some((row: { site: string }) => row.site === "site-1")).toBe(false);
+		} finally {
+			rmSync(sandbox, { recursive: true, force: true });
+		}
+	});
+
 	test("create and redesign specs carry repair_cycle_id: null when the site has no open cycle", () => {
 		const root = fixtureNetwork(
 			{

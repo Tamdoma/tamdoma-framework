@@ -301,6 +301,36 @@ describe('design repair routing across walks', () => {
     expect(out.blocked.map((row) => row.site).sort()).toEqual(['site-1', 'site-2']);
   });
 
+  test('check.fix F1: an open walk-holder takes the request even when an unused closed peer is listed first', () => {
+    // review-B check.review F1: a single-site walk opens for one member
+    // only; an outside peer holding by count is never served by design-prep,
+    // so it must not take the pair's request ahead of the open member.
+    const out = mergeVarietyFindings(
+      pair('site-2', 'site-1'),
+      new Map([
+        ['site-1', { repairs_used: 1, revision: 2, repair_cycle_id: 'c1', open_cycle_id: 'c2' }],
+        ['site-2', { repairs_used: 0, revision: 2 }],
+      ]),
+      new Map(),
+    );
+    expect(out.requests.has('site-1')).toBe(true);
+    expect(out.requests.has('site-2')).toBe(false);
+    expect(out.blocked).toEqual([]);
+  });
+
+  test('check.fix F3: a pooled peer beside a count-spent packaged member writes no row for the pooled member', () => {
+    // review-B check.review F3: the cycle-free routing contract — a member
+    // absent from the map (no package) never gains a row beside the spent
+    // packaged member it cannot rescue.
+    const out = mergeVarietyFindings(
+      pair('site-1', 'site-2'),
+      new Map([['site-2', { repairs_used: 1, revision: 2 }]]),
+      new Map(),
+    );
+    expect(out.blocked.map((row) => row.site)).toEqual(['site-2']);
+    expect(out.requests.size).toBe(0);
+  });
+
   test('criterion 4: a fresh member of the walk holds below the count and the spent same-cycle member blocks', () => {
     const out = mergeVarietyFindings(
       pair('site-1', 'site-2'),
