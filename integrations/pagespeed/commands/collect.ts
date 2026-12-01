@@ -115,18 +115,23 @@ function apiErrorReason(body: string, apiKey: string): string {
   return redact(summary.slice(0, 500), apiKey);
 }
 
+interface QuotaStop {
+  isStopped: () => boolean;
+  publish: () => void;
+}
+
 async function callApi(
   apiLabel: string,
   requestUrl: string,
   apiKey: string,
   init?: RequestInit,
-  stopRetry?: () => boolean
+  quotaStop?: QuotaStop
 ): Promise<CallOutcome> {
   const runtime = getPagespeedRuntime();
   const safeUrl = redact(requestUrl, apiKey);
   for (let attempt = 0; attempt <= RETRY_WAITS_MS.length; attempt += 1) {
     // A retry waking after the pass already stopped makes no new request.
-    if (attempt > 0 && stopRetry?.() === true) {
+    if (attempt > 0 && quotaStop?.isStopped() === true) {
       return { kind: 'quota' };
     }
     let response: Response;
@@ -157,6 +162,9 @@ async function callApi(
         continue;
       }
       if (response.status === 429) {
+        // The stop is published at classification, inside this same
+        // continuation, so no sibling retry can wake in between and fire.
+        quotaStop?.publish();
         return { kind: 'quota' };
       }
       return { kind: 'failed', status_code: response.status, reason: apiErrorReason(body, apiKey) };
@@ -343,7 +351,7 @@ function parseCruxMeasured(body: string, apiKey: string): FieldSlot {
   };
 }
 
-async function runPsiSlot(url: string, strategy: Strategy, apiKey: string, stopRetry?: () => boolean): Promise<LabSlot | 'quota'> {
+async function runPsiSlot(url: string, strategy: Strategy, apiKey: string, quotaStop?: QuotaStop): Promise<LabSlot | 'quota'> {
   const requestUrl =
     PSI_ENDPOINT +
     '?url=' +
@@ -352,7 +360,7 @@ async function runPsiSlot(url: string, strategy: Strategy, apiKey: string, stopR
     strategy +
     '&category=performance&key=' +
     apiKey;
-  const outcome = await callApi('PSI', requestUrl, apiKey, undefined, stopRetry);
+  const outcome = await callApi('PSI', requestUrl, apiKey, undefined, quotaStop);
   if (outcome.kind === 'quota') {
     return 'quota';
   }
@@ -628,7 +636,9 @@ async function labPass(
         }
         const key = `${entry.url}#${strategy}`;
         stats.attempted += 1;
-        const result = await runPsiSlot(entry.url, strategy, apiKey, () => quotaHit);
+        const result = await runPsiSlot(entry.url, strategy, apiKey, { isStopped: () => quotaHit, publish: () => {
+          quotaHit = true;
+        } });
         if (result === 'quota') {
           quotaHit = true;
           return;

@@ -985,7 +985,8 @@ describe('lab sampling', () => {
         () => fixtureResponse('handwritten-429.json', 429),
         measuredCall(1, 1000)
       ],
-      [slotKey('https://sub.other.org/', 'mobile')]: [measuredCall(2, 2000)]
+      [slotKey('https://sub.other.org/', 'mobile')]: [measuredCall(2, 2000)],
+      [slotKey('https://sub.other.org/', 'desktop')]: [measuredCall(3, 3000)]
     };
     installRuntime(queueHandler(queues), gatedSleep);
     const run = collect(makeContext());
@@ -995,18 +996,22 @@ describe('lab sampling', () => {
     const output = await run;
     expect(output.ok).toBe(true);
 
-    // url1 exhausted its ladder in 4 fetches and url3's in-flight mobile
-    // finished; url2's retry woke after the terminal classification yet made
-    // no second request, so its slot carries no attempt and stays resumable.
+    // url1 exhausted its ladder in 4 fetches. url3's instant mobile finished
+    // inside the held window, so its desktop first fetch was legitimately in
+    // flight when the stop landed and finishes too — but no retry of it fires.
+    // url2's retry woke after the terminal classification yet made no second
+    // request, so its slot carries no attempt and stays resumable.
     expect(slotCalls('https://example.com/', 'mobile')).toHaveLength(4);
     expect(slotCalls('https://example.com/about', 'mobile')).toHaveLength(1);
     expect(slotCalls('https://example.com/about', 'desktop')).toHaveLength(0);
     expect(slotCalls('https://sub.other.org/', 'mobile')).toHaveLength(1);
-    expect(psiCalls()).toHaveLength(6);
+    expect(slotCalls('https://sub.other.org/', 'desktop')).toHaveLength(1);
+    expect(psiCalls()).toHaveLength(7);
 
     const samples = parsePagespeedSamplesFile(fs.readFileSync(samplesPath(), 'utf8'));
     expect(samples.lab['https://example.com/about']?.['mobile']).toBeUndefined();
     expect(samples.lab['https://sub.other.org/']!['mobile']!.attempts).toHaveLength(1);
+    expect(samples.lab['https://sub.other.org/']!['desktop']!.attempts).toHaveLength(1);
     const first = readResult();
     expect(first.urls[1]!.lab.mobile.status).toBe('quota_exhausted');
     expect(first.urls[2]!.lab.mobile.status).toBe('measured');
