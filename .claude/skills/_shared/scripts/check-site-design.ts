@@ -1,7 +1,10 @@
 // Site-package save check (site-design-contract, plan D15): validates
 // <site_root>/05-design-system/site-design against the sitemap's page kinds,
 // the client-link rule, the rendered-reachability rule and the site spec's
-// declared header pinning (directions-variety-axes D5).
+// declared header pinning (directions-variety-axes D5). The spec read also
+// covers bookkeeping agreement (repair-allowance-per-walk D6): a spec whose
+// revision matches the manifest's binds the cycle, repairs_used and
+// repair_cycle_id it carries against the manifest's.
 //
 // Usage: bun check-site-design.ts <site_root>
 //        bun check-site-design.ts --network <network_root>
@@ -20,6 +23,7 @@ import { load as loadYaml } from 'js-yaml';
 import {
   checkPackagePinning,
   checkPackageRender,
+  checkPackageSpecAgreement,
   DESIGN_PLAN_INPUTS_FILE,
   designPlanInputs,
   hasSitePackage,
@@ -174,6 +178,7 @@ const kinds = new Set<string>((pages as unknown[]).map(pageKind));
 const specPath = join(dirname(siteRoot), '00-network', 'homepage-design-specs', basename(siteRoot) + '.yaml');
 let declaredPinning: HeaderPinning | undefined;
 let unknownPinning: string | undefined;
+let specBookkeeping: { cycle?: unknown; revision?: unknown; repairs_used?: unknown; repair_cycle_id?: unknown } | null = null;
 if (existsSync(specPath)) {
   const spec = loadYaml(readFileSync(specPath, 'utf8')) as { pinning?: unknown } | null;
   const value = spec !== null && typeof spec === 'object' ? spec.pinning : undefined;
@@ -181,6 +186,19 @@ if (existsSync(specPath)) {
     declaredPinning = value;
   } else if (value !== undefined) {
     unknownPinning = JSON.stringify(value);
+  }
+  // repair-allowance-per-walk D6: the agreement check reads the same spec
+  // once. Key presence is preserved — a spec carrying repair_cycle_id: null
+  // is a present key that must equal the manifest's null, while a spec
+  // without the key omits it so checkPackageSpecAgreement stands it down.
+  if (spec !== null && typeof spec === 'object') {
+    const record = spec as Record<string, unknown>;
+    specBookkeeping = {
+      ...('cycle' in record ? { cycle: record.cycle } : {}),
+      ...('revision' in record ? { revision: record.revision } : {}),
+      ...('repairs_used' in record ? { repairs_used: record.repairs_used } : {}),
+      ...('repair_cycle_id' in record ? { repair_cycle_id: record.repair_cycle_id } : {}),
+    };
   }
 }
 
@@ -248,6 +266,7 @@ if (violations.length === 0) {
   if (declaredPinning !== undefined) {
     violations.push(...checkPackagePinning(packageDir, pkg, declaredPinning));
   }
+  violations.push(...checkPackageSpecAgreement(pkg, specBookkeeping));
   if (violations.length === 0) {
     violations.push(...checkPackagePagesRender({
       siteId,
