@@ -346,7 +346,17 @@ async function main(): Promise<void> {
   await writeFile(fillSeedPath, JSON.stringify(fillSeed, null, 2) + "\n");
 
   const port = await freePort();
-  const server = await startLocalEmDash({ projectPath, port, localId: "emdash-src" });
+  // startLocalEmDash's error names the project dev.log, but conversion
+  // scratch is deleted with the project, so the tail is embedded here.
+  let server: Awaited<ReturnType<typeof startLocalEmDash>>;
+  try {
+    server = await startLocalEmDash({ projectPath, port, localId: "emdash-src" });
+  } catch (error: unknown) {
+    const devLogPath = path.join(projectPath, ".astro", "dev.log");
+    const tail = existsSync(devLogPath) ? readFileSync(devLogPath, "utf8").slice(-3000).trim() : "";
+    const message = error instanceof Error ? error.message : String(error);
+    throw new CodedError("FILL_LOCAL_FAILED", tail === "" ? message : message + "\ndev.log tail:\n" + tail);
+  }
   const origin = server.origin;
   try {
     const bypass = await fetchJson(origin + "/_emdash/api/setup/dev-bypass?token=1", {}, "FILL_LOCAL_FAILED", "dev-bypass");
