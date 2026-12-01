@@ -1699,12 +1699,13 @@ describe("claim-number-reader", () => {
   });
 
   test("a wrong comma price against the $1,800 fact: the fragment artifact is gone, the true guard stands (crit 4)", () => {
-    // Design-consistent outcomes of the criterion's scenario, probed:
-    // at base BOTH the wrong price and the correct price failed with
-    // CLAIM_BINDING_MISSING: 1 — the fragment collision could not tell right
-    // from wrong, so it never detected wrongness. At head the artifact is
-    // gone: 1900 reads atomically, is no dossier number, and passes, while
-    // the printed unbound dossier figure itself fails with the atomic value.
+    // Operator scope decision 2026-12-01: this leaf does not validate price
+    // mismatches — a page printing only "$1,900" against a "$1,800" fact is
+    // outside this coverage check, so it passes. The guarded behavior the
+    // revised criterion requires: the dossier's own "$1,800" printed with no
+    // binding fails claim_binding_missing on the normalized value 1800. At
+    // base BOTH prices failed with CLAIM_BINDING_MISSING: 1 — the fragment
+    // collision could not tell right from wrong.
     assertPass("Peel Co lists a chemical peel at $1,900.", [], COMMA_GEO, COMMA_OPTS);
     assertPass("Peel Co lists a chemical peel at $1,900." + sourceLine, [commaBinding("A chemical peel costs $1,800")], COMMA_GEO, COMMA_OPTS);
     assertExactFailure("Peel Co lists a chemical peel at $1,800.", [], COMMA_GEO, "CLAIM_BINDING_MISSING: 1800");
