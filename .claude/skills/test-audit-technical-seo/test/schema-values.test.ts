@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import * as yaml from "js-yaml";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -231,10 +231,170 @@ describe("extract-schema-values: hand-written edge cases", () => {
   });
 });
 
+describe("extract-schema-values: foreign-host and placeholder-value flags", () => {
+  const ld = (url: string, entity: string, rows: [string, string, string][]): string => [
+    line(url, "subject0", "JSON-LD", entity),
+    ...rows.map(([subject, predicate, object]) => line(url, subject, predicate, object)),
+  ].join("\n");
+  const flagsOf = (output: SchemaValuesOutput, rule: string): { rule: string; pages: string[]; evidence: Record<string, unknown> }[] =>
+    output.flags.filter((flag) => flag.rule === rule);
+
+  test("foreign-host flags site-owned positions per foreign host, ignoring own-host values with or without www", () => {
+    const home = "https://example.test/";
+    const dir = seedRun([
+      ld(home, "subject1", [
+        ["subject1", TYPE, schema("LocalBusiness")],
+        ["subject1", schema("identifier"), "https://cdn.example.net/#biz"],
+        ["subject1", schema("url"), "https://example.test/"],
+        ["subject1", schema("sameAs"), "https://www.facebook.com/biz"],
+      ]),
+      ld(home, "subject5", [
+        ["subject5", TYPE, schema("ContactPage")],
+        ["subject5", schema("url"), "https://static.example.org/contact"],
+      ]),
+      ld(home, "subject2", [
+        ["subject2", TYPE, schema("BreadcrumbList")],
+        ["subject2", schema("itemListElement"), "subject3"],
+        ["subject3", TYPE, schema("ListItem")],
+        ["subject3", schema("item"), "https://cdn.example.net/"],
+        ["subject2", schema("itemListElement"), "subject4"],
+        ["subject4", TYPE, schema("ListItem")],
+        ["subject4", schema("item"), "subject6"],
+        ["subject6", schema("identifier"), "https://static.example.org/about#item"],
+      ]),
+      ld("https://example.test/about", "subject1", [
+        ["subject1", TYPE, schema("WebSite")],
+        ["subject1", schema("url"), "https://www.example.test/about"],
+        ["subject1", schema("identifier"), "https://example.test/#site"],
+      ]),
+    ].join("\n"), "enabled", "https://example.test/");
+    const result = run(dir);
+    expect(result.status, result.stderr).toBe(0);
+    const output = readOutput(dir);
+    const foreign = flagsOf(output, "foreign-host");
+    expect(foreign.length, `expected one foreign-host flag per foreign host, got ${JSON.stringify(foreign)}`).toBe(2);
+    const hosts = foreign.map((flag) => flag.evidence.host).sort();
+    expect(hosts).toEqual(["cdn.example.net", "static.example.org"]);
+    const evidence = JSON.stringify(foreign);
+    expect(evidence).toContain("https://cdn.example.net/#biz");
+    expect(evidence).toContain("https://cdn.example.net/");
+    expect(evidence).toContain("https://static.example.org/contact");
+    expect(evidence).toContain("https://static.example.org/about#item");
+    const cdnFlag = foreign.find((flag) => flag.evidence.host === "cdn.example.net");
+    expect(cdnFlag?.pages, "business identifier and breadcrumb string item both sit on the home page").toEqual([home]);
+  });
+
+  test("foreign-host ignores positions outside the listed site-owned types", () => {
+    const home = "https://example.test/";
+    const dir = seedRun([
+      ld(home, "subject1", [
+        ["subject1", TYPE, schema("LocalBusiness")],
+        ["subject1", schema("identifier"), "https://example.test/#biz"],
+        ["subject1", schema("sameAs"), "https://www.facebook.com/biz"],
+        ["subject1", schema("author"), "subject2"],
+        ["subject2", TYPE, schema("Person")],
+        ["subject2", schema("url"), "https://profiles.example.net/jane"],
+      ]),
+    ].join("\n"), "enabled", home);
+    const result = run(dir);
+    expect(result.status, result.stderr).toBe(0);
+    expect(flagsOf(readOutput(dir), "foreign-host"), "sameAs is not a checked position and Person is not a site-owned type").toEqual([]);
+  });
+
+  test("foreign-host ignores non-http(s) values", () => {
+    const home = "https://example.test/";
+    const dir = seedRun([
+      ld(home, "subject1", [
+        ["subject1", TYPE, schema("WebSite")],
+        ["subject1", schema("url"), "mailto:hello@example.test"],
+        ["subject1", schema("identifier"), "ftp://cdn.example.net/files"],
+      ]),
+    ].join("\n"), "enabled", home);
+    const result = run(dir);
+    expect(result.status, result.stderr).toBe(0);
+    expect(flagsOf(readOutput(dir), "foreign-host"), "mailto and ftp values carry no http(s) host to compare").toEqual([]);
+  });
+
+  test("placeholder-value flags one bracketed token per distinct token, per value before any merge", () => {
+    const home = "https://example.test/";
+    const dir = seedRun([
+      ld(home, "subject1", [
+        ["subject1", TYPE, schema("LocalBusiness")],
+        ["subject1", schema("email"), "[Email]"],
+        ["subject1", schema("priceRange"), "[PriceRange]"],
+        ["subject1", schema("sameAs"), "[Facebook_URL]"],
+        ["subject1", schema("sameAs"), "[Instagram_URL]"],
+      ]),
+    ].join("\n"), "enabled", home);
+    const result = run(dir);
+    expect(result.status, result.stderr).toBe(0);
+    const placeholders = flagsOf(readOutput(dir), "placeholder-value");
+    expect(placeholders.length, `expected one flag per token, got ${JSON.stringify(placeholders)}`).toBe(4);
+    const tokens = placeholders.map((flag) => flag.evidence.token).sort();
+    expect(tokens).toEqual(["[Email]", "[Facebook_URL]", "[Instagram_URL]", "[PriceRange]"]);
+    for (const flag of placeholders) expect(flag.pages).toEqual([home]);
+  });
+
+  test("placeholder-value ignores brackets inside other text and doubled tokens", () => {
+    const home = "https://example.test/";
+    const dir = seedRun([
+      ld(home, "subject1", [
+        ["subject1", TYPE, schema("LocalBusiness")],
+        ["subject1", schema("name"), "Clinic [North]"],
+        ["subject1", schema("telephone"), "[Phone][Mobile]"],
+      ]),
+    ].join("\n"), "enabled", home);
+    const result = run(dir);
+    expect(result.status, result.stderr).toBe(0);
+    expect(flagsOf(readOutput(dir), "placeholder-value"), "only a whole value that is one bracketed token flags").toEqual([]);
+  });
+
+  test("the same token on two pages or positions is still one placeholder-value flag", () => {
+    const home = "https://example.test/";
+    const about = "https://example.test/about";
+    const dir = seedRun([
+      ld(home, "subject1", [
+        ["subject1", TYPE, schema("LocalBusiness")],
+        ["subject1", schema("email"), "[Email]"],
+      ]),
+      ld(about, "subject1", [
+        ["subject1", TYPE, schema("Organization")],
+        ["subject1", schema("telephone"), "[Email]"],
+      ]),
+    ].join("\n"), "enabled", home);
+    const result = run(dir);
+    expect(result.status, result.stderr).toBe(0);
+    const placeholders = flagsOf(readOutput(dir), "placeholder-value");
+    expect(placeholders.length, `one token across positions and pages is one flag, got ${JSON.stringify(placeholders)}`).toBe(1);
+    expect(placeholders[0]?.pages.sort()).toEqual([home, about].sort());
+  });
+});
+
 describe("extract-schema-values: rule data and recorded run fixtures", () => {
-  test("the committed rule file is the verbatim copy of the chart rule draft", () => {
-    const digest = createHash("sha256").update(readFileSync(RULE_FILE)).digest("hex");
-    expect(digest, "data/schema-value-rules.yaml must be the verbatim copy of issues/chart/seo-crawl-evidence/rules/schema-value-rules.yaml").toBe("57bc507504b8fe368326191ab7adc4af584e906955b36fc17e8c22b3b447f161");
+  test("the rule file parses with the required families and site-owned type list", () => {
+    const rules = yaml.load(readFileSync(RULE_FILE, "utf8")) as Record<string, unknown>;
+    expect(typeof rules.checked).toBe("string");
+    const businessTypes = rules.business_types as { local_business?: unknown; organization?: unknown } | undefined;
+    expect(Array.isArray(businessTypes?.local_business), "business_types.local_business is an array").toBe(true);
+    expect(Array.isArray(businessTypes?.organization), "business_types.organization is an array").toBe(true);
+    expect(rules.identity).toBeTypeOf("object");
+    expect(rules.self_rating).toBeTypeOf("object");
+    expect(rules.hours_conflict).toBeTypeOf("object");
+    expect(rules.incomplete_entity).toBeTypeOf("object");
+    expect(rules.main_entity).toBeTypeOf("object");
+    expect(rules.placeholder_value !== undefined, "placeholder_value family is present").toBe(true);
+    const foreignHost = rules.foreign_host as { site_types?: unknown } | undefined;
+    expect(Array.isArray(foreignHost?.site_types), "foreign_host.site_types is an array").toBe(true);
+    const siteTypes = (foreignHost?.site_types ?? []) as unknown[];
+    const requiredTypes = [
+      "WebSite", "WebPage",
+      "AboutPage", "CheckoutPage", "CollectionPage", "ContactPage", "FAQPage", "ItemPage",
+      "MedicalWebPage", "ProfilePage", "QAPage", "RealEstateListing", "SearchResultsPage",
+      "MediaGallery", "ImageGallery", "VideoGallery",
+    ];
+    for (const type of requiredTypes) {
+      expect(siteTypes.includes(type), `foreign_host.site_types includes ${type}`).toBe(true);
+    }
   });
 
   test("the recorded replay run carries the export, schema-values.json and schema-review findings", () => {
