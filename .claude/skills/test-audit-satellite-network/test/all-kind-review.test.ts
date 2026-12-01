@@ -236,6 +236,150 @@ describe('design repair routing', () => {
   });
 });
 
+// repair-allowance-per-walk criterion 4: mergeVarietyFindings answers through
+// the same shared rule design-prep uses — a member whose stamp names an
+// earlier cycle holds again inside its open cycle; a member with no open
+// cycle only ever holds below the count.
+describe('design repair routing across walks', () => {
+  const pair = (a: string, b: string) => parseVarietyFindings(baseFinding([
+    { sites: [a, b] as [string, string], page_kind: 'home', state: 'default', same_design: true, reasons: REASONS },
+  ]));
+
+  test('criterion 4: a member with an open cycle and an earlier-cycle stamp takes the request despite repairs_used 1', () => {
+    const out = mergeVarietyFindings(
+      pair('site-1', 'site-2'),
+      new Map([
+        ['site-1', { repairs_used: 1, revision: 2, repair_cycle_id: 'c1', open_cycle_id: 'c2' }],
+        ['site-2', { repairs_used: 1, revision: 2, repair_cycle_id: 'c2', open_cycle_id: 'c2' }],
+      ]),
+      new Map(),
+    );
+    const request = out.requests.get('site-1');
+    expect(request?.pairs).toEqual([['site-1', 'site-2']]);
+    expect(request?.spec_path).toBe('08-review/variety-findings.json');
+    expect(out.blocked).toEqual([]);
+  });
+
+  test('criterion 4: an absent stamp with an open cycle holds the same way', () => {
+    const out = mergeVarietyFindings(
+      pair('site-1', 'site-2'),
+      new Map([
+        ['site-1', { repairs_used: 1, revision: 2, open_cycle_id: 'c2' }],
+        ['site-2', { repairs_used: 1, revision: 2, repair_cycle_id: 'c2', open_cycle_id: 'c2' }],
+      ]),
+      new Map(),
+    );
+    expect(out.requests.has('site-1')).toBe(true);
+    expect(out.blocked).toEqual([]);
+  });
+
+  test('criterion 4: a peer with no open cycle never takes the request whatever its stamp', () => {
+    for (const repair_cycle_id of ['c1', 'c9'] as const) {
+      const out = mergeVarietyFindings(
+        pair('site-1', 'site-2'),
+        new Map([
+          ['site-1', { repairs_used: 1, revision: 2, repair_cycle_id: 'c1', open_cycle_id: 'c2' }],
+          ['site-2', { repairs_used: 1, revision: 2, repair_cycle_id }],
+        ]),
+        new Map(),
+      );
+      expect(out.requests.has('site-2')).toBe(false);
+      expect(out.requests.has('site-1')).toBe(true);
+    }
+  });
+
+  test('criterion 4: when no member holds, the no-open-cycle peer gets a blocked row', () => {
+    const out = mergeVarietyFindings(
+      pair('site-1', 'site-2'),
+      new Map([
+        ['site-1', { repairs_used: 1, revision: 2, repair_cycle_id: 'c2', open_cycle_id: 'c2' }],
+        ['site-2', { repairs_used: 1, revision: 2, repair_cycle_id: 'c9' }],
+      ]),
+      new Map(),
+    );
+    expect(out.requests.size).toBe(0);
+    expect(out.blocked.map((row) => row.site).sort()).toEqual(['site-1', 'site-2']);
+  });
+
+  test('check.fix F1: an open walk-holder takes the request even when an unused closed peer is listed first', () => {
+    // review-B check.review F1: a single-site walk opens for one member
+    // only; an outside peer holding by count is never served by design-prep,
+    // so it must not take the pair's request ahead of the open member.
+    const out = mergeVarietyFindings(
+      pair('site-2', 'site-1'),
+      new Map([
+        ['site-1', { repairs_used: 1, revision: 2, repair_cycle_id: 'c1', open_cycle_id: 'c2' }],
+        ['site-2', { repairs_used: 0, revision: 2 }],
+      ]),
+      new Map(),
+    );
+    expect(out.requests.has('site-1')).toBe(true);
+    expect(out.requests.has('site-2')).toBe(false);
+    expect(out.blocked).toEqual([]);
+  });
+
+  test("check.fix round-2: an outside-only pair is recorded without a request while the open walk-holder takes the mixed pair", () => {
+    // review-B re-check F1 round 3: a single-site walk opens for site-3 only.
+    // design-prep serves only the walk's affected sites, so a request on
+    // site-1 or site-2 could never be converted this walk and the gate would
+    // hold forever. The outside-only pair is recorded as blocked rows for
+    // operator disposition; the mixed pair routes to the open holder.
+    const pairs = [
+      { sites: ['site-1', 'site-2'] as [string, string], page_kind: 'home', state: 'default', same_design: true, reasons: REASONS },
+      { sites: ['site-1', 'site-3'] as [string, string], page_kind: 'home', state: 'default', same_design: true, reasons: REASONS },
+    ];
+    const findings = parseVarietyFindings({
+      ...baseFinding(pairs),
+      sites: ['site-1', 'site-2', 'site-3'],
+      capture_manifest_hashes: { 'site-1': H('a'), 'site-2': H('b'), 'site-3': H('c') },
+      homepage_photos: notConverged(['site-1', 'site-2', 'site-3']),
+    });
+    const out = mergeVarietyFindings(
+      findings,
+      new Map([
+        ['site-1', { repairs_used: 0, revision: 2 }],
+        ['site-2', { repairs_used: 0, revision: 2 }],
+        ['site-3', { repairs_used: 1, revision: 2, repair_cycle_id: 'c1', open_cycle_id: 'c2' }],
+      ]),
+      new Map(),
+      new Set(),
+      new Set(['site-3']),
+    );
+    expect(out.requests.has('site-3')).toBe(true);
+    expect(out.requests.get('site-3')?.pairs).toEqual([['site-1', 'site-3']]);
+    expect(out.requests.has('site-1')).toBe(false);
+    expect(out.requests.has('site-2')).toBe(false);
+    expect(out.blocked.map((row) => row.site).sort()).toEqual(['site-1', 'site-2']);
+  });
+
+  test('check.fix F3: a pooled peer beside a count-spent packaged member writes no row for the pooled member', () => {
+    // review-B check.review F3: the cycle-free routing contract — a member
+    // absent from the map (no package) never gains a row beside the spent
+    // packaged member it cannot rescue.
+    const out = mergeVarietyFindings(
+      pair('site-1', 'site-2'),
+      new Map([['site-2', { repairs_used: 1, revision: 2 }]]),
+      new Map(),
+    );
+    expect(out.blocked.map((row) => row.site)).toEqual(['site-2']);
+    expect(out.requests.size).toBe(0);
+  });
+
+  test('criterion 4: a fresh member of the walk holds below the count and the spent same-cycle member blocks', () => {
+    const out = mergeVarietyFindings(
+      pair('site-1', 'site-2'),
+      new Map([
+        ['site-1', { repairs_used: 1, revision: 2, repair_cycle_id: 'c2', open_cycle_id: 'c2' }],
+        ['site-2', { repairs_used: 0, revision: 1, repair_cycle_id: null, open_cycle_id: 'c2' }],
+      ]),
+      new Map(),
+    );
+    expect(out.blocked.some((row) => row.site === 'site-1')).toBe(true);
+    expect(out.requests.size).toBe(0);
+    expect(out.blocked.some((row) => row.site === 'site-2')).toBe(false);
+  });
+});
+
 describe('package drift staleness', () => {
   test('a capture manifest whose site_package_hash differs from the live package reads stale', async () => {
     const root = mkdtempSync(join(tmpdir(), 'package-drift-'));

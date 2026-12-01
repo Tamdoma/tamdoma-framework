@@ -20,6 +20,7 @@ import { join } from "node:path";
 import {
   HOMEPAGE_DESIGN_DIR,
   hasHomepageDesign,
+  holdsDesignRepairAllowance,
   homepageDesignHash,
   parseHomepageDesignManifest,
 } from "./homepage-design";
@@ -272,4 +273,25 @@ async function staleBuildInputsFor(siteRoot: string): Promise<string[]> {
 
 test("HOMEPAGE_DESIGN_DIR is the site-owned design folder", () => {
   expect(HOMEPAGE_DESIGN_DIR).toBe(join("05-design-system", "homepage-design"));
+});
+
+// repair-allowance-per-walk: the shared rule both allowance readers call.
+// A site holds its repair below the count, or in an open walk whose cycle id
+// differs from the recorded stamp (absent reads as null); with no open cycle
+// the count alone decides.
+test("holdsDesignRepairAllowance truth table", () => {
+  // Below the count every shape holds, open cycle or not.
+  expect(holdsDesignRepairAllowance(0, null, null)).toBe(true);
+  expect(holdsDesignRepairAllowance(0, "c1", null)).toBe(true);
+  expect(holdsDesignRepairAllowance(0, "c1", "c1")).toBe(true);
+  // At the count with no open cycle only the count decides, whatever the stamp.
+  expect(holdsDesignRepairAllowance(1, null, null)).toBe(false);
+  expect(holdsDesignRepairAllowance(1, "c1", null)).toBe(false);
+  expect(holdsDesignRepairAllowance(2, "c9", null)).toBe(false);
+  // Inside the walk the stamp bound: same cycle blocks, an earlier cycle or
+  // an absent stamp holds again.
+  expect(holdsDesignRepairAllowance(1, "c2", "c2")).toBe(false);
+  expect(holdsDesignRepairAllowance(1, "c1", "c2")).toBe(true);
+  expect(holdsDesignRepairAllowance(1, null, "c2")).toBe(true);
+  expect(holdsDesignRepairAllowance(3, "c1", "c2")).toBe(true);
 });

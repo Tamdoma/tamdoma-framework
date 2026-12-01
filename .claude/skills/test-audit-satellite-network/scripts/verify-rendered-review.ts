@@ -22,6 +22,7 @@ import {
 } from "../../../workspaces/seo/satellite-network/lib/network-paths";
 import {
   affectedSites,
+  openCycleSite,
 } from "../../../workspaces/seo/satellite-network/lib/update-cycle";
 import {
   readNetworkLedger,
@@ -32,7 +33,7 @@ import {
   writeJsonAtomic,
 } from "../../_shared/libraries/atomic-write";
 import {
-  DESIGN_REPAIR_ALLOWANCE,
+  holdsDesignRepairAllowance,
 } from "../../_shared/libraries/homepage-design";
 import {
   hasSitePackage,
@@ -706,12 +707,19 @@ export const BLOCKED_VARIETY_ROWS_SCHEMA = {
 // halt-record: `haltingSites` carries the members of every convergence
 // group halting this round; a same_design pair touching one of them writes
 // nothing — no request, no blocked row, no allowance — because the judgment
-// the pair rests on is deferred past the photo halt.
+// the pair rests on is deferred past the photo halt. `inScope` is the
+// walk's affected-site scope (the verify caller passes it always): a
+// same_design pair with no member in scope writes no request and no fold —
+// design-prep serves only the walk's sites, so such a request could never
+// be converted this walk — and its members are recorded as blocked rows
+// for operator disposition instead; the count-holder fallback never picks
+// an out-of-scope member either. Null keeps the unscoped legacy behavior.
 export function mergeVarietyFindings(
   findings: VarietyFindings | null,
-  sites: ReadonlyMap<string, { repairs_used?: number; revision?: number }>,
+  sites: ReadonlyMap<string, { repairs_used?: number; revision?: number; repair_cycle_id?: string | null; open_cycle_id?: string | null }>,
   designFindings: ReadonlyMap<string, string[]>,
   haltingSites: ReadonlySet<string> = new Set<string>(),
+  inScope: ReadonlySet<string> | null = null,
 ): {
   requests: ReadonlyMap<string, { reasons: string[]; pairs: [string, string][]; spec_path: string }>;
   blocked: Array<{ site: string; revision: number; reasons: string[]; spec_path: string }>;
@@ -726,7 +734,14 @@ export function mergeVarietyFindings(
   >();
   const holdsAllowance = (siteId: string): boolean =>
     sites.has(siteId) &&
-    (sites.get(siteId)?.repairs_used ?? 0) < DESIGN_REPAIR_ALLOWANCE;
+    holdsDesignRepairAllowance(
+      sites.get(siteId)?.repairs_used ?? 0,
+      sites.get(siteId)?.repair_cycle_id ?? null,
+      sites.get(siteId)?.open_cycle_id ?? null,
+    );
+  const isOpenHolder = (siteId: string): boolean =>
+    holdsAllowance(siteId) &&
+    (sites.get(siteId)?.open_cycle_id ?? null) !== null;
   const blockSite = (siteId: string, reasons: string[], specPath: string): void => {
     const row = blocked.get(siteId);
     if (row === undefined) {
@@ -760,23 +775,69 @@ export function mergeVarietyFindings(
       const reasons = Object.entries(pair.reasons).map(
         ([aspect, text]) => `${aspect}: ${text}`,
       );
-      const repaired = pair.sites.filter(
-        (siteId) => sites.has(siteId) && !holdsAllowance(siteId),
-      );
-      if (repaired.length > 0) {
-        for (const siteId of repaired) {
+      // re-check F1 round 3: an outside-only pair is unserviceable — every
+      // member lies outside the walk — so it folds nowhere and creates no
+      // request; its members are recorded as blocked rows for operator
+      // disposition, the same rows the fall-through below writes.
+      if (inScope !== null && !pair.sites.some((siteId) => inScope.has(siteId))) {
+        for (const siteId of pair.sites) {
           blockSite(siteId, reasons, "08-review/variety-findings.json");
         }
         continue;
       }
-      const holder = pair.sites.find((siteId) => requests.has(siteId));
-      if (holder !== undefined) {
-        const request = requests.get(holder)!;
+      // repair-allowance-per-walk: an in-map non-holder blocks the pair
+      // unless another member holds through the walk rule — a walk-holder
+      // takes the request without moving the spent member's repair. Count
+      // holders never rescue a spent member: the pair writes rows for its
+      // non-holding members and dies. A peer outside the walk blocks rows
+      // only when no member holds through the walk rule.
+      const walkHolds = (siteId: string): boolean =>
+        sites.has(siteId) &&
+        holdsAllowance(siteId) &&
+        !holdsDesignRepairAllowance(
+          sites.get(siteId)?.repairs_used ?? 0,
+          sites.get(siteId)?.repair_cycle_id ?? null,
+          null,
+        );
+      const nonHolders = pair.sites.filter((siteId) => sites.has(siteId) && !holdsAllowance(siteId));
+      if (nonHolders.length > 0 && !pair.sites.some(walkHolds)) {
+        for (const siteId of nonHolders) {
+          blockSite(siteId, reasons, "08-review/variety-findings.json");
+        }
+        continue;
+      }
+      // re-check F1 round 2: folding follows the same recipient rule as the
+      // pick. A fold into an open member's existing request comes first; a
+      // fold into a closed member's request never happens while some member
+      // is an open holder — design-prep serves only the walk, so the open
+      // member's repair would be lost — and the pair falls through to the
+      // pick, which prefers the open holder.
+      const openHolderWithRequest = pair.sites.find(
+        (siteId) => requests.has(siteId) && isOpenHolder(siteId),
+      );
+      const closedHolderWithRequest = pair.sites.find(
+        (siteId) => requests.has(siteId) && !isOpenHolder(siteId),
+      );
+      const foldTarget =
+        openHolderWithRequest ??
+        (pair.sites.some(isOpenHolder) ? undefined : closedHolderWithRequest);
+      if (foldTarget !== undefined) {
+        const request = requests.get(foldTarget)!;
         request.pairs.push([pair.sites[0], pair.sites[1]]);
         request.reasons.push(...reasons);
         continue;
       }
-      const picked = pair.sites.find(holdsAllowance);
+      // re-check F1 round 3: the count-holder fallback never lands on an
+      // out-of-scope member. Scoping active, in-scope is the open cycle for
+      // ledger sites, so the first preference already covers open holders
+      // and the fallback serves only the full-network (or unscoped) case.
+      const picked =
+        pair.sites.find(isOpenHolder) ??
+        pair.sites.find(
+          (siteId) =>
+            holdsAllowance(siteId) &&
+            (inScope === null || inScope.has(siteId)),
+        );
       if (picked !== undefined) {
         requests.set(picked, {
           reasons: [...reasons],
@@ -1129,7 +1190,7 @@ async function runVerifyRenderedReview(
     }
     for (const line of groupLines) process.stdout.write(`${line}\n`);
   }
-  const mergeSites = new Map<string, { repairs_used: number; revision: number }>();
+  const mergeSites = new Map<string, { repairs_used: number; revision: number; repair_cycle_id: string | null; open_cycle_id: string | null }>();
   for (const siteId of designedSiteIds) {
     const manifest = parseSitePackage(
       readFileSync(
@@ -1144,9 +1205,11 @@ async function runVerifyRenderedReview(
     mergeSites.set(siteId, {
       repairs_used: manifest.repairs_used,
       revision: manifest.revision,
+      repair_cycle_id: manifest.repair_cycle_id,
+      open_cycle_id: ledger !== null ? openCycleSite(ledger, siteId)?.cycle_id ?? null : null,
     });
   }
-  const merged = mergeVarietyFindings(findings, mergeSites, designFindings, haltingGroupSites);
+  const merged = mergeVarietyFindings(findings, mergeSites, designFindings, haltingGroupSites, affected);
   for (const [siteId, request] of merged.requests) {
     const body: DesignReviewRequest = {
       reasons: request.reasons,

@@ -5,7 +5,10 @@
 // (templates, chrome, stylesheet, SVGs, fonts, licence files), so every
 // declared-file sha256 and the package hash still verify, and the copied
 // manifest.json is rewritten to revision <caller arg or 1>, repairs_used 0
-// and acceptance null with every other field kept.
+// and acceptance null with every other field kept. When the destination
+// site's design spec exists and carries cycle or repair_cycle_id, the copied
+// manifest's values are replaced by the spec's — the save check's spec
+// agreement rule would otherwise refuse the planted package.
 //
 // Guard: the destination site's sitemap page kinds must all be covered by
 // the source manifest's templates — a planted package missing a kind is a
@@ -13,7 +16,8 @@
 // writing anything and names the missing kinds.
 
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
+import { load as loadYaml } from 'js-yaml';
 import { parseSitePackage, SITE_PACKAGE_DIR } from '../../../skills/_shared/libraries/site-design';
 
 // Function declaration (not an arrow): the project tsc only treats
@@ -85,7 +89,30 @@ export function instantiatePlantedLookalike(srcRoot: string, destRoot: string, r
   // authored shape — the parse normalizes font files (decoding weight and
   // style from the filename), and writing it back would mutate the copy.
   const raw = JSON.parse(manifestText) as Record<string, unknown>;
-  const rewritten = { ...raw, revision, repairs_used: 0, acceptance: null };
+  // The destination spec sits at <artifact_root>/00-network/homepage-design-specs/<site>.yaml
+  // (the path design-prep emits). A spec carrying cycle or repair_cycle_id —
+  // by key presence, so an explicit null stamp counts — overrides the copied
+  // manifest's bookkeeping, mirroring the worker contract the save check's
+  // spec agreement rule enforces. An unreadable spec is a hard fail: this is
+  // a recording helper, never silent.
+  const specPath = join(dirname(destRoot), '00-network', 'homepage-design-specs', basename(destRoot) + '.yaml');
+  let aligned: Record<string, unknown> = {};
+  if (existsSync(specPath)) {
+    let spec: unknown;
+    try {
+      spec = loadYaml(readFileSync(specPath, 'utf8'));
+    } catch (error) {
+      fail('destination design spec fails to parse: ' + specPath + ': ' + (error instanceof Error ? error.message : String(error)));
+    }
+    if (spec !== null && typeof spec === 'object') {
+      const entries = spec as Record<string, unknown>;
+      aligned = {
+        ...('cycle' in entries ? { cycle: entries.cycle } : {}),
+        ...('repair_cycle_id' in entries ? { repair_cycle_id: entries.repair_cycle_id } : {}),
+      };
+    }
+  }
+  const rewritten = { ...raw, revision, repairs_used: 0, acceptance: null, ...aligned };
   writeFileSync(join(destPackageDir, 'manifest.json'), JSON.stringify(rewritten, null, 2) + '\n');
   return { written: filesUnder(destPackageDir) };
 }

@@ -62,7 +62,7 @@ import { parseHomeDisplay, type HomeDisplay } from '../../write-satellite-conten
 import { writeJsonAtomic } from '../../_shared/libraries/atomic-write';
 import { parseBuildRecord } from '../../_shared/libraries/build-record';
 import { ChromeCopyHalt, parseChromeJson, sectionRoots } from '../../_shared/libraries/chrome-copy';
-import { DESIGN_REPAIR_ALLOWANCE } from '../../_shared/libraries/homepage-design';
+import { holdsDesignRepairAllowance } from '../../_shared/libraries/homepage-design';
 import {
 	designPlanInputs,
 	isDesignRequestConsumed,
@@ -216,10 +216,14 @@ const readJsonIf = <T>(path: string): T | null =>
 	existsSync(path) ? (JSON.parse(readFileSync(path, 'utf8')) as T) : null;
 
 // The shared blocked report keeps each site's latest blocked revision and
-// merges reasons for that revision.
+// merges reasons for that revision. A site this run serves a repair unit
+// for is no longer blocked: its pre-existing rows drop out of the merge
+// (check.fix F2). Emission and blocking are mutually exclusive within one
+// iteration, so an addition never names a served site.
 const blockedVarietyPath = join(networkRel, 'homepage-design-blocked.json');
-async function writeBlockedRows(additions: BlockedVarietyRow[]): Promise<void> {
-	const existing: BlockedVarietyRow[] = readJsonIf<BlockedVarietyRow[]>(blockedVarietyPath) ?? [];
+async function writeBlockedRows(additions: BlockedVarietyRow[], servedRepairSites: ReadonlySet<string> = new Set()): Promise<void> {
+	const existing: BlockedVarietyRow[] = (readJsonIf<BlockedVarietyRow[]>(blockedVarietyPath) ?? [])
+		.filter((row) => !servedRepairSites.has(row.site));
 	await writeJsonAtomic(blockedVarietyPath, mergeBlockedVarietyRows(existing, additions), BLOCKED_VARIETY_ROWS_SCHEMA);
 }
 
@@ -572,16 +576,22 @@ interface PackageManifest {
 	cycle: number;
 	revision: number;
 	repairs_used: number;
+	repairCycleId: string | null;
 	templates?: { home?: string };
 }
 
 function readPackage(siteRoot: string): PackageManifest | null {
-	const raw = readJsonIf<{ manifest_version?: unknown; cycle?: unknown; revision?: unknown; repairs_used?: unknown; templates?: { home?: unknown } }>(
+	const raw = readJsonIf<{ manifest_version?: unknown; cycle?: unknown; revision?: unknown; repairs_used?: unknown; repair_cycle_id?: unknown; templates?: { home?: unknown } }>(
 		join(siteRoot, SITE_PACKAGE_DIR, 'manifest.json')
 	);
 	if (raw === null || raw.manifest_version !== 2) return null;
 	if (typeof raw.cycle !== 'number' || typeof raw.revision !== 'number' || typeof raw.repairs_used !== 'number') return null;
-	const pkg: PackageManifest = { cycle: raw.cycle, revision: raw.revision, repairs_used: raw.repairs_used };
+	const pkg: PackageManifest = {
+		cycle: raw.cycle,
+		revision: raw.revision,
+		repairs_used: raw.repairs_used,
+		repairCycleId: typeof raw.repair_cycle_id === 'string' ? raw.repair_cycle_id : null,
+	};
 	if (typeof raw.templates?.home === 'string') pkg.templates = { home: raw.templates.home };
 	return pkg;
 }
@@ -650,6 +660,7 @@ const affectedSiteIds: Set<string> = new Set(siteIds);
 for (const { site_id: siteId } of config.sites) {
 	const siteRoot = join(artifactRoot, siteId);
 	const pkg = readPackage(siteRoot);
+	const openCycleId: string | null = ledger === null ? null : openCycleSite(ledger, siteId)?.cycle_id ?? null;
 	const currentRevision: number = pkg?.revision ?? 0;
 	const bindingRepairPath = join(siteRoot, SITE_PACKAGE_DIR, 'binding-repair.json');
 	const reviewRequestPath = join(siteRoot, '05-design-system', 'design-review-request.json');
@@ -784,7 +795,7 @@ for (const { site_id: siteId } of config.sites) {
 	// repair takes a blocked row instead of another unit. A rebind carries the
 	// manifest's repairs_used verbatim and skips this bound (D4): its trigger
 	// is template state, not a request's spend.
-	if (repair !== 'not-repair' && repair !== null && repair.kind !== 'rebind' && pkg !== null && pkg.repairs_used >= DESIGN_REPAIR_ALLOWANCE) {
+	if (repair !== 'not-repair' && repair !== null && repair.kind !== 'rebind' && pkg !== null && !holdsDesignRepairAllowance(pkg.repairs_used, pkg.repairCycleId, openCycleId)) {
 		prep.blocked.push(siteId);
 		blockedRows.push({ site: siteId, revision: pkg.revision, reasons, at: now });
 		continue;
@@ -893,6 +904,11 @@ for (const { site_id: siteId } of config.sites) {
 		cycle: unit.cycle,
 		revision: unit.revision,
 		repairs_used: unit.repairsUsed,
+		// repair-allowance-per-walk (D4): the stamp the worker copies into
+		// the manifest verbatim. A rebind re-serves its repair, so it keeps
+		// the manifest's own stamp; every other unit stamps the walk's open
+		// cycle (null when the site has none).
+		repair_cycle_id: unit.repair?.kind === 'rebind' && pkg !== null ? pkg.repairCycleId : openCycleId,
 		client_link_placement: clientLinkPlacement,
 		contact_profile: pair === undefined || profile === undefined
 			? null
@@ -1047,5 +1063,11 @@ for (const unit of designUnits) {
 	}
 	writeJson(chromePath, migrated);
 }
-await writeBlockedRows(blockedRows);
+// A rebind serves the home hero only and leaves the allowance spent (D4),
+// so it never drops a blocked row: only ordinary repairs count as served
+// (review-B re-check F4).
+const servedRepairSites: ReadonlySet<string> = new Set(
+	designUnits.filter((unit) => unit.repair !== null && unit.repair.kind !== 'rebind').map((unit) => unit.siteId)
+);
+await writeBlockedRows(blockedRows, servedRepairSites);
 writeJson(join(networkRel, 'homepage-design-prep.json'), prep);

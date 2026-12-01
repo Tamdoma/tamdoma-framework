@@ -31,7 +31,7 @@ Re-read the existing package under `05-design-system/site-design/` (`manifest.js
 
 When `repair.kind` is `rebind` the repair touches only the home template's hero: `{{page.title}}` becomes the visible cover headline, `{{{display.lines}}}` renders the display lines beside it, the literal display copy leaves, and nothing else in the package changes. The save check (`check-site-design.ts`) applies as for any repair.
 
-The output contract, the reading inputs, the font-fetch step and the constraints are the same as `units/site-design.md`; follow it. Write `manifest.json` with `cycle`, `revision` and `repairs_used` copied from the spec and `acceptance: null`.
+The output contract, the reading inputs, the font-fetch step and the constraints are the same as `units/site-design.md`; follow it. Write `manifest.json` with `cycle`, `revision`, `repairs_used` and `repair_cycle_id` copied from the spec and `acceptance: null`.
 
 Every site carries a drawn design constraint resolved from its network_id and site_id: the heading and body font families are picked from the spec's 4-family role shortlists and brand.accent/brand.accentHover in every palette scheme keep their hue inside the drawn interval (hue_centre ± hue_halfwidth degrees, wrapping at 360°) with HSL saturation at or above saturation_min%.
 
