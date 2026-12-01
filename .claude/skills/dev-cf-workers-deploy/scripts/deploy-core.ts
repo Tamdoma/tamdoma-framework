@@ -3040,16 +3040,16 @@ const assertEmdashTriggerVars = async (
 // mutation, so a missing secret halts ahead of the wrangler deploy and trigger
 // wiring rather than mid-attach. Callers gate the read on the mutating paths:
 // dry-run and unconfirmed go-live never reach this helper.
-const readBuildEnvValues = (names: string[] | undefined): Record<string, string> => {
-  const values: Record<string, string> = {};
-  for (const name of names ?? []) {
-    const read = readSecret(name);
-    values[name] = read.ok
-      ? read.value
-      : halt("MISSING_ENV", name, "validation/preflight", { env_var: name });
-  }
-  return values;
-};
+const readBuildEnvValues = (names: string[] | undefined): Record<string, string> =>
+  Object.fromEntries(
+    (names ?? []).map((name) => {
+      const read = readSecret(name);
+      return [
+        name,
+        read.ok ? read.value : halt("MISSING_ENV", name, "validation/preflight", { env_var: name }),
+      ] as [string, string];
+    }),
+  );
 
 const proveEmdashEmailBinding = async (client: CfRestClient, workerName: string): Promise<void> => {
   const hasEmail = async (): Promise<boolean> =>
