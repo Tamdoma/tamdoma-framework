@@ -295,6 +295,100 @@ describe("extract-schema-values: foreign-host and placeholder-value flags", () =
     });
   });
 
+  test("foreign-host checks every repeated item value of a BreadcrumbList ListItem", () => {
+    const home = "https://example.test/";
+    const dir = seedRun([
+      ld(home, "subject2", [
+        ["subject2", TYPE, schema("BreadcrumbList")],
+        ["subject2", schema("itemListElement"), "subject3"],
+        ["subject3", TYPE, schema("ListItem")],
+        ["subject3", schema("item"), "https://cdn.example.net/a"],
+        ["subject3", schema("item"), "https://cdn2.example.net/b"],
+      ]),
+    ].join("\n"), "enabled", home);
+    const result = run(dir);
+    expect(result.status, result.stderr).toBe(0);
+    const foreign = flagsOf(readOutput(dir), "foreign-host");
+    expect(foreign.map((flag) => flag.evidence.host).sort(), `every repeated item value is checked, got ${JSON.stringify(foreign)}`).toEqual(["cdn.example.net", "cdn2.example.net"]);
+    for (const flag of foreign) {
+      expect(flag.pages).toEqual([home]);
+      expect((flag.evidence.examples as { path: string }[]).some((example) => example.path === "itemListElement.item")).toBe(true);
+    }
+  });
+
+  test("foreign-host counts a typed nested item node once", () => {
+    const home = "https://example.test/";
+    const dir = seedRun([
+      ld(home, "subject2", [
+        ["subject2", TYPE, schema("BreadcrumbList")],
+        ["subject2", schema("itemListElement"), "subject3"],
+        ["subject3", TYPE, schema("ListItem")],
+        ["subject3", schema("item"), "subject4"],
+        ["subject4", TYPE, schema("WebPage")],
+        ["subject4", schema("url"), "https://cdn.example.net/page"],
+      ]),
+    ].join("\n"), "enabled", home);
+    const result = run(dir);
+    expect(result.status, result.stderr).toBe(0);
+    const foreign = flagsOf(readOutput(dir), "foreign-host");
+    expect(foreign.length).toBe(1);
+    expect(foreign[0]?.evidence.count, `one url value is one occurrence, got ${JSON.stringify(foreign[0]?.evidence)}`).toBe(1);
+    const examples = foreign[0]?.evidence.examples as { path: string; value: string }[];
+    expect(examples.filter((example) => example.value === "https://cdn.example.net/page").length).toBe(1);
+  });
+
+  test("foreign-host compares case-insensitive http(s) schemes", () => {
+    const home = "http://example.test/";
+    const dir = seedRun([
+      ld(home, "subject1", [
+        ["subject1", TYPE, schema("WebSite")],
+        ["subject1", schema("url"), "HTTP://www.example.test/"],
+        ["subject1", schema("identifier"), "HTTPS://cdn.example.net/#site"],
+        ["subject1", schema("sameAs"), "MAILTO:hello@example.test"],
+      ]),
+    ].join("\n"), "enabled", home);
+    const result = run(dir);
+    expect(result.status, result.stderr).toBe(0);
+    const foreign = flagsOf(readOutput(dir), "foreign-host");
+    expect(foreign.length, `RFC 3986 schemes are case-insensitive: uppercase http(s) is still http(s), got ${JSON.stringify(foreign)}`).toBe(1);
+    expect(foreign[0]?.evidence.host).toBe("cdn.example.net");
+    expect(foreign[0]?.evidence.examples).toContainEqual({
+      page: home,
+      path: "identifier",
+      value: "HTTPS://cdn.example.net/#site",
+    });
+  });
+
+  test("foreign-host checks item positions only inside BreadcrumbList", () => {
+    const home = "https://example.test/";
+    const dir = seedRun([
+      ld(home, "subject2", [
+        ["subject2", TYPE, schema("ItemList")],
+        ["subject2", schema("itemListElement"), "subject3"],
+        ["subject3", TYPE, schema("ListItem")],
+        ["subject3", schema("item"), "subject4"],
+        ["subject4", schema("url"), "https://cdn.example.net/product"],
+      ]),
+      ld(home, "subject5", [
+        ["subject5", TYPE, schema("ItemList")],
+        ["subject5", schema("itemListElement"), "subject6"],
+        ["subject6", TYPE, schema("ListItem")],
+        ["subject6", schema("item"), "subject7"],
+        ["subject7", TYPE, schema("Organization")],
+        ["subject7", schema("url"), "https://static.example.org/org"],
+      ]),
+    ].join("\n"), "enabled", home);
+    const result = run(dir);
+    expect(result.status, result.stderr).toBe(0);
+    const foreign = flagsOf(readOutput(dir), "foreign-host");
+    expect(foreign.length, `an untyped item node outside BreadcrumbList is no checked position; a site-owned typed one still flags by its own type, got ${JSON.stringify(foreign)}`).toBe(1);
+    expect(foreign[0]?.evidence.examples).toContainEqual({
+      page: home,
+      path: "itemListElement.item.url",
+      value: "https://static.example.org/org",
+    });
+  });
+
   test("foreign-host ignores positions outside the listed site-owned types", () => {
     const home = "https://example.test/";
     const dir = seedRun([
