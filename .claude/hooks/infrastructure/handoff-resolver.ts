@@ -4,14 +4,14 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { randomUUID } from 'crypto';
 import * as yaml from 'js-yaml';
-import { resolveReceivingManifest, resolveRouteEntries } from './subroutine-registry';
+import { loadSubroutineInputs, resolveReceivingManifest, resolveRouteEntries } from './subroutine-registry';
 import { activeWorkspace, repoRoot, resolveRepoPathField, specPath } from './paths';
 import { extractFrontmatter, isFrontmatterError } from './frontmatter-utils';
 import { validatePathSecurity } from './path-security';
 import { formatInvalidSelection, phaseAdmitsSkill, phaseRouteForSkill, readEffectivePhaseSnapshot, parseBlueprintProjectBinding, PROJECT_BINDING_VALUE_PATTERN, type ParsedPhase } from './phase-actor';
 import { sameBlueprintIdentity } from './blueprint-resolution';
 import { resolveWalkRepairsPhaseMatch, walkSlotRefusal } from './handoff-route';
-import { skillLogPath } from './skill-registry';
+import { getSkillByName, skillLogPath } from './skill-registry';
 import { activeApplicableRefs, loadActiveInvariants, releasedBySupersession } from './operator-invariants';
 import { escapeRegex } from './enforcement/normalize';
 import { getRequiredOutputKeys, validateOutputPaths } from '../validation/validate-handoff-schema';
@@ -607,6 +607,49 @@ export function validateUserOverlayShape(overlay: unknown): UserOverlay {
   return record as UserOverlay;
 }
 
+// The producer writes inputs.workspace only when the receiver declares it:
+// the active required entries of the SKILL.md frontmatter manifest or of any
+// resolved route entry's manifest, never the all-variant union (a `workspace`
+// declared only in the prep variant must not reach a go_live draft). Active
+// variants evaluate against the post-resolution draft, which by then carries
+// deploy_action from phase inputs, the existing handoff, the overlay or
+// blueprint bindings.
+function receiverDeclaresWorkspace(skillName: string, routeEntries: string[], draftHandoff: HandoffObject): boolean {
+  const manifests: Array<InputManifest | null | undefined> = [getSkillByName(skillName)?.inputs];
+  for (const entry of routeEntries) {
+    manifests.push(loadSubroutineInputs(skillName, entry));
+  }
+  return manifests.some((manifest) =>
+    activeRequiredEntries(manifest, draftHandoff).some((entry) => entry.key === 'workspace')
+  );
+}
+
+// Runs where the final binding agreement sat: after route, overlay and
+// required-entry resolution. A value already present (existing handoff,
+// overlay, phase inputs or blueprint bindings) must agree with --workspace on
+// any receiver; only when the key is absent and the receiver declares it does
+// the resolver write it, and only that write earns the cli_arg provenance
+// line. A census-declared workspace the pass reported missing before the value
+// existed loses exactly that bookkeeping once the write satisfies it.
+function applyWorkspaceBinding(context: DraftResolutionContext, routeEntries: string[]): void {
+  const workspace = context.input.workspace;
+  if (workspace === undefined) {
+    return;
+  }
+  const inputs = context.draftHandoff.inputs || {};
+  if (inputs.workspace !== undefined) {
+    assertWorkspaceBindingAgrees(inputs.workspace, workspace);
+    return;
+  }
+  if (!receiverDeclaresWorkspace(context.input.skillName, routeEntries, context.draftHandoff)) {
+    return;
+  }
+  context.draftHandoff.inputs = { ...inputs, workspace };
+  context.resolvedFields.push(makeField('workspace', 'RESOLVED', 'cli_arg', false, { value: workspace }));
+  context.missingFields = context.missingFields.filter((field) => field.key !== 'workspace');
+  context.nextSteps = context.nextSteps.filter((step) => step.field !== 'workspace');
+}
+
 function resolveDraftBlueprintContext(input: ResolverInput): EffectiveBlueprintContext | undefined {
   if (input.mode !== 'blueprint') {
     return undefined;
@@ -742,12 +785,6 @@ function createDraftHandoff(
     ])
   );
   const mergedInputs = { ...phaseInputs, ...(existing.inputs || {}) };
-  if (input.workspace !== undefined) {
-    if (hasValue(mergedInputs.workspace)) {
-      assertWorkspaceBindingAgrees(mergedInputs.workspace, input.workspace);
-    }
-    mergedInputs.workspace = input.workspace;
-  }
   const draftHandoff: HandoffObject = {
     $schema: 'handoff-v1',
     id: existing.id || randomUUID(),
@@ -1158,7 +1195,7 @@ export function draft(input: ResolverInput): ResolverReport {
   const projectInput = { ...resolvedInput, project: effectiveProject, boundProject: bound ?? resolvedInput.boundProject };
   const draftHandoff = createDraftHandoff(projectInput, blueprintContext);
   const parsedPhase = blueprintContext?.phases.find((phase) => phase.name === projectInput.phase);
-  const { route: draftRoute } = resolveRouteEntries(
+  const { route: draftRoute, entries: draftRouteEntries } = resolveRouteEntries(
     projectInput.skillName,
     parsedPhase ?? null,
     typeof draftHandoff.route === 'string' && draftHandoff.route !== ''
@@ -1179,13 +1216,6 @@ export function draft(input: ResolverInput): ResolverReport {
   }
   applyOperatorInvariantRefs(draftInput, draftHandoff, blueprintContext);
   const context = createDraftContext(draftInput, draftHandoff, blueprintContext);
-  if (draftInput.workspace !== undefined && !context.manifestEntriesByKey.has('workspace')) {
-    // A supplied --workspace is cli-arg provenance: it lands in inputs before
-    // resolution, so record it for handoff consumers. Manifest-declared
-    // workspace keys resolve through the manifest pass; reporting cli_arg for
-    // one would list a declared key outside the required census.
-    context.resolvedFields.push(makeField('workspace', 'RESOLVED', 'cli_arg', false, { value: draftInput.workspace }));
-  }
   const manifest = draftInput.manifest || null;
   const requiredEntries = activeRequiredEntries(manifest, context.overlay?.inputs
     ? { ...draftHandoff, inputs: { ...(draftHandoff.inputs || {}), ...context.overlay.inputs } }
@@ -1210,9 +1240,7 @@ export function draft(input: ResolverInput): ResolverReport {
   resolveRequiredEntries(requiredEntries, context);
 
   applyRemainingOverlayInputs(context);
-  if (draftInput.workspace !== undefined) {
-    assertWorkspaceBindingAgrees(draftHandoff.inputs!.workspace, draftInput.workspace);
-  }
+  applyWorkspaceBinding(context, draftRouteEntries);
   applyStrategyPathBinding(context);
   applyUnresolvedProjectReporting(context);
   const overlayErrors: string[] = [];
