@@ -1063,8 +1063,11 @@ for (const unit of designUnits) {
 	}
 	writeJson(chromePath, migrated);
 }
+// A rebind serves the home hero only and leaves the allowance spent (D4),
+// so it never drops a blocked row: only ordinary repairs count as served
+// (review-B re-check F4).
 const servedRepairSites: ReadonlySet<string> = new Set(
-	designUnits.filter((unit) => unit.repair !== null).map((unit) => unit.siteId)
+	designUnits.filter((unit) => unit.repair !== null && unit.repair.kind !== 'rebind').map((unit) => unit.siteId)
 );
 await writeBlockedRows(blockedRows, servedRepairSites);
 writeJson(join(networkRel, 'homepage-design-prep.json'), prep);
