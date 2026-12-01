@@ -838,6 +838,24 @@ export function scanPageLinks(body: string): { links: PageLink[]; prose: string;
   return { links, prose, linkStripped };
 }
 
+// One number reader for every scan site (#953): strict 3-digit comma groups
+// are tried before the plain digit run, and commas are removed before the
+// value is read. "1,800" reads as 1800; "1, 2" and "in 2026, patients" stay
+// separate numbers; "1,8000" fails the trailing digit lookahead and falls
+// back to the plain reading (1 and 8000).
+const NUMBER_PATTERN_SOURCE = "\\d{1,3}(?:,\\d{3})+(?!\\d)(?:\\.\\d+)?|\\d+(?:\\.\\d+)?";
+const NUMBER_PATTERN = new RegExp(NUMBER_PATTERN_SOURCE, "g");
+const OF_NUMBER_PATTERN = new RegExp(`of\\s+(?:the\\s+)?(${NUMBER_PATTERN_SOURCE})`, "g");
+
+function readNumbers(text: string): Array<{ raw: string; index: number; digits: string; value: number }> {
+  const numbers: Array<{ raw: string; index: number; digits: string; value: number }> = [];
+  for (const match of text.matchAll(NUMBER_PATTERN)) {
+    const digits = match[0].replace(/,/g, "");
+    numbers.push({ raw: match[0], index: match.index, digits, value: Number(digits) });
+  }
+  return numbers;
+}
+
 type ResolvedBinding = { binding: ClaimBinding; provider: DossierProvider; numbers: number[] };
 
 function resolveBinding(binding: ClaimBinding, providerByName: Map<string, DossierProvider>, ranking: DossierRanking): ResolvedBinding {
@@ -857,7 +875,7 @@ function resolveBinding(binding: ClaimBinding, providerByName: Map<string, Dossi
     } else {
       // A fact carries no digit requirement: numberless claims resolve and
       // contribute no sentence-scan candidates.
-      numbers = [...fact.claim.matchAll(/\d+(?:\.\d+)?/g)].map((match) => Number(match[0]));
+      numbers = readNumbers(fact.claim).map((entry) => entry.value);
       source = fact;
     }
   } else if (binding.dossier_ref.kind === "google_rating" || binding.dossier_ref.kind === "google_review_count") {
@@ -1044,8 +1062,8 @@ function dossierNumberSet(geography: DossierGeography): Set<number> {
       dossierNumbers.add(provider.google_review_count.value);
     }
     for (const fact of provider.facts) {
-      for (const match of fact.claim.matchAll(/\d+(?:\.\d+)?/g)) {
-        dossierNumbers.add(Number(match[0]));
+      for (const entry of readNumbers(fact.claim)) {
+        dossierNumbers.add(entry.value);
       }
     }
   }
@@ -1060,8 +1078,8 @@ function dossierNumberSet(geography: DossierGeography): Set<number> {
 function rankingCategoryTotals(texts: string[]): Set<number> {
   const totals = new Set<number>();
   for (const text of texts) {
-    for (const match of text.matchAll(/of\s+(?:the\s+)?(\d+(?:\.\d+)?)/g)) {
-      totals.add(Number(match[1]));
+    for (const match of text.matchAll(OF_NUMBER_PATTERN)) {
+      totals.add(Number(match[1].replace(/,/g, "")));
     }
   }
   return totals;
@@ -1080,8 +1098,8 @@ function categoryTotalOwners(geography: DossierGeography, totals: Set<number>): 
       figures.add(provider.google_review_count.value);
     }
     for (const fact of provider.facts) {
-      for (const match of fact.claim.matchAll(/\d+(?:\.\d+)?/g)) {
-        figures.add(Number(match[0]));
+      for (const entry of readNumbers(fact.claim)) {
+        figures.add(entry.value);
       }
     }
     for (const entry of geography.ranking.evidence) {
@@ -1140,27 +1158,27 @@ function maskCategoryTotalFigures(
       }
     }
   };
-  for (const match of reviewText.matchAll(/\d+(?:\.\d+)?/g)) {
-    const total = Number(match[0]);
+  for (const entry of readNumbers(reviewText)) {
+    const total = entry.value;
     if (!totals.has(total)) {
       continue;
     }
-    if (spans.some((span) => match.index >= span.start && match.index < span.end)) {
-      blank(match.index, match.index + match[0].length);
+    if (spans.some((span) => entry.index >= span.start && entry.index < span.end)) {
+      blank(entry.index, entry.index + entry.raw.length);
       continue;
     }
-    const before = reviewText.slice(0, match.index);
+    const before = reviewText.slice(0, entry.index);
     if (!before.endsWith("of ") && !before.endsWith("of the ")) {
       continue;
     }
     const ownerNames = owners.get(total) ?? new Set<string>();
-    const sentence = sentences.find((candidate) => match.index >= candidate.start && match.index < candidate.end);
+    const sentence = sentences.find((candidate) => entry.index >= candidate.start && entry.index < candidate.end);
     const sentenceNames = sentence !== undefined && namesOwner(ownerNames, prose.slice(sentence.start, sentence.end));
     const headingNames = sections
-      .filter((section) => match.index >= section.start && match.index < section.end)
+      .filter((section) => entry.index >= section.start && entry.index < section.end)
       .some((section) => namesOwner(ownerNames, prose.slice(section.start, section.headingEnd)));
     if (!sentenceNames && !headingNames) {
-      blank(match.index, match.index + match[0].length);
+      blank(entry.index, entry.index + entry.raw.length);
     }
   }
   return masked.join("");
@@ -1174,13 +1192,13 @@ type ClaimSentence = { start: number; end: number; text: string };
 // Token-leading figures ("4.9-star", "190-review") still count.
 function printedNumbers(text: string): string[] {
   const printed: string[] = [];
-  for (const match of text.matchAll(/\d+(?:\.\d+)?/g)) {
-    const left = text[match.index - 1] ?? "";
-    const beforeLeft = text[match.index - 2] ?? "";
+  for (const entry of readNumbers(text)) {
+    const left = text[entry.index - 1] ?? "";
+    const beforeLeft = text[entry.index - 2] ?? "";
     if (/[A-Za-z]/.test(left) || (left === "-" && /[A-Za-z]/.test(beforeLeft))) {
       continue;
     }
-    printed.push(match[0]);
+    printed.push(entry.digits);
   }
   return printed;
 }
