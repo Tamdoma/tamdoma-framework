@@ -13,7 +13,6 @@ const OPT_IN_REGIONS = new Set(['eu', 'uk', 'br']);
 const LOADER_SOURCE_MARKERS = ['googletagmanager.com/gtm.js', 'googletagmanager.com/gtag/js'];
 const DYNAMIC_LOADER_PATTERN = /googletagmanager\.com\/(?:gtm\.js|gtag\/js)[^'"<>\s]*\bid=/;
 const CONSENT_UPDATE_PATTERN = /gtag\(\s*['"]consent['"]\s*,\s*['"]update['"]/;
-const CMP_BRIDGE_LISTENER_PATTERN = /(?:^|[^\w$.])(?:window\.)?addEventListener\(\s*['"]consent_update['"]\s*,/g;
 
 function parseArgs(args) {
   const parsed = {
@@ -182,12 +181,55 @@ function hasListenerBlock(scriptBodyList, listenerPattern, blockPredicate) {
   });
 }
 
+// The bridge receiver is resolved from the parsed call, never from the
+// spelling: member access permits whitespace after the dot, so a
+// line-broken `document.\n  addEventListener` is still a document
+// listener while the identical text on window is the contract receiver.
+// Accepted receivers: a bare call (the global object, window in a page
+// script) and the window object itself, however spelled inline; document
+// and element receivers are refused.
+function isWindowReceiver(objectNode) {
+  if (objectNode.type === 'Identifier' && objectNode.name === 'window') return true;
+  if (objectNode.type === 'MemberExpression' && !objectNode.computed
+    && objectNode.property.type === 'Identifier'
+    && (objectNode.property.name === 'self' || objectNode.property.name === 'window')) {
+    return isWindowReceiver(objectNode.object);
+  }
+  return false;
+}
+
+function isConsentUpdateCall(node) {
+  return node.arguments.length > 0
+    && node.arguments[0].type === 'StringLiteral'
+    && node.arguments[0].value === 'consent_update';
+}
+
+function hasCmpBridgeInBody(body) {
+  const ast = babelParser.parse(body, { sourceType: 'unambiguous' });
+  let present = false;
+  traverse(ast, {
+    CallExpression({ node }) {
+      if (!isConsentUpdateCall(node)) return;
+      const listener = node.arguments[1];
+      if (!listener || (listener.type !== 'FunctionExpression' && listener.type !== 'ArrowFunctionExpression')) return;
+      const callee = node.callee;
+      const bareCall = callee.type === 'Identifier' && callee.name === 'addEventListener';
+      const windowMember = callee.type === 'MemberExpression' && !callee.computed
+        && callee.property.type === 'Identifier' && callee.property.name === 'addEventListener'
+        && isWindowReceiver(callee.object);
+      const windowComputedMember = callee.type === 'MemberExpression' && callee.computed
+        && callee.property.type === 'StringLiteral' && callee.property.value === 'addEventListener'
+        && isWindowReceiver(callee.object);
+      if (!bareCall && !windowMember && !windowComputedMember) return;
+      const listenerSource = body.slice(listener.start, listener.end);
+      if (CONSENT_UPDATE_PATTERN.test(listenerSource)) present = true;
+    },
+  });
+  return present;
+}
+
 function hasCmpBridge(htmlFiles) {
-  return hasListenerBlock(
-    allScriptBodies(htmlFiles),
-    CMP_BRIDGE_LISTENER_PATTERN,
-    (listenerBlock) => CONSENT_UPDATE_PATTERN.test(listenerBlock)
-  );
+  return allScriptBodies(htmlFiles).some((body) => hasCmpBridgeInBody(body));
 }
 
 function hasConsentAcceptMarker(htmlFiles) {
