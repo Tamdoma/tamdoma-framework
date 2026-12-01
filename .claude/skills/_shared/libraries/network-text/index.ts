@@ -204,6 +204,7 @@ const SITE_PACKAGE_DECL: Decl<SitePackage> = {
   cycle: 'not text',
   revision: 'not text',
   repairs_used: 'not text',
+  repair_cycle_id: 'not text',
   theme_mode: 'not text',
   direction: 'not text',
   palette: 'opaque',

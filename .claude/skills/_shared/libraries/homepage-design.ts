@@ -15,6 +15,18 @@ export const HOMEPAGE_DESIGN_DIR = join("05-design-system", "homepage-design");
 // site may spend before it blocks instead of taking another request.
 export const DESIGN_REPAIR_ALLOWANCE = 1;
 
+// repair-allowance-per-walk: the shared rule both allowance readers call.
+// Below the count every shape holds; at the count a walk repair spends
+// once per open walk, so a stamp older than the open cycle (or absent)
+// holds again while the open cycle's own stamp blocks.
+export function holdsDesignRepairAllowance(
+  repairsUsed: number,
+  repairCycleId: string | null,
+  openCycleId: string | null,
+): boolean {
+  return repairsUsed < DESIGN_REPAIR_ALLOWANCE || (openCycleId !== null && repairCycleId !== openCycleId);
+}
+
 export type HomepageDesignHaltCode = "DESIGN_MANIFEST_VERSION" | "DESIGN_MANIFEST_INVALID";
 
 export class HomepageDesignHalt extends Error {

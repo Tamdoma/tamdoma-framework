@@ -169,7 +169,7 @@ export function sitePackageRules(overrides?: Partial<SitePackageRuleFacts>): str
   return [
     'The site design package lives at SITE_PACKAGE_DIR (05-design-system/site-design): manifest.json plus every file the manifest declares — one template per sitemap page kind, chrome.html, site.css, logo.svg, mark.svg and fonts/.',
     'The save check is `bun .claude/skills/_shared/scripts/check-site-design.ts <site_root>`; it exits 1 printing "rule: detail" lines until every violation is fixed.',
-    `SITE_PACKAGE_MANIFEST: manifest.json parses, manifest_version is ${facts.manifestVersion}, cycle/revision/repairs_used are numbers, theme_mode is ${facts.themeModes.join('|')}, direction and the declared-file paths are non-empty strings, palette and templates are objects, fonts is an array, acceptance is present.`,
+    `SITE_PACKAGE_MANIFEST: manifest.json parses, manifest_version is ${facts.manifestVersion}, cycle/revision/repairs_used are numbers, theme_mode is ${facts.themeModes.join('|')}, direction and the declared-file paths are non-empty strings, palette and templates are objects, fonts is an array, acceptance is present, repair_cycle_id is an optional string-or-null field.`,
     'SITE_PACKAGE_FILE_MISSING: every declared file exists under the package dir.',
     `SITE_PACKAGE_THEME_MODE: palette carries exactly the scheme set theme_mode declares (${facts.themeModes.filter((mode) => mode !== 'both').join('|')}, or both when theme_mode is both).`,
     `SITE_PACKAGE_PALETTE_KEY: palette groups stay inside ${facts.paletteGroups.join('|')} and keys stay inside the renderer token key sets.`,
@@ -190,6 +190,7 @@ export function sitePackageRules(overrides?: Partial<SitePackageRuleFacts>): str
     'SITE_PACKAGE_HEADER_FIT: the save check measures the prepared preview\'s home header at the rendered review\'s widths (360, 390, 1024, 1440) and refuses a clipped or overflowing phone header, a wrapped or overflowing desktop header, or a word-splitting header text — the brand included — at any of the four widths: the brand inherits overflow-wrap: anywhere through its text role and the package\'s own header CSS resets it, a soft hyphen, <wbr> or hyphens: auto split counts, a between-word wrap is not a split, and a logo-only brand has no text to split; SATELLITE_REVIEW_CAPTURE_STUB=1 skips the measure for suite runs that have no browser.',
     'SITE_PACKAGE_STATE_CONTRAST: the save check hovers (real pointer) and keyboard-focuses (real Tab) every link, button and summary of the prepared home preview at 360, 390, 1024 and 1440, in every scheme the package emits, with menus closed and each menu and nav group open, after transitions finish, and refuses text below WCAG AA (4.5:1, 3:1 for large text) naming width, scheme, state, selector and ratio; backgrounds with an image or gradient, opacity below 1 and targets that do not hit-test are listed unmeasured and never refuse; renderers older than 1.19.0 carry a link hover color rule; SATELLITE_REVIEW_CAPTURE_STUB=1 skips it.',
     'SITE_PACKAGE_PINNING: the site spec\'s pinning value (sticky|static) binds the chrome header\'s position — a sticky spec needs a CSS rule giving the chrome\'s first <header> element or element carrying site-header or site-topbar position sticky or fixed, a static spec forbids such a rule, and a site root whose spec declares no pinning is not checked for it.',
+    'SITE_PACKAGE_SPEC_AGREEMENT: when the site\'s spec exists, its revision equals the manifest\'s revision and it carries the key, the manifest\'s cycle, repairs_used and repair_cycle_id equal the spec\'s — each key stands down on its own when absent.',
     'SITE_PACKAGE_H1: chrome and templates carry no literal <h1>; each template emits exactly one h1 source through {{page.title}}.',
     'SITE_PACKAGE_CARRIER: rendered pages place every text element under exactly one bg-surface-<role> class and one text-role-<role> class (the semantic-carrier contract the audited contrast check enforces).',
     'SITE_PACKAGE_RENDER: the real page emitter accepts the package — chrome parses, every binding expands, logo.svg viewBox carries unitless width and height.',
@@ -234,6 +235,7 @@ export interface SitePackage {
   cycle: number;
   revision: number;
   repairs_used: number;
+  repair_cycle_id: string | null;
   theme_mode: ThemeMode;
   direction: string;
   palette: Record<string, PaletteRow>;
@@ -352,6 +354,13 @@ export function parseSitePackage(jsonText: string): SitePackage {
   if (!('acceptance' in root)) {
     throw violation('SITE_PACKAGE_MANIFEST', 'acceptance: missing');
   }
+  // repair-allowance-per-walk: the walk repair stamps the manifest with the
+  // cycle it spent its repair in; absent or null reads null, anything but a
+  // string violates.
+  const repairCycleId = root.repair_cycle_id;
+  if (repairCycleId !== undefined && repairCycleId !== null && typeof repairCycleId !== 'string') {
+    throw violation('SITE_PACKAGE_MANIFEST', 'repair_cycle_id: expected string or null, got ' + typeof repairCycleId);
+  }
   const fontFileBasenames = (root.fonts as unknown[]).flatMap((font) =>
     isRecord(font) && Array.isArray(font.files)
       ? font.files.map((file) => ({ basename: basename(isRecord(file) && typeof file.path === 'string' ? file.path : '') }))
@@ -379,7 +388,8 @@ export function parseSitePackage(jsonText: string): SitePackage {
     stylesheet: requireString(root, 'stylesheet'),
     logo: requireString(root, 'logo'),
     mark: requireString(root, 'mark'),
-    acceptance: root.acceptance
+    acceptance: root.acceptance,
+    repair_cycle_id: typeof repairCycleId === 'string' ? repairCycleId : null
   };
 }
 
@@ -873,6 +883,28 @@ export function checkPackagePinning(
   return violations;
 }
 
+// repair-allowance-per-walk: the spec bookkeeping the save check compares
+// against the manifest. The whole check stands down when the spec is absent
+// or its revision differs from the manifest's (an older spec never binds a
+// newer package); inside a matching revision each key stands down on its
+// own when the spec does not carry it.
+export function checkPackageSpecAgreement(
+  pkg: SitePackage,
+  specValues: { cycle?: unknown; revision?: unknown; repairs_used?: unknown; repair_cycle_id?: unknown } | null,
+): SitePackageViolation[] {
+  if (specValues === null || specValues.revision !== pkg.revision) return [];
+  const violations: SitePackageViolation[] = [];
+  for (const key of ['cycle', 'repairs_used', 'repair_cycle_id'] as const) {
+    if (key in specValues && specValues[key] !== pkg[key]) {
+      violations.push(violation(
+        'SITE_PACKAGE_SPEC_AGREEMENT',
+        key + ': spec carries ' + JSON.stringify(specValues[key]) + ', manifest carries ' + JSON.stringify(pkg[key]),
+      ));
+    }
+  }
+  return violations;
+}
+
 // ---------- CSS declaration rules (network-text-gates D9, photos-render-as-supplied D1-D3) ----------
 // Two rules share one source list and one parse per source, running
 // wherever the package declares CSS — the stylesheet, <style> blocks and
@@ -1205,7 +1237,11 @@ export async function sitePackageHash(siteRoot: string): Promise<string> {
   // forever (same reason homepageDesignHash excludes review fields), and
   // hashing repairs_used would stale captures on a counter-only change even
   // though every real repair already changes declared file bytes.
-  await push('manifest.json', Buffer.from(JSON.stringify({ ...manifest, acceptance: null, repairs_used: 0 }), 'utf8'));
+  // repair-allowance-per-walk: repair_cycle_id is the walk repair's stamp,
+  // not package input, so the key is omitted from the hashed object — never
+  // nulled, a present null would change the bytes.
+  const { repair_cycle_id: _omit, ...hashableManifest } = manifest;
+  await push('manifest.json', Buffer.from(JSON.stringify({ ...hashableManifest, acceptance: null, repairs_used: 0 }), 'utf8'));
   const pushFile = async (name: string, path: string): Promise<void> => {
     await push(name, await readFile(path));
   };
@@ -1220,7 +1256,8 @@ export async function sitePackageHash(siteRoot: string): Promise<string> {
 }
 
 // Synchronous twin of sitePackageHash: same name:len:bytes update order and
-// the same acceptance/repairs_used-nulled manifest push, so the digests are identical.
+// the same acceptance/repairs_used-nulled, repair_cycle_id-omitted manifest
+// push, so the digests are identical.
 export function sitePackageHashSync(siteRoot: string): string {
   const packageDir = join(siteRoot, SITE_PACKAGE_DIR);
   const manifestPath = join(packageDir, 'manifest.json');
@@ -1229,7 +1266,8 @@ export function sitePackageHashSync(siteRoot: string): string {
   const push = (name: string, body: Uint8Array): void => {
     hash.update(Buffer.concat([Buffer.from(name + ':' + String(body.length) + ':', 'utf8'), body]));
   };
-  push('manifest.json', Buffer.from(JSON.stringify({ ...manifest, acceptance: null, repairs_used: 0 }), 'utf8'));
+  const { repair_cycle_id: _omit, ...hashableManifest } = manifest;
+  push('manifest.json', Buffer.from(JSON.stringify({ ...hashableManifest, acceptance: null, repairs_used: 0 }), 'utf8'));
   for (const rel of manifestDeclaredPaths(manifest)) {
     const path = join(packageDir, rel);
     if (!existsSync(path)) {
