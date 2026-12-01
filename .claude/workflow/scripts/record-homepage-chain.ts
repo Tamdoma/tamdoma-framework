@@ -454,19 +454,12 @@ function readHandoff(abs: string): DesignHandoffDoc {
 // record-design-step appends one spend row per settled dispatch; the planted
 // unit was never dispatched (no effort-evidence record exists for it), so its
 // row is written directly with planted:true and session/agent ids null.
-function recordStep(consumer: ReplayConsumer, paths: ConsumerPaths, handoffAbs: string, step: 'plan' | 'design' | 'repair' | 'display-copy'): void {
-  const doc = readHandoff(handoffAbs);
-  const site = String(doc.work?.items?.[0]?.unit_id ?? '-');
-  const manifestAbs = path.join(paths.artifactRoot, site, SITE_PACKAGE_DIR, 'manifest.json');
-  const siteRevision = site !== '-' && fs.existsSync(manifestAbs)
-    ? readJson<{ revision?: unknown }>(manifestAbs).revision
-    : undefined;
-  const idTail = /-(\d+)$/.exec(String(doc.id ?? ''))?.[1];
-  const revision = typeof siteRevision === 'number' ? String(siteRevision) : (idTail ?? 'null');
+// The script derives step, site, revision and destination from the handoff.
+function recordStep(consumer: ReplayConsumer, handoffAbs: string): void {
   runBun(
-    [RECORD_DESIGN_SCRIPT, '--handoff', handoffAbs, '--step', step, '--site', site, '--revision', revision, '--network', NETWORK_ID],
+    [RECORD_DESIGN_SCRIPT, '--handoff', handoffAbs],
     consumer.root,
-    'record-design-step ' + step + ' ' + site,
+    'record-design-step ' + path.basename(handoffAbs),
   );
 }
 
@@ -680,7 +673,7 @@ async function routeContrastRepair(
   const jobs = [workerJob(consumer, abs, 'W-contrast')];
   waves['W-contrast'] = { sessions: await runBatchChunk(consumer, paths, DESIGN_PHASE, jobs, BIND_SEAMS), expectedTierFor: () => SKILL_TIER[DESIGN_SKILL] as Tier };
   checkWaveTiers(jobs, waves['W-contrast'].sessions);
-  recordStep(consumer, paths, abs, 'repair');
+  recordStep(consumer, abs);
   advanceChecked(consumer.root, DESIGN_PHASE, '--manifest', paths.networkOut + '/' + DESIGN_MANIFEST_REL, 'network-build');
   settleWave('W-contrast');
   if (replantSite2) {
@@ -954,7 +947,7 @@ async function recordAttempt(startedAt: number): Promise<void> {
   const w1Jobs = [workerJob(consumer, planAbs, 'W1')];
   waves.W1 = { sessions: await runBatchChunk(consumer, paths, DESIGN_PHASE, w1Jobs, BIND_SEAMS), expectedTierFor: () => SKILL_TIER[DESIGN_SKILL] as Tier };
   checkWaveTiers(w1Jobs, waves.W1.sessions);
-  recordStep(consumer, paths, planAbs, 'plan');
+  recordStep(consumer, planAbs);
   const parkedDir = path.join(net00, 'homepage-design-handoffs-dispatched');
   fs.mkdirSync(parkedDir, { recursive: true });
   fs.renameSync(planAbs, path.join(parkedDir, prep1.network_plan_handoff));
@@ -969,7 +962,7 @@ async function recordAttempt(startedAt: number): Promise<void> {
   const w2Jobs = copyAbsList.map((abs) => workerJob(consumer, abs, 'W2'));
   waves.W2 = { sessions: await runSideBySide(consumer, paths, w2Jobs), expectedTierFor: () => SKILL_TIER[CONTENT_SKILL] as Tier };
   checkWaveTiers(w2Jobs, waves.W2.sessions);
-  for (const abs of copyAbsList) recordStep(consumer, paths, abs, 'display-copy');
+  for (const abs of copyAbsList) recordStep(consumer, abs);
   settleWave('W2');
 
   // Both home-display.json files exist now — inject the display-line bound
@@ -995,7 +988,7 @@ async function recordAttempt(startedAt: number): Promise<void> {
   const w3Jobs = [workerJob(consumer, site1Abs, 'W3')];
   waves.W3 = { sessions: await runBatchChunk(consumer, paths, DESIGN_PHASE, w3Jobs, BIND_SEAMS), expectedTierFor: () => SKILL_TIER[DESIGN_SKILL] as Tier };
   checkWaveTiers(w3Jobs, waves.W3.sessions);
-  recordStep(consumer, paths, site1Abs, 'design');
+  recordStep(consumer, site1Abs);
   plantSite2(paths);
   const plantedLogAbs = writePlantedLog(consumer, site2Abs);
   evaluatePlanted(consumer, site2Abs, plantedLogAbs);
@@ -1047,7 +1040,7 @@ async function recordAttempt(startedAt: number): Promise<void> {
     const wBindJobs = prepBind.design_handoffs.map((file) => workerJob(consumer, path.join(handoffsDir, file), 'W-binding'));
     waves['W-binding'] = { sessions: await runBatchChunk(consumer, paths, DESIGN_PHASE, wBindJobs, BIND_SEAMS), expectedTierFor: () => SKILL_TIER[DESIGN_SKILL] as Tier };
     checkWaveTiers(wBindJobs, waves['W-binding'].sessions);
-    for (const file of prepBind.design_handoffs) recordStep(consumer, paths, path.join(handoffsDir, file), 'repair');
+    for (const file of prepBind.design_handoffs) recordStep(consumer, path.join(handoffsDir, file));
     advanceChecked(consumer.root, DESIGN_PHASE, '--manifest', paths.networkOut + '/' + DESIGN_MANIFEST_REL, 'network-build');
     settleWave('W-binding');
     runBun([BUILD_SCRIPT, '--network', NETWORK_ID, '--dev-source'], consumer.root, 'network-build dev-source pass (after binding repair)');
@@ -1112,7 +1105,7 @@ async function recordAttempt(startedAt: number): Promise<void> {
   const w5Jobs = [workerJob(consumer, repairAbs, 'W5')];
   waves.W5 = { sessions: await runBatchChunk(consumer, paths, DESIGN_PHASE, w5Jobs, BIND_SEAMS), expectedTierFor: () => SKILL_TIER[DESIGN_SKILL] as Tier };
   checkWaveTiers(w5Jobs, waves.W5.sessions);
-  recordStep(consumer, paths, repairAbs, 'repair');
+  recordStep(consumer, repairAbs);
   advanceChecked(consumer.root, DESIGN_PHASE, '--manifest', paths.networkOut + '/' + DESIGN_MANIFEST_REL, 'network-build');
   settleWave('W5');
 

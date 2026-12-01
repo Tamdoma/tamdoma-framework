@@ -98,7 +98,7 @@ test('a live dispatch record logs its elapsed; a stale attempt does not shadow i
   fs.writeFileSync(hookAbs, JSON.stringify({
     skill_dispatches: {
       [handoffAbs]: {
-        session_id: 'sess-x', skill: 'design-satellite-homepage-site',
+        session_id: 'sess-x', skill: 'design-satellite-homepage',
         handoff_path: handoffAbs, log_path: '/x.md', window_key: handoffAbs,
         opened_at: t0, completed_at: t0 + 1234
       }
@@ -202,7 +202,7 @@ test('the homepage caller pre-advance step logs live and attempt elapsed before 
       fs.mkdirSync(path.dirname(logAbs), { recursive: true });
       fs.writeFileSync(logAbs, [
         '---',
-        'skill: design-satellite-homepage-site',
+        'skill: design-satellite-homepage',
         'result: DONE',
         'coverage: complete',
         'units:',
@@ -230,7 +230,7 @@ test('the homepage caller pre-advance step logs live and attempt elapsed before 
     const hookState = {
       skill_dispatches: {
         [relA]: {
-          session_id: 'sess-a', skill: 'design-satellite-homepage-site',
+          session_id: 'sess-a', skill: 'design-satellite-homepage',
           handoff_path: relA, log_path: absA.replace(/\.json$/, '.md'), window_key: relA,
           opened_at: enteredAt + 10, completed_at: enteredAt + 1010
         }
