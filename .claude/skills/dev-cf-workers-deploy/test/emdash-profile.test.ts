@@ -815,6 +815,52 @@ test("cf-rest setTriggerBuildEnvironment delegates with SITE only", async () => 
   expect(calls[0].body).toBe(JSON.stringify({ SITE: { value: "https://emdash-fixture.tamdoma.workers.dev", is_secret: false } }));
 });
 
+test("cf-rest setTriggerBuildEnvironment adds declared names as secrets beside SITE", async () => {
+  const calls: FetchCall[] = [];
+  installFetchStub(calls, () => ({}));
+  await restClient().setTriggerBuildEnvironment("trigger-9", "https://emdash-fixture.tamdoma.workers.dev", {
+    SHOPIFY_STOREFRONT_TOKEN: "token-value",
+    PUBLIC_STOREFRONT_DOMAIN: "store.example.test",
+  });
+  expect(calls[0].method).toBe("PATCH");
+  expect(calls[0].body).toBe(JSON.stringify({
+    SITE: { value: "https://emdash-fixture.tamdoma.workers.dev", is_secret: false },
+    SHOPIFY_STOREFRONT_TOKEN: { value: "token-value", is_secret: true },
+    PUBLIC_STOREFRONT_DOMAIN: { value: "store.example.test", is_secret: true },
+  }));
+});
+
+test("cf-rest setTriggerBuildVariableEntries PATCHes per-key secrecy and the read-back admits null secret values", async () => {
+  const calls: FetchCall[] = [];
+  installFetchStub(calls, (call) =>
+    call.method === "PATCH"
+      ? {}
+      : {
+        SITE: { value: "https://emdash-fixture.tamdoma.workers.dev", is_secret: false },
+        SHOPIFY_STOREFRONT_TOKEN: { value: null, is_secret: true },
+      });
+  const readback = await restClient().setTriggerBuildVariableEntries("trigger-1", {
+    SITE: { value: "https://emdash-fixture.tamdoma.workers.dev", is_secret: false },
+    SHOPIFY_STOREFRONT_TOKEN: { value: "token-value", is_secret: true },
+  });
+  expect(calls[0].method).toBe("PATCH");
+  expect(calls[0].body).toBe(JSON.stringify({
+    SITE: { value: "https://emdash-fixture.tamdoma.workers.dev", is_secret: false },
+    SHOPIFY_STOREFRONT_TOKEN: { value: "token-value", is_secret: true },
+  }));
+  expect(readback).toEqual({
+    SITE: { value: "https://emdash-fixture.tamdoma.workers.dev", is_secret: false },
+    SHOPIFY_STOREFRONT_TOKEN: { value: null, is_secret: true },
+  });
+});
+
+test("cf-rest setTriggerBuildVariables keeps its two-argument non-secret meaning", async () => {
+  const calls: FetchCall[] = [];
+  installFetchStub(calls, () => ({}));
+  await restClient().setTriggerBuildVariables("trigger-1", { BUN_VERSION: "1.2.3" });
+  expect(calls[0].body).toBe(JSON.stringify({ BUN_VERSION: { value: "1.2.3", is_secret: false } }));
+});
+
 test("cf-rest deleteBuildTrigger DELETEs the trigger path", async () => {
   const calls: FetchCall[] = [];
   installFetchStub(calls, () => ({}));
