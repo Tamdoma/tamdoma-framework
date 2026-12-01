@@ -62,12 +62,12 @@ function childEnv(): NodeJS.ProcessEnv {
   };
 }
 
-function runStop(args: string[], timeout = 30000) {
-  return spawnSync('bun', [STOP_CLI, ...args], {
+function runStop(args: string[], bunArgs: string[] = []) {
+  return spawnSync('bun', [...bunArgs, STOP_CLI, ...args], {
     env: childEnv(),
     cwd: TEMP_ROOT,
     encoding: 'utf8',
-    timeout
+    timeout: 30000
   });
 }
 
@@ -91,10 +91,8 @@ function writeHandoff(name: string, outputFile: string): string {
 }
 
 function seedAll(): { handoffA: string; handoffB: string } {
-  fs.mkdirSync(path.join(TEST_SPEC_ROOT, 'orchestrator'), { recursive: true });
   fs.mkdirSync(path.dirname(WS_STATE), { recursive: true });
   fs.writeFileSync(path.join(TEST_SPEC_ROOT, 'config.md'), '---\nmode: direct\nstarted: null\n---\n# Project Configuration\n');
-  fs.writeFileSync(path.join(TEST_SPEC_ROOT, 'orchestrator', 'state.md'), '---\nworkspace: website\n---\n');
   fs.writeFileSync(WS_STATE, [
     '---',
     'mode: blueprint',
@@ -163,6 +161,8 @@ function refreshEnv(): void {
 }
 
 beforeEach(() => {
+  fs.mkdirSync(path.join(TEST_SPEC_ROOT, 'orchestrator'), { recursive: true });
+  fs.writeFileSync(path.join(TEST_SPEC_ROOT, 'orchestrator', 'state.md'), '---\nworkspace: website\n---\n');
   refreshEnv();
   resetLedgerMode();
 });
@@ -736,14 +736,22 @@ test('session-ended close refuses naming the missing task directory and missing 
   expect(hookStateBytes()).toBe(before);
 });
 
-test('session-ended close refuses when a new file lands under a declared directory mid-window', async () => {
+test('session-ended close refuses when a new file lands under a declared directory mid-window', () => {
   const { handoffA } = seedAll();
   seedCloseFixture({ handoff: handoffA, task: 'task-late', claimed: true, suspended: true, shells: [] });
   fs.mkdirSync(sessionTasksDir(), { recursive: true });
-  const writer = Bun.spawn(['bash', '-c', 'sleep 0.4 && echo late > ' + JSON.stringify(path.join(MOCKUPS_DIR, 'late.txt'))]);
-  const r = runStop(['task-late', '--session-ended', '--still-ms', '1500', '--force']);
-  await writer.exited;
-  expect(r.status).toBe(1);
+  const stillMs: number = 1500;
+  const preload: string = path.join(TEMP_ROOT, 'write-during-stillness.ts');
+  fs.writeFileSync(preload, `
+    import { writeFileSync } from 'node:fs';
+    const sleep = Bun.sleep;
+    Bun.sleep = async (ms: number | Date) => {
+      if (ms !== ${stillMs}) return sleep(ms);
+      writeFileSync(${JSON.stringify(path.join(MOCKUPS_DIR, 'late.txt'))}, 'late');
+    };
+  `);
+  const r = runStop(['task-late', '--session-ended', '--still-ms', String(stillMs), '--force'], ['--preload', preload]);
+  expect(r.status, r.stdout + r.stderr).toBe(1);
   expect(r.stderr).toContain('STOP_EXCLUDED_STILL_WRITING');
 });
 
