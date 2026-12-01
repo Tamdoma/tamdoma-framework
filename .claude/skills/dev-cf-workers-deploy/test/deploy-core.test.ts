@@ -14921,8 +14921,10 @@ describe("trigger build variables", () => {
       }
       if (url.includes("/workers/scripts/fixture-site/settings")) {
         return json({
-          vars: { EMDASH_SITE_URL: options.siteUrl ?? "https://fixture-site.tamdoma.workers.dev" },
-          bindings: [{ type: "send_email", name: "EMAIL" }],
+          bindings: [
+            { type: "plain_text", name: "EMDASH_SITE_URL", text: options.siteUrl ?? "https://fixture-site.tamdoma.workers.dev" },
+            { type: "send_email", name: "EMAIL" },
+          ],
         });
       }
       if (url.endsWith("/workers/scripts")) return json([{ id: "fixture-site", tag: EMDASH_FIXTURE_IDS.worker_tag }]);
@@ -15155,6 +15157,8 @@ describe("trigger build variables", () => {
     const handoff = JSON.parse(await readFile(fixture.goLiveHandoffPath, "utf8")) as { inputs: { confirm_cutover?: boolean } };
     handoff.inputs.confirm_cutover = false;
     await writeJson(fixture.goLiveHandoffPath, handoff);
+    const requests: CloudflareRequest[] = [];
+    installEmdashCfChain(requests);
 
     const evidence = await runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), emdashGoLiveRealTransportDeps()) as GoLiveEvidence;
 
@@ -15275,7 +15279,7 @@ describe("trigger build variables", () => {
     await prepareEmdashBuildEnvGoLiveFixture(fixture, BUILD_ENV_NAMES);
     process.env.SHOPIFY_STOREFRONT_TOKEN = "shpat-fixture";
     process.env.PUBLIC_STOREFRONT_DOMAIN = "store.example.test";
-    const staleRecord: DnsRecord = { id: "dns-stale-1", name: "www.example.test", type: "A", content: "192.0.2.1", proxied: true, ttl: 300 };
+    const staleRecord: DnsRecord = { id: "dns-stale-1", name: "www.example.test", type: "A", content: "203.0.113.99", proxied: true, ttl: 300 };
     const requests: CloudflareRequest[] = [];
     installEmdashCfChain(requests, {
       patchFailureBody: JSON.stringify({ success: false, errors: [{ code: 1, message: "rejected" }], result: {} }),
@@ -15292,7 +15296,7 @@ describe("trigger build variables", () => {
     expect(deletes).toHaveLength(1);
     expect(recreates).toHaveLength(1);
     expect(requests.indexOf(deletes[0])).toBeLessThan(requests.indexOf(recreates[0]));
-    expect(JSON.parse(recreates[0].body ?? "{}")).toMatchObject({ type: "A", content: "192.0.2.1", name: "www.example.test" });
+    expect(JSON.parse(recreates[0].body ?? "{}")).toMatchObject({ type: "A", content: "203.0.113.99", name: "www.example.test" });
     expect(requests.filter((request) => request.method === "POST" && /\/builds\/triggers\/[^/]+\/builds$/.test(request.url))).toHaveLength(0);
   });
 });
