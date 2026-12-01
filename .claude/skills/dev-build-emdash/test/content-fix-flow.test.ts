@@ -1,8 +1,9 @@
-import { afterAll, beforeAll, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { verifyContentFixReceipt } from "../scripts/verify-content-fix-receipt";
 import { setupContentFixture, type ContentFixture } from "./helpers/content-fixture";
 
 process.env["TEST_EMDASH_FOOTER_LABEL"] = "U2 Flow Footer";
@@ -277,3 +278,147 @@ test("two-section same-field plan keeps distinct fieldPath identity", async () =
   expect(verifyRun.exitCode).toBe(0);
   expect(verifyRun.out).toContain("receipt: ok");
 }, 600000);
+
+function approvedPlanItem(dataPath: string, field: string, entryId: string, fieldPath?: string): Record<string, unknown> {
+  return {
+    owner: "emdash",
+    collection: "pages",
+    entryId,
+    rev: "rev-1",
+    fieldPath: fieldPath ?? "blocks.key1." + field,
+    oldValue: "old text",
+    newValue: "new text",
+    dataPath,
+    field,
+    sectionId: "intro",
+    blockKey: "key1",
+    kind: "data",
+    route: "/",
+    hasPendingDraft: false,
+  };
+}
+
+function appliedReceiptItem(dataPath: string, field: string, entryId: string, fieldPath?: string): Record<string, unknown> {
+  return {
+    dataPath,
+    field,
+    fieldPath: fieldPath ?? "blocks.key1." + field,
+    status: "applied",
+    entryId,
+    revAfterPublish: "rev-2",
+    updatedAtOrRevisionId: "2026-01-01T00:00:00.000Z",
+    servedPageCheck: { url: "http://127.0.0.1/", present: ["new text"], absent: ["old text"], cfCacheStatus: null, age: null, ok: true },
+  };
+}
+
+function returnedReceiptItem(dataPath: string, field: string, reason: string, fieldPath?: string): Record<string, unknown> {
+  return { dataPath, field, fieldPath: fieldPath ?? "blocks.key1." + field, status: "returned_for_review", reason, entryId: "entry-1" };
+}
+
+function expectReceiptFailure(code: string, plan: unknown, receipt: unknown): void {
+  try {
+    verifyContentFixReceipt(plan, receipt);
+  } catch (error: unknown) {
+    const message: string = error instanceof Error ? error.message : String(error);
+    expect(message).toContain(code);
+    return;
+  }
+  throw new Error("verifyContentFixReceipt should throw " + code + " but passed");
+}
+
+describe("verify-content-fix-receipt self-test", () => {
+  test("pass-applied-plus-returned", () => {
+    const plan: unknown = { items: [approvedPlanItem("src/data/pages/home.json", "heading", "entry-1"), approvedPlanItem("src/data/pages/about.json", "heading", "entry-2")] };
+    const receipt: unknown = {
+      items: [appliedReceiptItem("src/data/pages/home.json", "heading", "entry-1"), returnedReceiptItem("src/data/pages/about.json", "heading", "conflict")],
+    };
+    verifyContentFixReceipt(plan, receipt);
+  });
+
+  test("pass-plan-time-carry", () => {
+    const plan: unknown = {
+      items: [
+        { owner: "code", dataPath: "src/data/products/widget.json", field: "heading", newValue: "x", reason: "unmapped dataPath" },
+        {
+          owner: "emdash",
+          status: "returned_for_review",
+          reason: "pending_draft",
+          collection: "pages",
+          entryId: "entry-9",
+          rev: "rev-9",
+          fieldPath: "blocks.key9.heading",
+          oldValue: "old",
+          newValue: "new",
+          dataPath: "src/data/pages/home.json",
+          field: "heading",
+        },
+      ],
+    };
+    const receipt: unknown = {
+      items: [
+        { dataPath: "src/data/products/widget.json", field: "heading", status: "returned_for_review", reason: "value_changed" },
+        {
+          dataPath: "src/data/pages/home.json",
+          field: "heading",
+          fieldPath: "blocks.key9.heading",
+          status: "returned_for_review",
+          reason: "pending_draft",
+          entryId: "entry-9",
+        },
+      ],
+    };
+    verifyContentFixReceipt(plan, receipt);
+  });
+
+  test("fail-published-at", () => {
+    const plan: unknown = { items: [approvedPlanItem("src/data/pages/home.json", "heading", "entry-1")] };
+    const published: Record<string, unknown> = appliedReceiptItem("src/data/pages/home.json", "heading", "entry-1");
+    delete published["updatedAtOrRevisionId"];
+    published["published_at"] = "2026-01-01T00:00:00.000Z";
+    expectReceiptFailure("RECEIPT_PUBLISHED_AT", plan, { items: [published] });
+  });
+
+  test("fail-missing-proof", () => {
+    const plan: unknown = { items: [approvedPlanItem("src/data/pages/home.json", "heading", "entry-1")] };
+    const noProof: Record<string, unknown> = appliedReceiptItem("src/data/pages/home.json", "heading", "entry-1");
+    delete noProof["servedPageCheck"];
+    expectReceiptFailure("RECEIPT_MISSING_PROOF", plan, { items: [noProof] });
+  });
+
+  test("fail-omitted-item", () => {
+    const plan: unknown = { items: [approvedPlanItem("src/data/pages/home.json", "heading", "entry-1")] };
+    expectReceiptFailure("RECEIPT_OMITTED_ITEM", plan, { items: [] });
+  });
+
+  test("fail-mislisted-return", () => {
+    const plan: unknown = { items: [approvedPlanItem("src/data/pages/home.json", "heading", "entry-1")] };
+    expectReceiptFailure(
+      "RECEIPT_MISLISTED_RETURN",
+      plan,
+      { items: [returnedReceiptItem("src/data/pages/home.json", "heading", "oops")] },
+    );
+  });
+
+  test("fail-proof-failed", () => {
+    const plan: unknown = { items: [approvedPlanItem("src/data/pages/home.json", "heading", "entry-1")] };
+    const proofFailed: Record<string, unknown> = appliedReceiptItem("src/data/pages/home.json", "heading", "entry-1");
+    (proofFailed["servedPageCheck"] as Record<string, unknown>)["ok"] = false;
+    expectReceiptFailure("RECEIPT_PROOF_FAILED", plan, { items: [proofFailed] });
+  });
+
+  test("pass-two-section-distinct-fieldpath", () => {
+    const plan: unknown = {
+      items: [
+        approvedPlanItem("src/data/pages/home.json", "heading", "entry-1", "blocks.key-intro.heading"),
+        approvedPlanItem("src/data/pages/home.json", "heading", "entry-1", "blocks.key-story.heading"),
+      ],
+    };
+    const receipt: unknown = {
+      items: [
+        appliedReceiptItem("src/data/pages/home.json", "heading", "entry-1", "blocks.key-intro.heading"),
+        returnedReceiptItem("src/data/pages/home.json", "heading", "conflict", "blocks.key-story.heading"),
+      ],
+    };
+    verifyContentFixReceipt(plan, receipt);
+  });
+});
