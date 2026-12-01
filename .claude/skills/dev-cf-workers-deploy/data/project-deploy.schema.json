@@ -2,225 +2,89 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://tamdoma.local/schemas/dev-cf-workers-deploy/project-deploy.schema.json",
   "type": "object",
-  "required": [
-    "_schema_version",
-    "account_label",
-    "repo",
-    "worker",
-    "builds",
-    "go_live"
-  ],
+  "required": ["_schema_version", "account_label", "repo", "worker", "builds", "go_live"],
   "properties": {
-    "_schema_version": {
-      "const": "4.0.0"
-    },
-    "account_label": {
-      "type": "string"
-    },
+    "_schema_version": { "const": "4.0.0" },
+    "account_label": { "type": "string" },
     "repo": {
       "type": "object",
-      "required": [
-        "owner",
-        "name",
-        "id"
-      ],
+      "required": ["owner", "name", "id"],
       "properties": {
-        "owner": {
-          "type": "string"
-        },
-        "name": {
-          "type": "string"
-        },
-        "id": {
-          "type": "string"
-        }
+        "owner": { "type": "string" },
+        "name": { "type": "string" },
+        "id": { "type": "string" }
       },
       "additionalProperties": false
     },
     "worker": {
       "type": "object",
-      "required": [
-        "name",
-        "production_branch",
-        "compatibility_date",
-        "build_command",
-        "output_dir",
-        "repo_subdirectory",
-        "artifact_authority",
-        "workers_dev_url",
-        "zone_id",
-        "custom_domains",
-        "canonical_host",
-        "workers_dev_post_go_live"
-      ],
+      "required": ["name", "production_branch", "compatibility_date", "build_command", "output_dir", "repo_subdirectory", "artifact_authority", "workers_dev_url", "zone_id", "custom_domains", "canonical_host", "workers_dev_post_go_live"],
       "properties": {
-        "name": {
-          "type": "string"
-        },
-        "production_branch": {
-          "type": "string"
-        },
-        "compatibility_date": {
-          "type": "string"
-        },
-        "build_command": {
-          "type": "string"
-        },
-        "output_dir": {
-          "type": "string"
-        },
-        "repo_subdirectory": {
-          "type": "string"
-        },
+        "name": { "type": "string" },
+        "production_branch": { "type": "string" },
+        "compatibility_date": { "type": "string" },
+        "build_command": { "type": "string" },
+        "output_dir": { "type": "string" },
+        "repo_subdirectory": { "type": "string" },
         "artifact_authority": {
           "type": "object",
-          "required": [
-            "mode"
-          ],
+          "required": ["mode"],
           "properties": {
-            "mode": {
-              "const": "canonical_build_closure"
-            },
-            "finalizer_contract_version": {
-              "const": "1.0.0"
-            }
+            "mode": { "const": "canonical_build_closure" },
+            "finalizer_contract_version": { "const": "1.0.0" }
           },
           "additionalProperties": false
         },
-        "workers_dev_url": {
-          "type": "string"
-        },
-        "liveness_routes": {
-          "type": "array",
-          "minItems": 1,
-          "items": {
-            "type": "string",
-            "pattern": "^/"
-          }
-        },
+        "workers_dev_url": { "type": "string" },
+        "liveness_routes": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^/" } },
         "build_env": {
           "type": "array",
           "uniqueItems": true,
           "items": {
             "type": "string",
             "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
-            "not": {
-              "enum": [
-                "SITE",
-                "BUN_VERSION"
-              ]
-            }
+            "not": { "enum": ["SITE", "BUN_VERSION"] }
           }
         },
-        "zone_id": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "minLength": 1
-        },
-        "custom_domains": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "canonical_host": {
-          "type": "string"
-        },
-        "workers_dev_post_go_live": {
-          "enum": [
-            "keep_enabled",
-            "disable_after_config_sync"
-          ]
-        },
-        "build_poll_budget_seconds": {
-          "type": "integer",
-          "minimum": 15
-        },
-        "runtime": {
-          "enum": [
-            "static",
-            "emdash"
-          ]
-        },
+        "zone_id": { "type": ["string", "null"], "minLength": 1 },
+        "custom_domains": { "type": "array", "items": { "type": "string" } },
+        "canonical_host": { "type": "string" },
+        "workers_dev_post_go_live": { "enum": ["keep_enabled", "disable_after_config_sync"] },
+        "build_poll_budget_seconds": { "type": "integer", "minimum": 15 },
+        "runtime": { "enum": ["static", "emdash"] },
         "uploads": {
           "type": "object",
-          "required": [
-            "bucket_name"
-          ],
+          "required": ["bucket_name"],
           "properties": {
-            "bucket_name": {
-              "type": "string",
-              "minLength": 1
-            }
+            "bucket_name": { "type": "string", "minLength": 1 }
           },
           "additionalProperties": false
         },
         "emdash": {
           "type": "object",
-          "required": [
-            "d1_database_name",
-            "media_bucket_name",
-            "session_kv_title",
-            "placement",
-            "site_url",
-            "bun_version",
-            "alert_inbox"
-          ],
+          "required": ["d1_database_name", "media_bucket_name", "session_kv_title", "placement", "site_url", "bun_version", "alert_inbox"],
           "properties": {
-            "d1_database_name": {
-              "type": "string"
-            },
-            "media_bucket_name": {
-              "type": "string"
-            },
-            "session_kv_title": {
-              "type": "string"
-            },
+            "d1_database_name": { "type": "string" },
+            "media_bucket_name": { "type": "string" },
+            "session_kv_title": { "type": "string" },
             "placement": {
               "type": "object",
-              "required": [
-                "mode"
-              ],
+              "required": ["mode"],
               "properties": {
-                "mode": {
-                  "const": "smart"
-                }
+                "mode": { "const": "smart" }
               },
               "additionalProperties": false
             },
-            "site_url": {
-              "type": "string"
-            },
-            "bun_version": {
-              "type": "string"
-            },
-            "alert_inbox": {
-              "type": "string"
-            },
-            "location": {
-              "enum": [
-                "wnam",
-                "enam",
-                "weur",
-                "eeur",
-                "apac",
-                "oc"
-              ]
-            },
+            "site_url": { "type": "string" },
+            "bun_version": { "type": "string" },
+            "alert_inbox": { "type": "string" },
+            "location": { "enum": ["wnam", "enam", "weur", "eeur", "apac", "oc"] },
             "resources": {
               "type": "object",
               "properties": {
-                "d1_database_id": {
-                  "type": "string"
-                },
-                "session_kv_id": {
-                  "type": "string"
-                },
-                "worker_tag": {
-                  "type": "string"
-                }
+                "d1_database_id": { "type": "string" },
+                "session_kv_id": { "type": "string" },
+                "worker_tag": { "type": "string" }
               },
               "additionalProperties": false
             }
@@ -231,32 +95,9 @@
       "additionalProperties": false,
       "allOf": [
         {
-          "if": {
-            "properties": {
-              "runtime": {
-                "const": "emdash"
-              }
-            },
-            "required": [
-              "runtime"
-            ]
-          },
+          "if": { "properties": { "runtime": { "const": "emdash" } }, "required": ["runtime"] },
           "then": {
-            "required": [
-              "name",
-              "production_branch",
-              "compatibility_date",
-              "build_command",
-              "output_dir",
-              "repo_subdirectory",
-              "artifact_authority",
-              "workers_dev_url",
-              "zone_id",
-              "custom_domains",
-              "canonical_host",
-              "workers_dev_post_go_live",
-              "emdash"
-            ],
+            "required": ["name", "production_branch", "compatibility_date", "build_command", "output_dir", "repo_subdirectory", "artifact_authority", "workers_dev_url", "zone_id", "custom_domains", "canonical_host", "workers_dev_post_go_live", "emdash"],
             "properties": {
               "name": true,
               "production_branch": true,
@@ -279,80 +120,33 @@
     "builds": {
       "type": "object",
       "properties": {
-        "repo_connection_uuid": {
-          "type": "string"
-        },
-        "production_trigger_uuid": {
-          "type": "string"
-        },
-        "preview_trigger_uuid": {
-          "type": "string"
-        },
-        "build_token_uuid": {
-          "type": "string"
-        },
-        "provisioned": {
-          "const": true
-        }
+        "repo_connection_uuid": { "type": "string" },
+        "production_trigger_uuid": { "type": "string" },
+        "preview_trigger_uuid": { "type": "string" },
+        "build_token_uuid": { "type": "string" },
+        "provisioned": { "const": true }
       },
       "dependentRequired": {
-        "provisioned": [
-          "repo_connection_uuid",
-          "production_trigger_uuid",
-          "preview_trigger_uuid",
-          "build_token_uuid"
-        ]
+        "provisioned": ["repo_connection_uuid", "production_trigger_uuid", "preview_trigger_uuid", "build_token_uuid"]
       },
       "additionalProperties": false
     },
-    "live_commit_sha": {
-      "type": "string"
-    },
-    "live_commit_at": {
-      "type": "string"
-    },
+    "live_commit_sha": { "type": "string" },
+    "live_commit_at": { "type": "string" },
     "go_live": {
       "type": "object",
-      "required": [
-        "durability_model"
-      ],
+      "required": ["durability_model"],
       "properties": {
-        "durability_model": {
-          "enum": [
-            "api_preserved",
-            "config_declared"
-          ]
-        },
-        "completed_at": {
-          "type": "string"
-        },
+        "durability_model": { "enum": ["api_preserved", "config_declared"] },
+        "completed_at": { "type": "string" },
         "config_sync_smoke": {
           "type": "object",
-          "required": [
-            "durability_model",
-            "workers_dev_post_go_live",
-            "smoke_target",
-            "observed_at"
-          ],
+          "required": ["durability_model", "workers_dev_post_go_live", "smoke_target", "observed_at"],
           "properties": {
-            "durability_model": {
-              "enum": [
-                "api_preserved",
-                "config_declared"
-              ]
-            },
-            "workers_dev_post_go_live": {
-              "enum": [
-                "keep_enabled",
-                "disable_after_config_sync"
-              ]
-            },
-            "smoke_target": {
-              "type": "string"
-            },
-            "observed_at": {
-              "type": "string"
-            }
+            "durability_model": { "enum": ["api_preserved", "config_declared"] },
+            "workers_dev_post_go_live": { "enum": ["keep_enabled", "disable_after_config_sync"] },
+            "smoke_target": { "type": "string" },
+            "observed_at": { "type": "string" }
           },
           "additionalProperties": false
         }
@@ -361,29 +155,12 @@
     },
     "review": {
       "type": "object",
-      "required": [
-        "mode",
-        "wrapper_path"
-      ],
+      "required": ["mode", "wrapper_path"],
       "properties": {
-        "mode": {
-          "enum": [
-            "on",
-            "off"
-          ]
-        },
-        "wrapper_path": {
-          "type": "string",
-          "minLength": 1
-        },
-        "build_evidence_path": {
-          "type": "string",
-          "minLength": 1
-        },
-        "probe_evidence_path": {
-          "type": "string",
-          "minLength": 1
-        }
+        "mode": { "enum": ["on", "off"] },
+        "wrapper_path": { "type": "string", "minLength": 1 },
+        "build_evidence_path": { "type": "string", "minLength": 1 },
+        "probe_evidence_path": { "type": "string", "minLength": 1 }
       },
       "additionalProperties": false
     }

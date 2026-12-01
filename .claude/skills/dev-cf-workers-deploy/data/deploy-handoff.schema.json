@@ -2,83 +2,41 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://tamdoma.local/schemas/dev-cf-workers-deploy/deploy-handoff.schema.json",
   "type": "object",
-  "required": [
-    "inputs"
-  ],
+  "required": ["inputs"],
   "properties": {
     "inputs": {
       "type": "object",
-      "required": [
-        "deploy_action"
-      ],
+      "required": ["deploy_action"],
       "properties": {
-        "deploy_action": {
-          "enum": [
-            "prep",
-            "bring_up",
-            "review_deploy",
-            "go_live"
-          ]
-        }
+        "deploy_action": { "enum": ["prep", "bring_up", "review_deploy", "go_live"] }
       },
       "allOf": [
         {
           "if": {
-            "required": [
-              "deploy_action"
-            ],
-            "properties": {
-              "deploy_action": {
-                "const": "review_deploy"
-              }
-            }
+            "required": ["deploy_action"],
+            "properties": { "deploy_action": { "const": "review_deploy" } }
           },
           "then": {
-            "required": [
-              "deploy_action",
-              "project_root",
-              "project_config_path",
-              "registry_path",
-              "affected_files"
-            ],
+            "required": ["deploy_action", "project_root", "project_config_path", "registry_path", "affected_files"],
             "properties": {
-              "deploy_action": {
-                "const": "review_deploy"
-              },
-              "project_root": {
-                "type": "string"
-              },
-              "project_config_path": {
-                "type": "string"
-              },
-              "registry_path": {
-                "type": "string"
-              },
+              "deploy_action": { "const": "review_deploy" },
+              "project_root": { "type": "string" },
+              "project_config_path": { "type": "string" },
+              "registry_path": { "type": "string" },
               "affected_files": {
                 "type": "array",
                 "uniqueItems": true,
-                "items": {
-                  "type": "string",
-                  "minLength": 1
-                }
+                "items": { "type": "string", "minLength": 1 }
               },
-              "dry_run": {
-                "type": "boolean"
-              }
+              "dry_run": { "type": "boolean" }
             },
             "unevaluatedProperties": false
           }
         },
         {
           "if": {
-            "required": [
-              "deploy_action"
-            ],
-            "properties": {
-              "deploy_action": {
-                "const": "prep"
-              }
-            }
+            "required": ["deploy_action"],
+            "properties": { "deploy_action": { "const": "prep" } }
           },
           "then": {
             "required": [
@@ -101,56 +59,24 @@
               "canonical_host"
             ],
             "properties": {
-              "deploy_action": {
-                "const": "prep"
-              },
-              "project_root": {
-                "type": "string"
-              },
-              "project_config_path": {
-                "type": "string"
-              },
-              "workspace": {
-                "type": "string"
-              },
-              "account_label": {
-                "type": "string"
-              },
-              "repo_owner": {
-                "type": "string"
-              },
-              "repo_name": {
-                "type": "string"
-              },
-              "repo_id": {
-                "type": "string"
-              },
-              "worker_name": {
-                "type": "string"
-              },
-              "production_branch": {
-                "type": "string"
-              },
-              "compatibility_date": {
-                "type": "string"
-              },
-              "build_command": {
-                "type": "string"
-              },
-              "output_dir": {
-                "type": "string"
-              },
-              "repo_subdirectory": {
-                "type": "string"
-              },
-              "workers_dev_url": {
-                "type": "string"
-              },
+              "deploy_action": { "const": "prep" },
+              "project_root": { "type": "string" },
+              "project_config_path": { "type": "string" },
+              "workspace": { "type": "string" },
+              "account_label": { "type": "string" },
+              "repo_owner": { "type": "string" },
+              "repo_name": { "type": "string" },
+              "repo_id": { "type": "string" },
+              "worker_name": { "type": "string" },
+              "production_branch": { "type": "string" },
+              "compatibility_date": { "type": "string" },
+              "build_command": { "type": "string" },
+              "output_dir": { "type": "string" },
+              "repo_subdirectory": { "type": "string" },
+              "workers_dev_url": { "type": "string" },
               "liveness_routes": {
                 "type": "array",
-                "items": {
-                  "type": "string"
-                }
+                "items": { "type": "string" }
               },
               "build_env": {
                 "type": "array",
@@ -158,174 +84,70 @@
                 "items": {
                   "type": "string",
                   "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
-                  "not": {
-                    "enum": [
-                      "SITE",
-                      "BUN_VERSION"
-                    ]
-                  }
+                  "not": { "enum": ["SITE", "BUN_VERSION"] }
                 }
               },
-              "zone_id": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
+              "zone_id": { "type": ["string", "null"] },
               "custom_domains": {
                 "type": "array",
-                "items": {
-                  "type": "string"
-                }
+                "items": { "type": "string" }
               },
-              "canonical_host": {
-                "type": "string"
-              },
-              "build_poll_budget_seconds": {
-                "type": "integer",
-                "minimum": 15
-              },
-              "dist_root": {
-                "type": "string"
-              },
-              "runtime": {
-                "enum": [
-                  "static",
-                  "emdash"
-                ]
-              },
+              "canonical_host": { "type": "string" },
+              "build_poll_budget_seconds": { "type": "integer", "minimum": 15 },
+              "dist_root": { "type": "string" },
+              "runtime": { "enum": ["static", "emdash"] },
               "emdash_placement": {
                 "type": "object",
-                "required": [
-                  "mode"
-                ],
+                "required": ["mode"],
                 "properties": {
-                  "mode": {
-                    "const": "smart"
-                  }
+                  "mode": { "const": "smart" }
                 },
                 "additionalProperties": false
               },
-              "emdash_alert_inbox": {
-                "type": "string"
-              },
-              "emdash_location": {
-                "enum": [
-                  "wnam",
-                  "enam",
-                  "weur",
-                  "eeur",
-                  "apac",
-                  "oc"
-                ]
-              },
-              "offer_slug": {
-                "type": "string",
-                "minLength": 1,
-                "pattern": "^[a-z0-9-]+$"
-              },
-              "dry_run": {
-                "type": "boolean"
-              }
+              "emdash_alert_inbox": { "type": "string" },
+              "emdash_location": { "enum": ["wnam", "enam", "weur", "eeur", "apac", "oc"] },
+              "offer_slug": { "type": "string", "minLength": 1, "pattern": "^[a-z0-9-]+$" },
+              "dry_run": { "type": "boolean" }
             },
             "unevaluatedProperties": false
           }
         },
         {
           "if": {
-            "required": [
-              "deploy_action"
-            ],
-            "properties": {
-              "deploy_action": {
-                "const": "bring_up"
-              }
-            }
+            "required": ["deploy_action"],
+            "properties": { "deploy_action": { "const": "bring_up" } }
           },
           "then": {
-            "required": [
-              "deploy_action",
-              "project_root",
-              "project_config_path",
-              "registry_path"
-            ],
+            "required": ["deploy_action", "project_root", "project_config_path", "registry_path"],
             "properties": {
-              "deploy_action": {
-                "const": "bring_up"
-              },
-              "project_root": {
-                "type": "string"
-              },
-              "project_config_path": {
-                "type": "string"
-              },
-              "registry_path": {
-                "type": "string"
-              },
-              "offer_slug": {
-                "type": "string",
-                "minLength": 1,
-                "pattern": "^[a-z0-9-]+$"
-              },
-              "join_stage": {
-                "const": "draft"
-              },
-              "dry_run": {
-                "type": "boolean"
-              }
+              "deploy_action": { "const": "bring_up" },
+              "project_root": { "type": "string" },
+              "project_config_path": { "type": "string" },
+              "registry_path": { "type": "string" },
+              "offer_slug": { "type": "string", "minLength": 1, "pattern": "^[a-z0-9-]+$" },
+              "join_stage": { "const": "draft" },
+              "dry_run": { "type": "boolean" }
             },
             "unevaluatedProperties": false
           }
         },
         {
           "if": {
-            "required": [
-              "deploy_action"
-            ],
-            "properties": {
-              "deploy_action": {
-                "const": "go_live"
-              }
-            }
+            "required": ["deploy_action"],
+            "properties": { "deploy_action": { "const": "go_live" } }
           },
           "then": {
-            "required": [
-              "deploy_action",
-              "project_root",
-              "project_config_path",
-              "registry_path",
-              "confirm_cutover"
-            ],
+            "required": ["deploy_action", "project_root", "project_config_path", "registry_path", "confirm_cutover"],
             "properties": {
-              "deploy_action": {
-                "const": "go_live"
-              },
-              "project_root": {
-                "type": "string"
-              },
-              "project_config_path": {
-                "type": "string"
-              },
-              "registry_path": {
-                "type": "string"
-              },
-              "confirm_cutover": {
-                "type": "boolean"
-              },
-              "approved_redirect_map_path": {
-                "type": "string"
-              },
-              "existing_url_inventory_path": {
-                "type": "string"
-              },
-              "offer_slug": {
-                "type": "string",
-                "minLength": 1,
-                "pattern": "^[a-z0-9-]+$"
-              },
-              "dry_run": {
-                "type": "boolean"
-              }
+              "deploy_action": { "const": "go_live" },
+              "project_root": { "type": "string" },
+              "project_config_path": { "type": "string" },
+              "registry_path": { "type": "string" },
+              "confirm_cutover": { "type": "boolean" },
+              "approved_redirect_map_path": { "type": "string" },
+              "existing_url_inventory_path": { "type": "string" },
+              "offer_slug": { "type": "string", "minLength": 1, "pattern": "^[a-z0-9-]+$" },
+              "dry_run": { "type": "boolean" }
             },
             "unevaluatedProperties": false
           }
