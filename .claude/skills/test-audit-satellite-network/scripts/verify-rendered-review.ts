@@ -781,8 +781,8 @@ export function mergeVarietyFindings(
         );
       const nonHolders = pair.sites.filter((siteId) => sites.has(siteId) && !holdsAllowance(siteId));
       if (nonHolders.length > 0 && !pair.sites.some(walkHolds)) {
-        for (const siteId of pair.sites) {
-          if (!holdsAllowance(siteId)) blockSite(siteId, reasons, "08-review/variety-findings.json");
+        for (const siteId of nonHolders) {
+          blockSite(siteId, reasons, "08-review/variety-findings.json");
         }
         continue;
       }
@@ -793,7 +793,12 @@ export function mergeVarietyFindings(
         request.reasons.push(...reasons);
         continue;
       }
-      const picked = pair.sites.find(holdsAllowance);
+      const picked =
+        pair.sites.find(
+          (siteId) =>
+            holdsAllowance(siteId) &&
+            (sites.get(siteId)?.open_cycle_id ?? null) !== null,
+        ) ?? pair.sites.find(holdsAllowance);
       if (picked !== undefined) {
         requests.set(picked, {
           reasons: [...reasons],
