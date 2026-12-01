@@ -862,6 +862,60 @@ test("cf-rest setTriggerBuildVariables keeps its two-argument non-secret meaning
   expect(calls[0].body).toBe(JSON.stringify({ BUN_VERSION: { value: "1.2.3", is_secret: false } }));
 });
 
+// F7 reproduction: the legacy setter surface (the two-argument
+// setTriggerBuildVariables used by dev-build-emdash run-upgrade and the
+// SITE-only static path) must keep its recorded rate-limit and quota halt
+// codes; only the EmDash cutover path re-halts as BUILDS_TRIGGER_FAILED. Red on
+// the unfixed head, where the setter-level catch rewrites every caller to
+// BUILDS_TRIGGER_FAILED. Retry-After: 0 keeps the exhausted retries instant.
+const installFailingFetchStub = (calls: FetchCall[], responseFor: (call: FetchCall) => Response): void => {
+  const implementation = async (input: FetchInput, init?: FetchInit): Promise<Response> => {
+    const call: FetchCall = {
+      method: init?.method ?? "GET",
+      url: typeof input === "string" ? input : input instanceof URL ? input.href : input.url,
+      body: init?.body === undefined ? null : String(init.body),
+    };
+    calls.push(call);
+    return responseFor(call);
+  };
+  globalThis.fetch = Object.assign(implementation, { preconnect: originalFetch.preconnect });
+};
+
+const rateLimitedResponse = (): Response => new Response("rate limited", { status: 429, headers: { "Retry-After": "0" } });
+
+test("cf-rest setTriggerBuildVariables keeps CF_API_RATE_LIMIT_EXCEEDED when its PATCH exhausts 429 retries", async () => {
+  const calls: FetchCall[] = [];
+  installFailingFetchStub(calls, rateLimitedResponse);
+
+  const halt = await captureHalt(() => restClient().setTriggerBuildVariables("trigger-1", { BUN_VERSION: "1.2.3" }));
+
+  expect(halt.code).toBe("CF_API_RATE_LIMIT_EXCEEDED");
+  expect(calls.filter((call) => call.method === "PATCH").length).toBeGreaterThan(1);
+});
+
+test("cf-rest setTriggerBuildVariables keeps CF_ACCOUNT_QUOTA_EXHAUSTED when its PATCH is quota-rejected", async () => {
+  const calls: FetchCall[] = [];
+  installFailingFetchStub(calls, () =>
+    new Response(JSON.stringify({ success: false, errors: [{ code: 1, message: "worker limit quota exceeded" }], result: {} }), { status: 400 }));
+
+  const halt = await captureHalt(() => restClient().setTriggerBuildVariables("trigger-1", { BUN_VERSION: "1.2.3" }));
+
+  expect(halt.code).toBe("CF_ACCOUNT_QUOTA_EXHAUSTED");
+});
+
+test("cf-rest setTriggerBuildVariables keeps CF_API_RATE_LIMIT_EXCEEDED when its read-back GET exhausts 429 retries", async () => {
+  const calls: FetchCall[] = [];
+  installFailingFetchStub(calls, (call) =>
+    call.method === "PATCH"
+      ? new Response(JSON.stringify({ success: true, result: {}, errors: [] }), { status: 200 })
+      : rateLimitedResponse());
+
+  const halt = await captureHalt(() => restClient().setTriggerBuildVariables("trigger-1", { BUN_VERSION: "1.2.3" }));
+
+  expect(halt.code).toBe("CF_API_RATE_LIMIT_EXCEEDED");
+  expect(calls.filter((call) => call.method === "GET").length).toBeGreaterThan(1);
+});
+
 test("cf-rest deleteBuildTrigger DELETEs the trigger path", async () => {
   const calls: FetchCall[] = [];
   installFetchStub(calls, () => ({}));
