@@ -15,6 +15,7 @@ import {
   parseSitePackage,
   SITE_PACKAGE_RULES,
   sitePackageHash,
+  sitePackageHashSync,
   sitePackageToTokensYaml,
   validateSitePackage,
   SitePackageViolation,
@@ -514,6 +515,73 @@ describe('checkPackagePinning CSS parsing', () => {
 			expect(pinningViolations(built, 'sticky')).toEqual([]);
 		});
 	});
+});
+
+// repair-allowance-per-walk: the manifest parse accepts repair_cycle_id
+// (string or null, absent reads null) and the hash leaves the key out, so a
+// walk stamp can never stale a capture.
+describe('repair_cycle_id parse and hash', () => {
+  test('parse accepts an absent, null or string repair_cycle_id and refuses other types', () => {
+    withPackage({}, (built) => {
+      const base = JSON.parse(readFileSync(built.manifestPath, 'utf8')) as Record<string, unknown>;
+      expect(parseSitePackage(JSON.stringify(base)).repair_cycle_id).toBeNull();
+      expect(parseSitePackage(JSON.stringify({ ...base, repair_cycle_id: null })).repair_cycle_id).toBeNull();
+      expect(parseSitePackage(JSON.stringify({ ...base, repair_cycle_id: 'c2' })).repair_cycle_id).toBe('c2');
+      expect(() => parseSitePackage(JSON.stringify({ ...base, repair_cycle_id: 3 }))).toThrow(SitePackageViolation);
+      expect(() => parseSitePackage(JSON.stringify({ ...base, repair_cycle_id: 3 }))).toThrow(/SITE_PACKAGE_MANIFEST/);
+    });
+  });
+
+  test('criterion 6: sitePackageHash and sitePackageHashSync ignore the stamp and match the pinned pre-leaf digest', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'site-design-hash-'));
+    try {
+      // A self-contained minimal package: every hashed byte is written
+      // literally here, so the pinned digest is reproducible by hand and any
+      // byte-format drift (key order, nulled vs omitted keys) moves it.
+      const packageDir = join(root, '05-design-system', 'site-design');
+      mkdirSync(join(packageDir, 'templates'), { recursive: true });
+      const plainManifest = {
+        manifest_version: 2,
+        cycle: 1,
+        revision: 1,
+        repairs_used: 0,
+        theme_mode: 'light',
+        direction: 'pinned fixture direction',
+        palette: {},
+        fonts: [],
+        templates: { home: 'templates/home.html' },
+        chrome: 'chrome.html',
+        stylesheet: 'site.css',
+        logo: 'logo.svg',
+        mark: 'mark.svg',
+        acceptance: null,
+      };
+      const manifestPath = join(packageDir, 'manifest.json');
+      writeFileSync(manifestPath, JSON.stringify(plainManifest, null, 2) + '\n');
+      writeFileSync(join(packageDir, 'templates', 'home.html'), '<main>{{{body}}}</main>\n');
+      writeFileSync(join(packageDir, 'chrome.html'), '<html><body>{{{body}}}</body></html>\n');
+      writeFileSync(join(packageDir, 'site.css'), 'body { color: red; }\n');
+      writeFileSync(join(packageDir, 'logo.svg'), '<svg viewBox="0 0 1 1"></svg>\n');
+      writeFileSync(join(packageDir, 'mark.svg'), '<svg viewBox="0 0 1 1"></svg>\n');
+      const PINNED = 'd3b310320ab33047a501a0b253e0c3c05d23388f992e973106e8e613c14fc43c';
+      const plain = await sitePackageHash(root);
+      expect(plain).toBe(PINNED);
+      expect(sitePackageHashSync(root)).toBe(PINNED);
+      for (const stamp of [null, 'c2'] as const) {
+        for (const position of ['first', 'last'] as const) {
+          const entries = Object.entries(plainManifest);
+          const stamped: Record<string, unknown> = position === 'first'
+            ? { repair_cycle_id: stamp, ...Object.fromEntries(entries) }
+            : { ...Object.fromEntries(entries), repair_cycle_id: stamp };
+          writeFileSync(manifestPath, JSON.stringify(stamped, null, 2) + '\n');
+          expect(await sitePackageHash(root)).toBe(PINNED);
+          expect(sitePackageHashSync(root)).toBe(PINNED);
+        }
+      }
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
 });
 
 describe('sitePackageHash', () => {

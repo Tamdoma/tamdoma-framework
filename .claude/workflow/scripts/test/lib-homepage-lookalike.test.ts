@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 
 // Planted look-alike instantiation rule (plan D8): the recorder shares this
 // library. Site-1's whole 05-design-system/site-design/ package copies
@@ -20,6 +20,17 @@ const destSite = (root: string, kinds: string[]): void => {
   }));
 };
 
+// The per-site design spec design-prep writes at
+// <artifact_root>/00-network/homepage-design-specs/<site>.yaml; bookkeeping
+// fields are the ones the plant aligns the copied manifest to.
+const destSpec = (siteRoot: string, fields: Record<string, unknown>): void => {
+  const specsDir = join(dirname(siteRoot), '00-network', 'homepage-design-specs');
+  mkdirSync(specsDir, { recursive: true });
+  const lines = ['unit: site', `site_id: ${basename(siteRoot)}`];
+  for (const [key, value] of Object.entries(fields)) lines.push(`${key}: ${value === null ? 'null' : String(value)}`);
+  writeFileSync(join(specsDir, `${basename(siteRoot)}.yaml`), lines.join('\n') + '\n');
+};
+
 // A minimal but schema-valid site design package under <root>/05-design-system/site-design.
 const sourceSite = (root: string): void => {
   const pkg = join(root, PACKAGE);
@@ -31,7 +42,7 @@ const sourceSite = (root: string): void => {
   writeFileSync(join(pkg, 'site.css'), 'main { color: var(--ink); }');
   writeFileSync(join(pkg, 'logo.svg'), '<svg viewBox="0 0 10 10"></svg>');
   writeFileSync(join(pkg, 'mark.svg'), '<svg viewBox="0 0 4 4"></svg>');
-  writeFileSync(join(pkg, 'licence.txt'), 'SIL OFL 1.1');
+  writeFileSync(join(pkg, 'fonts', 'licence.txt'), 'SIL OFL 1.1');
   writeFileSync(join(pkg, 'fonts', 'inter-latin-400-normal.woff2'), 'woff2-bytes');
   writeFileSync(join(pkg, 'manifest.json'), JSON.stringify({
     manifest_version: 2,
@@ -42,7 +53,7 @@ const sourceSite = (root: string): void => {
     direction: 'fixture direction',
     palette: { light: { surface: { base: '#fafafa' } } },
     fonts: [{
-      family: 'Inter', role: 'body', licence: 'OFL-1.1', licence_path: 'licence.txt',
+      family: 'Inter', role: 'body', licence: 'OFL-1.1', licence_path: 'fonts/licence.txt',
       files: [{ path: 'fonts/inter-latin-400-normal.woff2', sha256: 'abc', first_screen: true }],
     }],
     templates: { home: 'templates/home.html', about: 'templates/about.html' },
@@ -72,7 +83,7 @@ describe('instantiatePlantedLookalike', () => {
         'site.css',
         'logo.svg',
         'mark.svg',
-        'licence.txt',
+        'fonts/licence.txt',
         'fonts/inter-latin-400-normal.woff2',
       ]) {
         expect(readFileSync(join(dstPkg, rel), 'utf8')).toBe(readFileSync(join(srcPkg, rel), 'utf8'));
@@ -88,6 +99,67 @@ describe('instantiatePlantedLookalike', () => {
         if (key === 'revision' || key === 'repairs_used' || key === 'acceptance') continue;
         expect(manifest[key]).toEqual(srcManifest[key]);
       }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test('cycle and repair_cycle_id align to the destination spec when it carries them', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'lookalike-'));
+    try {
+      const src = join(dir, 'site-1');
+      const dst = join(dir, 'site-2');
+      sourceSite(src);
+      destSite(dst, ['home', 'about']);
+      // The source manifest is cycle 1 with no stamp; the destination spec
+      // is a later-cycle one. The planted manifest must read the spec's
+      // values, mirroring the worker contract, or the save check's spec
+      // agreement rule would refuse the plant.
+      destSpec(dst, { cycle: 5, revision: 1, repairs_used: 0, repair_cycle_id: 'c5' });
+      instantiatePlantedLookalike(src, dst);
+      const manifest = JSON.parse(readFileSync(join(dst, PACKAGE, 'manifest.json'), 'utf8')) as Record<string, unknown>;
+      expect(manifest.cycle).toBe(5);
+      expect(manifest.repair_cycle_id).toBe('c5');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test('a spec null stamp overwrites the copied stamp; absent keys keep the copied value', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'lookalike-'));
+    try {
+      const src = join(dir, 'site-1');
+      const dst = join(dir, 'site-2');
+      sourceSite(src);
+      // The source spent its repair inside cycle c3: cycle 1 manifest
+      // carrying a c3 stamp, the shape a re-planted post-repair package has.
+      const srcManifestPath = join(src, PACKAGE, 'manifest.json');
+      const srcManifest = JSON.parse(readFileSync(srcManifestPath, 'utf8')) as Record<string, unknown>;
+      writeFileSync(srcManifestPath, JSON.stringify({ ...srcManifest, repair_cycle_id: 'c3' }));
+      destSite(dst, ['home', 'about']);
+      destSpec(dst, { revision: 1, repairs_used: 0, repair_cycle_id: null });
+      instantiatePlantedLookalike(src, dst);
+      const nulled = JSON.parse(readFileSync(join(dst, PACKAGE, 'manifest.json'), 'utf8')) as Record<string, unknown>;
+      expect(nulled.repair_cycle_id).toBeNull();
+      // cycle is absent from the spec, so the copied value keeps.
+      expect(nulled.cycle).toBe(srcManifest.cycle);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test('without a spec the copied cycle and stamp keep unchanged', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'lookalike-'));
+    try {
+      const src = join(dir, 'site-1');
+      const dst = join(dir, 'site-2');
+      sourceSite(src);
+      destSite(dst, ['home', 'about']);
+      instantiatePlantedLookalike(src, dst);
+      const manifest = JSON.parse(readFileSync(join(dst, PACKAGE, 'manifest.json'), 'utf8')) as Record<string, unknown>;
+      const srcManifest = JSON.parse(readFileSync(join(src, PACKAGE, 'manifest.json'), 'utf8')) as Record<string, unknown>;
+      expect(manifest.cycle).toBe(srcManifest.cycle);
+      expect(manifest.repair_cycle_id).toBeUndefined();
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

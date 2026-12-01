@@ -42,6 +42,7 @@ output_dir: 05-design-system/site-design
 cycle: 1
 revision: 1
 repairs_used: 0
+repair_cycle_id: null
 client_link_placement: rank
 lockup: integrated
 pinning: sticky

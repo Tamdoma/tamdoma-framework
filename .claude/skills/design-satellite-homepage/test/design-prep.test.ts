@@ -71,6 +71,9 @@ interface FixtureSite {
 	cycle?: number;
 	revision?: number;
 	repairsUsed?: number;
+	/** repair_cycle_id written into the package manifest; undefined writes the
+	 * key absent (a pre-walk manifest). */
+	repairCycleId?: string | null;
 	bindingRepair?: object;
 	reviewRequest?: object;
 	/** false writes no 04-content/home-display.json; an object overrides the
@@ -200,6 +203,7 @@ function fixtureNetwork(
 					cycle: site.cycle ?? 1,
 					revision: site.revision ?? 1,
 					repairs_used: site.repairsUsed ?? 0,
+					...(site.repairCycleId === undefined ? {} : { repair_cycle_id: site.repairCycleId }),
 					theme_mode: "light",
 					direction: "fixture direction",
 					palette: {},
@@ -898,6 +902,222 @@ describe("design-prep repair bound", () => {
 		expect(emitted.revision).toBe(2);
 		expect(emitted.repairs_used).toBe(1);
 		expect((emitted.repair as { reasons?: string[] } | undefined)?.reasons).toEqual(["too similar to site-2"]);
+	});
+});
+
+// repair-allowance-per-walk: the one-design-repair allowance counts per walk
+// (update cycle). A site whose repair was spent in an earlier cycle takes the
+// repair in a new walk; the count binds only inside the walk that spent it.
+describe("design-prep per-walk repair allowance", () => {
+	const FIXTURE_CONTROL = join(REPO_ROOT, ".claude", "workspaces", "seo", "satellite-network", "test", "fixture-network");
+	const SPEC_GATE = join(import.meta.dir, "..", "scripts", "check-design-instructions.ts");
+
+	interface CycleSiteFixture {
+		site_id: string;
+		open: boolean;
+	}
+
+	// A ledger-shaped sandbox: the fixture artifact tree plus the control
+	// ledger, built the way update-cycle.ts writes it — one cycle carrying
+	// every site, each open or deployed. update_cycles: [] writes the
+	// cycle-free ledger (no open cycle exists for any site).
+	function ledgerSandbox(
+		sites: Record<string, FixtureSite>,
+		cycle: { cycle_id: string; sites: CycleSiteFixture[] } | null,
+	): { sandbox: string; artifact: string } {
+		const config: { network_id: string } = JSON.parse(readFileSync(join(FIXTURE_CONTROL, "control", "satellite-network-config.json"), "utf8"));
+		const fixture: string = fixtureNetwork(sites);
+		const sandbox: string = mkdtempSync(join(tmpdir(), "design-prep-perwalk-"));
+		const artifact: string = join(sandbox, "seo", "satellite-network", config.network_id);
+		const control: string = join(sandbox, ".spec", "workspaces", "seo", "satellite-network", config.network_id);
+		mkdirSync(dirname(artifact), { recursive: true });
+		renameSync(fixture, artifact);
+		mkdirSync(control, { recursive: true });
+		copyFileSync(join(FIXTURE_CONTROL, "control", "satellite-network-config.json"), join(control, "satellite-network-config.json"));
+		writeFileSync(join(control, "ledger.json"), JSON.stringify({
+			network_id: config.network_id,
+			current_state: "building",
+			sites: [],
+			phase_log: [],
+			update_cycles: cycle === null ? [] : [{
+				cycle_id: cycle.cycle_id,
+				opened_at: "2026-12-01T00:00:00Z",
+				gate_intent: null,
+				sites: cycle.sites.map((entry) => ({
+					site_id: entry.site_id,
+					state: entry.open ? "open" : "deployed",
+					suggestions_sha256: "0".repeat(64),
+					ideas: [],
+					baseline_revision: "revision",
+					baseline_dist_tree_hash: "0".repeat(64),
+				})),
+			}],
+		}));
+		return { sandbox, artifact };
+	}
+
+	function ledgerRun(sandbox: string, networkId: string): { status: number; out: string } {
+		const result = spawnSync("bun", [SCRIPT, networkId], {
+			cwd: sandbox,
+			encoding: "utf8",
+			env: { ...process.env, CLAUDE_PROJECT_DIR: sandbox, TAMDOMA_TEST_SPEC_ROOT: join(sandbox, ".spec") },
+		});
+		return { status: result.status ?? 1, out: `${result.stdout ?? ""}${result.stderr ?? ""}` };
+	}
+
+	function ledgerNetworkId(): string {
+		return (JSON.parse(readFileSync(join(FIXTURE_CONTROL, "control", "satellite-network-config.json"), "utf8")) as { network_id: string }).network_id;
+	}
+
+	const allOpen = (siteIds: string[]): CycleSiteFixture[] => siteIds.map((site_id) => ({ site_id, open: true }));
+	const IDS = ["site-1", "site-2", "site-3", "site-4"];
+
+	test("criterion 1: a repair spent before launch is re-served in a new walk, stamped with the open cycle id", () => {
+		// #951: the manifest's repairs_used 1 was spent before launch, so no
+		// repair_cycle_id exists; the open update cycle c2 re-serves the
+		// repair instead of blocking the site.
+		const { sandbox, artifact } = ledgerSandbox({
+			"site-1": { hasPackage: true, built: true, repairsUsed: 1, reviewRequest: { reasons: ["same hero as site-2"] } },
+			"site-2": { hasPackage: true, built: true },
+			"site-3": { hasPackage: true, built: true },
+			"site-4": { hasPackage: true, built: true },
+		}, { cycle_id: "c2", sites: allOpen(IDS) });
+		try {
+			const result = ledgerRun(sandbox, ledgerNetworkId());
+			expect(result.status, result.out).toBe(0);
+			expect(handoffs(artifact)).toContain("site-1.json");
+			const emitted = spec(artifact, "site-1") as { cycle?: unknown; revision?: unknown; repairs_used?: unknown; repair_cycle_id?: unknown; repair?: { reasons?: string[] } };
+			expect(emitted.repairs_used).toBe(1);
+			expect(emitted.repair_cycle_id).toBe("c2");
+			expect((emitted.repair as { reasons?: string[] } | undefined)?.reasons).toEqual(["same hero as site-2"]);
+			const blocked = JSON.parse(readFileSync(join(artifact, "00-network", "homepage-design-blocked.json"), "utf8"));
+			expect(blocked.some((row: { site: string }) => row.site === "site-1")).toBe(false);
+			const gate = spawnSync("bun", [SPEC_GATE, "--spec", join(artifact, "00-network", "homepage-design-specs", "site-1.yaml")], { encoding: "utf8" });
+			expect(gate.status, (gate.stdout ?? "") + (gate.stderr ?? "")).toBe(0);
+		} finally {
+			rmSync(sandbox, { recursive: true, force: true });
+		}
+	});
+
+	test("criterion 1 variant: a manifest stamped in an earlier cycle is re-served the same way", () => {
+		const { sandbox, artifact } = ledgerSandbox({
+			"site-1": { hasPackage: true, built: true, repairsUsed: 1, repairCycleId: "c1", reviewRequest: { reasons: ["same hero as site-2"] } },
+			"site-2": { hasPackage: true, built: true },
+			"site-3": { hasPackage: true, built: true },
+			"site-4": { hasPackage: true, built: true },
+		}, { cycle_id: "c2", sites: allOpen(IDS) });
+		try {
+			const result = ledgerRun(sandbox, ledgerNetworkId());
+			expect(result.status, result.out).toBe(0);
+			expect(handoffs(artifact)).toContain("site-1.json");
+			const emitted = spec(artifact, "site-1");
+			expect(emitted.repairs_used).toBe(1);
+			expect(emitted.repair_cycle_id).toBe("c2");
+		} finally {
+			rmSync(sandbox, { recursive: true, force: true });
+		}
+	});
+
+	test("criterion 2: inside one walk the bound holds — a stamp naming the open cycle blocks", () => {
+		const { sandbox, artifact } = ledgerSandbox({
+			"site-1": { hasPackage: true, built: true, repairsUsed: 1, repairCycleId: "c2", reviewRequest: { reasons: ["same hero as site-2"] } },
+			"site-2": { hasPackage: true, built: true },
+			"site-3": { hasPackage: true, built: true },
+			"site-4": { hasPackage: true, built: true },
+		}, { cycle_id: "c2", sites: allOpen(IDS) });
+		try {
+			const result = ledgerRun(sandbox, ledgerNetworkId());
+			expect(result.status, result.out).toBe(0);
+			expect(handoffs(artifact)).not.toContain("site-1.json");
+			const blocked = JSON.parse(readFileSync(join(artifact, "00-network", "homepage-design-blocked.json"), "utf8"));
+			expect(blocked.some((row: { site: string }) => row.site === "site-1")).toBe(true);
+		} finally {
+			rmSync(sandbox, { recursive: true, force: true });
+		}
+	});
+
+	test("criterion 2: with no ledger the count alone decides, whatever the stamp", () => {
+		for (const stamp of [undefined, "c2"] as const) {
+			const root = fixtureNetwork({
+				"site-1": { hasPackage: true, built: true, repairsUsed: 1, repairCycleId: stamp, reviewRequest: { reasons: ["same hero as site-2"] } },
+			});
+			try {
+				expect(run("test-network", root).status).toBe(0);
+				expect(handoffs(root)).not.toContain("site-1.json");
+				const blocked = JSON.parse(readFileSync(join(root, "00-network", "homepage-design-blocked.json"), "utf8"));
+				expect(blocked.some((row: { site: string }) => row.site === "site-1")).toBe(true);
+			} finally {
+				rmSync(root, { recursive: true, force: true });
+			}
+		}
+	});
+
+	test("criterion 2: a ledger with no update cycles means no open cycle, so the count blocks whatever the stamp", () => {
+		for (const stamp of [undefined, "c2"] as const) {
+			const { sandbox, artifact } = ledgerSandbox({
+				"site-1": { hasPackage: true, built: true, repairsUsed: 1, repairCycleId: stamp, reviewRequest: { reasons: ["same hero as site-2"] } },
+				"site-2": { hasPackage: true, built: true },
+				"site-3": { hasPackage: true, built: true },
+				"site-4": { hasPackage: true, built: true },
+			}, null);
+			try {
+				const result = ledgerRun(sandbox, ledgerNetworkId());
+				expect(result.status, result.out).toBe(0);
+				expect(handoffs(artifact)).not.toContain("site-1.json");
+				const blocked = JSON.parse(readFileSync(join(artifact, "00-network", "homepage-design-blocked.json"), "utf8"));
+				expect(blocked.some((row: { site: string }) => row.site === "site-1")).toBe(true);
+			} finally {
+				rmSync(sandbox, { recursive: true, force: true });
+			}
+		}
+	});
+
+	test("criterion 3: a home-hero rebind in a new walk carries repairs_used and repair_cycle_id unchanged", () => {
+		const LEGACY_HERO = "<main><h1>site-1 display headline</h1>{{{body}}}</main>";
+		const { sandbox, artifact } = ledgerSandbox({
+			"site-1": { hasPackage: true, built: true, cycle: 2, revision: 3, repairsUsed: 1, repairCycleId: "c1", homeTemplate: LEGACY_HERO },
+			"site-2": { hasPackage: true, built: true },
+			"site-3": { hasPackage: true, built: true },
+			"site-4": { hasPackage: true, built: true },
+		}, { cycle_id: "c2", sites: allOpen(IDS) });
+		try {
+			const result = ledgerRun(sandbox, ledgerNetworkId());
+			expect(result.status, result.out).toBe(0);
+			expect(handoffs(artifact)).toContain("site-1.json");
+			const emitted = spec(artifact, "site-1");
+			expect(emitted.repairs_used).toBe(1);
+			expect(emitted.repair_cycle_id).toBe("c1");
+			expect((emitted.repair as { kind?: string } | undefined)?.kind).toBe("rebind");
+			expect(emitted.repair as { repair_cycle_id?: unknown }).not.toHaveProperty("repair_cycle_id");
+			expect(JSON.parse(readFileSync(join(artifact, "00-network", "homepage-design-blocked.json"), "utf8"))).toEqual([]);
+		} finally {
+			rmSync(sandbox, { recursive: true, force: true });
+		}
+	});
+
+	test("create and redesign specs carry repair_cycle_id: null when the site has no open cycle", () => {
+		const root = fixtureNetwork(
+			{
+				"site-1": {},
+				"site-2": { hasPackage: true, cycle: 2, revision: 3, repairsUsed: 1 },
+			},
+			{ operatorNamed: ["site-2"], operatorReasons: { "site-2": "operator redesign reason" } },
+		);
+		try {
+			expect(run("test-network", root).status).toBe(0);
+			const created = spec(root, "site-1");
+			expect(created.repairs_used).toBe(0);
+			expect(created).toHaveProperty("repair_cycle_id");
+			expect(created.repair_cycle_id).toBeNull();
+			const redesigned = spec(root, "site-2");
+			expect(redesigned.repairs_used).toBe(0);
+			expect(redesigned).toHaveProperty("repair_cycle_id");
+			expect(redesigned.repair_cycle_id).toBeNull();
+			const gate = spawnSync("bun", [SPEC_GATE, "--spec", join(root, "00-network", "homepage-design-specs", "site-1.yaml")], { encoding: "utf8" });
+			expect(gate.status, (gate.stdout ?? "") + (gate.stderr ?? "")).toBe(0);
+		} finally {
+			rmSync(root, { recursive: true, force: true });
+		}
 	});
 });
 

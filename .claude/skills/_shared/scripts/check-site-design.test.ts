@@ -318,6 +318,98 @@ describe('check-site-design render coverage', () => {
 		}
 	});
 
+	// repair-allowance-per-walk criterion 7: the save check refuses a package
+	// whose bookkeeping disagrees with its spec, per key, only when the spec
+	// exists, its revision equals the manifest's, and the key is present.
+	// The committed site-1 manifest is cycle 1, revision 1, repairs_used 0
+	// with no repair_cycle_id stamp.
+	describe('spec agreement', () => {
+		const writeManifest = (siteRoot: string, patch: Record<string, unknown>): void => {
+			const manifestPath = join(siteRoot, '05-design-system', 'site-design', 'manifest.json');
+			const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as Record<string, unknown>;
+			writeFileSync(manifestPath, JSON.stringify({ ...manifest, ...patch }, null, 2) + '\n');
+		};
+		const SPEC_BOOKKEEPING = { cycle: 1, revision: 1, repairs_used: 0, repair_cycle_id: null };
+
+		test('the deliberate break: a mismatched repair_cycle_id refuses SITE_PACKAGE_SPEC_AGREEMENT naming the key', () => {
+			try {
+				const siteRoot = stageSite('site-1');
+				stageSpec(siteRoot, { ...SPEC_BOOKKEEPING, repair_cycle_id: 'c2' });
+				const result = runCheck(siteRoot);
+				expect(result.status).toBe(1);
+				expect(result.out).toContain('SITE_PACKAGE_SPEC_AGREEMENT');
+				expect(result.out).toContain('repair_cycle_id');
+			} finally {
+				cleanup();
+			}
+		});
+
+		test('a stamped manifest agreeing with the spec passes', () => {
+			try {
+				const siteRoot = stageSite('site-1');
+				writeManifest(siteRoot, { repair_cycle_id: 'c2' });
+				stageSpec(siteRoot, { ...SPEC_BOOKKEEPING, repair_cycle_id: 'c2' });
+				const result = runCheck(siteRoot);
+				expect(result.status).toBe(0);
+				expect(result.out).toBe('');
+			} finally {
+				cleanup();
+			}
+		});
+
+		test('a mismatched cycle or repairs_used refuses naming its key', () => {
+			try {
+				for (const key of ['cycle', 'repairs_used'] as const) {
+					const siteRoot = stageSite('site-1');
+					stageSpec(siteRoot, { ...SPEC_BOOKKEEPING, [key]: key === 'cycle' ? 9 : 1 });
+					const result = runCheck(siteRoot);
+					expect(result.status, key).toBe(1);
+					expect(result.out, key).toContain('SITE_PACKAGE_SPEC_AGREEMENT');
+					expect(result.out, key).toContain(key);
+					cleanup();
+				}
+			} finally {
+				cleanup();
+			}
+		});
+
+		test('a spec whose revision differs from the manifest stands down entirely', () => {
+			try {
+				const siteRoot = stageSite('site-1');
+				stageSpec(siteRoot, { cycle: 9, revision: 2, repairs_used: 1, repair_cycle_id: 'c9' });
+				const result = runCheck(siteRoot);
+				expect(result.status).toBe(0);
+				expect(result.out).toBe('');
+			} finally {
+				cleanup();
+			}
+		});
+
+		test('a key absent from the spec is not compared', () => {
+			try {
+				const siteRoot = stageSite('site-1');
+				writeManifest(siteRoot, { repair_cycle_id: 'c2' });
+				stageSpec(siteRoot, { cycle: 1, revision: 1, repairs_used: 0 });
+				const result = runCheck(siteRoot);
+				expect(result.status).toBe(0);
+			} finally {
+				cleanup();
+			}
+		});
+
+		test('an absent spec stands down even on a stamped manifest', () => {
+			try {
+				const siteRoot = stageSite('site-1');
+				writeManifest(siteRoot, { repair_cycle_id: 'c2' });
+				const result = runCheck(siteRoot);
+				expect(result.status).toBe(0);
+				expect(result.out).toBe('');
+			} finally {
+				cleanup();
+			}
+		});
+	});
+
 	test('a template missing {{{body}}} fails the render rules', () => {
 		const siteRoot = stageSite('site-1');
 		try {
