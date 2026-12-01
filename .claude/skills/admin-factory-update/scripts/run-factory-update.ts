@@ -919,9 +919,6 @@ export const runUpdateWithGenesis = (genesis: string): void => {
   if (acceptFile !== null && args.check) {
     failBoth("FRAMEWORK_UPDATE_ACCEPT and --check are exclusive", 1);
   }
-  if (acceptFile === "") {
-    failBoth("FRAMEWORK_UPDATE_ACCEPT is set but empty", 1);
-  }
   const cwd: string = process.cwd();
   ensureRemote();
   const fetchRes: GitTryResult = gitTry(["fetch", REMOTE_NAME]);
@@ -945,6 +942,11 @@ export const runUpdateWithGenesis = (genesis: string): void => {
   const marker: MarkerRead = readMarker(cwd, incoming);
   if (acceptFile !== null && !marker.hasMarker) {
     failBoth("FRAMEWORK_UPDATE_ACCEPT is set but no installed release is recorded", 1);
+  }
+  // The empty gate trails the no-marker gate: a set-but-empty variable is
+  // set, so a markerless consumer hears the missing-marker diagnosis first.
+  if (acceptFile === "") {
+    failBoth("FRAMEWORK_UPDATE_ACCEPT is set but empty", 1);
   }
   const hasMarker: boolean = marker.hasMarker;
   const installed: string = marker.installed;
@@ -1037,6 +1039,23 @@ export const runUpdateWithGenesis = (genesis: string): void => {
     const stagedList: string = stagedRes.ok ? splitLines(stagedRes.stdout).join(", ") : "";
     const suffix: string = stagedList === "" ? "" : ": " + stagedList;
     failBoth("Index is not empty" + suffix, 1);
+  }
+  // Post-abort marker truth: git merge --autostash stashes a dirty tracked
+  // marker and the abort restores it after validation already read the
+  // clean bytes, so the file is re-read here. A plan computed against the
+  // wrong installed release never applies.
+  {
+    const full: string = path.join(cwd, MARKER_PATH);
+    const postAbort: string | null = existsSync(full) ? readFileSync(full, "utf8").trim() : null;
+    if (postAbort === null) {
+      if (hasMarker) {
+        failBoth("Marker changed during the merge abort: rerun /admin-factory-update", 1);
+      }
+    } else if (!isHex40(postAbort)) {
+      failBoth("Installed marker is not a 40-hex SHA", 1);
+    } else if (!hasMarker || postAbort !== installed) {
+      failBoth("Marker changed during the merge abort: rerun /admin-factory-update", 1);
+    }
   }
   if (plan.refusals.length > 0) {
     printRefusalsAndExit(plan.refusals);
