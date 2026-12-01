@@ -867,36 +867,39 @@ describe('lab sampling', () => {
     // url1 and url2 both open round 1 with instant 429s, so their first
     // responses resolve in fetch order and url1's 10 s wait is recorded
     // first. The second 10 s wait — url2's retry wait — is held on a gate,
-    // letting url1 exhaust its whole ladder while url2 sleeps. url3 answers
-    // measured and finishes after the stop.
-    let releaseGate: (() => void) | null = null;
-    const gate = new Promise<void>((resolve) => {
-      releaseGate = resolve;
-    });
+    // letting url1 exhaust its whole ladder while url2 sleeps. The final
+    // 429 opens the gate after its body is handled, independent of startup time.
+    const { promise: quotaHandled, resolve: releaseQuota } = Promise.withResolvers<void>();
     let tensSeen = 0;
     const sleepImpl = async (ms: number): Promise<void> => {
       if (ms === 10_000) {
         tensSeen += 1;
-        if (tensSeen === 2) await gate;
+        if (tensSeen === 2) await quotaHandled;
       }
     };
-    const quota = (): (() => Response)[] =>
-      Array.from({ length: 4 }, () => () => fixtureResponse('handwritten-429.json', 429));
-    const measuredAfter = (produce: () => Response): (() => Promise<Response>) => () =>
-      new Promise<Response>((resolve) => setTimeout(() => resolve(produce()), 25));
+    const quota = (): Response => fixtureResponse('handwritten-429.json', 429);
+    const lastQuota = (): Response => {
+      const response = quota();
+      const readBody = response.text.bind(response);
+      response.text = async (): Promise<string> => {
+        const body = await readBody();
+        setImmediate(releaseQuota);
+        return body;
+      };
+      return response;
+    };
     const queues: Record<string, (() => Response | Promise<Response>)[]> = {
-      [slotKey('https://example.com/', 'mobile')]: quota(),
-      [slotKey('https://example.com/about', 'mobile')]: [
-        () => fixtureResponse('handwritten-429.json', 429),
-        measuredAfter(measuredCall(1, 1000))
-      ],
-      [slotKey('https://sub.other.org/', 'mobile')]: [measuredAfter(measuredCall(2, 2000))]
+      [slotKey('https://example.com/', 'mobile')]: [quota, quota, quota, lastQuota],
+      [slotKey('https://example.com/about', 'mobile')]: [quota, measuredCall(1, 1000)],
+      [slotKey('https://sub.other.org/', 'mobile')]: [
+        async () => {
+          await quotaHandled;
+          return measuredCall(2, 2000)();
+        }
+      ]
     };
     installRuntime(queueHandler(queues), sleepImpl);
-    const run = collect(makeContext());
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    releaseGate!();
-    const output = await run;
+    const output = await collect(makeContext());
     expect(output.ok).toBe(true);
 
     // url1 exhausted its ladder in 4 fetches; url3's in-flight mobile
