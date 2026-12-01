@@ -1,3 +1,9 @@
+// Captured at module load: tests that monkeypatch Bun.spawn inside a test
+// body (launch-sequence's wrangler double) patch after every import of this
+// helper has already run, and bun's node:child_process emulation delegates
+// to the patched Bun.spawn as well. Only the captured original is safe.
+const realSpawn: typeof Bun.spawn = Bun.spawn;
+
 /**
  * Boot deadline for the dev and production EmDash servers these tests start.
  * The kit default is sized for one cold boot under CPUQuota=15%; under the
@@ -17,5 +23,5 @@ export const DEV_BOOT_DEADLINE_MS = 480_000;
  * only unhooked from the verdict the budget cannot hold.
  */
 export function detachRm(target: string): void {
-  Bun.spawn(["rm", "-rf", target], { stdout: "ignore", stderr: "ignore" }).unref();
+  realSpawn(["rm", "-rf", target], { stdout: "ignore", stderr: "ignore" }).unref();
 }
