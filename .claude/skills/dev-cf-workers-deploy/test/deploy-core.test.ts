@@ -15296,3 +15296,18 @@ describe("trigger build variables", () => {
     expect(requests.filter((request) => request.method === "POST" && /\/builds\/triggers\/[^/]+\/builds$/.test(request.url))).toHaveLength(0);
   });
 });
+
+test("emdash dry-run bring_up with declared names absent keeps today's calls", async () => {
+  const fixture = await createFixture("build-env-emdash-dry-run");
+  await writeEmdashPrepHandoff(fixture);
+  const prepHandoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: Record<string, unknown> };
+  prepHandoff.inputs.build_env = ["MISSING_BUILD_VAR"];
+  await writeJson(fixture.prepHandoffPath, prepHandoff);
+  await writeEmdashWorkerEntry(fixture.projectRoot);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
+
+  const evidence = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath)) as { dry_run: boolean; first_build_status: string };
+
+  expect(evidence.dry_run).toBe(true);
+  expect(evidence.first_build_status).toBe("success");
+});
