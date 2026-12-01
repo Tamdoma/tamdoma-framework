@@ -11,6 +11,8 @@ import {
   assertCommitDelta,
   assertTreeUnchanged,
   cleanupPair,
+  gitTry,
+  mergeHeadOf,
   runRunner,
   runRunnerWithGenesis,
   setupPair,
@@ -156,4 +158,85 @@ for (const [label, reason] of [["empty", ""], ["whitespace", "   "]] as const) {
   assertCommitDelta(pair.consumerDir, pair.pre, 0);
   cleanupPair(pair);
   process.stdout.write("accept-no-marker-ok" + NL);
+}
+
+// empty-variable (repair-round-1 reproduction of review F3; realistic
+// source: a shell wrapper passing FRAMEWORK_UPDATE_ACCEPT="$accept_file"
+// where the path was never populated): a set-but-empty variable is set,
+// so exclusivity fires with --check, markerless consumers exit 1, and
+// --overwrite never treats it as absent.
+{
+  const pair: Pair = setupPair({
+    frameworkUpdate: { [B]: "# Docs" + NL + NL + "Changed upstream." + NL },
+    consumerExtraFiles: { [B]: "# Docs" + NL + NL + "Consumer edit." + NL },
+  });
+  const before = snapshotInventory(pair.consumerDir);
+  expectRefusal("empty-variable-check", runRunner(pair.consumerDir, ["--check"], { env: { [ACCEPT_ENV]: "" } }), "FRAMEWORK_UPDATE_ACCEPT and --check are exclusive");
+  assertTreeUnchanged(pair.consumerDir, before, pair.pre);
+  cleanupPair(pair);
+  process.stdout.write("accept-empty-variable-check-ok" + NL);
+}
+{
+  const pair: Pair = setupPair({
+    frameworkUpdate: { [B]: "# Docs" + NL + NL + "Changed upstream." + NL },
+    consumerExtraFiles: { [B]: "# Docs" + NL + NL + "Consumer edit." + NL },
+  });
+  const before = snapshotInventory(pair.consumerDir);
+  const run = runRunner(pair.consumerDir, ["--overwrite"], { env: { [ACCEPT_ENV]: "" } });
+  expectRefusal("empty-variable-overwrite", run, "FRAMEWORK_UPDATE_ACCEPT is set but empty");
+  assertTreeUnchanged(pair.consumerDir, before, pair.pre);
+  assertCommitDelta(pair.consumerDir, pair.pre, 0);
+  cleanupPair(pair);
+  process.stdout.write("accept-empty-variable-overwrite-ok" + NL);
+}
+{
+  const pair: Pair = setupPair({
+    marker: "none",
+    frameworkUpdate: { [B]: "# Docs" + NL + NL + "Changed upstream." + NL },
+    consumerExtraFiles: { [B]: "# Docs" + NL + NL + "Consumer edit." + NL },
+  });
+  const before = snapshotInventory(pair.consumerDir);
+  const run = runRunnerWithGenesis(pair.consumerDir, [], pair.oldReleaseSha, { env: { [ACCEPT_ENV]: "" } });
+  expectRefusal("empty-variable-markerless", run, "FRAMEWORK_UPDATE_ACCEPT is set but empty");
+  assertTreeUnchanged(pair.consumerDir, before, pair.pre);
+  assertCommitDelta(pair.consumerDir, pair.pre, 0);
+  cleanupPair(pair);
+  process.stdout.write("accept-empty-variable-markerless-ok" + NL);
+}
+
+// paused-merge-validation-order (repair-round-1 reproduction of review
+// F2; realistic source: a consumer rerunning the update against the same
+// release while the release merge is still paused): invalid accept input
+// exits 1 naming the entry before any mutation, so the paused merge and
+// the staged release paths survive the refusal.
+{
+  const pair: Pair = setupPair({
+    frameworkUpdate: {
+      [A]: "# Framework" + NL + NL + "Changed upstream A." + NL,
+      [B]: "# Docs" + NL + NL + "Changed upstream B." + NL,
+    },
+    consumerExtraFiles: {
+      [B]: "# Docs" + NL + NL + "Consumer edit." + NL,
+    },
+  });
+  const merge = gitTry(pair.consumerDir, ["merge", "--no-commit", "--no-ff", pair.releaseSha as string]);
+  if (merge.ok) {
+    throw new Error("paused-merge setup wrong: the merge committed cleanly, MERGE_HEAD never pauses");
+  }
+  const mergeHead = mergeHeadOf(pair.consumerDir);
+  if (mergeHead === null) {
+    throw new Error("paused-merge setup wrong: MERGE_HEAD absent after the conflicting merge");
+  }
+  const before = snapshotInventory(pair.consumerDir);
+  const file: string = writeAcceptRaw(pair, JSON.stringify([{ path: B, reason: "" }]) + NL);
+  const run = runRunner(pair.consumerDir, [], { env: { [ACCEPT_ENV]: file } });
+  expectRefusal("paused-merge-blank-reason", run, B + " has a blank reason");
+  const afterHead = mergeHeadOf(pair.consumerDir);
+  if (afterHead !== mergeHead) {
+    throw new Error("paused-merge-blank-reason: MERGE_HEAD changed through the refusal, before=" + (mergeHead as string) + " after=" + String(afterHead));
+  }
+  assertTreeUnchanged(pair.consumerDir, before, pair.pre);
+  assertCommitDelta(pair.consumerDir, pair.pre, 0);
+  cleanupPair(pair);
+  process.stdout.write("accept-paused-merge-validation-order-ok" + NL);
 }
