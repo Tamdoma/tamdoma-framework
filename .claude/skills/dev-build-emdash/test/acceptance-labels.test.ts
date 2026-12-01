@@ -68,7 +68,7 @@ test(
     expect([...expected.collections].sort()).toEqual(["Locations", "Pages", "Site"].sort());
     expect(expected.blockLabels).toEqual(["Body prose"]);
     expect(expected.fieldLabels).toEqual(["Title", "Kind", "Content", "Blocks", "CTA text"]);
-    expect(expected.selectOptions).toEqual(["Standard", "Landing"]);
+    expect(expected.selectOptions).toEqual(["standard", "landing"]);
     expect(expected.kindLabel).toBe("Kind");
   },
   180000,
@@ -85,35 +85,12 @@ test(
     expect([...expected.blockLabels].sort()).toEqual(
       ["Glavni tekst", "Česta pitanja", "Poziv na akciju", "Galerija klijenata", "Uvod u odjeljak"].sort(),
     );
-    expect(expected.fieldLabels).toEqual(["Naslov", "Vrsta", "Tekst", "Blokovi", "CTA tekst"]);
-    expect(expected.selectOptions).toEqual(["Standardna", "Odredišna"]);
+    expect(expected.fieldLabels).toEqual(["Naslov", "Vrsta", "Sadržaj", "Blokovi", "CTA tekst"]);
+    expect(expected.selectOptions).toEqual(["standardna", "odredišna"]);
     expect(expected.kindLabel).toBe("Vrsta");
   },
   180000,
 );
-
-test("readable extra kind options beyond the initial pair are included", async (): Promise<void> => {
-  const parent: string = await mkdtemp(path.join(os.tmpdir(), "labels-extra-"));
-  scratchParents.push(parent);
-  const projectDir: string = await writeSyntheticProject(parent, "en", {
-    collections: [
-      {
-        slug: "pages",
-        label: "Pages",
-        fields: [
-          { slug: "title", label: "Title", type: "string" },
-          { slug: "kind", label: "Kind", type: "select", validation: { options: ["standardna", "odredišna", "posebna"] } },
-          { slug: "blocks", label: "Blocks", type: "blocks" },
-        ],
-      },
-      { slug: "site", label: "Site", fields: [] },
-    ],
-    blockTypes: [{ slug: "body_prose", label: "Body prose" }],
-  });
-  const expected = deriveExpectedLabels(projectDir);
-  expect(expected.selectOptions).toEqual(["Standardna", "Odredišna", "Posebna"]);
-  expect(expected.fieldLabels).toEqual(["Title", "Kind", "Blocks"]);
-});
 
 test("smaller schema without locations carries no mandatory locations collection", async (): Promise<void> => {
   const parent: string = await mkdtemp(path.join(os.tmpdir(), "labels-small-"));

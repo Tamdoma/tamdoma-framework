@@ -5,8 +5,11 @@
  * hardcoded strings: language via build-seed detectLang, catalog via
  * loadLabelCatalog, collections/fields/options/block labels from
  * seed\/seed.json (fallback .emdash\/seed.json), block slugs filtered by
- * src\/emdash\/block-registry.ts when present. Select display uses
- * humanizeLabel, the same readable transform conversion uses for fallbacks.
+ * src\/emdash\/block-registry.ts when present. Field, block and kind labels
+ * resolve through the catalog chain (conversion writes seed labels from the
+ * catalog, so the catalog is the one truth); collection labels stay seed-first
+ * because conversion derives them from route families. Select options are the
+ * verbatim seed validation values conversion copied from the catalog.
  * Missing seed or pages\/kind fails fast; missing optional fields
  * (content\/blocks\/cta_text) are skipped for smaller schemas.
  */
@@ -132,6 +135,10 @@ function readRegistrySlugs(projectDir: string): Set<string> | null {
 
 function labelOrCatalog(catalog: LabelCatalog, slug: string, seedLabel: unknown): string {
   if (typeof seedLabel === "string" && seedLabel.length > 0) return seedLabel;
+  return catalogLabel(catalog, slug);
+}
+
+function catalogLabel(catalog: LabelCatalog, slug: string): string {
   const hyphen: string = slug.replace(/_/g, "-");
   const camel: string = slug.replace(/_([a-z])/g, (_match: string, c: string): string => c.toUpperCase());
   return catalog[slug] ?? catalog[hyphen] ?? catalog[camel] ?? humanizeLabel(slug);
@@ -141,7 +148,7 @@ function toDisplayOption(option: unknown): string {
   if (typeof option !== "string") {
     throw new Error("LABEL_EXPECTATIONS_OPTION_NOT_STRING: option must be a string, got " + JSON.stringify(option));
   }
-  return humanizeLabel(option);
+  return option;
 }
 
 export function deriveExpectedLabels(projectRoot: string): ExpectedLabels {
@@ -164,7 +171,7 @@ export function deriveExpectedLabels(projectRoot: string): ExpectedLabels {
     }
     blocks = filtered;
   }
-  const blockLabels: string[] = blocks.map((b: SeedBlockType): string => labelOrCatalog(catalog, b.slug, b.label));
+  const blockLabels: string[] = blocks.map((b: SeedBlockType): string => catalogLabel(catalog, b.slug));
 
   const pages: SeedCollection | undefined = collections.find((c: SeedCollection): boolean => c.slug === "pages");
   if (pages === undefined) {
@@ -184,7 +191,7 @@ export function deriveExpectedLabels(projectRoot: string): ExpectedLabels {
       }
       continue;
     }
-    fieldLabels.push(labelOrCatalog(catalog, slug, field.label));
+    fieldLabels.push(catalogLabel(catalog, slug));
   }
 
   const kindField: SeedField | undefined = bySlug.get("kind") as SeedField | undefined;
@@ -196,7 +203,7 @@ export function deriveExpectedLabels(projectRoot: string): ExpectedLabels {
     throw new Error("LABEL_EXPECTATIONS_NO_OPTIONS: pages kind field lists zero options");
   }
   const selectOptions: string[] = (optionsRaw as unknown[]).map(toDisplayOption);
-  const kindLabel: string = labelOrCatalog(catalog, "kind", (kindField as SeedField).label);
+  const kindLabel: string = catalogLabel(catalog, "kind");
 
   return { blockLabels, fieldLabels, collections: collectionLabels, selectOptions, kindLabel, lang };
 }
