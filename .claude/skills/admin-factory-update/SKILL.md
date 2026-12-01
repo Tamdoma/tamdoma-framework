@@ -2,7 +2,7 @@
 name: admin-factory-update
 model: claude-opus-5-5
 description: |
-  Single entry for framework updates. Runs the snapshot updater from the pull-only tamdomasource remote. Use --check for a read-only preview. A stopped run lists local edits; send the diff with /seed-issue, then rerun with --overwrite.
+  Single entry for framework updates. Runs the snapshot updater from the pull-only tamdomasource remote. Use --check for a read-only preview. A stopped run lists local edits; the stop output names the route for each. FRAMEWORK_UPDATE_ACCEPT (environment variable, never a flag) accepts local edits the release already covers and cannot be combined with --check.
 lane: script
 user-invocable: true
 argument-kind: positional
@@ -25,10 +25,11 @@ Default ref is `tamdomasource/release`. Exits are 0 done or no-op, 2 stopped wit
 
 - `--check`: read-only preview. Prints planned `write:`/`remove:` operations, `unresolved-retired:` lines for kept files the releases once shipped but no longer match, the `local-edit:` list and `shared:` root-file outcomes, writes nothing beyond the fetch, never aborts a merge.
 - `--overwrite`: completes a stopped run. Overwritten edits are listed in the commit body.
+- `FRAMEWORK_UPDATE_ACCEPT` (environment variable, not a flag): accepts local edits the release already covers. The variable names a JSON file outside the consumer repository: a list of `{"path": "<path>", "reason": "<why the release covers it>"}` entries, one per covered path. Shared-root stops can never be accepted, and edits the release does not cover keep the seed-then-overwrite route. Cannot be combined with `--check`; combines with `--overwrite`, which takes the release version of every remaining stopped path — the commit body records the accepted edits under `Took the release for covered local edits:` and the rest under `Overwrote local edits:`.
 
 ## Stopped runs
 
-Exit 2 prints the owned paths changed since the installed release plus `Run /seed-issue with the diff, then rerun with --overwrite`. The list includes consumer files at paths the release newly ships; `--overwrite` takes the release version of those too. Send the diff first so the fix lands upstream, then rerun with `--overwrite`.
+Exit 2 prints the owned paths changed since the installed release. Read the stop output itself: it names the `FRAMEWORK_UPDATE_ACCEPT` route for edits the release already covers, the installed and incoming commits to compare, and which paths to seed. The list includes consumer files at paths the release newly ships; `--overwrite` takes the release version of those too.
 
 When an update removes a root dependency the site itself uses, restore the site's own version spec from the site's history before it was changed to the release's value, then run `bun install`.
 

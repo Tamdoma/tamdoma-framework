@@ -92,7 +92,7 @@ Update the framework with:
 /admin-factory-update
 ```
 
-It replaces every framework-owned path with the release snapshot from the pull-only `tamdomasource` remote and commits. Framework paths are never edited in a consumer; if the run stops with a local-edit list, send the diff with `/seed-issue`, then rerun with `--overwrite`.
+It replaces every framework-owned path with the release snapshot from the pull-only `tamdomasource` remote and commits. Framework paths are never edited in a consumer; if the run stops with a local-edit list, read the stop output itself — it names the `FRAMEWORK_UPDATE_ACCEPT` accept route for edits the release already covers and the seed route for the rest.
 
 Before updating, you can preview without writes beyond the fetch:
 
