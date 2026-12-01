@@ -15065,6 +15065,7 @@ describe("trigger build variables", () => {
     const firstBuildIndex = requests.findIndex((request) => request.method === "POST" && request.url.endsWith("/builds/triggers/production-trigger-1/builds"));
     const productionPatch = patches.find((request) => request.url.includes("/builds/triggers/production-trigger-1/"));
     const previewPatch = patches.find((request) => request.url.includes("/builds/triggers/preview-trigger-1/"));
+    expect(patches).toHaveLength(2);
     expect(productionPatch, "expected one production environment PATCH").toBeDefined();
     expect(previewPatch, "expected one preview environment PATCH").toBeDefined();
     expect(firstBuildIndex).toBeGreaterThan(-1);
@@ -15080,11 +15081,20 @@ describe("trigger build variables", () => {
       PUBLIC_STOREFRONT_DOMAIN: { value: "store.example.test", is_secret: true },
     });
 
+    const rerunStartIndex = requests.length;
     await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), bringUpRemoteDeps(remote));
 
-    const rerunPatches = envPatches(requests);
-    expect(rerunPatches.filter((request) => request.url.includes("/builds/triggers/production-trigger-1/"))).toHaveLength(2);
-    expect(rerunPatches.filter((request) => request.url.includes("/builds/triggers/preview-trigger-1/"))).toHaveLength(2);
+    const rerunRequests = requests.slice(rerunStartIndex);
+    const rerunPatches = envPatches(rerunRequests);
+    const rerunBuildIndex = rerunRequests.findIndex((request) => request.method === "POST" && request.url.endsWith("/builds/triggers/production-trigger-1/builds"));
+    expect(rerunPatches).toHaveLength(2);
+    expect(rerunBuildIndex).toBeGreaterThan(-1);
+    for (const patch of patches) {
+      const resentPatch = rerunPatches.find((request) => request.url === patch.url);
+      expect(resentPatch).toBeDefined();
+      expect(parsedBody(resentPatch!)).toEqual(parsedBody(patch));
+      expect(rerunRequests.indexOf(resentPatch!)).toBeLessThan(rerunBuildIndex);
+    }
     expect(requests.filter((request) => request.method === "POST" && request.url.endsWith("/builds/triggers"))).toHaveLength(2);
   });
 
@@ -15097,10 +15107,10 @@ describe("trigger build variables", () => {
     await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), bringUpRemoteDeps(remote));
 
     const patches = envPatches(requests);
-    expect(patches.filter((request) => request.url.includes("/builds/triggers/preview-trigger-1/"))).toHaveLength(0);
-    const productionPatch = patches.find((request) => request.url.includes("/builds/triggers/production-trigger-1/"));
-    expect(productionPatch).toBeDefined();
-    expect(parsedBody(productionPatch!)).toEqual({ SITE: { value: "https://www.example.test", is_secret: false } });
+    expect(requests.filter((request) => request.url.includes("/builds/triggers/preview-trigger-1/environment_variables"))).toHaveLength(0);
+    expect(patches).toHaveLength(1);
+    expect(patches[0].url).toContain("/builds/triggers/production-trigger-1/");
+    expect(parsedBody(patches[0])).toEqual({ SITE: { value: "https://www.example.test", is_secret: false } });
   });
 
   test("bring_up with build_env empty patches SITE only and never touches the preview environment", async () => {
@@ -15112,10 +15122,10 @@ describe("trigger build variables", () => {
     await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), bringUpRemoteDeps(remote));
 
     const patches = envPatches(requests);
-    expect(patches.filter((request) => request.url.includes("/builds/triggers/preview-trigger-1/"))).toHaveLength(0);
-    const productionPatch = patches.find((request) => request.url.includes("/builds/triggers/production-trigger-1/"));
-    expect(productionPatch).toBeDefined();
-    expect(parsedBody(productionPatch!)).toEqual({ SITE: { value: "https://www.example.test", is_secret: false } });
+    expect(requests.filter((request) => request.url.includes("/builds/triggers/preview-trigger-1/environment_variables"))).toHaveLength(0);
+    expect(patches).toHaveLength(1);
+    expect(patches[0].url).toContain("/builds/triggers/production-trigger-1/");
+    expect(parsedBody(patches[0])).toEqual({ SITE: { value: "https://www.example.test", is_secret: false } });
   });
 
   test("bring_up halts MISSING_ENV before any Cloudflare mutation or wrangler call when a declared value is absent", async () => {
