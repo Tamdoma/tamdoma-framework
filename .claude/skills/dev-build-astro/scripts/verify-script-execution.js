@@ -781,7 +781,11 @@ function assertArtifact(name, fixtureRoot, expectations) {
       console.error(`fixture ${name}: expected no recorded grant, got ${JSON.stringify(consent.grant)}`);
       return 1;
     }
-    if (expectations.consent.coverage !== undefined && consent.coverage !== expectations.consent.coverage) {
+    if (expectations.consent.coverage === null && consent.coverage !== undefined && consent.coverage !== null) {
+      console.error(`fixture ${name}: expected no recorded coverage, got ${consent.coverage}`);
+      return 1;
+    }
+    if (typeof expectations.consent.coverage === 'string' && consent.coverage !== expectations.consent.coverage) {
       console.error(`fixture ${name}: expected coverage ${expectations.consent.coverage}, got ${consent.coverage}`);
       return 1;
     }
@@ -924,16 +928,28 @@ async function selfTest() {
       },
       ops: ['navigate', 'grant_dispatch', 'poll_eval', 'poll_net', 'stop']
     }],
-    // A bridge that does not load the provider fails naming the consent step.
+    // A bridge that does not load the provider fails naming the bridge:
+    // the self-verifying dispatch sees no consent update queued.
     ['external-cmp-bridge-fail', {
       exit: 1,
       artifact: {
         verdict: 'fail',
-        containerGlobal: false,
-        loaderRequest: false,
-        reason: 'checks did not hold within deadline (consent step: consent_update dispatch)',
-        consent: { mode: 'external_cmp', grant: { step: 'consent_update dispatch', result: 'dispatched' }, coverage: 'bridge' }
-      }
+        reason: 'SCRIPT_EXECUTION_CONSENT_CASE_FAIL: bridge',
+        consent: { mode: 'external_cmp', grant: { step: 'consent_update dispatch', result: 'no_update' }, coverage: null }
+      },
+      ops: ['navigate', 'grant_dispatch', 'stop']
+    }],
+    // A bridge listening on document never receives the window dispatch:
+    // the gate refuses it even when an unconditional first-paint loader
+    // passes the provider polls (the EmDash fixture false-pass shape).
+    ['external-cmp-document-listener-fail', {
+      exit: 1,
+      artifact: {
+        verdict: 'fail',
+        reason: 'SCRIPT_EXECUTION_CONSENT_CASE_FAIL: bridge',
+        consent: { mode: 'external_cmp', grant: { step: 'consent_update dispatch', result: 'no_update' }, coverage: null }
+      },
+      ops: ['navigate', 'grant_dispatch', 'stop']
     }],
     // A container config without privacy.consent is a named fail, not a throw,
     // and the gate never reaches the browser.

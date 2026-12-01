@@ -377,6 +377,10 @@ function selfTest() {
     ['external_cmp-denied-pass', 0],
     ['external_cmp-denied-fail', 1],
     ['external_cmp-cosmetic-marker-fail', 1],
+    // A consent_update listener on document never receives the gate's
+    // window dispatch; the written contract binds the bridge to window,
+    // so the lifecycle check refuses it like a missing bridge.
+    ['external_cmp-document-listener-fail', 1],
     ['none-granted-us-ca-pass', 0],
     ['none-granted-eu-fail', 1],
     ['none-granted-empty-regions-fail', 1],
