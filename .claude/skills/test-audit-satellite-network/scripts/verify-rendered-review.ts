@@ -707,12 +707,19 @@ export const BLOCKED_VARIETY_ROWS_SCHEMA = {
 // halt-record: `haltingSites` carries the members of every convergence
 // group halting this round; a same_design pair touching one of them writes
 // nothing — no request, no blocked row, no allowance — because the judgment
-// the pair rests on is deferred past the photo halt.
+// the pair rests on is deferred past the photo halt. `inScope` is the
+// walk's affected-site scope (the verify caller passes it always): a
+// same_design pair with no member in scope writes no request and no fold —
+// design-prep serves only the walk's sites, so such a request could never
+// be converted this walk — and its members are recorded as blocked rows
+// for operator disposition instead; the count-holder fallback never picks
+// an out-of-scope member either. Null keeps the unscoped legacy behavior.
 export function mergeVarietyFindings(
   findings: VarietyFindings | null,
   sites: ReadonlyMap<string, { repairs_used?: number; revision?: number; repair_cycle_id?: string | null; open_cycle_id?: string | null }>,
   designFindings: ReadonlyMap<string, string[]>,
   haltingSites: ReadonlySet<string> = new Set<string>(),
+  inScope: ReadonlySet<string> | null = null,
 ): {
   requests: ReadonlyMap<string, { reasons: string[]; pairs: [string, string][]; spec_path: string }>;
   blocked: Array<{ site: string; revision: number; reasons: string[]; spec_path: string }>;
@@ -768,6 +775,16 @@ export function mergeVarietyFindings(
       const reasons = Object.entries(pair.reasons).map(
         ([aspect, text]) => `${aspect}: ${text}`,
       );
+      // re-check F1 round 3: an outside-only pair is unserviceable — every
+      // member lies outside the walk — so it folds nowhere and creates no
+      // request; its members are recorded as blocked rows for operator
+      // disposition, the same rows the fall-through below writes.
+      if (inScope !== null && !pair.sites.some((siteId) => inScope.has(siteId))) {
+        for (const siteId of pair.sites) {
+          blockSite(siteId, reasons, "08-review/variety-findings.json");
+        }
+        continue;
+      }
       // repair-allowance-per-walk: an in-map non-holder blocks the pair
       // unless another member holds through the walk rule — a walk-holder
       // takes the request without moving the spent member's repair. Count
@@ -810,8 +827,17 @@ export function mergeVarietyFindings(
         request.reasons.push(...reasons);
         continue;
       }
+      // re-check F1 round 3: the count-holder fallback never lands on an
+      // out-of-scope member. Scoping active, in-scope is the open cycle for
+      // ledger sites, so the first preference already covers open holders
+      // and the fallback serves only the full-network (or unscoped) case.
       const picked =
-        pair.sites.find(isOpenHolder) ?? pair.sites.find(holdsAllowance);
+        pair.sites.find(isOpenHolder) ??
+        pair.sites.find(
+          (siteId) =>
+            holdsAllowance(siteId) &&
+            (inScope === null || inScope.has(siteId)),
+        );
       if (picked !== undefined) {
         requests.set(picked, {
           reasons: [...reasons],
@@ -1183,7 +1209,7 @@ async function runVerifyRenderedReview(
       open_cycle_id: ledger !== null ? openCycleSite(ledger, siteId)?.cycle_id ?? null : null,
     });
   }
-  const merged = mergeVarietyFindings(findings, mergeSites, designFindings, haltingGroupSites);
+  const merged = mergeVarietyFindings(findings, mergeSites, designFindings, haltingGroupSites, affected);
   for (const [siteId, request] of merged.requests) {
     const body: DesignReviewRequest = {
       reasons: request.reasons,
