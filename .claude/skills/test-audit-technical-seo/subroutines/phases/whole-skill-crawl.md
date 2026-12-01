@@ -36,7 +36,9 @@ Run `bun run integration seo-spider pull --url <target> --config technical-audit
 
 ### C2. Verify Crawl Outputs
 
-Confirm that:
+When the C1 pull result is `ok: false`, stop and report its `crawl.failure_reason` and the manifest path `crawl.manifestPath` instead of proceeding. The pull result carries the derived crawl outcome; this step adds no crawl rule of its own.
+
+When the result is ok, confirm that:
 - `seo/<site-slug>/latest.json` exists
 - `seo/<site-slug>/crawls/<timestamp>/manifest.json` exists
 - raw export files exist under `seo/<site-slug>/crawls/<timestamp>/raw/`
