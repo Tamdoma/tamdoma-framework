@@ -346,6 +346,17 @@ async function main(): Promise<void> {
   await writeFile(fillSeedPath, JSON.stringify(fillSeed, null, 2) + "\n");
 
   const port = await freePort();
+  // The home and sitemap routes statically import src/emdash/entry-ids.json,
+  // whose real content only exists after the PUT round-trips below. A boot
+  // scan that reaches either route before the write crashes the dev server,
+  // so the compile placeholder lands before the server starts; the real
+  // write later overwrites it. Absence-only: a rerun that already holds real
+  // ids keeps them until the overwrite.
+  const entryIdsPath = path.join(projectPath, "src", "emdash", "entry-ids.json");
+  if (!existsSync(entryIdsPath)) {
+    await mkdir(path.dirname(entryIdsPath), { recursive: true });
+    await writeFile(entryIdsPath, JSON.stringify({ home: "", site: SITE_ENTRY_ID, offers: {} }, null, 2) + "\n");
+  }
   // startLocalEmDash's error names the project dev.log, but conversion
   // scratch is deleted with the project, so the tail is embedded here.
   let server: Awaited<ReturnType<typeof startLocalEmDash>>;
