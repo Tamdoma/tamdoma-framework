@@ -14914,6 +14914,7 @@ describe("trigger build variables", () => {
 
   type EmdashChainOptions = {
     patchFailureBody?: string;
+    mismatchedTriggerVariable?: "SITE" | "BUN_VERSION";
     dnsRows?: DnsRecord[];
     siteUrl?: string;
     siteFetch?: (input: FetchInput, init?: FetchInit) => Promise<Response>;
@@ -14955,8 +14956,10 @@ describe("trigger build variables", () => {
         return json({});
       }
       if (url.includes("/environment_variables") && request.method === "GET") {
-        const readback = Object.fromEntries(Object.entries(patchedEntries).map(([key, entry]) =>
-          [key, entry.is_secret ? { value: null, is_secret: true } : entry]));
+        const readback = Object.fromEntries(Object.entries(patchedEntries).map(([key, entry]) => {
+          const value = key === options.mismatchedTriggerVariable ? "unexpected-read-back-value" : entry.value;
+          return [key, { value: entry.is_secret ? null : value, is_secret: entry.is_secret }];
+        }));
         return json(readback);
       }
       if (url.match(/\/builds\/triggers\/[^/]+\/builds$/) && request.method === "POST") {
@@ -15295,6 +15298,23 @@ describe("trigger build variables", () => {
     const firstBuildIndex = requests.findIndex((request) => request.method === "POST" && /\/builds\/triggers\/[^/]+\/builds$/.test(request.url));
     expect(firstBuildIndex).toBeGreaterThan(-1);
     expect(requests.indexOf(productionPatch)).toBeLessThan(firstBuildIndex);
+  });
+
+  test.each(["SITE", "BUN_VERSION"] as const)("confirmed emdash go-live halts before the build when %s reads back incorrectly", async (variable: "SITE" | "BUN_VERSION"): Promise<void> => {
+    const fixture = await createFixture("build-env-emdash-golive-readback");
+    await prepareEmdashBuildEnvGoLiveFixture(fixture, BUILD_ENV_NAMES);
+    process.env.SHOPIFY_STOREFRONT_TOKEN = "shpat-fixture";
+    process.env.PUBLIC_STOREFRONT_DOMAIN = "store.example.test";
+    const requests: CloudflareRequest[] = [];
+    installEmdashCfChain(requests, {
+      mismatchedTriggerVariable: variable,
+      siteUrl: "https://www.example.test",
+    });
+
+    const error = await captureHaltError(() => runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), emdashGoLiveRealTransportDeps()));
+
+    expect(error).toMatchObject({ code: "BUILDS_TRIGGER_FAILED", context: { env_var: variable } });
+    expect(requests.filter((request) => request.method === "POST" && /\/builds\/triggers\/[^/]+\/builds$/.test(request.url))).toHaveLength(0);
   });
 
   test("confirmed emdash go-live restores deleted DNS records and starts no build when the variables PATCH is rejected", async () => {
