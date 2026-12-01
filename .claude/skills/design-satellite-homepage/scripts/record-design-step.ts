@@ -66,7 +66,9 @@ function readHandoff(path: string): HandoffDoc {
 		malformed('handoff unreadable: ' + path + ': ' + (error instanceof Error ? error.message : String(error)));
 	}
 	try {
-		return JSON.parse(raw) as HandoffDoc;
+		const parsed: unknown = JSON.parse(raw);
+		if (typeof parsed !== 'object' || parsed === null) return {};
+		return parsed as HandoffDoc;
 	} catch (error) {
 		malformed('handoff is not JSON: ' + path + ': ' + (error instanceof Error ? error.message : String(error)));
 	}
