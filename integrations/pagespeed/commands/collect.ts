@@ -119,11 +119,16 @@ async function callApi(
   apiLabel: string,
   requestUrl: string,
   apiKey: string,
-  init?: RequestInit
+  init?: RequestInit,
+  stopRetry?: () => boolean
 ): Promise<CallOutcome> {
   const runtime = getPagespeedRuntime();
   const safeUrl = redact(requestUrl, apiKey);
   for (let attempt = 0; attempt <= RETRY_WAITS_MS.length; attempt += 1) {
+    // A retry waking after the pass already stopped makes no new request.
+    if (attempt > 0 && stopRetry?.() === true) {
+      return { kind: 'quota' };
+    }
     let response: Response;
     try {
       response = await runtime.fetch(requestUrl, init);
@@ -338,7 +343,7 @@ function parseCruxMeasured(body: string, apiKey: string): FieldSlot {
   };
 }
 
-async function runPsiSlot(url: string, strategy: Strategy, apiKey: string): Promise<LabSlot | 'quota'> {
+async function runPsiSlot(url: string, strategy: Strategy, apiKey: string, stopRetry?: () => boolean): Promise<LabSlot | 'quota'> {
   const requestUrl =
     PSI_ENDPOINT +
     '?url=' +
@@ -347,7 +352,7 @@ async function runPsiSlot(url: string, strategy: Strategy, apiKey: string): Prom
     strategy +
     '&category=performance&key=' +
     apiKey;
-  const outcome = await callApi('PSI', requestUrl, apiKey);
+  const outcome = await callApi('PSI', requestUrl, apiKey, undefined, stopRetry);
   if (outcome.kind === 'quota') {
     return 'quota';
   }
@@ -623,7 +628,7 @@ async function labPass(
         }
         const key = `${entry.url}#${strategy}`;
         stats.attempted += 1;
-        const result = await runPsiSlot(entry.url, strategy, apiKey);
+        const result = await runPsiSlot(entry.url, strategy, apiKey, () => quotaHit);
         if (result === 'quota') {
           quotaHit = true;
           return;

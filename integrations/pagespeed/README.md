@@ -28,7 +28,9 @@ Collects page speed for all `text/html` rows with status 200 in the run's
 Each lab slot takes up to 5 PSI samples per URL per strategy, in rounds across all
 slots, and closes after 5 attempts plus at most 2 extra calls spent on a duplicate
 `fetchTime`. Six URLs run at a time, each URL's mobile and desktop calls in turn. A
-429 stops the lab pass once the calls in flight finish. Run one collect per run
+429 whose retries are exhausted stops the lab pass once the calls in flight finish;
+a retry still waiting when the stop lands is never sent, and a 429 answered by a
+successful retry does not stop the pass. Run one collect per run
 folder at a time. A re-run resumes open slots. `<run>/pagespeed.json` holds the median-LCP
 sample: counted samples sorted by LCP ascending, index floor((n-1)/2), with every
 metric and the LCP diagnosis taken from that one sample. Each kept opportunity carries
