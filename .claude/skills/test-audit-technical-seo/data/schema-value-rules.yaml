@@ -1,5 +1,5 @@
-# Draft rule data for schema-value-flags. The leaf copies this file verbatim to
-# .claude/skills/test-audit-technical-seo/data/schema-value-rules.yaml.
+# Rule data for schema-value-flags, consumed in place by
+# .claude/skills/test-audit-technical-seo/scripts/extract-schema-values.ts.
 checked: '2026-10-13'
 business_types:
   # Subtypes from schema.org release 30.1 (https://schema.org/version/latest/schemaorg-current-https.jsonld,
@@ -224,3 +224,33 @@ incomplete_entity:
       hasShippingService: online merchants only
   empty_value: a property with an empty string, empty list or empty object counts as missing
   nested: only the entity's own predicates are checked, not those of the subjects it points to
+foreign_host:
+  # identifier and url values at business entities and site-owned page entities, and item
+  # positions of ListItem entities, should resolve to the crawled site's own host (the manifest
+  # site host, lowercased, one leading www. stripped, one trailing dot stripped). Any value
+  # whose host differs is one occurrence; hosts are compared literally, not by registrable
+  # domain. Non-http(s) values carry no host to compare and are never checked.
+  # site_types: the schema.org page types whose publisher is the site itself, from
+  # https://schema.org/WebPage and its subtypes plus WebSite (release 30.1).
+  site_types:
+    - WebSite
+    - WebPage
+    - AboutPage
+    - CheckoutPage
+    - CollectionPage
+    - ContactPage
+    - FAQPage
+    - ItemPage
+    - MedicalWebPage
+    - ProfilePage
+    - QAPage
+    - RealEstateListing
+    - SearchResultsPage
+    - MediaGallery
+    - ImageGallery
+    - VideoGallery
+placeholder_value: >-
+  A scalar value that is exactly one bracketed token like [Email] is an unfilled template
+  placeholder, not real data; the whole value must match, brackets inside other text do not
+  count. One flag per distinct token across all entities and pages. This family carries no
+  machine parameters; the rule text here is its documentation.
