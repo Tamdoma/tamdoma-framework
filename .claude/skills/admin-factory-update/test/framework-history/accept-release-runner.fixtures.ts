@@ -130,3 +130,47 @@ assertMarker(pair.consumerDir, release);
 assertCommitDelta(pair.consumerDir, pair.pre, 1);
 cleanupPair(pair);
 process.stdout.write("accept-release-runner-accepted-ok" + NL);
+
+// empty-variable-across-delegation (repair-round-3 reproduction of review
+// F6; realistic source: a shell wrapper expanding an unpopulated accept
+// path while explicitly selecting an older release with --overwrite):
+// the installed current updater must refuse the empty input before
+// delegating, because the older updater it hands control to has no accept
+// validation at all. A fresh pair installs the pre-leaf release as the
+// explicitly selected ref; the consumer's own runner is overlaid with the
+// current one, so the parent process knows the variable.
+{
+  const inv: Pair = setupPair({
+    frameworkBase: {
+      [RUNNER_REL]: preLeafRunner,
+      [ROOT_FILES_REL]: preLeafRootFiles,
+    },
+    frameworkUpdate: {
+      [RUNNER_REL]: postLeafRunner,
+      [ROOT_FILES_REL]: postLeafRootFiles,
+      [A]: RELEASE_A,
+    },
+    consumerExtraFiles: {
+      [A]: "# Framework" + NL + NL + "Consumer fix A." + NL,
+    },
+  });
+  writeFile(inv.consumerDir, RUNNER_REL, postLeafRunner);
+  writeFile(inv.consumerDir, ROOT_FILES_REL, postLeafRootFiles);
+  const consumerHeadBefore: string = git(inv.consumerDir, ["rev-parse", "HEAD"]);
+  const bytesBefore: string = readFileSync(path.join(inv.consumerDir, A), "utf8");
+  const run = spawnRunner(path.join(inv.consumerDir, RUNNER_REL), inv.consumerDir, ["--overwrite", inv.oldReleaseSha], { env: { [ACCEPT_ENV]: "" } });
+  if (run.exitCode !== 1) {
+    throw new Error("empty-variable-delegation: expected exit 1, got " + String(run.exitCode) + " out=" + run.stdout.slice(0, 500) + " err=" + run.stderr.slice(0, 500));
+  }
+  if (!run.stderr.includes("FRAMEWORK_UPDATE_ACCEPT is set but empty")) {
+    throw new Error("empty-variable-delegation: stderr missing the empty refusal: " + JSON.stringify(run.stderr.slice(0, 500)));
+  }
+  if (readFileSync(path.join(inv.consumerDir, A), "utf8") !== bytesBefore) {
+    throw new Error("empty-variable-delegation: the local edit was overwritten");
+  }
+  if (git(inv.consumerDir, ["rev-parse", "HEAD"]) !== consumerHeadBefore) {
+    throw new Error("empty-variable-delegation: HEAD moved through the refusal");
+  }
+  cleanupPair(inv);
+  process.stdout.write("accept-release-runner-empty-delegation-ok" + NL);
+}
