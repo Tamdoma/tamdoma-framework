@@ -6,15 +6,14 @@
  * launched offer collection (spring-sale), adds the source files of a second
  * offer (autumn-promo) and starts the production twin: the same
  * startProductionEmDash serve a real add-offer deploys against, so the
- * compares never read a dev server. The one dev-only step is minting the
- * admin token: dev-bypass answers only in dev, so the hub starts astro dev
- * once, mints the token into the persisted <project>/.wrangler/state database
- * the production twin shares, stops dev and never starts it again. The token
- * is a row in that database, so it survives every restart and rebuild of the
- * twin. The join evidence the check reads (hub-check.json, workers-prep.json,
- * deploy.yaml with worker.runtime emdash) sits in the .spec workspace layout
- * next to the project: the two join prep files in the deploy handoff's log
- * folder, never in the evidence folder.
+ * compares never read a dev server. The admin token is the one fill-local's
+ * dev-bypass mints, handed out through --token-out: the row sits in the
+ * persisted <project>/.wrangler/state database the production twin reads,
+ * so it survives every restart and rebuild of the twin and no second dev
+ * boot is ever needed. The join evidence the check reads (hub-check.json,
+ * workers-prep.json, deploy.yaml with worker.runtime emdash) sits in the
+ * .spec workspace layout next to the project: the two join prep files in the
+ * deploy handoff's log folder, never in the evidence folder.
  * Nothing is recorded or replayed: every request is answered by the server.
  */
 import { cp, mkdir, rm, writeFile } from "node:fs/promises";
@@ -22,7 +21,7 @@ import { readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { dump as dumpYaml, load as loadYaml } from "js-yaml";
-import { startLocalEmDash, startProductionEmDash, type LocalEmDash } from "../../../dev-build-astro/kit/emdash/local-dev";
+import { startProductionEmDash, type LocalEmDash } from "../../../dev-build-astro/kit/emdash/local-dev";
 import type { JoinPrepEvidence } from "../../../dev-cf-workers-deploy/scripts/deploy-core";
 import { HUB_CHECK_FILE_NAME, type HubCheckResult } from "../../../dev-cf-workers-deploy/scripts/libraries/hub-check";
 import { PREP_EVIDENCE_NAME } from "../../../dev-cf-workers-deploy/scripts/libraries/paths";
@@ -92,7 +91,7 @@ async function convertFirstOffer(projectDir: string): Promise<void> {
     "--redirect-map", path.join(projectDir, "inputs", "approved-redirect-map.json"),
     "--offer-slug", FIRST_OFFER,
   ]);
-  run(path.join(SCRIPTS_DIR, "fill-local.ts"), ["--project", projectDir]);
+  run(path.join(SCRIPTS_DIR, "fill-local.ts"), ["--project", projectDir, "--token-out", path.join(path.dirname(projectDir), "dev-token")]);
 }
 
 interface JoinEvidenceDirs {
@@ -140,6 +139,8 @@ export interface PreparedHub {
   evidenceDir: string;
   deployEvidenceDir: string;
   compositionMaps: string;
+  /** The admin token fill-local minted through dev-bypass; a database row the production twin accepts. */
+  devToken: string;
 }
 
 export async function prepareHub(): Promise<PreparedHub> {
@@ -152,26 +153,11 @@ export async function prepareHub(): Promise<PreparedHub> {
     const compositionMaps = path.join(root, "composition-maps");
     await cp(path.join(ADD_OFFER_FIXTURE, "composition-maps"), compositionMaps, { recursive: true });
     const { evidenceDir, deployEvidenceDir } = await writeJoinEvidence(root, projectDir);
-    return { projectDir, root, evidenceDir, deployEvidenceDir, compositionMaps };
+    const devToken = readFileSync(path.join(root, "dev-token"), "utf8").trim();
+    return { projectDir, root, evidenceDir, deployEvidenceDir, compositionMaps, devToken };
   } catch (error: unknown) {
     await rm(root, { recursive: true, force: true });
     throw error;
-  }
-}
-
-/**
- * One dev start whose only job is the token: dev-bypass mints a real EmDash
- * API token row into the database persisted under <project>/.wrangler/state,
- * which the production twin reads. The dev server itself never serves a test.
- */
-export async function mintDevToken(projectDir: string, localId: string): Promise<string> {
-  const port = await freePort();
-  const server: LocalEmDash = await startLocalEmDash({ projectPath: projectDir, port, localId });
-  try {
-    const bypass = (await (await fetch(server.origin + "/_emdash/api/setup/dev-bypass?token=1")).json()) as { data: { token: string } };
-    return bypass.data.token;
-  } finally {
-    await server.stop();
   }
 }
 
@@ -217,13 +203,12 @@ export async function serveProduction(prepared: PreparedHub, localId: string): P
  */
 export async function startOfferHub(): Promise<OfferHub> {
   const prepared = await prepareHub();
-  const token = await mintDevToken(prepared.projectDir, "emdash-src");
   const serve = await serveProduction(prepared, "emdash-src");
   const restart = async (): Promise<string> => {
     await serve.restart();
-    return token;
+    return prepared.devToken;
   };
-  return { origin: serve.origin, token, projectDir: prepared.projectDir, evidenceDir: prepared.evidenceDir, deployEvidenceDir: prepared.deployEvidenceDir, workspace: WORKSPACE, compositionMaps: prepared.compositionMaps, restart, stop: serve.stop };
+  return { origin: serve.origin, token: prepared.devToken, projectDir: prepared.projectDir, evidenceDir: prepared.evidenceDir, deployEvidenceDir: prepared.deployEvidenceDir, workspace: WORKSPACE, compositionMaps: prepared.compositionMaps, restart, stop: serve.stop };
 }
 
 export interface UnclaimedHub {

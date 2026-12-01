@@ -4,10 +4,14 @@
  *
  * Usage:
  *   bun scripts/fill-local.ts --project <path> [--evidence-dir <path>]
+ *     [--token-out <path>]
  *
  * Starts the project with startLocalEmDash (localId emdash-src), signs in
  * through GET /_emdash/api/setup/dev-bypass?token=1 (token stays in memory,
- * never printed or written), deletes .emdash/seed.json, uploads every
+ * never printed or written — except under --token-out, a test-harness escape
+ * that writes it to the named path inside the throwaway project so the
+ * harness never boots a second dev server only to re-mint), deletes
+ * .emdash/seed.json, uploads every
  * .emdash/media-plan.json image through POST /_emdash/api/media (verifying
  * contentHash equals sha1 of the source bytes) plus PUT alt, then
  * round-trips every entry in every seed collection with PUT {data,_rev}
@@ -91,10 +95,11 @@ interface ContentItem {
 interface CliArgs {
   project: string;
   evidenceDir: string | null;
+  tokenOut: string | null;
 }
 
 function parseArgs(argv: string[]): CliArgs {
-  const args: CliArgs = { project: "", evidenceDir: null };
+  const args: CliArgs = { project: "", evidenceDir: null, tokenOut: null };
   for (let i = 0; i < argv.length; i++) {
     const flag = argv[i] as string;
     const next = argv[i + 1] as string | undefined;
@@ -105,6 +110,11 @@ function parseArgs(argv: string[]): CliArgs {
     } else if (flag === "--evidence-dir" && hasValue) {
       args.evidenceDir = next as string;
       i++;
+    } else if (flag === "--token-out" && hasValue) {
+      args.tokenOut = next as string;
+      i++;
+    } else if (flag.startsWith("--token-out=")) {
+      args.tokenOut = flag.slice("--token-out=".length);
     } else if (flag.startsWith("--project=")) {
       args.project = flag.slice("--project=".length);
     } else if (flag.startsWith("--evidence-dir=")) {
@@ -116,6 +126,7 @@ function parseArgs(argv: string[]): CliArgs {
   if (args.project === "") throw new CodedError("USAGE", "required: --project <path>");
   args.project = path.resolve(args.project);
   if (args.evidenceDir !== null) args.evidenceDir = path.resolve(args.evidenceDir);
+  if (args.tokenOut !== null) args.tokenOut = path.resolve(args.tokenOut);
   return args;
 }
 
@@ -333,6 +344,7 @@ async function main(): Promise<void> {
     const bypassData = dataOf(bypass, "FILL_LOCAL_FAILED", "dev-bypass");
     const token = bypassData["token"];
     if (typeof token !== "string" || token === "") throw new CodedError("FILL_LOCAL_FAILED", "dev-bypass returned no token");
+    if (cliArgs.tokenOut !== null) await writeFile(cliArgs.tokenOut, token, { mode: 0o600 });
 
     rmSync(fillSeedPath, { force: true });
 

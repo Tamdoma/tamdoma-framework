@@ -22,7 +22,7 @@ import { cp, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
-import { mintDevToken, prepareHub, serveProduction, FIRST_OFFER, WORKSPACE, type OfferHub, type PreparedHub } from "./offer-hub";
+import { prepareHub, serveProduction, FIRST_OFFER, WORKSPACE, type OfferHub, type PreparedHub } from "./offer-hub";
 
 const KIT_TEST_SITE = path.resolve(import.meta.dir, "..", "..", "..", "dev-build-astro", "test", "emdash-kit", "site");
 const ADMIN_API = "/_emdash/api";
@@ -62,14 +62,13 @@ export async function startEndHub(): Promise<OfferHub> {
     await writeFile(path.join(prepared.projectDir, "src", "offers", ENDED_OFFER, "variants.ts"), VARIANTS_SOURCE);
     await writeFile(path.join(prepared.projectDir, "src", "pages", ENDED_OFFER, "disclaimer.astro"), legalPage("Spring Sale disclaimer"));
     await writeFile(path.join(prepared.projectDir, "src", "pages", "privacy.astro"), legalPage("Privacy policy"));
-    const token = await mintDevToken(prepared.projectDir, "emdash-src");
     const serve = await serveProduction(prepared, "emdash-src");
     try {
       const restart = async (): Promise<string> => {
         await serve.restart();
-        return token;
+        return prepared.devToken;
       };
-      const hub: OfferHub = { origin: serve.origin, token, projectDir: prepared.projectDir, evidenceDir: prepared.evidenceDir, deployEvidenceDir: prepared.deployEvidenceDir, workspace: WORKSPACE, compositionMaps: prepared.compositionMaps, restart, stop: serve.stop };
+      const hub: OfferHub = { origin: serve.origin, token: prepared.devToken, projectDir: prepared.projectDir, evidenceDir: prepared.evidenceDir, deployEvidenceDir: prepared.deployEvidenceDir, workspace: WORKSPACE, compositionMaps: prepared.compositionMaps, restart, stop: serve.stop };
       const added: string[] = [DISCLAIMER_ROUTE, PRIVACY_ROUTE, "/" + ENDED_OFFER + "/v/" + ADDED_VARIANT];
       for (const route of added) {
         const res: Response = await fetch(hub.origin + route);
