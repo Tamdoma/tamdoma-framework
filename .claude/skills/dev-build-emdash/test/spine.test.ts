@@ -4,12 +4,29 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { mintBrowserRuntime, removeBrowserRuntime } from "../../_shared/libraries/browser-owner/index.mjs";
 const HERE = import.meta.dir;
 const SPINE = path.join(HERE, "..", "scripts", "spine.ts");
-// Short name: per-tab daemon sockets live under the runtime dir and a
-// long sandbox TMPDIR overflows the 107-char unix socket path limit
-// (daemon_start_failed). Same repair as simple-banner.test.ts.
-process.env["BLEPSIS_RUNTIME_DIR"] ??= path.join(os.tmpdir(), "bc-sp");
+// Peer worktrees share the default blepsis runtime profile; an isolated
+// runtime pair keeps the spine browser launch free of profile-lock
+// collisions when suites run concurrently. The daemon socket binds under
+// the short $XDG_RUNTIME_DIR/pm- link while every byte stays in the run
+// TMPDIR (browser-socket-runtime). BLEPSIS_RUNTIME_DIR and CDP_PROFILE_DIR
+// are always set as a pair: pairing a foreign runtime with this profile
+// makes blepsis pin a profile it did not launch.
+const browserRuntime: { link: string; dir: string } = mintBrowserRuntime("bc-sp-");
+const priorBlepsisRuntime: string | undefined = process.env["BLEPSIS_RUNTIME_DIR"];
+const priorProfileDir: string | undefined = process.env["CDP_PROFILE_DIR"];
+process.env["BLEPSIS_RUNTIME_DIR"] = browserRuntime.link;
+process.env["CDP_PROFILE_DIR"] = path.join(browserRuntime.dir, "browser-profile");
+
+afterAll(() => {
+  if (priorBlepsisRuntime === undefined) delete process.env["BLEPSIS_RUNTIME_DIR"];
+  else process.env["BLEPSIS_RUNTIME_DIR"] = priorBlepsisRuntime;
+  if (priorProfileDir === undefined) delete process.env["CDP_PROFILE_DIR"];
+  else process.env["CDP_PROFILE_DIR"] = priorProfileDir;
+  removeBrowserRuntime(browserRuntime);
+});
 const FIXTURE_DIR = path.join(HERE, "fixture");
 const repoRootDir = path.resolve(HERE, "..", "..", "..", "..");
 
