@@ -14914,6 +14914,7 @@ describe("trigger build variables", () => {
 
   type EmdashChainOptions = {
     patchFailureBody?: string;
+    patchFailureStatus?: number;
     mismatchedTriggerVariable?: "SITE" | "BUN_VERSION";
     dnsRows?: DnsRecord[];
     siteUrl?: string;
@@ -14950,7 +14951,7 @@ describe("trigger build variables", () => {
       if (url.match(/\/builds\/triggers\/[^/]+$/) && request.method === "DELETE") return json({});
       if (url.includes("/environment_variables") && request.method === "PATCH") {
         if (options.patchFailureBody !== undefined) {
-          return new Response(options.patchFailureBody, { status: 500 });
+          return new Response(options.patchFailureBody, { status: options.patchFailureStatus ?? 500 });
         }
         Object.assign(patchedEntries, parsedBody(request));
         return json({});
@@ -15341,6 +15342,66 @@ describe("trigger build variables", () => {
     expect(requests.indexOf(deletes[0])).toBeLessThan(requests.indexOf(recreates[0]));
     expect(JSON.parse(recreates[0].body ?? "{}")).toMatchObject({ type: "A", content: "203.0.113.99", name: "www.example.test" });
     expect(requests.filter((request) => request.method === "POST" && /\/builds\/triggers\/[^/]+\/builds$/.test(request.url))).toHaveLength(0);
+  });
+
+  // F1 reproduction: the PATCH exhausted its 429 retries; criterion 4's
+  // rejected-PATCH contract still holds — BUILDS_TRIGGER_FAILED, restored DNS,
+  // no build. Red on the unfixed head as CF_API_RATE_LIMIT_EXCEEDED with no restore.
+  test("confirmed emdash go-live restores deleted DNS records and starts no build when the variables PATCH exhausts 429 retries", async () => {
+    const fixture = await createFixture("build-env-emdash-golive-patch-429");
+    await prepareEmdashBuildEnvGoLiveFixture(fixture, BUILD_ENV_NAMES);
+    process.env.SHOPIFY_STOREFRONT_TOKEN = "shpat-fixture";
+    process.env.PUBLIC_STOREFRONT_DOMAIN = "store.example.test";
+    const staleRecord: DnsRecord = { id: "dns-stale-1", name: "www.example.test", type: "A", content: "203.0.113.99", proxied: true, ttl: 300 };
+    const requests: CloudflareRequest[] = [];
+    installEmdashCfChain(requests, {
+      patchFailureBody: "rate limited",
+      patchFailureStatus: 429,
+      dnsRows: [staleRecord],
+      siteUrl: "https://www.example.test",
+    });
+    Bun.sleep = (async () => {}) as typeof Bun.sleep;
+
+    const error = await captureHaltError(() => runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), emdashGoLiveRealTransportDeps()));
+
+    expect(error).toMatchObject({ code: "BUILDS_TRIGGER_FAILED" });
+    const patchAttempts = requests.filter((request) => request.method === "PATCH" && request.url.includes("/environment_variables"));
+    expect(patchAttempts.length).toBeGreaterThan(1);
+    const deletes = requests.filter((request) => request.method === "DELETE" && request.url.includes("/dns_records"));
+    const recreates = requests.filter((request) => request.method === "POST" && request.url.includes("/dns_records"));
+    expect(deletes).toHaveLength(1);
+    expect(recreates).toHaveLength(1);
+    expect(requests.indexOf(deletes[0])).toBeLessThan(requests.indexOf(recreates[0]));
+    expect(JSON.parse(recreates[0].body ?? "{}")).toMatchObject({ type: "A", content: "203.0.113.99", name: "www.example.test" });
+    expect(requests.filter((request) => request.method === "POST" && /\/builds\/triggers\/[^/]+\/builds$/.test(request.url))).toHaveLength(0);
+  });
+
+  // F2 reproduction: `__proto__` passes the criterion-1 name rule and a real
+  // launching process can carry it in the environment, so the product must send
+  // it like any other declared name. Red on the unfixed head: the plain-object
+  // accumulator assignment hits the inherited setter and the key never appears
+  // in either PATCH. The env replacement copies the real environment into a
+  // null-prototype object, reproducing the launch-time condition in-process.
+  test("bring_up sends the schema-accepted __proto__ build_env name as a secret on both triggers", async () => {
+    const fixture = await createFixture("build-env-proto-key");
+    const requests = await prepareStaticBuildEnvFixture(fixture, ["__proto__"]);
+    const envCopy = Object.assign(Object.create(null) as Record<string, string | undefined>, process.env);
+    Object.defineProperty(envCopy, "__proto__", { value: "proto-build-value", enumerable: true, configurable: true, writable: true });
+    process.env = envCopy;
+    await installUploadSpawnStub();
+    const remote = await bareRemoteFor(fixture);
+
+    await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), bringUpRemoteDeps(remote));
+
+    const productionPatch = envPatches(requests).find((request) => request.url.includes("/builds/triggers/production-trigger-1/"));
+    const previewPatch = envPatches(requests).find((request) => request.url.includes("/builds/triggers/preview-trigger-1/"));
+    expect(productionPatch, "expected the production environment PATCH").toBeDefined();
+    expect(previewPatch, "expected the preview environment PATCH").toBeDefined();
+    for (const patch of [productionPatch!, previewPatch!]) {
+      const body = parsedBody(patch);
+      expect(Object.prototype.hasOwnProperty.call(body, "__proto__"), `${patch.url} must carry the __proto__ key`).toBe(true);
+      expect(body["__proto__" as keyof typeof body]).toEqual({ value: "proto-build-value", is_secret: true });
+    }
   });
 });
 
