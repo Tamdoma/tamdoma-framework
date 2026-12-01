@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
 import { validateIntegrationConfig } from '../_internal/config';
 import { loadRegistry } from '../_internal/registry';
@@ -569,6 +570,49 @@ describe('runner guardrails', () => {
     await expect(runIntegrationCli(['demo', 'doctor'], { cwd: repoRoot, ambientEnv: {} })).rejects.toThrow(
       'Integration "demo" does not expose runner commands'
     );
+  });
+});
+
+describe('runner cli exit mapping', () => {
+  test('exits 1 when a command result is ok false and 0 when ok true', () => {
+    // The mapping lives in _runner.ts's import.meta.main block, observable only
+    // in a real subprocess; in-process runIntegrationCli never touches it.
+    const checkoutRoot = process.cwd();
+    const writeRepo = (resultSource: string): string => {
+      const repoRoot = makeTempDir();
+      const integrationDir = path.join(repoRoot, 'integrations', 'demo');
+      fs.mkdirSync(integrationDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(integrationDir, 'config.yaml'),
+        'integration: demo\nstatus: active\n\ncommands:\n  - doctor\n  - pull\n'
+      );
+      fs.writeFileSync(
+        path.join(integrationDir, 'index.ts'),
+        `export default {\n  integration: 'demo',\n  commands: {\n    doctor: async () => ({ ok: true, action: 'doctor' }),\n    pull: async () => (${resultSource})\n  },\n  writeCommands: []\n};\n`
+      );
+      return repoRoot;
+    };
+
+    const failingRepo = writeRepo('{ ok: false, action: \'pull\', problem: \'crawl failed\' }');
+    const failing = spawnSync(
+      process.execPath,
+      [path.join(checkoutRoot, 'integrations', '_runner.ts'), 'demo', 'pull'],
+      { cwd: failingRepo, encoding: 'utf8', env: { ...process.env } }
+    );
+    expect(failing.error, `runner subprocess failed to spawn: ${failing.stderr}`).toBeUndefined();
+    expect(failing.stderr).toBe('');
+    expect(failing.stdout).toContain('"ok": false');
+    expect(failing.status).toBe(1);
+
+    const passingRepo = writeRepo('{ ok: true, action: \'pull\' }');
+    const passing = spawnSync(
+      process.execPath,
+      [path.join(checkoutRoot, 'integrations', '_runner.ts'), 'demo', 'pull'],
+      { cwd: passingRepo, encoding: 'utf8', env: { ...process.env } }
+    );
+    expect(passing.error, `runner subprocess failed to spawn: ${passing.stderr}`).toBeUndefined();
+    expect(passing.stdout).toContain('"ok": true');
+    expect(passing.status).toBe(0);
   });
 });
 

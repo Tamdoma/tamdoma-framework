@@ -236,6 +236,21 @@ describe('seo-spider blueprint and subroutine contracts', () => {
     expect(crawlDoc).toMatch(/run[ -]?id/i);
   });
 
+  test('the crawl phase C2 stops on the pull result ok false and states no crawl rule of its own', () => {
+    const crawlDoc = fs.readFileSync(crawlPhasePath, 'utf8');
+    const c2Match = crawlDoc.match(/### C2\. Verify Crawl Outputs\n([\s\S]*?)(?=\n### )/);
+    expect(c2Match, 'C2 section exists').not.toBeNull();
+    const c2 = c2Match![1]!;
+
+    expect(c2).toMatch(/ok:\s*false|ok false/);
+    expect(c2).toMatch(/stop/i);
+    expect(c2).toContain('failure_reason');
+    expect(c2).toContain('manifest.json');
+    // The crawl rule lives in the pull result; C2 must not restate one.
+    expect(c2).not.toMatch(/status.?code/i);
+    expect(c2).not.toMatch(/internal_all/);
+  });
+
   // pagespeed-rank-preflight D3: ranking moved into
   // check-ingest-input-completeness.ts; the crawl doc must not teach a
   // skippable second rank step.

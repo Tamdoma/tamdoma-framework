@@ -193,6 +193,73 @@ describe('seo-spider shared helpers', () => {
     expect(manifest.run_id).toBe('2026-04-04T13-00-00Z-ab12cd34');
   });
 
+  test('writeManifest derives a failed status when no export row carries an HTTP status', async () => {
+    const crawlDir = makeTempDir();
+    const rawDir = path.join(crawlDir, 'raw');
+    fs.mkdirSync(rawDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(rawDir, 'internal_all.csv'),
+      'Address,Status Code\nhttps://example.com/,0\nhttps://example.com/a,99\nhttps://example.com/b,\n',
+      'utf8'
+    );
+
+    const manifest = await writeManifest({
+      dir: crawlDir,
+      provenance: parseRunProvenance(
+        JSON.stringify({
+          run_id: 'r-unreached',
+          site: 'https://example.com',
+          crawl_start: 's',
+          crawl_end: 'e',
+          sf_version: '24.3',
+          config_profile: null,
+          config_sha256: null,
+          export_tier: 'core',
+          auth_config: null
+        })
+      ),
+      vpsHostAlias: 'seo-vps',
+      structuredDataExtraction: 'not_captured'
+    });
+
+    expect(manifest.status).toBe('failed');
+    expect(typeof manifest.failure_reason).toBe('string');
+    expect((manifest.failure_reason as string).trim()).not.toBe('');
+  });
+
+  test('writeManifest derives a complete status without failure_reason when one export row carries an HTTP status', async () => {
+    const crawlDir = makeTempDir();
+    const rawDir = path.join(crawlDir, 'raw');
+    fs.mkdirSync(rawDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(rawDir, 'internal_all.csv'),
+      'Address,Status Code\nhttps://example.com/,0\nhttps://example.com/reached,200\n',
+      'utf8'
+    );
+
+    const manifest = await writeManifest({
+      dir: crawlDir,
+      provenance: parseRunProvenance(
+        JSON.stringify({
+          run_id: 'r-reached',
+          site: 'https://example.com',
+          crawl_start: 's',
+          crawl_end: 'e',
+          sf_version: '24.3',
+          config_profile: null,
+          config_sha256: null,
+          export_tier: 'core',
+          auth_config: null
+        })
+      ),
+      vpsHostAlias: 'seo-vps',
+      structuredDataExtraction: 'not_captured'
+    });
+
+    expect(manifest.status).toBe('complete');
+    expect(manifest.failure_reason).toBeUndefined();
+  });
+
   test('parseRunProvenance returns the ten fields and rejects malformed input', () => {
     const parsed = parseRunProvenance(
       JSON.stringify({
