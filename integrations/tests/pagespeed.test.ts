@@ -949,6 +949,74 @@ describe('lab sampling', () => {
     expect(cruxCalls()).toHaveLength(0);
   });
 
+  test('a retry resuming in the quota-classification turn starts no new request', async () => {
+    seedRun();
+    // url1's terminal 429 body read and url2's retry wait are each held on a
+    // test promise. When both are pending the test resolves the body first,
+    // then the retry gate, in one synchronous pair: url1's classification
+    // continuation runs first and url2's retry wakes inside the same
+    // microtask turn, in the window before the worker continuation could
+    // publish the stop the old way.
+    const terminalText = Promise.withResolvers<string>();
+    const terminalRead = Promise.withResolvers<void>();
+    const retryGate = Promise.withResolvers<void>();
+    const retrySleeping = Promise.withResolvers<void>();
+    const terminal429 = (): Response => {
+      const response = fixtureResponse('handwritten-429.json', 429);
+      response.text = () => {
+        terminalRead.resolve();
+        return terminalText.promise;
+      };
+      return response;
+    };
+    const queue429 = (): Response => fixtureResponse('handwritten-429.json', 429);
+    let tensSeen = 0;
+    const gatedSleep = async (ms: number): Promise<void> => {
+      if (ms !== 10_000) return;
+      tensSeen += 1;
+      if (tensSeen === 2) {
+        retrySleeping.resolve();
+        await retryGate.promise;
+      }
+    };
+    const queues: Record<string, (() => Response | Promise<Response>)[]> = {
+      [slotKey('https://example.com/', 'mobile')]: [queue429, queue429, queue429, terminal429],
+      [slotKey('https://example.com/about', 'mobile')]: [
+        () => fixtureResponse('handwritten-429.json', 429),
+        measuredCall(1, 1000)
+      ],
+      [slotKey('https://sub.other.org/', 'mobile')]: [measuredCall(2, 2000)]
+    };
+    installRuntime(queueHandler(queues), gatedSleep);
+    const run = collect(makeContext());
+    await Promise.all([terminalRead.promise, retrySleeping.promise]);
+    terminalText.resolve(fixtureJson('handwritten-429.json'));
+    retryGate.resolve();
+    const output = await run;
+    expect(output.ok).toBe(true);
+
+    // url1 exhausted its ladder in 4 fetches and url3's in-flight mobile
+    // finished; url2's retry woke after the terminal classification yet made
+    // no second request, so its slot carries no attempt and stays resumable.
+    expect(slotCalls('https://example.com/', 'mobile')).toHaveLength(4);
+    expect(slotCalls('https://example.com/about', 'mobile')).toHaveLength(1);
+    expect(slotCalls('https://example.com/about', 'desktop')).toHaveLength(0);
+    expect(slotCalls('https://sub.other.org/', 'mobile')).toHaveLength(1);
+    expect(psiCalls()).toHaveLength(6);
+
+    const samples = parsePagespeedSamplesFile(fs.readFileSync(samplesPath(), 'utf8'));
+    expect(samples.lab['https://example.com/about']?.['mobile']).toBeUndefined();
+    expect(samples.lab['https://sub.other.org/']!['mobile']!.attempts).toHaveLength(1);
+    const first = readResult();
+    expect(first.urls[1]!.lab.mobile.status).toBe('quota_exhausted');
+    expect(first.urls[2]!.lab.mobile.status).toBe('measured');
+    for (const entry of first.urls) {
+      expect(entry.field.PHONE.status).toBe('measured');
+      expect(entry.field.DESKTOP.status).toBe('measured');
+    }
+    expect(cruxCalls()).toHaveLength(10);
+  });
+
   test('a lab hold starts no new URL, fails the collect after both passes settle and writes nothing after return', async () => {
     seedRunWithExtraUrls();
     // The six pool positions start before the first response resolves, so the
