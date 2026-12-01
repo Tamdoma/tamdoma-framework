@@ -785,6 +785,9 @@ function createDraftHandoff(
     ])
   );
   const mergedInputs = { ...phaseInputs, ...(existing.inputs || {}) };
+  if (input.workspace !== undefined && hasValue(mergedInputs.workspace)) {
+    assertWorkspaceBindingAgrees(mergedInputs.workspace, input.workspace);
+  }
   const draftHandoff: HandoffObject = {
     $schema: 'handoff-v1',
     id: existing.id || randomUUID(),
