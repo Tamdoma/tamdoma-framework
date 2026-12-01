@@ -194,6 +194,7 @@ const gateClient = (calls: RunCalls, overrides: Partial<CfRestClient> = {}): CfR
     listWorkerDomains: unexpectedCall("listWorkerDomains"),
     createBuildTrigger: unexpectedCall("createBuildTrigger"),
     setTriggerBuildVariables: async () => ({}),
+    setTriggerBuildVariableEntries: unexpectedCall("setTriggerBuildVariableEntries"),
     setTriggerBuildEnvironment: unexpectedCall("setTriggerBuildEnvironment"),
     deleteBuildTrigger: unexpectedCall("deleteBuildTrigger"),
     listD1Databases: async () => [{ uuid: "d1-fixture-id", name: "fixture-upgrade-d1" }],

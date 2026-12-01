@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { copyFixture, freePort } from "./helpers/index";
 import { startLocalEmDash } from "../../dev-build-astro/kit/emdash/local-dev";
+import { DEV_BOOT_DEADLINE_MS } from "./helpers/dev-boot";
 import { assertImportPlanMapped, runSiteImport } from "../scripts/import";
 
 const HERE = import.meta.dir;
@@ -42,6 +43,7 @@ function run(script: string, args: string[], extraEnv: Record<string, string> = 
 async function startTarget(projectRoot: string = projectDir): Promise<Target> {
   const port = await freePort();
   const server = await startLocalEmDash({
+    deadlineMs: DEV_BOOT_DEADLINE_MS,
     projectPath: projectRoot,
     port,
     localId: "emdash-dst-" + Date.now().toString(36) + "-" + String(targetCounter++),
@@ -170,7 +172,7 @@ test("local-to-local import verifies and resolves every entry", async () => {
 test("authored entry covers the mapping path; =none analyze fails PRINCIPAL_UNMAPPED", async () => {
   const wallStart = Date.now();
   const sourcePort = await freePort();
-  const source = await startLocalEmDash({ projectPath: projectDir, port: sourcePort, localId: "emdash-src" });
+  const source = await startLocalEmDash({ deadlineMs: DEV_BOOT_DEADLINE_MS, projectPath: projectDir, port: sourcePort, localId: "emdash-src" });
   try {
     const bypass = (await (await fetch(source.origin + "/_emdash/api/setup/dev-bypass?token=1")).json()) as {
       data: { token: string };
@@ -273,7 +275,7 @@ test("TARGET_NOT_EMPTY when the target holds content without redirects", async (
   // Servers on one project run sequentially: two concurrent astro dev share
   // .emdash/wrangler.local.jsonc and astro dev stop kills the wrong one.
   const sourcePort = await freePort();
-  const source = await startLocalEmDash({ projectPath: projectDir, port: sourcePort, localId: "emdash-src" });
+  const source = await startLocalEmDash({ deadlineMs: DEV_BOOT_DEADLINE_MS, projectPath: projectDir, port: sourcePort, localId: "emdash-src" });
   let shape: Record<string, unknown> = {};
   try {
     const srcBypass = (await (await fetch(source.origin + "/_emdash/api/setup/dev-bypass?token=1")).json()) as {

@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { copyFixture, freePort } from "./helpers/index";
 import { startLocalEmDash, type LocalEmDash } from "../../dev-build-astro/kit/emdash/local-dev";
+import { DEV_BOOT_DEADLINE_MS } from "./helpers/dev-boot";
 
 const HERE = import.meta.dir;
 const WRITE_PROFILE = path.join(HERE, "..", "scripts", "write-profile.ts");
@@ -58,7 +59,7 @@ beforeAll(async () => {
   ]), "build-seed");
   requireOk(run(FILL_LOCAL, ["--project", projectDir]), "fill-local");
   const port = await freePort();
-  server = await startLocalEmDash({ projectPath: projectDir, port, localId: "emdash-src" });
+  server = await startLocalEmDash({ deadlineMs: DEV_BOOT_DEADLINE_MS, projectPath: projectDir, port, localId: "emdash-src" });
   origin = server.origin;
 }, 480000);
 
