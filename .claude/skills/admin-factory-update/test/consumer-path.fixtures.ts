@@ -11,7 +11,7 @@
 
 import {
   MARKER,
-  SEED_LINE,
+  acceptGuidance,
   assertMarker,
   assertTreeUnchanged,
   cleanupPair,
@@ -63,7 +63,7 @@ const caseA1 = (): void => {
     if (plain.exitCode !== 2) {
       throw new Error("plain run: expected exit 2, got " + String(plain.exitCode) + " err=" + plain.stderr.slice(0, 500));
     }
-    expectExactStderr("plain run", plain, P + NL + SEED_LINE + NL);
+    expectExactStderr("plain run", plain, P + NL + acceptGuidance(pair.oldReleaseSha, pair.releaseSha as string) + NL);
     assertTreeUnchanged(pair.consumerDir, before, pair.pre);
     if (trackedWorktreeDiff(pair.consumerDir) !== trackedBefore) {
       throw new Error("plain run changed tracked worktree files");
@@ -276,7 +276,7 @@ const caseStreams = (): void => {
       if (result.exitCode !== 2) {
         throw new Error("stop run: expected exit 2, got " + String(result.exitCode) + " err=" + result.stderr.slice(0, 500));
       }
-      expectExactStderr("edit stop", result, "docs/keep.md" + NL + SEED_LINE + NL);
+      expectExactStderr("edit stop", result, "docs/keep.md" + NL + acceptGuidance(pair.oldReleaseSha, pair.releaseSha as string) + NL);
     } finally {
       cleanupPair(pair);
     }

@@ -31,6 +31,11 @@ export const PUSH_BLOCK = "no_push://tamdomasource";
 export const DUMMY_ORIGIN = "https://example.com/consumer.git";
 export const MARKER = ".claude/installed-release";
 export const SEED_LINE = "Run /seed-issue with the diff, then rerun with --overwrite";
+export const ACCEPT_ENV = "FRAMEWORK_UPDATE_ACCEPT";
+// The exact guidance the exit-2 stop prints when local edits are listed,
+// mirrored across the test boundary the same way SEED_LINE is.
+export const acceptGuidance = (installed: string, incoming: string): string =>
+  "The release may already cover some of these edits: for each path the release covers, compare the local diff against the release's change (installed " + installed + ", incoming " + incoming + "), write entries of the form {\"path\": \"<path>\", \"reason\": \"<why the release covers it>\"} as a JSON list in a file outside this repository, and rerun with FRAMEWORK_UPDATE_ACCEPT=<file>. " + SEED_LINE;
 // Shared owned-name refusal (design 1a): the reason names the key, the
 // release's ownership of the name at the repo root, and the routes out,
 // which differ between a dep. key and a scripts. key.
