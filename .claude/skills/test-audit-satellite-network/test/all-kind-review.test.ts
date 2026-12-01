@@ -318,6 +318,29 @@ describe('design repair routing across walks', () => {
     expect(out.blocked).toEqual([]);
   });
 
+  test("check.fix round-2: a pair never folds into a closed member\u2019s request while an open walk-holder exists", () => {
+    // review-B re-check F1 round 2: a single-site walk opens for site-3 only.
+    // The first pair lands its request on closed, count-holding site-1;
+    // folding the [site-1, site-3] pair into it would lose site-3's repair,
+    // because design-prep never serves a request on a site outside its walk.
+    const findings = parseVarietyFindings(baseFinding([
+      { sites: ['site-1', 'site-2'] as [string, string], page_kind: 'home', state: 'default', same_design: true, reasons: REASONS },
+      { sites: ['site-1', 'site-3'] as [string, string], page_kind: 'home', state: 'default', same_design: true, reasons: REASONS },
+    ]));
+    const out = mergeVarietyFindings(
+      findings,
+      new Map([
+        ['site-1', { repairs_used: 0, revision: 2 }],
+        ['site-2', { repairs_used: 0, revision: 2 }],
+        ['site-3', { repairs_used: 1, revision: 2, repair_cycle_id: 'c1', open_cycle_id: 'c2' }],
+      ]),
+      new Map(),
+    );
+    expect(out.requests.has('site-3')).toBe(true);
+    expect(out.requests.get('site-3')?.pairs).toEqual([['site-1', 'site-3']]);
+    expect(out.requests.get('site-1')?.pairs ?? []).toEqual([['site-1', 'site-2']]);
+  });
+
   test('check.fix F3: a pooled peer beside a count-spent packaged member writes no row for the pooled member', () => {
     // review-B check.review F3: the cycle-free routing contract — a member
     // absent from the map (no package) never gains a row beside the spent

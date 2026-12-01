@@ -1119,6 +1119,32 @@ describe("design-prep per-walk repair allowance", () => {
 		}
 	});
 
+	test("check.fix round-2: a hero rebind keeps the site's unrelated blocked row", () => {
+		// review-B re-check F4: a rebind serves the home hero only and leaves
+		// the allowance spent, so the blocked row for the unresolved defect
+		// must survive the write.
+		const LEGACY_HERO = "<main><h1>site-1 display headline</h1>{{{body}}}</main>";
+		const { sandbox, artifact } = ledgerSandbox({
+			"site-1": { hasPackage: true, built: true, cycle: 2, revision: 3, repairsUsed: 1, repairCycleId: "c1", homeTemplate: LEGACY_HERO },
+			"site-2": { hasPackage: true, built: true },
+			"site-3": { hasPackage: true, built: true },
+			"site-4": { hasPackage: true, built: true },
+		}, { cycle_id: "c2", sites: allOpen(IDS) });
+		try {
+			writeFileSync(join(artifact, "00-network", "homepage-design-blocked.json"), JSON.stringify([
+				{ site: "site-1", revision: 3, reasons: ["same hero as site-2"], at: "2026-11-30T00:00:00Z" },
+			]));
+			const result = ledgerRun(sandbox, ledgerNetworkId());
+			expect(result.status, result.out).toBe(0);
+			const emitted = spec(artifact, "site-1");
+			expect((emitted.repair as { kind?: string } | undefined)?.kind).toBe("rebind");
+			const blocked = JSON.parse(readFileSync(join(artifact, "00-network", "homepage-design-blocked.json"), "utf8"));
+			expect(blocked.some((row: { site: string }) => row.site === "site-1")).toBe(true);
+		} finally {
+			rmSync(sandbox, { recursive: true, force: true });
+		}
+	});
+
 	test("create and redesign specs carry repair_cycle_id: null when the site has no open cycle", () => {
 		const root = fixtureNetwork(
 			{
