@@ -10,6 +10,7 @@ import {
   LAB_METRIC_IDS,
   listEligibleUrls,
   parsePagespeedFile,
+  parsePagespeedSamplesFile,
   setPagespeedRuntimeForTests,
   type LabSlot,
   type Strategy
@@ -90,7 +91,8 @@ function cruxFixture(_url: string, _body?: string): Response {
 }
 
 function installRuntime(
-  handler: (url: string, body: string | undefined) => Response | Promise<Response> | Error
+  handler: (url: string, body: string | undefined) => Response | Promise<Response> | Error,
+  sleepImpl?: (ms: number) => Promise<void>
 ): void {
   setPagespeedRuntimeForTests({
     fetch: (async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -101,11 +103,74 @@ function installRuntime(
       if (result instanceof Error) throw result;
       return result;
     }) as typeof fetch,
-    sleep: async (ms: number) => {
+    sleep: sleepImpl ?? (async (ms: number) => {
       sleeps.push(ms);
-    },
+    }),
     now: () => new Date('2026-10-13T12:00:00Z')
   });
+}
+
+interface TrackedCall {
+  api: 'psi' | 'crux';
+  key: string;
+  start: number;
+  end: number;
+}
+
+interface TrackedRuntime {
+  events: TrackedCall[];
+  maxInFlight: () => number;
+  sameUrlOverlap: () => boolean;
+}
+
+// installRuntime plus a logical clock: every API call is stamped start/end in
+// event order, the count of target URLs with a PSI call in flight is tracked,
+// and a start for a URL already in flight flags a same-URL overlap.
+function installTrackedRuntime(
+  handler: (url: string, body: string | undefined) => Response | Promise<Response> | Error
+): TrackedRuntime {
+  const events: TrackedCall[] = [];
+  const inFlight = new Set<string>();
+  let maxInFlightCount = 0;
+  let overlap = false;
+  let tick = 0;
+  installRuntime(async (url, body) => {
+    const isPsi = !url.includes('chromeuxreport');
+    let key: string;
+    if (isPsi) {
+      key = new URL(url).searchParams.get('url') ?? '';
+    } else {
+      try {
+        const parsed: unknown = JSON.parse(body ?? '{}');
+        key =
+          typeof parsed === 'object' && parsed !== null
+            ? String((parsed as Record<string, unknown>)['url'] ?? (parsed as Record<string, unknown>)['origin'] ?? '')
+            : '';
+      } catch {
+        key = '';
+      }
+    }
+    const start = ++tick;
+    if (isPsi) {
+      overlap ||= inFlight.has(key);
+      inFlight.add(key);
+      maxInFlightCount = Math.max(maxInFlightCount, inFlight.size);
+    }
+    const finish = (): void => {
+      if (isPsi) inFlight.delete(key);
+      events.push({ api: isPsi ? 'psi' : 'crux', key, start, end: ++tick });
+    };
+    try {
+      const result = await handler(url, body);
+      finish();
+      if (result instanceof Error) throw result;
+      return result;
+    } catch (error) {
+      finish();
+      throw error;
+    }
+  });
+  return { events, maxInFlight: () => maxInFlightCount, sameUrlOverlap: () => overlap };
 }
 
 function defaultHandler(url: string, body?: string): Response {
@@ -150,6 +215,27 @@ function seedRun(csv = 'internal_all.csv'): string {
   const dir = runDir();
   fs.mkdirSync(path.join(dir, 'raw'), { recursive: true });
   fs.copyFileSync(path.join(fixtureRoot, csv), path.join(dir, 'raw', 'internal_all.csv'));
+  return dir;
+}
+
+const EXTRA_URLS = [
+  'https://example.com/spa',
+  'https://example.com/med',
+  'https://example.com/dental',
+  'https://example.com/estate'
+];
+
+// A seven-eligible-URL export derived in memory from the recorded one: four
+// more text/html 200 rows copied from the /about row, inserted before the
+// cross-origin row so the pool order is example.com/, /about, /spa, /med,
+// /dental, /estate, sub.other.org/.
+function seedRunWithExtraUrls(): string {
+  const dir = runDir();
+  fs.mkdirSync(path.join(dir, 'raw'), { recursive: true });
+  const recorded = fs.readFileSync(path.join(fixtureRoot, 'internal_all.csv'), 'utf8');
+  const rows = EXTRA_URLS.map((url) => `"${url}","text/html","200","OK","Extra"`);
+  const derived = recorded.replace('"https://sub.other.org/"', rows.join('\n') + '\n"https://sub.other.org/"');
+  fs.writeFileSync(path.join(dir, 'raw', 'internal_all.csv'), derived, 'utf8');
   return dir;
 }
 
@@ -418,10 +504,27 @@ describe('quota, retries and resume', () => {
     expect(first.processed).toBe(false);
     expect(first.full_lab_coverage).toBe(false);
     expect(JSON.stringify(output)).toContain('quota_exhausted');
-    expect(sleeps.slice(0, 3)).toEqual([10_000, 30_000, 60_000]);
+    // Concurrent PSI calls and the CrUX pace (500 ms) interleave; every 429 call waits 10, 30 and 60 s once each.
+    const retryWaits = sleeps.filter((ms) => ms !== 500);
+    const waitCount = (ms: number): number => retryWaits.filter((wait) => wait === ms).length;
+    expect([...new Set(retryWaits)]).toEqual([10_000, 30_000, 60_000]);
+    expect(waitCount(10_000)).toBeGreaterThan(0);
+    expect(waitCount(30_000)).toBe(waitCount(10_000));
+    expect(waitCount(60_000)).toBe(waitCount(10_000));
 
     const psiAttempts = psiCalls().length;
     const cruxAttemptCount = cruxCalls().length;
+    // A lab quota that stops every PSI call still lets the field pass run to
+    // completion: all per-url and origin slots measured across both form factors.
+    expect(cruxAttemptCount).toBe(10);
+    for (const entry of first.urls) {
+      expect(entry.field.PHONE.status).toBe('measured');
+      expect(entry.field.DESKTOP.status).toBe('measured');
+    }
+    for (const slots of Object.values(first.origin_field)) {
+      expect(slots.PHONE.status).toBe('measured');
+      expect(slots.DESKTOP.status).toBe('measured');
+    }
     calls.length = 0;
     sleeps.length = 0;
 
@@ -615,6 +718,396 @@ describe('lab sampling', () => {
     expect(fs.readdirSync(runDir()).filter((name) => name.endsWith('.tmp'))).toEqual([]);
   });
 
+  test('runs URLs at the same time but never a URL\'s mobile and desktop calls together', async () => {
+    seedRun();
+    const queues = measuredQueues([1000, 1100, 1200, 1300, 1400]);
+    const inFlight = new Set<string>();
+    let maxInFlight = 0;
+    let sameUrlOverlap = false;
+    const serve = queueHandler(queues);
+    installRuntime(async (url, body) => {
+      if (url.includes('chromeuxreport')) return cruxFixture(url, body);
+      const target = new URL(url).searchParams.get('url') ?? '';
+      sameUrlOverlap ||= inFlight.has(target);
+      inFlight.add(target);
+      maxInFlight = Math.max(maxInFlight, inFlight.size);
+      await new Promise((resolve) => setTimeout(resolve, 1));
+      inFlight.delete(target);
+      return serve(url, body);
+    });
+    await collect(makeContext());
+
+    expect(maxInFlight).toBe(LAB_URLS.length);
+    expect(sameUrlOverlap).toBe(false);
+    expect(psiCalls()).toHaveLength(ALL_SLOTS.length * 5);
+    expect(readResult().processed).toBe(true);
+  });
+
+  test('lab calls pool across at most six URLs at once, never overlapping one URL\'s two strategies', async () => {
+    seedRunWithExtraUrls();
+    const POOLED_URLS = ['https://example.com/', 'https://example.com/about', ...EXTRA_URLS, 'https://sub.other.org/'];
+    const lcps = [1000, 1100, 1200, 1300, 1400];
+    const queues: Record<string, (() => Response)[]> = {};
+    let index = 1;
+    for (const url of POOLED_URLS) {
+      for (const strategy of ['mobile', 'desktop'] as const) {
+        queues[slotKey(url, strategy)] = lcps.map((lcp) => measuredCall(index++, lcp));
+      }
+    }
+    const serve = queueHandler(queues);
+    const tracked = installTrackedRuntime(async (url, body) => {
+      if (url.includes('chromeuxreport')) return cruxFixture(url, body);
+      const response = await serve(url, body);
+      await new Promise((resolve) => setTimeout(resolve, 1));
+      return response;
+    });
+    await collect(makeContext());
+
+    // More than six URLs in the run: never more than six target URLs in
+    // flight at once, and real parallelism rather than one URL at a time.
+    expect(tracked.maxInFlight()).toBe(6);
+    expect(tracked.sameUrlOverlap()).toBe(false);
+    expect(psiCalls()).toHaveLength(70);
+
+    const samples = parsePagespeedSamplesFile(fs.readFileSync(samplesPath(), 'utf8'));
+    const result = readResult();
+    for (const url of POOLED_URLS) {
+      for (const strategy of ['mobile', 'desktop'] as const) {
+        const slot = samples.lab[url]![strategy]!;
+        expect(slot.open).toBe(false);
+        expect(slot.attempts).toHaveLength(5);
+        expect(slot.attempts.every((attempt) => attempt.counted)).toBe(true);
+        const entry = result.urls.find((candidate) => candidate.url === url)!;
+        expect(entry.lab[strategy].status).toBe('measured');
+      }
+    }
+    expect(result.processed).toBe(true);
+  });
+
+  test('the field pass starts before the lab pass ends and both passes land their shapes', async () => {
+    seedRun();
+    const tracked = installTrackedRuntime(queueHandler(measuredQueues([1000, 2000, 3000, 4000, 5000])));
+    await collect(makeContext());
+
+    const cruxEvents = tracked.events.filter((event) => event.api === 'crux');
+    const psiEvents = tracked.events.filter((event) => event.api === 'psi');
+    expect(cruxEvents.length).toBeGreaterThan(0);
+    expect(psiEvents.length).toBeGreaterThan(0);
+    expect(cruxEvents[0]!.start).toBeLessThan(Math.max(...psiEvents.map((event) => event.end)));
+
+    const samples = parsePagespeedSamplesFile(fs.readFileSync(samplesPath(), 'utf8'));
+    const result = readResult();
+    for (const [url, strategy] of ALL_SLOTS) {
+      const slot = samples.lab[url]![strategy]!;
+      expect(slot.open).toBe(false);
+      expect(slot.attempts).toHaveLength(5);
+      expect(slot.attempts.every((attempt) => attempt.counted)).toBe(true);
+    }
+    for (const entry of result.urls) {
+      expect(entry.lab.mobile.status).toBe('measured');
+      expect(entry.lab.desktop.status).toBe('measured');
+      expect(entry.field.PHONE.status).toBe('measured');
+      expect(entry.field.DESKTOP.status).toBe('measured');
+    }
+    for (const slots of Object.values(result.origin_field)) {
+      expect(slots.PHONE.status).toBe('measured');
+      expect(slots.DESKTOP.status).toBe('measured');
+    }
+    expect(result.processed).toBe(true);
+  });
+
+  test('a lab quota lets in-flight calls finish, starts no new lab call and lets the field pass complete', async () => {
+    seedRun();
+    // url1's 429 responses resolve instantly, so its quota outcome is applied
+    // inside the first microtask drain; url2 and url3's measured mobile
+    // responses wait on a real timer, so their in-flight calls can only
+    // finish after the quota stop. Any desktop start is an unexpected call.
+    const quota = (): (() => Response)[] =>
+      Array.from({ length: 4 }, () => () => fixtureResponse('handwritten-429.json', 429));
+    const delayed = (produce: () => Response): (() => Promise<Response>) => () =>
+      new Promise<Response>((resolve) => setTimeout(() => resolve(produce()), 25));
+    const queues: Record<string, (() => Response | Promise<Response>)[]> = {
+      [slotKey('https://example.com/', 'mobile')]: quota(),
+      [slotKey('https://example.com/about', 'mobile')]: [delayed(measuredCall(1, 1000))],
+      [slotKey('https://sub.other.org/', 'mobile')]: [delayed(measuredCall(2, 2000))]
+    };
+    installTrackedRuntime(queueHandler(queues));
+    const output = await collect(makeContext());
+    expect(output.ok).toBe(true);
+
+    // The in-flight chains finished: url1 mobile retried its 429 to the end
+    // (4 fetches), url2 and url3 mobile completed their one call each, and no
+    // URL ever started its desktop slot after the quota stop.
+    expect(psiCalls()).toHaveLength(6);
+    for (const url of ['https://example.com/', 'https://example.com/about', 'https://sub.other.org/']) {
+      expect(slotCalls(url, 'desktop')).toHaveLength(0);
+    }
+
+    const samples = parsePagespeedSamplesFile(fs.readFileSync(samplesPath(), 'utf8'));
+    for (const url of ['https://example.com/about', 'https://sub.other.org/']) {
+      const slot = samples.lab[url]!['mobile']!;
+      expect(slot.open).toBe(true);
+      expect(slot.attempts).toHaveLength(1);
+      expect(slot.attempts[0]!.counted).toBe(true);
+    }
+    const first = readResult();
+    expect(first.urls[0]!.lab.mobile.status).toBe('quota_exhausted');
+    expect(first.urls[1]!.lab.mobile.status).toBe('measured');
+    expect(first.urls[2]!.lab.mobile.status).toBe('measured');
+    for (const entry of first.urls) {
+      expect(entry.lab.desktop.status).toBe('quota_exhausted');
+      expect(entry.field.PHONE.status).toBe('measured');
+      expect(entry.field.DESKTOP.status).toBe('measured');
+    }
+    expect(cruxCalls()).toHaveLength(10);
+  });
+
+  test('a retry waiting when quota exhausts starts no new request and its slot stays resumable', async () => {
+    seedRun();
+    // url1 and url2 both open round 1 with instant 429s, so their first
+    // responses resolve in fetch order and url1's 10 s wait is recorded
+    // first. The second 10 s wait — url2's retry wait — is held on a gate,
+    // letting url1 exhaust its whole ladder while url2 sleeps. The final
+    // 429 opens the gate after its body is handled, independent of startup time.
+    const { promise: quotaHandled, resolve: releaseQuota } = Promise.withResolvers<void>();
+    let tensSeen = 0;
+    const sleepImpl = async (ms: number): Promise<void> => {
+      if (ms === 10_000) {
+        tensSeen += 1;
+        if (tensSeen === 2) await quotaHandled;
+      }
+    };
+    const quota = (): Response => fixtureResponse('handwritten-429.json', 429);
+    const lastQuota = (): Response => {
+      const response = quota();
+      const readBody = response.text.bind(response);
+      response.text = async (): Promise<string> => {
+        const body = await readBody();
+        setImmediate(releaseQuota);
+        return body;
+      };
+      return response;
+    };
+    const queues: Record<string, (() => Response | Promise<Response>)[]> = {
+      [slotKey('https://example.com/', 'mobile')]: [quota, quota, quota, lastQuota],
+      [slotKey('https://example.com/about', 'mobile')]: [quota, measuredCall(1, 1000)],
+      [slotKey('https://sub.other.org/', 'mobile')]: [
+        async () => {
+          await quotaHandled;
+          return measuredCall(2, 2000)();
+        }
+      ]
+    };
+    installRuntime(queueHandler(queues), sleepImpl);
+    const output = await collect(makeContext());
+    expect(output.ok).toBe(true);
+
+    // url1 exhausted its ladder in 4 fetches; url3's in-flight mobile
+    // finished; url2 never sent its waiting retry, so it ends at one fetch
+    // and its mobile slot stays untouched by any attempt.
+    expect(slotCalls('https://example.com/', 'mobile')).toHaveLength(4);
+    expect(slotCalls('https://example.com/about', 'mobile')).toHaveLength(1);
+    expect(slotCalls('https://example.com/about', 'desktop')).toHaveLength(0);
+    expect(slotCalls('https://sub.other.org/', 'mobile')).toHaveLength(1);
+    expect(psiCalls()).toHaveLength(6);
+
+    const samples = parsePagespeedSamplesFile(fs.readFileSync(samplesPath(), 'utf8'));
+    expect(samples.lab['https://example.com/about']?.['mobile']).toBeUndefined();
+    expect(samples.lab['https://sub.other.org/']!['mobile']!.attempts).toHaveLength(1);
+    const first = readResult();
+    expect(first.urls[1]!.lab.mobile.status).toBe('quota_exhausted');
+    expect(first.urls[2]!.lab.mobile.status).toBe('measured');
+    for (const entry of first.urls) {
+      expect(entry.field.PHONE.status).toBe('measured');
+      expect(entry.field.DESKTOP.status).toBe('measured');
+    }
+    expect(cruxCalls()).toHaveLength(10);
+
+    // The skipped slot is resumable: the rerun samples it from zero, and the
+    // already-sampled url3 mobile takes only its remaining attempts.
+    calls.length = 0;
+    installRuntime(
+      queueHandler({
+        [slotKey('https://example.com/', 'mobile')]: [3, 4, 5, 6, 7].map((n) => measuredCall(n, n * 500)),
+        [slotKey('https://example.com/', 'desktop')]: [8, 9, 10, 11, 12].map((n) => measuredCall(n, n * 500)),
+        [slotKey('https://example.com/about', 'mobile')]: [13, 14, 15, 16, 17].map((n) => measuredCall(n, n * 500)),
+        [slotKey('https://example.com/about', 'desktop')]: [18, 19, 20, 21, 22].map((n) => measuredCall(n, n * 500)),
+        [slotKey('https://sub.other.org/', 'mobile')]: [23, 24, 25, 26].map((n) => measuredCall(n, n * 500)),
+        [slotKey('https://sub.other.org/', 'desktop')]: [27, 28, 29, 30, 31].map((n) => measuredCall(n, n * 500))
+      })
+    );
+    await collect(makeContext());
+    expect(slotCalls('https://example.com/about', 'mobile')).toHaveLength(5);
+    expect(slotCalls('https://example.com/about', 'desktop')).toHaveLength(5);
+    expect(slotCalls('https://sub.other.org/', 'mobile')).toHaveLength(4);
+    const secondSamples = parsePagespeedSamplesFile(fs.readFileSync(samplesPath(), 'utf8'));
+    expect(secondSamples.lab['https://example.com/about']!['mobile']!.attempts).toHaveLength(5);
+    expect(secondSamples.lab['https://example.com/about']!['mobile']!.open).toBe(false);
+    const second = readResult();
+    expect(second.urls[1]!.lab.mobile.status).toBe('measured');
+    expect(second.processed).toBe(true);
+    expect(cruxCalls()).toHaveLength(0);
+  });
+
+  test('a retry resuming in the quota-classification turn starts no new request', async () => {
+    seedRun();
+    // url1's terminal 429 body read and url2's retry wait are each held on a
+    // test promise. When both are pending the test resolves the body first,
+    // then the retry gate, in one synchronous pair: url1's classification
+    // continuation runs first and url2's retry wakes inside the same
+    // microtask turn, in the window before the worker continuation could
+    // publish the stop the old way.
+    const terminalText = Promise.withResolvers<string>();
+    const terminalRead = Promise.withResolvers<void>();
+    const retryGate = Promise.withResolvers<void>();
+    const retrySleeping = Promise.withResolvers<void>();
+    const terminal429 = (): Response => {
+      const response = fixtureResponse('handwritten-429.json', 429);
+      response.text = () => {
+        terminalRead.resolve();
+        return terminalText.promise;
+      };
+      return response;
+    };
+    const queue429 = (): Response => fixtureResponse('handwritten-429.json', 429);
+    let tensSeen = 0;
+    const gatedSleep = async (ms: number): Promise<void> => {
+      if (ms !== 10_000) return;
+      tensSeen += 1;
+      if (tensSeen === 2) {
+        retrySleeping.resolve();
+        await retryGate.promise;
+      }
+    };
+    const queues: Record<string, (() => Response | Promise<Response>)[]> = {
+      [slotKey('https://example.com/', 'mobile')]: [queue429, queue429, queue429, terminal429],
+      [slotKey('https://example.com/about', 'mobile')]: [
+        () => fixtureResponse('handwritten-429.json', 429),
+        measuredCall(1, 1000)
+      ],
+      [slotKey('https://sub.other.org/', 'mobile')]: [measuredCall(2, 2000)],
+      [slotKey('https://sub.other.org/', 'desktop')]: [measuredCall(3, 3000)]
+    };
+    installRuntime(queueHandler(queues), gatedSleep);
+    const run = collect(makeContext());
+    await Promise.all([terminalRead.promise, retrySleeping.promise]);
+    terminalText.resolve(fixtureJson('handwritten-429.json'));
+    retryGate.resolve();
+    const output = await run;
+    expect(output.ok).toBe(true);
+
+    // url1 exhausted its ladder in 4 fetches. url3's instant mobile finished
+    // inside the held window, so its desktop first fetch was legitimately in
+    // flight when the stop landed and finishes too — but no retry of it fires.
+    // url2's retry woke after the terminal classification yet made no second
+    // request, so its slot carries no attempt and stays resumable.
+    expect(slotCalls('https://example.com/', 'mobile')).toHaveLength(4);
+    expect(slotCalls('https://example.com/about', 'mobile')).toHaveLength(1);
+    expect(slotCalls('https://example.com/about', 'desktop')).toHaveLength(0);
+    expect(slotCalls('https://sub.other.org/', 'mobile')).toHaveLength(1);
+    expect(slotCalls('https://sub.other.org/', 'desktop')).toHaveLength(1);
+    expect(psiCalls()).toHaveLength(7);
+
+    const samples = parsePagespeedSamplesFile(fs.readFileSync(samplesPath(), 'utf8'));
+    expect(samples.lab['https://example.com/about']?.['mobile']).toBeUndefined();
+    expect(samples.lab['https://sub.other.org/']!['mobile']!.attempts).toHaveLength(1);
+    expect(samples.lab['https://sub.other.org/']!['desktop']!.attempts).toHaveLength(1);
+    const first = readResult();
+    expect(first.urls[1]!.lab.mobile.status).toBe('quota_exhausted');
+    expect(first.urls[2]!.lab.mobile.status).toBe('measured');
+    for (const entry of first.urls) {
+      expect(entry.field.PHONE.status).toBe('measured');
+      expect(entry.field.DESKTOP.status).toBe('measured');
+    }
+    expect(cruxCalls()).toHaveLength(10);
+  });
+
+  test('a lab hold starts no new URL, fails the collect after both passes settle and writes nothing after return', async () => {
+    seedRunWithExtraUrls();
+    // The six pool positions start before the first response resolves, so the
+    // in-flight URLs are positions 1-6 of the pool; each finishes its current
+    // round (mobile then desktop) while no position 7 and no second round
+    // ever starts after the hold.
+    const inFlightUrls = ['https://example.com/about', ...EXTRA_URLS];
+    const neverCalledUrls = ['https://sub.other.org/'];
+    const queues: Record<string, (() => Response)[]> = {};
+    queues[slotKey('https://example.com/', 'mobile')] = [
+      () => fixtureResponse('recorded-invalid-key-psi.json', 400)
+    ];
+    let index = 1;
+    for (const url of [...inFlightUrls, ...neverCalledUrls]) {
+      for (const strategy of ['mobile', 'desktop'] as const) {
+        queues[slotKey(url, strategy)] = Array.from({ length: 5 }, () => measuredCall(index++, index * 500));
+      }
+    }
+    installTrackedRuntime(queueHandler(queues));
+    await expectThrow(collect(makeContext()), /API_KEY_INVALID/);
+
+    // The holding URL made its single mobile call and nothing after; every
+    // in-flight URL completed exactly its first round, and the pool's seventh
+    // position was never called at all.
+    expect(slotCalls('https://example.com/', 'mobile')).toHaveLength(1);
+    expect(slotCalls('https://example.com/', 'desktop')).toHaveLength(0);
+    for (const url of inFlightUrls) {
+      expect(slotCalls(url, 'mobile')).toHaveLength(1);
+      expect(slotCalls(url, 'desktop')).toHaveLength(1);
+    }
+    for (const url of neverCalledUrls) {
+      expect(slotCalls(url, 'mobile')).toHaveLength(0);
+      expect(slotCalls(url, 'desktop')).toHaveLength(0);
+    }
+    expect(psiCalls()).toHaveLength(11);
+
+    // The collect failed only after both passes settled: the field pass ran
+    // to completion and its results are in the final file, and nothing is
+    // written after the collect returns.
+    expect(cruxCalls()).toHaveLength(18);
+    const bytesAtThrow = fs.readFileSync(pagespeedPath(), 'utf8');
+    const sampleBytesAtThrow = fs.readFileSync(samplesPath(), 'utf8');
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(fs.readFileSync(pagespeedPath(), 'utf8')).toBe(bytesAtThrow);
+    expect(fs.readFileSync(samplesPath(), 'utf8')).toBe(sampleBytesAtThrow);
+
+    const result = parsePagespeedFile(bytesAtThrow);
+    for (const entry of result.urls) {
+      expect(entry.field.PHONE.status).toBe('measured');
+      expect(entry.field.DESKTOP.status).toBe('measured');
+    }
+    expect(result.processed).toBe(false);
+  });
+
+  test('a field hold lets the lab pass complete, then fails the collect', async () => {
+    seedRun();
+    const serve = queueHandler(measuredQueues([1000, 2000, 3000, 4000, 5000]));
+    let cruxSeen = 0;
+    installTrackedRuntime((url, body) => {
+      if (url.includes('chromeuxreport')) {
+        cruxSeen += 1;
+        return cruxSeen === 1 ? fixtureResponse('recorded-invalid-key-crux.json', 400) : cruxFixture(url, body);
+      }
+      return serve(url, body);
+    });
+    await expectThrow(collect(makeContext()), /API_KEY_INVALID/);
+
+    // The field pass died on its first call; the lab pass still ran every
+    // slot to its five samples before the collect failed.
+    expect(cruxCalls()).toHaveLength(1);
+    expect(psiCalls()).toHaveLength(30);
+    const samples = parsePagespeedSamplesFile(fs.readFileSync(samplesPath(), 'utf8'));
+    const result = readResult();
+    for (const [url, strategy] of ALL_SLOTS) {
+      const slot = samples.lab[url]![strategy]!;
+      expect(slot.open).toBe(false);
+      expect(slot.attempts).toHaveLength(5);
+    }
+    for (const entry of result.urls) {
+      expect(entry.lab.mobile.status).toBe('measured');
+      expect(entry.lab.desktop.status).toBe('measured');
+      expect(entry.field.PHONE.status).not.toBe('measured');
+    }
+    expect(result.processed).toBe(false);
+  });
+
   test('a repeated fetchTime is an uncounted duplicate and two extras close the slot', async () => {
     seedRun();
     const queues = measuredQueues([6000, 5000, 4000, 3000, 2000]);
@@ -787,15 +1280,19 @@ describe('lab sampling', () => {
 
   test('a quota stop keeps counted samples measured and a rerun completes only remaining attempts', async () => {
     seedRun();
-    // Quota hits url2 mobile's first call in round 1: url1's two slots keep
-    // their counted sample measured and open, and the slots behind the quota
-    // event are marked quota_exhausted with no call and no sidecar entry.
-    const quota = (): (() => Response)[] =>
-      Array.from({ length: 4 }, () => () => fixtureResponse('handwritten-429.json', 429));
-    const queues: Record<string, (() => Response)[]> = {
+    // Quota hits url2 and url3 mobile in round 1 while url1 runs alongside:
+    // url1's two slots keep their counted sample measured and open, and the
+    // quota-stopped slots are marked quota_exhausted with no sidecar entry.
+    // The 429s answer after a short delay so url1's chain always finishes first.
+    const quota = (): (() => Promise<Response>)[] =>
+      Array.from({ length: 4 }, () => () =>
+        new Promise<Response>((resolve) => setTimeout(() => resolve(fixtureResponse('handwritten-429.json', 429)), 5))
+      );
+    const queues: Record<string, (() => Response | Promise<Response>)[]> = {
       [slotKey('https://example.com/', 'mobile')]: [measuredCall(1, 1000)],
       [slotKey('https://example.com/', 'desktop')]: [measuredCall(2, 2000)],
-      [slotKey('https://example.com/about', 'mobile')]: quota()
+      [slotKey('https://example.com/about', 'mobile')]: quota(),
+      [slotKey('https://sub.other.org/', 'mobile')]: quota()
     };
     installRuntime(queueHandler(queues));
     await collect(makeContext());
@@ -809,6 +1306,10 @@ describe('lab sampling', () => {
       }
     }
     expect(first.processed).toBe(false);
+
+    // No call starts after the quota stop: the stopped URLs never reach desktop.
+    expect(slotCalls('https://example.com/about', 'desktop')).toHaveLength(0);
+    expect(slotCalls('https://sub.other.org/', 'desktop')).toHaveLength(0);
 
     const firstSamples = readSamples();
     expect(firstSamples.lab['https://example.com/']!['mobile']!.open).toBe(true);

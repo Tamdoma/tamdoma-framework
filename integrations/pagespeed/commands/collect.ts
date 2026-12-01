@@ -33,6 +33,8 @@ const PSI_ENDPOINT = 'https://www.googleapis.com/pagespeedonline/v5/runPagespeed
 const CRUX_ENDPOINT = 'https://chromeuxreport.googleapis.com/v1/records:queryRecord';
 const RETRY_WAITS_MS = [10_000, 30_000, 60_000];
 const CRUX_MIN_INTERVAL_MS = 500;
+// Six calls of ~13 s each stay under the lowest published PSI per-user limit (60 per 100 s).
+const LAB_CONCURRENCY = 6;
 const HOLD_REASONS: ReadonlySet<string> = new Set(['API_KEY_INVALID', 'SERVICE_DISABLED', 'PERMISSION_DENIED']);
 const CRUX_METRIC_IDS = ['largest_contentful_paint', 'interaction_to_next_paint', 'cumulative_layout_shift'];
 
@@ -113,15 +115,25 @@ function apiErrorReason(body: string, apiKey: string): string {
   return redact(summary.slice(0, 500), apiKey);
 }
 
+interface QuotaStop {
+  isStopped: () => boolean;
+  publish: () => void;
+}
+
 async function callApi(
   apiLabel: string,
   requestUrl: string,
   apiKey: string,
-  init?: RequestInit
+  init?: RequestInit,
+  quotaStop?: QuotaStop
 ): Promise<CallOutcome> {
   const runtime = getPagespeedRuntime();
   const safeUrl = redact(requestUrl, apiKey);
   for (let attempt = 0; attempt <= RETRY_WAITS_MS.length; attempt += 1) {
+    // A retry waking after the pass already stopped makes no new request.
+    if (attempt > 0 && quotaStop?.isStopped() === true) {
+      return { kind: 'quota' };
+    }
     let response: Response;
     try {
       response = await runtime.fetch(requestUrl, init);
@@ -150,6 +162,9 @@ async function callApi(
         continue;
       }
       if (response.status === 429) {
+        // The stop is published at classification, inside this same
+        // continuation, so no sibling retry can wake in between and fire.
+        quotaStop?.publish();
         return { kind: 'quota' };
       }
       return { kind: 'failed', status_code: response.status, reason: apiErrorReason(body, apiKey) };
@@ -336,7 +351,7 @@ function parseCruxMeasured(body: string, apiKey: string): FieldSlot {
   };
 }
 
-async function runPsiSlot(url: string, strategy: Strategy, apiKey: string): Promise<LabSlot | 'quota'> {
+async function runPsiSlot(url: string, strategy: Strategy, apiKey: string, quotaStop?: QuotaStop): Promise<LabSlot | 'quota'> {
   const requestUrl =
     PSI_ENDPOINT +
     '?url=' +
@@ -345,7 +360,7 @@ async function runPsiSlot(url: string, strategy: Strategy, apiKey: string): Prom
     strategy +
     '&category=performance&key=' +
     apiKey;
-  const outcome = await callApi('PSI', requestUrl, apiKey);
+  const outcome = await callApi('PSI', requestUrl, apiKey, undefined, quotaStop);
   if (outcome.kind === 'quota') {
     return 'quota';
   }
@@ -551,6 +566,32 @@ function checkIdenticalFailure(apiLabel: string, stats: ApiStats): void {
   }
 }
 
+// Waits for every task, so none keeps writing after a failure, then rethrows the first failure.
+async function settleAllOrThrow(tasks: Promise<void>[]): Promise<void> {
+  const results = await Promise.allSettled(tasks);
+  const rejected = results.find((result): result is PromiseRejectedResult => result.status === 'rejected');
+  if (rejected !== undefined) {
+    throw rejected.reason;
+  }
+}
+
+// Runs work over items with at most size in flight; a failure stops new items from starting.
+async function runPool<T>(items: readonly T[], size: number, work: (item: T) => Promise<void>): Promise<void> {
+  let next = 0;
+  let failed = false;
+  const worker = async (): Promise<void> => {
+    while (!failed && next < items.length) {
+      const item = items[next]!;
+      next += 1;
+      await work(item).catch((error: unknown) => {
+        failed = true;
+        throw error;
+      });
+    }
+  };
+  await settleAllOrThrow(Array.from({ length: Math.min(size, items.length) }, worker));
+}
+
 async function labPass(
   file: PagespeedFile,
   apiKey: string,
@@ -582,18 +623,24 @@ async function labPass(
     persist(file, filePath, samples);
   };
   for (;;) {
-    let called = false;
-    for (const entry of file.urls) {
+    const roundUrls = file.urls.filter((entry) => STRATEGIES.some((strategy) => slotEligible(entry, strategy)));
+    if (roundUrls.length === 0) {
+      break;
+    }
+    let quotaHit = false;
+    // A URL's mobile and desktop calls run in turn, never at the same time.
+    await runPool(roundUrls, LAB_CONCURRENCY, async (entry) => {
       for (const strategy of STRATEGIES) {
-        if (!slotEligible(entry, strategy)) {
+        if (quotaHit || !slotEligible(entry, strategy)) {
           continue;
         }
         const key = `${entry.url}#${strategy}`;
-        called = true;
         stats.attempted += 1;
-        const result = await runPsiSlot(entry.url, strategy, apiKey);
+        const result = await runPsiSlot(entry.url, strategy, apiKey, { isStopped: () => quotaHit, publish: () => {
+          quotaHit = true;
+        } });
         if (result === 'quota') {
-          stopForQuota();
+          quotaHit = true;
           return;
         }
         if (result.status === 'api_error') {
@@ -628,9 +675,10 @@ async function labPass(
         recordSlot(stats, result);
         persist(file, filePath, samples);
       }
-    }
-    if (!called) {
-      break;
+    });
+    if (quotaHit) {
+      stopForQuota();
+      return;
     }
   }
   checkIdenticalFailure('PageSpeed Insights', stats);
@@ -775,8 +823,8 @@ const collect: IntegrationCommand = async (ctx): Promise<IntegrationCommandResul
 
   let failure: unknown = null;
   try {
-    await labPass(file, apiKey, filePath, samples, samplesPath);
-    await fieldPass(file, apiKey, filePath, samples);
+    // PSI and CrUX are separate APIs with separate quotas.
+    await settleAllOrThrow([labPass(file, apiKey, filePath, samples, samplesPath), fieldPass(file, apiKey, filePath, samples)]);
   } catch (error) {
     failure = error;
   }
