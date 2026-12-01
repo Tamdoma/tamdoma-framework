@@ -303,7 +303,7 @@ function readRunManifest(manifestPath: string): Record<string, unknown> {
 }
 
 function expectFailedPull(expectation: FailedPullExpectation): Record<string, unknown> {
-  const crawl = expectation.result.crawl as { runId: string; manifestPath: string };
+  const crawl = expectation.result.crawl as { runId: string; manifestPath: string; failure_reason: string };
   expect(expectation.result.ok).toBe(false);
   expect(typeof crawl.manifestPath).toBe('string');
   expect(fs.existsSync(crawl.manifestPath)).toBe(true);
@@ -311,6 +311,7 @@ function expectFailedPull(expectation: FailedPullExpectation): Record<string, un
   expect(manifest.status).toBe('failed');
   expect(typeof manifest.failure_reason).toBe('string');
   expect((manifest.failure_reason as string).trim()).not.toBe('');
+  expect(crawl.failure_reason).toBe(manifest.failure_reason);
   expect(fs.readFileSync(expectation.latestPath, 'utf8')).toBe(expectation.latestBytes);
   const runDir = path.join(getSeoSiteArtifactRoot('example-com'), 'crawls', crawl.runId);
   expect(fs.existsSync(runDir)).toBe(true);
@@ -1563,10 +1564,12 @@ describe('seo-spider pull and resolve', () => {
       })
     );
     expect(failed.ok).toBe(false);
-    const failedManifest = readRunManifest((failed.crawl as { manifestPath: string }).manifestPath);
+    const failedCrawl = failed.crawl as { manifestPath: string; failure_reason: string };
+    const failedManifest = readRunManifest(failedCrawl.manifestPath);
     expect(failedManifest.status).toBe('failed');
     expect(typeof failedManifest.failure_reason).toBe('string');
     expect((failedManifest.failure_reason as string).trim()).not.toBe('');
+    expect(failedCrawl.failure_reason).toBe(failedManifest.failure_reason);
     expect(fs.readFileSync(latestPath, 'utf8')).toBe(latestBytes);
 
     setSeoSpiderRuntimeForTests({
