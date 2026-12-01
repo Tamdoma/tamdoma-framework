@@ -396,6 +396,10 @@ function selfTest() {
     // window dispatch; the written contract binds the bridge to window,
     // so the lifecycle check refuses it like a missing bridge.
     ['external_cmp-document-listener-fail', 1, 'CONSENT_LIFECYCLE_OPEN: external_cmp lacks consent_update listener bridge'],
+    // The same document receiver split across a line break is still a
+    // document listener (member access permits whitespace after the dot):
+    // the refusal follows the receiver, not the spelling.
+    ['external_cmp-document-listener-linebreak-fail', 1, 'CONSENT_LIFECYCLE_OPEN: external_cmp lacks consent_update listener bridge'],
     ['none-granted-us-ca-pass', 0],
     ['none-granted-eu-fail', 1],
     ['none-granted-empty-regions-fail', 1],
