@@ -467,12 +467,18 @@ test('security-hints gates exactly the documented Ads origins on native_tags', (
   const doc = readText('.claude/skills/arch-create-analytics-config/subroutines/output/security-hints.md');
   const hosts = ['googleadservices.com', 'googleads.g.doubleclick.net', 'pagead2.googlesyndication.com', 'ad.doubleclick.net'];
   expectWindow(doc, 'security-hints native gate', ['native_tags', 'googleadservices.com'], 10);
-  // No Ads host appears outside the native_tags-gated step.
+  // No Ads host appears outside the native_tags-gated step and the ad-signals Step 3b.
   const lines = doc.split('\n');
+  const stepRange = (start: number): [number, number] => {
+    const end = lines.findIndex((line, index) => index > start && /^### Step/.test(line));
+    return [start, end > 0 ? end : lines.length];
+  };
   const gatedIndex = lines.findIndex((line) => /native_tags/.test(line) && /step/i.test(line));
   expect(gatedIndex >= 0, 'security-hints must name the native_tags gated step').toBe(true);
-  const stepEnd = lines.findIndex((line, index) => index > gatedIndex && /^### Step/.test(line));
-  const outside = lines.filter((line, index) => (index < gatedIndex || (stepEnd > 0 && index >= stepEnd)) && hosts.some((host) => line.includes(host)));
+  const signalsIndex = lines.findIndex((line) => /^### Step 3b/.test(line));
+  expect(signalsIndex >= 0, 'security-hints must hold the ad-signals Step 3b').toBe(true);
+  const allowed = [stepRange(gatedIndex), stepRange(signalsIndex)];
+  const outside = lines.filter((line, index) => !allowed.some(([start, end]) => index >= start && index < end) && hosts.some((host) => line.includes(host)));
   expect(outside, `Ads origins outside the gated step: ${JSON.stringify(outside)}`).toEqual([]);
   // Per-directive pairs, Google's Ads table with script-src-elem written as script-src.
   expectWindow(doc, 'ads script-src', ['script-src', 'googleadservices.com'], 6);

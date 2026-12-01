@@ -94,7 +94,7 @@ If required data is missing: update manifest `status: failed`, `reason: "Missing
 - `inputs.voice`: Voice sources (`sources`, `neutral_draft_approval`)
 - `inputs.record_paths`: Business-record files the writer reads whole through `source_paths`; facts come from these records, never from spec copies
 - `inputs.legal_source_path`: Repo-rooted path of the verbatim legal source file (optional; absent means standard content). When present the file is one of the unit's `source_paths` entries: read it whole and copy its text byte-identical into the page's legal sections.
-- `inputs.privacy_context_path`: Repo-rooted path of the privacy-context record (optional; absent means fall back to the business address in `business/info.md`). When present the file is on `source_paths` and carries `governing_law`, `legal_jurisdiction`, `consent_scope.regions`, `territories.operating`/`targeted`.
+- `inputs.privacy_context_path`: Repo-rooted path of the privacy-context record (optional; absent means fall back to the business address in `business/info.md`). When present the file is on `source_paths` and carries `governing_law`, `legal_jurisdiction`, `consent_scope.regions`, `territories.operating`/`targeted`, and optional `advertising`.
 
 ## Process
 
@@ -130,6 +130,8 @@ When `inputs.legal_source_path` is absent, write standard legal content for `uni
 Business name, contact information, address and effective date come from the core record `business/info.md` (on `source_paths`). Governing law and jurisdiction come from the privacy-context record at `inputs.privacy_context_path` when the key is present:
 - Governing law for terms: use the record's `governing_law`, even when `legal_jurisdiction` is absent.
 - State/jurisdiction: use the record's `legal_jurisdiction` when present; otherwise derive from the business address state in `business/info.md`.
+
+When `unit_id` is `privacy` and the record's `advertising` is `on`, the page says that Google may use the site's analytics data for advertising, including ad measurement and ad personalization, and names how to opt out: Google's ad settings at https://myadcenter.google.com and the Google Analytics opt-out browser add-on. When `inputs.legal_source_path` is present, the verbatim text stays unchanged, and a verbatim source without this disclosure is listed as a gap in the log's Handoff Notes.
 
 ### Step 3b: Output Metadata Delimiter
 

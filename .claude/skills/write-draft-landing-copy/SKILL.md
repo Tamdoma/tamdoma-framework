@@ -228,6 +228,7 @@ The section authority is the sequence file: `inputs.section_sequence_path` on ro
 - Standard privacy language
 - Form service data handling mention
 - Disclosure line: a form submission also records the page it was sent from, the first page of the visit and the campaign tags in its address, to know which ads bring inquiries
+- When `/.spec/shared/business/legal/privacy-context.yaml` has `advertising: on`: Google may use the site's analytics data for advertising, including ad measurement and ad personalization; opt out through Google's ad settings at https://myadcenter.google.com or the Google Analytics opt-out browser add-on
 
 ### Step 8: Create Field Mapping Table
 

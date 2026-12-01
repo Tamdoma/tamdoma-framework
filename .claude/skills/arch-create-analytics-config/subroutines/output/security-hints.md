@@ -30,6 +30,7 @@ every producer into the policy.
 | `container.type` | From decisions | Container type |
 | `clarity_enabled` | From decisions | Clarity status |
 | `google_ads` | From the integrations record via analyze-requirements | Google Ads method record; `method: native_tags` gates the Ads contributions |
+| `consent.ad_signals` | From analyze-requirements | Ad signals offered (privacy record `advertising: on`) |
 | `providers` | From analyze-requirements | Provider configuration |
 
 ## Contribution Format
@@ -89,6 +90,18 @@ push({directive: 'img-src',     source: 'https://region1.google-analytics.com', 
 Log: "Added GA4 CSP contributions"
 ```
 
+### Step 3b: Add GA4 Ads-Feature Domains (If Ad Signals)
+
+```
+IF consent.ad_signals:
+  FOR src in ['https://*.google.com', 'https://*.g.doubleclick.net']:
+    push({directive: 'connect-src', source: src, request_kind: 'fetch'})
+    push({directive: 'img-src',     source: src, request_kind: 'image'})
+  push({directive: 'connect-src', source: 'https://pagead2.googlesyndication.com', request_kind: 'fetch'})
+
+  Log: "Added GA4 ads-feature CSP contributions"
+```
+
 ### Step 4: Add Clarity Domains (If Enabled)
 
 ```
@@ -104,8 +117,8 @@ IF clarity_enabled:
 ### Step 5: Add Google Ads Domains (native_tags-gated step)
 
 ```
-# The one step that emits Google Ads origins. No Ads origin appears anywhere
-# else in this document: the gated rows below are the single authoritative list.
+# The one step that emits Google Ads conversion-tag origins: the gated rows
+# below are their single authoritative list. Step 3b holds the GA4 ad-signals list.
 IF google_ads.method == "native_tags":
   # Google's Tag Platform CSP guide table for Google Ads, with the guide's
   # script-src-elem rows written as script-src per the schema enum. No
@@ -126,8 +139,8 @@ IF google_ads.method == "native_tags":
 ```
 
 Under `ga4_import` or `none` the GA4-Ads link carries conversion reporting and
-no Ads origins are emitted: Ads tagging loads only through the tags the native
-emitter creates.
+no conversion-tag origins are emitted: Ads tagging loads only through the tags
+the native emitter creates.
 
 ### Step 6: Decide Inline-Script Posture
 
@@ -183,6 +196,7 @@ security:
 ## Provider Evidence
 
 - Google's Tag Platform CSP guide lists `www.googletagmanager.com` for GTM script, image, and connect directives, lists `style-src https://www.googletagmanager.com` for Preview Mode, and lists `frame-src https://www.googletagmanager.com` for GA4/advertising and service-worker flows. The same guide lists GA4 `img-src` and `connect-src` wildcard coverage for `*.google-analytics.com`, which includes `region1.google-analytics.com`, without a GA4 `style-src` requirement.
+- The same guide's main Google Analytics set, which includes Ads endpoints, adds Google and DoubleClick origins to `img-src` and `connect-src`. Step 3b holds that list and adds it when ad signals are offered. The guide's `https://*.google.<TLD>` entries are not emitted: a CSP host cannot wildcard the TLD, and each country domain would have to be listed.
 - Microsoft's Clarity CSP guide recommends `https://*.clarity.ms` plus `https://c.bing.com`, and names `https://www.clarity.ms` plus `[a-z].clarity.ms` as the individual-domain form. This contract uses the wildcard form consistently alongside the explicit `www.clarity.ms` host and `c.bing.com`.
 - Google's Tag Platform CSP guide carries a Google Ads table listing the ad-serving origins per directive for conversion tags written by the native_tags method, plus regional `www.google.<TLD>` rows this contract omits. The table's `script-src-elem` rows are written as `script-src` per the schema enum. The exact origins appear only in the gated step above, never duplicated here, so the step stays the single authoritative list.
 
@@ -214,6 +228,11 @@ security:
 | `https://www.google-analytics.com` | img-src | Analytics beacons |
 | `https://region1.google-analytics.com` | img-src | Regional analytics beacons |
 
+### GA4 Ads Features (When `consent.ad_signals`)
+
+Google Signals and ads measurement origins, emitted only by Step 3b, which holds
+the list.
+
 ### Microsoft Clarity
 
 | Domain | Directive | Purpose |
@@ -233,7 +252,7 @@ security:
 Google's Tag Platform CSP guide documents the ad-serving origins per directive
 for conversion tags. They are emitted only by the `native_tags`-gated step
 above, which holds the single authoritative list; the hosts are deliberately
-not repeated here. Under `ga4_import` or `none` no Ads origins are contributed.
+not repeated here. Under `ga4_import` or `none` no conversion-tag origins are contributed.
 
 ## Inline Scripts Posture
 
@@ -249,9 +268,10 @@ final policy.
 - [ ] GTM domains added to every directive the GTM runtime uses
 - [ ] GTM `style-src` contribution includes the GTM origin for preview/debug badge stylesheets
 - [ ] GA4 domains added to every directive the GA4 runtime uses
+- [ ] GA4 ads-feature domains added when `consent.ad_signals` is true, and absent otherwise
 - [ ] Clarity domains added to every directive the Clarity runtime uses, if enabled
 - [ ] Ads domains added exactly per the gated rows when `google_ads.method` is `native_tags`, and never under `ga4_import` or `none`
-- [ ] No Ads origin appears anywhere in this document outside the gated step
+- [ ] No Ads origin appears anywhere in this document outside Step 3b and the gated step
 - [ ] Every contribution carries producer, origin, directive, source, request_kind, and applicability
 - [ ] `security.csp_posture` emitted with both inline flags
 - [ ] No pre-rendered policy header value in output (the build owner compiles it)
