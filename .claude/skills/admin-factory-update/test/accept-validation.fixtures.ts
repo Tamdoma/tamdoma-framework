@@ -21,6 +21,7 @@ import {
 } from "./fixture-harness";
 import type { Pair } from "./fixture-harness";
 import path from "node:path";
+import { readFileSync } from "node:fs";
 
 const NL: string = String.fromCharCode(10);
 const BEGIN: string = "# >>> tamdoma-framework >>>";
@@ -163,8 +164,10 @@ for (const [label, reason] of [["empty", ""], ["whitespace", "   "]] as const) {
 // empty-variable (repair-round-1 reproduction of review F3; realistic
 // source: a shell wrapper passing FRAMEWORK_UPDATE_ACCEPT="$accept_file"
 // where the path was never populated): a set-but-empty variable is set,
-// so exclusivity fires with --check, markerless consumers exit 1, and
-// --overwrite never treats it as absent.
+// so exclusivity fires with --check and --overwrite never treats it as
+// absent. Round-2 correction (review F3 remainder, criterion 4): in a
+// markerless consumer the missing-marker diagnosis outranks the empty
+// input, because the set-variable contract names that exit there.
 {
   const pair: Pair = setupPair({
     frameworkUpdate: { [B]: "# Docs" + NL + NL + "Changed upstream." + NL },
@@ -197,7 +200,7 @@ for (const [label, reason] of [["empty", ""], ["whitespace", "   "]] as const) {
   });
   const before = snapshotInventory(pair.consumerDir);
   const run = runRunnerWithGenesis(pair.consumerDir, [], pair.oldReleaseSha, { env: { [ACCEPT_ENV]: "" } });
-  expectRefusal("empty-variable-markerless", run, "FRAMEWORK_UPDATE_ACCEPT is set but empty");
+  expectRefusal("empty-variable-markerless", run, "FRAMEWORK_UPDATE_ACCEPT is set but no installed release is recorded");
   assertTreeUnchanged(pair.consumerDir, before, pair.pre);
   assertCommitDelta(pair.consumerDir, pair.pre, 0);
   cleanupPair(pair);
@@ -239,4 +242,43 @@ for (const [label, reason] of [["empty", ""], ["whitespace", "   "]] as const) {
   assertCommitDelta(pair.consumerDir, pair.pre, 0);
   cleanupPair(pair);
   process.stdout.write("accept-paused-merge-validation-order-ok" + NL);
+}
+
+// autostash-marker-regression (repair-round-2 reproduction of review F5;
+// realistic source: a consumer pausing a matching release merge with
+// git merge --autostash while a local marker repair sits unstaged): the
+// abort restores the dirty marker, and the ordinary update must read the
+// post-abort bytes — exiting 1 on the malformed restored marker, HEAD
+// unmoved, the marker file overwritten by nobody.
+{
+  const pair: Pair = setupPair({
+    frameworkUpdate: {
+      [A]: "# Framework" + NL + NL + "Changed upstream A." + NL,
+      [B]: "# Docs" + NL + NL + "Changed upstream B." + NL,
+    },
+    consumerExtraFiles: {},
+  });
+  const dirtyMarker: string = "locally repaired, not a sha" + NL;
+  writeFile(pair.consumerDir, ".claude/installed-release", dirtyMarker);
+  gitTry(pair.consumerDir, ["merge", "--autostash", "--no-ff", "--no-commit", pair.releaseSha as string]);
+  if (mergeHeadOf(pair.consumerDir) === null) {
+    throw new Error("autostash setup wrong: MERGE_HEAD absent after the paused merge");
+  }
+  const run = runRunner(pair.consumerDir, []);
+  if (run.exitCode !== 1) {
+    throw new Error("autostash-marker: expected exit 1, got " + String(run.exitCode) + " out=" + run.stdout.slice(0, 500) + " err=" + run.stderr.slice(0, 500));
+  }
+  if (!run.stderr.includes("Installed marker is not a 40-hex SHA")) {
+    throw new Error("autostash-marker: stderr missing the malformed-marker refusal: " + JSON.stringify(run.stderr.slice(0, 500)));
+  }
+  const remaining: string = readFileSync(path.join(pair.consumerDir, ".claude/installed-release"), "utf8");
+  if (remaining !== dirtyMarker) {
+    throw new Error("autostash-marker: the restored marker bytes did not survive: " + JSON.stringify(remaining));
+  }
+  assertCommitDelta(pair.consumerDir, pair.pre, 0);
+  if (mergeHeadOf(pair.consumerDir) !== null) {
+    throw new Error("autostash-marker: MERGE_HEAD unexpectedly survived the designed abort");
+  }
+  cleanupPair(pair);
+  process.stdout.write("accept-autostash-marker-ok" + NL);
 }
