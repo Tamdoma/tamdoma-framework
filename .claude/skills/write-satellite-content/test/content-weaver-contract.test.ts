@@ -1614,3 +1614,102 @@ describe("inline-claim-credit", () => {
     );
   });
 });
+
+// claim-number-reader (#953): one comma-group-aware number reader serves every
+// scan site. A comma-grouped dossier figure binds to the same printed figure,
+// comma and plain forms read as one value, and the strict-group regressions
+// hold: list commas stay separate numbers, malformed groups fall back to the
+// plain reading, and a wrong comma price still fails on the dossier figure.
+describe("claim-number-reader", () => {
+  const COMMA_GBP = "https://www.google.com/maps/place/Peel+Co/data=!4m9";
+  const commaProvider = (facts: Array<{ claim: string; source_url: string; observed_at: string }>, extra: Record<string, unknown> = {}) => ({
+    name: "Peel Co",
+    website: { value: "https://www.peelco.example/", source_url: "https://phx.example/peel", observed_at: "2026-09-01" },
+    city: { value: "Mesa", source_url: "https://phx.example/peel", observed_at: "2026-09-01" },
+    google_rating: null,
+    google_review_count: null,
+    google_business_profile: { value: COMMA_GBP, source_url: "https://phx.example/peel", observed_at: "2026-09-01" },
+    facts,
+    ...extra
+  });
+  const commaGeo = (facts: Array<{ claim: string; source_url: string; observed_at: string }>, extra: Record<string, unknown> = {}, rankingExtra: Record<string, unknown> = {}) => ({
+    target_city: "Mesa",
+    providers: [commaProvider(facts, extra)],
+    ranking: {
+      criterion: "google_rating",
+      direction: "desc" as const,
+      evidence: [],
+      order: ["Peel Co"],
+      ...rankingExtra
+    }
+  });
+  const commaFact = (claim: string) => ({ claim, source_url: "https://phx.example/peel/price", observed_at: "2026-09-01" });
+  const COMMA_GEO = commaGeo([commaFact("A chemical peel costs $1,800")]);
+  const COMMA_OPTS = { dilutorUrls: [], clientUrl: "https://client.example/", clientName: "Peel Co", pageKind: "provider_review", pageSlug: "mesa-peels", plannedTopnSlug: null };
+  const commaBinding = (claim: string) => ({ claim, provider: "Peel Co", dossier_ref: { kind: "fact", key: claim }, source_url: "https://phx.example/peel/price", observed_at: "2026-09-01" });
+  const sourceLine = "\n\nSource: [Peel Co](" + COMMA_GBP + "), 2026-09-01";
+
+  function assertExactFailure(body: string, bindings: unknown[], geo: unknown, message: string): void {
+    let thrown: Error | null = null;
+    try {
+      assertClaimBindings(body, bindings, geo, COMMA_OPTS);
+    } catch (error) {
+      thrown = error as Error;
+    }
+    assert.notEqual(thrown, null, "expected " + message);
+    assert.equal((thrown as Error).message, message);
+  }
+
+  test("a comma-grouped price in the claim and the print binds, and the printed value reads as 1800 (crit 1)", () => {
+    assertPass("Peel Co's chemical peel costs $1,800." + sourceLine, [commaBinding("A chemical peel costs $1,800")], COMMA_GEO, COMMA_OPTS);
+    assertExactFailure("Peel Co's chemical peel costs $1,800.", [], COMMA_GEO, "CLAIM_BINDING_MISSING: 1800");
+    assertExactFailure("Peel Co's chemical peel costs $1800.", [], COMMA_GEO, "CLAIM_BINDING_MISSING: 1800");
+  });
+
+  test("comma and plain forms read as the same value 1800 in both directions (crit 2)", () => {
+    // claim comma, print plain: bound passes, unbound fails on the shared value.
+    assertPass("Peel Co's chemical peel costs $1800." + sourceLine, [commaBinding("A chemical peel costs $1,800")], COMMA_GEO, COMMA_OPTS);
+    assertExactFailure("Peel Co's chemical peel costs $1800.", [], COMMA_GEO, "CLAIM_BINDING_MISSING: 1800");
+    // claim plain, print comma: bound passes, unbound fails on the shared value.
+    const plainGeo = commaGeo([commaFact("A chemical peel costs $1800")]);
+    assertPass("Peel Co's chemical peel costs $1,800." + sourceLine, [commaBinding("A chemical peel costs $1800")], plainGeo, COMMA_OPTS);
+    assertExactFailure("Peel Co's chemical peel costs $1,800.", [], plainGeo, "CLAIM_BINDING_MISSING: 1800");
+  });
+
+  test("strict-group regression pins hold (crit 3)", () => {
+    const decimalGeo = commaGeo([commaFact("Costs 12,500.5 units")]);
+    assertPass("Peel Co prints 12,500.5 today." + sourceLine, [commaBinding("Costs 12,500.5 units")], decimalGeo, COMMA_OPTS);
+    assertExactFailure("Peel Co prints 12,500.5 today.", [], decimalGeo, "CLAIM_BINDING_MISSING: 12500.5");
+    const thousandsGeo = commaGeo([commaFact("Has 8000 units in stock")]);
+    assertExactFailure("Peel Co prints 1,8000 today.", [], thousandsGeo, "CLAIM_BINDING_MISSING: 8000");
+    const listGeo = commaGeo([commaFact("Runs 1 flagship location"), commaFact("Offers 2 course tracks")]);
+    assertExactFailure("Peel Co offers 1, 2 tracks.", [], listGeo, "CLAIM_BINDING_MISSING: 1");
+    const yearGeo = commaGeo([commaFact("In 2026 the clinic opened")]);
+    assertExactFailure("In 2026, patients returned.", [], yearGeo, "CLAIM_BINDING_MISSING: 2026");
+  });
+
+  test("a wrong comma price against the $1,800 fact still fails on the dossier figure (crit 4)", () => {
+    assertExactFailure("A competing spa lists $1,900. Peel Co's chemical peel costs $1,800.", [], COMMA_GEO, "CLAIM_BINDING_MISSING: 1800");
+  });
+
+  test("the masking path reads comma-grouped category totals consistently: of-scan, mask scan, and printed figures agree", () => {
+    // The category total is "of 1,024" in the criterion; the provider owns
+    // 1024 through its review count but no provider name appears in the
+    // sentence, so the of-form occurrence is exempt. A divergent of-scan or
+    // mask scan leaves the comma-grouped print demanded and this fails.
+    const totalGeo = commaGeo([], {
+      google_review_count: { value: 1024, source_url: "https://phx.example/peel", observed_at: "2026-09-01" }
+    }, {
+      criterion: "number of 1,024 verified reviews",
+      evidence: [{ provider: "Peel Co", value: 1024, source_url: "https://phx.example/peel", observed_at: "2026-09-01" }]
+    });
+    assertPass("The guide covers care of 1,024 patients.", [], totalGeo, COMMA_OPTS);
+  });
+
+  test("every number scan reads through the one reader (structural)", () => {
+    const source = fs.readFileSync(path.join(skillDir, "scripts", "content-weaver-contract.ts"), "utf8");
+    assert.equal(source.includes("/\\d+(?:\\.\\d+)?/g"), false, "an inline plain scan literal survives outside the shared reader");
+    assert.equal(source.includes("(\\d+(?:\\.\\d+)?)"), false, "an inline plain capture survives outside the shared reader");
+    assert.equal(source.includes("(\\\\d+(?:\\\\.\\\\d+)?"), false, "a string-built plain capture survives outside the shared reader");
+  });
+});
