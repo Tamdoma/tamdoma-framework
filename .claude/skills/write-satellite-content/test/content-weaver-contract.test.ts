@@ -1688,6 +1688,16 @@ describe("claim-number-reader", () => {
     assertExactFailure("In 2026, patients returned.", [], yearGeo, "CLAIM_BINDING_MISSING: 2026");
   });
 
+  test("reads the leading 1 in 1,8000 (crit 3)", () => {
+    const geo = commaGeo([commaFact("Runs 1 flagship location")]);
+    assertExactFailure("Peel Co prints 1,8000 today.", [], geo, "CLAIM_BINDING_MISSING: 1");
+  });
+
+  test("reads the trailing 2 in 1, 2 (crit 3)", () => {
+    const geo = commaGeo([commaFact("Offers 2 course tracks")]);
+    assertExactFailure("Peel Co offers 1, 2 tracks.", [], geo, "CLAIM_BINDING_MISSING: 2");
+  });
+
   test("a wrong comma price against the $1,800 fact still fails on the dossier figure (crit 4)", () => {
     assertExactFailure("A competing spa lists $1,900. Peel Co's chemical peel costs $1,800.", [], COMMA_GEO, "CLAIM_BINDING_MISSING: 1800");
   });
