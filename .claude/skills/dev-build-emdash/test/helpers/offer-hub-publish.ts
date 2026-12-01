@@ -11,12 +11,10 @@
  *    pages, built with `astro build` and kept in a dist folder the tests serve.
  * Nothing is recorded or replayed.
  */
-import { cp, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { existsSync, readFileSync, symlinkSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { readReceipt, writeReceipt } from "../../scripts/add-offer";
-import { captureRoutes } from "../../scripts/lib/site-capture";
 import { copyFixture } from "./index";
 import { startOfferHub, SECOND_OFFER, type OfferHub } from "./offer-hub";
 
@@ -90,56 +88,9 @@ export interface PublishHub {
   stop: () => Promise<void>;
 }
 
-const RESTART_START_WINDOW_MS = 20000;
-const RESTART_READY_TIMEOUT_MS = 180000;
-const RESTART_POLL_MS = 250;
-
-const answers = async (origin: string): Promise<boolean> => {
-  try {
-    return (await fetch(origin + "/_emdash/api/setup/dev-bypass?token=1")).ok;
-  } catch {
-    return false;
-  }
-};
-
-/**
- * The dev server restarts when astro.config.mjs changes (the routes step adds
- * routeRules). Waits for it to go down, then for it to answer again. A restart
- * that never starts inside the window is not waited for. Returns a fresh admin
- * token: the old session does not survive the restart.
- */
-export async function waitForRestart(origin: string): Promise<string> {
-  const windowEnd = Date.now() + RESTART_START_WINDOW_MS;
-  while (Date.now() < windowEnd && (await answers(origin))) await Bun.sleep(RESTART_POLL_MS);
-  const readyEnd = Date.now() + RESTART_READY_TIMEOUT_MS;
-  while (!(await answers(origin))) {
-    if (Date.now() > readyEnd) throw new Error("the hub at " + origin + " did not answer again after the restart");
-    await Bun.sleep(RESTART_POLL_MS);
-  }
-  const bypass = (await (await fetch(origin + "/_emdash/api/setup/dev-bypass?token=1")).json()) as { data: { token: string } };
-  return bypass.data.token;
-}
-
-/**
- * The restart gives the dev server a new /@vite/client (its bytes carry a
- * per-start token), so a capture taken before it can never equal one taken
- * after it. A deployed hub has no such token. This takes the receipt's
- * captures_before again, on the restarted server, for the same routes and the
- * same per-route capture, so the publish run compares two captures from one
- * server lifetime.
- */
-export async function recaptureBefore(hub: OfferHub, offerSlug: string, collection: string): Promise<void> {
-  const receipt = await readReceipt(hub.evidenceDir, offerSlug, collection);
-  if (receipt.captures_before === null) throw new Error("the receipt has no captures_before to take again");
-  const captures = await captureRoutes(hub.origin, Object.keys(receipt.captures_before.routes));
-  await writeReceipt(hub.evidenceDir, { ...receipt, captures_before: captures });
-}
-
-/** The hub dev server's log so far. */
+/** The hub production twin's log so far: the astro build output plus the worker runtime lines wrangler dev writes. */
 export function hubLog(projectDir: string): string {
-  const proc = Bun.spawnSync(["bunx", "astro", "dev", "logs"], { cwd: projectDir, stdout: "pipe", stderr: "pipe" });
-  if (proc.exitCode !== 0) throw new Error("astro dev logs exited " + String(proc.exitCode) + ": " + proc.stderr.toString());
-  return proc.stdout.toString();
+  return readFileSync(path.join(projectDir, ".emdash", "wrangler-dev.log"), "utf8");
 }
 
 /** Runs git in the hub project and returns trimmed stdout; a failing command throws with its stderr. */
@@ -151,12 +102,6 @@ export function git(projectDir: string, ...args: string[]): string {
 
 async function replaceInFile(file: string, from: string, to: string): Promise<void> {
   await writeFile(file, (await readFile(file, "utf8")).replaceAll(from, to));
-}
-
-async function filesUnder(dir: string): Promise<string[]> {
-  const entries = await readdir(dir, { withFileTypes: true });
-  const nested = await Promise.all(entries.map((entry) => (entry.isDirectory() ? filesUnder(path.join(dir, entry.name)) : Promise.resolve([path.join(dir, entry.name)]))));
-  return nested.flat();
 }
 
 async function plantStaticPages(projectDir: string): Promise<void> {
@@ -186,20 +131,20 @@ async function buildApprovedDist(hubProjectDir: string): Promise<{ dist: string;
   await rm(path.join(projectDir, "dist"), { recursive: true, force: true });
   symlinkSync(path.join(hubProjectDir, "node_modules"), path.join(projectDir, "node_modules"));
   await writeFile(path.join(projectDir, "astro.config.mjs"), APPROVED_ASTRO_CONFIG);
-  // Astro bundles a plain <script>; the static fixture was built with these scripts untouched.
-  for (const file of (await filesUnder(path.join(projectDir, "src"))).filter((name) => name.endsWith(".astro"))) {
-    await replaceInFile(file, "<script>", "<script is:inline>");
-    await replaceInFile(file, '<script src="/gtm.js', '<script is:inline src="/gtm.js');
-  }
   await cp(path.join(ADD_OFFER_FIXTURE, "src", "offers"), path.join(projectDir, "src", "offers"), { recursive: true });
   await cp(path.join(ADD_OFFER_FIXTURE, "public"), path.join(projectDir, "public"), { recursive: true });
   await writeFile(path.join(projectDir, "src", "pages", SECOND_OFFER + ".astro"), APPROVED_OFFER_PAGE);
   await Bun.write(path.join(projectDir, "src", "pages", SECOND_OFFER, "v", "[variant].astro"), APPROVED_VARIANT_PAGE);
+  const buildEnv: Record<string, string | undefined> = { ...process.env, SITE: staticOrigin };
+  // bun test exports NODE_ENV=test; svelte compiles a dev-shaped client graph
+  // under it, so the approved bytes must build with NODE_ENV unset exactly as
+  // the pipeline's own builds run outside a test runner.
+  delete buildEnv["NODE_ENV"];
   const build = Bun.spawnSync([path.join(projectDir, "node_modules", ".bin", "astro"), "build"], {
     cwd: projectDir,
     stdout: "pipe",
     stderr: "pipe",
-    env: { ...process.env, SITE: staticOrigin },
+    env: buildEnv,
   });
   if (build.exitCode !== 0) {
     await rm(root, { recursive: true, force: true });

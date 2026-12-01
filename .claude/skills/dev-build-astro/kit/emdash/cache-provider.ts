@@ -18,7 +18,9 @@
  * never retries: the purge budget is shared account-wide, so a retry
  * spends tokens sibling sites need, and expiry already bounds staleness.
  * A purge that rejects passes through unchanged, exactly as with the
- * stock provider.
+ * stock provider. A runtime without cache.purge at all (workerd in
+ * local mode, where no edge cache exists to purge) logs once per
+ * invalidation and continues.
  */
 
 import stockFactory from "@astrojs/cloudflare/cache/provider";
@@ -34,6 +36,10 @@ const factory: CacheProviderFactory = (config) => {
       const { cache } = await import("cloudflare:workers");
       const tags: string[] = collectInvalidationTags(options);
       if (tags.length > 0) {
+        if (typeof cache.purge !== "function") {
+          console.error({ message: "Cloudflare cache purge unavailable in this runtime", tags });
+          return;
+        }
         const result: unknown = await cache.purge({ tags });
         if (result !== null && typeof result === "object" && (result as { success?: unknown }).success !== true) {
           console.error({ message: "Cloudflare cache purge refused", tags, errors: (result as { errors?: unknown }).errors });

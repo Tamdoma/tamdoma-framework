@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { runAddOfferRoutes, runAddOfferSchema, publishEntry, type AddOfferSchemaInput, type AddOfferReceipt } from "../scripts/add-offer";
 import { createEmDashApi } from "../scripts/lib/emdash-api";
 import { SECOND_OFFER, type OfferHub } from "./helpers/offer-hub";
-import { git, startPublishHub, waitForRestart, type PublishHub } from "./helpers/offer-hub-publish";
+import { git, startPublishHub, type PublishHub } from "./helpers/offer-hub-publish";
 
 test("a later published offer is committed to the served-route record and listed in the sitemap", async () => {
   const fixture: PublishHub = await startPublishHub();
@@ -20,8 +20,7 @@ test("a later published offer is committed to the served-route record and listed
     };
     await runAddOfferSchema(input);
     const receipt: AddOfferReceipt = await runAddOfferRoutes(input);
-    const token: string = await waitForRestart(hub.origin);
-    process.env["EMDASH_TOKEN"] = token;
+    const token: string = await hub.restart();
     await publishEntry(createEmDashApi({ siteUrl: hub.origin, token }), receipt, hub.evidenceDir);
 
     const offer: Response = await fetch(hub.origin + "/" + SECOND_OFFER);
