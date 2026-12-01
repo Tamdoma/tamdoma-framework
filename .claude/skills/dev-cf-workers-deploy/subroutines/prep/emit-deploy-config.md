@@ -23,6 +23,12 @@ inputs:
     type: array
     description: Prep-only routes that must return HTML 200 for bring-up and go-live;
       defaults to `/`.
+  - key: build_env
+    type: array
+    description: Prep-only environment variable names whose values are read from the
+      environment at bring-up and confirmed EmDash go-live and stored as secrets
+      on the Workers Builds triggers; `SITE` and `BUN_VERSION` are reserved and
+      a missing value halts `MISSING_ENV`.
   - key: dist_root
     type: path
     description: Published build root whose `_headers` must equal

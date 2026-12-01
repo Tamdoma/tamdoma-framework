@@ -37,6 +37,15 @@
         },
         "workers_dev_url": { "type": "string" },
         "liveness_routes": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^/" } },
+        "build_env": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+            "not": { "enum": ["SITE", "BUN_VERSION"] }
+          }
+        },
         "zone_id": { "type": ["string", "null"], "minLength": 1 },
         "custom_domains": { "type": "array", "items": { "type": "string" } },
         "canonical_host": { "type": "string" },

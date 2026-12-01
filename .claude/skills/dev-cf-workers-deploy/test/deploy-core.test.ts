@@ -642,6 +642,9 @@ const createRollbackClient = (
   setTriggerBuildVariables: async () => {
     throw new Error("unexpected setTriggerBuildVariables");
   },
+  setTriggerBuildVariableEntries: async () => {
+    throw new Error("unexpected setTriggerBuildVariableEntries");
+  },
   deleteBuildTrigger: async () => {
     throw new Error("unexpected deleteBuildTrigger");
   },
@@ -768,11 +771,17 @@ const installLiveBringUpStubs = async (
       const triggerUuid = triggerCreations === 1 ? "production-trigger-1" : "preview-trigger-1";
       return new Response(JSON.stringify({ success: true, result: { trigger_uuid: triggerUuid } }), { status: 200 });
     }
-    if (request.url.endsWith("/builds/triggers/production-trigger-1/environment_variables") && request.method === "PATCH") {
+    if (request.url.includes("/builds/triggers/production-trigger-1/environment_variables") && request.method === "PATCH") {
       return new Response(JSON.stringify({ success: true, result: {} }), { status: 200 });
     }
-    if (request.url.endsWith("/builds/triggers/production-trigger-1/environment_variables") && request.method === "GET") {
+    if (request.url.includes("/builds/triggers/production-trigger-1/environment_variables") && request.method === "GET") {
       return new Response(JSON.stringify({ success: true, result: { SITE: { value: "https://www.example.test", is_secret: false } } }), { status: 200 });
+    }
+    if (request.url.includes("/builds/triggers/preview-trigger-1/environment_variables") && request.method === "PATCH") {
+      return new Response(JSON.stringify({ success: true, result: {} }), { status: 200 });
+    }
+    if (request.url.includes("/builds/triggers/preview-trigger-1/environment_variables") && request.method === "GET") {
+      return new Response(JSON.stringify({ success: true, result: {} }), { status: 200 });
     }
     if (request.url.endsWith("/builds/triggers/production-trigger-1/builds")) {
       const pin = JSON.parse(request.body ?? "{}") as { commit_hash?: string };
@@ -3575,7 +3584,7 @@ test("sitemap verifier retries transient HTTP and transport failures with distin
 test("bring_up liveness and go_live readiness consume configured liveness routes", async () => {
   const source = await readFile(path.join(".claude", "skills", "dev-cf-workers-deploy", "scripts", "deploy-core.ts"), "utf8");
   expect(source).toContain('await checkLiveness(config.worker.workers_dev_url, config.worker.liveness_routes ?? ["/"], "validation/workers-dev-liveness")');
-  expect(source).toContain('await client.setTriggerBuildEnvironment(productionTriggerUuid, `https://${config.worker.canonical_host}`)');
+  expect(source).toContain('await client.setTriggerBuildEnvironment(productionTriggerUuid, `https://${config.worker.canonical_host}`, buildEnvValues)');
   expect(source).toContain('await verifyDeployedSitemap(config.worker.workers_dev_url, config.worker.canonical_host, "validation/sitemap-host")');
   expect(source).toContain('route_paths: config.worker.liveness_routes ?? ["/"]');
 });
@@ -6421,6 +6430,10 @@ const emdashBringUpClient = (state: EmdashFakeState, events: string[]): CfRestCl
     events.push("set-vars:" + Object.keys(vars).sort().join(","));
     return Object.fromEntries(Object.entries(vars).map(([key, value]) => [key, { value }]));
   },
+  setTriggerBuildVariableEntries: async (_uuid, entries) => {
+    events.push("set-vars:" + Object.keys(entries).sort().join(","));
+    return Object.fromEntries(Object.entries(entries).map(([key, entry]) => [key, { value: entry.is_secret ? null : entry.value, is_secret: entry.is_secret }]));
+  },
   workerSettings: async () => {
     events.push("settings");
     return {
@@ -7266,6 +7279,10 @@ const emdashGoLiveClient = (events: string[] = []): CfRestClient => ({
     events.push("set-vars:" + uuid + ":" + JSON.stringify(vars));
     return Object.fromEntries(Object.entries(vars).map(([key, value]) => [key, { value }]));
   },
+  setTriggerBuildVariableEntries: async (uuid, entries) => {
+    events.push("set-vars:" + uuid + ":" + JSON.stringify(Object.fromEntries(Object.entries(entries).map(([key, entry]) => [key, entry.value]))));
+    return Object.fromEntries(Object.entries(entries).map(([key, entry]) => [key, { value: entry.is_secret ? null : entry.value, is_secret: entry.is_secret }]));
+  },
   triggerBuild: async () => {
     events.push("trigger-build");
     return "build-9";
@@ -7423,6 +7440,8 @@ describe("emdash go-live", () => {
         ...emdashGoLiveClient(),
         setTriggerBuildVariables: async (uuid: string, vars: Record<string, string>) =>
           Object.fromEntries(Object.entries(vars).map(([key, value]) => [key, { value }])),
+        setTriggerBuildVariableEntries: async (uuid: string, entries: Record<string, { value: string; is_secret: boolean }>) =>
+          Object.fromEntries(Object.entries(entries).map(([key, entry]) => [key, { value: entry.is_secret ? null : entry.value, is_secret: entry.is_secret }])),
         triggerBuild: async (_triggerUuid: string, _branch: string, commitHash?: string) => {
           pinned.push(commitHash);
           return "build-9";
@@ -14813,4 +14832,590 @@ describe("form delivery gate", () => {
       expect(seen).toEqual([distRoot]);
     }
   });
+});
+
+// trigger-build-variables leaf: build_env prep input, trigger environment-variable
+// PATCHes, MISSING_ENV gating and secret redaction. Static proofs observe the
+// real createCfRestClient against the recorded fake transport; EmDash proofs do
+// the same through installEmdashCfChain.
+describe("trigger build variables", () => {
+  const BUILD_ENV_NAMES = ["SHOPIFY_STOREFRONT_TOKEN", "PUBLIC_STOREFRONT_DOMAIN"] as const;
+
+  const setBuildEnvInputs = async (handoffPath: string, names: readonly string[]): Promise<void> => {
+    const handoff = JSON.parse(await readFile(handoffPath, "utf8")) as { inputs: Record<string, unknown> };
+    handoff.inputs.build_env = [...names];
+    await writeJson(handoffPath, handoff);
+  };
+
+  const envPatches = (requests: CloudflareRequest[]): CloudflareRequest[] =>
+    requests.filter((request) => request.method === "PATCH" && request.url.includes("/environment_variables"));
+
+  const parsedBody = (request: CloudflareRequest): Record<string, { value: string; is_secret: boolean }> =>
+    JSON.parse(request.body ?? "{}") as Record<string, { value: string; is_secret: boolean }>;
+
+  const prepareStaticBuildEnvFixture = async (
+    fixture: Fixture,
+    buildEnv: readonly string[] | undefined,
+  ): Promise<CloudflareRequest[]> => {
+    await writeDistPages(fixture.projectRoot, {
+      "index.html": '<html><head><meta name="robots" content="noindex"></head></html>',
+    });
+    if (buildEnv !== undefined) await setBuildEnvInputs(fixture.prepHandoffPath, buildEnv);
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
+    await commitFixtureProject(fixture, "site");
+    const handoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
+    delete handoff.inputs.dry_run;
+    await writeJson(fixture.bringUpHandoffPath, handoff);
+    const requests = await installLiveBringUpStubs(() => new Response("<html><title>ok</title></html>", { status: 200, headers: { "content-type": "text/html" } }));
+    return requests;
+  };
+
+  const prepareEmdashBuildEnvGoLiveFixture = async (
+    fixture: Fixture,
+    buildEnv: readonly string[],
+  ): Promise<void> => {
+    await writeEmdashPrepHandoff(fixture);
+    await setBuildEnvInputs(fixture.prepHandoffPath, buildEnv);
+    await writeEmdashWorkerEntry(fixture.projectRoot);
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
+    await writeEmdashRegistry(fixture);
+    const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+    const emdash = config.worker.emdash ?? (() => { throw new Error("emdash prep wrote no worker.emdash"); })();
+    config.worker.emdash = {
+      ...emdash,
+      resources: {
+        d1_database_id: EMDASH_FIXTURE_IDS.d1_database_id,
+        session_kv_id: EMDASH_FIXTURE_IDS.session_kv_id,
+        worker_tag: EMDASH_FIXTURE_IDS.worker_tag,
+      },
+    };
+    config.builds = { repo_connection_uuid: "repo-connection-1", production_trigger_uuid: "production-trigger-1" };
+    config.worker.workers_dev_post_go_live = "disable_after_config_sync";
+    config.go_live = {
+      durability_model: "config_declared",
+      config_sync_smoke: {
+        durability_model: "config_declared",
+        workers_dev_post_go_live: config.worker.workers_dev_post_go_live,
+        smoke_target: "https://fixture-site.tamdoma.workers.dev/",
+        observed_at: "2026-06-11T00:00:00.000Z",
+      },
+    };
+    await writeYaml(fixture.projectConfigPath, config);
+    const handoff = JSON.parse(await readFile(fixture.goLiveHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
+    delete handoff.inputs.dry_run;
+    await writeJson(fixture.goLiveHandoffPath, handoff);
+    await writeJson(path.join(fixture.projectRoot, "src", "emdash", "csp-policy.json"), {
+      contributions: [],
+      contributions_sha256: null,
+      header: PUBLISHED_CSP_HEADER,
+    });
+    await commitFixtureProject(fixture, "site");
+  };
+
+  type EmdashChainOptions = {
+    patchFailureBody?: string;
+    patchFailureStatus?: number;
+    mismatchedTriggerVariable?: "SITE" | "BUN_VERSION";
+    dnsRows?: DnsRecord[];
+    siteUrl?: string;
+    siteFetch?: (input: FetchInput, init?: FetchInit) => Promise<Response>;
+  };
+
+  const installEmdashCfChain = (requests: CloudflareRequest[], options: EmdashChainOptions = {}): void => {
+    let pinned = "";
+    const patchedEntries: Record<string, { value: string; is_secret: boolean }> = {};
+    const json = (result: unknown, status = 200): Response =>
+      new Response(JSON.stringify({ success: status < 400, result, errors: [] }), { status });
+    globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => {
+      const url = String(input);
+      const request: CloudflareRequest = { method: init?.method ?? "GET", url, body: init?.body === undefined ? null : String(init.body) };
+      requests.push(request);
+      if (url.startsWith("https://fixture-site.tamdoma.workers.dev/")) {
+        if (options.siteFetch !== undefined) return options.siteFetch(input, init);
+        return new Response("<html><title>ok</title></html>", { status: 200, headers: { "content-type": "text/html" } });
+      }
+      if (url.includes("/workers/scripts/fixture-site/settings")) {
+        return json({
+          bindings: [
+            { type: "plain_text", name: "EMDASH_SITE_URL", text: options.siteUrl ?? "https://fixture-site.tamdoma.workers.dev" },
+            { type: "send_email", name: "EMAIL" },
+          ],
+        });
+      }
+      if (url.endsWith("/workers/scripts")) return json([{ id: "fixture-site", tag: EMDASH_FIXTURE_IDS.worker_tag }]);
+      if (url.includes("/builds/repos/connections")) return json({ repo_connection_uuid: "repo-connection-1" });
+      if (url.includes("/builds/tokens")) return json([{ build_token_uuid: "build-token-1" }]);
+      if (url.endsWith("/builds/triggers") && request.method === "POST") {
+        return json({ trigger_uuid: url.includes("preview") ? "preview-trigger-1" : "production-trigger-1" });
+      }
+      if (url.match(/\/builds\/triggers\/[^/]+$/) && request.method === "DELETE") return json({});
+      if (url.includes("/environment_variables") && request.method === "PATCH") {
+        if (options.patchFailureBody !== undefined) {
+          return new Response(options.patchFailureBody, { status: options.patchFailureStatus ?? 500 });
+        }
+        Object.assign(patchedEntries, parsedBody(request));
+        return json({});
+      }
+      if (url.includes("/environment_variables") && request.method === "GET") {
+        const readback = Object.fromEntries(Object.entries(patchedEntries).map(([key, entry]) => {
+          const value = key === options.mismatchedTriggerVariable ? "unexpected-read-back-value" : entry.value;
+          return [key, { value: entry.is_secret ? null : value, is_secret: entry.is_secret }];
+        }));
+        return json(readback);
+      }
+      if (url.match(/\/builds\/triggers\/[^/]+\/builds$/) && request.method === "POST") {
+        pinned = (JSON.parse(request.body ?? "{}") as { commit_hash?: string }).commit_hash ?? "";
+        return json({ build_uuid: "build-1" });
+      }
+      if (url.includes("/builds/builds/build-1")) {
+        return json({ build_outcome: "success", status: "stopped", build_trigger_metadata: { commit_hash: pinned } });
+      }
+      if (url.includes("/d1/database")) return json([{ uuid: EMDASH_FIXTURE_IDS.d1_database_id, name: "fixture-site-emdash" }]);
+      if (url.includes("/r2/buckets")) return json({ buckets: [{ name: EMDASH_FIXTURE_IDS.media_bucket_name }] });
+      if (url.includes("/storage/kv/namespaces")) return json([{ id: EMDASH_FIXTURE_IDS.session_kv_id, title: "fixture-site-emdash-session" }]);
+      if (url.includes("/access/apps")) return json([]);
+      if (url.includes("/access/service_tokens")) return json([]);
+      if (url.includes("/subscriptions")) {
+        return json([
+          { rate_plan: { id: "workers_paid" }, product: { name: "prod_workers" }, state: "Paid" },
+          { rate_plan: { id: "images_5m" }, product: { name: "prod_stream" }, state: "Paid" },
+        ]);
+      }
+      if (url.includes("/zones?")) return json([{ id: "zone-sender-1" }]);
+      if (url.includes("/email/sending/subdomains")) return json([{ name: "mail.example.test", enabled: true }]);
+      if (url.includes("/dns_records") && request.method === "GET") return json(options.dnsRows ?? []);
+      if (url.includes("/dns_records") && request.method === "DELETE") return json({ id: "dns-stale-1" });
+      if (url.includes("/dns_records") && request.method === "POST") {
+        const record = JSON.parse(request.body ?? "{}") as DnsRecord;
+        return json({ ...record, id: record.id ?? "dns-restored-1" });
+      }
+      if (url.includes("/rulesets/phases/http_request_dynamic_redirect/entrypoint")) return json({ id: "redirect-1" });
+      return new Response(JSON.stringify({ success: false, result: {}, errors: [{ code: 1, message: "unexpected chain request" }] }), { status: 500 });
+    });
+  };
+
+  const emdashGoLiveRealTransportDeps = (): NonNullable<Parameters<typeof runGoLive>[2]> => ({
+    ...emdashGoLiveGitFakes(),
+    createCfRestClient: (account, dryRun) => createCfRestClient(account, dryRun),
+    fetchServedCsp: servedCspFetch(),
+  });
+
+  const captureHaltError = async (run: () => Promise<unknown>): Promise<DeployHalt> => {
+    try {
+      await run();
+    } catch (error) {
+      if (error instanceof DeployHalt) return error;
+      throw error;
+    }
+    throw new Error("expected DeployHalt, call succeeded");
+  };
+
+  test("prep writes build_env to worker.build_env in the project deploy config", async () => {
+    const fixture = await createFixture("build-env-prep-write");
+    await setBuildEnvInputs(fixture.prepHandoffPath, BUILD_ENV_NAMES);
+
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
+
+    const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+    expect(config.worker.build_env).toEqual([...BUILD_ENV_NAMES]);
+    expect(validateWithSchema(projectDeploySchema, config)).toBe(true);
+  });
+
+  test("prep without build_env writes the same config as a build_env input stripped of the key", async () => {
+    const withFixture = await createFixture("build-env-prep-with");
+    await setBuildEnvInputs(withFixture.prepHandoffPath, BUILD_ENV_NAMES);
+    await runPrep(repoRelativePath(withFixture.prepHandoffPath));
+    const withoutFixture = await createFixture("build-env-prep-without");
+    await runPrep(repoRelativePath(withoutFixture.prepHandoffPath));
+
+    const withConfig = load(await readFile(withFixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+    const withoutConfig = load(await readFile(withoutFixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+    expect("build_env" in withoutConfig.worker).toBe(false);
+    const withStripped = JSON.parse(JSON.stringify(withConfig)) as ProjectDeployConfig;
+    delete withStripped.worker.build_env;
+    expect(withStripped).toEqual(withoutConfig);
+    expect(validateWithSchema(projectDeploySchema, withoutConfig)).toBe(true);
+  });
+
+  test("deploy handoff schema accepts valid build_env names and an empty list", async () => {
+    const handoff = JSON.parse(await readFile((await createFixture("build-env-schema-valid")).prepHandoffPath, "utf8")) as Record<string, unknown>;
+    const inputs = handoff.inputs as Record<string, unknown>;
+    inputs.build_env = [...BUILD_ENV_NAMES];
+    expect(validateWithSchema(deployHandoffSchema, handoff)).toBe(true);
+    inputs.build_env = [];
+    expect(validateWithSchema(deployHandoffSchema, handoff)).toBe(true);
+  });
+
+  test("deploy handoff schema refuses SITE, BUN_VERSION, off-pattern and repeated build_env names", async () => {
+    const handoff = JSON.parse(await readFile((await createFixture("build-env-schema-refused")).prepHandoffPath, "utf8")) as Record<string, unknown>;
+    const inputs = handoff.inputs as Record<string, unknown>;
+    for (const refused of [["SITE"], ["BUN_VERSION"], ["not-valid-name"], ["1ABC"], ["VALID_NAME", "VALID_NAME"]]) {
+      inputs.build_env = refused;
+      expect(validateWithSchema(deployHandoffSchema, handoff), `build_env ${JSON.stringify(refused)} must be refused`).toBe(false);
+    }
+  });
+
+  test("bring_up sends declared names secret on production beside SITE and on preview before the first build, and re-sends them on rerun", async () => {
+    const fixture = await createFixture("build-env-bring-up-patch");
+    const requests = await prepareStaticBuildEnvFixture(fixture, BUILD_ENV_NAMES);
+    process.env.SHOPIFY_STOREFRONT_TOKEN = "shpat-fixture";
+    process.env.PUBLIC_STOREFRONT_DOMAIN = "store.example.test";
+    await installUploadSpawnStub();
+    const remote = await bareRemoteFor(fixture);
+
+    await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), bringUpRemoteDeps(remote));
+
+    const patches = envPatches(requests);
+    const firstBuildIndex = requests.findIndex((request) => request.method === "POST" && request.url.endsWith("/builds/triggers/production-trigger-1/builds"));
+    const productionPatch = patches.find((request) => request.url.includes("/builds/triggers/production-trigger-1/"));
+    const previewPatch = patches.find((request) => request.url.includes("/builds/triggers/preview-trigger-1/"));
+    expect(patches).toHaveLength(2);
+    expect(productionPatch, "expected one production environment PATCH").toBeDefined();
+    expect(previewPatch, "expected one preview environment PATCH").toBeDefined();
+    expect(firstBuildIndex).toBeGreaterThan(-1);
+    expect(requests.indexOf(productionPatch!)).toBeLessThan(firstBuildIndex);
+    expect(requests.indexOf(previewPatch!)).toBeLessThan(firstBuildIndex);
+    expect(parsedBody(productionPatch!)).toEqual({
+      SITE: { value: "https://www.example.test", is_secret: false },
+      SHOPIFY_STOREFRONT_TOKEN: { value: "shpat-fixture", is_secret: true },
+      PUBLIC_STOREFRONT_DOMAIN: { value: "store.example.test", is_secret: true },
+    });
+    expect(parsedBody(previewPatch!)).toEqual({
+      SHOPIFY_STOREFRONT_TOKEN: { value: "shpat-fixture", is_secret: true },
+      PUBLIC_STOREFRONT_DOMAIN: { value: "store.example.test", is_secret: true },
+    });
+
+    const rerunStartIndex = requests.length;
+    await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), bringUpRemoteDeps(remote));
+
+    const rerunRequests = requests.slice(rerunStartIndex);
+    const rerunPatches = envPatches(rerunRequests);
+    const rerunBuildIndex = rerunRequests.findIndex((request) => request.method === "POST" && request.url.endsWith("/builds/triggers/production-trigger-1/builds"));
+    expect(rerunPatches).toHaveLength(2);
+    expect(rerunBuildIndex).toBeGreaterThan(-1);
+    for (const patch of patches) {
+      const resentPatch = rerunPatches.find((request) => request.url === patch.url);
+      expect(resentPatch).toBeDefined();
+      expect(parsedBody(resentPatch!)).toEqual(parsedBody(patch));
+      expect(rerunRequests.indexOf(resentPatch!)).toBeLessThan(rerunBuildIndex);
+    }
+    expect(requests.filter((request) => request.method === "POST" && request.url.endsWith("/builds/triggers"))).toHaveLength(2);
+  });
+
+  test("bring_up with no declared names patches SITE only and never touches the preview environment", async () => {
+    const fixture = await createFixture("build-env-absent-patch");
+    const requests = await prepareStaticBuildEnvFixture(fixture, undefined);
+    await installUploadSpawnStub();
+    const remote = await bareRemoteFor(fixture);
+
+    await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), bringUpRemoteDeps(remote));
+
+    const patches = envPatches(requests);
+    expect(requests.filter((request) => request.url.includes("/builds/triggers/preview-trigger-1/environment_variables"))).toHaveLength(0);
+    expect(patches).toHaveLength(1);
+    expect(patches[0].url).toContain("/builds/triggers/production-trigger-1/");
+    expect(parsedBody(patches[0])).toEqual({ SITE: { value: "https://www.example.test", is_secret: false } });
+  });
+
+  test("bring_up with build_env empty patches SITE only and never touches the preview environment", async () => {
+    const fixture = await createFixture("build-env-empty-patch");
+    const requests = await prepareStaticBuildEnvFixture(fixture, []);
+    await installUploadSpawnStub();
+    const remote = await bareRemoteFor(fixture);
+
+    await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), bringUpRemoteDeps(remote));
+
+    const patches = envPatches(requests);
+    expect(requests.filter((request) => request.url.includes("/builds/triggers/preview-trigger-1/environment_variables"))).toHaveLength(0);
+    expect(patches).toHaveLength(1);
+    expect(patches[0].url).toContain("/builds/triggers/production-trigger-1/");
+    expect(parsedBody(patches[0])).toEqual({ SITE: { value: "https://www.example.test", is_secret: false } });
+  });
+
+  test("bring_up halts MISSING_ENV before any Cloudflare mutation or wrangler call when a declared value is absent", async () => {
+    const fixture = await createFixture("build-env-missing-static");
+    const requests = await prepareStaticBuildEnvFixture(fixture, ["MISSING_BUILD_VAR"]);
+    const spawnedCmds: string[][] = [];
+    await installUploadSpawnStub(spawnedCmds);
+    const remote = await bareRemoteFor(fixture);
+
+    const error = await captureHaltError(() => runBringUp(repoRelativePath(fixture.bringUpHandoffPath), bringUpRemoteDeps(remote)));
+
+    expect(error).toMatchObject({ code: "MISSING_ENV" });
+    expect(error.message).toContain("MISSING_BUILD_VAR");
+    expect(requests.filter((request) => request.method !== "GET")).toHaveLength(0);
+    expect(spawnedCmds).toHaveLength(0);
+    expect(existsSync(path.join(fixture.logsDir, "workers-deploy-error.json"))).toBe(true);
+  });
+
+  test("emdash go-live halts MISSING_ENV before any Cloudflare mutation or wrangler call when a declared value is absent", async () => {
+    const fixture = await createFixture("build-env-missing-emdash-golive");
+    await prepareEmdashBuildEnvGoLiveFixture(fixture, ["MISSING_BUILD_VAR"]);
+    const requests: CloudflareRequest[] = [];
+    globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => {
+      requests.push({ method: init?.method ?? "GET", url: String(input), body: init?.body === undefined ? null : String(init.body) });
+      throw new Error("unexpected fetch after MISSING_ENV");
+    });
+    const spawnedCmds: string[][] = [];
+    await installUploadSpawnStub(spawnedCmds);
+
+    const error = await captureHaltError(() => runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), emdashGoLiveRealTransportDeps()));
+
+    expect(error).toMatchObject({ code: "MISSING_ENV" });
+    expect(error.message).toContain("MISSING_BUILD_VAR");
+    expect(requests).toHaveLength(0);
+    expect(spawnedCmds).toHaveLength(0);
+  });
+
+  test("dry-run bring_up with declared names absent completes as today", async () => {
+    const fixture = await createFixture("build-env-dry-run");
+    await setBuildEnvInputs(fixture.prepHandoffPath, ["MISSING_BUILD_VAR"]);
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
+
+    const evidence = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath)) as { dry_run: boolean; first_build_status: string };
+
+    expect(evidence.dry_run).toBe(true);
+    expect(evidence.first_build_status).toBe("success");
+  });
+
+  test("unconfirmed emdash go-live with declared names absent completes as today", async () => {
+    const fixture = await createFixture("build-env-unconfirmed-golive");
+    await prepareEmdashBuildEnvGoLiveFixture(fixture, ["MISSING_BUILD_VAR"]);
+    const handoff = JSON.parse(await readFile(fixture.goLiveHandoffPath, "utf8")) as { inputs: { confirm_cutover?: boolean } };
+    handoff.inputs.confirm_cutover = false;
+    await writeJson(fixture.goLiveHandoffPath, handoff);
+    const requests: CloudflareRequest[] = [];
+    installEmdashCfChain(requests);
+
+    const evidence = await runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), emdashGoLiveRealTransportDeps()) as GoLiveEvidence;
+
+    expect(evidence.liveness_check).toMatchObject({ skipped: true });
+    expect(evidence.custom_domain_results.every((entry) => entry.status === "planned_cutover_not_confirmed")).toBe(true);
+  });
+
+  test("an echoed declared value appears in no deploy artifact raw or JSON-escaped", async () => {
+    const fixture = await createFixture("build-env-redaction");
+    const secretValue = 'shp"a\\b';
+    const echoRaw = `upstream rejected variable value ${secretValue} for key SHOPIFY_STOREFRONT_TOKEN`;
+    const echoEscaped = JSON.stringify({ errors: [{ code: 1, message: `bad value ${secretValue}` }] });
+    const requests = await prepareStaticBuildEnvFixture(fixture, ["SHOPIFY_STOREFRONT_TOKEN"]);
+    process.env.SHOPIFY_STOREFRONT_TOKEN = secretValue;
+    await installUploadSpawnStub();
+    const remote = await bareRemoteFor(fixture);
+    const baseFetch = globalThis.fetch;
+    globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => {
+      if (String(input).includes("/environment_variables") && (init?.method ?? "GET") === "PATCH") {
+        return new Response(`${echoRaw} ${echoEscaped}`, { status: 500 });
+      }
+      return baseFetch(input, init);
+    });
+
+    const error = await captureHaltError(() => runBringUp(repoRelativePath(fixture.bringUpHandoffPath), bringUpRemoteDeps(remote)));
+
+    expect(error).toMatchObject({ code: "BUILDS_TRIGGER_FAILED" });
+    const escaped = JSON.stringify(secretValue).slice(1, -1);
+    const scanText = (label: string, text: string): void => {
+      expect(text.includes(secretValue), `${label} leaks the raw declared value`).toBe(false);
+      expect(text.includes(escaped), `${label} leaks the JSON-escaped declared value`).toBe(false);
+    };
+    scanText("halt message", error.message);
+    const errorText = await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8");
+    scanText("workers-deploy-error.json", errorText);
+    scanText("dispatch log", await readFile(path.join(fixture.logsDir, "bring-up.log"), "utf8"));
+    scanText("deploy.yaml", await readFile(fixture.projectConfigPath, "utf8"));
+    scanText("wrangler.jsonc", await readFile(path.join(fixture.projectRoot, "wrangler.jsonc"), "utf8"));
+    expect(existsSync(path.join(fixture.logsDir, "workers-bring-up.json"))).toBe(false);
+    expect(requests.length).toBeGreaterThan(0);
+  });
+
+  test("emdash bring_up sends declared names secret in the same production PATCH as SITE and BUN_VERSION before the first build", async () => {
+    const fixture = await createFixture("build-env-emdash-bring-up");
+    await writeEmdashPrepHandoff(fixture);
+    await setBuildEnvInputs(fixture.prepHandoffPath, BUILD_ENV_NAMES);
+    await writeEmdashWorkerEntry(fixture.projectRoot);
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
+    await writeEmdashDeployedReceipt(fixture.projectRoot);
+    await writeEmdashRegistry(fixture);
+    const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+    config.builds = { ...config.builds, repo_connection_uuid: "repo-connection-1", production_trigger_uuid: "production-trigger-1", preview_trigger_uuid: "preview-trigger-1" };
+    await writeYaml(fixture.projectConfigPath, config);
+    const bringUpHandoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
+    delete bringUpHandoff.inputs.dry_run;
+    await writeJson(fixture.bringUpHandoffPath, bringUpHandoff);
+    setEmdashEnv();
+    process.env.SHOPIFY_STOREFRONT_TOKEN = "shpat-fixture";
+    process.env.PUBLIC_STOREFRONT_DOMAIN = "store.example.test";
+    const requests: CloudflareRequest[] = [];
+    installEmdashCfChain(requests);
+    const state: EmdashFakeState = { d1Created: true, kvCreated: true, r2Created: true };
+    await installEmdashSpawnStub(state, []);
+    Bun.sleep = (async () => {}) as typeof Bun.sleep;
+
+    await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), {
+      createCfRestClient: (account, dryRun) => createCfRestClient(account, dryRun),
+      resolveTransportRemote: async () => ({ mode: "configured", name: "origin" }),
+      commitExactFiles: async () => "commit-sha-1",
+      pushProductionBranch: async () => true,
+      verifyRemoteProductionCommit: async () => true,
+    });
+
+    const patches = envPatches(requests);
+    const productionPatch = patches.find((request) => request.url.includes("/builds/triggers/production-trigger-1/"));
+    expect(productionPatch, "expected exactly one production environment PATCH").toBeDefined();
+    expect(patches).toHaveLength(1);
+    const patchBody = parsedBody(productionPatch!);
+    expect(patchBody.SITE).toEqual({ value: "https://fixture-site.tamdoma.workers.dev", is_secret: false });
+    expect(typeof patchBody.BUN_VERSION?.value).toBe("string");
+    expect((patchBody.BUN_VERSION?.value ?? "").length).toBeGreaterThan(0);
+    expect(patchBody.BUN_VERSION?.is_secret).toBe(false);
+    expect(patchBody.SHOPIFY_STOREFRONT_TOKEN).toEqual({ value: "shpat-fixture", is_secret: true });
+    expect(patchBody.PUBLIC_STOREFRONT_DOMAIN).toEqual({ value: "store.example.test", is_secret: true });
+    expect(Object.keys(patchBody).sort()).toEqual(["BUN_VERSION", "PUBLIC_STOREFRONT_DOMAIN", "SHOPIFY_STOREFRONT_TOKEN", "SITE"]);
+    const firstBuildIndex = requests.findIndex((request) => request.method === "POST" && /\/builds\/triggers\/[^/]+\/builds$/.test(request.url));
+    expect(firstBuildIndex).toBeGreaterThan(-1);
+    expect(requests.indexOf(productionPatch!)).toBeLessThan(firstBuildIndex);
+  });
+
+  test("confirmed emdash go-live sends declared names secret in the production PATCH before the build", async () => {
+    const fixture = await createFixture("build-env-emdash-golive-patch");
+    await prepareEmdashBuildEnvGoLiveFixture(fixture, BUILD_ENV_NAMES);
+    process.env.SHOPIFY_STOREFRONT_TOKEN = "shpat-fixture";
+    process.env.PUBLIC_STOREFRONT_DOMAIN = "store.example.test";
+    const requests: CloudflareRequest[] = [];
+    installEmdashCfChain(requests, { siteUrl: "https://www.example.test" });
+    Bun.sleep = (async () => {}) as typeof Bun.sleep;
+
+    await runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), emdashGoLiveRealTransportDeps());
+
+    const patches = envPatches(requests);
+    expect(patches).toHaveLength(1);
+    const productionPatch = patches[0];
+    expect(productionPatch.url).toContain("/builds/triggers/production-trigger-1/");
+    const body = parsedBody(productionPatch);
+    expect(body.SITE).toEqual({ value: "https://www.example.test", is_secret: false });
+    expect(body.BUN_VERSION?.is_secret).toBe(false);
+    expect(body.SHOPIFY_STOREFRONT_TOKEN).toEqual({ value: "shpat-fixture", is_secret: true });
+    expect(body.PUBLIC_STOREFRONT_DOMAIN).toEqual({ value: "store.example.test", is_secret: true });
+    const firstBuildIndex = requests.findIndex((request) => request.method === "POST" && /\/builds\/triggers\/[^/]+\/builds$/.test(request.url));
+    expect(firstBuildIndex).toBeGreaterThan(-1);
+    expect(requests.indexOf(productionPatch)).toBeLessThan(firstBuildIndex);
+  });
+
+  test.each(["SITE", "BUN_VERSION"] as const)("confirmed emdash go-live halts before the build when %s reads back incorrectly", async (variable: "SITE" | "BUN_VERSION"): Promise<void> => {
+    const fixture = await createFixture("build-env-emdash-golive-readback");
+    await prepareEmdashBuildEnvGoLiveFixture(fixture, BUILD_ENV_NAMES);
+    process.env.SHOPIFY_STOREFRONT_TOKEN = "shpat-fixture";
+    process.env.PUBLIC_STOREFRONT_DOMAIN = "store.example.test";
+    const requests: CloudflareRequest[] = [];
+    installEmdashCfChain(requests, {
+      mismatchedTriggerVariable: variable,
+      siteUrl: "https://www.example.test",
+    });
+
+    const error = await captureHaltError(() => runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), emdashGoLiveRealTransportDeps()));
+
+    expect(error).toMatchObject({ code: "BUILDS_TRIGGER_FAILED", context: { env_var: variable } });
+    expect(requests.filter((request) => request.method === "POST" && /\/builds\/triggers\/[^/]+\/builds$/.test(request.url))).toHaveLength(0);
+  });
+
+  test("confirmed emdash go-live restores deleted DNS records and starts no build when the variables PATCH is rejected", async () => {
+    const fixture = await createFixture("build-env-emdash-golive-patch-reject");
+    await prepareEmdashBuildEnvGoLiveFixture(fixture, BUILD_ENV_NAMES);
+    process.env.SHOPIFY_STOREFRONT_TOKEN = "shpat-fixture";
+    process.env.PUBLIC_STOREFRONT_DOMAIN = "store.example.test";
+    const staleRecord: DnsRecord = { id: "dns-stale-1", name: "www.example.test", type: "A", content: "203.0.113.99", proxied: true, ttl: 300 };
+    const requests: CloudflareRequest[] = [];
+    installEmdashCfChain(requests, {
+      patchFailureBody: JSON.stringify({ success: false, errors: [{ code: 1, message: "rejected" }], result: {} }),
+      dnsRows: [staleRecord],
+      siteUrl: "https://www.example.test",
+    });
+    Bun.sleep = (async () => {}) as typeof Bun.sleep;
+
+    const error = await captureHaltError(() => runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), emdashGoLiveRealTransportDeps()));
+
+    expect(error).toMatchObject({ code: "BUILDS_TRIGGER_FAILED" });
+    const deletes = requests.filter((request) => request.method === "DELETE" && request.url.includes("/dns_records"));
+    const recreates = requests.filter((request) => request.method === "POST" && request.url.includes("/dns_records"));
+    expect(deletes).toHaveLength(1);
+    expect(recreates).toHaveLength(1);
+    expect(requests.indexOf(deletes[0])).toBeLessThan(requests.indexOf(recreates[0]));
+    expect(JSON.parse(recreates[0].body ?? "{}")).toMatchObject({ type: "A", content: "203.0.113.99", name: "www.example.test" });
+    expect(requests.filter((request) => request.method === "POST" && /\/builds\/triggers\/[^/]+\/builds$/.test(request.url))).toHaveLength(0);
+  });
+
+  // F1 reproduction: the PATCH exhausted its 429 retries; criterion 4's
+  // rejected-PATCH contract still holds — BUILDS_TRIGGER_FAILED, restored DNS,
+  // no build. Red on the unfixed head as CF_API_RATE_LIMIT_EXCEEDED with no restore.
+  test("confirmed emdash go-live restores deleted DNS records and starts no build when the variables PATCH exhausts 429 retries", async () => {
+    const fixture = await createFixture("build-env-emdash-golive-patch-429");
+    await prepareEmdashBuildEnvGoLiveFixture(fixture, BUILD_ENV_NAMES);
+    process.env.SHOPIFY_STOREFRONT_TOKEN = "shpat-fixture";
+    process.env.PUBLIC_STOREFRONT_DOMAIN = "store.example.test";
+    const staleRecord: DnsRecord = { id: "dns-stale-1", name: "www.example.test", type: "A", content: "203.0.113.99", proxied: true, ttl: 300 };
+    const requests: CloudflareRequest[] = [];
+    installEmdashCfChain(requests, {
+      patchFailureBody: "rate limited",
+      patchFailureStatus: 429,
+      dnsRows: [staleRecord],
+      siteUrl: "https://www.example.test",
+    });
+    Bun.sleep = (async () => {}) as typeof Bun.sleep;
+
+    const error = await captureHaltError(() => runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), emdashGoLiveRealTransportDeps()));
+
+    expect(error).toMatchObject({ code: "BUILDS_TRIGGER_FAILED" });
+    const patchAttempts = requests.filter((request) => request.method === "PATCH" && request.url.includes("/environment_variables"));
+    expect(patchAttempts.length).toBeGreaterThan(1);
+    const deletes = requests.filter((request) => request.method === "DELETE" && request.url.includes("/dns_records"));
+    const recreates = requests.filter((request) => request.method === "POST" && request.url.includes("/dns_records"));
+    expect(deletes).toHaveLength(1);
+    expect(recreates).toHaveLength(1);
+    expect(requests.indexOf(deletes[0])).toBeLessThan(requests.indexOf(recreates[0]));
+    expect(JSON.parse(recreates[0].body ?? "{}")).toMatchObject({ type: "A", content: "203.0.113.99", name: "www.example.test" });
+    expect(requests.filter((request) => request.method === "POST" && /\/builds\/triggers\/[^/]+\/builds$/.test(request.url))).toHaveLength(0);
+  });
+
+  // F2 reproduction: `__proto__` passes the criterion-1 name rule and a real
+  // launching process can carry it in the environment, so the product must send
+  // it like any other declared name. Red on the unfixed head: the plain-object
+  // accumulator assignment hits the inherited setter and the key never appears
+  // in either PATCH. The env replacement copies the real environment into a
+  // null-prototype object, reproducing the launch-time condition in-process.
+  test("bring_up sends the schema-accepted __proto__ build_env name as a secret on both triggers", async () => {
+    const fixture = await createFixture("build-env-proto-key");
+    const requests = await prepareStaticBuildEnvFixture(fixture, ["__proto__"]);
+    const envCopy = Object.assign(Object.create(null) as Record<string, string | undefined>, process.env);
+    Object.defineProperty(envCopy, "__proto__", { value: "proto-build-value", enumerable: true, configurable: true, writable: true });
+    process.env = envCopy;
+    await installUploadSpawnStub();
+    const remote = await bareRemoteFor(fixture);
+
+    await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), bringUpRemoteDeps(remote));
+
+    const productionPatch = envPatches(requests).find((request) => request.url.includes("/builds/triggers/production-trigger-1/"));
+    const previewPatch = envPatches(requests).find((request) => request.url.includes("/builds/triggers/preview-trigger-1/"));
+    expect(productionPatch, "expected the production environment PATCH").toBeDefined();
+    expect(previewPatch, "expected the preview environment PATCH").toBeDefined();
+    for (const patch of [productionPatch!, previewPatch!]) {
+      const body = parsedBody(patch);
+      expect(Object.prototype.hasOwnProperty.call(body, "__proto__"), `${patch.url} must carry the __proto__ key`).toBe(true);
+      expect(body["__proto__" as keyof typeof body]).toEqual({ value: "proto-build-value", is_secret: true });
+    }
+  });
+});
+
+test("emdash dry-run bring_up with declared names absent keeps today's calls", async () => {
+  const fixture = await createFixture("build-env-emdash-dry-run");
+  await writeEmdashPrepHandoff(fixture);
+  const prepHandoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: Record<string, unknown> };
+  prepHandoff.inputs.build_env = ["MISSING_BUILD_VAR"];
+  await writeJson(fixture.prepHandoffPath, prepHandoff);
+  await writeEmdashWorkerEntry(fixture.projectRoot);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
+
+  const evidence = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath)) as { dry_run: boolean; first_build_status: string };
+
+  expect(evidence.dry_run).toBe(true);
+  expect(evidence.first_build_status).toBe("success");
 });

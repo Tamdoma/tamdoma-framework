@@ -1991,6 +1991,31 @@ describe('input-manifest-vocabulary', () => {
     expect(result.valid, `Optional path/string inputs should not enter required validation: ${result.errors.join('; ')}`).toBeTruthy();
   });
 
+  test('dev-cf-workers-deploy prep declares build_env optional and a prep handoff carrying it validates', () => {
+    const buildEnvNames = ['SHOPIFY_STOREFRONT_TOKEN', 'PUBLIC_STOREFRONT_DOMAIN'];
+    const result = validateHandoffSchema(prepDeployHandoff({ build_env: buildEnvNames }), 'dev-cf-workers-deploy');
+    expect(result.valid, `A prep handoff carrying build_env should validate: ${result.errors.join('; ')}`).toBeTruthy();
+
+    const skillManifest = getSkillInputs('dev-cf-workers-deploy');
+    const skillEntries = collectInputEntries(skillManifest);
+    const skillBuildEnv = skillEntries.find((entry) => entry.key === 'build_env');
+    expect(skillBuildEnv !== undefined, 'SKILL.md must declare build_env').toBe(true);
+    expect(
+      skillBuildEnv !== undefined && (skillBuildEnv.section === 'optional' || skillBuildEnv.section === 'variants.optional'),
+      'SKILL.md build_env must be optional'
+    ).toBe(true);
+    expect(skillBuildEnv?.type, 'SKILL.md build_env must be an array input').toBe('array');
+
+    const subroutineManifest = loadSubroutineInputs('dev-cf-workers-deploy', 'prep/emit-deploy-config');
+    const subroutineBuildEnv = collectInputEntries(subroutineManifest).find((entry) => entry.key === 'build_env');
+    expect(subroutineBuildEnv !== undefined, 'prep/emit-deploy-config must declare build_env').toBe(true);
+    expect(
+      subroutineBuildEnv !== undefined && (subroutineBuildEnv.section === 'optional' || subroutineBuildEnv.section === 'variants.optional'),
+      'prep/emit-deploy-config build_env must be optional'
+    ).toBe(true);
+    expect(subroutineBuildEnv?.type, 'prep/emit-deploy-config build_env must be an array input').toBe('array');
+  });
+
   test('every live skill and subroutine manifest uses the shared vocabulary', () => {
     const errors: string[] = [];
     const bindings = new Set<string>();

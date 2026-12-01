@@ -36,7 +36,12 @@ export const FRAMEWORK_DEFAULT_SECRET_NAMES = {
 } as const;
 
 export const registerSecret = (value: string): void => {
-  if (value.length > 0) secrets.add(value);
+  if (value.length === 0) return;
+  secrets.add(value);
+  // Provider error bodies echo request values inside JSON, where quotes and
+  // backslashes are escaped; both forms must redact or the echoed body leaks.
+  const escaped = JSON.stringify(value).slice(1, -1);
+  if (escaped !== value) secrets.add(escaped);
 };
 
 export const redact = (value: string): string => {

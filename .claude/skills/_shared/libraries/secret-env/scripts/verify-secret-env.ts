@@ -65,6 +65,27 @@ try {
     registerSecret("second-secret");
     assert.equal(redact("fixture-secret-value second-secret"), "<redacted> <redacted>");
   });
+  record("redact-json-escaped-registered-secret", () => {
+    const quoted = 'tok"en\\slash';
+    registerSecret(quoted);
+    const document = JSON.stringify({ v: quoted });
+    const redacted = redact(document);
+    assert.equal(redacted.includes(quoted), false);
+    assert.equal(redacted.includes(quoted.replaceAll('\\', '\\\\').replaceAll('"', '\\"')), false);
+    assert.equal(redacted, JSON.stringify({ v: "<redacted>" }));
+  });
+  record("redact-json-escaped-read-secret", () => {
+    const quoted = 'tok"en\\slash';
+    process.env.SECRET_ENV_QUOTED_FIXTURE = quoted;
+    try {
+      const read = readSecret("SECRET_ENV_QUOTED_FIXTURE");
+      assert.equal(read.ok, true);
+      const document = JSON.stringify({ v: quoted });
+      assert.equal(redact(document), JSON.stringify({ v: "<redacted>" }));
+    } finally {
+      delete process.env.SECRET_ENV_QUOTED_FIXTURE;
+    }
+  });
 } finally {
   if (originalValue === undefined) {
     delete process.env.SECRET_ENV_FIXTURE;

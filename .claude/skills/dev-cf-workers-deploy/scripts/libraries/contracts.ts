@@ -103,6 +103,7 @@ export type ProjectDeployConfig = {
     };
     workers_dev_url: string;
     liveness_routes?: string[];
+    build_env?: string[];
     zone_id: string | null;
     custom_domains: string[];
     canonical_host: string;
@@ -285,6 +286,7 @@ export type PrepHandoff = BaseHandoff & {
     repo_subdirectory?: string;
     workers_dev_url: string;
     liveness_routes?: string[];
+    build_env?: string[];
     zone_id: string | null;
     custom_domains: string[];
     canonical_host: string;

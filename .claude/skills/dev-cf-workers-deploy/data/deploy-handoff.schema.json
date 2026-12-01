@@ -78,6 +78,15 @@
                 "type": "array",
                 "items": { "type": "string" }
               },
+              "build_env": {
+                "type": "array",
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+                  "not": { "enum": ["SITE", "BUN_VERSION"] }
+                }
+              },
               "zone_id": { "type": ["string", "null"] },
               "custom_domains": {
                 "type": "array",
