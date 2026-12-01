@@ -1698,8 +1698,15 @@ describe("claim-number-reader", () => {
     assertExactFailure("Peel Co offers 1, 2 tracks.", [], geo, "CLAIM_BINDING_MISSING: 2");
   });
 
-  test("a wrong comma price against the $1,800 fact still fails on the dossier figure (crit 4)", () => {
-    assertExactFailure("A competing spa lists $1,900. Peel Co's chemical peel costs $1,800.", [], COMMA_GEO, "CLAIM_BINDING_MISSING: 1800");
+  test("a page printing only a wrong comma price no longer fails on fragments, and the dossier-figure guard stands (crit 4)", () => {
+    // Under the design-consistent reading the criterion's conflict resolves
+    // to: the "$1,900" print reads atomically as 1900, is not a dossier
+    // number, and is skipped — the fragment collision that failed the price
+    // at base no longer exists. The guard on a printed unbound comma-grouped
+    // dossier figure is unchanged and still fails claim_binding_missing.
+    assertPass("A competing spa lists $1,900 for a peel.", [], COMMA_GEO, COMMA_OPTS);
+    assertPass("A competing spa lists $1,900 for a peel." + sourceLine, [commaBinding("A chemical peel costs $1,800")], COMMA_GEO, COMMA_OPTS);
+    assertExactFailure("A competing spa lists $1,900 for a peel. Peel Co's chemical peel costs $1,800.", [], COMMA_GEO, "CLAIM_BINDING_MISSING: 1800");
   });
 
   test("the masking path reads comma-grouped category totals consistently: of-scan, mask scan, and printed figures agree", () => {
