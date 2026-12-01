@@ -1,0 +1,7 @@
+google_ads:
+  method: native_tags
+  conversion_id: "AW-000000000"
+  labels:
+    generate_lead: "abc123"
+    phone_call: "def456"
+  source: "live proof of the native-ads-tags leaf, placeholder conversion ID"

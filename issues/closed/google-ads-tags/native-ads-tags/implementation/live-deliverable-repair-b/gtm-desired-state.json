@@ -1,0 +1,309 @@
+{
+  "$schema": "gtm-desired-state-v1",
+  "generated": "2026-11-30T22:39:50.141Z",
+  "project_slug": "tamdoma-test-948",
+  "mode": "apply",
+  "measurement_id": "G-VEVVQMBSPX",
+  "triggers": [
+    {
+      "name": "Pageview - All Pages",
+      "type": "pageview",
+      "_trigger_ref": "all_pages"
+    },
+    {
+      "name": "Dom Ready - Thank You - Contact Form",
+      "type": "domReady",
+      "filter": [
+        {
+          "type": "matchRegex",
+          "parameter": [
+            {
+              "type": "template",
+              "key": "arg0",
+              "value": "{{Page Path}}"
+            },
+            {
+              "type": "template",
+              "key": "arg1",
+              "value": "^/thank-you/?$"
+            }
+          ]
+        },
+        {
+          "type": "contains",
+          "parameter": [
+            {
+              "type": "template",
+              "key": "arg0",
+              "value": "{{Page URL}}"
+            },
+            {
+              "type": "template",
+              "key": "arg1",
+              "value": "form="
+            }
+          ]
+        }
+      ],
+      "_trigger_ref": "goal_1"
+    },
+    {
+      "name": "Link Click - Phone Call",
+      "type": "linkClick",
+      "filter": [
+        {
+          "type": "cssSelector",
+          "parameter": [
+            {
+              "type": "template",
+              "key": "arg0",
+              "value": "{{Click Element}}"
+            },
+            {
+              "type": "template",
+              "key": "arg1",
+              "value": "a[href^=\"tel:\"]"
+            }
+          ]
+        }
+      ],
+      "waitForTags": {
+        "type": "boolean",
+        "value": "false"
+      },
+      "checkValidation": {
+        "type": "boolean",
+        "value": "false"
+      },
+      "_trigger_ref": "goal_2"
+    }
+  ],
+  "tags": [
+    {
+      "name": "GA4 - Config",
+      "type": "dest_ga",
+      "parameter": [
+        {
+          "type": "template",
+          "key": "destinationId",
+          "value": "G-VEVVQMBSPX"
+        }
+      ],
+      "firingTriggerId": [
+        "__TRIGGER_REF__all_pages__"
+      ]
+    },
+    {
+      "name": "GA4 - generate_lead",
+      "type": "gaawe",
+      "parameter": [
+        {
+          "type": "template",
+          "key": "measurementIdOverride",
+          "value": "G-VEVVQMBSPX"
+        },
+        {
+          "type": "template",
+          "key": "eventName",
+          "value": "generate_lead"
+        },
+        {
+          "type": "list",
+          "key": "eventSettingsTable",
+          "list": [
+            {
+              "type": "map",
+              "map": [
+                {
+                  "type": "template",
+                  "key": "parameter",
+                  "value": "form_name"
+                },
+                {
+                  "type": "template",
+                  "key": "parameterValue",
+                  "value": "{{dlv - form_name}}"
+                }
+              ]
+            },
+            {
+              "type": "map",
+              "map": [
+                {
+                  "type": "template",
+                  "key": "parameter",
+                  "value": "form_location"
+                },
+                {
+                  "type": "template",
+                  "key": "parameterValue",
+                  "value": "{{dlv - form_location}}"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "firingTriggerId": [
+        "__TRIGGER_REF__goal_1__"
+      ],
+      "tagFiringOption": "oncePerEvent"
+    },
+    {
+      "name": "GA4 - phone_call",
+      "type": "gaawe",
+      "parameter": [
+        {
+          "type": "template",
+          "key": "measurementIdOverride",
+          "value": "G-VEVVQMBSPX"
+        },
+        {
+          "type": "template",
+          "key": "eventName",
+          "value": "phone_call"
+        }
+      ],
+      "firingTriggerId": [
+        "__TRIGGER_REF__goal_2__"
+      ]
+    },
+    {
+      "name": "Google Ads - Config",
+      "type": "dest_aw",
+      "parameter": [
+        {
+          "type": "template",
+          "key": "destinationId",
+          "value": "AW-000000000"
+        }
+      ],
+      "firingTriggerId": [
+        "__TRIGGER_REF__all_pages__"
+      ],
+      "notes": "Created by arch-create-analytics-config"
+    },
+    {
+      "name": "Google Ads - Conversion Linker",
+      "type": "gclidw",
+      "parameter": [],
+      "firingTriggerId": [
+        "__TRIGGER_REF__all_pages__"
+      ],
+      "notes": "Created by arch-create-analytics-config"
+    },
+    {
+      "name": "Google Ads - generate_lead",
+      "type": "awct",
+      "parameter": [
+        {
+          "type": "template",
+          "key": "conversionId",
+          "value": "000000000"
+        },
+        {
+          "type": "template",
+          "key": "conversionLabel",
+          "value": "xyz789"
+        }
+      ],
+      "firingTriggerId": [
+        "__TRIGGER_REF__goal_1__"
+      ],
+      "tagFiringOption": "oncePerEvent",
+      "notes": "Created by arch-create-analytics-config"
+    },
+    {
+      "name": "Google Ads - phone_call",
+      "type": "awct",
+      "parameter": [
+        {
+          "type": "template",
+          "key": "conversionId",
+          "value": "000000000"
+        },
+        {
+          "type": "template",
+          "key": "conversionLabel",
+          "value": "def456"
+        }
+      ],
+      "firingTriggerId": [
+        "__TRIGGER_REF__goal_2__"
+      ],
+      "tagFiringOption": "oncePerEvent",
+      "notes": "Created by arch-create-analytics-config"
+    }
+  ],
+  "variables": [
+    {
+      "name": "dlv - form_name",
+      "type": "v",
+      "parameter": [
+        {
+          "type": "integer",
+          "key": "dataLayerVersion",
+          "value": "2"
+        },
+        {
+          "type": "boolean",
+          "key": "setDefaultValue",
+          "value": "false"
+        },
+        {
+          "type": "template",
+          "key": "name",
+          "value": "form_name"
+        }
+      ]
+    },
+    {
+      "name": "dlv - form_location",
+      "type": "v",
+      "parameter": [
+        {
+          "type": "integer",
+          "key": "dataLayerVersion",
+          "value": "2"
+        },
+        {
+          "type": "boolean",
+          "key": "setDefaultValue",
+          "value": "false"
+        },
+        {
+          "type": "template",
+          "key": "name",
+          "value": "form_location"
+        }
+      ]
+    }
+  ],
+  "conversions": [
+    "generate_lead",
+    "phone_call"
+  ],
+  "_metadata": {
+    "goals_processed": 2,
+    "clarity_enabled": false,
+    "trigger_refs": {
+      "all_pages": {
+        "name": "Pageview - All Pages",
+        "index": 0
+      },
+      "goal_1": {
+        "name": "Dom Ready - Thank You - Contact Form",
+        "index": 1
+      },
+      "goal_2": {
+        "name": "Link Click - Phone Call",
+        "index": 2
+      }
+    },
+    "import_requirements": {
+      "applicable": true,
+      "clarity_enabled": false,
+      "public_id": "GTM-P267PHF4"
+    }
+  }
+}

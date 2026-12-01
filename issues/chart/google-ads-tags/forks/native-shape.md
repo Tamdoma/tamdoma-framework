@@ -40,3 +40,17 @@ A's picks under Full autopilot, not operator words. Deciding values: the lock wi
 - Q7: fix in this leaf: `declined-import.md` Step 2 reads the record from the fixed integrations path on both arms (null when absent), Step 4 names the new generator step, Step 6 gains a native arm. (A,B,C)
 - Q8: one leaf. (A,B,C)
 - Not asked, A's: no `google_ads.method` copy in analytics-config (B R7); the record's `conversion_id` keeps `AW-<digits>` and the import writes the form the charting probe shows GTM stores.
+
+## Charting proofs
+
+Budget: n=1 run, m=0 retries; Tag Manager and GA4 Admin APIs carry no charge (`google-oauth.md` Quotas), so the budget only caps live writes to one disposable container. Reason: Q2 and the Not-asked line wait on GTM's stored awct and gclidw shape and the conversionId form. Target: container `tamdoma-test-948` (GTM-PM564GSK, accounts/6383100460/containers/289591015) in the Buffalo Exterminators GTM account, created and deleted by the run (N5). No GA4 property was created: the tag shape needs none.
+
+Run 2026-11-30 (output in check log `direct/check-probe-ads-tags-1796062415312-3773329.log`, exit 0; the run-check capture files are not kept; script: A's scratch `probe-ads-tags.ts`, deleted at chart end):
+
+- P1 conversionId form: `awct` with `conversionId: "AW-000000000"` is refused, HTTP 400 `vendorTemplate.parameter.conversionId: The value must be a positive integer or 0.` The digits form `000000000` is stored. The import strips `AW-` from the record's `conversion_id`.
+- P2 awct stored shape: sent `conversionId` and `conversionLabel` (type `template`) are stored exactly as sent, with no added parameter keys; `consentSettings: {consentStatus: notSet}` is added. Sending only the two keys (Q2) readback-matches.
+- P3 gclidw stored shape: sent with no parameters on trigger 2147479553 (All Pages); stored with no parameters, `consentSettings` notSet.
+- P4 compile, publish, readback: `create_version` returned no compilerError; publish of version 2 returned no compilerError; `versions:live` holds both awct and gclidw with the sent fields.
+- P5 late find, not asked: creating the awct made GTM add a tag of its own, `Google Ads AW-000000000`, type `dest_aw`, parameter `destinationId: AW-000000000`, on trigger 2147479573 (Initialization - All Pages), with no `notes` signature. It was in the published live version. The skill's readback, its own-resource replacement and a rerun must account for this tag.
+- P6 cleanup: DELETE on the container, then GET → 404.
+- P11 GA4 disposable target, run 2026-11-30 (`direct/check-probe-ga4-1796063219988-3806761.log`, exit 0; script `probe-ga4.ts`, deleted at chart end): POST property `tamdoma-test-948` under accounts/299277416 → properties/566307163; POST web stream → G-N1R9RY6DG5; DELETE property → `deleteTime 2026-11-30T18:26:58Z`, `expireTime 2027-01-04T18:26:58Z` (Google's trash; the API has no immediate purge); GET after → 200 with `deleteTime` set; `accountSummaries` no longer lists it. Absence check for the leaf: `deleteTime` set and not listed in the account. Purge after `expireTime` is Google's, unobserved.

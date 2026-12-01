@@ -1,0 +1,104 @@
+{
+  "$schema": "analytics-outputs-v2",
+  "generated": "2026-11-30T23:01:54.130Z",
+  "mode": "apply",
+  "run": "built",
+  "container": {
+    "container_id": "289619617",
+    "container_path": "accounts/6383100460/containers/289619617",
+    "public_id": "GTM-TBSP4KJS"
+  },
+  "property": {
+    "property_id": "566290562",
+    "property_name": "properties/566290562"
+  },
+  "data_stream": {
+    "stream_id": "16450656842",
+    "measurement_id": "G-3M4B9LFZJJ"
+  },
+  "workspace": {
+    "name": "Tamdoma apply",
+    "deleted_by_version": true
+  },
+  "version": {
+    "published_version": "2",
+    "previous_version": "1"
+  },
+  "built_in_variables_enabled": [
+    "clickElement",
+    "pagePath",
+    "pageUrl"
+  ],
+  "variables_created": [
+    {
+      "name": "dlv - form_location",
+      "id": "3"
+    },
+    {
+      "name": "dlv - form_name",
+      "id": "4"
+    }
+  ],
+  "triggers_created": [
+    {
+      "name": "Dom Ready - Thank You - Contact Form",
+      "id": "5"
+    },
+    {
+      "name": "Link Click - Phone Call",
+      "id": "6"
+    },
+    {
+      "name": "Pageview - All Pages",
+      "id": "7"
+    }
+  ],
+  "tags_created": [
+    {
+      "name": "GA4 - Config",
+      "id": "8"
+    },
+    {
+      "name": "Google Ads - Config",
+      "id": "11"
+    },
+    {
+      "name": "GA4 - generate_lead",
+      "id": "12"
+    },
+    {
+      "name": "GA4 - phone_call",
+      "id": "13"
+    },
+    {
+      "name": "Google Ads - Conversion Linker",
+      "id": "14"
+    },
+    {
+      "name": "Google Ads - generate_lead",
+      "id": "15"
+    },
+    {
+      "name": "Google Ads - phone_call",
+      "id": "16"
+    }
+  ],
+  "conversions_marked": [
+    "generate_lead",
+    "phone_call"
+  ],
+  "google_ads": {
+    "method": "native_tags",
+    "conversion_id": "AW-000000000",
+    "labels": {
+      "generate_lead": "abc123",
+      "phone_call": "def456"
+    }
+  },
+  "readback": {
+    "live_version": "2",
+    "content_differences": [],
+    "key_events_missing": [],
+    "matched": true
+  }
+}

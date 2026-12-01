@@ -1,0 +1,51 @@
+slug: native-ads-tags
+phase: merged
+created: 2026-11-30
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#948"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 3
+verdict: {}
+tab: akf3cb719d25dfa40189902a4b278cb5
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 1
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4my
+  B:
+    session: infra
+    address: t4mz
+prompted:
+  B:
+    turn: 8
+    address: t4mz
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-30T23:16:35.049Z
+broadcast:
+  kind: issue
+  name: google-ads-tags
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/google-ads-tags
+  pushed: 424cfdd34044168dc69acf607acf581d82a182cf
+  sources:
+    - "Tamdoma/tamdoma-framework#948"
+frozen:
+  .claude/hooks/tests/analytics-config-contracts.test.ts: ea3c26174e0d7f3e316662247235274eb981f2b1
+  .claude/skills/arch-create-analytics-config/test/apply-gtm-api.test.ts: 28d4d1d481eae795a84ad7aea4a0086902bbba70
+frozen_cited: []

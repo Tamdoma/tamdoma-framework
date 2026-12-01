@@ -1,0 +1,11 @@
+{
+  "$schema": "analytics-apply-branch-v1",
+  "decision": "apply-elected",
+  "mode": "apply",
+  "api_mode": "enabled",
+  "existing_targets": {
+    "gtm_container_public_id": "GTM-P267PHF4",
+    "ga4_measurement_id": "G-VEVVQMBSPX",
+    "ga4_property_id": "566346319"
+  }
+}

@@ -389,7 +389,7 @@ When GA4 is enabled, add `https://www.google-analytics.com` and `https://region1
 When the `google_ads` record method is `native_tags`, add Google's documented
 Ads origins per the Tag Platform CSP guide table (its `script-src-elem` rows
 written as `script-src` per the schema enum; no `www.google.<TLD>` regional
-rows). Under `ga4_import` or `none` no Ads origins are added (each item also
+rows). Under `ga4_import` or `none` none of these rows are added (each item also
 carries `producer: analytics`, `origin: analytics-config`,
 `applicability: production`):
 ```yaml
@@ -427,6 +427,8 @@ carries `producer: analytics`, `origin: analytics-config`,
   source: https://ad.doubleclick.net
   request_kind: fetch
 ```
+
+When `privacy.consent.ad_signals` is true, also add `https://*.google.com` and `https://*.g.doubleclick.net` `img-src` and `connect-src` contributions, and a `https://pagead2.googlesyndication.com` `connect-src` contribution.
 
 ## Consent Mode Contract
 

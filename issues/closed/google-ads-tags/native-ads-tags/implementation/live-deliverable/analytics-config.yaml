@@ -1,0 +1,7 @@
+container:
+  type: gtm
+goals:
+  - name: Contact Form
+    goal_type: form_submission
+  - name: Phone Call
+    goal_type: phone_click

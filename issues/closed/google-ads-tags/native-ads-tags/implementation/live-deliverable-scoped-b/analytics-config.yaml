@@ -1,0 +1,168 @@
+container:
+  type: gtm
+goals:
+  - name: Contact Form
+    goal_type: form_submission
+  - name: Phone Call
+    goal_type: phone_click
+security:
+  csp_contributions:
+    - producer: analytics
+      origin: analytics-config
+      directive: script-src
+      source: "self"
+      request_kind: script
+      applicability: production
+    - producer: analytics
+      origin: analytics-config
+      directive: connect-src
+      source: "self"
+      request_kind: fetch
+      applicability: production
+    - producer: analytics
+      origin: analytics-config
+      directive: img-src
+      source: "self"
+      request_kind: image
+      applicability: production
+    - producer: analytics
+      origin: analytics-config
+      directive: style-src
+      source: "self"
+      request_kind: stylesheet
+      applicability: production
+    - producer: analytics
+      origin: analytics-config
+      directive: frame-src
+      source: "self"
+      request_kind: iframe
+      applicability: production
+    - producer: analytics
+      origin: analytics-config
+      directive: script-src
+      source: "https://www.googletagmanager.com"
+      request_kind: script
+      applicability: production
+    - producer: analytics
+      origin: analytics-config
+      directive: connect-src
+      source: "https://www.googletagmanager.com"
+      request_kind: fetch
+      applicability: production
+    - producer: analytics
+      origin: analytics-config
+      directive: img-src
+      source: "https://www.googletagmanager.com"
+      request_kind: image
+      applicability: production
+    - producer: analytics
+      origin: analytics-config
+      directive: style-src
+      source: "https://www.googletagmanager.com"
+      request_kind: stylesheet
+      applicability: production
+    - producer: analytics
+      origin: analytics-config
+      directive: frame-src
+      source: "https://www.googletagmanager.com"
+      request_kind: iframe
+      applicability: production
+    - producer: analytics
+      origin: analytics-config
+      directive: connect-src
+      source: "https://www.google-analytics.com"
+      request_kind: fetch
+      applicability: production
+    - producer: analytics
+      origin: analytics-config
+      directive: connect-src
+      source: "https://analytics.google.com"
+      request_kind: fetch
+      applicability: production
+    - producer: analytics
+      origin: analytics-config
+      directive: connect-src
+      source: "https://region1.google-analytics.com"
+      request_kind: fetch
+      applicability: production
+    - producer: analytics
+      origin: analytics-config
+      directive: img-src
+      source: "https://www.google-analytics.com"
+      request_kind: image
+      applicability: production
+    - producer: analytics
+      origin: analytics-config
+      directive: img-src
+      source: "https://region1.google-analytics.com"
+      request_kind: image
+      applicability: production
+    - producer: analytics
+      origin: analytics-config
+      directive: script-src
+      source: "https://www.googleadservices.com"
+      request_kind: script
+      applicability: production
+    - producer: analytics
+      origin: analytics-config
+      directive: script-src
+      source: "https://www.google.com"
+      request_kind: script
+      applicability: production
+    - producer: analytics
+      origin: analytics-config
+      directive: img-src
+      source: "https://www.googleadservices.com"
+      request_kind: image
+      applicability: production
+    - producer: analytics
+      origin: analytics-config
+      directive: img-src
+      source: "https://googleads.g.doubleclick.net"
+      request_kind: image
+      applicability: production
+    - producer: analytics
+      origin: analytics-config
+      directive: img-src
+      source: "https://pagead2.googlesyndication.com"
+      request_kind: image
+      applicability: production
+    - producer: analytics
+      origin: analytics-config
+      directive: img-src
+      source: "https://www.google.com"
+      request_kind: image
+      applicability: production
+    - producer: analytics
+      origin: analytics-config
+      directive: connect-src
+      source: "https://www.googleadservices.com"
+      request_kind: fetch
+      applicability: production
+    - producer: analytics
+      origin: analytics-config
+      directive: connect-src
+      source: "https://googleads.g.doubleclick.net"
+      request_kind: fetch
+      applicability: production
+    - producer: analytics
+      origin: analytics-config
+      directive: connect-src
+      source: "https://pagead2.googlesyndication.com"
+      request_kind: fetch
+      applicability: production
+    - producer: analytics
+      origin: analytics-config
+      directive: connect-src
+      source: "https://www.google.com"
+      request_kind: fetch
+      applicability: production
+    - producer: analytics
+      origin: analytics-config
+      directive: connect-src
+      source: "https://ad.doubleclick.net"
+      request_kind: fetch
+      applicability: production
+  csp_posture:
+    script_src_inline: true
+    style_src_inline: true

@@ -1,0 +1,102 @@
+inputs:
+  - kind: env
+    name: GOOGLE_OAUTH_REFRESH_TOKEN
+    holder: framework
+    purpose: the live apply proof (criteria 1 and 2); minted with the six scopes including tagmanager.delete.containers so the leaf deletes its own container
+    consumers: [native-ads-tags]
+    steps: supplied 2026-11-30 through the OAuth Playground per .claude/skills/_shared/subroutines/connectors/setup/google-oauth.md Step 4 with tagmanager.delete.containers added
+    source: project-root .env
+    done: the shared Google client's token response lists https://www.googleapis.com/auth/tagmanager.delete.containers (names only, never values)
+  - kind: env
+    name: GOOGLE_OAUTH_CLIENT_ID
+    holder: framework
+    purpose: the live apply proof (criteria 1 and 2)
+    consumers: [native-ads-tags]
+    steps: supplied 2026-11-30
+    source: project-root .env
+    done: bun prints no missing name for it (check-credentials.md Step 1 command)
+  - kind: env
+    name: GOOGLE_OAUTH_CLIENT_SECRET
+    holder: framework
+    purpose: the live apply proof (criteria 1 and 2)
+    consumers: [native-ads-tags]
+    steps: supplied 2026-11-30
+    source: project-root .env
+    done: bun prints no missing name for it (check-credentials.md Step 1 command)
+produces: []
+grants:
+  - approved:
+      by: operator
+      date: '2026-11-30'
+      answer: "You can create a test container and whatever you need but you need to remove it after you're done, ok?"
+    principal: leaf implementer agent running apply-gtm-api.ts through the shared Google client
+    account: the operator's Google account behind the .env OAuth refresh token
+    credential:
+      name: GOOGLE_OAUTH_REFRESH_TOKEN
+      holder: framework
+    targets: [Google Tag Manager account 6383100460 (Buffalo Exterminators), Google Analytics account accounts/299277416 (buffaloexterminators.com)]
+    fixtures:
+      - account: Google Tag Manager account 6383100460
+        purpose: disposable web container for the native-tags apply, publish, rerun and readback (criteria 1 and 2)
+        marker: container name
+        naming: tamdoma-test-948
+        count: 1
+        cleanup:
+          - step: DELETE accounts/6383100460/containers/<id> through the shared Google client, after criterion 2's readback and also after any failed run
+            identity: leaf implementer agent with the .env refresh token
+        absence_check: GET the container path returns 404 and the account's container list holds no tamdoma-test-948
+      - account: Google Analytics account accounts/299277416
+        purpose: disposable GA4 property with one web stream, the apply's GA4 target (resolveTargets, key events)
+        marker: property display name
+        naming: tamdoma-test-948
+        count: 1
+        cleanup:
+          - step: DELETE properties/<id> through the shared Google client after the run (Google moves it to trash and purges it at expireTime)
+            identity: leaf implementer agent with the .env refresh token
+        absence_check: GET properties/<id> shows deleteTime set and accountSummaries for accounts/299277416 no longer lists it
+    operations: [create one GTM container and one GA4 property with one web stream as named, run apply-gtm-api.ts against them (workspace, variables, triggers, tags, version create, publish, key events), read versions:live, delete both fixtures and read their absence]
+    effects: a published version on the disposable container only, reachable by no site; a GA4 property in trash until Google purges it
+    bounds: the disposable fixtures only; the leaf records the created container path and property name in its implementation report before any other write, and checks for a leftover tamdoma-test-948 before creating
+    stop_line: never write to containers GTM-WM22RG2N or GTM-N5CCFPJT or any container or property not created by this leaf; no Google Ads account calls; no real conversion ID
+retained: []
+proofs:
+  - operation: awct and gclidw tag create, version create, publish and versions:live readback on a disposable container
+    command: akrogon run-check --holder <chart>/direct --name probe-ads-tags -- bun probe-ads-tags.ts
+    identity: operator's Google account through the .env refresh token (run by slot A)
+    target: GTM account 6383100460, disposable container GTM-PM564GSK
+    version: Tag Manager API v2
+    date: '2026-11-30'
+    result: AW- prefixed conversionId refused 400; digits stored; awct and gclidw stored as sent; compiled, published, live readback equal; GTM added an unsigned dest_aw on Initialization
+    cleanup: container deleted, GET 404
+    limits: no GA4 tags in the container; not through apply-gtm-api.ts; gclidw sent with no parameter key, not an empty parameter array (B)
+    record: issues/chart/google-ads-tags/forks/native-shape.md
+  - operation: signed dest_aw before awct, rerun, reverse order, and removal of a foreign dest_aw
+    command: akrogon run-check --holder <chart>/direct --name probe-dest-aw (and probe-remedy) -- bun <script>
+    identity: operator's Google account through the .env refresh token (run by slot A)
+    target: GTM account 6383100460, disposable containers GTM-TDQSTGSL and GTM-K5LHN845
+    version: Tag Manager API v2
+    date: '2026-11-30'
+    result: signed dest_aw on a pageview all_pages trigger first stops the auto-add; rerun keeps one dest_aw and compiles; awct first leaves two dest_aw; a removed foreign dest_aw stays removed beside a foreign awct and the version compiles
+    cleanup: containers deleted, GET 404; one leftover from an interrupted run (GTM-NKFFQWQV) deleted, GET 404
+    limits: pause of a foreign dest_aw not probed; not through apply-gtm-api.ts
+    record: issues/chart/google-ads-tags/forks/ads-google-tag.md
+  - operation: disposable GA4 property and web stream create and delete
+    command: akrogon run-check --holder <chart>/direct --name probe-ga4 -- bun probe-ga4.ts
+    identity: operator's Google account through the .env refresh token (run by slot A)
+    target: GA4 account accounts/299277416, property properties/566307163
+    version: Google Analytics Admin API v1beta
+    date: '2026-11-30'
+    result: property and stream created; DELETE set deleteTime with expireTime 35 days later; GET 200 with deleteTime; no longer listed in accountSummaries
+    cleanup: property in Google's trash
+    limits: purge at expireTime unobserved; no key events written
+    record: issues/chart/google-ads-tags/forks/native-shape.md
+  - operation: full apply-gtm-api.ts run with publish and readback on a real container and GA4 property, no Ads tags
+    command: bun .claude/skills/arch-create-analytics-config/scripts/apply-gtm-api.ts (Buffalo Exterminators consumer run; outputs.json under the consumer's .spec/workspaces/website/deliverables/architecture/analytics-config/buffalo-exterminators/)
+    identity: operator's Google account through the .env refresh token
+    target: GTM-WM22RG2N and its GA4 property
+    version: apply-gtm-api.ts as of 2026-11-20 (framework copy byte-identical per the analytics-port chart)
+    date: '2026-11-20'
+    result: run built, version 10 published over 9, readback matched
+    cleanup: none, client's real container
+    limits: no google_ads native_tags; not re-run in this chart
+    record: issues/chart/analytics-port/forks/live-clause.md
