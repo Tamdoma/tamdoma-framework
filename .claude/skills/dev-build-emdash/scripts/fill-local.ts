@@ -10,7 +10,9 @@
  * through GET /_emdash/api/setup/dev-bypass?token=1 (token stays in memory,
  * never printed or written — except under --token-out, a test-harness escape
  * that writes it to the named path inside the throwaway project so the
- * harness never boots a second dev server only to re-mint), deletes
+ * harness never boots a second dev server only to re-mint; the destination
+ * must not exist, so the token file is always created private at mode 0600
+ * and a pre-existing file is never overwritten), deletes
  * .emdash/seed.json, uploads every
  * .emdash/media-plan.json image through POST /_emdash/api/media (verifying
  * contentHash equals sha1 of the source bytes) plus PUT alt, then
@@ -126,7 +128,14 @@ function parseArgs(argv: string[]): CliArgs {
   if (args.project === "") throw new CodedError("USAGE", "required: --project <path>");
   args.project = path.resolve(args.project);
   if (args.evidenceDir !== null) args.evidenceDir = path.resolve(args.evidenceDir);
-  if (args.tokenOut !== null) args.tokenOut = path.resolve(args.tokenOut);
+  if (args.tokenOut !== null) {
+    args.tokenOut = path.resolve(args.tokenOut);
+    // The token authorizes every admin write against the hub. Writing into
+    // an existing file keeps that file's mode, so a group- or world-readable
+    // pre-existing file would publish the token; only a path the write
+    // itself creates is ever a destination.
+    if (existsSync(args.tokenOut)) throw new CodedError("TOKEN_OUT_EXISTS", "--token-out destination already exists: " + args.tokenOut);
+  }
   return args;
 }
 
@@ -344,7 +353,7 @@ async function main(): Promise<void> {
     const bypassData = dataOf(bypass, "FILL_LOCAL_FAILED", "dev-bypass");
     const token = bypassData["token"];
     if (typeof token !== "string" || token === "") throw new CodedError("FILL_LOCAL_FAILED", "dev-bypass returned no token");
-    if (cliArgs.tokenOut !== null) await writeFile(cliArgs.tokenOut, token, { mode: 0o600 });
+    if (cliArgs.tokenOut !== null) await writeFile(cliArgs.tokenOut, token, { mode: 0o600, flag: "wx" });
 
     rmSync(fillSeedPath, { force: true });
 
@@ -571,7 +580,7 @@ try {
 } catch (error: unknown) {
   if (error instanceof CodedError) {
     console.error(error.message);
-    process.exit(error.code === "USAGE" ? 2 : 1);
+    process.exit(error.code === "USAGE" || error.code === "TOKEN_OUT_EXISTS" ? 2 : 1);
   }
   console.error("FILL_LOCAL_FAILED: " + (error instanceof Error ? error.message : String(error)));
   process.exit(1);
