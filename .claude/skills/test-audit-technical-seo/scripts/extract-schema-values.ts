@@ -34,6 +34,8 @@ interface RuleFile {
 		  }
 		| string
 	>;
+	foreign_host?: { site_types: string[] };
+	placeholder_value?: unknown;
 }
 
 interface Manifest {
@@ -62,7 +64,9 @@ interface Flag {
 		| "self-rating"
 		| "hours-conflict"
 		| "incomplete-entity"
-		| "ambiguous-main-entity";
+		| "ambiguous-main-entity"
+		| "foreign-host"
+		| "placeholder-value";
 	pages: string[];
 	evidence: Record<string, unknown>;
 }
@@ -415,6 +419,34 @@ const mergedProperties = (group: Identity): Record<string, unknown> => {
 	return merged;
 };
 
+// Same normalization ingest applies to manifest.site for target_host:
+// lowercased, one leading www. stripped, one trailing dot stripped. Only
+// http(s) values that parse as URLs carry a host to compare; anything else
+// returns null and is never checked. RFC 3986 schemes are case-insensitive.
+const hostKey = (value: string): string | null => {
+	if (!/^https?:\/\//i.test(value)) return null;
+	try {
+		return new URL(value).host
+			.toLowerCase()
+			.replace(/^www\./, "")
+			.replace(/\.$/, "");
+	} catch {
+		return null;
+	}
+};
+
+const PLACEHOLDER_TOKEN = /^\[[^\s\[\]]+\]$/;
+
+interface PositionOccurrence {
+	page: string;
+	path: string;
+	value: string;
+}
+
+interface ForeignOccurrence extends PositionOccurrence {
+	host: string;
+}
+
 const applyFlags = (
 	pages: PageEntities[],
 	site: string,
@@ -566,6 +598,133 @@ const applyFlags = (
 				});
 			}
 		}
+	}
+
+	const siteHost = hostKey(site);
+	const siteOwnedTypes = new Set([
+		...types.local,
+		...types.org,
+		...(rules.foreign_host?.site_types ?? []),
+	]);
+	const foreign: ForeignOccurrence[] = [];
+	const placeholders: PositionOccurrence[] = [];
+	const noteForeign = (page: string, path: string, value: string): void => {
+		const host = hostKey(value);
+		if (host !== null && siteHost !== null && host !== siteHost)
+			foreign.push({ host, page, path, value });
+	};
+	const walkValue = (
+		page: string,
+		path: string,
+		value: unknown,
+		containerTypes: string[],
+	): void => {
+		if (typeof value === "string") {
+			if (PLACEHOLDER_TOKEN.test(value))
+				placeholders.push({ page, path, value });
+			return;
+		}
+		if (Array.isArray(value)) {
+			for (const entry of value) walkValue(page, path, entry, containerTypes);
+			return;
+		}
+		if (typeof value === "object" && value !== null)
+			walkEntity(page, path, value as NestedEntity, containerTypes);
+	};
+	const noteItemEntry = (page: string, path: string, entry: unknown): void => {
+		if (typeof entry === "string") {
+			noteForeign(page, path, entry);
+			return;
+		}
+		if (Array.isArray(entry)) {
+			for (const inner of entry) noteItemEntry(page, path, inner);
+			return;
+		}
+		if (typeof entry === "object" && entry !== null) {
+			const item = entry as NestedEntity;
+			if (item.types.some((type) => siteOwnedTypes.has(type))) return;
+			for (const key of ["identifier", "url"]) {
+				for (const scalar of scalarStrings(item.properties[key]))
+					noteForeign(page, `${path}.${key}`, scalar);
+			}
+		}
+	};
+	const walkEntity = (
+		page: string,
+		path: string,
+		entity: NestedEntity,
+		containerTypes: string[],
+	): void => {
+		const siteOwned = entity.types.some((type) => siteOwnedTypes.has(type));
+		for (const [name, value] of Object.entries(entity.properties)) {
+			const propPath = path === "" ? name : `${path}.${name}`;
+			if (siteOwned && (name === "identifier" || name === "url")) {
+				for (const scalar of scalarStrings(value))
+					noteForeign(page, propPath, scalar);
+			}
+			// Item positions are checked only inside a BreadcrumbList: a nested item
+			// node carrying a site-owned type is skipped here because the generic
+			// typed walk owns its identifier/url check, so each value counts once.
+			if (
+				containerTypes.includes("BreadcrumbList") &&
+				entity.types.includes("ListItem") &&
+				name === "item"
+			)
+				noteItemEntry(page, propPath, value);
+			walkValue(page, propPath, value, entity.types);
+		}
+	};
+	for (const { url, entities } of pages) {
+		for (const entity of entities) {
+			if (
+				entity.identifier !== null &&
+				entity.types.some((type) => siteOwnedTypes.has(type))
+			)
+				noteForeign(url, "identifier", entity.identifier);
+			walkEntity(url, "", entity, []);
+		}
+	}
+
+	const foreignByHost = new Map<string, ForeignOccurrence[]>();
+	for (const occurrence of foreign) {
+		const list = foreignByHost.get(occurrence.host) ?? [];
+		list.push(occurrence);
+		foreignByHost.set(occurrence.host, list);
+	}
+	for (const [host, occurrences] of foreignByHost) {
+		flags.push({
+			rule: "foreign-host",
+			pages: [...new Set(occurrences.map((occurrence) => occurrence.page))].sort(),
+			evidence: {
+				host,
+				examples: occurrences
+					.slice(0, 5)
+					.map(({ page, path, value }) => ({ page, path, value })),
+				count: occurrences.length,
+				review: "identifier or url values point at a foreign host and need review",
+			},
+		});
+	}
+
+	const placeholdersByToken = new Map<string, PositionOccurrence[]>();
+	for (const occurrence of placeholders) {
+		const list = placeholdersByToken.get(occurrence.value) ?? [];
+		list.push(occurrence);
+		placeholdersByToken.set(occurrence.value, list);
+	}
+	for (const [token, occurrences] of placeholdersByToken) {
+		flags.push({
+			rule: "placeholder-value",
+			pages: [...new Set(occurrences.map((occurrence) => occurrence.page))].sort(),
+			evidence: {
+				token,
+				examples: occurrences
+					.slice(0, 5)
+					.map(({ page, path, value }) => ({ page, path, value })),
+				count: occurrences.length,
+				review: "a bracketed placeholder token in schema values needs review",
+			},
+		});
 	}
 
 	return flags;

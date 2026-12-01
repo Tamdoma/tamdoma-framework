@@ -1042,6 +1042,58 @@ describe("ingest-spider-findings CLI", () => {
     expect(triage).toContain("sitemap_only_orphan");
   });
 
+  // schema-host-placeholder-flags criteria 1, 2: a core-tier crawl bundle
+  // hand-written at the smallest real boundary — the contains export plus
+  // manifest — runs extract-schema-values.ts and then the real ingest CLI;
+  // every schema-values.json flag is one schema-review finding.
+  test("extract then ingest emits one schema-review finding per foreign-host and placeholder-value flag", () => {
+    try {
+      const crawl = tempRoot();
+      mkdirSync(join(crawl, "raw"), { recursive: true });
+      const schema = (name: string): string => `http://schema.org/${name}`;
+      const type = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
+      const home = "https://example.test/";
+      const line = (subject: string, predicate: string, object: string): string =>
+        `"${home}","${subject}","${predicate}","${object}","0","0"`;
+      const csv = [
+        "URL,Subject,Predicate,Object,Errors,Warnings",
+        line("subject0", "JSON-LD", "subject1"),
+        line("subject1", type, schema("WebSite")),
+        line("subject1", schema("identifier"), "https://cdn.example.net/#site"),
+        line("subject1", schema("email"), "[Email]"),
+        line("subject1", schema("sameAs"), "[Facebook_URL]"),
+      ].join("\n");
+      writeFileSync(join(crawl, "raw", "contains_structured_data_detailed_report.csv"), `${csv}\n`);
+      writeFileSync(join(crawl, "manifest.json"), `${JSON.stringify({
+        run_id: "chain-test",
+        site: home,
+        status: "complete",
+        export_tier: "core",
+        structured_data_extraction: "enabled",
+        files: [{ name: "contains_structured_data_detailed_report.csv", type: "bulk-export", source: "structured data contains structured data" }],
+      }, null, 2)}\n`);
+      const extract = Bun.spawnSync(["bun", join(SKILL_DIR, "scripts", "extract-schema-values.ts"), crawl], {
+        stdout: "pipe", stderr: "pipe",
+      });
+      expect(extract.exitCode, extract.stderr.toString()).toBe(0);
+      const findingsPath = join(tempRoot(), "findings.json");
+      const run = runIngest(join(crawl, "manifest.json"), findingsPath);
+      expect(run.status, run.stderr).toBe(0);
+      const reviews = readPack(findingsPath).findings.filter((f) => f.category === "schema-review");
+      expect(
+        reviews.map((f) => f.evidence.rule).sort(),
+        `one schema-review finding per flag, got ${JSON.stringify(reviews)}`,
+      ).toEqual(["foreign-host", "placeholder-value", "placeholder-value"]);
+      const foreign = reviews.find((f) => f.evidence.rule === "foreign-host");
+      expect(foreign?.evidence.host).toBe("cdn.example.net");
+      expect(foreign?.evidence.pages).toEqual([home]);
+      const tokens = reviews.filter((f) => f.evidence.rule === "placeholder-value").map((f) => f.evidence.token).sort();
+      expect(tokens).toEqual(["[Email]", "[Facebook_URL]"]);
+    } finally {
+      cleanup();
+    }
+  });
+
   // csp-report-only-wording criterion 1: the missing-CSP row exists and
   // keeps its warning/review-needed class; the guidance's Report-Only
   // meaning is read by the reviewing seat, not keyword-matched.

@@ -170,7 +170,7 @@ Invoke immediately after `validation/spider-findings-ingest` in the SEO audit bl
 | `inlinks` | low-count context only | `info` | `review-needed` | Context for later prioritization. |
 | `amp` | any AMP presence or AMP alternate relationship | `warning` | `review-needed` | Recommend removal rather than repair after confirming no business dependency remains. |
 | `site-overview` | site aggregate summary | `info` | `external` | Summary context only, not a direct fix item. |
-| `schema-review` | a `self-rating`, `hours-conflict`, `incomplete-entity`, or `ambiguous-main-entity` flag from `schema-values.json` | `warning` | `review-needed` | Structured-data values need review; never a stated policy breach. A human reviews pages and values. |
+| `schema-review` | a `self-rating`, `hours-conflict`, `incomplete-entity`, `ambiguous-main-entity`, `foreign-host`, or `placeholder-value` flag from `schema-values.json` | `warning` | `review-needed` | Structured-data values need review; never a stated policy breach. A human reviews pages and values. |
 | `schema-review` | an unplaced-row listing from `schema-values.json` | `info` | `review-needed` | Extraction coverage note. A human reviews pages and values. |
 | `data_not_available` | missing conditional export or handler input gap | `info` | `external` | Data gap, not a site defect. Run a richer crawl or correct the export bundle. |
 | `unrecognized-export` | unmatched file in raw evidence bundle | `info` | `external` | Pipeline visibility note. Extend the pipeline rather than inventing a classification. |
