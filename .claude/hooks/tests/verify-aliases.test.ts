@@ -1226,4 +1226,35 @@ test('emdash-kit unit and e2e stay in one lane in order', () => {
   expect(unitIndex, 'unit command present').not.toBe(-1);
 });
 
+test('every dev-build-emdash test file is run by exactly one script and it is test:emdash-conversion', () => {
+  // emdash-directory-lane criterion 1: the directory script is the one owner
+  // of every test file in the conversion test directory; reading the tree
+  // live, a new file added to the directory is covered without a script edit
+  // (criterion 2) and a sibling script naming a file there would double it.
+  const dir = '.claude/skills/dev-build-emdash/test';
+  const tree = worktreeTree(sourceRoot);
+  const files = tree.listTestFiles(dir).sort();
+  expect(files.length, 'test files found in the conversion directory').toBeGreaterThan(30);
+  const coverage = coreCoverage(current, 'framework:verify', tree);
+  const wrong = files
+    .map((file) => `${file}: ${(coverage.get(file) ?? []).join(', ') || 'none'}`)
+    .filter((line) => (coverage.get(line.split(':')[0] as string) ?? []).join(', ') !== 'test:emdash-conversion');
+  expect(wrong, 'conversion test files not owned exactly once by test:emdash-conversion').toEqual([]);
+});
+
+test('test:emdash-conversion is one bun test run over the directory with no shell chaining', () => {
+  // emdash-directory-lane criterion 3: rerun-named-failures only accepts a
+  // bunTestScript shape — no && chain and one bun test tail — so the script
+  // body pins that shape for the rerun title path to keep resolving to it.
+  const body = script(current, 'test:emdash-conversion');
+  expect(body.includes('&&'), 'no && chain in the directory script').toBe(false);
+  expect(/^bun test --isolate --parallel=\d+ \.\/\.claude\/skills\/dev-build-emdash\/test\/$/.test(body),
+    'directory script is one parallel bun test run over the conversion directory').toBe(true);
+  const invocation = bunTestInvocations(body);
+  expect(invocation.length, 'exactly one bun test invocation').toBe(1);
+  expect(invocation[0]?.isolated, 'files run isolated').toBe(true);
+  expect(directTokens(script(current, 'framework:verify:core')))
+    .toContain('test:emdash-conversion');
+});
+
 });
