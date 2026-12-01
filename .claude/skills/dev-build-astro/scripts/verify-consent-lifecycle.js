@@ -13,7 +13,7 @@ const OPT_IN_REGIONS = new Set(['eu', 'uk', 'br']);
 const LOADER_SOURCE_MARKERS = ['googletagmanager.com/gtm.js', 'googletagmanager.com/gtag/js'];
 const DYNAMIC_LOADER_PATTERN = /googletagmanager\.com\/(?:gtm\.js|gtag\/js)[^'"<>\s]*\bid=/;
 const CONSENT_UPDATE_PATTERN = /gtag\(\s*['"]consent['"]\s*,\s*['"]update['"]/;
-const CMP_BRIDGE_LISTENER_PATTERN = /addEventListener\(\s*['"]consent_update['"]\s*,/g;
+const CMP_BRIDGE_LISTENER_PATTERN = /(?:^|[^\w$.])(?:window\.)?addEventListener\(\s*['"]consent_update['"]\s*,/g;
 
 function parseArgs(args) {
   const parsed = {
