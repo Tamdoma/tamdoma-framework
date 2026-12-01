@@ -3158,6 +3158,146 @@ describe('draft-handoff-identity', () => {
   });
 });
 
+// ============================================================================
+// resolver-declared-workspace (brief criteria 1-4): the producer writes
+// inputs.workspace only when the receiver declares it.
+// ============================================================================
+
+describe('resolver-declared-workspace gate', () => {
+  const { validateForHalt } = require('../../skills/dev-cf-workers-deploy/scripts/libraries/json-schema') as typeof import('../../skills/dev-cf-workers-deploy/scripts/libraries/json-schema');
+  const deployHandoffSchema = JSON.parse(
+    fs.readFileSync(path.join(sourceRoot, '.claude', 'skills', 'dev-cf-workers-deploy', 'data', 'deploy-handoff.schema.json'), 'utf8')
+  ) as object;
+
+  const DEPLOY_LOG_PATH = '.temp/handoff-resolver-tests/path-policy.md';
+
+  function draftDeployPhase(phase: string, deployAction: string, overlayInputs: Record<string, unknown> = {}): ResolverReport {
+    return draft({
+      skillName: 'dev-cf-workers-deploy',
+      mode: 'blueprint',
+      blueprint: 'local-business-website',
+      phase,
+      workspace: 'website',
+      dependencyRegistry,
+      existingHandoff: {
+        id: 'hr-declared-workspace',
+        inputs: {
+          project_root: 'website/test-site',
+          project_config_path: '.spec/workspaces/website/infrastructure/deploy.yaml',
+          registry_path: '.spec/shared/infrastructure/deploy-accounts.yaml'
+        }
+      },
+      userOverlay: {
+        inputs: { deploy_action: deployAction, ...overlayInputs },
+        outputs: { log_path: DEPLOY_LOG_PATH }
+      }
+    });
+  }
+
+  test('go-live draft with deploy_action go_live carries no inputs.workspace and passes the deploy handoff schema', () => {
+    try {
+      setBlueprintState('website/local-business-website', 'deployment-go-live');
+      const report = draftDeployPhase('deployment-go-live', 'go_live', { confirm_cutover: false });
+      expect(report.draft_handoff.inputs?.workspace, 'A go-live receiver declares no workspace input, so the resolver must not write one').toBe(undefined);
+      expect(report.resolved_fields.some((field) => field.key === 'workspace'), 'No key written means no cli_arg provenance line').toBe(false);
+      const validation = validateForHalt(deployHandoffSchema, report.draft_handoff);
+      expect(validation.ok, `The drafted go-live handoff must pass the deploy handoff schema with no hand edit: ${validation.ok === false ? validation.errors : ''}`).toBe(true);
+    } finally {
+      restoreWorkspace();
+    }
+  });
+
+  test('direct dev-lens-connector draft with --workspace carries no inputs.workspace and reports no workspace provenance', () => {
+    const report = draft({
+      skillName: 'dev-lens-connector',
+      mode: 'direct',
+      workspace: 'website',
+      dependencyRegistry,
+      userOverlay: { route: 'default', outputs: { log_path: DEPLOY_LOG_PATH } }
+    });
+    expect(report.draft_handoff.inputs?.workspace, 'dev-lens-connector declares no workspace input in its manifest or route, so the resolver must not write one').toBe(undefined);
+    expect(report.resolved_fields.some((field) => field.key === 'workspace'), 'No key written means no cli_arg provenance line').toBe(false);
+  });
+
+  test('dev-cf-workers-deploy prep draft with --workspace writes inputs.workspace with cli_arg provenance and no missing report', () => {
+    try {
+      setBlueprintState('website/local-business-website', 'deployment-prep');
+      const report = draftDeployPhase('deployment-prep', 'prep');
+      expect(report.draft_handoff.inputs?.workspace, 'The prep variant declares workspace, so the resolver must write it').toBe('website');
+      const workspaceFields = report.resolved_fields.filter((field) => field.key === 'workspace');
+      expect(workspaceFields.length, 'Exactly one resolved workspace field').toBe(1);
+      expect(workspaceFields[0]?.source, 'A resolver-written key reports cli_arg provenance').toBe('cli_arg');
+      expect(report.missing_fields.some((field) => field.key === 'workspace'), 'A written key must not stay reported missing').toBe(false);
+      expect(report.orchestrator_next_steps.some((step) => step.field === 'workspace'), 'A written key must not keep an ask_user next step').toBe(false);
+    } finally {
+      restoreWorkspace();
+    }
+  });
+
+  test('non-declaring receiver refuses a conflicting workspace from overlay or existing handoff', () => {
+    for (const source of ['overlay', 'existing'] as const) {
+      const input = {
+        skillName: 'dev-lens-connector',
+        mode: 'direct' as const,
+        workspace: 'website',
+        dependencyRegistry,
+        userOverlay: source === 'overlay'
+          ? { inputs: { workspace: 'seo' }, outputs: { log_path: DEPLOY_LOG_PATH } }
+          : { outputs: { log_path: DEPLOY_LOG_PATH } },
+        existingHandoff: source === 'existing'
+          ? { id: 'hr-lens-existing', inputs: { workspace: 'seo' } }
+          : undefined
+      };
+      assertThrowsWith(
+        () => draft(input),
+        'WORKSPACE_BINDING_CONFLICT',
+        `A differing ${source} inputs.workspace must be refused even when the receiver declares no workspace`
+      );
+      let conflictMessage = '';
+      try {
+        draft(input);
+      } catch (error) {
+        conflictMessage = error instanceof Error ? error.message : String(error);
+      }
+      assertContains(conflictMessage, 'seo', `The conflict must name the ${source} value`);
+      assertContains(conflictMessage, 'website', 'The conflict must name the supplied value');
+    }
+
+    const agreeing = draft({
+      skillName: 'dev-lens-connector',
+      mode: 'direct',
+      workspace: 'website',
+      dependencyRegistry,
+      userOverlay: { inputs: { workspace: 'website' }, outputs: { log_path: DEPLOY_LOG_PATH } }
+    });
+    expect(agreeing.draft_handoff.inputs?.workspace, 'An agreeing overlay value passes through unharmed').toBe('website');
+  });
+
+  test('non-declaring receiver refuses a conflicting saved workspace even when the retry overlay agrees', () => {
+    const input = {
+      skillName: 'dev-lens-connector',
+      mode: 'direct' as const,
+      workspace: 'website',
+      dependencyRegistry,
+      existingHandoff: { id: 'hr-lens-retry', inputs: { workspace: 'seo' } },
+      userOverlay: { inputs: { workspace: 'website' }, outputs: { log_path: DEPLOY_LOG_PATH } }
+    };
+    assertThrowsWith(
+      () => draft(input),
+      'WORKSPACE_BINDING_CONFLICT',
+      'A saved conflicting inputs.workspace must be refused even when the retry overlay agrees with the CLI'
+    );
+    let conflictMessage = '';
+    try {
+      draft(input);
+    } catch (error) {
+      conflictMessage = error instanceof Error ? error.message : String(error);
+    }
+    assertContains(conflictMessage, 'seo', 'The conflict must name the saved value');
+    assertContains(conflictMessage, 'website', 'The conflict must name the supplied value');
+  });
+});
+
 describe('resolver-owned outputs.log_path (resolver-log-path leaf)', () => {
   const { logBasename } = require('../infrastructure/skill-registry') as typeof import('../infrastructure/skill-registry');
 
