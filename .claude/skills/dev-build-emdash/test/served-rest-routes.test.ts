@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { copyFixture, freePort } from "./helpers/index";
 import { startLocalEmDash, type LocalEmDash } from "../../dev-build-astro/kit/emdash/local-dev";
-import { DEV_BOOT_DEADLINE_MS } from "./helpers/dev-boot";
+import { DEV_BOOT_DEADLINE_MS, detachRm } from "./helpers/dev-boot";
 
 const HERE = import.meta.dir;
 const WRITE_PROFILE = path.join(HERE, "..", "scripts", "write-profile.ts");
@@ -69,7 +69,7 @@ afterAll(async () => {
   try {
     if (server !== null) await server.stop();
   } finally {
-    if (scratchRoot !== "") await rm(scratchRoot, { recursive: true, force: true });
+    if (scratchRoot !== "") detachRm(scratchRoot);
   }
 }, 300000);
 

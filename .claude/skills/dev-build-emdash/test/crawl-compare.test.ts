@@ -6,7 +6,7 @@ import path from "node:path";
 import { copyFixture, freePort, stampJsonLd } from "./helpers/index";
 import { treeHashSync } from "../../_shared/libraries/tree-hash";
 import { startProductionEmDash } from "../../dev-build-astro/kit/emdash/local-dev";
-import { DEV_BOOT_DEADLINE_MS } from "./helpers/dev-boot";
+import { DEV_BOOT_DEADLINE_MS, detachRm } from "./helpers/dev-boot";
 
 const HERE = import.meta.dir;
 const CARD_TOKENS = `meta:
@@ -40,7 +40,7 @@ function trackScratch(dest: string): string {
 afterEach(async () => {
   while (scratchParents.length > 0) {
     const parent = scratchParents.pop() as string;
-    await rm(parent, { recursive: true, force: true });
+    detachRm(parent);
   }
 });
 

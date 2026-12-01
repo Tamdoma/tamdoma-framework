@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { copyFixture, freePort } from "./helpers/index";
 import { startLocalEmDash } from "../../dev-build-astro/kit/emdash/local-dev";
-import { DEV_BOOT_DEADLINE_MS } from "./helpers/dev-boot";
+import { DEV_BOOT_DEADLINE_MS, detachRm } from "./helpers/dev-boot";
 import { sendClientInvite, verifyClientAcceptance } from "../scripts/verify-client-acceptance";
 const { CLAIM_START_PATH, claimSetup } = await import("../scripts/setup-claim.playwright");
 const { launchTestBrowser } = await import("../../_shared/libraries/browser-owner/index.mjs");
@@ -225,7 +225,7 @@ beforeAll(async () => {
 }, 600000);
 
 afterAll(async () => {
-  if (scratchRoot !== "") await rm(scratchRoot, { recursive: true, force: true });
+  if (scratchRoot !== "") detachRm(scratchRoot);
 });
 
 test("claim starts on the setup page (live empty-DB workers fail goto on /)", () => {
@@ -441,7 +441,7 @@ test("openAdminSession two-session signCount proof", async () => {
     const rawStatus = await attemptRawRestore(server.origin, clientEnvPath, saved1);
     expect(rawStatus).toBe(401);
   } finally {
-    if (tmpRoot !== "") await rm(tmpRoot, { recursive: true, force: true });
+    if (tmpRoot !== "") detachRm(tmpRoot);
     await server.stop();
   }
   console.log("admin session wall seconds: " + String(Math.round((Date.now() - wallStart) / 1000)));

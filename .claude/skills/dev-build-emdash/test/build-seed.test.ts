@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { detachRm } from "./helpers/dev-boot";
 import { cp, rm } from "node:fs/promises";
 import { existsSync, readFileSync } from "node:fs";
 import os from "node:os";
@@ -29,7 +30,7 @@ function trackScratch(dest: string): string {
 afterEach(async () => {
   while (scratchParents.length > 0) {
     const parent = scratchParents.pop() as string;
-    await rm(parent, { recursive: true, force: true });
+    detachRm(parent);
   }
 });
 

@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { detachRm } from "./helpers/dev-boot";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -31,7 +32,7 @@ const scratchRoots: string[] = [];
 afterEach(async () => {
   while (scratchRoots.length > 0) {
     const root = scratchRoots.pop() as string;
-    await rm(root, { recursive: true, force: true });
+    detachRm(root);
   }
 });
 

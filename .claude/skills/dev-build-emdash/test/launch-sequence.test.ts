@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { detachRm } from "./helpers/dev-boot";
 import { chmod, cp, mkdir, mkdtemp, readFile, rm, writeFile, readdir } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import os from "node:os";
@@ -38,7 +39,7 @@ afterEach(async () => {
   resetRepoRootCache();
   process.env = { ...originalEnv };
   for (const root of scratchRoots.splice(0)) {
-    await rm(root, { recursive: true, force: true });
+    detachRm(root);
   }
 });
 const captureCoded = async (fn: () => Promise<unknown>): Promise<CodedError> => {

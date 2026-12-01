@@ -6,6 +6,7 @@
  * that counts requests, to prove a refusal sent none.
  */
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
+import { detachRm } from "./helpers/dev-boot";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { cp, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
@@ -77,7 +78,7 @@ async function scratchDir(): Promise<string> {
 }
 
 afterEach(async () => {
-  while (scratch.length > 0) await rm(scratch.pop() as string, { recursive: true, force: true });
+  while (scratch.length > 0) detachRm(scratch.pop() as string);
 });
 
 interface EvidenceOptions {

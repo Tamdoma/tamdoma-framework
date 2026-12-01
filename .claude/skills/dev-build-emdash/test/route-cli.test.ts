@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { detachRm } from "./helpers/dev-boot";
 import { chmod, cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { existsSync, mkdtempSync } from "node:fs";
 import os from "node:os";
@@ -35,7 +36,7 @@ afterEach(async () => {
   globalThis.fetch = originalFetch;
   while (scratchRoots.length > 0) {
     const root = scratchRoots.pop() as string;
-    await rm(root, { recursive: true, force: true });
+    detachRm(root);
   }
 });
 

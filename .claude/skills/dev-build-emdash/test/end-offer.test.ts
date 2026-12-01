@@ -13,6 +13,7 @@
  * fixture has no variant-manifest.json.
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { detachRm } from "./helpers/dev-boot";
 import { readFileSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
@@ -520,7 +521,7 @@ describe("captures of the other routes", () => {
       expect(checks.pass).toBe(true);
     } finally {
       site.stop();
-      await rm(evidenceDir, { recursive: true, force: true });
+      detachRm(evidenceDir);
     }
   }, 120000);
 
@@ -536,7 +537,7 @@ describe("captures of the other routes", () => {
       expect(checks.pass).toBe(false);
     } finally {
       site.stop();
-      await rm(evidenceDir, { recursive: true, force: true });
+      detachRm(evidenceDir);
     }
   }, 120000);
 });

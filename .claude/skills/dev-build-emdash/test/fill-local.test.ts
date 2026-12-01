@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { copyFixture, freePort } from "./helpers/index";
 import { startLocalEmDash } from "../../dev-build-astro/kit/emdash/local-dev";
-import { DEV_BOOT_DEADLINE_MS } from "./helpers/dev-boot";
+import { DEV_BOOT_DEADLINE_MS, detachRm } from "./helpers/dev-boot";
 
 const HERE = import.meta.dir;
 const WRITE_PROFILE = path.join(HERE, "..", "scripts", "write-profile.ts");
@@ -26,7 +26,7 @@ function trackScratch(dest: string): string {
 afterEach(async () => {
   while (scratchParents.length > 0) {
     const parent = scratchParents.pop() as string;
-    await rm(parent, { recursive: true, force: true });
+    detachRm(parent);
   }
 });
 

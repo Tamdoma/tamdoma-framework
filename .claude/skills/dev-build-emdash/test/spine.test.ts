@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
+import { detachRm } from "./helpers/dev-boot";
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -80,7 +81,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  if (scratchRoot !== "") await rm(scratchRoot, { recursive: true, force: true });
+  if (scratchRoot !== "") detachRm(scratchRoot);
 });
 
 test("spine exits 1 naming the conversion stage on a broken fill seed", async () => {

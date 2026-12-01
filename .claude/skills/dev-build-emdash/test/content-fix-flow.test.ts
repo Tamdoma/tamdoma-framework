@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { detachRm } from "./helpers/dev-boot";
 import { readFileSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
@@ -33,7 +34,7 @@ beforeAll(async () => {
 afterAll(async () => {
   delete process.env["EMDASH_TOKEN"];
   if (fixture !== undefined) await fixture.stop();
-  if (scratchDir !== "") await rm(scratchDir, { recursive: true, force: true });
+  if (scratchDir !== "") detachRm(scratchDir);
 });
 
 interface RunResult {

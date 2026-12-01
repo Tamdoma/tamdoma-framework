@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { copyFixture, freePort } from "./helpers/index";
 import { startLocalEmDash } from "../../dev-build-astro/kit/emdash/local-dev";
-import { DEV_BOOT_DEADLINE_MS } from "./helpers/dev-boot";
+import { DEV_BOOT_DEADLINE_MS, detachRm } from "./helpers/dev-boot";
 import { assertImportPlanMapped, runSiteImport } from "../scripts/import";
 
 const HERE = import.meta.dir;
@@ -117,7 +117,7 @@ beforeAll(async () => {
 }, 600000);
 
 afterAll(async () => {
-  if (scratchRoot !== "") await rm(scratchRoot, { recursive: true, force: true });
+  if (scratchRoot !== "") detachRm(scratchRoot);
 });
 
 test("local-to-local import verifies and resolves every entry", async () => {
