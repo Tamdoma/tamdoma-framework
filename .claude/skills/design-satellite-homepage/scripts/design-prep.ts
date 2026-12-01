@@ -216,10 +216,14 @@ const readJsonIf = <T>(path: string): T | null =>
 	existsSync(path) ? (JSON.parse(readFileSync(path, 'utf8')) as T) : null;
 
 // The shared blocked report keeps each site's latest blocked revision and
-// merges reasons for that revision.
+// merges reasons for that revision. A site this run serves a repair unit
+// for is no longer blocked: its pre-existing rows drop out of the merge
+// (check.fix F2). Emission and blocking are mutually exclusive within one
+// iteration, so an addition never names a served site.
 const blockedVarietyPath = join(networkRel, 'homepage-design-blocked.json');
-async function writeBlockedRows(additions: BlockedVarietyRow[]): Promise<void> {
-	const existing: BlockedVarietyRow[] = readJsonIf<BlockedVarietyRow[]>(blockedVarietyPath) ?? [];
+async function writeBlockedRows(additions: BlockedVarietyRow[], servedRepairSites: ReadonlySet<string> = new Set()): Promise<void> {
+	const existing: BlockedVarietyRow[] = (readJsonIf<BlockedVarietyRow[]>(blockedVarietyPath) ?? [])
+		.filter((row) => !servedRepairSites.has(row.site));
 	await writeJsonAtomic(blockedVarietyPath, mergeBlockedVarietyRows(existing, additions), BLOCKED_VARIETY_ROWS_SCHEMA);
 }
 
@@ -1059,5 +1063,8 @@ for (const unit of designUnits) {
 	}
 	writeJson(chromePath, migrated);
 }
-await writeBlockedRows(blockedRows);
+const servedRepairSites: ReadonlySet<string> = new Set(
+	designUnits.filter((unit) => unit.repair !== null).map((unit) => unit.siteId)
+);
+await writeBlockedRows(blockedRows, servedRepairSites);
 writeJson(join(networkRel, 'homepage-design-prep.json'), prep);
