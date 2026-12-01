@@ -48,7 +48,7 @@ const pull: IntegrationCommand = async (ctx) => {
   });
 
   return {
-    ok: true,
+    ok: result.manifest.status === 'complete',
     action: 'pull',
     site: {
       url,
@@ -62,7 +62,8 @@ const pull: IntegrationCommand = async (ctx) => {
       skippedCrawl: result.skippedCrawl,
       runId: result.runId,
       crawlStart: result.crawlStart,
-      crawlEnd: result.crawlEnd
+      crawlEnd: result.crawlEnd,
+      ...(result.manifest.failure_reason !== undefined ? { failure_reason: result.manifest.failure_reason } : {})
     }
   };
 };

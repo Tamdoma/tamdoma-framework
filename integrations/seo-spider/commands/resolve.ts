@@ -17,7 +17,7 @@ const resolve: IntegrationCommand = async (ctx) => {
   });
 
   return {
-    ok: true,
+    ok: result.manifest.status === 'complete',
     action: 'resolve',
     site: {
       url,
@@ -31,7 +31,8 @@ const resolve: IntegrationCommand = async (ctx) => {
       skippedCrawl: false,
       runId: result.runId,
       crawlStart: result.crawlStart,
-      crawlEnd: result.crawlEnd
+      crawlEnd: result.crawlEnd,
+      ...(result.manifest.failure_reason !== undefined ? { failure_reason: result.manifest.failure_reason } : {})
     }
   };
 };

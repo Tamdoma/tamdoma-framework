@@ -3,14 +3,15 @@ import fsp from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { parseCsv } from '../../.claude/skills/_shared/libraries/parse-csv';
 import { sshExec, TransportError, type SshExecOutcome } from '../_internal/ssh';
-import type { IntegrationContext } from '../_internal/types';
+import type { IntegrationCommandResult, IntegrationContext } from '../_internal/types';
 import seoSpider from '../seo-spider/index';
 import doctor from '../seo-spider/commands/doctor';
 import project from '../seo-spider/commands/project';
 import pull from '../seo-spider/commands/pull';
 import resolve from '../seo-spider/commands/resolve';
-import { getSeoSiteArtifactRoot, setSeoSpiderRuntimeForTests } from '../seo-spider/shared';
+import { getSeoSiteArtifactRoot, setSeoSpiderRuntimeForTests, type CrawlManifest } from '../seo-spider/shared';
 
 const tempDirs: string[] = [];
 const repoRoot = process.cwd();
@@ -205,17 +206,77 @@ function writeRemoteCrawlEntries(crawlDir: string, entries: RemoteCrawlEntry[]):
   }
 }
 
+// internal_all.csv replacement modes: the committed failing buffaloexterminators
+// export byte-verbatim, deletion (missing export), a zero-byte file, only the
+// failing fixture's header line, or that fixture without its Status Code column.
+type InternalAllMode = 'failing-fixture' | 'missing' | 'zero-byte' | 'header-only' | 'no-status-code';
+
+const failingExportPath = path.join(fixtureRoot, 'buffaloexterminators-failed-2026-11-30', 'internal_all.csv');
+const failingExportContents: string = fs.readFileSync(failingExportPath, 'utf8');
+const [failingExportHeader, ...failingExportRows]: string[][] = parseCsv(failingExportContents);
+const failingExportStatusCodeColumn: number = failingExportHeader.indexOf('Status Code');
+const expectedRecordedStatus: CrawlManifest['status'] = failingExportRows.some(
+  (row: string[]): boolean => Number(row[failingExportStatusCodeColumn]) >= 100
+) ? 'complete' : 'failed';
+
+function writeInternalAllReplacement(crawlDir: string, mode: InternalAllMode): void {
+  const target = path.join(crawlDir, 'internal_all.csv');
+  if (mode === 'missing') {
+    fs.rmSync(target, { force: true });
+    return;
+  }
+  if (mode === 'zero-byte') {
+    fs.writeFileSync(target, '', 'utf8');
+    return;
+  }
+  const fixtureLines = fs.readFileSync(failingExportPath, 'utf8').split(/\r?\n/);
+  if (mode === 'failing-fixture') {
+    fs.copyFileSync(failingExportPath, target);
+    return;
+  }
+  if (mode === 'header-only') {
+    fs.writeFileSync(target, `${fixtureLines[0]}\n`, 'utf8');
+    return;
+  }
+  // no-status-code: the failing fixture is quoted one comma per field, so a
+  // naive comma split re-derives the column positions; a shape change breaks
+  // the test input instead of silently passing. The Status Code index comes
+  // from the header line only: data rows hold values, not column names.
+  const dataLines = fixtureLines.filter((line) => line !== '');
+  const headerCells = dataLines[0].split(',');
+  const statusCodeIndex = headerCells.findIndex(
+    (cell) => cell.replace(/^\uFEFF/, '').replace(/^"|"$/g, '') === 'Status Code'
+  );
+  if (statusCodeIndex === -1) {
+    throw new Error('failing fixture has no Status Code column to drop');
+  }
+  const dropStatusCodeColumn = (line: string): string => {
+    const cells = line.split(',');
+    cells.splice(statusCodeIndex, 1);
+    return cells.join(',');
+  };
+  fs.writeFileSync(
+    target,
+    `${dataLines.map(dropStatusCodeColumn).join('\n')}\n`,
+    'utf8'
+  );
+}
+
 function fakeRunDownload(
   remotePath: string,
   localPath: string,
   overrides: Record<string, unknown> = {},
   extraFiles: string[] = [],
-  entries: RemoteCrawlEntry[] = []
+  entries: RemoteCrawlEntry[] = [],
+  internalAll?: InternalAllMode
 ): void {
   const normalized = remotePath.replace(/\\/g, '/');
   if (normalized.endsWith('/crawl')) {
     const crawlDir = path.join(localPath, 'crawl');
     copyFixtureBundle(crawlDir, extraFiles);
+    if (internalAll !== undefined) {
+      writeInternalAllReplacement(crawlDir, internalAll);
+    }
     writeRemoteCrawlEntries(crawlDir, entries);
     return;
   }
@@ -225,6 +286,47 @@ function fakeRunDownload(
     return;
   }
   throw new Error(`Unexpected scp path: ${remotePath}`);
+}
+
+// Every failed-pull case seeds a decoy latest.json first so byte-identical
+// non-movement is observable instead of asserting nothing was created.
+function seedDecoyLatest(): { latestPath: string; latestBytes: string } {
+  const siteRoot = getSeoSiteArtifactRoot('example-com');
+  fs.mkdirSync(siteRoot, { recursive: true });
+  const latestPath = path.join(siteRoot, 'latest.json');
+  const latestBytes = JSON.stringify({ path: 'crawls/decoy-run', timestamp: '2026-01-01T00-00-00Z' });
+  fs.writeFileSync(latestPath, latestBytes, 'utf8');
+  return { latestPath, latestBytes };
+}
+
+interface FailedPullExpectation {
+  result: IntegrationCommandResult;
+  latestPath: string;
+  latestBytes: string;
+}
+
+function readRunManifest(manifestPath: string): Record<string, unknown> {
+  return JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as Record<string, unknown>;
+}
+
+function expectFailedPull(
+  expectation: FailedPullExpectation,
+  expectedStatus: CrawlManifest['status'] = 'failed'
+): Record<string, unknown> {
+  const crawl = expectation.result.crawl as { runId: string; manifestPath: string; failure_reason: string };
+  expect(expectation.result.ok).toBe(false);
+  expect(typeof crawl.manifestPath).toBe('string');
+  expect(fs.existsSync(crawl.manifestPath)).toBe(true);
+  const manifest = readRunManifest(crawl.manifestPath);
+  expect(manifest.status).toBe(expectedStatus);
+  expect(typeof manifest.failure_reason).toBe('string');
+  expect((manifest.failure_reason as string).trim()).not.toBe('');
+  expect(crawl.failure_reason).toBe(manifest.failure_reason);
+  expect(fs.readFileSync(expectation.latestPath, 'utf8')).toBe(expectation.latestBytes);
+  const runDir = path.join(getSeoSiteArtifactRoot('example-com'), 'crawls', crawl.runId);
+  expect(fs.existsSync(runDir)).toBe(true);
+  expect(fs.existsSync(path.join(runDir, 'raw'))).toBe(true);
+  return manifest;
 }
 
 beforeEach(() => {
@@ -1298,6 +1400,201 @@ describe('seo-spider pull and resolve', () => {
 
     expect(result.ok).toBe(true);
     expect(scratchResidue()).toEqual([]);
+  });
+
+  test('pull over the recorded DNS-failed crawl export writes a failed manifest, keeps latest.json and reports ok false', async () => {
+    const { latestPath, latestBytes } = seedDecoyLatest();
+
+    setSeoSpiderRuntimeForTests({
+      now: () => new Date('2026-04-04T12:00:00Z'),
+      sshExec: async () => remoteExit('', '', 0),
+      scpDownload: async ({ remotePath, localPath }) => {
+        fakeRunDownload(remotePath, localPath, {}, [], [], 'failing-fixture');
+      }
+    });
+
+    const result = await pull(
+      makeContext({
+        args: {
+          url: 'https://example.com'
+        }
+      })
+    );
+
+    expectFailedPull({ result, latestPath, latestBytes }, expectedRecordedStatus);
+    const crawl = result.crawl as { runId: string; manifestPath: string };
+    expect(crawl.manifestPath).toContain(crawl.runId);
+    expect(failingExportRows).toHaveLength(1);
+    expect(failingExportRows[0][failingExportStatusCodeColumn]).toBe('0');
+    expect(failingExportRows[0][failingExportHeader.indexOf('Status')]).toBe('Name Not Resolved');
+    const runDir = path.join(getSeoSiteArtifactRoot('example-com'), 'crawls', crawl.runId);
+    expect(fs.readFileSync(path.join(runDir, 'raw', 'internal_all.csv'), 'utf8')).toBe(failingExportContents);
+    expect(scratchResidue()).toEqual([]);
+  });
+
+  test.each([
+    ['missing', 'missing'],
+    ['zero-byte', 'zero-byte'],
+    ['header-only', 'no rows'],
+    ['no-status-code', 'Status Code']
+  ] as Array<[InternalAllMode, string]>)(
+    'pull over an export whose internal_all.csv is %s writes a failed manifest naming why',
+    async (mode, reasonToken) => {
+      const { latestPath, latestBytes } = seedDecoyLatest();
+
+      setSeoSpiderRuntimeForTests({
+        now: () => new Date('2026-04-04T12:00:00Z'),
+        sshExec: async () => remoteExit('', '', 0),
+        scpDownload: async ({ remotePath, localPath }) => {
+          fakeRunDownload(remotePath, localPath, {}, [], [], mode);
+        }
+      });
+
+      const result = await pull(
+        makeContext({
+          args: {
+            url: 'https://example.com'
+          }
+        })
+      );
+
+      const manifest = expectFailedPull({ result, latestPath, latestBytes });
+      expect(String(manifest.failure_reason).toLowerCase()).toContain(reasonToken.toLowerCase());
+    }
+  );
+
+  test('pull --list over the failing export writes a failed manifest and reports ok false', async () => {
+    const { latestPath, latestBytes } = seedDecoyLatest();
+    const listDir = makeTempDir();
+    const listPath = path.join(listDir, 'urls.txt');
+    fs.writeFileSync(listPath, 'https://example.com/a\n', 'utf8');
+
+    setSeoSpiderRuntimeForTests({
+      now: () => new Date('2026-04-04T12:00:00Z'),
+      sshExec: async () => remoteExit('', '', 0),
+      scpUpload: async () => {},
+      scpDownload: async ({ remotePath, localPath }) => {
+        fakeRunDownload(remotePath, localPath, { crawl_list: 'urls.txt' }, [], [], 'failing-fixture');
+      }
+    });
+
+    const result = await pull(
+      makeContext({
+        args: {
+          url: 'https://example.com',
+          list: listPath
+        }
+      })
+    );
+
+    const manifest = expectFailedPull({ result, latestPath, latestBytes }, expectedRecordedStatus);
+    expect(manifest.crawl_list).toBe('urls.txt');
+  });
+
+  test('pull --skip-crawl over the failing export writes a failed manifest, keeps latest.json and reports ok false', async () => {
+    const { latestPath, latestBytes } = seedDecoyLatest();
+    const runId = '2026-04-04T12-00-00Z-3fa9c2d1';
+
+    setSeoSpiderRuntimeForTests({
+      sshExec: async () => remoteExit('True', '', 0),
+      scpDownload: async ({ remotePath, localPath }) => {
+        fakeRunDownload(remotePath, localPath, {}, [], [], 'failing-fixture');
+      }
+    });
+
+    const result = await pull(
+      makeContext({
+        args: {
+          url: 'https://example.com',
+          'skip-crawl': runId
+        }
+      })
+    );
+
+    expectFailedPull({ result, latestPath, latestBytes }, expectedRecordedStatus);
+  });
+
+  test('pull over an export holding one row with an HTTP status writes a complete manifest, reports ok true and moves latest.json', async () => {
+    const { latestPath, latestBytes } = seedDecoyLatest();
+
+    setSeoSpiderRuntimeForTests({
+      now: () => new Date('2026-04-04T12:00:00Z'),
+      sshExec: async () => remoteExit('', '', 0),
+      scpDownload: async ({ remotePath, localPath }) => {
+        fakeRunDownload(remotePath, localPath, {}, [], [
+          {
+            rel: 'internal_all.csv',
+            content: 'Address,Status Code\nhttps://example.com/,0\nhttps://example.com/reached,200\n'
+          }
+        ]);
+      }
+    });
+
+    const result = await pull(
+      makeContext({
+        args: {
+          url: 'https://example.com'
+        }
+      })
+    );
+
+    const crawl = result.crawl as { runId: string; manifestPath: string };
+    expect(result.ok).toBe(true);
+    const manifest = readRunManifest(crawl.manifestPath);
+    expect(manifest.status).toBe('complete');
+    expect(manifest.failure_reason).toBeUndefined();
+    const latest = JSON.parse(fs.readFileSync(latestPath, 'utf8'));
+    expect(latest.path).toBe(`crawls/${crawl.runId}`);
+    expect(fs.readFileSync(latestPath, 'utf8')).not.toBe(latestBytes);
+  });
+
+  test('resolve reports ok false over the failing export and ok true over a reached export', async () => {
+    const { latestPath, latestBytes } = seedDecoyLatest();
+
+    setSeoSpiderRuntimeForTests({
+      now: () => new Date('2026-04-04T13:00:00Z'),
+      sshExec: async () => remoteExit('', '', 0),
+      scpDownload: async ({ remotePath, localPath }) => {
+        fakeRunDownload(remotePath, localPath, {}, [], [], 'failing-fixture');
+      }
+    });
+
+    const failed = await resolve(
+      makeContext({
+        args: {
+          url: 'https://example.com',
+          'agent-acknowledged-write': 'true'
+        }
+      })
+    );
+    expect(failed.ok).toBe(false);
+    const failedCrawl = failed.crawl as { manifestPath: string; failure_reason: string };
+    const failedManifest = readRunManifest(failedCrawl.manifestPath);
+    expect(failedManifest.status).toBe(expectedRecordedStatus);
+    expect(typeof failedManifest.failure_reason).toBe('string');
+    expect((failedManifest.failure_reason as string).trim()).not.toBe('');
+    expect(failedCrawl.failure_reason).toBe(failedManifest.failure_reason);
+    expect(fs.readFileSync(latestPath, 'utf8')).toBe(latestBytes);
+
+    setSeoSpiderRuntimeForTests({
+      now: () => new Date('2026-04-04T14:00:00Z'),
+      sshExec: async () => remoteExit('', '', 0),
+      scpDownload: async ({ remotePath, localPath }) => {
+        fakeRunDownload(remotePath, localPath);
+      }
+    });
+
+    const reached = await resolve(
+      makeContext({
+        args: {
+          url: 'https://example.com',
+          'agent-acknowledged-write': 'true'
+        }
+      })
+    );
+    expect(reached.ok).toBe(true);
+    const reachedManifest = readRunManifest((reached.crawl as { manifestPath: string }).manifestPath);
+    expect(reachedManifest.status).toBe('complete');
   });
 
   test('resolve always runs a crawl even when skip-crawl is requested', async () => {

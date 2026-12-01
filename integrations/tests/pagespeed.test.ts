@@ -8,6 +8,7 @@ import collect from '../pagespeed/commands/collect';
 import doctor from '../pagespeed/commands/doctor';
 import {
   LAB_METRIC_IDS,
+  listEligibleUrls,
   parsePagespeedFile,
   setPagespeedRuntimeForTests,
   type LabSlot,
@@ -292,6 +293,59 @@ describe('collect eligibility and result file', () => {
     expect(result.urls[0]!.lab.mobile.status).toBe('page_error');
     expect(result.full_lab_coverage).toBe(false);
     expect(result.processed).toBe(true);
+  });
+});
+
+describe('internal_all parser ownership and eligibility', () => {
+  test('parseInternalAllCsv is defined exactly once in seo-spider/shared.ts and pagespeed imports it', () => {
+    // Criterion: only one internal_all parser exists in integrations/ after the
+    // move. Scan every integration source file for a definition; the one live
+    // home is the seo-spider shared module, pagespeed consuming the import.
+    const integrationsRoot = path.join(repoRoot, 'integrations');
+    const definitions: string[] = [];
+    const walk = (dir: string): void => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          if (entry.name === 'tests' || entry.name === 'node_modules') continue;
+          walk(full);
+          continue;
+        }
+        if (!entry.name.endsWith('.ts')) continue;
+        const source = fs.readFileSync(full, 'utf8');
+        if (/export function parseInternalAllCsv\b/.test(source)) {
+          definitions.push(path.relative(integrationsRoot, full).replace(/\\/g, '/'));
+        }
+      }
+    };
+    walk(integrationsRoot);
+    expect(definitions).toEqual(['seo-spider/shared.ts']);
+
+    const pagespeedShared = fs.readFileSync(path.join(integrationsRoot, 'pagespeed', 'shared.ts'), 'utf8');
+    const importMatch = pagespeedShared.match(/import\s*\{([^}]+)\}\s*from\s*['"]\.\.\/seo-spider\/shared['"]/);
+    expect(importMatch, 'pagespeed/shared.ts imports from ../seo-spider/shared').not.toBeNull();
+    expect(importMatch![1]).toContain('parseInternalAllCsv');
+  });
+
+  test('listEligibleUrls for the pagespeed export keeps exactly the text/html status-200 rows', async () => {
+    // The eligibility list is derived from the recorded export input by a
+    // naive quoted-field scan, independent of the product parser, so a parser
+    // move that changes parsing shows here.
+    const dir = seedRun();
+
+    const expected: string[] = [];
+    for (const line of fs.readFileSync(path.join(fixtureRoot, 'internal_all.csv'), 'utf8').split(/\r?\n/).slice(1)) {
+      const match = line.match(/^"([^"]*)","([^"]*)","([^"]*)"/);
+      if (!match) continue;
+      const [, address, contentType, statusCode] = match;
+      if (contentType!.toLowerCase().startsWith('text/html') && statusCode === '200') {
+        expected.push(address!);
+      }
+    }
+    expect(expected.length).toBeGreaterThan(0);
+
+    const eligible = await listEligibleUrls(dir);
+    expect(eligible.sort()).toEqual([...expected].sort());
   });
 });
 
