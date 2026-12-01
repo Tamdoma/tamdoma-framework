@@ -3024,11 +3024,24 @@ const assertEmdashTriggerVars = async (
   declared?: Record<string, string>,
 ): Promise<void> => {
   const expected: Record<string, string> = { SITE: siteUrl, BUN_VERSION: bunVersion };
-  const readBack = await client.setTriggerBuildVariableEntries(productionTriggerUuid, {
-    SITE: { value: siteUrl, is_secret: false },
-    BUN_VERSION: { value: bunVersion, is_secret: false },
-    ...Object.fromEntries(Object.entries(declared ?? {}).map(([key, value]) => [key, { value, is_secret: true }])),
-  });
+  // Rate-limit and quota halts escape the client's failureCode mapping; the
+  // emdash rollback gate keys on BUILDS_TRIGGER_FAILED, so re-classify them here.
+  let readBack: Awaited<ReturnType<typeof client.setTriggerBuildVariableEntries>>;
+  try {
+    readBack = await client.setTriggerBuildVariableEntries(productionTriggerUuid, {
+      SITE: { value: siteUrl, is_secret: false },
+      BUN_VERSION: { value: bunVersion, is_secret: false },
+      ...Object.fromEntries(Object.entries(declared ?? {}).map(([key, value]) => [key, { value, is_secret: true }])),
+    });
+  } catch (error) {
+    if (
+      error instanceof DeployHalt &&
+      (error.code === "CF_API_RATE_LIMIT_EXCEEDED" || error.code === "CF_ACCOUNT_QUOTA_EXHAUSTED")
+    ) {
+      return halt("BUILDS_TRIGGER_FAILED", error.message, "connectors/builds-wiring", error.context);
+    }
+    throw error;
+  }
   for (const [key, value] of Object.entries(expected)) {
     if (readBack[key]?.value !== value) {
       halt("BUILDS_TRIGGER_FAILED", `production trigger env var ${key} did not read back the deployed value`, "connectors/builds-wiring", { env_var: key });

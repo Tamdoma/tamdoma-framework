@@ -187,38 +187,26 @@ export const createCfRestClient = (
 
   const setTriggerBuildVariableEntries = async (triggerUuid: string, entries: Record<string, TriggerBuildVariableEntry>): Promise<TriggerBuildVariableReadback> => {
     const envVarsPath = `/builds/triggers/${triggerUuid}/environment_variables`;
-    // Rate-limit and quota halts escape request() before the failureCode mapping;
-    // here they must still surface as BUILDS_TRIGGER_FAILED so callers roll back.
-    try {
-      await request<Record<string, never>>(
-        accountBase,
-        envVarsPath,
-        {
-          method: "PATCH",
-          body: JSON.stringify(entries),
-        },
-        "connectors/builds-wiring",
-        {},
-        "BUILDS_TRIGGER_FAILED",
-      );
-      const response = await request<TriggerBuildVariableReadback>(
-        accountBase,
-        envVarsPath,
-        { method: "GET" },
-        "connectors/builds-wiring",
-        {},
-        "BUILDS_TRIGGER_FAILED",
-      );
-      return response.result;
-    } catch (error) {
-      if (
-        error instanceof DeployHalt &&
-        (error.code === "CF_API_RATE_LIMIT_EXCEEDED" || error.code === "CF_ACCOUNT_QUOTA_EXHAUSTED")
-      ) {
-        return halt("BUILDS_TRIGGER_FAILED", error.message, "connectors/builds-wiring", error.context);
-      }
-      throw error;
-    }
+    await request<Record<string, never>>(
+      accountBase,
+      envVarsPath,
+      {
+        method: "PATCH",
+        body: JSON.stringify(entries),
+      },
+      "connectors/builds-wiring",
+      {},
+      "BUILDS_TRIGGER_FAILED",
+    );
+    const response = await request<TriggerBuildVariableReadback>(
+      accountBase,
+      envVarsPath,
+      { method: "GET" },
+      "connectors/builds-wiring",
+      {},
+      "BUILDS_TRIGGER_FAILED",
+    );
+    return response.result;
   };
 
   const setTriggerBuildVariables = async (triggerUuid: string, vars: Record<string, string>): Promise<TriggerBuildVariableReadback> =>
