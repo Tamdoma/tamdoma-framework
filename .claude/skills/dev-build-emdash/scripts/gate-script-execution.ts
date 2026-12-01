@@ -6,17 +6,19 @@
  * The gate first probes the verifier without --base-url. A noop verdict
  * (no analytics config or no container) returns 0 with no server. Any
  * other pass, or a build with no HTML,
- * starts the project through kit startLocalEmDash, waits for the origin,
+ * starts the project through kit startProductionEmDash, waits for the
+ * origin,
  * runs the verifier with --base-url, then stops the server. Probe
  * failures that a live origin cannot fix (unsupported provider,
  * unresolvable id, missing browser adapter) propagate without starting
- * a server. Run with bun: startLocalEmDash needs Bun globals.
+ * a server. Run with bun: startProductionEmDash needs Bun globals
+ * (Bun.spawn, Bun.spawnSync, Bun.write).
  */
 
 import { spawnSync } from "node:child_process";
 import net from "node:net";
 import { fileURLToPath } from "node:url";
-import { startLocalEmDash } from "../../dev-build-astro/kit/emdash/local-dev";
+import { startProductionEmDash } from "../../dev-build-astro/kit/emdash/local-dev";
 
 const VERIFY_SCRIPT = fileURLToPath(
   new URL("../../dev-build-astro/scripts/verify-script-execution.js", import.meta.url),
@@ -116,7 +118,7 @@ async function main(argv: string[]): Promise<number> {
   }
 
   const port = args.port ?? (await freePort());
-  const server = await startLocalEmDash({ projectPath: args.projectPath, port, localId: args.localId });
+  const server = await startProductionEmDash({ projectPath: args.projectPath, port, localId: args.localId });
   let exit = 1;
   let stopOk = true;
   try {
