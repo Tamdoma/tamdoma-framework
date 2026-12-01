@@ -357,11 +357,26 @@ function consentLifecycleFixtureRoot() {
   return process.env.CONSENT_LIFECYCLE_FIXTURE_ROOT || path.join(__dirname, 'fixtures', 'consent-lifecycle');
 }
 
-function runFixture(name, expected) {
+function runFixture(name, expected, expectedFinding) {
   const fixtureRoot = path.join(consentLifecycleFixtureRoot(), name);
   const configPath = path.join(fixtureRoot, 'analytics-config.yaml');
   const analyticsConfigPath = fs.existsSync(configPath) ? configPath : '';
-  return expectStatus(name, verifyConsentLifecycle(analyticsConfigPath, path.join(fixtureRoot, 'dist')), expected);
+  const findings = [];
+  const originalError = console.error;
+  console.error = (finding) => {
+    findings.push(finding);
+    originalError(finding);
+  };
+  try {
+    const status = verifyConsentLifecycle(analyticsConfigPath, path.join(fixtureRoot, 'dist'));
+    if (expectedFinding !== undefined && !findings.includes(expectedFinding)) {
+      originalError(`fixture ${name} expected finding ${expectedFinding}`);
+      return 1;
+    }
+    return expectStatus(name, status, expected);
+  } finally {
+    console.error = originalError;
+  }
 }
 
 function selfTest() {
@@ -380,7 +395,7 @@ function selfTest() {
     // A consent_update listener on document never receives the gate's
     // window dispatch; the written contract binds the bridge to window,
     // so the lifecycle check refuses it like a missing bridge.
-    ['external_cmp-document-listener-fail', 1],
+    ['external_cmp-document-listener-fail', 1, 'CONSENT_LIFECYCLE_OPEN: external_cmp lacks consent_update listener bridge'],
     ['none-granted-us-ca-pass', 0],
     ['none-granted-eu-fail', 1],
     ['none-granted-empty-regions-fail', 1],
@@ -393,8 +408,8 @@ function selfTest() {
   ];
 
   let failures = 0;
-  for (const [name, expected] of cases) {
-    const result = runFixture(name, expected);
+  for (const [name, expected, expectedFinding] of cases) {
+    const result = runFixture(name, expected, expectedFinding);
     if (result !== 0) failures += 1;
   }
   if (failures > 0) return 1;
