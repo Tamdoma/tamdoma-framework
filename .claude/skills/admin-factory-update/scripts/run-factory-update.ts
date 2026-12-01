@@ -915,9 +915,12 @@ const readAcceptedEdits = (acceptFile: string, plan: UpdatePlan): Map<string, st
 export const runUpdateWithGenesis = (genesis: string): void => {
   const args: ParsedArgs = parseArgs(process.argv.slice(2));
   const acceptEnv: string | undefined = process.env["FRAMEWORK_UPDATE_ACCEPT"];
-  const acceptFile: string | null = acceptEnv === undefined || acceptEnv === "" ? null : acceptEnv;
+  const acceptFile: string | null = acceptEnv === undefined ? null : acceptEnv;
   if (acceptFile !== null && args.check) {
     failBoth("FRAMEWORK_UPDATE_ACCEPT and --check are exclusive", 1);
+  }
+  if (acceptFile === "") {
+    failBoth("FRAMEWORK_UPDATE_ACCEPT is set but empty", 1);
   }
   const cwd: string = process.cwd();
   ensureRemote();
@@ -939,7 +942,6 @@ export const runUpdateWithGenesis = (genesis: string): void => {
   if (incomingReserved.length > 0) {
     printRefusalsAndExit(incomingReserved.map((p: string): Refusal => ({ path: p, reason: "reserved" })));
   }
-  handleUnfinishedOp(cwd, incoming, args.check);
   const marker: MarkerRead = readMarker(cwd, incoming);
   if (acceptFile !== null && !marker.hasMarker) {
     failBoth("FRAMEWORK_UPDATE_ACCEPT is set but no installed release is recorded", 1);
@@ -962,13 +964,6 @@ export const runUpdateWithGenesis = (genesis: string): void => {
     failBoth("HEAD is not a SHA", 1);
   }
   const headTree: Tree = readTree("HEAD", true);
-  const indexRes: GitTryResult = gitTry(["diff", "--cached", "--quiet"]);
-  if (!indexRes.ok) {
-    const stagedRes: GitTryResult = gitTry(["diff", "--cached", "--name-only"]);
-    const stagedList: string = stagedRes.ok ? splitLines(stagedRes.stdout).join(", ") : "";
-    const suffix: string = stagedList === "" ? "" : ": " + stagedList;
-    failBoth("Index is not empty" + suffix, 1);
-  }
   // Provenance (D2, R6, R7, #255): one walk over the retired candidates
   // union, on markerless runs, the differing incoming paths; every
   // walked tuple blob is read once via the cache and deduped per path.
@@ -1035,6 +1030,14 @@ export const runUpdateWithGenesis = (genesis: string): void => {
   const plan: UpdatePlan = planUpdate({ head: headTree, incoming: incomingTree, installed: installedTree, shipped: shipped, excluded: SHARED_SET });
   const accepted: Map<string, string> = acceptFile === null ? new Map<string, string>() : readAcceptedEdits(acceptFile, plan);
   const remainingEdits: string[] = plan.localEdits.filter((p: string): boolean => !accepted.has(p));
+  handleUnfinishedOp(cwd, incoming, args.check);
+  const indexRes: GitTryResult = gitTry(["diff", "--cached", "--quiet"]);
+  if (!indexRes.ok) {
+    const stagedRes: GitTryResult = gitTry(["diff", "--cached", "--name-only"]);
+    const stagedList: string = stagedRes.ok ? splitLines(stagedRes.stdout).join(", ") : "";
+    const suffix: string = stagedList === "" ? "" : ": " + stagedList;
+    failBoth("Index is not empty" + suffix, 1);
+  }
   if (plan.refusals.length > 0) {
     printRefusalsAndExit(plan.refusals);
   }
@@ -1170,7 +1173,7 @@ export const runUpdateWithGenesis = (genesis: string): void => {
     const stopLines: string[] = shared.stops.map((s: SharedStop): string => s.key === undefined ? s.path : s.path + " " + s.key).sort();
     // The accept guidance applies only when the run carries local edits at
     // all; a shared-only stop keeps the bare seed line.
-    const guidance: string = plan.localEdits.length > 0
+    const guidance: string = remainingEdits.length > 0
       ? "The release may already cover some of these edits: for each path the release covers, compare the local diff against the release's change (installed " + installed + ", incoming " + incoming + "), write entries of the form {\"path\": \"<path>\", \"reason\": \"<why the release covers it>\"} as a JSON list in a file outside this repository, and rerun with FRAMEWORK_UPDATE_ACCEPT=<file>. " + SEED_LINE
       : SEED_LINE;
     failBoth(remainingEdits.concat(stopLines).join(NL) + NL + guidance, 2);
