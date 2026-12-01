@@ -13,8 +13,9 @@ export type CfRestClient = {
   listWorkerBuilds(workerTag: string): Promise<WorkerBuildRow[]>;
   listWorkerDomains(): Promise<Array<{ hostname: string; service: string }>>;
   createBuildTrigger(input: BuildTriggerInput): Promise<string>;
-  setTriggerBuildVariables(triggerUuid: string, vars: Record<string, string>): Promise<Record<string, { value: string }>>;
-  setTriggerBuildEnvironment(triggerUuid: string, site: string): Promise<void>;
+  setTriggerBuildVariables(triggerUuid: string, vars: Record<string, string>): Promise<TriggerBuildVariableReadback>;
+  setTriggerBuildVariableEntries(triggerUuid: string, entries: Record<string, TriggerBuildVariableEntry>): Promise<TriggerBuildVariableReadback>;
+  setTriggerBuildEnvironment(triggerUuid: string, site: string, declared?: Record<string, string>): Promise<void>;
   deleteBuildTrigger(triggerUuid: string): Promise<void>;
   listD1Databases(): Promise<Array<{ uuid: string; name: string }>>;
   listR2Buckets(): Promise<Array<{ name: string }>>;
@@ -56,6 +57,11 @@ export type BuildTriggerInput = {
 };
 
 export type BuildPollStatus = "pending" | "success" | "failed" | "canceled";
+
+export type TriggerBuildVariableEntry = { value: string; is_secret: boolean };
+// Cloudflare reads secret entries back with value null, so the read-back shape
+// admits null even though only the written entries can carry a value.
+export type TriggerBuildVariableReadback = Record<string, { value: string | null; is_secret?: boolean }>;
 
 export type DeploymentVersion = { version_id: string; percentage: number };
 export type WorkerTriggerRow = { trigger_uuid?: string; uuid?: string };
@@ -179,22 +185,20 @@ export const createCfRestClient = (
     }
   };
 
-  const setTriggerBuildVariables = async (triggerUuid: string, vars: Record<string, string>): Promise<Record<string, { value: string }>> => {
+  const setTriggerBuildVariableEntries = async (triggerUuid: string, entries: Record<string, TriggerBuildVariableEntry>): Promise<TriggerBuildVariableReadback> => {
     const envVarsPath = `/builds/triggers/${triggerUuid}/environment_variables`;
     await request<Record<string, never>>(
       accountBase,
       envVarsPath,
       {
         method: "PATCH",
-        body: JSON.stringify(
-          Object.fromEntries(Object.entries(vars).map(([key, value]) => [key, { value, is_secret: false }])),
-        ),
+        body: JSON.stringify(entries),
       },
       "connectors/builds-wiring",
       {},
       "BUILDS_TRIGGER_FAILED",
     );
-    const response = await request<Record<string, { value: string }>>(
+    const response = await request<TriggerBuildVariableReadback>(
       accountBase,
       envVarsPath,
       { method: "GET" },
@@ -204,6 +208,12 @@ export const createCfRestClient = (
     );
     return response.result;
   };
+
+  const setTriggerBuildVariables = async (triggerUuid: string, vars: Record<string, string>): Promise<TriggerBuildVariableReadback> =>
+    setTriggerBuildVariableEntries(
+      triggerUuid,
+      Object.fromEntries(Object.entries(vars).map(([key, value]) => [key, { value, is_secret: false }])),
+    );
 
   return {
     async connectRepository(config: ProjectDeployConfig): Promise<string> {
@@ -322,9 +332,13 @@ export const createCfRestClient = (
     },
 
     setTriggerBuildVariables,
+    setTriggerBuildVariableEntries,
 
-    async setTriggerBuildEnvironment(triggerUuid: string, site: string): Promise<void> {
-      await setTriggerBuildVariables(triggerUuid, { SITE: site });
+    async setTriggerBuildEnvironment(triggerUuid: string, site: string, declared?: Record<string, string>): Promise<void> {
+      await setTriggerBuildVariableEntries(triggerUuid, {
+        SITE: { value: site, is_secret: false },
+        ...Object.fromEntries(Object.entries(declared ?? {}).map(([key, value]) => [key, { value, is_secret: true }])),
+      });
     },
 
     async deleteBuildTrigger(triggerUuid: string): Promise<void> {

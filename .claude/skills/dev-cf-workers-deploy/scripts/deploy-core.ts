@@ -95,7 +95,7 @@ import {
   runEmdashPreflight,
   translateAllocationFailure,
 } from "./libraries/emdash-profile";
-import { redact } from "../../_shared/libraries/secret-env";
+import { readSecret, redact } from "../../_shared/libraries/secret-env";
 import type { FormDeliveryReport } from "../../_shared/libraries/form-delivery/verify-form-delivery";
 import registrySchema from "../data/deploy-accounts.schema.json";
 import projectDeploySchema from "../data/project-deploy.schema.json";
@@ -536,6 +536,7 @@ const projectConfigFromPrep = async (
       },
       workers_dev_url: handoff.inputs.workers_dev_url,
       ...(handoff.inputs.liveness_routes === undefined ? {} : { liveness_routes: handoff.inputs.liveness_routes }),
+      ...(handoff.inputs.build_env === undefined ? {} : { build_env: handoff.inputs.build_env }),
       zone_id: zoneIdReplaced === undefined ? submittedZoneId : null,
       custom_domains: handoff.inputs.custom_domains,
       canonical_host: handoff.inputs.canonical_host,
@@ -3020,14 +3021,34 @@ const assertEmdashTriggerVars = async (
   productionTriggerUuid: string,
   siteUrl: string,
   bunVersion: string,
+  declared?: Record<string, string>,
 ): Promise<void> => {
   const expected: Record<string, string> = { SITE: siteUrl, BUN_VERSION: bunVersion };
-  const readBack = await client.setTriggerBuildVariables(productionTriggerUuid, expected);
+  const readBack = await client.setTriggerBuildVariableEntries(productionTriggerUuid, {
+    SITE: { value: siteUrl, is_secret: false },
+    BUN_VERSION: { value: bunVersion, is_secret: false },
+    ...Object.fromEntries(Object.entries(declared ?? {}).map(([key, value]) => [key, { value, is_secret: true }])),
+  });
   for (const [key, value] of Object.entries(expected)) {
     if (readBack[key]?.value !== value) {
       halt("BUILDS_TRIGGER_FAILED", `production trigger env var ${key} did not read back the deployed value`, "connectors/builds-wiring", { env_var: key });
     }
   }
+};
+
+// Declared build_env values read exactly once per run, before any Cloudflare
+// mutation, so a missing secret halts ahead of the wrangler deploy and trigger
+// wiring rather than mid-attach. Callers gate the read on the mutating paths:
+// dry-run and unconfirmed go-live never reach this helper.
+const readBuildEnvValues = (names: string[] | undefined): Record<string, string> => {
+  const values: Record<string, string> = {};
+  for (const name of names ?? []) {
+    const read = readSecret(name);
+    values[name] = read.ok
+      ? read.value
+      : halt("MISSING_ENV", name, "validation/preflight", { env_var: name });
+  }
+  return values;
 };
 
 const proveEmdashEmailBinding = async (client: CfRestClient, workerName: string): Promise<void> => {
@@ -3087,6 +3108,7 @@ type EmdashBringUpContext = {
   wranglerVersion: string;
   deps: BringUpDependencies;
   recovery: RecoveryResources;
+  buildEnvValues: Record<string, string>;
 };
 
 const runEmdashBringUp = async (context: EmdashBringUpContext): Promise<BringUpEvidence> => {
@@ -3192,7 +3214,7 @@ const runEmdashBringUp = async (context: EmdashBringUpContext): Promise<BringUpE
   if (!dryRun) {
     previewTriggerRemoved = await auditEmdashTriggers(client, config);
     if (preflight !== null) preflight.trigger_count = 1;
-    await assertEmdashTriggerVars(client, productionTriggerUuid, emdash.site_url, emdash.bun_version);
+    await assertEmdashTriggerVars(client, productionTriggerUuid, emdash.site_url, emdash.bun_version, context.buildEnvValues);
   }
   const firstBuildUuid = await client.triggerBuild(productionTriggerUuid, config.worker.production_branch, configCommitSha);
   recovery.first_build_uuid = firstBuildUuid;
@@ -3263,10 +3285,11 @@ export const runBringUp = async (
     const registry = await readRegistry(handoff.inputs.registry_path);
     const account = resolveAccount(registry, config);
     const dryRun = handoff.inputs.dry_run === true;
+    const buildEnvValues = dryRun ? {} : readBuildEnvValues(config.worker.build_env);
     const runtime = config.worker.runtime ?? "static";
     const wranglerVersion = await requiredWranglerVersion(runtime);
     if (runtime === "emdash") {
-      return await runEmdashBringUp({ runId, handoff, config, registry, account, dryRun, wranglerVersion, deps, recovery });
+      return await runEmdashBringUp({ runId, handoff, config, registry, account, dryRun, wranglerVersion, deps, recovery, buildEnvValues });
     }
     if (!dryRun) {
       await runFormDeliveryGate(config.worker, handoff.inputs.project_root, dryRun, deps.verifyFormDelivery, "phases/bring-up");
@@ -3326,7 +3349,7 @@ export const runBringUp = async (
     });
     recovery.production_trigger_uuid = productionTriggerUuid;
     if (config.builds.production_trigger_uuid !== productionTriggerUuid) config = await persistBuildResource(handoff.inputs.project_config_path, config, "production_trigger_uuid", productionTriggerUuid);
-    await client.setTriggerBuildEnvironment(productionTriggerUuid, `https://${config.worker.canonical_host}`);
+    await client.setTriggerBuildEnvironment(productionTriggerUuid, `https://${config.worker.canonical_host}`, buildEnvValues);
     const previewTriggerUuid = config.builds.preview_trigger_uuid ?? await client.createBuildTrigger({
       external_script_id: workerTag,
       repo_connection_uuid: repoConnectionUuid,
@@ -3342,6 +3365,12 @@ export const runBringUp = async (
     });
     recovery.preview_trigger_uuid = previewTriggerUuid;
     if (config.builds.preview_trigger_uuid !== previewTriggerUuid) config = await persistBuildResource(handoff.inputs.project_config_path, config, "preview_trigger_uuid", previewTriggerUuid);
+    if (Object.keys(buildEnvValues).length > 0) {
+      await client.setTriggerBuildVariableEntries(
+        previewTriggerUuid,
+        Object.fromEntries(Object.entries(buildEnvValues).map(([key, value]) => [key, { value, is_secret: true }])),
+      );
+    }
     if (config.builds.provisioned !== true) {
       config = await persistProvisionedBuilds(handoff.inputs.project_config_path, config, {
         repo_connection_uuid: repoConnectionUuid,
@@ -3664,6 +3693,7 @@ type EmdashGoLiveContext = {
   account: ResolvedCloudflareAccount;
   client: CfRestClient;
   dependencies: GoLiveDependencies;
+  buildEnvValues: Record<string, string>;
 };
 
 const attachEmdashGoLiveConfig = async ({
@@ -3672,6 +3702,7 @@ const attachEmdashGoLiveConfig = async ({
   account,
   client,
   dependencies,
+  buildEnvValues,
 }: EmdashGoLiveContext): Promise<{ siteUrl: string; commitSha: string; buildUuid: string }> => {
   const projectRoot = handoff.inputs.project_root;
   const emdash = emdashWorker(config);
@@ -3721,7 +3752,7 @@ const attachEmdashGoLiveConfig = async ({
     const productionTriggerUuid = config.builds.production_trigger_uuid
       ?? halt("BUILDS_TRIGGER_FAILED", "emdash go-live requires the established production build trigger", "validation/preflight");
     // The Astro site origin (sitemap, canonicals) is the build's SITE variable, so the go-live build must see the domain.
-    await assertEmdashTriggerVars(client, productionTriggerUuid, siteUrl, emdash.bun_version);
+    await assertEmdashTriggerVars(client, productionTriggerUuid, siteUrl, emdash.bun_version, buildEnvValues);
     const buildUuid = await client.triggerBuild(productionTriggerUuid, config.worker.production_branch, commitSha);
     const buildStatus = await pollBuild(client, buildUuid, config.worker.build_poll_budget_seconds ?? defaultBuildPollBudgetSeconds);
     if (buildStatus !== "success") {
@@ -3961,6 +3992,9 @@ export const runGoLive = async (
     }
     const registry = await readRegistry(handoff.inputs.registry_path);
     const account = resolveAccount(registry, config);
+    const buildEnvValues = runtime === "emdash" && confirmed && !dryRun
+      ? readBuildEnvValues(config.worker.build_env)
+      : {};
     const client = dependencies.createCfRestClient(account, dryRun);
     rollbackState = { status: "active", client, zone_id: zoneId, deleted_records: [] };
     const wranglerConfigPath = path.join(handoff.inputs.project_root, WRANGLER_CONFIG_NAME);
@@ -4062,7 +4096,7 @@ export const runGoLive = async (
     let emdashSiteUrl: string | undefined;
     let attach: { siteUrl: string; commitSha: string; buildUuid: string } | undefined;
     if (configDeclaredEmdash) {
-      attach = await attachEmdashGoLiveConfig({ config, handoff, account, client, dependencies });
+      attach = await attachEmdashGoLiveConfig({ config, handoff, account, client, dependencies, buildEnvValues });
       deployedContext = { commitSha: attach.commitSha, buildUuid: attach.buildUuid };
       emdashSiteUrl = attach.siteUrl;
       customDomainResults = config.worker.custom_domains.map((hostname) => ({
