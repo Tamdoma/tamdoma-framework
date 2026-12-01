@@ -58,6 +58,7 @@ Write under `<site_root>/05-design-system/site-design/`:
     "cycle": 0,
     "revision": 0,
     "repairs_used": 0,
+    "repair_cycle_id": null,
     "theme_mode": "light",
     "direction": "<spec direction>",
     "palette": {},
@@ -70,7 +71,7 @@ Write under `<site_root>/05-design-system/site-design/`:
     "acceptance": null
   }
   ```
-  `cycle`, `revision` and `repairs_used` are copied verbatim from the spec; a create or operator-redesign unit writes `repairs_used: 0`.
+  `cycle`, `revision`, `repairs_used` and `repair_cycle_id` are copied verbatim from the spec; a create or operator-redesign unit writes `repairs_used: 0`.
 - `chrome.html` — header/footer/menu chrome, identical on every page.
 - `site.css` — the design styles.
 - `logo.svg` and `mark.svg` — draw a mark that still reads at 16px favicon size.
