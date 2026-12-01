@@ -43,12 +43,15 @@ function stripDot(value: string): string {
   return value.replace(/^\.\//, '').replace(/\/$/, '');
 }
 
-// A script whose last command is one `bun test` run, so an appended -t reaches it.
+// The only `bun test` run must be last, after any && setup steps.
 function bunTestScript(name: string, command: string): BunTestScript[] {
-  if (/&&|\|\||;|\|/.test(command)) return [];
-  const at = command.startsWith('bun test ') ? 0 : command.indexOf(' bun test ');
+  const steps: string[] = command.split(/\s+&&\s+/);
+  if (steps.some((step) => /[|;&]/.test(step))) return [];
+  const tail: string = steps.pop() as string;
+  if (steps.some((step) => /(?:^|\s)bun\s+test(?:\s|$)/.test(step))) return [];
+  const at = tail.startsWith('bun test ') ? 0 : tail.indexOf(' bun test ');
   if (at < 0) return [];
-  const tokens = command.slice(at).trim().split(/\s+/).slice(2);
+  const tokens = tail.slice(at).trim().split(/\s+/).slice(2);
   const paths = tokens.filter((token) => !token.startsWith('-')).map(stripDot);
   const ignored = tokens
     .filter((token) => token.startsWith('--path-ignore-patterns='))
