@@ -934,7 +934,6 @@ export const runUpdateWithGenesis = (genesis: string): void => {
     failBoth("Ref did not resolve to a SHA: " + args.ref, 1);
   }
   const incomingTree: Tree = readTree(incoming, false);
-  runReleaseRunner(cwd, incoming, incomingTree);
   const incomingReserved: string[] = [...reservedPaths(incomingTree)].sort();
   if (incomingReserved.length > 0) {
     printRefusalsAndExit(incomingReserved.map((p: string): Refusal => ({ path: p, reason: "reserved" })));
@@ -948,6 +947,7 @@ export const runUpdateWithGenesis = (genesis: string): void => {
   if (acceptFile === "") {
     failBoth("FRAMEWORK_UPDATE_ACCEPT is set but empty", 1);
   }
+  runReleaseRunner(cwd, incoming, incomingTree);
   const hasMarker: boolean = marker.hasMarker;
   const installed: string = marker.installed;
   const installedTree: Tree | null = !hasMarker ? null : installed === incoming ? incomingTree : readTree(installed, false);
