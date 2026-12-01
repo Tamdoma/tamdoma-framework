@@ -247,6 +247,7 @@ const baseClient = (): CfRestClient => ({
   listWorkerDomains: unexpectedCall("listWorkerDomains"),
   createBuildTrigger: unexpectedCall("createBuildTrigger"),
   setTriggerBuildVariables: unexpectedCall("setTriggerBuildVariables"),
+  setTriggerBuildVariableEntries: unexpectedCall("setTriggerBuildVariableEntries"),
   setTriggerBuildEnvironment: unexpectedCall("setTriggerBuildEnvironment"),
   deleteBuildTrigger: unexpectedCall("deleteBuildTrigger"),
   listD1Databases: unexpectedCall("listD1Databases"),

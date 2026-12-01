@@ -642,6 +642,9 @@ const createRollbackClient = (
   setTriggerBuildVariables: async () => {
     throw new Error("unexpected setTriggerBuildVariables");
   },
+  setTriggerBuildVariableEntries: async () => {
+    throw new Error("unexpected setTriggerBuildVariableEntries");
+  },
   deleteBuildTrigger: async () => {
     throw new Error("unexpected deleteBuildTrigger");
   },
@@ -3581,7 +3584,7 @@ test("sitemap verifier retries transient HTTP and transport failures with distin
 test("bring_up liveness and go_live readiness consume configured liveness routes", async () => {
   const source = await readFile(path.join(".claude", "skills", "dev-cf-workers-deploy", "scripts", "deploy-core.ts"), "utf8");
   expect(source).toContain('await checkLiveness(config.worker.workers_dev_url, config.worker.liveness_routes ?? ["/"], "validation/workers-dev-liveness")');
-  expect(source).toContain('await client.setTriggerBuildEnvironment(productionTriggerUuid, `https://${config.worker.canonical_host}`)');
+  expect(source).toContain('await client.setTriggerBuildEnvironment(productionTriggerUuid, `https://${config.worker.canonical_host}`, buildEnvValues)');
   expect(source).toContain('await verifyDeployedSitemap(config.worker.workers_dev_url, config.worker.canonical_host, "validation/sitemap-host")');
   expect(source).toContain('route_paths: config.worker.liveness_routes ?? ["/"]');
 });
@@ -6427,6 +6430,10 @@ const emdashBringUpClient = (state: EmdashFakeState, events: string[]): CfRestCl
     events.push("set-vars:" + Object.keys(vars).sort().join(","));
     return Object.fromEntries(Object.entries(vars).map(([key, value]) => [key, { value }]));
   },
+  setTriggerBuildVariableEntries: async (_uuid, entries) => {
+    events.push("set-vars:" + Object.keys(entries).sort().join(","));
+    return Object.fromEntries(Object.entries(entries).map(([key, entry]) => [key, { value: entry.is_secret ? null : entry.value, is_secret: entry.is_secret }]));
+  },
   workerSettings: async () => {
     events.push("settings");
     return {
@@ -7272,6 +7279,10 @@ const emdashGoLiveClient = (events: string[] = []): CfRestClient => ({
     events.push("set-vars:" + uuid + ":" + JSON.stringify(vars));
     return Object.fromEntries(Object.entries(vars).map(([key, value]) => [key, { value }]));
   },
+  setTriggerBuildVariableEntries: async (uuid, entries) => {
+    events.push("set-vars:" + uuid + ":" + JSON.stringify(Object.fromEntries(Object.entries(entries).map(([key, entry]) => [key, entry.value]))));
+    return Object.fromEntries(Object.entries(entries).map(([key, entry]) => [key, { value: entry.is_secret ? null : entry.value, is_secret: entry.is_secret }]));
+  },
   triggerBuild: async () => {
     events.push("trigger-build");
     return "build-9";
@@ -7429,6 +7440,8 @@ describe("emdash go-live", () => {
         ...emdashGoLiveClient(),
         setTriggerBuildVariables: async (uuid: string, vars: Record<string, string>) =>
           Object.fromEntries(Object.entries(vars).map(([key, value]) => [key, { value }])),
+        setTriggerBuildVariableEntries: async (uuid: string, entries: Record<string, { value: string; is_secret: boolean }>) =>
+          Object.fromEntries(Object.entries(entries).map(([key, entry]) => [key, { value: entry.is_secret ? null : entry.value, is_secret: entry.is_secret }])),
         triggerBuild: async (_triggerUuid: string, _branch: string, commitHash?: string) => {
           pinned.push(commitHash);
           return "build-9";
