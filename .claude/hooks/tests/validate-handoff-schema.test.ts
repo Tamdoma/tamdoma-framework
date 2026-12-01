@@ -1072,6 +1072,9 @@ describe('input-manifest-vocabulary', () => {
     'arch-discover-providers:operator_ranking',
     // keyword-intent-geo design: head_terms is an inline mapping of service to accepted head term, valid only with office.
     'arch-research-keywords:head_terms',
+    // record-step-from-handoff: inputs.repair is the inline {kind, items}
+    // object design-prep emits on repair and rebind units, never a file path.
+    'design-satellite-homepage:repair',
     'design-create-design-system:brand_colors',
     'design-create-design-system:discovery_answers',
     'design-create-mockup/build/page-builder:asset_map',

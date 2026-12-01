@@ -56,17 +56,23 @@ function writeEvidence(handoffPath: string, extra: Record<string, unknown> = {})
   fs.appendFileSync(evidence, JSON.stringify({ handoff_path: handoffPath, session_id: 'sess-x', agent_id: 'agent-x', ...extra }) + '\n');
 }
 
-function runRecordStep(handoffAbs: string, logAbs: string): { code: number; stderr: string } {
+function runRecordStep(handoffAbs: string): { code: number; stderr: string } {
   const result = Bun.spawnSync([
     process.execPath, RECORD_STEP,
-    '--handoff', handoffAbs, '--step', 'design', '--site', 'site-a', '--revision', 'null'
+    '--handoff', handoffAbs
   ], {
     cwd: cliProject.root,
-    env: { ...process.env, DESIGN_LOG_PATH: logAbs },
+    env: { ...process.env },
     stdout: 'pipe',
     stderr: 'pipe',
   });
   return { code: result.exitCode ?? -1, stderr: result.stderr.toString() };
+}
+
+// The log lands at the network artifact root the handoff's network_id
+// derives: <root>/seo/satellite-network/<id>/00-network/homepage-design-log.jsonl.
+function networkDesignLog(networkId: string): string {
+  return path.join(cliProject.root, 'seo', 'satellite-network', networkId, '00-network', 'homepage-design-log.jsonl');
 }
 
 function logRows(logAbs: string): Array<Record<string, unknown>> {
@@ -81,25 +87,27 @@ test('a live dispatch record logs its elapsed; a stale attempt does not shadow i
   const t0 = Date.now();
   const handoffAbs = path.join(specPath('orchestrator', 'handoffs'), 'h-live.json');
   writeJson(handoffAbs, {
-    $schema: 'handoff-v1', id: 'h-live', mode: 'blueprint',
-    skill: 'design-satellite-homepage-site', blueprint: 'satellite-network-v2',
-    phase: 'network-homepage-design', inputs: {}, outputs: { log_path: '/x.md' }
+    $schema: 'handoff-v1', id: 'homepage-design-net-cli-site-live-c1-r2', mode: 'blueprint',
+    skill: 'design-satellite-homepage', blueprint: 'satellite-network-v2',
+    phase: 'network-homepage-design',
+    inputs: { network_id: 'net-cli' }, outputs: { log_path: '/x.md' },
+    work: { items: [{ unit_id: 'site-live' }] }
   });
   const hookAbs = specPath('orchestrator', '.hook-state.json');
   fs.mkdirSync(path.dirname(hookAbs), { recursive: true });
   fs.writeFileSync(hookAbs, JSON.stringify({
     skill_dispatches: {
       [handoffAbs]: {
-        session_id: 'sess-x', skill: 'design-satellite-homepage-site',
+        session_id: 'sess-x', skill: 'design-satellite-homepage',
         handoff_path: handoffAbs, log_path: '/x.md', window_key: handoffAbs,
         opened_at: t0, completed_at: t0 + 1234
       }
     }
   }));
   writeEvidence(handoffAbs);
-  const logAbs = path.join(cliProject.root, 'log-live.jsonl');
+  const logAbs = networkDesignLog('net-cli');
 
-  const run = runRecordStep(handoffAbs, logAbs);
+  const run = runRecordStep(handoffAbs);
   expect(run.code, run.stderr).toBe(0);
   const rows = logRows(logAbs);
   expect(rows.length).toBe(1);
@@ -109,9 +117,11 @@ test('a live dispatch record logs its elapsed; a stale attempt does not shadow i
 test('with no live record the latest attempt for the handoff supplies elapsed', () => {
   const handoffAbs = path.join(specPath('orchestrator', 'handoffs'), 'h-attempt.json');
   writeJson(handoffAbs, {
-    $schema: 'handoff-v1', id: 'h-attempt', mode: 'blueprint',
-    skill: 'design-satellite-homepage-site', blueprint: 'satellite-network-v2',
-    phase: 'network-homepage-design', inputs: {}, outputs: { log_path: '/x.md' }
+    $schema: 'handoff-v1', id: 'homepage-design-net-cli2-site-attempt-c1-r2', mode: 'blueprint',
+    skill: 'design-satellite-homepage', blueprint: 'satellite-network-v2',
+    phase: 'network-homepage-design',
+    inputs: { network_id: 'net-cli2' }, outputs: { log_path: '/x.md' },
+    work: { items: [{ unit_id: 'site-attempt' }] }
   });
   const hookAbs = specPath('orchestrator', '.hook-state.json');
   fs.mkdirSync(path.dirname(hookAbs), { recursive: true });
@@ -128,9 +138,9 @@ test('with no live record the latest attempt for the handoff supplies elapsed', 
     }
   }));
   writeEvidence(handoffAbs);
-  const logAbs = path.join(cliProject.root, 'log-attempt.jsonl');
+  const logAbs = networkDesignLog('net-cli2');
 
-  const run = runRecordStep(handoffAbs, logAbs);
+  const run = runRecordStep(handoffAbs);
   expect(run.code, run.stderr).toBe(0);
   const rows = logRows(logAbs);
   expect(rows.length).toBe(1);
@@ -180,10 +190,10 @@ test('the homepage caller pre-advance step logs live and attempt elapsed before 
     const handoffAbsFor = (site: string): string => {
       const abs = path.join(handoffsDir, site + '.json');
       writeJson(abs, {
-        $schema: 'handoff-v1', id: 'h-' + site, mode: 'blueprint',
-        skill: 'design-satellite-homepage-site', blueprint: 'satellite-network-v2',
+        $schema: 'handoff-v1', id: 'homepage-design-net-test-' + site + '-c1-r1', mode: 'blueprint',
+        skill: 'design-satellite-homepage', blueprint: 'satellite-network-v2',
         phase: 'network-homepage-design',
-        inputs: { manifest_path: manifestAbs },
+        inputs: { manifest_path: manifestAbs, network_id: 'net-test' },
         outputs: { log_path: path.join(consumerRoot, '.spec', 'testing', 'logs', site + '.md') },
         work: { items: [{ unit_id: site }] }
       });
@@ -192,7 +202,7 @@ test('the homepage caller pre-advance step logs live and attempt elapsed before 
       fs.mkdirSync(path.dirname(logAbs), { recursive: true });
       fs.writeFileSync(logAbs, [
         '---',
-        'skill: design-satellite-homepage-site',
+        'skill: design-satellite-homepage',
         'result: DONE',
         'coverage: complete',
         'units:',
@@ -220,7 +230,7 @@ test('the homepage caller pre-advance step logs live and attempt elapsed before 
     const hookState = {
       skill_dispatches: {
         [relA]: {
-          session_id: 'sess-a', skill: 'design-satellite-homepage-site',
+          session_id: 'sess-a', skill: 'design-satellite-homepage',
           handoff_path: relA, log_path: absA.replace(/\.json$/, '.md'), window_key: relA,
           opened_at: enteredAt + 10, completed_at: enteredAt + 1010
         }
@@ -247,7 +257,7 @@ test('the homepage caller pre-advance step logs live and attempt elapsed before 
     expect(typeof recordDesignSteps, 'exported pre-advance step exists').toBe('function');
 
     expect(readWorkspacePhase(paths).phase).toBe('network-homepage-design');
-    recordDesignSteps(consumerRoot, () => {}, paths, 'net-test', handoffsDir, ['site-a.json', 'site-b.json']);
+    recordDesignSteps(consumerRoot, () => {}, paths, handoffsDir, ['site-a.json', 'site-b.json']);
 
     expect(readWorkspacePhase(paths).phase, 'records were read while the phase was still open').toBe('network-homepage-design');
     const preRows = logRows(designLog);
@@ -260,7 +270,7 @@ test('the homepage caller pre-advance step logs live and attempt elapsed before 
 
     // The same step after the leave finds nothing: ordering proof that the
     // pre-advance rows above could only have been written before the close.
-    recordDesignSteps(consumerRoot, () => {}, paths, 'net-test', handoffsDir, ['site-c.json']);
+    recordDesignSteps(consumerRoot, () => {}, paths, handoffsDir, ['site-c.json']);
     const postRows = logRows(designLog);
     const siteC = postRows.find((row) => row.site === 'site-c');
     expect(siteC, 'post-advance row exists').toBeDefined();

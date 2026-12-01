@@ -942,41 +942,31 @@ interface DesignHandoffDoc {
 const readDesignHandoff = (abs: string): DesignHandoffDoc =>
   JSON.parse(fs.readFileSync(abs, 'utf8')) as DesignHandoffDoc;
 
-// One record-design-step call: site from the handoff's first work item,
-// revision from the site's design manifest, else the handoff id tail.
+// One record-design-step call: the script derives step, site, revision and
+// the log destination from the handoff itself.
 function recordDesignStep(
   consumerRoot: string,
   emit: (phase: string, event: PhaseEvent['event'], toolUseId: string) => void,
-  paths: ConsumerPaths,
-  networkId: string,
   handoffAbs: string,
-  step: 'plan' | 'design' | 'repair' | 'display-copy',
   toolUseId: string,
 ): void {
-  const doc = readDesignHandoff(handoffAbs);
-  const site = String(doc.work?.items?.[0]?.unit_id ?? '-');
-  const manifestAbs = path.join(paths.artifactRoot, site, '05-design-system', 'site-design', 'manifest.json');
-  const siteRevision = site !== '-' && fs.existsSync(manifestAbs)
-    ? (JSON.parse(fs.readFileSync(manifestAbs, 'utf8')) as { revision?: unknown }).revision
-    : undefined;
-  const idTail = /-(\d+)$/.exec(String(doc.id ?? ''))?.[1];
-  const revision = typeof siteRevision === 'number' ? String(siteRevision) : (idTail ?? 'null');
   emit('network-homepage-design', 'dispatched', toolUseId);
   runBun(
-    [RECORD_DESIGN_SCRIPT, '--handoff', handoffAbs, '--step', step, '--site', site, '--revision', revision, '--network', networkId],
+    [RECORD_DESIGN_SCRIPT, '--handoff', handoffAbs],
     consumerRoot,
-    'record-design-step ' + step + ' ' + site,
+    'record-design-step ' + path.basename(handoffAbs),
   );
 }
 
 // The design wave's step records run through runBatchPhase's beforeAdvance so
 // they are written while the phase is still open: the close deletes the
 // dispatch records elapsed is read from.
+// `paths` is positional API surface the replay lane and tests pass; the
+// script's own derivation needs nothing from it.
 export function recordDesignSteps(
   consumerRoot: string,
   emit: (phase: string, event: string, toolUseId: string) => void,
   paths: ConsumerPaths,
-  networkId: string,
   handoffsDir: string,
   files: string[]
 ): void {
@@ -985,8 +975,7 @@ export function recordDesignSteps(
     const doc = readDesignHandoff(abs);
     const site = String(doc.work?.items?.[0]?.unit_id ?? '-');
     recordDesignStep(
-      consumerRoot, emit, paths, networkId, abs,
-      doc.inputs?.repair !== undefined ? 'repair' : 'design',
+      consumerRoot, emit, abs,
       'script:record-design-step:' + site,
     );
   }
@@ -1043,8 +1032,8 @@ export async function runDesignPhase(
     runBun([DESIGN_PREP_SCRIPT, networkId], consumer.root, 'network-homepage-design prep ' + runId);
     return readPrep();
   };
-  const recordStep = (handoffAbs: string, step: 'plan' | 'design' | 'repair' | 'display-copy', toolUseId: string): void => {
-    recordDesignStep(consumer.root, emit, paths, networkId, handoffAbs, step, toolUseId);
+  const recordStep = (handoffAbs: string, toolUseId: string): void => {
+    recordDesignStep(consumer.root, emit, handoffAbs, toolUseId);
   };
   const jobFor = (workerSkill: string, slot: string, handoffAbs: string): BatchChunkJob => ({
     slot,
@@ -1106,7 +1095,7 @@ export async function runDesignPhase(
     if (prep.network_plan_handoff !== null) {
       const planAbs = path.join(handoffsDir, prep.network_plan_handoff);
       await runWave([jobFor(DESIGN_SKILL, designSlots[0], planAbs)]);
-      recordStep(planAbs, 'plan', 'script:record-design-step:plan');
+      recordStep(planAbs, 'script:record-design-step:plan');
       // Keep wave B's dir scan site-only: prep never rewrites an emitted
       // handoff, so the settled plan file moves aside instead of deleting.
       const parkedDir = path.join(net00, 'homepage-design-handoffs-dispatched');
@@ -1118,7 +1107,7 @@ export async function runDesignPhase(
       await runWave(copyAbsList.map((abs, i) => jobFor(PREP_SKILL, displayCopySlots[i % displayCopySlots.length], abs)));
       for (const abs of copyAbsList) {
         const site = String(readDesignHandoff(abs).work?.items?.[0]?.unit_id ?? '-');
-        recordStep(abs, 'display-copy', 'script:record-design-step:display-copy:' + site);
+        recordStep(abs, 'script:record-design-step:display-copy:' + site);
       }
     }
     if (photoSites.length > 0) {
@@ -1137,7 +1126,7 @@ export async function runDesignPhase(
         'network-build',
         events,
         sessions,
-        () => recordDesignSteps(consumer.root, (p, e, t) => emit(p, e as PhaseEvent['event'], t), paths, networkId, handoffsDir, prep.design_handoffs),
+        () => recordDesignSteps(consumer.root, (p, e, t) => emit(p, e as PhaseEvent['event'], t), paths, handoffsDir, prep.design_handoffs),
         seams,
       );
       return;

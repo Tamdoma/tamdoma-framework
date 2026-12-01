@@ -8,12 +8,15 @@
  * appends one JSONL row to the design log.
  *
  * Usage:
- *   bun record-design-step.ts --handoff <path> --step <plan|design|repair|display-copy>
- *                             --site <id|-> --revision <n|null> [--network <id>]
+ *   bun record-design-step.ts --handoff <path>
  *
- * The log lands at <network_root>/00-network/homepage-design-log.jsonl when
- * --network is given, else at DESIGN_LOG_PATH. Exit 2 on usage errors; exit 1
- * when the handoff has no effort-evidence record.
+ * The handoff supplies everything else: the log lands at
+ * <network_root>/00-network/homepage-design-log.jsonl for inputs.network_id,
+ * and the step/site/revision row values classify from the handoff itself —
+ * route network-plan → plan, skill write-satellite-content → display-copy,
+ * inputs.repair present → repair, else design. Exit 2 on usage errors; exit 1
+ * on a malformed handoff naming the missing field or when the handoff has no
+ * effort-evidence record.
  */
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
@@ -29,43 +32,81 @@ const PRICE_PER_MTOKEN: Record<string, { input: number; output: number }> = {
 	'claude-sonnet-5-5': { input: 3, output: 15 },
 };
 
-const STEPS = new Set(['plan', 'design', 'repair', 'display-copy']);
-
 function usage(): never {
-	console.error('usage: bun record-design-step.ts --handoff <path> --step <plan|design|repair|display-copy> --site <id|-> --revision <n|null> [--network <id>]');
+	console.error('usage: bun record-design-step.ts --handoff <path>');
 	process.exit(2);
 }
 
-function parseArgs(): { handoff: string; step: string; site: string; revision: number | null; network: string | null } {
+function parseArgs(): { handoff: string } {
 	const args = process.argv.slice(2);
-	const flags: Record<string, string> = {};
-	for (let index = 0; index < args.length; index += 2) {
-		if (!args[index].startsWith('--') || args[index + 1] === undefined) usage();
-		flags[args[index].slice(2)] = args[index + 1];
+	if (args.length !== 2 || args[0] !== '--handoff') usage();
+	return { handoff: args[1] };
+}
+
+const { handoff } = parseArgs();
+
+function malformed(message: string): never {
+	console.error(message);
+	process.exit(1);
+}
+
+interface HandoffDoc {
+	id?: unknown;
+	route?: unknown;
+	skill?: unknown;
+	inputs?: { network_id?: unknown; repair?: unknown };
+	work?: { items?: { unit_id?: unknown }[] };
+}
+
+function readHandoff(path: string): HandoffDoc {
+	let raw: string;
+	try {
+		raw = readFileSync(path, 'utf8');
+	} catch (error) {
+		malformed('handoff unreadable: ' + path + ': ' + (error instanceof Error ? error.message : String(error)));
 	}
-	const { handoff, step, site, revision, network, ...extra } = flags;
-	if (handoff === undefined || step === undefined || site === undefined || revision === undefined) usage();
-	if (Object.keys(extra).length > 0) usage();
-	if (!STEPS.has(step)) usage();
-	if (revision !== 'null' && !/^\d+$/.test(revision)) usage();
-	return {
-		handoff,
-		step,
-		site,
-		revision: revision === 'null' ? null : Number.parseInt(revision, 10),
-		network: network ?? null,
-	};
+	try {
+		const parsed: unknown = JSON.parse(raw);
+		if (typeof parsed !== 'object' || parsed === null) return {};
+		return parsed as HandoffDoc;
+	} catch (error) {
+		malformed('handoff is not JSON: ' + path + ': ' + (error instanceof Error ? error.message : String(error)));
+	}
 }
 
-const { handoff, step, site, revision, network } = parseArgs();
+const doc = readHandoff(handoff);
 
-const logPath = network !== null
-	? join(networkArtifactRoot(network), '00-network', 'homepage-design-log.jsonl')
-	: process.env.DESIGN_LOG_PATH;
-if (logPath === undefined) {
-	console.error('no log destination: pass --network <id> or set DESIGN_LOG_PATH');
-	process.exit(2);
+const networkId = doc.inputs?.network_id;
+if (typeof networkId !== 'string' || networkId === '') {
+	malformed('handoff missing inputs.network_id: ' + handoff);
 }
+const unitId = doc.work?.items?.[0]?.unit_id;
+if (typeof unitId !== 'string' || unitId === '') {
+	malformed('handoff missing work.items[0].unit_id: ' + handoff);
+}
+
+let step: 'plan' | 'design' | 'repair' | 'display-copy';
+let site: string;
+let revision: number | null;
+if (doc.route === 'network-plan') {
+	step = 'plan';
+	site = 'network-plan';
+	revision = null;
+} else if (doc.skill === 'write-satellite-content') {
+	step = 'display-copy';
+	site = unitId;
+	revision = null;
+} else {
+	step = doc.inputs?.repair !== undefined ? 'repair' : 'design';
+	site = unitId;
+	const tail = /-c\d+-r(\d+)$/.exec(String(doc.id ?? ''));
+	if (tail === null) {
+		malformed('handoff id lacks the -c<cycle>-r<n> tail: ' + String(doc.id ?? '') + ' in ' + handoff);
+	}
+	revision = Number.parseInt(tail[1], 10);
+}
+
+const logPath = join(networkArtifactRoot(networkId), '00-network', 'homepage-design-log.jsonl');
 
 interface EvidenceRecord {
 	handoff_path?: string | null;
