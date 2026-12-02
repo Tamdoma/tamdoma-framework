@@ -166,6 +166,92 @@ test('tri filter beta excluded', () => { expect(1).toBe(1); });
   }
 }, 120_000);
 
+test('killing the outer runner leaves no nested descendant test runner alive', async () => {
+  const scratch = makeScratch('tri-crit2c-nested-');
+  try {
+    // The slow file starts its own nested plain `bun test` — the shape real
+    // repo tests already have (this file's own child runners, the coverage
+    // fixture driver in scratch-root-inventory). The nested runner re-execs
+    // in turn, so mid-run the tree holds nested runners two levels below the
+    // top inner. Killing the outer must remove the whole tree, not only the
+    // immediate inner runner.
+    const nestedFile = scratch.write(
+      'nested-slow.test.ts',
+      `import { test, expect } from 'bun:test';
+import * as fs from 'node:fs';
+test('tri nested slow case', async () => {
+  fs.writeFileSync(process.env.TRI_NESTED_READY!, 'ready');
+  await new Promise((resolve) => setTimeout(resolve, 30_000));
+  expect(1).toBe(1);
+});
+`,
+    );
+    const slowFile = scratch.write(
+      'slow-nesting.test.ts',
+      `import { test, expect } from 'bun:test';
+import { spawn } from 'node:child_process';
+import * as fs from 'node:fs';
+test('tri nesting case', async () => {
+  spawn(process.execPath, ['test', process.env.TRI_NESTED_FILE!], {
+    cwd: process.env.TRI_CHECKOUT!,
+    env: process.env,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  const deadline = Date.now() + 15_000;
+  while (!fs.existsSync(process.env.TRI_NESTED_READY!) && Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  fs.writeFileSync(process.env.TRI_READY!, 'ready');
+  await new Promise((resolve) => setTimeout(resolve, 30_000));
+  expect(1).toBe(1);
+});
+`,
+    );
+    const readyFile = path.join(scratch.dir, 'ready.mark');
+    const nestedReadyFile = path.join(scratch.dir, 'nested-ready.mark');
+    const child = spawn(process.execPath, ['test', slowFile], {
+      cwd: CHECKOUT_ROOT,
+      env: {
+        ...process.env,
+        TRI_READY: readyFile,
+        TRI_NESTED_READY: nestedReadyFile,
+        TRI_NESTED_FILE: nestedFile,
+        TRI_CHECKOUT: CHECKOUT_ROOT,
+      },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    const deadline = Date.now() + 25_000;
+    while (!fs.existsSync(readyFile) && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    try {
+      expect(fs.existsSync(readyFile), 'the nesting case started').toBe(true);
+      expect(fs.existsSync(nestedReadyFile), 'the nested child runner started').toBe(true);
+      const nestedRunners = scanProcesses((argv) => isTestRunnerFor(argv, [nestedFile]));
+      expect(
+        nestedRunners.length,
+        'a nested test runner referencing the nested scratch file is alive mid-run',
+      ).toBeGreaterThan(0);
+      child.kill('SIGKILL');
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      const survivors = scanProcesses((argv) => isTestRunnerFor(argv, [scratch.dir]));
+      expect(
+        survivors.map((s) => `${s.pid}: ${s.argv.join(' ')}`).join('\n'),
+        'no test runner process at any depth survives the kill of the outer runner',
+      ).toBe('');
+    } finally {
+      try {
+        child.kill('SIGKILL');
+      } catch {
+        // already gone
+      }
+      killSurvivors([scratch.dir]);
+    }
+  } finally {
+    scratch.cleanup();
+  }
+}, 60_000);
+
 test('killing the outer runner leaves no test runner process alive', async () => {
   const scratch = makeScratch('tri-crit2c-');
   try {
