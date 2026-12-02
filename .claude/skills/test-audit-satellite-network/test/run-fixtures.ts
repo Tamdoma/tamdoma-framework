@@ -42,7 +42,9 @@ import { assertByteIdentical } from './asserters/byte-identical';
 import { readFileTolerant, walkFiles } from './transient-fs';
 import { normalizeOrigin } from '../../../workspaces/seo/satellite-network/lib/origin';
 import { satelliteConfigFixture } from '../../../hooks/tests/harness/satellite-config-fixture';
-import { networkArtifactRoot, networkControlRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
+import { networkArtifactRoot, networkControlRoot, networkLedgerPath } from '../../../workspaces/seo/satellite-network/lib/network-paths';
+import { readNetworkLedger, readSatelliteConfig } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
+import { assertReviewedBuilds } from '../../admin-satellite-approve/scripts/resolve-gate';
 import { publishSnapshot } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
 import { repoRoot, resolveRepoPathField } from '../../../hooks/infrastructure/paths';
 import { PHOTO_RELEVANCE_RULE_VERSION, parseReviewEnvelopeValue, parseSiteReview, photoCarryPath, photoInputKey, photoKeyInputs, writeSiteReview, VARIETY_FINDINGS_SCHEMA_VERSION, type HomepagePhotos, type RenderedReviewEnvelope, type ReviewFinding, type SiteReview } from '../../_shared/libraries/satellite-review-records';
@@ -7174,45 +7176,45 @@ async function run(): Promise<CaseResult[]> {
     }
   }));
 
-  results.push(await captureCase('verify blocks the repaired site on a repeated verdict without repairing the unused peer', async () => {
+  results.push(await captureCase('verify routes a repeated verdict to the fresh member of the pair', async () => {
     const { networkId, networkRoot, controlRoot } = reviewNet('variety-request-2026-q2');
     try {
       await stageReviewNetwork(networkId, controlRoot, [
         varietyReviewSite('site-1', true),
         varietyReviewSite('site-2', true)
       ], {}, { updateCycles: [varietyCycle('site-1', 'site-2')] });
-      // site-2's allowance is already spent on this pair: a second
-      // look-alike verdict blocks site-2 to the operator and the unused
-      // peer never gets a second repair for the same failing pair
-      // (brief criterion 3; check.review B-F1, reproduced by
-      // second-design-verdict.test.ts).
+      // site-2's allowance is already spent on this walk: a second
+      // look-alike verdict can never re-repair site-2 (the per-site
+      // allowance bound), but site-1 is fresh and the pair routes its one
+      // repair request there (brief criterion 3: a pair with a holding
+      // member still gets the one design-repair request).
       const manifest2Path = join(networkRoot, 'site-2', '05-design-system', 'site-design', 'manifest.json');
       const manifest2 = readJsonFile<Record<string, unknown>>(manifest2Path);
       writeJson(manifest2Path, { ...manifest2, repairs_used: 1, repair_cycle_id: varietyCycleId });
+      await refreshRecordedInputs(join(networkRoot, 'site-2'));
       await writeFreshSiteReview(networkId, 'site-2', { result: 'pass', findings: [] });
       writeJson(join(networkRoot, '08-review', 'variety-findings.json'), varietyFindingsFixture(networkRoot, ['site-1', 'site-2'], [
         { sites: ['site-2', 'site-1'], same_design: true, reasons: varietyReasons(true) }
       ]));
       const envelope = await verifyRenderedReview(reviewGateHandoff(networkId, controlRoot));
-      const blockedPath = join(networkRoot, '00-network', 'homepage-design-blocked.json');
-      if (!existsSync(blockedPath)) fail('blocked report not written for the repaired site');
-      const rows = readJsonFile<Array<{ site: string; reasons: string[] }>>(blockedPath);
-      if (rows.length !== 1 || rows[0].site !== 'site-2') fail('blocked rows name only site-2: ' + JSON.stringify(rows));
-      if (!rows[0].reasons.some((reason) => reason.includes('composition'))) fail('blocked row missing the reviewer reasons');
-      if (existsSync(join(networkRoot, 'site-1', '05-design-system', 'design-review-request.json'))) fail('request written for the unused peer site-1');
+      const request = readJsonFile<{ reasons: string[] }>(join(networkRoot, 'site-1', '05-design-system', 'design-review-request.json'));
+      if (!request.reasons.some((reason) => reason.includes('composition'))) fail('request missing the reviewer reasons');
       if (existsSync(join(networkRoot, 'site-2', '05-design-system', 'design-review-request.json'))) fail('request written for exhausted site-2');
-      // The blocked row holds the gate: one operator-produced design
-      // entry for site-2, no worker dispatch.
-      if (envelope.repairs.length !== 1) fail('envelope.repairs.length !== 1');
+      if (envelope.repairs.length !== 1) fail('envelope.repairs.length !== 1: ' + JSON.stringify(envelope.repairs));
       const designEntry = envelope.repairs[0] as { unit_id: string; kind: string; producer?: string; judgment?: string };
-      if (designEntry.unit_id !== 'site-2' || designEntry.kind !== 'design' || designEntry.producer !== 'operator' || designEntry.judgment !== 'design-blocked') fail('design blocked entry ' + JSON.stringify(designEntry));
+      if (designEntry.unit_id !== 'site-1' || designEntry.kind !== 'design' || designEntry.producer !== 'operator' || designEntry.judgment !== 'design-repair') fail('design entry ' + JSON.stringify(designEntry));
       return 'pass' as const;
     } finally {
       cleanupReviewNets();
     }
   }));
 
-  results.push(await captureCase('verify writes the blocked report for both sites when neither holds an allowance', async () => {
+  // leftover-pairs-reach-gate criterion 1: a same_design pair whose two
+  // members sit in one open update cycle, both spent, in scope, produces no
+  // repair request, no envelope entry and no operator rows anywhere — the
+  // pair stays only in variety-findings.json. Verify succeeds with an empty
+  // repairs envelope and assertReviewedBuilds passes on the same network.
+  results.push(await captureCase('a leftover pair with no holder passes verify and approval', async () => {
     const { networkId, networkRoot, controlRoot } = reviewNet('variety-blocked-2026-q2');
     try {
       await stageReviewNetwork(networkId, controlRoot, [
@@ -7223,26 +7225,59 @@ async function run(): Promise<CaseResult[]> {
         const manifestPath = join(networkRoot, siteId, '05-design-system', 'site-design', 'manifest.json');
         const manifest = readJsonFile<Record<string, unknown>>(manifestPath);
         writeJson(manifestPath, { ...manifest, repairs_used: 1, repair_cycle_id: varietyCycleId });
+        await refreshRecordedInputs(join(networkRoot, siteId));
         await writeFreshSiteReview(networkId, siteId, { result: 'pass', findings: [] });
       }
       writeJson(join(networkRoot, '08-review', 'variety-findings.json'), varietyFindingsFixture(networkRoot, ['site-1', 'site-2'], [
         { sites: ['site-1', 'site-2'], same_design: true, reasons: varietyReasons(true) }
       ]));
       const envelope = await verifyRenderedReview(reviewGateHandoff(networkId, controlRoot));
-      const blockedPath = join(networkRoot, '00-network', 'homepage-design-blocked.json');
-      if (!existsSync(blockedPath)) fail('blocked report not written');
-      const rows = readJsonFile<Array<{ site: string; revision: number; reasons: string[] }>>(blockedPath);
-      if (rows.length !== 2) fail('blocked rows !== 2');
-      if (rows.map((row) => row.site).join(',') !== 'site-1,site-2') fail('blocked sites');
-      if (rows.some((row) => row.reasons.length !== 4)) fail('blocked reasons');
-      if (existsSync(join(networkRoot, 'site-1', '05-design-system', 'design-review-request.json'))) fail('request written for blocked site-1');
-      // An exhausted pair blocks both sites before the human gate: one
-      // operator-produced design entry per site, no worker dispatch.
-      if (envelope.repairs.length !== 2) fail('envelope.repairs.length !== 2');
-      for (const entry of envelope.repairs as Array<{ unit_id: string; kind: string; producer?: string }>) {
-        if (entry.kind !== 'design' || entry.producer !== 'operator') fail('blocked entry ' + JSON.stringify(entry));
+      // Approval leg first, captured rather than raised, so every assertion
+      // below runs red at planning instead of stopping at the first one.
+      const ledgerPath = networkLedgerPath(networkId);
+      const ledger = readJsonFile<Record<string, unknown>>(ledgerPath);
+      const phaseLog: Array<Record<string, unknown>> = [];
+      for (const siteId of ['site-1', 'site-2']) {
+        const record = await parseBuildRecord(join(networkRoot, siteId));
+        phaseLog.push({
+          phase: 'site-render',
+          site_id: siteId,
+          started_at: '2026-05-10T00:00:00.000Z',
+          completed_at: '2026-05-10T00:00:00.000Z',
+          status: 'completed',
+          input_hash: 'recorded',
+          output_hash: record.dist_tree_hash,
+          deliverables: [],
+          error: null
+        });
       }
-      if ((envelope.repairs as Array<{ unit_id: string }>).map((entry) => entry.unit_id).join(',') !== 'site-1,site-2') fail('blocked repair unit_ids');
+      writeJson(ledgerPath, { ...ledger, phase_log: phaseLog });
+      let approvalError: string | null = null;
+      let approved: typeof envelope | null = null;
+      try {
+        approved = await assertReviewedBuilds(networkId, await readNetworkLedger(networkId), await readSatelliteConfig(networkId));
+      } catch (error) {
+        approvalError = (error as Error).message;
+      }
+      // Every condition is collected into one failure list so a red run
+      // shows the state of all of them at once (plan red evidence).
+      const failures: string[] = [];
+      if (envelope.repairs.length !== 0) failures.push('envelope.repairs.length !== 0: ' + JSON.stringify(envelope.repairs));
+      for (const siteId of ['site-1', 'site-2']) {
+        if (existsSync(join(networkRoot, siteId, '05-design-system', 'design-review-request.json'))) failures.push('request written for spent ' + siteId);
+      }
+      // No operator-disposition rows anywhere: no file under 00-network
+      // carries a blocked name.
+      const networkEntries = existsSync(join(networkRoot, '00-network')) ? readdirSync(join(networkRoot, '00-network')) : [];
+      if (networkEntries.some((entry) => entry.includes('blocked'))) failures.push('blocked artifact in 00-network: ' + networkEntries.join(','));
+      // The envelope is written with an empty repairs list.
+      const writtenEnvelope = parseReviewEnvelopeValue(readJsonFile<unknown>(join(networkRoot, '08-review', 'repairs.json')), join(networkRoot, '08-review', 'repairs.json'));
+      if (!Array.isArray(writtenEnvelope.repairs) || writtenEnvelope.repairs.length !== 0) failures.push('written envelope repairs not empty');
+      // Approval passes on the same network: the stamped phase log plus the
+      // empty repairs list let assertReviewedBuilds resolve.
+      if (approvalError !== null) failures.push('approval refused: ' + approvalError);
+      if (approved === null || !approved.review_results.every((entry) => entry.result === 'pass')) failures.push('approval review_results not all pass');
+      if (failures.length > 0) fail(failures.join('\n'));
       return 'pass' as const;
     } finally {
       cleanupReviewNets();
@@ -7250,8 +7285,8 @@ async function run(): Promise<CaseResult[]> {
   }));
 
   // envelope-one-path criterion 4: the gate log stamp's repairs count is the
-  // final envelope's repairs.length, which includes the operator-produced
-  // design entries (here two design-blocked rows).
+  // final envelope's repairs.length, including the operator-produced
+  // design-repair entry the merged request writes (here one holder pair).
   results.push(await captureCase('gate log stamp counts design repairs', async () => {
     const { networkId, networkRoot, controlRoot } = reviewNet('stamp-design-2026-q2');
     try {
@@ -7259,17 +7294,12 @@ async function run(): Promise<CaseResult[]> {
         varietyReviewSite('site-1', true),
         varietyReviewSite('site-2', true)
       ], {}, { updateCycles: [varietyCycle('site-1', 'site-2')] });
-      for (const siteId of ['site-1', 'site-2']) {
-        const manifestPath = join(networkRoot, siteId, '05-design-system', 'site-design', 'manifest.json');
-        const manifest = readJsonFile<Record<string, unknown>>(manifestPath);
-        writeJson(manifestPath, { ...manifest, repairs_used: 1, repair_cycle_id: varietyCycleId });
-        await writeFreshSiteReview(networkId, siteId, { result: 'pass', findings: [] });
-      }
       writeJson(join(networkRoot, '08-review', 'variety-findings.json'), varietyFindingsFixture(networkRoot, ['site-1', 'site-2'], [
         { sites: ['site-1', 'site-2'], same_design: true, reasons: varietyReasons(true) }
       ]));
       const gatePath = reviewGateHandoff(networkId, controlRoot);
       const envelope = await verifyRenderedReview(gatePath);
+      if (envelope.repairs.length !== 1) fail('holder pair does not write exactly one design entry: ' + JSON.stringify(envelope.repairs));
       const gateLogContent = readFileSync(join(networkRoot, '08-review', 'logs', 'gate.log.json'), 'utf8');
       const stamp = JSON.parse(removeFrontmatter(gateLogContent)) as { repairs?: number };
       if (stamp.repairs !== envelope.repairs.length) fail('stamp.repairs ' + JSON.stringify(stamp.repairs) + ' !== envelope.repairs.length ' + envelope.repairs.length);
@@ -7395,8 +7425,14 @@ async function run(): Promise<CaseResult[]> {
     }
   }));
 
-  results.push(await captureCase('verify blocks a spent site on a design finding plus a same_design pair', async () => {
-    const { networkId, networkRoot, controlRoot } = reviewNet('design-blocked-2026-q2');
+  // leftover-pairs-reach-gate criterion 4: a spent packaged site whose own
+  // failed review carries a design finding cannot hold the merged request,
+  // so verify halts DESIGN_REPAIR_REQUIRED naming the site and the
+  // operator_named_sites redesign route. Collected beside the other repair
+  // classes: with a page_content finding added, the halt code rises as
+  // REPAIR_REQUIRED and both classes are inside one message.
+  results.push(await captureCase('a design finding on a spent site halts DESIGN_REPAIR_REQUIRED', async () => {
+    const { networkId, networkRoot, controlRoot } = reviewNet('design-halt-2026-q2');
     try {
       await stageReviewNetwork(networkId, controlRoot, [
         varietyReviewSite('site-1', true), varietyReviewSite('site-2', true)
@@ -7406,28 +7442,45 @@ async function run(): Promise<CaseResult[]> {
         const manifest = readJsonFile<Record<string, unknown>>(manifestPath);
         writeJson(manifestPath, { ...manifest, repairs_used: 1, repair_cycle_id: varietyCycleId });
       }
-      await writeFreshSiteReview(networkId, 'site-1', { result: 'fail', findings: [{ kind: 'design', url_path: '/', heading: 'h1', failure: 'site.css wraps the Menu label' } as ReviewFinding] });
+      await writeFreshSiteReview(networkId, 'site-1', { result: 'fail', findings: [{ kind: 'design', url_path: '/', failure: 'site.css wraps the Menu label' }] });
       await writeFreshSiteReview(networkId, 'site-2', { result: 'pass', findings: [] });
       writeJson(join(networkRoot, '08-review', 'variety-findings.json'), varietyFindingsFixture(networkRoot, ['site-1', 'site-2'], [
         { sites: ['site-1', 'site-2'], same_design: true, reasons: varietyReasons(true) }
       ]));
-      const envelope = await verifyRenderedReview(reviewGateHandoff(networkId, controlRoot));
+      // Alone: the halt keeps the DESIGN_REPAIR_REQUIRED code. The
+      // verifyHaltMessage helper is defined further down the file, so this
+      // case inlines the capture.
+      const captureMessage = async (): Promise<string> => {
+        try {
+          await verifyRenderedReview(reviewGateHandoff(networkId, controlRoot));
+        } catch (error) {
+          if (error instanceof FixtureFail) throw error;
+          return (error as Error).message;
+        }
+        return fail('verifyRenderedReview did not halt');
+      };
+      let message = await captureMessage();
+      if (!message.includes('DESIGN_REPAIR_REQUIRED')) fail('halt code missing DESIGN_REPAIR_REQUIRED: ' + message);
+      if (!message.includes('site-1')) fail('halt message does not name site-1: ' + message);
+      if (!message.includes('site.css wraps the Menu label')) fail('halt message missing the finding text: ' + message);
+      if (!message.includes('operator_named_sites') || !message.includes('00-network/homepage-design-request.json')) fail('halt message missing the redesign route: ' + message);
+      if (existsSync(join(networkRoot, '08-review', 'repairs.json'))) fail('envelope written on halt');
       for (const siteId of ['site-1', 'site-2']) {
         if (existsSync(join(networkRoot, siteId, '05-design-system', 'design-review-request.json'))) fail('request written for spent ' + siteId);
       }
-      const rows = readJsonFile<Array<{ site: string; reasons: string[] }>>(join(networkRoot, '00-network', 'homepage-design-blocked.json'));
-      if (rows.length !== 2) fail('blocked rows !== 2: ' + JSON.stringify(rows));
-      const row1 = rows.find((row) => row.site === 'site-1');
-      const row2 = rows.find((row) => row.site === 'site-2');
-      if (row1 === undefined || row2 === undefined) fail('blocked rows missing a site: ' + JSON.stringify(rows));
-      if (row1.reasons.length !== 5 || row1.reasons[0] !== '/: site.css wraps the Menu label') fail('site-1 blocked reasons ' + JSON.stringify(row1.reasons));
-      if (row2.reasons.length !== 4) fail('site-2 blocked reasons ' + JSON.stringify(row2.reasons));
-      if (envelope.repairs.length !== 2) fail('envelope.repairs.length !== 2');
-      for (const entry of envelope.repairs as Array<{ unit_id: string; kind: string; producer?: string; judgment?: string; spec_path?: string }>) {
-        if (entry.kind !== 'design' || entry.judgment !== 'design-blocked') fail('blocked entry ' + JSON.stringify(entry));
-      }
-      const site1Entry = (envelope.repairs as Array<{ unit_id: string; spec_path?: string }>).find((entry) => entry.unit_id === 'site-1');
-      if (site1Entry?.spec_path !== 'site-1/08-review/site-review.json') fail('blocked site-1 spec_path ' + site1Entry?.spec_path);
+      const networkEntries = existsSync(join(networkRoot, '00-network')) ? readdirSync(join(networkRoot, '00-network')) : [];
+      if (networkEntries.some((entry) => entry.includes('blocked'))) fail('blocked artifact in 00-network: ' + networkEntries.join(','));
+      // Beside another class: the halt rises as REPAIR_REQUIRED with both
+      // classes inside one collected message.
+      await writeFreshSiteReview(networkId, 'site-1', { result: 'fail', findings: [
+        { kind: 'design', url_path: '/', failure: 'site.css wraps the Menu label' },
+        { kind: 'page_content', url_path: '/', failure: 'H1 missing the city' }
+      ] });
+      message = await captureMessage();
+      if (!message.includes('REPAIR_REQUIRED')) fail('halt code missing REPAIR_REQUIRED: ' + message);
+      if (!message.includes('DESIGN_REPAIR_REQUIRED')) fail('collected halt missing the design class: ' + message);
+      if (!message.includes('PAGE_CONTENT_REPAIR_REQUIRED')) fail('collected halt missing the page-content class: ' + message);
+      if (existsSync(join(networkRoot, '08-review', 'repairs.json'))) fail('envelope written on collected halt');
       return 'pass' as const;
     } finally {
       cleanupReviewNets();
@@ -7537,7 +7590,7 @@ async function run(): Promise<CaseResult[]> {
       homePhotoVerdicts(networkRoot, 'site-1', 'room-1');
       homePhotoVerdicts(networkRoot, 'site-2', 'room-2');
       // A same_design pair rides along: the convergence halt must still leave
-      // no design request and no blocked row (design decision 7).
+      // no design request anywhere (design decision 7).
       writeConvergence(networkRoot, ['site-1', 'site-2'], [{ sites: ['site-1', 'site-2'], subject: HOME_SUBJECT }], [
         { sites: ['site-1', 'site-2'], same_design: true, reasons: varietyReasons(true) }
       ]);
@@ -7548,7 +7601,8 @@ async function run(): Promise<CaseResult[]> {
         for (const siteId of ['site-1', 'site-2']) {
           if (existsSync(join(networkRoot, siteId, '05-design-system', 'design-review-request.json'))) fail(run + ': design request written for ' + siteId);
         }
-        if (existsSync(join(networkRoot, '00-network', 'homepage-design-blocked.json'))) fail(run + ': blocked rows written');
+        const networkEntries = existsSync(join(networkRoot, '00-network')) ? readdirSync(join(networkRoot, '00-network')) : [];
+        if (networkEntries.some((entry) => entry.includes('blocked'))) fail(run + ': blocked artifact in 00-network');
         if (existsSync(join(networkRoot, '08-review', 'repairs.json'))) fail(run + ': envelope written on halt');
         // halt-record: the halt is still recorded on the gate log as
         // FAILED + halt.

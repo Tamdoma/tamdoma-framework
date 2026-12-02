@@ -14,7 +14,7 @@ import { plannedPurchaseSites, siteDomainReady, sitesNeedingPurchase } from '../
 import { DomainPurchaseHalt } from '../../dev-cf-domain-purchase/libraries/domain-purchase-core';
 import { DeployHalt } from '../../dev-cf-pages-deploy/scripts/libraries/halt-codes';
 import type { DeployLog } from '../../dev-cf-pages-deploy/scripts/libraries/contracts';
-import { parseReviewEnvelopeValue, parseSiteReviewValue, reviewFreshnessSync, siteReviewPath, ReviewRecordHalt, type RenderedReviewEnvelope } from '../../_shared/libraries/satellite-review-records';
+import { parseReviewEnvelopeValue, parseSiteReviewValue, parseVarietyFindings, reviewFreshnessSync, siteReviewPath, varietyFindingsPath, ReviewRecordHalt, type RenderedReviewEnvelope, type VarietyFindings, type VarietyPair } from '../../_shared/libraries/satellite-review-records';
 import { readHandoff, readJson, resolvePaths, stateModelVersion, type NetworkLifecycleState, type NetworkState, type PartialRenderSite, type RiskEntry, type SiteLifecycleState, type SiteReviewBlock, type SiteState, type StatusHandoff } from './lib/state-types';
 
 interface NetworkConfig {
@@ -150,6 +150,7 @@ export function gatherNetworkState(handoff: StatusHandoff): NetworkState {
   const envelope = readReviewEnvelope(networkArtifactRoot(ledger.network_id));
   const partials: PartialRenderSite[] = [];
   const proposal = readOptionalArtifact<DripProposalArtifact>(join(paths.networkRoot, 'drip-proposal.json'), dripSchema, ledger.network_id, partials);
+  const variety = readVarietySurface(varietyFindingsPath(networkArtifactRoot(ledger.network_id)));
   const generatedAt = handoff.inputs.frozen_time_iso || new Date().toISOString();
   const accounts = purchaseAccountView(ledger, config);
   const sites = ledger.sites.map((site): SiteState => {
@@ -170,6 +171,9 @@ export function gatherNetworkState(handoff: StatusHandoff): NetworkState {
       throw error;
     }
   });
+  for (const [siteId, texts] of variety.warnings) {
+    sites.find((site) => site.site_id === siteId)?.warnings.push(...texts);
+  }
   const state: NetworkState = {
     _state_model_version: stateModelVersion,
     network_id: ledger.network_id,
@@ -185,7 +189,7 @@ export function gatherNetworkState(handoff: StatusHandoff): NetworkState {
       cross_link_mode: config.cross_link_mode
     },
     sites,
-    risks: readRiskDefaults(),
+    risks: [...readRiskDefaults(), ...variety.risks],
     partial_render: { sites: partials }
   };
   validateState(state);
@@ -244,6 +248,67 @@ function readReviewEnvelope(networkRoot: string): RenderedReviewEnvelope | null 
   const envelopePath = reviewEnvelopePath(networkRoot);
   if (!existsSync(envelopePath)) return null;
   return parseReviewEnvelopeValue(JSON.parse(readFileSync(envelopePath, 'utf8')));
+}
+
+interface VarietySurface {
+  risks: RiskEntry[];
+  warnings: Map<string, string[]>;
+}
+
+function varietyAspectReasons(pair: VarietyPair): string {
+  return [
+    `composition: ${pair.reasons.composition}`,
+    `type: ${pair.reasons.type}`,
+    `colour: ${pair.reasons.colour}`,
+    `imagery: ${pair.reasons.imagery}`
+  ].join('; ');
+}
+
+// leftover-pairs-reach-gate D6: the walk's variety findings surface as
+// risks and member-site warnings so the operator sees same-design pairs at
+// the human gate. The findings file is network-level, so an unparsable file
+// is exactly one attention risk and never a partial-render entry (partial
+// entries require a site id, which a network-level artifact has none).
+// Absent file means no variety review ran yet: zero effect either way.
+function readVarietySurface(findingsPath: string): VarietySurface {
+  const surface: VarietySurface = { risks: [], warnings: new Map() };
+  if (!existsSync(findingsPath)) return surface;
+  let findings: VarietyFindings;
+  try {
+    findings = parseVarietyFindings(JSON.parse(readFileSync(findingsPath, 'utf8')));
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    surface.risks.push({
+      class: 'variety_findings_unparsable',
+      severity: 'attention',
+      label: 'Variety findings unparsable',
+      evidence: {
+        summary: `${findingsPath} does not parse: ${message}`,
+        source_links: []
+      }
+    });
+    return surface;
+  }
+  for (const pair of findings.pairs.filter((entry) => entry.same_design)) {
+    const [left, right] = pair.sites;
+    const position = pair.state === 'default' ? `${pair.page_kind} (${pair.state})` : pair.state;
+    const reasons = varietyAspectReasons(pair);
+    surface.risks.push({
+      class: 'same_design_pair',
+      severity: 'attention',
+      label: `Same-design pair ${left}/${right} at ${position}`,
+      evidence: {
+        summary: `The variety review judged ${left} and ${right} the same design at ${position}: ${reasons}.`,
+        source_links: []
+      }
+    });
+    for (const siteId of pair.sites) {
+      const other = siteId === left ? right : left;
+      const text = `Same design as ${other} per the variety review at ${position}: ${reasons}.`;
+      surface.warnings.set(siteId, [...(surface.warnings.get(siteId) ?? []), text]);
+    }
+  }
+  return surface;
 }
 
 function gatherSiteReview(site: Ledger['sites'][number], siteRoot: string, envelope: RenderedReviewEnvelope | null, partials: PartialRenderSite[]): SiteReviewBlock | null {

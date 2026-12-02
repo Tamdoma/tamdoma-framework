@@ -26,7 +26,7 @@ outputs:
 
 ## Purpose
 
-Compare the rendered pages of every site in one satellite network. The unit's `spec_path` is the variety spec the prep route wrote; the unit writes one `variety-findings.json` for the whole network. The unit names kind/state pairs and makes one network call on whether the sites' home photos converge on one subject: it emits no repair requests and no per-site verdicts — verify turns same-design pairs into design-review requests or blocked rows and routes a converged home-photo group to photo repair. A pair that looks like the same site fails on the renders alone; no recorded ids decide likeness. The review never edits an assignment, a page, or a dist.
+Compare the rendered pages of every site in one satellite network. The unit's `spec_path` is the variety spec the prep route wrote; the unit writes one `variety-findings.json` for the whole network. The unit names kind/state pairs and makes one network call on whether the sites' home photos converge on one subject: it emits no repair requests and no per-site verdicts — verify writes design-review requests for same-design pairs with an in-scope member holding the allowance; pairs with no holding member or wholly outside the walk's scope stay in `variety-findings.json` and appear in the pre-gate STATUS. A converged home-photo group routes to photo repair. A pair that looks like the same site fails on the renders alone; no recorded ids decide likeness. The review never edits an assignment, a page, or a dist.
 
 ## Inputs Resolved From the Unit
 

@@ -3,8 +3,8 @@
  * Homepage-design phase prep (plan D4/D5/D10, notes N1/N2/N8).
  *
  * Classifies every affected site, writes the prep ledger, the batch-lane
- * manifest, the emitted handoffs, the repair-allowance blocklist and the
- * renderer upgrade pin under <network_root>/00-network/.
+ * manifest, the emitted handoffs and the renderer upgrade pin under
+ * <network_root>/00-network/.
  *
  * Staged and idempotent (N1): when 00-network/homepage-directions.json is
  * absent or invalid the run emits only the network-plan handoff plus a
@@ -59,7 +59,6 @@ import { loadSitemap } from '../../arch-differentiate-satellite-anatomy/scripts/
 import { ArtifactLoadStop } from '../../_shared/libraries/artifact-contract';
 import { transferInventory } from '../../_shared/scripts/unit-outcomes';
 import { parseHomeDisplay, type HomeDisplay } from '../../write-satellite-content/scripts/home-display-contract';
-import { writeJsonAtomic } from '../../_shared/libraries/atomic-write';
 import { parseBuildRecord } from '../../_shared/libraries/build-record';
 import { ChromeCopyHalt, parseChromeJson, sectionRoots } from '../../_shared/libraries/chrome-copy';
 import { holdsDesignRepairAllowance } from '../../_shared/libraries/homepage-design';
@@ -80,11 +79,6 @@ import {
 	gateNetworkText,
 	type NetworkTextGateResult,
 } from '../../_shared/libraries/network-text/gate';
-import {
-	BLOCKED_VARIETY_ROWS_SCHEMA,
-	mergeBlockedVarietyRows,
-	type BlockedVarietyRow,
-} from '../../test-audit-satellite-network/scripts/verify-rendered-review';
 import {
 	validateHomepageDirections,
 	type DirectionsConfigLike,
@@ -214,18 +208,6 @@ function writeJson(path: string, value: unknown): void {
 
 const readJsonIf = <T>(path: string): T | null =>
 	existsSync(path) ? (JSON.parse(readFileSync(path, 'utf8')) as T) : null;
-
-// The shared blocked report keeps each site's latest blocked revision and
-// merges reasons for that revision. A site this run serves a repair unit
-// for is no longer blocked: its pre-existing rows drop out of the merge
-// (check.fix F2). Emission and blocking are mutually exclusive within one
-// iteration, so an addition never names a served site.
-const blockedVarietyPath = join(networkRel, 'homepage-design-blocked.json');
-async function writeBlockedRows(additions: BlockedVarietyRow[], servedRepairSites: ReadonlySet<string> = new Set()): Promise<void> {
-	const existing: BlockedVarietyRow[] = (readJsonIf<BlockedVarietyRow[]>(blockedVarietyPath) ?? [])
-		.filter((row) => !servedRepairSites.has(row.site));
-	await writeJsonAtomic(blockedVarietyPath, mergeBlockedVarietyRows(existing, additions), BLOCKED_VARIETY_ROWS_SCHEMA);
-}
 
 interface RequestFile {
 	consumed_at?: string;
@@ -459,9 +441,7 @@ const prep = {
 	design_handoffs: [] as string[],
 	network_plan_handoff: null as string | null,
 	display_copy_handoffs: [] as string[],
-	blocked: [] as string[],
 };
-const blockedRows: { site: string; revision: number; reasons: string[]; at: string }[] = [];
 
 // Staged run (N1): directions absent or invalid → the network-plan unit
 // only; a file that fails the validator carries its violation list.
@@ -501,7 +481,6 @@ async function emitPlanOnly(violations?: string[]): Promise<never> {
 	);
 	prep.network_plan_handoff = 'network-plan.json';
 	pruneHandoffs(new Set(['network-plan.json']));
-	await writeBlockedRows(blockedRows);
 	writeJson(join(networkRel, 'homepage-design-prep.json'), prep);
 	process.exit(0);
 }
@@ -562,8 +541,8 @@ const designUnits: SiteUnit[] = [];
 
 // D5's frozen set: every site this phase entry owes a design, in config
 // order — emitted units plus sites deferred behind display copy or the
-// photo gate. Blocked (D6) sites are never owed: their design cannot
-// happen this entry.
+// photo gate. A site whose repair request the spent-allowance bound
+// ignores is never owed: its design cannot happen this entry.
 const siteManifestUnit = (siteId: string): ManifestUnit => ({
 	unit_id: siteId,
 	unit_type: 'site',
@@ -657,8 +636,6 @@ const liveReviewReasons = async (reviewRequest: { reasons?: string[] }, siteId: 
 		(reason) => !GATE_REASON.test(reason) || current === null || current.includes(reason)
 	);
 };
-const savedBlockedRows: BlockedVarietyRow[] = readJsonIf<BlockedVarietyRow[]>(blockedVarietyPath) ?? [];
-
 const affectedSiteIds: Set<string> = new Set(siteIds);
 for (const { site_id: siteId } of config.sites) {
 	const siteRoot = join(artifactRoot, siteId);
@@ -773,7 +750,7 @@ for (const { site_id: siteId } of config.sites) {
 	} else if (repair === 'not-repair' && pkg !== null && reviewRequest !== null && !isDesignRequestConsumed(reviewRequest, siteId, currentRevision)) {
 		reasons = await liveReviewReasons(reviewRequest, siteId);
 		// A request holding only dead gate reasons leaves repair as
-		// 'not-repair': no repair unit, no blocked row, no consumption.
+		// 'not-repair': no repair unit and no consumption.
 		if (reasons.length > 0) {
 			repair = { reasons, revision: pkg.revision + 1, repairs_used: 1 };
 			repairCycle = pkg.cycle;
@@ -795,12 +772,12 @@ for (const { site_id: siteId } of config.sites) {
 	}
 
 	// D6: the one-repair-per-cycle bound — a package that already spent its
-	// repair takes a blocked row instead of another unit. A rebind carries the
-	// manifest's repairs_used verbatim and skips this bound (D4): its trigger
-	// is template state, not a request's spend.
+	// repair is ignored instead of served another unit: one stdout line, no
+	// state file, the request left unconsumed. A rebind carries the
+	// manifest's repairs_used verbatim and skips this bound (D4): its
+	// trigger is template state, not a request's spend.
 	if (repair !== 'not-repair' && repair !== null && repair.kind !== 'rebind' && pkg !== null && !holdsDesignRepairAllowance(pkg.repairs_used, pkg.repairCycleId, openCycleId)) {
-		prep.blocked.push(siteId);
-		blockedRows.push({ site: siteId, revision: pkg.revision, reasons, at: now });
+		process.stdout.write('design repair ignored for ' + siteId + ': allowance already spent this walk\n');
 		continue;
 	}
 
@@ -835,8 +812,8 @@ for (const { site_id: siteId } of config.sites) {
 		repairsUsed: repair === null ? 0 : repair.repairs_used,
 		repair: repair,
 		// A unit replacing a package or answering the operator is a redesign:
-		// gate_reasons are the pending review reasons still alive, then this
-		// site's blocked rows against the replaced revision, first copy kept.
+		// gate_reasons are the pending review reasons still alive, first copy
+		// kept — nothing else.
 		redesign: repair === null && (operatorRedesign || pkg !== null)
 			? {
 				...(pkg !== null ? { replaced_revision: pkg.revision } : {}),
@@ -845,9 +822,6 @@ for (const { site_id: siteId } of config.sites) {
 					...(reviewRequest !== null && !isDesignRequestConsumed(reviewRequest, siteId, currentRevision)
 						? await liveReviewReasons(reviewRequest, siteId)
 						: []),
-					...savedBlockedRows
-						.filter((row) => pkg !== null && row.site === siteId && row.revision === pkg.revision)
-						.flatMap((row) => row.reasons),
 				])],
 			}
 			: null,
@@ -1066,11 +1040,4 @@ for (const unit of designUnits) {
 	}
 	writeJson(chromePath, migrated);
 }
-// A rebind serves the home hero only and leaves the allowance spent (D4),
-// so it never drops a blocked row: only ordinary repairs count as served
-// (review-B re-check F4).
-const servedRepairSites: ReadonlySet<string> = new Set(
-	designUnits.filter((unit) => unit.repair !== null && unit.repair.kind !== 'rebind').map((unit) => unit.siteId)
-);
-await writeBlockedRows(blockedRows, servedRepairSites);
 writeJson(join(networkRel, 'homepage-design-prep.json'), prep);

@@ -9,7 +9,6 @@ import { load as loadYaml } from "js-yaml";
 import { parseChromeJson, sectionRoots } from "../../_shared/libraries/chrome-copy";
 import { RENDERER_VERSION, resolveRendererVersion } from "../../dev-render-satellite/scripts/render-sites";
 import { loadSiteInputs } from "../../dev-render-satellite/scripts/site-dist";
-import { mergeBlockedVarietyRows } from "../../test-audit-satellite-network/scripts/verify-rendered-review";
 import { CONTACT_FIELD_PROFILES, type ContactPair } from "../../../workspaces/seo/satellite-network/lib/satellite-vocabulary";
 
 const SCRIPT = join(import.meta.dir, "..", "scripts", "design-prep.ts");
@@ -877,16 +876,18 @@ describe("design-prep repair bound", () => {
 		expect(handoffs(root)).toContain("site-2.json");
 	});
 
-	test("a review request after the one cycle repair reports blocked, whatever the revision", () => {
+	test("a review request after the one cycle repair prints the ignore line and emits no unit, whatever the revision", () => {
 		// The revision bumped twice since the spent repair; the bound reads
 		// repairs_used within the cycle, not the revision number.
+		// leftover-pairs-reach-gate: no state file replaces the refusal — one
+		// stdout line reports it, prep exits 0, nothing is written.
 		const root = fixtureNetwork({
 			"site-1": { hasPackage: true, revision: 4, repairsUsed: 1, reviewRequest: { reasons: ["still similar to site-2"] } },
 		});
-		expect(run("test-network", root).status).toBe(0);
+		const result = run("test-network", root);
+		expect(result.status).toBe(0);
 		expect(handoffs(root)).not.toContain("site-1.json");
-		const blocked = JSON.parse(readFileSync(join(root, "00-network", "homepage-design-blocked.json"), "utf8"));
-		expect(blocked.some((row: { site: string }) => row.site === "site-1")).toBe(true);
+		expect(result.out).toContain("design repair ignored for site-1: allowance already spent this walk");
 	});
 
 	test("a first review request emits a repair unit keeping the cycle with reasons", () => {
@@ -990,8 +991,6 @@ describe("design-prep per-walk repair allowance", () => {
 			expect(emitted.repairs_used).toBe(1);
 			expect(emitted.repair_cycle_id).toBe("c2");
 			expect((emitted.repair as { reasons?: string[] } | undefined)?.reasons).toEqual(["same hero as site-2"]);
-			const blocked = JSON.parse(readFileSync(join(artifact, "00-network", "homepage-design-blocked.json"), "utf8"));
-			expect(blocked.some((row: { site: string }) => row.site === "site-1")).toBe(false);
 			const gate = spawnSync("bun", [SPEC_GATE, "--spec", join(artifact, "00-network", "homepage-design-specs", "site-1.yaml")], { encoding: "utf8" });
 			expect(gate.status, (gate.stdout ?? "") + (gate.stderr ?? "")).toBe(0);
 		} finally {
@@ -1018,7 +1017,7 @@ describe("design-prep per-walk repair allowance", () => {
 		}
 	});
 
-	test("criterion 2: inside one walk the bound holds — a stamp naming the open cycle blocks", () => {
+	test("criterion 2: inside one walk the bound holds — a stamp naming the open cycle refuses the repair", () => {
 		const { sandbox, artifact } = ledgerSandbox({
 			"site-1": { hasPackage: true, built: true, repairsUsed: 1, repairCycleId: "c2", reviewRequest: { reasons: ["same hero as site-2"] } },
 			"site-2": { hasPackage: true, built: true },
@@ -1029,8 +1028,7 @@ describe("design-prep per-walk repair allowance", () => {
 			const result = ledgerRun(sandbox, ledgerNetworkId());
 			expect(result.status, result.out).toBe(0);
 			expect(handoffs(artifact)).not.toContain("site-1.json");
-			const blocked = JSON.parse(readFileSync(join(artifact, "00-network", "homepage-design-blocked.json"), "utf8"));
-			expect(blocked.some((row: { site: string }) => row.site === "site-1")).toBe(true);
+			expect(result.out).toContain("design repair ignored for site-1: allowance already spent this walk");
 		} finally {
 			rmSync(sandbox, { recursive: true, force: true });
 		}
@@ -1042,10 +1040,10 @@ describe("design-prep per-walk repair allowance", () => {
 				"site-1": { hasPackage: true, built: true, repairsUsed: 1, repairCycleId: stamp, reviewRequest: { reasons: ["same hero as site-2"] } },
 			});
 			try {
-				expect(run("test-network", root).status).toBe(0);
+				const result = run("test-network", root);
+				expect(result.status).toBe(0);
 				expect(handoffs(root)).not.toContain("site-1.json");
-				const blocked = JSON.parse(readFileSync(join(root, "00-network", "homepage-design-blocked.json"), "utf8"));
-				expect(blocked.some((row: { site: string }) => row.site === "site-1")).toBe(true);
+				expect(result.out).toContain("design repair ignored for site-1: allowance already spent this walk");
 			} finally {
 				rmSync(root, { recursive: true, force: true });
 			}
@@ -1064,8 +1062,7 @@ describe("design-prep per-walk repair allowance", () => {
 				const result = ledgerRun(sandbox, ledgerNetworkId());
 				expect(result.status, result.out).toBe(0);
 				expect(handoffs(artifact)).not.toContain("site-1.json");
-				const blocked = JSON.parse(readFileSync(join(artifact, "00-network", "homepage-design-blocked.json"), "utf8"));
-				expect(blocked.some((row: { site: string }) => row.site === "site-1")).toBe(true);
+				expect(result.out).toContain("design repair ignored for site-1: allowance already spent this walk");
 			} finally {
 				rmSync(sandbox, { recursive: true, force: true });
 			}
@@ -1089,57 +1086,6 @@ describe("design-prep per-walk repair allowance", () => {
 			expect(emitted.repair_cycle_id).toBe("c1");
 			expect((emitted.repair as { kind?: string } | undefined)?.kind).toBe("rebind");
 			expect(emitted.repair as { repair_cycle_id?: unknown }).not.toHaveProperty("repair_cycle_id");
-			expect(JSON.parse(readFileSync(join(artifact, "00-network", "homepage-design-blocked.json"), "utf8"))).toEqual([]);
-		} finally {
-			rmSync(sandbox, { recursive: true, force: true });
-		}
-	});
-
-	test("check.fix F2: a served repair drops the site's stale blocked row instead of carrying it", () => {
-		// review-B check.review F2: the #951 network already carries a blocked
-		// row at the design's current revision. Once the new walk serves the
-		// repair, the file must stop advertising the site as blocked.
-		const { sandbox, artifact } = ledgerSandbox({
-			"site-1": { hasPackage: true, built: true, repairsUsed: 1, reviewRequest: { reasons: ["same hero as site-2"] } },
-			"site-2": { hasPackage: true, built: true },
-			"site-3": { hasPackage: true, built: true },
-			"site-4": { hasPackage: true, built: true },
-		}, { cycle_id: "c2", sites: allOpen(IDS) });
-		try {
-			writeFileSync(join(artifact, "00-network", "homepage-design-blocked.json"), JSON.stringify([
-				{ site: "site-1", revision: 1, reasons: ["same hero as site-2"], at: "2026-11-30T00:00:00Z" },
-			]));
-			const result = ledgerRun(sandbox, ledgerNetworkId());
-			expect(result.status, result.out).toBe(0);
-			expect(handoffs(artifact)).toContain("site-1.json");
-			const blocked = JSON.parse(readFileSync(join(artifact, "00-network", "homepage-design-blocked.json"), "utf8"));
-			expect(blocked.some((row: { site: string }) => row.site === "site-1")).toBe(false);
-		} finally {
-			rmSync(sandbox, { recursive: true, force: true });
-		}
-	});
-
-	test("check.fix round-2: a hero rebind keeps the site's unrelated blocked row", () => {
-		// review-B re-check F4: a rebind serves the home hero only and leaves
-		// the allowance spent, so the blocked row for the unresolved defect
-		// must survive the write.
-		const LEGACY_HERO = "<main><h1>site-1 display headline</h1>{{{body}}}</main>";
-		const { sandbox, artifact } = ledgerSandbox({
-			"site-1": { hasPackage: true, built: true, cycle: 2, revision: 3, repairsUsed: 1, repairCycleId: "c1", homeTemplate: LEGACY_HERO },
-			"site-2": { hasPackage: true, built: true },
-			"site-3": { hasPackage: true, built: true },
-			"site-4": { hasPackage: true, built: true },
-		}, { cycle_id: "c2", sites: allOpen(IDS) });
-		try {
-			writeFileSync(join(artifact, "00-network", "homepage-design-blocked.json"), JSON.stringify([
-				{ site: "site-1", revision: 3, reasons: ["same hero as site-2"], at: "2026-11-30T00:00:00Z" },
-			]));
-			const result = ledgerRun(sandbox, ledgerNetworkId());
-			expect(result.status, result.out).toBe(0);
-			const emitted = spec(artifact, "site-1");
-			expect((emitted.repair as { kind?: string } | undefined)?.kind).toBe("rebind");
-			const blocked = JSON.parse(readFileSync(join(artifact, "00-network", "homepage-design-blocked.json"), "utf8"));
-			expect(blocked.some((row: { site: string }) => row.site === "site-1")).toBe(true);
 		} finally {
 			rmSync(sandbox, { recursive: true, force: true });
 		}
@@ -1885,7 +1831,6 @@ describe("design-prep home rebind", () => {
 		expect((handoff.inputs as { repair: { kind: string } }).repair.kind).toBe("design");
 		const reviewPath = join(root, "site-1", "05-design-system", "design-review-request.json");
 		expect(JSON.parse(readFileSync(reviewPath, "utf8")).consumed_at).toBeUndefined();
-		expect(JSON.parse(readFileSync(join(root, "00-network", "homepage-design-blocked.json"), "utf8"))).toEqual([]);
 
 		const handoffBytes = readFileSync(join(root, "00-network", "homepage-design-handoffs", "site-1.json"), "utf8");
 		expect(run("test-network", root).status).toBe(0);
@@ -1893,10 +1838,10 @@ describe("design-prep home rebind", () => {
 		expect(JSON.parse(readFileSync(reviewPath, "utf8")).consumed_at).toBeUndefined();
 
 		savePackage(root, "site-1", 2, 4, 1, COMPLIANT_HERO);
-		expect(run("test-network", root).status).toBe(0);
+		const postSave = run("test-network", root);
+		expect(postSave.status).toBe(0);
 		expect(handoffs(root)).not.toContain("site-1.json");
-		const blocked = JSON.parse(readFileSync(join(root, "00-network", "homepage-design-blocked.json"), "utf8"));
-		expect(blocked.some((row: { site: string }) => row.site === "site-1")).toBe(true);
+		expect(postSave.out).toContain("design repair ignored for site-1: allowance already spent this walk");
 		expect(JSON.parse(readFileSync(reviewPath, "utf8")).consumed_at).toBeUndefined();
 	});
 
@@ -1940,7 +1885,6 @@ describe("design-prep home rebind", () => {
 		const root = fixtureNetwork({ "site-1": { hasPackage: true, built: true } });
 		expect(run("test-network", root).status).toBe(0);
 		expect(handoffs(root).filter((name) => name.startsWith("site-1"))).toEqual([]);
-		expect(JSON.parse(readFileSync(join(root, "00-network", "homepage-design-blocked.json"), "utf8"))).toEqual([]);
 	});
 
 	test("a rebind output still failing the trigger is dispatched again", () => {
@@ -2083,7 +2027,6 @@ describe("design-prep home rebind", () => {
 			const request = JSON.parse(readFileSync(join(root, "site-1", "05-design-system", "design-review-request.json"), "utf8"));
 			expect(request.consumed_at).toBeUndefined();
 			expect(request.reasons.length).toBe(2);
-			expect(JSON.parse(readFileSync(join(root, "00-network", "homepage-design-blocked.json"), "utf8"))).toEqual([]);
 		} finally {
 			rmSync(root, { recursive: true, force: true });
 		}
@@ -2750,13 +2693,6 @@ describe("redesign carries reason (redesign-carries-reason)", () => {
 		return join(root, "00-network", "homepage-design-request.json");
 	}
 
-	function writeBlocked(root: string, rows: { site: string; revision: number; reasons: string[] }[]): void {
-		writeFileSync(
-			join(root, "00-network", "homepage-design-blocked.json"),
-			JSON.stringify(rows.map((row) => ({ ...row, at: "2026-11-01T00:00:00.000Z" })))
-		);
-	}
-
 	// Schema-valid photos keep the gate collection free of input failures,
 	// so the dead-reason filter can drop a reason the collector no longer sees.
 	function validPhotos(root: string, siteIds: string[]): void {
@@ -2771,7 +2707,7 @@ describe("redesign carries reason (redesign-carries-reason)", () => {
 		return join(root, "00-network", "homepage-design-specs", siteId + ".yaml");
 	}
 
-	test("criterion 1: an operator redesign of a packaged site carries revision, operator text, live review reasons and current blocked rows", () => {
+	test("criterion 1: an operator redesign of a packaged site carries revision, operator text and live review reasons only", () => {
 		const root = fixtureNetwork({
 			"site-1": {
 				hasPackage: true, cycle: 2, revision: 3, repairsUsed: 1,
@@ -2781,18 +2717,16 @@ describe("redesign carries reason (redesign-carries-reason)", () => {
 		}, { operatorNamed: ["site-1"], operatorReasons: { "site-1": OPERATOR_REASON } });
 		try {
 			validPhotos(root, ["site-1", "site-2"]);
-			writeBlocked(root, [
-				{ site: "site-1", revision: 3, reasons: ["logo still mirrors site-2's mark"] },
-				{ site: "site-2", revision: 3, reasons: ["another site's reason"] },
-			]);
 			const result = run("test-network", root);
 			expect(result.status, result.out).toBe(0);
 			const emitted = spec(root, "site-1");
 			expect(emitted.repair).toBeUndefined();
+			// leftover-pairs-reach-gate criterion 5: gate_reasons is live
+			// review reasons only — the blocked-row state is deleted entirely.
 			expect(emitted.redesign).toEqual({
 				replaced_revision: 3,
 				operator_reason: OPERATOR_REASON,
-				gate_reasons: ["logo mirrors site-2's mark", "logo still mirrors site-2's mark"],
+				gate_reasons: ["logo mirrors site-2's mark"],
 			});
 			const handoff = readHandoff(root, "site-1.json");
 			expect(String(handoff.objective)).toMatch(/redesign/i);
@@ -2805,41 +2739,33 @@ describe("redesign carries reason (redesign-carries-reason)", () => {
 		}
 	});
 
-	test("criterion 2: a blocked row at an earlier revision is not carried", () => {
+	test("no blocked surface: the prep ledger drops the blocked key, redesign gate_reasons are live reasons only, and a spent site's request prints the ignore line", () => {
+		// leftover-pairs-reach-gate criterion 5: no file or record carries the
+		// deleted blocked-row state. The redesign spec's gate_reasons collect
+		// the live review reasons only; the allowance refusal is one stdout
+		// line, prep exits 0, and the prep record carries no blocked key.
 		const root = fixtureNetwork({
-			"site-1": { hasPackage: true, cycle: 2, revision: 3, repairsUsed: 1 },
+			"site-1": {
+				hasPackage: true, cycle: 2, revision: 3, repairsUsed: 1,
+				reviewRequest: { reasons: ["hero repeats site-2's"], pairs: [["site-1", "site-2"]] },
+			},
+			"site-2": { hasPackage: true, repairsUsed: 1, reviewRequest: { reasons: ["same hero as site-1"] } },
 		}, { operatorNamed: ["site-1"], operatorReasons: { "site-1": OPERATOR_REASON } });
 		try {
-			writeBlocked(root, [
-				{ site: "site-1", revision: 2, reasons: ["reason against revision 2"] },
-				{ site: "site-1", revision: 3, reasons: ["reason against revision 3"] },
-			]);
+			validPhotos(root, ["site-1", "site-2"]);
 			const result = run("test-network", root);
 			expect(result.status, result.out).toBe(0);
-			expect((spec(root, "site-1").redesign as { gate_reasons?: string[] } | undefined)?.gate_reasons)
-				.toEqual(["reason against revision 3"]);
-		} finally {
-			rmSync(root, { recursive: true, force: true });
-		}
-	});
-
-	test("a repeated rendered-review block carries only the latest revision's reasons", () => {
-		const root = fixtureNetwork({
-			"site-1": { hasPackage: true, cycle: 2, revision: 4, repairsUsed: 1 },
-		}, { operatorNamed: ["site-1"], operatorReasons: { "site-1": OPERATOR_REASON } });
-		try {
-			const earlier = { site: "site-1", revision: 2, reasons: ["mark repeats site-2"], at: "2026-11-01T00:00:00Z" };
-			const current = { site: "site-1", revision: 4, reasons: ["header clips the menu"], at: "2026-11-19T00:00:00Z" };
-			writeFileSync(
-				join(root, "00-network", "homepage-design-blocked.json"),
-				JSON.stringify(mergeBlockedVarietyRows([earlier], [current]))
-			);
-			const result = run("test-network", root);
-			expect(result.status, result.out).toBe(0);
-			expect(spec(root, "site-1").redesign).toMatchObject({
-				replaced_revision: 4,
-				gate_reasons: current.reasons,
-			});
+			// Every condition is collected so a red run shows the state of all
+			// of them at once (plan red evidence).
+			const failures: string[] = [];
+			const prepRecord = JSON.parse(readFileSync(join(root, "00-network", "homepage-design-prep.json"), "utf8")) as Record<string, unknown>;
+			if ("blocked" in prepRecord) failures.push("prep ledger carries a blocked key");
+			const redesign = spec(root, "site-1").redesign;
+			const expected = { replaced_revision: 3, operator_reason: OPERATOR_REASON, gate_reasons: ["hero repeats site-2's"] };
+			if (JSON.stringify(redesign) !== JSON.stringify(expected)) failures.push("redesign " + JSON.stringify(redesign));
+			if (handoffs(root).includes("site-2.json")) failures.push("repair unit emitted for spent site-2");
+			if (!result.out.includes("design repair ignored for site-2: allowance already spent this walk")) failures.push("no ignore line in prep output: " + JSON.stringify(result.out));
+			expect(failures).toEqual([]);
 		} finally {
 			rmSync(root, { recursive: true, force: true });
 		}

@@ -471,7 +471,6 @@ for (const spec of specCases) {
         // the review record binding on a pass.
         const manifest = loadJson(path.join(reviewedRoot, SITE_PACKAGE_DIR, 'manifest.json')) as { acceptance?: { design_hash?: string; review_record?: string } };
         expect(manifest.acceptance?.review_record).toBe('08-review/repairs.json');
-        expect(fs.existsSync(path.join(networkRoot, '00-network', 'homepage-design-blocked.json'))).toBe(false);
       });
     });
 

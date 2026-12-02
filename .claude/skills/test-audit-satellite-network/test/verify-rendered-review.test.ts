@@ -281,26 +281,31 @@ test("mergeVarietyFindings routes design findings with no judged pairs", () => {
     new Map([["site-1", { repairs_used: 0, revision: 1 }]]),
     new Map([["site-1", ["/: site.css hides the h1 under .nav-menu"]]]),
   );
-  const request = out.requests.get("site-1");
+  const request = out.get("site-1");
   expect(request?.reasons).toEqual(["/: site.css hides the h1 under .nav-menu"]);
   expect(request?.pairs).toEqual([]);
   expect(request?.spec_path).toBe("site-1/08-review/site-review.json");
-  expect(out.blocked).toEqual([]);
 });
 
-test("mergeVarietyFindings blocks a finding-driven site whose allowance is spent", () => {
+// leftover-pairs-reach-gate criterion 4 (replacing the pre-leaf blocked-row
+// expectation): a spent finding-driven site writes no request and collects
+// DESIGN_REPAIR_REQUIRED naming the site, the finding and the
+// operator_named_sites route.
+test("mergeVarietyFindings halts DESIGN_REPAIR_REQUIRED for a finding-driven site whose allowance is spent", () => {
+  const halts: Array<{ code: string; detail: string }> = [];
   const out = mergeVarietyFindings(
     null,
     new Map([["site-1", { repairs_used: 1, revision: 2 }]]),
     new Map([["site-1", ["/: site.css wraps the Menu label"]]]),
+    undefined,
+    undefined,
+    halts,
   );
-  expect(out.requests.size).toBe(0);
-  expect(out.blocked).toEqual([
+  expect(out.size).toBe(0);
+  expect(halts).toEqual([
     {
-      site: "site-1",
-      revision: 2,
-      reasons: ["/: site.css wraps the Menu label"],
-      spec_path: "site-1/08-review/site-review.json",
+      code: "DESIGN_REPAIR_REQUIRED",
+      detail: "site=site-1 /: site.css wraps the Menu label; write 00-network/homepage-design-request.json with operator_named_sites",
     },
   ]);
 });

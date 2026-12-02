@@ -555,6 +555,91 @@ async function run(): Promise<CaseResult[]> {
     status: staleHtml.includes('<dd>fail</dd>') && staleHtml.includes('<dd>stale</dd>') && staleReview?.result === 'fail' && staleReview?.freshness === 'stale' ? 'pass' : 'fail'
   });
 
+
+  // leftover-pairs-reach-gate criterion 2: the pre-gate STATUS surfaces
+  // every same_design pair from the walk's 08-review/variety-findings.json —
+  // one risks[] entry per row carrying both sites, the row kind/state and the
+  // four aspect reasons, plus one warning on each member site's card. An
+  // absent findings file is silent; an unparsable one is exactly one
+  // attention risk, never a partial.
+  const writeVarietyFindingsFixture = (pairs: Array<{ sites: [string, string]; same_design: boolean; reasons: Record<string, string>; state: string; page_kind?: string }>): void => {
+    mkdirSync(join(artifactRoot, '08-review'), { recursive: true });
+    writeJson(join(artifactRoot, '08-review', 'variety-findings.json'), {
+      _schema_version: '1.2.0',
+      review_session_id: 'fixture-variety/network-variety',
+      sites: ['site-1', 'site-2', 'site-3'],
+      capture_manifest_hashes: Object.fromEntries(['site-1', 'site-2', 'site-3'].map((siteId) => [siteId, 'a'.repeat(64)])),
+      pairs,
+      homepage_photos: { sites: ['site-1', 'site-2', 'site-3'].map((site) => ({ site, photos: [] })), call: 'not_converged', reason: 'fixture', groups: [] }
+    });
+  };
+  const VARIETY_REASONS = {
+    composition: 'identical-section-stack-marker',
+    type: 'same-type-pairing-marker',
+    colour: 'same-palette-marker',
+    imagery: 'same-hero-treatment-marker'
+  };
+  const DIFFERENT_REASONS = {
+    composition: 'different-section-stack',
+    type: 'distinct-type-pairing',
+    colour: 'distinct-palette',
+    imagery: 'distinct-imagery'
+  };
+  const pairRisks = (state: ReturnType<typeof gatherNetworkState>) => state.risks.filter((risk) => risk.class === 'same_design_pair');
+
+  reset();
+  writeVarietyFindingsFixture([
+    { sites: ['site-1', 'site-2'], state: 'desktop-chrome', same_design: true, reasons: VARIETY_REASONS },
+    { sites: ['site-2', 'site-3'], state: 'default', page_kind: 'home', same_design: false, reasons: DIFFERENT_REASONS }
+  ]);
+  const varietyWrite = runPerNetwork(handoff());
+  const varietyHtml = readFileSync(outputPath, 'utf8');
+  const varietyState = gatherNetworkState(handoff());
+  const pairRisk = pairRisks(varietyState)[0];
+  const siteWarnings = (siteId: string) => varietyState.sites.find((site) => site.site_id === siteId)?.warnings ?? [];
+  const pairRiskOk = pairRisk !== undefined
+    && pairRisk.severity === 'attention'
+    && pairRisk.label.includes('site-1') && pairRisk.label.includes('site-2')
+    && pairRisk.label.includes('desktop-chrome')
+    && Object.values(VARIETY_REASONS).every((text) => pairRisk.evidence.summary.includes(text));
+  const warningsOk = Object.values(VARIETY_REASONS).every((text) => siteWarnings('site-1').some((warning) => warning.includes(text)) && siteWarnings('site-2').some((warning) => warning.includes(text)))
+    && !siteWarnings('site-3').some((warning) => warning.includes('section-stack'));
+  const varietyHtmlOk = Object.values(VARIETY_REASONS).every((text) => varietyHtml.includes(text));
+  results.push({
+    name: 'VARIETY_PAIRS_LISTED',
+    status: varietyWrite.written && pairRisks(varietyState).length === 1 && pairRiskOk && warningsOk && varietyHtmlOk && !varietyHtml.includes('different-section-stack') ? 'pass' : 'fail'
+  });
+
+  reset();
+  writeVarietyFindingsFixture([
+    { sites: ['site-1', 'site-2'], state: 'desktop-chrome', same_design: false, reasons: DIFFERENT_REASONS }
+  ]);
+  const clearState = gatherNetworkState(handoff());
+  const clearHtml = runDryRun(handoff({ mode: 'dry-run' }));
+  results.push({
+    name: 'VARIETY_NO_SAME_DESIGN_NO_ENTRY',
+    status: pairRisks(clearState).length === 0 && !clearState.sites.some((site) => site.warnings.some((warning) => warning.includes('pairing'))) && !clearHtml.includes('different-section-stack') ? 'pass' : 'fail'
+  });
+
+  reset();
+  const absentState = gatherNetworkState(handoff());
+  const absentHtml = runDryRun(handoff({ mode: 'dry-run' }));
+  results.push({
+    name: 'VARIETY_ABSENT_FILE',
+    status: absentState.risks.filter((risk) => risk.class.startsWith('variety') || risk.class.startsWith('same_design')).length === 0 && !absentHtml.includes('partial_render_active') && absentState.partial_render.sites.length === 0 ? 'pass' : 'fail'
+  });
+
+  reset();
+  mkdirSync(join(artifactRoot, '08-review'), { recursive: true });
+  writeText(join(artifactRoot, '08-review', 'variety-findings.json'), '{bad');
+  const unparsableState = gatherNetworkState(handoff());
+  const unparsableHtml = runDryRun(handoff({ mode: 'dry-run' }));
+  const unparsableRisk = unparsableState.risks.filter((risk) => risk.class === 'variety_findings_unparsable');
+  results.push({
+    name: 'VARIETY_UNPARSABLE',
+    status: unparsableRisk.length === 1 && unparsableRisk[0].severity === 'attention' && unparsableState.partial_render.sites.length === 0 && !unparsableHtml.includes('partial_render_active') ? 'pass' : 'fail'
+  });
+
   reset();
   const frozenHtml = runDryRun(handoff({ mode: 'dry-run' }));
   results.push({ name: 'FROZEN_NETWORK_NO_REVIEW', status: frozenHtml.includes('no rendered review recorded') ? 'pass' : 'fail' });

@@ -544,8 +544,6 @@ describe("dev-render-satellite e2e", () => {
 			? readdirSync(handoffsDir).filter((name) => /^site-.*\.json$/.test(name))
 			: [];
 		expect(siteHandoffs).toEqual([]);
-		const blockedPath = join(networkRoot, "00-network", "homepage-design-blocked.json");
-		expect(existsSync(blockedPath) ? JSON.parse(readFileSync(blockedPath, "utf8")) : []).toEqual([]);
 
 		// The next build on the same repaired network exits 0.
 		const built = runChild("textgate-repaired", [], seedCopy);
