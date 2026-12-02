@@ -320,8 +320,9 @@ function expectReceiptFailure(code: string, plan: unknown, receipt: unknown): vo
   try {
     verifyContentFixReceipt(plan, receipt);
   } catch (error: unknown) {
-    const message: string = error instanceof Error ? error.message : String(error);
-    expect(message).toContain(code);
+    if (!(error instanceof Error)) throw error;
+    expect(error.constructor.name).toBe("CodedError");
+    expect(error).toHaveProperty("code", code);
     return;
   }
   throw new Error("verifyContentFixReceipt should throw " + code + " but passed");
