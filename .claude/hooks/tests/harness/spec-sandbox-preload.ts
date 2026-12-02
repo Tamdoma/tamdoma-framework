@@ -26,7 +26,35 @@ const alreadyDecided = cmdline.some(
 if (firstPositional === 'test' && !alreadyDecided) {
   const testIndex = cmdline.indexOf('test');
   const argsAfterTest = cmdline.slice(testIndex + 1);
-  const child = spawnSync(process.execPath, ['test', '--isolate', '--no-orphans', ...argsAfterTest], {
+  // Scoped death supervision: the re-exec runs under a small supervisor shell
+  // that births the inner runner as its own child — so the inner pid is known
+  // exactly ($!), with no process scan and no scan race — and a background
+  // watcher kills exactly that pid when this outer runner dies. Outer death is
+  // detected through /proc/<outer>/task/<outer>/children rather than kill -0:
+  // a SIGKILLed outer can linger as a zombie (kill -0 still succeeds on
+  // zombies), but its children are reparented at death, so the file reads
+  // empty for zombie and reaped alike, and is non-empty for the whole life of
+  // the run because the supervisor itself is always that child. The kill scope
+  // is one known pid — never a pattern, never a process group — and a zombie
+  // inner can neither be re-killed nor have its pid reused, so the sweep is
+  // safe by construction. On normal completion the inner exits first, wait
+  // returns its status, the watcher is stopped before it can ever fire, and
+  // the supervisor exits with the inner's status, which is what this process
+  // reports. The supervisor's argv deliberately carries no standalone 'test'
+  // element (the word lives inside the script text) so no runner scan can
+  // mistake it for a test runner, while the positional args keep the scratch
+  // paths visible in its cmdline for the parent-chain witness.
+  const supervisorScript =
+    'o=$1; b=$2; shift 2;' +
+    ' "$b" test --isolate "$@" & inner=$!;' +
+    ' (while [ -n "$(cat /proc/$o/task/$o/children 2>/dev/null)" ]; do sleep 0.05; done; kill -9 $inner 2>/dev/null) &' +
+    ' watcher=$!;' +
+    ' wait $inner;' +
+    ' status=$?;' +
+    ' kill $watcher 2>/dev/null;' +
+    ' wait $watcher 2>/dev/null;' +
+    ' exit $status';
+  const child = spawnSync('sh', ['-c', supervisorScript, 'sup', String(process.pid), process.execPath, ...argsAfterTest], {
     stdio: 'inherit',
     env: process.env
   });
