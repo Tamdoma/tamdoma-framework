@@ -584,6 +584,15 @@ export async function buildFixtureSites(
 	// (B-F5). The chrome plan is producer-synthesized, so it always lands.
 	if (cannedChrome) canChrome(ctx, builtSites);
 	canChromePlan(ctx, builtSites);
+	// photo-gate-holds-reply: the fixture's normal post-gate state is a
+	// schema-valid empty photos.json per built site — the photo gate answered
+	// with no placements. Cases proving absence strip the file themselves.
+	for (const siteId of builtSites) {
+		const photosPath = join(siteRootOf(ctx, siteId), "06-images", "photos.json");
+		if (existsSync(photosPath)) continue;
+		mkdirSync(dirname(photosPath), { recursive: true });
+		writeJson(photosPath, { _schema_version: "1.0.0", entries: [], _content_hashes: {} });
+	}
 }
 
 const BODY_LINK_SENTINEL = "[[BODY_LINK_HOST]]";

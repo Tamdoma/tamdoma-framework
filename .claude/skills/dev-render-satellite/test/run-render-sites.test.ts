@@ -1350,4 +1350,37 @@ describe("scriptless-menu upgrade path", () => {
 			rmSync(base.runRoot, { recursive: true, force: true });
 		}
 	}, 300_000);
+
+	test("photo floor: a missing photos.json at a floor-or-newer target halts before any write naming site and route", () => {
+		const { result } = runChild("photo-floor-halt", [
+			"--sites", "site-1",
+			"--photo-floor-strip", "site-1",
+		]);
+		expect(result.first.ok, JSON.stringify(result.first)).toBe(false);
+		expect(result.first.code).toBe("PHOTOS_FILE_MISSING");
+		expect(result.first.siteId).toBe("site-1");
+		expect(result.first.message ?? "").toContain("network-photo-gate");
+		// The halt is before any write: the whole tree is byte-identical, so no
+		// frozen bundle ran, no ledger entry was written and no dist exists.
+		expect(result.treeBeforeHalt).toBeDefined();
+		expect(result.treeAfterHalt).toEqual(result.treeBeforeHalt);
+	}, 300_000);
+
+	test("photo floor: a target pinned below PHOTO_MIN_VERSION is exempt — the render proceeds past the floor", () => {
+		// No below-floor pooled renderer passes today's audit, so the proof is
+		// not a green end-to-end render: it is that the run reaches the render
+		// stage at all — dist output exists — and the failure is anything but
+		// the floor's halt code. A wrongly-unconditional floor halts before any
+		// write, so both assertions flip red.
+		const { root, result, stderr } = runChild("photo-floor-below", [
+			"--sites", "site-1",
+			"--pin-version", "1.1.0:site-1",
+			"--photo-floor-strip", "site-1",
+		]);
+		expect(result.first.code, stderr + JSON.stringify(result.first)).not.toBe("PHOTOS_FILE_MISSING");
+		expect(
+			existsSync(join(siteDir(root, "site-1"), "07-build", "dist", "index.html")),
+			"a below-floor target must reach the render stage",
+		).toBe(true);
+	}, 300_000);
 });
