@@ -31,7 +31,7 @@ import {
   getSlotForPhaseIndex,
   readEffectivePhaseSnapshot
 } from './phase-actor';
-import { checkerProblemGate, findingUnitIds, gateRunCurrent, runCoversFinding } from './residue-triage';
+import { checkerProblemGate, findingUnitIds, gateRunCurrent, runCoversFinding, unitScopeCovered } from './residue-triage';
 import { getSkillByName } from './skill-registry';
 import { applyTriageProblems, appendRetiredSignal, BUSINESS_RECORD_AMEND_SKILL, BUSINESS_RECORD_LANE_SKILL, DEFAULT_FINDING_ID, effortProblemId, gateRunKey, hardBreakKey, hardBreakProblem, mutateHookStateStrict, readHookState, readHookStateFromDisk, verificationGateKey, writeHardBreakFact } from './hook-state-core';
 import type {
@@ -2454,7 +2454,14 @@ export function consumeGateRunSideEffects(attempt: GateAttempt, producedKeys: st
         const scopeUnits = pending !== undefined
           ? findingUnitIds(pending)
           : problem.bindings?.evaluator?.unit_ids ?? null;
-        if (!runCoversFinding(run, scopeUnits, pending?.set_at ?? null)) continue;
+        // accepted-complaints-survive-edits: an orphan (no pending record)
+        // carries no entry window — a current completed run covering its
+        // unit scope retires it whenever the run entered. The pending path
+        // keeps runCoversFinding's entry-window clause unchanged.
+        const covered = pending !== undefined
+          ? runCoversFinding(run, scopeUnits, pending.set_at ?? null)
+          : unitScopeCovered(run.unit_ids ?? null, scopeUnits);
+        if (!covered) continue;
         problem.retired_at = now;
         if (state.residue_acceptances) delete state.residue_acceptances[id];
         if (state.pending_verification_gates !== undefined) {

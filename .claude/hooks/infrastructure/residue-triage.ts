@@ -258,6 +258,24 @@ export function applyAnswerToState(
       : `problem ${problemId} is an unrun check and must run before close`;
     return { refused: true, problem_id: problemId, reason };
   }
+  // accepted-complaints-survive-edits: a `good enough` answer writes a new
+  // acceptance only when it can take effect. The answer itself re-stamps
+  // entered_at and bindings_sha, so a re-entry or sha mismatch is cured by
+  // recording; what it cannot cure is drift in the artifact bytes or in the
+  // remaining bindings. Refuse naming the first failing check in the order
+  // artifact, attempt, evaluator, build, writing nothing.
+  if (answer === 'good enough') {
+    const currencyRefusal = (check: string): AnswerResult =>
+      ({ refused: true, problem_id: problemId, reason: `problem ${problemId} cannot be accepted: ${check} no longer matches` });
+    if (!artifactCurrent(problem)) return currencyRefusal('artifact');
+    const bindings = problem.bindings;
+    if (bindings !== undefined) {
+      if (!artifactsCurrent(bindings)) return currencyRefusal('artifact');
+      if (!attemptCurrent(bindings)) return currencyRefusal('attempt');
+      if (!evaluatorCurrent(bindings)) return currencyRefusal('evaluator');
+      if (bindings.build !== undefined && !buildCurrent(bindings.build)) return currencyRefusal('build');
+    }
+  }
   const date = new Date().toISOString();
   state.triage_problems![problemId] = { ...problem, answer, answered_by: operator, date };
   if (answer === 'fix') {
@@ -573,17 +591,6 @@ function attemptCurrent(bindings: TriageBindings): boolean {
   return inputsSha === bindings.attempt.inputs_sha;
 }
 
-function manifestCurrent(bindings: TriageBindings): boolean {
-  if (bindings.manifest === undefined) return true;
-  try {
-    const abs = resolveRepoPathField(bindings.manifest.path);
-    if (!fs.existsSync(abs)) return true;
-    return fileSha(abs) === bindings.manifest.sha;
-  } catch {
-    return false;
-  }
-}
-
 function artifactsCurrent(bindings: TriageBindings): boolean {
   for (const [declared, sha] of Object.entries(bindings.artifacts)) {
     const resolved = resolveDeclaredArtifact(declared);
@@ -595,8 +602,10 @@ function artifactsCurrent(bindings: TriageBindings): boolean {
 function bindingsCurrent(problem: TriageProblem): boolean {
   const bindings = problem.bindings;
   if (bindings === undefined) return true;
+  // accepted-complaints-survive-edits: a stored bindings.manifest entry is
+  // ignored — the input manifest is never a currency binding. The field
+  // stays in the stored object so bindings_sha values still match.
   return artifactsCurrent(bindings)
-    && manifestCurrent(bindings)
     && attemptCurrent(bindings)
     && evaluatorCurrent(bindings)
     && (bindings.build === undefined || buildCurrent(bindings.build));
@@ -692,11 +701,21 @@ export function runCoversFinding(
   if (run.entered_at !== undefined && run.entered_at !== null
     && (recordedAt === null || recordedAt < run.entered_at)) return false;
   if (recordedAt !== null && recordedAt > run.at) return false;
-  const runUnits = run.unit_ids ?? null;
-  if (runUnits === null || runUnits.length === 0) return true;
-  if (findingUnits === null || findingUnits.length === 0) return false;
-  const covered = new Set(runUnits);
-  return findingUnits.every((unit) => covered.has(unit));
+  return unitScopeCovered(run.unit_ids ?? null, findingUnits);
+}
+
+/**
+ * Unit coverage shared by the pending-finding path (inside runCoversFinding)
+ * and orphan checker retirement, which carries no entry window: a
+ * phase-scoped run covers every unit scope; a unit-scoped run covers only a
+ * scope whose whole unit set is inside the run's set, and an unattributed
+ * scope stays uncovered.
+ */
+export function unitScopeCovered(runUnitIds: readonly string[] | null, scopeUnits: readonly string[] | null): boolean {
+  if (runUnitIds === null || runUnitIds.length === 0) return true;
+  if (scopeUnits === null || scopeUnits.length === 0) return false;
+  const covered = new Set(runUnitIds);
+  return scopeUnits.every((unit) => covered.has(unit));
 }
 
 // One attempt shape for the evidence verdict: the live dispatch record or

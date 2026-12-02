@@ -152,7 +152,6 @@ export interface ProblemRecordContext {
   perUnitArtifacts: Map<string, Record<string, string>>;
   // state.md phase_entered_at the runs under this context execute under.
   enteredAt: number | null;
-  manifest?: { path: string; sha: string };
   attempt?: { path: string | null; id: string; inputs_sha: string };
   evaluator?: { manifest_path: string; request_id: string; unit_revisions: Record<string, { attempt_id: string; input_revision: string }> };
 }
@@ -193,7 +192,9 @@ export function problemRecordContext(handoff: ParsedHandoff | null, handoffPath:
     try {
       const abs = resolveRepoPathField(manifestPath);
       if (fs.existsSync(abs) && fs.statSync(abs).isFile()) {
-        ctx.manifest = { path: normalizeRepoRelative(manifestPath), sha: crypto.createHash('sha256').update(fs.readFileSync(abs)).digest('hex') };
+        // accepted-complaints-survive-edits: the input manifest is never a
+        // currency binding of new complaints; only the evaluator scope the
+        // store carries is pinned here.
         if (isUnitDispatch(handoff)) {
           const manifest = loadYaml(fs.readFileSync(abs, 'utf8')) as { blueprint?: unknown; output_dir?: unknown; units?: unknown };
           const requestId = requestIdFor(manifest);
@@ -228,9 +229,8 @@ export function bindingsFor(ctx: ProblemRecordContext | null, artifacts: Record<
     ? { ...ctx.evaluator, unit_ids: opts.unitIds, unit_revisions: Object.fromEntries(Object.entries(ctx.evaluator.unit_revisions).filter(([unitId]) => opts.unitIds!.includes(unitId))) }
     : undefined;
   const build = opts?.build;
-  if (ctx.attempt === undefined && ctx.manifest === undefined && evaluator === undefined && build === undefined && Object.keys(artifacts).length === 0) return undefined;
+  if (ctx.attempt === undefined && evaluator === undefined && build === undefined && Object.keys(artifacts).length === 0) return undefined;
   const bindings: TriageBindings = { artifacts };
-  if (ctx.manifest !== undefined) bindings.manifest = ctx.manifest;
   if (ctx.attempt !== undefined) bindings.attempt = ctx.attempt;
   if (evaluator !== undefined) bindings.evaluator = evaluator;
   if (build !== undefined) bindings.build = build;

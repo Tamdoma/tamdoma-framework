@@ -16,7 +16,7 @@ When a step ends with problems, report every problem. One item per problem, each
 
 Unproven harmlessness means recommending `fix`. Never compress problems away: every observed problem is listed.
 
-A finished rerun of the same gate for the same work (same skill, gate, phase and unit set) retires its earlier findings: they leave the active set and stay readable in triage state and the retired-signals log as history, on pass or fail. A finding that cannot be attributed to a unit set stays live until an unscoped run retires it.
+A finished rerun of the same gate for the same work (same skill, gate, phase and unit set) retires its earlier findings: they leave the active set and stay readable in triage state and the retired-signals log as history, on pass or fail. A finding that cannot be attributed to a unit set stays live until an unscoped run retires it. The rerun also retires a complaint that has no pending record at all: an orphaned complaint carries no entry window, so a completed current run covering its unit scope retires it whenever the run entered, removing its acceptance.
 
 ## The operator decides per problem
 
@@ -25,6 +25,8 @@ Only the operator's per-problem answer creates acceptance: `good enough` accepts
 Accepted residue is its own terminal outcome, scoped to the named obligations, the artifact revision, and the accepting operator. It never impersonates `Coverage: complete` and never skips unrelated gates. An accepted checker complaint is recorded as operator-accepted, never as passed. Skipped required checks run against the accepted revision before close. Acceptance is never recorded as retirement.
 
 An accepted problem keeps admitting after the walk advances. Residue of a named phase outside the current slot is history: it blocks nothing, an accepted item keeps admitting whatever changed since, and a completed walk leaves every walk phase's residue quiet. Items attributed to `direct-mode`, `unknown` or a name the walk does not hold stay open under today's rules, including their rerun admission. With a known current entry time, a missing or different acceptance stamp voids the acceptance only for problems in the current phase or cohort slot, so re-entering that slot voids earlier acceptances. If the current slot cannot be derived, the entry-time check applies to every problem.
+
+Editing the input manifest a complaint was recorded against never voids its acceptance — the manifest is not a currency binding. What still voids an acceptance is drift in the artifact bytes or in the attempt, evaluator or build binding. Re-answering `good enough` on an acceptance voided only by re-entering the phase records again and reads accepted. An answer that cannot take effect is refused instead of recorded: a `good enough` on a complaint whose artifact or attempt, evaluator or build binding no longer matches is listed under `refused` with the first failing check named, writes no acceptance, leaves the complaint's pending gate entry in place, and never overwrites an earlier acceptance.
 
 ## Hard breaks are reported, never offered
 
