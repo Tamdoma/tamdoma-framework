@@ -332,6 +332,9 @@ function seedDesignFixture(consumerRoot: string, paths: ReturnType<typeof consum
   });
   fs.mkdirSync(path.join(siteRoot, '03-ia'), { recursive: true });
   fs.copyFileSync(SITEMAP_FIXTURE, path.join(siteRoot, '03-ia', 'sitemap.json'));
+  writeJson(path.join(siteRoot, '06-images', 'photos.json'), {
+    _schema_version: '1.0.0', entries: [], _content_hashes: {},
+  });
   writeJson(path.join(siteRoot, '04-content', 'home-display.json'), {
     schema_version: 1,
     headline: { text: 'Fixture headline', claims: [] },

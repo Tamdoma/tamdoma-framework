@@ -100,6 +100,11 @@ const resetNetwork = (mutate?: (sites: GateSiteSpec[]) => GateSiteSpec[]): void 
   rmSync(join(runRoot, '.temp'), { recursive: true, force: true });
   const sites = mutate === undefined ? DEFAULT_SITES : mutate(DEFAULT_SITES.map((s) => ({ ...s })));
   net = buildGateNetwork(runRoot, 'fixture-textgate-2026-q2', sites);
+  for (const site of sites) {
+    const images = join(net.networkRoot, site.siteId, '06-images');
+    mkdirSync(images, { recursive: true });
+    writeFileSync(join(images, 'photos.json'), JSON.stringify({ _schema_version: '1.0.0', entries: [], _content_hashes: {} }) + '\n');
+  }
 };
 
 beforeAll(() => {

@@ -946,6 +946,11 @@ describe("network pre-pass through the photo gate", () => {
 			const ctxB = makeRunRoot(rootB);
 			linkOrSandboxClaude(ctxB, REPO, null);
 			activateRunRoot(ctxB);
+			for (const id of ALL5) {
+				writeJson(join(siteRootOf(ctxB, id), "06-images", "photos.json"), {
+					_schema_version: "1.0.0", entries: [], _content_hashes: {},
+				});
+			}
 			const summary = await renderSites(NETWORK_ID, undefined, { dev_source: true });
 			expect(summary.sites.length).toBe(5);
 			for (const id of ALL5) {
@@ -2029,6 +2034,11 @@ describe("package-era gates", () => {
 			activateRunRoot(ctx);
 			resetGateArtifacts(ALL4);
 			restoreLedgerForRender();
+			for (const id of ["site-1", "site-2", "site-3"]) {
+				writeJson(join(imagesDir(id), "photos.json"), {
+					_schema_version: "1.0.0", entries: [], _content_hashes: {},
+				});
+			}
 			// Package site resolving the package line, carrying a legacy
 			// homepage-design folder its renderer never reads. Archive the
 			// unrendered peers so the network comparison's held set is site-1.

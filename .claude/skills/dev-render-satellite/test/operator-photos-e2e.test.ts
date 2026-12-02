@@ -16,6 +16,7 @@ import {
 	mkdirSync,
 	readdirSync,
 	readFileSync,
+	rmSync,
 	symlinkSync,
 	writeFileSync,
 	mkdtempSync,
@@ -49,6 +50,13 @@ beforeAll(() => {
 		cwd: REPO,
 	});
 	expect(proc.status, proc.stderr.slice(-2000)).toBe(0);
+	// The read-only peer never answered the photo gate: strip the seeded
+	// post-gate photos.json so lane assertions about the peer's absent file
+	// keep meaning absence.
+	rmSync(
+		join(SEED, "seo", "satellite-network", NETWORK_ID, "site-4", "06-images", "photos.json"),
+		{ force: true },
+	);
 });
 const SECTION_SLUG = "seasonal-maintenance-checklist";
 

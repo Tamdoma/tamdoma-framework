@@ -1,6 +1,11 @@
 // photos.json parsing and the hashed dist href, kept apart from site-dist.ts
 // so the review records module reads photos without loading the renderer.
 import { existsSync, readFileSync, statSync } from "node:fs";
+
+/** Lowest frozen renderer that ships photo emission (plan D6 floor rule):
+ * the photo gate refuses a site resolving below this version. */
+export const PHOTO_MIN_VERSION = "1.2.0";
+
 import path from "node:path";
 import Ajv2020, { type ValidateFunction } from "ajv/dist/2020";
 import { sha256 as sha256Hex } from "../../../hooks/infrastructure/hash-canonical";

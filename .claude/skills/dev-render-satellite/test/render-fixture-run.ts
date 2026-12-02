@@ -174,6 +174,8 @@ interface Args {
 	faviconReassign: string[];
 	faviconReassignNotTarget: boolean;
 	faviconExhausted: string | null;
+	/** comma-separated site ids whose 06-images/photos.json is removed before the render */
+	photoFloorStrip: string[];
 	faviconHeld: string | null;
 	faviconBreakDraw: string | null;
 	faviconMismatch: string | null;
@@ -212,6 +214,7 @@ function args(): Args {
 		faviconReassign: [],
 		faviconReassignNotTarget: false,
 		faviconExhausted: null,
+		photoFloorStrip: [],
 		faviconHeld: null,
 		faviconBreakDraw: null,
 		faviconMismatch: null,
@@ -252,6 +255,8 @@ function args(): Args {
 			out.faviconReassignNotTarget = true;
 		else if (arg === "--favicon-exhausted")
 			out.faviconExhausted = argv[++index] as string;
+		else if (arg === "--photo-floor-strip")
+			out.photoFloorStrip = (argv[++index] as string).split(",");
 		else if (arg === "--favicon-held")
 			out.faviconHeld = argv[++index] as string;
 		else if (arg === "--favicon-break-draw")
@@ -1169,8 +1174,12 @@ async function runPhotoLane(
 	if (mode === "skip") {
 		// No-gate baseline over all four sites, then the gated build on the
 		// three affected ones; the test compares dist bytes per affected site.
+		writeJson(join(siteRootOf(ctx, "site-4"), "06-images", "photos.json"), {
+			_schema_version: "1.0.0", entries: [], _content_hashes: {},
+		});
 		for (const siteId of allIds) await writeEvidence(siteId);
 		result.first = await runRender();
+		rmSync(join(siteRootOf(ctx, "site-4"), "06-images", "photos.json"));
 		if (!(result.first as { ok: boolean }).ok) return result;
 		result.distBefore = Object.fromEntries(
 			affected.map((siteId) => [siteId, distMap(siteId)]),
@@ -2279,6 +2288,13 @@ async function main(): Promise<void> {
 			dist_tree_hash: sha256(`${siteId}|prior-dist`),
 			input_hashes: currentBuildInputHashesSync(siteRootOf(ctx, siteId)),
 		});
+	}
+
+	for (const stripId of opts.photoFloorStrip) {
+		// photo-gate-holds-reply: the absence the render-sites floor must
+		// refuse — a build target with no photos.json at a floor-or-newer
+		// renderer version.
+		rmSync(join(siteRootOf(ctx, stripId), "06-images", "photos.json"), { force: true });
 	}
 
 	// Sandboxed runs must execute the copied render-sites so the injected

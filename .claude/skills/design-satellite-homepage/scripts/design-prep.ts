@@ -55,6 +55,7 @@ import {
 	siteUsesNavRoutes,
 	versionLt,
 } from '../../dev-render-satellite/scripts/render-sites';
+import { PHOTO_MIN_VERSION } from '../../dev-render-satellite/scripts/photos-file';
 import { loadSitemap } from '../../arch-differentiate-satellite-anatomy/scripts/sitemap-contract';
 import { ArtifactLoadStop } from '../../_shared/libraries/artifact-contract';
 import { transferInventory } from '../../_shared/scripts/unit-outcomes';
@@ -429,6 +430,41 @@ function writeSpec(name: string, spec: Record<string, unknown>): void {
 }
 
 const { config, siteIds, configInputPath: netConfigInputPath, ledger } = await loadNetwork();
+// Photos-file floor (photo-gate-holds-reply D7), before any write — above
+// the emitPlanOnly path as well as unit emission: an affected site resolving
+// at or above PHOTO_MIN_VERSION with no 06-images/photos.json never answered
+// the network-photo-gate phase, so prep refuses instead of emitting design
+// work whose render must halt. The upgrade pin counts only when the file
+// already exists; a malformed one is the later RENDERER_UPGRADE_INVALID
+// refusal's job, so the floor reads no upgrade from it.
+const preexistingUpgradePath = join(networkRel, 'renderer-upgrade.json');
+let preexistingUpgrade: { to_version: string; site_ids: string[] } | undefined;
+if (existsSync(preexistingUpgradePath)) {
+	try {
+		const parsed: unknown = JSON.parse(readFileSync(preexistingUpgradePath, 'utf8'));
+		const shape = parsed as { to_version?: unknown; site_ids?: unknown };
+		if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)
+			&& typeof shape.to_version === 'string'
+			&& Array.isArray(shape.site_ids)
+			&& (shape.site_ids as unknown[]).every((entry) => typeof entry === 'string')) {
+			preexistingUpgrade = shape as { to_version: string; site_ids: string[] };
+		}
+	} catch {
+		// malformed JSON: the RENDERER_UPGRADE_INVALID refusal below owns it
+	}
+}
+for (const siteId of siteIds) {
+	const siteRoot = join(artifactRoot, siteId);
+	const version = await resolveRendererVersion({
+		siteRoot,
+		siteId,
+		...(preexistingUpgrade === undefined ? {} : { upgrade: preexistingUpgrade }),
+	});
+	if (versionLt(version, PHOTO_MIN_VERSION)) continue;
+	if (existsSync(join(siteRoot, '06-images', 'photos.json'))) continue;
+	process.stderr.write('PHOTOS_FILE_MISSING: site ' + siteId + ' resolved renderer ' + version + ' but has no 06-images/photos.json; answer the network-photo-gate phase (dev-render-satellite photo-gate route) before running design-prep\n');
+	process.exit(1);
+}
 const industry = config.client?.industry ?? null;
 const now = new Date().toISOString();
 mkdirSync(networkRel, { recursive: true });

@@ -83,6 +83,7 @@ import {
 	loadDesignFacts,
 	resolveHomepageDesign,
 } from "./homepage-design-render";
+import { PHOTO_MIN_VERSION } from "./photos-file";
 import { renderSiteDist, SiteRenderHalt } from "./site-dist";
 import {
 	ensureNetworkAssignments,
@@ -651,6 +652,21 @@ export async function renderSites(
 		siteRootFor: (siteId: string): string => siteArtifactRoot(networkId, siteId),
 		upgrade,
 	});
+	// Photos-file floor (photo-gate-holds-reply D6): a floor-or-newer target
+	// with no 06-images/photos.json halts before any write, in dev_source and
+	// audited mode alike — the photo gate's answer file is a build input the
+	// render cannot recover for itself. Missing file only: a schema-invalid
+	// file is loadPhotosFile's job inside the render.
+	for (const siteId of targets) {
+		const version = versionBySiteId.get(siteId) as string;
+		if (versionLt(version, PHOTO_MIN_VERSION)) continue;
+		if (existsSync(path.join(siteArtifactRoot(networkId, siteId), "06-images", "photos.json"))) continue;
+		throw new RenderNetworkHalt(
+			"PHOTOS_FILE_MISSING",
+			siteId,
+			"site " + siteId + " resolved renderer " + version + " but has no 06-images/photos.json; answer the network-photo-gate phase (dev-render-satellite photo-gate route) first",
+		);
+	}
 	// Favicon plan: before any write. Held marks come from committed records;
 	// exhaustion and bad reassignment flags halt here with a clean tree.
 	let faviconPlan: Map<string, FaviconPlanEntry>;

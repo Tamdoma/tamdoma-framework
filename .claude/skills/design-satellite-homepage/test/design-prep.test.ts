@@ -150,7 +150,9 @@ function fixtureNetwork(
 			pages: [{ slug: "home", kind: "home", links: [] }],
 		}));
 		mkdirSync(join(siteDir, "06-images"), { recursive: true });
-		writeFileSync(join(siteDir, "06-images", "photos.json"), "{}");
+		// A schema-valid empty doc: the fixture's normal post-gate state. Cases
+		// proving the photos floor strip it with rmSync.
+		writeFileSync(join(siteDir, "06-images", "photos.json"), JSON.stringify({ _schema_version: "1.0.0", entries: [], _content_hashes: {} }));
 		mkdirSync(join(siteDir, "01-persona"), { recursive: true });
 		writeFileSync(join(siteDir, "01-persona", "persona.json"), JSON.stringify(
 			site.personaName === undefined ? {} : { business_name: site.personaName }
@@ -2888,6 +2890,47 @@ describe("redesign carries reason (redesign-carries-reason)", () => {
 			editReason("third reason after the run finished");
 			expect(run(NETWORK, root, specEnv).status).toBe(0);
 			expect(readFileSync(specPath(root, "site-1"), "utf8")).toBe(specBytes);
+		} finally {
+			rmSync(root, { recursive: true, force: true });
+		}
+	});
+});
+
+describe("design-prep photo floor (photo-gate-holds-reply criterion 4)", () => {
+	test("an affected site at or above PHOTO_MIN_VERSION without photos.json exits 1 before any unit write", () => {
+		// hasPackage + built at 1.11.3 puts the site on the upgrade list, so it
+		// resolves RENDERER_VERSION (≥ the photo floor) for the upcoming render.
+		// directions: false means a wrongly-ordered floor would emit the network
+		// plan and exit 0 instead of refusing first.
+		const root = fixtureNetwork(
+			{ "site-1": { hasPackage: true, built: true, builtVersion: "1.11.3" } },
+			{ directions: false },
+		);
+		try {
+			rmSync(join(root, "site-1", "06-images", "photos.json"));
+			const result = run("test-network", root);
+			expect(result.status, "floor must refuse: " + result.out).toBe(1);
+			expect(result.out).toContain("PHOTOS_FILE_MISSING");
+			expect(result.out).toContain("site-1");
+			expect(result.out).toContain("network-photo-gate");
+			expect(handoffs(root), "no unit handoff may be written").toEqual([]);
+			expect(
+				existsSync(join(root, "00-network", "homepage-design-specs")),
+				"no spec or plan file may be written",
+			).toBe(false);
+		} finally {
+			rmSync(root, { recursive: true, force: true });
+		}
+	});
+
+	test("a site pinned below PHOTO_MIN_VERSION without photos.json is exempt", () => {
+		// A 1.1.0-pinned site with no package and no emitted unit never lists for
+		// upgrade, so it keeps its sub-floor renderer and prep proceeds.
+		const root = fixtureNetwork({ "site-1": { built: true, builtVersion: "1.1.0" } });
+		try {
+			rmSync(join(root, "site-1", "06-images", "photos.json"));
+			const result = run("test-network", root);
+			expect(result.status, "below-floor site must be exempt: " + result.out).toBe(0);
 		} finally {
 			rmSync(root, { recursive: true, force: true });
 		}
