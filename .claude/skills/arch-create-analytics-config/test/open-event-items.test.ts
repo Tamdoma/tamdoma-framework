@@ -159,8 +159,8 @@ test('gtm cta_click customEvent yields no open item', () => {
 test('builder constants are sent by their container component', () => {
   const gtmDoc = fs.readFileSync(path.join(repoRoot, '.claude/skills/dev-build-astro/subroutines/analytics/gtm.md'), 'utf8');
   const ga4Doc = fs.readFileSync(path.join(repoRoot, '.claude/skills/dev-build-astro/subroutines/analytics/ga4-direct.md'), 'utf8');
-  // ga4-direct documents generate_lead as emitted by the thank-you page seed it names.
-  const seedCode = fs.readFileSync(path.join(repoRoot, '.claude/skills/dev-build-astro/kit/thank-you.astro'), 'utf8');
+  // ga4-direct documents generate_lead as emitted by kit/status-lead.js, the shipped emitter.
+  const seedCode = fs.readFileSync(path.join(repoRoot, '.claude/skills/dev-build-astro/kit/status-lead.js'), 'utf8');
   for (const event of GTM_BUILDER_EVENTS) {
     expect(
       gtmDoc.includes(`event: '${event}'`),
