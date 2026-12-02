@@ -1,0 +1,17 @@
+{
+  "$schema": "verification-gates-v1",
+  "skill": "dev-render-satellite",
+  "gates": [
+    {
+      "id": "photos-placed-this-visit",
+      "routes": ["photo-gate"],
+      "blocking": true,
+      "type": "script",
+      "script": "scripts/check-photo-gate.ts",
+      "args": ["${network_id}"],
+      "description": "Blocking gate for the photo-gate route. Reads the network-level target record the CLI writes each run and checks every recorded target site holds a schema-valid 06-images/photos.json written at or after the phase's phase_entered_at (minus the 100 ms tolerance), printing one PHOTO_GATE_INCOMPLETE line per failure. Prevents a dispatch ending at awaiting_reply advancing the walk without the operator's reply.",
+      "timeout_ms": 30000,
+      "artifacts": []
+    }
+  ]
+}

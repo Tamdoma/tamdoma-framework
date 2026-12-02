@@ -55,6 +55,7 @@ import { fileURLToPath } from "node:url";
 import Ajv2020, { type ValidateFunction } from "ajv/dist/2020";
 import { sha256 as sha256Hex } from "../../../hooks/infrastructure/hash-canonical";
 import {
+	networkArtifactRoot,
 	siteArtifactRoot,
 } from "../../../workspaces/seo/satellite-network/lib/network-paths";
 import { affectedSites } from "../../../workspaces/seo/satellite-network/lib/update-cycle";
@@ -68,6 +69,8 @@ import {
 	type PhotoEntry,
 	validatePhotoEntries,
 } from "./photo-image";
+import { PHOTO_MIN_VERSION } from "./photos-file";
+import { writeJsonAtomic } from "../../_shared/libraries/atomic-write";
 import { loadSitemap } from "../../arch-differentiate-satellite-anatomy/scripts/sitemap-contract";
 import { listPhotoTargets } from "./photo-targets";
 import {
@@ -98,8 +101,18 @@ const SKILL_DIR = path.resolve(
 	"..",
 );
 
-/** Lowest frozen renderer that ships photo emission (plan D6). */
-const PHOTO_MIN_VERSION = "1.2.0";
+/** Schema of the per-run target record the gate consumes. */
+const TARGET_RECORD_SCHEMA = {
+	type: "object",
+	required: ["_schema_version", "network_id", "site_ids", "written_at"],
+	properties: {
+		_schema_version: { const: "1.0.0" },
+		network_id: { type: "string", minLength: 1 },
+		site_ids: { type: "array", items: { type: "string" }, minItems: 1 },
+		written_at: { type: "string", format: "date-time" },
+	},
+	additionalProperties: false,
+} as const;
 
 const NO_FOLDER_KINDS = new Set(["thank_you", "not_found"]);
 
@@ -426,6 +439,20 @@ export async function runPhotoGate(
 			);
 		}
 	}
+
+	// The target record every run leaves for the verification gate (plan
+	// D1-D5): the gate proves the visit through this file's write time and
+	// checks exactly these sites.
+	await writeJsonAtomic(
+		path.join(networkArtifactRoot(input.network_id), "00-network", "photo-gate-targets.json"),
+		{
+			_schema_version: "1.0.0",
+			network_id: input.network_id,
+			site_ids: targets,
+			written_at: new Date().toISOString(),
+		},
+		TARGET_RECORD_SCHEMA,
+	);
 
 	// Renderer support check runs before any folder exists (criterion 2).
 	const plans: SitePlan[] = [];
