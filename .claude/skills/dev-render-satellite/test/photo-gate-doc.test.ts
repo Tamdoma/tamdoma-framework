@@ -11,7 +11,7 @@ import { join } from "node:path";
 
 const REPO = join(import.meta.dir, "../../../..");
 const DOC_PATH = join(REPO, ".claude/skills/dev-render-satellite/subroutines/phases/photo-gate.md");
-const GATE_CMD = "run-verification-gates.ts --handoff";
+const GATE_CMD = "run-verification-gates.ts --handoff $ARGUMENTS";
 
 describe("photo-gate route doc (photo-gate-holds-reply criterion 5)", () => {
 	test("the route's final step is the gate-run step", () => {
