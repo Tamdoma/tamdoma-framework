@@ -10,11 +10,15 @@
  * catalog, so the catalog is the one truth); collection labels stay seed-first
  * because conversion derives them from route families. Offer collections
  * (group \"Offers\") prefix their block slugs with the collection slug while
- * conversion labels the block from the unprefixed type, so the derivation
- * strips the longest matching offer prefix before the catalog chain.
+ * conversion labels the block from the unprefixed type, so the catalog chain
+ * runs on the full slug first and only on a miss does the derivation strip
+ * the longest matching offer prefix and rerun the chain on the remainder
+ * (an ungrouped block sharing an offer prefix keeps its own catalog label).
  * Select options derive from the catalog kind-standard/kind-landing keys
- * exactly as conversion writes them (custom kind values in page data are a
- * recorded limitation, not replicated here). Missing seed or pages\/kind
+ * exactly as conversion writes them, then replicate the producer scan of
+ * custom compositions (filename-sorted, offer page excluded): each page
+ * route resolves through .page-map.json to its data file, whose top-level
+ * kind is appended when not already present. Missing seed or pages\/kind
  * fails fast; missing optional fields (content\/blocks\/cta_text) are
  * skipped for smaller schemas.
  */
@@ -144,10 +148,61 @@ function labelOrCatalog(catalog: LabelCatalog, slug: string, seedLabel: unknown)
   return catalogLabel(catalog, slug);
 }
 
-function catalogLabel(catalog: LabelCatalog, slug: string): string {
+function catalogLookup(catalog: LabelCatalog, slug: string): string | null {
   const hyphen: string = slug.replace(/_/g, "-");
   const camel: string = slug.replace(/_([a-z])/g, (_match: string, c: string): string => c.toUpperCase());
-  return catalog[slug] ?? catalog[hyphen] ?? catalog[camel] ?? humanizeLabel(slug);
+  return catalog[slug] ?? catalog[hyphen] ?? catalog[camel] ?? null;
+}
+
+function catalogLabel(catalog: LabelCatalog, slug: string): string {
+  return catalogLookup(catalog, slug) ?? humanizeLabel(slug);
+}
+
+/**
+ * Producer replication of build-seed.ts kindOptions: iterate the custom
+ * compositions in filename-sorted order excluding the offer page (a page
+ * whose slug, leading slash stripped and hyphens folded to underscores per
+ * toSchemaSlug, equals an Offers-grouped seed collection slug), resolve each
+ * page route through .page-map.json and append the data file's top-level
+ * kind when not already present. A file without a valid page, a route with
+ * no data_file or a missing data file contributes nothing; synthetic seeds
+ * without composition maps or a page map contribute nothing. Non-string
+ * kinds are skipped: malformed conversion the seed validators catch
+ * elsewhere, and selectOptions stays string[].
+ */
+function appendCustomKindOptions(projectDir: string, baseOptions: string[], offerSlugs: readonly string[]): string[] {
+  const customDir: string = path.join(projectDir, "inputs", "composition-maps", "custom");
+  const pageMapPath: string = path.join(projectDir, ".page-map.json");
+  if (!existsSync(customDir) || !existsSync(pageMapPath)) return baseOptions;
+  const dataFileFor = new Map<string, string>();
+  const pageMapRaw: unknown = JSON.parse(readFileSync(pageMapPath, "utf8"));
+  if (Array.isArray(pageMapRaw)) {
+    for (const entry of pageMapRaw as unknown[]) {
+      if (!isRecord(entry)) continue;
+      if (typeof entry["route"] === "string" && typeof entry["data_file"] === "string") {
+        dataFileFor.set(entry["route"] as string, entry["data_file"] as string);
+      }
+    }
+  }
+  const options: string[] = [...baseOptions];
+  const files: string[] = readdirSync(customDir).filter((f: string): boolean => f.endsWith(".json")).sort();
+  for (const file of files) {
+    const compRaw: unknown = JSON.parse(readFileSync(path.join(customDir, file), "utf8"));
+    if (!isRecord(compRaw) || typeof compRaw["page"] !== "string") continue;
+    const page: string = compRaw["page"] as string;
+    const pageSlug: string = (page.startsWith("/") ? page.slice(1) : page).replaceAll("-", "_");
+    if (offerSlugs.includes(pageSlug)) continue;
+    const dataFile: string | undefined = dataFileFor.get(page);
+    if (dataFile === undefined) continue;
+    const dataPath: string = path.join(projectDir, dataFile);
+    if (!existsSync(dataPath)) continue;
+    const doc: unknown = JSON.parse(readFileSync(dataPath, "utf8"));
+    if (!isRecord(doc)) continue;
+    const kind: unknown = doc["kind"];
+    if (typeof kind !== "string") continue;
+    if (!options.includes(kind)) options.push(kind);
+  }
+  return options;
 }
 
 export function deriveExpectedLabels(projectRoot: string): ExpectedLabels {
@@ -171,20 +226,28 @@ export function deriveExpectedLabels(projectRoot: string): ExpectedLabels {
     blocks = filtered;
   }
   // Conversion labels a grouped offer block from its unprefixed type while
-  // the stored slug carries the offer collection prefix, so resolve the
-  // catalog chain on the stripped base; the longest offer prefix wins.
+  // the stored slug carries the offer collection prefix. The catalog chain
+  // runs on the full slug first (ungrouped blocks keep their own label even
+  // when they share an offer prefix); only on a miss does the longest
+  // matching offer prefix strip, the chain reruns on the remainder and the
+  // humanize fallback applies to the last-chained key.
   const offerSlugs: string[] = collections
     .filter((c: SeedCollection): boolean => c.group === "Offers")
     .map((c: SeedCollection): string => c.slug)
     .sort((a: string, b: string): number => b.length - a.length);
-  const blockLabelKey = (slug: string): string => {
+  const blockLabel = (slug: string): string => {
+    const direct: string | null = catalogLookup(catalog, slug);
+    if (direct !== null) return direct;
     for (const offerSlug of offerSlugs) {
       const prefix: string = offerSlug + "_";
-      if (slug.startsWith(prefix) && slug.length > prefix.length) return slug.slice(prefix.length);
+      if (slug.startsWith(prefix) && slug.length > prefix.length) {
+        const remainder: string = slug.slice(prefix.length);
+        return catalogLookup(catalog, remainder) ?? humanizeLabel(remainder);
+      }
     }
-    return slug;
+    return humanizeLabel(slug);
   };
-  const blockLabels: string[] = blocks.map((b: SeedBlockType): string => catalogLabel(catalog, blockLabelKey(b.slug)));
+  const blockLabels: string[] = blocks.map((b: SeedBlockType): string => blockLabel(b.slug));
 
   const pages: SeedCollection | undefined = collections.find((c: SeedCollection): boolean => c.slug === "pages");
   if (pages === undefined) {
@@ -217,11 +280,12 @@ export function deriveExpectedLabels(projectRoot: string): ExpectedLabels {
   }
   // Conversion writes the two catalog values first and appends custom kind
   // strings after them; echoing the seed validation would make a wrong seed
-  // satisfy the checker, so the derivation repeats the catalog lookups.
-  const selectOptions: string[] = [
+  // satisfy the checker, so the derivation repeats the catalog lookups and
+  // independently replicates the producer's page-data kind scan.
+  const selectOptions: string[] = appendCustomKindOptions(projectDir, [
     catalog["kind-standard"] ?? humanizeLabel("kind-standard"),
     catalog["kind-landing"] ?? humanizeLabel("kind-landing"),
-  ];
+  ], offerSlugs);
   const kindLabel: string = catalogLabel(catalog, "kind");
 
   return { blockLabels, fieldLabels, collections: collectionLabels, selectOptions, kindLabel, lang };
