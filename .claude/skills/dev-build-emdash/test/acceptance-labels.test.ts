@@ -202,7 +202,27 @@ test("a project-defined page kind survives in the derived options after the two 
   const homeDoc = JSON.parse(readFileSync(homePath, "utf8")) as Record<string, unknown>;
   homeDoc["kind"] = "posebna";
   await writeFile(homePath, JSON.stringify(homeDoc, null, 2) + "\n", "utf8");
-  runBuildSeed(projectDir);
+  // Composition-maps is an independent conversion input, not a project-fixed
+  // path: move it outside the project and convert through the documented flag.
+  // The derivation must still find the project-defined kind, so its source
+  // cannot be the composition input.
+  const externalMaps: string = path.join(path.dirname(projectDir), "composition-maps-external");
+  await cp(path.join(projectDir, "inputs", "composition-maps"), externalMaps, { recursive: true });
+  await rm(path.join(projectDir, "inputs", "composition-maps"), { recursive: true, force: true });
+  const proc = Bun.spawnSync(
+    [
+      process.execPath,
+      BUILD_SEED,
+      "--project",
+      projectDir,
+      "--composition-maps",
+      externalMaps,
+      "--redirect-map",
+      path.join(projectDir, "inputs", "approved-redirect-map.json"),
+    ],
+    { stdout: "pipe", stderr: "pipe", env: { ...process.env } },
+  );
+  expect(proc.exitCode).toBe(0);
   const seedRaw: unknown = JSON.parse(readFileSync(path.join(projectDir, "seed", "seed.json"), "utf8"));
   const pagesColl = ((seedRaw as { collections?: Array<{ slug: string; fields?: Array<{ slug: string; validation?: { options?: unknown[] } }> }> }).collections ?? [])
     .find((collection) => collection.slug === "pages");
@@ -240,4 +260,63 @@ test("an offer slug sharing a prefix with an ordinary pages block keeps the bloc
   const expected = deriveExpectedLabels(projectDir);
   expect(expected.blockLabels).toContain(catalog["client-gallery"]);
   expect(expected.blockLabels.some((label: string): boolean => label === "Gallery")).toBe(false);
+}, 180000);
+
+test("a site-owned pages block sharing the offer prefix keeps its own label when no catalog key exists", async (): Promise<void> => {
+  const projectDir: string = trackScratch(await copyFixture("fixture-root-routes", os.tmpdir()));
+  const mapsDir: string = path.join(projectDir, "inputs", "composition-maps");
+  await writeFile(path.join(mapsDir, "block-map.project.json"), JSON.stringify([
+    {
+      role: "client-promo",
+      blockType: "client-promo",
+      pageFields: null,
+      fields: [
+        { name: "heading", type: "text", required: true },
+        { name: "body", type: "text", required: false, markdown: true },
+      ],
+    },
+  ], null, 2) + "\n", "utf8");
+  const aboutPath: string = path.join(mapsDir, "custom", "about.json");
+  const about = JSON.parse(readFileSync(aboutPath, "utf8")) as { sections: Array<Record<string, unknown>> };
+  const story = about.sections.find((section) => section["shape"] === "body-prose");
+  if (story === undefined) throw new Error("fixture about.json lost its story section");
+  story["shape"] = "client-promo";
+  story["component"] = "comp-client-promo";
+  story["content_source"] = "story";
+  await writeFile(aboutPath, JSON.stringify(about, null, 2) + "\n", "utf8");
+  await writeFile(
+    path.join(projectDir, "src", "components", "comp-client-promo.astro"),
+    "---\nconst { heading, body } = Astro.props;\n---\n<section><h2>{heading}</h2><p>{body}</p></section>\n",
+    "utf8",
+  );
+  const customDir: string = path.join(mapsDir, "custom");
+  const offerComp = JSON.parse(readFileSync(path.join(customDir, "spring-sale.json"), "utf8")) as Record<string, unknown>;
+  offerComp["page"] = "/client";
+  await writeFile(path.join(customDir, "spring-sale.json"), JSON.stringify(offerComp, null, 2) + "\n", "utf8");
+  const offersDir: string = path.join(projectDir, "src", "offers");
+  await cp(path.join(offersDir, "spring-sale"), path.join(offersDir, "client"), { recursive: true });
+  const clientPagesDir: string = path.join(offersDir, "client", "data", "pages");
+  const clientData = JSON.parse(readFileSync(path.join(clientPagesDir, "spring-sale.json"), "utf8")) as Record<string, unknown>;
+  clientData["route"] = "/client";
+  await writeFile(path.join(clientPagesDir, "client.json"), JSON.stringify(clientData, null, 2) + "\n", "utf8");
+  await rm(path.join(clientPagesDir, "spring-sale.json"));
+  runBuildSeedWithOffer(projectDir, "client");
+  const seedRaw: unknown = JSON.parse(readFileSync(path.join(projectDir, "seed", "seed.json"), "utf8"));
+  const seedDoc = seedRaw as {
+    collections?: Array<{ slug: string; group?: string; fields?: Array<{ slug: string; validation?: { allowedTypes?: string[] } }> }>;
+    blockTypes?: Array<{ slug: string; label?: string }>;
+  };
+  const catalog: LabelCatalog = loadKitCatalog("hr");
+  // No catalog key exists for client-promo/client_promo: conversion falls
+  // back to humanizing the unprefixed block type.
+  expect(catalog["client-promo"]).toBeUndefined();
+  expect(catalog["client_promo"]).toBeUndefined();
+  const pagesColl = (seedDoc.collections ?? []).find((collection) => collection.slug === "pages");
+  const pagesAllowed: string[] = (pagesColl?.fields ?? []).find((field) => field.slug === "blocks")?.validation?.allowedTypes ?? [];
+  expect(pagesAllowed).toContain("client_promo");
+  const promo = (seedDoc.blockTypes ?? []).find((blockType) => blockType.slug === "client_promo");
+  expect(promo?.label).toBe("Client Promo");
+  const expected = deriveExpectedLabels(projectDir);
+  expect(expected.blockLabels).toContain("Client Promo");
+  expect(expected.blockLabels.some((label: string): boolean => label === "Promo")).toBe(false);
 }, 180000);
