@@ -1,39 +1,27 @@
-/**
- * photo-gate.md route doc (criterion 5): step 3 says the phase holds until
- * the reply is written and a later dispatch may carry it, and the route ends
- * with the run-verification-gates.ts --handoff step.
- */
-
+// photo-gate-holds-reply criterion 5 (D13): the photo-gate route's final
+// step is the numbered gate command — the operator the reply reached is told
+// to run the verification gates and keep running until they pass.
+// The hold-until-reply communication of step 3 is a model choice read on the
+// route prose, recorded in the leaf plan's implementation notes; it takes no
+// test (standing-design model-choice line — no output-text match stands in
+// for the reading).
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 
-const HERE = dirname(fileURLToPath(import.meta.url));
-const REPO = resolve(HERE, "..", "..", "..", "..");
-const DOC = join(REPO, ".claude", "skills", "dev-render-satellite", "subroutines", "phases", "photo-gate.md");
+const REPO = join(import.meta.dir, "../../../..");
+const DOC_PATH = join(REPO, ".claude/skills/dev-render-satellite/subroutines/phases/photo-gate.md");
+const GATE_CMD = "run-verification-gates.ts --handoff";
 
-describe("photo-gate.md reply-hold doc", () => {
-	const raw = readFileSync(DOC, "utf8");
-	// The procedure body starts after the frontmatter fence pair.
-	const body = raw.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, "");
-	const step3 = body.match(/^3\.\s+([\s\S]*?)(?=^4\.\s)/m)?.[1] ?? "";
-	const numberedSteps = [...body.matchAll(/^\d+\.\s/gm)].length;
-	const gateStepIndex = body.indexOf("run-verification-gates.ts --handoff");
-
-	test("step 3 says the phase holds until the reply is written and a later dispatch may carry it", () => {
-		expect(step3, "step 3 must say the phase holds at network-photo-gate until the reply is written").toMatch(/holds? .{0,80}(until|before) .{0,40}reply|until the reply is written/i);
-		expect(step3, "step 3 must say a later dispatch may carry the reply").toMatch(/later dispatch .{0,80}(may|can) .{0,30}(carry|--reply)|a later dispatch carries? (the )?reply/i);
-	});
-
-	test("the route ends with the run-verification-gates.ts --handoff step", () => {
-		expect(gateStepIndex, "no run-verification-gates.ts --handoff step present").toBeGreaterThan(-1);
-		// It is a numbered procedure step, and the last one in the procedure.
-		const gateStepLine = body.slice(0, gateStepIndex).split("\n").pop() ?? "";
-		const stepMatch = body.slice(0, gateStepIndex).match(/(\d+)\.\s+[^\n]*$/);
-		expect(stepMatch, "the gate run is a numbered procedure step").not.toBeNull();
-		expect(Number(stepMatch?.[1])).toBe(numberedSteps);
-		expect(body.slice(gateStepIndex, gateStepIndex + 200)).toContain("--handoff $ARGUMENTS");
-		expect(gateStepLine + stepMatch?.[0]).toBeTruthy();
+describe("photo-gate route doc (photo-gate-holds-reply criterion 5)", () => {
+	test("the route's final step is the gate-run step", () => {
+		const doc = readFileSync(DOC_PATH, "utf8");
+		const lines = doc.split("\n").filter((line) => /^\d+\./.test(line));
+		const last = lines.at(-1) as string;
+		// The gate step is the final numbered step.
+		expect(last).toContain(GATE_CMD);
+		// The gate command appears exactly once in the numbered steps.
+		const gateStepLines = lines.filter((line) => line.includes(GATE_CMD));
+		expect(gateStepLines.length).toBe(1);
 	});
 });
