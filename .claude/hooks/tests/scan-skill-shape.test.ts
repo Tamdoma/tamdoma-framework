@@ -457,7 +457,10 @@ test('T49 subroutine input entry missing description is blocking', () => {
   expect(toExitCode(report) === 1 && firstViolationKind(report, 'subroutine_input_shape'), 'Expected blocking subroutine_input_shape finding').toBe(true);
 });
 
-test('T50 well-formed subroutine inputs across all sections are clean', () => {
+// flatten-variant-optional criterion 2: a variant key other than when and
+// required is a blocking subroutine_input_shape finding naming the file and
+// the key; the clean variant[0] beside it earns no finding.
+test('T50 subroutine variant holding optional is refused naming variants[1] and optional', () => {
   const report = run({
     ...partitionedTree(),
     '.claude/skills/dev-fixture-skill/subroutines/prep/start.md': subroutineWithInputs([
@@ -476,13 +479,20 @@ test('T50 well-formed subroutine inputs across all sections are clean', () => {
       '        - key: variant_req',
       '          type: path',
       '          description: "Variant required path."',
+      '    - when:',
+      '        mode: quick',
       '      optional:',
       '        - key: variant_opt',
       '          type: path',
       '          description: "Variant optional path."'
     ].join('\n'))
   });
-  expect(toExitCode(report) === 0 && !firstViolationKind(report, 'subroutine_input_shape'), `Expected clean scan, got exit ${toExitCode(report)}`).toBe(true);
+  const findings = report.violations.filter((finding) => finding.kind === 'subroutine_input_shape');
+  expect(toExitCode(report) === 1, `Expected blocking scan, got exit ${toExitCode(report)}`).toBe(true);
+  expect(findings.length === 1, `Expected exactly one subroutine_input_shape finding, got ${JSON.stringify(findings)}`).toBe(true);
+  expect(findings[0].message.includes('variants[1]'), `Expected finding to name variants[1], got ${findings[0]?.message}`).toBe(true);
+  expect(findings[0].message.includes('optional'), `Expected finding to name the key optional, got ${findings[0]?.message}`).toBe(true);
+  expect(findings[0].path.includes('prep/start.md'), `Expected finding to name the file, got ${findings[0]?.path}`).toBe(true);
 });
 
 test('T51 subroutine input shape findings carry skill name string', () => {

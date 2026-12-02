@@ -995,6 +995,47 @@ describe('handoff-schema-when-mode', () => {
   });
 });
 
+// flatten-variant-optional criterion 1: validateManifestStructure refuses a
+// variant key other than when and required, naming the skill, the variant
+// index and the key.
+describe('manifest-variant-key-refusal', () => {
+  function assertContainsStrings(haystack: string[], needle: string, msg: string): void {
+    const found = haystack.some((s: string) => s.includes(needle));
+    if (!found) {
+      throw new Error(`${msg}: expected to contain "${needle}", got: ${JSON.stringify(haystack)}`);
+    }
+  }
+
+  test('variant holding optional is refused naming skill, variant index and key', () => {
+    const manifest: unknown = {
+      required: [{ key: 'base', type: 'string', description: 'Base input' }],
+      variants: [
+        { when: { mode: 'full' }, optional: [{ key: 'extra', type: 'string', description: 'Extra' }] }
+      ]
+    };
+    const errors = validateManifestStructure(JSON.parse(JSON.stringify(manifest)), 'test-skill');
+    expect(errors.length > 0, `Variant optional must be refused, errors: ${JSON.stringify(errors)}`).toBe(true);
+    assertContainsStrings(errors, 'test-skill', 'Error names the skill');
+    assertContainsStrings(errors, 'variants[0]', 'Error names the variant index');
+    assertContainsStrings(errors, 'optional', 'Error names the key');
+  });
+
+  test('variant holding a key other than when and required is refused at its own index', () => {
+    const manifest: unknown = {
+      required: [{ key: 'base', type: 'string', description: 'Base input' }],
+      variants: [
+        { when: { mode: 'full' }, required: [{ key: 'legit', type: 'string', description: 'Legit variant input' }] },
+        { when: { mode: 'quick' }, notes: 'stray metadata' }
+      ]
+    };
+    const errors = validateManifestStructure(JSON.parse(JSON.stringify(manifest)), 'test-skill');
+    expect(errors.length > 0, `Variant stray key must be refused, errors: ${JSON.stringify(errors)}`).toBe(true);
+    assertContainsStrings(errors, 'test-skill', 'Error names the skill');
+    assertContainsStrings(errors, 'variants[1]', 'Error names the offending variant index');
+    assertContainsStrings(errors, 'notes', 'Error names the key');
+  });
+});
+
 describe('input-manifest-vocabulary', () => {
   interface IntegerCase {
     label: string;
