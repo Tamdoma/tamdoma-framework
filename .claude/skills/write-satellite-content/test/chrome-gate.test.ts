@@ -199,6 +199,9 @@ function runDesignPrep(repo: RepoFixture, siteIds: string[], operatorNamed: stri
   writeJson(path.join(repo.artifact, '00-network/homepage-design-request.json'), { operator_named_sites: operatorNamed, operator_reasons: Object.fromEntries(operatorNamed.map((siteId) => [siteId, 'operator reason for ' + siteId])) });
   for (const siteId of siteIds) {
     writeJson(path.join(repo.artifact, siteId, '04-content/home-display.json'), {});
+    writeJson(path.join(repo.artifact, siteId, '06-images/photos.json'), {
+      _schema_version: '1.0.0', entries: [], _content_hashes: {},
+    });
   }
   const proc = Bun.spawnSync([process.execPath, DESIGN_PREP_SCRIPT, NETWORK_ID, '--root', repo.artifact], {
     cwd: repo.root,

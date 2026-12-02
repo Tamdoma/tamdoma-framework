@@ -144,6 +144,9 @@ function seedNetwork(net: string): { netRel: string } {
   });
   fs.mkdirSync(path.join(scratch.root, netRel, SITE, '03-ia'), { recursive: true });
   fs.copyFileSync(SITEMAP_FIXTURE, path.join(scratch.root, netRel, SITE, '03-ia', 'sitemap.json'));
+  writeJson(netRel + '/' + SITE + '/06-images/photos.json', {
+    _schema_version: '1.0.0', entries: [], _content_hashes: {},
+  });
   writeJson(netRel + '/' + SITE + '/04-content/home-display.json', {
     schema_version: 1,
     headline: { text: 'Fixture headline', claims: [] },

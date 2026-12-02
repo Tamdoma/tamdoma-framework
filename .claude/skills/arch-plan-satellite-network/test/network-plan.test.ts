@@ -5043,6 +5043,9 @@ describe('predeploy replan route', () => {
       });
       for (const siteId of ['site-1', 'site-2']) {
         const dir = packageDir(siteId);
+        writeJson(join(artifactRoot, siteId, '06-images', 'photos.json'), {
+          _schema_version: '1.0.0', entries: [], _content_hashes: {},
+        });
         mkdirSync(join(dir, 'templates'), { recursive: true });
         writeJson(join(dir, 'manifest.json'), {
           manifest_version: 2,
@@ -5101,6 +5104,11 @@ describe('predeploy replan route', () => {
 
     test('replan F1: preview and design prep skip a completed operator redesign after an unchanged replan', async () => {
       const configPath: string = await setupForecastNetwork();
+      for (const site of twoCityConfig.sites) {
+        writeJson(join(artifactRoot, site.site_id, '06-images', 'photos.json'), {
+          _schema_version: '1.0.0', entries: [], _content_hashes: {},
+        });
+      }
       const siteId: string = 'site-2';
       const root: string = join(artifactRoot, siteId);
       const packageDir: string = join(root, '05-design-system', 'site-design');
