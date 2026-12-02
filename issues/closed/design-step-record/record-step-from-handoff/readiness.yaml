@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: record-design-step.ts as documented in design-satellite-homepage SKILL.md step 4 (pre-existing failure)
+    command: env -u DESIGN_LOG_PATH bun .claude/skills/design-satellite-homepage/scripts/record-design-step.ts --handoff x.json --step repair --site site-3 --revision 2
+    identity: local framework checkout, no credentials
+    target: framework main 01b06a57e2
+    version: bun 1.4.5
+    date: '2026-12-01'
+    result: 'exit 2, "no log destination: pass --network <id> or set DESIGN_LOG_PATH"'
+    cleanup: none needed
+    limits: shows the failure only
+    record: issues/chart/satellite-design-repair/forks/record-step-input.md
+  - operation: design-prep handoff shapes the script will read (plan id, site id -c<n>-r<n>, inputs.repair, inputs.network_id)
+    command: bun test ./.claude/skills/design-satellite-homepage/test/design-prep.test.ts
+    identity: local framework checkout, no credentials
+    target: framework main 01b06a57e2
+    version: bun 1.4.5
+    date: '2026-12-01'
+    result: 83 pass; assertions pin plan and site ids and inputs.repair
+    cleanup: test temp dirs removed by the suite
+    limits: display-copy inputs.network_id read from emitDisplayCopyHandoff source, not asserted by a test
+    record: issues/chart/satellite-design-repair/forks/record-step-input.md
+  - operation: current record-design-step tests
+    command: bun test ./.claude/skills/design-satellite-homepage/test/design-step-log.test.ts ./.claude/hooks/tests/record-design-step-timing.test.ts
+    identity: local framework checkout, no credentials
+    target: framework main 01b06a57e2
+    version: bun 1.4.5
+    date: '2026-12-01'
+    result: 2 pass and 4 pass
+    cleanup: test temp dirs removed by the suites
+    limits: both set DESIGN_LOG_PATH; they show the current contract only
+    record: issues/chart/satellite-design-repair/forks/record-step-input.md

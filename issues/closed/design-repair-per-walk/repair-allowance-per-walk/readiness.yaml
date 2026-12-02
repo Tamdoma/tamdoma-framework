@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: design-prep D6 one-repair block (pre-existing rule) and its ledger-fixture test harness
+    command: bun test ./.claude/skills/design-satellite-homepage/test/design-prep.test.ts
+    identity: local framework checkout, no credentials
+    target: framework main 01b06a57e2
+    version: bun 1.4.5
+    date: '2026-12-01'
+    result: 83 pass, including "a review request after the one cycle repair reports blocked, whatever the revision"
+    cleanup: test temp dirs removed by the suite
+    limits: shows today's rule, not the per-walk rule
+    record: issues/chart/satellite-design-repair/forks/repair-allowance-walk.md
+  - operation: mergeVarietyFindings allowance cases (second reader)
+    command: bun test ./.claude/skills/test-audit-satellite-network/test/verify-rendered-review.test.ts
+    identity: local framework checkout, no credentials
+    target: framework main 01b06a57e2
+    version: bun 1.4.5
+    date: '2026-12-01'
+    result: 30 pass; holdsAllowance cases with repairs_used 0 and 1
+    cleanup: none needed
+    limits: no ledger-cycle input exists there yet; verify-rendered-review reads the ledger but does not import openCycleSite
+    record: issues/chart/satellite-design-repair/forks/repair-allowance-walk.md
+  - operation: check-site-design spec read (pinning) the new rule sits beside
+    command: source read of .claude/skills/_shared/scripts/check-site-design.ts (spec path 00-network/homepage-design-specs/<site>.yaml)
+    identity: local framework checkout, no credentials
+    target: framework main 01b06a57e2
+    version: bun 1.4.5
+    date: '2026-12-01'
+    result: the checker loads the site spec and stands down when it is absent
+    cleanup: none needed
+    limits: does not compare bookkeeping fields today
+    record: issues/chart/satellite-design-repair/forks/repair-allowance-walk.md

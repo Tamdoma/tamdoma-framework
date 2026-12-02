@@ -16,3 +16,5 @@ Leaf: strip-removed-field
 ## Learning
 
 When a leaf removes a handoff field, grep `variants[].when` for the key, not just `inputs` declarations and prose. Dead `when:` blocks either need deletion or a chart follow-up naming the lost conditional-requirement semantics — the replacement field may not be expressible in the variant matcher at all.
+
+Report: https://github.com/Tamdoma/tamdoma-framework/issues/973

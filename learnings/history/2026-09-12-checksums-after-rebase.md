@@ -16,3 +16,5 @@ Leaf: skill-frontmatter-sweep
 ## Learning
 
 Any generated artifact (checksums, lockfiles, coverage reports) must be regenerated after a rebase, not before. The rebase can change inputs the generator reads. Add a post-rebase regeneration step to the merge checklist, or generate as the last step before commit.
+
+Report: https://github.com/Tamdoma/tamdoma-framework/issues/981

@@ -1,0 +1,19 @@
+# Final-shape check, slot B: satellite-design-repair
+
+## Focus 2: the allowance rule (one real break)
+
+- D1. The rule "holds when the recorded cycle is not the site's open cycle" is wrong for a site with no open cycle. `verify-rendered-review.ts` builds `mergeSites` from `designedSiteIds`, which is every config site that has a package, not only the sites open in this walk. For a live peer that is not in the walk, `openCycleSite` returns null. If that peer spent a repair in an earlier update cycle, its stamp is that cycle's id, the stamp differs from null, and the peer now "holds". `mergeVarietyFindings` writes the request to the first pair member in `sites` order that holds the allowance, so a `same_design` pair between an open site and such a peer can put the request on the peer. `design-prep.ts` skips sites outside `affectedSiteIds`, so that request is never served, while the envelope `repairs` entry holds the gate. The open site gets no repair. Today the same peer has `repairs_used` at the limit and does not hold, so the request goes to the open site or to a blocked row.
+  - Fix inside the same rule: the stamp comparison applies only when the site has an open cycle. No open cycle means the site holds only when `repairs_used` is under the limit. This also keeps "no ledger means today's behavior" true by construction.
+- Other cases checked, none found: first walk with no cycle, second walk, rebind before and after a repair, redesign and create, discard, and republish into a cycle the site already closed in (`republish.ts` refuses with `REPUBLISH_CYCLE_BUSY`).
+
+## Focus 1: the spec-agreement check
+
+- D2. The spec and the manifest disagree by design between emit and save. `design-prep.ts` rewrites `00-network/homepage-design-specs/<site>.yaml` when it emits a unit (`writeSpec` under `handoffRewritten`), and the manifest changes only when the worker saves. After an emit and before a successful save, including a failed or abandoned dispatch, the spec holds revision n+1 and the saved package holds n. `check-site-design.ts <site_root>` is also the documented check for a saved package (`dev-render-satellite/SKILL.md`, site-design contract paragraph). Run then, it refuses a package that has nothing wrong with it. The worker's own save run is not affected. The leaf should state that the comparison is a save-time rule and say what an ad hoc run on a site with an outstanding unit prints, or the first operator who checks a site mid-round gets a false refusal.
+- D3. State the stand-down. The existing pinning check stands down when the spec file is absent. The new comparison needs the same rule, or packages saved before spec files existed fail.
+- D4. One writer to verify in the leaf: `.claude/workflow/scripts/lib/homepage-lookalike.ts` copies site-1's package to site-2 and rewrites `revision` (caller argument or 1) and `repairs_used: 0`. It keeps site-1's `cycle` and would keep its stamp. If the recorded chain runs the save check on site-2, the planted manifest must equal site-2's spec on all four fields.
+- No other writer found. `verify-rendered-review.ts` rewrites the manifest for `acceptance` and spreads every other field. Legacy v1 packages are never parsed as packages. A rebind that shares an outstanding handoff's id does not rewrite the spec, and the worker follows the spec on disk, so the two still agree.
+
+## Focus 3: #950 rules
+
+- D5. Not a break, but a changed value the leaf should own: plan rows log the plan generation as `revision` today, because the callers' pattern matches `-plan-<n>`. Under the Taken they log null. I found no reader of the log's `revision` outside the two tests.
+- Handoff kinds: none missed. Rebind units carry `inputs.repair`, so they log as repair, which matches `record-homepage-chain.ts`. Redesigns log as design. The display-copy handoff also carries `route: 'display-copy'`, so either test works.

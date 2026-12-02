@@ -1,0 +1,56 @@
+slug: repair-allowance-per-walk
+phase: merged
+created: 2026-12-01
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#951"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 3
+verdict: {}
+tab: ak2b2f7fb55e7b4c19c0b2e34f61d36c
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4n7
+  B:
+    session: infra
+    address: t4nz
+prompted:
+  B:
+    turn: 8
+    address: t4nz
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-01T13:12:04.785Z
+broadcast:
+  kind: issue
+  name: design-repair-per-walk
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/design-repair-per-walk
+  pushed: 62a67b1670a48179bf694700b76396d29fef9635
+  sources:
+    - "Tamdoma/tamdoma-framework#951"
+frozen:
+  .claude/skills/_shared/libraries/homepage-design.test.ts: 85d6ca755ce91384c3c376d884a8e7ca9462e4a2
+  .claude/skills/_shared/libraries/site-design.test.ts: e1bae5224611acaf3be6812896580c28aaa1fe4c
+  .claude/skills/_shared/scripts/check-site-design.test.ts: 4cf565d6f610568d6fe001661d561d492356c675
+  .claude/skills/design-satellite-homepage/test/design-instructions.test.ts: 0e2d44a3cec90665197a746a09f1e75153aa8c80
+  .claude/skills/design-satellite-homepage/test/design-prep.test.ts: 483d2f2ccc968b66797a6cb353a5c34e3348bfac
+  .claude/skills/test-audit-satellite-network/test/all-kind-review.test.ts: ab43c9f1fdac4bc676e1aab2c004ddc98f0e4ecb
+  .claude/workflow/scripts/test/lib-homepage-lookalike.test.ts: 543c398c3a7a56e37913a0665aae82bbc0956e82
+frozen_cited: []

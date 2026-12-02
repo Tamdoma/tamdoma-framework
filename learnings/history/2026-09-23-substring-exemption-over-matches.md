@@ -11,3 +11,5 @@ design-facts-only review-A nit N2, head `64843ba83`: `exemptFonts.some((exempt) 
 ## Learning
 
 Exemption lists matched by substring accept any name containing the listed token. Split the captured family list on commas and compare trimmed entries for equality (or word-boundary match) so only the recorded family exempts. Applies to any fixture harness that suppresses findings by name.
+
+Report: https://github.com/Tamdoma/tamdoma-framework/issues/970

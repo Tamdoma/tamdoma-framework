@@ -1,0 +1,55 @@
+slug: accept-covered-edits
+phase: merged
+created: 2026-12-01
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#956"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 3
+verdict: {}
+tab: ak58c79da20959c2d30e2a60801741f3
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4pb
+  B:
+    session: infra
+    address: t4pn
+prompted:
+  B:
+    turn: 9
+    address: t4pn
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-01T17:19:27.125Z
+broadcast:
+  kind: issue
+  name: update-covered-edits
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/update-covered-edits
+  pushed: 65252910b1401ad454748848f19d08976e62110c
+  sources:
+    - "Tamdoma/tamdoma-framework#956"
+frozen:
+  .claude/skills/admin-factory-update/test/accept-covered-edits.fixtures.ts: 564df862cabe175b60c446a884006a48f1392a47
+  .claude/skills/admin-factory-update/test/accept-release-runner.fixtures.ts: fa4af1337edc369fad1564a80c0cbbbbbe5aa198
+  .claude/skills/admin-factory-update/test/accept-stop-text.fixtures.ts: 72f6272ac42a88dc780d9c72e3c8bea6f668c2a3
+  .claude/skills/admin-factory-update/test/accept-validation.fixtures.ts: a1090de4f9ec133f057b9f91204d982accd1a9f2
+  .claude/skills/admin-factory-update/test/consumer-path.fixtures.ts: e00264a5e60c216157656b3a8f61438e770bf5c0
+  .claude/skills/admin-factory-update/test/fixture-harness.ts: 9fed0a6b06ebf6585d3357fb05dee6a5b9637bf6
+frozen_cited: []

@@ -19,3 +19,5 @@ instead — because the patch-lane doc no longer exists in any user-facing skill
 ## Learning
 
 When a plan mandates a test assert property X and the implementation removes X, the test must not be silently rewritten to assert something else — the removal is itself a finding to surface. A swapped assertion passes green while hiding a doc-coverage regression. Reviewers: diff the assertion targets, not just the file list.
+
+Transferred 2026-12-01 to /home/ivan/.akrogon/releases/6305f37da31b9527aed7220ba75420f5d424b98c/skills/check-issue/SKILL.md § check.review "Compare tests with acceptance criteria" at release 6305f37da31b9527aed7220ba75420f5d424b98c, approved by Ivan Juras

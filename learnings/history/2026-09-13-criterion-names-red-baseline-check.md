@@ -11,3 +11,5 @@ Brief acceptance criterion 4 required `tsc --noEmit -p tsconfig.skills.json` to 
 ## Learning
 
 Before writing "command X exits 0" as a done-criterion, run X at the base commit. If it is already red, either scope the criterion to the touched files ("no new errors in <paths>") or pick a check that is green at baseline — otherwise every review has to re-derive the baseline to interpret the report, and a real regression hides inside the noise.
+
+Transferred 2026-12-01 to /home/ivan/.akrogon/releases/6305f37da31b9527aed7220ba75420f5d424b98c/skills/plan-issue/SKILL.md § plan.synthesis "A done-criterion locks only its observable result" at release 6305f37da31b9527aed7220ba75420f5d424b98c, approved by Ivan Juras

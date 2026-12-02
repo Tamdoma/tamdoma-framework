@@ -507,3 +507,11 @@ n1 close, n3 yes
 n2 <- that account info is in .env in the variables. Get it through bun so you don't read directly. 
 
 N4 <- do it yourself.
+
+## Source: operator door message 2026-12-01 (switch-on)
+
+Reply to A's plan (A1 look at report-owner-sweep and local-landing-services and resume or end each; A2 close the no-owner reports that are already fixed or duplicates with the reason; A3 chart what is left with #953-#956; A4 commit the akrogon chart folder; consultants B t4mt and C t4mv kept), verbatim:
+
+"go, autopilot, full automated mode."
+
+Earlier in the same conversation, verbatim: "We need a pipeline that removes the human from the loop as much as possible. But at the same time, it needs to be elegant and clear without cramming on more unnecessary code. If anything, we should remove redundant code."

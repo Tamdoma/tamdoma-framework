@@ -1,0 +1,10 @@
+# Final-shape check: satellite-design-repair (slot C)
+
+1. **Focus 1 — `check-site-design.ts` spec-agreement breaks existing partial specs (`test:satellite-fixture-network` in `cheap` and `check-site-design.test.ts`):**
+   - `.claude/workspaces/seo/satellite-network/test/fixture-network/homepage-chain/seed/00-network/homepage-design-specs/site-1.yaml` and `site-2.yaml` (checked by `run-fixture-network.ts` `execChainDesignCheck`) and `.claude/skills/_shared/scripts/check-site-design.test.ts` (`stageSpec`) write specs carrying `pinning` and `constraint` without `cycle`, `revision`, `repairs_used`, or `repair_cycle_id`.
+   - Treating absent spec keys as mismatches breaks both suites. Mirror `SITE_PACKAGE_PINNING`: check each of `cycle`, `revision`, `repairs_used`, and `repair_cycle_id` only when that key is present in the spec (`key in spec`), standing down when the spec file or key is absent.
+2. **Focus 2 — `holdsAllowance` unblocks closed live peers and no-ledger runs when `openCycleId === null`:**
+   - In `.claude/skills/test-audit-satellite-network/scripts/verify-rendered-review.ts` (`designedSiteIds` / `mergeSites` loop feeding `mergeVarietyFindings`), live peers not participating in the current update cycle remain in `designedSiteIds` for pair comparison, so `openCycleSite(ledger, peer)` returns `null`.
+   - If that peer spent its repair in an earlier closed update cycle (`repairs_used: 1`, `repair_cycle_id: "republish-A"`), the rule `(repair_cycle_id ?? null) !== openCycleId` evaluates `"republish-A" !== null` → `true`, falsely treating the closed peer as holding a fresh repair allowance (and likewise in `--root` runs with no ledger).
+   - Guard the cycle-mismatch branch on an active open cycle: `repairs_used < DESIGN_REPAIR_ALLOWANCE || (openCycleId !== null && (manifest.repair_cycle_id ?? null) !== openCycleId)`.
+3. **Focus 3 (`#950` step, site, revision rules):** none — all handoff kinds emitted by `design-prep.ts` (`planHandoff`, `displayCopyHandoff`, `siteHandoff` for create, redesign, ordinary repair, and rebind) are covered.

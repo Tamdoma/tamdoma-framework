@@ -1,0 +1,50 @@
+slug: pagespeed-lab-pool
+phase: merged
+created: 2026-12-01
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#955"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: ak47a5467c1c6afd85dda6cbcf3132a4
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4p9
+  B:
+    session: infra
+    address: t4pm
+prompted:
+  B:
+    turn: 7
+    address: t4pm
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-01T16:03:31.580Z
+broadcast:
+  kind: issue
+  name: pagespeed-concurrency
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/pagespeed-concurrency
+  pushed: a249cef7bad0038b7d7cf28eccff28ca9b23962e
+  sources:
+    - "Tamdoma/tamdoma-framework#955"
+frozen:
+  integrations/tests/pagespeed.test.ts: c076a871b1152929220797e1faa542d9ca8e7736
+frozen_cited: []

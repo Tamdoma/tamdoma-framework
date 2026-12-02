@@ -27,3 +27,5 @@ before treating a green negative assertion as proof. Regexes that match regex
 source require literal metacharacter escaping. Whether another surviving assertion
 adequately protects the criterion is a review judgment, so this lesson does not
 propose a fixed-pattern guard or a new issue.
+
+2026-12-01: rewritten against /home/ivan/.akrogon/releases/6305f37da31b9527aed7220ba75420f5d424b98c/skills/check-issue/SKILL.md § check.review "Compare tests with acceptance criteria" at release 6305f37da31b9527aed7220ba75420f5d424b98c, approved by Ivan Juras: check-issue requires one deliberate break turning a new test red; the line now names which break a negative detector needs

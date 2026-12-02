@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: deploy schema rejects inputs.workspace on go_live
+    command: bun -e validateForHalt(.claude/skills/dev-cf-workers-deploy/data/deploy-handoff.schema.json) over a go_live handoff with and without inputs.workspace
+    identity: local user shell
+    target: framework repo HEAD 01b06a57e2
+    version: 01b06a57e2
+    date: '2026-12-01'
+    result: 'without {"ok":true}; with {"ok":false,"errors":"data/inputs must NOT have unevaluated properties, ..."}'
+    cleanup: none (read-only)
+    limits: does not exercise the dev-lens-connector or cast-draft-changelog validators
+    record: issues/chart/small-contract-fixes/forks/resolver-workspace.md
+  - operation: go-live draft carries inputs.workspace on main
+    command: bun .claude/hooks/infrastructure/handoff-resolver.ts draft dev-cf-workers-deploy --mode blueprint --blueprint local-business-website --phase deployment-go-live --workspace website
+    identity: local user shell
+    target: framework repo HEAD 01b06a57e2
+    version: 01b06a57e2
+    date: '2026-12-01'
+    result: 'draft inputs hold workspace: "website" (slot C run)'
+    cleanup: none (no file written)
+    limits: draft only, no dispatch
+    record: issues/chart/small-contract-fixes/forks/resolver-workspace.md
+  - operation: resolver tests green on main including T4 and T5
+    command: akrogon run-check --name sc-resolver-tests -- bun test --isolate ./.claude/hooks/tests/handoff-resolver.test.ts
+    identity: local user shell
+    target: framework repo HEAD 01b06a57e2
+    version: 01b06a57e2
+    date: '2026-12-01'
+    result: 143 pass, log issues/chart/small-contract-fixes/direct/check-sc-resolver-tests-1796116907792-2566027.log
+    cleanup: none
+    limits: says nothing about the new gate
+    record: issues/chart/small-contract-fixes/forks/resolver-workspace.md

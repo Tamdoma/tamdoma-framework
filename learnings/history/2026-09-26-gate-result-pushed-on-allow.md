@@ -23,3 +23,5 @@ verdict lookup, a gate's pushed entry is evidence, not a log. A new gate
 inserted before an existing gate must push only on block; an unconditional
 push makes an allowed check participate in the precedence ordering and can
 mask or reorder the true blocker.
+
+Applied 2026-12-01 by .claude/hooks/index.ts:341: the verdict lookup takes the first blocking entry, so an allow entry is never picked; write-lane-reachability.test.ts:400 fails an allow push ahead of orchestrator-work under hooks:selftest

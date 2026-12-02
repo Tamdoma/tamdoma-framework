@@ -13,3 +13,5 @@ Case: The F2 repair moved step commits behind a shared completion path and split
 Evidence: `bun run framework:verify` failed on `755fca9c4`. The same four failures reproduced in the two files alone and passed after commit `11b1175ac` updated their source anchors. The current runtime tests in `posttool-skill.test.ts` and `promotion-recheck.test.ts` also passed, including fail-open Git handling, a failing gate that prevents promotion and progression, and an accepted close that progresses.
 
 Learning: When changing a shared hook path, search for tests that read the old source shape as well as callers that exercise the code. Use runtime outcomes where existing fixtures can show the same ordering or failure handling.
+
+Report: https://github.com/Tamdoma/tamdoma-framework/issues/996

@@ -16,3 +16,5 @@ covers the gap. Recorded as review-A Nit N3, 2026-09-29.
 evidence as a failure (or a distinct name), never as pass: absent evidence
 is indistinguishable from a guard that never ran. Guarded-artifact checks
 should assert the artifact exists, then assert its contents.
+
+Report: https://github.com/Tamdoma/tamdoma-framework/issues/994

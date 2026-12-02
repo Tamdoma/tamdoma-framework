@@ -1,0 +1,53 @@
+slug: trigger-build-variables
+phase: merged
+created: 2026-11-21
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#787"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: ak35a4450c437356752f1d5fb1e5bb29
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4p4
+  B:
+    session: infra
+    address: t4p7
+prompted:
+  B:
+    turn: 5
+    address: t4p7
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-01T15:12:29.982Z
+broadcast:
+  kind: issue
+  name: bring-up-build-env
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/bring-up-build-env
+  pushed: 15ff5c808d1f9a94c70761a7dccebdf3c403e31f
+  sources:
+    - "Tamdoma/tamdoma-framework#787"
+frozen:
+  .claude/hooks/tests/validate-handoff-schema.test.ts: 2235a61df2f837af39b14d96cd7d80f25866390d
+  .claude/skills/_shared/libraries/secret-env/scripts/verify-secret-env.ts: 1238369971f4f61ede1240e5118f87b898b43711
+  .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts: f743d3b8dcdf6a42bdfee1017792cbc1be37afd4
+  .claude/skills/dev-cf-workers-deploy/test/emdash-profile.test.ts: afd4bc318ff992c5c7a9100dcc370e16293955d6
+frozen_cited: []

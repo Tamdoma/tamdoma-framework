@@ -63,3 +63,5 @@ The AST visitor only passes each complete argument to a direct-string helper, so
 ## Operator-assisted F18 closure
 
 Re-check at `9075ee8dfec1f11120dbfcbd036533382fd0d7b7` confirms F18 is resolved by reusing `collectStrings(node.arguments)` for loader calls and constructors. Fixture 29 passes through the real join reader. The same two actual Astro 7.3.3 builds now pass current-head capture/comparison and fail with the previous library, while independent browser reads retain the expected content and layout at 390px and 1440px. This closes the realistic parser-coverage regression without reopening crafted content cases.
+
+Applied 2026-12-01 by .claude/skills/dev-cf-workers-deploy/scripts/libraries/unchanged-output.ts:486,491: loader arguments are walked whole by collectStrings; fixture 29 (real responsive build) runs through deploy-core.test.ts:10172 in framework:core-lane-a

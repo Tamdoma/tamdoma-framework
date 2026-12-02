@@ -13,3 +13,5 @@ mockup-coverage-library (2026-09-13): plan.md and implementation/ were written u
 ## Learning
 
 Write plan.md, implementation/*, review-*.md directly to the authoritative leaf directory in the registered checkout (`<repo>/issues/open/...`). The worktree's issues/ tree is a snapshot; artifacts placed there can only be committed (blocking requireCodeOnly later) or deleted.
+
+Applied 2026-12-01 by /home/ivan/.akrogon/releases/6305f37da31b9527aed7220ba75420f5d424b98c/src/next.ts:338 and src/phase.ts:422-426: leaf worktrees exclude /issues/ by sparse checkout, and every phase move runs requireClean plus requireNoIssueFiles naming the leaf path

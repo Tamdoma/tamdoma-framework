@@ -11,3 +11,5 @@ Review A N1: `browser-core.mjs:289` reads "pin discovery to CDP port N (control 
 ## Learning
 
 When a change alters what a flag or env var *means* (not just adds one), grep the flag name across the whole surface — usage strings, help text, error messages — not only the docs the plan names. CLI help is user-facing documentation and drifts silently because no test reads it.
+
+2026-12-01: rewritten against /home/ivan/.akrogon/releases/6305f37da31b9527aed7220ba75420f5d424b98c/skills/check-issue/SKILL.md § check.review "Start from the changed behavior" at release 6305f37da31b9527aed7220ba75420f5d424b98c, approved by Ivan Juras: check-issue opens the doc page, not usage strings in code; the usage-string part stays

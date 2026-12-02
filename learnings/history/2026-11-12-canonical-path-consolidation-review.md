@@ -18,3 +18,5 @@ Judge a missed consolidation separately from a broken path. Trace the real write
 ## Repair re-check case, 2026-11-12
 
 At repaired head `1b891e038ac548aea19935ec6cc66019eab35e00`, gate-repairs.ts resolves its canonical receipt directory directly through the shared resolveInRepo function to avoid loading a workspace dependency into private copied injector graphs. The copied-graph reproducer changes from 18 failures plus one error to 69 passing tests. The canonical receipt lookup and blueprint close proofs also pass. This is an additional duplicate derivation (review N2), but its root resolver and segments equal the canonical helper today. The same judgment applies: a consolidation deviation alone does not establish present misrouting. N1 remains unchanged.
+
+Transferred 2026-12-01 to /home/ivan/.akrogon/releases/6305f37da31b9527aed7220ba75420f5d424b98c/skills/check-issue/SKILL.md § check.review "A Fix is wrong behavior, a broken contract or a maintainability defect" at release 6305f37da31b9527aed7220ba75420f5d424b98c, approved by Ivan Juras

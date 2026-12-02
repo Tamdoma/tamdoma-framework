@@ -61,7 +61,7 @@ export type MonkeyIndexerMe = {
     available: number;
   };
   token?: {
-    expires_at: string;
+    expires_at: string | null;
   };
 };
 
@@ -181,7 +181,7 @@ const parseMe = (data: JsonValue, status: number, body: string, request: Request
       reserved: requireNumber(credits.reserved, "data.credits.reserved", status, body, request),
       available: requireNumber(credits.available, "data.credits.available", status, body, request),
     },
-    ...(token === undefined ? {} : { token: { expires_at: requireString(token.expires_at, "data.token.expires_at", status, body, request) } }),
+    ...(token === undefined ? {} : { token: { expires_at: token.expires_at === null ? null : requireString(token.expires_at, "data.token.expires_at", status, body, request) } }),
   };
 };
 
@@ -240,7 +240,7 @@ export const createMonkeyIndexerRestClient = (retries = 2): MonkeyIndexerRestCli
 
   return {
     health(): Promise<RestResult<JsonRecord>> {
-      return request("GET", "/", undefined, false, (data, status, body, summary) => toRecord(data, "data", status, body, summary));
+      return request("GET", "", undefined, false, (data, status, body, summary) => toRecord(data, "data", status, body, summary));
     },
     me(): Promise<RestResult<MonkeyIndexerMe>> {
       return request("GET", "/me", undefined, true, parseMe);

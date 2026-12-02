@@ -1,0 +1,212 @@
+diff --git i/integrations/pagespeed/README.md w/integrations/pagespeed/README.md
+index a640a0c26d..209e669c2c 100644
+--- i/integrations/pagespeed/README.md
++++ w/integrations/pagespeed/README.md
+@@ -4,7 +4,7 @@ Measures lab and field page speed for every eligible URL of a crawl run.
+ 
+ Reads `<run>/raw/internal_all.csv` (from a `seo-spider pull`), samples the PageSpeed
+ Insights API for lab data (mobile and desktop) and calls the Chrome UX Report API for
+-field data (per URL plus once per origin), writing `<run>/pagespeed.json` as it goes
++field data (per URL plus once per origin) alongside the lab calls, writing `<run>/pagespeed.json` as it goes
+ so an interrupted run resumes where it stopped.
+ 
+ ## Setup
+@@ -27,7 +27,9 @@ Collects page speed for all `text/html` rows with status 200 in the run's
+ 
+ Each lab slot takes up to 5 PSI samples per URL per strategy, in rounds across all
+ slots, and closes after 5 attempts plus at most 2 extra calls spent on a duplicate
+-`fetchTime`. A re-run resumes open slots. `<run>/pagespeed.json` holds the median-LCP
++`fetchTime`. Six URLs run at a time, each URL's mobile and desktop calls in turn. A
++429 stops the lab pass once the calls in flight finish. Run one collect per run
++folder at a time. A re-run resumes open slots. `<run>/pagespeed.json` holds the median-LCP
+ sample: counted samples sorted by LCP ascending, index floor((n-1)/2), with every
+ metric and the LCP diagnosis taken from that one sample. Each kept opportunity carries
+ up to three item `urls` stripped to origin plus path (query and fragment dropped);
+diff --git i/integrations/pagespeed/commands/collect.ts w/integrations/pagespeed/commands/collect.ts
+index e581e8909b..5260100053 100644
+--- i/integrations/pagespeed/commands/collect.ts
++++ w/integrations/pagespeed/commands/collect.ts
+@@ -33,6 +33,8 @@ const PSI_ENDPOINT = 'https://www.googleapis.com/pagespeedonline/v5/runPagespeed
+ const CRUX_ENDPOINT = 'https://chromeuxreport.googleapis.com/v1/records:queryRecord';
+ const RETRY_WAITS_MS = [10_000, 30_000, 60_000];
+ const CRUX_MIN_INTERVAL_MS = 500;
++// Six calls of ~13 s each stay under the lowest published PSI per-user limit (60 per 100 s).
++const LAB_CONCURRENCY = 6;
+ const HOLD_REASONS: ReadonlySet<string> = new Set(['API_KEY_INVALID', 'SERVICE_DISABLED', 'PERMISSION_DENIED']);
+ const CRUX_METRIC_IDS = ['largest_contentful_paint', 'interaction_to_next_paint', 'cumulative_layout_shift'];
+ 
+@@ -551,6 +553,32 @@ function checkIdenticalFailure(apiLabel: string, stats: ApiStats): void {
+   }
+ }
+ 
++// Waits for every task, so none keeps writing after a failure, then rethrows the first failure.
++async function settleAllOrThrow(tasks: Promise<void>[]): Promise<void> {
++  const results = await Promise.allSettled(tasks);
++  const rejected = results.find((result): result is PromiseRejectedResult => result.status === 'rejected');
++  if (rejected !== undefined) {
++    throw rejected.reason;
++  }
++}
++
++// Runs work over items with at most size in flight; a failure stops new items from starting.
++async function runPool<T>(items: readonly T[], size: number, work: (item: T) => Promise<void>): Promise<void> {
++  let next = 0;
++  let failed = false;
++  const worker = async (): Promise<void> => {
++    while (!failed && next < items.length) {
++      const item = items[next]!;
++      next += 1;
++      await work(item).catch((error: unknown) => {
++        failed = true;
++        throw error;
++      });
++    }
++  };
++  await settleAllOrThrow(Array.from({ length: Math.min(size, items.length) }, worker));
++}
++
+ async function labPass(
+   file: PagespeedFile,
+   apiKey: string,
+@@ -582,18 +610,22 @@ async function labPass(
+     persist(file, filePath, samples);
+   };
+   for (;;) {
+-    let called = false;
+-    for (const entry of file.urls) {
++    const roundUrls = file.urls.filter((entry) => STRATEGIES.some((strategy) => slotEligible(entry, strategy)));
++    if (roundUrls.length === 0) {
++      break;
++    }
++    let quotaHit = false;
++    // A URL's mobile and desktop calls run in turn, never at the same time.
++    await runPool(roundUrls, LAB_CONCURRENCY, async (entry) => {
+       for (const strategy of STRATEGIES) {
+-        if (!slotEligible(entry, strategy)) {
++        if (quotaHit || !slotEligible(entry, strategy)) {
+           continue;
+         }
+         const key = `${entry.url}#${strategy}`;
+-        called = true;
+         stats.attempted += 1;
+         const result = await runPsiSlot(entry.url, strategy, apiKey);
+         if (result === 'quota') {
+-          stopForQuota();
++          quotaHit = true;
+           return;
+         }
+         if (result.status === 'api_error') {
+@@ -628,9 +660,10 @@ async function labPass(
+         recordSlot(stats, result);
+         persist(file, filePath, samples);
+       }
+-    }
+-    if (!called) {
+-      break;
++    });
++    if (quotaHit) {
++      stopForQuota();
++      return;
+     }
+   }
+   checkIdenticalFailure('PageSpeed Insights', stats);
+@@ -775,8 +808,8 @@ const collect: IntegrationCommand = async (ctx): Promise<IntegrationCommandResul
+ 
+   let failure: unknown = null;
+   try {
+-    await labPass(file, apiKey, filePath, samples, samplesPath);
+-    await fieldPass(file, apiKey, filePath, samples);
++    // PSI and CrUX are separate APIs with separate quotas.
++    await settleAllOrThrow([labPass(file, apiKey, filePath, samples, samplesPath), fieldPass(file, apiKey, filePath, samples)]);
+   } catch (error) {
+     failure = error;
+   }
+diff --git i/integrations/tests/pagespeed.test.ts w/integrations/tests/pagespeed.test.ts
+index df0e8eb23d..5f5589a0e1 100644
+--- i/integrations/tests/pagespeed.test.ts
++++ w/integrations/tests/pagespeed.test.ts
+@@ -418,7 +418,13 @@ describe('quota, retries and resume', () => {
+     expect(first.processed).toBe(false);
+     expect(first.full_lab_coverage).toBe(false);
+     expect(JSON.stringify(output)).toContain('quota_exhausted');
+-    expect(sleeps.slice(0, 3)).toEqual([10_000, 30_000, 60_000]);
++    // Concurrent PSI calls and the CrUX pace (500 ms) interleave; every 429 call waits 10, 30 and 60 s once each.
++    const retryWaits = sleeps.filter((ms) => ms !== 500);
++    const waitCount = (ms: number): number => retryWaits.filter((wait) => wait === ms).length;
++    expect([...new Set(retryWaits)]).toEqual([10_000, 30_000, 60_000]);
++    expect(waitCount(10_000)).toBeGreaterThan(0);
++    expect(waitCount(30_000)).toBe(waitCount(10_000));
++    expect(waitCount(60_000)).toBe(waitCount(10_000));
+ 
+     const psiAttempts = psiCalls().length;
+     const cruxAttemptCount = cruxCalls().length;
+@@ -615,6 +621,31 @@ describe('lab sampling', () => {
+     expect(fs.readdirSync(runDir()).filter((name) => name.endsWith('.tmp'))).toEqual([]);
+   });
+ 
++  test('runs URLs at the same time but never a URL\'s mobile and desktop calls together', async () => {
++    seedRun();
++    const queues = measuredQueues([1000, 1100, 1200, 1300, 1400]);
++    const inFlight = new Set<string>();
++    let maxInFlight = 0;
++    let sameUrlOverlap = false;
++    const serve = queueHandler(queues);
++    installRuntime(async (url, body) => {
++      if (url.includes('chromeuxreport')) return cruxFixture(url, body);
++      const target = new URL(url).searchParams.get('url') ?? '';
++      sameUrlOverlap ||= inFlight.has(target);
++      inFlight.add(target);
++      maxInFlight = Math.max(maxInFlight, inFlight.size);
++      await new Promise((resolve) => setTimeout(resolve, 1));
++      inFlight.delete(target);
++      return serve(url, body);
++    });
++    await collect(makeContext());
++
++    expect(maxInFlight).toBe(LAB_URLS.length);
++    expect(sameUrlOverlap).toBe(false);
++    expect(psiCalls()).toHaveLength(ALL_SLOTS.length * 5);
++    expect(readResult().processed).toBe(true);
++  });
++
+   test('a repeated fetchTime is an uncounted duplicate and two extras close the slot', async () => {
+     seedRun();
+     const queues = measuredQueues([6000, 5000, 4000, 3000, 2000]);
+@@ -787,15 +818,19 @@ describe('lab sampling', () => {
+ 
+   test('a quota stop keeps counted samples measured and a rerun completes only remaining attempts', async () => {
+     seedRun();
+-    // Quota hits url2 mobile's first call in round 1: url1's two slots keep
+-    // their counted sample measured and open, and the slots behind the quota
+-    // event are marked quota_exhausted with no call and no sidecar entry.
+-    const quota = (): (() => Response)[] =>
+-      Array.from({ length: 4 }, () => () => fixtureResponse('handwritten-429.json', 429));
+-    const queues: Record<string, (() => Response)[]> = {
++    // Quota hits url2 and url3 mobile in round 1 while url1 runs alongside:
++    // url1's two slots keep their counted sample measured and open, and the
++    // quota-stopped slots are marked quota_exhausted with no sidecar entry.
++    // The 429s answer after a short delay so url1's chain always finishes first.
++    const quota = (): (() => Promise<Response>)[] =>
++      Array.from({ length: 4 }, () => () =>
++        new Promise<Response>((resolve) => setTimeout(() => resolve(fixtureResponse('handwritten-429.json', 429)), 5))
++      );
++    const queues: Record<string, (() => Response | Promise<Response>)[]> = {
+       [slotKey('https://example.com/', 'mobile')]: [measuredCall(1, 1000)],
+       [slotKey('https://example.com/', 'desktop')]: [measuredCall(2, 2000)],
+-      [slotKey('https://example.com/about', 'mobile')]: quota()
++      [slotKey('https://example.com/about', 'mobile')]: quota(),
++      [slotKey('https://sub.other.org/', 'mobile')]: quota()
+     };
+     installRuntime(queueHandler(queues));
+     await collect(makeContext());
+@@ -810,6 +845,10 @@ describe('lab sampling', () => {
+     }
+     expect(first.processed).toBe(false);
+ 
++    // No call starts after the quota stop: the stopped URLs never reach desktop.
++    expect(slotCalls('https://example.com/about', 'desktop')).toHaveLength(0);
++    expect(slotCalls('https://sub.other.org/', 'desktop')).toHaveLength(0);
++
+     const firstSamples = readSamples();
+     expect(firstSamples.lab['https://example.com/']!['mobile']!.open).toBe(true);
+     expect(firstSamples.lab['https://example.com/']!['mobile']!.attempts).toHaveLength(1);

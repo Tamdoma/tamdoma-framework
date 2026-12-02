@@ -24,3 +24,5 @@ assertions over a child's console lines depend on who runs the suite. The
 JUnit reporter gives every case's result regardless of env. No current test
 in the repo parses `(pass)` lines from a child run (grep at planning found
 none), so there is no reachable case to seed.
+
+Report: https://github.com/Tamdoma/tamdoma-framework/issues/982

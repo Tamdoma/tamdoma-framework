@@ -22,3 +22,5 @@ Reproduce quoted evidence commands verbatim before trusting a hit set.
 A silently-empty BRE alternation is indistinguishable from "no hits
 found"; a negative-check command that cannot match is worse than no
 command.
+
+Report: https://github.com/Tamdoma/tamdoma-framework/issues/967

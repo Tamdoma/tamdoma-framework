@@ -97,3 +97,11 @@ I just pulled a bunch of issues, seventy-two. You need to categorize them, conso
 ## Agent findings
 
 Split of the 2026-11-28 pull (56 new reports, #883-#940) by A at the signposts; see issues/chart/local-landing-services/forks/signposts.md. 16 pulled reports already owned by earlier charts were skipped (#650 #677 #682 #723 #787 #789 #791 #795 #809 #810 #811 #848 #852 #855 #856 #858).
+
+## Source: operator door message 2026-12-01 (switch-on)
+
+Reply to A's plan (A1 look at report-owner-sweep and local-landing-services and resume or end each; A2 close the no-owner reports that are already fixed or duplicates with the reason; A3 chart what is left with #953-#956; A4 commit the akrogon chart folder; consultants B t4mt and C t4mv kept), verbatim:
+
+"go, autopilot, full automated mode."
+
+Earlier in the same conversation, verbatim: "We need a pipeline that removes the human from the loop as much as possible. But at the same time, it needs to be elegant and clear without cramming on more unnecessary code. If anything, we should remove redundant code."

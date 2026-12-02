@@ -11,3 +11,5 @@ client-font-delivery review-A nit N1, head `621b9c025e6c5d5ff0b9276fd60a40ad0cf1
 ## Learning
 
 A CLI gate that takes a directory argument must check `statSync(p).isDirectory()`, not `existsSync`. `existsSync` answers "does it exist", not "is it the kind the next call needs". Applies to every `_shared/scripts` CLI that walks or reads a `--dir`.
+
+Report: https://github.com/Tamdoma/tamdoma-framework/issues/962

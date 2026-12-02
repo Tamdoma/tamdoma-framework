@@ -1,0 +1,57 @@
+slug: spider-derived-crawl-status
+phase: merged
+created: 2026-12-01
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#952"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akb7f0784a2e2258595209f282f1cfe5
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4n4
+  B:
+    session: infra
+    address: t4nc
+prompted:
+  B:
+    turn: 2
+    address: t4nc
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-01T10:44:01.919Z
+broadcast:
+  kind: issue
+  name: spider-crawl-outcome
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/spider-crawl-outcome
+  pushed: 96538b7d29894834c5ad8096ce2191eb6dca6dce
+  sources:
+    - "Tamdoma/tamdoma-framework#952"
+frozen:
+  integrations/tests/fixtures/seo-spider/buffaloexterminators-failed-2026-11-30/.gitattributes: fa1385d99a319b43c06f5309d1aae9fdd3adea46
+  integrations/tests/fixtures/seo-spider/buffaloexterminators-failed-2026-11-30/README.md: cdf525aa253fb145f991f5e4a011bcd00f3e4dc3
+  integrations/tests/fixtures/seo-spider/buffaloexterminators-failed-2026-11-30/internal_all.csv: 7b6d9f33d3744116f1c5f9ce87866f2742dfe4bb
+  integrations/tests/pagespeed.test.ts: df0e8eb23dae791f2d119e220b3f78a8149677ef
+  integrations/tests/runner.test.ts: bd528b2bb4f1657c355a7f64d6885eac32850302
+  integrations/tests/seo-spider-shared.test.ts: be61b991a3d3614412f5f90724799855848ac890
+  integrations/tests/seo-spider-subroutines.test.ts: c40b7d4bb555bf92d21ffb4810027a9d33093d40
+  integrations/tests/seo-spider.test.ts: 12a6dca736fb84e05632b0e104196369dbbb8f1f
+frozen_cited: []

@@ -21,3 +21,5 @@ This is a judgment lesson about causal fit between an edit and a failure, not a 
 ## Case 2026-11-25 (contact-forms-take-a-message, plan.synthesis)
 
 One test held two arms (reservation path, then blacklist path). The pair-only violation failed the first arm, so the second arm's red was never shown. Splitting the arms into two tests showed both red under the same violation (`issues/open/contact-forms-take-a-message/contact-forms-take-a-message/implementation/check-plan-violation-V2-1795565966886-2315303.log`), and a second violation that breaks only the reservation retry reds only the first arm (`check-plan-violation-V4-1795565967714-2315432.log`).
+
+2026-12-01: rewritten against /home/ivan/.akrogon/releases/6305f37da31b9527aed7220ba75420f5d424b98c/skills/plan-issue/SKILL.md § plan.synthesis "Before writing the criterion tests" at release 6305f37da31b9527aed7220ba75420f5d424b98c, approved by Ivan Juras: plan-issue already shows each case red by a temporary edit at planning; the masking by an earlier assertion stays

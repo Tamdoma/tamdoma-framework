@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: P1 wiring check reads package.json
+    command: bun run test:wiring-checks
+    identity: local user shell
+    target: framework repo HEAD 01b06a57e2
+    version: 01b06a57e2
+    date: 2026-12-01
+    result: 365 pass 0 fail
+    cleanup: none
+    limits: does not show refusal of a file run twice
+    record: issues/chart/emdash-suite-truth/forks/suite-fixes.md
+  - operation: P2 rerun title path
+    command: read .claude/hooks/scripts/rerun-named-failures.ts bunTestScript, scriptsForTitle, main
+    identity: local user shell
+    target: framework repo HEAD 01b06a57e2
+    version: 01b06a57e2
+    date: 2026-12-01
+    result: titles resolve only to verify-reachable single bun test scripts; flags skipped when reading paths
+    cleanup: none
+    limits: code read, not a run
+    record: issues/chart/emdash-suite-truth/forks/suite-fixes.md

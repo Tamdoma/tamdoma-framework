@@ -13,3 +13,5 @@ formspark-submission-owner (2026-09-18): the leaf shipped a self-contained Playw
 ## Learning
 
 When a fixture suite must import a package the repo deliberately does not depend on, resolve it with a shim package that re-exports the needed subpath entry — never a bare directory symlink to a package whose root entry lacks that API. Keep the shim inside a gitignored `node_modules/` next to the suite.
+
+Applied 2026-12-01 by package.json:298: @playwright/test is a declared dependency, so the ad-hoc shim case no longer arises

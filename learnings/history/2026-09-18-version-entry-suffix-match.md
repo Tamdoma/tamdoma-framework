@@ -11,3 +11,5 @@ Review A N1 and review B N2: the suffix clause lives in the SELECTED jq in `conn
 ## Learning
 
 Match version entries by their extracted numeric tuple (`extract_ver`/`sort -V` semantics), never by string suffix on the raw entry — prefixed entries (`name_X.Y.Z`) make `endswith` a false positive for any shorter requested version.
+
+Applied 2026-12-01 by commit a5d055955c: script-side version selection with endswith was removed; .claude/skills/_shared/subroutines/connectors/context7.md:230 requires exact equality

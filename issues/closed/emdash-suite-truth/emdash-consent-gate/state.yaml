@@ -1,0 +1,52 @@
+slug: emdash-consent-gate
+phase: merged
+created: 2026-12-01
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#941"
+  - "Tamdoma/tamdoma-framework#942"
+  - "Tamdoma/tamdoma-framework#945"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: akd8c1c4dfa76b7c1d6d40add534f69d
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4n1
+  B:
+    session: infra
+    address: t4ny
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-01T12:27:49.708Z
+frozen:
+  .claude/skills/dev-build-astro/scripts/fixtures/consent-lifecycle/external_cmp-document-listener-fail/analytics-config.yaml: 024bfae5469f777a8115d24707d95b562c777db3
+  .claude/skills/dev-build-astro/scripts/fixtures/consent-lifecycle/external_cmp-document-listener-fail/dist/index.html: 0a2cff69e6d59eb4693c02c0e9fb37476bdb702a
+  .claude/skills/dev-build-astro/scripts/fixtures/script-execution-gate/bin/blepsis.mjs: 5d31b849124230156cea3fec9aec55ea0d54fac3
+  .claude/skills/dev-build-astro/scripts/fixtures/script-execution-gate/external-cmp-document-listener-fail/.build-published.json: f46f3036428f16bff740881fcb0a68b8963be7ba
+  .claude/skills/dev-build-astro/scripts/fixtures/script-execution-gate/external-cmp-document-listener-fail/analytics-config.yaml: 232ad598eddccfe3d902f3bdc676ecfe8113ea3b
+  .claude/skills/dev-build-astro/scripts/fixtures/script-execution-gate/external-cmp-document-listener-fail/dist/.build-origin.json: f46f3036428f16bff740881fcb0a68b8963be7ba
+  .claude/skills/dev-build-astro/scripts/fixtures/script-execution-gate/external-cmp-document-listener-fail/dist/gtm.js: d971fae82d13e7b5a42c504dee67cb2f7df86fa3
+  .claude/skills/dev-build-astro/scripts/fixtures/script-execution-gate/external-cmp-document-listener-fail/dist/index.html: 9e2030fae064b3acf2c00f39813b59b907a78d19
+  .claude/skills/dev-build-astro/scripts/fixtures/script-execution-gate/external-cmp-document-listener-fail/src/data/analytics.public.json: f632d5753932ed8e6e9b07d0e388e36dde168f78
+  .claude/skills/dev-build-astro/scripts/verify-consent-lifecycle.js: fc0c2c8701114b5699ad58c8b4f2ce879aa0c9df
+  .claude/skills/dev-build-astro/scripts/verify-script-execution.js: 3f3e41142ede2576cfaf701433fcca965f260291
+frozen_cited: []

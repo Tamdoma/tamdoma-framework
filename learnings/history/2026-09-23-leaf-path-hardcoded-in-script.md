@@ -11,3 +11,5 @@ variant-code-carry review-A nit N2, head `2c712b2aa`: `const outRoot = path.join
 ## Learning
 
 A permanent script's self-test output path must derive from the script or a flag (`--out`, `import.meta.dir`-relative), never from the leaf that authored it. When reviewing new scripts, grep for the leaf slug or issue folder name in the diff.
+
+Report: https://github.com/Tamdoma/tamdoma-framework/issues/976

@@ -11,3 +11,5 @@ Review A nit N3: a caller-supplied id containing `/`, `?`, or `#` silently retar
 ## Learning
 
 When a caller-supplied string lands in a URL path segment, `encodeURIComponent` is the same-size, edge-case-correct option. Prefer it at write time; retrofitting means auditing every interpolation site.
+
+Report: https://github.com/Tamdoma/tamdoma-framework/issues/986

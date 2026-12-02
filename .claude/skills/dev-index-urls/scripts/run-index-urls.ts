@@ -132,8 +132,8 @@ const argValue = (args: string[], flag: string): string => {
   return args[index + 1];
 };
 
-const warnForExpiringToken = (expiresAt: string | undefined): void => {
-  if (expiresAt === undefined) return;
+const warnForExpiringToken = (expiresAt: string | null | undefined): void => {
+  if (expiresAt === undefined || expiresAt === null) return;
   const expiryMs = Date.parse(expiresAt);
   if (Number.isFinite(expiryMs) && expiryMs - Date.now() < 86_400_000) {
     console.error(JSON.stringify({ level: "warn", event: "monkey_indexer_token_expiring", expires_at: expiresAt, secret_refs: secretRefs }));

@@ -1,0 +1,50 @@
+slug: resolver-declared-workspace
+phase: merged
+created: 2026-12-01
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#949"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak068fa8992f5d6af8e684622a97a0b4
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4n3
+  B:
+    session: infra
+    address: t4nb
+prompted:
+  B:
+    turn: 6
+    address: t4nb
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-01T10:33:12.593Z
+broadcast:
+  kind: issue
+  name: resolver-workspace-gate
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/resolver-workspace-gate
+  pushed: 3221bf37affe669b2af758315a76a9d81c9b6dfc
+  sources:
+    - "Tamdoma/tamdoma-framework#949"
+frozen:
+  .claude/hooks/tests/handoff-resolver.test.ts: 87d3f8756620aa57b218471524ff0fe044f31921
+frozen_cited: []

@@ -13,3 +13,5 @@ renderer-package-cutover review-B F2 (2026-10-27) rejected invented lighthouse s
 ## Learning
 
 When a review rejects fabricated outside-tool output, the repair records one real run and replays it bound to the inputs it measured; it does not make the merge gate run the tool. Count the callers of a helper before adding cost to it. Chart: issues/chart/merge-verify-time/.
+
+Transferred 2026-12-01 to /home/ivan/.akrogon/releases/6305f37da31b9527aed7220ba75420f5d424b98c/skills/chart-issues/assets/standing-design.md § Standing design lines "A proof with a model or outside stage runs its own scripts" at release 6305f37da31b9527aed7220ba75420f5d424b98c, approved by Ivan Juras

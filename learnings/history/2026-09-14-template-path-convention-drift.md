@@ -13,3 +13,5 @@
 When a path convention moves, grep the old pattern shape across authoring surfaces (templates, kit docs, schema defaults), not only live consumers. A narrower verification grep keyed to the new paths' exact prefix misses stale copies that use a different placeholder spelling.
 
 Applied 2026-11-18 by 7e7c1333e9: authoring templates point at live unit_execution patterns instead of copying them
+
+Applied 2026-12-01 by commit 7e7c1333e9: templates point at live skills instead of copying the path patterns, and .claude/hooks/tests/unit-execution-lanes.test.ts:92 checks those skills; the line was resurrected by commit 9d115ee2d9 and is removed again

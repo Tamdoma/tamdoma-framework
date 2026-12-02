@@ -1,0 +1,20 @@
+# Leaf draft review, slot B: small-contract-fixes
+
+## resolver-declared-workspace
+
+- B1. Wrong fact in the design. `manifestEntriesByKey` is not an active-variant selection. `createDraftContext` builds it from `allManifestEntries(manifest)`, which adds every variant's required entries (`handoff-resolver.ts`). So today's provenance test `!context.manifestEntriesByKey.has('workspace')` is the "any variant" rule the Taken forbids. The active-variant reader is `activeRequiredEntries(manifest, draft)`. Name that one, or the implementer reuses the wrong map and a `go_live` draft still counts as declaring.
+- B2. The active-variant rule has no home for route entries. Subroutine manifests carry variants too: `dev-cf-workers-deploy/subroutines/validation/preflight.md` declares `workspace` inside a variant. The brief says "any entry of the resolved route declares a `workspace` input" with no variant condition. State that the same active-variant test applies to each entry's manifest.
+- B3. Missing case: a draft with no route. `resolveRouteEntries` returns `entries: []` when no phase or overlay `route` exists, and it does not fall back to a `default` route. `dev-build-astro` and `admin-emdash-fleet` declare `workspace` only in subroutines, never in SKILL.md (scan for `key: workspace` as an exact key). A direct-mode draft for either with `--workspace` and no route loses the key. State whether that is intended. If it is, criterion 2's shape covers it. If not, the leaf needs a rule for null routes.
+- B4. Order problem the design should name beside C F2: the write sits in `createDraftHandoff`, which runs before `createDraftContext` and `resolveRequiredEntries`. A `deploy_action` filled by the manifest pass is not in `inputs` yet when the gate would run there. The gate must run after resolution, or criterion 3's `prep` half can fail when `deploy_action` comes from the blueprint and not the existing handoff.
+
+## spider-derived-crawl-status
+
+- B5. Criterion 2 misses a case the parser handles differently. `parseInternalAllCsv` throws `internal_all.csv is empty` on a zero-byte file (`integrations/pagespeed/shared.ts`). The Taken says zero rows is `failed`. State that a zero-byte export ends `failed`, and where the throw goes, since pagespeed's `listEligibleUrls` relies on it.
+- B6. No rule for an `internal_all.csv` without a `Status Code` column. `listEligibleUrls` throws `missing required column`. The leaf must say `failed` or throw, or the implementer guesses.
+- B7. The fixture rule conflicts with precedent. The design says the client export is committed and "never hand-patched". The existing recorded spider fixture scrubs the client host through a writer script (`.claude/skills/test-audit-technical-seo/kit/fixtures/internal-all-robert/INDEX.md` section `Scrub`). The failed export holds the client's URL. Say scrub by script or commit verbatim.
+- B8. Missing consumers of the changed pull result, all halting correctly but absent from the design:
+  - `build-redirect-inventory.ts` `pullCrawl` spawns `seo-spider pull` and throws on a non-zero exit. No change needed, but its message says "no usable crawl binding (exit 1)".
+  - `verify-redirect-continuity-fixtures.ts` asserts `pull.status === 0` over a stub export. It stays green because `minimalCsvFor` holds a 200 row.
+  - `integrations/seo-spider/README.md` says `latest.json` "points to the last spider crawl pulled or reused". That becomes false and the file is not owned.
+- B9. Existing tests will flip, and the design does not say how to treat them. `integrations/tests/seo-spider.test.ts` has about 20 success assertions over stub runs, and only some stage an `internal_all.csv` with an HTTP status. The rule should be stated: a flipped test gains a reachable row in its export, and its expectation does not change.
+- B10. Cost not stated: `parseInternalAllCsv` takes the whole file as one string, while `countCsvRows` reads 16 KB chunks. Every pull now loads the full export once. pagespeed already does this for the same file, so I accept it, but the design should say so.

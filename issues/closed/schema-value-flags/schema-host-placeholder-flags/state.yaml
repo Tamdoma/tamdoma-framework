@@ -1,0 +1,51 @@
+slug: schema-host-placeholder-flags
+phase: merged
+created: 2026-12-01
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#682"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak0287a8ade0cc396b9f8f87c315e77f
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4pc
+  B:
+    session: infra
+    address: t4pk
+prompted:
+  B:
+    turn: 3
+    address: t4pk
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-01T15:49:14.617Z
+broadcast:
+  kind: issue
+  name: schema-value-flags
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/schema-value-flags
+  pushed: 23162c44c96739942bba14afff98dd7305821a87
+  sources:
+    - "Tamdoma/tamdoma-framework#682"
+frozen:
+  .claude/skills/test-audit-technical-seo/test/ingest-spider-findings.test.ts: aca94d278e3bdeef585ed1316e68b77fdd443972
+  .claude/skills/test-audit-technical-seo/test/schema-values.test.ts: 017bc251f76a5020cefa54ccc91debd5c406715a
+frozen_cited: []

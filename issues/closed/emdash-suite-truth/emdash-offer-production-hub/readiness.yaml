@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: P3 production twin serves an EmDash project
+    command: read startProductionEmDash in dev-build-astro/kit/emdash/local-dev.ts; users crawl-compare.ts and static-parity.test.ts green in B and C directory runs
+    identity: local user shell
+    target: framework repo HEAD 01b06a57e2
+    version: 01b06a57e2
+    date: 2026-12-01
+    result: exists and serves; state under <project>/.wrangler/state
+    cleanup: none
+    limits: token survival and rebuild cost unproven; leaf proves first with stop rule
+    record: issues/chart/emdash-suite-truth/forks/suite-fixes.md
+  - operation: P4 dev-bypass is dev-only
+    command: read node_modules/emdash/dist/astro/routes/api/setup/dev-bypass.mjs
+    identity: local user shell
+    target: framework repo HEAD 01b06a57e2
+    version: 01b06a57e2
+    date: 2026-12-01
+    result: 403 FORBIDDEN when import.meta.env.DEV is false
+    cleanup: none
+    limits: installed emdash version only
+    record: issues/chart/emdash-suite-truth/forks/suite-fixes.md

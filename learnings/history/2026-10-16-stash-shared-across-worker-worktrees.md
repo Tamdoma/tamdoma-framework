@@ -23,3 +23,5 @@ leaf `implementation/` logs.
 the repo, so any `pop` can lift a sibling's stash. Workers and A should stage
 in-progress state as a WIP commit on the detached HEAD (or `git commit
 --no-verify` + reset soft) instead of `git stash`, and briefs should say so.
+
+Report: https://github.com/Tamdoma/akrogon/issues/181

@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: P5 external_cmp bridge contract
+    command: read dev-build-astro/subroutines/analytics/consent-lifecycle.md external_cmp row and fixtures/script-execution-gate/external-cmp-pass/dist/index.html
+    identity: local user shell
+    target: framework repo HEAD 01b06a57e2
+    version: 01b06a57e2
+    date: 2026-12-01
+    result: contract and passing fixture listen on window
+    cleanup: none
+    limits: why the static EmDash fixture passes today is the leaf's open question
+    record: issues/chart/emdash-suite-truth/forks/suite-fixes.md
+  - operation: P6 spine conversion stage real, script-execution red
+    command: akrogon run-check spine.test.ts, log direct/check-spine-947-1796115558083-2483349.log
+    identity: local user shell
+    target: framework repo HEAD 01b06a57e2
+    version: 01b06a57e2
+    date: 2026-12-01
+    result: emdash-compare pass, script-execution FAIL
+    cleanup: none
+    limits: stages 2 to 4 not reached
+    record: issues/chart/emdash-suite-truth/forks/suite-fixes.md

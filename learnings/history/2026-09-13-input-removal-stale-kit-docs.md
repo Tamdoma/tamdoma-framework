@@ -11,3 +11,5 @@ The leaf removed `spa_mode` as an input to `arch-create-analytics-config/prep/an
 ## Learning
 
 When a change removes or repurposes an input key, grep the whole skill — `kit/contracts.md`, `kit/quickref.md`, and sibling subroutines that consume the key — not only the subroutine being edited. Contract docs are the surface consumers read; a key removed in one doc but documented in another is a live false contract.
+
+2026-12-01: rewritten against /home/ivan/.akrogon/releases/6305f37da31b9527aed7220ba75420f5d424b98c/skills/check-issue/SKILL.md § check.review "Start from the changed behavior" at release 6305f37da31b9527aed7220ba75420f5d424b98c, approved by Ivan Juras: check-issue opens one doc page for the changed behavior; the kit docs it does not open stay

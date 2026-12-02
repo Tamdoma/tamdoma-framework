@@ -14,3 +14,5 @@
 ## Learning
 
 A Git-negative fixture's surroundings affect its behavior after `.git` is removed. Keep temporary fixture roots outside repositories when the test expects Git discovery to fail. An alternate temp location inside a worktree can create false failures even when it avoids the original system resource limit.
+
+Report: https://github.com/Tamdoma/tamdoma-framework/issues/984

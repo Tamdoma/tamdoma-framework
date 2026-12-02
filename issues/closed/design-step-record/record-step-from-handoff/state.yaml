@@ -1,0 +1,51 @@
+slug: record-step-from-handoff
+phase: merged
+created: 2026-12-01
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#950"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak960b4d7ea836935bc54ba2013f0b77
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4n6
+  B:
+    session: infra
+    address: t4nd
+prompted:
+  B:
+    turn: 4
+    address: t4nd
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-01T11:05:15.652Z
+broadcast:
+  kind: issue
+  name: design-step-record
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/design-step-record
+  pushed: 42aea2b104a83735512a3cfd48e8a3261785cd84
+  sources:
+    - "Tamdoma/tamdoma-framework#950"
+frozen:
+  .claude/hooks/tests/record-design-step-timing.test.ts: 03148cd058b8c9e67f62e93dd377ad8b2d5c953f
+  .claude/skills/design-satellite-homepage/test/design-step-log.test.ts: e1158cf6dd1a48e57b64c22fa816364dad4c8de2
+frozen_cited: []

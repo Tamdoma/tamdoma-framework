@@ -15,3 +15,5 @@ Direct probes of the exported functions: each input classified `legacy`, each tr
 ## Learning
 
 A preflight classifier that proves "the transform removes the markers" does not prove "the transform handles this shape". When the transform is the only arbiter, classify on the transform's own applicability conditions (parse the region the transform will touch, or run the transform and validate the result parses), not on marker absence after the fact. Otherwise every unrecognized-but-accepted shape becomes a late halt with a misleading code — or worse, silently wrong output when the mangled text still parses.
+
+Report: https://github.com/Tamdoma/tamdoma-framework/issues/966

@@ -17,3 +17,5 @@ When a plan corrects a factual claim in one doc, grep sibling docs for the same 
 - Case. The extraction instructions corrected the description of a scalar template `media_path`. The batch repair instructions still describe the scalar as fanning out.
 - Evidence. The `missing_slots` route injects `design-create-compositions/subroutines/targeted/missing-slots.md:46`. The existing inert-scalar test passed at `8cb0f14ee`, establishing that a scalar creates no member assignment. The route directs writers to use `by_page`, so the review recorded a Nit.
 - Learning. Check targeted repair instructions when updating a behavior shared with the main flow. Repair instructions can give the correct action with a stale explanation.
+
+2026-12-01: rewritten against /home/ivan/.akrogon/releases/6305f37da31b9527aed7220ba75420f5d424b98c/skills/check-issue/SKILL.md § check.review "Start from the changed behavior" at release 6305f37da31b9527aed7220ba75420f5d424b98c, approved by Ivan Juras: check-issue opens one doc page for the changed behavior; the sibling docs it does not open stay

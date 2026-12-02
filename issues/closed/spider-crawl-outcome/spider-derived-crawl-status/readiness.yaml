@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: Screaming Frog export marks unreached URLs with Status Code 0
+    command: bun -e parseInternalAllCsv over buffaloexterminators-com crawls 2026-11-30T22-04-26Z-00e21a45, 2026-11-30T22-06-09Z-c1425477, 2026-12-01T07-10-18Z-9aa5cd02 raw/internal_all.csv
+    identity: local user shell, read-only read of the local consumer checkout
+    target: /home/ivan/Work/personal/Net Reach Consulting/Buffalo Exterminators/seo/buffaloexterminators-com/crawls
+    version: framework 01b06a57e2
+    date: '2026-12-01'
+    result: failed runs rows 1 reached 0 (https://buffaloexterminators.com/, 0, Name Not Resolved); good run rows 236 reached 236
+    cleanup: none (read-only)
+    limits: one site and one failure cause (DNS); timeouts and refused connections not observed
+    record: issues/chart/small-contract-fixes/forks/crawl-outcome.md
+  - operation: integration runner maps ok false to exit 1
+    command: read integrations/_runner.ts import.meta.main block
+    identity: local user shell
+    target: framework repo HEAD 01b06a57e2
+    version: 01b06a57e2
+    date: '2026-12-01'
+    result: result.ok === false sets process.exitCode = 1
+    cleanup: none
+    limits: code read, not a run; criterion 5 runs it
+    record: issues/chart/small-contract-fixes/forks/crawl-outcome.md
+  - operation: spider tests green on main
+    command: akrogon run-check --name sc-spider-tests -- bun test --isolate integrations/tests/seo-spider.test.ts integrations/tests/seo-spider-shared.test.ts
+    identity: local user shell
+    target: framework repo HEAD 01b06a57e2
+    version: 01b06a57e2
+    date: '2026-12-01'
+    result: 57 pass, log issues/chart/small-contract-fixes/direct/check-sc-spider-tests-1796116901732-2565862.log
+    cleanup: none
+    limits: says nothing about the derived status
+    record: issues/chart/small-contract-fixes/forks/crawl-outcome.md

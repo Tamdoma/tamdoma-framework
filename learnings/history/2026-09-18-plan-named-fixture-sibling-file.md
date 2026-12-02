@@ -11,3 +11,5 @@ Review A N1: `grep opt/other` finds the case only in `hook-cases.json:21`; `clas
 ## Learning
 
 When a plan enumerates fixture cases per file, grep each named case in its named file — coverage in a sibling fixture is not the deliverable the plan wrote down, even when the behavior is still proven.
+
+2026-12-01: rewritten against /home/ivan/.akrogon/releases/6305f37da31b9527aed7220ba75420f5d424b98c/skills/check-issue/SKILL.md § check.review "Compare tests with acceptance criteria" at release 6305f37da31b9527aed7220ba75420f5d424b98c, approved by Ivan Juras: check-issue blocks a missing test only when no test catches the criterion's failure, which contradicts "sibling coverage is not the written deliverable"

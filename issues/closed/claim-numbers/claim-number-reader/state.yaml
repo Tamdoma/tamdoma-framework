@@ -1,0 +1,50 @@
+slug: claim-number-reader
+phase: merged
+created: 2026-12-01
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#953"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: akfa08a826ab04263659a1e35c3f8281
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4p8
+  B:
+    session: infra
+    address: t4pq
+prompted:
+  B:
+    turn: 7
+    address: t4pq
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-01T16:52:54.906Z
+broadcast:
+  kind: issue
+  name: claim-numbers
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/claim-numbers
+  pushed: b1633dcc79d03ae5147a5bb31f184dde4d1f832b
+  sources:
+    - "Tamdoma/tamdoma-framework#953"
+frozen:
+  .claude/skills/write-satellite-content/test/content-weaver-contract.test.ts: 716d453ac6a79b993766f70ee17c6d4aa4ef0101
+frozen_cited: []

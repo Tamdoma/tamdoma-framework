@@ -18,3 +18,5 @@ The first implementation of `collectInputEntries` iterated `required`, `optional
 ## Learning
 
 A scan written against the declared TS type misses manifest sections the type under-models. Enumerate sections from the live data shape (or the schema doc), not the interface; when a type and live frontmatter disagree, the frontmatter wins and the type gap is debt to record.
+
+Report: https://github.com/Tamdoma/tamdoma-framework/issues/993

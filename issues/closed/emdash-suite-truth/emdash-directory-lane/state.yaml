@@ -1,0 +1,57 @@
+slug: emdash-directory-lane
+phase: merged
+created: 2026-12-01
+repo: framework
+blocked-by:
+  - emdash-offer-production-hub
+  - emdash-consent-gate
+sources:
+  - "Tamdoma/tamdoma-framework#941"
+  - "Tamdoma/tamdoma-framework#942"
+  - "Tamdoma/tamdoma-framework#945"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 4
+verdict: {}
+tab: ak302214d47d4be5287b641e77537869
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4q3
+  B:
+    session: infra
+    address: t4q7
+prompted:
+  B:
+    turn: 9
+    address: t4q7
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-02T04:54:58.328Z
+broadcast:
+  kind: issue
+  name: emdash-suite-truth
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/emdash-suite-truth
+  pushed: 0981e43e832c9e689094f307f0957efb7e946687
+  sources:
+    - "Tamdoma/tamdoma-framework#941"
+    - "Tamdoma/tamdoma-framework#942"
+    - "Tamdoma/tamdoma-framework#945"
+frozen:
+  .claude/hooks/tests/rerun-named-failures.test.ts: dd2f577bb118eaedf9a1f7cff92849bece6433ac
+  .claude/hooks/tests/verify-aliases.test.ts: cef42d521c6bcb23237743613bf3bf74aacf7f63
+frozen_cited: []
