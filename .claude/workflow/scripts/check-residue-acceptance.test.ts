@@ -10,10 +10,11 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
+import { createHash } from 'crypto';
 import { spawnSync } from 'child_process';
 import { afterAll, expect, test } from 'bun:test';
-import { buildTriageProblems, residueDisposition } from '../../hooks/infrastructure/residue-triage';
-import type { HookStateData } from '../../hooks/infrastructure/hook-state-core';
+import { buildTriageProblems, canonicalJson, residueDisposition } from '../../hooks/infrastructure/residue-triage';
+import type { HookStateData, TriageBindings } from '../../hooks/infrastructure/hook-state-core';
 import { hardBreakKey, hardBreakProblem } from '../../hooks/infrastructure/hook-state-core';
 
 const SOURCE_ROOT = process.cwd();
@@ -278,4 +279,161 @@ test('recheck_command is null when no acceptance was recorded', () => {
   const summary = JSON.parse(run.stdout) as Record<string, unknown>;
   expect(summary.recorded).toEqual([]);
   expect(summary.recheck_command).toBeNull();
+});
+
+// ── accepted-complaints-survive-edits: refusal chain (criterion 3) and
+// re-entry re-answer (criterion 4) ──
+
+function sha256(content: string): string {
+  return createHash('sha256').update(content).digest('hex');
+}
+
+function inputsHash(inputs: Record<string, unknown>): string {
+  return createHash('sha256').update(canonicalJson(inputs)).digest('hex');
+}
+
+interface RefusalSeed {
+  problemId: string;
+  bindings: TriageBindings;
+}
+
+function seedDriftedChecker(bindings: TriageBindings): RefusalSeed {
+  const problems = buildTriageProblems({
+    leftovers: [],
+    gateFindings: [{ gateId: 'g1', finding_id: 'f1', skill: 'w', location: 'checker:g1:f1', obligation: 'build', effect: 'e', evidence: 'out', uncertainty: '', evidence_revision: 'f1' }],
+    unrunChecks: [], hardBreaks: []
+  }, { phase: 'build' });
+  problems[0].bindings = bindings;
+  seedState({
+    triage_problems: { [problems[0].problem_id]: problems[0] },
+    pending_verification_gates: { 'g1::f1': { skill: 'w', gateId: 'g1', finding_id: 'f1', script: 's.sh', phase: 'build', output: 'out', set_at: 1 } }
+  });
+  return { problemId: problems[0].problem_id, bindings };
+}
+
+function answerOnce(problemId: string, extraArgs: string[] = []): { status: number; summary: Record<string, unknown> } {
+  const state = readState();
+  const pinned = [(state.triage_problems as Record<string, unknown>)[problemId]];
+  const report = writeFile('report.json', JSON.stringify(pinned));
+  const answers = writeFile('answers.txt', `${problemId}: good enough\n`);
+  const run = runCli(['--report', report, '--answers', answers, ...extraArgs]);
+  return { status: run.status, summary: run.status === 0 ? JSON.parse(run.stdout) as Record<string, unknown> : { stderr: run.stderr } };
+}
+
+function expectRefusal(problemId: string, check: string): void {
+  const { status, summary } = answerOnce(problemId);
+  expect(status).toBe(0);
+  expect(summary.recorded).toEqual([]);
+  const refused = summary.refused as Array<{ problem_id: string; reason: string }>;
+  expect(refused.length).toBe(1);
+  expect(refused[0].problem_id).toBe(problemId);
+  expect(refused[0].reason).toContain(check);
+  const state = readState();
+  expect((state.residue_acceptances as Record<string, unknown> | undefined)?.[problemId]).toBeUndefined();
+  // A refused answer never touches the complaint's pending gate entry.
+  expect((state.pending_verification_gates as Record<string, unknown>)['g1::f1']).toBeDefined();
+  expect((state.triage_problems as Record<string, Record<string, unknown>>)[problemId].answer).toBeUndefined();
+}
+
+test('criterion 3: evidence-bytes drift and attempt drift together refuse naming artifact first', () => {
+  writeFile('w/evidence.md', 'v1-bytes');
+  writeFile('handoffs/h1.json', JSON.stringify({ id: 'h1', inputs: { a: 1 } }));
+  const inputsSha = inputsHash({ a: 1 });
+  const bindings: TriageBindings = {
+    artifacts: {},
+    attempt: { path: 'handoffs/h1.json', id: 'h1', inputs_sha: inputsSha }
+  };
+  const problems = buildTriageProblems({
+    leftovers: [{ location: 'w/evidence.md', obligation: 'unit-a', effect: 'e', evidence: 'log', uncertainty: 'u', evidence_revision: sha256('v1-bytes') }],
+    gateFindings: [], unrunChecks: [], hardBreaks: []
+  }, { phase: 'build' });
+  problems[0].bindings = bindings;
+  seedState({ triage_problems: { [problems[0].problem_id]: problems[0] } });
+  // Both the evidence file and the attempt handoff drift before the answer:
+  // the refusal must name artifact, the first failing check in the order.
+  writeFile('w/evidence.md', 'v2-bytes');
+  writeFile('handoffs/h1.json', JSON.stringify({ id: 'h1', inputs: { a: 2 } }));
+  const report = writeFile('report.json', JSON.stringify([problems[0]]));
+  const answers = writeFile('answers.txt', `${problems[0].problem_id}: good enough\n`);
+  const run = runCli(['--report', report, '--answers', answers]);
+  expect(run.status).toBe(0);
+  const summary = JSON.parse(run.stdout) as Record<string, unknown>;
+  expect(summary.recorded).toEqual([]);
+  const refused = summary.refused as Array<{ problem_id: string; reason: string }>;
+  expect(refused.length).toBe(1);
+  expect(refused[0].reason).toContain('artifact');
+  expect(refused[0].reason).not.toContain('attempt');
+  const state = readState();
+  expect((state.residue_acceptances as Record<string, unknown> | undefined)?.[problems[0].problem_id]).toBeUndefined();
+});
+
+test('criterion 3: attempt drift on a never-accepted complaint refuses naming attempt', () => {
+  writeFile('handoffs/h-att.json', JSON.stringify({ id: 'h1', inputs: { a: 1 } }));
+  const inputsSha = inputsHash({ a: 1 });
+  const seeded = seedDriftedChecker({
+    artifacts: {},
+    attempt: { path: 'handoffs/h-att.json', id: 'h1', inputs_sha: inputsSha }
+  });
+  writeFile('handoffs/h-att.json', JSON.stringify({ id: 'h1', inputs: { a: 2 } }));
+  expectRefusal(seeded.problemId, 'attempt');
+});
+
+test('criterion 3: evaluator drift on a never-accepted complaint refuses naming evaluator', () => {
+  writeFile('ev/manifest.yaml', 'blueprint: b\noutput_dir: /\nunits:\n  - unit_id: u-other\n');
+  const seeded = seedDriftedChecker({
+    artifacts: {},
+    evaluator: { manifest_path: 'ev/manifest.yaml', request_id: 'recorded-request', unit_ids: ['u1'] }
+  });
+  expectRefusal(seeded.problemId, 'evaluator');
+});
+
+test('criterion 3: build drift on a never-accepted complaint refuses naming build', () => {
+  writeFile('proj/dist/index.html', '<html>live bytes</html>');
+  const seeded = seedDriftedChecker({
+    artifacts: {},
+    build: { project_path: 'proj', root: 'proj/dist', tree_sha: '0'.repeat(64), build_id: 'b1', built_at: '2026-01-01T00:00:00.000Z' }
+  });
+  expectRefusal(seeded.problemId, 'build');
+});
+
+test('criterion 3: re-answer of a voided acceptance is refused and the original acceptance is untouched', () => {
+  writeFile('handoffs/h-re.json', JSON.stringify({ id: 'h1', inputs: { a: 1 } }));
+  const inputsSha = inputsHash({ a: 1 });
+  const seeded = seedDriftedChecker({
+    artifacts: {},
+    attempt: { path: 'handoffs/h-re.json', id: 'h1', inputs_sha: inputsSha }
+  });
+  const accepted = answerOnce(seeded.problemId, ['--entered-at', '100']);
+  expect(accepted.status).toBe(0);
+  expect(accepted.summary.recorded).toEqual([seeded.problemId]);
+  const original = (readState().residue_acceptances as Record<string, unknown>)[seeded.problemId];
+  expect(original).toBeDefined();
+  // The attempt handoff drifts: the acceptance is now void and the re-answer
+  // cannot cure it, so it is refused naming the binding and writes nothing.
+  writeFile('handoffs/h-re.json', JSON.stringify({ id: 'h1', inputs: { a: 2 } }));
+  const { status, summary } = answerOnce(seeded.problemId, ['--entered-at', '100']);
+  expect(status).toBe(0);
+  expect(summary.recorded).toEqual([]);
+  const refused = summary.refused as Array<{ problem_id: string; reason: string }>;
+  expect(refused.length).toBe(1);
+  expect(refused[0].reason).toContain('attempt');
+  const state = readState();
+  expect((state.residue_acceptances as Record<string, unknown>)[seeded.problemId]).toEqual(original);
+  expect((state.pending_verification_gates as Record<string, unknown>)['g1::f1']).toBeDefined();
+});
+
+test('criterion 4: re-answer of a re-entry-voided acceptance records and reads accepted', () => {
+  const seeded = seedDriftedChecker({ artifacts: {} });
+  const first = answerOnce(seeded.problemId, ['--entered-at', '100']);
+  expect(first.status).toBe(0);
+  expect(first.summary.recorded).toEqual([seeded.problemId]);
+  // The phase re-entered: nothing but the entry time changed, and the answer
+  // itself cures that void because recording re-stamps entered_at.
+  const second = answerOnce(seeded.problemId, ['--entered-at', '200']);
+  expect(second.status).toBe(0);
+  expect(second.summary.recorded).toEqual([seeded.problemId]);
+  const state = readState() as HookStateData;
+  const acceptance = state.residue_acceptances![seeded.problemId];
+  expect(acceptance.entered_at).toBe(200);
+  expect(residueDisposition(state, seeded.problemId, { phaseEnteredAt: 200 }).status).toBe('accepted');
 });
