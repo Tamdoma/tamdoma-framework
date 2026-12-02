@@ -108,7 +108,8 @@ describe("live-tree fixture harness", () => {
     const root = scratch();
     const dir = path.join(root, "framework");
     cloneSharedFramework(dir, "HEAD");
-    const target = git(dir, ["rev-parse", "HEAD~5"]);
+    const target: string = git(dir, ["rev-parse", "HEAD"]);
+    git(dir, ["commit", "--allow-empty", "-qm", "advance main past the detached release target"]);
     git(dir, ["checkout", "-q", "--detach", target]);
     const release = publishRelease(dir);
     const parents = git(dir, ["rev-list", "--parents", "-n", "1", release]).trim().split(/\s+/).slice(1);
