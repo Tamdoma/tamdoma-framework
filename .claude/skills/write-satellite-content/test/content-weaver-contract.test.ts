@@ -903,9 +903,30 @@ test("PROVIDER_LINK_WRONG_TARGET fires on absolute off-profile targets only", ()
   assertClaimBindings("[Alpha Services](/alpha-review) rates well.", [], PHOENIX_GEO, { ...OPTS, dilutorUrls: [] });
 });
 
-test("PROVIDER_WEBSITE_LINKED fires on provider-website hosts except the client URL", () => {
-  assertCode("[Alpha Services](https://www.alphaservices.example/) serves Phoenix.", [], "PROVIDER_WEBSITE_LINKED");
+test("provider-site links are refused by the surviving codes (provider-site-citations)", () => {
+  // The deleted veto's cases keep a test naming the code that now refuses
+  // them: a provider-named anchor to the provider's own host is the wrong
+  // target for that provider...
+  assertCode("[Alpha Services](https://www.alphaservices.example/) serves Phoenix.", [], "PROVIDER_LINK_WRONG_TARGET");
+  // ...and the same link under an anchor naming no provider is an unplanned
+  // outbound link.
+  assertCode("Hours sit on [the company site](https://www.alphaservices.example/) this week.", [], "OUTBOUND_LINK_UNPLANNED", PHOENIX_GEO, { ...OPTS, dilutorUrls: [] });
+  // The client URL stays planned.
   assertClaimBindings("[Alpha Services](https://client.example/) serves Phoenix.", [], PHOENIX_GEO, { ...OPTS, dilutorUrls: [] });
+});
+
+test("a provider-subdomain link under a non-provider anchor on an empty-geography page is OUTBOUND_LINK_UNPLANNED", () => {
+  // provider-site-citations criterion 4: info pages run with the empty
+  // geography, where the deleted exact-host veto never had a provider to
+  // match; the surviving refusal covers catalog.<provider> links.
+  const emptyGeo = { target_city: "", providers: [], ranking: { criterion: "", direction: "desc", evidence: [], order: [] } };
+  assertCode(
+    "See [the program catalog](https://catalog.alphaservices.example/programs/5101) for details.",
+    [],
+    "OUTBOUND_LINK_UNPLANNED",
+    emptyGeo,
+    { ...OPTS, dilutorUrls: [], pageKind: "article" }
+  );
 });
 
 test("rank item links: the client link belongs in the client's own ranked item on the planned top-N page", () => {
@@ -982,8 +1003,9 @@ test("approved links stand inside rank items; kept refusals still fire there", (
   ].join("\n");
   assertPass(approved, [], PHOENIX_GEO, opts);
 
-  // A provider's own website link inside an item stays refused.
-  assertCode(approved.replace("[Beta Cooling](" + BETA_GBP + ")", "[Beta Cooling](https://www.betacooling.example/)"), [], "PROVIDER_WEBSITE_LINKED", PHOENIX_GEO, opts);
+  // A provider's own website link inside an item stays refused: under an
+  // anchor naming no provider it is an unplanned outbound link.
+  assertCode(approved.replace("[Beta Cooling](" + BETA_GBP + ")", "[the company site](https://www.betacooling.example/)"), [], "OUTBOUND_LINK_UNPLANNED", PHOENIX_GEO, opts);
   // A provider-named anchor to the wrong absolute target inside an item stays refused.
   assertCode(approved.replace("(" + BETA_GBP + ")", "(https://phx.example/beta)"), [], "PROVIDER_LINK_WRONG_TARGET", PHOENIX_GEO, opts);
   // An unplanned absolute link inside an item stays refused; the dilutor

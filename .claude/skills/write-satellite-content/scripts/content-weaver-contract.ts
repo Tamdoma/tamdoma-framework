@@ -667,7 +667,6 @@ export const CLAIM_BINDING_FAIL_CODES: readonly string[] = [
   "CLAIM_BINDING_UNKNOWN_FACT",
   "CLAIM_BINDING_WRONG_PROVIDER",
   "PROVIDER_LINK_WRONG_TARGET",
-  "PROVIDER_WEBSITE_LINKED",
   "CLIENT_LINK_MISPLACED",
   "DILUTOR_LINK_MISSING",
   "DILUTOR_LINK_DUPLICATE",
@@ -924,7 +923,6 @@ export function assertClaimBindings(
   const providerByName = new Map(geography.providers.map((provider) => [provider.name, provider]));
   const gbpByName = new Map(geography.providers.filter((provider) => provider.google_business_profile != null).map((provider) => [provider.name, (provider.google_business_profile as Sourced<string>).value]));
   const providerByGbp = new Map(geography.providers.filter((provider) => provider.google_business_profile != null).map((provider) => [(provider.google_business_profile as Sourced<string>).value, provider.name]));
-  const providerByWebsiteHost = new Map(geography.providers.filter((provider) => urlHost(provider.website.value) !== null).map((provider) => [urlHost(provider.website.value) as string, provider.name]));
 
   // Shared page-level lines `Source: [Name](profile-url), YYYY-MM-DD` cover the
   // named provider for every sentence on the page; they are detected on the raw
@@ -955,7 +953,7 @@ export function assertClaimBindings(
   // Image spans are collapsed for the prose/URL view but are not links.
   const anchors = links.filter((link) => !link.image);
 
-  assertPageLinks(body, anchors, opts, clientRank, { providerByName, gbpByName, providerByGbp, providerByWebsiteHost });
+  assertPageLinks(body, anchors, opts, clientRank, { providerByName, gbpByName, providerByGbp });
 
   const resolved = bindings.map((binding) => resolveBinding(binding, providerByName, geography.ranking));
 
@@ -1281,7 +1279,6 @@ function assertPageLinks(
     providerByName: Map<string, DossierProvider>;
     gbpByName: Map<string, string>;
     providerByGbp: Map<string, string>;
-    providerByWebsiteHost: Map<string, string>;
   }
 ): void {
   // QK-O1: the client-link exemption holds only inside the client's ranked
@@ -1301,10 +1298,6 @@ function assertPageLinks(
       if (clientTarget) {
         throw new Error(`CLIENT_LINK_MISPLACED: rank item ${item}`);
       }
-    }
-    const targetHost = urlHost(link.target);
-    if (targetHost !== null && maps.providerByWebsiteHost.has(targetHost) && link.target !== opts.clientUrl) {
-      throw new Error(`PROVIDER_WEBSITE_LINKED: ${link.target}`);
     }
     const mentioned = [...maps.providerByName.keys()].filter((name) => link.anchor.includes(name));
     // Only absolute off-site targets are wrong here; relative targets are

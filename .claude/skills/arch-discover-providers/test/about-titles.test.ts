@@ -172,3 +172,14 @@ test('criterion 3: on a recorded live network the freeze refuses a peer or kept 
   expect(accepted.code, accepted.stderr).toBe(0);
   expect(frozenTitles()).toEqual({ 'site-2': 'Notes On What Changed This Season' });
 }, 180_000);
+
+// provider-site-citations criterion 3 exemption: the title freeze runs no
+// citation work, so it never asks for providers.json.
+test('criterion 3 exemption: the title freeze passes with providers.json absent', async () => {
+  await plannedWithoutTitles();
+  rmSync(join(net.net00, 'providers.json'));
+  writeTitles(researchPath(), NETWORK_TITLES);
+  const result = await freeze();
+  expect(result.code, result.stderr).toBe(0);
+  expect(frozenTitles()).toEqual(NETWORK_TITLES);
+}, 180_000);

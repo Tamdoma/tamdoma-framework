@@ -408,6 +408,8 @@ describe('pool-build negatives (plan C9 criterion 4)', () => {
   async function expectHalt(mutate: (doc: ObsDoc) => void, expected: { code: string; matches: RegExp[] }): Promise<void> {
     const dir = mkdtempSync(join(tmpdir(), 'page-records-neg-'));
     try {
+      mkdirSync(join(dir, '00-network'));
+      copyFileSync(join(FIXTURES, '00-network', 'providers.json'), join(dir, '00-network', 'providers.json'));
       const doc = structuredClone(readJson<ObsDoc>(OBS_PATH));
       mutate(doc);
       writeFileSync(join(dir, 'observations.json'), JSON.stringify(doc));
@@ -434,6 +436,8 @@ describe('pool-build negatives (plan C9 criterion 4)', () => {
   async function expectEvidence(mutate: (doc: ObsDoc) => void, expected: { matches: RegExp[] }): Promise<void> {
     const dir = mkdtempSync(join(tmpdir(), 'page-records-ev-'));
     try {
+      mkdirSync(join(dir, '00-network'));
+      copyFileSync(join(FIXTURES, '00-network', 'providers.json'), join(dir, '00-network', 'providers.json'));
       const doc = structuredClone(readJson<ObsDoc>(OBS_PATH));
       mutate(doc);
       writeFileSync(join(dir, 'observations.json'), JSON.stringify(doc));

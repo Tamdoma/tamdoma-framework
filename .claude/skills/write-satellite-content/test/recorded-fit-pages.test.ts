@@ -23,6 +23,7 @@ import { siteSeed } from '../../arch-plan-satellite-network/scripts/init';
 import { main as dilutorFitMain, boundFitInput } from '../../arch-discover-providers/scripts/dilutor-fit';
 import { main as topicFactsMain } from '../../arch-discover-providers/scripts/topic-facts';
 import { main as buildPoolsMain } from '../../arch-discover-providers/scripts/build-pools';
+import { buildProviders } from '../../arch-discover-providers/scripts/build-providers';
 import { writeEligibility } from '../../arch-discover-providers/test/fit-helpers';
 import { writeBoundOwnership } from '../../arch-discover-providers/test/ownership-helpers';
 import { createTempProjectRoot } from '../../../hooks/tests/harness/temp-project-root';
@@ -327,6 +328,11 @@ function writeDilutorsJson(repo: RepoFixture, siteId: string, bySlug: Record<str
 // citing the swap target, page files and dilutors.json for the openers.
 function stageRecordedNetwork(repo: RepoFixture, pools: 'undersized' | 'adequate'): void {
   writeConfig(repo);
+  writeJson(path.join(repo.artifact, '00-network', 'providers.json'), buildProviders(
+    { network_id: NETWORK_ID, observations: [] },
+    JSON.parse(fs.readFileSync(configPath(repo), 'utf8')),
+    {}
+  ));
   writeLedger(repo);
   writeSitemaps(repo);
   writeCitations(repo);

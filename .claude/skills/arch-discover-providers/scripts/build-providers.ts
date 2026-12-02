@@ -412,22 +412,31 @@ export function exclusionListPath(configPath: string, config: NetworkConfig): st
     : null;
 }
 
-// Plan D3: domain entries match the host or any subdomain of it; name entries
-// match whitespace- and case-normalized names exactly.
-function stripWww(host: string): string {
-  return host.startsWith('www.') ? host.slice(4) : host;
+// provider-site-citations D1: host-or-subdomain matching on HOST strings
+// (never URLs; callers extract hostnames with new URL(value).hostname).
+// Both sides normalize once: lowercase, one trailing dot stripped, one
+// leading www. stripped. A match is equality or the candidate ending at a
+// dot boundary of the site host.
+export function normalizeHost(host: string): string {
+  const lowered: string = host.toLowerCase();
+  const undotted: string = lowered.endsWith('.') ? lowered.slice(0, -1) : lowered;
+  return undotted.startsWith('www.') ? undotted.slice(4) : undotted;
 }
 
+export function hostOrSubdomainOf(candidateHost: string, siteHost: string): boolean {
+  const candidate: string = normalizeHost(candidateHost);
+  const site: string = normalizeHost(siteHost);
+  return candidate === site || candidate.endsWith('.' + site);
+}
+
+// Plan D3: domain entries match the host or any subdomain of it; name entries
+// match whitespace- and case-normalized names exactly.
 function normalizeName(name: string): string {
   return name.trim().replace(/\s+/g, ' ').toLowerCase();
 }
 
 function matchField(entry: ExcludedProvider, name: string, website: string): 'domain' | 'name' | null {
-  if (entry.domain !== undefined) {
-    const domain: string = stripWww(entry.domain.trim().toLowerCase());
-    const host: string = stripWww(new URL(website).hostname.toLowerCase());
-    if (host === domain || host.endsWith(`.${domain}`)) return 'domain';
-  }
+  if (entry.domain !== undefined && hostOrSubdomainOf(new URL(website).hostname, entry.domain)) return 'domain';
   if (entry.name !== undefined && normalizeName(entry.name) === normalizeName(name)) return 'name';
   return null;
 }

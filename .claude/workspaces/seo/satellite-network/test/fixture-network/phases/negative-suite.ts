@@ -41,7 +41,7 @@ const negatives: NegativeSpec[] = [
     name: 'schema-violation-in-real-step-output',
     lastStep: 'per-site-ia',
     expectStep: 'network-pool-build',
-    expectReason: /PROVIDERS_SCHEMA_INVALID/,
+    expectReason: /FROZEN_POOLS_INVALID: providers\.json/,
     afterStep: 'network-provider-discovery',
     inject: (ctx) => {
       const path = join(ctx.artifactRoot, '00-network', 'providers.json');

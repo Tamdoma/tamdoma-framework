@@ -597,9 +597,11 @@ describe('readable-outbound-links e2e', () => {
     expect(res.stdout).not.toContain('raw_url_in_text');
   });
 
-  test('AC5.2 linking a provider website fails provider_website_linked', async () => {
-    const res = await expectAssemblyFailure('provider-website-link', (body) => body.replace('This page draws on', 'Valley Comfort lists hours on [its own site](https://valleycomfort.example/). This page draws on'));
-    expect(res.stdout).toContain('provider_website_linked: https://valleycomfort.example/');
+  test('AC5.2 linking a provider website fails outbound_link_unplanned', async () => {
+    // provider-site-citations: the exact-host veto is deleted; a provider-site
+    // link under an anchor naming no provider is an unplanned outbound link.
+    const res = await expectAssemblyFailure('provider-website-link', (body) => body.replace('This page draws on', 'Hours sit on [the company site](https://valleycomfort.example/). This page draws on'));
+    expect(res.stdout).toContain('outbound_link_unplanned: https://valleycomfort.example/');
   });
 
   test('AC5.2 a provider profile link inside a rank item assembles', async () => {
