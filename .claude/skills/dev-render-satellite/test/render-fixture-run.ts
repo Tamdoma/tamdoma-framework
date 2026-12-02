@@ -1174,8 +1174,12 @@ async function runPhotoLane(
 	if (mode === "skip") {
 		// No-gate baseline over all four sites, then the gated build on the
 		// three affected ones; the test compares dist bytes per affected site.
+		writeJson(join(siteRootOf(ctx, "site-4"), "06-images", "photos.json"), {
+			_schema_version: "1.0.0", entries: [], _content_hashes: {},
+		});
 		for (const siteId of allIds) await writeEvidence(siteId);
 		result.first = await runRender();
+		rmSync(join(siteRootOf(ctx, "site-4"), "06-images", "photos.json"));
 		if (!(result.first as { ok: boolean }).ok) return result;
 		result.distBefore = Object.fromEntries(
 			affected.map((siteId) => [siteId, distMap(siteId)]),
