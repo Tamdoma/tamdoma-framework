@@ -29,7 +29,6 @@ import {
   readSatelliteConfig,
 } from "../../../workspaces/seo/satellite-network/scripts/satellite-ledger";
 import {
-  readJsonFile,
   writeJsonAtomic,
 } from "../../_shared/libraries/atomic-write";
 import {
@@ -628,13 +627,14 @@ export function mergeReviewFindings(
 }
 
 // ---------------------------------------------------------------------------
-// all-kind-design-review (plan D5): same_design pairs route to one
-// design-review request per picked site; a repeated verdict blocks the
-// repaired members in 00-network/homepage-design-blocked.json
-// instead. designFindings carries each failed review's kind:'design' failures
-// into the same route: a designed site under the allowance gets a request,
-// every other site a blocked row. Merge rows dedup on site so a re-block
-// keeps one row per site.
+// all-kind-design-review (plan D5), leftover-pairs-reach-gate (plan D1/D2):
+// same_design pairs route to one design-review request per picked site; a
+// pair with no holding member, wholly outside the walk's scope or touching
+// a halting convergence group writes nothing and stays only in
+// variety-findings.json. designFindings carries each failed review's
+// kind:'design' failures into the same route: a designed site under the
+// allowance gets a request, a spent or unpackaged finding-site the merge
+// cannot cover adds a DESIGN_REPAIR_REQUIRED entry to the collected halts.
 // ---------------------------------------------------------------------------
 
 // homepage-photo-subjects-vary (plan D6): a site's home photos are approved
@@ -663,13 +663,6 @@ export async function hasApprovedHomePhotos(
     );
 }
 
-export interface BlockedVarietyRow {
-  site: string;
-  revision: number;
-  reasons: string[];
-  at: string;
-}
-
 const DESIGN_REVIEW_REQUEST_SCHEMA = {
   type: "object",
   required: ["reasons", "pairs", "source"],
@@ -680,57 +673,40 @@ const DESIGN_REVIEW_REQUEST_SCHEMA = {
   },
 };
 
-export const BLOCKED_VARIETY_ROWS_SCHEMA = {
-  type: "array",
-  items: {
-    type: "object",
-    required: ["site", "revision", "reasons", "at"],
-    properties: {
-      site: { type: "string", minLength: 1 },
-      revision: { type: "number" },
-      reasons: { type: "array" },
-      at: { type: "string", minLength: 1 },
-    },
-  },
-};
-
 // A site holds the design allowance only while it carries a package and is
 // under the repair cap — a pooled site is absent from `sites` and can never
-// hold a request, so its same-look verdicts block instead of repairing. A
-// same_design pair with no repaired member goes to the first member holding
-// the allowance; a later pair naming a site that already holds a request folds
+// hold a request. A same_design pair goes to the first member holding the
+// allowance; a later pair naming a site that already holds a request folds
 // into it. Design findings write reasons only, never profile or slot names.
 // null findings means no judged pairs ran (the network is under the
-// comparison's site minimum); created rows stamp spec_path on creation —
-// 08-review/variety-findings.json for pair-created rows, the site review for
-// finding-created rows — and appended reasons never change it.
+// comparison's site minimum); created requests stamp spec_path on creation —
+// 08-review/variety-findings.json for pair-created requests, the site review
+// for finding-created requests — and appended reasons never change it.
 // halt-record: `haltingSites` carries the members of every convergence
 // group halting this round; a same_design pair touching one of them writes
-// nothing — no request, no blocked row, no allowance — because the judgment
-// the pair rests on is deferred past the photo halt. `inScope` is the
-// walk's affected-site scope (the verify caller passes it always): a
-// same_design pair with no member in scope writes no request and no fold —
-// design-prep serves only the walk's sites, so such a request could never
-// be converted this walk — and its members are recorded as blocked rows
-// for operator disposition instead; the count-holder fallback never picks
-// an out-of-scope member either. Null keeps the unscoped legacy behavior.
+// nothing because the judgment the pair rests on is deferred past the photo
+// halt. `inScope` is the walk's affected-site scope (the verify caller
+// passes it always): a same_design pair with no member in scope writes no
+// request and no fold — design-prep serves only the walk's sites, so such
+// a request could never be converted this walk — and the count-holder
+// fallback never picks an out-of-scope member either. Null keeps the
+// unscoped legacy behavior. leftover-pairs-reach-gate: a pair with no
+// holding member writes nothing — the pair stays in variety-findings.json
+// only. A design finding on a site the merge cannot cover (no request
+// entry for it) pushes one DESIGN_REPAIR_REQUIRED halt entry into `halts`,
+// naming the operator_named_sites redesign route; callers without a halts
+// array (the unit contract) observe no behavior change.
 export function mergeVarietyFindings(
   findings: VarietyFindings | null,
   sites: ReadonlyMap<string, { repairs_used?: number; revision?: number; repair_cycle_id?: string | null; open_cycle_id?: string | null }>,
   designFindings: ReadonlyMap<string, string[]>,
   haltingSites: ReadonlySet<string> = new Set<string>(),
   inScope: ReadonlySet<string> | null = null,
-): {
-  requests: ReadonlyMap<string, { reasons: string[]; pairs: [string, string][]; spec_path: string }>;
-  blocked: Array<{ site: string; revision: number; reasons: string[]; spec_path: string }>;
-} {
+  halts?: Array<{ code: string; detail: string }>,
+): ReadonlyMap<string, { reasons: string[]; pairs: [string, string][]; spec_path: string }> {
   const requests = new Map<
     string,
     { reasons: string[]; pairs: [string, string][]; spec_path: string }
-  >();
-  const blocked = new Map<
-    string,
-    { site: string; revision: number; reasons: string[]; spec_path: string }
   >();
   const holdsAllowance = (siteId: string): boolean =>
     sites.has(siteId) &&
@@ -742,19 +718,6 @@ export function mergeVarietyFindings(
   const isOpenHolder = (siteId: string): boolean =>
     holdsAllowance(siteId) &&
     (sites.get(siteId)?.open_cycle_id ?? null) !== null;
-  const blockSite = (siteId: string, reasons: string[], specPath: string): void => {
-    const row = blocked.get(siteId);
-    if (row === undefined) {
-      blocked.set(siteId, {
-        site: siteId,
-        revision: sites.get(siteId)?.revision ?? 0,
-        reasons: [...reasons],
-        spec_path: specPath,
-      });
-    } else {
-      row.reasons.push(...reasons);
-    }
-  };
   for (const [siteId, reasons] of designFindings) {
     if (requests.has(siteId)) {
       requests.get(siteId)!.reasons.push(...reasons);
@@ -765,7 +728,13 @@ export function mergeVarietyFindings(
         spec_path: `${siteId}/08-review/site-review.json`,
       });
     } else {
-      blockSite(siteId, reasons, `${siteId}/08-review/site-review.json`);
+      // leftover-pairs-reach-gate: the finding's site can never take a
+      // request — it holds no allowance and no pair fold lands on a
+      // requestless member — so the redesign route collects as a halt.
+      halts?.push({
+        code: "DESIGN_REPAIR_REQUIRED",
+        detail: `site=${siteId} ${reasons.join("; ")}; write 00-network/homepage-design-request.json with operator_named_sites`,
+      });
     }
   }
   if (findings !== null) {
@@ -776,34 +745,9 @@ export function mergeVarietyFindings(
         ([aspect, text]) => `${aspect}: ${text}`,
       );
       // re-check F1 round 3: an outside-only pair is unserviceable — every
-      // member lies outside the walk — so it folds nowhere and creates no
-      // request; its members are recorded as blocked rows for operator
-      // disposition, the same rows the fall-through below writes.
+      // member lies outside the walk — so it folds nowhere, creates no
+      // request and writes nothing; it stays in variety-findings.json.
       if (inScope !== null && !pair.sites.some((siteId) => inScope.has(siteId))) {
-        for (const siteId of pair.sites) {
-          blockSite(siteId, reasons, "08-review/variety-findings.json");
-        }
-        continue;
-      }
-      // repair-allowance-per-walk: an in-map non-holder blocks the pair
-      // unless another member holds through the walk rule — a walk-holder
-      // takes the request without moving the spent member's repair. Count
-      // holders never rescue a spent member: the pair writes rows for its
-      // non-holding members and dies. A peer outside the walk blocks rows
-      // only when no member holds through the walk rule.
-      const walkHolds = (siteId: string): boolean =>
-        sites.has(siteId) &&
-        holdsAllowance(siteId) &&
-        !holdsDesignRepairAllowance(
-          sites.get(siteId)?.repairs_used ?? 0,
-          sites.get(siteId)?.repair_cycle_id ?? null,
-          null,
-        );
-      const nonHolders = pair.sites.filter((siteId) => sites.has(siteId) && !holdsAllowance(siteId));
-      if (nonHolders.length > 0 && !pair.sites.some(walkHolds)) {
-        for (const siteId of nonHolders) {
-          blockSite(siteId, reasons, "08-review/variety-findings.json");
-        }
         continue;
       }
       // re-check F1 round 2: folding follows the same recipient rule as the
@@ -846,33 +790,11 @@ export function mergeVarietyFindings(
         });
         continue;
       }
-      for (const siteId of pair.sites) {
-        blockSite(siteId, reasons, "08-review/variety-findings.json");
-      }
+      // leftover-pairs-reach-gate: no member holds the allowance, so the
+      // pair writes nothing — it stays in variety-findings.json only.
     }
   }
-  return { requests, blocked: [...blocked.values()] };
-}
-
-// Shared with design-prep. Keep the latest blocked revision per site and
-// merge reasons only within that revision.
-export function mergeBlockedVarietyRows(
-  existing: BlockedVarietyRow[],
-  additions: BlockedVarietyRow[],
-): BlockedVarietyRow[] {
-  const merged = new Map<string, BlockedVarietyRow>();
-  for (const addition of [...existing, ...additions]) {
-    const row = merged.get(addition.site);
-    if (row === undefined || row.revision < addition.revision) {
-      merged.set(addition.site, { ...addition, reasons: [...addition.reasons] });
-      continue;
-    }
-    if (row.revision !== addition.revision) continue;
-    for (const reason of addition.reasons) {
-      if (!row.reasons.includes(reason)) row.reasons.push(reason);
-    }
-  }
-  return [...merged.values()];
+  return requests;
 }
 
 // halt-record: the canonical halt shape every gate and capture class
@@ -1072,11 +994,11 @@ async function runVerifyRenderedReview(
   const repairs = merge.repairs;
 
   // all-kind-design-review (plan D5): the design-request merge and the
-  // request/blocked writes run at any site count; the variety findings file
+  // request writes run at any site count; the variety findings file
   // is consumed only at two or more sites and p2_coverage is synthesized
   // from its judged pairs. Order inside the block is fixed (N3): coverage,
-  // staleness, merge, then the request/blocked writes — every halt below
-  // leaves no envelope. Every request or blocked row also lands one
+  // staleness, merge, then the request writes — every halt below
+  // leaves no envelope. Every request also lands one
   // operator-produced 'design' repair entry so the outcome holds the gate
   // without dispatching a rendered-review worker.
   const designRepairs: RenderedReviewEnvelope["repairs"] = [];
@@ -1209,8 +1131,8 @@ async function runVerifyRenderedReview(
       open_cycle_id: ledger !== null ? openCycleSite(ledger, siteId)?.cycle_id ?? null : null,
     });
   }
-  const merged = mergeVarietyFindings(findings, mergeSites, designFindings, haltingGroupSites, affected);
-  for (const [siteId, request] of merged.requests) {
+  const merged = mergeVarietyFindings(findings, mergeSites, designFindings, haltingGroupSites, affected, collectedHalts);
+  for (const [siteId, request] of merged) {
     const body: DesignReviewRequest = {
       reasons: request.reasons,
       pairs: request.pairs,
@@ -1235,59 +1157,16 @@ async function runVerifyRenderedReview(
       spec_path: request.spec_path,
     });
   }
-  for (const row of merged.blocked) {
-    designRepairs.push({
-      unit_id: row.site,
-      path: "00-network/homepage-design-blocked.json",
-      kind: "design",
-      items: [{ reasons: row.reasons }],
-      producer: "operator",
-      judgment: "design-blocked",
-      spec_path: row.spec_path,
-    });
-  }
-  if (merged.blocked.length > 0) {
-    const blockedPath = path.join(
-      networkRoot,
-      "00-network",
-      "homepage-design-blocked.json",
-    );
-    const at = new Date().toISOString();
-    const existing = existsSync(blockedPath)
-      ? await readJsonFile<BlockedVarietyRow[]>(blockedPath)
-      : [];
-    await writeJsonAtomic(
-      blockedPath,
-      mergeBlockedVarietyRows(
-        existing,
-        // spec_path stays out of the file: the blocked rows keep their
-        // {site, revision, reasons, at} shape.
-        merged.blocked.map((row) => ({
-          site: row.site,
-          revision: row.revision,
-          reasons: row.reasons,
-          at,
-        })),
-      ),
-      BLOCKED_VARIETY_ROWS_SCHEMA,
-    );
-  }
-
   // halt-record (criteria 3-4): one halt after the design merge writes
-  // names every collected repair class with its route and the requests and
-  // blocked rows just written. A single class keeps its own code; several
+  // names every collected repair class with its route and the requests
+  // just written. A single class keeps its own code; several
   // classes collapse to REPAIR_REQUIRED. The envelope stays unwritten on
   // every halt, collected or fail-fast.
   if (collectedHalts.length > 0) {
     const writtenLines: string[] = [];
-    if (merged.requests.size > 0) {
+    if (merged.size > 0) {
       writtenLines.push(
-        `design-review-request.json written for ${[...merged.requests.keys()].join(",")}`,
-      );
-    }
-    if (merged.blocked.length > 0) {
-      writtenLines.push(
-        `blocked rows for ${merged.blocked.map((row) => row.site).join(",")}`,
+        `design-review-request.json written for ${[...merged.keys()].join(",")}`,
       );
     }
     throw new GateHalt(
