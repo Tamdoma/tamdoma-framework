@@ -54,10 +54,10 @@ function scratchLintTree(withError: boolean): string {
 }
 
 function runLint(root: string): { exitCode: number; output: string } {
-  const result: ReturnType<typeof Bun.spawnSync> = Bun.spawnSync([process.execPath, 'run', 'lint'], { cwd: root });
+  const result: ReturnType<typeof Bun.spawnSync> = Bun.spawnSync([process.execPath, 'run', 'lint'], { cwd: root, stdout: 'pipe', stderr: 'pipe' });
   return {
     exitCode: result.exitCode,
-    output: `${result.stdout.toString()}${result.stderr.toString()}`,
+    output: `${String(result.stdout)}${String(result.stderr)}`,
   };
 }
 
