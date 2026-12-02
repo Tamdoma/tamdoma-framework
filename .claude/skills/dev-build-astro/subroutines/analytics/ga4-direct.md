@@ -244,7 +244,7 @@ One delegated `click` listener binds every entry with `on: click` to its own sel
 </script>
 ```
 
-Note: `generate_lead` is emitted by the thank-you page seed.
+Note: `generate_lead` is emitted by `kit/status-lead.js`.
 
 ### 3. Update Layouts
 

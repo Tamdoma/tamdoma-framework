@@ -329,7 +329,7 @@ const gtmId = analytics.gtm_container_id;
 
 **Placement Notes:**
 - Analytics component renders ONCE in `<head>` - dataLayer and consent initialize there, then the snippet requests `gtm.js` at parse time
-- `<slot name="head" />` follows `<Analytics />`, so page head scripts (the thank-you lead seed) run after the snippet and before DOM Ready
+- `<slot name="head" />` follows `<Analytics />`, so page head scripts (the `kit/status-lead.js` block) run after the snippet and before DOM Ready
 - The noscript iframe is for users without JavaScript (accessibility/SEO)
 - Never render `<Analytics />` twice - this causes double GTM initialization
 - The `script-execution` verification gate proves the `gtm.js` loader request fires per page load; do not duplicate that check manually
