@@ -158,7 +158,13 @@ const holdSourcePath = (hold: MapHold, declared: Map<string, VideoUseDecl>): str
 
 const leftoversFor = (map: ParsedMap, root: string, declared: Map<string, VideoUseDecl>): LeftoverInput[] =>
   map.holds.map((hold) => ({
-    location: hold.use_id,
+    // The location is the artifact path itself (the declared source, or the
+    // use_id for undeclared holds where it already is the path), matching
+    // the leftover contract: artifact currency evaluates the bytes there,
+    // and an acceptance of this exact revision reads accepted and can be
+    // refused on drift. A use-id label is not a file, so artifact currency
+    // could never read accepted against it.
+    location: holdSourcePath(hold, declared),
     obligation: VIDEO_INTAKE_OBLIGATION,
     effect: `video use ${hold.use_id} has no managed derivative; approval holds until the operator answers`,
     evidence: `${hold.reason}; fix: ${hold.remedy}`,

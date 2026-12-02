@@ -309,7 +309,7 @@ test('AC2+AC3: a missing-review hold blocks until the triage answer is recorded'
   const problems = triage.readTriageProblems();
   expect(problems).toHaveLength(1);
   expect(problems[0].kind).toBe('leftover');
-  expect(problems[0].location).toBe('hero');
+  expect(problems[0].location).toBe(HERO_SRC);
   expect(problems[0].obligation).toBe('video-intake-convert');
   expect(problems[0].evidence).toMatch(/no listening review/);
   expect(problems[0].evidence).toMatch(/listening review naming reviewer/);
