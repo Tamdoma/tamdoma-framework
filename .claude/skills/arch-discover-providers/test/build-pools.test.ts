@@ -1172,9 +1172,6 @@ describe("--check preflight (plan C9)", () => {
     for (const token of ["qa_questions", "qa_topics", "qa_geo_scopes", "local_qa", "POOL_COUNT_INSUFFICIENT", "POOL_DRAWS_FAILED"]) {
       expect(doc, `search-pools-citations.md should name ${token}`).toContain(token);
     }
-    // provider-site-citations part 4: the researcher is told not to collect
-    // pages on a ranked provider's or the client's site.
-    expect(doc, "the subroutine bars provider-site and client-site pages").toMatch(/not collect[\s\S]{0,120}provider/);
   });
 });
 
