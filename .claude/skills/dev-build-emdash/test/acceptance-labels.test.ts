@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { detachRm } from "./helpers/dev-boot";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { deriveExpectedLabels } from "../scripts/lib/label-expectations";
@@ -219,6 +219,16 @@ test("an offer slug sharing a prefix with an ordinary pages block keeps the bloc
   const offerComp = JSON.parse(readFileSync(path.join(customDir, "spring-sale.json"), "utf8")) as Record<string, unknown>;
   offerComp["page"] = "/client";
   await writeFile(path.join(customDir, "spring-sale.json"), JSON.stringify(offerComp, null, 2) + "\n", "utf8");
+  // The offer content tree must be renamed with the slug: build-seed reads
+  // src/offers/<slug>/data/pages/<slug>.json and fails OFFER_DATA_MISSING
+  // when only the composition page moves.
+  const offersDir: string = path.join(projectDir, "src", "offers");
+  await cp(path.join(offersDir, "spring-sale"), path.join(offersDir, "client"), { recursive: true });
+  const clientPagesDir: string = path.join(offersDir, "client", "data", "pages");
+  const clientData = JSON.parse(readFileSync(path.join(clientPagesDir, "spring-sale.json"), "utf8")) as Record<string, unknown>;
+  clientData["route"] = "/client";
+  await writeFile(path.join(clientPagesDir, "client.json"), JSON.stringify(clientData, null, 2) + "\n", "utf8");
+  await rm(path.join(clientPagesDir, "spring-sale.json"));
   runBuildSeedWithOffer(projectDir, "client");
   const seedRaw: unknown = JSON.parse(readFileSync(path.join(projectDir, "seed", "seed.json"), "utf8"));
   const seedDoc = seedRaw as { collections?: Array<{ slug: string; group?: string }>; blockTypes?: Array<{ slug: string; label?: string }> };
