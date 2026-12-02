@@ -15,6 +15,7 @@ import {
   cloneSharedFramework,
   git,
   publishFixtureRelease,
+  publishRelease,
   requirePinned,
   spawnRunner,
 } from "./fixture-harness";
@@ -97,6 +98,23 @@ describe("live-tree fixture harness", () => {
     for (const p of paths) {
       expect(p === ".claude/installed-release" || p === ".spec" || p.startsWith(".spec/") || p === "issues" || p.startsWith("issues/")).toBe(false);
     }
+  });
+
+  // small-truth-fixes done-criterion 3: publishRelease on a clone whose
+  // checkout is detached away from main builds a release whose parent is
+  // the checkout's commit. Before ref:"HEAD" the builder read refs/heads/main
+  // and the git rm of the drop list threw on the mismatched checkout.
+  test("a release published from a detached checkout carries the checkout commit as a parent", () => {
+    const root = scratch();
+    const dir = path.join(root, "framework");
+    cloneSharedFramework(dir, "HEAD");
+    const target = git(dir, ["rev-parse", "HEAD~5"]);
+    git(dir, ["checkout", "-q", "--detach", target]);
+    const release = publishRelease(dir);
+    const parents = git(dir, ["rev-list", "--parents", "-n", "1", release]).trim().split(/\s+/).slice(1);
+    expect(parents).toContain(target);
+    const topLevel = git(dir, ["ls-tree", "--name-only", release]).split(NL);
+    expect(topLevel).not.toContain("issues");
   });
 
   test("requirePinned throws FixtureSkip naming the first absent commit", () => {

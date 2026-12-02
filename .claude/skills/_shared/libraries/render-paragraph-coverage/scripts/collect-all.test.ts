@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, test } from 'bun:test';
@@ -30,5 +30,39 @@ describe('render-paragraph-coverage verify-fixtures collect-all', () => {
     expect(result.exitCode).not.toBe(0);
     expect(output).toContain('seeded-halt');
     expect(output).toContain('seeded-malformed');
+  });
+
+  test('a fixtures-root pointed at one fixture folder runs that fixture and reports its result', () => {
+    const fixtureRoot = mkdtempSync(join(tmpdir(), 'render-leaf-root-'));
+    tempDirs.push(fixtureRoot);
+    const leaf = join(fixtureRoot, 'halt-missing-page-map');
+    cpSync(resolve(import.meta.dir, '../kit/fixtures/halt-missing-page-map'), leaf, { recursive: true });
+
+    const result = Bun.spawnSync(['bun', runner, '--fixtures-root', leaf], { cwd: repoRoot });
+    const output = `${result.stdout.toString()}${result.stderr.toString()}`;
+    expect(result.exitCode).toBe(0);
+    expect(output).toContain(`PASS ${leaf}`);
+  });
+
+  test('a fixtures-root collecting zero fixtures fails naming the root', () => {
+    const emptyRoot = mkdtempSync(join(tmpdir(), 'render-empty-root-'));
+    tempDirs.push(emptyRoot);
+
+    const empty = Bun.spawnSync(['bun', runner, '--fixtures-root', emptyRoot], { cwd: repoRoot });
+    const emptyOutput = `${empty.stdout.toString()}${empty.stderr.toString()}`;
+    expect(empty.exitCode).not.toBe(0);
+    expect(emptyOutput).toContain(emptyRoot);
+
+    // Subdirectories without expected.json collect nothing either: the
+    // refusal covers the recursive zero, not only the flat empty root.
+    const nestedRoot = mkdtempSync(join(tmpdir(), 'render-nested-root-'));
+    tempDirs.push(nestedRoot);
+    mkdirSync(join(nestedRoot, 'not-a-fixture'), { recursive: true });
+    writeFileSync(join(nestedRoot, 'not-a-fixture', 'readme.txt'), 'no expected.json here\n', 'utf8');
+
+    const nested = Bun.spawnSync(['bun', runner, '--fixtures-root', nestedRoot], { cwd: repoRoot });
+    const nestedOutput = `${nested.stdout.toString()}${nested.stderr.toString()}`;
+    expect(nested.exitCode).not.toBe(0);
+    expect(nestedOutput).toContain(nestedRoot);
   });
 });
