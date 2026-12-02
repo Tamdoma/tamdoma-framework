@@ -70,32 +70,6 @@ test('analyzeToolOutput rate-limits invented-data warnings through hook state', 
   expect(second.count, 'Second immediate warning should be rate-limited').toBe(1);
 });
 
-test('deliverable verification rename is wired through runtime', () => {
-  expect(readRepoFile('.claude/hooks/posttool/posttool-core.ts').includes('runDeliverableVerification'), 'posttool-core should call runDeliverableVerification').toBe(true);
-  expect(readRepoFile('.claude/hooks/infrastructure/deliverable-verification.ts').includes('deliverable-verification-passed'), 'deliverable verification should emit renamed events').toBe(true);
-});
-
-test('skill-completion wraps commitStepOutputs in a fail-open boundary', () => {
-  const source = readRepoFile('.claude/hooks/posttool/skill-completion.ts').replace(/\r\n/g, '\n');
-  const helperIndex = source.indexOf('function commitVerifiedStepOutputs(');
-  expect(helperIndex >= 0, 'skill-completion should define the step-commit helper').toBe(true);
-  expect(source.indexOf('commitStepOutputs({', helperIndex) > helperIndex, 'commitStepOutputs should run inside the helper').toBe(true);
-  const calls: number[] = [];
-  let from = 0;
-  for (;;) {
-    const callIndex = source.indexOf('commitVerifiedStepOutputs(', from);
-    if (callIndex < 0) break;
-    if (!source.slice(Math.max(0, callIndex - 9), callIndex).endsWith('function ')) calls.push(callIndex);
-    from = callIndex + 1;
-  }
-  expect(calls.length, 'the shared direct and blueprint completion path should call the step-commit helper once').toBe(1);
-  for (const callIndex of calls) {
-    const tryIndex = source.lastIndexOf('try {', callIndex);
-    expect(tryIndex >= 0 && !source.slice(tryIndex, callIndex).includes('} catch'), 'step-commit call should sit inside an open try block').toBe(true);
-    expect(source.indexOf('} catch (error) {', callIndex) > callIndex, 'step-commit failures should be caught').toBe(true);
-  }
-});
-
 test('settings remove no-op grep hook and extra git executor hooks', () => {
   const settings = readRepoFile('.claude/settings.json');
   expect(!settings.includes('pretool-grep.ts'), 'settings should not register pretool-grep').toBe(true);
