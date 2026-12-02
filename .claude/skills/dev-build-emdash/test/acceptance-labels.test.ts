@@ -234,10 +234,10 @@ test("an offer slug sharing a prefix with an ordinary pages block keeps the bloc
   const seedDoc = seedRaw as { collections?: Array<{ slug: string; group?: string }>; blockTypes?: Array<{ slug: string; label?: string }> };
   const clientOffer = (seedDoc.collections ?? []).find((collection) => collection.slug === "client");
   expect(clientOffer?.group).toBe("Offers");
-  const gallery = (seedDoc.blockTypes ?? []).find((blockType) => blockType.slug === "client_gallery");
-  expect(gallery?.label).toBe("Galerija klijenata");
-  const expected = deriveExpectedLabels(projectDir);
   const catalog: LabelCatalog = loadKitCatalog("hr");
+  const gallery = (seedDoc.blockTypes ?? []).find((blockType) => blockType.slug === "client_gallery");
+  expect(gallery?.label).toBe(catalog["client-gallery"]);
+  const expected = deriveExpectedLabels(projectDir);
   expect(expected.blockLabels).toContain(catalog["client-gallery"]);
   expect(expected.blockLabels.some((label: string): boolean => label === "Gallery")).toBe(false);
 }, 180000);
