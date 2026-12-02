@@ -1708,7 +1708,7 @@ describe('input-manifest-vocabulary', () => {
   }
 
   interface ManifestInputEntry {
-    section: 'required' | 'optional' | 'variants.required' | 'variants.optional';
+    section: 'required' | 'optional' | 'variants.required';
     key: string;
     type: string;
   }
@@ -1722,12 +1722,8 @@ describe('input-manifest-vocabulary', () => {
       entries.push({ section: 'optional', key: entry.key, type: entry.type });
     }
     for (const variant of manifest?.variants ?? []) {
-      const parsed: { required?: ManifestEntry[]; optional?: ManifestEntry[] } = JSON.parse(JSON.stringify(variant));
-      for (const entry of parsed.required ?? []) {
+      for (const entry of variant.required ?? []) {
         entries.push({ section: 'variants.required', key: entry.key, type: entry.type });
-      }
-      for (const entry of parsed.optional ?? []) {
-        entries.push({ section: 'variants.optional', key: entry.key, type: entry.type });
       }
     }
     return entries;
@@ -1746,16 +1742,16 @@ describe('input-manifest-vocabulary', () => {
   ): string[] {
     const skillRequiredKeys = new Set(
       collectInputEntries(skillManifest)
-        .filter((entry) => entry.section !== 'optional' && entry.section !== 'variants.optional')
+        .filter((entry) => entry.section !== 'optional')
         .map((entry) => entry.key)
     );
     const skillOptionalOnlyKeys = new Set(
       collectInputEntries(skillManifest)
-        .filter((entry) => (entry.section === 'optional' || entry.section === 'variants.optional') && !skillRequiredKeys.has(entry.key))
+        .filter((entry) => entry.section === 'optional' && !skillRequiredKeys.has(entry.key))
         .map((entry) => entry.key)
     );
     return collectInputEntries(subroutineManifest)
-      .filter((entry) => entry.section !== 'optional' && entry.section !== 'variants.optional' && skillOptionalOnlyKeys.has(entry.key))
+      .filter((entry) => entry.section !== 'optional' && skillOptionalOnlyKeys.has(entry.key))
       .map((entry) => `${identity}:${entry.key}`);
   }
 
@@ -2042,7 +2038,7 @@ describe('input-manifest-vocabulary', () => {
     const skillBuildEnv = skillEntries.find((entry) => entry.key === 'build_env');
     expect(skillBuildEnv !== undefined, 'SKILL.md must declare build_env').toBe(true);
     expect(
-      skillBuildEnv !== undefined && (skillBuildEnv.section === 'optional' || skillBuildEnv.section === 'variants.optional'),
+      skillBuildEnv !== undefined && skillBuildEnv.section === 'optional',
       'SKILL.md build_env must be optional'
     ).toBe(true);
     expect(skillBuildEnv?.type, 'SKILL.md build_env must be an array input').toBe('array');
@@ -2051,7 +2047,7 @@ describe('input-manifest-vocabulary', () => {
     const subroutineBuildEnv = collectInputEntries(subroutineManifest).find((entry) => entry.key === 'build_env');
     expect(subroutineBuildEnv !== undefined, 'prep/emit-deploy-config must declare build_env').toBe(true);
     expect(
-      subroutineBuildEnv !== undefined && (subroutineBuildEnv.section === 'optional' || subroutineBuildEnv.section === 'variants.optional'),
+      subroutineBuildEnv !== undefined && subroutineBuildEnv.section === 'optional',
       'prep/emit-deploy-config build_env must be optional'
     ).toBe(true);
     expect(subroutineBuildEnv?.type, 'prep/emit-deploy-config build_env must be an array input').toBe('array');
