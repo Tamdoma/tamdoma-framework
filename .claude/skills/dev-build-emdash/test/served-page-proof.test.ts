@@ -106,10 +106,7 @@ test("prove passes when new appears and old is gone on the canonical URL", async
     const proof = await proveServedPage(url, { present: [NEW_TEXT], absent: [OLD_TEXT] }, 10000);
     expect(proof.ok).toBe(true);
     expect(proof.url).toBe(url);
-    // Two is the floor, not three: the mock answers OLD on fetches one and
-    // two and NEW on the third, and a starved loop can cross the deadline
-    // after the second poll before the third starts.
-    expect(proof.polls.length).toBeGreaterThanOrEqual(2);
+    expect(proof.polls.length).toBeGreaterThanOrEqual(3);
     const last = proof.polls[proof.polls.length - 1];
     expect(last?.missingPresent).toEqual([]);
     expect(last?.foundAbsent).toEqual([]);

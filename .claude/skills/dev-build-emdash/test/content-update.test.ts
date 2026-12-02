@@ -465,10 +465,7 @@ test("served proof polls canonical every 2s and needs single poll pass", async (
     const prev: number = Date.parse(fail.polls[i - 1]?.at as string);
     const cur: number = Date.parse(fail.polls[i]?.at as string);
     expect(cur - prev).toBeGreaterThanOrEqual(1500);
-    // The cadence contract is a roughly-two-second sleep; scheduling noise on
-    // a contended host stretches an interval, so the upper bound proves the
-    // poll loop never runs away, not that the host kept exact time.
-    expect(cur - prev).toBeLessThanOrEqual(5000);
+    expect(cur - prev).toBeLessThanOrEqual(3000);
   }
   const both = await proveServedPage(fixture.origin + "/", { present: ["U1 Intro Heading Applied"], absent: ["U1 Intro Heading Applied"] }, 4500);
   expect(both.ok).toBe(false);
