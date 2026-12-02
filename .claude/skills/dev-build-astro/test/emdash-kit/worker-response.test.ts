@@ -5,32 +5,15 @@ import path from "node:path";
 // @ts-expect-error untyped .mjs shared library, loadable by Node and Bun without a build step
 import { createFixtureRoot } from "../../../_shared/libraries/fixture-install/index.mjs";
 
-// The site's dependencies install into a per-run fresh root: miniflare is
-// required through the site's own package.json and the worker bundle
-// resolves fixture imports against the installed copy.
-const siteFx: { fixtureDir: string; dispose(): void } = createFixtureRoot(path.join(import.meta.dir, "site"));
-const SITE: string = siteFx.fixtureDir;
-
 type MiniflareInstance = {
   ready: Promise<URL>;
   dispose(): Promise<void>;
 };
 
-const requireFromSite = createRequire(path.join(SITE, "package.json"));
-const { Miniflare, convertV4MiniflareOptions } = requireFromSite("miniflare") as {
-  Miniflare: new (options: unknown) => MiniflareInstance;
-  convertV4MiniflareOptions: (options: Record<string, unknown>) => unknown;
+type ControlServer = {
+  port: number;
+  stop(closeActiveConnections?: boolean): void;
 };
-
-// The pinned core's real CSP builder: resolved against the site's own
-// node_modules (emdash@1.0.1) so the expected policy is core's output, not a
-// copy in the test. dist/index.mjs sits at <pkg>/dist, so its parent dir's
-// parent is the package root that ships src/.
-const emdashEntry: string = requireFromSite.resolve("emdash");
-const { buildEmDashCsp } = (await import(
-  path.join(path.dirname(emdashEntry), "..", "src", "astro", "middleware", "csp.ts")
-)) as { buildEmDashCsp: (registry?: unknown, storageEndpoint?: string) => string };
-const emdashCsp: string = buildEmDashCsp(undefined, "https://storage.example.test");
 
 // The scheduled test's control server lives in this test process. The worker
 // (running in workerd) reaches it over loopback: the stub handler marks its
@@ -54,40 +37,88 @@ const scheduledLog: ScheduledMark = {
 };
 let releaseHang: () => void = () => {};
 let hangPromise: Promise<void> = Promise.resolve();
-// /hang answers only when the test releases it: the promise the worker
-// parks on is one hanging fetch.
-const control = Bun.serve({
-  port: 0,
-  fetch(request: Request): Response | Promise<Response> | undefined {
-    const url = new URL(request.url);
-    if (url.pathname === "/mark") {
-      scheduledLog.handler = true;
-      scheduledLog.realctx = url.searchParams.get("realctx") === "1";
-      scheduledLog.cron = url.searchParams.get("cron");
-      return new Response("ok");
-    }
-    if (url.pathname === "/done") {
-      scheduledLog.done = true;
-      return new Response("ok");
-    }
-    if (url.pathname === "/sweep") {
-      scheduledLog.reusedScheduledContext = url.searchParams.get("reused") === "true";
-      return new Response("ok");
-    }
-    if (url.pathname === "/hang") {
-      hangPromise = new Promise<void>((resolve) => {
-        releaseHang = () => resolve();
-      });
-      return hangPromise.then(() => new Response("released"));
-    }
-    return new Response("?");
-  },
-});
-const CONTROL_ORIGIN = `http://127.0.0.1:${control.port}`;
 
-// Observe the workerd contexts at the entrypoint. An inline call to sweep
-// reuses the scheduled context even when it gives EmDash a collector.
-const WORKER_OBSERVER: string = `
+// The site's dependencies install into a per-run fresh root: miniflare is
+// required through the site's own package.json and the worker bundle
+// resolves fixture imports against the installed copy.
+//
+// process.on('exit') never runs under `bun test` and bun's test runner drops
+// a module-scope throw after a top-level await before running hooks, so the
+// whole module-top boot region — fixture creation, requires, the control
+// server and the first worker boot — sits inside one protective try: a throw
+// anywhere in it reaches the catch, which disposes every created resource
+// before the module dies. The holder keys are filled the moment each resource
+// exists: registration shares the creation line itself, so no throw window
+// skips disposal.
+async function bootModule(): Promise<{
+  siteFx: { fixtureDir: string; dispose(): void };
+  SITE: string;
+  emdashCsp: string;
+  control: ControlServer;
+  mf: MiniflareInstance;
+  origin: URL;
+  bootWorker: (siteDir: string) => Promise<MiniflareInstance>;
+}> {
+  const created: {
+    siteFx?: { fixtureDir: string; dispose(): void };
+    control?: ControlServer;
+    mf?: MiniflareInstance;
+  } = {};
+  try {
+    const siteFx: { fixtureDir: string; dispose(): void } = createFixtureRoot(path.join(import.meta.dir, "site")); created.siteFx = siteFx;
+    const SITE: string = siteFx.fixtureDir;
+
+    const requireFromSite = createRequire(path.join(SITE, "package.json"));
+    const { Miniflare, convertV4MiniflareOptions } = requireFromSite("miniflare") as {
+      Miniflare: new (options: unknown) => MiniflareInstance;
+      convertV4MiniflareOptions: (options: Record<string, unknown>) => unknown;
+    };
+
+    // The pinned core's real CSP builder: resolved against the site's own
+    // node_modules (emdash@1.0.1) so the expected policy is core's output, not a
+    // copy in the test. dist/index.mjs sits at <pkg>/dist, so its parent dir's
+    // parent is the package root that ships src/.
+    const emdashEntry: string = requireFromSite.resolve("emdash");
+    const { buildEmDashCsp } = (await import(
+      path.join(path.dirname(emdashEntry), "..", "src", "astro", "middleware", "csp.ts")
+    )) as { buildEmDashCsp: (registry?: unknown, storageEndpoint?: string) => string };
+    const emdashCsp: string = buildEmDashCsp(undefined, "https://storage.example.test");
+
+    // /hang answers only when the test releases it: the promise the worker
+    // parks on is one hanging fetch.
+    const control = Bun.serve({
+      port: 0,
+      fetch(request: Request): Response | Promise<Response> | undefined {
+        const url = new URL(request.url);
+        if (url.pathname === "/mark") {
+          scheduledLog.handler = true;
+          scheduledLog.realctx = url.searchParams.get("realctx") === "1";
+          scheduledLog.cron = url.searchParams.get("cron");
+          return new Response("ok");
+        }
+        if (url.pathname === "/done") {
+          scheduledLog.done = true;
+          return new Response("ok");
+        }
+        if (url.pathname === "/sweep") {
+          scheduledLog.reusedScheduledContext = url.searchParams.get("reused") === "true";
+          return new Response("ok");
+        }
+        if (url.pathname === "/hang") {
+          hangPromise = new Promise<void>((resolve) => {
+            releaseHang = () => resolve();
+          });
+          return hangPromise.then(() => new Response("released"));
+        }
+        return new Response("?");
+      },
+    });
+    created.control = control;
+    const CONTROL_ORIGIN = `http://127.0.0.1:${control.port}`;
+
+    // Observe the workerd contexts at the entrypoint. An inline call to sweep
+    // reuses the scheduled context even when it gives EmDash a collector.
+    const WORKER_OBSERVER: string = `
 import KitWorker from "./kit-worker.mjs";
 export { PluginBridge } from "./kit-worker.mjs";
 
@@ -106,152 +137,166 @@ export default class ObservedWorker extends KitWorker {
 }
 `;
 
-// The adapter stub routes by path so each case gets the upstream response
-// shape the wrapper must replace or keep. createScheduledHandler returns a
-// function-shaped handler like the real one: synchronous, calling
-// ctx.waitUntil once with one promise that marks the invocation at the
-// control server and then parks on a hanging fetch — the real handler's
-// runScheduledTasks shape without a database.
-const ADAPTER_STUB = `const routes = {
-  "/": () => new Response("page", {
-    headers: {
-      "Content-Type": "text/html; charset=utf-8",
-      "X-Frame-Options": "DENY",
-      "Cache-Control": "public, max-age=600",
-    },
-  }),
-  "/missing": () => new Response("not found", {
-    status: 404,
-    headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
-  }),
-  "/_emdash": () => new Response("admin", {
-    headers: {
-      "Content-Type": "text/html; charset=utf-8",
-      "Content-Security-Policy": "default-src 'unsafe-inline'",
-      "X-Content-Type-Options": "nosniff",
-      "X-Frame-Options": "ALLOWALL",
-    },
-  }),
-  "/_emdash/admin": () => new Response("admin", {
-    headers: {
-      "Content-Type": "text/html; charset=utf-8",
-      "Content-Security-Policy": "${emdashCsp}",
-      "X-Content-Type-Options": "nosniff",
-    },
-  }),
-  "/_emdash/api/health": () => new Response("ok", {
-    headers: { "Content-Type": "application/json" },
-  }),
-  "/_emdash/api/media/file/img.png": () => new Response("png", {
-    headers: {
-      "Content-Type": "image/png",
-      "Cache-Control": "public, max-age=3600",
-      "Content-Security-Policy": "sandbox; default-src 'none'; img-src 'self'; style-src 'unsafe-inline'",
-    },
-  }),
-  "/_emdash-other": () => new Response("other", {
-    headers: {
-      "Content-Type": "text/html; charset=utf-8",
-      "Content-Security-Policy": "default-src 'boundary'",
-    },
-  }),
-  // static-head-and-urls redirect cases: html pages on paths the slash
-  // redirect must and must not touch. Extensions and the reserved prefixes
-  // answer HTML on purpose so only the path rule can stop the redirect.
-  "/about": () => new Response("<html><body>about</body></html>", {
-    headers: { "Content-Type": "text/html; charset=utf-8" },
-  }),
-  "/style.css": () => new Response("<html><body>css path</body></html>", {
-    headers: { "Content-Type": "text/html; charset=utf-8" },
-  }),
-  "/_emdash/api/ping": () => new Response("<html><body>emdash path</body></html>", {
-    headers: { "Content-Type": "text/html; charset=utf-8" },
-  }),
-  "/_image": () => new Response("<html><body>image path</body></html>", {
-    headers: { "Content-Type": "text/html; charset=utf-8" },
-  }),
-  "/_astro/chunk.js": () => new Response("<html><body>astro path</body></html>", {
-    headers: { "Content-Type": "text/html; charset=utf-8" },
-  }),
-  "/_astro/chunk": () => new Response("<html><body>astro path</body></html>", {
-    headers: { "Content-Type": "text/html; charset=utf-8" },
-  }),
-  "/feed": () => new Response("{}", {
-    headers: { "Content-Type": "application/json" },
-  }),
-};
-export default { fetch: async (request) => {
-  const route = routes[new URL(request.url).pathname];
-  return route ? route() : new Response("adapter-stub");
-} };
-export function createScheduledHandler() {
-  return (controller, _env, ctx) => {
-    ctx.waitUntil((async () => {
-      try {
-        const realctx = typeof ctx.passThroughOnException === "function" ? "1" : "0";
-        await fetch("CONTROL_ORIGIN_PLACEHOLDER/mark?realctx=" + realctx + "&cron=" + encodeURIComponent(controller.cron));
-        await fetch("CONTROL_ORIGIN_PLACEHOLDER/hang");
-        await fetch("CONTROL_ORIGIN_PLACEHOLDER/done");
-      } catch (error) {
-        // A cancelled RPC context aborts the hanging fetch; nothing to report.
-      }
-    })());
-  };
-}
-export class PluginBridge {}`;
-
-// Bundles a site copy's worker.ts with @emdash-cms/cloudflare/worker
-// stubbed: the real matcher, real fixture table, real csp-policy.json,
-// security-headers.json and canonical-host.json stay live.
-// cloudflare:workers stays external for workerd to resolve: the class entry
-// imports WorkerEntrypoint from it and Bun cannot resolve the builtin.
-async function bundleWorker(siteDir: string): Promise<string> {
-  const bundle = await Bun.build({
-    entrypoints: [path.join(siteDir, "src", "worker.ts")],
-    target: "browser",
-    format: "esm",
-    external: ["cloudflare:workers"],
-    plugins: [
-      {
-        name: "stub-emdash-worker",
-        setup(build) {
-          build.onResolve({ filter: /^@emdash-cms\/cloudflare\/worker$/ }, () => ({
-            path: "adapter-stub",
-            namespace: "stub",
-          }));
-          build.onLoad({ filter: /.*/, namespace: "stub" }, () => ({
-            contents: ADAPTER_STUB.replaceAll("CONTROL_ORIGIN_PLACEHOLDER", CONTROL_ORIGIN),
-          }));
+    // The adapter stub routes by path so each case gets the upstream response
+    // shape the wrapper must replace or keep. createScheduledHandler returns a
+    // function-shaped handler like the real one: synchronous, calling
+    // ctx.waitUntil once with one promise that marks the invocation at the
+    // control server and then parks on a hanging fetch — the real handler's
+    // runScheduledTasks shape without a database.
+    const ADAPTER_STUB = `const routes = {
+      "/": () => new Response("page", {
+        headers: {
+          "Content-Type": "text/html; charset=utf-8",
+          "X-Frame-Options": "DENY",
+          "Cache-Control": "public, max-age=600",
         },
-      },
-    ],
-  });
-  if (!bundle.success) {
-    throw new Error(`fixture worker bundle failed: ${bundle.logs.join("\n")}`);
-  }
-  return bundle.outputs[0].text();
-}
+      }),
+      "/missing": () => new Response("not found", {
+        status: 404,
+        headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
+      }),
+      "/_emdash": () => new Response("admin", {
+        headers: {
+          "Content-Type": "text/html; charset=utf-8",
+          "Content-Security-Policy": "default-src 'unsafe-inline'",
+          "X-Content-Type-Options": "nosniff",
+          "X-Frame-Options": "ALLOWALL",
+        },
+      }),
+      "/_emdash/admin": () => new Response("admin", {
+        headers: {
+          "Content-Type": "text/html; charset=utf-8",
+          "Content-Security-Policy": "${emdashCsp}",
+          "X-Content-Type-Options": "nosniff",
+        },
+      }),
+      "/_emdash/api/health": () => new Response("ok", {
+        headers: { "Content-Type": "application/json" },
+      }),
+      "/_emdash/api/media/file/img.png": () => new Response("png", {
+        headers: {
+          "Content-Type": "image/png",
+          "Cache-Control": "public, max-age=3600",
+          "Content-Security-Policy": "sandbox; default-src 'none'; img-src 'self'; style-src 'unsafe-inline'",
+        },
+      }),
+      "/_emdash-other": () => new Response("other", {
+        headers: {
+          "Content-Type": "text/html; charset=utf-8",
+          "Content-Security-Policy": "default-src 'boundary'",
+        },
+      }),
+      // static-head-and-urls redirect cases: html pages on paths the slash
+      // redirect must and must not touch. Extensions and the reserved prefixes
+      // answer HTML on purpose so only the path rule can stop the redirect.
+      "/about": () => new Response("<html><body>about</body></html>", {
+        headers: { "Content-Type": "text/html; charset=utf-8" },
+      }),
+      "/style.css": () => new Response("<html><body>css path</body></html>", {
+        headers: { "Content-Type": "text/html; charset=utf-8" },
+      }),
+      "/_emdash/api/ping": () => new Response("<html><body>emdash path</body></html>", {
+        headers: { "Content-Type": "text/html; charset=utf-8" },
+      }),
+      "/_image": () => new Response("<html><body>image path</body></html>", {
+        headers: { "Content-Type": "text/html; charset=utf-8" },
+      }),
+      "/_astro/chunk.js": () => new Response("<html><body>astro path</body></html>", {
+        headers: { "Content-Type": "text/html; charset=utf-8" },
+      }),
+      "/_astro/chunk": () => new Response("<html><body>astro path</body></html>", {
+        headers: { "Content-Type": "text/html; charset=utf-8" },
+      }),
+      "/feed": () => new Response("{}", {
+        headers: { "Content-Type": "application/json" },
+      }),
+    };
+    export default { fetch: async (request) => {
+      const route = routes[new URL(request.url).pathname];
+      return route ? route() : new Response("adapter-stub");
+    } };
+    export function createScheduledHandler() {
+      return (controller, _env, ctx) => {
+        ctx.waitUntil((async () => {
+          try {
+            const realctx = typeof ctx.passThroughOnException === "function" ? "1" : "0";
+            await fetch("CONTROL_ORIGIN_PLACEHOLDER/mark?realctx=" + realctx + "&cron=" + encodeURIComponent(controller.cron));
+            await fetch("CONTROL_ORIGIN_PLACEHOLDER/hang");
+            await fetch("CONTROL_ORIGIN_PLACEHOLDER/done");
+          } catch (error) {
+            // A cancelled RPC context aborts the hanging fetch; nothing to report.
+          }
+        })());
+      };
+    }
+    export class PluginBridge {}`;
 
-async function bootWorker(siteDir: string): Promise<MiniflareInstance> {
-  const script: string = await bundleWorker(siteDir);
-  const mf = new Miniflare(
-    convertV4MiniflareOptions({
-      modules: [
-        { type: "ESModule", path: "observed-worker.mjs", contents: WORKER_OBSERVER },
-        { type: "ESModule", path: "kit-worker.mjs", contents: script },
-      ],
-      compatibilityDate: "2026-09-01",
-      unsafeTriggerHandlers: true,
-    }),
-  );
-  try {
-    await mf.ready;
-    return mf;
+    // Bundles a site copy's worker.ts with @emdash-cms/cloudflare/worker
+    // stubbed: the real matcher, real fixture table, real csp-policy.json,
+    // security-headers.json and canonical-host.json stay live.
+    // cloudflare:workers stays external for workerd to resolve: the class entry
+    // imports WorkerEntrypoint from it and Bun cannot resolve the builtin.
+    async function bundleWorker(siteDir: string): Promise<string> {
+      const bundle = await Bun.build({
+        entrypoints: [path.join(siteDir, "src", "worker.ts")],
+        target: "browser",
+        format: "esm",
+        external: ["cloudflare:workers"],
+        plugins: [
+          {
+            name: "stub-emdash-worker",
+            setup(build) {
+              build.onResolve({ filter: /^@emdash-cms\/cloudflare\/worker$/ }, () => ({
+                path: "adapter-stub",
+                namespace: "stub",
+              }));
+              build.onLoad({ filter: /.*/, namespace: "stub" }, () => ({
+                contents: ADAPTER_STUB.replaceAll("CONTROL_ORIGIN_PLACEHOLDER", CONTROL_ORIGIN),
+              }));
+            },
+          },
+        ],
+      });
+      if (!bundle.success) {
+        throw new Error(`fixture worker bundle failed: ${bundle.logs.join("\n")}`);
+      }
+      return bundle.outputs[0].text();
+    }
+
+    async function bootWorker(siteDir: string): Promise<MiniflareInstance> {
+      const script: string = await bundleWorker(siteDir);
+      const mf = new Miniflare(
+        convertV4MiniflareOptions({
+          modules: [
+            { type: "ESModule", path: "observed-worker.mjs", contents: WORKER_OBSERVER },
+            { type: "ESModule", path: "kit-worker.mjs", contents: script },
+          ],
+          compatibilityDate: "2026-09-01",
+          unsafeTriggerHandlers: true,
+        }),
+      );
+      try {
+        await mf.ready;
+        return mf;
+      } catch (error) {
+        await mf.dispose();
+        throw error;
+      }
+    }
+
+    const mf: MiniflareInstance = await bootWorker(SITE); created.mf = mf;
+    const origin: URL = await mf.ready;
+
+    return { siteFx, SITE, emdashCsp, control, mf, origin, bootWorker };
   } catch (error) {
-    await mf.dispose();
+    if (created.mf) await created.mf.dispose();
+    created.control?.stop(true);
+    created.siteFx?.dispose();
     throw error;
   }
 }
+
+const { siteFx, SITE, emdashCsp, control, mf, origin, bootWorker } = await bootModule();
 
 // Hostname-dependent fetches cannot go through Miniflare#dispatchFetch in
 // this harness: the runner is Bun, whose undici ignores the custom
@@ -275,22 +320,16 @@ async function direct(url: string): Promise<Response> {
   return fetch(new URL(new URL(url).pathname + new URL(url).search, origin), { redirect: "manual" });
 }
 
-let mf: MiniflareInstance;
-let origin: URL;
 const extraBoots: MiniflareInstance[] = [];
-try {
-  mf = await bootWorker(SITE);
-  ({ origin } = { origin: await mf.ready });
-} catch (error) {
-  // bun's test runner drops a module-scope throw after a top-level await
-  // before running hooks or process exit handlers, so dispose inline.
-  control.stop(true);
-  siteFx.dispose();
-  throw error;
-}
+// bootWithStaticBuild roots dispose in afterAll after their worker stops: the
+// booted worker reads files inside the root, so disposal must follow worker
+// disposal.
+const scratchRoots: { fixtureDir: string; dispose(): void }[] = [];
+
 afterAll(async (): Promise<void> => {
   for (const boot of extraBoots) await boot.dispose();
   await mf.dispose();
+  for (const root of scratchRoots) root.dispose();
   control.stop(true);
   siteFx.dispose();
 }, 60_000);
@@ -505,13 +544,21 @@ async function bootWithStaticBuild(trailingSlash: string): Promise<MiniflareInst
     { installs: [] },
   );
   const scratch: string = scratchFx.fixtureDir;
-  writeFileSync(
-    path.join(scratch, "src", "emdash", "static-build.json"),
-    JSON.stringify({ version: 1, trailing_slash: trailingSlash, title_form: "suffixed" }) + "\n",
-  );
-  const booted = await bootWorker(scratch);
-  extraBoots.push(booted);
-  return booted;
+  try {
+    writeFileSync(
+      path.join(scratch, "src", "emdash", "static-build.json"),
+      JSON.stringify({ version: 1, trailing_slash: trailingSlash, title_form: "suffixed" }) + "\n",
+    );
+    const booted = await bootWorker(scratch);
+    extraBoots.push(booted);
+    scratchRoots.push(scratchFx);
+    return booted;
+  } catch (error) {
+    // A throw between the create and the list push cannot wait for afterAll:
+    // the root was never registered, so dispose it inline.
+    scratchFx.dispose();
+    throw error;
+  }
 }
 
 test("an always-slash site redirects a slashless 200 html page path to the slash form", async () => {

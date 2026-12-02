@@ -61,8 +61,10 @@ export function createFixtureRoot(sourceDir, { installs = ['.'] } = {}) {
       process.off('exit', dispose);
       fs.rmSync(root, { recursive: true, force: true });
     };
-    // Module-scope throws in callers can exit before any afterAll hook is
-    // registered, so the fresh root also cleans itself up at process exit.
+    // Runs under node and plain `bun` callers (scripts, Playwright), covering
+    // module-scope throws that exit before any afterAll hook is registered.
+    // Never runs under `bun test`: the runner exits natively without firing
+    // exit handlers, the root cause of #987 that sibling units fix at call sites.
     process.on('exit', dispose);
     return { root, fixtureDir, dispose };
   } catch (error) {

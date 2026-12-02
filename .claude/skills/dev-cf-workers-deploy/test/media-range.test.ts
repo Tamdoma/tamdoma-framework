@@ -13,8 +13,6 @@ import uploadKitSettings from "../kit/upload-settings.json";
 const MEDIA_EXTENSIONS = ["aac", "flac", "m4a", "m4v", "mov", "mp3", "mp4", "ogg", "opus", "wav", "webm"] as const;
 const EXPECTED_MEDIA_PATTERNS: string[] = MEDIA_EXTENSIONS.flatMap((ext) => [`/*.${ext}`, `/*.${ext.toUpperCase()}`]);
 
-const fixtureFx: { fixtureDir: string; dispose(): void } = createFixtureRoot(path.join(import.meta.dir, "fixtures", "upload-review-miniflare"));
-const FIXTURE: string = fixtureFx.fixtureDir;
 const KIT_DIR: string = path.join(import.meta.dir, "..", "kit");
 
 const MEDIA_PATH = "/a/b/clip.mp4";
@@ -26,11 +24,7 @@ type MiniflareInstance = {
   dispose(): Promise<void>;
 };
 
-const requireFromFixture = createRequire(path.join(FIXTURE, "package.json"));
-const { Miniflare, convertV4MiniflareOptions } = requireFromFixture("miniflare") as {
-  Miniflare: new (options: unknown) => MiniflareInstance;
-  convertV4MiniflareOptions: (options: Record<string, unknown>) => unknown;
-};
+type WorkerBoot = { mf: MiniflareInstance; origin: URL; workerDir: string };
 
 const clipBytes = async (): Promise<Uint8Array> =>
   new Uint8Array(await readFile(path.join(FIXTURE, "media", "clip.mp4")));
@@ -45,117 +39,157 @@ const longBytes = (): Uint8Array => {
   return file;
 };
 
-// Stage the deployed asset tree by hand: createFixtureRoot intentionally skips
-// dist/ when copying the fixture, so tests materialize assets under it.
-const stageAssets = async (workerDir: string): Promise<string> => {
-  const assetsDir = path.join(workerDir, "dist");
-  await mkdir(path.join(assetsDir, "a", "b"), { recursive: true });
-  await cp(path.join(FIXTURE, "media", "clip.mp4"), path.join(assetsDir, "a", "b", "clip.mp4"));
-  await writeFile(path.join(assetsDir, "a", "b", "long.mp4"), longBytes());
-  await cp(
-    path.join(import.meta.dir, "fixtures", "upload-review-miniflare", "dist", "index.html"),
-    path.join(assetsDir, "index.html"),
-  );
-  await writeFile(path.join(assetsDir, "style.css"), "body { color: black; }\n");
-  return assetsDir;
-};
-
-// Boot a kit entry through a default-export shim in the deployed flat layout:
-// the wrapper, its CSP contract and the media kit sit side by side at the
-// project root, exactly what installReviewWrapper produces.
-async function bootWorker(entryFile: string, runWorkerFirst: true | string[]): Promise<{ mf: MiniflareInstance; origin: URL; workerDir: string }> {
-  const workerDir = await mkdtemp(path.join(os.tmpdir(), "media-range-worker-"));
-  const assetsDir = await stageAssets(workerDir);
-  for (const name of ["lens-review-worker.mjs", "media-range.mjs", "media-worker.mjs", "upload-worker.mjs", "upload-settings.json"]) {
-    await cp(path.join(KIT_DIR, name), path.join(workerDir, name));
-  }
-  await cp(
-    path.join(import.meta.dir, "..", "..", "..", "..", "integrations", "lens", "review-csp-contract.ts"),
-    path.join(workerDir, "review-csp-contract.ts"),
-  );
-  await writeFile(path.join(workerDir, "entry.mjs"), `export { default } from "./${entryFile}";\n`);
-  const bundle = await Bun.build({
-    entrypoints: [path.join(workerDir, "entry.mjs")],
-    target: "browser",
-    format: "esm",
-  });
-  if (!bundle.success) {
-    throw new Error(`worker bundle failed: ${bundle.logs.join("\n")}`);
-  }
-  const script = await bundle.outputs[0].text();
-  const mf = new Miniflare(
-    convertV4MiniflareOptions({
-      script,
-      modules: true,
-      compatibilityDate: "2026-09-01",
-      assets: {
-        directory: assetsDir,
-        binding: "ASSETS",
-        run_worker_first: runWorkerFirst,
-        routerConfig: { has_user_worker: true },
-        assetConfig: { not_found_handling: "404-page" },
-      },
-    }),
-  );
+// The module-top boot region sits inside one protective try: process exit
+// handlers never run under `bun test`, so a throw anywhere between the
+// fixture create and the afterAll registration — in the requires or any boot
+// await — must reach the catch, which disposes every created resource
+// (fixtureFx plus any already-booted workers) before the module dies. The
+// holder keys are filled the moment each resource exists: the fixture
+// registration shares the create line itself, and each booted worker is
+// pushed right after its await settles, so no throw window skips disposal.
+async function bootModule(): Promise<{
+  FIXTURE: string;
+  Miniflare: new (options: unknown) => MiniflareInstance;
+  convertV4MiniflareOptions: (options: Record<string, unknown>) => unknown;
+  boots: { review: WorkerBoot; upload: WorkerBoot; media: WorkerBoot };
+  assetsOracle: WorkerBoot;
+}> {
+  const created: { fixtureFx?: { fixtureDir: string; dispose(): void }; booted: WorkerBoot[] } = { booted: [] };
   try {
-    return { mf, origin: await mf.ready, workerDir };
+    const fixtureFx: { fixtureDir: string; dispose(): void } = createFixtureRoot(path.join(import.meta.dir, "fixtures", "upload-review-miniflare")); created.fixtureFx = fixtureFx;
+    const FIXTURE: string = fixtureFx.fixtureDir;
+
+    const requireFromFixture = createRequire(path.join(FIXTURE, "package.json"));
+    const { Miniflare, convertV4MiniflareOptions } = requireFromFixture("miniflare") as {
+      Miniflare: new (options: unknown) => MiniflareInstance;
+      convertV4MiniflareOptions: (options: Record<string, unknown>) => unknown;
+    };
+
+    // Stage the deployed asset tree by hand: createFixtureRoot intentionally skips
+    // dist/ when copying the fixture, so tests materialize assets under it.
+    const stageAssets = async (workerDir: string): Promise<string> => {
+      const assetsDir = path.join(workerDir, "dist");
+      await mkdir(path.join(assetsDir, "a", "b"), { recursive: true });
+      await cp(path.join(FIXTURE, "media", "clip.mp4"), path.join(assetsDir, "a", "b", "clip.mp4"));
+      await writeFile(path.join(assetsDir, "a", "b", "long.mp4"), longBytes());
+      await cp(
+        path.join(import.meta.dir, "fixtures", "upload-review-miniflare", "dist", "index.html"),
+        path.join(assetsDir, "index.html"),
+      );
+      await writeFile(path.join(assetsDir, "style.css"), "body { color: black; }\n");
+      return assetsDir;
+    };
+
+    // Boot a kit entry through a default-export shim in the deployed flat layout:
+    // the wrapper, its CSP contract and the media kit sit side by side at the
+    // project root, exactly what installReviewWrapper produces.
+    async function bootWorker(entryFile: string, runWorkerFirst: true | string[]): Promise<{ mf: MiniflareInstance; origin: URL; workerDir: string }> {
+      const workerDir = await mkdtemp(path.join(os.tmpdir(), "media-range-worker-"));
+      const assetsDir = await stageAssets(workerDir);
+      for (const name of ["lens-review-worker.mjs", "media-range.mjs", "media-worker.mjs", "upload-worker.mjs", "upload-settings.json"]) {
+        await cp(path.join(KIT_DIR, name), path.join(workerDir, name));
+      }
+      await cp(
+        path.join(import.meta.dir, "..", "..", "..", "..", "integrations", "lens", "review-csp-contract.ts"),
+        path.join(workerDir, "review-csp-contract.ts"),
+      );
+      await writeFile(path.join(workerDir, "entry.mjs"), `export { default } from "./${entryFile}";\n`);
+      const bundle = await Bun.build({
+        entrypoints: [path.join(workerDir, "entry.mjs")],
+        target: "browser",
+        format: "esm",
+      });
+      if (!bundle.success) {
+        throw new Error(`worker bundle failed: ${bundle.logs.join("\n")}`);
+      }
+      const script = await bundle.outputs[0].text();
+      const mf = new Miniflare(
+        convertV4MiniflareOptions({
+          script,
+          modules: true,
+          compatibilityDate: "2026-09-01",
+          assets: {
+            directory: assetsDir,
+            binding: "ASSETS",
+            run_worker_first: runWorkerFirst,
+            routerConfig: { has_user_worker: true },
+            assetConfig: { not_found_handling: "404-page" },
+          },
+        }),
+      );
+      try {
+        return { mf, origin: await mf.ready, workerDir };
+      } catch (error) {
+        await mf.dispose();
+        await rm(workerDir, { recursive: true, force: true });
+        throw error;
+      }
+    }
+
+    const review = await bootWorker("lens-review-worker.mjs", true);
+    created.booted.push(review);
+    const upload = await bootWorker("upload-worker.mjs", [uploadKitSettings.uploadPath, `${uploadKitSettings.downloadPrefix}*`, ...EXPECTED_MEDIA_PATTERNS]);
+    created.booted.push(upload);
+    const media = await bootWorker("media-worker.mjs", EXPECTED_MEDIA_PATTERNS);
+    created.booted.push(media);
+    const boots: { review: WorkerBoot; upload: WorkerBoot; media: WorkerBoot } = { review, upload, media };
+
+    // The asset etag workerd attaches to a file is not observable through the
+    // review wrapper once rewritten HTML carries no etag, so the conditional-GET
+    // and passthrough proofs read raw asset responses from a plain passthrough
+    // boot over the review boot's own staged dist: same files, same etags (two
+    // instances over one directory answer the same etag; different directories
+    // do not, both measured). No kit worker file is involved: the oracle only
+    // exposes what env.ASSETS would answer.
+    const bootAssetsOracle = async (assetsDir: string): Promise<WorkerBoot> => {
+      const workerDir = await mkdtemp(path.join(os.tmpdir(), "media-range-oracle-"));
+      const mf = new Miniflare(
+        convertV4MiniflareOptions({
+          script: "export default { async fetch(request, env) { return env.ASSETS.fetch(request); } }",
+          modules: true,
+          compatibilityDate: "2026-09-01",
+          assets: {
+            directory: assetsDir,
+            binding: "ASSETS",
+            run_worker_first: true,
+            routerConfig: { has_user_worker: true },
+            assetConfig: { not_found_handling: "404-page" },
+          },
+        }),
+      );
+      try {
+        return { mf, origin: await mf.ready, workerDir };
+      } catch (error) {
+        await mf.dispose();
+        await rm(workerDir, { recursive: true, force: true });
+        throw error;
+      }
+    };
+
+    const assetsOracle: WorkerBoot = await bootAssetsOracle(path.join(boots.review.workerDir, "dist"));
+    created.booted.push(assetsOracle);
+
+    const cleanup = async (): Promise<void> => {
+      for (const boot of [boots.review, boots.upload, boots.media, assetsOracle]) {
+        await boot.mf.dispose();
+        await rm(boot.workerDir, { recursive: true, force: true });
+      }
+      fixtureFx.dispose();
+    };
+    afterAll(cleanup);
+
+    return { FIXTURE, Miniflare, convertV4MiniflareOptions, boots, assetsOracle };
   } catch (error) {
-    await mf.dispose();
-    await rm(workerDir, { recursive: true, force: true });
+    for (const booted of created.booted) {
+      await booted.mf.dispose();
+      await rm(booted.workerDir, { recursive: true, force: true });
+    }
+    created.fixtureFx?.dispose();
     throw error;
   }
 }
 
-type WorkerBoot = { mf: MiniflareInstance; origin: URL; workerDir: string };
-
-const boots: { review: WorkerBoot; upload: WorkerBoot; media: WorkerBoot } = {
-  review: await bootWorker("lens-review-worker.mjs", true),
-  upload: await bootWorker("upload-worker.mjs", [uploadKitSettings.uploadPath, `${uploadKitSettings.downloadPrefix}*`, ...EXPECTED_MEDIA_PATTERNS]),
-  media: await bootWorker("media-worker.mjs", EXPECTED_MEDIA_PATTERNS),
-};
-
-// The asset etag workerd attaches to a file is not observable through the
-// review wrapper once rewritten HTML carries no etag, so the conditional-GET
-// and passthrough proofs read raw asset responses from a plain passthrough
-// boot over the review boot's own staged dist: same files, same etags (two
-// instances over one directory answer the same etag; different directories
-// do not, both measured). No kit worker file is involved: the oracle only
-// exposes what env.ASSETS would answer.
-const bootAssetsOracle = async (assetsDir: string): Promise<WorkerBoot> => {
-  const workerDir = await mkdtemp(path.join(os.tmpdir(), "media-range-oracle-"));
-  const mf = new Miniflare(
-    convertV4MiniflareOptions({
-      script: "export default { async fetch(request, env) { return env.ASSETS.fetch(request); } }",
-      modules: true,
-      compatibilityDate: "2026-09-01",
-      assets: {
-        directory: assetsDir,
-        binding: "ASSETS",
-        run_worker_first: true,
-        routerConfig: { has_user_worker: true },
-        assetConfig: { not_found_handling: "404-page" },
-      },
-    }),
-  );
-  try {
-    return { mf, origin: await mf.ready, workerDir };
-  } catch (error) {
-    await mf.dispose();
-    await rm(workerDir, { recursive: true, force: true });
-    throw error;
-  }
-};
-
-const assetsOracle: WorkerBoot = await bootAssetsOracle(path.join(boots.review.workerDir, "dist"));
-
-const cleanup = async (): Promise<void> => {
-  for (const boot of [boots.review, boots.upload, boots.media, assetsOracle]) {
-    await boot.mf.dispose();
-    await rm(boot.workerDir, { recursive: true, force: true });
-  }
-  fixtureFx.dispose();
-};
-afterAll(cleanup);
+const { FIXTURE, Miniflare, convertV4MiniflareOptions, boots, assetsOracle } = await bootModule();
 
 const allBoots = [
   ["review wrapper", boots.review.origin],

@@ -15,20 +15,31 @@ const SITE_SOURCE: string = path.join(import.meta.dir, "site");
 const CONFIG_WAIT_MS: number = 31_000;
 
 function slowFixture(): { fixtureDir: string; dispose(): void } {
-  const root = createFixtureRoot(SITE_SOURCE, { installs: ["."] }) as {
-    fixtureDir: string;
-    dispose(): void;
-  };
-  const configPath: string = path.join(root.fixtureDir, "astro.config.mjs");
-  const original: string = readFileSync(configPath, "utf8");
-  writeFileSync(
-    configPath,
-    original.replace(
-      "export default defineConfig(",
-      `await new Promise((resolve) => setTimeout(resolve, ${CONFIG_WAIT_MS}));\nexport default defineConfig(`,
-    ),
-  );
-  return root;
+  // process.on('exit') never runs under `bun test`, so the create, the config
+  // edit and the return sit inside one try: a throw anywhere in the edit
+  // window disposes the fresh root inline before the error propagates to the
+  // test's own finally. The catch brace opens at column 0 because the
+  // throw-injection probe anchors on the function's closing brace.
+  let root: { fixtureDir: string; dispose(): void };
+  try {
+    root = createFixtureRoot(SITE_SOURCE, { installs: ["."] }) as {
+      fixtureDir: string;
+      dispose(): void;
+    };
+    const configPath: string = path.join(root.fixtureDir, "astro.config.mjs");
+    const original: string = readFileSync(configPath, "utf8");
+    writeFileSync(
+      configPath,
+      original.replace(
+        "export default defineConfig(",
+        `await new Promise((resolve) => setTimeout(resolve, ${CONFIG_WAIT_MS}));\nexport default defineConfig(`,
+      ),
+    );
+    return root;
+} catch (error) {
+    root?.dispose();
+    throw error;
+  }
 }
 
 function freePort(): Promise<number> {

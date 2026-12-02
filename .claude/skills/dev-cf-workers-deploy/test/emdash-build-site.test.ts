@@ -119,10 +119,21 @@ test("emdash site fresh clone builds from committed .env.production with SITE an
 }, 600_000);
 
 test("kit site builds through buildEmdashProject's real spawn and fails without the SITE injection", async () => {
-  const green = createFixtureRoot(KIT_SITE, { installs: ["."] }) as { fixtureDir: string; dispose(): void };
-  // The red root's builds halt while the config loads. It uses the green
-  // root's install through a link instead of a second install of its own.
-  const red = createFixtureRoot(KIT_SITE, { installs: [] }) as { fixtureDir: string; dispose(): void };
+  // The creates sit inside the outer try so a throw in the second create —
+  // or anywhere after — reaches the outer finally: process exit handlers
+  // never run under `bun test`, so the roots' own exit disposal is dead here.
+  // Each property assignment lands in the holder before the next create runs,
+  // so the finally disposes whichever roots exist. The inner try keeps the
+  // build body byte-identical; its finally and the outer one both dispose
+  // (dispose is idempotent).
+  const roots: { green?: { fixtureDir: string; dispose(): void }; red?: { fixtureDir: string; dispose(): void } } = {};
+  try {
+    const green = createFixtureRoot(KIT_SITE, { installs: ["."] }) as { fixtureDir: string; dispose(): void };
+    roots.green = green;
+    // The red root's builds halt while the config loads. It uses the green
+    // root's install through a link instead of a second install of its own.
+    const red = createFixtureRoot(KIT_SITE, { installs: [] }) as { fixtureDir: string; dispose(): void };
+    roots.red = red;
   try {
     symlinkSync(path.join(green.fixtureDir, "node_modules"), path.join(red.fixtureDir, "node_modules"), "dir");
     expect(await envFilesIn(green.fixtureDir)).toEqual([]);
@@ -169,5 +180,9 @@ test("kit site builds through buildEmdashProject's real spawn and fails without 
   } finally {
     green.dispose();
     red.dispose();
+  }
+  } finally {
+    roots.green?.dispose();
+    roots.red?.dispose();
   }
 }, 300_000);
