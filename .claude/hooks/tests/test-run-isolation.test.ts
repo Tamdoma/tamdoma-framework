@@ -19,6 +19,7 @@ const PRELOAD = path.join(CHECKOUT_ROOT, '.claude', 'hooks', 'tests', 'harness',
 const Y_SET = `import { test, expect } from 'bun:test';
 process.env.TRI_POLLUTE_Y = 'set-by-y';
 (globalThis as any).TRI_GLOBAL_Y = 'global-by-y';
+process.chdir('/');
 test('y sees no pollution from z', () => {
   expect(process.env.TRI_POLLUTE_Z).toBeUndefined();
   expect((globalThis as any).TRI_GLOBAL_Z).toBeUndefined();
@@ -27,7 +28,6 @@ test('y sees no pollution from z', () => {
 const Z_SET = `import { test, expect } from 'bun:test';
 process.env.TRI_POLLUTE_Z = 'set-by-z';
 (globalThis as any).TRI_GLOBAL_Z = 'global-by-z';
-process.chdir('/');
 test('z sees no pollution from y and an unchanged cwd', () => {
   expect(process.env.TRI_POLLUTE_Y).toBeUndefined();
   expect((globalThis as any).TRI_GLOBAL_Y).toBeUndefined();
