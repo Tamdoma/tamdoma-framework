@@ -15,3 +15,5 @@
 When a defect traces to guidance that authors copy (templates, orchestrator docs), fixing the instances without the source leaves the generator live. Either scope a sibling leaf to the doc, or the next skill written from the template reintroduces the defect. A done-criterion that greps the teaching sites for the stale shape would have caught this at authoring time.
 
 Report: https://github.com/Tamdoma/tamdoma-framework/issues/985
+
+Applied 2026-12-02 by .claude/settings.json:13: the `Bash(bun:*)` allow entry (pinned by .claude/hooks/tests/page-line-contract.test.ts) runs the `!` inject-context startup line on every path, so no batch skill's allowed-tools can reintroduce the startup permission prompt; the stale teaching is removed from `_template/SKILL.md` and `parallel.md`, which now name the settings entry as the permission source.

@@ -132,9 +132,10 @@ libraries:
 #   - [output_path] lane:      design-create-mockup   ([output_path]/manifest.yaml)
 #
 # Batch allowed-tools rule (for batch skill frontmatter):
-#   writer and composition batch skills:   allowed-tools: [Read, Write]
-#   extraction and assembly batch skills:  allowed-tools: [Read, Write, Bash]
-#   batch workers that do documentation lookups: add WebSearch, WebFetch to the lists above
+#   the `!` startup line below runs under the Bash(bun:*) entry in
+#   .claude/settings.json, so a batch skill's allowed-tools lists only the
+#   tools its own steps use: extraction and assembly steps use Bash,
+#   documentation lookups use WebSearch and WebFetch.
 ---
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" [skill-name] "$ARGUMENTS" --page 1`

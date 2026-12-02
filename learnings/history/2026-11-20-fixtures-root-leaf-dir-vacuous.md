@@ -14,3 +14,5 @@ In render-coverage-shapes (2026-11-20), worker sub-briefs named per-fixture comm
 A fixture runner that recurses children treats a leaf directory as zero cases, not as that case. Name per-fixture commands by pointing `--fixtures-root` at the fixture's parent with the sibling set narrowed, or read the runner's collection rule before writing the command; a PASS line over zero collected cases is no evidence.
 
 Report: https://github.com/Tamdoma/tamdoma-framework/issues/960
+
+Applied 2026-12-02 by .claude/skills/_shared/libraries/render-paragraph-coverage/scripts/verify-fixtures.ts:39: `fixtureDirectories` returns `[root]` when the root itself holds `expected.json`, so a leaf dir is the one case, and a run collecting zero fixtures throws naming the root, so no vacuous pass is reachable.

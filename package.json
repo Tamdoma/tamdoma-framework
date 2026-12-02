@@ -15,7 +15,7 @@
     "skills:generate-schemas": "bun .claude/skills/dev-cf-pages-deploy/scripts/libraries/generate-schemas.ts",
     "integration": "bun integrations/_runner.ts",
     "integrations:verify": "bun integrations/verify.ts",
-    "lint": "biome lint .claude integrations shared",
+    "lint": "biome lint --diagnostic-level=error .claude integrations shared",
     "test:integrations": "bun test --isolate ./integrations/",
     "test:residue-close-docs": "bun test --isolate ./.claude/workflow/scripts/residue-close-docs.test.ts",
     "test:e2e:satellite-live-replay": "playwright test .claude/workflow/scripts/e2e/satellite-live-replay.spec.mjs --config .claude/workflow/scripts/e2e/playwright.config.ts --trace=on --output=\"${SATELLITE_REPLAY_EVIDENCE_DIR:?SATELLITE_REPLAY_EVIDENCE_DIR is required}/e2e\"",

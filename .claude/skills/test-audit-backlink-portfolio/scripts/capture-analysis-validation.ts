@@ -42,12 +42,12 @@ const ROOT = path.resolve(import.meta.dir, '..', '..', '..', '..');
 const SKILL_DIR = path.join(ROOT, '.claude', 'skills', 'test-audit-backlink-portfolio');
 const SEED_DIR = path.join(SKILL_DIR, 'kit', 'fixtures', 'validation', 'anti-ai-smell', '01-clean-both-reports');
 const RECORDINGS = path.join(SKILL_DIR, 'kit', 'fixtures', 'recordings', 'pass-two-review-notes');
-// Lane-dedicated consumer: the shared proof-34b consumer is raced by
-// concurrent lanes, so this lane captures through its own path (the
-// satellite pattern). Trust is pre-accepted via acceptConsumerTrust because
-// the path is fresh; createAcceptanceConsumer then verifies it read-only.
-const CONSUMER = '/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-pass-two-review';
-const RUN_REL = path.join('.temp', 'pass-two-review-notes', 'run');
+// Lane-dedicated consumer under this checkout's own
+// .temp/capture-analysis-validation/ (the satellite pattern). Trust is
+// pre-accepted via acceptConsumerTrust because the path is fresh;
+// createAcceptanceConsumer then verifies it read-only.
+const CONSUMER = path.join(ROOT, '.temp', 'capture-analysis-validation', 'consumer');
+const RUN_REL = path.join('.temp', 'capture-analysis-validation', 'run');
 const LAUNCH: { model: string; effort: string; skipPermissions: false; allowedTools: string[]; maxBudgetUsd: string } = {
   model: 'claude-sonnet-5-5',
   effort: 'medium',

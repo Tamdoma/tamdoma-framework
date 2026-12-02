@@ -54,7 +54,7 @@ Playback is driven by this reference controller — the sanctioned implementatio
     var play = function () {
       if (userPaused) return;
       bind();
-      video.play().catch(offerManual);
+      video.play().catch(function (err) { if (err && err.name === 'NotAllowedError') { offerManual(); } });
     };
     video.addEventListener('pause', function () {
       if (systemPause) { systemPause = false; } else { userPaused = true; }
@@ -91,7 +91,7 @@ Playback is driven by this reference controller — the sanctioned implementatio
 - The controller pauses a playing video when it scrolls off-screen, and that pause never counts as a visitor pause — re-entry resumes playback. The reference sets `systemPause` first so the `pause` listener consumes it without marking `userPaused`; equivalently, a controller that only marks the flag on visitor paths needs no flag consumption.
 - The toggle is always visible — never emitted `hidden`. Its click pauses a playing video or plays a paused one, binding `src` from `data-src` first when needed. The controller keeps the toggle's `aria-pressed` in sync with playback state and swaps the `[data-video-toggle-label]` span text (and `aria-label`) between `data-label-pause` and `data-label-play`; icon or richer label treatment is markup plus CSS keyed on `aria-pressed`, never a controller rewrite.
 - The toggle click handler is wired before the reduced-motion gate, so a deliberate visitor click under `prefers-reduced-motion: reduce` still binds and plays on demand.
-- If `play()` rejects, the poster stays and the controller sets the `controls` attribute so native controls appear; the already-visible toggle remains a manual start.
+- If autoplay is denied, the poster stays and the controller sets the `controls` attribute so native controls appear; the already-visible toggle remains a manual start.
 - Marking the controller's own scroll-exit pause as a visitor pause dead-ends autoplay on re-entry and fails this contract.
 
 ## Role: content (and uncertain)

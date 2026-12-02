@@ -36,6 +36,7 @@ function readExpected(path: string): ExpectedFixture {
 }
 
 function fixtureDirectories(root: string): string[] {
+  if (existsSync(join(root, 'expected.json'))) return [root];
   return readdirSync(root, { withFileTypes: true }).flatMap((entry) => {
     const path = join(root, entry.name);
     if (!entry.isDirectory()) return [];
@@ -167,7 +168,11 @@ function expectedMismatch(report: RenderCoverageReport, expected: ExpectedFixtur
   return problems;
 }
 
-const results = fixtureDirectories(fixtureRoot).map(runFixture);
+const directories = fixtureDirectories(fixtureRoot);
+if (directories.length === 0) {
+  throw new Error(`render coverage fixtures: zero fixtures collected under ${fixtureRoot}`);
+}
+const results = directories.map(runFixture);
 const failed = results.filter((result) => result.status === 'fail');
 for (const result of results) console.log(`${result.status.toUpperCase()} ${result.name}${result.message.length === 0 ? '' : ` - ${result.message}`}`);
 if (failed.length > 0) throw new Error(`render coverage fixture failures: ${failed.map((result) => result.name).join(', ')}`);

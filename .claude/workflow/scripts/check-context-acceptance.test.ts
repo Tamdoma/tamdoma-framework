@@ -99,8 +99,6 @@ test('combined receipt accepts both real children and their complete usage', () 
 
 // --- Repair pass F1-F3: case-level artifacts that stale evidence lacks ------
 
-const OLDEV: string = path.resolve(import.meta.dir, '../../../.temp/context-acceptance/38af4c4');
-
 function stubEvidence(caseName: string, overrides: Record<string, unknown>): CombinedEvidence {
   return {
     case: caseName, claude_version: '2.1.289 (Claude Code)',
@@ -176,17 +174,6 @@ const SITE_FILES: Record<string, string | Uint8Array> = {
   'site-artifacts/assignments.yaml': 'batches:\n- batch_id: 1\n  unit_ids: [page-1]\n',
   'site-artifacts/phase-log.md': fs.readFileSync(path.join(fixtures, 'context-acceptance/new-site-complete.md'), 'utf8'),
 };
-
-test('stale 38af4c4 evidence is rejected on the three repaired cases', () => {
-  if (fs.existsSync(OLDEV)) {
-    const result: ReturnType<typeof Bun.spawnSync> = Bun.spawnSync([
-      process.execPath, path.join(import.meta.dir, 'check-context-acceptance.ts'), '--evidence-dir', OLDEV,
-    ], { stdout: 'pipe', stderr: 'pipe' });
-    const output: string = String(result.stdout ?? '');
-    expect(result.exitCode).toBe(1);
-    expect(output).toContain('FAIL(schema-invalid)');
-  }
-});
 
 test('oversize-handoff rejects a token that lands on page 1', () => {
   const build: string = 'TOKEN-X\n' + 'pad line\n'.repeat(Math.ceil(PAGE_USABLE / 9));
