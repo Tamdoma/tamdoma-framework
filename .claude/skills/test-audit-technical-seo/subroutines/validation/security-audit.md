@@ -12,7 +12,7 @@ inputs:
     description: Path to IA deliverable (planning mode)
   - key: target_url
     type: string
-    description: Website URL or local project path (validation modes)
+    description: Website URL or local project path (validation modes); in setup scope, the target website URL if already known during preflight.
   - key: business_name
     type: string
     description: Business name for title formatting (optional)
@@ -43,12 +43,6 @@ inputs:
     description: Published build root whose `_headers`/`csp-policy.json` hold the compiled policy of the build identity (codebase mode)
   variants:
   - when:
-      scope: setup
-    optional:
-    - key: target_url
-      type: string
-      description: Target website URL if already known during preflight
-  - when:
       scope: crawl
     required:
     - key: target_url
@@ -66,10 +60,6 @@ inputs:
     - key: business_data_path
       type: path
       description: Client business folder.
-    optional:
-    - key: business_schema_type
-      type: string
-      description: Specific Schema.org type (e.g., Electrician, Dentist). Required for LOCAL scope only.
   - when:
       scope: validation
     required:

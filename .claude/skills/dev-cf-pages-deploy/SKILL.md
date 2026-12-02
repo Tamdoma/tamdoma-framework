@@ -48,10 +48,6 @@ inputs:
           type: path
           path_class: workspace-artifact-root
           description: "Network artifact root seo/satellite-network/<network_id> containing the site folders."
-      optional:
-        - key: deploy_at_planned
-          type: string
-          description: "Operator-approved planned deploy timestamp recorded on each site's deploy log."
     - when:
         deploy_mode: pitch
       required:
@@ -101,6 +97,9 @@ inputs:
     - key: skip_liveness_check
       type: boolean
       description: "Stop after domain attachment with LIVENESS_SKIPPED for later follow-up."
+    - key: deploy_at_planned
+      type: string
+      description: "Operator-approved planned deploy timestamp recorded on each site's deploy log."
 kit:
   quickref: kit/quickref.md
 libraries:
