@@ -14,7 +14,7 @@ import { normalizeOrigin } from '../../../workspaces/seo/satellite-network/lib/o
 import { PROBE_REQUEST_HEADERS } from '../../../workspaces/seo/satellite-network/lib/probe-request-headers';
 import { distRoute, type PageKind, pageRoute } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import type { LedgerSchemaVersion, NetworkLedger } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
-import { parseDilutorAttestations, satelliteConfigSchemaDefault } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
+import { auditEvidenceTtlDays, parseDilutorAttestations, satelliteConfigSchemaDefault } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import { effectiveSiteGeography, type SiteGeography } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
 import { siteSeed } from '../../arch-plan-satellite-network/scripts/init';
 import { loadDilutors } from '../../arch-plan-satellite-network/scripts/link-plan-contract';
@@ -1254,20 +1254,20 @@ export const DILUTOR_LIVENESS_REMEDY =
   'The row records the operator\'s claim and covers the URL for strategy.audit_evidence_ttl_days. ' +
   'A dead URL (DILUTOR_LIVENESS_FAILED): run `bun .claude/skills/write-satellite-content/scripts/predeploy-dilutor-swap.ts <network_id> <url>`.';
 
-function attestationTtlDays(config: AuditConfig): number {
-  const configuredTtlDays: number | undefined = config.strategy?.audit_evidence_ttl_days;
-  const ttlDays: unknown = configuredTtlDays === undefined
-    ? satelliteConfigSchemaDefault('strategy.audit_evidence_ttl_days').value
-    : configuredTtlDays;
-  if (typeof ttlDays !== 'number' || !Number.isInteger(ttlDays) || ttlDays <= 0) throw new AuditHalt('MISSING_INPUTS', 'strategy.audit_evidence_ttl_days');
-  return ttlDays;
-}
-
 function attestedRows(rows: DilutorEvidenceRow[], config: AuditConfig, ledgerPath: string, now: string): DilutorEvidenceRow[] {
   const ledger = readJson<{ dilutor_attestations?: unknown }>(ledgerPath);
   const attestedAt = new Map(parseDilutorAttestations(ledger.dilutor_attestations, ledgerPath).map((row) => [row.url, row.attested_at]));
   if (!rows.some((row) => attestedAt.has(row.url))) return rows;
-  const windowMs = attestationTtlDays(config) * 86_400_000;
+  // audit-ttl-default Q2a: the TTL resolution lives in satellite-ledger's one
+  // exported reader; the audit keeps its AuditHalt contract by translating
+  // only that call's refusal.
+  let ttlDays: number;
+  try {
+    ttlDays = auditEvidenceTtlDays(config);
+  } catch {
+    throw new AuditHalt('MISSING_INPUTS', 'strategy.audit_evidence_ttl_days');
+  }
+  const windowMs = ttlDays * 86_400_000;
   const nowMs = Date.parse(now);
   return rows.map((row) => {
     const at = attestedAt.get(row.url);
