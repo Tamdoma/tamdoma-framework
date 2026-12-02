@@ -52,6 +52,7 @@ const {
 } = require('../infrastructure/phase-actor') as typeof import('../infrastructure/phase-actor');
 import type { WorkspaceStateSnapshot } from '../infrastructure/phase-actor';
 const {
+  canonicalJson,
   checkerProblemId,
   problemBlocking,
   readResidueFreshness,
@@ -251,6 +252,28 @@ function runAcceptCli(args: string[]): { status: number; stdout: string; stderr:
   const env = { ...process.env, CLAUDE_PROJECT_DIR: TEMP_ROOT, TAMDOMA_TEST_SPEC_ROOT: TEST_SPEC_ROOT };
   const result = spawnSync('bun', [ACCEPT_CLI, ...args], { env, cwd: TEMP_ROOT, encoding: 'utf8', timeout: 60000 });
   return { status: result.status ?? -1, stdout: result.stdout ?? '', stderr: result.stderr ?? '' };
+}
+
+// Writes the acceptance row directly, stamped against the problem's stored
+// bindings. The walk-history test seeds acceptance after the binding has
+// rotted; a CLI answer at that point is correctly refused because it cannot
+// take effect, so history is seeded as the record the original answer left.
+function seedDirectAcceptance(problem: Record<string, any>): void {
+  setHookField((s) => {
+    s.residue_acceptances = s.residue_acceptances || {};
+    s.residue_acceptances[problem.problem_id] = {
+      bindings_sha: createHash('sha256').update(canonicalJson(problem.bindings ?? null)).digest('hex'),
+      problem_id: problem.problem_id,
+      operator_words: 'accepted before the binding rotted',
+      recommendation: problem.recommendation,
+      evidence_revision: problem.evidence_revision,
+      operator: 'operator',
+      date: new Date().toISOString(),
+      phase: problem.phase,
+      entered_at: ENTERED + 1
+    };
+  });
+  invalidateCache();
 }
 
 function acceptViaCli(problem: Record<string, any>): void {
@@ -608,7 +631,7 @@ test('a completed walk makes walk-phase residue history; unresolved context keep
   // deletes it — so both are re-seeded to stand for completed-walk history).
   rebuild();
   seedProblem(problem, false);
-  acceptViaCli(problem);
+  seedDirectAcceptance(problem);
   const open = checkerProblem('a', { id: 'f-open' });
   seedProblem(open, false);
 
