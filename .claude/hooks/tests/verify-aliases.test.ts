@@ -1248,8 +1248,8 @@ test('test:emdash-conversion is one bun test run over the directory with no shel
   // body pins that shape for the rerun title path to keep resolving to it.
   const body = script(current, 'test:emdash-conversion');
   expect(body.includes('&&'), 'no && chain in the directory script').toBe(false);
-  expect(/^bun test --isolate( --parallel=\d+)? \.\/\.claude\/skills\/dev-build-emdash\/test\/$/.test(body),
-    'directory script is one isolated bun test run over the conversion directory').toBe(true);
+  expect(/^bun test --isolate --parallel=\d+ \.\/\.claude\/skills\/dev-build-emdash\/test\/$/.test(body),
+    'directory script is one parallel bun test run over the conversion directory').toBe(true);
   const invocation = bunTestInvocations(body);
   expect(invocation.length, 'exactly one bun test invocation').toBe(1);
   expect(invocation[0]?.isolated, 'files run isolated').toBe(true);
