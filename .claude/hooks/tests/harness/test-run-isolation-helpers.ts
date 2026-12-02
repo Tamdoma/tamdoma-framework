@@ -59,7 +59,7 @@ export function runPlainBunTest(args: string[], env: Record<string, string>, tim
 
 // Processes whose /proc cmdline satisfies the predicate, as [pid, argv]. A
 // process that exits between listing and reading is skipped.
-export function scanProcesses(match: (argv: string[]) => boolean): Array<{ pid: number; argv: string[] }> {
+export function scanProcesses(match: (argv: string[], pid: number) => boolean): Array<{ pid: number; argv: string[] }> {
   const out: Array<{ pid: number; argv: string[] }> = [];
   for (const entry of fs.readdirSync('/proc')) {
     if (!/^\d+$/.test(entry)) continue;
@@ -70,7 +70,7 @@ export function scanProcesses(match: (argv: string[]) => boolean): Array<{ pid: 
       continue;
     }
     const argv = raw.split('\0').filter((part) => part.length > 0);
-    if (argv.length > 0 && match(argv)) out.push({ pid: Number(entry), argv });
+    if (argv.length > 0 && match(argv, Number(entry))) out.push({ pid: Number(entry), argv });
   }
   return out;
 }

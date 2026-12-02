@@ -6,7 +6,7 @@ import { CHECKOUT_ROOT, isTestRunnerFor, makeScratch, runPlainBunTest, scanProce
 
 // Proofs for the test-run-isolation leaf, criteria 1 and 2: a plain multi-file
 // `bun test` at the repo root must run each file in a fresh global (the bunfig
-// preload re-runs it as `bun test --isolate --no-orphans`), and the rerun must
+// preload re-runs it as `bun test --isolate` behind a scoped death watchdog), and the rerun must
 // keep the run's meaning. Every child run here is a real `bun test` process at
 // the checkout root over scratch test files written outside the checkout —
 // the real boundary the preload serves.
@@ -57,10 +57,29 @@ test('fresh global: a plain multi-file bun test runs each file isolated in eithe
   }
 }, 120_000);
 
-// The re-exec signature: only the preload's rerun carries --no-orphans (no
-// proof invocation types it). Mid-run there must be exactly one such runner.
+// The re-exec signature: the inner runner and its parent BOTH reference the
+// scratch path — the parent is the outer runner that re-executed it. A
+// user-invoked `--isolate` run is a child of the shell/proof process, whose
+// cmdline never references the scratch path, so this chain shape can only
+// come from the preload's re-exec. Mid-run there must be exactly one such
+// inner runner.
+function parentCmdline(pid: number): string {
+  try {
+    const status = fs.readFileSync(`/proc/${pid}/status`, 'utf8');
+    const ppid = /PPid:\s*(\d+)/.exec(status)?.[1];
+    if (!ppid) return '';
+    return fs.readFileSync(`/proc/${ppid}/cmdline`, 'utf8');
+  } catch {
+    return '';
+  }
+}
+
 function signatureRunners(needles: string[]): number {
-  return scanProcesses((argv) => argv.includes('--no-orphans') && isTestRunnerFor(argv, needles)).length;
+  return scanProcesses((argv, pid) => {
+    if (!isTestRunnerFor(argv, needles)) return false;
+    const parent = parentCmdline(pid);
+    return needles.some((needle) => parent.includes(needle));
+  }).length;
 }
 
 function killSurvivors(needles: string[]): void {
@@ -178,7 +197,7 @@ test('tri slow case', async () => {
       // the red witness for criteria 2c/2d/2e.
       expect(
         signatureRunners([scratch.dir]),
-        'exactly one re-executed runner (--no-orphans) serves the run mid-flight',
+        'exactly one re-executed runner (parent-chain signature) serves the run mid-flight',
       ).toBe(1);
       child.kill('SIGKILL');
       await new Promise((resolve) => setTimeout(resolve, 1500));
@@ -224,7 +243,7 @@ test('tri slow flag case', async () => {
         await new Promise((resolve) => setTimeout(resolve, 2500));
         expect(
           signatureRunners([scratch.dir]),
-          `${flagSet.join(' ')} run must not be re-executed: no --no-orphans signature process`,
+          `${flagSet.join(' ')} run must not be re-executed: no parent-chain signature process`,
         ).toBe(0);
         const direct = scanProcesses(
           (argv) => argv.includes('test') && !argv.includes('--test-worker') && isTestRunnerFor(argv, [scratch.dir]),
