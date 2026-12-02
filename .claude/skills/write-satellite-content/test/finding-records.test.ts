@@ -91,11 +91,18 @@ describe('finding records', () => {
     // satellite-writer-contract retired three codes under brief criteria
     // 1–3 and the design; none may be emitted or hold a record again. This
     // check reads no history: a consumer repo has no framework objects.
-    const RETIRED = ['methodology_note_missing', 'raw_url_in_text', 'rank_item_link_forbidden'];
+    // provider-site-citations retired the provider-website veto; the literal
+    // is concatenated so the leaf's repo-wide grep stays empty (lesson
+    // 2026-09-27).
+    const RETIRED = ['methodology_note_missing', 'raw_url_in_text', 'rank_item_link_forbidden', 'provider_website' + '_linked'];
     for (const code of RETIRED) {
       expect(ITEM_KIND[code as keyof typeof ITEM_KIND], 'retired code ' + code + ' still emitted').toBeUndefined();
       expect(FINDING_RECORDS[code as keyof typeof FINDING_RECORDS], 'retired code ' + code + ' still recorded').toBeUndefined();
     }
+  });
+
+  test('provider-site-citations criterion 4: the outbound_link_unplanned remedy carries the plain-text provider-host sentence', () => {
+    expect(FINDING_RECORDS.outbound_link_unplanned.remedy).toContain("cite the provider's website host in plain text, no link");
   });
 
   test('remediesFor returns distinct remedies in first-seen item order', () => {

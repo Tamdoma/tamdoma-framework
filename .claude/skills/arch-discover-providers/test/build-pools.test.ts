@@ -4,6 +4,8 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { main } from "../scripts/build-pools";
+import { buildProviders } from "../scripts/build-providers";
+import { stableJsonForHash } from "../../../hooks/infrastructure/hash-canonical";
 import { writeAllEligible } from "./fit-helpers";
 import { writeBoundOwnership } from "./ownership-helpers";
 import { configHash } from "../../arch-plan-satellite-network/scripts/dilutor-contract";
@@ -70,6 +72,55 @@ interface ConfigFile {
 const validObs = (): ObsFile => fixture<ObsFile>("observations-pools.json");
 const validConfig = (): ConfigFile => fixture<ConfigFile>("config-pools.json");
 
+// provider-site-citations: build-pools reads <output dir>/providers.json on
+// every citation build, append and non-EMPTY check. The staging helper builds
+// a valid dossier through the real build-providers over synthetic observations
+// (no hand-copied host list): client Acme Plumbing on www.acmeplumbing.example
+// plus two ranked providers, Desert Peak Plumbing on www.desertpeakplumbing.example
+// and Copper State Rooter on www.copperstaterooter.example.
+const PROVIDER_CITY = "Testville";
+const PROVIDER_HOSTS = {
+  client: "www.acmeplumbing.example",
+  desertPeak: "www.desertpeakplumbing.example",
+  copperState: "www.copperstaterooter.example"
+};
+
+function writeTestProviders(dir: string): void {
+  const source = { source_url: "https://profiles.example/x", observed_at: "2026-09-26" };
+  const entry = (name: string, host: string, rating: number, count: number): Record<string, unknown> => {
+    const mapsUrl = "https://www.google.com/maps/place/Synthetic-" + host;
+    const mapsSource = { source_url: mapsUrl, observed_at: "2026-09-26" };
+    return {
+      target_city: PROVIDER_CITY,
+      name,
+      website: { value: "https://" + host + "/", ...source },
+      city: { value: PROVIDER_CITY, ...source },
+      google_rating: { value: rating, ...mapsSource },
+      google_review_count: { value: count, ...mapsSource },
+      google_business_profile: { value: mapsUrl, ...mapsSource },
+      maps_read: { url: mapsUrl, observed_at: "2026-09-26", outcome: "profile" },
+      facts: []
+    };
+  };
+  const observations = {
+    network_id: "pool-providers-fixture-2026",
+    observations: [
+      entry("Acme Plumbing", PROVIDER_HOSTS.client, 4.8, 300),
+      entry("Desert Peak Plumbing", PROVIDER_HOSTS.desertPeak, 4.9, 500),
+      entry("Copper State Rooter", PROVIDER_HOSTS.copperState, 4.7, 200)
+    ]
+  };
+  const config = {
+    network_id: "pool-providers-fixture-2026",
+    client: { name: "Acme Plumbing", industry: "plumbing", primary_site: "https://" + PROVIDER_HOSTS.client + "/" },
+    geography: { city: PROVIDER_CITY, region: "AZ", country: "US" },
+    sites: [{ site_id: "review-1", site_type: "review_or_comparison", target_city: PROVIDER_CITY }]
+  };
+  const providers = buildProviders(observations, config, {});
+  mkdirSync(outputDir(dir), { recursive: true });
+  writeFileSync(join(outputDir(dir), "providers.json"), stableJsonForHash(providers as never), "utf8");
+}
+
 // --output-dir is the 00-network directory itself; pools resolve under <dir>/pools.
 function outputDir(dir: string): string {
   return join(dir, "00-network");
@@ -82,6 +133,7 @@ function writeTemp(dir: string, name: string, value: unknown): string {
 }
 
 async function runBuild(obs: ObsFile, config: ConfigFile, dir: string): Promise<{ code: number; stdout: string; stderr: string }> {
+  writeTestProviders(dir);
   return await runCli([
     "--network-config", writeTemp(dir, "config.json", config),
     "--observations", writeTemp(dir, "observations.json", obs),
@@ -281,6 +333,7 @@ describe("valid build", () => {
       const rel = walkFiles(outputDir(dir)).sort();
       expect(rel).toEqual([
         "citations.json",
+        "providers.json",
         "pools/name-topics.json",
         "pools/neighborhoods/phoenix-az.json",
         "pools/neighborhoods/tucson-az.json",
@@ -385,7 +438,8 @@ describe("negative cases (plan C7)", () => {
       expect(result.stderr).toMatch(/slug pool service\/luxury/);
       expect(result.stderr).toMatch(/have 0/);
       expect(result.stderr).toMatch(/need 4/);
-      expect(walkFiles(outputDir(dir))).toEqual([]);
+      // providers.json is the staged input the build reads, not a build write.
+      expect(walkFiles(outputDir(dir))).toEqual(["providers.json"]);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -780,7 +834,8 @@ describe("probe-gated citation rejection (plan D2/D3/D4)", () => {
       expect(result.code).toBe(1);
       expect(result.stderr).toContain("HALT: POOLS_SOURCE_REJECTED:");
       expect(result.stderr).toMatch(/walled\.example\.com\/research -> bot-check:checking your browser/);
-      expect(walkFiles(outputDir(dir))).toEqual([]);
+      // providers.json is the staged input the build reads, not a build write.
+      expect(walkFiles(outputDir(dir))).toEqual(["providers.json"]);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -1116,6 +1171,134 @@ describe("--check preflight (plan C9)", () => {
     const doc = readFileSync(join(import.meta.dir, "..", "subroutines", "discovery", "search-pools-citations.md"), "utf8");
     for (const token of ["qa_questions", "qa_topics", "qa_geo_scopes", "local_qa", "POOL_COUNT_INSUFFICIENT", "POOL_DRAWS_FAILED"]) {
       expect(doc, `search-pools-citations.md should name ${token}`).toContain(token);
+    }
+    // provider-site-citations part 4: the researcher is told not to collect
+    // pages on a ranked provider's or the client's site.
+    expect(doc, "the subroutine bars provider-site and client-site pages").toMatch(/not collect[\s\S]{0,120}provider/);
+  });
+});
+
+// provider-site-citations criterion 1: a fresh build drops every citation on
+// a ranked provider's or the client's site (host or subdomain, url or
+// probe.final_url), printing one line per drop, and keeps unrelated hosts.
+describe("provider-site citation drops (criterion 1)", () => {
+  const probeFor = (url: string, finalUrl: string): ProbeEntry => ({
+    http_status: 200,
+    final_url: finalUrl,
+    fetched_title: "Guide",
+    probed_at: "2026-09-26"
+  });
+  const citation = (url: string, finalUrl: string): CitationEntry => ({
+    url,
+    title: "Guide",
+    publisher: "Example Desk",
+    source_url: url,
+    observed_at: "2026-09-26",
+    probe: probeFor(url, finalUrl)
+  });
+
+  const DROPPED = {
+    catalog: "https://catalog.desertpeakplumbing.example/programs/5101",
+    bareHost: "https://desertpeakplumbing.example/",
+    clientSite: "https://www.acmeplumbing.example/careers",
+    redirected: "https://guide-central.example/desert-peak-review"
+  };
+  const KEPT = {
+    unrelated: "https://hazards.example.com/lead-in-water",
+    nearMiss: "https://notdesertpeakplumbing.example/reviews"
+  };
+
+  async function buildWithDrops(dir: string): Promise<{ code: number; stdout: string; stderr: string }> {
+    const obs = validObs();
+    obs.citations.push(
+      citation(DROPPED.catalog, DROPPED.catalog),
+      citation(DROPPED.bareHost, DROPPED.bareHost),
+      citation(DROPPED.clientSite, DROPPED.clientSite),
+      // The observation URL is unrelated; only the probe's final URL lands on
+      // a provider site.
+      citation(DROPPED.redirected, "https://www.copperstaterooter.example/landing"),
+      citation(KEPT.unrelated, KEPT.unrelated),
+      // A superstring without a host boundary is not the provider's site.
+      citation(KEPT.nearMiss, KEPT.nearMiss)
+    );
+    return await runBuild(obs, validConfig(), dir);
+  }
+
+  test("a fresh build drops provider-site and client-site citations and keeps unrelated ones", async () => {
+    const dir = tempDir();
+    try {
+      const result = await buildWithDrops(dir);
+      expect(result.code, result.stderr).toBe(0);
+      const written = readJson<{ citations: Array<{ url: string }>; sources: string[]; item_sources: Record<string, unknown> }>(
+        join(outputDir(dir), "citations.json")
+      );
+      const urls = written.citations.map((entry) => entry.url);
+      for (const url of Object.values(DROPPED)) {
+        expect(urls, url + " leaves citations").not.toContain(url);
+        expect(written.sources, url + " leaves sources").not.toContain(url);
+        expect(written.item_sources, url + " leaves item_sources").not.toHaveProperty(url);
+      }
+      expect(urls).toContain(KEPT.unrelated);
+      expect(urls, "a superstring host without a dot boundary is not a subdomain").toContain(KEPT.nearMiss);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("one line per drop names the url and the provider", async () => {
+    const dir = tempDir();
+    try {
+      const result = await buildWithDrops(dir);
+      expect(result.code, result.stderr).toBe(0);
+      const dropLines = result.stdout.split("\n").filter((line) => line.startsWith("drop citation "));
+      expect(dropLines.length, "one line per dropped citation: " + result.stdout).toBe(4);
+      expect(result.stdout).toContain(DROPPED.catalog);
+      expect(result.stdout).toContain("Desert Peak Plumbing");
+      expect(result.stdout).toContain(DROPPED.clientSite);
+      expect(result.stdout).toContain("Acme Plumbing");
+      expect(result.stdout).toContain(DROPPED.redirected);
+      expect(result.stdout).toContain("Copper State Rooter");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+// provider-site-citations criterion 3: a citations build or a --check that
+// finds citations halts naming the missing file when providers.json is absent.
+describe("providers.json requirement (criterion 3)", () => {
+  test("a citations build without providers.json halts naming the file", async () => {
+    const dir = tempDir();
+    try {
+      const result = await runCli([
+        "--network-config", writeTemp(dir, "config.json", validConfig()),
+        "--observations", writeTemp(dir, "observations.json", validObs()),
+        "--output-dir", outputDir(dir)
+      ]);
+      expect(result.code).toBe(1);
+      expect(result.stderr).toContain("HALT:");
+      expect(result.stderr).toContain("providers.json");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("a --check over frozen citations without providers.json halts naming the file", async () => {
+    const dir = tempDir();
+    try {
+      const built = await runBuild(validObs(), validConfig(), dir);
+      expect(built.code, "setup build passes: " + built.stderr).toBe(0);
+      rmSync(join(outputDir(dir), "providers.json"));
+      const result = await runCli([
+        "--network-config", join(dir, "config.json"),
+        "--output-dir", outputDir(dir),
+        "--check",
+        "--pages", "plan"
+      ]);
+      expect(result.code).toBe(1);
+      expect(result.stderr).toContain("providers.json");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
     }
   });
 });

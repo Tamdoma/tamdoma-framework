@@ -1521,3 +1521,157 @@ describe('predeploy topic stock refresh', () => {
     expect(existsSync(OWNERSHIP_PATH), 'no ownership record is frozen').toBe(false);
   }, { timeout: 300000 });
 });
+
+// provider-site-citations criteria 2 and 3 at the recorded network: --check
+// refuses a frozen citations.json holding a provider-site URL naming the url,
+// the provider and the three-step repair; the printed rebuild command rewrites
+// citations.json without it, on the recorded route and the planned not-live
+// route, appending only the unrelated new citation. The fixture network's
+// client is Cottonwood Plumbing & Drain on cottonwoodplumbingdrain.example
+// (dossier) and cottonwood-plumbing.example (config primary_site).
+describe('provider-site-citations recorded repair', () => {
+  const PROVIDER_HOST = 'desertlineplumbing.example';
+  const POISON_URL = 'https://catalog.' + PROVIDER_HOST + '/programs/5101';
+  const OBS_PROVIDER_URL = 'https://www.copperstaterooter.example/trenchless-notes';
+  const OBS_REDIRECT_URL = 'https://field-guides.example.net/sewer-notes';
+  const OBS_REDIRECT_FINAL = 'https://www.' + PROVIDER_HOST + '/landing';
+  const OBS_UNRELATED_URL = 'https://fresh-codes.example.net/pipe-standards';
+
+  interface FrozenCitations { citations: Array<Record<string, unknown>>; sources: string[]; item_sources: Record<string, unknown> }
+
+  function citationsPath(): string {
+    return join(net00, 'citations.json');
+  }
+
+  function readCitations(): FrozenCitations {
+    return JSON.parse(readFileSync(citationsPath(), 'utf8')) as FrozenCitations;
+  }
+
+  function writeCitations(doc: FrozenCitations): void {
+    writeFileSync(citationsPath(), stableJsonForHash(doc as never), 'utf8');
+  }
+
+  // The poisoned frozen file: one provider-site citation with its sources and
+  // item_sources entries, schema-valid.
+  function poisonFrozen(): void {
+    const doc = readCitations();
+    doc.citations.push({
+      url: POISON_URL,
+      title: 'Catalog Program Page',
+      publisher: 'Example Catalog',
+      source_url: POISON_URL,
+      observed_at: '2026-10-18'
+    });
+    doc.sources.push(POISON_URL);
+    doc.item_sources[POISON_URL] = { source_url: POISON_URL, observed_at: '2026-10-18' };
+    writeCitations(doc);
+  }
+
+  function citationObservation(url: string, finalUrl: string): Record<string, unknown> {
+    return {
+      url,
+      title: 'Guide',
+      publisher: 'Example Desk',
+      source_url: url,
+      observed_at: '2026-10-20',
+      probe: { http_status: 200, final_url: finalUrl, fetched_title: 'Guide', probed_at: '2026-10-20' }
+    };
+  }
+
+  // The repair rebuild's observations: the network's existing file plus one
+  // new provider-site citation, one new citation whose probe lands on a
+  // provider site, and one new unrelated citation.
+  function extendRepairObservations(): string {
+    const obsPath = join(net00, 'pool-observations.json');
+    const doc = JSON.parse(readFileSync(obsPath, 'utf8')) as { citations: unknown[] };
+    doc.citations.push(
+      citationObservation(OBS_PROVIDER_URL, OBS_PROVIDER_URL),
+      citationObservation(OBS_REDIRECT_URL, OBS_REDIRECT_FINAL),
+      citationObservation(OBS_UNRELATED_URL, OBS_UNRELATED_URL)
+    );
+    writeFileSync(obsPath, JSON.stringify(doc, null, 2) + '\n');
+    return obsPath;
+  }
+
+  // A recorded network: built pools, init, ownership, titles, fit and the
+  // committed plan, with the eligibility reseeded over the recorded pages.
+  async function stageRecordedNetwork(): Promise<void> {
+    stage();
+    expect((await buildPools()).code, 'build must succeed').toBe(0);
+    await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
+    writeBoundOwnership(configPath, net00);
+    await seedDrawnAboutTitles(configPath, net00);
+    await writeAllEligible(configPath, net00, ledgerPath, NOW);
+    expect(await planError(), 'the recorded plan must commit').toBeNull();
+  }
+
+  async function runRebuild(argv: string[]): Promise<CliResult> {
+    let stdout = '';
+    let stderr = '';
+    const code = await buildPoolsMain(argv, (chunk) => { stdout += chunk; }, (chunk) => { stderr += chunk; });
+    return { code, stdout, stderr };
+  }
+
+  // The remedy's exact rebuild command line, reparsed into argv.
+  function rebuildArgvFrom(stderrText: string): string[] {
+    const match = /rerun (bun \S*build-pools\.ts --network-config \S+ --observations \S+ --output-dir \S+(?: --pages \S+)?)/.exec(stderrText);
+    expect(match, 'the refusal prints the exact rebuild command: ' + stderrText).not.toBeNull();
+    const tokens = (match as RegExpExecArray)[1].split(' ');
+    expect(tokens[0], 'the command runs through bun').toBe('bun');
+    return tokens.slice(2);
+  }
+
+  for (const route of ['recorded', 'plan'] as const) {
+    test(`criterion 2 (${route} route): --check refuses a provider-site citation naming url, provider and repair; the printed rebuild removes it`, async () => {
+      await stageRecordedNetwork();
+      poisonFrozen();
+      extendRepairObservations();
+      // Rebind the fit and facts evidence to the poisoned file, so the check
+      // reaches its verdicts clean at base — the provider-site refusal is the
+      // only red this test proves.
+      await writeAllEligible(configPath, net00, ledgerPath, NOW, route);
+
+      const refused = await checkPools(route);
+      expect(refused.code, 'the check refuses: ' + refused.stdout + refused.stderr).toBe(1);
+      expect(refused.stderr).toContain(POISON_URL);
+      expect(refused.stderr).toContain('Desert Line Plumbing');
+      // The remedy names the three steps in order: rebuild, refit, swap.
+      const remedyOrder = [/--observations \S*pool-observations\.json/, /dilutor-fit/, /topic-facts/, /predeploy-dilutor-swap\.ts/];
+      let at = -1;
+      for (const step of remedyOrder) {
+        const found = refused.stderr.search(step);
+        expect(found, `the remedy names ${step}: ` + refused.stderr).toBeGreaterThan(at);
+        at = found;
+      }
+      expect(refused.stderr).toContain('predeploy-dilutor-swap.ts ' + NETWORK_ID);
+      if (route === 'plan') expect(refused.stderr).toContain('--pages plan');
+
+      // Running the printed rebuild command rewrites citations.json without
+      // the URL, appending only the unrelated new citation.
+      const rebuilt = await runRebuild(rebuildArgvFrom(refused.stderr));
+      expect(rebuilt.code, 'the printed rebuild passes: ' + rebuilt.stderr).toBe(0);
+      const after = readCitations();
+      const urls = after.citations.map((entry) => entry.url as string);
+      expect(urls, 'the poisoned url is gone').not.toContain(POISON_URL);
+      expect(after.sources).not.toContain(POISON_URL);
+      expect(after.item_sources).not.toHaveProperty(POISON_URL);
+      expect(urls, 'the new provider-site citation is dropped').not.toContain(OBS_PROVIDER_URL);
+      expect(urls, 'the final-url citation is dropped').not.toContain(OBS_REDIRECT_URL);
+      expect(urls, 'the unrelated citation appends').toContain(OBS_UNRELATED_URL);
+      expect(rebuilt.stdout).toContain('drop citation');
+      expect(rebuilt.stdout).toContain(POISON_URL);
+
+      const second = await checkPools(route);
+      expect(second.stderr + second.stdout, 'the recheck no longer names the url').not.toContain(POISON_URL);
+    }, { timeout: 300000 });
+  }
+
+  test('criterion 3: a recorded-network append without providers.json halts naming the file', async () => {
+    await stageRecordedNetwork();
+    extendRepairObservations();
+    rmSync(join(net00, 'providers.json'));
+    const rebuilt = await runRebuild(['--network-config', configPath, '--observations', join(net00, 'pool-observations.json'), '--output-dir', net00]);
+    expect(rebuilt.code).toBe(1);
+    expect(rebuilt.stderr).toContain('providers.json');
+  }, { timeout: 300000 });
+});
