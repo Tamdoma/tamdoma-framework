@@ -58,14 +58,10 @@ const spawn = (cmd: readonly string[], cwd: string): { exitCode: number; stdout:
 // drops the root devDependencies.wrangler.
 cloneSharedFramework(frameworkDir, "HEAD");
 requirePinned(frameworkDir, [PIN_COMMIT]);
-// buildReleaseCommit reads refs/heads/main, not the checkout; a checked-out
-// branch refuses update, so detach first, move main to the pin commit for
-// the old release, then back to the leaf head for the incoming release.
-const leafHead = git(frameworkDir, ["rev-parse", "main"]);
+// publishRelease builds HEAD, so the old release publishes from a checkout
+// detached at the pin commit and the incoming release publishes main.
 git(frameworkDir, ["checkout", "-q", "--detach", PIN_COMMIT]);
-git(frameworkDir, ["update-ref", "refs/heads/main", PIN_COMMIT]);
 const oldReleaseSha = publishRelease(frameworkDir);
-git(frameworkDir, ["update-ref", "refs/heads/main", leafHead]);
 git(frameworkDir, ["checkout", "-q", "main"]);
 const leafRelease = publishFixtureRelease(frameworkDir);
 
