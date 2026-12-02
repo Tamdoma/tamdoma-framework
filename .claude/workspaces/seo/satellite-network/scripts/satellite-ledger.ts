@@ -139,8 +139,11 @@ export interface SatelliteNetworkConfig {
   };
   picker_seed?: string;
   strategy: {
-    audit_evidence_ttl_days: number;
-    [key: string]: string | number | boolean | null | object;
+    // Optional with schema default 30: configs are read as raw JSON and no
+    // Ajv useDefaults runs, so valid configs omit it. Readers must go through
+    // auditEvidenceTtlDays, which resolves the nested schema default.
+    audit_evidence_ttl_days?: number;
+    [key: string]: string | number | boolean | null | object | undefined;
   };
   sites: Array<{
     site_id: string;
@@ -365,6 +368,23 @@ export function satelliteConfigSchemaDefault(field: string): { value: unknown; s
   const version = schema.properties?._schema_version?.const;
   const node = field.split('.').reduce<SchemaNode | undefined>((current, segment) => current?.properties?.[segment], schema);
   return { value: node?.default, schemaVersion: typeof version === 'string' ? version : '' };
+}
+
+// The one reader of strategy.audit_evidence_ttl_days (audit-ttl-default Q2a):
+// the configured value, else the schema's nested default, refusing anything
+// that is not a positive integer — raw configs carry no applied default and a
+// hand-edited value can be any JSON, so the field is validated here whatever
+// the static types say. Callers schema-validated first (readSatelliteConfig)
+// only ever resolve an absent value.
+export function auditEvidenceTtlDays(config: { strategy?: { audit_evidence_ttl_days?: unknown } }): number {
+  const configured = config.strategy?.audit_evidence_ttl_days;
+  const ttlDays: unknown = configured === undefined
+    ? satelliteConfigSchemaDefault('strategy.audit_evidence_ttl_days').value
+    : configured;
+  if (typeof ttlDays !== 'number' || !Number.isInteger(ttlDays) || ttlDays <= 0) {
+    throw new Error('strategy.audit_evidence_ttl_days: not a positive integer: ' + JSON.stringify(ttlDays));
+  }
+  return ttlDays;
 }
 
 export type PlanConfig = SatelliteNetworkConfig;

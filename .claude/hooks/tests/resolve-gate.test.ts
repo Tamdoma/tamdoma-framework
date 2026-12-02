@@ -503,6 +503,74 @@ test('renderer approval refusal of a blocked readiness names its halt code', asy
   expect(getCheckpointGate() !== null).toBe(true);
 });
 
+// ---------- audit-ttl-reader: the schema-default TTL resolves when the config omits it ----------
+
+// Criterion 1: the shipped example config omits strategy.audit_evidence_ttl_days,
+// so the gate must resolve the schema default (30) instead of multiplying
+// undefined into NaN and passing every audit age. audit_completed is the
+// fixture readiness stamp; each now is computed from it so the offsets stay
+// exact whenever the file is edited.
+const AUDIT_COMPLETED = '2026-05-10T00:00:00.000Z';
+const DAY_MS = 24 * 60 * 60 * 1000;
+const daysAfterAudit = (days: number): string => new Date(Date.parse(AUDIT_COMPLETED) + days * DAY_MS).toISOString();
+
+async function writeRendererNetworkWithoutTtl(): Promise<void> {
+  await writeRendererNetwork();
+  const configPath = networkConfigPath(networkId);
+  const config = JSON.parse(readFileSync(configPath, 'utf8')) as { strategy: Record<string, unknown> };
+  delete config.strategy.audit_evidence_ttl_days;
+  writeJson(configPath, config);
+}
+
+test('an audit 31 days old with no configured TTL is refused naming 30 days; 29 days passes the TTL check', async () => {
+  await writeRendererNetworkWithoutTtl();
+  await writeRendererReviews();
+  setCheckpointGate({
+    blueprint: 'satellite-network-v2',
+    phase: 'network-human-gate',
+    phaseIndex: phaseIndex('network-human-gate'),
+    skill: 'manual'
+  });
+  try {
+    await approveSatelliteGate(networkId, daysAfterAudit(31), { max_network_spend: 500, max_account_spend: 200 }, stampedApprovalProof(), { earlyCheck: alwaysOkEarlyCheck });
+    throw new Error('approval accepted an audit 31 days old under the 30-day schema default');
+  } catch (error) {
+    const message = (error as Error).message;
+    expect(message).toContain('SATELLITE_APPROVAL_STALE_AUDIT');
+    expect(message).toContain('ttl_days=30');
+  }
+  expect(getCheckpointGate() !== null, 'gate stays pending after the stale refusal').toBe(true);
+  const ledgerAfterRefusal = JSON.parse(readFileSync(networkLedgerPath(networkId), 'utf8')) as { current_state: string };
+  expect(ledgerAfterRefusal.current_state, 'refusal never advances the network').toBe('awaiting_approval');
+
+  await approveSatelliteGate(networkId, daysAfterAudit(29), { max_network_spend: 500, max_account_spend: 200 }, stampedApprovalProof(), { earlyCheck: alwaysOkEarlyCheck });
+  expect(getCheckpointGate() === null, 'audit 29 days old passes the TTL check and the approval resolves').toBe(true);
+});
+
+test('a readiness whose network_audit_completed_at does not parse is refused, never passed', async () => {
+  await writeRendererNetworkWithoutTtl();
+  await writeRendererReviews();
+  writeJson(networkDeployReadinessPath(networkId), {
+    overall_status: 'pass',
+    network_audit_completed_at: 'not-a-timestamp'
+  });
+  setCheckpointGate({
+    blueprint: 'satellite-network-v2',
+    phase: 'network-human-gate',
+    phaseIndex: phaseIndex('network-human-gate'),
+    skill: 'manual'
+  });
+  try {
+    await approveSatelliteGate(networkId, daysAfterAudit(1), { max_network_spend: 500, max_account_spend: 200 }, stampedApprovalProof(), { earlyCheck: alwaysOkEarlyCheck });
+    throw new Error('approval accepted an unparseable network_audit_completed_at');
+  } catch (error) {
+    expect((error as Error).message).toContain('SATELLITE_APPROVAL_STALE_AUDIT');
+  }
+  expect(getCheckpointGate() !== null, 'gate stays pending after the unparseable-timestamp refusal').toBe(true);
+  const ledger = JSON.parse(readFileSync(networkLedgerPath(networkId), 'utf8')) as { current_state: string };
+  expect(ledger.current_state, 'refusal never advances the network').toBe('awaiting_approval');
+});
+
 test('renderer approval refuses without a review envelope', async () => {
   await writeRendererNetwork();
   setCheckpointGate({

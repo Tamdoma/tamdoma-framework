@@ -10,7 +10,7 @@ import { formatInvalidSelection, parseEffectivePhases, parseWorkspaceStateSnapsh
 import { assertBodyBindings } from '../../../workspaces/seo/satellite-network/lib/body-binding';
 import { networkArtifactRoot, networkLedgerPath } from '../../../workspaces/seo/satellite-network/lib/network-paths';
 import { setGateIntent, type UpdateCycle } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
-import { readDeployReadiness, readNetworkLedger, readSatelliteConfig, updateNetworkLedger, writeNetworkState, type NetworkLedger, type SatelliteNetworkConfig } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
+import { auditEvidenceTtlDays, readDeployReadiness, readNetworkLedger, readSatelliteConfig, updateNetworkLedger, writeNetworkState, type NetworkLedger, type SatelliteNetworkConfig } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import { DomainPurchaseHalt, assertPurchaseTotalsWithinCaps, purchaseTotalMatrices, sumPriorSpend, type PriorSpend, type PurchaseTotalSelection } from '../../dev-cf-domain-purchase/libraries/domain-purchase-core';
 import { checkEarlyDomains, earlyCheckProblemLines, liveLogSiteIds, type EarlyCheckInput, type EarlyCheckResult } from '../../dev-cf-domain-purchase/libraries/early-check';
 import { assignedHostingAccounts, purchaseApprovalFor, siteDomainReady, sitesNeedingPurchase, type SpendCaps } from '../../dev-cf-domain-purchase/libraries/purchase-approval';
@@ -192,9 +192,13 @@ export async function approveSatelliteGate(networkId: string, nowIso: string, ca
   const config = await readSatelliteConfig(networkId);
   const completedAt = Date.parse(readiness.network_audit_completed_at);
   const now = Date.parse(nowIso);
-  const ttlMs = config.strategy.audit_evidence_ttl_days * 24 * 60 * 60 * 1000;
-  if (now - completedAt > ttlMs) {
-    throw new Error(`SATELLITE_APPROVAL_STALE_AUDIT: network_id=${networkId} completed_at=${readiness.network_audit_completed_at} ttl_days=${config.strategy.audit_evidence_ttl_days}`);
+  // The reader resolves the schema default for configs omitting the TTL; the
+  // comparison fails closed so an unparseable completed_at or nowIso (NaN)
+  // refuses instead of passing (audit-ttl-default Q2a).
+  const ttlDays = auditEvidenceTtlDays(config);
+  const ttlMs = ttlDays * 24 * 60 * 60 * 1000;
+  if (!(now - completedAt <= ttlMs)) {
+    throw new Error(`SATELLITE_APPROVAL_STALE_AUDIT: network_id=${networkId} completed_at=${readiness.network_audit_completed_at} ttl_days=${ttlDays}`);
   }
 
   const envelope = await assertReviewedBuilds(networkId, ledger, config);
