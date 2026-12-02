@@ -320,3 +320,57 @@ test("a site-owned pages block sharing the offer prefix keeps its own label when
   expect(expected.blockLabels).toContain("Client Promo");
   expect(expected.blockLabels.some((label: string): boolean => label === "Promo")).toBe(false);
 }, 180000);
+
+test("ordered custom kinds follow composition order and uncomposed page data contributes nothing", async (): Promise<void> => {
+  const projectDir: string = trackScratch(await copyFixture("fixture-root-routes", os.tmpdir()));
+  const mapsDir: string = path.join(projectDir, "inputs", "composition-maps");
+  // A second custom page whose composition filename sorts BEFORE homepage.json
+  // while its data file sorts AFTER home.json: the producer appends kinds in
+  // composition order (homenews before homepage), a data-file scan would
+  // reverse them.
+  const homenewsComp = {
+    "$schema": "composition-v1",
+    page: "/homenews",
+    pageType: "CUSTOM",
+    title: "Home news",
+    sections: [{ order: 1, component: "comp-section-body", shape: "body-prose", content_source: "story" }],
+  };
+  await writeFile(path.join(mapsDir, "custom", "homenews.json"), JSON.stringify(homenewsComp, null, 2) + "\n", "utf8");
+  const pagesDir: string = path.join(projectDir, "src", "data", "pages");
+  const homeDoc = JSON.parse(readFileSync(path.join(pagesDir, "home.json"), "utf8")) as Record<string, unknown>;
+  homeDoc["kind"] = "Početna";
+  await writeFile(path.join(pagesDir, "home.json"), JSON.stringify(homeDoc, null, 2) + "\n", "utf8");
+  const homenewsDoc = {
+    meta: { title: "Home news", description: "News page." },
+    route: "/homenews",
+    kind: "Novosti",
+    sections: { story: { body: "News body text." } },
+  };
+  await writeFile(path.join(pagesDir, "homenews.json"), JSON.stringify(homenewsDoc, null, 2) + "\n", "utf8");
+  const pageMapPath: string = path.join(projectDir, ".page-map.json");
+  const pageMap = JSON.parse(readFileSync(pageMapPath, "utf8")) as Array<Record<string, unknown>>;
+  const homeRow = pageMap.find((row) => row["route"] === "/");
+  if (homeRow === undefined) throw new Error("fixture page-map lost its home row");
+  pageMap.push({ ...homeRow, route: "/homenews", unit_id: "homenews", data_file: "src/data/pages/homenews.json" });
+  // A kept static route with page data and NO composition: conversion never
+  // scans it, so its kind must not reach the options.
+  pageMap.push({ ...homeRow, route: "/contact", unit_id: "contact", data_file: "src/data/pages/contact.json" });
+  await writeFile(pageMapPath, JSON.stringify(pageMap, null, 2) + "\n", "utf8");
+  const contactDoc = {
+    meta: { title: "Contact", description: "Contact page." },
+    route: "/contact",
+    kind: "Kontakt",
+    sections: { story: { body: "Contact body text." } },
+  };
+  await writeFile(path.join(pagesDir, "contact.json"), JSON.stringify(contactDoc, null, 2) + "\n", "utf8");
+  runBuildSeedWithOffer(projectDir, "spring-sale");
+  const seedRaw: unknown = JSON.parse(readFileSync(path.join(projectDir, "seed", "seed.json"), "utf8"));
+  const seedDoc = seedRaw as { collections?: Array<{ slug: string; fields?: Array<{ slug: string; validation?: { options?: unknown[] } }> }> };
+  const pagesColl = (seedDoc.collections ?? []).find((collection) => collection.slug === "pages");
+  const seededOptions: unknown[] = (pagesColl?.fields ?? []).find((field) => field.slug === "kind")?.validation?.options ?? [];
+  const catalog: LabelCatalog = loadKitCatalog("hr");
+  const wantOptions: string[] = [catalog["kind-standard"], catalog["kind-landing"], "Novosti", "Početna"];
+  expect(seededOptions).toEqual(wantOptions);
+  const expected = deriveExpectedLabels(projectDir);
+  expect(expected.selectOptions).toEqual(wantOptions);
+}, 180000);
