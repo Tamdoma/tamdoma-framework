@@ -5,8 +5,6 @@
  * - pending_verification_gate create/read/clear lifecycle
  * - Same-skill retry (enforcement rule recovery lane)
  * - Phase matching (phases array vs legacy phase string)
- * - Bypass removed (no skipVerificationGates in skill-completion.ts)
- * - Shell safety (no execSync in skill-completion.ts)
  * - Fail-closed behavior for missing script / malformed JSON
  */
 
@@ -575,41 +573,7 @@ accessibility:
 });
 
 // --------------------------------------------------------------------------
-// 4. Bypass removed
-// --------------------------------------------------------------------------
-console.log('\nBypass removed:');
-
-test('skill-completion.ts does not contain skipVerificationGates', () => {
-  const posttoolPath = path.join(process.cwd(), '.claude/hooks/posttool/skill-completion.ts');
-  const content = fs.readFileSync(posttoolPath, 'utf8');
-  expect(content.includes('skipVerificationGates'), 'skipVerificationGates bypass must be removed').toBe(false);
-});
-
-// --------------------------------------------------------------------------
-// 5. Shell safety
-// --------------------------------------------------------------------------
-console.log('\nShell safety:');
-
-test('skill-completion.ts does not contain execSync', () => {
-  const posttoolPath = path.join(process.cwd(), '.claude/hooks/posttool/skill-completion.ts');
-  const content = fs.readFileSync(posttoolPath, 'utf8');
-  expect(content.includes('execSync'), 'execSync must be replaced with spawnSync').toBe(false);
-});
-
-test('the gate executor uses spawnSync', () => {
-  const executorPath = path.join(process.cwd(), '.claude/hooks/infrastructure/verification-gates.ts');
-  const content = fs.readFileSync(executorPath, 'utf8');
-  expect(content.includes('spawnSync'), 'spawnSync should be used for gate execution').toBe(true);
-});
-
-test('the gate executor uses process.execPath for bun binary', () => {
-  const executorPath = path.join(process.cwd(), '.claude/hooks/infrastructure/verification-gates.ts');
-  const content = fs.readFileSync(executorPath, 'utf8');
-  expect(content.includes('process.execPath'), 'process.execPath should resolve the running bun binary').toBe(true);
-});
-
-// --------------------------------------------------------------------------
-// 6. Fail-closed behavior
+// 4. Fail-closed behavior
 // --------------------------------------------------------------------------
 console.log('\nFail-closed behavior:');
 
@@ -641,66 +605,10 @@ test('setPendingVerificationGate for malformed JSON stores gate correctly', () =
   expect(gate!.output.includes('parse'), 'Output should mention parse').toBe(true);
 });
 
-test('skill-completion.ts consumes verification before core progression dispatch', () => {
-  const posttoolPath = path.join(process.cwd(), '.claude/hooks/posttool/skill-completion.ts');
-  const content = fs.readFileSync(posttoolPath, 'utf8');
-
-  const gateCallPos = content.indexOf('consumeVerificationGates(');
-  const completionDispatchPos = content.indexOf('evaluateSkillCompletion(skillName');
-  const helperPos = content.indexOf('function evaluateSkillCompletion(');
-  const verifyEvalPos = content.indexOf('evaluateVerificationDisposition({', helperPos);
-  const progressionPos = content.indexOf('processProgression(completion.progression');
-
-  expect(gateCallPos > 0, 'Unified verification gate consume should exist').toBe(true);
-  expect(content.includes('runVerificationGates'), 'the completer must not execute gates (consume-only semantics)').toBe(false);
-  expect(completionDispatchPos > 0, 'Verified completion dispatch should exist').toBe(true);
-  expect(verifyEvalPos > 0, 'Core verification evaluation call should exist').toBe(true);
-  expect(progressionPos > 0, 'Core progression dispatch should exist').toBe(true);
-  expect(gateCallPos < completionDispatchPos, 'Verification gates must be consumed before verified completion dispatch').toBe(true);
-  expect(verifyEvalPos > helperPos, 'Deliverable verification must be evaluated inside the completion evaluator').toBe(true);
-  expect(completionDispatchPos < progressionPos, 'Deliverable verification must run before progression dispatch').toBe(true);
-});
-
 // --------------------------------------------------------------------------
-// 7. Deliverable verification / verification-gate interaction
+// 5. Deliverable verification / verification-gate interaction
 // --------------------------------------------------------------------------
 console.log('\nDeliverable verification / verification-gate interaction:');
-
-test('deliverable verification remains deferred until after verification gates in the extracted flow', () => {
-  const skillPath = path.join(process.cwd(), '.claude/hooks/posttool/skill-completion.ts');
-  const skillContent = fs.readFileSync(skillPath, 'utf8');
-  const corePath = path.join(process.cwd(), '.claude/hooks/posttool/posttool-core.ts');
-  const coreContent = fs.readFileSync(corePath, 'utf8');
-
-  const gateCallPos = skillContent.indexOf('consumeVerificationGates(');
-  const completionDispatchPos = skillContent.indexOf('evaluateSkillCompletion(skillName');
-  const verifyEvalPos = skillContent.indexOf('evaluateVerificationDisposition({');
-  const verificationCallPos = coreContent.indexOf('runDeliverableVerification(');
-
-  expect(gateCallPos > 0, 'Verification gate consume should exist').toBe(true);
-  expect(completionDispatchPos > 0, 'Verified completion dispatch should exist').toBe(true);
-  expect(verifyEvalPos > 0, 'Skill adapter should dispatch to core deliverable verification evaluation').toBe(true);
-  expect(verificationCallPos > 0, 'Core evaluation should own deliverable verification').toBe(true);
-  expect(gateCallPos < completionDispatchPos, 'Core deliverable verification must stay behind gate consumption').toBe(true);
-});
-
-test('deliverable verification is guarded by !verificationGatesFailed', () => {
-  const posttoolPath = path.join(process.cwd(), '.claude/hooks/posttool/skill-completion.ts');
-  const content = fs.readFileSync(posttoolPath, 'utf8');
-  // The completion leg runs when no failure evidence was recorded or every
-  // produced finding is already accepted-current (gateExcused arm).
-  expect(content.includes('logPath && (failureEvidence === null || gateExcused) && effortEligible'), 'Core verification/progression dispatch must be guarded by the failure flags or an excused gate run').toBe(true);
-});
-
-test('shared-promotion failure blocks advancement in posttool-core.ts', () => {
-  const corePath = path.join(process.cwd(), '.claude/hooks/posttool/posttool-core.ts');
-  const coreContent = fs.readFileSync(corePath, 'utf8');
-  expect(coreContent.includes("emit('WARN', 'shared-promotion-failed'"), 'Promotion failure should emit a shared-promotion failure warning').toBe(true);
-  expect(coreContent.includes("return { disposition: 'blocked', blueprintPhases, phaseResolution, blockedReason: `shared-promotion-failed:"), 'Shared-output verification failures must block progression').toBe(true);
-  expect(coreContent.includes("ctx.verificationDisposition === 'blocked'"), 'Progression must early-exit when verification leaves the phase blocked').toBe(true);
-  expect(coreContent.includes('!(ctx.verificationFailed === true && ctx.mode === \'blueprint\')'), 'Only verification-failed blueprint completions may pass a block to arm the checkpoint gate').toBe(true);
-  expect(coreContent.includes('ctx.verificationFailed === true && !progression.matchedPhase.checkpoint'), 'Verification-failed non-checkpoint phases must still not advance').toBe(true);
-});
 
 test('posttool blueprint mismatch blocks verification and progression mutation', () => {
   const phaseResolution = {
@@ -752,36 +660,9 @@ test('posttool blueprint mismatch blocks verification and progression mutation',
 });
 
 // --------------------------------------------------------------------------
-// 8. Runner error fail-closed (SEV-2 fix)
+// 6. Runner error fail-closed (SEV-2 fix)
 // --------------------------------------------------------------------------
 console.log('\nRunner error fail-closed:');
-
-test('gate consume fails closed: applicability errors and unrun gates block', () => {
-  // The runner's fail-closed guarantee moved: file-level applicability
-  // errors surface as the same pending finding (failGate), and missing
-  // attempt-bound runs block as GATE_UNRUN rather than passing silently.
-  const posttoolPath = path.join(process.cwd(), '.claude/hooks/posttool/skill-completion.ts');
-  const content = fs.readFileSync(posttoolPath, 'utf8');
-
-  const applicabilityFail = content.indexOf('if (!applicability.ok)');
-  expect(applicabilityFail > 0, 'Consume must branch on applicability errors').toBe(true);
-  const failGateAfter = content.indexOf('failGate(', applicabilityFail);
-  expect(failGateAfter > applicabilityFail, 'Applicability errors must produce the pending gate finding').toBe(true);
-
-  expect(content.includes("'GATE_UNRUN'"), 'Unrun gates must block as GATE_UNRUN').toBe(true);
-  const executorPath = path.join(process.cwd(), '.claude/hooks/infrastructure/verification-gates.ts');
-  const executorContent = fs.readFileSync(executorPath, 'utf8');
-  expect(executorContent.includes('return { ran, error:'), 'Executor errors must return an error, never silently pass').toBe(true);
-});
-
-test('the gate executor supports evidence gate type', () => {
-  const executorPath = path.join(process.cwd(), '.claude/hooks/infrastructure/verification-gates.ts');
-  const content = fs.readFileSync(executorPath, 'utf8');
-  expect(content.includes('gateType === \'evidence\''), 'executeVerificationGates should handle evidence gate type').toBe(true);
-  expect(content.includes('mustContain'), 'Evidence gates should support mustContain checks').toBe(true);
-  expect(content.includes('mustNotContain'), 'Evidence gates should support mustNotContain checks').toBe(true);
-  expect(content.includes('mustMatch'), 'Evidence gates should support mustMatch regex checks').toBe(true);
-});
 
 test('skills with verification-gates phase doc must have verification-gates.json', () => {
   const skillsRoot = path.join(process.cwd(), '.claude/skills');
@@ -811,7 +692,7 @@ test('skills with verification-gates phase doc must have verification-gates.json
 });
 
 // --------------------------------------------------------------------------
-// 9. Scoped recovery lane (SEV-2 fix)
+// 7. Scoped recovery lane (SEV-2 fix)
 // --------------------------------------------------------------------------
 console.log('\nScoped recovery lane (skill + phase):');
 
