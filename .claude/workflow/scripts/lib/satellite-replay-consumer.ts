@@ -408,7 +408,7 @@ export function parseTrapLog(text: string): { armed: number; hits: { url: string
     try {
       entry = JSON.parse(line) as typeof entry;
     } catch {
-      malformed();
+      throw new Error('satellite-replay-consumer: malformed trap log line: ' + line);
     }
     if (typeof entry !== 'object' || entry === null) malformed();
     if (entry.event === 'armed' && typeof entry.at === 'string') {

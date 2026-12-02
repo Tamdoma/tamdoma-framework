@@ -304,7 +304,7 @@ test('final refuses trap-not-armed when the preload flag is set and the log has 
 	try {
 		const run = runFinal(evidenceDir);
 		expect(run.exitCode).toBe(1);
-		expect(run.stderr.toString()).toContain('trap-not-armed');
+		expect(String(run.stderr ?? '')).toContain('trap-not-armed');
 		const state: { stage_error?: string } = JSON.parse(fs.readFileSync(path.join(evidenceDir, 'run-state.json'), 'utf8'));
 		expect(state.stage_error).toContain('trap-not-armed');
 		expect(fs.existsSync(path.join(evidenceDir, 'run-receipt.json'))).toBe(false);
@@ -325,7 +325,7 @@ test('final passes with an armed line at the declared boundary when the preload 
 		fs.mkdirSync(path.join(evidenceDir, 'update-plan'), { recursive: true });
 		fs.writeFileSync(path.join(evidenceDir, 'update-plan', 'ledger.after.json'), '{}\n');
 		const run = runFinal(evidenceDir);
-		expect(run.stderr.toString()).not.toContain('trap-not-armed');
+		expect(String(run.stderr ?? '')).not.toContain('trap-not-armed');
 		expect(run.exitCode).toBe(0);
 		expect(fs.existsSync(path.join(evidenceDir, 'run-receipt.json'))).toBe(true);
 	} finally {
@@ -350,7 +350,7 @@ test('final reports the recorded stage error, never the armed refusal', () => {
 		// the recorded error and final runs with it.
 		const run = runFinal(evidenceDir, []);
 		expect(run.exitCode).toBe(1);
-		expect(run.stderr.toString()).not.toContain('trap-not-armed');
+		expect(String(run.stderr ?? '')).not.toContain('trap-not-armed');
 		const receipt: { stage_error: string } = JSON.parse(fs.readFileSync(path.join(evidenceDir, 'run-receipt.json'), 'utf8'));
 		expect(receipt.stage_error).toBe('materialize: planted failure');
 	} finally {
