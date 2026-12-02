@@ -11,3 +11,5 @@ file-ownership replaced the `--check` diff-stat output with `write:`/`remove:`/`
 ## Learning
 
 A plan's "docs affected" gate that names one specific sentence as the trigger silently leaves every other behavioral claim in that page unverified. When any output or flag behavior changes, grep the skill doc for every claim describing that surface (flag names, output formats, exit codes), not just the sentence the plan predicted would change.
+
+2026-12-01: rewritten against /home/ivan/.akrogon/releases/6305f37da31b9527aed7220ba75420f5d424b98c/skills/check-issue/SKILL.md § check.review "Start from the changed behavior" at release 6305f37da31b9527aed7220ba75420f5d424b98c, approved by Ivan Juras: check-issue already opens the changed behavior's doc page at review; the planning-scope part stays

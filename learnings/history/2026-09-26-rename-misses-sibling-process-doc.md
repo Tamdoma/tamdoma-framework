@@ -21,3 +21,5 @@ only `process.md:20` remains; SKILL.md and code both read `persona_id`.
 When a leaf renames a field, grep the whole skill directory for the old name,
 not just the files named in the plan's doc list. Sibling process/kit docs carry
 the same claim and there is no mechanical check for prose field references.
+
+2026-12-01: rewritten against /home/ivan/.akrogon/releases/6305f37da31b9527aed7220ba75420f5d424b98c/skills/check-issue/SKILL.md § check.review "Start from the changed behavior" at release 6305f37da31b9527aed7220ba75420f5d424b98c, approved by Ivan Juras: check-issue opens one doc page for the changed behavior; the sibling process doc stays

@@ -31,3 +31,5 @@ closed".
 See `.claude/hooks/posttool/posttool-core.ts` `checkedProgression` (repair
 3706e8cd2) and replay tests `cohort: mixed slot, *` in
 `phase-advance-replays.test.ts`.
+
+Applied 2026-12-01 by .claude/hooks/posttool/posttool-core.ts:463-468: parallelizable and repairs_with members return before the cohort tracker write; phase-advance-decisions.test.ts:2137 runs in hooks:selftest

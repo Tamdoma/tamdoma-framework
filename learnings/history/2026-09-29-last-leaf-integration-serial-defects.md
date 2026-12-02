@@ -38,3 +38,5 @@ From `issues/open/satellite-network-simplify/satellite-route/live-replay/impleme
    overflow, anchor coverage) on rendered pages.
 5. Before shipping a check, prove the generator can satisfy it at the target
    scale (module pool size versus site count).
+
+2026-12-01: rewritten against /home/ivan/.akrogon/releases/6305f37da31b9527aed7220ba75420f5d424b98c/skills/chart-issues/assets/standing-design.md § Standing design lines "Writer and checker of a mechanical rule share one rule definition" at release 6305f37da31b9527aed7220ba75420f5d424b98c, approved by Ivan Juras: sharing one rule between writer and checker and testing a check at real target size are standing-design; the first-leaf pipeline, real-output fixtures and renderer checks stay

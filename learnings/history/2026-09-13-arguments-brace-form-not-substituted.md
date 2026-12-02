@@ -11,3 +11,5 @@ Every framework SKILL.md `cat` line uses `cat "$(git rev-parse --show-toplevel)/
 ## Learning
 
 SKILL.md `!` lines must use bare `$ARGUMENTS`, never `${ARGUMENTS}` or `${ARGUMENTS#/}` — the CLI substitutes only the bare form. A repo-wide fix rewrites the 80 `cat` lines; until then, any skill whose `!` line feeds on the handoff path silently cats the repo root.
+
+Report: https://github.com/Tamdoma/tamdoma-framework/issues/963

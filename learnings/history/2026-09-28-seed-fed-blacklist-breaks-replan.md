@@ -13,3 +13,5 @@ The plan required the network planner to pre-scan every read-only peer's editori
 ## Learning
 
 When a deterministic draw feeds its exclusion set into the pick seed and a snapshot/drift guard requires byte-identical reproduction, enforce widened reservation post-draw, not in the seed input: draw under the original (config-order) blacklist, then retry once with the widened set appended on collision. After the append no reserved collision remains possible, replans reproduce exactly, and reruns stay deterministic.
+
+Applied 2026-12-01 by .claude/skills/arch-plan-satellite-network/scripts/network-plan.ts:1369-1378: kept sites reuse recorded persona bytes and fresh sites draw under the original blacklist with one widened retry on collision

@@ -15,3 +15,5 @@ attested-dilutor-sources, check.review A, reviewed head `326f97557`. `strategy.a
 ## Learning
 
 When a reader parses the config without applying schema defaults, an optional field that has a schema default is absent on valid configs. A new reader of such a field must resolve the schema's own default, nested ones included, or it will refuse a config the schema accepts. A plan that reads an optional config field should check whether the schema marks it optional with a default, and should look at the shipped example configs.
+
+Report: https://github.com/Tamdoma/tamdoma-framework/issues/990

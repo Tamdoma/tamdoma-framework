@@ -15,3 +15,5 @@ Logs: /tmp/akrogon-1000/cheap-checks-8809b3689156/cheap-checks-B-leaf-selftest.7
 An isolated temporary base checkout can change dependency resolution even with the same lockfile and runtime. Preserve the failing checkout's ancestor dependency visibility when comparing module-resolution failures. A green base without that condition does not establish a leaf regression.
 
 This is a judgment lesson about material environment equivalence, not a fixed-pattern mechanical guard. No intake is required by the lesson rule's Checkable clause.
+
+Applied 2026-12-01 by /home/ivan/.akrogon/releases/6305f37da31b9527aed7220ba75420f5d424b98c/src/config.ts:388-397 (akrogon commit cd6cdda6): worktreeStore throws when the store resolves inside the checkout, so a nested leaf with ancestor node_modules cannot exist

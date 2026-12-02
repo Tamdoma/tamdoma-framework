@@ -13,3 +13,5 @@ Leaf `emdash-cache-purge/scheduled-sweep-purge`, 2026-11-25. A harness booting t
 ## Abstract learning
 
 Any harness running under bun that needs hostname-dependent dispatch into Miniflare must not use `dispatchFetch` — it depends on undici honoring a custom `dispatcher`, and bun's undici silently ignores it. Send plain `fetch` to the server origin with `MF-Original-URL: <full original url>` (and `redirect: "manual"` when redirect responses matter). The same applies to any undici-dispatcher trick inside bun tests.
+
+Report: https://github.com/Tamdoma/tamdoma-framework/issues/965

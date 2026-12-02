@@ -17,3 +17,5 @@ Working form: detach first (`checkout --detach PIN_COMMIT`), `update-ref refs/he
 ## Abstract learning
 
 `publishRelease`/`publishFixtureRelease` build the release from `refs/heads/main`, not from HEAD or the working tree. Any fixture needing a release of a non-HEAD commit must move the `main` ref — via `checkout --detach` + `git update-ref` since `branch -f` refuses a checked-out branch — publish, then restore `main` before building the incoming release. The failure surfaces one call late as an unrelated `git rm` error inside the release builder.
+
+Report: https://github.com/Tamdoma/tamdoma-framework/issues/971

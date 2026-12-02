@@ -21,3 +21,5 @@ diff is environmental ordering, not a product defect — retry the file
 solo or under `--isolate` before chasing it, and never treat such a red
 as leaf evidence. A shared-env root override makes every unpinned root
 lookup read whichever test file loaded last.
+
+Report: https://github.com/Tamdoma/tamdoma-framework/issues/974

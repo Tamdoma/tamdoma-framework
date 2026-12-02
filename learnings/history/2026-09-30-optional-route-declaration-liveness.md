@@ -31,3 +31,5 @@ At `1fb1934dcaf66965ebd19604f860b5851fa20bd9`, new prep evidence records emitted
 The real emission helper identified `/offer-b/privacy` from an actual candidate capture. Using valid older prep evidence without the new field, real bring-up and go-live with external HTTP stubs accepted 404 for that emitted page and advanced completion. Go-live with the entire prep file removed did the same.
 
 Unknown emission state cannot become an empty successful inventory. Require or reconstruct the evidence needed to classify an optional route before tolerating its absence. Backward-compatible parsing must retain the liveness requirement, rather than treating missing proof as proof of omission.
+
+Applied 2026-12-01 by .claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts:2241-2264 and :1872: both join readers halt on a missing or invalid emission record and require 200 for emitted optional routes

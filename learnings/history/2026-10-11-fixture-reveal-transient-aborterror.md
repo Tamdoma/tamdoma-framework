@@ -38,3 +38,5 @@ that exits on the *manual-surface signal* (controls set, toggle unhidden)
 records the transient rejection as the outcome even when playback lands a beat
 later — wait for the terminal state, keep early signals as reasons, never as
 exits.
+
+Report: https://github.com/Tamdoma/tamdoma-framework/issues/980

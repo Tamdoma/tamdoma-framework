@@ -13,3 +13,5 @@ Case: merge verify `ec53e364-b2b9-48ae-a82c-f8c627f633aa` on `a15c06e42f235081bb
 Evidence: `issues/open/satellite-proxies/satellite-research-counts/implementation/check-verify-1794954897879-744101.log` records the original timeout. The filtered retry in `check-f6-retry-1794955065759-1141360.log` passes in 1806ms, and `check-f6-full-file-1794955146731-1155238.log` passes all 63 tests, including the same sequence in 1818ms. The latest configured verify is the cheap lane, not a rerun of the full merge suite.
 
 Learning: the retry evidence supports an inconsistent test outcome, not a proven suite-load cause. Keep that explanation as a hypothesis and leave the full merge check enforced. This is a judgment Nit with no new issue or fixed-text check.
+
+Transferred 2026-12-01 to /home/ivan/.akrogon/releases/6305f37da31b9527aed7220ba75420f5d424b98c/skills/check-issue/SKILL.md § check.repair "A failing unit with no cause in the leaf's diff" at release 6305f37da31b9527aed7220ba75420f5d424b98c, approved by Ivan Juras

@@ -11,3 +11,5 @@ update-replay-harness's I7 fix moved the `--overwrite` commit body from `git com
 ## Learning
 
 Any tempfile under `os.tmpdir()` built from a fixed name plus pid is guessable and symlink-followed by `writeFileSync`. Use `mkdtempSync` (or `fs.mkstemp`) for every scratch file a process writes in shared temp space; the predictable-name shortcut is only safe inside a directory the process itself created with `mkdtemp`.
+
+Report: https://github.com/Tamdoma/tamdoma-framework/issues/992

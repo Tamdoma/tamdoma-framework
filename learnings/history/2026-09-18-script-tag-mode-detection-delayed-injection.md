@@ -11,3 +11,5 @@ Review A N4 on `kit/thank-you.astro` (was `kit/thank-you-lead-seed.js`): mode de
 ## Learning
 
 Detecting "which analytics stack is active" by probing for an injected script tag encodes a load-order assumption, not a configuration fact. Where the transport is known at build time (analytics config), stamp it into the page (data attribute, baked constant) instead of inferring it from DOM timing.
+
+Report: https://github.com/Tamdoma/tamdoma-framework/issues/979

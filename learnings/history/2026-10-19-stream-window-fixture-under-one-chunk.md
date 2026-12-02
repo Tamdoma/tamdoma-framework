@@ -13,3 +13,5 @@ Tamdoma/tamdoma-framework#311. The media range Worker (`.claude/skills/dev-cf-wo
 ## Learning
 
 A stream transform that skips input must be tested with input spanning several source chunks and a window starting past the first one, and a `pull` must loop until it enqueues or closes.
+
+Applied 2026-12-01 by .claude/skills/dev-cf-workers-deploy/kit/media-range.mjs:60-72: the only skipping pull loops until it enqueues or closes; media-range.test.ts:195 runs a multi-chunk window case in test:cf-workers-deploy at merge verify

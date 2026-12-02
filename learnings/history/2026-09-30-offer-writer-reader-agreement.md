@@ -20,3 +20,5 @@ When a writer introduces scoped output, run the smallest representative generate
 At `6908d25f4297adcaeb0f5884e5cf6a6297fb0689`, the real font checker reads the root note plus the currently checked offer note, while scanning all built CSS. A hub with root `HubFont`, scoped offer-a `OfferAFont`, and scoped offer-b `OfferBFont`, each with declared and built faces/files, fails offer-b checking because `OfferAFont` is undeclared in the reader's partial inventory.
 
 The new merged-note test passes with a root font and one scoped offer. That is not the two-scoped-offer target. A reader that scans the whole hub must obtain the corresponding whole declaration inventory, or narrow its scan to the declared scope. Verify the target number of scoped participants through the actual reader, and retain a genuinely undeclared-family failure case.
+
+Applied 2026-12-01 by .claude/skills/dev-build-astro/scripts/lib/architecture/css-checks.js:244-248: the font reader merges root, bound-offer and every sibling offer note; the two-scoped-offer case runs under test:font-delivery at merge verify

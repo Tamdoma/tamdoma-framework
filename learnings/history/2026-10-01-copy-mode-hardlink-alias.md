@@ -34,3 +34,5 @@ Hard-link creation requires protecting its source inode even when the new link
 name is outside the write-restricted tree. Classifying only the destination is
 appropriate for an independent copy, but not for an operation that creates a
 writable alias.
+
+Report: https://github.com/Tamdoma/tamdoma-framework/issues/961

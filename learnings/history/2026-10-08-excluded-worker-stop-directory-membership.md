@@ -19,3 +19,5 @@ a supported harness stop/completion trace leaving a late new-file producer
 before promoting this concern to a blocking finding. The separate force
 attestation bypass was repaired without expanding the directory-sampling
 implementation.
+
+Applied 2026-12-01 by commit 75915467fa, .claude/workflow/scripts/stop-excluded-worker.ts:82-110: the second sample re-lists the directory and refuses on any membership change

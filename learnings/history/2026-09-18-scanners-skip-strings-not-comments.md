@@ -13,3 +13,5 @@ astro-baseline-migration (2026-09-18, review-A N3): `migrate-to-baseline.js` sha
 ## Learning
 
 When a scanner already tracks string state, add the two comment states (`//` to end-of-line, `/* */` to close) — it is the same state machine with two more cases. A scanner that is string-aware but not comment-aware is not "mostly right": commented-out code is a normal authored shape, and treating it as live produces transforms that edit dead text and corrupt the live text around it.
+
+Report: https://github.com/Tamdoma/tamdoma-framework/issues/991

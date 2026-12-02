@@ -13,3 +13,5 @@ Leaf: `issues/open/brand-raster-webp/brand-raster-webp/review-A.md`, N1, reviewe
 ## Learning
 
 An extension change can invalidate a consumer's basename join even when canonical identities remain correct. Review the join and trace the producer. A legacy alias with no demonstrated producer does not justify adding compatibility behavior. This is a review judgment lesson, not a defect report.
+
+2026-12-01: rewritten against /home/ivan/.akrogon/releases/6305f37da31b9527aed7220ba75420f5d424b98c/skills/check-issue/SKILL.md § check.review "A Fix is wrong behavior" at release 6305f37da31b9527aed7220ba75420f5d424b98c, approved by Ivan Juras: tracing a real producer before blocking is check-issue's realistic-source rule; the basename-join review stays

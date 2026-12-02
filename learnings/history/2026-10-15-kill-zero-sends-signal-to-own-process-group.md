@@ -10,3 +10,5 @@ During browser-socket-runtime, a U5 test edit registered the pm- link in the `cl
 
 ## Learning
 Never use `pid: 0` (or any pid you haven't verified is a live, intended target) in a cleanup list whose consumer calls `process.kill` — `kill(0, sig)` on Linux broadcasts to the caller's process group, so a "harmless" placeholder kills the harness, its wrappers and any same-group lane. For dir-only cleanup, use a list whose handler only `rmSync`s, or guard kills with `pid > 0`.
+
+Report: https://github.com/Tamdoma/tamdoma-framework/issues/964

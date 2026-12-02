@@ -13,3 +13,5 @@
 ## Learning
 
 Identify which agent-produced result proves the required outcome before testing transcript content. Instructions, tool-read documents and echoed inputs describe intended behavior and cannot establish that it happened. Demonstrate rejection when the observed result is removed or replaced. This is an evidence-judgment lesson, not a ban on transcript string searches or a requirement for fixed prose formatting.
+
+2026-12-01: rewritten against /home/ivan/.akrogon/releases/6305f37da31b9527aed7220ba75420f5d424b98c/skills/chart-issues/assets/standing-design.md § Standing design lines "A script decides only what has one right answer" at release 6305f37da31b9527aed7220ba75420f5d424b98c, approved by Ivan Juras: standing-design lets a gate advance on product state, never on model wording; the line now judges the produced result instead of matching transcript text

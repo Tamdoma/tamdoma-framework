@@ -25,3 +25,5 @@ matches at the split point: range syntax `width < X` / `width >= X` (or
 paired with `min-width:X` is not complementary — it is an overlap at X.
 Unit-test the literal emitted strings; a zero-viewport-width probe would
 also have caught this.
+
+Report: https://github.com/Tamdoma/tamdoma-framework/issues/983

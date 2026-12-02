@@ -28,3 +28,5 @@ does not fail loudly for `bun run` script commands: `tsc` still executes (bunx c
 resolution-cascade errors attributed to innocent files, which read exactly like a red baseline.
 When a baseline and a worker disagree on a check result, compare installed-dependency state before
 comparing trees.
+
+Applied 2026-12-01 by /home/ivan/.akrogon/releases/6305f37da31b9527aed7220ba75420f5d424b98c/src/next.ts:530-548: ensureWorktree runs the configured setup (bun install) before any seat and throws on failure

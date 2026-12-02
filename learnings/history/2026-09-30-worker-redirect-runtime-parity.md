@@ -13,3 +13,5 @@ Slot B bundled the unchanged fixture Worker entry and matcher, substituting only
 ## Learning
 
 Verify custom Worker request handlers in the pinned workerd runtime. A host-runtime unit test or Astro dev test does not establish the behavior of the custom Worker entry. Resolve same-site redirect destinations against the request URL before passing them to `Response.redirect`, and test the resulting status and Location header through that entry.
+
+Applied 2026-12-01 by .claude/skills/dev-build-astro/kit/emdash/worker-redirects.ts:37 (commit 9c29d626eb): the redirect destination resolves against the request URL; worker-response.test.ts:322 runs the bundled Worker in workerd under test:emdash-kit at merge verify

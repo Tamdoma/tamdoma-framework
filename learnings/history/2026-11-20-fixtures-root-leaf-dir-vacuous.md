@@ -12,3 +12,5 @@ In render-coverage-shapes (2026-11-20), worker sub-briefs named per-fixture comm
 ## Learning
 
 A fixture runner that recurses children treats a leaf directory as zero cases, not as that case. Name per-fixture commands by pointing `--fixtures-root` at the fixture's parent with the sibling set narrowed, or read the runner's collection rule before writing the command; a PASS line over zero collected cases is no evidence.
+
+Report: https://github.com/Tamdoma/tamdoma-framework/issues/960

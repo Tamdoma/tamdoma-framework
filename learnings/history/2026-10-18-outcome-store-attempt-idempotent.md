@@ -37,3 +37,7 @@ handoffs and the units could never be re-dispatched. A resume must
 therefore prune every stale record store-wide (not only the pending
 handoff's own records) and delete the DONE log of any handoff that owns
 a dropped unit, or the log-collision gate keeps them undispatchable.
+
+Applied 2026-12-01 by .claude/skills/_shared/scripts/unit-outcomes.ts:639 (commit 3b4839b156): the record key includes log_fingerprint, so a redelivered attempt under the same handoff id records fresh revisions; regression test .claude/hooks/tests/unit-outcomes.test.ts:558 runs in hooks:selftest at merge verify
+
+Report: https://github.com/Tamdoma/tamdoma-framework/issues/995

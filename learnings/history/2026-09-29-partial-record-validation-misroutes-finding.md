@@ -12,3 +12,5 @@
 ## Learning
 
 A schema-lite validator that checks only the fields it uses for navigation (URL parsing of `site`) silently routes the unchecked field (`base`) into downstream findings. When a named finding promises "malformed record," validate every field the record carries, or the failure report points the operator at the wrong layer.
+
+Report: https://github.com/Tamdoma/tamdoma-framework/issues/989

@@ -25,3 +25,5 @@ checklist must be re-checked against the design sections before implementation
 starts, or the amended work silently falls out of scope. For reviewers: diff
 design section dates/topics against plan coverage; a plan predating an approved
 design boundary is a reliable place to look for missing work.
+
+Report: https://github.com/Tamdoma/akrogon/issues/183

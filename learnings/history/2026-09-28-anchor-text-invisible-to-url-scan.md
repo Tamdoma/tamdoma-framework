@@ -22,3 +22,5 @@ text (anchors, alt text, footers) escapes it.
 
 Deferred as a nit: fixing it needs a criteria-level decision on whether anchors
 may be URLs.
+
+Applied 2026-12-01 by commit 01dadd26c7: the raw-URL scan of the link-stripped view was removed, and nothing reads linkStripped

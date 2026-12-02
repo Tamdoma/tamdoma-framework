@@ -11,3 +11,5 @@
 ## Learning
 
 A skill `produces:` declaration under a framework-owned spec family (orchestrator, control-plane, etc.) is unreachable until the path is allowlisted in `validate-spec-path.ts`. Check `FRAMEWORK_OWNED_FAMILIES` before declaring new output paths under `.spec/`.
+
+Applied 2026-12-01 by .claude/hooks/validation/validate-spec-path.ts:504-516 refuses the unallowlisted path at write time, and .claude/hooks/tests/write-lane-reachability.test.ts:258 fails a `produces:` declaration under hooks:selftest at merge verify

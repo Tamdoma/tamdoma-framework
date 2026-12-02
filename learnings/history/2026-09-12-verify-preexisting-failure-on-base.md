@@ -11,3 +11,5 @@ The diff touched no file the failing test or hook depends on, but that only show
 ## Learning
 
 When a report claims a suite failure is pre-existing, verify it on a clean base worktree before accepting the claim as a Nit instead of a Fix. Diff-overlap inspection alone cannot rule out a transitive cause; the base reproduction is cheap and settles whether the leaf owns the failure.
+
+Transferred 2026-12-01 to /home/ivan/.akrogon/releases/6305f37da31b9527aed7220ba75420f5d424b98c/skills/lifecycle-rules.md § Red check with no cause in the leaf's diff "A red with no cause in the leaf's diff" at release 6305f37da31b9527aed7220ba75420f5d424b98c, approved by Ivan Juras

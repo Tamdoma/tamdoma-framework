@@ -11,3 +11,5 @@ Recorded as Nit N1 in `review-A.md` for leaf `about-sentence-urls` (head `9c1415
 ## Learning
 
 When a strip regex removes a token out of prose that will be split on punctuation afterwards, do not bound the removal with `\S+` or `.+` alone — the token's sentence delimiter lives in that run and is deleted with it, quietly merging the fragments on either side. Bound the token at sentence punctuation (`[^\s.,!?…]+` or a post-strip of trailing `[.,;:!?]+$` on the match) so the delimiter survives to split on, or accept and document the merge where the input shape cannot occur.
+
+Applied 2026-12-01 by commit ce049ec255: the \S+ URL strip was removed and sentences come from markdown-it tokens (.claude/skills/_shared/libraries/network-text/index.ts:442)

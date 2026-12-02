@@ -11,3 +11,5 @@ subagent-stop-completion binds a forked Skill dispatch to its worker via the Pos
 ## Learning
 
 Match forked Skill receipts on `status:"forked"` + `agentId`, never on `background`. Treat TaskStop as a separate terminal event: it does not produce SubagentStop, and its trustworthy task identity lives in `tool_response`, not `tool_input`. Any host-behavior assumption in a plan needs a live capture before it becomes a matcher.
+
+Applied 2026-12-01 by .claude/hooks/posttool/posttool-skill.ts:47-51 and .claude/hooks/infrastructure/hook-state-tracking.ts:1169 accept a receipt on status forked plus agentId only; .claude/hooks/posttool/posttool-taskstop-skill.ts:111-128 handles TaskStop from tool_response; fork-terminal-stop.test.ts runs in hooks:selftest

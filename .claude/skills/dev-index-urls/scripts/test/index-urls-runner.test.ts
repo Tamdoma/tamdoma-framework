@@ -64,6 +64,15 @@ test("all accepted URLs produce an accepted contract", async () => {
   expect(result.secret_refs).toEqual(["MONKEY_INDEXER_API_KEY"]);
 });
 
+test("a key with no expiry is accepted", async () => {
+  installMiFetchMock(requests, (request) => request.url.includes("/me")
+    ? jsonResponse({ credits: { balance: 100, reserved: 0, available: 100 }, token: { expires_at: null } })
+    : undefined);
+  const result = await runIndexUrls({ mode: "direct", urls: ["https://fixture.test/a"] });
+  expect(result.status).toBe("accepted");
+  expect(result.halt).toBeNull();
+});
+
 test("rejected or invalid URLs halt with PARTIAL_REJECT", async () => {
   installMiFetchMock(requests, (request) => request.url.includes("/submit")
     ? jsonResponse({
@@ -203,7 +212,7 @@ test("health failure halts before credit spend or submit", async () => {
   Bun.sleep = (async (milliseconds: number): Promise<void> => {
     sleepCalls.push(milliseconds);
   }) as typeof Bun.sleep;
-  installMiFetchMock(requests, (request) => new URL(request.url).pathname === "/api/v1/"
+  installMiFetchMock(requests, (request) => new URL(request.url).pathname === "/api/v1"
     ? jsonResponse({ error: "down" }, { status: 500 })
     : undefined);
   const result = await runIndexUrls({ mode: "direct", urls: ["https://fixture.test/a"] });
