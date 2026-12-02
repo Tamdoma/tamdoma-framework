@@ -77,7 +77,7 @@ const VERIFY_HANDOFF_REL = HANDOFF_DIR_REL + '/' + VERIFY_ID + '.json';
 const BUSINESS_REL = '.spec/shared/business';
 const USAGE = 'usage: capture-verify.ts --case <record [--evidence-root <dir>]|cleanup --evidence-root <dir>>';
 
-// The stage-4 recording already holds a DONE log at the unsuffixed name; pretool-skill blocks a colliding log path.
+// The stage-4 recording already holds a DONE log at the unsuffixed name; the verify run keeps its own suffixed path so each run's evidence stays whole — posttool credits only a log written after its dispatch opened.
 const logRel = (): string => WS_REL + '/logs/testing/test-verify/' + today() + '-hollow-brook-' + PHASE + '-stage-6.md';
 
 function verifyHandoff(): JsonObject {

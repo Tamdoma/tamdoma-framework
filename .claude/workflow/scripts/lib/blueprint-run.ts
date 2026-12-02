@@ -447,8 +447,9 @@ export function reevaluateBatchOutcome(bc: BlueprintConsumer, batchHandoffRel: s
   const handoff = JSON.parse(consumerRead(bc, batchHandoffRel)) as Record<string, unknown>;
   handoff.id = String(handoff.id) + '-reeval';
   // The batch's declared log_path already holds a DONE log by the time a
-  // re-eval dispatches; log-collision blocks a second dispatch on that
-  // path. Give the re-eval its own log path.
+  // re-eval dispatches. Give the re-eval its own log path: each attempt's
+  // log stays whole as its own evidence, and posttool credits only a log
+  // written after its dispatch opened.
   const outputs = handoff.outputs as Record<string, unknown> | undefined;
   if (outputs && typeof outputs.log_path === 'string' && outputs.log_path.endsWith('.md')) {
     outputs.log_path = outputs.log_path.replace(/\.md$/, '-reeval.md');

@@ -1176,7 +1176,7 @@ describe("design-prep per-walk repair allowance", () => {
 // attempt never reuses a DONE log path, while identical outstanding work
 // keeps its id. The DONE evidence a raised id must clear lives under the
 // spec root (TAMDOMA_TEST_SPEC_ROOT), resolved through the same
-// resolveRepoPathField pretool's log-collision guard uses.
+// resolveRepoPathField the pretool admission uses.
 const NETWORK = "attempt-network";
 
 function designLogRel(networkId: string, handoffId: string): string {
@@ -1206,8 +1206,8 @@ function readDisplayCopyHandoff(root: string, siteId: string): { id: string; out
 }
 
 // Seats the same blueprint state chain-design-close.test.ts uses so the
-// real pretool-skill admission reaches (and passes) every rule before and
-// after the log-collision check for the emitted blueprint handoff.
+// real pretool-skill admission reaches (and passes) every rule for the
+// emitted blueprint handoff.
 function seatPretoolFixture(root: string): void {
 	mkdirSync(join(root, ".claude", "workspaces", "seo", "blueprints"), { recursive: true });
 	copyFileSync(
@@ -1632,8 +1632,9 @@ describe("design-prep rerun sequence", () => {
 	test("one two-cycle sequence: display-copy redispatch after a DONE log, pending upgrade members kept through repairs, at-target drop beside a later admission", async () => {
 		// rerun-state criterion 3: the reports' two failure modes observed
 		// through the real script and the real pretool admission. On the
-		// pre-fix code this fails at the completed-log collision (leg 2/3)
-		// and at the pending member lost on a zero-unit rerun (leg 5);
+		// pre-fix code this fails because the redispatch reuses the finished
+		// run's log path (leg 2/3) and loses the pending member on a
+		// zero-unit rerun (leg 5);
 		// every leg collects its observations so both modes show.
 		const failures: { leg: string; error: string }[] = [];
 		const check = async (leg: string, body: () => void | Promise<void>): Promise<void> => {
@@ -1689,7 +1690,7 @@ describe("design-prep rerun sequence", () => {
 		// Leg 2: the second design cycle finds copy missing through its
 		// binding-repair record — the re-emitted handoff counts past the DONE
 		// log, and pretool accepts its dispatch. This is the #496 failure:
-		// on pre-fix code the id stays -1 and admission hits log-collision.
+		// on pre-fix code the id stays -1 and the retry reuses the finished run's path.
 		rmSync(join(root, "site-1", "04-content", "home-display.json"));
 		const site1Repair = join(root, "site-1", "05-design-system", "site-design", "binding-repair.json");
 		writeFileSync(site1Repair, JSON.stringify({ site: "site-1", missing: "copy", binding: "{{copy}}" }));

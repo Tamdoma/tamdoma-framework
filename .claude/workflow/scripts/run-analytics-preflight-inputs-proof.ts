@@ -205,8 +205,9 @@ async function runCase(caseName: CaseName, evidenceBase: string): Promise<CheckL
 
   Object.assign(process.env, consumer.env);
   // A re-run in the same evidence dir inherits the last session's branch
-  // artifact and DONE log; the log-collision pretool hook then blocks the
-  // dispatch outright. Re-runs start from the pre-dispatch state.
+  // artifact and DONE log, which a new completion may never credit —
+  // posttool credits only a log written after its dispatch opened.
+  // Re-runs start from the pre-dispatch state.
   fs.rmSync(path.join(consumer.root, DELIVERABLE_REL.slice(1)), { recursive: true, force: true });
   fs.rmSync(path.join(consumer.root, LOG_REL.slice(1)), { force: true });
   seedSpec(consumer.root, new Date().toISOString());
