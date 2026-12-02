@@ -59,6 +59,9 @@ inputs:
     - oc
     description: "Prep-only D1 location hint recorded as `worker.emdash.location`. Required
       when bring-up must create the D1 database; reuse needs none."
+  - key: zone_id
+    type: string
+    description: Cloudflare zone id for go-live DNS and redirect calls; null when the project deploys on workers.dev only with no zone yet.
   variants:
   - when:
       deploy_action: prep
@@ -112,10 +115,6 @@ inputs:
     - key: canonical_host
       type: string
       description: Canonical production hostname.
-    optional:
-    - key: zone_id
-      type: string
-      description: Cloudflare zone id for go-live DNS and redirect calls; null when the project deploys on workers.dev only with no zone yet.
 ---
 
 # Emit Deploy Config

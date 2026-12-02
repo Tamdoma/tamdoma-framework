@@ -35,7 +35,7 @@ inputs:
       description: "Path to IA deliverable (validation)"
     - key: target_url
       type: string
-      description: "Website URL or local project path (validation modes)"
+      description: "Website URL or local project path (validation modes); in setup scope, the target website URL if already known during preflight; in redirect-inventory scope, the old-site origin to crawl (optional when supplied URL lists cover the inventory)."
     - key: business_name
       type: string
       description: "Business name for title formatting (optional)"
@@ -64,13 +64,16 @@ inputs:
     - key: dist_root
       type: path
       description: "Published build root whose `_headers`/`csp-policy.json` hold the compiled policy of the build identity; passed to validation/security-audit for the effective CSP policy check"
+    - key: old_origin
+      type: string
+      description: "Old-site origin passed as --origin when no crawl runs"
+    - key: url_lists_root
+      type: path
+      description: "Folder of supplied <label>.txt URL lists for the inventory"
+    - key: approved_redirect_map_path
+      type: path
+      description: "Approved redirect map from a previous run, ingested as the prior-map source"
   variants:
-    - when:
-        scope: setup
-      optional:
-        - key: target_url
-          type: string
-          description: "Target website URL if already known during preflight"
     - when:
         scope: crawl
       required:
@@ -89,10 +92,6 @@ inputs:
         - key: business_data_path
           type: path
           description: "Client business folder"
-      optional:
-        - key: business_schema_type
-          type: string
-          description: "Specific Schema.org type (e.g., Electrician, Dentist). Required for LOCAL scope only."
     - when:
         scope: validation
       required:
@@ -123,21 +122,6 @@ inputs:
         - key: target_url
           type: string
           description: "Website URL or local project path"
-    - when:
-        scope: redirect-inventory
-      optional:
-        - key: target_url
-          type: string
-          description: "Old-site origin to crawl; optional when supplied URL lists cover the inventory"
-        - key: old_origin
-          type: string
-          description: "Old-site origin passed as --origin when no crawl runs"
-        - key: url_lists_root
-          type: path
-          description: "Folder of supplied <label>.txt URL lists for the inventory"
-        - key: approved_redirect_map_path
-          type: path
-          description: "Approved redirect map from a previous run, ingested as the prior-map source"
 kit:
   quickref: kit/quickref.md
   audit-report: kit/audit-report-template.md

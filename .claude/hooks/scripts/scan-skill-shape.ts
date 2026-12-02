@@ -592,7 +592,11 @@ function checkSubroutineInputShape(skill: Skill, root: string): Finding[] {
         if (variant === null || typeof variant !== 'object' || Array.isArray(variant)) return;
         const record = variant as Record<string, unknown>;
         sections.push({ label: `variants[${variantIndex}].required`, entries: record.required });
-        sections.push({ label: `variants[${variantIndex}].optional`, entries: record.optional });
+        for (const key of Object.keys(record)) {
+          if (key !== 'when' && key !== 'required') {
+            findings.push(makeFinding(skill.skill, root, 'subroutine_input_shape', `Subroutine input manifest variant inputs.variants[${variantIndex}] holds key '${key}'; variant keys are limited to 'when' and 'required'`, subroutine.path, null));
+          }
+        }
       });
     }
     for (const section of sections) {

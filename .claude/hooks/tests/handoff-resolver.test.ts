@@ -462,6 +462,29 @@ test('optional overlay path missing on disk becomes ambiguous without substituti
   expect(report.draft_handoff.inputs?.style_path, 'Missing optional overlay should not be copied').toBe(undefined);
 });
 
+// flatten-variant-optional criterion 4: with no route, the resolver uses the
+// SKILL.md manifest of test-audit-technical-seo; once url_lists_root and
+// approved_redirect_map_path sit in its top-level inputs.optional, the
+// overlay path check refuses traversal values with
+// invalid_overlay_path_security exactly as the redirect-inventory route does
+// through subroutines/prep/redirect-inventory.md.
+for (const pathKey of ['url_lists_root', 'approved_redirect_map_path']) {
+  test(`test-audit-technical-seo route-less handoff refuses traversal overlay ${pathKey} with invalid_overlay_path_security`, () => {
+    const report = draft({
+      skillName: 'test-audit-technical-seo',
+      mode: 'direct',
+      dependencyRegistry,
+      userOverlay: { inputs: { scope: 'redirect-inventory', [pathKey]: '../outside/escape' } },
+      fileExists: existsFromSet([])
+    });
+
+    expect(report.status, `${pathKey} traversal must make the draft ambiguous`).toBe('AMBIGUOUS');
+    const field = report.ambiguous_fields.find((entry) => entry.key === pathKey);
+    expect(field?.reason, `${pathKey} refusal must be the overlay path-security one`).toBe('invalid_overlay_path_security');
+    expect(report.draft_handoff.inputs?.[pathKey], 'Refused overlay value must not be copied').toBe(undefined);
+  });
+}
+
 const PRODUCER_EXISTING_PATH = '/.temp/handoff-resolver-tests/existing-input/';
 const PRODUCER_NEW_OUTPUT_PATH = '/.spec/workspaces/website/deliverables/design/new-project-output/';
 

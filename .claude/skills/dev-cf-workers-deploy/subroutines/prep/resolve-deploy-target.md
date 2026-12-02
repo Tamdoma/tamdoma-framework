@@ -39,6 +39,9 @@ inputs:
   - key: emdash_alert_inbox
     type: string
     description: "Prep-only per-project alert inbox. Required when `runtime: emdash`."
+  - key: zone_id
+    type: string
+    description: Cloudflare zone id for go-live DNS and redirect calls; null when the project deploys on workers.dev only with no zone yet.
   variants:
   - when:
       deploy_action: prep
@@ -89,10 +92,6 @@ inputs:
     - key: canonical_host
       type: string
       description: Canonical production hostname.
-    optional:
-    - key: zone_id
-      type: string
-      description: Cloudflare zone id for go-live DNS and redirect calls; null when the project deploys on workers.dev only with no zone yet.
   - when:
       deploy_action: bring_up
     required:

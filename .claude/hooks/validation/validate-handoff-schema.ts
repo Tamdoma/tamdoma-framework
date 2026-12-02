@@ -511,6 +511,11 @@ function validateManifestStructure(manifest: InputManifest, skillName: string): 
         errors.push(`Malformed manifest at ${skillName}.inputs.variants[${i}]: expected object`);
         continue;
       }
+      for (const key of Object.keys(variant)) {
+        if (key !== 'when' && key !== 'required') {
+          errors.push(`Malformed manifest at ${skillName}.inputs.variants[${i}]: key '${key}' is not allowed; variant keys are limited to 'when' and 'required'`);
+        }
+      }
       if (!variant.when || typeof variant.when !== 'object') {
         errors.push(`Malformed manifest at ${skillName}.inputs.variants[${i}]: 'when' must be an object`);
       }

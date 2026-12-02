@@ -995,6 +995,47 @@ describe('handoff-schema-when-mode', () => {
   });
 });
 
+// flatten-variant-optional criterion 1: validateManifestStructure refuses a
+// variant key other than when and required, naming the skill, the variant
+// index and the key.
+describe('manifest-variant-key-refusal', () => {
+  function assertContainsStrings(haystack: string[], needle: string, msg: string): void {
+    const found = haystack.some((s: string) => s.includes(needle));
+    if (!found) {
+      throw new Error(`${msg}: expected to contain "${needle}", got: ${JSON.stringify(haystack)}`);
+    }
+  }
+
+  test('variant holding optional is refused naming skill, variant index and key', () => {
+    const manifest: unknown = {
+      required: [{ key: 'base', type: 'string', description: 'Base input' }],
+      variants: [
+        { when: { mode: 'full' }, optional: [{ key: 'extra', type: 'string', description: 'Extra' }] }
+      ]
+    };
+    const errors = validateManifestStructure(JSON.parse(JSON.stringify(manifest)), 'test-skill');
+    expect(errors.length > 0, `Variant optional must be refused, errors: ${JSON.stringify(errors)}`).toBe(true);
+    assertContainsStrings(errors, 'test-skill', 'Error names the skill');
+    assertContainsStrings(errors, 'variants[0]', 'Error names the variant index');
+    assertContainsStrings(errors, 'optional', 'Error names the key');
+  });
+
+  test('variant holding a key other than when and required is refused at its own index', () => {
+    const manifest: unknown = {
+      required: [{ key: 'base', type: 'string', description: 'Base input' }],
+      variants: [
+        { when: { mode: 'full' }, required: [{ key: 'legit', type: 'string', description: 'Legit variant input' }] },
+        { when: { mode: 'quick' }, notes: 'stray metadata' }
+      ]
+    };
+    const errors = validateManifestStructure(JSON.parse(JSON.stringify(manifest)), 'test-skill');
+    expect(errors.length > 0, `Variant stray key must be refused, errors: ${JSON.stringify(errors)}`).toBe(true);
+    assertContainsStrings(errors, 'test-skill', 'Error names the skill');
+    assertContainsStrings(errors, 'variants[1]', 'Error names the offending variant index');
+    assertContainsStrings(errors, 'notes', 'Error names the key');
+  });
+});
+
 describe('input-manifest-vocabulary', () => {
   interface IntegerCase {
     label: string;
@@ -1667,7 +1708,7 @@ describe('input-manifest-vocabulary', () => {
   }
 
   interface ManifestInputEntry {
-    section: 'required' | 'optional' | 'variants.required' | 'variants.optional';
+    section: 'required' | 'optional' | 'variants.required';
     key: string;
     type: string;
   }
@@ -1681,12 +1722,8 @@ describe('input-manifest-vocabulary', () => {
       entries.push({ section: 'optional', key: entry.key, type: entry.type });
     }
     for (const variant of manifest?.variants ?? []) {
-      const parsed: { required?: ManifestEntry[]; optional?: ManifestEntry[] } = JSON.parse(JSON.stringify(variant));
-      for (const entry of parsed.required ?? []) {
+      for (const entry of variant.required ?? []) {
         entries.push({ section: 'variants.required', key: entry.key, type: entry.type });
-      }
-      for (const entry of parsed.optional ?? []) {
-        entries.push({ section: 'variants.optional', key: entry.key, type: entry.type });
       }
     }
     return entries;
@@ -1705,16 +1742,16 @@ describe('input-manifest-vocabulary', () => {
   ): string[] {
     const skillRequiredKeys = new Set(
       collectInputEntries(skillManifest)
-        .filter((entry) => entry.section !== 'optional' && entry.section !== 'variants.optional')
+        .filter((entry) => entry.section !== 'optional')
         .map((entry) => entry.key)
     );
     const skillOptionalOnlyKeys = new Set(
       collectInputEntries(skillManifest)
-        .filter((entry) => (entry.section === 'optional' || entry.section === 'variants.optional') && !skillRequiredKeys.has(entry.key))
+        .filter((entry) => entry.section === 'optional' && !skillRequiredKeys.has(entry.key))
         .map((entry) => entry.key)
     );
     return collectInputEntries(subroutineManifest)
-      .filter((entry) => entry.section !== 'optional' && entry.section !== 'variants.optional' && skillOptionalOnlyKeys.has(entry.key))
+      .filter((entry) => entry.section !== 'optional' && skillOptionalOnlyKeys.has(entry.key))
       .map((entry) => `${identity}:${entry.key}`);
   }
 
@@ -1955,29 +1992,17 @@ describe('input-manifest-vocabulary', () => {
     expect(result.errors.join('\n').includes('Invalid value for input output_dir: string cannot be empty'), `An empty prep output_dir should report the string diagnostic: ${result.errors.join('; ')}`).toBeTruthy();
   });
 
-  test('dev-cf-workers-deploy prep declares zone_id optional and the docs show null for no zone yet', () => {
+  test('dev-cf-workers-deploy declares zone_id optional and the docs show null for no zone yet', () => {
     const skillManifest = getSkillInputs('dev-cf-workers-deploy');
-    const prepVariant = skillManifest?.variants?.find((variant) => variant.when.deploy_action === 'prep');
-    const prepEntries: { optional?: ManifestEntry[] } = JSON.parse(JSON.stringify(prepVariant ?? {}));
-    const skillZone = (prepEntries.optional ?? []).find((entry) => entry.key === 'zone_id');
-    expect(skillZone !== undefined, 'SKILL.md prep variant must declare zone_id optional').toBe(true);
+    const skillZone = (skillManifest?.optional ?? []).find((entry) => entry.key === 'zone_id');
+    expect(skillZone !== undefined, 'SKILL.md top-level optional must declare zone_id').toBe(true);
     expect(skillZone?.description?.includes('null'), 'SKILL.md zone_id description must say null means no zone yet').toBe(true);
-    expect(
-      prepVariant?.required?.some((entry) => entry.key === 'zone_id') ?? false,
-      'zone_id must not remain a prep variant required input'
-    ).toBe(false);
 
     for (const id of ['prep/emit-deploy-config', 'prep/resolve-deploy-target', 'validation/preflight']) {
       const manifest = loadSubroutineInputs('dev-cf-workers-deploy', id);
-      const variant = manifest?.variants?.find((entry) => entry.when.deploy_action === 'prep');
-      const variantEntries: { optional?: ManifestEntry[] } = JSON.parse(JSON.stringify(variant ?? {}));
-      const zone = (variantEntries.optional ?? []).find((entry) => entry.key === 'zone_id');
-      expect(zone !== undefined, `${id} prep variant must declare zone_id optional`).toBe(true);
+      const zone = (manifest?.optional ?? []).find((entry) => entry.key === 'zone_id');
+      expect(zone !== undefined, `${id} top-level optional must declare zone_id`).toBe(true);
       expect(zone?.description?.includes('null'), `${id} zone_id description must say null means no zone yet`).toBe(true);
-      expect(
-        variant?.required?.some((entry) => entry.key === 'zone_id') ?? false,
-        `${id} must not keep zone_id in prep variant required`
-      ).toBe(false);
     }
 
     const quickref = fs.readFileSync(resolveInRepo('.claude/skills/dev-cf-workers-deploy/kit/quickref.md'), 'utf8');
@@ -2001,7 +2026,7 @@ describe('input-manifest-vocabulary', () => {
     const skillBuildEnv = skillEntries.find((entry) => entry.key === 'build_env');
     expect(skillBuildEnv !== undefined, 'SKILL.md must declare build_env').toBe(true);
     expect(
-      skillBuildEnv !== undefined && (skillBuildEnv.section === 'optional' || skillBuildEnv.section === 'variants.optional'),
+      skillBuildEnv !== undefined && skillBuildEnv.section === 'optional',
       'SKILL.md build_env must be optional'
     ).toBe(true);
     expect(skillBuildEnv?.type, 'SKILL.md build_env must be an array input').toBe('array');
@@ -2010,7 +2035,7 @@ describe('input-manifest-vocabulary', () => {
     const subroutineBuildEnv = collectInputEntries(subroutineManifest).find((entry) => entry.key === 'build_env');
     expect(subroutineBuildEnv !== undefined, 'prep/emit-deploy-config must declare build_env').toBe(true);
     expect(
-      subroutineBuildEnv !== undefined && (subroutineBuildEnv.section === 'optional' || subroutineBuildEnv.section === 'variants.optional'),
+      subroutineBuildEnv !== undefined && subroutineBuildEnv.section === 'optional',
       'prep/emit-deploy-config build_env must be optional'
     ).toBe(true);
     expect(subroutineBuildEnv?.type, 'prep/emit-deploy-config build_env must be an array input').toBe('array');
@@ -2036,8 +2061,7 @@ describe('input-manifest-vocabulary', () => {
       variants: [
         {
           when: { mode: 'apply' },
-          required: [{ key: 'payload', type: 'object' }],
-          optional: [{ key: 'hints', type: 'object' }]
+          required: [{ key: 'payload', type: 'object' }]
         }
       ]
     }));
@@ -2045,8 +2069,7 @@ describe('input-manifest-vocabulary', () => {
     expect(defects, 'Object inputs must be rejected in every manifest section').toEqual([
       'fixture-skill:handoff',
       'fixture-skill:context',
-      'fixture-skill:payload',
-      'fixture-skill:hints'
+      'fixture-skill:payload'
     ]);
 
     const clean: InputManifest = {

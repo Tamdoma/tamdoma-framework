@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, test } from 'bun:test';
+import { getSkillByName } from '../../.claude/hooks/infrastructure/skill-registry';
 
 const repoRoot = process.cwd();
 const ingestPath = path.join(
@@ -126,8 +127,9 @@ describe('seo-spider blueprint and subroutine contracts', () => {
       'utf8'
     );
 
-    expect(skill).toContain('scope: setup');
-    expect(skill).toContain('scope: crawl');
+    const routes = getSkillByName('test-audit-technical-seo')?.routes;
+    expect(routes?.setup).toEqual(['phases/whole-skill-setup']);
+    expect(routes?.crawl).toEqual(['phases/whole-skill-crawl']);
     const commandBlock = skill
       .split('SEO Spider setup and crawl commands:')[1]
       .split('```bash')[1]

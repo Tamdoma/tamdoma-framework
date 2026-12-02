@@ -68,10 +68,6 @@ inputs:
         - key: canonical_host
           type: string
           description: "Canonical production hostname."
-      optional:
-        - key: zone_id
-          type: string
-          description: "Cloudflare zone id for go-live DNS and redirect calls; null when the project deploys on workers.dev only with no zone yet."
     - when:
         deploy_action: bring_up
       required:
@@ -163,6 +159,9 @@ inputs:
       type: enum
       values: [draft]
       description: "Bring_up-only; valid only on a join handoff with `offer_slug` whose project config has `worker.runtime: emdash`. In the draft stage each joining offer route must answer exactly 404 while other join-set routes keep their rules."
+    - key: zone_id
+      type: string
+      description: "Cloudflare zone id for go-live DNS and redirect calls; null when the project deploys on workers.dev only with no zone yet."
 kit:
   quickref: kit/quickref.md
 libraries:
