@@ -8,10 +8,15 @@
  * src\/emdash\/block-registry.ts when present. Field, block and kind labels
  * resolve through the catalog chain (conversion writes seed labels from the
  * catalog, so the catalog is the one truth); collection labels stay seed-first
- * because conversion derives them from route families. Select options are the
- * verbatim seed validation values conversion copied from the catalog.
- * Missing seed or pages\/kind fails fast; missing optional fields
- * (content\/blocks\/cta_text) are skipped for smaller schemas.
+ * because conversion derives them from route families. Offer collections
+ * (group \"Offers\") prefix their block slugs with the collection slug while
+ * conversion labels the block from the unprefixed type, so the derivation
+ * strips the longest matching offer prefix before the catalog chain.
+ * Select options derive from the catalog kind-standard/kind-landing keys
+ * exactly as conversion writes them (custom kind values in page data are a
+ * recorded limitation, not replicated here). Missing seed or pages\/kind
+ * fails fast; missing optional fields (content\/blocks\/cta_text) are
+ * skipped for smaller schemas.
  */
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -37,6 +42,7 @@ interface SeedField {
 interface SeedCollection {
   slug: string;
   label?: unknown;
+  group?: unknown;
   fields?: SeedField[];
 }
 
@@ -70,7 +76,7 @@ function asSeedDoc(raw: unknown): SeedDoc {
           fields.push({ slug: field["slug"] as string, label: field["label"], ...(validation === undefined ? {} : { validation }) });
         }
       }
-      collections.push({ slug: entry["slug"] as string, label: entry["label"], fields });
+      collections.push({ slug: entry["slug"] as string, label: entry["label"], group: entry["group"], fields });
     }
   }
   const blockTypes: SeedBlockType[] = [];
@@ -144,13 +150,6 @@ function catalogLabel(catalog: LabelCatalog, slug: string): string {
   return catalog[slug] ?? catalog[hyphen] ?? catalog[camel] ?? humanizeLabel(slug);
 }
 
-function toDisplayOption(option: unknown): string {
-  if (typeof option !== "string") {
-    throw new Error("LABEL_EXPECTATIONS_OPTION_NOT_STRING: option must be a string, got " + JSON.stringify(option));
-  }
-  return option;
-}
-
 export function deriveExpectedLabels(projectRoot: string): ExpectedLabels {
   const projectDir: string = path.resolve(projectRoot);
   const lang: string = normalizeLang(detectWorkingLang(projectDir));
@@ -171,7 +170,21 @@ export function deriveExpectedLabels(projectRoot: string): ExpectedLabels {
     }
     blocks = filtered;
   }
-  const blockLabels: string[] = blocks.map((b: SeedBlockType): string => catalogLabel(catalog, b.slug));
+  // Conversion labels a grouped offer block from its unprefixed type while
+  // the stored slug carries the offer collection prefix, so resolve the
+  // catalog chain on the stripped base; the longest offer prefix wins.
+  const offerSlugs: string[] = collections
+    .filter((c: SeedCollection): boolean => c.group === "Offers")
+    .map((c: SeedCollection): string => c.slug)
+    .sort((a: string, b: string): number => b.length - a.length);
+  const blockLabelKey = (slug: string): string => {
+    for (const offerSlug of offerSlugs) {
+      const prefix: string = offerSlug + "_";
+      if (slug.startsWith(prefix) && slug.length > prefix.length) return slug.slice(prefix.length);
+    }
+    return slug;
+  };
+  const blockLabels: string[] = blocks.map((b: SeedBlockType): string => catalogLabel(catalog, blockLabelKey(b.slug)));
 
   const pages: SeedCollection | undefined = collections.find((c: SeedCollection): boolean => c.slug === "pages");
   if (pages === undefined) {
@@ -202,7 +215,13 @@ export function deriveExpectedLabels(projectRoot: string): ExpectedLabels {
   if (optionsRaw.length === 0) {
     throw new Error("LABEL_EXPECTATIONS_NO_OPTIONS: pages kind field lists zero options");
   }
-  const selectOptions: string[] = (optionsRaw as unknown[]).map(toDisplayOption);
+  // Conversion writes the two catalog values first and appends custom kind
+  // strings after them; echoing the seed validation would make a wrong seed
+  // satisfy the checker, so the derivation repeats the catalog lookups.
+  const selectOptions: string[] = [
+    catalog["kind-standard"] ?? humanizeLabel("kind-standard"),
+    catalog["kind-landing"] ?? humanizeLabel("kind-landing"),
+  ];
   const kindLabel: string = catalogLabel(catalog, "kind");
 
   return { blockLabels, fieldLabels, collections: collectionLabels, selectOptions, kindLabel, lang };
