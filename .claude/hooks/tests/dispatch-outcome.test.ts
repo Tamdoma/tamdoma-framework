@@ -15,6 +15,7 @@
  *   exempts all blueprint records when the current phase is indeterminable.
  */
 
+import { spawnSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
@@ -66,6 +67,12 @@ beforeAll(() => {
     path.join(gatedDir, 'verification-gates.json'),
     JSON.stringify({ gates: [{ id: 'always-fail', type: 'script', script: 'gate-fail.ts', blocking: true }] })
   );
+
+  fs.mkdirSync(path.join(project.root, '.claude', 'schemas'), { recursive: true });
+  const sourceSchemas = path.resolve(__dirname, '..', '..', '..', '.claude', 'schemas');
+  for (const schema of fs.readdirSync(sourceSchemas)) {
+    fs.copyFileSync(path.join(sourceSchemas, schema), path.join(project.root, '.claude', 'schemas', schema));
+  }
 
   const pkgDir = path.join(project.root, '.claude', 'workspaces', 'global');
   fs.mkdirSync(path.join(pkgDir, 'blueprints'), { recursive: true });
@@ -553,6 +560,112 @@ describe('completeDispatch outcome evaluator', () => {
     expect(listEffortFailures()[dispatchId]).toBeUndefined();
     expect(dispatchOf(dispatch.window_key)?.failure_evidence).toMatch(/context-delivery transcript-unreadable/);
     expect(stepCommits()).toEqual([]);
+  });
+});
+
+describe('stale-log completion protection after the collision guard removal', () => {
+  // The pretool DONE-log collision guard is deleted; the remaining
+  // protection is posttool's staleness rule: a completion can only credit a
+  // log written after its dispatch opened. T-C2a is the double-advance
+  // pitfall: the second dispatch finishes without touching the log, so
+  // nothing in it is this run's product and the phase must stay put.
+  // T-C2b is the accepted case: the run rewrites the log, completes once,
+  // advances once.
+  const PRETOOL_CLI = path.resolve(__dirname, '..', '..', '..', '.claude', 'hooks', 'pretool', 'pretool-skill.ts');
+
+  function writeBlueprintHandoffOnDisk(rel: string, logPath: string, phase: string): void {
+    handoffOnDisk(rel, {
+      $schema: 'handoff-v1',
+      id: rel,
+      skill: SKILL,
+      mode: 'blueprint',
+      blueprint: BLUEPRINT,
+      phase,
+      objective: 'Produce the phase work.',
+      inputs: {},
+      outputs: { log_path: logPath },
+      user_confirmation: { proceed: true }
+    });
+  }
+
+  function runAdmission(handoffRel: string): { status: number | null; stderr: string } {
+    const result = spawnSync('bun', [PRETOOL_CLI], {
+      input: JSON.stringify({
+        tool_name: 'Skill',
+        tool_input: { skill: SKILL, args: handoffRel },
+        session_id: SESSION,
+        tool_use_id: 'tu-admit-' + handoffRel,
+      }),
+      env: { ...(process.env as Record<string, string>), CLAUDE_PROJECT_DIR: project.root, TAMDOMA_TEST_SPEC_ROOT: path.join(project.root, '.spec'), TAMDOMA_TEST_MODE: 'true' },
+      cwd: project.root,
+      encoding: 'utf8',
+      timeout: 30000,
+    });
+    return { status: result.status, stderr: result.stderr };
+  }
+
+  function stageCollision(label: string): { handoffRel: string; logPath: string; handoff: ParsedHandoff } {
+    const handoffRel = '.spec/orchestrator/handoffs/stale-' + label + '.json';
+    const logPath = '.spec/testing/logs/' + SKILL + '/2026-11-25-stale-' + label + '.md';
+    writeBlueprintState(0);
+    writeBlueprintHandoffOnDisk(handoffRel, logPath, 'phase-a');
+    // The earlier run's DONE log sits at the declared path, written long
+    // before this dispatch is admitted — its mtime must predate the
+    // admission's opened_at by far more than the staleness tolerance.
+    writeLog(logPath, 'complete');
+    const logAbs = path.join(project.root, logPath.replace(/^\/+/, ''));
+    const before = (Date.now() - 10000) / 1000;
+    fs.utimesSync(logAbs, before, before);
+    fs.mkdirSync(path.dirname(leasePath()), { recursive: true });
+    fs.writeFileSync(leasePath(), JSON.stringify({ session_id: SESSION, last_seen: Date.now() }));
+    const handoff = JSON.parse(fs.readFileSync(path.join(project.root, handoffRel), 'utf8')) as ParsedHandoff;
+    return { handoffRel, logPath, handoff };
+  }
+
+  function admittedRecord(handoffRel: string): SkillDispatch {
+    const record = readHookState(true).skill_dispatches?.[normalizeRepoRelative(handoffRel)];
+    expect(record, 'dispatch record for ' + handoffRel).toBeDefined();
+    return record!;
+  }
+
+  test('T-C2a: a completion that leaves the predating DONE log untouched blocks NO_LOG and the phase stays', () => {
+    const { handoffRel, logPath, handoff } = stageCollision('c2a');
+    const admission = runAdmission(handoffRel);
+    expect(admission.status, 're-dispatch over the DONE log admitted: ' + admission.stderr).toBe(0);
+    const record = admittedRecord(handoffRel);
+
+    completeDispatch(record, { skillName: SKILL, argsPath: handoffRel, handoff });
+
+    const stored = dispatchOf(record.window_key);
+    expect(stored?.completion_outcome, 'the completion is blocked').toBe('blocked');
+    expect(stored?.failure_evidence ?? '', 'the predating log is no evidence of this run').toMatch(/^NO_LOG: log at .* predates this run/);
+    expect(stepCommits(), 'nothing step-committed').toEqual([]);
+    expect(fs.readFileSync(specPath('orchestrator', 'state.md'), 'utf8'), 'the phase does not advance').toContain('phase: phase-a');
+    expect(fs.readFileSync(specPath('orchestrator', 'state.md'), 'utf8'), 'the phase does not advance').not.toContain('phase: phase-b');
+  });
+
+  test('T-C2b: a completion that rewrites the log passes once and the phase advances once', () => {
+    const { handoffRel, logPath, handoff } = stageCollision('c2b');
+    const admission = runAdmission(handoffRel);
+    expect(admission.status, 're-dispatch over the DONE log admitted: ' + admission.stderr).toBe(0);
+    const record = admittedRecord(handoffRel);
+    // The run delivers its own evidence: the log is rewritten inside the
+    // dispatch window, so its fresh mtime makes it this run's product.
+    writeLog(logPath, 'complete');
+
+    const line = completeDispatch(record, { skillName: SKILL, argsPath: handoffRel, handoff });
+
+    expect(line ?? '', 'the completion passes off the rewritten log').toContain('passed');
+    expect(fs.readFileSync(specPath('orchestrator', 'state.md'), 'utf8'), 'the phase advances once').toContain('phase: phase-b');
+
+    // The advance swept the closing phase's records, so a re-completion of
+    // the same attempt is recordless; even so the stale-phase refusal —
+    // the attempt did not open after phase-b was entered — keeps the phase
+    // from moving a second time off one dispatch.
+    completeDispatch(dispatchOf(record.window_key) ?? null, { skillName: SKILL, argsPath: handoffRel, handoff });
+    const after = fs.readFileSync(specPath('orchestrator', 'state.md'), 'utf8');
+    expect(after, 'the phase does not advance again').toContain('phase: phase-b');
+    expect(after, 'never reaches phase-c off one dispatch').not.toContain('phase: phase-c');
   });
 });
 

@@ -8,8 +8,7 @@
  * progressed, and gateExcused cannot clear it. The same-attempt recheck is
  * the repair path: with the log unchanged or corrected it re-judges to
  * passed, step-commits every unit's outputs and the phase closes through
- * advance-phase. A blocked record over a DONE log admits re-dispatch.
- *
+ * advance-phase.  *
  * Drives the real admission (openDeclaredOutputAuthority), completion
  * (completeDispatch), gate executor (executeVerificationGates) and the
  * recheck-completion.ts / advance-phase.ts / pretool-skill.ts spawns against
@@ -642,25 +641,4 @@ describe('criterion 2: the corrected same-attempt recheck commits every unit out
     expect(evidence, 'the directory entry survives').toContain('is a directory, list its files');
   });
 
-  test('T-I0: a blocked record over its DONE log admits re-dispatch', () => {
-    writeBlueprintState(PHASE, 0);
-    const fixture = makeUnitDispatch('ti0');
-    admit(fixture);
-    write(fixture.out2, 'u2 body\n');
-    writeFactsLog(fixture.logRel, SKILL, [
-      { unit_id: 'u1', result: 'done', outputs: [fixture.out1] },
-      { unit_id: 'u2', result: 'done', outputs: [fixture.out2] },
-    ]);
-    completeDispatch(recordOf(fixture), { skillName: SKILL, argsPath: fixture.rel, handoff: fixture.handoff });
-    expect(recordOf(fixture).completion_outcome).toBe('blocked');
-    expect(recordOf(fixture).failure_evidence ?? '', 'the record is blocked on the unit outcome, not another class').toContain('unit u1 not complete (unresolved)');
-
-    // The DONE log is still on disk and uncorrected: the collision rule
-    // stays out because the owning record is blocked, so the retry is
-    // admitted over it.
-    const admission = runPretoolAdmission(fixture);
-    expect(admission.status, 're-dispatch admitted: ' + admission.stderr).toBe(0);
-    expect(admission.stderr).not.toContain('log-collision');
-    expect(admission.stderr).not.toContain('[tamdoma][BLOCK]');
-  });
 });

@@ -1958,22 +1958,6 @@ test('replay: an unbound NO_LOG record routes as a killed record, not a plain co
   expect(dispatches()[rec.key].completion_outcome).toBe('blocked');
 }, 90000);
 
-test('replay: rerun on a declared DONE log is still refused by the collision guard', () => {
-  resetAll();
-  blueprintState('test-adv-par', 'units', 0);
-  const m = writeManifest('m-replay-done.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
-  const done = completeDispatch('test-pa-worker', 'units', 'test-adv-par',
-    { manifestPath: specRef(m), units: ['u1'], facts: [{ unit_id: 'u1', result: 'done' }] });
-  // A rerun declaring the same log path collides with the finished run's
-  // DONE log; the refusal names the replay command with the owner's selector.
-  const retry = pretool('test-pa-worker', done.abs, nextId('tu'));
-  expect(retry.status).not.toBe(0);
-  const diag = retry.stdout + retry.stderr;
-  expect(diag).toContain('log-collision');
-  expect(diag).toContain('recheck-completion.ts');
-  expect(diag).toContain('--opened_at');
-}, 90000);
-
 // Synthetic state follows recorded worker resume/wait sequences (p11/p12).
 test('repair F1: deferred and killed replays require the latest worker stop to remain terminal', () => {
   const results: (number | null)[][] = [];
