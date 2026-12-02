@@ -1,0 +1,62 @@
+slug: small-truth-fixes
+phase: merged
+created: 2026-12-02
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#960"
+  - "Tamdoma/tamdoma-framework#968"
+  - "Tamdoma/tamdoma-framework#971"
+  - "Tamdoma/tamdoma-framework#976"
+  - "Tamdoma/tamdoma-framework#980"
+  - "Tamdoma/tamdoma-framework#985"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akf00e31d5ff510b607dfa89c1721b4b
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4s2
+  B:
+    session: infra
+    address: t4sg
+prompted:
+  B:
+    turn: 3
+    address: t4sg
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-02T12:51:50.319Z
+broadcast:
+  kind: issue
+  name: small-truth-fixes
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/small-truth-fixes
+  pushed: d26110e93704474a205e8c2e7d4213433b8c2ebc
+  sources:
+    - "Tamdoma/tamdoma-framework#960"
+    - "Tamdoma/tamdoma-framework#968"
+    - "Tamdoma/tamdoma-framework#971"
+    - "Tamdoma/tamdoma-framework#976"
+    - "Tamdoma/tamdoma-framework#980"
+    - "Tamdoma/tamdoma-framework#985"
+frozen:
+  .claude/hooks/tests/lint-error-level.test.ts: 38333b4691890a65c016c5b517ff1f47377c8250
+  .claude/skills/_shared/libraries/render-paragraph-coverage/scripts/collect-all.test.ts: 7c669647c59dfd974e66eb481324aa0e896f7fd8
+  .claude/skills/admin-factory-update/test/fixture-harness-proof.test.ts: f575be190cf14a473de1b4e177695b0d321cc867
+frozen_cited: []

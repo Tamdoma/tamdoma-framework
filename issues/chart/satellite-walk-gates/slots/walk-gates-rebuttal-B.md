@@ -1,0 +1,14 @@
+# Rebuttal (Slot B): walk-gates
+
+## Q1 (#1000)
+
+1. **Spent site with a per-site `design` finding (`review.result: "fail"`):** Disagree with C letting it reach `network-human-gate`. Per-site `design` findings only occur when `review.result === "fail"` (`verify-rendered-review.ts:1058`). Advancing with `repairs: []` logs `DONE` (`:1434`), arms `network-human-gate`, and renders `STATUS.html` saying `Await operator approval: /admin-satellite-approve` (`gather-network-state.ts:416-417`), handing the operator an unapprovable gate (`resolve-gate.ts:122-124`, `SATELLITE_APPROVAL_REVIEW_FAILING`) with no `operator_named_sites` route. **Change:** push `DESIGN_REPAIR_REQUIRED` into `collectedHalts` (`verify-rendered-review.ts:574-591, 1281-1297`), matching `PAGE_CONTENT_REPAIR_REQUIRED` and `PHOTO_REPAIR_REQUIRED`.
+2. **One-round predicate ("while no in-scope site has spent its allowance"):** Agree with 1 variety round per walk, but flag a predicate trap: `design-prep.ts:767, 775` also sets `repairs_used: 1` for pre-review `binding-repair.json` or `SITE_PACKAGE_TEXT_REPEAT` repairs (`design-satellite-homepage/SKILL.md:56`). One site fixing a text repeat in `network-homepage-design` would suppress Round 1 variety repair for the entire network. **Change:** either record that coupling explicitly or keep pre-review text/binding repairs from consuming the walk's variety round.
+
+## Q2 (#975)
+
+Disagree with taking `2a` over `2b`, with "old `photos.json` means `keep`", and with calling `2b` a duplicate veto:
+
+1. **Re-entry bug & false `keep` equivalence:** `--reply keep` is not file presence; it re-validates photo files on disk, halts `PHOTO_BODY_CHANGED` on edited inline bodies, and rewrites `_content_hashes` (`photo-gate.ts:624-674`). On a re-entry after `PHOTO_REPAIR_REQUIRED` (or a combined `REPAIR_REQUIRED` halt with concurrent design requests, `verify-rendered-review.ts:1281-1297`), every site already has its prior `photos.json`. Under `2a`, an `awaiting_reply` dispatch auto-advances (`posttool-core.ts:470`), passes `design-prep.ts`, and runs paid Opus design units (`design-satellite-homepage/SKILL.md:7`) and `network-build` against the rejected photos.
+2. **Lesson cannot retire under `2a`:** `learnings/LESSONS.md:95` and `learnings/history/2026-09-28-noncheckpoint-phase-cannot-hold-reply.md:5` name auto-advance on `awaiting_reply` plus stale refusal of the reply dispatch (`posttool-core.ts:416-430`). `2a` leaves both untouched, merely halting one phase later.
+3. **Not a duplicate veto:** `2b`'s route-scoped `verification-gates.json` (valid `photos.json` with `mtimeMs >= phase_entered_at - 100`) enforces the `network-photo-gate` phase boundary on fresh walks and re-entry; the `design-prep.ts` and `render-sites.ts` checks enforce the `--at` direct-entry boundary (`satellite-network-v2.md:11`). **Change:** adopt `2b`.

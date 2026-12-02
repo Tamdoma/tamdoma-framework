@@ -1,0 +1,37 @@
+slug: flatten-variant-optional
+phase: plan.synthesis
+created: 2026-12-02
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#993"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 1
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak058164c9b0cfa2ee9685519491ea4c
+worktree: /home/ivan/.akrogon/worktrees/framework/flatten-variant-optional
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 1
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4th
+prompted:
+  A:
+    turn: 0
+    address: t4th
+prompted_at: {}
+delivery_error: {}

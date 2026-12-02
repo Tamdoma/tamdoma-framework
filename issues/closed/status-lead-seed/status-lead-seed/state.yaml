@@ -1,0 +1,51 @@
+slug: status-lead-seed
+phase: merged
+created: 2026-12-02
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#979"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: akf71b9505a5ceec456001ff544080bd
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4s0
+  B:
+    session: infra
+    address: t4s1
+prompted:
+  B:
+    turn: 3
+    address: t4s1
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-02T12:17:29.424Z
+broadcast:
+  kind: issue
+  name: status-lead-seed
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/status-lead-seed
+  pushed: 6c2384f51f255a9f5f203dea6378994a95b927af
+  sources:
+    - "Tamdoma/tamdoma-framework#979"
+frozen:
+  .claude/skills/arch-create-analytics-config/test/open-event-items.test.ts: 33e14d4a1b759871eb2ec5f95eccb017f29eb720
+  .claude/skills/arch-create-analytics-config/test/thank-you-seed-removal.test.ts: 18b7acd8c012d0e0618964756b52bf5ba4a7ae7b
+frozen_cited: []

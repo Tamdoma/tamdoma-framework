@@ -1,0 +1,57 @@
+slug: provider-site-citations
+phase: merged
+created: 2026-12-02
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#998"
+  - "Tamdoma/tamdoma-framework#999"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak8d4a99758649914ac8d3cf42b49620
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 1
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4sh
+  B:
+    session: infra
+    address: t4t0
+prompted:
+  B:
+    turn: 4
+    address: t4t0
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-02T13:58:13.950Z
+broadcast:
+  kind: issue
+  name: provider-site-links
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/provider-site-links
+  pushed: 4d909f53dd81acd3de3a4cc0d33a8ea8243fc7d2
+  sources:
+    - "Tamdoma/tamdoma-framework#998"
+    - "Tamdoma/tamdoma-framework#999"
+frozen:
+  .claude/skills/arch-discover-providers/test/about-titles.test.ts: 828d49fd051c8e72eb3f5f05236838275bf40bd4
+  .claude/skills/arch-discover-providers/test/build-pools.test.ts: 8c4f0d6fc00d29da3214ae570eb195b077afffb2
+  .claude/skills/arch-discover-providers/test/pool-parity.test.ts: b1adb2d14c3e58cb31d49f99ab992847cc05ad03
+  .claude/skills/write-satellite-content/test/content-weaver-contract.test.ts: d6a7276f1dc0362554bdd33275ff3529f1326c59
+  .claude/skills/write-satellite-content/test/finding-records.test.ts: b642afdf77b4c83b6507d8d2de47475fc7b5486f
+  .claude/skills/write-satellite-content/test/readable-outbound-links-e2e.test.ts: 5b808185ed6328b8baba6e4d31b8fa34291112a7
+frozen_cited: []

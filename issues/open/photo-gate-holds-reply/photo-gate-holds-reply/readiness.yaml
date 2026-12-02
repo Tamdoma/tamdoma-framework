@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: route-bound blocking verification gates run on a phase's route and a failed gate blocks the completion (pre-existing key part of done-criteria 1 and 2)
+    command: akrogon run-check --holder /home/ivan/Work/infra/tamdoma/framework/issues/chart/satellite-walk-gates/direct -- bun test --isolate ./.claude/hooks/tests/gate-route-binding.test.ts ./.claude/hooks/tests/completion-result-notice.test.ts
+    identity: local operator account, no outside identity
+    target: framework main checkout
+    version: framework 538f99ce31, bun 1.4.5
+    date: '2026-12-02'
+    result: 70 pass, 0 fail (log issues/chart/satellite-walk-gates/direct/check-run-1796200605167-1420726.log); skill-completion.ts read, a blocked completion runs no progression
+    cleanup: none needed
+    limits: no photo-gate route gate exists yet; does not show the phase holding on a real photo-gate dispatch, which is the leaf's criterion 1
+    record: issues/chart/satellite-walk-gates/forks/walk-gates.md

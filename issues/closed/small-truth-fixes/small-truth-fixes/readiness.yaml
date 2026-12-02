@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: biome prints a planted lint error only with --diagnostic-level=error (done-criterion 2)
+    command: node_modules/.bin/biome lint [--diagnostic-level=error] .claude integrations shared, on a git archive copy of HEAD with integrations/zz-planted.ts added
+    identity: local operator account, no outside identity
+    target: scratch copy of framework 538f99ce31, outside the repo
+    version: biome 2.5.13
+    date: '2026-12-02'
+    result: default exit 1 with "Found 1 error" and the planted file not printed; with the flag exit 1 printing integrations/zz-planted.ts:1:101 lint/correctness/noUnsafeOptionalChaining; clean copy with the flag exit 0
+    cleanup: scratch copy deleted
+    limits: does not prove the cheap suite's parallel runner prints the lint member's output in full
+    record: issues/chart/small-truths/forks/small-truths.md
+  - operation: buildReleaseCommit with ref HEAD builds from a checkout detached away from main (done-criterion 3)
+    command: bun probe importing admin-factory-update/scripts/release-build.ts buildReleaseCommit, ref HEAD then ref main, on a git clone --shared detached at HEAD~40
+    identity: local operator account, no outside identity
+    target: scratch clone of framework 538f99ce31, outside the repo
+    version: framework 538f99ce31, bun 1.4.5
+    date: '2026-12-02'
+    result: ref HEAD built 8d9abe5333 with parent b95225d7e5 and no issues/ in its tree; ref main threw the git rm --cached "staged content different" error
+    cleanup: scratch clone deleted
+    limits: does not run the factory-update fixture suite
+    record: issues/chart/small-truths/forks/small-truths.md

@@ -1,0 +1,61 @@
+slug: photo-gate-holds-reply
+phase: merge
+created: 2026-12-02
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#975"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak7b3baea9afbf2cd314cee56497c472
+worktree: /home/ivan/.akrogon/worktrees/framework/photo-gate-holds-reply
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 1
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4s4
+  B:
+    session: infra
+    address: t4sm
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-02T13:44:03.621Z
+batch:
+  attempt: c7b2249e-a19f-45b6-b2ff-e259ddf93812
+  started: 2026-12-02T14:28:06.684Z
+  pressure_start:
+    cpu: 8486917418
+    memory: 50360869
+    io: 1599305613
+    boot_id: a7c3bcec-ed91-435f-9973-87dfb8b8ea5e
+  built_on: 4d909f53dd81acd3de3a4cc0d33a8ea8243fc7d2
+  holder:
+    base: d26110e93704474a205e8c2e7d4213433b8c2ebc
+    head: fdbb1aec0b86416abc1b7fd52b8e5d33de5b8a89
+  applied: true
+  top: 2fcc03a8526808ddfc1aaf262b1261b6a1891906
+frozen:
+  .claude/skills/design-satellite-homepage/test/design-prep.test.ts: e14a2298a00fba7457212af398e0466da24fde29
+  .claude/skills/dev-render-satellite/test/fixture-ctx.ts: 07e1df1490c66824315633f8b03088a07b6e939d
+  .claude/skills/dev-render-satellite/test/operator-photos-e2e.test.ts: a49a8504cbca0ec363d8d8948e21893fcd58bd84
+  .claude/skills/dev-render-satellite/test/photo-gate-completion.test.ts: 46dc35a55585fb3c1af7f51490ec6bd6440f1482
+  .claude/skills/dev-render-satellite/test/photo-gate-doc.test.ts: 9206f52a5a62a271c479cfda1290d69354abf4c5
+  .claude/skills/dev-render-satellite/test/render-fixture-run.ts: 7307764a42e80d2456053f6ee14c232e7ef57d38
+  .claude/skills/dev-render-satellite/test/run-render-sites.test.ts: 9056ffeb86ec179e51114b8ad622d5a4cc81df48
+frozen_cited: []

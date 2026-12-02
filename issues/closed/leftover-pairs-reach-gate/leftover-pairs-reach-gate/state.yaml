@@ -1,0 +1,59 @@
+slug: leftover-pairs-reach-gate
+phase: merged
+created: 2026-12-02
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1000"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akca9a785a66a0a2b9e8700977dbe24a
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4qy
+  B:
+    session: infra
+    address: t4s5
+prompted:
+  B:
+    turn: 2
+    address: t4s5
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-02T12:43:23.448Z
+broadcast:
+  kind: issue
+  name: leftover-pairs-reach-gate
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/leftover-pairs-reach-gate
+  pushed: 148ce5e882a61d51207c2076cd2f9d3a9a20d625
+  sources:
+    - "Tamdoma/tamdoma-framework#1000"
+frozen:
+  .claude/hooks/tests/no-design-blocked-surface.test.ts: 5087ae0a7357391f70671a417277a45963655358
+  .claude/hooks/tests/satellite-review-spine.test.ts: 50f6df5669dbe564ce45cc31635e4df1579c2f94
+  .claude/skills/cast-satellite-status-report/test/run-fixtures.ts: 6c21a4b5233024de8afb64f702eaba0c308913cb
+  .claude/skills/design-satellite-homepage/test/design-prep.test.ts: 105e0733cd5d2a3b7fa6ceae0165476d55d22261
+  .claude/skills/design-satellite-homepage/test/repair-regressions.test.ts: 5faba7935ddedec8412ca1f12798017fc33a0a52
+  .claude/skills/dev-render-satellite/test/run-render-sites.test.ts: b209045b2eed5e6a36b88ba7e5960b9b0fd44870
+  .claude/skills/dev-render-satellite/test/text-gate.test.ts: ad8d63bd6f09862d7766cd3c4c906bff60b6d7db
+  .claude/skills/test-audit-satellite-network/test/all-kind-review.test.ts: 011a659addbc0fffdd32c4fb881d0dd3508f2394
+  .claude/skills/test-audit-satellite-network/test/run-fixtures.ts: 8a44196b35423d83a140cb03da17ba14adf30c71
+  .claude/workspaces/seo/satellite-network/test/fixture-network/phases/rendered-pairs-test.ts: 857428cfafc74abb3bf2798272664b4a58eb8739
+frozen_cited: []

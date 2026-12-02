@@ -1,0 +1,52 @@
+slug: audit-ttl-reader
+phase: merged
+created: 2026-12-02
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#990"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak18925453ad42c111f0a84dd1cafdb5
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4rf
+  B:
+    session: infra
+    address: t4rp
+prompted:
+  B:
+    turn: 1
+    address: t4rp
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-02T11:03:23.614Z
+broadcast:
+  kind: issue
+  name: audit-ttl-default
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/audit-ttl-default
+  pushed: c87d6f386fb81877da6bb54c757ae6ac1918ef42
+  sources:
+    - "Tamdoma/tamdoma-framework#990"
+frozen:
+  .claude/hooks/tests/resolve-gate.test.ts: 1341cdd6474d07af3b079bda5515311ed31600cb
+  .claude/skills/test-audit-satellite-network/test/dilutor-liveness.test.ts: 31f291648dd722df6f31c8222689e32702564a65
+  .claude/workspaces/seo/satellite-network/test/audit-ttl-reader.test.ts: b83bc16efd28f056ebcc560bfbde55c5589359e7
+frozen_cited: []

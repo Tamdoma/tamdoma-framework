@@ -1,0 +1,49 @@
+slug: drop-source-text-pins
+phase: merged
+created: 2026-12-02
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#996"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akc17811aa8b885ce4062fd0cdd6f171
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4qt
+  B:
+    session: infra
+    address: t4rc
+prompted:
+  B:
+    turn: 1
+    address: t4rc
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-02T10:14:01.858Z
+broadcast:
+  kind: issue
+  name: drop-source-text-pins
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/drop-source-text-pins
+  pushed: 650ef456267dd88c9f4ff160bf20ce7f11358bc0
+  sources:
+    - "Tamdoma/tamdoma-framework#996"
+frozen: {}
+frozen_cited: []

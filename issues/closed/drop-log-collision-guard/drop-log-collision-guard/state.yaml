@@ -1,0 +1,55 @@
+slug: drop-log-collision-guard
+phase: merged
+created: 2026-12-02
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#995"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akdd2de44df00693ccf7c6a499d245fc
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4qs
+  B:
+    session: infra
+    address: t4rk
+prompted:
+  B:
+    turn: 3
+    address: t4rk
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-02T11:39:09.661Z
+broadcast:
+  kind: issue
+  name: drop-log-collision-guard
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/drop-log-collision-guard
+  pushed: db45017f0ad43b9ee86a9cfb05b3b343b11d7f91
+  sources:
+    - "Tamdoma/tamdoma-framework#995"
+frozen:
+  .claude/hooks/tests/block-ledger.test.ts: d9a5f3991155739dc16dca91228c6cbf18db878f
+  .claude/hooks/tests/dispatch-outcome.test.ts: 3bcbcb2d033a8130f0c7fd12a7391ebe6d299a93
+  .claude/hooks/tests/gate-runs-outside-hooks.test.ts: c1381b9dc2a85a130de10d9371fab49e4c2344cb
+  .claude/hooks/tests/phase-advance-replays.test.ts: 90e5809889dc2793ebf959204d5747881fc2bf2c
+  .claude/hooks/tests/pretool-skill.test.ts: d5de3e12209d084037ec420a90c98e1f1834fc5c
+  .claude/hooks/tests/unit-verdict-blocks.test.ts: 74e6077752ca3f01347ab6382768423b175fdc01
+frozen_cited: []
