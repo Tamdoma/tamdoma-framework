@@ -39,7 +39,7 @@ import {
 import {
   acceptConsumerTrust,
   createReplayConsumer,
-  readTrapHits,
+  readTrapHitsArmed,
   type ReplayConsumer,
 } from './lib/satellite-replay-consumer';
 import {
@@ -1149,7 +1149,7 @@ async function recordAttempt(startedAt: number): Promise<void> {
 
   // Zero trap hits is the pass state: a hit means a paid API call left a bun
   // subprocess and the run is invalid.
-  const trapHits = await readTrapHits(consumer);
+  const trapHits = await readTrapHitsArmed(consumer);
   if (trapHits.length > 0) fail('fetch trap recorded ' + trapHits.length + ' api.anthropic.com hit(s): ' + JSON.stringify(trapHits));
 
   writeRecordingSet({

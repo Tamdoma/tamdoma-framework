@@ -47,7 +47,7 @@ import {
   offlineLedgerInitSpawn,
   readPinnedTier,
   slotGroupMembers,
-  readTrapHits,
+  readTrapHitsArmed,
   DirtyWorktreeError,
   type ReplayConsumer,
 } from './lib/satellite-replay-consumer';
@@ -2396,7 +2396,7 @@ async function stageReconcileDeploys(ctx: ReplayCtx): Promise<void> {
 // End-of-run assertions (rerun after every later stage lands): the trap
 // must be empty and every offline call must have matched.
 async function stageFinalChecks(ctx: ReplayCtx): Promise<void> {
-  const hits = await readTrapHits(ctx.consumer);
+  const hits = await readTrapHitsArmed(ctx.consumer);
   if (hits.length > 0) {
     fail('AC1', 'fetch trap recorded ' + hits.length + ' api.anthropic.com hit(s): ' + JSON.stringify(hits));
   }
