@@ -1,0 +1,11 @@
+{
+  "expect": "shape-invalid",
+  "note": "trap-armed-evidence c2: trap.log holds a line that is neither an armed line nor a hit — parser throws, checker maps it to shape-invalid",
+  "mutate": {
+    "kind": "trap-log-rewrite",
+    "lines": [
+      "{\"event\":\"armed\",\"at\":\"2026-09-28T10:00:00Z\"}",
+      "{\"unexpected\":\"line\"}"
+    ]
+  }
+}

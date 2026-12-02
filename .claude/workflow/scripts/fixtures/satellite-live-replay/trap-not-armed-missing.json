@@ -1,0 +1,8 @@
+{
+  "expect": "trap-not-armed",
+  "note": "trap-armed-evidence c2: trap.log missing entirely; the reported bug — an unarmed trap must not score as clean",
+  "mutate": {
+    "kind": "rm-file",
+    "rel": ["trap", ".log"]
+  }
+}
