@@ -163,9 +163,11 @@ const leftoversFor = (map: ParsedMap, root: string, declared: Map<string, VideoU
     // the leftover contract: artifact currency evaluates the bytes there,
     // and an acceptance of this exact revision reads accepted and can be
     // refused on drift. A use-id label is not a file, so artifact currency
-    // could never read accepted against it.
+    // could never read accepted against it. The obligation carries the use
+    // identity because the shared source path cannot: two uses of one source
+    // would otherwise collapse into one complaint and one acceptance.
     location: holdSourcePath(hold, declared),
-    obligation: VIDEO_INTAKE_OBLIGATION,
+    obligation: `${VIDEO_INTAKE_OBLIGATION}:${hold.use_id}`,
     effect: `video use ${hold.use_id} has no managed derivative; approval holds until the operator answers`,
     evidence: `${hold.reason}; fix: ${hold.remedy}`,
     // Empty uncertainty keeps the recommendation at "fix": dropping supplied
