@@ -5,6 +5,23 @@ import os from "node:os";
 import path from "node:path";
 import { deriveExpectedLabels } from "../scripts/lib/label-expectations";
 import { copyFixture } from "./helpers/index";
+import { readFileSync } from "node:fs";
+
+type LabelCatalog = Record<string, string>;
+
+function loadKitCatalog(lang: string): LabelCatalog {
+  const catalogPath: string = path.join(
+    HERE,
+    "..",
+    "..",
+    "dev-build-astro",
+    "kit",
+    "emdash",
+    "labels",
+    lang + ".json",
+  );
+  return JSON.parse(readFileSync(catalogPath, "utf8")) as LabelCatalog;
+}
 
 const HERE: string = import.meta.dir;
 const BUILD_SEED: string = path.join(HERE, "..", "scripts", "build-seed.ts");
@@ -66,11 +83,18 @@ test(
     runBuildSeed(projectDir);
     const expected = deriveExpectedLabels(projectDir);
     expect(expected.lang).toBe("en");
+    const catalog: LabelCatalog = loadKitCatalog("en");
     expect([...expected.collections].sort()).toEqual(["Locations", "Pages", "Site"].sort());
-    expect(expected.blockLabels).toEqual(["Body prose"]);
-    expect(expected.fieldLabels).toEqual(["Title", "Kind", "Content", "Blocks", "CTA text"]);
-    expect(expected.selectOptions).toEqual(["standard", "landing"]);
-    expect(expected.kindLabel).toBe("Kind");
+    expect(expected.blockLabels).toEqual([catalog["body-prose"]]);
+    expect(expected.fieldLabels).toEqual([
+      catalog["title"],
+      catalog["kind"],
+      catalog["content"],
+      catalog["blocks"],
+      catalog["ctaText"],
+    ]);
+    expect(expected.selectOptions).toEqual([catalog["kind-standard"], catalog["kind-landing"]]);
+    expect(expected.kindLabel).toBe(catalog["kind"]);
   },
   180000,
 );
@@ -83,12 +107,19 @@ test(
     const expected = deriveExpectedLabels(projectDir);
     expect(expected.lang).toBe("hr");
     expect([...expected.collections].sort()).toEqual(["Lokacije", "Stranice", "Web mjesto"].sort());
+    const catalog: LabelCatalog = loadKitCatalog("hr");
     expect([...expected.blockLabels].sort()).toEqual(
-      ["Glavni tekst", "Česta pitanja", "Poziv na akciju", "Galerija klijenata", "Uvod u odjeljak"].sort(),
+      [catalog["body-prose"], catalog["faq"], catalog["cta"], catalog["client-gallery"], catalog["section-intro"]].sort(),
     );
-    expect(expected.fieldLabels).toEqual(["Naslov", "Vrsta", "Sadržaj", "Blokovi", "CTA tekst"]);
-    expect(expected.selectOptions).toEqual(["standardna", "odredišna"]);
-    expect(expected.kindLabel).toBe("Vrsta");
+    expect(expected.fieldLabels).toEqual([
+      catalog["title"],
+      catalog["kind"],
+      catalog["content"],
+      catalog["blocks"],
+      catalog["ctaText"],
+    ]);
+    expect(expected.selectOptions).toEqual([catalog["kind-standard"], catalog["kind-landing"]]);
+    expect(expected.kindLabel).toBe(catalog["kind"]);
   },
   180000,
 );
@@ -112,6 +143,36 @@ test("smaller schema without locations carries no mandatory locations collection
     blockTypes: [{ slug: "body_prose", label: "Body prose" }],
   });
   const expected = deriveExpectedLabels(projectDir);
+  const catalog: LabelCatalog = loadKitCatalog("en");
   expect(expected.collections).toEqual(["Pages", "Site"]);
-  expect(expected.blockLabels).toEqual(["Body prose"]);
+  expect(expected.blockLabels).toEqual([catalog["body-prose"]]);
 });
+
+test("grouped offer blocks derive their base catalog label, not a humanized prefixed slug", async (): Promise<void> => {
+  const projectDir: string = trackScratch(await copyFixture("fixture-root-routes", os.tmpdir()));
+  const proc = Bun.spawnSync(
+    [
+      process.execPath,
+      BUILD_SEED,
+      "--project",
+      projectDir,
+      "--composition-maps",
+      path.join(projectDir, "inputs", "composition-maps"),
+      "--redirect-map",
+      path.join(projectDir, "inputs", "approved-redirect-map.json"),
+      "--offer-slug",
+      "spring-sale",
+    ],
+    { stdout: "pipe", stderr: "pipe", env: { ...process.env } },
+  );
+  expect(proc.exitCode).toBe(0);
+  const seedRaw: unknown = JSON.parse(readFileSync(path.join(projectDir, "seed", "seed.json"), "utf8"));
+  const offerBlockSlugs: string[] = ((seedRaw as { blockTypes?: Array<{ slug: string }> }).blockTypes ?? [])
+    .map((blockType: { slug: string }): string => blockType.slug)
+    .filter((slug: string): boolean => slug.startsWith("spring_sale_"));
+  expect(offerBlockSlugs.length).toBeGreaterThan(0);
+  const expected = deriveExpectedLabels(projectDir);
+  const catalog: LabelCatalog = loadKitCatalog("hr");
+  expect(expected.blockLabels).toContain(catalog["body-prose"]);
+  expect(expected.blockLabels.some((label: string): boolean => /spring sale/i.test(label))).toBe(false);
+}, 180000);
