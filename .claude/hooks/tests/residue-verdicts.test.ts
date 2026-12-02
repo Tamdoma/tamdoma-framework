@@ -820,16 +820,26 @@ describe('accepted-complaints-survive-edits criterion 5: orphan checker complain
     expect(Object.keys(readHookState().residue_acceptances ?? {}).length).toBe(2);
 
     // The run entered long after the complaints were recorded; the missing
-    // pending record carries no entry window, so coverage alone decides.
+    // pending record carries no entry window, so coverage alone decides. A
+    // unit-scoped run covering u1 retires the u1 orphan; the unattributed
+    // orphan stays live until an unscoped run covers it.
     const attempt = { session: SESSION, window_key: 'orphan-window', opened_at: ENTERED_AT + 10 };
     recordGateRun(SKILL, 'orphan-gate', PHASE, ENTERED_AT + 10, {}, undefined, { entered_at: ENTERED_AT, unit_ids: ['u1'] }, attempt);
     consumeGateRunSideEffects(attempt, []);
 
-    const state = readHookState();
-    expect(state.triage_problems![orphanPhase].retired_at).toBeDefined();
+    let state = readHookState();
     expect(state.triage_problems![orphanScoped].retired_at).toBeDefined();
-    expect(state.residue_acceptances?.[orphanPhase]).toBeUndefined();
     expect(state.residue_acceptances?.[orphanScoped]).toBeUndefined();
+    expect(state.triage_problems![orphanPhase].retired_at).toBeUndefined();
+    expect(state.residue_acceptances?.[orphanPhase]).toBeDefined();
+
+    const phaseAttempt = { session: SESSION, window_key: 'orphan-window-2', opened_at: ENTERED_AT + 20 };
+    recordGateRun(SKILL, 'orphan-gate', PHASE, ENTERED_AT + 20, {}, undefined, { entered_at: ENTERED_AT, unit_ids: null }, phaseAttempt);
+    consumeGateRunSideEffects(phaseAttempt, []);
+
+    state = readHookState();
+    expect(state.triage_problems![orphanPhase].retired_at).toBeDefined();
+    expect(state.residue_acceptances?.[orphanPhase]).toBeUndefined();
   });
 
   test('a run covering other units leaves an out-of-scope orphan unretired', () => {

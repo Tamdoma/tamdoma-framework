@@ -411,6 +411,7 @@ test('criterion 3: re-answer of a voided acceptance is refused and the original 
   // The attempt handoff drifts: the acceptance is now void and the re-answer
   // cannot cure it, so it is refused naming the binding and writes nothing.
   writeFile('handoffs/h-re.json', JSON.stringify({ id: 'h1', inputs: { a: 2 } }));
+  const pendingBefore = readState().pending_verification_gates as Record<string, unknown> | undefined;
   const { status, summary } = answerOnce(seeded.problemId, ['--entered-at', '100']);
   expect(status).toBe(0);
   expect(summary.recorded).toEqual([]);
@@ -419,7 +420,10 @@ test('criterion 3: re-answer of a voided acceptance is refused and the original 
   expect(refused[0].reason).toContain('attempt');
   const state = readState();
   expect((state.residue_acceptances as Record<string, unknown>)[seeded.problemId]).toEqual(original);
-  expect((state.pending_verification_gates as Record<string, unknown>)['g1::f1']).toBeDefined();
+  // The first accepted answer deleted the complaint's pending entry in the
+  // same operation; the refused re-answer leaves the pending map exactly as
+  // it found it.
+  expect(state.pending_verification_gates as Record<string, unknown> | undefined).toEqual(pendingBefore);
 });
 
 test('criterion 4: re-answer of a re-entry-voided acceptance records and reads accepted', () => {
