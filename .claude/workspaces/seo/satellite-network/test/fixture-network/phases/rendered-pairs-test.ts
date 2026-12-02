@@ -6,10 +6,10 @@
 // reviews, then runs the real verify with committed variety findings that
 // mark the duplicated pair same_design. Expected outcomes: the duplicated
 // pair reads advisory 1 and exact 1 while the differentiated pair reads below
-// 1 on both, and verify routes the pooled same-design pair into
-// 00-network/homepage-design-blocked.json rows — operator-produced 'design'
-// envelope entries, never dispatchable repair units (all-kind-design-review
-// pooled-routing proof).
+// 1 on both, and verify passes the pooled same-design pair with an empty
+// repairs envelope — no request, no envelope entry, no operator rows, the
+// pair staying only in variety-findings.json and the pre-gate STATUS
+// (leftover-pairs-reach-gate pooled-routing proof).
 //
 // Usage: bun .claude/workspaces/seo/satellite-network/test/fixture-network/phases/rendered-pairs-test.ts
 
@@ -637,13 +637,14 @@ export async function runPhase(): Promise<void> {
       },
     );
 
-    // Pooled-routing proof (all-kind-design-review): every site pair shares
-    // home and article, so the committed lattice is six pairs x 2 kind rows +
-    // 2 chrome rows; the duplicated pair's rows carry same_design and every
-    // other row clears it. With no site carrying a package, verify can hold
-    // the allowance on neither member: the pair routes to blocked rows in
-    // 00-network/homepage-design-blocked.json and operator-produced 'design'
-    // envelope entries instead of a dispatchable design-review-request.
+    // Pooled-routing proof (leftover-pairs-reach-gate): every site pair
+    // shares home and article, so the committed lattice is six pairs x 2 kind
+    // rows + 2 chrome rows; the duplicated pair's rows carry same_design and
+    // every other row clears it. With no site carrying a package, verify can
+    // hold the allowance on neither member: the pair writes nothing — no
+    // design-review-request, no envelope entry, no operator rows — and the
+    // gate passes on an empty repairs envelope, the pair surfacing through
+    // the pre-gate STATUS variety entries.
     const sharedKinds = ["home", "article"];
     const manifestHashOf = (siteId: string): string =>
       sha256FileBytes(
@@ -722,29 +723,18 @@ export async function runPhase(): Promise<void> {
     });
     const envelope = await verify.verifyRenderedReview(gateHandoffPath);
 
-    const blocked = readJson<
-      Array<{ site: string; revision: number; reasons: string[]; at: string }>
-    >(join(pairNetRoot(ctx), "00-network", "homepage-design-blocked.json"));
-    const blockedSites = blocked.map((row) => row.site).sort();
-    if (blockedSites.join(",") !== "site-5,site-6") {
+    if (envelope.repairs.length !== 0) {
       fail(
-        "PAIR_BLOCKED",
-        "homepage-design-blocked.json rows " + JSON.stringify(blockedSites) + " expected site-5,site-6",
+        "PAIR_REPAIRS",
+        "verify wrote envelope entries for the holder-less pooled pair: " +
+          JSON.stringify(envelope.repairs),
       );
     }
-    for (const row of blocked) {
-      if (row.reasons.length === 0)
-        fail("PAIR_BLOCKED", row.site + " blocked row carries no reasons");
-    }
-    const dispatchable = envelope.repairs.filter(
-      (repair) => repair.producer !== "operator",
-    );
-    if (dispatchable.length > 0) {
-      fail(
-        "PAIR_DISPATCH",
-        "verify emitted dispatchable repair units for the pooled pair: " +
-          dispatchable.map((repair) => repair.unit_id).join(","),
-      );
+    const networkEntries = existsSync(join(pairNetRoot(ctx), "00-network"))
+      ? (await import("node:fs")).readdirSync(join(pairNetRoot(ctx), "00-network"))
+      : [];
+    if (networkEntries.some((entry) => entry.includes("blocked"))) {
+      fail("PAIR_ROWS", "operator-disposition rows written to 00-network: " + networkEntries.join(","));
     }
     for (const siteId of siteIds) {
       if (
@@ -765,12 +755,12 @@ export async function runPhase(): Promise<void> {
   const kept = [
     "08-review/rendered-pairs-report.json",
     "08-review/labelled-pairs.sample.json",
-    "00-network/homepage-design-blocked.json",
+    "08-review/repairs.json",
   ].filter((name) => existsSync(join(pairNetRoot(ctx), name)));
   if (kept.length !== 3)
     fail(
       "PAIR_ARTIFACTS",
-      "expected report, labelled sample and blocked rows: " + kept.join(","),
+      "expected report, labelled sample and the empty repairs envelope: " + kept.join(","),
     );
   console.log("RENDERED_PAIRS PASS artifacts=" + kept.join(","));
 }

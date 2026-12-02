@@ -92,7 +92,6 @@ const bumpRepairsUsed = (siteId: string): void => {
 };
 
 const handoffDir = (): string => join(net.networkRoot, '00-network', 'homepage-design-handoffs');
-const blockedPath = (): string => join(net.networkRoot, '00-network', 'homepage-design-blocked.json');
 const handoffFiles = (): string[] => existsSync(handoffDir()) ? readdirSync(handoffDir()).sort() : [];
 
 const resetNetwork = (mutate?: (sites: GateSiteSpec[]) => GateSiteSpec[]): void => {
@@ -345,7 +344,7 @@ describe('build gate refusal', () => {
     expect(diffSnapshots(packageSnapshot, treeSnapshot(packageDirPath))).toEqual([]);
 
     // design-prep reads the retained request: its only gate reason is
-    // dead, so no repair unit, no blocked row, no consumption.
+    // dead, so no repair unit and no consumption.
     mkdirSync(join(net.networkRoot, '00-network'), { recursive: true });
     writeFileSync(join(net.networkRoot, '00-network', 'homepage-directions.json'), JSON.stringify(
       Array.from({ length: 10 }, (_v, i) => ({
@@ -364,7 +363,6 @@ describe('build gate refusal', () => {
     // leave alone is the retained request's carrier — site-9 — not every
     // site file.
     expect(handoffFiles()).not.toContain('site-9.json');
-    expect(JSON.parse(readFileSync(blockedPath(), 'utf8'))).toEqual([]);
     const afterPrep = JSON.parse(readFileSync(requestPath, 'utf8'));
     expect(afterPrep.consumed_at).toBeUndefined();
     expect(afterPrep.reasons).toEqual(request.reasons);
@@ -444,8 +442,7 @@ describe('design-lane routing', () => {
     expect((JSON.parse(readFileSync(manifestPath('site-9'), 'utf8')) as { repairs_used: number }).repairs_used).toBe(1);
     const blockedPrep = runDesignPrep();
     expect(blockedPrep.status).toBe(0);
-    const blocked = JSON.parse(readFileSync(blockedPath(), 'utf8')) as { site: string }[];
-    expect(blocked.map((row) => row.site)).toEqual(['site-9']);
+    expect((blockedPrep.stdout ?? '') + (blockedPrep.stderr ?? '')).toContain('design repair ignored for site-9: allowance already spent this walk');
     // Other sites may take ordinary design units; the spent carrier takes
     // none — no repair or design handoff for site-9.
     expect(handoffFiles().filter((f) => f.startsWith('site-9'))).toEqual([]);
@@ -461,8 +458,8 @@ describe('design-lane routing', () => {
     }, null, 2) + '\n');
     const prep = runDesignPrep();
     expect(prep.status).toBe(0);
-    // criterion 5: no repair for a cleared request - no handoff and no
-    // blocked row was added for site-9's dead reasons.
+    // criterion 5: no repair for a cleared request — no handoff is
+    // emitted for site-9's dead reasons.
     expect(handoffFiles().filter((f) => f.startsWith('site-9'))).toEqual([]);
     const request = readReviewRequest('site-9');
     expect((request as { consumed_at?: unknown }).consumed_at).toBeUndefined();
