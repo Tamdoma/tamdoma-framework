@@ -293,8 +293,9 @@ interface CaptureCtx {
   attempt: number;
 }
 
-// A blocked resume cannot reuse the previous attempt's log path: the
-// pretool log-collision gate refuses a DONE log at a declared path.
+// A resumed attempt keeps its own numbered log path: reusing the previous
+// attempt's path would overwrite that attempt's evidence, and posttool
+// credits only a log written after its dispatch opened.
 function sessionLogName(ctx: CaptureCtx, label: string): string {
   return today() + '-' + label + (ctx.attempt > 1 ? '-r' + String(ctx.attempt) : '') + '.md';
 }
@@ -505,10 +506,11 @@ async function runBatchPhase(
   }
   dropStaleOutcomeRecords(ctx.consumer.root, manifestRel);
   // Handoffs that finished an earlier attempt hold a DONE log at their
-  // declared log_path; the log-collision gate refuses a re-dispatch, so a
-  // resumed batch phase re-dispatches only unfinished work — a handoff
-  // whose DONE log survived while one of its units was dropped must lose
-  // the log too, or the gate keeps its stale units undispatchable.
+  // declared log_path. A handoff whose DONE log survived while one of its
+  // units was dropped must lose the log too: posttool credits only a log
+  // written after its dispatch opened, so the survivor is never the
+  // re-dispatch's evidence, and dropping it keeps a crashed re-dispatch
+  // from leaving a misleading DONE beside the dropped outcome records.
   const outcomeStoreAbs = path.join(path.dirname(path.join(ctx.consumer.root, manifestRel)), 'unit-outcomes.json');
   const outcomeUnits = fs.existsSync(outcomeStoreAbs)
     ? (JSON.parse(fs.readFileSync(outcomeStoreAbs, 'utf8')) as {

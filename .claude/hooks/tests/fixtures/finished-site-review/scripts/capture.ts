@@ -850,8 +850,9 @@ function restoreCarryLane(): void {
   copyDir(path.join(BASE_REC, 'inputs'), LANE_ABS);
   copyDir(path.join(BASE_REC, 'output'), path.join(LANE_ABS, 'run'));
   // The restored round-one gate log sits on the path the new handoff
-  // declares (log-collision blocks the Skill dispatch); the new session
-  // writes its own log at the same path.
+  // declares; posttool credits only a log written after its dispatch
+  // opened, so it is dropped and the new session writes its own log at
+  // the same path.
   fs.rmSync(path.join(LANE_ABS, 'run', 'test-verify.log.md'), { force: true });
 
   // The restored dist is already the judged site: only the drain-jetter

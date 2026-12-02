@@ -252,9 +252,11 @@ function consume(path: string, at: string, siteId: string, revision: number): vo
 	});
 }
 
-// A finished run's log under its own DONE rule, the same frontmatter fields
-// pretool-skill's log-collision guard reads: a path holding one must never be
-// declared again, so the plan generation counts past it.
+// A finished run's log under its own DONE rule: posttool credits only a log
+// written after its dispatch opened, so a rerun must never reuse the path —
+// overwriting would destroy the finished run's record, and an interrupted
+// rerun would leave evidence no completion may credit. The plan generation
+// counts past every DONE log.
 const DONE_LOG_RESULTS: ReadonlySet<string> = new Set(['done', 'partial']);
 const DONE_LOG_STATUSES: ReadonlySet<string> = new Set(['success', 'partial']);
 
@@ -383,8 +385,9 @@ function siteHandoff(unit: SiteUnit): Handoff {
 }
 
 // The display-copy id counts past every DONE log at its own path, the same
-// rule planGeneration runs: a rerun after a finished dispatch must never
-// declare a path the pretool log-collision guard already holds (issue 496).
+// rule planGeneration runs: a rerun after a finished dispatch gets its own
+// numbered path, since posttool credits only a log written after its
+// dispatch opened (issue 496).
 function displayCopyId(siteId: string): string {
 	let n = 1;
 	while (logIsDone(logDirRel + '/display-copy-' + networkId + '-' + siteId + '-' + n + '.md')) n += 1;

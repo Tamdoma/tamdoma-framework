@@ -327,7 +327,8 @@ function forkDispatch(label: string, skill: string = PINNED): { handoff: string;
 }
 
 // Admission for an unpinned skill. The log is written by the caller after
-// admission: a DONE log already on disk refuses admission (log-collision).
+// admission, so no prior DONE log sits at the declared path when the hook
+// runs; posttool credits only a log written after the dispatch opened.
 function admitPlain(label: string): { handoff: string; log: string; sessionId: string; toolUseId: string } {
   const { handoff, log } = pathsFor(label, PLAIN);
   const sessionId = 'sess-' + label;

@@ -16,8 +16,6 @@ import { classifyBrowserSkillName } from '../infrastructure/browser-policy';
 import { getSkillByName, getSkillEffortPin, isInlineSkill } from '../infrastructure/skill-registry';
 import { normalizeRepoRelative, repoRoot, resolveRepoPathField, specPath } from '../infrastructure/paths';
 import { normalizeBatchScratchDir } from '../infrastructure/path-security';
-import { extractFrontmatter, isFrontmatterError } from '../infrastructure/frontmatter-utils';
-import { readLogFacts } from '../infrastructure/log-facts';
 import { captureHookStdin } from '../posttool/dispatch-costs';
 import {
   abandonDeclaredOutputWindow,
@@ -30,7 +28,6 @@ import {
   readHookState,
   reconcileDeniedDispatches,
   releaseSlotDispatch,
-  replayCommand,
   resolveDispatchByWindowKey,
   resolveDispatchIdentity,
   setEffortFailure,
@@ -49,9 +46,6 @@ import { admissionStartedAt, warnAdmissionTiming } from '../infrastructure/admis
 import type { EvidenceMeta, InlineObservationInput } from '../infrastructure/effort-evidence';
 import { parseHandoffFile } from '../infrastructure/handoff';
 import type { EnforcementResult, NormalizedInvocation } from '../types';
-
-const DONE_LOG_RESULTS: ReadonlySet<string> = new Set(['done', 'partial']);
-const DONE_LOG_STATUSES: ReadonlySet<string> = new Set(['success', 'partial']);
 
 interface GuardDecisionRecord {
   schema: 'effort-guard-decision/v1';
@@ -396,72 +390,6 @@ async function runAdmission(input: AdmissionInput, held: HeldLease | null): Prom
   if (!retiredDispatchResult.allowed) {
     const message: string = retiredDispatchResult.message || '[tamdoma][BLOCK][retired-dispatch] Skill dispatch blocked: writes a retired design';
     return { decision: 'block', message, rule: 'retired-dispatch', code: 'retired-dispatch', file: invocation.handoffPath, diagnostic: message };
-  }
-
-  // Reject dispatch when the declared log path already holds a DONE log.
-  const declaredLogPath = invocation.handoff?.outputs?.log_path;
-  if (typeof declaredLogPath === 'string' && declaredLogPath.trim() !== '') {
-    const resolvedLogPath = resolveRepoPathField(declaredLogPath);
-    if (fs.existsSync(resolvedLogPath)) {
-      // The finished outcome lives in the log facts: a sidecar beside the
-      // log is the script outcome home and parses through the same reader.
-      // The guard runs before any dispatch exists, so the null context is
-      // correct and no id comparison applies. A read throw (unresolved,
-      // malformed, mismatched) falls back to the raw-frontmatter check so a
-      // legacy partial/success log without parseable coverage still
-      // collides exactly as before.
-      let done: boolean;
-      try {
-        const outcome = readLogFacts(resolvedLogPath, null).outcome;
-        done = outcome === 'DONE' || outcome === 'PARTIAL';
-      } catch {
-        const frontmatter = extractFrontmatter(fs.readFileSync(resolvedLogPath, 'utf8'));
-        done = frontmatter !== null && !isFrontmatterError(frontmatter)
-          && (DONE_LOG_RESULTS.has(String(frontmatter.result ?? '').toLowerCase())
-            || DONE_LOG_STATUSES.has(String(frontmatter.status ?? '').toLowerCase()));
-      }
-      // Prevents a second dispatch from overwriting a finished run's log, the
-      // record posttool reads to complete the dispatch and advance the phase.
-      // Accepts a declared log path that holds a log with any other result,
-      // such as a failed run being retried.
-      if (done) {
-        // The finished run the declared log belongs to: replay that exact
-        // attempt, never a rerun that overwrites its DONE log. Advanced
-        // phases delete their records, so the retired notice carries the
-        // selector fields when the live record is gone.
-        const state = readHookState(true);
-        const owner = Object.values(state.skill_dispatches ?? {}).find((record) =>
-          record.log_path === declaredLogPath && record.completed_at !== undefined);
-        // A run that wrote DONE but whose completion verdict was blocked
-        // (a gate rejected its outputs) was never accepted: the retry
-        // supersedes that attempt's log, so the collision rule stays out.
-        if (owner !== undefined && owner.completion_outcome === 'blocked') {
-          // fall through to admission
-        } else {
-        const replayHint = owner !== undefined
-          ? ` recheck with ${replayCommand(owner)}`
-          : (() => {
-              const notice = Object.values(state.retired_completion_notices ?? {}).find((record) =>
-                record.log_path === declaredLogPath);
-              return notice === undefined
-                ? ''
-                : ` recheck with bun .claude/hooks/scripts/recheck-completion.ts --session ${notice.session_id} --window ${notice.window_key} --opened_at ${notice.opened_at}`;
-            })();
-        emit('BLOCK', 'log-collision', 'Declared log path already holds a DONE log' + replayHint, {
-          script: 'pretool-skill.ts',
-          path: declaredLogPath
-        });
-        return {
-          decision: 'block',
-          message: '',
-          rule: 'log-collision',
-          code: 'log-collision',
-          file: declaredLogPath,
-          diagnostic: 'pretool-skill.ts runAdmission log-collision: declared log path already holds a DONE log path=' + declaredLogPath + replayHint
-        };
-        }
-      }
-    }
   }
 
   let claimedSlot = false;

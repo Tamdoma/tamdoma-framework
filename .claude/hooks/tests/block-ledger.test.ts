@@ -91,7 +91,7 @@ function spawnHook(hook: string, root: string, payload: unknown, extra: Record<s
   });
 }
 
-function writeSkillFixture(root: string): void {
+function writeSkillFixture(root: string, workflowState: string = 'ready'): void {
   writeFile(root, '.claude/skills/test-resume-gate/SKILL.md', `---
 name: test-resume-gate
 version: "1.0.0"
@@ -109,7 +109,7 @@ output-type: log
   writeFile(root, '.spec/workspaces/website/orchestrator/state.md', `---
 mode: direct
 workspace: website
-workflow_state: ready
+workflow_state: ${workflowState}
 phase: next-phase
 active_agent: null
 blocked: false
@@ -127,11 +127,10 @@ last_updated: 2026-05-24T10:00:00.000Z
     outputs: { log_path: LOG_REL },
     user_confirmation: { proceed: false }
   }, null, 2)}\n`);
-  writeFile(root, LOG_REL, '---\nskill: test-resume-gate\nstatus: success\nresult: DONE\n---\n\n# Execution Log\n');
 }
 
-function logCollision(root: string, sessionId: string, toolUseId: string): SpawnSyncReturns<string> {
-  writeSkillFixture(root);
+function resumeDispatchBlock(root: string, sessionId: string, toolUseId: string): SpawnSyncReturns<string> {
+  writeSkillFixture(root, 'awaiting_operator_resume');
   return spawnHook(PRETOOL_SKILL, root, {
     tool_name: 'Skill',
     tool_input: { skill: 'test-resume-gate', args: HANDOFF_REL },
@@ -149,27 +148,31 @@ function selectionWriterBlock(root: string, extra: Record<string, string> = {}):
 }
 
 describe('hook blocks append to the common-dir ledger', () => {
-  test('C1/C2: a log-collision refusal in a linked worktree and in the registered checkout lands in one file', () => {
+  test('C1/C2: a PreToolUse refusal in a linked worktree and in the registered checkout lands in one file', () => {
+    // The DONE-log collision guard is deleted, so the
+    // cross-worktree case exercises the surviving resume-dispatch block —
+    // the fixture holds an awaiting_operator_resume workspace with no
+    // resume-state artifact, so admission refuses on resume_state_artifact.
     const repo = makeRepo();
-    const fromWorktree = logCollision(repo.worktree, 'sess-ledger', 'tu-ledger-1');
+    const fromWorktree = resumeDispatchBlock(repo.worktree, 'sess-ledger', 'tu-ledger-1');
     expect(fromWorktree.status, fromWorktree.stderr).toBe(2);
-    expect(fromWorktree.stderr).toContain('[tamdoma][BLOCK][log-collision]');
+    expect(fromWorktree.stderr).toContain('[tamdoma][BLOCK][resume-dispatch]');
 
     const afterWorktree = readLedger(repo);
     expect(afterWorktree.length, 'one line per refusal').toBe(1);
     const line = afterWorktree[0];
     expect(typeof line.ts).toBe('string');
     expect(line.source).toBe('hook');
-    expect(line.rule).toBe('log-collision');
-    expect(line.code).toBe('log-collision');
+    expect(line.rule).toBe('resume-dispatch');
+    expect(line.code).toBe('resume-dispatch');
     expect(line.skill).toBe('test-resume-gate');
     expect(line.session).toBe('sess-ledger');
     expect(line.attempt).toBe('tu-ledger-1');
-    expect(String(line.file)).toContain('next-phase.md');
-    expect(String(line.diagnostic), 'empty-message block names site and code').toContain('log-collision');
-    expect(String(line.diagnostic)).toContain('pretool-skill');
+    expect(String(line.file)).toContain('next-phase.json');
+    expect(String(line.diagnostic), 'the block message names rule and predicate').toContain('resume-dispatch');
+    expect(String(line.diagnostic)).toContain('resume_state_artifact');
 
-    const fromMain = logCollision(repo.main, 'sess-ledger', 'tu-ledger-2');
+    const fromMain = resumeDispatchBlock(repo.main, 'sess-ledger', 'tu-ledger-2');
     expect(fromMain.status, fromMain.stderr).toBe(2);
     const afterMain = readLedger(repo);
     expect(afterMain.length, 'registered checkout appends to the same file').toBe(2);

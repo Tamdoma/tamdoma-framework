@@ -530,7 +530,14 @@ mini_blueprints_completed: []${decisionsRegister}${archiveField}
     expect(result.status, `expected exit 0, got ${result.status} stderr=${result.stderr}`).toBe(0);
   });
 
-  test('blocks Skill dispatch when log_path already holds a DONE log', () => {
+  // The DONE log at the declared path no longer refuses admission —
+  // posttool's staleness rule alone decides whether the completing run can
+  // credit it. The tests asserting the collision refusal (plain frontmatter,
+  // batch-log fixture, legacy partial status, DONE sidecar, the
+  // blocked-owner carve-out, and the failed-log/malformed-sidecar allow
+  // pair) were deleted as false expectations or vacuous passes once the
+  // guard was removed.
+  test('admits Skill dispatch when log_path holds a DONE log', () => {
     const deliverableDir = writeHandoffWithDeliverableDir();
     writeFile('.spec/workspaces/website/logs/testing/test-resume-gate/2026-05-24-next-phase.md', `---
 skill: test-resume-gate
@@ -541,107 +548,12 @@ result: DONE
 # Execution Log
 `);
     const result = runSkill('test-resume-gate', HANDOFF_REL);
-    expect(result.status, `expected exit 2, got ${result.status} stderr=${result.stderr}`).toBe(2);
-    expect(result.stderr).toContain('[tamdoma][BLOCK][log-collision]');
-    expect(result.stderr).toContain('next-phase.md');
+    expect(result.status, `expected exit 0, got ${result.status} stderr=${result.stderr}`).toBe(0);
+    expect(result.stderr).not.toContain('[tamdoma][BLOCK]');
     expect(
       fs.existsSync(path.join(tempRoot, deliverableDir)),
-      'blocked dispatch must not create declared output directories'
-    ).toBe(false);
-  });
-
-  test('blocks Skill dispatch when log_path holds the complete batch-log fixture', () => {
-    const deliverableDir = writeHandoffWithDeliverableDir();
-    const fixture = fs.readFileSync(path.join(sourceRoot, '.claude', 'hooks', 'tests', 'fixtures', 'batch-logs', 'complete.md'), 'utf8');
-    writeFile('.spec/workspaces/website/logs/testing/test-resume-gate/2026-05-24-next-phase.md', fixture);
-    const result = runSkill('test-resume-gate', HANDOFF_REL);
-    expect(result.status, `expected exit 2, got ${result.status} stderr=${result.stderr}`).toBe(2);
-    expect(result.stderr).toContain('[tamdoma][BLOCK][log-collision]');
-    expect(result.stderr).toContain('next-phase.md');
-    expect(
-      fs.existsSync(path.join(tempRoot, deliverableDir)),
-      'blocked dispatch must not create declared output directories'
-    ).toBe(false);
-  });
-
-  test('blocks Skill dispatch when log_path holds a legacy partial-status log', () => {
-    writeFile('.spec/workspaces/website/logs/testing/test-resume-gate/2026-05-24-next-phase.md', `---
-skill: test-resume-gate
-status: partial
----
-
-# Execution Log
-`);
-    const result = runSkill('test-resume-gate', HANDOFF_REL);
-    expect(result.status, `expected exit 2, got ${result.status} stderr=${result.stderr}`).toBe(2);
-    expect(result.stderr).toContain('[tamdoma][BLOCK][log-collision]');
-  });
-
-  test('allows Skill dispatch when the DONE log owner completed blocked', () => {
-    writeFile('.spec/workspaces/website/logs/testing/test-resume-gate/2026-05-24-next-phase.md', `---
-skill: test-resume-gate
-status: success
-result: DONE
----
-
-# Execution Log
-`);
-    const hookStateRel = path.join(WORKSPACE_STATE_DIR, '.hook-state.json');
-    writeFile(hookStateRel, `${JSON.stringify({
-      skill_dispatches: {
-        'sess:tool': {
-          session_id: 'sess',
-          tool_use_id: 'tool',
-          log_path: '.spec/workspaces/website/logs/testing/test-resume-gate/2026-05-24-next-phase.md',
-          completed_at: 1,
-          completion_outcome: 'blocked'
-        }
-      }
-    }, null, 2)}\n`);
-    const result = runSkill('test-resume-gate', HANDOFF_REL);
-    expect(result.status, `expected exit 0, got ${result.status} stderr=${result.stderr}`).toBe(0);
-  });
-
-  test('allows Skill dispatch when log_path holds a failed log', () => {
-    writeFile('.spec/workspaces/website/logs/testing/test-resume-gate/2026-05-24-next-phase.md', `---
-skill: test-resume-gate
-status: failed
-result: FAILED
----
-
-# Execution Log
-`);
-    const result = runSkill('test-resume-gate', HANDOFF_REL);
-    expect(result.status, `expected exit 0, got ${result.status} stderr=${result.stderr}`).toBe(0);
-  });
-
-  test('sidecar: blocks Skill dispatch when a DONE sidecar sits beside the frontmatter-less log', () => {
-    writeHandoffWithDeliverableDir();
-    writeFile('.spec/workspaces/website/logs/testing/test-resume-gate/2026-05-24-next-phase.md', '# content-verify\n\nverdict: pass\n');
-    writeFile('.spec/workspaces/website/logs/testing/test-resume-gate/2026-05-24-next-phase.md.facts.yaml',
-      'skill: test-resume-gate\nresult: DONE\ncoverage: complete\nhandoff_id: earlier-dispatch\n');
-    const result = runSkill('test-resume-gate', HANDOFF_REL);
-    expect(result.status, `expected exit 2, got ${result.status} stderr=${result.stderr}`).toBe(2);
-    expect(result.stderr).toContain('[tamdoma][BLOCK][log-collision]');
-    expect(result.stderr).toContain('next-phase.md');
-  });
-
-  test('sidecar: allows Skill dispatch when the sidecar result is FAILED', () => {
-    writeHandoffWithDeliverableDir();
-    writeFile('.spec/workspaces/website/logs/testing/test-resume-gate/2026-05-24-next-phase.md', '# content-verify\n\nhalt_detail: VERIFY_INPUT_FAILURE\n');
-    writeFile('.spec/workspaces/website/logs/testing/test-resume-gate/2026-05-24-next-phase.md.facts.yaml',
-      'skill: test-resume-gate\nresult: FAILED\ncoverage: complete\nhandoff_id: earlier-dispatch\n');
-    const result = runSkill('test-resume-gate', HANDOFF_REL);
-    expect(result.status, `expected exit 0, got ${result.status} stderr=${result.stderr}`).toBe(0);
-  });
-
-  test('sidecar: allows Skill dispatch when the sidecar is malformed', () => {
-    writeHandoffWithDeliverableDir();
-    writeFile('.spec/workspaces/website/logs/testing/test-resume-gate/2026-05-24-next-phase.md', '# content-verify\n');
-    writeFile('.spec/workspaces/website/logs/testing/test-resume-gate/2026-05-24-next-phase.md.facts.yaml',
-      'skill: test-resume-gate\nresult: BOGUS\ncoverage: complete\nhandoff_id: earlier-dispatch\n');
-    const result = runSkill('test-resume-gate', HANDOFF_REL);
-    expect(result.status, `expected exit 0, got ${result.status} stderr=${result.stderr}`).toBe(0);
+      'admitted dispatch creates the declared output directories'
+    ).toBe(true);
   });
 
   test('simulatePark retires superseded and closed registers into a digest-pinned archive', () => {
