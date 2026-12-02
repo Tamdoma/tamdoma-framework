@@ -50,6 +50,7 @@ import {
   type SiteGeography
 } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
 import { PAGE_KINDS, SITE_TYPES, type PageKind, type SiteType } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
+import { hostOrSubdomainOf, normalizeHost } from './build-providers';
 import {
   bindTopicOwnership,
   frozenStockBinding,
@@ -210,6 +211,117 @@ function assertCitationsAccepted(observations: ObservationsFile, evidence?: (lin
     );
   }
 }
+// provider-site-citations D2: the ranked providers' and client's sites a
+// citation build, append or check keeps out of citations.json. Schema compile
+// only — validateProviders' deep assertions are the producer's concern. A
+// missing file halts the way the frozen-state family does; a website that
+// does not parse as a URL contributes no host.
+interface ProviderSite {
+  host: string;
+  name: string;
+}
+
+function citationHost(url: string): string | null {
+  // An unparsable citation URL is specified as not a provider-site match.
+  return URL.canParse(url) ? new URL(url).hostname : null;
+}
+
+export function loadProviderSites(outputDir: string, config: unknown): ProviderSite[] {
+  const providersPath = join(outputDir, 'providers.json');
+  if (!existsSync(providersPath)) {
+    throw new HaltError('FROZEN_POOLS_INVALID', 'providers.json: file missing');
+  }
+  let doc: unknown;
+  try {
+    doc = JSON.parse(readFileSync(providersPath, 'utf8')) as unknown;
+  } catch (error) {
+    throw new HaltError('FROZEN_POOLS_INVALID', `providers.json: cannot parse: ${(error as Error).message}`);
+  }
+  if (!validateProvidersSchema(doc)) {
+    throw new HaltError('FROZEN_POOLS_INVALID', `providers.json: providers schema: ${ajv.errorsText(validateProvidersSchema.errors)}`);
+  }
+  const file = doc as {
+    client: { name: string; website: string };
+    geographies: Array<{ providers: Array<{ name: string; website: { value: string } }> }>
+  };
+  const entries: Array<{ url: string; name: string }> = [{ url: file.client.website, name: file.client.name }];
+  for (const geography of file.geographies) {
+    for (const provider of geography.providers) entries.push({ url: provider.website.value, name: provider.name });
+  }
+  const client = (config as { client?: { name?: string; primary_site?: unknown } }).client;
+  if (typeof client?.primary_site === 'string') {
+    entries.push({ url: client.primary_site, name: typeof client.name === 'string' ? client.name : 'client' });
+  }
+  const sites: ProviderSite[] = [];
+  const seen = new Set<string>();
+  for (const entry of entries) {
+    if (!URL.canParse(entry.url)) continue;
+    const host = normalizeHost(new URL(entry.url).hostname);
+    if (seen.has(host)) continue;
+    seen.add(host);
+    sites.push({ host, name: entry.name });
+  }
+  return sites;
+}
+
+// D3: the first matching site — the citation url's host first, then the
+// probe's final_url host for fresh entries; frozen entries carry no probe.
+function providerSiteMatch(
+  entry: { url: string; probe?: { final_url: string } },
+  sites: readonly ProviderSite[]
+): ProviderSite | undefined {
+  const urlHost = citationHost(entry.url);
+  if (urlHost !== null) {
+    const match = sites.find((site) => hostOrSubdomainOf(urlHost, site.host));
+    if (match !== undefined) return match;
+  }
+  if (entry.probe === undefined) return undefined;
+  const finalHost = citationHost(entry.probe.final_url);
+  if (finalHost === null) return undefined;
+  return sites.find((site) => hostOrSubdomainOf(finalHost, site.host));
+}
+
+// D3: drop every provider-site entry, one printed line per drop naming the
+// url and the provider; returns the kept entries in order.
+function dropProviderSiteEntries<T extends { url: string; probe?: { final_url: string } }>(
+  entries: readonly T[],
+  sites: readonly ProviderSite[],
+  evidence?: (line: string) => void
+): T[] {
+  return entries.filter((entry) => {
+    const match = providerSiteMatch(entry, sites);
+    if (match === undefined) return true;
+    evidence?.(`drop citation ${entry.url}: provider site ${match.name}\n`);
+    return false;
+  });
+}
+
+// D6: a --check that finds a frozen provider-site citation refuses it: one
+// line per offender, then the repair — rebuild from the network's existing
+// observations, refit, then swap the removed URLs out of citing pages.
+function assertNoProviderSiteCitations(
+  frozenPoolFile: PoolFile,
+  sites: readonly ProviderSite[],
+  ctx: { networkId: string; networkConfig: string; outputDir: string; pages: FitPageSource }
+): void {
+  const offenders: Array<{ url: string; name: string }> = [];
+  for (const entry of frozenPoolFile.body.citations as Array<{ url: string }>) {
+    const match = providerSiteMatch(entry, sites);
+    if (match !== undefined) offenders.push({ url: entry.url, name: match.name });
+  }
+  if (offenders.length === 0) return;
+  const lines = offenders.map((offender) => `citations.json: provider-site citation ${offender.url} (${offender.name})`);
+  const pagesPart = ctx.pages === 'plan' ? ' --pages plan' : '';
+  lines.push(
+    `repair: rerun bun .claude/skills/arch-discover-providers/scripts/build-pools.ts --network-config ${ctx.networkConfig}` +
+    ` --observations ${join(ctx.outputDir, 'pool-observations.json')} --output-dir ${ctx.outputDir}${pagesPart}` +
+    // The command ends at whitespace so a copied line reruns verbatim.
+    ' ; rerun the dilutor-fit and topic-facts refit;' +
+    ` then run bun .claude/skills/write-satellite-content/scripts/predeploy-dilutor-swap.ts ${ctx.networkId} <url> for each page citing the removed URL`
+  );
+  throw new HaltError('FROZEN_POOLS_INVALID', lines.join('\n'));
+}
+
 const scriptDir = import.meta.dir;
 const schemasDir = join(scriptDir, '..', 'schemas');
 const ajv = new Ajv2020({ allErrors: true, strict: false });
@@ -220,6 +332,9 @@ const validateObservationsSchema = ajv.compile(
 const frozenSchemaId = 'frozen-pools.schema.json';
 ajv.addSchema(JSON.parse(readFileSync(join(schemasDir, frozenSchemaId), 'utf8')) as object, frozenSchemaId);
 ajv.addSchema(JSON.parse(readFileSync(join(schemasDir, 'citations.schema.json'), 'utf8')) as object, 'citations.schema.json');
+const validateProvidersSchema = ajv.compile(
+  JSON.parse(readFileSync(join(schemasDir, 'providers.schema.json'), 'utf8')) as object
+);
 type SchemaValidator = ReturnType<typeof ajv.compile>;
 const frozenValidators = {
   'name-topics': ajv.getSchema(`${frozenSchemaId}#/$defs/name-topics`),
@@ -990,6 +1105,15 @@ async function runCheck(
     }
   }
   assertPoolsSmellClean(checked, outputDir, stdout);
+  const frozenCitations = checked.find((file) => file.def === 'citations');
+  if (frozenCitations !== undefined && (frozenCitations.body.citations as unknown[]).length > 0) {
+    assertNoProviderSiteCitations(frozenCitations, loadProviderSites(outputDir, configRaw), {
+      networkId: (configRaw as NetworkConfig).network_id,
+      networkConfig,
+      outputDir,
+      pages
+    });
+  }
   const gate = await parityGate({ mode: 'check', configRaw, networkConfig, outputDir, artifactRoot: dirname(outputDir), ledgerPath, pages, stdout });
   if (gate !== 0) return gate;
   stdout(`OK ${expected.size} files pass\n`);
@@ -1017,6 +1141,14 @@ async function runRecordedCheck(
   const poolFile = readPoolFile(citationsPath, def);
   checkPoolFile(poolFile, 'FROZEN_POOLS_INVALID');
   assertPoolsSmellClean([poolFile], outputDir, stdout);
+  if ((poolFile.body.citations as unknown[]).length > 0) {
+    assertNoProviderSiteCitations(poolFile, loadProviderSites(outputDir, configRaw), {
+      networkId: (configRaw as NetworkConfig).network_id,
+      networkConfig,
+      outputDir,
+      pages
+    });
+  }
   const gate = await parityGate({ mode: 'check', configRaw, networkConfig, outputDir, artifactRoot: dirname(outputDir), ledgerPath, pages, stdout });
   if (gate !== 0) return gate;
   stdout('OK 1 files pass\n');
@@ -1030,10 +1162,11 @@ async function runRecordedCheck(
 function runRecordedBuild(
   observations: ObservationsFile,
   outputDir: string,
+  config: unknown,
   stdout: (chunk: string) => void
 ): number {
   const citationsPath = join(outputDir, 'citations.json');
-  const merged = mergedCitations(observations, outputDir, stdout);
+  const merged = mergedCitations(observations, outputDir, loadProviderSites(outputDir, config), stdout);
   if (merged === null) {
     stdout('citations.json unchanged: no new citations\n');
     return 0;
@@ -1046,26 +1179,49 @@ function runRecordedBuild(
 }
 
 // The frozen citations.json with accepted new citation observations
-// appended, checked; null when every observed citation is already frozen.
-function mergedCitations(observations: ObservationsFile, outputDir: string, evidence?: (line: string) => void): PoolFile | null {
+// appended, checked. D5: provider-site entries leave both sides — the frozen
+// list (url host only, frozen entries carry no probe) and the surviving fresh
+// observations (url plus probe.final_url), one printed line per drop. Fresh
+// observations dedupe against the ORIGINAL frozen URL set, so a re-observed
+// dropped URL is skipped silently as a duplicate and the post-repair rebuild
+// is idempotent. null only when nothing dropped from frozen and no fresh
+// entry survives; otherwise the merged body is re-derived from the kept
+// entries through the same derivation the fresh builder uses.
+function mergedCitations(
+  observations: ObservationsFile,
+  outputDir: string,
+  sites: readonly ProviderSite[],
+  evidence?: (line: string) => void
+): PoolFile | null {
   const citationsPath = join(outputDir, 'citations.json');
   const frozen = readPoolFile(citationsPath, { path: citationsPath, need: 0, kind: 'citations', label: 'citations.json' });
   checkPoolFile(frozen, 'FROZEN_POOLS_INVALID');
-  const frozenUrls = new Set((frozen.body.citations as Array<{ url: string }>).map((entry) => entry.url.toLowerCase()));
-  const fresh = observations.citations.filter((entry) => !frozenUrls.has(entry.url.toLowerCase()));
+  const frozenEntries = frozen.body.citations as Array<{
+    url: string; title: string; publisher?: string; source_url: string; observed_at: string
+  }>;
+  const frozenKept = dropProviderSiteEntries(frozenEntries, sites, evidence);
+  const frozenUrls = new Set(frozenEntries.map((entry) => entry.url.toLowerCase()));
+  const freshUnique = observations.citations.filter((entry) => !frozenUrls.has(entry.url.toLowerCase()));
+  const fresh = dropProviderSiteEntries(freshUnique, sites, evidence);
   assertCitationsAccepted({ ...observations, citations: fresh }, evidence);
-  if (fresh.length === 0) return null;
-  const added = citationsPoolFile(outputDir, fresh);
+  if (frozenKept.length === frozenEntries.length && fresh.length === 0) return null;
+  const entries = [
+    ...frozenKept,
+    ...fresh.map((entry) => ({
+      url: entry.url,
+      title: entry.probe.fetched_title,
+      ...(entry.publisher === undefined ? {} : { publisher: entry.publisher }),
+      source_url: entry.url,
+      observed_at: entry.observed_at
+    }))
+  ];
   const merged: PoolFile = {
     ...frozen,
     body: {
       ...frozen.body,
-      citations: [...(frozen.body.citations as JsonValue[]), ...(added.body.citations as JsonValue[])],
-      sources: [...new Set([...(frozen.body.sources as JsonValue[]), ...(added.body.sources as JsonValue[])])],
-      item_sources: {
-        ...(frozen.body.item_sources as JsonObject | undefined),
-        ...(added.body.item_sources as JsonObject | undefined)
-      }
+      citations: entries as unknown as JsonValue[],
+      sources: sourcesOf(entries),
+      item_sources: itemSourcesOf(entries, (entry) => entry.url) as unknown as JsonValue
     }
   };
   checkPoolFile(merged, 'POOLS_SCHEMA_INVALID');
@@ -1286,8 +1442,14 @@ async function runProspectiveBuild(
     return [name, body === null ? { bytes: frozenBytes[name], body: frozen[name] } : { bytes: stableJsonForHash(body as JsonValue), body }];
   })) as StagedStock;
   // The forecast-era fixtures carry no citation observations; then the
-  // frozen citations.json is neither read nor written.
-  const citations = observations.citations.length === 0 ? null : mergedCitations(observations, args.outputDir, stdout);
+  // frozen citations.json is neither read nor written. D7: the merge's
+  // citations write lands before the ownership split — the plain build is
+  // the operator repair command, so it writes the cleaned file.
+  const citationsPath = join(args.outputDir, 'citations.json');
+  const citations = observations.citations.length === 0
+    ? null
+    : mergedCitations(observations, args.outputDir, loadProviderSites(args.outputDir, config), stdout);
+  if (citations !== null) writeFileAtomic(citationsPath, stableJsonForHash(citations.body as JsonValue), stdout);
 
   for (const line of [...records.lines, ...topics.lines, ...questions.lines]) stdout(line);
   if (args.ownership === undefined) {
@@ -1299,7 +1461,6 @@ async function runProspectiveBuild(
     .map((entry) => join('pools', String(entry)))
     .filter((path) => statSync(join(args.outputDir, path)).isFile())
     .map((path) => [path, readFileSync(join(args.outputDir, path), 'utf8')]));
-  const citationsPath = join(args.outputDir, 'citations.json');
   if (existsSync(citationsPath)) candidate.set('citations.json', readFileSync(citationsPath, 'utf8'));
   for (const name of STOCK_NAMES) candidate.set(join('pools', name), stock[name].bytes);
   if (citations !== null) candidate.set('citations.json', stableJsonForHash(citations.body as JsonValue));
@@ -1307,7 +1468,6 @@ async function runProspectiveBuild(
   if (gate !== 0) return gate;
 
   for (const file of changed) writeFileAtomic(file.path, stock[basename(file.path) as StockName].bytes, stdout);
-  if (citations !== null) writeFileAtomic(citationsPath, stableJsonForHash(citations.body as JsonValue), stdout);
   writeFileAtomic(join(poolsDir, TOPIC_OWNERSHIP_FILENAME), stableJsonForHash(ownership as unknown as JsonValue), stdout);
   return 0;
 }
@@ -1415,8 +1575,13 @@ export async function main(
       if (args.ownership !== undefined) {
         throw new HaltError('TOPIC_OWNERSHIP_INVALID', `${args.ownership}: the plan froze pools/; ownership is accepted only before the plan is recorded`);
       }
-      return runRecordedBuild(observations, args.outputDir, stdout);
+      return runRecordedBuild(observations, args.outputDir, config, stdout);
     }
+    // provider-site-citations D4: the fresh build drops provider-site and
+    // client-site citations before the probe gates; dropped entries never
+    // face them. A drop emptying the list reaches the empty-sources halt in
+    // checkPoolFile with the drop lines already printed.
+    observations.citations = dropProviderSiteEntries(observations.citations, loadProviderSites(args.outputDir, config), stdout);
     assertCitationsAccepted(observations, stdout);
     const files = buildFiles(observations, args.outputDir, config.client.industry, stdout);
 
