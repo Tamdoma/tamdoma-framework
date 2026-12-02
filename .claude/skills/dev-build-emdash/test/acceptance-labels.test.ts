@@ -176,3 +176,58 @@ test("grouped offer blocks derive their base catalog label, not a humanized pref
   expect(expected.blockLabels).toContain(catalog["body-prose"]);
   expect(expected.blockLabels.some((label: string): boolean => /spring sale/i.test(label))).toBe(false);
 }, 180000);
+
+function runBuildSeedWithOffer(projectDir: string, offerSlug: string): void {
+  const proc = Bun.spawnSync(
+    [
+      process.execPath,
+      BUILD_SEED,
+      "--project",
+      projectDir,
+      "--composition-maps",
+      path.join(projectDir, "inputs", "composition-maps"),
+      "--redirect-map",
+      path.join(projectDir, "inputs", "approved-redirect-map.json"),
+      "--offer-slug",
+      offerSlug,
+    ],
+    { stdout: "pipe", stderr: "pipe", env: { ...process.env } },
+  );
+  expect(proc.exitCode).toBe(0);
+}
+
+test("a project-defined page kind survives in the derived options after the two catalog defaults", async (): Promise<void> => {
+  const projectDir: string = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  const homePath: string = path.join(projectDir, "src", "data", "pages", "home.json");
+  const homeDoc = JSON.parse(readFileSync(homePath, "utf8")) as Record<string, unknown>;
+  homeDoc["kind"] = "posebna";
+  await writeFile(homePath, JSON.stringify(homeDoc, null, 2) + "\n", "utf8");
+  runBuildSeed(projectDir);
+  const seedRaw: unknown = JSON.parse(readFileSync(path.join(projectDir, "seed", "seed.json"), "utf8"));
+  const pagesColl = ((seedRaw as { collections?: Array<{ slug: string; fields?: Array<{ slug: string; validation?: { options?: unknown[] } }> }> }).collections ?? [])
+    .find((collection) => collection.slug === "pages");
+  const seededOptions: unknown[] = (pagesColl?.fields ?? []).find((field) => field.slug === "kind")?.validation?.options ?? [];
+  expect(seededOptions).toContain("posebna");
+  const expected = deriveExpectedLabels(projectDir);
+  const catalog: LabelCatalog = loadKitCatalog("hr");
+  expect(expected.selectOptions).toEqual([catalog["kind-standard"], catalog["kind-landing"], "posebna"]);
+}, 180000);
+
+test("an offer slug sharing a prefix with an ordinary pages block keeps the block's own catalog label", async (): Promise<void> => {
+  const projectDir: string = trackScratch(await copyFixture("fixture-root-routes", os.tmpdir()));
+  const customDir: string = path.join(projectDir, "inputs", "composition-maps", "custom");
+  const offerComp = JSON.parse(readFileSync(path.join(customDir, "spring-sale.json"), "utf8")) as Record<string, unknown>;
+  offerComp["page"] = "/client";
+  await writeFile(path.join(customDir, "spring-sale.json"), JSON.stringify(offerComp, null, 2) + "\n", "utf8");
+  runBuildSeedWithOffer(projectDir, "client");
+  const seedRaw: unknown = JSON.parse(readFileSync(path.join(projectDir, "seed", "seed.json"), "utf8"));
+  const seedDoc = seedRaw as { collections?: Array<{ slug: string; group?: string }>; blockTypes?: Array<{ slug: string; label?: string }> };
+  const clientOffer = (seedDoc.collections ?? []).find((collection) => collection.slug === "client");
+  expect(clientOffer?.group).toBe("Offers");
+  const gallery = (seedDoc.blockTypes ?? []).find((blockType) => blockType.slug === "client_gallery");
+  expect(gallery?.label).toBe("Galerija klijenata");
+  const expected = deriveExpectedLabels(projectDir);
+  const catalog: LabelCatalog = loadKitCatalog("hr");
+  expect(expected.blockLabels).toContain(catalog["client-gallery"]);
+  expect(expected.blockLabels.some((label: string): boolean => label === "Gallery")).toBe(false);
+}, 180000);
