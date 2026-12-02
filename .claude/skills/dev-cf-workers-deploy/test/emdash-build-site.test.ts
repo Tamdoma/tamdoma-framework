@@ -128,12 +128,12 @@ test("kit site builds through buildEmdashProject's real spawn and fails without 
   // (dispose is idempotent).
   const roots: { green?: { fixtureDir: string; dispose(): void }; red?: { fixtureDir: string; dispose(): void } } = {};
   try {
-    const { green, red } = {
-      green: (roots.green = createFixtureRoot(KIT_SITE, { installs: ["."] }) as { fixtureDir: string; dispose(): void }),
-      // The red root's builds halt while the config loads. It uses the green
-      // root's install through a link instead of a second install of its own.
-      red: (roots.red = createFixtureRoot(KIT_SITE, { installs: [] }) as { fixtureDir: string; dispose(): void }),
-    };
+    const green = createFixtureRoot(KIT_SITE, { installs: ["."] }) as { fixtureDir: string; dispose(): void };
+    roots.green = green;
+    // The red root's builds halt while the config loads. It uses the green
+    // root's install through a link instead of a second install of its own.
+    const red = createFixtureRoot(KIT_SITE, { installs: [] }) as { fixtureDir: string; dispose(): void };
+    roots.red = red;
   try {
     symlinkSync(path.join(green.fixtureDir, "node_modules"), path.join(red.fixtureDir, "node_modules"), "dir");
     expect(await envFilesIn(green.fixtureDir)).toEqual([]);
