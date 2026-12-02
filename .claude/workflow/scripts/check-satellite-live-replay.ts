@@ -34,6 +34,7 @@ import {
   type TraceReceipt,
   type TranscriptEntry,
 } from './lib/session-trace';
+import { parseTrapLog } from './lib/satellite-replay-consumer';
 import type { PhaseEvent, SatelliteReplayExtension } from './run-satellite-live-replay';
 import { defaultRoot } from './shared-utils';
 import {
@@ -442,12 +443,17 @@ async function checkReview(ctx: Ctx): Promise<CheckResult | null> {
 
 function checkTrap(ctx: Ctx): CheckResult | null {
   const trapLog = path.join(ctx.evidenceDir, 'trap.log');
-  if (!fs.existsSync(trapLog)) return null;
-  const hits = fs
-    .readFileSync(trapLog, 'utf8')
-    .split('\n')
-    .filter((line) => line.trim() !== '');
-  return hits.length === 0 ? null : fail('trap-hit');
+  if (!fs.existsSync(trapLog)) return fail('trap-not-armed');
+  let parsed: ReturnType<typeof parseTrapLog>;
+  try {
+    parsed = parseTrapLog(fs.readFileSync(trapLog, 'utf8'));
+  } catch {
+    return fail('shape-invalid');
+  }
+  // Hits are judged before the armed count: a hit with zero armed lines is
+  // still a trap hit, never masked as a setup failure.
+  if (parsed.hits.length > 0) return fail('trap-hit');
+  return parsed.armed === 0 ? fail('trap-not-armed') : null;
 }
 
 function checkApiKey(ctx: Ctx): CheckResult | null {
