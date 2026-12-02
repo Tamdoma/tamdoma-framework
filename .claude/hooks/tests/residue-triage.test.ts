@@ -195,7 +195,42 @@ test('residueDisposition tracks accepted, fix, open, void and hard-break', () =>
   expect(residueDisposition(readHookState(), 'no-such-problem').status).toBe('open');
 });
 
-test('bindings void on changed unit artifact, manifest and attempt inputs', () => {
+test('stored manifest binding is ignored: manifest byte edits never void a stored acceptance (criterion 2)', () => {
+  const unit = seedArtifact('.temp/residue-triage-tests/c2-unit.md', 'u1');
+  const manifest = seedArtifact('.temp/residue-triage-tests/c2-manifest.yaml', 'units: [u]');
+  const handoffAbs = path.join(scratch.root, '.temp/residue-triage-tests/c2-h.json');
+  fs.writeFileSync(handoffAbs, JSON.stringify({ id: 'h1', inputs: { a: 1 } }));
+  const problems = buildTriageProblems(
+    { leftovers: [{ location: 'w/u.md', obligation: 'unit-u', effect: 'e', evidence: 'log', uncertainty: 'u', evidence_revision: 'opaque-c2' }], gateFindings: [], unrunChecks: [], hardBreaks: [] },
+    { phase: 'build' }
+  );
+  const inputsSha = crypto.createHash('sha256').update(canonicalJson({ a: 1 })).digest('hex');
+  problems[0].bindings = {
+    artifacts: { [unit.rel]: unit.revision },
+    manifest: { path: manifest.rel, sha: manifest.revision },
+    attempt: { path: '.temp/residue-triage-tests/c2-h.json', id: 'h1', inputs_sha: inputsSha }
+  };
+  saveTriageProblems(problems);
+  recordAnswer(problems[0].problem_id, 'good enough', 'ok', 'ivan', { phase: 'build', enteredAt: null });
+  // The acceptance hash covers the stored object as it is, manifest included;
+  // stripping the stored field would void every existing acceptance.
+  const acceptance = readHookState().residue_acceptances![problems[0].problem_id];
+  expect(acceptance.bindings_sha).toBe(
+    crypto.createHash('sha256').update(canonicalJson(problems[0].bindings)).digest('hex'));
+  expect(residueDisposition(readHookState(), problems[0].problem_id).status).toBe('accepted');
+
+  // Manifest bytes changing (the #957 rename/edit) never voids.
+  fs.writeFileSync(path.join(scratch.root, manifest.rel), 'units: [u, v]');
+  expect(residueDisposition(readHookState(), problems[0].problem_id).status).toBe('accepted');
+
+  // The remaining bindings still void: the attempt handoff drifted.
+  fs.writeFileSync(handoffAbs, JSON.stringify({ id: 'h1', inputs: { a: 2 } }));
+  expect(residueDisposition(readHookState(), problems[0].problem_id).status).toBe('void');
+  fs.writeFileSync(handoffAbs, JSON.stringify({ id: 'h1', inputs: { a: 1 } }));
+  expect(residueDisposition(readHookState(), problems[0].problem_id).status).toBe('accepted');
+});
+
+test('bindings void on changed unit artifact and attempt inputs; manifest edits are ignored', () => {
   const unit = seedArtifact('.temp/residue-triage-tests/unit.md', 'u1');
   const manifest = seedArtifact('.temp/residue-triage-tests/manifest.yaml', 'units: [u]');
   const handoffAbs = path.join(scratch.root, '.temp/residue-triage-tests/h.json');
@@ -218,9 +253,12 @@ test('bindings void on changed unit artifact, manifest and attempt inputs', () =
   expect(residueDisposition(readHookState(), problems[0].problem_id).status).toBe('void');
   fs.writeFileSync(path.join(scratch.root, unit.rel), 'u1');
 
+  // Brief criteria 1-2: a stored manifest binding is never read for currency,
+  // so editing the manifest file leaves the acceptance in place.
   fs.writeFileSync(path.join(scratch.root, manifest.rel), 'units: [u, v]');
-  expect(residueDisposition(readHookState(), problems[0].problem_id).status).toBe('void');
+  expect(residueDisposition(readHookState(), problems[0].problem_id).status).toBe('accepted');
   fs.writeFileSync(path.join(scratch.root, manifest.rel), 'units: [u]');
+  expect(residueDisposition(readHookState(), problems[0].problem_id).status).toBe('accepted');
 
   fs.writeFileSync(handoffAbs, JSON.stringify({ id: 'h1', inputs: { a: 2 } }));
   expect(residueDisposition(readHookState(), problems[0].problem_id).status).toBe('void');
@@ -230,7 +268,7 @@ test('bindings void on changed unit artifact, manifest and attempt inputs', () =
   expect(residueDisposition(readHookState(), problems[0].problem_id).status).toBe('accepted');
 });
 
-test('bindings skip missing manifest and attempt files but void on missing artifact', () => {
+test('bindings skip missing attempt files but void on missing artifact', () => {
   const unit = seedArtifact('.temp/residue-triage-tests/unit-gone.md', 'u1');
   const problems = buildTriageProblems(
     { leftovers: [{ location: 'w/u.md', obligation: 'unit-u', effect: 'e', evidence: 'log', uncertainty: 'u', evidence_revision: 'opaque-2' }], gateFindings: [], unrunChecks: [], hardBreaks: [] },
@@ -238,7 +276,6 @@ test('bindings skip missing manifest and attempt files but void on missing artif
   );
   problems[0].bindings = {
     artifacts: { [unit.rel]: unit.revision },
-    manifest: { path: '.temp/residue-triage-tests/no-manifest.yaml', sha: 'x' },
     attempt: { path: '.temp/residue-triage-tests/no-handoff.json', id: 'h9', inputs_sha: 'y' }
   };
   saveTriageProblems(problems);

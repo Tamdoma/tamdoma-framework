@@ -334,7 +334,10 @@ describe('criterion 3: another unit never retires a finding', () => {
     expect(findingIds()).toEqual(['previous']);
     expect(readHookState().triage_problems![checkerProblemId('entry-gate', 'previous', PHASE)].retired_at).toBeUndefined();
     expect(readHookState().triage_problems![checkerProblemId('entry-gate', 'current', PHASE)].retired_at).toBeDefined();
-    expect(readHookState().triage_problems![orphanId].retired_at).toBeUndefined();
+    // accepted-complaints-survive-edits criterion 5: an orphan (no pending
+    // record) carries no entry window, so the covering phase-scoped run
+    // retires it now.
+    expect(readHookState().triage_problems![orphanId].retired_at).toBeDefined();
   });
 
   test('B-F1: identical failures remain separate when a sibling unit passes', () => {
@@ -795,5 +798,61 @@ describe('criterion 8: legacy records attribute from their own fields', () => {
     recordGateRun(SKILL, 'g8u', PHASE, Date.now(), {}, undefined, { entered_at: ENTERED_AT, unit_ids: ['u2'] }, attempt);
     consumeGateRunSideEffects(attempt, []);
     expect(findingIds()).toContain('no-unit');
+  });
+});
+
+describe('accepted-complaints-survive-edits criterion 5: orphan checker complaints retire on coverage alone', () => {
+  // An orphan checker problem (no pending record) carries no entry window:
+  // a current completed run of the same skill, gate and phase that covers
+  // its unit scope and did not produce its key retires it, whatever time
+  // the run entered at, and its acceptance is removed.
+  test('a current completed run retires orphans with no pending record and removes their acceptances', () => {
+    const orphanPhase = seedCheckerProblem('orphan-gate', 'orphan-phase');
+    const orphanScoped = seedCheckerProblem('orphan-gate', 'orphan-scoped');
+    mutateHookStateStrict((state) => {
+      state.triage_problems![orphanScoped].bindings = {
+        artifacts: {},
+        evaluator: { manifest_path: 'no-such/manifest.yaml', request_id: 'r', unit_ids: ['u1'] }
+      };
+    });
+    recordAnswer(orphanPhase, 'good enough', 'ok', 'ivan', { phase: PHASE, enteredAt: null });
+    recordAnswer(orphanScoped, 'good enough', 'ok', 'ivan', { phase: PHASE, enteredAt: null });
+    expect(Object.keys(readHookState().residue_acceptances ?? {}).length).toBe(2);
+
+    // The run entered long after the complaints were recorded; the missing
+    // pending record carries no entry window, so coverage alone decides. A
+    // unit-scoped run covering u1 retires the u1 orphan; the unattributed
+    // orphan stays live until an unscoped run covers it.
+    const attempt = { session: SESSION, window_key: 'orphan-window', opened_at: ENTERED_AT + 10 };
+    recordGateRun(SKILL, 'orphan-gate', PHASE, ENTERED_AT + 10, {}, undefined, { entered_at: ENTERED_AT, unit_ids: ['u1'] }, attempt);
+    consumeGateRunSideEffects(attempt, []);
+
+    let state = readHookState();
+    expect(state.triage_problems![orphanScoped].retired_at).toBeDefined();
+    expect(state.residue_acceptances?.[orphanScoped]).toBeUndefined();
+    expect(state.triage_problems![orphanPhase].retired_at).toBeUndefined();
+    expect(state.residue_acceptances?.[orphanPhase]).toBeDefined();
+
+    const phaseAttempt = { session: SESSION, window_key: 'orphan-window-2', opened_at: ENTERED_AT + 20 };
+    recordGateRun(SKILL, 'orphan-gate', PHASE, ENTERED_AT + 20, {}, undefined, { entered_at: ENTERED_AT, unit_ids: null }, phaseAttempt);
+    consumeGateRunSideEffects(phaseAttempt, []);
+
+    state = readHookState();
+    expect(state.triage_problems![orphanPhase].retired_at).toBeDefined();
+    expect(state.residue_acceptances?.[orphanPhase]).toBeUndefined();
+  });
+
+  test('a run covering other units leaves an out-of-scope orphan unretired', () => {
+    const orphanScoped = seedCheckerProblem('orphan-gate', 'orphan-scoped');
+    mutateHookStateStrict((state) => {
+      state.triage_problems![orphanScoped].bindings = {
+        artifacts: {},
+        evaluator: { manifest_path: 'no-such/manifest.yaml', request_id: 'r', unit_ids: ['u1'] }
+      };
+    });
+    const attempt = { session: SESSION, window_key: 'orphan-window', opened_at: ENTERED_AT + 10 };
+    recordGateRun(SKILL, 'orphan-gate', PHASE, ENTERED_AT + 10, {}, undefined, { entered_at: ENTERED_AT, unit_ids: ['u2'] }, attempt);
+    consumeGateRunSideEffects(attempt, []);
+    expect(readHookState().triage_problems![orphanScoped].retired_at).toBeUndefined();
   });
 });

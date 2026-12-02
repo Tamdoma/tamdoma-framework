@@ -309,14 +309,51 @@ test('AC2+AC3: a missing-review hold blocks until the triage answer is recorded'
   const problems = triage.readTriageProblems();
   expect(problems).toHaveLength(1);
   expect(problems[0].kind).toBe('leftover');
-  expect(problems[0].location).toBe('hero');
-  expect(problems[0].obligation).toBe('video-intake-convert');
+  expect(problems[0].location).toBe(HERO_SRC);
+  expect(problems[0].obligation).toBe('video-intake-convert:hero');
   expect(problems[0].evidence).toMatch(/no listening review/);
   expect(problems[0].evidence).toMatch(/listening review naming reviewer/);
   expect(problems[0].evidence_revision).toBe(sha256Of(HERO_SRC));
   triage.recordAnswer(problems[0].problem_id, 'fix', 'will record the review', 'operator', { phase: 'info-gathering', enteredAt: ENTERED_AT });
   expect(approve('local-business-website', 'recorded_intent').status).toBe('invalid-gate');
   triage.recordAnswer(problems[0].problem_id, 'good enough', 'silent clip, proceed', 'operator', { phase: 'info-gathering', enteredAt: ENTERED_AT });
+  const released = approve('local-business-website');
+  expect(released.status).toBe('resolved');
+});
+
+test('two uses of one source keep separate complaints and separate acceptances', () => {
+  // Regression for a real integration path (optimizer B-F3 content): two
+  // declared use_id values may share one source video. Each hold is its own
+  // operator decision, so one acceptance must never release the other use.
+  activateWorkspace('website', 'local-business-website');
+  seed(HERO_SRC, Buffer.from('hero-video-bytes'));
+  declareUses([{ use_id: 'hero-2', source_path: HERO_SRC, role: 'content', captions: [], text_alternative: 'second use' }]);
+  seedPhotoMap();
+  writeVideoMap([], [
+    { use_id: 'hero', reason: 'no listening review for the first use', remedy: REVIEW_REMEDY },
+    { use_id: 'hero-2', reason: 'no listening review for the second use', remedy: REVIEW_REMEDY }
+  ]);
+  const held = approve('local-business-website', 'recorded_intent');
+  expect(held.status).toBe('invalid-gate');
+  const problems = triage.readTriageProblems();
+  expect(problems).toHaveLength(2);
+  expect(problems[0].problem_id).not.toBe(problems[1].problem_id);
+  // Both locate at the shared artifact path so byte currency evaluates the
+  // real bytes; the use identity lives in the obligation.
+  expect(problems[0].location).toBe(HERO_SRC);
+  expect(problems[1].location).toBe(HERO_SRC);
+  expect(problems[0].evidence_revision).toBe(sha256Of(HERO_SRC));
+  expect(problems[1].evidence_revision).toBe(sha256Of(HERO_SRC));
+  const first = problems.find((problem) => problem.effect.includes('video use hero '));
+  const second = problems.find((problem) => problem.effect.includes('video use hero-2 '));
+  expect(first).toBeDefined();
+  expect(second).toBeDefined();
+  triage.recordAnswer(first!.problem_id, 'good enough', 'first use accepted', 'operator', { phase: 'info-gathering', enteredAt: ENTERED_AT });
+  // Answering one use leaves the other unresolved: the gate still holds.
+  expect(approve('local-business-website', 'recorded_intent').status).toBe('invalid-gate');
+  const remaining = triage.residueDisposition(hookState.readHookState(), second!.problem_id);
+  expect(remaining.status).toBe('open');
+  triage.recordAnswer(second!.problem_id, 'good enough', 'second use accepted', 'operator', { phase: 'info-gathering', enteredAt: ENTERED_AT });
   const released = approve('local-business-website');
   expect(released.status).toBe('resolved');
 });
@@ -387,7 +424,7 @@ test('AC4: image-subtitle and oversize-output holds block identically through tr
   expect(problems).toHaveLength(2);
   for (const p of problems) {
     expect(p.kind).toBe('leftover');
-    expect(p.obligation).toBe('video-intake-convert');
+    expect(p.obligation).toMatch(/^video-intake-convert:(hero|big)$/);
     triage.recordAnswer(p.problem_id, 'good enough', 'accepted', 'operator', { phase: 'info-gathering', enteredAt: ENTERED_AT });
   }
   const released = approve('local-business-website');

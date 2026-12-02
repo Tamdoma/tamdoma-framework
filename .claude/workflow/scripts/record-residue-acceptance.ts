@@ -10,7 +10,11 @@
  * answer, `#` comments, blank lines skipped). A last duplicate wins. Lines
  * that do not parse, name no reported problem, or answer a problem whose
  * current revision differs from the report stay open. Hard-break acceptances
- * are refused. Exit 0 prints {recorded[], routed[], open[], refused[],
+ * are refused, and so is a `good enough` answer that cannot take effect:
+ * one whose complaint's artifact bytes or attempt, evaluator or build
+ * binding no longer matches. The refusal names the first failing check,
+ * writes no acceptance and leaves the complaint's pending gate entry in
+ * place. Exit 0 prints {recorded[], routed[], open[], refused[],
  * recheck_command} to stdout; exit 1 on usage, bad report schema, or
  * state-write failure.
  */

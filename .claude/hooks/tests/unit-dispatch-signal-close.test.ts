@@ -219,8 +219,9 @@ test('criterion 4: problemRecordContext keeps the manifest fingerprint but reads
     (call) => typeof call[0] === 'string' && call[0].endsWith('unit-outcomes.json')).length;
   readSpy.mockRestore();
 
-  expect(ctx.manifest?.path).toBe('.spec/testing/manifests/review-domain.yaml');
-  expect(typeof ctx.manifest?.sha).toBe('string');
+  // accepted-complaints-survive-edits design: the input manifest is never a
+  // currency binding, so the context no longer carries it.
+  expect((ctx as { manifest?: unknown }).manifest).toBeUndefined();
   expect(ctx.evaluator).toBeUndefined();
   expect(storeReads).toBe(0);
   for (const perUnit of ctx.perUnitArtifacts.values()) {

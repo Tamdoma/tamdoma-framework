@@ -29,6 +29,9 @@ import { completeDispatch, recordLeftoverProblems } from '../posttool/skill-comp
 import { readTriageProblems, recordAnswer, residueDisposition } from '../infrastructure/residue-triage';
 import type { ParsedHandoff } from '../types';
 
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const gateRule = require('../infrastructure/enforcement/rules/verification-gate-failure').default;
+
 const SKILL = 'test-residue-runner';
 const SESSION = 'sess-residue-runner';
 const SOURCE_ROOT = process.cwd();
@@ -590,6 +593,47 @@ describe('residue gate runner', () => {
     expect(residueDisposition(readHookState(), problems[0].problem_id).status).toBe('void');
     fs.rmSync(path.join(project.root, dir, 'unit-outcomes.json'));
     expect(residueDisposition(readHookState(), problems[0].problem_id).status).toBe('accepted');
+  });
+
+  test('c1: accepted complaint survives input-manifest byte edits and admits other skills', () => {
+    const dir = 'triage-c1-scope';
+    const manifestRel = dir + '/manifest.yaml';
+    const manifestAbs = path.join(project.root, manifestRel);
+    fs.mkdirSync(path.dirname(manifestAbs), { recursive: true });
+    const manifestBody = 'blueprint: b\noutput_dir: /\nunits:\n  - unit_id: u-c1\n';
+    fs.writeFileSync(manifestAbs, manifestBody);
+    const { requestIdFor: ridFor } = require('../../skills/_shared/scripts/unit-outcomes') as { requestIdFor: (m: unknown) => string };
+    const rid = ridFor({ blueprint: 'b', output_dir: '/', units: [{ unit_id: 'u-c1' }] });
+    seedFailedUnitOutcome(manifestRel, 'u-c1');
+    writeScript('c1-fail.ts', FAIL_SCRIPT);
+    writeGates([{ id: 'c1-fail', type: 'script', script: 'scripts/c1-fail.ts', blocking: true }]);
+    const dispatch = seedDispatch('c1-scope');
+    writeLog(dispatch.log_path, 'status: success', 'Coverage: complete');
+    const handoff = directHandoff(dispatch.log_path, { manifest_path: manifestRel });
+    (handoff as unknown as { work: unknown }).work = { items: [{ unit_id: 'u-c1' }] };
+
+    runGates(dispatch, handoff);
+    completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff });
+
+    const problems = readTriageProblems().filter((problem) => problem.kind === 'checker');
+    expect(problems.length).toBe(1);
+    // The evaluator binding survives the manifest-write removal: the scope
+    // proof the unit outcomes store carries still pins the acceptance.
+    expect(problems[0].bindings?.evaluator?.request_id).toBe(rid);
+    // The input manifest is no longer a currency binding of new complaints.
+    expect(problems[0].bindings?.manifest).toBeUndefined();
+    recordAnswer(problems[0].problem_id, 'good enough', 'ok', 'ivan', { phase: 'direct-mode', enteredAt: null });
+    expect(residueDisposition(readHookState(), problems[0].problem_id).status).toBe('accepted');
+    // A comment-only edit changes the file bytes but not the parse tree, so
+    // the evaluator request id and unit revisions stay identical and only
+    // the manifest binding could void the acceptance.
+    fs.writeFileSync(manifestAbs, manifestBody + '# operator notes below\n');
+    expect(residueDisposition(readHookState(), problems[0].problem_id).status).toBe('accepted');
+    const verdict = gateRule.run({
+      tool: 'Skill', skillName: 'other-skill', subagentType: null, taskPrompt: null,
+      handoffPath: null, handoff: null, skillPath: null, filePath: null, content: null, model: null, raw: {}
+    }, { phase: 'pre' });
+    expect(verdict.blocks.length).toBe(0);
   });
 
   test('leftover unit findings bind evaluator scope; new request voids', () => {
