@@ -90,15 +90,18 @@ test("prove matches uppercase hexadecimal references and replaces out-of-range c
   }
 }, 10000);
 test("prove passes when new appears and old is gone on the canonical URL", async () => {
-  let count: number = 0;
+  // The content switch is time-driven, never fetch-count-driven: the HTTP
+  // client can issue transport-level requests beyond one per poll (measured:
+  // 3 fetches against 2 recorded polls with ok:true), so a count oracle
+  // desynchronizes from the poll loop and makes any poll-count floor racy.
+  let serveNew: boolean = false;
+  const flip = setTimeout((): void => {
+    serveNew = true;
+  }, 2500);
   const server = Bun.serve({
     port: 0,
     fetch(): Response {
-      count += 1;
-      if (count <= 2) {
-        return new Response(htmlWith(OLD_TEXT), { headers: { "Content-Type": "text/html" } });
-      }
-      return new Response(htmlWith(NEW_TEXT), { headers: { "Content-Type": "text/html" } });
+      return new Response(htmlWith(serveNew ? NEW_TEXT : OLD_TEXT), { headers: { "Content-Type": "text/html" } });
     },
   });
   try {
@@ -106,11 +109,16 @@ test("prove passes when new appears and old is gone on the canonical URL", async
     const proof = await proveServedPage(url, { present: [NEW_TEXT], absent: [OLD_TEXT] }, 10000);
     expect(proof.ok).toBe(true);
     expect(proof.url).toBe(url);
-    expect(proof.polls.length).toBeGreaterThanOrEqual(3);
+    // The contract this case proves: the loop engaged while the old content
+    // was still served (so passing required polling, not a first-try hit),
+    // and the final state is clean. A poll with the old text cannot be ok,
+    // so a pass with this observation is mathematically a multi-poll proof.
+    expect(proof.polls.some((poll) => poll.foundAbsent.includes(OLD_TEXT))).toBe(true);
     const last = proof.polls[proof.polls.length - 1];
     expect(last?.missingPresent).toEqual([]);
     expect(last?.foundAbsent).toEqual([]);
   } finally {
+    clearTimeout(flip);
     server.stop();
   }
 }, 20000);
