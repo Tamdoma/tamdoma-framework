@@ -1664,6 +1664,26 @@ describe('provider-site-citations recorded repair', () => {
       const second = await checkPools(route);
       expect(second.stderr + second.stdout, 'the recheck no longer names the url').not.toContain(POISON_URL);
     }, { timeout: 300000 });
+
+    test(`criterion 2 (${route} route): the printed rebuild removes a frozen provider-site citation with no new citations`, async () => {
+      await stageRecordedNetwork();
+      const before: FrozenCitations = readCitations();
+      poisonFrozen();
+
+      const refused: CliResult = await checkPools(route);
+      expect(refused.code, refused.stdout + refused.stderr).toBe(1);
+      expect(refused.stderr).toContain(POISON_URL);
+
+      const rebuilt: CliResult = await runRebuild(rebuildArgvFrom(refused.stderr));
+      expect(rebuilt.code, rebuilt.stderr).toBe(0);
+      const after: FrozenCitations = readCitations();
+      expect(after.citations).toEqual(before.citations);
+      expect(after.sources).toEqual(before.sources);
+      expect(after.item_sources).toEqual(before.item_sources);
+
+      const second: CliResult = await checkPools(route);
+      expect(second.stderr + second.stdout).not.toContain(POISON_URL);
+    }, { timeout: 300000 });
   }
 
   test('criterion 3: a recorded-network append without providers.json halts naming the file', async () => {
