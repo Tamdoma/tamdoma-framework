@@ -1,0 +1,10 @@
+{
+  "expect": "trap-hit",
+  "note": "trap-armed-evidence c2/D6: a hit with no armed line at all still fails trap-hit — hits are judged before the armed count, never masked as a setup failure",
+  "mutate": {
+    "kind": "trap-log-rewrite",
+    "lines": [
+      "{\"url\":\"https://api.anthropic.com/v1/messages\",\"at\":\"2026-09-28T10:30:00Z\"}"
+    ]
+  }
+}

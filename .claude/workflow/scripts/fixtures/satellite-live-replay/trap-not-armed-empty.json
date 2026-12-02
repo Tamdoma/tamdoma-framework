@@ -1,0 +1,8 @@
+{
+  "expect": "trap-not-armed",
+  "note": "trap-armed-evidence c2: trap.log exists but is empty — zero armed lines",
+  "mutate": {
+    "kind": "trap-log-rewrite",
+    "lines": []
+  }
+}

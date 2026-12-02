@@ -29,6 +29,7 @@ import {
   createReplayConsumer,
   offlineLedgerInitSpawn,
   readTrapHits,
+  readTrapHitsArmed,
   type ReplayConsumer,
 } from './lib/satellite-replay-consumer';
 import {
@@ -1107,7 +1108,11 @@ function engineInvocation(consumerRoot: string): string {
 async function stageFinal(ctx: CaptureCtx, state: RunState): Promise<number> {
   const paths = consumerPaths(ctx.consumer.root, ctx.networkId ?? 'unknown');
   const boundary = fs.existsSync(paths.wsStatePath) ? readWorkspacePhase(paths).phase : 'unavailable';
-  const trapHits = await readTrapHits(ctx.consumer);
+  // A clean final read proves the trap was armed; a recorded stage error owns
+  // the report, so the armed refusal never masks it.
+  const trapHits = state.stage_error === undefined
+    ? await readTrapHitsArmed(ctx.consumer)
+    : await readTrapHits(ctx.consumer);
   const captureDir = path.join(ctx.consumer.root, CAPTURE_DIR_REL);
   const captureSessions = fs.existsSync(captureDir)
     ? fs.readdirSync(captureDir).filter((file) => /^result-.*\.json$/.test(file)).length

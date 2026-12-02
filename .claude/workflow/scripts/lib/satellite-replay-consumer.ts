@@ -393,16 +393,51 @@ export function offlineLedgerInitSpawn(consumerRoot: string, configPath: string)
   };
 }
 
+// Shared parser for the trap log: an {"event":"armed"} line with a string
+// at counts as armed, a line with no event key and string url/at is a hit.
+// Anything else is malformed and throws naming the line verbatim.
+export function parseTrapLog(text: string): { armed: number; hits: { url: string; at: string }[] } {
+  let armed = 0;
+  const hits: { url: string; at: string }[] = [];
+  for (const line of text.split('\n')) {
+    if (line.trim() === '') continue;
+    const malformed = (): never => {
+      throw new Error('satellite-replay-consumer: malformed trap log line: ' + line);
+    };
+    let entry: { event?: unknown; url?: unknown; at?: unknown };
+    try {
+      entry = JSON.parse(line) as typeof entry;
+    } catch {
+      throw new Error('satellite-replay-consumer: malformed trap log line: ' + line);
+    }
+    if (typeof entry !== 'object' || entry === null) malformed();
+    if (entry.event === 'armed' && typeof entry.at === 'string') {
+      armed += 1;
+    } else if (!('event' in entry) && typeof entry.url === 'string' && typeof entry.at === 'string') {
+      hits.push({ url: entry.url, at: entry.at });
+    } else {
+      malformed();
+    }
+  }
+  return { armed, hits };
+}
+
 export async function readTrapHits(consumer: ReplayConsumer): Promise<{ url: string; at: string }[]> {
   if (!fs.existsSync(consumer.trap_log_path)) return [];
-  return fs.readFileSync(consumer.trap_log_path, 'utf8')
-    .split('\n')
-    .filter((line) => line.trim() !== '')
-    .map((line) => {
-      const hit = JSON.parse(line) as { url?: unknown; at?: unknown };
-      if (typeof hit.url !== 'string' || typeof hit.at !== 'string') {
-        throw new Error('satellite-replay-consumer: malformed trap log line: ' + line);
-      }
-      return { url: hit.url, at: hit.at };
-    });
+  return parseTrapLog(fs.readFileSync(consumer.trap_log_path, 'utf8')).hits;
+}
+
+// Armed variant of readTrapHits: when the consumer carries a trap preload
+// flag, a log without a single armed line (missing file included) means the
+// preload never ran inside the consumer processes — the evidence cannot
+// prove the trap was live, so the read refuses instead of returning hits.
+export async function readTrapHitsArmed(consumer: ReplayConsumer): Promise<{ url: string; at: string }[]> {
+  if (consumer.trap_log_path === '') return [];
+  const parsed = fs.existsSync(consumer.trap_log_path)
+    ? parseTrapLog(fs.readFileSync(consumer.trap_log_path, 'utf8'))
+    : { armed: 0, hits: [] };
+  if (consumer.trap_preload_flag !== '' && parsed.armed === 0) {
+    throw new Error('satellite-replay-consumer: trap-not-armed: no armed line in ' + consumer.trap_log_path);
+  }
+  return parsed.hits;
 }

@@ -18,3 +18,4 @@ is indistinguishable from a guard that never ran. Guarded-artifact checks
 should assert the artifact exists, then assert its contents.
 
 Report: https://github.com/Tamdoma/tamdoma-framework/issues/994
+Applied 2026-12-02 by .claude/workflow/scripts/check-satellite-live-replay.ts:444: checkTrap fails trap-not-armed on a missing or unarmed trap.log, and readTrapHitsArmed (.claude/workflow/scripts/lib/satellite-replay-consumer.ts:434) refuses unarmed evidence in every trap-log reader

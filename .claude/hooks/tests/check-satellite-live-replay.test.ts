@@ -100,6 +100,10 @@ function buildEvidence(): Evidence {
   const consumer = path.join(dir, 'consumer');
   fs.mkdirSync(consumer, { recursive: true });
 
+  // Every replay's trap spawns arm the log at preload load; the passing
+  // evidence dir carries the armed line the checker requires.
+  fs.writeFileSync(path.join(dir, 'trap.log'), JSON.stringify({ event: 'armed', at: '2026-09-28T10:00:00Z' }) + '\n');
+
   // tracked consumer bytes = HEAD bytes
   for (const rel of ['package.json', 'bun.lock']) {
     fs.writeFileSync(path.join(consumer, rel), headBlob(rel));
@@ -374,6 +378,11 @@ function applyFixture(spec: FixtureSpec, e: Evidence): void {
       fs.appendFileSync(path.join(e.dir, 'trap.log'), hits.map((h) => JSON.stringify(h)).join('\n') + '\n');
       return;
     }
+    case 'trap-log-rewrite': {
+      const lines = m.lines as string[];
+      fs.writeFileSync(path.join(e.dir, 'trap.log'), lines.length === 0 ? '' : lines.join('\n') + '\n');
+      return;
+    }
     case 'argv-push': {
       e.receipt.sessions[0].argv.push(String(m.value));
       return;
@@ -421,7 +430,7 @@ function applyFixture(spec: FixtureSpec, e: Evidence): void {
       return;
     }
     case 'rm-file': {
-      fs.rmSync(path.join(e.dir, joinParts(m.rel)));
+      fs.rmSync(path.join(e.dir, joinParts(m.rel)), { force: true });
       return;
     }
     case 'json-set': {

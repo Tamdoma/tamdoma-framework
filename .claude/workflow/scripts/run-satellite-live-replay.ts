@@ -61,7 +61,7 @@ import {
   offlineLedgerInitSpawn,
   readPinnedTier,
   slotGroupMembers,
-  readTrapHits,
+  readTrapHitsArmed,
   DirtyWorktreeError,
   type ReplayConsumer,
 } from './lib/satellite-replay-consumer';
@@ -2140,7 +2140,7 @@ async function runReplay(evidenceDir: string, fixtureRoot?: string): Promise<voi
 
   // Trap audit before invoking the E2E: zero hits is the pass state; a hit
   // means a paid API call left a bun subprocess and the run is invalid.
-  const trapHits = await readTrapHits(consumer);
+  const trapHits = await readTrapHitsArmed(consumer);
   if (trapHits.length > 0) {
     throw new Error('fetch trap recorded ' + trapHits.length + ' api.anthropic.com hit(s): ' + JSON.stringify(trapHits));
   }

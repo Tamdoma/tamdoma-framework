@@ -24,9 +24,11 @@ import {
   acceptConsumerTrust,
   createReplayConsumer,
   offlineLedgerInitSpawn,
+  parseTrapLog,
   scriptEnv,
   seedFixtureNetwork,
   readTrapHits,
+  readTrapHitsArmed,
   type ReplayConsumer,
 } from '../../workflow/scripts/lib/satellite-replay-consumer';
 import type { SatelliteNetworkConfig } from '../../workspaces/seo/satellite-network/scripts/satellite-ledger';
@@ -251,11 +253,92 @@ test('trap blocks api.anthropic.com with a log line; refused localhost is untrap
   const out = proc.stdout.toString();
   expect(out).toContain('threw');
   expect(out).toContain('refused');
+  // The preload arms the log before user code runs, so the hit is the second
+  // line; hit lines keep {url, at} and gain no event key.
   const log = fs.readFileSync(consumer.trap_log_path, 'utf8').trim().split('\n');
-  expect(log.length).toBe(1);
-  const hit = JSON.parse(log[0]);
+  expect(log.length).toBe(2);
+  expect(JSON.parse(log[0]).event).toBe('armed');
+  const hit = JSON.parse(log[1]);
   expect(hit.url).toBe('https://api.anthropic.com/v1/x');
   expect(typeof hit.at).toBe('string');
+  expect('event' in hit).toBe(false);
+});
+
+const ARMED_LINE = JSON.stringify({ event: 'armed', at: '2026-12-02T00:00:00.000Z' });
+const HIT_LINE = JSON.stringify({ url: 'https://api.anthropic.com/v1/messages', at: '2026-12-02T00:00:01.000Z' });
+
+test('parseTrapLog returns the armed count and hits; any other line throws naming it', () => {
+  const parsed = parseTrapLog(ARMED_LINE + '\n' + HIT_LINE + '\n' + ARMED_LINE + '\n\n');
+  expect(parsed.armed).toBe(2);
+  expect(parsed.hits).toEqual([{ url: 'https://api.anthropic.com/v1/messages', at: '2026-12-02T00:00:01.000Z' }]);
+  expect(parseTrapLog('').armed).toBe(0);
+  for (const bad of [
+    'not json',
+    '{"event":"armed"}',
+    '{"url":1,"at":"2026-12-02T00:00:01.000Z"}',
+    '{"url":"https://api.anthropic.com/v1/messages"}',
+    '{"event":"boom","at":"2026-12-02T00:00:01.000Z"}',
+  ]) {
+    let thrown: Error | null = null;
+    try {
+      parseTrapLog(bad + '\n');
+    } catch (error) {
+      thrown = error as Error;
+    }
+    expect(thrown, 'no throw for malformed line ' + bad).not.toBeNull();
+    expect(thrown!.message).toContain(bad);
+  }
+});
+
+// A stub consumer naming a scratch log path; no consumer build needed.
+function stubConsumer(scratchDir: string, trapLogPath: string, flag: string): ReplayConsumer {
+  return { root: scratchDir, revision: 'deadbeef', env: {}, trap_log_path: trapLogPath, trap_preload_flag: flag, tracked_bytes: [] };
+}
+
+test('readTrapHitsArmed refuses a log with no armed line when the preload flag is set', async () => {
+  const dir = tmpdir('trap-armed-');
+  const missing = path.join(dir, 'missing.log');
+  for (const setup of [
+    { label: 'missing file', path: missing, lines: null },
+    { label: 'empty file', path: path.join(dir, 'empty.log'), lines: '' },
+    { label: 'hits only', path: path.join(dir, 'hits.log'), lines: HIT_LINE + '\n' },
+  ]) {
+    if (setup.lines !== null) fs.writeFileSync(setup.path, setup.lines);
+    const consumer = stubConsumer(dir, setup.path, '--preload=nope');
+    let thrown: Error | null = null;
+    try {
+      await readTrapHitsArmed(consumer);
+    } catch (error) {
+      thrown = error as Error;
+    }
+    expect(thrown, 'no refusal for ' + setup.label).not.toBeNull();
+    expect(thrown!.message).toContain('trap-not-armed');
+  }
+});
+
+test('readTrapHitsArmed returns the hits when an armed line exists', async () => {
+  const dir = tmpdir('trap-armed-');
+  const log = path.join(dir, 'trap.log');
+  fs.writeFileSync(log, ARMED_LINE + '\n' + HIT_LINE + '\n');
+  const hits = await readTrapHitsArmed(stubConsumer(dir, log, '--preload=nope'));
+  expect(hits).toEqual([{ url: 'https://api.anthropic.com/v1/messages', at: '2026-12-02T00:00:01.000Z' }]);
+  const clean = path.join(dir, 'clean.log');
+  fs.writeFileSync(clean, ARMED_LINE + '\n');
+  expect(await readTrapHitsArmed(stubConsumer(dir, clean, '--preload=nope'))).toEqual([]);
+});
+
+test('readTrapHitsArmed never refuses when the preload flag is empty', async () => {
+  const dir = tmpdir('trap-armed-');
+  const missing = path.join(dir, 'missing.log');
+  expect(await readTrapHitsArmed(stubConsumer(dir, missing, ''))).toEqual([]);
+  const hitsOnly = path.join(dir, 'hits.log');
+  fs.writeFileSync(hitsOnly, HIT_LINE + '\n');
+  expect((await readTrapHitsArmed(stubConsumer(dir, hitsOnly, ''))).length).toBe(1);
+});
+
+test('readTrapHitsArmed returns [] without refusing for an empty trap_log_path', async () => {
+  const dir = tmpdir('trap-armed-');
+  expect(await readTrapHitsArmed(stubConsumer(dir, '', '--preload=nope'))).toEqual([]);
 });
 
 test('trust pre-accepted for consumer dir; other entries preserved', async () => {

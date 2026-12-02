@@ -257,3 +257,103 @@ test('final refuses success after cadence refusal leaves update at foundation-in
 		fs.rmSync(evidenceDir, { recursive: true, force: true });
 	}
 });
+
+// trap-armed-evidence criterion 3 harness: one synthetic resumed evidence dir
+// whose final stage runs in-process-free (no session stages). Variants mutate
+// the workspace phase, the trap log and the recorded stage_error.
+function finalHarness(opts: { phase: string; trapFlag: string; trapLogLines: string[] | null; stageError?: string }): string {
+	const evidenceDir: string = fs.mkdtempSync(path.join(os.tmpdir(), 'cadence-final-'));
+	const consumerRoot: string = path.join(evidenceDir, 'consumer');
+	const workspaceState: string = path.join(consumerRoot, '.spec/workspaces/seo/orchestrator/state.md');
+	fs.mkdirSync(path.dirname(workspaceState), { recursive: true });
+	fs.writeFileSync(workspaceState, '---\nphase: ' + opts.phase + '\nphase_entered_at: 1\n---\n');
+	fs.mkdirSync(path.join(evidenceDir, 'cycle'));
+	fs.writeFileSync(path.join(evidenceDir, 'cycle/cadence-outcome.json'), JSON.stringify({
+		outcome: { kind: 'refused', detail: 'MISSING_INPUT: site-2: no topic_hub group in sitemap' },
+	}));
+	if (opts.trapLogLines !== null) {
+		fs.writeFileSync(path.join(evidenceDir, 'trap.log'), opts.trapLogLines.join('\n') + '\n');
+	}
+	fs.writeFileSync(path.join(evidenceDir, 'run-state.json'), JSON.stringify({
+		consumer: { root: consumerRoot, revision: 'a4b880c4f', env: {}, trap_log_path: path.join(evidenceDir, 'trap.log'), trap_preload_flag: opts.trapFlag, tracked_bytes: [] },
+		network_id: 'fixture-network-2026-q1',
+		stages: { materialize: 'completed', 'content-build': 'completed', 'live-equivalent': 'completed', cadence: 'completed', 'update-run': 'completed' },
+		sessions: [],
+		boundary_at_update: 'review-prep',
+		...(opts.stageError === undefined ? {} : { stage_error: opts.stageError }),
+	}));
+	return evidenceDir;
+}
+
+function runFinal(evidenceDir: string, args: string[] = ['--from-stage', 'final']): ReturnType<typeof Bun.spawnSync> {
+	return Bun.spawnSync([
+		process.execPath, path.join(import.meta.dir, 'run-satellite-cadence-capture.ts'),
+		'--evidence-dir', evidenceDir, ...args,
+	], { cwd: REPO, stdout: 'pipe', stderr: 'pipe' });
+}
+
+// Criterion 3: a clean run whose trap log holds no armed line fails with
+// trap-not-armed instead of reporting success — the run refuses before any
+// receipt is written and the refusal is recorded in run-state.json.
+test('final refuses trap-not-armed when the preload flag is set and the log has no armed line', () => {
+	const evidenceDir = finalHarness({
+		phase: 'foundation-init',
+		trapFlag: '--preload=nope',
+		trapLogLines: [JSON.stringify({ url: 'https://api.anthropic.com/v1/messages', at: '2026-12-02T00:00:00Z' })],
+	});
+	try {
+		const run = runFinal(evidenceDir);
+		expect(run.exitCode).toBe(1);
+		expect(String(run.stderr ?? '')).toContain('trap-not-armed');
+		const state: { stage_error?: string } = JSON.parse(fs.readFileSync(path.join(evidenceDir, 'run-state.json'), 'utf8'));
+		expect(state.stage_error).toContain('trap-not-armed');
+		expect(fs.existsSync(path.join(evidenceDir, 'run-receipt.json'))).toBe(false);
+	} finally {
+		fs.rmSync(evidenceDir, { recursive: true, force: true });
+	}
+});
+
+// Criterion 3/D12: the armed evidence satisfies the refusal — a clean final
+// stage at the declared boundary with an armed line in the log exits 0.
+test('final passes with an armed line at the declared boundary when the preload flag is set', () => {
+	const evidenceDir = finalHarness({
+		phase: LOCAL_BOUNDARY,
+		trapFlag: '--preload=nope',
+		trapLogLines: [JSON.stringify({ event: 'armed', at: '2026-12-02T00:00:00Z' })],
+	});
+	try {
+		fs.mkdirSync(path.join(evidenceDir, 'update-plan'), { recursive: true });
+		fs.writeFileSync(path.join(evidenceDir, 'update-plan', 'ledger.after.json'), '{}\n');
+		const run = runFinal(evidenceDir);
+		expect(String(run.stderr ?? '')).not.toContain('trap-not-armed');
+		expect(run.exitCode).toBe(0);
+		expect(fs.existsSync(path.join(evidenceDir, 'run-receipt.json'))).toBe(true);
+	} finally {
+		fs.rmSync(evidenceDir, { recursive: true, force: true });
+	}
+});
+
+// Criterion 3/D5: a recorded stage error owns the report — the armed refusal
+// never masks it. The run reports the earlier error, the receipt is written,
+// and no trap-not-armed reaches stderr even though the flag is set and no log
+// exists.
+test('final reports the recorded stage error, never the armed refusal', () => {
+	const evidenceDir = finalHarness({
+		phase: 'foundation-init',
+		trapFlag: '--preload=nope',
+		trapLogLines: null,
+		stageError: 'materialize: planted failure',
+	});
+	try {
+		// No --from-stage: a resume clears the recorded stage_error, so the
+		// no-mask case runs the driver's own path — every earlier stage skips on
+		// the recorded error and final runs with it.
+		const run = runFinal(evidenceDir, []);
+		expect(run.exitCode).toBe(1);
+		expect(String(run.stderr ?? '')).not.toContain('trap-not-armed');
+		const receipt: { stage_error: string } = JSON.parse(fs.readFileSync(path.join(evidenceDir, 'run-receipt.json'), 'utf8'));
+		expect(receipt.stage_error).toBe('materialize: planted failure');
+	} finally {
+		fs.rmSync(evidenceDir, { recursive: true, force: true });
+	}
+});
