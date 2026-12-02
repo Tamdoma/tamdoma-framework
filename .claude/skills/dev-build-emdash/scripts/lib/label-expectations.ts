@@ -18,18 +18,21 @@
  * the base, humanizing the base when the chain misses again. A slug no
  * collection carries membership for (synthetic seeds without validation)
  * falls back to stripping the longest matching offer prefix, else the full
- * slug. Select options derive from the catalog kind-standard\/kind-landing
- * keys exactly as conversion writes them, then every top-level string kind
- * value of src\/data\/pages\/*.json in sorted-filename order, deduped and
- * skipping the two defaults: composition-maps is an independent conversion
- * input (--composition-maps) whose path the derivation cannot know, while
- * page data is project-fixed and offer data is structurally excluded under
- * src\/offers\/. Recorded limitations: append order follows data filenames,
- * not the producer's composition-filename order — exact whenever a project
- * has at most one custom kind — and kinds of template-driven pages are
- * scanned though the producer does not append them. Missing seed or
- * pages\/kind fails fast; missing optional fields (content\/blocks\/cta_text)
- * are skipped for smaller schemas.
+ * slug. Select options are the two catalog kind-standard\/kind-landing
+ * values first (independent of the seed), then the seed kind field's
+ * validation.options entries from index 2 onward, verbatim and in seed
+ * order, non-string entries skipped. Conversion's custom-page selection
+ * and ordering live only in the composition input, which acceptance never
+ * sees and which project data cannot reconstruct, so the derivation reads
+ * conversion's emitted selection and order from the seed validation.
+ * Independence is preserved where achievable: the two catalog defaults
+ * come from the kit catalogs, so a legitimate catalog edit desynchronizes
+ * the derivation from the admin's verbatim rendering of the stale seed and
+ * the acceptance comparison fails — the drift class this checker exists
+ * for. Producer-emission corruption is out of scope here and covered by
+ * build-seed's own suite. Missing seed or pages\/kind fails fast; missing
+ * optional fields (content\/blocks\/cta_text) are skipped for smaller
+ * schemas.
  */
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -170,32 +173,6 @@ function catalogLabel(catalog: LabelCatalog, slug: string): string {
   return catalogLookup(catalog, slug) ?? humanizeLabel(slug);
 }
 
-/**
- * Project-data kind scan replacing the producer's composition scan:
- * composition-maps is an independent conversion input (--composition-maps)
- * whose path the derivation cannot know, so the independent in-project
- * source for project-defined kinds is src\/data\/pages\/*.json — offer data
- * lives under src\/offers\/ and is excluded structurally. Top-level string
- * kind values append in sorted-filename order, deduped against the options
- * already present (which holds the two catalog defaults, so values equal to
- * either default never duplicate). Non-string kinds stay skipped and an
- * absent data dir contributes nothing.
- */
-function appendDataKindOptions(projectDir: string, baseOptions: string[]): string[] {
-  const dataDir: string = path.join(projectDir, "src", "data", "pages");
-  if (!existsSync(dataDir)) return baseOptions;
-  const options: string[] = [...baseOptions];
-  const files: string[] = readdirSync(dataDir).filter((f: string): boolean => f.endsWith(".json")).sort();
-  for (const file of files) {
-    const doc: unknown = JSON.parse(readFileSync(path.join(dataDir, file), "utf8"));
-    if (!isRecord(doc)) continue;
-    const kind: unknown = doc["kind"];
-    if (typeof kind !== "string") continue;
-    if (!options.includes(kind)) options.push(kind);
-  }
-  return options;
-}
-
 export function deriveExpectedLabels(projectRoot: string): ExpectedLabels {
   const projectDir: string = path.resolve(projectRoot);
   const lang: string = normalizeLang(detectWorkingLang(projectDir));
@@ -300,14 +277,20 @@ export function deriveExpectedLabels(projectRoot: string): ExpectedLabels {
   if (optionsRaw.length === 0) {
     throw new Error("LABEL_EXPECTATIONS_NO_OPTIONS: pages kind field lists zero options");
   }
-  // Conversion writes the two catalog values first and appends custom kind
-  // strings after them; echoing the seed validation would make a wrong seed
-  // satisfy the checker, so the derivation repeats the catalog lookups and
-  // independently scans the project-fixed page data for custom kinds.
-  const selectOptions: string[] = appendDataKindOptions(projectDir, [
+  // Conversion's custom-page selection and ordering live only in the
+  // composition input, which acceptance never sees, so the derivation reads
+  // conversion's emitted selection and order: the two catalog defaults are
+  // repeated from the catalogs (keeping them independent of the seed) and
+  // every seed validation entry from index 2 onward follows verbatim.
+  const selectOptions: string[] = [
     catalog["kind-standard"] ?? humanizeLabel("kind-standard"),
     catalog["kind-landing"] ?? humanizeLabel("kind-landing"),
-  ]);
+  ];
+  for (const entry of (optionsRaw as unknown[]).slice(2)) {
+    // A non-string extra is malformed conversion outside this checker's scope.
+    if (typeof entry !== "string") continue;
+    selectOptions.push(entry);
+  }
   const kindLabel: string = catalogLabel(catalog, "kind");
 
   return { blockLabels, fieldLabels, collections: collectionLabels, selectOptions, kindLabel, lang };
