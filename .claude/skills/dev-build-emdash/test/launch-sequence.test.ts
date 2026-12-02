@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { detachRm } from "./helpers/dev-boot";
 import { chmod, cp, mkdir, mkdtemp, readFile, rm, writeFile, readdir } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import os from "node:os";
@@ -38,7 +39,7 @@ afterEach(async () => {
   resetRepoRootCache();
   process.env = { ...originalEnv };
   for (const root of scratchRoots.splice(0)) {
-    await rm(root, { recursive: true, force: true });
+    detachRm(root);
   }
 });
 const captureCoded = async (fn: () => Promise<unknown>): Promise<CodedError> => {
@@ -168,6 +169,10 @@ const stubClientFor = (fixture: SequenceFixture, calls: StubCalls, overrides: Cl
       destinations: (overrides.badDestinations === true ? badDests : goodDests) as Array<{ type: string }>,
       policies: (overrides.badPolicies === true ? badPolicies : goodPolicies) as Array<Record<string, unknown>>,
     }),
+    // deploy-core writes trigger env vars as entries and reads them back, with
+    // secret values masked to null, mirroring the real Builds API shape.
+    setTriggerBuildVariableEntries: async (_uuid: string, entries: Record<string, { value: string; is_secret?: boolean }>) =>
+      Object.fromEntries(Object.entries(entries).map(([key, entry]) => [key, { value: entry.is_secret === true ? null : entry.value, is_secret: entry.is_secret }])),
   };
   return client as unknown as CfRestClient;
 };
@@ -994,6 +999,10 @@ test("d1-location criterion 6: a location-only intake reaches allocation as --lo
     createBuildTrigger: async () => "launch-prod-trigger-1",
     deleteBuildTrigger: async () => {},
     setTriggerBuildVariables: async (_uuid: string, vars: Record<string, string>) => Object.fromEntries(Object.entries(vars).map(([key, value]) => [key, { value }])),
+    // deploy-core writes trigger env vars as entries and reads them back, with
+    // secret values masked to null, mirroring the real Builds API shape.
+    setTriggerBuildVariableEntries: async (_uuid: string, entries: Record<string, { value: string; is_secret?: boolean }>) =>
+      Object.fromEntries(Object.entries(entries).map(([key, entry]) => [key, { value: entry.is_secret === true ? null : entry.value, is_secret: entry.is_secret }])),
     workerSettings: async () => ({ vars: {}, bindings: [{ type: "send_email", name: "EMAIL" }] }),
     triggerBuild: async () => "build-1",
     buildStatus: async () => "success",

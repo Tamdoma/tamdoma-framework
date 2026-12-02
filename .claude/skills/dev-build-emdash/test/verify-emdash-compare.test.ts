@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { detachRm } from "./helpers/dev-boot";
 import { mkdtemp, rm } from "node:fs/promises";
 import { mkdirSync } from "node:fs";
 import os from "node:os";
@@ -12,7 +13,7 @@ const scratchParents: string[] = [];
 afterEach(async () => {
   while (scratchParents.length > 0) {
     const parent = scratchParents.pop() as string;
-    await rm(parent, { recursive: true, force: true });
+    detachRm(parent);
   }
 });
 

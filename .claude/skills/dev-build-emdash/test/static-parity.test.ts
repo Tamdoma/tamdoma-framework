@@ -6,6 +6,7 @@ import path from "node:path";
 import { parse } from "node-html-parser";
 import { copyFixture, freePort, stampJsonLd } from "./helpers/index";
 import { startProductionEmDash, startLocalEmDash } from "../../dev-build-astro/kit/emdash/local-dev";
+import { DEV_BOOT_DEADLINE_MS, detachRm } from "./helpers/dev-boot";
 
 const HERE = import.meta.dir;
 const CARD_TOKENS = `meta:
@@ -39,7 +40,7 @@ function trackScratch(dest: string): string {
 afterEach(async () => {
   while (scratchParents.length > 0) {
     const parent = scratchParents.pop() as string;
-    await rm(parent, { recursive: true, force: true });
+    detachRm(parent);
   }
 });
 
@@ -281,7 +282,7 @@ test("an always-slash static build converts keeping slashes, noindex and the rea
   // The slash redirect answers a slashless page path with a 307 to the
   // slash form keeping the query, never under /_emdash or file paths.
   const port = await freePort();
-  const server = await startProductionEmDash({ projectPath: projectDir, port, localId: "emdash-src" });
+  const server = await startProductionEmDash({ deadlineMs: DEV_BOOT_DEADLINE_MS, projectPath: projectDir, port, localId: "emdash-src" });
   try {
     const redirected = await fetch(server.origin + "/locations/north-town?utm=x", { redirect: "manual" });
     expect(redirected.status).toBe(307);
@@ -300,7 +301,7 @@ test("an always-slash static build converts keeping slashes, noindex and the rea
 
   // A menu item an editor adds as a page reference resolves its href under
   // the carried policy: the slash form, like a seeded custom URL.
-  const local = await startLocalEmDash({ projectPath: projectDir, port: await freePort(), localId: "emdash-src" });
+  const local = await startLocalEmDash({ deadlineMs: DEV_BOOT_DEADLINE_MS, projectPath: projectDir, port: await freePort(), localId: "emdash-src" });
   try {
     const bypass = await fetch(local.origin + "/_emdash/api/setup/dev-bypass?token=1");
     const bypassBody = await bypass.json() as { data?: { token?: string } };

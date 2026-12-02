@@ -6,6 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { copyFixture, freePort } from "./helpers/index";
 import { startLocalEmDash } from "../../dev-build-astro/kit/emdash/local-dev";
+import { DEV_BOOT_DEADLINE_MS, detachRm } from "./helpers/dev-boot";
 
 const HERE = import.meta.dir;
 const WRITE_PROFILE = path.join(HERE, "..", "scripts", "write-profile.ts");
@@ -25,7 +26,7 @@ function trackScratch(dest: string): string {
 afterEach(async () => {
   while (scratchParents.length > 0) {
     const parent = scratchParents.pop() as string;
-    await rm(parent, { recursive: true, force: true });
+    detachRm(parent);
   }
 });
 
@@ -107,7 +108,7 @@ test("fill-local fills through a real local server", async () => {
   expect(home.blocks.map((b) => b.section_id)).toEqual(["intro", "story", "gallery", "faq", "contact_form", "cta"]);
 
   const port = await freePort();
-  const server = await startLocalEmDash({ projectPath: projectDir, port, localId: "emdash-src" });
+  const server = await startLocalEmDash({ deadlineMs: DEV_BOOT_DEADLINE_MS, projectPath: projectDir, port, localId: "emdash-src" });
   try {
     const bypass = (await (await fetch(server.origin + "/_emdash/api/setup/dev-bypass?token=1")).json()) as { data: { token: string } };
     const token = bypass.data.token;
@@ -167,7 +168,7 @@ test("bucket entries in different collections keep their own SEO descriptions af
   expect(fill.exitCode).toBe(0);
 
   const port = await freePort();
-  const server = await startLocalEmDash({ projectPath: projectDir, port, localId: "emdash-src" });
+  const server = await startLocalEmDash({ deadlineMs: DEV_BOOT_DEADLINE_MS, projectPath: projectDir, port, localId: "emdash-src" });
   try {
     const bypass = (await (await fetch(server.origin + "/_emdash/api/setup/dev-bypass?token=1")).json()) as { data: { token: string } };
     const token = bypass.data.token;
@@ -226,7 +227,7 @@ test("fill-local rerun publishes edited seed content to the live page", async ()
   expect(second.exitCode).toBe(0);
 
   const port = await freePort();
-  const server = await startLocalEmDash({ projectPath: projectDir, port, localId: "emdash-src" });
+  const server = await startLocalEmDash({ deadlineMs: DEV_BOOT_DEADLINE_MS, projectPath: projectDir, port, localId: "emdash-src" });
   try {
     const res = await fetch(server.origin + "/");
     expect(res.status).toBe(200);

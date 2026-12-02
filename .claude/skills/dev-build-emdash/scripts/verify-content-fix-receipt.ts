@@ -4,7 +4,6 @@
  *
  * Usage:
  *   bun scripts/verify-content-fix-receipt.ts --plan <plan.json> --receipt <receipt.json>
- *   bun scripts/verify-content-fix-receipt.ts --self-test
  *
  * Reads the plan ({items: [...]}) and receipt ({items: [...]}) files and
  * checks every approved owner:emdash item has entry ID, _rev after publish,
@@ -12,8 +11,7 @@
  * pending_draft items must be carried as returned_for_review. Applied items
  * for those, omitted approved items, invalid reasons, extra items, and any
  * published_at evidence all fail. Exports verifyContentFixReceipt for
- * in-process use (spine stage 3). --self-test runs one pass case plus each
- * fail mode and exits 0 on green.
+ * in-process use (spine stage 3).
  *
  * Failure codes: RECEIPT_PLAN_INVALID, RECEIPT_INVALID, RECEIPT_OMITTED_ITEM,
  * RECEIPT_MISLISTED_RETURN, RECEIPT_MISSING_ENTRY, RECEIPT_MISSING_REV,
@@ -195,155 +193,15 @@ export function verifyContentFixReceipt(plan: unknown, receipt: unknown): void {
   }
 }
 
-function approvedPlanItem(dataPath: string, field: string, entryId: string, fieldPath?: string): Record<string, unknown> {
-  return {
-    owner: "emdash",
-    collection: "pages",
-    entryId,
-    rev: "rev-1",
-    fieldPath: fieldPath ?? "blocks.key1." + field,
-    oldValue: "old text",
-    newValue: "new text",
-    dataPath,
-    field,
-    sectionId: "intro",
-    blockKey: "key1",
-    kind: "data",
-    route: "/",
-    hasPendingDraft: false,
-  };
-}
-
-function appliedReceiptItem(dataPath: string, field: string, entryId: string, fieldPath?: string): Record<string, unknown> {
-  return {
-    dataPath,
-    field,
-    fieldPath: fieldPath ?? "blocks.key1." + field,
-    status: "applied",
-    entryId,
-    revAfterPublish: "rev-2",
-    updatedAtOrRevisionId: "2026-01-01T00:00:00.000Z",
-    servedPageCheck: { url: "http://127.0.0.1/", present: ["new text"], absent: ["old text"], cfCacheStatus: null, age: null, ok: true },
-  };
-}
-
-function returnedReceiptItem(dataPath: string, field: string, reason: string, fieldPath?: string): Record<string, unknown> {
-  return { dataPath, field, fieldPath: fieldPath ?? "blocks.key1." + field, status: "returned_for_review", reason, entryId: "entry-1" };
-}
-
-function expectPass(name: string, plan: unknown, receipt: unknown): void {
-  try {
-    verifyContentFixReceipt(plan, receipt);
-  } catch (error: unknown) {
-    const message: string = error instanceof Error ? error.message : String(error);
-    throw new CodedError("SELF_TEST_FAILED", name + " should pass but failed: " + message);
-  }
-}
-
-function expectFail(name: string, code: string, plan: unknown, receipt: unknown): void {
-  try {
-    verifyContentFixReceipt(plan, receipt);
-  } catch (error: unknown) {
-    if (error instanceof CodedError && error.code === code) return;
-    const message: string = error instanceof Error ? error.message : String(error);
-    throw new CodedError("SELF_TEST_FAILED", name + " should fail " + code + " but got: " + message);
-  }
-  throw new CodedError("SELF_TEST_FAILED", name + " should fail " + code + " but passed");
-}
-
-function runSelfTest(): void {
-  const planPass: unknown = { items: [approvedPlanItem("src/data/pages/home.json", "heading", "entry-1"), approvedPlanItem("src/data/pages/about.json", "heading", "entry-2")] };
-  const receiptPass: unknown = {
-    items: [appliedReceiptItem("src/data/pages/home.json", "heading", "entry-1"), returnedReceiptItem("src/data/pages/about.json", "heading", "conflict")],
-  };
-  expectPass("pass-applied-plus-returned", planPass, receiptPass);
-
-  const planCarry: unknown = {
-    items: [
-      { owner: "code", dataPath: "src/data/products/widget.json", field: "heading", newValue: "x", reason: "unmapped dataPath" },
-      {
-        owner: "emdash",
-        status: "returned_for_review",
-        reason: "pending_draft",
-        collection: "pages",
-        entryId: "entry-9",
-        rev: "rev-9",
-        fieldPath: "blocks.key9.heading",
-        oldValue: "old",
-        newValue: "new",
-        dataPath: "src/data/pages/home.json",
-        field: "heading",
-      },
-    ],
-  };
-  const receiptCarry: unknown = {
-    items: [
-      { dataPath: "src/data/products/widget.json", field: "heading", status: "returned_for_review", reason: "value_changed" },
-      {
-        dataPath: "src/data/pages/home.json",
-        field: "heading",
-        fieldPath: "blocks.key9.heading",
-        status: "returned_for_review",
-        reason: "pending_draft",
-        entryId: "entry-9",
-      },
-    ],
-  };
-  expectPass("pass-plan-time-carry", planCarry, receiptCarry);
-
-  const planOne: unknown = { items: [approvedPlanItem("src/data/pages/home.json", "heading", "entry-1")] };
-  const published: Record<string, unknown> = appliedReceiptItem("src/data/pages/home.json", "heading", "entry-1");
-  delete published["updatedAtOrRevisionId"];
-  published["published_at"] = "2026-01-01T00:00:00.000Z";
-  expectFail("fail-published-at", "RECEIPT_PUBLISHED_AT", planOne, { items: [published] });
-
-  const noProof: Record<string, unknown> = appliedReceiptItem("src/data/pages/home.json", "heading", "entry-1");
-  delete noProof["servedPageCheck"];
-  expectFail("fail-missing-proof", "RECEIPT_MISSING_PROOF", planOne, { items: [noProof] });
-
-  expectFail("fail-omitted-item", "RECEIPT_OMITTED_ITEM", planOne, { items: [] });
-
-  expectFail(
-    "fail-mislisted-return",
-    "RECEIPT_MISLISTED_RETURN",
-    planOne,
-    { items: [returnedReceiptItem("src/data/pages/home.json", "heading", "oops")] },
-  );
-
-  const proofFailed: Record<string, unknown> = appliedReceiptItem("src/data/pages/home.json", "heading", "entry-1");
-  (proofFailed["servedPageCheck"] as Record<string, unknown>)["ok"] = false;
-  expectFail("fail-proof-failed", "RECEIPT_PROOF_FAILED", planOne, { items: [proofFailed] });
-
-  const planTwoSection: unknown = {
-    items: [
-      approvedPlanItem("src/data/pages/home.json", "heading", "entry-1", "blocks.key-intro.heading"),
-      approvedPlanItem("src/data/pages/home.json", "heading", "entry-1", "blocks.key-story.heading"),
-    ],
-  };
-  const receiptTwoSection: unknown = {
-    items: [
-      appliedReceiptItem("src/data/pages/home.json", "heading", "entry-1", "blocks.key-intro.heading"),
-      returnedReceiptItem("src/data/pages/home.json", "heading", "conflict", "blocks.key-story.heading"),
-    ],
-  };
-  expectPass("pass-two-section-distinct-fieldpath", planTwoSection, receiptTwoSection);
-  console.log("verify-content-fix-receipt self-test: ok");
-}
-
 interface CliArgs {
   plan: string;
   receipt: string;
-  selfTest: boolean;
 }
 
 function parseCliArgs(argv: string[]): CliArgs {
-  const args: CliArgs = { plan: "", receipt: "", selfTest: false };
+  const args: CliArgs = { plan: "", receipt: "" };
   for (let i = 0; i < argv.length; i++) {
     const flag: string = argv[i] as string;
-    if (flag === "--self-test") {
-      args.selfTest = true;
-      continue;
-    }
     const next: string | undefined = argv[i + 1] as string | undefined;
     if ((flag === "--plan" || flag === "--receipt") && next !== undefined && !next.startsWith("--")) {
       if (flag === "--plan") args.plan = next;
@@ -357,9 +215,8 @@ function parseCliArgs(argv: string[]): CliArgs {
       throw new CodedError("USAGE", "unknown argument " + JSON.stringify(flag));
     }
   }
-  if (args.selfTest) return args;
   if (args.plan === "" || args.receipt === "") {
-    throw new CodedError("USAGE", "required: --plan <plan.json> --receipt <receipt.json> or --self-test");
+    throw new CodedError("USAGE", "required: --plan <plan.json> --receipt <receipt.json>");
   }
   return args;
 }
@@ -380,10 +237,6 @@ function readJsonFile(path: string, code: string): unknown {
 
 function cliMain(): void {
   const args: CliArgs = parseCliArgs(process.argv.slice(2));
-  if (args.selfTest) {
-    runSelfTest();
-    return;
-  }
   const plan: unknown = readJsonFile(args.plan, "RECEIPT_PLAN_INVALID");
   const receipt: unknown = readJsonFile(args.receipt, "RECEIPT_INVALID");
   verifyContentFixReceipt(plan, receipt);

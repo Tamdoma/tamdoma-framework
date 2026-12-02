@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { detachRm } from "./helpers/dev-boot";
 import { rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -14,7 +15,7 @@ const scratchParents: string[] = [];
 afterEach(async () => {
   while (scratchParents.length > 0) {
     const parent = scratchParents.pop() as string;
-    await rm(parent, { recursive: true, force: true });
+    detachRm(parent);
   }
 });
 

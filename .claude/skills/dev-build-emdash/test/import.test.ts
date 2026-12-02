@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { copyFixture, freePort } from "./helpers/index";
 import { startLocalEmDash } from "../../dev-build-astro/kit/emdash/local-dev";
+import { DEV_BOOT_DEADLINE_MS, detachRm } from "./helpers/dev-boot";
 import { assertImportPlanMapped, runSiteImport } from "../scripts/import";
 
 const HERE = import.meta.dir;
@@ -42,6 +43,7 @@ function run(script: string, args: string[], extraEnv: Record<string, string> = 
 async function startTarget(projectRoot: string = projectDir): Promise<Target> {
   const port = await freePort();
   const server = await startLocalEmDash({
+    deadlineMs: DEV_BOOT_DEADLINE_MS,
     projectPath: projectRoot,
     port,
     localId: "emdash-dst-" + Date.now().toString(36) + "-" + String(targetCounter++),
@@ -115,7 +117,7 @@ beforeAll(async () => {
 }, 600000);
 
 afterAll(async () => {
-  if (scratchRoot !== "") await rm(scratchRoot, { recursive: true, force: true });
+  if (scratchRoot !== "") detachRm(scratchRoot);
 });
 
 test("local-to-local import verifies and resolves every entry", async () => {
@@ -126,9 +128,9 @@ test("local-to-local import verifies and resolves every entry", async () => {
     expect(receipt.state).toBe("complete");
     expect(receipt.verification).toBe("verified");
     expect(receipt.receiptDigestValid).toBe(true);
-    // The seed+PUT package carries one principal (the media uploader), so
-    // the mapping path runs; the [] skip path is covered by the media-less
-    // test below.
+    // The fill PUT+publish round-trip attributes one revision per routed
+    // entry to the dev user (9f5542c5bc), so every exported package carries
+    // at least that principal and the mapping path always runs.
     expect(receipt.principals.length).toBe(1);
     const users = (await (await fetch(target.origin + "/_emdash/api/admin/users?limit=100", {
       headers: authHeaders(target.token),
@@ -167,62 +169,10 @@ test("local-to-local import verifies and resolves every entry", async () => {
   console.log("local-to-local wall seconds: " + String(Math.round((Date.now() - wallStart) / 1000)));
 }, 600000);
 
-test("media-less package skips mapping with principals [] recorded", async () => {
-  const wallStart = Date.now();
-  const variantDir = await copyFixture("fixture", os.tmpdir());
-  const variantRoot = path.dirname(variantDir);
-  try {
-    const homePath = path.join(variantDir, "src", "data", "pages", "home.json");
-    const homeDoc = JSON.parse(readFileSync(homePath, "utf8")) as { sections: { gallery: { images: unknown[] } } };
-    homeDoc.sections.gallery.images = [];
-    await Bun.write(homePath, JSON.stringify(homeDoc, null, 2) + "\n");
-    const profile = run(WRITE_PROFILE, [
-      "--project", variantDir,
-      "--deploy-config", path.join(variantDir, "inputs", "deploy.yaml"),
-      "--analytics-config", path.join(variantDir, "inputs", "analytics-config.yaml"),
-      "--composition-maps", path.join(variantDir, "inputs", "composition-maps"),
-      "--registry", path.join(variantDir, "inputs", "deploy-registry.json"),
-    ]);
-    expect(profile.exitCode).toBe(0);
-    const seed = run(BUILD_SEED, [
-      "--project", variantDir,
-      "--composition-maps", path.join(variantDir, "inputs", "composition-maps"),
-      "--redirect-map", path.join(variantDir, "inputs", "approved-redirect-map.json"),
-    ]);
-    expect(seed.exitCode).toBe(0);
-    const fill = run(FILL_LOCAL, ["--project", variantDir]);
-    expect(fill.exitCode).toBe(0);
-    const variantEvidence = path.join(variantRoot, "evidence");
-    const exported = run(EXPORT, ["--project", variantDir, "--evidence-dir", variantEvidence]);
-    expect(exported.exitCode).toBe(0);
-    const target = await startTarget(variantDir);
-    try {
-      const receipt = await runSiteImport({
-        projectRoot: variantDir,
-        siteUrl: target.origin,
-        packagePath: path.join(variantDir, ".emdash", "site-package.emdash"),
-        token: target.token,
-      });
-      expect(receipt.state).toBe("complete");
-      expect(receipt.verification).toBe("verified");
-      expect(receipt.receiptDigestValid).toBe(true);
-      expect(receipt.principals).toEqual([]);
-      expect(receipt.mappedAnalyzeArgv).toBeNull();
-      expect(receipt.principalMappings).toEqual({});
-      expect(receipt.confirmArgv).toContain("--confirm");
-    } finally {
-      await target.stop();
-    }
-  } finally {
-    await rm(variantRoot, { recursive: true, force: true });
-  }
-  console.log("skip path wall seconds: " + String(Math.round((Date.now() - wallStart) / 1000)));
-}, 600000);
-
 test("authored entry covers the mapping path; =none analyze fails PRINCIPAL_UNMAPPED", async () => {
   const wallStart = Date.now();
   const sourcePort = await freePort();
-  const source = await startLocalEmDash({ projectPath: projectDir, port: sourcePort, localId: "emdash-src" });
+  const source = await startLocalEmDash({ deadlineMs: DEV_BOOT_DEADLINE_MS, projectPath: projectDir, port: sourcePort, localId: "emdash-src" });
   try {
     const bypass = (await (await fetch(source.origin + "/_emdash/api/setup/dev-bypass?token=1")).json()) as {
       data: { token: string };
@@ -325,7 +275,7 @@ test("TARGET_NOT_EMPTY when the target holds content without redirects", async (
   // Servers on one project run sequentially: two concurrent astro dev share
   // .emdash/wrangler.local.jsonc and astro dev stop kills the wrong one.
   const sourcePort = await freePort();
-  const source = await startLocalEmDash({ projectPath: projectDir, port: sourcePort, localId: "emdash-src" });
+  const source = await startLocalEmDash({ deadlineMs: DEV_BOOT_DEADLINE_MS, projectPath: projectDir, port: sourcePort, localId: "emdash-src" });
   let shape: Record<string, unknown> = {};
   try {
     const srcBypass = (await (await fetch(source.origin + "/_emdash/api/setup/dev-bypass?token=1")).json()) as {

@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { copyFixture, freePort } from "./index";
 import { startLocalEmDash, type LocalEmDash } from "../../../dev-build-astro/kit/emdash/local-dev";
+import { DEV_BOOT_DEADLINE_MS } from "./dev-boot";
 
 process.env["TEST_EMDASH_FOOTER_LABEL"] = "U1 Content Footer";
 process.env["TEST_EMDASH_SENDER_DOMAIN"] = "mail.u1-content.invalid";
@@ -83,7 +84,7 @@ export async function setupContentFixture(opts?: { seedPatch?: (seed: Record<str
   const port: number = await freePort();
   let server: LocalEmDash;
   try {
-    server = await startLocalEmDash({ projectPath: projectDir, port, localId: "emdash-src" });
+    server = await startLocalEmDash({ deadlineMs: DEV_BOOT_DEADLINE_MS, projectPath: projectDir, port, localId: "emdash-src" });
   } catch (error: unknown) {
     await rm(scratchRoot, { recursive: true, force: true });
     throw error;

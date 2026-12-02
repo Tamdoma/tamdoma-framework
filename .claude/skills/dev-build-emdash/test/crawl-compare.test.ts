@@ -6,6 +6,7 @@ import path from "node:path";
 import { copyFixture, freePort, stampJsonLd } from "./helpers/index";
 import { treeHashSync } from "../../_shared/libraries/tree-hash";
 import { startProductionEmDash } from "../../dev-build-astro/kit/emdash/local-dev";
+import { DEV_BOOT_DEADLINE_MS, detachRm } from "./helpers/dev-boot";
 
 const HERE = import.meta.dir;
 const CARD_TOKENS = `meta:
@@ -39,7 +40,7 @@ function trackScratch(dest: string): string {
 afterEach(async () => {
   while (scratchParents.length > 0) {
     const parent = scratchParents.pop() as string;
-    await rm(parent, { recursive: true, force: true });
+    detachRm(parent);
   }
 });
 
@@ -290,7 +291,7 @@ test("crawl-compare crawls local and --base-url on a filled project", async () =
   // production-compare: the --base-url half crawls a production build serve
   // too — same product surface as the local path (startProductionEmDash).
   const port = await freePort();
-  const server = await startProductionEmDash({ projectPath: projectDir, port, localId: "emdash-src" });
+  const server = await startProductionEmDash({ deadlineMs: DEV_BOOT_DEADLINE_MS, projectPath: projectDir, port, localId: "emdash-src" });
   try {
     await rm(path.join(projectDir, "dist-emdash"), { recursive: true, force: true });
     const remote = run(CRAWL_COMPARE, ["--project", projectDir, "--base-url", server.origin]);

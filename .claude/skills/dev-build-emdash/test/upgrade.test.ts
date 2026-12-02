@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { detachRm } from "./helpers/dev-boot";
 import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { readFileSync } from "node:fs";
 import { existsSync } from "node:fs";
@@ -52,7 +53,7 @@ const scratchRoots: string[] = [];
 afterEach(async () => {
   process.env = { ...originalEnv };
   while (scratchRoots.length > 0) {
-    await rm(scratchRoots.pop() as string, { recursive: true, force: true });
+    detachRm(scratchRoots.pop() as string);
   }
 });
 
@@ -194,6 +195,7 @@ const gateClient = (calls: RunCalls, overrides: Partial<CfRestClient> = {}): CfR
     listWorkerDomains: unexpectedCall("listWorkerDomains"),
     createBuildTrigger: unexpectedCall("createBuildTrigger"),
     setTriggerBuildVariables: async () => ({}),
+    setTriggerBuildVariableEntries: unexpectedCall("setTriggerBuildVariableEntries"),
     setTriggerBuildEnvironment: unexpectedCall("setTriggerBuildEnvironment"),
     deleteBuildTrigger: unexpectedCall("deleteBuildTrigger"),
     listD1Databases: async () => [{ uuid: "d1-fixture-id", name: "fixture-upgrade-d1" }],

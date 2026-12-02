@@ -5,10 +5,34 @@
  * hardcoded strings: language via build-seed detectLang, catalog via
  * loadLabelCatalog, collections/fields/options/block labels from
  * seed\/seed.json (fallback .emdash\/seed.json), block slugs filtered by
- * src\/emdash\/block-registry.ts when present. Select display uses
- * humanizeLabel, the same readable transform conversion uses for fallbacks.
- * Missing seed or pages\/kind fails fast; missing optional fields
- * (content\/blocks\/cta_text) are skipped for smaller schemas.
+ * src\/emdash\/block-registry.ts when present. Field, block and kind labels
+ * resolve through the catalog chain (conversion writes seed labels from the
+ * catalog, so the catalog is the one truth); collection labels stay seed-first
+ * because conversion derives them from route families. Block label lookup is
+ * membership-driven, never slug-guessed: after the catalog chain misses on
+ * the full slug, a slug in a non-offer collection's blocks
+ * validation.allowedTypes is ungrouped (conversion fell back to humanizing
+ * the block type, so the derivation humanizes the full slug); a slug in an
+ * offer collection's (group \"Offers\") allowedTypes strips that
+ * collection's longest matching slug prefix and reruns the catalog chain on
+ * the base, humanizing the base when the chain misses again. A slug no
+ * collection carries membership for (synthetic seeds without validation)
+ * falls back to stripping the longest matching offer prefix, else the full
+ * slug. Select options are the two catalog kind-standard\/kind-landing
+ * values first (independent of the seed), then the seed kind field's
+ * validation.options entries from index 2 onward, verbatim and in seed
+ * order, non-string entries skipped. Conversion's custom-page selection
+ * and ordering live only in the composition input, which acceptance never
+ * sees and which project data cannot reconstruct, so the derivation reads
+ * conversion's emitted selection and order from the seed validation.
+ * Independence is preserved where achievable: the two catalog defaults
+ * come from the kit catalogs, so a legitimate catalog edit desynchronizes
+ * the derivation from the admin's verbatim rendering of the stale seed and
+ * the acceptance comparison fails — the drift class this checker exists
+ * for. Producer-emission corruption is out of scope here and covered by
+ * build-seed's own suite. Missing seed or pages\/kind fails fast; missing
+ * optional fields (content\/blocks\/cta_text) are skipped for smaller
+ * schemas.
  */
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -28,12 +52,13 @@ export interface ExpectedLabels {
 interface SeedField {
   slug: string;
   label?: unknown;
-  validation?: { options?: unknown };
+  validation?: { options?: unknown; allowedTypes?: unknown };
 }
 
 interface SeedCollection {
   slug: string;
   label?: unknown;
+  group?: unknown;
   fields?: SeedField[];
 }
 
@@ -61,13 +86,16 @@ function asSeedDoc(raw: unknown): SeedDoc {
       if (Array.isArray(entry["fields"])) {
         for (const field of entry["fields"] as unknown[]) {
           if (!isRecord(field) || typeof field["slug"] !== "string") continue;
-          const validation: { options?: unknown } | undefined = isRecord(field["validation"])
-            ? { options: (field["validation"] as Record<string, unknown>)["options"] }
+          const validation: { options?: unknown; allowedTypes?: unknown } | undefined = isRecord(field["validation"])
+            ? {
+                options: (field["validation"] as Record<string, unknown>)["options"],
+                allowedTypes: (field["validation"] as Record<string, unknown>)["allowedTypes"],
+              }
             : undefined;
           fields.push({ slug: field["slug"] as string, label: field["label"], ...(validation === undefined ? {} : { validation }) });
         }
       }
-      collections.push({ slug: entry["slug"] as string, label: entry["label"], fields });
+      collections.push({ slug: entry["slug"] as string, label: entry["label"], group: entry["group"], fields });
     }
   }
   const blockTypes: SeedBlockType[] = [];
@@ -132,16 +160,17 @@ function readRegistrySlugs(projectDir: string): Set<string> | null {
 
 function labelOrCatalog(catalog: LabelCatalog, slug: string, seedLabel: unknown): string {
   if (typeof seedLabel === "string" && seedLabel.length > 0) return seedLabel;
-  const hyphen: string = slug.replace(/_/g, "-");
-  const camel: string = slug.replace(/_([a-z])/g, (_match: string, c: string): string => c.toUpperCase());
-  return catalog[slug] ?? catalog[hyphen] ?? catalog[camel] ?? humanizeLabel(slug);
+  return catalogLabel(catalog, slug);
 }
 
-function toDisplayOption(option: unknown): string {
-  if (typeof option !== "string") {
-    throw new Error("LABEL_EXPECTATIONS_OPTION_NOT_STRING: option must be a string, got " + JSON.stringify(option));
-  }
-  return humanizeLabel(option);
+function catalogLookup(catalog: LabelCatalog, slug: string): string | null {
+  const hyphen: string = slug.replace(/_/g, "-");
+  const camel: string = slug.replace(/_([a-z])/g, (_match: string, c: string): string => c.toUpperCase());
+  return catalog[slug] ?? catalog[hyphen] ?? catalog[camel] ?? null;
+}
+
+function catalogLabel(catalog: LabelCatalog, slug: string): string {
+  return catalogLookup(catalog, slug) ?? humanizeLabel(slug);
 }
 
 export function deriveExpectedLabels(projectRoot: string): ExpectedLabels {
@@ -164,7 +193,60 @@ export function deriveExpectedLabels(projectRoot: string): ExpectedLabels {
     }
     blocks = filtered;
   }
-  const blockLabels: string[] = blocks.map((b: SeedBlockType): string => labelOrCatalog(catalog, b.slug, b.label));
+  // Block ownership is provenance the seed itself carries: every
+  // collection's blocks field lists its allowedTypes — non-offer collections
+  // the ungrouped slugs, offer collections only their prefixed slugs. The
+  // catalog chain runs on the full slug first; on a miss the membership
+  // decides: ungrouped membership means conversion humanized the block type,
+  // offer membership strips the owning collection's longest matching prefix
+  // and chains the base. Only when no collection carries membership for the
+  // slug at all (synthetic seeds without validation) does the strip-on-prefix
+  // guess apply.
+  const offerSlugs: string[] = collections
+    .filter((c: SeedCollection): boolean => c.group === "Offers")
+    .map((c: SeedCollection): string => c.slug)
+    .sort((a: string, b: string): number => b.length - a.length);
+  const ungroupedMembership: Set<string> = new Set<string>();
+  const offerMembership: Array<{ slug: string; allowedTypes: string[] }> = [];
+  for (const collection of collections) {
+    for (const field of collection.fields ?? []) {
+      if (field.slug !== "blocks") continue;
+      const allowedRaw: unknown = field.validation?.allowedTypes;
+      if (!Array.isArray(allowedRaw)) continue;
+      const slugs: string[] = (allowedRaw as unknown[]).filter((v: unknown): v is string => typeof v === "string");
+      if (collection.group === "Offers") {
+        offerMembership.push({ slug: collection.slug, allowedTypes: slugs });
+      } else {
+        for (const allowed of slugs) ungroupedMembership.add(allowed);
+      }
+    }
+  }
+  offerMembership.sort((a: { slug: string }, b: { slug: string }): number => b.slug.length - a.slug.length);
+  const chainOnBase = (base: string): string => catalogLookup(catalog, base) ?? humanizeLabel(base);
+  const blockLabel = (slug: string): string => {
+    const direct: string | null = catalogLookup(catalog, slug);
+    if (direct !== null) return direct;
+    if (ungroupedMembership.has(slug)) return humanizeLabel(slug);
+    const owner: { slug: string; allowedTypes: string[] } | undefined = offerMembership.find(
+      (m: { slug: string; allowedTypes: string[] }): boolean => m.allowedTypes.includes(slug),
+    );
+    if (owner !== undefined) {
+      const prefix: string = owner.slug + "_";
+      if (slug.startsWith(prefix) && slug.length > prefix.length) {
+        return chainOnBase(slug.slice(prefix.length));
+      }
+      return humanizeLabel(slug);
+    }
+    for (const offerSlug of offerSlugs) {
+      const prefix: string = offerSlug + "_";
+      if (slug.startsWith(prefix) && slug.length > prefix.length) {
+        const remainder: string = slug.slice(prefix.length);
+        return catalogLookup(catalog, remainder) ?? humanizeLabel(remainder);
+      }
+    }
+    return humanizeLabel(slug);
+  };
+  const blockLabels: string[] = blocks.map((b: SeedBlockType): string => blockLabel(b.slug));
 
   const pages: SeedCollection | undefined = collections.find((c: SeedCollection): boolean => c.slug === "pages");
   if (pages === undefined) {
@@ -184,7 +266,7 @@ export function deriveExpectedLabels(projectRoot: string): ExpectedLabels {
       }
       continue;
     }
-    fieldLabels.push(labelOrCatalog(catalog, slug, field.label));
+    fieldLabels.push(catalogLabel(catalog, slug));
   }
 
   const kindField: SeedField | undefined = bySlug.get("kind") as SeedField | undefined;
@@ -195,8 +277,21 @@ export function deriveExpectedLabels(projectRoot: string): ExpectedLabels {
   if (optionsRaw.length === 0) {
     throw new Error("LABEL_EXPECTATIONS_NO_OPTIONS: pages kind field lists zero options");
   }
-  const selectOptions: string[] = (optionsRaw as unknown[]).map(toDisplayOption);
-  const kindLabel: string = labelOrCatalog(catalog, "kind", (kindField as SeedField).label);
+  // Conversion's custom-page selection and ordering live only in the
+  // composition input, which acceptance never sees, so the derivation reads
+  // conversion's emitted selection and order: the two catalog defaults are
+  // repeated from the catalogs (keeping them independent of the seed) and
+  // every seed validation entry from index 2 onward follows verbatim.
+  const selectOptions: string[] = [
+    catalog["kind-standard"] ?? humanizeLabel("kind-standard"),
+    catalog["kind-landing"] ?? humanizeLabel("kind-landing"),
+  ];
+  for (const entry of (optionsRaw as unknown[]).slice(2)) {
+    // A non-string extra is malformed conversion outside this checker's scope.
+    if (typeof entry !== "string") continue;
+    selectOptions.push(entry);
+  }
+  const kindLabel: string = catalogLabel(catalog, "kind");
 
   return { blockLabels, fieldLabels, collections: collectionLabels, selectOptions, kindLabel, lang };
 }

@@ -6,6 +6,7 @@
  * state the block before it left.
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { detachRm } from "./helpers/dev-boot";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
@@ -93,7 +94,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   delete process.env["EMDASH_TOKEN"];
-  while (scratch.length > 0) await rm(scratch.pop() as string, { recursive: true, force: true });
+  while (scratch.length > 0) detachRm(scratch.pop() as string);
   await publishHub.stop();
 }, HOOK_TIMEOUT_MS);
 

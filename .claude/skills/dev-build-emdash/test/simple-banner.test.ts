@@ -1,4 +1,5 @@
 import { afterAll, afterEach, expect, test } from "bun:test";
+import { detachRm } from "./helpers/dev-boot";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
@@ -29,7 +30,7 @@ const FOOTER_VALUE = "Banner Test Footer 9d1e";
 afterEach(async () => {
   while (scratchRoots.length > 0) {
     const root = scratchRoots.pop() as string;
-    await rm(root, { recursive: true, force: true });
+    detachRm(root);
   }
 });
 

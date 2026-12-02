@@ -24,7 +24,7 @@ Content-fix route:
 
 11. `scripts/run-content-fix-plan.ts` reads the fixes list and entry map, writes content-fix-plan.json.
 12. `scripts/run-content-fix-apply.ts` reads the approved plan, writes content-fix-receipt.json.
-13. `scripts/verify-content-fix-receipt.ts` checks the receipt against the plan with `--self-test` coverage.
+13. `scripts/verify-content-fix-receipt.ts` checks the receipt against the plan.
 
 Add-offer routes:
 

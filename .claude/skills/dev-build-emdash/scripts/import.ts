@@ -12,8 +12,9 @@
  * every step: TARGET_NOT_EMPTY guard on GET /_emdash/api/redirects (deletes
  * nothing), first --analyze --json reading plan.principals[].id, target
  * admin read from GET /_emdash/api/admin/users (exactly one role-50 user),
- * per-principal --analyze --map-principal (skipped and recorded when
- * principals: []), --plan <digest> --confirm --json with no
+ * per-principal --analyze --map-principal (unconditional: every exported
+ * package carries at least the fill round-trip's principal), --plan
+ * <digest> --confirm --json with no
  * --map-principal in argv, verification requirements (state complete,
  * verification verified, receiptDigestValid true), and resolution of every
  * entry-ids.json ID on the target. Token and headers go only to the child
@@ -220,20 +221,15 @@ export async function runSiteImport(input: RunSiteImportInput): Promise<ImportRe
   }
   const adminId = admins[0]["id"] as string;
 
-  let plan: Record<string, unknown> = firstPlan;
-  let planDigest = first.json["planDigest"] as string;
-  let mappedAnalyzeArgv: string[] | null = null;
-  if (principals.length > 0) {
-    mappedAnalyzeArgv = [...base, "--analyze", ...principals.flatMap((id) => ["--map-principal", id + "=" + adminId]), "--json"];
-    const mapped = runChild(mappedAnalyzeArgv, projectRoot, input.token, input.emdashHeaders, "analyze");
-    if (!isRecord(mapped.json["plan"]) || typeof mapped.json["planDigest"] !== "string") {
-      throw new CodedError("IMPORT_BLOCKED", "mapped analyze returned no plan");
-    }
-    plan = mapped.json["plan"] as Record<string, unknown>;
-    assertImportPlanExecutable(plan);
-    assertImportPlanMapped(plan, principals, adminId);
-    planDigest = mapped.json["planDigest"] as string;
+  const mappedAnalyzeArgv = [...base, "--analyze", ...principals.flatMap((id) => ["--map-principal", id + "=" + adminId]), "--json"];
+  const mapped = runChild(mappedAnalyzeArgv, projectRoot, input.token, input.emdashHeaders, "analyze");
+  if (!isRecord(mapped.json["plan"]) || typeof mapped.json["planDigest"] !== "string") {
+    throw new CodedError("IMPORT_BLOCKED", "mapped analyze returned no plan");
   }
+  const plan = mapped.json["plan"] as Record<string, unknown>;
+  assertImportPlanExecutable(plan);
+  assertImportPlanMapped(plan, principals, adminId);
+  const planDigest = mapped.json["planDigest"] as string;
 
   const confirmArgv = [...base, "--plan", planDigest, "--confirm", "--json"];
   if (confirmArgv.some((a) => a === "--map-principal" || a.startsWith("--map-principal="))) {
