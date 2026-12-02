@@ -422,7 +422,6 @@ interface DesignPrep {
   design_handoffs: string[];
   network_plan_handoff: string | null;
   display_copy_handoffs: string[];
-  blocked: string[];
 }
 
 interface DesignHandoffDoc {
@@ -666,7 +665,7 @@ async function routeContrastRepair(
   const prep = runPrep(consumer, paths, 'contrast-repair');
   const expected = new Set([site + '.json']);
   if (prep.design_handoffs.length !== 1 || !prep.design_handoffs.every((file) => expected.has(file))
-    || prep.needs_display_copy.length > 0 || prep.needs_photo_gate.length > 0 || prep.blocked.length > 0) {
+    || prep.needs_display_copy.length > 0 || prep.needs_photo_gate.length > 0) {
     fail('prep contrast-repair emitted ' + JSON.stringify(prep) + ', expected only ' + site + '.json');
   }
   const abs = path.join(handoffsDir, site + '.json');
@@ -1030,7 +1029,7 @@ async function recordAttempt(startedAt: number): Promise<void> {
     spendBeforeWave('W-binding');
     enterAtDesignPhase(consumer, 'enter-blueprint --at ' + DESIGN_PHASE + ' (binding repair)');
     const prepBind = runPrep(consumer, paths, 'binding-repair');
-    if (prepBind.needs_photo_gate.length > 0 || prepBind.needs_display_copy.length > 0 || prepBind.blocked.length > 0) {
+    if (prepBind.needs_photo_gate.length > 0 || prepBind.needs_display_copy.length > 0) {
       fail('prep binding-repair emitted a non-repair need: ' + JSON.stringify(prepBind));
     }
     const expected = new Set(bindingRepairs.map((entry) => entry.site + '.json'));

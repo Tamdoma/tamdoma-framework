@@ -1023,7 +1023,6 @@ export async function runDesignPhase(
     design_handoffs: string[];
     network_plan_handoff: string | null;
     display_copy_handoffs: string[];
-    blocked: string[];
   }
   const readPrep = (): DesignPrep =>
     JSON.parse(fs.readFileSync(path.join(net00, 'homepage-design-prep.json'), 'utf8')) as DesignPrep;
