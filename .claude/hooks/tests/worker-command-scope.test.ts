@@ -288,7 +288,11 @@ export function extractSkillCommands(): string[] {
     }
     for (const span of content.matchAll(/`([^`\n]+)`/g)) {
       const inner: string = span[1].trim();
-      if (inner.startsWith('bun ') || inner.startsWith('blepsis ')) {
+      // `!`-prefixed inject-context lines are harness shell injections resolved
+      // at prompt assembly, never worker Bash calls: the bang sits directly
+      // before the span in the source, so those spans are not extracted.
+      const precededByBang: boolean = (span.index ?? 0) > 0 && content[(span.index ?? 0) - 1] === '!';
+      if ((inner.startsWith('bun ') || inner.startsWith('blepsis ')) && !precededByBang) {
         commands.push(replacePlaceholders(inner));
       }
     }
