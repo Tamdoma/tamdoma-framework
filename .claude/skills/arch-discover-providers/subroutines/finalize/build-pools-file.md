@@ -8,10 +8,10 @@ Preflight the frozen pool and citation files with `build-pools.ts --check` befor
 
 The page source is the caller's (replan-fit-selection): plan research passes `--pages plan` on the bound commands below — preview, freeze and check then bind the pages network-plan will emit, with its final titles. Recorded-network maintenance omits the flag and binds the recorded sitemaps; `--capture` takes no source.
 
-1. Preflight, before any WebSearch session writes pool or citation data. Run from the skill directory:
+1. Preflight, before any WebSearch session writes pool or citation data. Run from the repo root:
 
 ```bash
-bun scripts/build-pools.ts --check \
+bun .claude/skills/arch-discover-providers/scripts/build-pools.ts --check \
   --network-config <network_config_path> \
   --output-dir <output_path>
 ```
@@ -25,10 +25,10 @@ For a requested recorded-network citation refresh, exit 0 or 4 continues to `dis
 - Exit 3, stdout `EMPTY`: no file under `<output_path>/pools/` and no `<output_path>/citations.json`. Continue to the search session, then run the build below.
 - Exit 4, stdout `MISSING about-titles.json <site>` or `INVALID about-titles.json <detail>` for the title verdict, `MISSING dilutor-eligibility.json`, `STALE <config|citations|pages>` or `INVALID <detail>` for the eligibility verdict, `MISSING topic-facts.json`, `STALE <config|pages|citations|captures>` or `INVALID <detail>` for the facts verdict, or `MISSING topic-ownership.json`, `STALE topic-ownership.json <axis>` or `INVALID topic-ownership.json <detail>` for the ownership verdict: the frozen pools are valid; the named evidence is absent, bound to inputs that have since moved, or invalid. The title verdict reports before the eligibility, facts and ownership verdicts and resumes at `discovery/about-titles`; after it, rerun this preflight and obey it. An eligibility verdict resumes at `finalize/dilutor-fit`, a facts verdict at `finalize/topic-facts`, and an ownership verdict at `discovery/topic-ownership`, each run to completion. This is never a halt and never a rebuild of the pools, and pools present with either artifact absent never pass as fitted.
 
-2. Build, after `<output_path>/pool-observations.json` exists. On a not-live network before the plan is recorded, the build passes `--ownership <output_path>/topic-ownership-judgments.json`, written by `discovery/topic-ownership`; a not-live `network-plan` refuses without the frozen `pools/topic-ownership.json`. The plain build without `--ownership` is the stock freeze: it skips the draw gate and prints `ownership binding: <JSON>`, the binding the judgments carry. The owned build's draw gate needs the frozen `pools/about-titles.json` for every site that draws fresh; without it the build halts `ABOUT_TITLES_MISSING`. Run from the skill directory:
+2. Build, after `<output_path>/pool-observations.json` exists. On a not-live network before the plan is recorded, the build passes `--ownership <output_path>/topic-ownership-judgments.json`, written by `discovery/topic-ownership`; a not-live `network-plan` refuses without the frozen `pools/topic-ownership.json`. The plain build without `--ownership` is the stock freeze: it skips the draw gate and prints `ownership binding: <JSON>`, the binding the judgments carry. The owned build's draw gate needs the frozen `pools/about-titles.json` for every site that draws fresh; without it the build halts `ABOUT_TITLES_MISSING`. Run from the repo root:
 
 ```bash
-bun scripts/build-pools.ts \
+bun .claude/skills/arch-discover-providers/scripts/build-pools.ts \
   --network-config <network_config_path> \
   --observations <output_path>/pool-observations.json \
   --output-dir <output_path> \
@@ -40,7 +40,7 @@ bun scripts/build-pools.ts \
 Title freeze, run by `discovery/about-titles`. It is its own mode and cannot be combined with `--check`, `--observations` or `--ownership` (exit 2):
 
 ```bash
-bun scripts/build-pools.ts \
+bun .claude/skills/arch-discover-providers/scripts/build-pools.ts \
   --about-titles <output_path>/about-titles-research.json \
   --network-config <network_config_path> \
   --output-dir <output_path>

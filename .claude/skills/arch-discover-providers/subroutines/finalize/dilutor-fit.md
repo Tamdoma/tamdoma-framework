@@ -12,10 +12,10 @@ A citation is eligible for a page when a reader of that page's subject would fin
 
 The page source is the caller's (replan-fit-selection): plan research passes `--pages plan` on the bound commands below — preview, freeze and check then bind the pages network-plan will emit, with its final titles. Recorded-network maintenance omits the flag and binds the recorded sitemaps; `--capture` takes no source. After a planned network's topical stock refresh (`finalize/build-pools-file`, planned-network route), judge again with `--pages plan` before the replan.
 
-1. Preview, from the skill directory:
+1. Preview, from the repo root:
 
 ```bash
-bun scripts/dilutor-fit.ts --preview \
+bun .claude/skills/arch-discover-providers/scripts/dilutor-fit.ts --preview \
   --network-config <network_config_path> \
   --output-dir <output_path> \
   --out <output_path>/fit-input.json
@@ -34,7 +34,7 @@ One entry per planned page, no page left out, every URL copied verbatim from `fi
 3. Freeze:
 
 ```bash
-bun scripts/dilutor-fit.ts --freeze \
+bun .claude/skills/arch-discover-providers/scripts/dilutor-fit.ts --freeze \
   --network-config <network_config_path> \
   --output-dir <output_path> \
   --judgments <output_path>/fit-judgments.json \
@@ -46,7 +46,7 @@ Exit code 0 writes `dilutor-eligibility.json`. Exit code 1 is one of `HALT: DILU
 4. Confirm the artifact is current:
 
 ```bash
-bun scripts/dilutor-fit.ts --check \
+bun .claude/skills/arch-discover-providers/scripts/dilutor-fit.ts --check \
   --network-config <network_config_path> \
   --output-dir <output_path>
 ```
