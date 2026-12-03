@@ -10,7 +10,7 @@
 
 import { afterAll, describe, expect, test } from 'bun:test';
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 
@@ -149,6 +149,37 @@ describe('criterion 3: repo-relative arguments give the same result from the rep
       expect(result.stdout, evidence).toBe('MISSING providers.json\n');
     } finally {
       rmSync(outside, { recursive: true, force: true });
+      rmSync(projectRoot, { recursive: true, force: true });
+    }
+  });
+
+  test('absolute marker-prefixed paths pass through unchanged', () => {
+    // The artifact-field convention inside the shared resolver treats a
+    // slashed '/.spec/...', '/.claude/...' or '/.temp/...' input as a
+    // repo-or-spec-root marker; criterion 3's pass-through promise has no
+    // marker exception, so each marker case below stages observations under
+    // the redirected repo path and proves the run still reads the external
+    // absolute directory instead.
+    const projectRoot = mkdtempSync(join(tmpdir(), 'ppr-c3-marker-root-'));
+    try {
+      for (const marker of ['.spec', '.claude', '.temp']) {
+        const unique = 'ppr-c3-marker-' + process.pid;
+        const externalOutput = '/' + marker + '/' + unique;
+        const redirectedOutput = join(projectRoot, marker, unique);
+        mkdirSync(redirectedOutput, { recursive: true });
+        writeFileSync(join(redirectedOutput, 'provider-observations.json'), readFileSync(join(FIXTURES, 'observations-two-cities.json')));
+        const result = spawnSync(process.execPath, [join(SCRIPTS, 'build-providers.ts'), '--check', '--network-config', join(FIXTURES, 'config-two-review-cities.json'), '--output-dir', externalOutput], {
+          cwd: projectRoot,
+          env: { ...process.env, CLAUDE_PROJECT_DIR: projectRoot, TAMDOMA_TEST_SPEC_ROOT: join(projectRoot, '.spec') },
+          encoding: 'utf8',
+          timeout: 60000
+        });
+        const evidence = JSON.stringify({ marker, status: result.status, stdout: result.stdout, stderr: result.stderr });
+        expect(existsSync(join(externalOutput, 'provider-observations.json')), 'test precondition: external ' + externalOutput + ' must not exist').toBe(false);
+        expect(result.status, evidence).toBe(3);
+        expect(result.stdout, evidence).toBe('MISSING provider-observations.json\n');
+      }
+    } finally {
       rmSync(projectRoot, { recursive: true, force: true });
     }
   });
