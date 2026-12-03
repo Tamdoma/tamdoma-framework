@@ -42,6 +42,9 @@ function makeFixture(): Fixture {
   const skillDir: string = path.join(root, '.claude', 'skills', DECLARING);
   fs.mkdirSync(path.join(skillDir, 'scripts'), { recursive: true });
   fs.copyFileSync(REAL_SKILL, path.join(skillDir, 'SKILL.md'));
+  // The log-route validator checks that every route entry exists as a subroutine
+  // file, so the fixture copies the real subroutine tree.
+  fs.cpSync(path.join(SOURCE_ROOT, '.claude/skills/arch-discover-providers/subroutines'), path.join(skillDir, 'subroutines'), { recursive: true });
   fs.writeFileSync(path.join(skillDir, 'scripts', 'build-pools.ts'), '// real script bytes\n');
   const plainDir: string = path.join(root, '.claude', 'skills', PLAIN);
   fs.mkdirSync(plainDir, { recursive: true });
@@ -53,10 +56,13 @@ function makeFixture(): Fixture {
   fs.mkdirSync(outputDir, { recursive: true });
   fs.mkdirSync(path.join(root, '.spec', 'orchestrator'), { recursive: true });
   fs.writeFileSync(path.join(root, '.spec', 'config.md'), '---\nmode: direct\n---\n\n# Config\n');
-  fs.writeFileSync(path.join(root, '.spec', 'orchestrator', 'state.md'), '---\nworkspace: null\nlast_updated: null\n---\n\n# Root State\n');
+  // The dispatch log lane .spec/workspaces/architecture/logs/... routes under the
+  // architecture workspace, so the fixture activates it, matching a real
+  // architecture dispatch session.
+  fs.writeFileSync(path.join(root, '.spec', 'orchestrator', 'state.md'), '---\nworkspace: architecture\nlast_updated: null\n---\n\n# Root State\n');
   const handoffDir: string = path.join(root, '.spec', 'orchestrator', 'handoffs');
   fs.mkdirSync(handoffDir, { recursive: true });
-  const logFile: string = '.spec/workspaces/architecture/logs/architecture/' + DECLARING + '/ww-log.md';
+  const logFile: string = '.spec/workspaces/architecture/logs/architecture/' + DECLARING + '/2026-12-03-ww-log.md';
   fs.writeFileSync(
     path.join(handoffDir, 'ww-window.json'),
     JSON.stringify({
@@ -68,7 +74,9 @@ function makeFixture(): Fixture {
         network_config_path: path.join(root, '.spec/workspaces/seo/satellite-network/wc-net/satellite-network-config.json'),
         output_path: outputDir
       },
-      outputs: { log_path: logFile }
+      outputs: { log_path: logFile },
+      route: 'finalize',
+      work: { items: [{ unit_id: 'u1' }] }
     })
   );
   fs.writeFileSync(
@@ -104,7 +112,7 @@ function writeState(opts: {
       session_id: SESSION,
       skill: seed.skill,
       handoff_path: '.spec/orchestrator/handoffs/' + seed.window + '.json',
-      log_path: seed.logPath ?? '.spec/workspaces/architecture/logs/architecture/' + seed.skill + '/ww-log.md',
+      log_path: seed.logPath ?? '.spec/workspaces/architecture/logs/architecture/' + seed.skill + '/2026-12-03-ww-log.md',
       window_key: seed.window,
       opened_at: 1000,
       ...(seed.agentId === undefined ? {} : { agent_id: seed.agentId })
@@ -122,14 +130,26 @@ function writeState(opts: {
       }
     };
   }
-  fs.writeFileSync(
-    path.join(f.root, '.spec', 'orchestrator', '.hook-state.json'),
-    JSON.stringify(state)
-  );
+  // The hook resolves .hook-state.json through specPath, which moves into the
+  // workspace runtime dir when a workspace is active; seed both locations so
+  // the lookup hits the same records either way.
+  for (const stateDir of [
+    path.join(f.root, '.spec', 'orchestrator'),
+    path.join(f.root, '.spec', 'workspaces', 'architecture', 'orchestrator')
+  ]) {
+    fs.mkdirSync(stateDir, { recursive: true });
+    fs.writeFileSync(path.join(stateDir, '.hook-state.json'), JSON.stringify(state));
+  }
 }
 
 function boundDeclaring(expiredWindow: boolean = false): void {
   writeState({ dispatches: [{ skill: DECLARING, window: 'ww-window', agentId: AGENT }], expiredWindow });
+}
+
+function logFactsContent(): string {
+  // Valid log-facts content for the fixture handoff: route 'finalize' with one
+  // unit u1. validate-log-route parses the write content, so log writes carry it.
+  return '---\nskill: ' + DECLARING + '\nresult: DONE\ncoverage: complete\nunits:\n  - { unit_id: u1, result: done }\ninventory: []\nlocal_plans: []\n---\n\n# Log\n';
 }
 
 function call(
@@ -218,14 +238,14 @@ test('criterion 3: a Write to the dispatch log_path passes', () => {
   const f: Fixture = makeFixture();
   const absLog: string = path.join(f.root, f.logFile.replace(/^\//, ''));
   fs.mkdirSync(path.dirname(absLog), { recursive: true });
-  expectAllowed(call('Write', '/' + f.logFile.replace(/^\/+/, '')), 'log_path write rooted form');
+  expectAllowed(call('Write', '/' + f.logFile.replace(/^\/+/, ''), { content: logFactsContent() }), 'log_path write rooted form');
 });
 
 test('criterion 3: output and log writes pass after the output window would have expired', () => {
   boundDeclaring(true);
   const f: Fixture = makeFixture();
   expectAllowed(call('Write', path.join(f.outputDir, 'pool-observations.json')), 'output write past window expiry');
-  expectAllowed(call('Write', '/' + f.logFile.replace(/^\/+/, '')), 'log write past window expiry');
+  expectAllowed(call('Write', '/' + f.logFile.replace(/^\/+/, ''), { content: logFactsContent() }), 'log write past window expiry');
 });
 
 // ---------- Criterion 4: selection and unchanged callers ----------
