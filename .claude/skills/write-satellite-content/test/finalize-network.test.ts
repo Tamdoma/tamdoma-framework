@@ -1165,9 +1165,11 @@ describe('finalize-network', () => {
   // building the manifest — the URL leaves every dilutors row carrying it
   // (the row survives empty), the outcome records dilutor_url: null, and
   // neither the manifest links nor placed_dilutor_urls name the withdrawn
-  // URL. No valid non-withdrawn choice (here: a valid null choice) still
-  // drops instead of rejecting, because the replace_url is withdrawn.
-  test('criterion 9: finalize applies the drop on a never-deployed site — outcome, rows and manifest lose the withdrawn URL', async () => {
+  // URL. The drop fires identically for an empty candidate list with no
+  // choice file, a valid null choice even while live candidates remain
+  // (the design's second correction), and a stored NO_REPLACEMENT_CHOSEN
+  // rejection on the withdrawn URL (criterion 4's open-cycle arm).
+  test.each(['empty', 'null-choice', 'stored-reject'])('criterion 9 (%s): finalize applies the drop on a never-deployed site — outcome, rows and manifest lose the withdrawn URL', async (mode) => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     const pages = [{ slug: 'page-01', page_kind: 'article' }, { slug: 'page-02', page_kind: 'article' }];
@@ -1192,18 +1194,42 @@ describe('finalize-network', () => {
         opened_at: '2026-09-02T00:00:00Z',
         sites: [cycleSite('site-1', [pendingIdea({
           kind: 'dilutor_refresh', idea_id: 'idea-drop', replace_url: OLD_URL,
-          candidate_urls: [], slugs: ['page-01', 'page-02']
+          candidate_urls: mode === 'empty' ? [] : [NEW_B], slugs: ['page-01', 'page-02']
         })])],
         gate_intent: null
       }
     ]);
-    // withdrawn_dilutors makes the replace_url withdrawn: the empty
-    // candidate list means no fitting replacement was named network-wide.
+    // withdrawn_dilutors makes the replace_url withdrawn: in the empty mode
+    // no fitting replacement was named network-wide; in the other modes the
+    // choice exists or existed but the withdrawal owns the outcome.
     const ledgerFile = path.join(repo.control, 'ledger.json');
     writeJson(ledgerFile, {
       ...(JSON.parse(fs.readFileSync(ledgerFile, 'utf8')) as Record<string, unknown>),
       withdrawn_dilutors: [{ url: OLD_URL, withdrawn_at: '2026-09-02T12:00:00Z', cycle_id: 'cycle-1' }]
     });
+    if (mode === 'null-choice') {
+      writeChoice(repo, 'site-1', 'cycle-1', 'idea-drop', {
+        cycle_id: 'cycle-1',
+        idea_id: 'idea-drop',
+        candidate_urls: [NEW_B],
+        judged_sources: ['page-01', 'page-02'].map((slug) => ({
+          slug,
+          body_sha256: pageBodySha256(path.join(contentDir(repo, 'site-1'), 'pages', slug + '.md'))
+        })),
+        dilutor_url: null,
+        session_id: 'session-1',
+        tool_use_id: 'toolu-1'
+      });
+    }
+    if (mode === 'stored-reject') {
+      const stored = JSON.parse(fs.readFileSync(ledgerFile, 'utf8')) as {
+        update_cycles: { sites: { ideas: { outcome: Record<string, unknown> }[] }[] }[]
+      };
+      stored.update_cycles[0].sites[0].ideas[0].outcome = {
+        status: 'rejected', reason: 'NO_REPLACEMENT_CHOSEN', detail: 'previous choice chose null'
+      };
+      writeJson(ledgerFile, stored);
+    }
     writeContentManifest(repo, []);
 
     const r = await runFinalize(repo);
