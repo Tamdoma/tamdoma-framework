@@ -9,8 +9,9 @@
  *   @tailwindcss/typography version.
  * - criterion 3: tailwind-integration-reference.md holds no role or surface class definition and
  *   points to the guide.
- * - criterion 4: the guide states the not-prose rule for a carried heading inside .prose, and no
- *   line in it tells a reader to put custom utilities inside @layer utilities.
+ * - criterion 4 is a model-choice criterion (check.fix 2026-12-03, B's F1): whether the guide
+ *   states the not-prose rule and forbids the layered-utilities directive is judged by reading,
+ *   recorded in implementation/report.md; this file holds no scripted keyword judgment of meaning.
  */
 
 import * as fs from 'fs';
@@ -142,26 +143,5 @@ describe('criterion 3: the reference holds no role or surface definition and poi
   test('the reference links to the guide', () => {
     const reference: string = read(REFERENCE);
     expect(reference.includes('tailwind-integration.md]'), 'link to tailwind-integration.md').toBe(true);
-  });
-});
-
-describe('criterion 4: the guide states not-prose and no layered-utilities directive', () => {
-  test('the guide states the not-prose rule for a carried heading inside .prose', () => {
-    const lines: string[] = read(GUIDE).split('\n');
-    const notProseLines: string[] = lines.filter((line: string): boolean => line.includes('not-prose'));
-    expect(notProseLines.length, 'the guide mentions not-prose').toBeGreaterThan(0);
-    const ruleLines: string[] = notProseLines.filter((line: string): boolean => /heading/i.test(line) && line.includes('prose') && line.replace(/not-prose/g, '').includes('prose'));
-    expect(ruleLines.length, 'a not-prose line ties the rule to a heading inside prose').toBeGreaterThan(0);
-  });
-
-  test('no line tells a reader to put custom utilities inside @layer utilities', () => {
-    const lines: string[] = read(GUIDE).split('\n');
-    const faulty: string[] = lines.filter(
-      (line: string): boolean =>
-        /custom utilities/.test(line) &&
-        /@layer utilities/.test(line) &&
-        !/(never|do not|don't|instead of|rather than|forbidden)/i.test(line)
-    );
-    expect(faulty, 'lines telling the reader to put custom utilities inside @layer utilities').toEqual([]);
   });
 });
