@@ -12,7 +12,7 @@ import { afterAll, describe, expect, test } from 'bun:test';
 import { spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 
 const NETWORK_ID = 'fixture-network-2026-q1';
 const SCRIPTS = join(import.meta.dir, '..', 'scripts');
@@ -122,6 +122,34 @@ describe('criterion 3: repo-relative arguments give the same result from the rep
       expect(fromRoot.stdout, evidence).toBe('MISSING providers.json\n');
     } finally {
       rmSync(outside, { recursive: true, force: true });
+    }
+  });
+
+  test('an absolute path passes through unchanged even when its first segment exists under the project root', () => {
+    // The artifact-field convention inside the shared resolver re-roots an
+    // absolute input whose first segment names an existing directory under
+    // the repo root; criterion 3's pass-through promise must hold even then,
+    // so this case stages exactly that collision.
+    const outside = mkdtempSync(join(tmpdir(), 'ppr-c3-collide-'));
+    const projectRoot = mkdtempSync(join(tmpdir(), 'ppr-c3-collide-root-'));
+    try {
+      const configPath = join(outside, 'network-config.json');
+      writeFileSync(configPath, readFileSync(join(FIXTURES, 'config-two-review-cities.json')));
+      writeFileSync(join(outside, 'provider-observations.json'), readFileSync(join(FIXTURES, 'observations-two-cities.json')));
+      const firstSegment = relative('/', configPath).split('/')[0];
+      mkdirSync(join(projectRoot, firstSegment), { recursive: true });
+      const result = spawnSync(process.execPath, [join(SCRIPTS, 'build-providers.ts'), '--check', '--network-config', configPath, '--observations', join(outside, 'provider-observations.json'), '--output-dir', join(outside, 'out')], {
+        cwd: projectRoot,
+        env: { ...process.env, CLAUDE_PROJECT_DIR: projectRoot, TAMDOMA_TEST_SPEC_ROOT: join(projectRoot, '.spec') },
+        encoding: 'utf8',
+        timeout: 60000
+      });
+      const evidence = JSON.stringify({ status: result.status, stdout: result.stdout, stderr: result.stderr });
+      expect(result.status, evidence).toBe(4);
+      expect(result.stdout, evidence).toBe('MISSING providers.json\n');
+    } finally {
+      rmSync(outside, { recursive: true, force: true });
+      rmSync(projectRoot, { recursive: true, force: true });
     }
   });
 });
