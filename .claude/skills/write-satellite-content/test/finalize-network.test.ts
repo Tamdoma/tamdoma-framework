@@ -1199,11 +1199,11 @@ describe('finalize-network', () => {
     ]);
     // withdrawn_dilutors makes the replace_url withdrawn: the empty
     // candidate list means no fitting replacement was named network-wide.
-    writeJson(networkLedgerPath(NETWORK_ID), (() => {
-      const ledger = JSON.parse(fs.readFileSync(networkLedgerPath(NETWORK_ID), 'utf8')) as Record<string, unknown>;
-      ledger.withdrawn_dilutors = [{ url: OLD_URL, iso_timestamp: '2026-09-02T12:00:00Z' }];
-      return ledger;
-    })());
+    const ledgerFile = path.join(repo.control, 'ledger.json');
+    writeJson(ledgerFile, {
+      ...(JSON.parse(fs.readFileSync(ledgerFile, 'utf8')) as Record<string, unknown>),
+      withdrawn_dilutors: [{ url: OLD_URL, withdrawn_at: '2026-09-02T12:00:00Z', cycle_id: 'cycle-1' }]
+    });
     writeContentManifest(repo, []);
 
     const r = await runFinalize(repo);
