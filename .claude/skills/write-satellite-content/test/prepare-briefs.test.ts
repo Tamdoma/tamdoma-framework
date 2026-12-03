@@ -2184,9 +2184,11 @@ describe('topic-facts prep', () => {
   });
 });
 
-// editorial-direction criterion 2: every prepared brief carries the site's
-// direction slice for its page kind and the persona voice fields, and no
-// transition phrase from the persona's signature or banned pools.
+// editorial-direction criterion 2: every prepared brief outside the
+// direction-skip kinds carries the site's direction slice for its page kind
+// and the persona voice fields, and no transition phrase from the persona's
+// signature or banned pools. brief-direction-kinds: contact, thank_you and
+// dilutor_choice briefs carry no direction key at all.
 describe('editorial-direction brief fields', () => {
   test('an idea introducing an uncovered page kind refuses until its direction supplies intents', async () => {
     const repo: RepoFixture = baseRepo(['site-1'], 1);
@@ -2225,8 +2227,20 @@ describe('editorial-direction brief fields', () => {
     expect(brief.direction.section_intents).toEqual(intents);
   });
 
-  test('each brief carries direction, voice fields and no transition pools', async () => {
-    const repo = baseRepo(['site-1'], 2);
+  // brief-direction-kinds criterion 1: contact and thank_you briefs carry
+  // no direction key; the rewrite of the original pin (direction on every
+  // brief) is a false expectation with its reason in the leaf diff.
+  test('each non-skipped brief carries direction and voice fields; contact and thank_you briefs carry no direction key', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeSite(repo, 'site-1', [
+      { slug: 'about', page_kind: 'about', display_title: 'About' },
+      { slug: 'contact', page_kind: 'contact', display_title: 'Contact' },
+      { slug: 'thank-you', page_kind: 'thank_you', display_title: 'Thank You' },
+      { slug: 'page-01', page_kind: 'article', display_title: 'Page 1' }
+    ]);
+    writePools(repo);
     const r = await runPrep(repo);
     expectOk(r);
     const persona = JSON.parse(
@@ -2238,6 +2252,10 @@ describe('editorial-direction brief fields', () => {
     const briefsDir = path.join(repo.artifact, 'site-1', '04-content', 'briefs');
     const files = fs.readdirSync(briefsDir).filter((f) => f.endsWith('.json'));
     expect(files.length).toBeGreaterThan(0);
+    // contact and thank_you literals: brief-direction-kinds criterion 1
+    // names these two kinds itself, so the pin does not derive them.
+    const skipped = new Set(['contact', 'thank_you']);
+    expect(files.sort()).toEqual(['about.json', 'contact.json', 'home.json', 'page-01.json', 'thank-you.json']);
     for (const file of files) {
       const brief = JSON.parse(fs.readFileSync(path.join(briefsDir, file), 'utf8')) as {
         page_kind: string;
@@ -2249,11 +2267,15 @@ describe('editorial-direction brief fields', () => {
         [key: string]: unknown;
       };
       const kind = brief.page_kind;
-      expect(brief.direction, file + ' direction').toEqual({
-        reader_purpose: direction.reader_purpose,
-        required_facts: direction.required_facts,
-        section_intents: direction.section_intents[kind]
-      });
+      if (skipped.has(kind)) {
+        expect('direction' in brief, file + ' carries no direction key').toBe(false);
+      } else {
+        expect(brief.direction, file + ' direction').toEqual({
+          reader_purpose: direction.reader_purpose,
+          required_facts: direction.required_facts,
+          section_intents: direction.section_intents[kind]
+        });
+      }
       expect(brief.tone_of_voice, file).toBe(persona.tone_of_voice);
       expect(brief.temperament, file).toBe(persona.temperament);
       expect(brief.writing_instructions, file).toBe(persona.writing_instructions);

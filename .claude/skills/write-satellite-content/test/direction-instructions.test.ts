@@ -42,8 +42,15 @@ const MANDATE_PATTERNS: RegExp[] = [
 ];
 
 // Coverage tokens every file must still state. Sentinels, dilutor counts and
-// direction splicing are binding duties, not part names.
-const REQUIRED_TOKENS = ['dilutor_link_count', '[[BODY_LINK_HOST]]', 'direction.', 'disclaimer-instruction.md'];
+// direction splicing are binding duties, not part names. brief-direction-kinds:
+// the direction-spliced kinds never splice; the direction. token is checked
+// per file below.
+const REQUIRED_TOKENS = ['dilutor_link_count', '[[BODY_LINK_HOST]]', 'disclaimer-instruction.md'];
+// brief-direction-kinds: the two kinds whose briefs carry no direction key
+// drop the direction.section_intents splice. The literals here pin the
+// criterion-4 names; the agreement describe below derives the full set from
+// editorial-direction.ts.
+const DIRECTIONLESS_PAGE_KINDS = new Set(['contact', 'thank_you']);
 
 // Per-kind duties restated without part names (criterion 1). Each pattern must
 // match somewhere in the kind's file after the part lists are gone.
@@ -68,6 +75,9 @@ describe('page-kind files keep coverage, drop order prescription', () => {
       const text = read(file);
       for (const token of REQUIRED_TOKENS) {
         expect(text.includes(token), file + ' missing coverage token ' + token).toBe(true);
+      }
+      if (!DIRECTIONLESS_PAGE_KINDS.has(kind)) {
+        expect(text.includes('direction.'), file + ' missing coverage token direction.').toBe(true);
       }
       for (const rule of ORDER_PRESCRIPTIONS) {
         expect(rule.test(text), file + ' still prescribes order: ' + rule.source).toBe(false);
@@ -264,9 +274,86 @@ describe('the instructions and the gate read the one direction schema module', (
     for (const field of ['direction', 'tone_of_voice', 'temperament', 'writing_instructions', 'voice_seed']) {
       expect(brief, 'quickref Writing brief must name ' + field).toContain(field);
     }
-    for (const { file } of KIND_FILES) {
+    for (const { kind, file } of KIND_FILES) {
+      if (DIRECTIONLESS_PAGE_KINDS.has(kind)) continue;
       const text = read(file);
       expect(text, file + ' must splice direction.section_intents').toContain('direction.');
+    }
+  });
+});
+
+// brief-direction-kinds criterion 4: prep's Editorial direction step names
+// exactly the kinds in the exported set as taking no intents, and the two
+// page-kind files, quickref, verification-gates.json, the review lane and
+// repair-paragraphs agree with that set. The set is read from
+// editorial-direction.ts, never a copied list; the export's existence and
+// membership are themselves pinned because the brief fixes it.
+describe('the direction-skip kind set and its instructions agreement', () => {
+  const loadKinds = async (): Promise<ReadonlySet<string>> => {
+    const mod = await import('../scripts/editorial-direction') as { NO_DIRECTION_KINDS?: ReadonlySet<string> };
+    if (mod.NO_DIRECTION_KINDS === undefined) throw new Error('editorial-direction.ts exports no NO_DIRECTION_KINDS');
+    return mod.NO_DIRECTION_KINDS;
+  };
+
+  test('the exported set is exactly dilutor_choice, contact and thank_you', async () => {
+    const kinds = await loadKinds();
+    expect([...kinds].sort()).toEqual(['contact', 'dilutor_choice', 'thank_you']);
+  });
+
+  test('prep.md names exactly the set kinds as taking no section_intents', async () => {
+    const kinds = await loadKinds();
+    const prep = read('write-satellite-content/subroutines/phases/prep.md');
+    const start = prep.indexOf('### Editorial direction');
+    const end = prep.indexOf('### ', start + 1);
+    const step = prep.slice(start, end === -1 ? prep.length : end);
+    expect(step.length, 'prep.md carries an Editorial direction step').toBeGreaterThan(0);
+    // Exactness is judged inside the sentence that takes the kinds out of
+    // section_intents: prep.md one-sentence-per-line, so the scan window is
+    // the whole line carrying the no-intents clause. Kind words elsewhere in
+    // the step ('service-area', 'who the site serves') stay out of the judgment.
+    const anchor = step.search(/\bno intents\b/);
+    expect(anchor, 'prep step carries a no-intents clause').toBeGreaterThan(-1);
+    const lineStart = step.lastIndexOf('\n', anchor) + 1;
+    const lineEnd = step.indexOf('\n', anchor);
+    const window = step.slice(lineStart, lineEnd === -1 ? step.length : lineEnd);
+    for (const kind of kinds) {
+      expect(new RegExp('\\b' + kind + '\\b').test(window), 'prep no-intents clause names ' + kind).toBe(true);
+    }
+    for (const kind of CANONICAL_PAGE_KINDS) {
+      if (kinds.has(kind)) continue;
+      expect(new RegExp('\\b' + kind + '\\b').test(window), 'prep no-intents clause must not name non-set kind ' + kind).toBe(false);
+    }
+  });
+
+  test('the contact and thank_you page-kind files carry no direction splice, section-plan or precedence sentence', async () => {
+    const kinds = await loadKinds();
+    for (const kind of kinds) {
+      if (!(CANONICAL_PAGE_KINDS as readonly string[]).includes(kind)) continue;
+      const file = TARGETED + '/page-kind-' + kind + '.md';
+      const text = read(file);
+      expect(text.includes('direction'), file + ' names no direction splice').toBe(false);
+      expect(text, file + ' keeps the forbidden-claim rule').toMatch(/sent, delivered, stored, read or answered/);
+    }
+  });
+
+  test('quickref, verification-gates.json, the review lane and repair-paragraphs each name the set', async () => {
+    const kinds = await loadKinds();
+    const quickref = read('write-satellite-content/kit/quickref.md');
+    const writingBrief = quickref.slice(quickref.indexOf('## Writing brief'));
+    const lane = read('write-review-copy/subroutines/lanes/satellite.md');
+    const repair = read('write-satellite-content/subroutines/targeted/repair-paragraphs.md');
+    const gatesDoc = JSON.parse(read('write-satellite-content/verification-gates.json')) as { gates: { id: string; description?: string }[] };
+    const gate = gatesDoc.gates.find((entry) => entry.id === 'editorial-direction-complete');
+    if (gate === undefined) throw new Error('editorial-direction-complete gate missing from verification-gates.json');
+    for (const [surface, text] of [
+      ['kit/quickref.md Writing brief', writingBrief],
+      ['verification-gates.json editorial-direction-complete', gate.description ?? ''],
+      ['write-review-copy lanes/satellite.md', lane],
+      ['repair-paragraphs.md', repair]
+    ] as const) {
+      for (const kind of kinds) {
+        expect(text.includes(kind), surface + ' names ' + kind).toBe(true);
+      }
     }
   });
 });
