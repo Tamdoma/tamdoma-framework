@@ -4343,8 +4343,9 @@ describe('verify-network', () => {
         'page-02': 'site-1 page-02 notes.\n\n## Why this site exists\n'
       });
       headingSite(repo, 'site-2', {
-        // '## House style' repeats across site-2's own pages only: a norm
-        // carried by one site never repeats, whatever its page count.
+        // '## House style' repeats across site-2's own pages only: no
+        // cross-site group forms (the cross-site floor needs two sites),
+        // but the within-site floor flags the non-kept carrier page-02.
         'page-01': 'site-2 own notes.\n\n## why this site exists!\n\nsite-2 page-01 close.\n\n## House style\n',
         'page-02': 'site-2 page-02 notes.\n\n## Quiet field notes\n\nsite-2 page-02 middle.\n\n## House style\n'
       });
@@ -4359,11 +4360,18 @@ describe('verify-network', () => {
       expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
       const repairs = readRepairs(repo).repairs;
       const units = repairs.map((e) => e.unit_id).sort();
-      expect(units).toEqual(['site-1/page-01', 'site-1/page-02', 'site-2/page-01']);
+      expect(units).toEqual(['site-1/page-01', 'site-1/page-02', 'site-2/page-01', 'site-2/page-02']);
       for (const entry of repairs) {
         expect(entry.kind, entry.unit_id + ' routed kind').toBe('paragraphs');
         expect(fs.existsSync(repairSpecAbs(repo, entry)), entry.unit_id + ' repair brief written').toBe(true);
       }
+      // within-site-heading-floor: site-2/page-02's flag is the within-site
+      // emission on 'House style' kept on page-01, no cross-site item.
+      const withinTwo = repairs.find((e) => e.unit_id === 'site-2/page-02')!;
+      const withinItems = (withinTwo.items as string[]).filter((item) => item.startsWith('within_site_heading_repeat:'));
+      expect(withinItems.length, 'site-2/page-02 within-site items ' + JSON.stringify(withinTwo.items)).toBe(1);
+      expect(withinItems[0]).toContain('House style');
+      expect(withinItems[0]).toMatch(/kept on page-01\b/);
       const headingItems = (entry: Record<string, unknown>): string[] =>
         (entry.items as string[]).filter((item) => item.startsWith('cross_site_heading_repeat:'));
       for (const unitId of ['site-1/page-01', 'site-1/page-02', 'site-2/page-01']) {
