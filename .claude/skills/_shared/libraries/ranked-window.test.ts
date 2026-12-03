@@ -1,8 +1,10 @@
 // Unit pins for the shared ranked-window library: assignment is deterministic
-// per order group, keeps written windows, gives distinct opening runs and at
-// most one client-covering planned window where the order allows, and repeats
-// honestly when the order is too short; the check judges contiguity, true
-// numbering, the brief's window and the planned page's client location.
+// per order group, keeps written windows, hands every unfixed planned page a
+// window covering the client's rank and every non-planned page a distinct
+// non-covering opening, spreads repeats by least-used opening when a pool
+// runs out, and repeats honestly when the order is too short; the check
+// judges contiguity, true numbering, the brief's window and the planned
+// page's client location.
 
 import { describe, expect, test } from 'bun:test';
 import {
@@ -14,7 +16,7 @@ import {
 
 const ORDER = ['Client Co', 'Rival Air', 'Beta Hydro', 'Delta Air', 'Echo Air', 'Fox Air', 'Gale Air', 'Hale Air'];
 
-function page(site: string, slug: string, opts: { order?: string[]; orderKey?: string; planned?: boolean; fixed?: RankedWindow | null } = {}): RankedPageInventory {
+function page(site: string, slug: string, opts: { order?: string[]; orderKey?: string; planned?: boolean; fixed?: RankedWindow | null; clientName?: string } = {}): RankedPageInventory {
   return {
     site_id: site,
     slug,
@@ -22,7 +24,15 @@ function page(site: string, slug: string, opts: { order?: string[]; orderKey?: s
     order: opts.order ?? ORDER,
     planned: opts.planned ?? false,
     fixedWindow: opts.fixed ?? null,
+    ...(opts.clientName === undefined ? {} : { clientName: opts.clientName }),
   };
+}
+
+// The #1008 order: 11 providers, the client at rank 4.
+const ORDER11 = ['Alpha Air', 'Beta Air', 'Gamma Air', 'Client Co', 'Delta Air', 'Echo Air', 'Fox Air', 'Gale Air', 'Hale Air', 'Iota Air', 'Kappa Air'];
+
+function page11(site: string, slug: string, opts: { planned?: boolean; fixed?: RankedWindow | null } = {}): RankedPageInventory {
+  return page(site, slug, { ...opts, order: ORDER11, clientName: 'Client Co' });
 }
 
 function windowOf(assigned: Map<string, RankedWindow>, site: string, slug: string): RankedWindow {
@@ -42,7 +52,11 @@ function printed(window: RankedWindow, n: number): number {
 }
 
 describe('assignRankedWindows', () => {
-  test('distinct openings across pages sharing an order, one covering planned page', () => {
+  // Rewritten as a false expectation under #1008: the old test pinned the
+  // single-cover rule (at most one covering planned page), which the
+  // least-used cover-all rule removes. Now every planned page covers the
+  // client's rank and only the non-planned openings stay distinct.
+  test('planned pages share the client cover; non-planned pages take distinct non-covering openings', () => {
     const pages = [
       page('site-1', 'top-a', { planned: true }),
       page('site-1', 'top-b'),
@@ -52,23 +66,21 @@ describe('assignRankedWindows', () => {
     ];
     const assigned = assignRankedWindows(pages);
     expect(assigned.size).toBe(5);
-    const openings = pages.map((p) => opening(ORDER, windowOf(assigned, p.site_id, p.slug)).join('|'));
-    expect(new Set(openings).size).toBe(pages.length);
     for (const p of pages) {
       const w = windowOf(assigned, p.site_id, p.slug);
       expect(w.start).toBeGreaterThanOrEqual(1);
       expect(printed(w, ORDER.length)).toBeGreaterThanOrEqual(3);
       expect(printed(w, ORDER.length)).toBeLessThanOrEqual(5);
     }
-    const covering = pages.filter((p) => {
-      const w = windowOf(assigned, p.site_id, p.slug);
-      return w.start <= 1 && 1 < w.start + printed(w, ORDER.length);
-    });
-    // The client is rank 1: only a start-1 window covers it.
-    expect(covering.length).toBe(1);
-    expect(covering[0].slug).toBe('top-a');
-    expect(covering[0].planned).toBe(true);
+    // The client is rank 1: every planned page takes the covering 1-5 window.
     expect(windowOf(assigned, 'site-1', 'top-a')).toEqual({ start: 1, length: 5 });
+    expect(windowOf(assigned, 'site-2', 'top-c')).toEqual({ start: 1, length: 5 });
+    expect(windowOf(assigned, 'site-3', 'top-d')).toEqual({ start: 1, length: 5 });
+    // Non-planned pages take distinct non-covering openings in candidate order.
+    expect(windowOf(assigned, 'site-1', 'top-b')).toEqual({ start: 4, length: 5 });
+    expect(windowOf(assigned, 'site-3', 'top-e')).toEqual({ start: 5, length: 4 });
+    const openings = pages.map((p) => opening(ORDER, windowOf(assigned, p.site_id, p.slug)).join('|'));
+    expect(new Set(openings).size).toBe(3);
   });
 
   test('deterministic: the same inventory assigns identical windows', () => {
@@ -91,14 +103,114 @@ describe('assignRankedWindows', () => {
     };
     const affected = ['top-a', 'top-b'].map(openingOf);
     expect(affected).not.toContain(openingOf('peer-top'));
-    // A fixed peer covering the client leaves no cover for planned pages.
+  });
+
+  // Rewritten as a false expectation under #1008: the fixedCovers gate that
+  // suppressed every cover once a fixed window held the client is deleted.
+  // The peer still counts one use of its opening.
+  test('a fixed covering peer counts one use; planned pages still cover', () => {
     const coveredPages = [
       page('peer', 'peer-top', { fixed: { start: 1, length: 3 } }),
       page('site-1', 'top-a', { planned: true }),
     ];
     const covered = assignRankedWindows(coveredPages);
-    const topA = windowOf(covered, 'site-1', 'top-a');
-    expect(1 >= topA.start + printed(topA, ORDER.length) || topA.start > 1).toBe(true);
+    expect(windowOf(covered, 'peer', 'peer-top')).toEqual({ start: 1, length: 3 });
+    expect(windowOf(covered, 'site-1', 'top-a')).toEqual({ start: 1, length: 5 });
+  });
+
+  test('the #1008 shape: every planned page covers rank 4 with a distinct opening', () => {
+    const pages = [
+      page11('site-1', 'top-a1', { planned: true }),
+      page11('site-2', 'top-b1', { planned: true }),
+      page11('site-3', 'top-c1', { planned: true }),
+    ];
+    const assigned = assignRankedWindows(pages);
+    expect(windowOf(assigned, 'site-1', 'top-a1')).toEqual({ start: 4, length: 5 });
+    expect(windowOf(assigned, 'site-2', 'top-b1')).toEqual({ start: 3, length: 5 });
+    expect(windowOf(assigned, 'site-3', 'top-c1')).toEqual({ start: 2, length: 5 });
+    const openings = pages.map((p) => opening(ORDER11, windowOf(assigned, p.site_id, p.slug)).join('|'));
+    expect(new Set(openings).size).toBe(3);
+    for (const p of pages) {
+      const w = windowOf(assigned, p.site_id, p.slug);
+      expect(w.start).toBeLessThanOrEqual(4);
+      expect(4).toBeLessThan(w.start + printed(w, ORDER11.length));
+    }
+  });
+
+  test('a rank-1 client gives every planned page the one start-1 window', () => {
+    const pages = [
+      page('site-1', 'top-a', { planned: true }),
+      page('site-2', 'top-b', { planned: true }),
+      page('site-3', 'top-c', { planned: true }),
+    ];
+    const assigned = assignRankedWindows(pages);
+    for (const p of pages) {
+      expect(windowOf(assigned, p.site_id, p.slug)).toEqual({ start: 1, length: 5 });
+    }
+  });
+
+  test('a fixed covering peer counts its opening; a free covering opening is taken first', () => {
+    const pages = [
+      page11('peer', 'peer-top', { fixed: { start: 4, length: 5 } }),
+      page11('site-1', 'top-a', { planned: true }),
+    ];
+    const assigned = assignRankedWindows(pages);
+    expect(windowOf(assigned, 'peer', 'peer-top')).toEqual({ start: 4, length: 5 });
+    expect(windowOf(assigned, 'site-1', 'top-a')).toEqual({ start: 3, length: 5 });
+  });
+
+  test('more planned pages than covering openings spread repeats evenly', () => {
+    const pages = Array.from({ length: 6 }, (_, i) => page11('site-' + (i + 1), 'top-' + (i + 1), { planned: true }));
+    const assigned = assignRankedWindows(pages);
+    expect(pages.map((p) => windowOf(assigned, p.site_id, p.slug))).toEqual([
+      { start: 4, length: 5 },
+      { start: 3, length: 5 },
+      { start: 2, length: 5 },
+      { start: 1, length: 5 },
+      { start: 4, length: 5 },
+      { start: 3, length: 5 },
+    ]);
+    const counts = new Map<number, number>();
+    for (const p of pages) {
+      const w = windowOf(assigned, p.site_id, p.slug);
+      counts.set(w.start, (counts.get(w.start) ?? 0) + 1);
+    }
+    const spread = Math.max(...counts.values()) - Math.min(...counts.values());
+    expect(spread).toBeLessThanOrEqual(1);
+  });
+
+  test('a planned page fixed window is returned unchanged even when it excludes the client', () => {
+    const pages = [
+      page('site-1', 'top-a', { planned: true, fixed: { start: 4, length: 3 } }),
+      page('site-2', 'top-b', { planned: true }),
+    ];
+    const assigned = assignRankedWindows(pages);
+    expect(windowOf(assigned, 'site-1', 'top-a')).toEqual({ start: 4, length: 3 });
+    expect(windowOf(assigned, 'site-2', 'top-b')).toEqual({ start: 1, length: 5 });
+  });
+
+  test('a client absent from the order: valid distinct windows, none covers', () => {
+    const pages = [
+      page('site-1', 'top-a', { planned: true, clientName: 'Ghost Co' }),
+      page('site-1', 'top-b', { clientName: 'Ghost Co' }),
+      page('site-2', 'top-c', { planned: true, clientName: 'Ghost Co' }),
+      page('site-2', 'top-d', { clientName: 'Ghost Co' }),
+    ];
+    const assigned = assignRankedWindows(pages);
+    expect(assigned.size).toBe(4);
+    expect(pages.map((p) => windowOf(assigned, p.site_id, p.slug))).toEqual([
+      { start: 4, length: 5 },
+      { start: 6, length: 3 },
+      { start: 5, length: 4 },
+      { start: 3, length: 5 },
+    ]);
+    for (const p of pages) {
+      const w = windowOf(assigned, p.site_id, p.slug);
+      expect(w.start).toBeGreaterThanOrEqual(1);
+      expect(w.start + printed(w, ORDER.length) - 1).toBeLessThanOrEqual(ORDER.length);
+    }
+    const openings = pages.map((p) => opening(ORDER, windowOf(assigned, p.site_id, p.slug)).join('|'));
+    expect(new Set(openings).size).toBe(4);
   });
 
   test('a short order repeats openings without inventing providers', () => {

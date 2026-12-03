@@ -2746,7 +2746,10 @@ describe('ranked window assignment', () => {
     return order.slice(window.start - 1, window.start - 1 + Math.min(4, printed));
   }
 
-  test('distinct openings, one covering planned window, non-topn briefs carry no window', async () => {
+  // Rewritten as a false expectation under #1008: the old test pinned the
+  // single-cover rule (at most one covering planned window), which the
+  // cover-all rule removes. Every planned brief now covers the client's rank.
+  test('planned briefs cover the client rank; non-planned openings stay distinct; non-topn briefs carry no window', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1', 'site-2', 'site-3', 'site-5']);
     writeLedger(repo, ['site-1', 'site-2', 'site-3', 'site-5'], null);
@@ -2783,17 +2786,16 @@ describe('ranked window assignment', () => {
       expect(printed).toBeGreaterThanOrEqual(3);
       expect(printed).toBeLessThanOrEqual(5);
     }
-    // Openings are distinct where the order allows.
-    const openings = briefs.map((entry) => opening(entry.window).join('|'));
-    expect(new Set(openings).size).toBe(briefs.length);
-    // At most one planned page covers the client's rank, and it does.
+    // Every planned brief covers the client's rank 1.
     const planned = new Set(['site-1/top-a1', 'site-2/top-b1', 'site-3/top-c1']);
-    const covering = briefs.filter((entry) => {
+    for (const entry of briefs) {
       const printed = Math.min(entry.window.length, ORDER.length - entry.window.start + 1);
-      return entry.window.start <= 1 && 1 < entry.window.start + printed;
-    });
-    expect(covering.length).toBe(1);
-    expect(planned.has(covering[0].id)).toBe(true);
+      const covers = entry.window.start <= 1 && 1 < entry.window.start + printed;
+      expect(covers, entry.id + ' covers iff planned').toBe(planned.has(entry.id));
+    }
+    // Non-planned pages take distinct non-covering openings while unused ones remain.
+    const nonPlannedOpenings = briefs.filter((entry) => !planned.has(entry.id)).map((entry) => opening(entry.window).join('|'));
+    expect(new Set(nonPlannedOpenings).size).toBe(nonPlannedOpenings.length);
     // Non-topn briefs carry no window; the dossier is read-only input.
     expect(readBrief(repo, 'site-1', 'cmp-1').ranked_window).toBeUndefined();
     expect(fs.readFileSync(path.join(repo.artifact, '00-network/providers.json'), 'utf8')).toBe(providersBefore);
@@ -2861,6 +2863,11 @@ describe('ranked window assignment', () => {
     }
   });
 
+  // Rewritten as a false expectation under #1008: the original pinned the
+  // fixedCovers suppression — a planned page pushed off the client's cover
+  // because the peer printed 1-5. The reservation proof is kept with a
+  // non-planned page: the peer's printed opening counts one use, so the new
+  // page takes the next non-covering opening instead of the peer's.
   test('a legacy peer reserves its printed opening without a recorded window', async () => {
     const repo: RepoFixture = makeRepo();
     writeConfig(repo, ['site-1', 'site-4']);
@@ -2874,21 +2881,57 @@ describe('ranked window assignment', () => {
     writeSite(repo, 'site-4', peerPages);
     writeRankLinkPlan(repo, 'site-4', peerPages, 'top-peer');
     writePage(repo, 'site-4', 'top-peer', 'topn_list',
-      'Methodology: ranked by Google rating.\n\n1. Client Co\n2. Rival Air\n3. Beta Hydro\n4. Delta Air\n5. Echo Air\n');
+      'Methodology: ranked by Google rating.\n\n4. Delta Air\n5. Echo Air\n6. Fox Air\n7. Gale Air\n8. Hale Air\n');
     const peerFile: string = path.join(repo.artifact, 'site-4/04-content/pages/top-peer.md');
     const peerBefore: string = fs.readFileSync(peerFile, 'utf8');
-    const sitePages: PageSpec[] = [topn('top-open')];
+    const sitePages: PageSpec[] = [topn('top-open'), topn('top-plan')];
     writeSite(repo, 'site-1', sitePages);
-    writeRankLinkPlan(repo, 'site-1', sitePages, 'top-open');
+    // The rank placement sits on the sibling page, leaving top-open unplanned.
+    writeRankLinkPlan(repo, 'site-1', sitePages, 'top-plan');
     writePools(repo);
     writeDossier(repo);
 
     expectOk(await runPrep(repo));
     const window: { start: number; length: number } = readBrief(repo, 'site-1', 'top-open').ranked_window as { start: number; length: number };
-    expect(window.start).toBeGreaterThan(1);
-    expect(opening(window)).not.toEqual(ORDER.slice(0, 4));
+    // The peer prints 4-8: ranks 4-8 count one use, so the non-planned page
+    // takes the next non-covering opening (5-8) instead of the peer's 4-8.
+    expect(window).toEqual({ start: 5, length: 4 });
     expect(fs.readFileSync(peerFile, 'utf8')).toBe(peerBefore);
     expect(fs.existsSync(path.join(repo.artifact, 'site-4/04-content/briefs/top-peer.json'))).toBe(false);
+  });
+
+  test('#1008 shape through runPrep: every planned brief window contains rank 4 with distinct openings', async () => {
+    const ORDER11 = ['Alpha Air', 'Beta Air', 'Gamma Air', 'Client Co', 'Delta Air', 'Echo Air', 'Fox Air', 'Gale Air', 'Hale Air', 'Iota Air', 'Kappa Air'];
+    const repo: RepoFixture = makeRepo();
+    writeConfig(repo, ['site-1', 'site-2', 'site-3']);
+    writeLedger(repo, ['site-1', 'site-2', 'site-3'], null);
+    for (const [siteId, slug] of [['site-1', 'top-a1'], ['site-2', 'top-b1'], ['site-3', 'top-c1']] as const) {
+      const sitePages: PageSpec[] = [{ slug, page_kind: 'topn_list', display_title: slug, providers: ORDER11 }];
+      writeSite(repo, siteId, sitePages);
+      writeRankLinkPlan(repo, siteId, sitePages, slug);
+    }
+    writePools(repo);
+    writeDossier(repo, ORDER11);
+
+    expectOk(await runPrep(repo));
+
+    const expected: Record<string, { start: number; length: number }> = {
+      'site-1/top-a1': { start: 4, length: 5 },
+      'site-2/top-b1': { start: 3, length: 5 },
+      'site-3/top-c1': { start: 2, length: 5 }
+    };
+    const openings: string[] = [];
+    for (const [id, window] of Object.entries(expected)) {
+      const [siteId, slug] = id.split('/');
+      const brief = readBrief(repo, siteId, slug);
+      expect(validateBriefSchema(brief), 'brief schema ' + id).toBe(true);
+      expect(brief.ranked_window, 'ranked_window ' + id).toEqual(window);
+      const printed = Math.min(window.length, ORDER11.length - window.start + 1);
+      expect(window.start).toBeLessThanOrEqual(4);
+      expect(4).toBeLessThan(window.start + printed);
+      openings.push(ORDER11.slice(window.start - 1, window.start - 1 + Math.min(4, printed)).join('|'));
+    }
+    expect(new Set(openings).size).toBe(3);
   });
 
   test('one- and two-provider orders keep repeated clamped windows', async () => {
