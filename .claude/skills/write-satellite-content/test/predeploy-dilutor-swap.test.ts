@@ -1965,7 +1965,7 @@ describe('deployed-dilutor-swap live repair', () => {
     await republish(repo, 'site-1');
     await seedPending(repo, 'site-1', {
       kind: 'dilutor_refresh', idea_id: 'cadence-old', replace_url: OTHER_URL,
-      candidate_urls: [W4]
+      candidate_urls: [OLD_URL]
     });
     writePageFile(repo, 'site-3', 'page-c', 'article', 'See [W4](' + W4 + ').\n');
     writeCitations(repo, [
@@ -1983,11 +1983,12 @@ describe('deployed-dilutor-swap live repair', () => {
       }
     });
 
-    const prior: Awaited<ReturnType<typeof runOpener>> = await runOpener(repo, W4);
-    expect(prior.code).toBe(1);
-    expect(prior.stderr).toContain('PREDEPLOY_NO_CANDIDATES');
-    expect(lastCycle(repo).sites[0].ideas[0].idea.candidate_urls).toEqual([W4]);
-
+    // withdrawn-dilutor-drop adaptation: the drain and the repair group now
+    // share ONE run. Before this leaf the withdrawal run halted
+    // PREDEPLOY_NO_CANDIDATES and discarded its rewrite, so the cadence drain
+    // only surfaced in the next run; with the halt removed the withdrawal run
+    // itself subtracts the withdrawn URL from cadence-old while opening the
+    // repair group — the same ledger-mutation interaction 6c47f20aba fixed.
     const result: Awaited<ReturnType<typeof runOpener>> = await runOpener(repo, OLD_URL);
     expect(result.code, result.stderr).toBe(0);
     const ideas: CycleSiteLike['ideas'] = lastCycle(repo).sites[0].ideas;
@@ -2002,7 +2003,7 @@ describe('deployed-dilutor-swap live repair', () => {
     } = JSON.parse(result.stdout);
     expect(receipt.ideas).toEqual([{ site_id: 'site-1', idea_id: ideas[1].idea.idea_id }]);
     expect(receipt.unreplanned).toEqual([
-      { site_id: 'site-1', idea_id: 'cadence-old', replace_url: OTHER_URL, lost: [W4], cadence: true }
+      { site_id: 'site-1', idea_id: 'cadence-old', replace_url: OTHER_URL, lost: [OLD_URL], cadence: true }
     ]);
     expect(receipt.reshared).toEqual([]);
   });
