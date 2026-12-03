@@ -72,7 +72,7 @@ libraries:
 
 ## Purpose
 
-Build a strict `persona.json` artifact for one satellite-network site. Each persona carries `editorial_identity`, one record drawn deterministically from the 20-record pool at `data/editorial-identities.json`; `identity_blacklist` excludes already-drawn ids. The catalog carries no `about_title`: the optional `about_title` input, when given, is added to `editorial_identity`. The deterministic script owns hashing, selection, schema validation, output writing, and logging; this skill body only validates the handoff surface, invokes the script, verifies the artifact exists, and emits the uniform return.
+Build a strict `persona.json` artifact for one satellite-network site. Each persona carries `editorial_identity`, one record drawn deterministically from the 20-record pool at `data/editorial-identities.json`; `identity_blacklist` excludes already-drawn ids. Every field a page states in that pool (`site_reason`, `topic_focus`, `research_method`, `voice`) says how the site treats the sources it cites and names no kind of source, record or figure the site would have to show: subject matter such as cost or pricing stays allowed, while promised evidence (price ranges, fee schedules, complaint records, documented cases, line-item breakdowns, "shows its math") goes. The catalog carries no `about_title`: the optional `about_title` input, when given, is added to `editorial_identity`. The deterministic script owns hashing, selection, schema validation, output writing, and logging; this skill body only validates the handoff surface, invokes the script, verifies the artifact exists, and emits the uniform return.
 
 ## Dispatch
 
