@@ -133,7 +133,12 @@ function updateCycle(sites: Record<string, { state: 'open' | 'deployed' | 'disca
   }];
 }
 
-function writeSitemap(repo: RepoFixture, siteId: string, titles: readonly [string, string, string] = ['Home', 'About', 'Page One']): void {
+function writeSitemap(
+  repo: RepoFixture,
+  siteId: string,
+  titles: readonly [string, string, string] = ['Home', 'About', 'Page One'],
+  extraPages: readonly { slug: string; page_kind: string; display_title: string }[] = []
+): void {
   writeJson(path.join(repo.artifact, siteId, '03-ia/sitemap.json'), {
     _schema_version: '0.1.0',
     site_id: siteId,
@@ -144,10 +149,25 @@ function writeSitemap(repo: RepoFixture, siteId: string, titles: readonly [strin
     pages: [
       { url_path: '/', slug: 'home', page_kind: 'home', parent_url_path: null, display_title: titles[0], depth: 0 },
       { url_path: '/about', slug: 'about', page_kind: 'about', parent_url_path: '/', display_title: titles[1], depth: 1 },
-      { url_path: '/page-01', slug: 'page-01', page_kind: 'article', parent_url_path: '/', display_title: titles[2], depth: 1 }
+      { url_path: '/page-01', slug: 'page-01', page_kind: 'article', parent_url_path: '/', display_title: titles[2], depth: 1 },
+      ...extraPages.map((page) => ({
+        url_path: '/' + page.slug,
+        slug: page.slug,
+        page_kind: page.page_kind,
+        parent_url_path: '/',
+        display_title: page.display_title,
+        depth: 1
+      }))
     ]
   });
 }
+
+// brief-direction-kinds: the contact and thank_you pair every real
+// info_or_blog sitemap carries, added through writeSitemap's extraPages.
+const CONTACT_THANK_YOU: readonly { slug: string; page_kind: string; display_title: string }[] = [
+  { slug: 'contact', page_kind: 'contact', display_title: 'Contact' },
+  { slug: 'thank-you', page_kind: 'thank_you', display_title: 'Thank You' }
+];
 
 // Persona fields the brief now carries; schema 1.1.0 requires them anyway.
 const PERSONA = {
@@ -565,5 +585,108 @@ describe('editorial-direction-complete gate', () => {
     expect(gate.blocking).toBe(true);
     expect(gate.script).toBe('scripts/check-editorial-direction.ts');
     expect(gate.args).toEqual(['${network_config_path}', '${network_root}', '${network_id}']);
+  });
+});
+
+// brief-direction-kinds criteria 1-3 (#1004): contact and thank_you join the
+// dilutor_choice skip. Direction files holding no contact or thank_you
+// intents pass the gate and their briefs carry no direction key; legacy
+// files still holding those intents pass even when two sites share them
+// byte for byte; required-fact landability ignores the two kinds' pages.
+describe('brief-direction-kinds', () => {
+  const readBrief = (repo: RepoFixture, siteId: string, slug: string): Record<string, unknown> =>
+    JSON.parse(fs.readFileSync(path.join(repo.artifact, siteId, '04-content/briefs', slug + '.json'), 'utf8')) as Record<string, unknown>;
+
+  // Criterion 1: the gate passes a direction that holds no contact or
+  // thank_you intents, prep writes briefs for every sitemap page, the two
+  // kinds' briefs carry no direction key and every other kind's brief still
+  // carries its direction slice. Red at base: the gate requires an entry
+  // for every kind the sitemap uses (DIRECTION_INVALID section_intents/contact)
+  // and page-brief splices direction into every brief.
+  test('direction without contact or thank_you intents passes the gate; those briefs carry no direction', async () => {
+    const repo = makeRepo(['site-1']);
+    writePools(repo);
+    writeLedger(repo, ['site-1'], null);
+    writeSitemap(repo, 'site-1', ['Home', 'About', 'Page One'], CONTACT_THANK_YOU);
+    const direction = defaultDirection('site-1', ['home', 'about', 'article']);
+    writeDirection(repo.artifact, 'site-1', direction);
+
+    const gate = runGate(repo);
+    expect(gate.code, gate.output).toBe(0);
+
+    const prep = await runMain(prepareBriefsMain, [NETWORK_ID], {
+      repoRoot: repo.root,
+      specRoot: path.join(repo.root, '.spec')
+    });
+    expect(prep.code, prep.stderr + prep.stdout).toBe(0);
+
+    for (const slug of ['contact', 'thank-you']) {
+      const brief = readBrief(repo, 'site-1', slug);
+      expect(brief.page_kind, slug + ' brief exists').toBe(slug === 'contact' ? 'contact' : 'thank_you');
+      expect('direction' in brief, slug + ' brief carries no direction key').toBe(false);
+    }
+    for (const [slug, kind] of [['home', 'home'], ['about', 'about'], ['page-01', 'article']] as const) {
+      const brief = readBrief(repo, 'site-1', slug) as { direction?: { section_intents?: string[] } };
+      expect(brief.direction?.section_intents, slug + ' brief keeps its direction slice').toEqual(
+        direction.section_intents[kind]
+      );
+    }
+  });
+
+  // Criterion 2: a stored legacy file still holding contact and thank_you
+  // intents passes the gate even when two sites share those lists verbatim,
+  // and none of the stored intents reaches a brief. Red at base: the
+  // collision loop refuses the identical contact and thank_you sequences.
+  test('legacy stored contact and thank_you intents identical across two sites pass the gate and reach no brief', async () => {
+    const repo = makeRepo(['site-1', 'site-2']);
+    writePools(repo);
+    writeLedger(repo, ['site-1', 'site-2'], null);
+    const legacyContact = ['ask what happens after the reader sends the form', 'confirm the message arrives'];
+    const legacyThankYou = ['confirm the message arrived', 'say what happens next'];
+    for (const siteId of ['site-1', 'site-2']) {
+      writeSitemap(repo, siteId, ['Home', 'About', 'Page One'], CONTACT_THANK_YOU);
+      writeDirection(repo.artifact, siteId, defaultDirection(siteId, ['home', 'about', 'article'], {
+        section_intents: {
+          home: ['open on the reader problem home poses for ' + siteId],
+          about: ['about intents unique to ' + siteId],
+          article: ['article intents unique to ' + siteId],
+          contact: [...legacyContact],
+          thank_you: [...legacyThankYou]
+        }
+      }));
+    }
+
+    const gate = runGate(repo);
+    expect(gate.code, gate.output).toBe(0);
+    expect(gate.output).not.toContain('contact');
+    expect(gate.output).not.toContain('thank_you');
+
+    const prep = await runMain(prepareBriefsMain, [NETWORK_ID], {
+      repoRoot: repo.root,
+      specRoot: path.join(repo.root, '.spec')
+    });
+    expect(prep.code, prep.stderr + prep.stdout).toBe(0);
+
+    for (const siteId of ['site-1', 'site-2']) {
+      for (const slug of ['contact', 'thank-you']) {
+        const brief = readBrief(repo, siteId, slug);
+        expect('direction' in brief, siteId + '/' + slug + ' brief carries no direction key').toBe(false);
+      }
+    }
+  });
+
+  // Criterion 3: a required fact whose noun every page except the contact
+  // and thank_you pages carries produces no DIRECTION_UNLANDABLE_FACT: the
+  // two kinds stay out of the landability projection. Red at base: both
+  // pages are projected, their titles lack the noun and the fact refuses.
+  test('a fact every non-skipped page carries produces no DIRECTION_UNLANDABLE_FACT', () => {
+    const repo = makeRepo(['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeSitemap(repo, 'site-1', ['notes from North Fulton', 'coverage of North Fulton', 'guides for North Fulton'], CONTACT_THANK_YOU);
+    writeDirectionForSite(repo.artifact, 'site-1', { required_facts: ['The site covers North Fulton readers.'] });
+
+    const gate = runGate(repo);
+    expect(gate.code, gate.output).toBe(0);
+    expect(gate.output).not.toContain('DIRECTION_UNLANDABLE_FACT');
   });
 });

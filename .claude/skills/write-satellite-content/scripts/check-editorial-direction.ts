@@ -9,7 +9,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { ArtifactLoadStop } from '../../_shared/libraries/artifact-contract';
 import { resolveRepoPathField } from '../../../hooks/infrastructure/paths';
-import { loadDirection, intentsFor, normalizeFragment, type DirectionDoc } from './editorial-direction';
+import { loadDirection, intentsFor, NO_DIRECTION_KINDS, normalizeFragment, type DirectionDoc } from './editorial-direction';
 import { loadSitemap } from '../../arch-differentiate-satellite-anatomy/scripts/sitemap-contract';
 import type { Sitemap } from '../../arch-differentiate-satellite-anatomy/scripts/generate-sitemap';
 import { loadPersona } from '../../arch-define-entity/scripts/persona-contract';
@@ -65,6 +65,9 @@ function loadSiteDirection(networkRoot: string, siteId: string): LoadedDirection
     const directionRel: string = siteId + '/04-content/editorial-direction.json';
     const direction: DirectionDoc = loadDirection(join(networkRoot, directionRel));
     for (const kind of new Set(sitemap.pages.map((page) => page.page_kind))) {
+      // brief-direction-kinds: no direction file needs entries for the kinds
+      // whose briefs never carry one.
+      if (NO_DIRECTION_KINDS.has(kind)) continue;
       if (intentsFor(direction, kind) === undefined) {
         return { site: siteId, file: directionRel, field: 'section_intents/' + kind, code: 'DIRECTION_INVALID' };
       }
@@ -156,6 +159,9 @@ export async function main(args: string[]): Promise<number> {
       const earlier = loaded[i];
       const later = loaded[j];
       for (const kind of Object.keys(earlier.direction.section_intents)) {
+        // brief-direction-kinds: stored entries for the skip kinds are
+        // schema-valid but unread, so identical legacy lists never collide.
+        if (NO_DIRECTION_KINDS.has(kind)) continue;
         const first = intentsFor(earlier.direction, kind);
         const second = intentsFor(later.direction, kind);
         if (first === undefined || second === undefined) continue;

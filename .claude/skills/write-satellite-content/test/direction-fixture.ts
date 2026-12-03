@@ -6,6 +6,7 @@
 
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { NO_DIRECTION_KINDS } from '../scripts/editorial-direction';
 
 export interface DirectionDoc {
   _schema_version: string;
@@ -52,9 +53,14 @@ export function writeDirection(artifactRoot: string, siteId: string, direction: 
   fs.writeFileSync(file, JSON.stringify(direction, null, 2) + '\n');
 }
 
-// The common case: read the sitemap, cover every kind, write the file.
+// The common case: read the sitemap, cover every kind prep writes intents
+// for, write the file. brief-direction-kinds: prep's direction step writes no
+// intents for NO_DIRECTION_KINDS, so the fixture that plays it drops them;
+// a test needing the legacy stored shape writes it explicitly through
+// defaultDirection/writeDirection.
 export function writeDirectionForSite(artifactRoot: string, siteId: string, overrides: Partial<DirectionDoc> = {}): DirectionDoc {
-  const direction = defaultDirection(siteId, sitemapKinds(artifactRoot, siteId), overrides);
+  const kinds = sitemapKinds(artifactRoot, siteId).filter((kind) => !NO_DIRECTION_KINDS.has(kind));
+  const direction = defaultDirection(siteId, kinds, overrides);
   writeDirection(artifactRoot, siteId, direction);
   return direction;
 }

@@ -1768,6 +1768,9 @@ describe('stage 4: write', () => {
         const recorded = { ...(expected.get(name) as Brief) } as Record<string, unknown>;
         expect('contact_form_fact' in recorded, name + ': fresh brief carries no retired key').toBe(name === 'contact.json');
         delete recorded.contact_form_fact;
+        // brief-direction-kinds criterion 1: the recorded contact brief
+        // predates the direction removal; every other recorded key still matches.
+        if (recorded.page_kind === 'contact') delete recorded.direction;
         const produced = JSON.parse(rewriteConsumerPaths(text, root)) as Record<string, unknown>;
         // satellite-body-routes criterion 5: the recording predates the
         // required routes list on every brief; the recording's provenance

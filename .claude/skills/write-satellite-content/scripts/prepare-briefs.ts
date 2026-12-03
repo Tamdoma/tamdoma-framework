@@ -72,7 +72,7 @@ import {
   type DossierGeography,
   type SuppliedFacts,
 } from './content-weaver-contract';
-import { loadDirection, type DirectionDoc } from './editorial-direction';
+import { loadDirection, NO_DIRECTION_KINDS, type DirectionDoc } from './editorial-direction';
 import { dilutorChoiceFields, pageBrief, unlandableFactDiagnostics, type BriefFields } from './page-brief';
 import { buildUpdateBlock, ideaSlug, isValidChoiceFile } from './update-units';
 import {
@@ -609,11 +609,13 @@ export function plannedDirectionPages(
 }
 
 function projectDirectionPages(sitemap: Sitemap, resolution: SiteResolution | null): BriefFields[] {
+  // brief-direction-kinds: required-fact landability ignores the kinds whose
+  // briefs carry no direction, in the sitemap seed and the resolution loop.
   const pages: Map<string, BriefFields> = new Map(
-    sitemap.pages.map((page) => [page.slug, sitemapFields(sitemap, page.slug)])
+    sitemap.pages.filter((page) => !NO_DIRECTION_KINDS.has(page.page_kind)).map((page) => [page.slug, sitemapFields(sitemap, page.slug)])
   );
   for (const { fields } of resolution?.briefs ?? []) {
-    if (fields.page_kind !== 'dilutor_choice') pages.set(fields.slug, fields);
+    if (!NO_DIRECTION_KINDS.has(fields.page_kind)) pages.set(fields.slug, fields);
   }
   return [...pages.values()];
 }

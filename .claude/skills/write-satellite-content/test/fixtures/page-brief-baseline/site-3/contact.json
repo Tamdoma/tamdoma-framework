@@ -132,17 +132,6 @@
     "research_method": "Permit records and provider documentation",
     "voice": "Plain-spoken local explainer"
   },
-  "direction": {
-    "reader_purpose": "A reader planning work in site-3 can judge providers and next steps.",
-    "required_facts": [
-      "the local pricing range for site-3"
-    ],
-    "section_intents": [
-      "open on the reader problem contact poses for site-3",
-      "show the evidence site-3 gathered for contact",
-      "close on the next step a site-3 reader takes"
-    ]
-  },
   "tone_of_voice": "Tucson Plumbing Notes sounds approachable, steady, and reassuring.",
   "temperament": "warm",
   "writing_instructions": "Write as Tucson Plumbing Notes: favor grounded explanations and concrete service details.",
