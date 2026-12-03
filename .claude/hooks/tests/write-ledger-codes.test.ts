@@ -52,6 +52,11 @@ function makeWriteRepo(): WriteRepo {
 function writeRootState(root: string, workspace: string | null): void {
   const statePath = path.join(root, '.spec', 'orchestrator', 'state.md');
   fs.mkdirSync(path.dirname(statePath), { recursive: true });
+  // config.md must exist before the first spawned run: without it
+  // ensureSpecExists copies .spec-template over the fixture .spec and the
+  // template's empty workspace: replaces this state.md (batch-scratch-admission
+  // fixture precedent), clobbering the workspace the case pins.
+  fs.writeFileSync(path.join(root, '.spec', 'config.md'), '---\nmode: direct\n---\n\n# Config\n', 'utf8');
   fs.writeFileSync(statePath, `---\nworkspace: ${workspace ?? ''}\n---\n\n# Root State\n`, 'utf8');
 }
 
