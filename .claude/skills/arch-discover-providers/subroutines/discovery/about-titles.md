@@ -10,12 +10,12 @@ On initial discovery the pools are not frozen yet, so this step runs from `disco
 
 ## Procedure
 
-Run every command from the skill directory.
+Run every command from the repo root.
 
 1. Check. Run:
 
 ```bash
-bun scripts/build-pools.ts --check --pages plan \
+bun .claude/skills/arch-discover-providers/scripts/build-pools.ts --check --pages plan \
   --network-config <network_config_path> \
   --output-dir <output_path>
 ```
@@ -33,7 +33,7 @@ An existing research file is a resume. Use its entries for the sites the check n
 3. Freeze. Run:
 
 ```bash
-bun scripts/build-pools.ts \
+bun .claude/skills/arch-discover-providers/scripts/build-pools.ts \
   --about-titles <output_path>/about-titles-research.json \
   --network-config <network_config_path> \
   --output-dir <output_path>

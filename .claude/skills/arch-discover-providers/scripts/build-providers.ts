@@ -6,6 +6,7 @@ import Ajv2020 from 'ajv/dist/2020';
 import addFormats from 'ajv-formats';
 import { stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
 import { checkProviderRanking, compareRanked } from '../../_shared/libraries/provider-ranking';
+import { resolveRepoPathArg } from './path-args';
 
 declare const Bun: { argv: string[] };
 
@@ -592,6 +593,13 @@ function parseArgs(argv: string[]): CliArgs {
   if (minProviders !== undefined && (!Number.isInteger(minProviders) || minProviders < 1)) {
     throw new Error('--min-providers must be a positive integer');
   }
+  // provider-path-resolve: every present path flag resolves once here, so
+  // the script reads the same inputs from any working directory and a
+  // leading '..' escape is refused at parse.
+  for (const flag of ['--network-config', '--observations', '--output-dir', '--operator-ranking']) {
+    const value = flags.get(flag);
+    if (value !== undefined) flags.set(flag, resolveRepoPathArg(flag, value));
+  }
   const defaultRankingPath: string = join(flags.get('--output-dir') ?? '', 'operator-ranking.json');
   const operatorRanking: string | undefined = flags.get('--operator-ranking')
     ?? (existsSync(defaultRankingPath) ? defaultRankingPath : undefined);
@@ -640,6 +648,12 @@ function dropLine(drop: ExclusionDrop): string {
 // observations; 3 routes to provider search, 4 to the file build, 1 surfaces
 // any build halt verbatim.
 function runCheck(args: CliArgs, stdout: (chunk: string) => void): number {
+  // provider-path-resolve D6: the config reads and validates before the
+  // observations verdict, so an unreadable or unparseable config halts
+  // instead of surfacing as a MISSING observations route.
+  const config = readJsonFile(args.networkConfig);
+  validateConfig(config);
+  const excluded: ExcludedProvider[] = readExclusionList(args.networkConfig, config);
   const observationsPath = args.observations !== ''
     ? args.observations
     : join(args.outputDir, 'provider-observations.json');
@@ -649,9 +663,6 @@ function runCheck(args: CliArgs, stdout: (chunk: string) => void): number {
   }
   const observations = readJsonFile(observationsPath);
   validateObservations(observations);
-  const config = readJsonFile(args.networkConfig);
-  validateConfig(config);
-  const excluded: ExcludedProvider[] = readExclusionList(args.networkConfig, config);
   const cities = new Set(reviewCitiesOf(config));
   const recordless = observations.observations.filter(
     (o) => cities.has(o.target_city) && (o.maps_read === undefined || o.maps_read === null)
@@ -698,6 +709,10 @@ export function main(argv: string[], stdout: (chunk: string) => void, stderr: (c
   try {
     args = parseArgs(argv);
   } catch (error) {
+    if ((error as Error).message.startsWith('HALT: ')) {
+      stderr(`${(error as Error).message}\n`);
+      return 1;
+    }
     stderr(`usage: build-providers.ts --network-config <path> [--check] [--observations <path>] --output-dir <path> [--min-providers N] [--operator-ranking <path>]\n`);
     stderr(`error: ${(error as Error).message}\n`);
     return 2;

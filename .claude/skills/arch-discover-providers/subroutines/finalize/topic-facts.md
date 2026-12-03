@@ -12,10 +12,10 @@ A fact is a verbatim span copied character-for-character from the capture's norm
 
 The page source is the caller's (replan-fit-selection): plan research passes `--pages plan` on the bound commands below — preview, freeze and check then bind the pages network-plan will emit, with its final titles. Recorded-network maintenance omits the flag and binds the recorded sitemaps; `--capture` takes no source. After a planned network's topical stock refresh (`finalize/build-pools-file`, planned-network route), judge again with `--pages plan` before the replan.
 
-1. Preview, from the skill directory:
+1. Preview, from the repo root:
 
 ```bash
-bun scripts/topic-facts.ts --preview \
+bun .claude/skills/arch-discover-providers/scripts/topic-facts.ts --preview \
   --network-config <network_config_path> \
   --output-dir <output_path> \
   --out <output_path>/facts-input.json
@@ -26,7 +26,7 @@ Exit code 0 writes `facts-input.json` with `binding`, one `topic_pages` entry pe
 2. Capture every citation URL the judgment will use:
 
 ```bash
-bun scripts/topic-facts.ts --capture \
+bun .claude/skills/arch-discover-providers/scripts/topic-facts.ts --capture \
   --url <https citation url> \
   --output-dir <output_path>
 ```
@@ -46,7 +46,7 @@ One entry per topic page, each carrying at least one fact; pages of other kinds 
 5. Freeze:
 
 ```bash
-bun scripts/topic-facts.ts --freeze \
+bun .claude/skills/arch-discover-providers/scripts/topic-facts.ts --freeze \
   --network-config <network_config_path> \
   --output-dir <output_path> \
   --judgments <output_path>/topic-facts-judgments.json \
@@ -58,7 +58,7 @@ Exit code 0 writes `topic-facts.json`. Exit code 1 is a halt surfaced verbatim: 
 6. Confirm the artifact is current:
 
 ```bash
-bun scripts/topic-facts.ts --check \
+bun .claude/skills/arch-discover-providers/scripts/topic-facts.ts --check \
   --network-config <network_config_path> \
   --output-dir <output_path>
 ```

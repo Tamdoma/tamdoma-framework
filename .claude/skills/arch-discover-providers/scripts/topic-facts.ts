@@ -29,6 +29,7 @@ import {
 import type { DrawPreview, FitPageSource } from '../../_shared/scripts/site-draws';
 import { boundFitInput, writeJsonFile } from './dilutor-fit';
 import { ERROR_PAGE_TOKENS } from './build-pools';
+import { resolveRepoPathArg } from './path-args';
 import type { FitRecording } from '../../arch-plan-satellite-network/scripts/dilutor-contract';
 
 declare const Bun: { argv: string[] };
@@ -177,6 +178,14 @@ function parseArgs(argv: string[]): CliArgs {
   const pages = flags.get('--pages') ?? 'recorded';
   if (mode === 'capture' && flags.has('--pages')) throw new Error('--pages does not apply to --capture');
   if (pages !== 'plan' && pages !== 'recorded') throw new Error('--pages must be plan or recorded');
+  // provider-path-resolve: every present path flag resolves once here, so
+  // the script reads the same inputs from any working directory and a
+  // leading '..' escape is refused at parse. --recording is inline JSON and
+  // is never resolved.
+  for (const flag of ['--network-config', '--output-dir', '--out', '--judgments']) {
+    const value = flags.get(flag);
+    if (value !== undefined) flags.set(flag, resolveRepoPathArg(flag, value));
+  }
   return {
     mode,
     outputDir: flags.get('--output-dir') ?? '',
@@ -619,6 +628,10 @@ export async function main(
   try {
     args = parseArgs(argv);
   } catch (error) {
+    if ((error as Error).message.startsWith('HALT: ')) {
+      stderr((error as Error).message + '\n');
+      return 1;
+    }
     stderr(USAGE);
     stderr('error: ' + (error as Error).message + '\n');
     return 2;

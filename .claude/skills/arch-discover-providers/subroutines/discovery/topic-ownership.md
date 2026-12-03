@@ -8,12 +8,12 @@ Inputs: `network_config_path` and `output_path` (the network's `00-network` dire
 
 ## Procedure
 
-Run every command from the skill directory.
+Run every command from the repo root.
 
 1. Stock freeze. Run the plain build without `--ownership`:
 
 ```bash
-bun scripts/build-pools.ts \
+bun .claude/skills/arch-discover-providers/scripts/build-pools.ts \
   --network-config <network_config_path> \
   --observations <output_path>/pool-observations.json \
   --output-dir <output_path>

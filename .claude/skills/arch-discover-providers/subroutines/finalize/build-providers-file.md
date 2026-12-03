@@ -7,10 +7,10 @@ Run the deterministic build script over the observations file and verify `provid
 ## Procedure
 
 1. When the handoff carries `operator_ranking`, write that object verbatim to a scratch file (for example `mktemp`) so it can be passed by path. The object must carry a nonblank `label`; a missing or blank one halts `PROVIDERS_SCHEMA_INVALID`.
-2. Run from the skill directory:
+2. Run from the repo root:
 
 ```bash
-bun scripts/build-providers.ts \
+bun .claude/skills/arch-discover-providers/scripts/build-providers.ts \
   --network-config <network_config_path> \
   --observations <output_path>/provider-observations.json \
   --output-dir <output_path> \

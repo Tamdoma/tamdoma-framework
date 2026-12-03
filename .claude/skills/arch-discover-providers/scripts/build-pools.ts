@@ -51,6 +51,7 @@ import {
 } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
 import { PAGE_KINDS, SITE_TYPES, type PageKind, type SiteType } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import { hostOrSubdomainOf, normalizeHost } from './build-providers';
+import { resolveRepoPathArg } from './path-args';
 import {
   bindTopicOwnership,
   frozenStockBinding,
@@ -1269,6 +1270,13 @@ function parseArgs(argv: string[]): CliArgs {
   // draw (plan research).
   const pages = flags.get('--pages') ?? 'recorded';
   if (pages !== 'plan' && pages !== 'recorded') throw new Error('--pages must be plan or recorded');
+  // provider-path-resolve: every present path flag resolves once here, so
+  // the script reads the same inputs from any working directory and a
+  // leading '..' escape is refused at parse.
+  for (const flag of ['--network-config', '--observations', '--output-dir', '--ownership', '--about-titles']) {
+    const value = flags.get(flag);
+    if (value !== undefined) flags.set(flag, resolveRepoPathArg(flag, value));
+  }
   return {
     networkConfig: flags.get('--network-config') ?? '',
     ...(flags.has('--observations') ? { observations: flags.get('--observations') ?? '' } : {}),
@@ -1530,6 +1538,10 @@ export async function main(
   try {
     args = parseArgs(argv);
   } catch (error) {
+    if ((error as Error).message.startsWith('HALT: ')) {
+      stderr((error as Error).message + '\n');
+      return 1;
+    }
     stderr(USAGE);
     stderr(`error: ${(error as Error).message}`);
     return 2;
