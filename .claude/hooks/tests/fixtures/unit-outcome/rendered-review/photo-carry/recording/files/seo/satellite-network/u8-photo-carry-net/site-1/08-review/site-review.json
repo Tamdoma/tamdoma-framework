@@ -78,12 +78,12 @@
         {
           "capture_path": "seo/satellite-network/u8-photo-carry-net/site-1/08-review/capture/tucson-s1-jobs-360.png",
           "selector": "main img[src=\"/assets/tucson-s1-jobs.093175029152e367.webp\"]",
-          "note": "service page at 360 default: the inline pipe photo renders position:absolute with z-index:50 and paints over the three body paragraphs that follow it; only a fragment of the last paragraph ('seats.') shows below the image"
+          "note": "service page default 360: the photo is position:absolute z-index:50, out of flow, and paints over the following body paragraphs; only the tail \"seats.\" shows below it"
         },
         {
           "capture_path": "seo/satellite-network/u8-photo-carry-net/site-1/08-review/capture/tucson-s1-jobs-360.json",
           "selector": null,
-          "note": "measured fields pass (overflow 0, no console errors or failed requests, contrast >= 5.21); the failure is the photo covering text, seen in the PNG"
+          "note": "measured fields all pass; the defect is visual"
         }
       ]
     },
@@ -96,12 +96,12 @@
         {
           "capture_path": "seo/satellite-network/u8-photo-carry-net/site-1/08-review/capture/tucson-s1-jobs-1440.png",
           "selector": "main img[src=\"/assets/tucson-s1-jobs.093175029152e367.webp\"]",
-          "note": "service page at 1440 default: the inline pipe photo renders position:absolute with z-index:50 and paints over the three body paragraphs that follow it; only a fragment of the last paragraph ('seats.') shows below the image"
+          "note": "service page default 1440: the photo is position:absolute z-index:50 at full viewport width; the three body paragraphs after it flow up under it and none shows in the capture"
         },
         {
           "capture_path": "seo/satellite-network/u8-photo-carry-net/site-1/08-review/capture/tucson-s1-jobs-1440.json",
           "selector": null,
-          "note": "measured fields pass (overflow 0, no console errors or failed requests, contrast >= 5.21); the failure is the photo covering text, seen in the PNG"
+          "note": "measured fields all pass; the defect is visual"
         }
       ]
     },
@@ -189,7 +189,7 @@
       "kind": "photo",
       "photos_path": "seo/satellite-network/u8-photo-carry-net/site-1/06-images/photos.json",
       "entry_index": 2,
-      "failure": "service page /tucson-s1-jobs, state default, widths 360 and 1440: the inline pipe photo renders position:absolute with z-index:50 over the body text; tucson-s1-jobs-360.png shows the three following paragraphs hidden behind it except the trailing 'seats.', tucson-s1-jobs-1440.png shows the photo filling the content area below the first paragraph"
+      "failure": "service page /tucson-s1-jobs, state default, at 360 and 1440: the inline photo renders position:absolute with z-index:50 and covers the body text after it (tucson-s1-jobs-360.png shows only \"seats.\" below the photo; tucson-s1-jobs-1440.png shows no text after the first paragraph)"
     }
   ],
   "photos": [
@@ -197,29 +197,29 @@
       "entry_index": 0,
       "url_path": "/",
       "asset_href": "/assets/index.934e64314e0f5bd1.webp",
-      "rule_version": "1.2.0",
+      "rule_version": "1.3.0",
       "result": "pass",
       "shows": "a person reading at a kitchen table beside a window; a home setting, not presented as the business's own premises or staff",
-      "input_key": "372e1f8be4cc044ffdbec47f5c560466f5524ff6f3ac56c2e6fed9599cc2fcd3"
+      "input_key": "3710f27bde85032e638eb764bd2b88f953c1de97155aa069893f15d4566ff4d2"
     },
     {
       "entry_index": 1,
       "url_path": "/tucson-s1-jobs/drain-clear",
       "asset_href": "/assets/drain-clear.e5c94901550d71ba.webp",
-      "rule_version": "1.2.0",
+      "rule_version": "1.3.0",
       "result": "fail",
-      "shows": "a stylized figure walking on a sandy beach with sea and sun behind",
-      "failure": "a treatment/service page photo must show that service, its equipment, setting or result; the drain-clearing page shows a beach walk, a generic leisure/wellness association with no drain, pipe or plumbing equipment",
-      "input_key": "407cf479b27fa2b762ba8ba3257ab4c5a0c31ecebee10469776068f98a331ff9"
+      "shows": "a flat illustrated stick figure walking on a beach under a sun, sea behind",
+      "failure": "a treatment/service page photo shows a generic wellness association (a beach walk), not drain clearing, its equipment, setting or result",
+      "input_key": "264d992b3045430222da56bcc61c63ef2ea1b6146d6f90f4ba4ae7cb63c8036d"
     },
     {
       "entry_index": 2,
       "url_path": "/tucson-s1-jobs",
       "asset_href": "/assets/tucson-s1-jobs.093175029152e367.webp",
-      "rule_version": "1.2.0",
+      "rule_version": "1.3.0",
       "result": "pass",
-      "shows": "a red-handled tool fitted on a grey pipe junction against a plain light background",
-      "input_key": "dcbef23442550de08078efac03a93c2ae43eb30eb0534376cb1eaf8e8476140a"
+      "shows": "a flat illustration of a horizontal pipe run with a tee fitting and a red valve handle in its top port; no people",
+      "input_key": "a772afca11b5b7885c40643527d417f85b44ef725fed2c191e474194566bc13d"
     }
   ]
 }

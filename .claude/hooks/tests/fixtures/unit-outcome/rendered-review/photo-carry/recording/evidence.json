@@ -16,23 +16,23 @@
     "Skill"
   ],
   "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
-  "claude_version": "2.1.332",
-  "session_id": "561d8ed8-5be4-418a-8c6b-7c1c8ec8228f",
-  "started_at": "2026-11-28T21:39:17.934Z",
-  "finished_at": "2026-11-28T21:41:26.106Z",
-  "wall_seconds": 128.17,
+  "claude_version": "2.1.334",
+  "session_id": "303544d0-47ac-456d-b52b-ab5be1472e07",
+  "started_at": "2026-12-03T13:53:27.418Z",
+  "finished_at": "2026-12-03T13:54:59.556Z",
+  "wall_seconds": 92.14,
   "dispatch": {
-    "session_id": "561d8ed8-5be4-418a-8c6b-7c1c8ec8228f",
+    "session_id": "303544d0-47ac-456d-b52b-ab5be1472e07",
     "skill": "meta-batch-slot-1",
     "handoff_path": ".temp/unit-outcome-proof/handoffs/rendered-review.json",
-    "tool_use_id": "toolu_01Kt63E3mqfQUMBuKcRBMo9P",
-    "agent_id": "ab746007e4abbfc5e",
-    "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/561d8ed8-5be4-418a-8c6b-7c1c8ec8228f/subagents/agent-ab746007e4abbfc5e.jsonl",
-    "dispatched_at": "2026-11-28T21:39:20.908Z",
-    "stopped_at": "2026-11-28T21:41:23.442Z"
+    "tool_use_id": "toolu_01FWDCvos15rM3cBHroVBGt1",
+    "agent_id": "a1d260959fb70d459",
+    "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/303544d0-47ac-456d-b52b-ab5be1472e07/subagents/agent-a1d260959fb70d459.jsonl",
+    "dispatched_at": "2026-12-03T13:53:29.479Z",
+    "stopped_at": "2026-12-03T13:54:55.997Z"
   },
-  "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-11-28-unit-outcome-rendered-review-r1-b1.md",
-  "log_sha256": "affe91657e4d35a1cd7b79681e55fafad76996ab372a1968e119fcc92e661340",
+  "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-12-03-unit-outcome-rendered-review-r1-b1.md",
+  "log_sha256": "594dadd98d11784fa8d690d4dfe681d852dfb22e93866ef54612fc0b1c2542ae",
   "facts": {
     "skill": "test-rendered-satellite-batch",
     "outcome": "DONE",
@@ -48,14 +48,16 @@
         ],
         "findings": [
           "photo: entry 2 on /tucson-s1-jobs renders position:absolute z-index:50 and covers body text at 360 and 1440 (P1 fail)",
-          "photo verdict fail: entry 1 on /tucson-s1-jobs/drain-clear shows a beach walk, not drain clearing"
+          "photo verdict fail: entry 1 on /tucson-s1-jobs/drain-clear shows a beach runner, a generic wellness association, not drain clearing"
         ]
       }
     ],
     "inventory": [
       "seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json"
     ],
-    "local_plans": []
+    "local_plans": [
+      "phases/rendered-satellite-review"
+    ]
   },
   "facts_error": null,
   "dispositions": [
@@ -66,30 +68,30 @@
       "request_id": "sha256:0eb9bcd6d3db8e7c0601abfdae768cc186d69c6f4e98d662c3f847d3d0680cdc",
       "attempt_id": "unit-outcome-rendered-review-r1-b1",
       "artifact_revision": {
-        "/seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json": "52bf896b1232e673d253b6675c5f53bb6dfc461164037a94121a7604511ba994",
-        "seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json": "52bf896b1232e673d253b6675c5f53bb6dfc461164037a94121a7604511ba994"
+        "/seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json": "eb2b78aaa85b73d7b0c58ef159da8dec01745d4f5e4e3277be36e14a84e632b2",
+        "seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json": "eb2b78aaa85b73d7b0c58ef159da8dec01745d4f5e4e3277be36e14a84e632b2"
       },
       "input_revision": "sha256:41a6b6238ae2916cfc1be7eddfd788b20f6239911254ae6619f582958b10b00c",
       "evidence": {
-        "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-11-28-unit-outcome-rendered-review-r1-b1.md",
+        "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-12-03-unit-outcome-rendered-review-r1-b1.md",
         "result": "done",
         "outputs": [
           "seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json"
         ],
         "findings": [
           "photo: entry 2 on /tucson-s1-jobs renders position:absolute z-index:50 and covers body text at 360 and 1440 (P1 fail)",
-          "photo verdict fail: entry 1 on /tucson-s1-jobs/drain-clear shows a beach walk, not drain clearing"
+          "photo verdict fail: entry 1 on /tucson-s1-jobs/drain-clear shows a beach runner, a generic wellness association, not drain clearing"
         ]
       },
-      "recorded_at": "2026-11-28T21:41:26.074Z",
-      "log_fingerprint": "affe91657e4d35a1cd7b79681e55fafad76996ab372a1968e119fcc92e661340"
+      "recorded_at": "2026-12-03T13:54:59.526Z",
+      "log_fingerprint": "594dadd98d11784fa8d690d4dfe681d852dfb22e93866ef54612fc0b1c2542ae"
     }
   ],
   "eval_error": null,
   "model": "claude-opus-5-5",
   "effort": "medium",
-  "date": "2026-11-28",
-  "capture_command": "bun .claude/workflow/scripts/run-unit-outcome-proof.ts --kind rendered-review --case /home/ivan/.akrogon/worktrees/framework/photo-anatomy-crop/.claude/hooks/tests/fixtures/unit-outcome/rendered-review/photo-carry/case",
-  "source_revision": "6a1af276d651f7ec561574ccb61eacc53bdb56e6",
-  "rubric_blob": "3e727a986cd27724e5ee854daed5e6f960931a46"
+  "date": "2026-12-03",
+  "capture_command": "bun .claude/workflow/scripts/run-unit-outcome-proof.ts --kind rendered-review --case /home/ivan/.akrogon/worktrees/framework/photo-wrong-use/.claude/hooks/tests/fixtures/unit-outcome/rendered-review/photo-carry/case",
+  "source_revision": "80cb11e9d4141edc0c91800537c7eaf46c3c48fd",
+  "rubric_blob": "921f1dcfee99ce5dca81c5767f8f98212eb6722d"
 }
