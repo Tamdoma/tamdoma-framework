@@ -138,11 +138,16 @@ function expectPassWithoutLedger(result: SpawnSyncReturns<string>, label: string
 
 describe('typed-entry-refusal', () => {
   test('typed handoff skill by name is blocked before expansion', () => {
-    expectBlockWithLedger(runHook(HANDOFF_NAME, 'handoffs/run.json'), HANDOFF_NAME, readLedgerRows().length);
+    // rowsBefore captured before the hook runs: argument evaluation order
+    // would otherwise capture it after the ledger write lands, making the
+    // +1 assertion unreachable under any correct implementation.
+    const rowsBefore = readLedgerRows().length;
+    expectBlockWithLedger(runHook(HANDOFF_NAME, 'handoffs/run.json'), HANDOFF_NAME, rowsBefore);
   });
 
   test('typed handoff skill by alias is blocked and names the resolved skill', () => {
-    expectBlockWithLedger(runHook(ALIAS.alias, 'handoffs/run.json'), ALIAS.canonical, readLedgerRows().length);
+    const rowsBefore = readLedgerRows().length;
+    expectBlockWithLedger(runHook(ALIAS.alias, 'handoffs/run.json'), ALIAS.canonical, rowsBefore);
   });
 
   test('typed positional skill expands as before', () => {
