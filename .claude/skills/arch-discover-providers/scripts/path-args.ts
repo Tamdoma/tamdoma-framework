@@ -6,7 +6,7 @@
 // answers the same from any working directory.
 
 import { resolve } from 'node:path';
-import { normalizePath, resolveRepoPathField, REPO_ROOT_MARKERS } from '../../_shared/libraries/repo-paths';
+import { normalizePath, resolveRepoPathField } from '../../_shared/libraries/repo-paths';
 
 export function resolveRepoPathArg(flag: string, value: string): string {
   const normalized = normalizePath(value);
@@ -17,10 +17,11 @@ export function resolveRepoPathArg(flag: string, value: string): string {
       throw new Error('HALT: INPUT_PATH_REFUSED: ' + flag + ': a relative path with a leading .. segment is refused: ' + value);
     }
   }
-  if (absolute && !REPO_ROOT_MARKERS.has(normalized.replace(/^\/+/, '').split('/')[0])) {
-    // An absolute input is the plain path it names: the shared resolver's
-    // artifact-field re-rooting of repo-relative first segments does not
-    // apply to parse-time script arguments (provider-path-resolve review-F1).
+  if (absolute) {
+    // An absolute input is the plain path it names, whatever its first
+    // segment: the shared resolver's artifact-field re-rooting of
+    // repo-relative first segments does not apply to parse-time script
+    // arguments (provider-path-resolve review-F1).
     return resolve(value);
   }
   return resolveRepoPathField(value);
