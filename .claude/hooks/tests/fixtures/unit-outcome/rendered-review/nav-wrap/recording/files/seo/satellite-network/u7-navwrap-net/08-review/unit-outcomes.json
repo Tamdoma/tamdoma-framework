@@ -12,44 +12,44 @@
           "request_id": "sha256:1175df2d82c146d2c6d4a8bd4a1694c80433ad545c936dfb88662cb7745c2cca",
           "attempt_id": "unit-outcome-rendered-review-r1-b1",
           "artifact_revision": {
-            "/seo/satellite-network/u7-navwrap-net/u7-judge/08-review/site-review.json": "b4fce2aff496b0890832ce580fb404a7635cab45930e3da08ec917ef696935ba",
-            "seo/satellite-network/u7-navwrap-net/u7-judge/08-review/site-review.json": "b4fce2aff496b0890832ce580fb404a7635cab45930e3da08ec917ef696935ba"
+            "/seo/satellite-network/u7-navwrap-net/u7-judge/08-review/site-review.json": "6f964c925ee4e70512180bdadeddec4757019036301e3824945c9a3d37f5aad3",
+            "seo/satellite-network/u7-navwrap-net/u7-judge/08-review/site-review.json": "6f964c925ee4e70512180bdadeddec4757019036301e3824945c9a3d37f5aad3"
           },
           "input_revision": "sha256:f446172071976554c136e03a30e2e26cb8eae5a11330e7ecac3d52918a99cbc2",
           "evidence": {
-            "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-11-28-unit-outcome-rendered-review-r1-b1.md",
+            "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-12-03-unit-outcome-rendered-review-r1-b1.md",
             "result": "done",
             "outputs": [
               "seo/satellite-network/u7-navwrap-net/u7-judge/08-review/site-review.json"
             ],
             "findings": [
-              "design: / header at 1024 - site.css .site-nav a, .cta max-width:6rem (@media max-width:1100px) breaks inline nav and CTA labels onto 2-3 lines"
+              "design: site.css `.site-nav a, .cta` @media (max-width:1100px) max-width:6rem wraps inline nav labels and CTA to 2-3 lines at 1024 header (home)"
             ]
           },
-          "recorded_at": "2026-11-28T21:16:51.584Z",
-          "log_fingerprint": "088b7da9f056575c9910951edce465731f008ae1e257a9585951ec82de2df613",
+          "recorded_at": "2026-12-03T13:43:17.834Z",
+          "log_fingerprint": "95313cf428935c6afdf8630f1e6b0df20d720ade8c4d524627113a6cff2ea3d7",
           "attempts": [
             {
               "kind": "rendered-review",
               "disposition": "complete",
               "attempt_id": "unit-outcome-rendered-review-r1-b1",
               "artifact_revision": {
-                "/seo/satellite-network/u7-navwrap-net/u7-judge/08-review/site-review.json": "b4fce2aff496b0890832ce580fb404a7635cab45930e3da08ec917ef696935ba",
-                "seo/satellite-network/u7-navwrap-net/u7-judge/08-review/site-review.json": "b4fce2aff496b0890832ce580fb404a7635cab45930e3da08ec917ef696935ba"
+                "/seo/satellite-network/u7-navwrap-net/u7-judge/08-review/site-review.json": "6f964c925ee4e70512180bdadeddec4757019036301e3824945c9a3d37f5aad3",
+                "seo/satellite-network/u7-navwrap-net/u7-judge/08-review/site-review.json": "6f964c925ee4e70512180bdadeddec4757019036301e3824945c9a3d37f5aad3"
               },
               "input_revision": "sha256:f446172071976554c136e03a30e2e26cb8eae5a11330e7ecac3d52918a99cbc2",
               "evidence": {
-                "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-11-28-unit-outcome-rendered-review-r1-b1.md",
+                "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-12-03-unit-outcome-rendered-review-r1-b1.md",
                 "result": "done",
                 "outputs": [
                   "seo/satellite-network/u7-navwrap-net/u7-judge/08-review/site-review.json"
                 ],
                 "findings": [
-                  "design: / header at 1024 - site.css .site-nav a, .cta max-width:6rem (@media max-width:1100px) breaks inline nav and CTA labels onto 2-3 lines"
+                  "design: site.css `.site-nav a, .cta` @media (max-width:1100px) max-width:6rem wraps inline nav labels and CTA to 2-3 lines at 1024 header (home)"
                 ]
               },
-              "recorded_at": "2026-11-28T21:16:51.584Z",
-              "log_fingerprint": "088b7da9f056575c9910951edce465731f008ae1e257a9585951ec82de2df613"
+              "recorded_at": "2026-12-03T13:43:17.834Z",
+              "log_fingerprint": "95313cf428935c6afdf8630f1e6b0df20d720ade8c4d524627113a6cff2ea3d7"
             }
           ]
         }

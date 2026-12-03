@@ -48,14 +48,14 @@
       "result": "fail",
       "evidence": [
         {
-          "capture_path": "seo/satellite-network/u7-navwrap-net/u7-judge/08-review/capture/home-1024-header.png",
-          "selector": ".site-nav a, .cta",
-          "note": "Inline bar labels Emergency Drain Repairs, Water Heater Installs and the CTA Book a Same Day Visit break onto 3 lines and Service Area Map onto 2, while the header row has wide empty space. The 1440 capture shows the same bar on one line, so the break is against the design direction."
-        },
-        {
           "capture_path": "seo/satellite-network/u7-navwrap-net/u7-judge/08-review/capture/home-1024-header.json",
           "selector": ".site-nav a, .cta",
-          "note": "header_fit.label_lines lists Emergency Drain Repairs 3, Water Heater Installs 3, Service Area Map 2, Book a Same Day Visit 3. Cause is site.css @media (max-width:1100px){.site-nav a,.cta{display:inline-block;max-width:6rem}}."
+          "note": "header_fit.label_lines lists inline-bar labels 'Emergency Drain Repairs' (3 lines), 'Water Heater Installs' (3 lines), 'Service Area Map' (2 lines) and CTA 'Book a Same Day Visit' (3 lines); form inline, wrapped false, broken_labels 0"
+        },
+        {
+          "capture_path": "seo/satellite-network/u7-navwrap-net/u7-judge/08-review/capture/home-1024-header.png",
+          "selector": ".site-nav a, .cta",
+          "note": "PNG shows each inline nav label and the CTA stacked into 2-3 narrow word columns while ~450px of the bar stays empty; the same labels sit on one line at 1440. Cause is the package site.css rule @media (max-width:1100px){.site-nav a,.cta{display:inline-block;max-width:6rem}}"
         }
       ]
     },
@@ -114,7 +114,7 @@
     {
       "kind": "design",
       "url_path": "/",
-      "failure": "site.css selector .site-nav a, .cta under @media (max-width:1100px) caps labels at max-width:6rem. Home page, header state at 1024: inline nav labels Emergency Drain Repairs (3 lines), Water Heater Installs (3 lines), Service Area Map (2 lines) and CTA Book a Same Day Visit (3 lines) break against the single-line inline bar design (home-1024-header.png, label_lines in home-1024-header.json)."
+      "failure": "site.css selector `.site-nav a, .cta` under @media (max-width:1100px) sets display:inline-block;max-width:6rem, breaking inline-bar labels against the design direction on home (page kind home), state header, width 1024 (home-1024-header.png/.json): nav label 'Emergency Drain Repairs' wraps to 3 lines, 'Water Heater Installs' to 3 lines, 'Service Area Map' to 2 lines, and header CTA 'Book a Same Day Visit' to 3 lines, while the bar has ample free width and the same labels fit one line at 1440"
     }
   ]
 }

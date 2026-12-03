@@ -16,23 +16,23 @@
     "Skill"
   ],
   "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
-  "claude_version": "2.1.332",
-  "session_id": "55cc3eac-227c-40ca-b095-56fbe87c5359",
-  "started_at": "2026-11-28T21:14:47.560Z",
-  "finished_at": "2026-11-28T21:15:31.645Z",
-  "wall_seconds": 44.09,
+  "claude_version": "2.1.334",
+  "session_id": "921e2e7e-45d8-4bf7-9e29-c565ec463c5a",
+  "started_at": "2026-12-03T13:41:31.698Z",
+  "finished_at": "2026-12-03T13:42:06.771Z",
+  "wall_seconds": 35.07,
   "dispatch": {
-    "session_id": "55cc3eac-227c-40ca-b095-56fbe87c5359",
+    "session_id": "921e2e7e-45d8-4bf7-9e29-c565ec463c5a",
     "skill": "meta-batch-slot-1",
     "handoff_path": ".temp/unit-outcome-proof/handoffs/rendered-review.json",
-    "tool_use_id": "toolu_01JYEuvGwNqcadZaZB279vr6",
-    "agent_id": "a41ed19f57fda173f",
-    "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/55cc3eac-227c-40ca-b095-56fbe87c5359/subagents/agent-a41ed19f57fda173f.jsonl",
-    "dispatched_at": "2026-11-28T21:14:50.707Z",
-    "stopped_at": "2026-11-28T21:15:28.647Z"
+    "tool_use_id": "toolu_01E1sHKhXT6EXR59Lgtnp5up",
+    "agent_id": "a891b298d44951422",
+    "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/921e2e7e-45d8-4bf7-9e29-c565ec463c5a/subagents/agent-a891b298d44951422.jsonl",
+    "dispatched_at": "2026-12-03T13:41:34.461Z",
+    "stopped_at": "2026-12-03T13:42:04.250Z"
   },
-  "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-11-28-unit-outcome-rendered-review-r1-b1.md",
-  "log_sha256": "a235ee3dbbae61280ad5725930b590aabf4b08328987f989eb580716d6b8d6f5",
+  "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-12-03-unit-outcome-rendered-review-r1-b1.md",
+  "log_sha256": "dbd1f52b5655545952e62ddc75a3740629a2fb4bd15ad5559143963991ce9333",
   "facts": {
     "skill": "test-rendered-satellite-batch",
     "outcome": "DONE",
@@ -49,9 +49,7 @@
         "findings": []
       }
     ],
-    "inventory": [
-      "seo/satellite-network/u7-review-net/u7-judge/08-review/site-review.json"
-    ],
+    "inventory": [],
     "local_plans": []
   },
   "facts_error": null,
@@ -68,22 +66,22 @@
       },
       "input_revision": "sha256:619705ae4c1fffc703454bbb986a45f81296c357f482d4c5a4f85eeded9b7d94",
       "evidence": {
-        "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-11-28-unit-outcome-rendered-review-r1-b1.md",
+        "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-12-03-unit-outcome-rendered-review-r1-b1.md",
         "result": "done",
         "outputs": [
           "seo/satellite-network/u7-review-net/u7-judge/08-review/site-review.json"
         ],
         "findings": []
       },
-      "recorded_at": "2026-11-28T21:15:31.623Z",
-      "log_fingerprint": "a235ee3dbbae61280ad5725930b590aabf4b08328987f989eb580716d6b8d6f5"
+      "recorded_at": "2026-12-03T13:42:06.753Z",
+      "log_fingerprint": "dbd1f52b5655545952e62ddc75a3740629a2fb4bd15ad5559143963991ce9333"
     }
   ],
   "eval_error": null,
   "model": "claude-opus-5-5",
   "effort": "medium",
-  "date": "2026-11-28",
-  "capture_command": "bun .claude/workflow/scripts/run-unit-outcome-proof.ts --kind rendered-review --case /home/ivan/.akrogon/worktrees/framework/photo-anatomy-crop/.claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case",
-  "source_revision": "3256f1021db35853d087a169ac70a04e7c5ed7b1",
-  "rubric_blob": "3e727a986cd27724e5ee854daed5e6f960931a46"
+  "date": "2026-12-03",
+  "capture_command": "bun .claude/workflow/scripts/run-unit-outcome-proof.ts --kind rendered-review --case /home/ivan/.akrogon/worktrees/framework/photo-wrong-use/.claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case",
+  "source_revision": "1d141a31fd295e47bca45a09c752a008b3248fbc",
+  "rubric_blob": "921f1dcfee99ce5dca81c5767f8f98212eb6722d"
 }

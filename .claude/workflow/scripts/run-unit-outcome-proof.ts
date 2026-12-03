@@ -341,6 +341,16 @@ const renderedCaseSeed = (consumer: string | null): { seed: KindSeed; kase: Rend
         '.spec/orchestrator/state.md',
         '.spec/config.md',
         '.spec/testing/logs',
+        // checkContext resolves a worker log's local_plans against the batch
+        // worker's SKILL.md (parent discovery) and the worker's plus parent's
+        // subroutines/ trees inside the materialized mirror — mirror the
+        // resolution surface or a log listing local_plans cannot replay
+        // (photo-wrong-use implement, reproduction in
+        // check-unit-outcome-proof.test.ts). The worker carries no
+        // subroutines/ tree today; a missing root is skipped.
+        '.claude/skills/test-rendered-satellite-batch/SKILL.md',
+        '.claude/skills/test-rendered-satellite-batch/subroutines',
+        '.claude/skills/test-audit-design-impeccable/subroutines',
       ],
       manifestRel,
       assignmentsRel,

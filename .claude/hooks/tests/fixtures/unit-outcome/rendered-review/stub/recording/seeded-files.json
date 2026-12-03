@@ -12,9 +12,9 @@
       "bytes": 23
     },
     {
-      "path": ".spec/testing/logs/test-rendered-satellite-batch/2026-11-28-unit-outcome-rendered-review-r1-b1.md",
-      "sha256": "a235ee3dbbae61280ad5725930b590aabf4b08328987f989eb580716d6b8d6f5",
-      "bytes": 906
+      "path": ".spec/testing/logs/test-rendered-satellite-batch/2026-12-03-unit-outcome-rendered-review-r1-b1.md",
+      "sha256": "dbd1f52b5655545952e62ddc75a3740629a2fb4bd15ad5559143963991ce9333",
+      "bytes": 1059
     },
     {
       "path": ".spec/workspaces/seo/orchestrator/state.md",
@@ -38,7 +38,7 @@
     },
     {
       "path": "seo/satellite-network/u7-review-net/08-review/unit-outcomes.json",
-      "sha256": "dade1862333c28bc972cd345a11344bee1f49627b44ceb718a71d5195d85cb1c",
+      "sha256": "e0b09881a918307b732474858259ccc357cbc2d4273ebb33a321b6497472f32b",
       "bytes": 2779
     },
     {

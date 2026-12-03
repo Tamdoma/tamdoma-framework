@@ -4,7 +4,7 @@ Recorded live run of the rendered review with a carried photo verdict: one real
 `test-rendered-satellite-batch` worker dispatched through `meta-batch-slot-1` inside the acceptance
 consumer, its batch log, and the evaluator dispositions that run recorded.
 
-Captured on 2026-11-28 UTC under photo rule 1.2.0. The capture revision and
+Captured on 2026-12-03 UTC under photo rule 1.3.0. The capture revision and
 rubric blob are in [evidence.json](evidence.json).
 
 ## Case

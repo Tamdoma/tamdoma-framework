@@ -9,7 +9,7 @@ lists all four) and fits them on one line at 1440. The case expects `fail`.
 
 ## Source
 
-- Captured on 2026-11-28 UTC under photo rule 1.2.0 by `bun .claude/workflow/scripts/run-unit-outcome-proof.ts --kind rendered-review --case .claude/hooks/tests/fixtures/unit-outcome/rendered-review/nav-wrap/case`.
+- Captured on 2026-12-03 UTC under photo rule 1.3.0 by `bun .claude/workflow/scripts/run-unit-outcome-proof.ts --kind rendered-review --case .claude/hooks/tests/fixtures/unit-outcome/rendered-review/nav-wrap/case`.
 - Capture revision and rubric blob are in [evidence.json](evidence.json).
 
 ## Result

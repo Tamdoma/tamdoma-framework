@@ -83,7 +83,7 @@ const verdict = async (root: string, index: number, overrides: Partial<CarriedVe
     entry_index: index,
     url_path: photo.urlPath,
     asset_href: assetHref(photo.page, photo.bytes),
-    rule_version: "1.2.0",
+    rule_version: "1.3.0",
     result: "pass",
     shows: "subject " + index,
     input_key: photoInputKey(root, "site-1", index),
@@ -173,23 +173,26 @@ test("a prior verdict keyed under rule 1.0.0 is judged again, not carried", asyn
 });
 
 // ---------------------------------------------------------------------------
-// photo-anatomy-crop criterion 2: a verdict judged under rule 1.1.0 on
-// unchanged bytes (the photo files, sitemap and page body untouched) is not
-// carried once the rule moves to 1.2.0 — the carry key hashes the rule
-// identity, so the entry is listed to judge; a verdict keyed under the
-// current rule still carries. Red before the bump: while 1.1.0 is current,
-// its keys equal the carry keys and the entry carries instead.
+// photo-wrong-use criterion 2: a verdict judged under rule 1.2.0 on unchanged
+// bytes (the photo files, sitemap and page body untouched) is not carried
+// once the rule moves to 1.3.0 — the carry key hashes the rule identity, so
+// the entry is listed to judge; a verdict keyed under the current rule still
+// carries. Red before the bump: while 1.2.0 is current, its keys equal the
+// carry keys and the entry carries instead. This case replaces the same case
+// for 1.1.0 (B F3): one test guards the expiry mechanism, and the replaced
+// test's bug — a prior-rule verdict carrying past the bump — stays caught by
+// the new one under standing-design's duplicate-deletion line.
 // ---------------------------------------------------------------------------
-const RULE_1_1_0: RuleIdentity = {
-  version: "1.1.0",
-  text: "A photo on a treatment or service page shows that treatment, its equipment, setting or result, and a generic wellness association fails; a setting or location photo passes only inside an identified setting or location section. A home page shows a credible spa or business setting and never presents stock as the actual clinic or staff. A location or landmark page shows the named place, its identity supported by what is visible plus page and provenance context. A different treatment, or an implied medical result the page does not claim, fails. Visible anatomy (hands, feet, digits, limbs, faces) and visible objects (stairs, furniture, equipment) are physically possible: a malformed, missing, extra or merged body part, or an object that could not exist, fails, while a real, physically possible condition within the site's subject, such as a bunion, wound, deformity or amputation, is not a defect. Judge from the image bytes: alt text, file names and generation prompts are never evidence of content.",
+const RULE_1_2_0: RuleIdentity = {
+  version: "1.2.0",
+  text: "A photo on a treatment or service page shows that treatment, its equipment, setting or result, and a generic wellness association fails; a setting or location photo passes only inside an identified setting or location section. A home page shows a credible spa or business setting and never presents stock as the actual clinic or staff. A location or landmark page shows the named place, its identity supported by what is visible plus page and provenance context. A different treatment, or an implied medical result the page does not claim, fails. Visible anatomy (hands, feet, digits, limbs, faces) and visible objects (stairs, furniture, equipment) are physically possible: a malformed, missing, extra or merged body part, or an object that could not exist, fails, while a real, physically possible condition within the site's subject, such as a bunion, wound, deformity or amputation, is not a defect. Before a pass, view each visible hand, foot and face in a crop of the image at its own pixels or larger. Judge from the image bytes: alt text, file names and generation prompts are never evidence of content.",
 };
 
-test("a prior verdict keyed under rule 1.1.0 is judged again, not carried", async () => {
+test("a prior verdict keyed under rule 1.2.0 is judged again, not carried", async () => {
   const root = stageSite();
   const { photoInputKey } = await records();
   const prior = [
-    await verdict(root, 0, { rule_version: "1.1.0", input_key: photoInputKey(root, "site-1", 0, RULE_1_1_0) }),
+    await verdict(root, 0, { rule_version: "1.2.0", input_key: photoInputKey(root, "site-1", 0, RULE_1_2_0) }),
     await verdict(root, 1),
     await verdict(root, 2),
   ];
