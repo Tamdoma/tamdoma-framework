@@ -90,7 +90,7 @@ export function validateStateTransition(
   if (!allowed.includes(newState!)) {
     return {
       allowed: false,
-      message: `BLOCKED: Invalid transition "${prevState}" → "${newState}"\n` +
+      message: `[tamdoma][BLOCK][state-transition] BLOCKED: Invalid transition "${prevState}" → "${newState}"\n` +
                `Valid transitions from "${prevState}": ${allowed.join(', ')}`
     };
   }

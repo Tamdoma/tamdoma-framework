@@ -487,24 +487,29 @@ function renderLaneCatalog(
     `Use ${userLane} for freeform material.`;
 }
 
-function workspaceNamespaceViolation(normalized: string, workspace: string | null): string | null {
+interface SpecPathViolation {
+  code: string;
+  text: string;
+}
+
+function workspaceNamespaceViolation(normalized: string, workspace: string | null): SpecPathViolation | null {
   const workspaceMatch = normalized.match(/^\.spec\/workspaces(?:\/([^/]+))?(?:\/|$)/);
   const workspaceName = workspaceMatch?.[1];
   if (workspaceName && workspaceName !== workspace) {
     return workspace
-      ? `Cross-workspace write targets "${workspaceName}" while "${workspace}" is active`
-      : `Workspace runtime path targets "${workspaceName}" while no workspace is active`;
+      ? { code: 'spec-path-cross-workspace', text: `Cross-workspace write targets "${workspaceName}" while "${workspace}" is active` }
+      : { code: 'spec-path-no-active-workspace', text: `Workspace runtime path targets "${workspaceName}" while no workspace is active` };
   }
   return workspaceMatch
     && (!workspaceName || normalized === `.spec/workspaces/${workspaceName}` || normalized === `.spec/workspaces/${workspaceName}/`)
-    ? 'Malformed workspace runtime namespace path'
+    ? { code: 'spec-path-malformed', text: 'Malformed workspace runtime namespace path' }
     : null;
 }
 
 function protectedCoreViolation(
   normalized: string,
   workspace: string | null
-): string | null {
+): SpecPathViolation | null {
   const workspaceViolation = workspaceNamespaceViolation(normalized, workspace);
   if (workspaceViolation) return workspaceViolation;
 
@@ -513,21 +518,21 @@ function protectedCoreViolation(
     frameworkFamily
     && FRAMEWORK_OWNED_FAMILIES.has(frameworkFamily)
   ) {
-    return `Malformed framework-owned ${frameworkFamily} path`;
+    return { code: 'spec-path-framework-owned', text: `Malformed framework-owned ${frameworkFamily} path` };
   }
 
   const workspaceLayout = suggestWorkspaceLayout(normalized, workspace);
   const structuredFamily = structuredFamilyFromPath(normalized);
   if (structuredFamily && workspaceLayout.length === 0) {
-    return `Malformed structured ${structuredFamily} path`;
+    return { code: 'spec-path-malformed', text: `Malformed structured ${structuredFamily} path` };
   }
 
   if (suggestPathTypos(normalized).length > 0) {
-    return 'Known structured-path typo';
+    return { code: 'spec-path-malformed', text: 'Known structured-path typo' };
   }
 
   if (workspaceLayout.length > 0) {
-    return 'Category-first workspace runtime layout';
+    return { code: 'spec-path-malformed', text: 'Category-first workspace runtime layout' };
   }
 
   return null;
@@ -566,7 +571,7 @@ export function decideSpecPath(
   if (normalized.split('/').includes('..')) {
     return {
       allowed: false,
-      message: `BLOCKED: Path traversal segment ".." is not allowed in .spec/ paths: ${normalized}`
+      message: `[tamdoma][BLOCK][spec-path-traversal] BLOCKED: Path traversal segment ".." is not allowed in .spec/ paths: ${normalized}`
     };
   }
 
@@ -583,7 +588,7 @@ export function decideSpecPath(
       const suggestions = suggestCorrection(normalized, workspace);
       return {
         allowed: false,
-        message: `BLOCKED: Unregistered category "${category}" in log path: ${normalized}\n` +
+        message: `[tamdoma][BLOCK][spec-path-unregistered-category] BLOCKED: Unregistered category "${category}" in log path: ${normalized}\n` +
           `Log lanes require the exact skill-name, category-matched registered output contract. ` +
           `Registered categories: ${[...registeredCategories].join(', ')}\n` +
           (suggestions.length > 0 ? suggestions.join('\n') : '')
@@ -606,7 +611,7 @@ export function decideSpecPath(
   if (violation) {
     return {
       allowed: false,
-      message: `BLOCKED: ${violation}: ${normalized}\n${guidance}`
+      message: `[tamdoma][BLOCK][${violation.code}] BLOCKED: ${violation.text}: ${normalized}\n${guidance}`
     };
   }
 

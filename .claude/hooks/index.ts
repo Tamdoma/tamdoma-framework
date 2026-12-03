@@ -205,6 +205,16 @@ function preWriteValidation(filePath: string, content: string, context: { previo
  * 2. Manual invocation: bun .claude/hooks/index.ts <filePath> <content>
  */
 if (require.main === module) {
+  // The ledger code of a Write/Edit refusal is the bracket code of its own
+  // message; a message without one ledgers under the refusing hook's name and
+  // gains the prefix so stderr and the ledger diagnostic carry it too.
+  function blockCodeAndMessage(failedHook: { hook?: string; message?: string } | undefined, message: string): { code: string; message: string } {
+    const match = message.match(/^\[tamdoma\]\[BLOCK\]\[([a-z0-9-]+)\]/);
+    if (match) return { code: match[1], message };
+    const hook: string = failedHook?.hook ?? 'write-validation';
+    return { code: hook, message: `[tamdoma][BLOCK][${hook}] ${message}` };
+  }
+
   function getFilePath(toolInput: any): string {
     return toolInput?.file_path || toolInput?.path || toolInput?.file || '';
   }
@@ -249,16 +259,17 @@ if (require.main === module) {
     if (result.allowed) exitAllow();
 
     const failedHook = result.results.find((entry: any) => !entry.allowed);
-    const message: string = failedHook?.message || '[tamdoma][BLOCK] Write/Edit blocked by validation';
+    const rawMessage: string = failedHook?.message || '[tamdoma][BLOCK][write-validation] Write/Edit blocked by validation';
+    const refusal = blockCodeAndMessage(failedHook, rawMessage);
     exitBlock({
       rule: 'write-validation',
-      code: failedHook?.hook ?? 'write-validation',
+      code: refusal.code,
       skill: null,
       session: null,
       attempt: null,
       file: args[0],
-      diagnostic: message
-    }, message);
+      diagnostic: refusal.message
+    }, refusal.message);
   }
 
   (async () => {
@@ -339,16 +350,17 @@ if (require.main === module) {
       }
 
       const failedHook = result.results.find((r: any) => !r.allowed);
-      const message: string = failedHook?.message || '[tamdoma][BLOCK] Write/Edit blocked by validation';
+      const rawMessage: string = failedHook?.message || '[tamdoma][BLOCK][write-validation] Write/Edit blocked by validation';
+      const refusal = blockCodeAndMessage(failedHook, rawMessage);
       exitBlock({
         rule: 'write-validation',
-        code: failedHook?.hook ?? 'write-validation',
+        code: refusal.code,
         skill: null,
         session: stdinResult.data.sessionId,
         attempt: typeof raw.tool_use_id === 'string' ? raw.tool_use_id : null,
         file: filePath,
-        diagnostic: message
-      }, message);
+        diagnostic: refusal.message
+      }, refusal.message);
     }
 
     exitAllow();

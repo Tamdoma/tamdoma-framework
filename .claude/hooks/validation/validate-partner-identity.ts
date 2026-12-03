@@ -31,7 +31,7 @@ export function validatePartnerIdentity(filePath: string, content: string): Part
   } catch (error) {
     return {
       allowed: false,
-      message: 'BLOCKED: ' + filePath + ' is not valid YAML: ' + (error as Error).message
+      message: '[tamdoma][BLOCK][partner-identity] BLOCKED: ' + filePath + ' is not valid YAML: ' + (error as Error).message
     };
   }
 
@@ -43,7 +43,7 @@ export function validatePartnerIdentity(filePath: string, content: string): Part
   if (name === undefined || name === null) {
     return {
       allowed: false,
-      message: 'BLOCKED: name is a required binding in the partner identity registry'
+      message: '[tamdoma][BLOCK][partner-identity] BLOCKED: name is a required binding in the partner identity registry'
     };
   }
 
@@ -55,7 +55,7 @@ export function validatePartnerIdentity(filePath: string, content: string): Part
   ) {
     return {
       allowed: false,
-      message: 'BLOCKED: name must be a resolved lowercase slug matching /^[a-z0-9][a-z0-9-]{1,39}$/ and must not be the reserved identifier master (got ' + JSON.stringify(name) + ')'
+      message: '[tamdoma][BLOCK][partner-identity] BLOCKED: name must be a resolved lowercase slug matching /^[a-z0-9][a-z0-9-]{1,39}$/ and must not be the reserved identifier master (got ' + JSON.stringify(name) + ')'
     };
   }
 
