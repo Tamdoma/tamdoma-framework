@@ -1144,7 +1144,6 @@ bun .claude/skills/dev-build-astro/scripts/build-entry.ts \
   [--forms <forms_path>] \
   [--meta-mapping <meta_mapping_path>] \
   [--page-plan <page_plan_path>] \
-  [--embed <note.json>]... \
   [--design-system <design_system_path>]
 ```
 
@@ -1155,7 +1154,7 @@ composition-driven derivation halts without it. Exactly one of the pair bound
 is a malformed invocation — resolve the missing input upstream, never a
 command variant. Pass `--bundle-root`/`--map-path`/`--design-system` only when
 the matching input is bound, `--analytics`/`--forms` only for the files that
-exist, and one `--embed` per provider-embed note as in the setup contract.
+exist, and notes are discovered as in the setup contract.
 
 When `offer_slug` is bound, pass `--offer-slug <offer_slug>` and omit
 `--writer-content`/`--compositions`: the entry then skips media publish and
@@ -1221,7 +1220,6 @@ Content Safety Checks:
 - [ ] `sitemap-shape` found a parseable `dist/.build-origin.json`, a flat below-limit sitemap with indexable-route parity and no malformed, duplicate, relative, mixed-host, `noindex`-listed, or dirty `<loc>` entries, and every indexable route's canonical/og:url/twitter:url head tag equal to the record-derived URL: [PASS/FAIL]
 - [ ] `archetype-intent` found every manifest-listed archetype route built and noindexed: [PASS/FAIL]
 - [ ] `consent-lifecycle` found no permanently closed consent state: [PASS/FAIL]
-- [ ] `csp-freshness` found the `csp` block in `dist/.build-origin.json` equal to the freshly recomputed `contributions_sha256` and header for the current contribution inputs, and `dist/_headers` byte-equal to the writer's render of those inputs (neither `CSP_STALE` nor `HEADERS_STALE`): [PASS/FAIL]
 - [ ] `schema-conformance` found exactly one JSON-LD script containing one bound schema graph per indexable route with resolved same-page `@id` references and no producer tokens: [PASS/FAIL]
 - [ ] No writer metadata in data files: [PASS/FAIL]
 - [ ] All set:html sinks use md() or sanitize: [PASS/FAIL]

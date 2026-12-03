@@ -157,15 +157,13 @@ bun .claude/skills/dev-build-astro/scripts/build-entry.ts \
   [--forms <forms_path>] \
   [--meta-mapping <meta_mapping_path>] \
   [--page-plan <page_plan_path>] \
-  [--embed <note.json>]... \
   [--design-system <design_system_path>]
 ```
 
-Pass `--analytics` and `--forms` only for the files that exist and one
-`--embed` per provider-embed note as in the setup contract, on both the
-`page-assembly-finalize` and `build-verify` routes. Pass `--meta-mapping`
-whenever `meta_mapping_path` is bound and `--page-plan` whenever
-`page_plan_path` is bound. Pass `--bundle-root`/
+Pass `--analytics` and `--forms` only for the files that exist, on both the
+`page-assembly-finalize` and `build-verify` routes; notes are discovered as
+in the setup contract. Pass `--meta-mapping` whenever `meta_mapping_path` is
+bound and `--page-plan` whenever `page_plan_path` is bound. Pass `--bundle-root`/
 `--map-path`/`--design-system` only when the matching input is bound. The
 entry runs the CSP compiler itself with `--project <project_path>` immediately
 before the build, discovering any notes written by font setup
