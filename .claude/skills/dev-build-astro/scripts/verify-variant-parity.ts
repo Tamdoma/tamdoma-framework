@@ -3,7 +3,7 @@
  * verify-variant-parity.ts — Playwright parity check: variant HTML vs built dist (plan D10).
  *
  * Usage:
- *   bun verify-variant-parity.ts --variant <html> --dist <dir> --code <manifest.json> --record <json> --out <dir>
+ *   bun verify-variant-parity.ts --variant <html> --library <component library folder or file> --dist <dir> --out <dir>
  *   bun verify-variant-parity.ts --self-test [--fixtures <dir>]
  *
  * Parity checks what the mockup owns: carried code, horizontal layout of
@@ -38,7 +38,7 @@
  * via deps.launch and closes it in finally.
  */
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -377,9 +377,12 @@ export async function selfTest(fixturesDir: string): Promise<number> {
       const dir = path.join(fixturesDir, name);
       const expectFile = path.join(dir, 'expect.json');
       const exp = (existsSync(expectFile) ? JSON.parse(readFileSync(expectFile, 'utf8')) : { expect: 'pass' }) as { expect: string; field?: string; message?: string[] };
+      // noop fixtures (no variant code carried) are CLI-spawn cases covered
+      // in the matrix below, never runParity cases.
+      if (exp.expect === 'noop') continue;
       const { code, report } = await runParity({
         variant: path.join(dir, 'variant.html'), dist: path.join(dir, 'dist'),
-        code: path.join(dir, 'manifest.json'), record: path.join(dir, 'record.json'),
+        code: path.join(dir, '_variant-code', 'manifest.json'), record: path.join(dir, '_motion-record.json'),
         out: path.join(outRoot, name),
       }, {
         browser,
@@ -417,7 +420,7 @@ export async function selfTest(fixturesDir: string): Promise<number> {
         const dir = path.join(fixturesDir, 'late-reveal');
         const { code, report } = await runParity({
           variant: path.join(dir, 'variant.html'), dist: path.join(dir, 'dist'),
-          code: path.join(dir, 'manifest.json'), record: path.join(dir, 'record.json'),
+          code: path.join(dir, '_variant-code', 'manifest.json'), record: path.join(dir, '_motion-record.json'),
           out: path.join(outRoot, 'clock-step'),
         }, {
           browser,
@@ -448,28 +451,63 @@ export async function selfTest(fixturesDir: string): Promise<number> {
     else { console.error('[FAIL] import launches no browser (exit ' + res.status + ') ' + (res.stderr || '').trim().slice(-500)); failures += 1; }
   }
 
-  // Failure visibility: a real parity failure through the CLI prints the
-  // variant and the differing values, not only an exit code.
+  // CLI matrix: the final CLI takes --library, no-ops a library with no
+  // _variant-code/, names the report folder on failure, and refuses the
+  // removed --code/--record flags by name. Each spawn counts into failures.
   {
-    const failDir = path.join(fixturesDir, 'fail-layout-box');
-    const failOut = mkdtempSync(path.join(os.tmpdir(), 'variant-parity-cli-'));
-    const res = spawnSync(process.execPath, [
-      fileURLToPath(import.meta.url),
-      '--variant', path.join(failDir, 'variant.html'),
-      '--dist', path.join(failDir, 'dist'),
-      '--code', path.join(failDir, 'manifest.json'),
-      '--record', path.join(failDir, 'record.json'),
-      '--out', failOut,
-    ], { encoding: 'utf8', timeout: 120_000 });
-    const out = (res.stdout || '') + (res.stderr || '');
-    const namesVariant = out.includes('fail-layout-box/variant.html');
-    const namesValues = out.includes('variant=') && out.includes('dist=');
-    if (res.status === 1 && namesVariant && namesValues) console.log('[PASS] parity failure prints variant and differing values');
-    else {
-      console.error('[FAIL] parity failure output: exit ' + res.status + ' namesVariant=' + namesVariant + ' namesValues=' + namesValues);
-      failures += 1;
+    const cli = (library: string, extra: string[] = [], fixture = 'empty-record'): { status: number; out: string; outDir: string } => {
+      const dir = path.join(fixturesDir, fixture);
+      const outDir = mkdtempSync(path.join(os.tmpdir(), 'variant-parity-cli-'));
+      const res = spawnSync(process.execPath, [
+        fileURLToPath(import.meta.url),
+        '--variant', path.join(dir, 'variant.html'),
+        '--library', library,
+        '--dist', path.join(dir, 'dist'),
+        '--out', outDir,
+        ...extra,
+      ], { encoding: 'utf8', timeout: 180_000 });
+      const out = (res.stdout || '') + (res.stderr || '');
+      return { status: res.status ?? -1, out, outDir };
+    };
+    const matrixCheck = (label: string, ok: boolean, evidence: string): void => {
+      if (ok) console.log('[PASS] ' + label);
+      else { console.error('[FAIL] ' + label + ': ' + evidence); failures += 1; }
+    };
+    // (a) folder-form library on a passing fixture exits 0.
+    {
+      const r = cli(path.join(fixturesDir, 'empty-record'));
+      matrixCheck('cli pass case exits 0', r.status === 0, 'exit ' + r.status + ' ' + r.out.trim().slice(-300));
+      rmSync(r.outDir, { recursive: true, force: true });
     }
-    rmSync(failOut, { recursive: true, force: true });
+    // (b) file-form library on a fixture carrying no _variant-code/ no-ops:
+    // exit 0, the no-op line, and nothing written under --out. The library
+    // path need not exist — resolution only needs its dirname.
+    {
+      const r = cli(path.join(fixturesDir, 'no-variant-code', 'placeholder.txt'), [], 'no-variant-code');
+      const nothingWritten = !existsSync(r.outDir) || readdirSync(r.outDir).length === 0;
+      matrixCheck('cli no-op case', r.status === 0 && r.out.includes('no _variant-code/') && nothingWritten,
+        'exit ' + r.status + ' noopLine=' + r.out.includes('no _variant-code/') + ' nothingWritten=' + nothingWritten + ' ' + r.out.trim().slice(-300));
+      rmSync(r.outDir, { recursive: true, force: true });
+    }
+    // (c) failure visibility: a real parity failure through the CLI exits 1
+    // naming the variant, the differing values and the --out report path.
+    {
+      const r = cli(path.join(fixturesDir, 'fail-layout-box'), [], 'fail-layout-box');
+      const namesVariant = r.out.includes('fail-layout-box/variant.html');
+      const namesValues = r.out.includes('variant=') && r.out.includes('dist=');
+      const namesOut = r.out.includes(r.outDir);
+      matrixCheck('cli fail case prints variant, values and report path', r.status === 1 && namesVariant && namesValues && namesOut,
+        'exit ' + r.status + ' namesVariant=' + namesVariant + ' namesValues=' + namesValues + ' namesOut=' + namesOut);
+      rmSync(r.outDir, { recursive: true, force: true });
+    }
+    // (d) and (e): the removed flags are refused by name, even with a garbage
+    // value, before any existence scan can complain about it.
+    for (const flag of ['--code', '--record']) {
+      const r = cli(path.join(fixturesDir, 'empty-record'), [flag, 'x']);
+      matrixCheck('cli refuses removed ' + flag + ' flag', r.status !== 0 && r.out.includes(flag),
+        'exit ' + r.status + ' namesFlag=' + r.out.includes(flag) + ' ' + r.out.trim().slice(-300));
+      rmSync(r.outDir, { recursive: true, force: true });
+    }
   }
 
   console.log('self-test artifacts (removed at exit): ' + outRoot);
@@ -477,7 +515,7 @@ export async function selfTest(fixturesDir: string): Promise<number> {
 }
 
 function usage(): never {
-  console.error('usage: verify-variant-parity.ts --variant <html> --dist <dir> --code <manifest.json> --record <json> --out <dir>');
+  console.error('usage: verify-variant-parity.ts --variant <html> --library <component library folder or file> --dist <dir> --out <dir>');
   console.error('       verify-variant-parity.ts --self-test [--fixtures <dir>]');
   process.exit(2);
 }
@@ -503,13 +541,33 @@ async function main(): Promise<void> {
     const fixtures = opts.fixtures || path.join(import.meta.dir, '..', 'test', 'variant-parity-fixtures');
     process.exit(await selfTest(fixtures));
   }
-  for (const k of ['variant', 'dist', 'code', 'record', 'out']) if (!opts[k]) usage();
-  for (const k of ['variant', 'code', 'record']) {
-    if (!existsSync(opts[k])) { console.error('--' + k + ' not found: ' + opts[k]); process.exit(2); }
+  // Removed flags refuse before the required-flag and existence scans, so a
+  // garbage value never masquerades as a missing file: the operator learns
+  // the flag is gone, not that x is missing.
+  for (const k of ['code', 'record']) {
+    if (opts[k] !== undefined) {
+      console.error('--' + k + ' is removed: pass --library <component library folder or file>');
+      process.exit(2);
+    }
   }
+  for (const k of ['variant', 'library', 'dist', 'out']) if (!opts[k]) usage();
+  // A library argument may be the component library folder or any file inside
+  // it; a file resolves to its dirname. A nonexistent path is judged by its
+  // extension (the no-op probe only needs the dirname).
+  const root = existsSync(opts.library)
+    ? (statSync(opts.library).isFile() ? path.dirname(opts.library) : opts.library)
+    : (path.extname(opts.library) ? path.dirname(opts.library) : opts.library);
+  const code = path.join(root, '_variant-code', 'manifest.json');
+  if (!existsSync(code)) {
+    console.log('parity: NO-OP — ' + root + ' carries no _variant-code/');
+    process.exit(0);
+  }
+  const record = path.join(root, '_motion-record.json');
+  if (!existsSync(record)) { console.error('--motion-record not found: ' + record); process.exit(2); }
+  if (!existsSync(opts.variant)) { console.error('--variant not found: ' + opts.variant); process.exit(2); }
   if (!existsSync(opts.dist)) { console.error('--dist not found: ' + opts.dist); process.exit(2); }
-  const { code } = await runParity({ variant: opts.variant, dist: opts.dist, code: opts.code, record: opts.record, out: opts.out });
-  process.exit(code);
+  const { code: result } = await runParity({ variant: opts.variant, dist: opts.dist, code, record, out: opts.out });
+  process.exit(result);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url))) {
