@@ -6,7 +6,7 @@ This always-loaded file contains the mandatory Tailwind rules for Astro builds. 
 
 - Use Tailwind v4 through `@tailwindcss/vite`; do not add `@astrojs/tailwind`.
 - Import the global stylesheet from `BaseLayout.astro` frontmatter. Never load it through a scoped `<style>` block.
-- Put every global element selector inside `@layer base`, component classes inside `@layer components`, and custom utilities inside `@layer utilities`.
+- Put every global element selector inside `@layer base` and component classes inside `@layer components`. Write each custom utility as its own `@utility` rule, never inside `@layer utilities`: a class in `@layer utilities` compiles no variant forms in Tailwind v4, so `hover:` and `prose-headings:` forms silently compile to nothing.
 - Never use CSS `@import url()` for an external font stylesheet. Use Fontsource before `@import "tailwindcss"`, or HTML `<link>` tags in the layout head.
 - Preserve source component spacing, dimensions, typography, and opacity utilities exactly unless they conflict with the semantic contrast contract below.
 - Every text-bearing page or section wrapper must carry exactly one semantic surface class, and every explicit foreground must use a role allowed by that surface.
@@ -69,23 +69,23 @@ Every text-bearing wrapper carries exactly one surface class. Text descendants u
 
 Generate explicit surface utilities, one per declared background. Each surface sets its background and all five inherited role variables; each `text-role-*` utility reads the nearest surface's variable. Do not emit independent raw foreground/background pairings.
 
+One `@utility` rule per class, so variant forms (`hover:`, `prose-headings:`, `[&_a]:`) compile too:
+
 ```css
-@layer utilities {
-  /* One rule per declared <name>: binds --surface-<name> plus the five --surface-<name>-* roles */
-  .bg-surface-base {
-    background-color: var(--surface-base);
-    --role-body: var(--surface-base-body);
-    --role-heading: var(--surface-base-heading);
-    --role-muted: var(--surface-base-muted);
-    --role-link: var(--surface-base-link);
-    --role-inverse: var(--surface-base-inverse);
-  }
-  .text-role-body { color: var(--role-body); }
-  .text-role-heading { color: var(--role-heading); }
-  .text-role-muted { color: var(--role-muted); }
-  .text-role-link { color: var(--role-link); }
-  .text-role-inverse { color: var(--role-inverse); }
+/* One rule per declared <name>: binds --surface-<name> plus the five --surface-<name>-* roles */
+@utility bg-surface-base {
+  background-color: var(--surface-base);
+  --role-body: var(--surface-base-body);
+  --role-heading: var(--surface-base-heading);
+  --role-muted: var(--surface-base-muted);
+  --role-link: var(--surface-base-link);
+  --role-inverse: var(--surface-base-inverse);
 }
+@utility text-role-body { color: var(--role-body); }
+@utility text-role-heading { color: var(--role-heading); }
+@utility text-role-muted { color: var(--role-muted); }
+@utility text-role-link { color: var(--role-link); }
+@utility text-role-inverse { color: var(--role-inverse); }
 ```
 
 Substitute values from `tokens.yaml`; never copy illustrative values from documentation. Website development-render-verify measures the rendered pairs at the text threshold. The satellite audit retains its separate carrier contract.
@@ -121,7 +121,8 @@ Do not use `dark:bg-*` and `dark:text-*` as independent pairing paths. A `both` 
 - Preserve complete class strings; never construct Tailwind class names dynamically.
 - `contentArea.proseClasses` may contain typography and layout utilities plus only the paired semantic roles allowed by its wrapper surface.
 - Use `text-role-body`, `prose-headings:text-role-heading`, and `prose-a:text-role-link` for the normal prose set. Add `text-role-muted` or `text-role-inverse` only when the surface map permits it.
-- Install and register `@tailwindcss/typography` when component-map prose classes use `prose`.
+- A carried mockup heading inside a `.prose` wrapper takes `not-prose`. The typography plugin's rules all exclude `[class~="not-prose"]`, so the class keeps the plugin from overriding the carried heading's own styling.
+- When component-map prose classes use `prose`, install the pinned version with `npm install @tailwindcss/typography@0.5.20` and register it with `@plugin "@tailwindcss/typography"` in the stylesheet.
 - Tailwind preflight removes list, heading, link, and blockquote defaults. The shared components-layer link rule (`kit/pattern-link-styles.css`, imported as `link-styles.css`) restores links in running text; restore list, heading, and blockquote defaults through map-specified prose classes or the shared `contentAreaClasses` fallback.
 
 ## CSS Safety
