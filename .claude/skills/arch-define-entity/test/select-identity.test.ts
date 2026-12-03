@@ -71,8 +71,8 @@ const validPersona: Persona = {
   editorial_identity: {
     identity_id: 'ed-03',
     site_reason: 'This site exists to compare options on total cost and staying power instead of headline price.',
-    topic_focus: 'Side-by-side comparisons of options, fee structures, and what each choice commits you to over time.',
-    research_method: 'Reads published fee schedules, agreement terms, and consumer complaint records, then tallies the trade-offs.',
+    topic_focus: 'Side-by-side comparisons of options, cost structures, and what each choice commits you to over time.',
+    research_method: 'Compares what the sources it cites claim about cost and commitment, then weighs the trade-offs.',
     voice: 'A skeptical comparer that names trade-offs plainly.'
   }
 };
