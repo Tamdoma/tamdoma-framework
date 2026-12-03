@@ -11,9 +11,16 @@
  * - analytics-off (no --analytics input) still compiles forms/fonts/embeds
  * - font delivery notes are discovered by name at <project>/font-delivery.json
  *   and <project>/src/offers/<slug>/font-delivery.json with no flag
+ * - csp-embed-*.json notes directly in the project root are discovered with
+ *   no flag; a JSON file with another name contributes nothing
+ * - the data: embed source compiles for kind font only, failing any other
+ *   kind and malformed notes naming the file
  * - outputs land at <project>/public/_headers and <project>/csp-policy.json
  *   whatever the cwd, plus src/emdash/csp-policy.json when src/emdash/ exists;
- *   the removed --font-delivery/--out-headers/--out-policy flags exit 2
+ *   the removed --font-delivery/--out-headers/--out-policy/--embed flags exit 2
+ * - write-policy.ts, verify-csp-freshness.ts and build-entry.ts all refuse
+ *   --embed, and no doc, script or live test passes it outside the refusal
+ *   code, these tests and fixture recordings
  * - review-applicability contributions never reach the output
  * - byte-equal output across two runs with differently ordered inputs
  * - malformed input exits 1 naming the file
@@ -410,12 +417,11 @@ describe('write-policy CLI', () => {
       dir,
       {
         '--forms': ['forms.yaml'],
-        '--embed': ['embed-youtube.json'],
       },
       {
         'forms.yaml': FORMS_YAML,
         'font-delivery.json': FONT_DELIVERY,
-        'embed-youtube.json': EMBED_NOTE,
+        'csp-embed-youtube.json': EMBED_NOTE,
       },
     );
     expect(result.status).toBe(0);
@@ -447,8 +453,8 @@ describe('write-policy CLI', () => {
     const files = {
       'forms.yaml': FORMS_YAML,
       'font-delivery.json': FONT_DELIVERY,
-      'embed-youtube.json': EMBED_NOTE,
-      'embed-vimeo.json': JSON.stringify({ source: 'https://player.vimeo.com', kind: 'iframe' }),
+      'csp-embed-youtube.json': EMBED_NOTE,
+      'csp-embed-vimeo.json': JSON.stringify({ source: 'https://player.vimeo.com', kind: 'iframe' }),
       'analytics.yaml': ANALYTICS_YAML,
     };
     const dirA = tmpdir();
@@ -457,7 +463,6 @@ describe('write-policy CLI', () => {
       {
         '--analytics': ['analytics.yaml'],
         '--forms': ['forms.yaml'],
-        '--embed': ['embed-youtube.json', 'embed-vimeo.json'],
       },
       files,
     );
@@ -465,7 +470,6 @@ describe('write-policy CLI', () => {
     const b = runWritePolicy(
       dirB,
       {
-        '--embed': ['embed-vimeo.json', 'embed-youtube.json'],
         '--forms': ['forms.yaml'],
         '--analytics': ['analytics.yaml'],
       },
@@ -734,6 +738,117 @@ describe('write-policy font-delivery discovery', () => {
   });
 });
 
+// csp-embed-notes criterion 1: every csp-embed-*.json directly in the
+// project root contributes without a flag, in sorted order; a JSON file
+// with another name or in another directory contributes nothing.
+describe('write-policy embed-note discovery', () => {
+  test('csp-embed-*.json in the project root contributes without a flag; another name does not', () => {
+    const dir = tmpdir();
+    try {
+      const result = runWritePolicy(
+        dir,
+        {},
+        {
+          'csp-embed-youtube.json': EMBED_NOTE,
+          'embed-vimeo.json': JSON.stringify({ source: 'https://player.vimeo.com', kind: 'iframe' }),
+        },
+      );
+      expect(result.status, result.stderr).toBe(0);
+      const csp = cspLine(result.headersText);
+      expect(csp).toContain('frame-src https://www.youtube.com');
+      expect(csp).not.toContain('vimeo');
+      expect(
+        result.policy.contributions.filter((c) => c.origin === 'embed').map((c) => c.producer),
+      ).toEqual(['embed:csp-embed-youtube.json']);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test('a note outside the project root level contributes nothing', () => {
+    const dir = tmpdir();
+    try {
+      fs.mkdirSync(path.join(dir, 'src'), { recursive: true });
+      fs.writeFileSync(
+        path.join(dir, 'src', 'csp-embed-youtube.json'),
+        EMBED_NOTE,
+      );
+      const result = runWritePolicy(dir, {}, {});
+      expect(result.status, result.stderr).toBe(0);
+      expect(cspLine(result.headersText)).not.toContain('youtube');
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test('two malformed notes fail in sorted filename order', () => {
+    const dir = tmpdir();
+    try {
+      const result = runWritePolicy(
+        dir,
+        {},
+        {
+          'csp-embed-zeta.json': '{not json',
+          'csp-embed-alpha.json': '{not json',
+        },
+      );
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain('csp-embed-alpha.json');
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+// csp-embed-notes criterion 3: a data: source compiles to font-src data:
+// for kind font only; data: on any other kind fails naming the file, and a
+// malformed discovered note fails naming the file.
+describe('write-policy data: embed sources', () => {
+  test('a data: note of kind font compiles to font-src data:', () => {
+    const dir = tmpdir();
+    try {
+      const result = runWritePolicy(
+        dir,
+        {},
+        { 'csp-embed-fonts.json': JSON.stringify({ source: 'data:', kind: 'font' }) },
+      );
+      expect(result.status, result.stderr).toBe(0);
+      const directive = cspLine(result.headersText)
+        .split('; ')
+        .find((value) => value.startsWith('font-src ')) as string;
+      expect(directive.split(' ')).toContain('data:');
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test('a data: note of kind image fails naming the file', () => {
+    const dir = tmpdir();
+    try {
+      const result = runWritePolicy(
+        dir,
+        {},
+        { 'csp-embed-img.json': JSON.stringify({ source: 'data:', kind: 'image' }) },
+      );
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain('csp-embed-img.json');
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test('a malformed embed note fails naming the file', () => {
+    const dir = tmpdir();
+    try {
+      const result = runWritePolicy(dir, {}, { 'csp-embed-broken.json': '{not json' });
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain('csp-embed-broken.json');
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
 // csp-finds-fonts-and-outputs criterion 2: outputs are fixed under
 // --project — public/_headers and csp-policy.json always,
 // src/emdash/csp-policy.json only when src/emdash/ exists — and the removed
@@ -780,6 +895,7 @@ describe('write-policy fixed outputs and removed flags', () => {
     ['--font-delivery', ['note.json']],
     ['--out-headers', ['public/_headers']],
     ['--out-policy', ['csp-policy.json']],
+    ['--embed', ['csp-embed-youtube.json']],
   ] as const)('removed flag %s exits 2 naming it', (flag, values) => {
     const dir = tmpdir();
     try {
@@ -802,5 +918,76 @@ describe('write-policy fixed outputs and removed flags', () => {
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+// csp-embed-notes criterion 2: verify-csp-freshness.ts joins write-policy's
+// removed-flag refusal and build-entry.ts refuses --embed by name with
+// halt('INVALID_INPUT', ...) before any step runs; outside the refusal
+// code, these tests and fixture recordings nothing passes the flag.
+describe('--embed refusal across the three entry points', () => {
+  const VERIFY_FRESHNESS = path.join(
+    ROOT,
+    'skills',
+    'dev-build-astro',
+    'scripts',
+    'verify-csp-freshness.ts',
+  );
+  const BUILD_ENTRY = path.join(
+    ROOT,
+    'skills',
+    'dev-build-astro',
+    'scripts',
+    'build-entry.ts',
+  );
+
+  test('verify-csp-freshness.ts exits 2 naming the removed --embed flag', () => {
+    const dir = tmpdir();
+    try {
+      const run = spawnSync(
+        'bun',
+        [VERIFY_FRESHNESS, '--project', dir, '--dist-root', path.join(dir, 'dist'), '--embed', 'csp-embed-x.json'],
+        { cwd: ROOT, encoding: 'utf8' },
+      );
+      expect(run.status ?? -1).toBe(2);
+      expect(run.stderr).toContain('removed');
+      expect(run.stderr).toContain('--embed');
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test('build-entry.ts halts INVALID_INPUT naming --embed before any step', () => {
+    const dir = tmpdir();
+    try {
+      const run = spawnSync(
+        'bun',
+        [BUILD_ENTRY, '--project', dir, '--embed', 'csp-embed-x.json'],
+        { cwd: ROOT, encoding: 'utf8' },
+      );
+      expect(run.status ?? -1).toBe(1);
+      expect(run.stderr).toContain('INVALID_INPUT');
+      expect(run.stderr).toContain('--embed');
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test('no caller passes --embed outside the refusal code, these tests and recordings', () => {
+    // Pattern assembled so this file does not scan itself through the bare
+    // flag string; the file is excluded anyway because its refusal tests
+    // legitimately name it.
+    const flag = '--' + 'embed';
+    const result = spawnSync('rg', ['--hidden', '-l', '-e', flag, '.claude'], { cwd: path.dirname(ROOT), encoding: 'utf8' });
+    const offenders = (result.stdout ?? '')
+      .split('\n')
+      .filter((line) => line !== '')
+      .filter((line) => line !== '.claude/hooks/tests/csp-compiler.test.ts')
+      .filter((line) => line !== '.claude/hooks/tests/csp-build-materialization.test.ts')
+      .filter((line) => line !== '.claude/skills/_shared/libraries/csp/scripts/write-policy.ts')
+      .filter((line) => line !== '.claude/skills/dev-build-astro/scripts/verify-csp-freshness.ts')
+      .filter((line) => line !== '.claude/skills/dev-build-astro/scripts/build-entry.ts')
+      .filter((line) => !/^\.claude\/hooks\/tests\/fixtures\/[^/]+\/recordings\//.test(line));
+    expect(offenders, 'live references to ' + flag + ' remain:\n' + offenders.join('\n')).toEqual([]);
   });
 });

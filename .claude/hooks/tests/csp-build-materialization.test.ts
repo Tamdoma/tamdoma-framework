@@ -205,9 +205,14 @@ describe('phases/setup.md policy step', () => {
     expect(doc).toContain('public/_headers');
     expect(doc).toContain('csp-policy.json');
     expect(doc).toContain('font-delivery.json');
-    for (const flag of ['--font-delivery', '--out-headers', '--out-policy']) {
+    for (const flag of ['--font-delivery', '--out-headers', '--out-policy', '--embed']) {
       expect(doc).not.toContain(flag);
     }
+  });
+  // csp-embed-notes criterion 5: setup.md and csp-security-guide.md teach
+  // the csp-embed-<provider>.json note file pattern.
+  test('names the csp-embed note file pattern', () => {
+    expect(doc).toContain('csp-embed-');
   });
   test('documents csp-policy.json and the pre-build ordering', () => {
     expect(doc).toContain('csp-policy.json');
@@ -241,6 +246,10 @@ describe('csp-security-guide.md contribution model', () => {
     expect(doc).not.toContain('csp_hints');
     expect(doc).not.toContain('lens.tamdoma.ai');
     expect(doc).not.toContain('Relaxed for Third-Party Services');
+  });
+  // csp-embed-notes criterion 5: the guide teaches the note file pattern.
+  test('names the csp-embed note file pattern', () => {
+    expect(doc).toContain('csp-embed-');
   });
 });
 

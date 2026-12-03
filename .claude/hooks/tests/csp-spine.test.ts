@@ -128,8 +128,9 @@ function transcriptEntries(recDir: string): TranscriptEntry[] {
 
 // ---------------------------------------------------------------------------
 // write-policy driver: runs the real CLI over fixtures/csp-spine/inputs into
-// whichever project root is handed in; outputs land at <project>/public/_headers
-// and <project>/csp-policy.json.
+// whichever project root is handed in; the inputs/embeds.json notes are
+// written there as csp-embed-<n>.json, and outputs land at
+// <project>/public/_headers and <project>/csp-policy.json.
 // ---------------------------------------------------------------------------
 
 interface PolicyRun {
@@ -144,40 +145,37 @@ function scratchDir(prefix: string): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
 }
 
-function runWritePolicy(projectDir: string, opts: { analyticsOn: boolean; forms?: string }): PolicyRun {
+// Write the inputs/embeds.json notes as csp-embed-<n>.json directly in the
+// project root, where the writer discovers them by name (csp-embed-notes).
+function writeEmbedNotes(projectDir: string): void {
   const embedNotes = readJson(path.join(INPUTS, 'embeds.json')) as { source: string; kind: string }[];
-  const embedDir = scratchDir('csp-spine-embeds-');
-  try {
-    const embedArgs: string[] = [];
-    embedNotes.forEach((note, index) => {
-      const notePath = path.join(embedDir, 'embed-' + index + '.json');
-      fs.writeFileSync(notePath, JSON.stringify(note) + '\n');
-      embedArgs.push('--embed', notePath);
-    });
-    // The writer discovers the note by name at <project>/font-delivery.json.
-    fs.copyFileSync(path.join(INPUTS, 'font-delivery.json'), path.join(projectDir, 'font-delivery.json'));
-    const args = [
-      WRITE_POLICY,
-      '--project', projectDir,
-      ...(opts.analyticsOn ? ['--analytics', path.join(INPUTS, 'analytics-config-on.yaml')] : []),
-      '--forms', opts.forms ?? path.join(INPUTS, 'forms.yaml'),
-      ...embedArgs,
-    ];
-    const run = spawnSync('bun', args, { cwd: ROOT, encoding: 'utf8' });
-    const headersPath = path.join(projectDir, 'public', '_headers');
-    const policyPath = path.join(projectDir, 'csp-policy.json');
-    return {
-      status: run.status ?? -1,
-      stderr: run.stderr,
-      headersText: fs.existsSync(headersPath) ? fs.readFileSync(headersPath, 'utf8') : '',
-      policy: fs.existsSync(policyPath)
-        ? (JSON.parse(fs.readFileSync(policyPath, 'utf8')) as CspPolicyFile)
-        : { contributions: [], contributions_sha256: '', header: '' },
-      policyBytes: fs.existsSync(policyPath) ? fs.readFileSync(policyPath, 'utf8') : '',
-    };
-  } finally {
-    fs.rmSync(embedDir, { recursive: true, force: true });
-  }
+  embedNotes.forEach((note, index) => {
+    fs.writeFileSync(path.join(projectDir, 'csp-embed-' + index + '.json'), JSON.stringify(note) + '\n');
+  });
+}
+
+function runWritePolicy(projectDir: string, opts: { analyticsOn: boolean; forms?: string }): PolicyRun {
+  writeEmbedNotes(projectDir);
+  // The writer discovers the note by name at <project>/font-delivery.json.
+  fs.copyFileSync(path.join(INPUTS, 'font-delivery.json'), path.join(projectDir, 'font-delivery.json'));
+  const args = [
+    WRITE_POLICY,
+    '--project', projectDir,
+    ...(opts.analyticsOn ? ['--analytics', path.join(INPUTS, 'analytics-config-on.yaml')] : []),
+    '--forms', opts.forms ?? path.join(INPUTS, 'forms.yaml'),
+  ];
+  const run = spawnSync('bun', args, { cwd: ROOT, encoding: 'utf8' });
+  const headersPath = path.join(projectDir, 'public', '_headers');
+  const policyPath = path.join(projectDir, 'csp-policy.json');
+  return {
+    status: run.status ?? -1,
+    stderr: run.stderr,
+    headersText: fs.existsSync(headersPath) ? fs.readFileSync(headersPath, 'utf8') : '',
+    policy: fs.existsSync(policyPath)
+      ? (JSON.parse(fs.readFileSync(policyPath, 'utf8')) as CspPolicyFile)
+      : { contributions: [], contributions_sha256: '', header: '' },
+    policyBytes: fs.existsSync(policyPath) ? fs.readFileSync(policyPath, 'utf8') : '',
+  };
 }
 
 function cspLine(headersText: string): string {
@@ -470,27 +468,19 @@ describe('stages 2-3: contributions compile to a production policy', () => {
 });
 
 // The freshness scenario, shared by the stage-4 test and the scratch-lifetime
-// failure case so both exercise the same embedDir cleanup: scratchDir is
+// failure case so both exercise the same scratch cleanup: scratchDir is
 // created inside, every step after it is in try, and the finally removes it.
 // freshForms names the forms input for the current-build check; the stale
-// check always writes its own forms-two.yaml inside embedDir.
+// check always writes its own forms-two.yaml inside the scratch dir.
 function runFreshnessScenario(freshForms: string): { embedDir: string } {
-  const embedDir = scratchDir('csp-spine-fresh-embeds-');
+  const embedDir = scratchDir('csp-spine-fresh-forms-');
   try {
-    const embedNotes = readJson(path.join(INPUTS, 'embeds.json')) as { source: string; kind: string }[];
-    const embedArgs: string[] = [];
-    embedNotes.forEach((note, index) => {
-      const notePath = path.join(embedDir, 'embed-' + index + '.json');
-      fs.writeFileSync(notePath, JSON.stringify(note) + '\n');
-      embedArgs.push('--embed', notePath);
-    });
     const freshnessArgs = (forms: string): string[] => [
       VERIFY_FRESHNESS,
       '--project', SITE,
       '--dist-root', path.join(SITE, 'dist'),
       '--analytics', path.join(INPUTS, 'analytics-config-on.yaml'),
       '--forms', forms,
-      ...embedArgs,
     ];
     const fresh = spawnSync('bun', freshnessArgs(freshForms), {
       cwd: ROOT,
@@ -727,14 +717,14 @@ describe('stage 6: emdash worker responses carry the compiled CSP', () => {
 // is a directory raises EISDIR inside the real runPrep.
 // ---------------------------------------------------------------------------
 describe('scratch lifetime', () => {
-  test('a throwing freshness step leaves no csp-spine-fresh-embeds-* scratch under os.tmpdir()', () => {
+  test('a throwing freshness step leaves no csp-spine-fresh-forms-* scratch under os.tmpdir()', () => {
     // The freshness child exits nonzero on an unreadable forms input, so the
-    // real fresh-run expect throws after embedDir exists — the failure the
-    // criterion names — and the scenario's finally must remove the root.
+    // real fresh-run expect throws after the scratch dir exists — the failure
+    // the criterion names — and the scenario's finally must remove the root.
     const missingForms = path.join(os.tmpdir(), 'csp-spine-no-such-forms.yaml');
     expect(() => runFreshnessScenario(missingForms)).toThrow();
     const leaked = fs.readdirSync(os.tmpdir()).filter(
-      (entry) => entry.startsWith('csp-spine-fresh-embeds-'),
+      (entry) => entry.startsWith('csp-spine-fresh-forms-'),
     );
     expect(leaked).toEqual([]);
   });

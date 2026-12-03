@@ -92,14 +92,8 @@ function readJson(abs: string): any {
 
 function runWritePolicy(projectDir: string): { policy: CspPolicyFile; headersText: string } {
   const embedNotes = readJson(path.join(INPUTS, 'embeds.json')) as { source: string; kind: string }[];
-  const embedDir = path.join(SCRATCH, 'embeds');
-  fs.rmSync(embedDir, { recursive: true, force: true });
-  fs.mkdirSync(embedDir, { recursive: true });
-  const embedArgs: string[] = [];
   embedNotes.forEach((note, index) => {
-    const notePath = path.join(embedDir, 'embed-' + index + '.json');
-    fs.writeFileSync(notePath, JSON.stringify(note) + '\n');
-    embedArgs.push('--embed', notePath);
+    fs.writeFileSync(path.join(projectDir, 'csp-embed-' + index + '.json'), JSON.stringify(note) + '\n');
   });
   // The writer discovers the note by name at <project>/font-delivery.json.
   fs.copyFileSync(path.join(INPUTS, 'font-delivery.json'), path.join(projectDir, 'font-delivery.json'));
@@ -108,7 +102,6 @@ function runWritePolicy(projectDir: string): { policy: CspPolicyFile; headersTex
     '--project', projectDir,
     '--analytics', path.join(INPUTS, 'analytics-config-on.yaml'),
     '--forms', path.join(INPUTS, 'forms.yaml'),
-    ...embedArgs,
   ]);
   return {
     policy: readJson(path.join(projectDir, 'csp-policy.json')) as CspPolicyFile,
