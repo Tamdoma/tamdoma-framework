@@ -10,7 +10,15 @@
 // check republishSite shares. Citing sites carry one pending dilutor_refresh
 // idea per citing-page group whose candidate_urls are the intersection of
 // the citing pages' eligible URLs, minus the failed URL and every URL any
-// citing page already links. The withdrawal is permanent network-wide: the
+// citing page already links. The failed URL is withdrawn before selection,
+// so a group selecting nothing writes its idea with candidate_urls: [] and
+// the run continues — empty candidates on a withdrawn URL are a planned
+// outcome, not a halt; a re-selecting mutable pending that selects nothing
+// rewrites its stored list to [] in place. PREDEPLOY_NO_CANDIDATES survives
+// only for a non-withdrawn exhaustion: a pending idea whose own replace_url
+// is not withdrawn and which selects nothing still halts, as does a drained
+// pending left unreplanned. The identical-candidates refusal never fires for
+// a withdrawn replace_url. The withdrawal is permanent network-wide: the
 // URL is subtracted from eligibility everywhere and never offered again.
 // Live-site placements recheck inside the locked write. Exit 0 on success,
 // 1 on failure, 2 on wrong args.
@@ -223,7 +231,11 @@ export async function main(args: string[]): Promise<number> {
   const cycles = (ctx.ledger.update_cycles as UpdateCycle[] | null | undefined) ?? [];
   const last = cycles.length === 0 ? null : cycles[cycles.length - 1];
   const { byIndex, exhausted } = selectSwapCandidates(ideas, pendingBySite, plan.tally);
-  if (exhausted.length > 0) {
+  // ponytail: the failed URL is withdrawn before selection, so every
+  // exhausted idea carrying a withdrawn replace_url is the planned
+  // empty-candidate outcome; only a non-withdrawn exhaustion halts.
+  const halting = exhausted.filter((entry) => !ctx.withdrawn.has(entry.idea.replace_url));
+  if (halting.length > 0) {
     // Failed selection returns no candidate lists. Persist required drains
     // without entering the successful-selection rewrite or append path.
     if (exhausted.some((entry) => entry.idea.pending !== undefined && ctx.deployed.has(entry.idea.site_id))) {
@@ -242,7 +254,7 @@ export async function main(args: string[]): Promise<number> {
       });
     }
     const blockers = singleBlockers(ideas, pendingBySite, plan.tally, plan.fixed);
-    halt('PREDEPLOY_NO_CANDIDATES', exhausted.map((entry) => {
+    halt('PREDEPLOY_NO_CANDIDATES', halting.map((entry) => {
       const lost = [...ctx.withdrawn].filter((url) =>
         entry.idea.slugs.every((slug) => (ctx.withdrawnByKey.get(entry.idea.site_id + '/' + slug) ?? []).includes(url))
       );
@@ -259,7 +271,13 @@ export async function main(args: string[]): Promise<number> {
         (blockedBy === undefined ? '' : ' blocked_by=' + blockedBy);
     }).join('; '));
   }
-  if (!needsSwapWrite(ctx, ideas, byIndex, pendingSites)) {
+  // Ideas the selector left uncovered carry the empty list: a withdrawn
+  // group records candidate_urls: [] and a mutable rewrite to [] counts as
+  // its own replanning (PREDEPLOY_NO_CANDIDATES already vetoed the rest).
+  const selectedLists: ReadonlyMap<number, string[]> = new Map(
+    ideas.map((_, index) => [index, byIndex.get(index) ?? []])
+  );
+  if (!needsSwapWrite(ctx, ideas, selectedLists, pendingSites)) {
     process.stdout.write(JSON.stringify({
       network_id: ctx.networkId,
       cycle_id: last === null ? '' : last.cycle_id,
@@ -281,7 +299,7 @@ export async function main(args: string[]): Promise<number> {
   const rewrites: ReshareRewrite[] = [];
   const planned = new Map<string, PlannedRefresh[]>();
   for (const [index, idea] of ideas.entries()) {
-    const candidateUrls = byIndex.get(index)!;
+    const candidateUrls = selectedLists.get(index)!;
     if (idea.pending !== undefined) {
       rewrites.push({
         site_id: idea.site_id,
@@ -330,7 +348,7 @@ export async function main(args: string[]): Promise<number> {
           return covered !== 'all' && !idea.slugs.some((slug) => covered.has(slug));
         })
         .map((idea) => {
-          if (repeatsRejectedCandidates(siteIdeas(current, siteId), idea, citingSlugsBySite.get(siteId)!)) {
+          if (repeatsRejectedCandidates(siteIdeas(current, siteId), idea, citingSlugsBySite.get(siteId)!, lockedWithdrawn)) {
             halt('REBALANCE_SAME_CANDIDATES', siteId + ' already holds a rejected idea for ' + idea.replace_url + ' pages=' + idea.slugs.join(',') + ' with the identical candidates');
           }
           return { ...idea, idea_id: uniqueIdeaId(existingIdeas, idea.idea_id) };
