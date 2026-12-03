@@ -25,7 +25,7 @@ inputs:
       description: "Path to HTML/Tailwind mockup file(s) to convert"
     - key: chosen_variant_path
       type: path
-      description: "Path to the client-chosen mockup variant HTML file for page-assembly fidelity authority"
+      description: "Path to the client-chosen mockup variant HTML file; required on the build-verify route, where the parity gate compares the built dist against it"
     - key: design_system_path
       type: path
       description: "Path to design system with tokens"

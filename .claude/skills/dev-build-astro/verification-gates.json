@@ -427,6 +427,26 @@
       ],
       "timeout_ms": 15000,
       "artifacts": []
+    },
+    {
+      "id": "parity",
+      "routes": [
+        "build-verify"
+      ],
+      "blocking": true,
+      "script": "scripts/verify-variant-parity.ts",
+      "args": [
+        "--variant",
+        "${chosen_variant_path}",
+        "--library",
+        "${component_library_path}",
+        "--dist",
+        "${dist_root}",
+        "--out",
+        "${project_path}/.variant-parity"
+      ],
+      "timeout_ms": 600000,
+      "artifacts": []
     }
   ]
 }
