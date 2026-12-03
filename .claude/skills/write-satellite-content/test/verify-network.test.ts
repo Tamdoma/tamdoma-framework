@@ -604,6 +604,24 @@ function writeLinkPlan(
 
 // write-network-link-plan/dilutors.schema.json: range min >= 1 and every page
 // entry carries at least one fresh, verified dilutor.
+// Dilutors carrier rows and ledger outcomes, file scope: 'dilutor page
+// groups' and the withdrawn-drop proofs both read them.
+function carrierRows(repo: RepoFixture, siteId: string): Set<string> {
+  const file = JSON.parse(fs.readFileSync(path.join(contentDir(repo, siteId), 'dilutors.json'), 'utf8')) as {
+    pages: { dilutors: { url: string }[] }[]
+  };
+  return new Set(file.pages.flatMap((page) => page.dilutors.map((dilutor) => dilutor.url)));
+}
+
+function ledgerOutcome(repo: RepoFixture, ideaId: string): Record<string, unknown> {
+  const ledger = JSON.parse(fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8')) as {
+    update_cycles: { sites: { site_id: string; ideas: { idea: { idea_id: string }; outcome: Record<string, unknown> }[] }[] }[]
+  };
+  return ledger.update_cycles[ledger.update_cycles.length - 1].sites
+    .flatMap((site) => site.ideas)
+    .find((entry) => entry.idea.idea_id === ideaId)!.outcome;
+}
+
 function writeDilutors(repo: RepoFixture, siteId: string, bySlug: Record<string, { url: string; title: string }[]>): void {
   writeJson(path.join(contentDir(repo, siteId), 'dilutors.json'), {
     schema_version: '0.1.0',
