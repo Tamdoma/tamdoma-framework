@@ -11,6 +11,7 @@
  */
 
 import { emit, exitAllow, readRequiredHookStdinJson, writeHookSpecificOutput } from '../infrastructure/hook-logger';
+import { appendLedgerLine } from '../infrastructure/block-ledger';
 import { captureHookStdin } from '../posttool/dispatch-costs';
 
 const COMPETITION_READER_AGENT: string = 'arch-competition-reader';
@@ -37,6 +38,12 @@ async function main(): Promise<void> {
   if (data.agentId !== null) {
     const reason: string = `personal-browser-forbidden: ${data.toolName} called by agent ${data.agentId} type ${data.agentType ?? 'none'}; use connectors/browser-automation (blepsis)`;
     emit('BLOCK', 'personal-browser-forbidden', reason, { tool: data.toolName, agent_id: data.agentId, agent_type: data.agentType });
+    const write = appendLedgerLine(process.env.CLAUDE_PROJECT_DIR ?? process.cwd(), {
+      source: 'hook', rule: 'personal-browser', code: 'personal-browser-forbidden',
+      skill: null, session: data.sessionId, attempt: null, file: null,
+      diagnostic: reason
+    });
+    if (!write.ok) console.error(`[tamdoma][ERROR][block-ledger-write-failed] path=${write.path ?? 'unresolved'} error=${write.error}`);
     writeHookSpecificOutput('PreToolUse', { permissionDecision: 'deny', permissionDecisionReason: reason });
     process.exit(0);
   }
