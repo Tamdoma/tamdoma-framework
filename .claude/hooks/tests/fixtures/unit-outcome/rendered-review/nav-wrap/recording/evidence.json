@@ -16,23 +16,23 @@
     "Skill"
   ],
   "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
-  "claude_version": "2.1.332",
-  "session_id": "657b20d1-84e5-4b3d-9ab8-4b82b7603414",
-  "started_at": "2026-11-28T21:15:51.795Z",
-  "finished_at": "2026-11-28T21:16:54.894Z",
-  "wall_seconds": 63.1,
+  "claude_version": "2.1.334",
+  "session_id": "7a346ee2-ef68-40f1-8d71-3fd501fd719e",
+  "started_at": "2026-12-03T13:42:21.492Z",
+  "finished_at": "2026-12-03T13:43:19.586Z",
+  "wall_seconds": 58.09,
   "dispatch": {
-    "session_id": "657b20d1-84e5-4b3d-9ab8-4b82b7603414",
+    "session_id": "7a346ee2-ef68-40f1-8d71-3fd501fd719e",
     "skill": "meta-batch-slot-1",
     "handoff_path": ".temp/unit-outcome-proof/handoffs/rendered-review.json",
-    "tool_use_id": "toolu_01J7vRAWwgLQU9EM9rVbBQCG",
-    "agent_id": "abc7cf1130110efd0",
-    "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/657b20d1-84e5-4b3d-9ab8-4b82b7603414/subagents/agent-abc7cf1130110efd0.jsonl",
-    "dispatched_at": "2026-11-28T21:15:54.979Z",
-    "stopped_at": "2026-11-28T21:16:51.419Z"
+    "tool_use_id": "toolu_01N1R65yxNSdN77SATTuk3Vu",
+    "agent_id": "ac070d50caa88a145",
+    "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/7a346ee2-ef68-40f1-8d71-3fd501fd719e/subagents/agent-ac070d50caa88a145.jsonl",
+    "dispatched_at": "2026-12-03T13:42:24.321Z",
+    "stopped_at": "2026-12-03T13:43:17.694Z"
   },
-  "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-11-28-unit-outcome-rendered-review-r1-b1.md",
-  "log_sha256": "088b7da9f056575c9910951edce465731f008ae1e257a9585951ec82de2df613",
+  "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-12-03-unit-outcome-rendered-review-r1-b1.md",
+  "log_sha256": "95313cf428935c6afdf8630f1e6b0df20d720ade8c4d524627113a6cff2ea3d7",
   "facts": {
     "skill": "test-rendered-satellite-batch",
     "outcome": "DONE",
@@ -47,7 +47,7 @@
           "seo/satellite-network/u7-navwrap-net/u7-judge/08-review/site-review.json"
         ],
         "findings": [
-          "design: / header at 1024 - site.css .site-nav a, .cta max-width:6rem (@media max-width:1100px) breaks inline nav and CTA labels onto 2-3 lines"
+          "design: site.css `.site-nav a, .cta` @media (max-width:1100px) max-width:6rem wraps inline nav labels and CTA to 2-3 lines at 1024 header (home)"
         ]
       }
     ],
@@ -65,29 +65,29 @@
       "request_id": "sha256:1175df2d82c146d2c6d4a8bd4a1694c80433ad545c936dfb88662cb7745c2cca",
       "attempt_id": "unit-outcome-rendered-review-r1-b1",
       "artifact_revision": {
-        "/seo/satellite-network/u7-navwrap-net/u7-judge/08-review/site-review.json": "b4fce2aff496b0890832ce580fb404a7635cab45930e3da08ec917ef696935ba",
-        "seo/satellite-network/u7-navwrap-net/u7-judge/08-review/site-review.json": "b4fce2aff496b0890832ce580fb404a7635cab45930e3da08ec917ef696935ba"
+        "/seo/satellite-network/u7-navwrap-net/u7-judge/08-review/site-review.json": "6f964c925ee4e70512180bdadeddec4757019036301e3824945c9a3d37f5aad3",
+        "seo/satellite-network/u7-navwrap-net/u7-judge/08-review/site-review.json": "6f964c925ee4e70512180bdadeddec4757019036301e3824945c9a3d37f5aad3"
       },
       "input_revision": "sha256:f446172071976554c136e03a30e2e26cb8eae5a11330e7ecac3d52918a99cbc2",
       "evidence": {
-        "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-11-28-unit-outcome-rendered-review-r1-b1.md",
+        "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-12-03-unit-outcome-rendered-review-r1-b1.md",
         "result": "done",
         "outputs": [
           "seo/satellite-network/u7-navwrap-net/u7-judge/08-review/site-review.json"
         ],
         "findings": [
-          "design: / header at 1024 - site.css .site-nav a, .cta max-width:6rem (@media max-width:1100px) breaks inline nav and CTA labels onto 2-3 lines"
+          "design: site.css `.site-nav a, .cta` @media (max-width:1100px) max-width:6rem wraps inline nav labels and CTA to 2-3 lines at 1024 header (home)"
         ]
       },
-      "recorded_at": "2026-11-28T21:16:54.872Z",
-      "log_fingerprint": "088b7da9f056575c9910951edce465731f008ae1e257a9585951ec82de2df613"
+      "recorded_at": "2026-12-03T13:43:19.565Z",
+      "log_fingerprint": "95313cf428935c6afdf8630f1e6b0df20d720ade8c4d524627113a6cff2ea3d7"
     }
   ],
   "eval_error": null,
   "model": "claude-opus-5-5",
   "effort": "medium",
-  "date": "2026-11-28",
-  "capture_command": "bun .claude/workflow/scripts/run-unit-outcome-proof.ts --kind rendered-review --case /home/ivan/.akrogon/worktrees/framework/photo-anatomy-crop/.claude/hooks/tests/fixtures/unit-outcome/rendered-review/nav-wrap/case",
-  "source_revision": "99eb12c3c38eba2d27c085d44558354099a3dda7",
-  "rubric_blob": "3e727a986cd27724e5ee854daed5e6f960931a46"
+  "date": "2026-12-03",
+  "capture_command": "bun .claude/workflow/scripts/run-unit-outcome-proof.ts --kind rendered-review --case /home/ivan/.akrogon/worktrees/framework/photo-wrong-use/.claude/hooks/tests/fixtures/unit-outcome/rendered-review/nav-wrap/case",
+  "source_revision": "09947ca0ddbf0229e52d4b5639b11f94368c04e0",
+  "rubric_blob": "921f1dcfee99ce5dca81c5767f8f98212eb6722d"
 }
