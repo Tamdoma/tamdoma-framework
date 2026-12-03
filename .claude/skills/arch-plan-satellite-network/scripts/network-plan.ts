@@ -243,7 +243,7 @@ function addSummary(left: AnchorSummary, right: AnchorSummary): AnchorSummary {
 function collectSwaps(ideas: CycleIdea[]): DilutorSwap[] {
   const swaps: DilutorSwap[] = [];
   for (const entry of ideas) {
-    if (entry.idea.kind === 'dilutor_refresh' && entry.outcome.status === 'applied' && entry.outcome.dilutor_url !== null) {
+    if (entry.idea.kind === 'dilutor_refresh' && entry.outcome.status === 'applied') {
       swaps.push({
         page_slugs: entry.outcome.slugs,
         replace_url: entry.idea.replace_url,

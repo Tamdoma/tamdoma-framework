@@ -389,12 +389,15 @@ export function allocateSiteLinks(args: AllocateSiteLinksArgs): { linkPlan: Link
 export interface DilutorSwap {
   page_slugs: string[];
   replace_url: string;
-  dilutor_url: string;
+  dilutor_url: string | null;
 }
 
 // design.md verbatim: for each named page, replaces its dilutor entry whose url is
 // replace_url with dilutor_url; an entry already at dilutor_url is left as is; a named
-// page holding neither url halts DILUTOR_SWAP_SOURCE_MISSING naming the page.
+// page holding neither url halts DILUTOR_SWAP_SOURCE_MISSING naming the page. A null
+// dilutor_url is a withdrawal drop: replace_url is stripped wherever it appears on the
+// page (the row survives, possibly empty), and a page already absent replace_url is a
+// no-op, never DILUTOR_SWAP_SOURCE_MISSING.
 export function applyDilutorSwaps(
   linkPlan: LinkPlanFile,
   dilutors: DilutorsFile,
@@ -405,6 +408,10 @@ export function applyDilutorSwaps(
     for (const slug of swap.page_slugs) {
       const page = next.pages.find((entry) => entry.slug === slug);
       const entries = page === undefined ? [] : page.dilutors;
+      if (swap.dilutor_url === null) {
+        if (page !== undefined) page.dilutors = entries.filter((entry) => entry.url !== swap.replace_url);
+        continue;
+      }
       const already = entries.find((entry) => entry.url === swap.dilutor_url);
       if (already !== undefined) continue;
       const target = entries.find((entry) => entry.url === swap.replace_url);
