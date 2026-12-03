@@ -2,6 +2,36 @@
   "snapshot_of": "post-run consumer tree (worker outputs and unit-outcomes.json included)",
   "files": [
     {
+      "path": ".claude/skills/test-audit-design-impeccable/subroutines/phases/composition-slot-audit.md",
+      "sha256": "939750bac31cf8681720937a5acab8bee8bf4957cd03209a6f0d86634b063f25",
+      "bytes": 11768
+    },
+    {
+      "path": ".claude/skills/test-audit-design-impeccable/subroutines/phases/rendered-satellite-review.md",
+      "sha256": "785cbd9a11fd8e4faf755f84dc2be5e8dcb14e4fb1c8faa60858b43cc6041908",
+      "bytes": 15614
+    },
+    {
+      "path": ".claude/skills/test-audit-design-impeccable/subroutines/phases/rendered-satellite-variety.md",
+      "sha256": "6209d5060b0cc55215a9dec0b07e6fdce9cb30b1049113848b08bac1c3743c0e",
+      "bytes": 11288
+    },
+    {
+      "path": ".claude/skills/test-audit-design-impeccable/subroutines/phases/rendered-variant-review.md",
+      "sha256": "f8c782aa0e1324d35efe629a6af8de5f270dfe841e46363d5076f4e9e4a137c2",
+      "bytes": 19954
+    },
+    {
+      "path": ".claude/skills/test-audit-design-impeccable/subroutines/phases/whole-skill-default.md",
+      "sha256": "25974b5ae8dcb956d121eddb16dd782ad3b222134535f4635beceb7eb9ae0750",
+      "bytes": 7310
+    },
+    {
+      "path": ".claude/skills/test-rendered-satellite-batch/SKILL.md",
+      "sha256": "1807d9cb21b8e2f93f498e98ea09c84796dff6df36c19ce0723973342375af47",
+      "bytes": 4911
+    },
+    {
       "path": ".spec/config.md",
       "sha256": "c41a3c94b25e8cac8a6b911d27ffa0866a0a34937160d8f5952e5b711687d276",
       "bytes": 101
@@ -13,8 +43,8 @@
     },
     {
       "path": ".spec/testing/logs/test-rendered-satellite-batch/2026-12-03-unit-outcome-rendered-review-r1-b1.md",
-      "sha256": "594dadd98d11784fa8d690d4dfe681d852dfb22e93866ef54612fc0b1c2542ae",
-      "bytes": 1120
+      "sha256": "0bf410f6e16c7372f22bec02da611a52d8bcb487e7a031fff8ca25b8d752c573",
+      "bytes": 986
     },
     {
       "path": ".spec/workspaces/seo/orchestrator/state.md",
@@ -38,8 +68,8 @@
     },
     {
       "path": "seo/satellite-network/u8-photo-carry-net/08-review/unit-outcomes.json",
-      "sha256": "499adcdbe5b4f5f01e65f1201263f78e152b5733aa8390645265c7dd70e00226",
-      "bytes": 3402
+      "sha256": "f3951d051fe802fd7c256903e1aa8783433cd0df63dbbdab9d78c4aaeb8ae89e",
+      "bytes": 3398
     },
     {
       "path": "seo/satellite-network/u8-photo-carry-net/08-review/unit-outcomes.json.lock",
@@ -628,8 +658,8 @@
     },
     {
       "path": "seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json",
-      "sha256": "eb2b78aaa85b73d7b0c58ef159da8dec01745d4f5e4e3277be36e14a84e632b2",
-      "bytes": 6605
+      "sha256": "f6ee46a92e214d701c03b10442eb1097cb4d69ce184948b8d947eedd2fc06ddb",
+      "bytes": 6087
     },
     {
       "path": "seo/satellite-network/u8-photo-carry-net/site-2/01-persona/persona.json",

@@ -1,0 +1,135 @@
+---
+name: phases/whole-skill-default
+parent_skill: test-audit-design-impeccable
+version: "1.0.0"
+description: |
+  Run the existing impeccable design audit unchanged when the resolved route is
+  `default`. Carries the SKILL.md procedure verbatim for non-variant audit phases.
+inputs:
+  required:
+    - key: phase_handoff_path
+      type: path
+      description: "Current phase handoff JSON whose declared outputs identify design artifacts."
+  optional:
+    - key: previous_phase_handoff_path
+      type: path
+      description: "Previous phase handoff JSON, required only for rules that compare upstream artifacts."
+outputs:
+  - key: impeccable_audit
+    type: path
+    description: "<run_dir>/impeccable-audit.json and impeccable-audit.md"
+  - key: execution_log
+    type: path
+    description: "Execution log written to handoff.outputs.log_path"
+---
+
+# Subroutine: phases/whole-skill-default
+
+## Purpose
+
+Validate design outputs against the shared Impeccable-derived contract before the orchestrator advances past design phases. The skill is a framework quality gate, not a visual refactor tool: it reports findings, applies explicit waivers, emits stable halt codes, and leaves artifact edits to the producing design skills.
+
+## Startup Contract
+
+1. Read the handoff JSON from `$ARGUMENTS`.
+2. Validate `$schema: handoff-v1`.
+3. Resolve `handoff.inputs.phase_handoff_path` and optional `handoff.inputs.previous_phase_handoff_path`.
+4. Resolve `handoff.outputs.deliverable_dir`, `handoff.outputs.log_path`, and top-level `handoff.phase`.
+5. HALT `MISSING_INPUT: <key>` when a required input is absent (a null/absent top-level `phase` halts `MISSING_INPUT: phase`).
+6. Run `bun .claude/skills/test-audit-design-impeccable/scripts/allocate-run-dir.ts <deliverable_dir> <phase>` to mint the run directory before writing audit artifacts.
+
+## Required Inputs
+
+| Input | Type | Description |
+|---|---|---|
+| `phase_handoff_path` | path | Current phase handoff whose declared outputs identify design artifacts. |
+| `previous_phase_handoff_path` | path | Optional previous handoff, only when a rule needs upstream comparison. |
+
+## Rule Contract
+
+Load `.claude/skills/_shared/libraries/impeccable-design-contract/INDEX.md` and every rule where `binds_to_pass == 1`.
+
+Severity tracks the contract verbatim:
+
+| severity | validator behavior |
+|---|---|
+| `hard-fail` | Any unwaived match blocks. |
+| `density-capped` | `requires-calibration` emits non-blocking calibration findings until thresholds are calibrated. |
+| `advisory` | Not loaded. |
+
+The loader validates that each loaded rule exposes `rule_id`, `category`, `severity`, `upstream_band`, `provenance`, `binds_to_pass`, `threshold`, and `failure_output`. Schema drift blocks the phase with `RULE_SCHEMA_MISMATCH`; do not silently skip changed rules.
+
+## Failure Record
+
+```typescript
+interface AntiAiDesignSmellFailure {
+  target_artifact: string;
+  line: number;
+  case:
+    | "RULE_SCHEMA_MISMATCH"
+    | "HARD_FAIL_MATCH"
+    | "DENSITY_CAP_EXCEEDED";
+  rule_id: string;
+  matched_text: string;
+  detail: Record<string, string>;
+}
+```
+
+## Process
+
+1. Run startup and handoff validation, minting the run directory before any artifact work.
+2. Load `.claude/skills/_shared/libraries/impeccable-design-contract/INDEX.md`.
+3. Load all pass-1 rule files and validate their shape.
+4. Load the phase handoff and resolve artifact paths from declared outputs.
+5. Run pass 1 over each artifact.
+6. Capture 1440px desktop and 390px mobile evidence of each audited HTML artifact through `connectors/browser-automation`, or through an existing `browser_packs:` recipe when the blueprint already references one, for audit artifacts written under the run directory. When no audited artifact is HTML (a design system's Markdown and YAML), capture nothing; this is complete coverage, not residue.
+7. Write `<run_dir>/impeccable-audit.json` and `<run_dir>/impeccable-audit.md`. A blocked artifact write ends `VALIDATION_BLOCKED: anti-ai-design-smell: <reason>` and is never `VALIDATION_OK` with JSON embedded in the log.
+8. Apply waivers from `.spec/workspaces/<name>/impeccable-exceptions.md` after findings are produced so waived findings remain visible under `waivers`. Then consult the sanctions register for each remaining hard-fail finding: run `node .claude/skills/_shared/libraries/sanctions-register/index.js check --rule-id <impeccable-rule-id> --scope <artifact-path>`; a matched finding downgrades to WARN and is recorded under a `sanctions` array in `impeccable-audit.json` beside `waivers`, staying visible in both JSON and Markdown. `RULE_SCHEMA_MISMATCH` and `MISSING_INPUT` are hard contract errors and are never downgraded. A malformed register (exit 2) halts `VALIDATION_BLOCKED: anti-ai-design-smell: sanctions register invalid`.
+9. HALT `VALIDATION_FAIL: anti-ai-design-smell` when any unwaived, unsanctioned blocking pass-1 finding exists.
+10. Emit `VALIDATION_OK: anti-ai-design-smell` when no unwaived blocking finding exists.
+11. Write the execution log at `handoff.outputs.log_path` with frontmatter facts per `/.claude/skills/_shared/log-facts-contract.md` and a `Run directory: <path>` line in the body.
+12. Return only:
+
+```text
+DONE
+Log: [handoff.outputs.log_path]
+Run directory: [run_dir]
+```
+
+## Output
+
+| File | Description |
+|---|---|
+| `<run_dir>/impeccable-audit.json` | Structured findings, waivers, and verdict; no per-rule applicability or non-applicable-reason fields are emitted. |
+| `<run_dir>/impeccable-audit.md` | Human-readable audit summary for checkpoint and review. |
+| `handoff.outputs.log_path` | Execution log with deliverable paths, a `Run directory: <path>` line, and halt/ok result. |
+
+Run directory convention: `<deliverable_dir>/<phase>-<YYYY-MM-DD>-<attempt>/`.
+
+## Validation Checklist
+
+- [ ] Handoff JSON read before any artifact work.
+- [ ] `phase_handoff_path` exists and is parsed before artifact resolution.
+- [ ] Phase handoff is the only artifact discovery source.
+- [ ] Rule index and every pass-1 rule file are shape-validated before matching.
+- [ ] Pass 1 loads only rules where `binds_to_pass == 1`.
+- [ ] `hard-fail` rules block on any unwaived match.
+- [ ] `requires-calibration` density rules emit non-blocking calibration findings.
+- [ ] Browser evidence of each audited HTML artifact routes through `connectors/browser-automation` or an existing matching `browser_packs:` entry.
+- [ ] Waived findings remain visible in `impeccable-audit.json` and `impeccable-audit.md`.
+- [ ] Sanctioned findings downgrade to WARN and remain visible under `sanctions` in `impeccable-audit.json`.
+- [ ] `impeccable-audit.json`, `impeccable-audit.md`, and the execution log are written.
+
+## Quality Criteria
+
+Good audit output names the artifact, rule id, severity, upstream band, snippet, waiver status, and whether the finding blocks phase advancement.
+
+Bad audit output silently drops waived findings, treats `requires-calibration` as blocking, invents unlisted rules, or calls raw browser tooling instead of the framework connector.
+
+## HALT Conditions
+
+- `HALT: MISSING_INPUT: <key>`
+- `HALT: VALIDATION_BLOCKED: anti-ai-design-smell: sanctions register invalid`
+- `HALT: VALIDATION_BLOCKED: anti-ai-design-smell: <reason>`
+- `HALT: VALIDATION_FAIL: anti-ai-design-smell`
+- `VALIDATION_OK: anti-ai-design-smell`

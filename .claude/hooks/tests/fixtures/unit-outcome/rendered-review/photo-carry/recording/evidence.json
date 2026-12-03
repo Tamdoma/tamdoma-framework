@@ -17,22 +17,22 @@
   ],
   "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
   "claude_version": "2.1.334",
-  "session_id": "303544d0-47ac-456d-b52b-ab5be1472e07",
-  "started_at": "2026-12-03T13:53:27.418Z",
-  "finished_at": "2026-12-03T13:54:59.556Z",
-  "wall_seconds": 92.14,
+  "session_id": "a9b227cd-ecef-48af-ae05-77d88365994f",
+  "started_at": "2026-12-03T14:11:30.514Z",
+  "finished_at": "2026-12-03T14:12:56.635Z",
+  "wall_seconds": 86.12,
   "dispatch": {
-    "session_id": "303544d0-47ac-456d-b52b-ab5be1472e07",
+    "session_id": "a9b227cd-ecef-48af-ae05-77d88365994f",
     "skill": "meta-batch-slot-1",
     "handoff_path": ".temp/unit-outcome-proof/handoffs/rendered-review.json",
-    "tool_use_id": "toolu_01FWDCvos15rM3cBHroVBGt1",
-    "agent_id": "a1d260959fb70d459",
-    "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/303544d0-47ac-456d-b52b-ab5be1472e07/subagents/agent-a1d260959fb70d459.jsonl",
-    "dispatched_at": "2026-12-03T13:53:29.479Z",
-    "stopped_at": "2026-12-03T13:54:55.997Z"
+    "tool_use_id": "toolu_013kN5UgAT3uZT6PtGQEfV7F",
+    "agent_id": "acf21ccbd100e47ba",
+    "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/a9b227cd-ecef-48af-ae05-77d88365994f/subagents/agent-acf21ccbd100e47ba.jsonl",
+    "dispatched_at": "2026-12-03T14:11:33.330Z",
+    "stopped_at": "2026-12-03T14:12:54.101Z"
   },
   "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-12-03-unit-outcome-rendered-review-r1-b1.md",
-  "log_sha256": "594dadd98d11784fa8d690d4dfe681d852dfb22e93866ef54612fc0b1c2542ae",
+  "log_sha256": "0bf410f6e16c7372f22bec02da611a52d8bcb487e7a031fff8ca25b8d752c573",
   "facts": {
     "skill": "test-rendered-satellite-batch",
     "outcome": "DONE",
@@ -48,16 +48,14 @@
         ],
         "findings": [
           "photo: entry 2 on /tucson-s1-jobs renders position:absolute z-index:50 and covers body text at 360 and 1440 (P1 fail)",
-          "photo verdict fail: entry 1 on /tucson-s1-jobs/drain-clear shows a beach runner, a generic wellness association, not drain clearing"
+          "photo verdict fail: entry 1 on /tucson-s1-jobs/drain-clear shows a beach runner, a generic wellness association on a service page"
         ]
       }
     ],
     "inventory": [
       "seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json"
     ],
-    "local_plans": [
-      "phases/rendered-satellite-review"
-    ]
+    "local_plans": []
   },
   "facts_error": null,
   "dispositions": [
@@ -68,8 +66,8 @@
       "request_id": "sha256:0eb9bcd6d3db8e7c0601abfdae768cc186d69c6f4e98d662c3f847d3d0680cdc",
       "attempt_id": "unit-outcome-rendered-review-r1-b1",
       "artifact_revision": {
-        "/seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json": "eb2b78aaa85b73d7b0c58ef159da8dec01745d4f5e4e3277be36e14a84e632b2",
-        "seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json": "eb2b78aaa85b73d7b0c58ef159da8dec01745d4f5e4e3277be36e14a84e632b2"
+        "/seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json": "f6ee46a92e214d701c03b10442eb1097cb4d69ce184948b8d947eedd2fc06ddb",
+        "seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json": "f6ee46a92e214d701c03b10442eb1097cb4d69ce184948b8d947eedd2fc06ddb"
       },
       "input_revision": "sha256:41a6b6238ae2916cfc1be7eddfd788b20f6239911254ae6619f582958b10b00c",
       "evidence": {
@@ -80,11 +78,11 @@
         ],
         "findings": [
           "photo: entry 2 on /tucson-s1-jobs renders position:absolute z-index:50 and covers body text at 360 and 1440 (P1 fail)",
-          "photo verdict fail: entry 1 on /tucson-s1-jobs/drain-clear shows a beach runner, a generic wellness association, not drain clearing"
+          "photo verdict fail: entry 1 on /tucson-s1-jobs/drain-clear shows a beach runner, a generic wellness association on a service page"
         ]
       },
-      "recorded_at": "2026-12-03T13:54:59.526Z",
-      "log_fingerprint": "594dadd98d11784fa8d690d4dfe681d852dfb22e93866ef54612fc0b1c2542ae"
+      "recorded_at": "2026-12-03T14:12:56.610Z",
+      "log_fingerprint": "0bf410f6e16c7372f22bec02da611a52d8bcb487e7a031fff8ca25b8d752c573"
     }
   ],
   "eval_error": null,
@@ -92,6 +90,6 @@
   "effort": "medium",
   "date": "2026-12-03",
   "capture_command": "bun .claude/workflow/scripts/run-unit-outcome-proof.ts --kind rendered-review --case /home/ivan/.akrogon/worktrees/framework/photo-wrong-use/.claude/hooks/tests/fixtures/unit-outcome/rendered-review/photo-carry/case",
-  "source_revision": "80cb11e9d4141edc0c91800537c7eaf46c3c48fd",
+  "source_revision": "23d39a9bfc3872e39e76d7f1a906434c1151ed85",
   "rubric_blob": "921f1dcfee99ce5dca81c5767f8f98212eb6722d"
 }

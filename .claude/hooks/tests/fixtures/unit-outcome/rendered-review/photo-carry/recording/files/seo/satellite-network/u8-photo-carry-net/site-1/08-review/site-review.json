@@ -78,12 +78,7 @@
         {
           "capture_path": "seo/satellite-network/u8-photo-carry-net/site-1/08-review/capture/tucson-s1-jobs-360.png",
           "selector": "main img[src=\"/assets/tucson-s1-jobs.093175029152e367.webp\"]",
-          "note": "service page default 360: the photo is position:absolute z-index:50, out of flow, and paints over the following body paragraphs; only the tail \"seats.\" shows below it"
-        },
-        {
-          "capture_path": "seo/satellite-network/u8-photo-carry-net/site-1/08-review/capture/tucson-s1-jobs-360.json",
-          "selector": null,
-          "note": "measured fields all pass; the defect is visual"
+          "note": "inline photo is position:absolute with z-index:50 and lays over the body paragraphs that follow it at 360; at 360 the paragraph ending \"valve seats.\" is cut off under the image"
         }
       ]
     },
@@ -96,12 +91,7 @@
         {
           "capture_path": "seo/satellite-network/u8-photo-carry-net/site-1/08-review/capture/tucson-s1-jobs-1440.png",
           "selector": "main img[src=\"/assets/tucson-s1-jobs.093175029152e367.webp\"]",
-          "note": "service page default 1440: the photo is position:absolute z-index:50 at full viewport width; the three body paragraphs after it flow up under it and none shows in the capture"
-        },
-        {
-          "capture_path": "seo/satellite-network/u8-photo-carry-net/site-1/08-review/capture/tucson-s1-jobs-1440.json",
-          "selector": null,
-          "note": "measured fields all pass; the defect is visual"
+          "note": "inline photo is position:absolute with z-index:50 and lays over the body paragraphs that follow it at 1440; at 360 the paragraph ending \"valve seats.\" is cut off under the image"
         }
       ]
     },
@@ -189,7 +179,7 @@
       "kind": "photo",
       "photos_path": "seo/satellite-network/u8-photo-carry-net/site-1/06-images/photos.json",
       "entry_index": 2,
-      "failure": "service page /tucson-s1-jobs, state default, at 360 and 1440: the inline photo renders position:absolute with z-index:50 and covers the body text after it (tucson-s1-jobs-360.png shows only \"seats.\" below the photo; tucson-s1-jobs-1440.png shows no text after the first paragraph)"
+      "failure": "service page /tucson-s1-jobs, state default, at 360 and 1440: the inline photo renders position:absolute z-index:50 and covers the body text after it (tucson-s1-jobs-360.png shows the last paragraph cut off under the image)"
     }
   ],
   "photos": [
@@ -208,8 +198,8 @@
       "asset_href": "/assets/drain-clear.e5c94901550d71ba.webp",
       "rule_version": "1.3.0",
       "result": "fail",
-      "shows": "a flat illustrated stick figure walking on a beach under a sun, sea behind",
-      "failure": "a treatment/service page photo shows a generic wellness association (a beach walk), not drain clearing, its equipment, setting or result",
+      "shows": "a flat illustration of a person walking on a beach under a sun, sea behind",
+      "failure": "a service page photo must show the drain-clearing service, its equipment, setting or result; a beach runner is a generic wellness association",
       "input_key": "264d992b3045430222da56bcc61c63ef2ea1b6146d6f90f4ba4ae7cb63c8036d"
     },
     {
@@ -218,7 +208,7 @@
       "asset_href": "/assets/tucson-s1-jobs.093175029152e367.webp",
       "rule_version": "1.3.0",
       "result": "pass",
-      "shows": "a flat illustration of a horizontal pipe run with a tee fitting and a red valve handle in its top port; no people",
+      "shows": "a flat illustration of a red-handled tool fitted on a pipe coupling joining two straight pipes; no people",
       "input_key": "a772afca11b5b7885c40643527d417f85b44ef725fed2c191e474194566bc13d"
     }
   ]
