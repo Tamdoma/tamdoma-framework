@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://tamdoma.local/schemas/write-network-link-plan/dilutors.schema.json",
   "title": "Network Link Plan Dilutors",
-  "description": "The schema enforces static outer bounds. Per-invocation dilutor_count_range is enforced by runtime and harness checks.",
+  "description": "The schema enforces static outer bounds. Per-invocation dilutor_count_range is enforced by runtime and harness checks. A listed page may carry zero dilutor entries after a withdrawal drop.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schema_version", "site_id", "mode", "generated_at", "dilutor_count_range", "pages"],
@@ -31,7 +31,7 @@
           "slug": {"type": "string", "minLength": 1},
           "dilutors": {
             "type": "array",
-            "minItems": 1,
+            "minItems": 0,
             "maxItems": 10,
             "items": {
               "type": "object",

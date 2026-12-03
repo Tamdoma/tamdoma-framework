@@ -12,6 +12,7 @@ import {
 } from '../../arch-plan-satellite-network/scripts/dilutor-contract';
 import {
   groupCitingPages,
+  repeatsRejectedCandidates,
   selectSwapCandidates,
   type CitingPage,
   type SwapCandidateIdea,
@@ -215,5 +216,28 @@ describe('groupCitingPages', () => {
       new Map()
     );
     expect(groups.map((group) => group.slugs)).toEqual([['page-a'], ['page-b']]);
+  });
+});
+
+// withdrawn-dilutor-drop criterion 4: the identical-candidates refusal never
+// fires for an idea whose replace_url is withdrawn — the predeploy rerun that
+// opens the replacement idea treats the withdrawal as a fresh lane, while a
+// non-withdrawn repeat keeps refusing.
+describe('repeatsRejectedCandidates withdrawal exemption', () => {
+  const rejectedEntry = (replaceUrl: string) => ({
+    cycle_id: 'cycle-1',
+    idea: { kind: 'dilutor_refresh' as const, idea_id: 'idea-rej', replace_url: replaceUrl, candidate_urls: [A, B], slugs: ['page-a'] },
+    outcome: { status: 'rejected' },
+  });
+
+  test('a non-withdrawn repeat refuses; the same repeat with replace_url withdrawn does not', () => {
+    const existing = [rejectedEntry(U)];
+    const idea = { replace_url: U, slugs: ['page-a'], candidate_urls: [A, B] };
+    expect(repeatsRejectedCandidates(existing, idea, ['page-a'])).toBe(true);
+    expect(repeatsRejectedCandidates(existing, idea, ['page-a'], new Set([U]))).toBe(false);
+    // A different replace_url is unaffected by the exemption set.
+    expect(repeatsRejectedCandidates(existing, idea, ['page-a'], new Set([V]))).toBe(true);
+    // The non-withdrawn behavior is unchanged when the set is passed.
+    expect(repeatsRejectedCandidates(existing, { ...idea, candidate_urls: [A] }, ['page-a'], new Set([U]))).toBe(false);
   });
 });

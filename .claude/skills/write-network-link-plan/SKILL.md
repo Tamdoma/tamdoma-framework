@@ -117,7 +117,7 @@ Direct Mode is active when no orchestrator state is supplied. Direct Mode may om
 
 Write exactly two production artifacts for a successful invocation:
 
-- `04-content/dilutors.json`: every page receives a seeded count inside `dilutor_count_range`; every emitted dilutor has `url`, `title`, `source`, and `verified_at`.
+- `04-content/dilutors.json`: every page receives a seeded count inside `dilutor_count_range`; every emitted dilutor has `url`, `title`, `source`, and `verified_at`. A withdrawal drop can leave a listed page with zero entries, and the row survives empty.
 - `04-content/link-plan.json`: every page receives exactly one `client_link` with `position: "footer" | "body"` and a per-page `cross_links: []` array. Body-position pages include `body_link_planning`. For `local_qa`, every page receives `qa_client_cta`; exactly `round(link_payload_config.qa_client_cta_density * question_detail_count)` `question_detail` pages have `qa_client_cta: true` and body position, all other local QA pages are footer-only, and `topic_cluster`/`geo_cluster` are always footer-only.
 
 Validate both artifacts against `dilutors.schema.json` and `link-plan.schema.json`, then write an execution log recording mode, runtime discovery counts, anchor summary, protocol path, and verification outcomes.

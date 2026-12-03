@@ -82,7 +82,7 @@ import {
 import { loadPersona } from '../../arch-define-entity/scripts/persona-contract';
 import type { Persona } from '../../arch-define-entity/scripts/generate-persona';
 import { loadDilutors, loadLinkPlan, parseDilutors } from '../../arch-plan-satellite-network/scripts/link-plan-contract';
-import { applyDilutorSwaps, type FrozenCitation } from '../../arch-plan-satellite-network/scripts/link-allocator';
+import { applyDilutorSwaps, type DilutorSwap, type FrozenCitation } from '../../arch-plan-satellite-network/scripts/link-allocator';
 import {
   DILUTOR_MAX_SITES_PER_URL,
   dilutorKeepers,
@@ -102,6 +102,7 @@ import {
   setIdeaOutcome,
   type CycleIdea,
   type IdeaOutcome,
+  type UpdateIdea,
 } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
 import {
   readNetworkLedger,
@@ -1203,13 +1204,59 @@ function evidenceJson(site: SiteCtx, slug: string): EvidenceDoc | null {
 // manifest rows and records the applied outcome; a valid null choice records
 // the NO_REPLACEMENT_CHOSEN reject. Returns the written ledger, or null when
 // nothing resolved.
-async function applyDilutorResolutions(networkId: string, site: SiteCtx, cycleId: string, ideas: CycleIdea[]): Promise<NetworkLedger | null> {
+async function applyDilutorResolutions(networkId: string, site: SiteCtx, cycleId: string, ideas: CycleIdea[], withdrawn: ReadonlySet<string>): Promise<NetworkLedger | null> {
   const bodyOf = (slug: string): string | null => siteBody(site, slug)?.body ?? null;
+  const isDilutorRefresh = (entry: CycleIdea): boolean => entry.idea.kind === 'dilutor_refresh';
   const resolved = ideas
-    .filter((entry) => entry.idea.kind === 'dilutor_refresh' && entry.outcome.status === 'pending')
+    .filter(isDilutorRefresh)
     .map((entry) => ({ entry, resolved: resolveDilutorEntry(site.contentDir, cycleId, entry, bodyOf) }));
-  const appliedSwaps = resolved.flatMap(({ resolved: r }) => (r.swap !== null && r.applied ? [r.swap] : []));
+  const pending = resolved.filter(({ entry }) => entry.outcome.status === 'pending');
+  // The drop lane: a withdrawn replace_url with no valid choice for a
+  // non-withdrawn candidate drops when the choice file chose null, when no
+  // candidate in the list is non-withdrawn (empty or all-withdrawn lists,
+  // missing/invalid/stale files included), or when the entry carries a
+  // stored NO_REPLACEMENT_CHOSEN rejection. A mixed list keeping a
+  // non-withdrawn candidate never drops: the normal swap machinery owns it.
+  const dropping = resolved.filter(({ entry, resolved: r }) => {
+    if (entry.idea.kind !== 'dilutor_refresh') return false;
+    const status = entry.outcome.status;
+    const eligible = status === 'pending' || (status === 'rejected' && entry.outcome.reason === 'NO_REPLACEMENT_CHOSEN');
+    if (!eligible || !withdrawn.has(entry.idea.replace_url)) return false;
+    if (r.swap !== null && !withdrawn.has(r.swap.dilutor_url)) return false;
+    if (status === 'rejected') return true;
+    if (r.choice !== null && r.choice.dilutor_url === null) return true;
+    return !entry.idea.candidate_urls.some((url) => !withdrawn.has(url));
+  });
+  const droppingIds = new Set(dropping.map(({ entry }) => entry.idea.idea_id));
+  const appliedSwaps = pending.flatMap(({ entry, resolved: r }) =>
+    (r.swap !== null && r.applied && !droppingIds.has(entry.idea.idea_id) ? [r.swap] : []));
+  const dilutorsPath = join(site.contentDir, 'dilutors.json');
+  // The drop's page scope is the dropping idea's own pages: its slugs when
+  // it carries them, else the body scan of rows and manifest links for a
+  // legacy slug-less idea. A sibling idea's pages stay untouched — their
+  // exit is their own swap lane, never this drop's removal.
+  const dropSwaps: { swap: DilutorSwap; outcomeSlugs: string[] }[] = dropping.length === 0 ? [] : (() => {
+    const dilutorsDoc = loadDilutors(dilutorsPath);
+    return dropping.map(({ entry }) => {
+      const idea = entry.idea as Extract<UpdateIdea, { kind: 'dilutor_refresh' }>;
+      const scan = new Set<string>();
+      for (const page of dilutorsDoc.pages) {
+        if (page.dilutors.some((dilutor) => dilutor.url === idea.replace_url)) scan.add(page.slug);
+      }
+      for (const page of site.manifest.pages) {
+        if (page.links.some((link) => link.target_url === idea.replace_url)) scan.add(page.slug);
+      }
+      const pageSlugs = idea.slugs !== undefined ? [...new Set(idea.slugs)].sort() : [...scan].sort();
+      return { swap: { page_slugs: pageSlugs, replace_url: idea.replace_url, dilutor_url: null }, outcomeSlugs: pageSlugs };
+    });
+  })();
+  const dropByIdeaId = new Map(dropSwaps.map((drop, index) => [dropping[index].entry.idea.idea_id, drop]));
   const writes: { ideaId: string; outcome: IdeaOutcome }[] = resolved.flatMap(({ entry, resolved: r }) => {
+    const drop = dropByIdeaId.get(entry.idea.idea_id);
+    if (drop !== undefined) {
+      return [{ ideaId: entry.idea.idea_id, outcome: { status: 'applied', slugs: drop.outcomeSlugs, dilutor_url: null } as IdeaOutcome }];
+    }
+    if (entry.outcome.status !== 'pending') return [];
     if (r.swap !== null && r.applied) {
       return [{ ideaId: entry.idea.idea_id, outcome: { status: 'applied', slugs: r.swap.page_slugs, dilutor_url: r.swap.dilutor_url } as IdeaOutcome }];
     }
@@ -1218,11 +1265,13 @@ async function applyDilutorResolutions(networkId: string, site: SiteCtx, cycleId
     }
     return [];
   });
-  if (appliedSwaps.length > 0) {
-    const dilutorsPath = join(site.contentDir, 'dilutors.json');
+  const allSwaps: DilutorSwap[] = [...appliedSwaps, ...dropSwaps.map((drop) => drop.swap)];
+  if (allSwaps.length > 0) {
     const dilutorsDoc = loadDilutors(dilutorsPath);
     // A source page with no dilutors row gets a placeholder carrying the URL
     // being replaced so applyDilutorSwaps rewrites it like a planned swap.
+    // Drops never fabricate rows: a null dilutor_url is a removal, and a
+    // page absent the URL is already stripped.
     for (const swap of appliedSwaps) {
       for (const slug of swap.page_slugs) {
         if (dilutorsDoc.pages.some((page) => page.slug === slug)) continue;
@@ -1236,19 +1285,25 @@ async function applyDilutorResolutions(networkId: string, site: SiteCtx, cycleId
       }
     }
     const plan = loadLinkPlan(join(site.contentDir, 'link-plan.json'));
-    const nextDilutors = parseDilutors(applyDilutorSwaps(plan, dilutorsDoc, appliedSwaps).dilutors, dilutorsPath);
+    const nextDilutors = parseDilutors(applyDilutorSwaps(plan, dilutorsDoc, allSwaps).dilutors, dilutorsPath);
     atomicWriteIfChanged(dilutorsPath, JSON.stringify(nextDilutors, null, 2) + '\n');
     site.dilutorsBySlug = writerDilutorsBySlug(nextDilutors);
-    for (const swap of appliedSwaps) {
+    for (const swap of allSwaps) {
       for (const slug of swap.page_slugs) {
         const row = site.manifest.pages.find((page) => page.slug === slug);
         if (row === undefined) continue;
-        const body = bodyOf(slug);
-        const anchor = body === null ? undefined : bodyLinks(body).find((link) => link.target_url === swap.dilutor_url)?.anchor_text;
-        for (const link of row.links) {
-          if (link.target_url !== swap.replace_url) continue;
-          link.target_url = swap.dilutor_url;
-          if (anchor !== undefined) link.anchor_text = anchor;
+        if (swap.dilutor_url === null) {
+          // A drop removes the manifest link outright; there is no target to
+          // retarget to and no replacement placed URL.
+          row.links = row.links.filter((link) => link.target_url !== swap.replace_url);
+        } else {
+          const body = bodyOf(slug);
+          const anchor = body === null ? undefined : bodyLinks(body).find((link) => link.target_url === swap.dilutor_url)?.anchor_text;
+          for (const link of row.links) {
+            if (link.target_url !== swap.replace_url) continue;
+            link.target_url = swap.dilutor_url;
+            if (anchor !== undefined) link.anchor_text = anchor;
+          }
         }
         const evidence = evidenceJson(site, slug);
         if (typeof evidence?.generation?.body_sha256 === 'string') row.generation.body_sha256 = evidence.generation.body_sha256;
@@ -1257,7 +1312,7 @@ async function applyDilutorResolutions(networkId: string, site: SiteCtx, cycleId
         const kept = site.manifest.placed_dilutor_urls.filter(
           (entry) => !(entry.site_id === site.siteId && entry.page_slug === slug && entry.url === swap.replace_url)
         );
-        if (!kept.some((entry) => entry.site_id === site.siteId && entry.page_slug === slug && entry.url === swap.dilutor_url)) {
+        if (swap.dilutor_url !== null && !kept.some((entry) => entry.site_id === site.siteId && entry.page_slug === slug && entry.url === swap.dilutor_url)) {
           kept.push({ site_id: site.siteId, page_slug: slug, url: swap.dilutor_url });
         }
         site.manifest.placed_dilutor_urls = kept;
@@ -2568,7 +2623,7 @@ export async function main(args: string[]): Promise<number> {
       sites.push(site);
       let cycle = openCycleSite(inputs.ledger, siteId);
       if (cycle !== null) {
-        const applied = await applyDilutorResolutions(networkId, site, cycle.cycle_id, cycle.site.ideas);
+        const applied = await applyDilutorResolutions(networkId, site, cycle.cycle_id, cycle.site.ideas, withdrawn);
         if (applied !== null) {
           inputs.ledger = applied;
           cycle = openCycleSite(inputs.ledger, siteId);

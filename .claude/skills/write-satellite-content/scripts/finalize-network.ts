@@ -277,15 +277,57 @@ function evidencedIds(evidence: EvidenceDoc | undefined, cycleId: string): Set<s
 function resolveCycleSite(
   site: SiteContent,
   cycleId: string,
-  ideas: CycleIdea[]
+  ideas: CycleIdea[],
+  withdrawn: ReadonlySet<string>,
+  dilutorsDoc: DilutorsFile,
+  scanSlugs: ReadonlySet<string>
 ): SiteOutcomes {
   const out: SiteOutcomes = { writes: [], swaps: [] };
   for (const entry of ideas) {
-    if (entry.outcome.status !== 'pending') continue;
+    const status = entry.outcome.status;
+    const reprocessable = status === 'rejected' && entry.outcome.reason === 'NO_REPLACEMENT_CHOSEN';
+    if (status !== 'pending' && !reprocessable) continue;
     const idea = entry.idea;
 
     if (idea.kind === 'dilutor_refresh') {
       const resolved = resolveDilutorEntry(site.contentDir, cycleId, entry, (slug) => bodyOf(site, slug));
+      // Withdrawal drop, the same predicate as verify: the replace_url is
+      // withdrawn network-wide and no valid choice for a non-withdrawn
+      // candidate stands. A valid null choice drops regardless of live
+      // candidates — the walk chose nothing and the withdrawal owns the
+      // outcome — a stored NO_REPLACEMENT_CHOSEN rejection reprocesses into
+      // the drop, and a candidate list with nothing non-withdrawn never
+      // reaches the rejection path. A valid choice for a non-withdrawn
+      // candidate keeps the normal swap path. The scope is the idea's own
+      // pages: its slugs, or the body scan for a legacy slug-less idea.
+      const dropping = withdrawn.has(idea.replace_url)
+        && !(resolved.swap !== null && !withdrawn.has(resolved.swap.dilutor_url))
+        && (reprocessable
+          || (resolved.choice !== null && resolved.choice.dilutor_url === null)
+          || !idea.candidate_urls.some((url) => !withdrawn.has(url)));
+      if (dropping) {
+        let slugs: string[];
+        if (idea.slugs !== undefined) {
+          slugs = [...new Set(idea.slugs)].sort();
+        } else {
+          const scope = new Set<string>();
+          for (const page of dilutorsDoc.pages) {
+            if (page.dilutors.some((dilutor) => dilutor.url === idea.replace_url)) scope.add(page.slug);
+          }
+          for (const slug of scanSlugs) {
+            const body = bodyOf(site, slug);
+            if (body !== null && bodyLinks(body).some((link) => link.target_url === idea.replace_url)) scope.add(slug);
+          }
+          slugs = [...scope].sort();
+        }
+        out.swaps.push({ page_slugs: slugs, replace_url: idea.replace_url, dilutor_url: null });
+        out.writes.push({
+          ideaId: idea.idea_id,
+          outcome: { status: 'applied', slugs, dilutor_url: null },
+        });
+        continue;
+      }
+      if (status !== 'pending') continue;
       if (resolved.choice === null) continue;
       if (resolved.choice.dilutor_url === null) {
         out.writes.push({
@@ -489,6 +531,9 @@ export async function main(args: string[]): Promise<number> {
     fail(detail.join('\n'));
   }
 
+  // withdrawn_dilutors is optional on ledgers written before the record.
+  const withdrawn = new Set((ledger.withdrawn_dilutors ?? []).map((entry) => entry.url));
+
   // Every site input is read and checked before the first write (sync included).
   const outputs: SiteOutputs[] = affected.flatMap((siteId): SiteOutputs[] => {
     const keepSet = keepSets.get(siteId)!;
@@ -501,7 +546,17 @@ export async function main(args: string[]): Promise<number> {
     const plan: LinkPlanFile = loadLinkPlan(join(site.contentDir, 'link-plan.json'));
     const dilutorsPath: string = join(site.contentDir, 'dilutors.json');
     const dilutorsDoc: DilutorsFile = loadDilutors(dilutorsPath);
-    const pages: ManifestPage[] = slugOrder(site, keepSet, sitemapSlugSets.get(siteId)!).map((slug) => manifestEntry(siteId, slug, site, plan, dilutorsDoc));
+    const openCycle = openCycleSite(ledger, siteId);
+    const cycle: SiteOutputs['cycle'] = openCycle === null
+      ? null
+      : { id: openCycle.cycle_id, outcomes: resolveCycleSite(site, openCycle.cycle_id, openCycle.site.ideas, withdrawn, dilutorsDoc, keepSet) };
+    // ponytail: the manifest reads the post-drop document — drops applied,
+    // ordinary swaps not yet — so a run with no drops produces exactly the
+    // manifest it produced before this reordering.
+    const manifestDilutors: DilutorsFile = cycle !== null && cycle.outcomes.swaps.some((swap) => swap.dilutor_url === null)
+      ? applyDilutorSwaps(plan, dilutorsDoc, cycle.outcomes.swaps.filter((swap) => swap.dilutor_url === null)).dilutors
+      : dilutorsDoc;
+    const pages: ManifestPage[] = slugOrder(site, keepSet, sitemapSlugSets.get(siteId)!).map((slug) => manifestEntry(siteId, slug, site, plan, manifestDilutors));
     const placed = pages.flatMap((page) =>
       page.links
         .filter((link) => link.kind === 'dilutor')
@@ -521,10 +576,6 @@ export async function main(args: string[]): Promise<number> {
     if (!validateRefusals(refusalsDoc)) {
       fail('REFUSALS_SCHEMA_INVALID: ' + siteId + ': ' + JSON.stringify(validateRefusals.errors));
     }
-    const openCycle = openCycleSite(ledger, siteId);
-    const cycle: SiteOutputs['cycle'] = openCycle === null
-      ? null
-      : { id: openCycle.cycle_id, outcomes: resolveCycleSite(site, openCycle.cycle_id, openCycle.site.ideas) };
     const dilutors: SiteOutputs['dilutors'] = cycle === null || cycle.outcomes.swaps.length === 0
       ? null
       : {

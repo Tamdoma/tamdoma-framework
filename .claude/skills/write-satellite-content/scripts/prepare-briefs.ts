@@ -401,7 +401,8 @@ function resolveSiteIdeas(
   networkRel: string,
   sitemap: Sitemap,
   cycleId: string,
-  ideas: CycleIdea[]
+  ideas: CycleIdea[],
+  withdrawn: ReadonlySet<string>
 ): SiteResolution {
   const siteRootAbs = join(artifactRoot, siteId);
   const manifest = manifestSlugs(siteRootAbs);
@@ -518,6 +519,10 @@ function resolveSiteIdeas(
     if (idea.kind !== 'dilutor_refresh') continue;
     if (entry.outcome.status !== 'pending') continue;
     if (rejected.has(idea.idea_id)) continue;
+    // A candidate-less withdrawn idea emits no unit and no refusal: nothing
+    // is left to choose, and the withdrawn drop lane (verify/finalize) owns
+    // its resolution.
+    if (!idea.candidate_urls.some((url) => !withdrawn.has(url))) continue;
     const choiceRel = siteId + '/04-content/update-choices/' + cycleId + '/' + idea.idea_id + '.json';
     const choiceAbs = join(artifactRoot, choiceRel);
     // null = no stored choice, true = valid (suppress re-emit), false = stale
@@ -604,7 +609,7 @@ export function plannedDirectionPages(
   if (cycle === null) return projectDirectionPages(sitemap, null);
   const pageIdeas: CycleIdea[] = cycle.site.ideas.filter((entry) => entry.idea.kind !== 'dilutor_refresh');
   // Only fields are consumed, so the unit paths do not need a network prefix.
-  const resolution: SiteResolution = resolveSiteIdeas(artifactRoot, siteId, '', sitemap, cycle.cycle_id, pageIdeas);
+  const resolution: SiteResolution = resolveSiteIdeas(artifactRoot, siteId, '', sitemap, cycle.cycle_id, pageIdeas, new Set());
   return projectDirectionPages(sitemap, resolution);
 }
 
@@ -883,6 +888,8 @@ export async function planRun(networkId: string, opts?: { planRoot?: string; led
     ? new Map(loadTopicFacts(factsPath).pages.map((page) => [page.site_id + '/' + page.slug, page]))
     : new Map();
 
+  const withdrawn = new Set((ledger.withdrawn_dilutors ?? []).map((entry) => entry.url));
+
   const units: ManifestUnit[] = [];
   const briefWrites: PlannedBriefWrite[] = [];
   const ledgerOps: { siteId: string; rejections: { ideaId: string; reason: RejectReason; detail: string }[]; plannedSlugs: { ideaId: string; slug: string }[] }[] = [];
@@ -908,7 +915,7 @@ export async function planRun(networkId: string, opts?: { planRoot?: string; led
       && !existsSync(join(siteRootAbs, '04-content', 'weave-manifest.json'));
     const resolution: SiteResolution | null = cycle === null || firstBuild
       ? null
-      : resolveSiteIdeas(artifactRoot, siteId, relBase, inputs.sitemap, cycle.cycle_id, cycle.site.ideas);
+      : resolveSiteIdeas(artifactRoot, siteId, relBase, inputs.sitemap, cycle.cycle_id, cycle.site.ideas, withdrawn);
     if (inputs.direction !== undefined && inputs.direction.required_facts.length > 0) {
       const pages: BriefFields[] = projectDirectionPages(inputs.sitemap, resolution);
       factDiagnostics.push(...unlandableFactDiagnostics(siteId, inputs.direction.required_facts, inputs, pages, topicFacts));

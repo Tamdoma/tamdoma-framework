@@ -261,10 +261,10 @@ function writeDilutors(
     mode: 'production',
     generated_at: '2026-09-01T00:00:00Z',
     dilutor_count_range: { min: 1, max: 10 },
-    // write-network-link-plan/dilutors.schema.json: a listed page carries 1-10
-    // fresh dilutors, so a page with none is left out of the file.
+    // write-network-link-plan/dilutors.schema.json: a listed page keeps its
+    // row even when a withdrawal drop leaves it empty, so seeded empty rows
+    // are written verbatim.
     pages: Object.entries(bySlug)
-      .filter(([, dilutors]) => dilutors.length > 0)
       .map(([slug, dilutors]) => ({
         slug,
         dilutors: dilutors.map((d) => ({ ...d, source: 'fresh', verified_at: '2026-09-01T00:00:00Z' }))
@@ -1159,6 +1159,106 @@ describe('finalize-network', () => {
     expect(fs.readFileSync(p1)).toEqual(pageBytes);
     expect(fs.readFileSync(dilutorsPath)).toEqual(dilutorsBytes);
     expect(fs.readFileSync(badChoicePath)).toEqual(badBytes);
+  });
+
+  // withdrawn-dilutor-drop criterion 9: finalize applies the drop before
+  // building the manifest — the URL leaves every dilutors row carrying it
+  // (the row survives empty), the outcome records dilutor_url: null, and
+  // neither the manifest links nor placed_dilutor_urls name the withdrawn
+  // URL. The drop fires identically for an empty candidate list with no
+  // choice file, a valid null choice even while live candidates remain
+  // (the design's second correction), and a stored NO_REPLACEMENT_CHOSEN
+  // rejection on the withdrawn URL (criterion 4's open-cycle arm).
+  test.each(['empty', 'null-choice', 'stored-reject'])('criterion 9 (%s): finalize applies the drop on a never-deployed site — outcome, rows and manifest lose the withdrawn URL', async (mode) => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    const pages = [{ slug: 'page-01', page_kind: 'article' }, { slug: 'page-02', page_kind: 'article' }];
+    writeSitemap(repo, 'site-1', pages);
+    writeLinkPlan(repo, 'site-1', pages);
+    // page-01's row holds only W and empties; page-02 carries W beside a
+    // surviving URL. The drop scopes to every row carrying the URL, never
+    // to the idea's judged_sources alone.
+    writeDilutors(repo, 'site-1', {
+      'page-01': [{ url: OLD_URL, title: 'Old Resource' }],
+      'page-02': [{ url: OLD_URL, title: 'Old Resource' }, { url: NEW_A, title: 'New Resource' }]
+    });
+    const body = 'Intro.\n\nSee [Old Resource](' + OLD_URL + ') here.\n';
+    writePage(repo, 'site-1', 'page-01', 'article', body);
+    writePage(repo, 'site-1', 'page-02', 'article', body + '\nAlso [New Resource](' + NEW_A + ').\n');
+    writeWeaveManifest(repo, 'site-1', ['page-01', 'page-02']);
+    writeEvidence(repo, 'site-1', 'page-01');
+    writeEvidence(repo, 'site-1', 'page-02');
+    writeLedger(repo, ['site-1'], [
+      {
+        cycle_id: 'cycle-1',
+        opened_at: '2026-09-02T00:00:00Z',
+        sites: [cycleSite('site-1', [pendingIdea({
+          kind: 'dilutor_refresh', idea_id: 'idea-drop', replace_url: OLD_URL,
+          candidate_urls: mode === 'empty' ? [] : [NEW_B], slugs: ['page-01', 'page-02']
+        })])],
+        gate_intent: null
+      }
+    ]);
+    // withdrawn_dilutors makes the replace_url withdrawn: in the empty mode
+    // no fitting replacement was named network-wide; in the other modes the
+    // choice exists or existed but the withdrawal owns the outcome.
+    const ledgerFile = path.join(repo.control, 'ledger.json');
+    writeJson(ledgerFile, {
+      ...(JSON.parse(fs.readFileSync(ledgerFile, 'utf8')) as Record<string, unknown>),
+      withdrawn_dilutors: [{ url: OLD_URL, withdrawn_at: '2026-09-02T12:00:00Z', cycle_id: 'cycle-1' }]
+    });
+    if (mode === 'null-choice') {
+      writeChoice(repo, 'site-1', 'cycle-1', 'idea-drop', {
+        cycle_id: 'cycle-1',
+        idea_id: 'idea-drop',
+        candidate_urls: [NEW_B],
+        judged_sources: ['page-01', 'page-02'].map((slug) => ({
+          slug,
+          body_sha256: pageBodySha256(path.join(contentDir(repo, 'site-1'), 'pages', slug + '.md'))
+        })),
+        dilutor_url: null,
+        session_id: 'session-1',
+        tool_use_id: 'toolu-1'
+      });
+    }
+    if (mode === 'stored-reject') {
+      const stored = JSON.parse(fs.readFileSync(ledgerFile, 'utf8')) as {
+        update_cycles: { sites: { ideas: { outcome: Record<string, unknown> }[] }[] }[]
+      };
+      stored.update_cycles[0].sites[0].ideas[0].outcome = {
+        status: 'rejected', reason: 'NO_REPLACEMENT_CHOSEN', detail: 'previous choice chose null'
+      };
+      writeJson(ledgerFile, stored);
+    }
+    writeContentManifest(repo, []);
+
+    const r = await runFinalize(repo);
+    expectOk(r);
+    const outcomes = outcomesFor(repo);
+    expect(outcomes.get('idea-drop')).toMatchObject({
+      status: 'applied',
+      slugs: ['page-01', 'page-02'],
+      dilutor_url: null
+    });
+    const dilutors = JSON.parse(fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'dilutors.json'), 'utf8')) as {
+      pages: { slug: string; dilutors: { url: string }[] }[]
+    };
+    expect(dilutors.pages.find((page) => page.slug === 'page-01')!.dilutors).toEqual([]);
+    expect(dilutors.pages.find((page) => page.slug === 'page-02')!.dilutors.map((entry) => entry.url)).toEqual([NEW_A]);
+    const manifest = JSON.parse(fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'weave-manifest.json'), 'utf8')) as {
+      pages: { slug: string; links: { target_url: string }[] }[];
+      placed_dilutor_urls: { url: string }[]
+    };
+    for (const page of manifest.pages) {
+      expect(page.links.some((link) => link.target_url === OLD_URL), page.slug + ' links').toBe(false);
+    }
+    expect(manifest.placed_dilutor_urls.some((entry) => entry.url === OLD_URL)).toBe(false);
+    // A rerun is a no-op: the applied null record is terminal.
+    const dilutorsBytes = fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'dilutors.json'));
+    const r2 = await runFinalize(repo);
+    expectOk(r2);
+    expect(fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'dilutors.json'))).toEqual(dilutorsBytes);
+    expect(outcomesFor(repo).get('idea-drop')).toMatchObject({ status: 'applied', dilutor_url: null });
   });
 
   test('AC6.5 page ideas apply, reject SOURCE_CHANGED, or stay pending; dilutor applies after repair', async () => {

@@ -20,6 +20,7 @@ import { main as prepareBriefsMain, planRun } from '../scripts/prepare-briefs';
 import { main as openerMain } from '../scripts/predeploy-dilutor-swap';
 import { republishSite } from '../../admin-satellite-republish/scripts/republish';
 import { publishSnapshot } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
+import type { NetworkLedger } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import {
   configHash,
   pagesHash,
@@ -1403,6 +1404,49 @@ describe('prepare-briefs', () => {
       pageBodySha256(path.join(repo.artifact, 'site-1/04-content/pages/page-01.md'))
     );
     expect(brief.update.sources[0].body).toContain('https://old.example/resource');
+  });
+
+  test('withdrawn-drop: empty and all-withdrawn candidates emit no choice units; usable candidates still emit', async () => {
+    const repo: RepoFixture = makeRepo();
+    const withdrawnUrl: string = 'https://old.example/resource';
+    const withdrawnCandidate: string = 'https://dead.example/candidate';
+    const liveCandidate: string = 'https://new.example/resource';
+    writeConfig(repo, ['site-1']);
+    writeSite(repo, 'site-1', pages(3));
+    writePools(repo);
+    const body: string = 'See [Old Resource](' + withdrawnUrl + ') for details.\n';
+    writePage(repo, 'site-1', 'page-01', 'article', body);
+    writePage(repo, 'site-1', 'page-02', 'topic_hub', body);
+    writePage(repo, 'site-1', 'page-03', 'article', body);
+    writeWeaveManifest(repo, 'site-1', ['page-01', 'page-02', 'page-03']);
+    writeLedger(repo, ['site-1'], [{
+      cycle_id: 'cycle-1',
+      opened_at: '2026-09-02T00:00:00Z',
+      sites: [cycleSite('site-1', [
+        pendingIdea({ kind: 'dilutor_refresh', idea_id: 'idea-empty', replace_url: withdrawnUrl, candidate_urls: [], slugs: ['page-01'] }),
+        pendingIdea({ kind: 'dilutor_refresh', idea_id: 'idea-withdrawn', replace_url: withdrawnUrl, candidate_urls: [withdrawnCandidate], slugs: ['page-02'] }),
+        pendingIdea({ kind: 'dilutor_refresh', idea_id: 'idea-live', replace_url: withdrawnUrl, candidate_urls: [liveCandidate], slugs: ['page-03'] })
+      ])],
+      gate_intent: null
+    }]);
+    const ledgerFile: string = path.join(repo.control, 'ledger.json');
+    const ledger: NetworkLedger = JSON.parse(fs.readFileSync(ledgerFile, 'utf8')) as NetworkLedger;
+    writeJson(ledgerFile, {
+      ...ledger,
+      withdrawn_dilutors: [withdrawnUrl, withdrawnCandidate].map((url: string) => ({
+        url,
+        withdrawn_at: '2026-09-02T00:00:00Z',
+        cycle_id: 'cycle-1'
+      }))
+    });
+
+    const result: RunResult = await runPrep(repo);
+    expectOk(result);
+    const choiceUnitIds: string[] = readManifest(repo).units
+      .filter((unit) => unit.unit_type === 'dilutor_choice')
+      .map((unit) => unit.unit_id as string);
+    expect(choiceUnitIds).toEqual(['site-1/dilutor-choice-cycle-1-idea-live']);
+    for (const entry of readLedgerIdeas(repo)) expect(entry.outcome).toEqual({ status: 'pending' });
   });
 
   test('AC4.5 stale choice file is deleted so the unit re-emits; valid choice suppresses', async () => {

@@ -4373,6 +4373,15 @@ describe('predeploy replan route', () => {
         'units: []',
         ''
       ].join('\n'));
+      // A stored rejection on a withdrawn URL exists in the real walk only
+      // when the rejection predates the withdrawal: a null choice on an
+      // already-withdrawn URL drops under withdrawn-dilutor-drop. The
+      // fixture replays that order — lift the withdrawal for the finalize
+      // run, then re-record it — so the seeded record class is the real one.
+      await updateNetworkLedger(ledgerPath, (ledger) => {
+        ledger.withdrawn_dilutors = (ledger.withdrawn_dilutors ?? []).filter((entry) => entry.url !== OLD_URL);
+        return ledger;
+      });
       const fin = await runMain(finalizeMain, [networkId], { repoRoot: project.root, specRoot });
       expect(fin.code, 'the real finalize produces the outcomes, got ' + fin.stderr).toBe(0);
       const site1Ideas = readLedger().update_cycles![0].sites.find((site) => site.site_id === 'site-1')!.ideas;
@@ -4380,6 +4389,10 @@ describe('predeploy replan route', () => {
       const rejectedOutcome = site1Ideas.find((entry) => entry.idea.idea_id === rejectedId)?.outcome;
       expect(appliedOutcome?.status === 'applied', 'finalize applies the valid choice, got ' + JSON.stringify(appliedOutcome)).toBe(true);
       expect(rejectedOutcome?.status === 'rejected' && rejectedOutcome.reason === 'NO_REPLACEMENT_CHOSEN', 'finalize rejects the null choice, got ' + JSON.stringify(rejectedOutcome)).toBe(true);
+      await updateNetworkLedger(ledgerPath, (ledger) => {
+        ledger.withdrawn_dilutors = [...(ledger.withdrawn_dilutors ?? []), { url: OLD_URL, withdrawn_at: NOW, cycle_id: readLedger().update_cycles![0].cycle_id }];
+        return ledger;
+      });
     } else {
       await updateNetworkLedger(ledgerPath, (ledger) =>
         setIdeaOutcome(ledger, cycle.cycle_id, 'site-1', appliedId, { status: 'applied', slugs: [slug], dilutor_url: NEW_URL }));
@@ -4632,6 +4645,55 @@ describe('predeploy replan route', () => {
     expect((ledger.update_cycles ?? []).length, 'the update path keeps cycle history').toBe(1);
     expect(readFileSync(join(artifactRoot, 'site-1', '03-ia', 'sitemap.json')).equals(site1Bytes), 'the unaffected site keeps its sitemap byte-identical').toBe(true);
     expect(lastPlanEntry().status, 'the update run completes, got ' + String(lastPlanEntry().error)).toBe('completed');
+  }, { timeout: 300000 });
+
+  // withdrawn-dilutor-drop criterion 6: an applied drop record
+  // (dilutor_url: null) strips replace_url from the preserved dilutors file
+  // through the update replan; the emptied slot gains no replacement even
+  // though other eligible URLs still fit, and the run never halts
+  // DILUTOR_SWAP_SOURCE_MISSING or PLAN_DRIFT. publishSnapshot makes the
+  // network live so the update path preserves the recorded file verbatim.
+  test('withdrawn-drop replan: a null-URL drop record removes the URL, keeps the row shorter and never refills the slot', async () => {
+    const configPath = await setupNetwork(twoCityConfig);
+    await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+    await publishAll(twoCityConfig, 'rev-drop');
+    const dilutorsPath = join(artifactRoot, 'site-1', '04-content', 'dilutors.json');
+    const dilutorsBefore = JSON.parse(readFileSync(dilutorsPath, 'utf8')) as {
+      pages: Array<{ slug: string; dilutors: Array<{ url: string; title: string }> }>
+    };
+    const target = dilutorsBefore.pages.find((page) => page.dilutors.length > 0)!;
+    const droppedUrl = target.dilutors[0].url;
+    const poolUrlSet = new Set((JSON.parse(readFileSync(join(artifactRoot, '00-network', 'citations.json'), 'utf8')) as { citations: Array<{ url: string }> }).citations.map((entry) => entry.url));
+    const othersRemain = [...poolUrlSet].filter((url) => url !== droppedUrl && !dilutorsBefore.pages.some((page) => page.dilutors.some((entry) => entry.url === url)));
+    expect(othersRemain.length > 0, 'the fixture needs other pool URLs the allocator could wrongly refill with').toBe(true);
+
+    await updateNetworkLedger(ledgerPath, (ledger) => ({
+      ...ledger,
+      withdrawn_dilutors: [...(ledger.withdrawn_dilutors ?? []), { url: droppedUrl, withdrawn_at: NOW, cycle_id: null }]
+    }));
+    await pushCycle('cycle-drop', [{
+      site_id: 'site-1',
+      state: 'open',
+      ideas: [{
+        idea: { kind: 'dilutor_refresh', idea_id: 'idea-drop', replace_url: droppedUrl, candidate_urls: [], slugs: [target.slug] },
+        outcome: { status: 'applied', slugs: [target.slug], dilutor_url: null },
+        planned_slug: null
+      } as CycleIdea]
+    }]);
+
+    await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+    expect(lastPlanEntry().status, 'the update run completes with no SWAP_SOURCE_MISSING/PLAN_DRIFT halt, got ' + String(lastPlanEntry().error)).toBe('completed');
+    const after = JSON.parse(readFileSync(dilutorsPath, 'utf8')) as {
+      pages: Array<{ slug: string; dilutors: Array<{ url: string; title: string }> }>
+    };
+    const rowAfter = after.pages.find((page) => page.slug === target.slug)!;
+    expect(rowAfter.dilutors.some((entry) => entry.url === droppedUrl), 'the dropped URL leaves the row').toBe(false);
+    expect(rowAfter.dilutors.length, 'the slot gains no replacement even with ' + String(othersRemain.length) + ' other pool URLs free').toBe(target.dilutors.length - 1);
+    for (const page of after.pages) {
+      const before = dilutorsBefore.pages.find((entry) => entry.slug === page.slug);
+      if (page.slug === target.slug) continue;
+      expect(page.dilutors.map((entry) => entry.url), page.slug + ' keeps its recorded URLs').toEqual(before!.dilutors.map((entry) => entry.url));
+    }
   }, { timeout: 300000 });
 
   test('replan c9: invalid snapshot evidence is an error, never a fresh plan', async () => {
