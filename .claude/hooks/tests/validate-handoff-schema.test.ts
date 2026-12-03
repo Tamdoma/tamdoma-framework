@@ -1192,6 +1192,11 @@ describe('input-manifest-vocabulary', () => {
     'dev-build-astro/phases/whole-skill-default:site_url',
     'dev-build-astro/prep/compute-content-batch-assignments:ia_path',
     'dev-build-astro/prep/compute-content-batch-assignments:component_map',
+    // parity-mockup-scope: build-verify requires chosen_variant_path as the
+    // parity gate's binding source, while the skill manifest must keep it
+    // optional — the default route and direct mode may carry no mockup
+    // (design P7/D6, locked). Deliberate shape, not debt.
+    'dev-build-astro/phases/build-verify:chosen_variant_path',
     // checker-command: finalize route requires component_map, but the
     // parent skill cannot demand it at admission — mockup-analysis
     // produces it inside the build, same debt class as the phases entries.
