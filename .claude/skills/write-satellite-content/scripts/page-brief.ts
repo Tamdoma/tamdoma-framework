@@ -10,7 +10,7 @@ import { sitemapChildren } from '../../arch-differentiate-satellite-anatomy/scri
 import type { Persona } from '../../arch-define-entity/scripts/generate-persona';
 import type { SuppliedFacts } from './content-weaver-contract';
 import type { DossierGeography } from './content-weaver-contract';
-import { requireIntentsFor, type DirectionDoc } from './editorial-direction';
+import { NO_DIRECTION_KINDS, requireIntentsFor, type DirectionDoc } from './editorial-direction';
 import {
   projectWriterClientLink,
   buildPageProperNounAllowlist,
@@ -150,7 +150,9 @@ export function pageBrief(
       research_method: inputs.persona.editorial_identity.research_method,
       voice: inputs.persona.editorial_identity.voice,
     },
-    ...(fields.page_kind === 'dilutor_choice' || inputs.direction === undefined ? {} : {
+    // brief-direction-kinds: dilutor_choice, contact and thank_you briefs
+    // carry no direction block; requireIntentsFor is only reached outside it.
+    ...(NO_DIRECTION_KINDS.has(fields.page_kind) || inputs.direction === undefined ? {} : {
       direction: {
         reader_purpose: inputs.direction.reader_purpose,
         required_facts: inputs.direction.required_facts,

@@ -7,7 +7,6 @@ Write in the voice and from the facts the quickref's writing brief names. Write 
 Inputs to splice:
 
 - `dilutor_link_count`: the length of the brief's `dilutors[]`
-- `direction.section_intents`: the ordered intents for this page kind, which steer the section plan
 - `editorial_identity`: `site_reason`, `topic_focus`, `research_method`, `voice`
 
 Every `##` heading you write is written for the reader: choose headings a reader would choose, never placeholder or field names.
@@ -16,8 +15,6 @@ Duties:
 
 - Acknowledge the page as the end of the contact path, prose only, voiced by `editorial_identity.voice`; write this page's copy fresh for this site, never reusing another site's thank-you wording.
 - Point the reader back to the site's coverage, prose only, consistent with `editorial_identity.topic_focus`; no email, phone, or address.
-
-`direction.section_intents` steers the section plan. When inputs disagree, `direction` wins over `editorial_identity`, which wins over the brief's voice fields.
 
 The page's body, headings and meta description say nothing about whether a message is sent, delivered, stored, read or answered, and nothing about what the form does or does not do. An invitation may point at the form and may not promise what happens after; never say there is no form and never claim receipt.
 

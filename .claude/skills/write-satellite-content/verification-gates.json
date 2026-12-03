@@ -20,7 +20,7 @@
       "type": "script",
       "script": "scripts/check-editorial-direction.ts",
       "args": ["${network_config_path}", "${network_root}", "${network_id}"],
-      "description": "Blocking gate for the prep route. Loads every affected site's 04-content/editorial-direction.json, with sites taken from affectedSites(ledger, config), through loadDirection; checks every page kind the site's sitemap uses has a section_intents entry and that no two sites share a kind's normalized intent sequence, printing one DIRECTION_MISSING/DIRECTION_INVALID line per failure. Prevents a missing, schema-invalid or cross-site-colliding direction reaching content-finalize.",
+      "description": "Blocking gate for the prep route. Loads every affected site's 04-content/editorial-direction.json, with sites taken from affectedSites(ledger, config), through loadDirection; checks every page kind the site's sitemap uses has a section_intents entry — except contact, thank_you and dilutor_choice, whose briefs carry no direction — and that no two sites share a kind's normalized intent sequence outside those kinds, printing one DIRECTION_MISSING/DIRECTION_INVALID line per failure. Prevents a missing, schema-invalid or cross-site-colliding direction reaching content-finalize.",
       "timeout_ms": 30000,
       "artifacts": []
     },

@@ -45,6 +45,15 @@ export function loadDirection(file: string): DirectionDoc {
   return loadJsonArtifact(file, 'DIRECTION', parseDirection);
 }
 
+// brief-direction-kinds: page kinds whose briefs carry no direction block.
+// contact and thank_you pin their content and forbid the receipt-or-reply
+// claims free intents ask for; dilutor_choice is an update unit, never a
+// written page. The prep direction step writes no intents for these kinds,
+// the gate requires and compares none, the landability projection ignores
+// their pages and page-brief splices no direction. Stored entries for these
+// kinds stay schema-valid and unread (no migration, signpost 5a).
+export const NO_DIRECTION_KINDS: ReadonlySet<string> = new Set(['dilutor_choice', 'contact', 'thank_you']);
+
 export function intentsFor(direction: DirectionDoc, kind: string): string[] | undefined {
   return direction.section_intents[kind];
 }
