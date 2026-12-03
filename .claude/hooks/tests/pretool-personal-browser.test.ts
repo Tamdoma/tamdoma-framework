@@ -1,8 +1,9 @@
 
 import { spawnSync, type SpawnSyncReturns } from 'child_process';
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
-import { test, expect } from 'bun:test';
+import { afterAll, test, expect } from 'bun:test';
 
 /**
  * Runs the real personal-browser PreToolUse handler as a subprocess with a
@@ -12,6 +13,31 @@ import { test, expect } from 'bun:test';
  */
 
 const handlerPath = path.join(__dirname, '..', 'pretool', 'pretool-personal-browser.ts');
+
+// The denial writes one block-ledger row (block-ledger-codes criterion 3), so
+// the handler runs with CLAUDE_PROJECT_DIR on a temporary git repo: the row
+// lands in the fixture's own common dir instead of the operator ledger.
+function git(cwd: string, args: string[]): void {
+  const r = spawnSync('git', args, { cwd, encoding: 'utf8' });
+  if (r.status !== 0) throw new Error(`git ${args.join(' ')} failed in ${cwd}: ${r.stderr}`);
+}
+
+const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'personal-browser-ledger-'));
+git(fixtureRoot, ['init', '-q', '-b', 'main']);
+fs.writeFileSync(path.join(fixtureRoot, 'README.md'), '# fixture\n');
+git(fixtureRoot, ['add', '-A']);
+git(fixtureRoot, ['-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-q', '-m', 'fixture']);
+const LEDGER_PATH = path.join(fs.realpathSync(fixtureRoot), '.git', 'tamdoma-blocks.jsonl');
+
+afterAll(() => fs.rmSync(fixtureRoot, { recursive: true, force: true }));
+
+function readLedgerRows(): Array<Record<string, unknown>> {
+  if (!fs.existsSync(LEDGER_PATH)) return [];
+  return fs.readFileSync(LEDGER_PATH, 'utf8')
+    .split('\n')
+    .filter((line) => line.trim() !== '')
+    .map((line) => JSON.parse(line) as Record<string, unknown>);
+}
 
 const TOOL_NAME = 'mcp__claude-in-chrome__tabs_context_mcp';
 const AGENT_ID = 'a975de8431d07119c';
@@ -39,7 +65,7 @@ function runHandler(stdin: string): SpawnSyncReturns<string> {
     input: stdin,
     encoding: 'utf8',
     timeout: 10000,
-    env: { ...process.env, CLAUDE_PROJECT_DIR: process.cwd() },
+    env: { ...process.env, CLAUDE_PROJECT_DIR: fixtureRoot },
   });
 }
 
@@ -71,6 +97,24 @@ test('a personal-browser call carrying agent_id is denied as a named tool error'
   expect(reason.includes(TOOL_NAME), `reason names the tool: ${reason}`).toBe(true);
   expect(reason.includes(AGENT_ID), `reason names the caller agent_id: ${reason}`).toBe(true);
   expect(reason.includes('connectors/browser-automation'), `reason names the replacement: ${reason}`).toBe(true);
+
+  // Criterion 3: the denial appends exactly one ledger row carrying its code,
+  // while the exit code and the decision JSON stay what they were (above).
+  const rows = readLedgerRows();
+  expect(rows.length, 'a personal-browser denial appends exactly one ledger row').toBe(1);
+  const row = rows[0];
+  expect(row.source).toBe('hook');
+  expect(row.code, 'the ledger row carries the refusal code').toBe('personal-browser-forbidden');
+  expect(row.session).toBe('pretool-personal-browser-test');
+  expect(String(row.diagnostic), 'the diagnostic names the caller agent').toContain(AGENT_ID);
+});
+
+test('a passing personal-browser call writes no ledger row', () => {
+  const before = readLedgerRows().length;
+  const result = runHandler(preToolUsePayload({}));
+  assertTerminated(result, 'pass writes nothing');
+  expect(result.status).toBe(0);
+  expect(readLedgerRows().length, 'an allowed call appends no ledger row').toBe(before);
 });
 
 test('the same tool call without agent_id gets no decision and exit 0', () => {
