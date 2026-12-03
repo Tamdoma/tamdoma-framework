@@ -35,6 +35,7 @@ import {
   type FitJudgments
 } from '../../arch-plan-satellite-network/scripts/dilutor-contract';
 import type { NetworkLedger, SatelliteNetworkConfig } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
+import { resolveRepoPathArg } from './path-args';
 
 declare const Bun: { argv: string[] };
 
@@ -83,6 +84,13 @@ function parseArgs(argv: string[]): CliArgs {
   const pages = flags.get('--pages') ?? 'recorded';
   if (!PAGE_SOURCES.includes(pages as FitPageSource)) {
     throw new Error('--pages must be one of ' + PAGE_SOURCES.join(', '));
+  }
+  // provider-path-resolve: every present path flag resolves once here, so
+  // the script reads the same inputs from any working directory and a
+  // leading '..' escape is refused at parse.
+  for (const flag of ['--network-config', '--output-dir', '--out', '--judgments']) {
+    const value = flags.get(flag);
+    if (value !== undefined) flags.set(flag, resolveRepoPathArg(flag, value));
   }
   return {
     mode,
@@ -233,6 +241,10 @@ export async function main(
   try {
     args = parseArgs(argv);
   } catch (error) {
+    if ((error as Error).message.startsWith('HALT: ')) {
+      stderr((error as Error).message + '\n');
+      return 1;
+    }
     stderr(USAGE);
     stderr('error: ' + (error as Error).message + '\n');
     return 2;
