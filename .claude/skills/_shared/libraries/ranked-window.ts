@@ -1,10 +1,12 @@
 // Shared ranked-window library for top-N satellite pages. assignRankedWindows
 // hands each page a deterministic printed window of ranking.order per order
-// group: fixed windows stay, one planned page covers the client's earned
-// rank, and every window gets a distinct opening run until the order runs
-// out and repeats honestly. checkRankedList judges a rendered body against
-// the order, the true ol numbering, the brief's window and the planned
-// page's client placement.
+// group: fixed windows stay and count one use of their opening run, every
+// unfixed planned page takes the least-used opening covering the client's
+// rank, and every non-planned page the least-used opening outside it, ties
+// in candidate order, so distinct openings come first and repeats spread
+// evenly once a pool runs out. checkRankedList judges a rendered body
+// against the order, the true ol numbering, the brief's window and the
+// planned page's client placement.
 
 import MarkdownIt from 'markdown-it';
 import { parse, type HTMLElement } from 'node-html-parser';
@@ -38,11 +40,6 @@ const windowContains = (window: RankedWindow, rank: number, orderLength: number)
 const openingKey = (window: RankedWindow, order: string[]): string =>
   order.slice(window.start - 1, window.start - 1 + Math.min(4, printedLength(window, order.length))).join('\u001f');
 
-const coverWindow = (rank: number, orderLength: number): RankedWindow => {
-  const start = Math.min(rank, Math.max(1, orderLength - 2));
-  return { start, length: Math.min(5, orderLength - start + 1) };
-};
-
 export function assignRankedWindows(pages: RankedPageInventory[]): Map<string, RankedWindow> {
   const groups = new Map<string, RankedPageInventory[]>();
   for (const page of pages) {
@@ -72,30 +69,29 @@ export function assignRankedWindows(pages: RankedPageInventory[]): Map<string, R
     // head of the order, the pre-change invariant.
     const clientName = group.find((page) => page.clientName !== undefined)?.clientName ?? order[0] ?? '';
     const clientRank = order.indexOf(clientName) + 1;
-    const usedOpenings = new Set<string>();
-    let fixedCovers = false;
-    for (const page of group) {
-      if (page.fixedWindow === null) continue;
-      assigned.set(page.site_id + '/' + page.slug, page.fixedWindow);
-      usedOpenings.add(openingKey(page.fixedWindow, order));
-      if (windowContains(page.fixedWindow, clientRank, n)) fixedCovers = true;
-    }
+    // One use count per opening run: fixed windows seed it, every claim grows
+    // it, and the least-used pick spreads repeats evenly once a pool runs out.
+    const useCounts = new Map<string, number>();
     const claim = (page: RankedPageInventory, window: RankedWindow): void => {
       assigned.set(page.site_id + '/' + page.slug, window);
-      usedOpenings.add(openingKey(window, order));
+      const key = openingKey(window, order);
+      useCounts.set(key, (useCounts.get(key) ?? 0) + 1);
     };
-    let coverTarget: RankedPageInventory | null = null;
-    if (clientRank >= 1 && !fixedCovers) {
-      coverTarget = group.find((page) => page.fixedWindow === null && page.planned) ?? null;
-      if (coverTarget !== null) claim(coverTarget, coverWindow(clientRank, n));
-    }
     for (const page of group) {
-      if (page.fixedWindow !== null || page === coverTarget) continue;
-      const window =
-        candidates.find((candidate) => !usedOpenings.has(openingKey(candidate, order)) && !windowContains(candidate, clientRank, n)) ??
-        candidates.find((candidate) => !windowContains(candidate, clientRank, n)) ??
-        candidates[0];
-      claim(page, window);
+      if (page.fixedWindow !== null) claim(page, page.fixedWindow);
+    }
+    // Planned pages pick first, then non-planned, each in group order: a
+    // stated preference, never a correctness guard — the covering pool alone
+    // decides whether a planned page covers.
+    const unfixed = group.filter((page) => page.fixedWindow === null);
+    for (const page of [...unfixed.filter((entry) => entry.planned), ...unfixed.filter((entry) => !entry.planned)]) {
+      const pool = candidates.filter((candidate) => windowContains(candidate, clientRank, n) === page.planned);
+      const search = pool.length === 0 ? candidates : pool;
+      let best = search[0];
+      for (const candidate of search) {
+        if ((useCounts.get(openingKey(candidate, order)) ?? 0) < (useCounts.get(openingKey(best, order)) ?? 0)) best = candidate;
+      }
+      claim(page, best);
     }
   }
   return assigned;
