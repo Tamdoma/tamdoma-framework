@@ -1089,7 +1089,8 @@ export function deleteBlueprintPhaseRecords(
   state: HookStateData,
   blueprint: string,
   phases: ParsedPhase[],
-  nextPhaseName: string
+  nextPhaseName: string,
+  opts?: { sweepDeferred?: boolean }
 ): string[] {
   const { sweeps, attributed } = closingSweep(blueprint, phases, nextPhaseName);
 
@@ -1138,6 +1139,22 @@ export function deleteBlueprintPhaseRecords(
   for (const [key, failure] of Object.entries(failures)) {
     if (sweeps(failure.phase)) {
       delete failures[key];
+    }
+  }
+  // deferral-unit-supersede D4: only advance-phase.ts opts in. Its close
+  // refuses over any unproven deferral before reaching the sweep, so a
+  // deferral deleted here was proven or never blocking; hook-driven advances
+  // can outrun a still-live unverified-effort obligation and must not sweep.
+  if (opts?.sweepDeferred === true) {
+    const deferred = state.deferred_progressions ?? {};
+    for (const [key, entry] of Object.entries(deferred)) {
+      if (entry.handoff_path === null) continue;
+      if (attributed(parseHandoffFile(entry.handoff_path)?.handoff ?? null)) {
+        delete deferred[key];
+      }
+    }
+    if (state.deferred_progressions && Object.keys(state.deferred_progressions).length === 0) {
+      delete state.deferred_progressions;
     }
   }
   const gates = state.pending_verification_gates ?? {};

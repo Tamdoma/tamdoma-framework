@@ -636,19 +636,29 @@ function dispatchClear(state: HookStateData, record: SkillDispatch, key: string,
     && attemptEvidenceClear(state, { key, log_path: record.log_path, opened_at: record.opened_at, failure_evidence: record.failure_evidence, completion_outcome: record.completion_outcome }, fresh);
 }
 
-function unitsProvenComplete(state: HookStateData, entry: PhaseRecord, records: PhaseRecord[], manifestDir: string, fresh: { phaseEnteredAt: number }): boolean {
-  const view = viewOf(entry);
-  if (view === null) return false;
-  const units: string[] = view.units;
-  if (!units.every((id) => unitOutcomes().unitStatus(manifestDir, { unit_id: id }) === 'complete')) return false;
-  if (entry.record.failure_evidence !== undefined && !recordExcusedByAcceptance(state, entry.record, entry.key, fresh) && !recordSupersededByRerun(entry, records, state, fresh)) return false;
-  if (!dispatchBreakBlocking(state, entry.key, fresh)) return true;
+// The replacement proof a failed dispatch's units and a deferred
+// progression's units share (deferral-unit-supersede D1): every named unit
+// carries a complete, current outcome whose winning attempt is one of the
+// handoff ids of a later clear dispatch of the same skill, opened after
+// openedAt. Proof alone never counts the superseded attempt's own outcome:
+// the membership test is the whole point, so an unproven unit, a rewrite of
+// other units, the deferred record itself, and a vacuous empty unit list
+// all fail it.
+function unitsProvenByReplacement(
+  state: HookStateData,
+  units: string[],
+  skill: string,
+  openedAt: number,
+  records: PhaseRecord[],
+  manifestDir: string,
+  fresh: { phaseEnteredAt: number }
+): boolean {
   const replacementIds = records
     .filter((other) => {
       const otherView = viewOf(other);
       return otherView !== null
-        && otherView.skill === view.skill
-        && other.record.opened_at > entry.record.opened_at
+        && otherView.skill === skill
+        && other.record.opened_at > openedAt
         && other.record.completed_at !== undefined
         && dispatchClear(state, other.record, other.key, fresh);
     })
@@ -658,11 +668,21 @@ function unitsProvenComplete(state: HookStateData, entry: PhaseRecord, records: 
     });
   const replacements: Set<string> = new Set(replacementIds);
   const requests: ReturnType<OutcomesApi['readOutcomes']>['requests'] = unitOutcomes().readOutcomes(manifestDir).requests;
-  return units.every((id) => Object.values(requests).some((request) => {
+  return units.length > 0 && units.every((id) => Object.values(requests).some((request) => {
     const proof: (typeof request.units)[string] | undefined = request.units[id];
     return proof !== undefined && proof.disposition === 'complete' && proof.current === true
       && replacements.has(proof.attempt_id);
   }));
+}
+
+function unitsProvenComplete(state: HookStateData, entry: PhaseRecord, records: PhaseRecord[], manifestDir: string, fresh: { phaseEnteredAt: number }): boolean {
+  const view = viewOf(entry);
+  if (view === null) return false;
+  const units: string[] = view.units;
+  if (!units.every((id) => unitOutcomes().unitStatus(manifestDir, { unit_id: id }) === 'complete')) return false;
+  if (entry.record.failure_evidence !== undefined && !recordExcusedByAcceptance(state, entry.record, entry.key, fresh) && !recordSupersededByRerun(entry, records, state, fresh)) return false;
+  if (!dispatchBreakBlocking(state, entry.key, fresh)) return true;
+  return unitsProvenByReplacement(state, units, view.skill, entry.record.opened_at, records, manifestDir, fresh);
 }
 
 // A failed or unfinished record stops blocking only when every unit in its
@@ -955,10 +975,41 @@ function uncoveredRequiredGates(state: HookStateData, skillName: string, from: s
   }
 }
 
+// A deferral entry stops listing once every unit of its handoff is proven
+// complete and current by later clear dispatches of the same skill
+// (deferral-unit-supersede D2): the shared replacement predicate, with the
+// entry's own opening time as the cutoff so the deferred dispatch never
+// proves itself, and candidates scoped to the entry handoff's own
+// blueprint. Legacy entries without opened_at, handoffs yielding no units
+// or no manifest path, and entries whose handoff file is gone (handoffPhase
+// already returned null) keep blocking or skipping exactly as before.
+function deferralProvenByRewrite(
+  state: HookStateData,
+  deferred: { opened_at?: number; handoff_path: string | null },
+  deferredHandoff: ParsedHandoff,
+  phase: { blueprint: string; phase: string },
+  records: PhaseRecord[] | undefined,
+  fresh: { phaseEnteredAt: number }
+): boolean {
+  if (typeof deferred.opened_at !== 'number') return false;
+  const units = handoffUnitIds(deferredHandoff);
+  if (units.length === 0) return false;
+  const rawManifest = deferredHandoff.inputs?.manifest_path;
+  if (typeof rawManifest !== 'string' || rawManifest === '') return false;
+  const manifestDir = path.dirname(resolveRepoPathField(rawManifest));
+  const candidates = (records ?? handoffRecords(state, phase.blueprint, phase.phase)).filter((entry) => {
+    const view = viewOf(entry);
+    return view !== null
+      && typeof view.blueprint === 'string'
+      && sameBlueprintIdentity(view.blueprint, phase.blueprint);
+  });
+  return unitsProvenByReplacement(state, units, deferredHandoff.skill, deferred.opened_at, candidates, manifestDir, fresh);
+}
+
 // Pending-signal refusals for the closing categories (criterion 5), each named.
 // Every triage-backed signal reads the one disposition: accepted-current
 // admits, everything else refuses.
-export function pendingRefusals(state: HookStateData, from: string, entry: { enteredAt: number }): string[] {
+export function pendingRefusals(state: HookStateData, from: string, entry: { enteredAt: number }, records?: PhaseRecord[]): string[] {
   const names: string[] = [];
   const retired = readRetiredPathSet({});
   names.push(...terminationBlocking(state, retired));
@@ -986,6 +1037,7 @@ export function pendingRefusals(state: HookStateData, from: string, entry: { ent
     if (phase !== null && phase.phase === from && !signalOriginRetired(deferred.origin, retired)) {
       const deferredHandoff = parseHandoffFile(deferred.handoff_path)?.handoff ?? null;
       const units = originUnitIds(state, deferred.origin) ?? (deferredHandoff === null ? [] : handoffUnitIds(deferredHandoff));
+      if (deferredHandoff !== null && deferralProvenByRewrite(state, deferred, deferredHandoff, phase, records, fresh)) continue;
       names.push(`deferred_progressions ${key} for phase ${from}${units.length === 0 ? '' : ` (units: ${units.join(', ')})`}${replayHint(state, key)}`);
     }
   }
@@ -1156,12 +1208,12 @@ export function decide(
   // read the state the close will persist.
   const deniedConflicts = new Set(reconcileDeniedDispatchesInState(state, collected).conflicts.map((conflict) => conflict.key));
 
-  const pending = pendingRefusals(state, args.from, { enteredAt });
+  const records = handoffRecords(state, blueprint, args.from);
+  const pending = pendingRefusals(state, args.from, { enteredAt }, records);
   if (pending.length > 0) {
     return refuse(`phase ${args.from} close refused: ${pending.join('; ')}`);
   }
 
-  const records = handoffRecords(state, blueprint, args.from);
   const unresolvable = unresolvableTiedRecords(state, args.from, enteredAt, fromPhase.skill, blueprint, snapshot.blueprintBindings, advancement.to);
   if (unresolvable.length > 0) {
     return refuse(unresolvable.join('; '));
@@ -1241,7 +1293,7 @@ export function decide(
   // collect so the close commits under them.
   const closingRoots = advancement.to === 'completed'
     ? collectClosingRoots(state, blueprint, phases, advancement.to)
-    : deleteBlueprintPhaseRecords(state, blueprint, phases, advancement.to);
+    : deleteBlueprintPhaseRecords(state, blueprint, phases, advancement.to, { sweepDeferred: true });
   if (args.manifest !== null) {
     const manifestAbs = resolveRepoPathField(args.manifest);
     const parsed: unknown = loadYaml(fs.readFileSync(manifestAbs, 'utf8'));
