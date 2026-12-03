@@ -516,8 +516,8 @@ async function main(): Promise<void> {
   // Interpolated lowercase so the title never forms a capitalized run that
   // the proper-noun scan would flag; the writer constraint under test is the
   // link/dilutor machinery, not title echoing.
-  // {{SCOPE}} is the per-site word: boilerplate identical across sites
-  // would itself trip the cross-site sentence repeat check.
+  // {{SCOPE}} identifies the site and page so fixture headings never repeat
+  // across pages while the real copy floors remain active.
   const fixtureBody = (name: string, title: string, scope: string): string =>
     readFileSync(join(FIXTURES, name), 'utf8')
       .split('{{TITLE}}').join(title.toLowerCase())
@@ -560,13 +560,14 @@ async function main(): Promise<void> {
         children?: { slug: string; title: string; url: string }[];
         ranked_window?: { start: number; length: number };
       }>(briefPath);
+      const scope = site.site_id + ' ' + brief.slug;
       const body = brief.page_kind === 'topn_list'
-        ? topnBody(brief, site.site_id)
+        ? topnBody(brief, scope)
         : brief.client_link !== undefined && brief.client_link.position === 'body'
-          ? fixtureBody('body-home-client.md', brief.title, site.site_id)
+          ? fixtureBody('body-home-client.md', brief.title, scope)
           : brief.page_kind === 'provider_review' || brief.page_kind === 'comparison'
-            ? fixtureBody('body-review.md', brief.title, site.site_id)
-            : fixtureBody('body-generic.md', brief.title, site.site_id);
+            ? fixtureBody('body-review.md', brief.title, scope)
+            : fixtureBody('body-generic.md', brief.title, scope);
       const effectiveLink =
         brief.client_link !== undefined && brief.client_link.position === 'body'
           ? { ...brief.client_link, anchor_text: weaver.effectiveClientAnchor(brief.client_link as never, partialText) }

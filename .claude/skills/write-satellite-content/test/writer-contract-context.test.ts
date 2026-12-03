@@ -213,7 +213,7 @@ describe('citation rule delivery', () => {
 describe('rule statements reach each context once', () => {
   // satellite-writer-contract criterion 7: the shared files deliver each
   // rule once — no quickref or phase copy beside the Contracts section.
-  const COPY_RULE_TEXT = "repeats another network site's authored sentence verbatim";
+  const COPY_RULE_TEXT = "repeats another page, on this site or another network site";
 
   test('a create context carries the copy rule once', () => {
     const text = build({ skillName: 'write-satellite-batch', handoffPath: pageBatchHandoff });

@@ -56,6 +56,7 @@ import {
   repeatGroups,
   siteModes,
   swapSlugs,
+  withinSiteHeadingRepeats,
   writableCyclePages,
   normalizeSentence,
   type CollectedNetworkText,
@@ -1523,6 +1524,20 @@ function networkTextFindings(
         emit(site, carrier.page as string, 'cross_site_sentence_repeat',
           JSON.stringify(groupText) + peerNote, site.siteId + '\n' + carrier.page + '\n' + 'body\n' + group.norm);
       }
+    }
+  }
+  // within-site-heading-floor: an exact normalized heading repeated across
+  // distinct pages of one site emits on every non-kept writable carrier
+  // page, naming the kept page — a floor item like the cross-site emits,
+  // independent of verdict state. The dedupe key ends in 'within' so a
+  // norm shared across sites emits both findings.
+  for (const within of withinSiteHeadingRepeats(compared)) {
+    const site = sitesById.get(within.siteId);
+    if (site === undefined) continue;
+    const pages = [...within.pages.filter((page) => page !== within.keeper), within.keeper];
+    const detail = JSON.stringify(within.text) + ' repeated on ' + pages.join(', ') + ', kept on ' + within.keeper;
+    for (const page of within.flagged) {
+      emit(site, page, 'within_site_heading_repeat', detail, site.siteId + '\n' + page + '\n' + 'within\n' + within.norm);
     }
   }
   // Chrome-against-chrome pairs keep the findChromeCollisions pair rule

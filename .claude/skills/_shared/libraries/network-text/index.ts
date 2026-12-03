@@ -851,7 +851,7 @@ function collectSite(
       entries.push({
         siteId, file: page.file, field: 'heading', page: row.slug, text: heading, norm,
         chromeNorm: null, role: 'heading', owner: 'writer', lane: 'content',
-        exempt: sectionRootNorms.has(norm),
+        exempt: sectionRootNorms.has(norm) || bareNameNorms.has(norm),
       });
     }
     if (page.title !== undefined) {
@@ -1141,3 +1141,49 @@ export const pairQualifies = (a: TextEntry, b: TextEntry): boolean => {
   if (b.role === 'chrome') return isRepeatable({ field: b.field, value: b.text });
   return true;
 };
+
+// within-site-heading-floor: the same collected surface read per site. A
+// (siteId, norm) group needs content-lane, non-exempt heading entries on
+// two or more distinct pages — a heading repeated inside one page alone
+// never groups. The keeper is the first carrying page that is not a
+// carrier (a read-only page) when one exists, else the first page in
+// collection order; every other writable carrier page is flagged, so a
+// read-only site flags nothing and a cycle-pages site flags only its
+// cycle-written pages.
+export interface WithinSiteHeadingGroup {
+  siteId: string;
+  norm: string;
+  text: string;
+  pages: string[];    // distinct carrying pages in collection order
+  keeper: string;
+  flagged: string[];  // writable carrier pages except keeper
+}
+
+export function withinSiteHeadingRepeats(collected: CollectedNetworkText): WithinSiteHeadingGroup[] {
+  const joined = collected.entries.filter((entry) => entry.field === 'heading'
+    && entry.lane === 'content' && entry.page !== null && !entry.exempt);
+  const bySiteNorm = new Map<string, TextEntry[]>();
+  for (const entry of joined) {
+    const key = entry.siteId + '\n' + entry.norm;
+    const list = bySiteNorm.get(key);
+    if (list === undefined) bySiteNorm.set(key, [entry]);
+    else list.push(entry);
+  }
+  const groups: WithinSiteHeadingGroup[] = [];
+  for (const list of bySiteNorm.values()) {
+    const pages: string[] = [];
+    for (const entry of list) {
+      if (!pages.includes(entry.page as string)) pages.push(entry.page as string);
+    }
+    if (pages.length < 2) continue;
+    const nonCarrier = pages.find((page) => list.some((entry) => entry.page === page && !isCarrier(entry, collected)));
+    const keeper = nonCarrier ?? pages[0];
+    const flagged: string[] = [];
+    for (const entry of list) {
+      const page = entry.page as string;
+      if (page !== keeper && isCarrier(entry, collected) && !flagged.includes(page)) flagged.push(page);
+    }
+    groups.push({ siteId: list[0].siteId, norm: list[0].norm, text: list[0].text, pages, keeper, flagged });
+  }
+  return groups;
+}

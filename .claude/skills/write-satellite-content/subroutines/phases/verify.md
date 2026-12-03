@@ -55,7 +55,7 @@ Read `00-network/copy-evidence.json` and `subroutines/shared/cross-site-copy-rul
 - Body copy talks to the reader about the topic; it never narrates the writer's drafting inputs, missing sources or drafting constraints. Source attribution, a ranking or review method the reader needs, and the about page's research coverage stay allowed. What the contact form does or does not do is such a drafting constraint.
 - A point the facts do not back is left out rather than explained.
 
-The mechanical floor reads every compared site's declared text — page bodies and headings, meta descriptions, chrome, sitemap labels, home display, site-package text, photo alts and link-plan anchors — and emits its verbatim repeats as `cross_site_sentence_repeat`, `cross_site_heading_repeat`, `meta_description_repeat`, `chrome_copy_repeat` and `home_display_repeat` findings; the judgment is for what the floor missed — repeated framing across sites and token synonyms of another site's copy, plus repeated heading or framing shapes and headings narrating drafting inputs, missing sources or drafting constraints. A judgment finding is a `cross_site_copy_review`.
+The mechanical floor reads every compared site's declared text — page bodies and headings, meta descriptions, chrome, sitemap labels, home display, site-package text, photo alts and link-plan anchors — and emits its verbatim repeats as `cross_site_sentence_repeat`, `cross_site_heading_repeat`, `within_site_heading_repeat`, `meta_description_repeat`, `chrome_copy_repeat` and `home_display_repeat` findings; the judgment is for what the floor missed — repeated framing within a site and across sites and token synonyms of another site's copy, plus repeated heading or framing shapes and headings narrating drafting inputs, missing sources or drafting constraints. A judgment finding is a `cross_site_copy_review`.
 
 ### 3. Verdict
 
@@ -97,7 +97,7 @@ When collect or a rerun exits 1 naming `VERIFY_COPY_REVIEW_DUE`, the sealed copy
 
 Dispatch `write-review-copy` through the canonical Skill lane. The handoff names phase `content-verify` and carries NO `route` key; per `handoff-drafting.md` the overlay's `inputs.unit_ids` is exactly the printed `unit_ids` list, and `writer_brief_path`/`writer_brief_section` match the `content-review` phase inputs — `/.claude/skills/write-satellite-content/kit/quickref.md`, section `Writing brief`. The review edits each due page's body source, reassembles and refinalizes it, and seals the copy-review record as its lane Exit.
 
-After the review passes, rerun the same gate command. A missing or stale verdict sends the walk back to Judge for the current evidence. A failed or unfinished review blocks the phase close even if its seal was written. Close the phase after the rerun produces an empty repairs envelope and the phase-close checks pass.
+After the review passes, rerun the same gate command. The rerun rechecks the within-site floor along with the rest of the mechanical floor, and floor repairs stay under the shared HALT Protocol round bound already named in [Rerun](#4-rerun) — no separate page-by-page cap applies. A missing or stale verdict sends the walk back to Judge for the current evidence. A failed or unfinished review blocks the phase close even if its seal was written. Close the phase after the rerun produces an empty repairs envelope and the phase-close checks pass.
 
 ### 6. Decisions
 
