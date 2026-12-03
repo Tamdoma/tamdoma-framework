@@ -6,14 +6,23 @@
  *   bun verify-variant-parity.ts --variant <html> --dist <dir> --code <manifest.json> --record <json> --out <dir>
  *   bun verify-variant-parity.ts --self-test [--fixtures <dir>]
  *
+ * Parity checks what the mockup owns: carried code, horizontal layout of
+ * shared sections, motion and visibility. It does not check what later approved
+ * steps own: section order, the section set and section height (compositions
+ * and content).
+ *
  * Every check runs twice: native, and with CSS.supports forced false for
- * animation-timeline / view-timeline (the Firefox fallback path).
+ * animation-timeline / view-timeline (the Firefox fallback path). Every context
+ * resets html scrollbar-gutter to auto on both pages before first layout, so a
+ * gutter the kit adds to dist does not shift the measured layout.
  *
  * Checks per run:
- *   layout-<w>      boundingBox of every [data-section] at 360px and 1440px wide,
- *                   variant vs dist; each edge must match within 1px (sub-pixel
- *                   rounding only — carried code must reproduce layout exactly).
- *   code-selectors  every selector in the variant-code manifest resolves in dist.
+ *   layout-<w>      at 360px and 1440px wide, every [data-section] name in the
+ *                   variant exists in dist, and its x and width match within 1px.
+ *   layout-<w>-notes  note only: y and height differences, and names only in dist.
+ *   code-selectors  every manifest selector that matches on the variant after
+ *                   load also matches in dist after load, in the same mode;
+ *                   selectors matching nothing on the variant are listed in a note.
  *   scenario:<s>/<id>  automated scenarios run their actions, then each observed
  *                   property must match the recorded start/end within tolerance.
  *   reduced-motion-visibility / js-off-visibility
@@ -34,7 +43,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LENS_MOCKUP_CONTENT_TYPES as MIME } from '../../../../integrations/lens/mockup-types';
-const { chromium } = await import('@playwright/test');
+const { chromium, errors } = await import('@playwright/test');
 const { launchTestBrowser } = await import('../../_shared/libraries/browser-owner/index.mjs');
 type Browser = Awaited<ReturnType<typeof chromium.launch>>;
 type Page = Awaited<ReturnType<Browser['newPage']>>;
@@ -57,6 +66,7 @@ interface Options { variant: string; dist: string; code: string; record: string;
 interface Manifest { styles?: { selectors?: string[] }[]; scripts?: { selectors?: string[] }[]; }
 interface Scenario {
   id: string; target: string; status: string; tolerance: string;
+  viewport?: { width: number; height: number };
   actions: { type: string; args: Record<string, unknown> }[];
   observe: { property: string; start: string; end: string }[];
 }
@@ -105,6 +115,15 @@ function forceNoTimeline(): void {
   };
 }
 
+// Runs as an init script in every context, JS off included (Playwright injects
+// init scripts even when page scripts are disabled). The adopted sheet exists
+// before the document parses, so it applies before first layout.
+function resetScrollbarGutter(): void {
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync('html { scrollbar-gutter: auto !important; }');
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+}
+
 async function sectionBoxes(page: Page, url: string, width: number): Promise<Box[]> {
   await page.setViewportSize({ width, height: VIEWPORT.height });
   await page.goto(url, { waitUntil: 'load' });
@@ -115,20 +134,21 @@ async function sectionBoxes(page: Page, url: string, width: number): Promise<Box
   }));
 }
 
-function diffBoxes(variant: Box[], dist: Box[]): string[] {
-  const diffs: string[] = [];
+function diffBoxes(variant: Box[], dist: Box[]): { fails: string[]; notes: string[] } {
+  const fails: string[] = [];
+  const notes: string[] = [];
   const byName = new Map(dist.map((b) => [b.name, b]));
   for (const v of variant) {
     const d = byName.get(v.name);
-    if (!d) { diffs.push('missing [data-section="' + v.name + '"] in dist'); continue; }
+    if (!d) { fails.push('missing [data-section="' + v.name + '"] in dist'); continue; }
     for (const k of ['x', 'y', 'width', 'height'] as const) {
       if (Math.abs(v[k] - d[k]) > BOX_TOLERANCE_PX) {
-        diffs.push(v.name + '.' + k + ': variant=' + v[k] + ' dist=' + d[k]);
+        (k === 'x' || k === 'width' ? fails : notes).push(v.name + '.' + k + ': variant=' + v[k] + ' dist=' + d[k]);
       }
     }
   }
-  for (const d of dist) if (!variant.some((v) => v.name === d.name)) diffs.push('extra [data-section="' + d.name + '"] in dist');
-  return diffs;
+  for (const d of dist) if (!variant.some((v) => v.name === d.name)) notes.push('[data-section="' + d.name + '"] only in dist');
+  return { fails, notes };
 }
 
 function within(observed: string, expected: string, tol: number): boolean {
@@ -162,7 +182,24 @@ async function pollProps(page: Page, sc: Scenario, phase: 'start' | 'end', expec
   }
 }
 
+// The args each action type reads; any other key is a record error, named.
+const ACTION_ARGS: Record<string, string[]> = {
+  scroll: ['selector', 'y'], hover: ['selector'], click: ['selector'], focus: ['selector'], touch: ['selector'], wait: ['ms'],
+};
+
+function recordError(sc: Scenario): string | null {
+  for (const a of sc.actions) {
+    const allowed = ACTION_ARGS[a.type];
+    if (allowed === undefined) return 'unknown action type "' + a.type + '"';
+    const extra = Object.keys(a.args).filter((k) => !allowed.includes(k));
+    if (extra.length) return a.type + ' action has unknown args ' + extra.map((k) => '"' + k + '"').join(', ');
+  }
+  return null;
+}
+
 async function runScenario(page: Page, sc: Scenario): Promise<string | null> {
+  const invalid = recordError(sc);
+  if (invalid) return invalid;
   if ((await page.locator(sc.target).count()) === 0) return 'target "' + sc.target + '" not found';
   const startedAt = performance.now();
   const waitMs = sc.actions.reduce((ms, a) => ms + (a.type === 'wait' ? Number(a.args.ms ?? 0) : 0), 0);
@@ -172,15 +209,20 @@ async function runScenario(page: Page, sc: Scenario): Promise<string | null> {
   for (const a of sc.actions) {
     const sel = typeof a.args.selector === 'string' ? a.args.selector : sc.target;
     const loc = page.locator(sel).first();
-    if (a.type === 'scroll') {
-      if (typeof a.args.y === 'number') await page.evaluate((y) => window.scrollTo(0, y), a.args.y);
-      else await loc.scrollIntoViewIfNeeded();
-    } else if (a.type === 'hover') await loc.hover();
-    else if (a.type === 'click') await loc.click();
-    else if (a.type === 'focus') await loc.focus();
-    else if (a.type === 'touch') await loc.tap();
-    else if (a.type === 'wait') await page.waitForTimeout(Number(a.args.ms ?? 0));
-    else return 'unknown action type "' + a.type + '"';
+    const timeout = Math.max(500, Math.round(deadlineAt - performance.now()));
+    try {
+      if (a.type === 'scroll') {
+        if (typeof a.args.y === 'number') await page.evaluate((y) => window.scrollTo(0, y), a.args.y);
+        else await loc.scrollIntoViewIfNeeded({ timeout });
+      } else if (a.type === 'hover') await loc.hover({ timeout });
+      else if (a.type === 'click') await loc.click({ timeout });
+      else if (a.type === 'focus') await loc.focus({ timeout });
+      else if (a.type === 'touch') await loc.tap({ timeout });
+      else await page.waitForTimeout(Number(a.args.ms ?? 0));
+    } catch (error) {
+      if (!(error instanceof errors.TimeoutError)) throw error;
+      return a.type + ' on "' + sel + '" failed: ' + error.message.split('\n')[0];
+    }
   }
   bad.push(...await pollProps(page, sc, 'end', sc.observe.map((o) => o.end), tol, deadlineAt, startedAt));
   return bad.length ? bad.join('; ') : null;
@@ -231,33 +273,45 @@ export async function runParity(opts: Options, deps: ParityDeps = {}): Promise<{
         checks.push(bad.length ? { name, status: 'fail', detail: bad.join('; ') } : { name, status: 'pass', detail: okDetail });
         log('[' + (bad.length ? 'FAIL' : 'PASS') + '] ' + mode + ':' + name + (bad.length ? ' — ' + bad.join('; ') : ''));
       };
+      const note = (name: string, detail: string): void => {
+        checks.push({ name, status: 'note', detail });
+        log('[NOTE] ' + mode + ':' + name + ' — ' + detail);
+      };
 
       const ctx = await browser.newContext({ viewport: VIEWPORT, hasTouch: true });
+      await ctx.addInitScript(resetScrollbarGutter);
       if (mode === 'forced-fallback') await ctx.addInitScript(forceNoTimeline);
       await ctx.tracing.start({ screenshots: true, snapshots: true });
       const page = await ctx.newPage();
       for (const w of WIDTHS) {
         const v = await sectionBoxes(page, variantUrl, w);
         const d = await sectionBoxes(page, distUrl, w);
-        push('layout-' + w, diffBoxes(v, d), d.length + ' sections match within ' + BOX_TOLERANCE_PX + 'px');
+        const { fails, notes } = diffBoxes(v, d);
+        push('layout-' + w, fails, v.length + ' variant sections match x and width within ' + BOX_TOLERANCE_PX + 'px');
+        if (notes.length) note('layout-' + w + '-notes', notes.join('; '));
       }
+      await page.goto(variantUrl, { waitUntil: 'load' });
+      const required: string[] = [];
+      for (const sel of selectors) if ((await page.locator(sel).count()) > 0) required.push(sel);
       await page.goto(distUrl, { waitUntil: 'load' });
       const missing: string[] = [];
-      for (const sel of selectors) if ((await page.locator(sel).count()) === 0) missing.push(sel);
-      push('code-selectors', missing.map((s) => 'selector "' + s + '" resolves to nothing in dist'), selectors.length + ' selectors resolve');
+      for (const sel of required) if ((await page.locator(sel).count()) === 0) missing.push(sel);
+      push('code-selectors', missing.map((s) => 'selector "' + s + '" matches on the variant and resolves to nothing in dist' + ': either the build dropped it (dev-build-astro), or the site changed after the carry (design-create-components owns _variant-code/)'), required.length + ' selectors resolve');
+      const skipped = selectors.filter((s) => !required.includes(s));
+      if (skipped.length) note('code-selectors-skipped', 'match nothing on the variant after load: ' + skipped.join(', '));
 
       for (const [section, entry] of Object.entries(record.sections)) {
         for (const sc of entry.scenarios) {
           const name = 'scenario:' + section + '/' + sc.id;
           if (sc.status === 'untested' || sc.status === 'reviewer-approved') {
-            checks.push({ name, status: 'note', detail: sc.status });
-            log('[NOTE] ' + mode + ':' + name + ' — ' + sc.status);
+            note(name, sc.status);
             continue;
           }
           if (sc.status !== 'automated') {
             push(name, ['unknown status "' + sc.status + '"'], '');
             continue;
           }
+          await page.setViewportSize(sc.viewport ?? VIEWPORT);
           await page.goto(distUrl, { waitUntil: 'load' });
           const err = await runScenario(page, sc);
           push(name, err ? [err] : [], 'start/end within tolerance ' + sc.tolerance);
@@ -272,6 +326,7 @@ export async function runParity(opts: Options, deps: ParityDeps = {}): Promise<{
       ];
       for (const [kind, ctxOpts] of ctxVariants) {
         const c = await browser.newContext({ viewport: VIEWPORT, ...ctxOpts });
+        await c.addInitScript(resetScrollbarGutter);
         if (mode === 'forced-fallback' && kind === 'reduced-motion') await c.addInitScript(forceNoTimeline);
         await c.tracing.start({ screenshots: true, snapshots: true });
         const p = await c.newPage();
