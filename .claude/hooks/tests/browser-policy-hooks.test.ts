@@ -111,11 +111,14 @@ test('unregistered non-browser skills never enter the engine', () => {
   }
 }, { timeout: 120000 });
 
-test('Bash matcher registers the lease observer hook with an 8 second timeout', () => {
+test('the Bash|Monitor matcher registers the lease observer hook once, covering both tools, with an 8 second timeout', () => {
   const settings = JSON.parse(fs.readFileSync(path.join(process.cwd(), '.claude', 'settings.json'), 'utf8')) as HookSettings;
-  const bashMatcher = settings.hooks.PreToolUse.find(entry => entry.matcher === 'Bash');
-  expect(bashMatcher !== undefined, 'Bash matcher should remain registered').toBe(true);
-  expect(bashMatcher!.hooks.length, 'Bash matcher hook count').toBe(1);
-  expect(bashMatcher!.hooks[0].timeout, 'Bash matcher timeout').toBe(8);
-  expect(bashMatcher!.hooks[0].command.includes('pretool-bash-lease.ts'), 'Bash matcher should point at the lease observer').toBe(true);
+  const matcherEntry = settings.hooks.PreToolUse.find(entry => entry.matcher === 'Bash|Monitor');
+  expect(matcherEntry !== undefined, 'Bash|Monitor matcher should be registered').toBe(true);
+  expect(matcherEntry!.hooks.length, 'Bash|Monitor matcher hook count').toBe(1);
+  expect(matcherEntry!.hooks[0].timeout, 'Bash|Monitor matcher timeout').toBe(8);
+  expect(matcherEntry!.hooks[0].command.includes('pretool-bash-lease.ts'), 'Bash|Monitor matcher should point at the lease observer').toBe(true);
+  const resolvesBoth = new RegExp('^(?:' + matcherEntry!.matcher + ')$');
+  expect(resolvesBoth.test('Bash'), 'the matcher resolves Bash').toBe(true);
+  expect(resolvesBoth.test('Monitor'), 'the matcher resolves Monitor').toBe(true);
 });
