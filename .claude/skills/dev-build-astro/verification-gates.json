@@ -316,6 +316,26 @@
       "artifacts": []
     },
     {
+      "id": "csp-freshness",
+      "routes": [
+        "build-verify"
+      ],
+      "blocking": true,
+      "script": "scripts/verify-csp-freshness.ts",
+      "args": [
+        "--project",
+        "${project_path}",
+        "--dist-root",
+        "${dist_root}",
+        "--analytics",
+        "${analytics_config_path}",
+        "--forms",
+        "${forms_path}"
+      ],
+      "timeout_ms": 15000,
+      "artifacts": []
+    },
+    {
       "id": "schema-conformance",
       "routes": [
         "default",
