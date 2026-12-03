@@ -321,7 +321,7 @@ export async function selfTest(fixturesDir: string): Promise<number> {
     for (const name of names) {
       const dir = path.join(fixturesDir, name);
       const expectFile = path.join(dir, 'expect.json');
-      const exp = (existsSync(expectFile) ? JSON.parse(readFileSync(expectFile, 'utf8')) : { expect: 'pass' }) as { expect: string; field?: string };
+      const exp = (existsSync(expectFile) ? JSON.parse(readFileSync(expectFile, 'utf8')) : { expect: 'pass' }) as { expect: string; field?: string; message?: string[] };
       const { code, report } = await runParity({
         variant: path.join(dir, 'variant.html'), dist: path.join(dir, 'dist'),
         code: path.join(dir, 'manifest.json'), record: path.join(dir, 'record.json'),
@@ -340,6 +340,15 @@ export async function selfTest(fixturesDir: string): Promise<number> {
       } else if (exp.field && !report.failures.every((f) => f.includes(exp.field as string))) {
         console.error('[FAIL] fixture ' + name + ': expected failure on "' + exp.field + '", got: ' + report.failures.join(', ')); failures += 1;
       } else console.log('[PASS] fixture ' + name + ' (expected failure' + (exp.field ? ' on ' + exp.field : '') + ')');
+      if (Array.isArray(exp.message)) {
+        const fixtureLog = existsSync(path.join(outRoot, name, 'parity.log')) ? readFileSync(path.join(outRoot, name, 'parity.log'), 'utf8') : '';
+        for (const needle of exp.message) {
+          if (!fixtureLog.includes(needle)) {
+            console.error('[FAIL] fixture ' + name + ': parity.log is missing "' + needle + '"');
+            failures += 1;
+          }
+        }
+      }
     }
     // clock-step: the scenario deadline must ride a monotonic clock, not the
     // adjustable system realtime clock (systemd-timesyncd steps). Every

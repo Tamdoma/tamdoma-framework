@@ -575,7 +575,7 @@ test('page-assembly-finalize handoff missing project_path is refused naming the 
 
 test('build-verify handoff carrying project_path is admitted', () => {
   const result = validateHandoffSchema(
-    astroHandoff('build-verify', { output_path: 'x', project_name: 'p', project_path: 'x' }),
+    astroHandoff('build-verify', { output_path: 'x', project_name: 'p', project_path: 'x', chosen_variant_path: 'v.html' }),
     'dev-build-astro', createHandoffValidationContext());
   expect(result.errors.filter((e) => e.includes('project_path')), JSON.stringify(result.errors)).toEqual([]);
 });
@@ -601,7 +601,7 @@ test('pitch assemble handoff preserves required startup inputs', () => {
 
 test('build-verify handoff missing analytics_config_path is refused naming the field', () => {
   const result = validateHandoffSchema(
-    astroHandoff('build-verify', { output_path: 'x', project_name: 'p', project_path: 'x' }),
+    astroHandoff('build-verify', { output_path: 'x', project_name: 'p', project_path: 'x', chosen_variant_path: 'v.html' }),
     'dev-build-astro', createHandoffValidationContext());
   expect(result.errors.some((e) => e.startsWith('Missing required input: analytics_config_path')), JSON.stringify(result.errors)).toBe(true);
 });

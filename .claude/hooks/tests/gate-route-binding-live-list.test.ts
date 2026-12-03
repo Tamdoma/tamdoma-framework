@@ -55,7 +55,7 @@ function runCompletion(label: string, mode: 'direct' | 'blueprint', route: strin
   const handoff: ParsedHandoff = {
     id: label, skill: SKILL, mode,
     ...(mode === 'blueprint' ? { blueprint: BLUEPRINT, phase: route.replace('/', '-') } : { route }),
-    inputs: { project_path: projectPath, composition_maps_path: 'compositions', component_library_path: 'components', analytics_config_path: 'analytics', schema_recommendations_path: 'schema', forms_path: 'forms' },
+    inputs: { project_path: projectPath, composition_maps_path: 'compositions', component_library_path: 'components', analytics_config_path: 'analytics', schema_recommendations_path: 'schema', forms_path: 'forms', chosen_variant_path: 'variant' },
     outputs: { log_path: logPath },
   };
   // Gate execution left the completer (consume-only semantics): execute
@@ -151,6 +151,30 @@ test('form-declarations is bound to build-verify only and claims no artifacts', 
   expect(gate?.routes, 'the gate runs on build-verify only').toEqual(['build-verify']);
   expect((gate as unknown as { artifacts?: unknown }).artifacts, 'the gate claims an explicit empty artifacts list').toEqual([]);
 });
+
+test('parity is bound to build-verify only with its variant, library, dist and report args', (): void => {
+  const gate = gates.find((candidate: Gate): boolean => candidate.id === 'parity');
+  expect(gate, 'verification-gates.json must carry parity').toBeDefined();
+  expect(gate?.script).toBe('scripts/verify-variant-parity.ts');
+  expect(gate?.blocking).toBe(true);
+  expect(gate?.routes, 'the gate runs on build-verify only').toEqual(['build-verify']);
+  expect(gate?.args, 'the gate binds variant, library, dist and the report folder').toEqual([
+    '--variant', '${chosen_variant_path}',
+    '--library', '${component_library_path}',
+    '--dist', '${dist_root}',
+    '--out', '${project_path}/.variant-parity'
+  ]);
+  expect((gate as unknown as { timeout_ms?: unknown }).timeout_ms, 'parity keeps first-paint-class headroom').toBe(600000);
+  expect((gate as unknown as { artifacts?: unknown }).artifacts, 'the gate claims an explicit empty artifacts list').toEqual([]);
+});
+
+for (const route of ['default', 'build-verify', 'page-assembly-finalize']) {
+  test('parity actually launches on ' + route, (): void => {
+    runCompletion('parity-' + route, 'direct', route);
+    const launches = runOrder().filter((script: string): boolean => script === 'scripts/verify-variant-parity.ts');
+    expect(launches.length, 'the gate launches only on build-verify').toBe(route === 'build-verify' ? 1 : 0);
+  });
+}
 
 for (const route of sourceRoutes) {
   test('real gate list runs no post-build gates on ' + route, (): void => {
