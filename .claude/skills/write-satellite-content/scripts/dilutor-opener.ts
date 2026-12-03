@@ -525,45 +525,46 @@ export function selectSwapCandidates(
     listOf.set(index, [url]);
     admitDilutorUrls(working, ideas[index].site_id, [url]);
   }
-  if (picks.size === ideas.length) {
-    // Pass 2: extend lists round-robin while leftover capacity remains.
-    for (;;) {
-      let extended = false;
-      for (const [index, idea] of ideas.entries()) {
-        const list = listOf.get(index)!;
-        const next = takeable[index].find(
-          (url) =>
-            !list.includes(url) &&
-            maySiteTakeUrl(working, idea.site_id, url) &&
-            !ideas.some(
-              (other, otherIndex) =>
-                otherIndex !== index &&
-                other.site_id === idea.site_id &&
-                (listOf.get(otherIndex) ?? []).includes(url)
-            )
-        );
-        if (next === undefined) continue;
-        list.push(next);
-        admitDilutorUrls(working, idea.site_id, [next]);
-        extended = true;
-      }
-      if (!extended) break;
-    }
-    for (const [index, list] of listOf) {
-      const ordered =
-        ideas[index].pending === undefined
-          ? list
-          : [
-              ...ideas[index].eligible.filter((url) => list.includes(url)),
-              ...list.filter((url) => !ideas[index].eligible.includes(url)),
-            ];
-      lists.set(ideas[index].site_id + '/' + ideas[index].replace_url + '/' + ideas[index].slugs[0], ordered);
-      byIndex.set(index, ordered);
-    }
-  } else {
+  for (const [index, idea] of ideas.entries()) {
+    if (!picks.has(index)) exhausted.push({ idea, counts: countsOf(index, reserved) });
+  }
+  // Pass 2 extends covered ideas round-robin while leftover capacity
+  // remains; an uncovered idea's exhaustion no longer suppresses the lists
+  // the run did cover (withdrawn-dilutor-drop: exhaustion of a withdrawn
+  // idea is a plannable empty-candidate outcome downstream).
+  for (;;) {
+    let extended = false;
     for (const [index, idea] of ideas.entries()) {
-      if (!picks.has(index)) exhausted.push({ idea, counts: countsOf(index, reserved) });
+      if (!picks.has(index)) continue;
+      const list = listOf.get(index)!;
+      const next = takeable[index].find(
+        (url) =>
+          !list.includes(url) &&
+          maySiteTakeUrl(working, idea.site_id, url) &&
+          !ideas.some(
+            (other, otherIndex) =>
+              otherIndex !== index &&
+              other.site_id === idea.site_id &&
+              (listOf.get(otherIndex) ?? []).includes(url)
+          )
+      );
+      if (next === undefined) continue;
+      list.push(next);
+      admitDilutorUrls(working, idea.site_id, [next]);
+      extended = true;
     }
+    if (!extended) break;
+  }
+  for (const [index, list] of listOf) {
+    const ordered =
+      ideas[index].pending === undefined
+        ? list
+        : [
+            ...ideas[index].eligible.filter((url) => list.includes(url)),
+            ...list.filter((url) => !ideas[index].eligible.includes(url)),
+          ];
+    lists.set(ideas[index].site_id + '/' + ideas[index].replace_url + '/' + ideas[index].slugs[0], ordered);
+    byIndex.set(index, ordered);
   }
   return { lists, byIndex, exhausted };
 }
@@ -583,8 +584,12 @@ export function siteIdeas(current: NetworkLedger, siteId: string): { cycle_id: s
 export function repeatsRejectedCandidates(
   existing: ReturnType<typeof siteIdeas>,
   idea: { replace_url: string; slugs: string[]; candidate_urls: string[] },
-  citingSlugs: string[]
+  citingSlugs: string[],
+  withdrawn?: ReadonlySet<string>
 ): boolean {
+  // withdrawn-dilutor-drop: a withdrawn replace_url opens a fresh lane;
+  // the earlier rejection predates the withdrawal and never refuses it.
+  if (withdrawn?.has(idea.replace_url) === true) return false;
   return existing.some((held) =>
     held.idea.kind === 'dilutor_refresh' &&
     held.idea.replace_url === idea.replace_url &&
@@ -923,9 +928,13 @@ export async function recordSwapIdeas(
         if (site === undefined || site.state !== 'open' || entry === undefined) continue;
         if (entry.idea.kind !== 'dilutor_refresh' || entry.outcome.status !== 'pending') continue;
         const slugs = rewrite.slugs ?? [];
-        if (repeatsRejectedCandidates(siteIdeas(next, rewrite.site_id), { replace_url: rewrite.replace_url, slugs, candidate_urls: rewrite.candidate_urls }, slugs)) {
+        if (repeatsRejectedCandidates(siteIdeas(next, rewrite.site_id), { replace_url: rewrite.replace_url, slugs, candidate_urls: rewrite.candidate_urls }, slugs, withdrawnSet)) {
           throw new Error('HALT: REBALANCE_SAME_CANDIDATES: ' + rewrite.site_id + ' already holds a rejected idea for ' + rewrite.replace_url + ' pages=' + slugs.join(',') + ' with the identical candidates');
         }
+        // A rewrite attempt counts as replanned even when its list equals
+        // the stored one (an already-drained empty mutable re-selecting
+        // empty): the drained-empty record must not join unreplanned.
+        replannedPairs.add(rewrite.site_id + '/' + rewrite.replace_url);
         const before = next;
         next = setIdeaCandidates(next, last.cycle_id, rewrite.site_id, rewrite.idea_id, rewrite.candidate_urls);
         if (next !== before) {
@@ -935,7 +944,6 @@ export async function recordSwapIdeas(
             from: entry.idea.candidate_urls,
             to: rewrite.candidate_urls,
           });
-          replannedPairs.add(rewrite.site_id + '/' + rewrite.replace_url);
         }
       }
       // Sites the run may write: never-deployed sites plus every covered
