@@ -847,10 +847,14 @@ test('decide refuses a close while a deferred progression names the phase', () =
   resetAll();
   blueprintState('test-adv-par', 'units', 0);
   const m = writeManifest('m-def.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
-  const rec = seedRecord('test-pa-worker', 'units', 'test-adv-par', { manifestPath: specRef(m), units: ['u1'] });
+  // Production shape: the deferral's opened_at is copied from its own
+  // dispatch at completion, and that dispatch completed blocked
+  // (EFFORT_UNVERIFIED), so it is never a replacement candidate for itself.
+  const rec = seedRecord('test-pa-worker', 'units', 'test-adv-par', { manifestPath: specRef(m), units: ['u1'], record: { completion_outcome: 'blocked' } });
+  const seededRecord = dispatches()[rec.key];
   setHookField((s) => {
     s.deferred_progressions = {
-      'session-adv:tu-def': { skillName: 'test-pa-worker', logPath: rec.handoff.outputs.log_path, handoff_path: handoffArg(rec.abs), opened_at: Date.now() }
+      'session-adv:tu-def': { skillName: 'test-pa-worker', logPath: rec.handoff.outputs.log_path, handoff_path: handoffArg(rec.abs), opened_at: seededRecord.opened_at }
     };
   });
   const outcome = runDecide({ from: 'units', manifest: specRef(m) });

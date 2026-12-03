@@ -2722,3 +2722,256 @@ function seedRecordPassed() {
   });
   return { abs: h.abs, handoff: h.handoff, key };
 }
+
+// ============================================================================
+// deferral-unit-supersede (brief criteria 1-4): a deferred progression stops
+// blocking the close once every unit of its handoff is proven complete and
+// current by later clear same-skill dispatches, and phase advance deletes
+// the closing phase's deferrals. Real hook lifecycle for both the deferred
+// dispatch and its rewrites: the rewrite must write a new handoff (the
+// #1010 shape that defeats the equal-path retire), and unit outcome records
+// prove which rewrite carries proof.
+// ============================================================================
+
+// One pinned batch dispatch admitted through the real hook lane whose worker
+// completes but defers progression: the fork transcript stops mid-turn, so
+// effort evidence is unverified and completion defers instead of passing.
+// Mirrors the effort case at 'forked pinned dispatch defers progression'.
+function unitDeferral(
+  skill: string,
+  phase: string,
+  blueprintName: string,
+  manifestRef: string,
+  units: string[],
+  opts: { noUnits?: boolean } = {}
+): { abs: string; handoff: Record<string, any>; key: string } {
+  const h = phaseHandoff(skill, phase, blueprintName, {
+    manifestPath: manifestRef,
+    ...(opts.noUnits === true ? {} : { units })
+  });
+  writeHandoff(h.abs, h.handoff);
+  const tu = nextId('tu');
+  const agent = nextId('agent');
+  admit(skill, h.abs, tu, { transcript_path: mainTranscript(tu) });
+  writeFactsLog(h.handoff, units.map((unit_id) => ({ unit_id, result: 'done' as const })));
+  expect(forkedReceipt(agent, skill, h.abs, tu).status).toBe(0);
+  const incomplete = forkTranscript(agent, 'tool_use');
+  const stop = stopAgent(agent, { agent_transcript_path: incomplete }, 45000);
+  expect(stop.status, 'deferral stop exits clean: ' + stop.stderr + stop.stdout).toBe(0);
+  const deferrals = Object.keys(hookState().deferred_progressions ?? {});
+  expect(deferrals, 'exactly one deferred progression written').toHaveLength(1);
+  const key = dispatchKey(h.abs);
+  expect(dispatches()[key]?.completion_outcome, 'deferred completion is blocked').toBe('blocked');
+  return { abs: h.abs, handoff: h.handoff, key };
+}
+
+// One pinned batch dispatch admitted through the real hook lane whose fork
+// transcript completes (end_turn + matching pin): completion passes with no
+// deferral, and its evaluateAttempt outcomes land in the manifest store.
+function unitRewrite(
+  skill: string,
+  phase: string,
+  blueprintName: string,
+  manifestRef: string,
+  units: string[]
+): { abs: string; handoff: Record<string, any>; key: string } {
+  const h = phaseHandoff(skill, phase, blueprintName, { manifestPath: manifestRef, units });
+  writeHandoff(h.abs, h.handoff);
+  const tu = nextId('tu');
+  const agent = nextId('agent');
+  admit(skill, h.abs, tu, { transcript_path: mainTranscript(tu) });
+  writeFactsLog(h.handoff, units.map((unit_id) => ({ unit_id, result: 'done' as const })));
+  expect(forkedReceipt(agent, skill, h.abs, tu).status).toBe(0);
+  const stop = stopAgent(agent, {}, 45000);
+  expect(stop.status, 'rewrite stop exits clean: ' + stop.stderr + stop.stdout).toBe(0);
+  const key = dispatchKey(h.abs);
+  const record = dispatches()[key];
+  expect(record?.completed_at, 'rewrite completed').toBeDefined();
+  expect(record?.completion_outcome, 'rewrite passed: ' + (record?.notice_line ?? '')).toBe('passed');
+  expect(Object.keys(hookState().deferred_progressions ?? {}).filter((k) => k.endsWith(tu)), 'rewrite writes no new deferral').toEqual([]);
+  return { abs: h.abs, handoff: h.handoff, key };
+}
+
+// The deferral ids in hook state whose handoff file belongs to one phase of
+// one blueprint, read back through the parse the close itself performs.
+function deferralKeysFor(phase: string, blueprintName: string): string[] {
+  const out: string[] = [];
+  for (const [key, entry] of Object.entries(hookState().deferred_progressions ?? {}) as Array<[string, any]>) {
+    if (entry.handoff_path === null || entry.handoff_path === undefined) continue;
+    const rel = entry.handoff_path.startsWith('/')
+      ? path.join(TEMP_ROOT, entry.handoff_path)
+      : path.join(TEMP_ROOT, entry.handoff_path);
+    let parsed: Record<string, any> | null = null;
+    try {
+      parsed = JSON.parse(fs.readFileSync(rel, 'utf8'));
+    } catch {
+      continue;
+    }
+    if (parsed?.phase === phase && parsed?.blueprint === blueprintName) out.push(key);
+  }
+  return out;
+}
+
+test('deferral-unit-supersede C1: covering rewrite in one dispatch clears the close', () => {
+  resetAll();
+  blueprintState('test-adv-pin', 'p1', 0);
+  const m = writeManifest('m-dus-c1.json', [{ unit_id: 'u1', path: 'u1.txt' }, { unit_id: 'u2', path: 'u2.txt' }]);
+
+  unitDeferral('test-pa-pinned', 'p1', 'test-adv-pin', specRef(m), ['u1', 'u2']);
+  const blocked = advance(['--from', 'p1', '--manifest', specRef(m)]);
+  expect(blocked.status, 'close refused while the deferral is unproven').toBe(1);
+  expect(blocked.stderr).toContain('deferred_progressions');
+
+  unitRewrite('test-pa-pinned', 'p1', 'test-adv-pin', specRef(m), ['u1', 'u2']);
+  const close = advance(['--from', 'p1', '--manifest', specRef(m)]);
+  expect(close.status, 'close advances once the rewrite proves both units: ' + close.stderr).toBe(0);
+  expect(close.stdout).toContain('p1 -> p2');
+  const st = readState();
+  expect(st.phase).toBe('p2');
+  expect(st.currentPhaseIndex).toBe(1);
+}, 120000);
+
+test('deferral-unit-supersede C2: rewrite split across two dispatches clears the close', () => {
+  resetAll();
+  blueprintState('test-adv-pin', 'p1', 0);
+  const m = writeManifest('m-dus-c2.json', [{ unit_id: 'u1', path: 'u1.txt' }, { unit_id: 'u2', path: 'u2.txt' }]);
+
+  unitDeferral('test-pa-pinned', 'p1', 'test-adv-pin', specRef(m), ['u1', 'u2']);
+  unitRewrite('test-pa-pinned', 'p1', 'test-adv-pin', specRef(m), ['u1']);
+  const partial = advance(['--from', 'p1', '--manifest', specRef(m)]);
+  expect(partial.status, 'half-covered close still refuses').toBe(1);
+  expect(partial.stderr).toContain('deferred_progressions');
+
+  unitRewrite('test-pa-pinned', 'p1', 'test-adv-pin', specRef(m), ['u2']);
+  const close = advance(['--from', 'p1', '--manifest', specRef(m)]);
+  expect(close.status, 'split rewrite clears the close: ' + close.stderr).toBe(0);
+  expect(close.stdout).toContain('p1 -> p2');
+}, 120000);
+
+test('deferral-unit-supersede C3a: an unproven unit keeps the close refused', () => {
+  resetAll();
+  blueprintState('test-adv-pin', 'p1', 0);
+  const m = writeManifest('m-dus-c3a.json', [
+    { unit_id: 'u1', path: 'u1.txt' },
+    { unit_id: 'u2', path: 'u2.txt' },
+    { unit_id: 'u3', path: 'u3.txt' }
+  ]);
+
+  unitDeferral('test-pa-pinned', 'p1', 'test-adv-pin', specRef(m), ['u1', 'u2', 'u3']);
+  unitRewrite('test-pa-pinned', 'p1', 'test-adv-pin', specRef(m), ['u1', 'u2']);
+  const close = advance(['--from', 'p1', '--manifest', specRef(m)]);
+  expect(close.status, 'one unproven unit blocks').toBe(1);
+  expect(close.stderr).toContain('deferred_progressions');
+}, 120000);
+
+test('deferral-unit-supersede C3b: a rewrite covering only other units keeps the close refused', () => {
+  resetAll();
+  blueprintState('test-adv-pin', 'p1', 0);
+  const m = writeManifest('m-dus-c3b.json', [
+    { unit_id: 'u1', path: 'u1.txt' },
+    { unit_id: 'u2', path: 'u2.txt' },
+    { unit_id: 'u3', path: 'u3.txt' },
+    { unit_id: 'u4', path: 'u4.txt' }
+  ]);
+
+  unitDeferral('test-pa-pinned', 'p1', 'test-adv-pin', specRef(m), ['u1', 'u2']);
+  unitRewrite('test-pa-pinned', 'p1', 'test-adv-pin', specRef(m), ['u3', 'u4']);
+  const close = advance(['--from', 'p1', '--manifest', specRef(m)]);
+  expect(close.status, 'proof of other units never excuses').toBe(1);
+  expect(close.stderr).toContain('deferred_progressions');
+}, 120000);
+
+test("deferral-unit-supersede C3c: the deferred dispatch's own outcome never proves its units", () => {
+  resetAll();
+  blueprintState('test-adv-pin', 'p1', 0);
+  const m = writeManifest('m-dus-c3c.json', [{ unit_id: 'u1', path: 'u1.txt' }, { unit_id: 'u2', path: 'u2.txt' }]);
+
+  // No rewrite: the deferred attempt's own complete outcomes sit in the
+  // store and coverage passes, yet the deferral must keep blocking.
+  unitDeferral('test-pa-pinned', 'p1', 'test-adv-pin', specRef(m), ['u1', 'u2']);
+  const close = advance(['--from', 'p1', '--manifest', specRef(m)]);
+  expect(close.status, 'own outcome never supersedes').toBe(1);
+  expect(close.stderr).toContain('deferred_progressions');
+}, 120000);
+
+test('deferral-unit-supersede C3d: a handoff yielding no units keeps the close refused', () => {
+  resetAll();
+  blueprintState('test-adv-pin', 'p1', 0);
+  const m = writeManifest('m-dus-c3d.json', [{ unit_id: 'u1', path: 'u1.txt' }, { unit_id: 'u2', path: 'u2.txt' }]);
+
+  unitDeferral('test-pa-pinned', 'p1', 'test-adv-pin', specRef(m), [], { noUnits: true });
+  unitRewrite('test-pa-pinned', 'p1', 'test-adv-pin', specRef(m), ['u1', 'u2']);
+  const close = advance(['--from', 'p1', '--manifest', specRef(m)]);
+  expect(close.status, 'no-unit handoff never excuses vacuously').toBe(1);
+  expect(close.stderr).toContain('deferred_progressions');
+}, 120000);
+
+test('deferral-unit-supersede C3e: a deferral with no recorded opening time keeps the close refused', () => {
+  resetAll();
+  blueprintState('test-adv-pin', 'p1', 0);
+  const m = writeManifest('m-dus-c3e.json', [{ unit_id: 'u1', path: 'u1.txt' }, { unit_id: 'u2', path: 'u2.txt' }]);
+
+  // The legacy entry shape: opened_at absent, everything else in place,
+  // including a rewrite whose proofs cover the entry's handoff units.
+  const legacy = phaseHandoff('test-pa-pinned', 'p1', 'test-adv-pin', { manifestPath: specRef(m), units: ['u1', 'u2'] });
+  writeHandoff(legacy.abs, legacy.handoff);
+  writeFactsLog(legacy.handoff, [{ unit_id: 'u1', result: 'done' }, { unit_id: 'u2', result: 'done' }]);
+  setHookField((s: any) => {
+    s.deferred_progressions = s.deferred_progressions || {};
+    s.deferred_progressions['sess-legacy:tu-legacy'] = {
+      skillName: 'test-pa-pinned',
+      logPath: legacy.handoff.outputs.log_path,
+      handoff_path: handoffArg(legacy.abs)
+      // opened_at deliberately absent: entries written before the
+      // checked-progression leaf carry none.
+    };
+  });
+  unitRewrite('test-pa-pinned', 'p1', 'test-adv-pin', specRef(m), ['u1', 'u2']);
+  const close = advance(['--from', 'p1', '--manifest', specRef(m)]);
+  expect(close.status, 'legacy entry without opened_at blocks').toBe(1);
+  expect(close.stderr).toContain('deferred_progressions');
+}, 120000);
+
+test('deferral-unit-supersede C4: close deletes the phase deferral and the next walk closes clean', () => {
+  resetAll();
+  blueprintState('test-adv-pin', 'p1', 0);
+  const m = writeManifest('m-dus-c4.json', [
+    { unit_id: 'u1', path: 'u1.txt' },
+    { unit_id: 'u2', path: 'u2.txt' },
+    { unit_id: 'u3', path: 'u3.txt' }
+  ]);
+
+  unitDeferral('test-pa-pinned', 'p1', 'test-adv-pin', specRef(m), ['u1', 'u2']);
+  // Foreign deferrals the sweep must not touch: another blueprint's phase,
+  // and this blueprint's still-retained next phase.
+  const foreign = seedDeferredRecord('test-pa-haiku', 'hp1', 'test-adv-haiku',
+    { session_id: 'sess-foreign', agent_id: 'agent-foreign', transcript_path: '/.temp/no-such-transcript.jsonl' });
+  const retained = seedDeferredRecord('test-pa-worker', 'p2', 'test-adv-pin',
+    { session_id: 'sess-retained', agent_id: 'agent-retained', transcript_path: '/.temp/no-such-transcript.jsonl' });
+
+  unitRewrite('test-pa-pinned', 'p1', 'test-adv-pin', specRef(m), ['u1', 'u2', 'u3']);
+  const close = advance(['--from', 'p1', '--manifest', specRef(m)]);
+  expect(close.status, 'walk-1 close advances: ' + close.stderr).toBe(0);
+
+  expect(deferralKeysFor('p1', 'test-adv-pin'), 'advanced-phase deferrals swept').toEqual([]);
+  expect(deferralKeysFor('hp1', 'test-adv-haiku'), 'foreign deferral kept').toHaveLength(1);
+  expect(deferralKeysFor('p2', 'test-adv-pin'), 'retained-phase deferral kept').toHaveLength(1);
+  expect(Object.keys(hookState().deferred_progressions ?? {})).toContain('sess-foreign:' + foreign.toolUseId);
+  expect(Object.keys(hookState().deferred_progressions ?? {})).toContain('sess-retained:' + retained.toolUseId);
+
+  // Finish walk 1: p2 is plain, one passing dispatch advances it to the end.
+  completeDispatch('test-pa-worker', 'p2', 'test-adv-pin');
+  expect(readState().phase, 'walk completed').toBe('completed');
+
+  // Walk 2 over the same blueprint and manifest: one clean generation
+  // dispatch covering only u3 (never the deferral's units). If the
+  // orphaned deferral survived walk 1's close it is refused here: its
+  // proof records were swept, and no walk-2 dispatch proves u1 or u2.
+  const entry = enter(['test-adv-pin']);
+  expect(entry.status, 're-entry enters: ' + entry.stderr + entry.stdout).toBe(0);
+  expect(readState().phase).toBe('p1');
+  unitRewrite('test-pa-pinned', 'p1', 'test-adv-pin', specRef(m), ['u3']);
+  const close2 = advance(['--from', 'p1', '--manifest', specRef(m)]);
+  expect(close2.status, 'next walk closes clean: ' + close2.stderr).toBe(0);
+  expect(close2.stdout).toContain('p1 -> p2');
+}, 240000);
