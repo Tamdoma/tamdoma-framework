@@ -7728,15 +7728,14 @@ describe('legacy ranked windows', () => {
     const repairs = readRepairs(repo).repairs;
     expect(repairs.map((entry) => entry.unit_id).sort()).toEqual(['site-1/top-a1', 'site-1/top-a2', 'site-2/top-b1']);
     for (const entry of repairs) expect(entry.kind, JSON.stringify(entry.items)).toBe('links');
-    // The deterministic assignment: the first canonical planned page covers
-    // the client ({1,5}); the others take the first distinct non-covering
-    // openings in canonical order ({4,5}, {5,4}).
+    // The deterministic assignment under cover-all (#1008): every planned
+    // page covers the client's rank 1 ({1,5}); the non-planned page takes the
+    // first non-covering opening ({4,5}).
     const itemsFor = (unit: string) => repairs.find((entry) => entry.unit_id === unit)!.items as string[];
     expect(itemsFor('site-1/top-a1').some((item) => item.includes('start 1'))).toBe(true);
     expect(itemsFor('site-1/top-a1').some((item) => item.includes('length 5'))).toBe(true);
     expect(itemsFor('site-1/top-a2').some((item) => item.includes('start 4'))).toBe(true);
-    expect(itemsFor('site-2/top-b1').some((item) => item.includes('start 5'))).toBe(true);
-    expect(itemsFor('site-2/top-b1').some((item) => item.includes('length 4'))).toBe(true);
+    expect(itemsFor('site-2/top-b1').some((item) => item.includes('expected start 1 length 5'))).toBe(true);
     expect(itemsFor('site-1/top-a1').every((item) => item.startsWith('ranked_list_window_mismatch'))).toBe(true);
 
     const specFor = (unit: string) => JSON.parse(
@@ -7749,7 +7748,7 @@ describe('legacy ranked windows', () => {
     // The planned no-brief page gets a synthesized brief carrying the window
     // plus the client-link context the repair writer needs.
     const b1 = specFor('site-2/top-b1');
-    expect(b1.ranked_window).toEqual({ start: 5, length: 4 });
+    expect(b1.ranked_window).toEqual({ start: 1, length: 5 });
     expect(b1.client_link).toEqual(CLIENT);
     expect(b1.client_url).toBe(CLIENT.url);
     expect(b1.client_name).toBe('Client Co');
