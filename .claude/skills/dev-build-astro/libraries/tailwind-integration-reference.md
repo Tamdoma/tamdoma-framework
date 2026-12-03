@@ -89,39 +89,9 @@ The design-system carrier is a cross-product of the declared backgrounds and fiv
     --surface-elevated-inverse: #ffffff;
   }
 }
-
-@layer utilities {
-  .bg-surface-base {
-    background-color: var(--surface-base);
-    --role-body: var(--surface-base-body);
-    --role-heading: var(--surface-base-heading);
-    --role-muted: var(--surface-base-muted);
-    --role-link: var(--surface-base-link);
-    --role-inverse: var(--surface-base-inverse);
-  }
-  .bg-surface-card {
-    background-color: var(--surface-card);
-    --role-body: var(--surface-card-body);
-    --role-heading: var(--surface-card-heading);
-    --role-muted: var(--surface-card-muted);
-    --role-link: var(--surface-card-link);
-    --role-inverse: var(--surface-card-inverse);
-  }
-  .bg-surface-elevated {
-    background-color: var(--surface-elevated);
-    --role-body: var(--surface-elevated-body);
-    --role-heading: var(--surface-elevated-heading);
-    --role-muted: var(--surface-elevated-muted);
-    --role-link: var(--surface-elevated-link);
-    --role-inverse: var(--surface-elevated-inverse);
-  }
-  .text-role-body { color: var(--role-body); }
-  .text-role-heading { color: var(--role-heading); }
-  .text-role-muted { color: var(--role-muted); }
-  .text-role-link { color: var(--role-link); }
-  .text-role-inverse { color: var(--role-inverse); }
-}
 ```
+
+The `bg-surface-<name>` and `text-role-*` class definitions that consume these variables live in [tailwind-integration.md](tailwind-integration.md); write them from there, one `@utility` rule per class. Do not copy them into `@layer utilities`: variant forms compile only from `@utility` rules.
 
 For `theme_mode: light`, keep only complete light values in `:root`. For `theme_mode: dark`, put the complete dark values in `:root` and emit no media pass. For `theme_mode: both`, use complete light values in `:root` and replace every surface and role value inside the dark media query.
 
@@ -239,7 +209,7 @@ When custom scoped recovery is necessary, read inherited semantic variables inst
 .my-content :global(ol) { list-style-type: decimal; padding-left: 1.5em; }
 ```
 
-Install `@tailwindcss/typography` and register `@plugin "@tailwindcss/typography"` in v4 CSS whenever the component map uses `prose`.
+Install and register `@tailwindcss/typography` per [tailwind-integration.md](tailwind-integration.md) (pinned install line there) whenever the component map uses `prose`.
 
 ## Troubleshooting
 
