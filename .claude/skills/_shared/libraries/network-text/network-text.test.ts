@@ -13,6 +13,7 @@ import {
   positionedPageSentences,
   repeatGroups,
   siteModes,
+  withinSiteHeadingRepeats,
   writableCyclePages,
   type CollectedNetworkText,
   type TextEntry,
@@ -146,6 +147,74 @@ describe('siteModes and carrier scoping', () => {
     expect(isCarrier(entry({ siteId: 'site-3' }), ctx)).toBe(false);
     expect(isCarrier(entry({ siteId: 'site-1', owner: 'plan' }), ctx)).toBe(false);
     expect(isCarrier(entry({ siteId: 'site-1', owner: 'renderer' }), ctx)).toBe(false);
+  });
+});
+
+describe('withinSiteHeadingRepeats', () => {
+  // within-site-heading-floor: one (siteId, norm) group needs the heading
+  // on two or more distinct pages; the keeper is a non-carrier carrying
+  // page if one exists, else the first entry in collection order; every
+  // other writable carrier page is flagged. Exempt entries never group.
+  test('a heading on two distinct pages groups with keeper and flagged carrier pages', () => {
+    const ctx = collected({
+      modes: new Map([['site-1', 'writable']]),
+      entries: [
+        entry({ siteId: 'site-1', field: 'heading', page: 'p1', text: 'Same Notes', norm: 'same notes', role: 'heading' }),
+        entry({ siteId: 'site-1', field: 'heading', page: 'p2', text: 'Same Notes', norm: 'same notes', role: 'heading' }),
+        entry({ siteId: 'site-1', field: 'heading', page: 'p3', text: 'Same Notes', norm: 'same notes', role: 'heading' }),
+      ],
+    });
+    const groups = withinSiteHeadingRepeats(ctx);
+    expect(groups.length).toBe(1);
+    expect(groups[0].siteId).toBe('site-1');
+    expect(groups[0].norm).toBe('same notes');
+    expect(groups[0].text).toBe('Same Notes');
+    expect(groups[0].keeper).toBe('p1');
+    expect(groups[0].pages).toEqual(['p1', 'p2', 'p3']);
+    expect(groups[0].flagged).toEqual(['p2', 'p3']);
+  });
+
+  test('a heading inside one page alone never groups; entries with no page or exempt never join', () => {
+    const ctx = collected({
+      modes: new Map([['site-1', 'writable']]),
+      entries: [
+        entry({ siteId: 'site-1', field: 'heading', page: 'p1', text: 'Same Notes', norm: 'same notes', role: 'heading' }),
+        entry({ siteId: 'site-1', field: 'heading', page: 'p1', text: 'Same Notes', norm: 'same notes', role: 'heading' }),
+        entry({ siteId: 'site-1', field: 'heading', page: 'p2', text: 'Exempt Notes', norm: 'exempt notes', role: 'heading', exempt: true }),
+        entry({ siteId: 'site-1', field: 'heading', page: 'p3', text: 'Exempt Notes', norm: 'exempt notes', role: 'heading' }),
+      ],
+    });
+    expect(withinSiteHeadingRepeats(ctx)).toEqual([]);
+  });
+
+  test('a non-carrier carrying page is the keeper whatever its position; carriers elsewhere are all flagged', () => {
+    const ctx = collected({
+      modes: new Map([['site-1', 'cycle-pages']]),
+      writablePages: new Map([['site-1', new Set(['p1', 'p3'])]]),
+      entries: [
+        entry({ siteId: 'site-1', field: 'heading', page: 'p1', text: 'Same Notes', norm: 'same notes', role: 'heading' }),
+        entry({ siteId: 'site-1', field: 'heading', page: 'p2', text: 'Same Notes', norm: 'same notes', role: 'heading' }),
+        entry({ siteId: 'site-1', field: 'heading', page: 'p3', text: 'Same Notes', norm: 'same notes', role: 'heading' }),
+      ],
+    });
+    const groups = withinSiteHeadingRepeats(ctx);
+    expect(groups.length).toBe(1);
+    expect(groups[0].keeper).toBe('p2');
+    expect(groups[0].flagged).toEqual(['p1', 'p3']);
+  });
+
+  test('a read-only site keeps its first entry and flags nothing', () => {
+    const ctx = collected({
+      modes: new Map([['site-1', 'read-only']]),
+      entries: [
+        entry({ siteId: 'site-1', field: 'heading', page: 'p1', text: 'Same Notes', norm: 'same notes', role: 'heading' }),
+        entry({ siteId: 'site-1', field: 'heading', page: 'p2', text: 'Same Notes', norm: 'same notes', role: 'heading' }),
+      ],
+    });
+    const groups = withinSiteHeadingRepeats(ctx);
+    expect(groups.length).toBe(1);
+    expect(groups[0].keeper).toBe('p1');
+    expect(groups[0].flagged).toEqual([]);
   });
 });
 
