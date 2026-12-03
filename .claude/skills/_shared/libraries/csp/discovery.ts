@@ -3,8 +3,9 @@
  *
  * Both write-policy.ts and verify-csp-freshness.ts read the same set, so a
  * caller can never diverge the compile from the freshness recompute.
- * Today the only discovered input is the font-delivery note;
- * csp-embed-notes adds embed-note discovery to this module after N3.
+ * Two input families are discovered: font-delivery notes (the project-root
+ * note plus the per-offer notes) and embed notes (csp-embed-*.json directly
+ * in the project root).
  */
 
 import * as fs from 'fs';
@@ -35,4 +36,18 @@ export function discoverFontDeliveryNotes(project: string): string[] {
     }
   }
   return notes;
+}
+
+// Every regular file directly in the project root named csp-embed-*.json,
+// sorted so one input tree always compiles the same contribution order.
+// Root level only: a note inside src/ or any subdirectory is not an input.
+export function discoverEmbedNotes(project: string): string[] {
+  if (!fs.existsSync(project)) {
+    return [];
+  }
+  return fs
+    .readdirSync(project, { withFileTypes: true })
+    .filter((entry) => entry.isFile() && /^csp-embed-.+\.json$/.test(entry.name))
+    .map((entry) => path.join(project, entry.name))
+    .sort();
 }

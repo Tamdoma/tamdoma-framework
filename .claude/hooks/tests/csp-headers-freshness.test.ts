@@ -190,4 +190,43 @@ describe('verify-csp-freshness region compare', () => {
     fs.rmSync(project, { recursive: true, force: true });
     fs.rmSync(empty, { recursive: true, force: true });
   });
+
+  // csp-embed-notes criterion 1: discovered csp-embed-*.json notes count as
+  // inputs for the freshness recompute exactly as write-policy compiles
+  // them — a note-only project passes a faithful build and fails
+  // no_recorded_csp when the record carries no csp block.
+  test('a csp-embed-*.json note at the project root counts as an input: fresh passes, no record is no_recorded_csp', () => {
+    const project = fs.mkdtempSync(path.join(os.tmpdir(), 'csp-hf-'));
+    fs.writeFileSync(
+      path.join(project, 'csp-embed-youtube.json'),
+      JSON.stringify({ source: 'https://www.youtube.com', kind: 'iframe' }),
+    );
+    const write = spawnSync('bun', [WRITE_POLICY, '--project', project], { cwd: ROOT, encoding: 'utf8' });
+    expect(write.status ?? -1, write.stderr).toBe(0);
+    const policy = JSON.parse(
+      fs.readFileSync(path.join(project, 'csp-policy.json'), 'utf8'),
+    ) as { header: string; contributions_sha256: string };
+    expect(policy.header).toContain('https://www.youtube.com');
+    shipRendered(project, policy.header, policy.contributions_sha256);
+    const verifyArgs = ['--project', project, '--dist-root', path.join(project, 'dist')];
+    const fresh = runVerify(verifyArgs);
+    expect(fresh.status, fresh.stderr).toBe(0);
+
+    // Same compile shape but the record carries no csp block: the discovered
+    // note is an input, so the missing record is stale.
+    const empty = fs.mkdtempSync(path.join(os.tmpdir(), 'csp-hf-'));
+    fs.writeFileSync(
+      path.join(empty, 'csp-embed-youtube.json'),
+      JSON.stringify({ source: 'https://www.youtube.com', kind: 'iframe' }),
+    );
+    fs.mkdirSync(path.join(empty, 'dist'), { recursive: true });
+    fs.writeFileSync(path.join(empty, 'dist', '.build-origin.json'), JSON.stringify({}));
+    fs.copyFileSync(path.join(project, 'public', '_headers'), path.join(empty, 'dist', '_headers'));
+    const noRecord = runVerify(['--project', empty, '--dist-root', path.join(empty, 'dist')]);
+    expect(noRecord.status, noRecord.stderr).toBe(1);
+    expect(noRecord.stderr).toContain('CSP_STALE');
+    expect(noRecord.stderr).toContain('no_recorded_csp');
+    fs.rmSync(project, { recursive: true, force: true });
+    fs.rmSync(empty, { recursive: true, force: true });
+  });
 });

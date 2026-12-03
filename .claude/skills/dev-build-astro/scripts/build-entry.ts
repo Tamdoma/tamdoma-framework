@@ -11,8 +11,12 @@
  *     [--spec-root <repo-root>] [--component-map <path>] [--meta-mapping <path>]
  *     [--page-plan <path>]
  *     [--bundle-root <dir>] [--map-path <file>]
- *     [--analytics <path>] [--forms <path>] [--embed <note.json>]...
+ *     [--analytics <path>] [--forms <path>]
  *     [--design-system <dir-or-design-system.md>] [--offer-slug <slug>]
+ *
+ * Embed notes carry no flag: they are discovered as
+ * <project>/csp-embed-<provider>.json by the CSP compile.
+ * The removed --embed flag halts INVALID_INPUT at parse time.
  *
  * Strict chain, each step aborting the whole entry non-zero on failure:
  *
@@ -35,7 +39,7 @@
  *      reads the configured destination. Derivation failure stops the entry
  *      before any build runs.
  *   3. CSP compile: _shared/libraries/csp/scripts/write-policy.ts owns the
- *      marked region of public/_headers. --analytics/--forms/--embed pass
+ *      marked region of public/_headers. --analytics/--forms pass
  *      through only when bound.
  *   4. Build: `npm run build` with cwd <project>. Non-zero exits the entry
  *      non-zero with the build output attached.
@@ -71,26 +75,23 @@ interface CliArgs {
   mapPath?: string;
   analytics?: string;
   forms?: string;
-  embeds: string[];
   designSystem?: string;
   offerSlug?: string;
 }
 
 function parseArgs(argv: string[]): CliArgs {
   const singles: Record<string, string> = {};
-  const embeds: string[] = [];
   for (let i = 0; i < argv.length; i += 1) {
     const key = argv[i];
     if (!key.startsWith('--')) halt('INVALID_INPUT', `expected --flag, got "${key}"`);
+    if (key === '--embed') {
+      halt('INVALID_INPUT', 'removed flag --embed (embed notes are discovered as <project>/csp-embed-<provider>.json)');
+    }
     const value = argv[i + 1];
     if (value === undefined || value.startsWith('--')) {
       halt('INVALID_INPUT', `expected --flag value pairs, got "${argv.slice(i).join(' ')}"`);
     }
-    if (key === '--embed') {
-      embeds.push(value);
-    } else {
-      singles[key.slice(2)] = value;
-    }
+    singles[key.slice(2)] = value;
     i += 1;
   }
   if (!singles.project) halt('INVALID_INPUT', 'missing required --project');
@@ -106,7 +107,6 @@ function parseArgs(argv: string[]): CliArgs {
     mapPath: singles['map-path'],
     analytics: singles.analytics,
     forms: singles.forms,
-    embeds,
     designSystem: singles['design-system'],
     offerSlug: singles['offer-slug'],
   };
@@ -213,7 +213,6 @@ function main(): void {
   const cspArgs: string[] = [WRITE_POLICY, '--project', args.project];
   if (args.analytics !== undefined) cspArgs.push('--analytics', args.analytics);
   if (args.forms !== undefined) cspArgs.push('--forms', args.forms);
-  for (const embed of args.embeds) cspArgs.push('--embed', embed);
   runStep({ name: 'csp-compile', args: cspArgs, cwd: args.project });
 
   // 4. The project's own build. `npm run build` stays plain astro build on

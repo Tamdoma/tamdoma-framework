@@ -194,18 +194,11 @@ bun .claude/skills/dev-build-astro/scripts/build-entry.ts \
   [--forms <forms-yaml-path>] \
   [--meta-mapping <meta_mapping_path>] \
   [--page-plan <page_plan_path>] \
-  [--embed <note.json>]... \
   [--design-system <design_system_path>]
 # Pass --bundle-root/--map-path/--design-system only when the matching input
-# is bound, and repeat --embed once per provider-embed note. When offer_slug
-# is bound, pass --offer-slug <offer-slug> and omit --writer-content/--compositions:
-# publish and derivation are the offer lane's.
-```
-
-**CSP evidence pre-check:** Before running the gate registry, run freshness verification with the same contribution input flags the build entry's CSP compile step used. Omit inputs absent from that step and repeat `--embed` for every embed note; font delivery notes are discovered by name (`font-delivery.json`, `src/offers/<slug>/font-delivery.json`), so there is no font flag to pass. The check recomputes the fingerprint from the current inputs and renders the `_headers` region the writer would produce for them. A `CSP_STALE` result (record mismatch) or a `HEADERS_STALE` result (`dist/_headers` missing or its marked region absent, malformed or drifted, reason `missing`, `no_region`, `malformed_markers` or `drift`) blocks completion and returns the site to the build owner to rerun the build entry against the current inputs.
-
-```bash
-bun .claude/skills/dev-build-astro/scripts/verify-csp-freshness.ts --project <project-path> --dist-root <dist-root> [--analytics <analytics-config-path>] [--forms <forms.yaml>] [--embed <note.json>]...
+# is bound. When offer_slug is bound, pass --offer-slug <offer-slug> and
+# omit --writer-content/--compositions: publish and derivation are the offer
+# lane's.
 ```
 
 ## Output
@@ -235,7 +228,7 @@ Content Safety Checks:
 - [ ] `default-404` found `dist/404.html` with the `noindex` robots token and zero canonical, `og:url`, or `twitter:url` head tags: [PASS/FAIL]
 - [ ] `lighthouse-floor` verified the `.page-map.json` sample — home, then the first route of every page file rendering at least two built routes, then single-route pages (including rows whose `sources` resolve to zero or more than one `src/pages/` file) by path until five; a `PAGE_MAP_*` line is a `page-map` gate failure, not a floor result — at or above the 85 mobile performance floor using new measurements or reused passes: [PASS/FAIL]. Treat `LIGHTHOUSE_ENVIRONMENT:<route>` as inconclusive, rerun once on a quiet machine, and escalate a second environment result to the operator.
 - [ ] `sitemap-shape` found a parseable `dist/.build-origin.json` carrying `site`/`base`/`format`/`trailing_slash`, a flat below-limit sitemap with indexable-route parity and no malformed, duplicate, relative, mixed-host, `noindex`-listed, or dirty `<loc>` entries, and every indexable route's canonical/og:url/twitter:url head tag equal to the record-derived URL (split or multi-artifact sitemaps are review findings to clean, not FAILs): [PASS/FAIL]
-- [ ] `csp-freshness` found the `csp` block in `dist/.build-origin.json` equal to the freshly recomputed `contributions_sha256` and header for the current contribution inputs, or the site carries neither inputs nor a recorded `csp` block: [PASS/FAIL]
+- [ ] On the build-verify route, `csp-freshness` found the `csp` block in `dist/.build-origin.json` equal to the freshly recomputed `contributions_sha256` and header for the current contribution inputs, or the site carries neither inputs nor a recorded `csp` block: [PASS/FAIL]
 - [ ] `page-map` found `.page-map.json` covering every dist route and entry with no `PAGE_MAP_*` findings: [PASS/FAIL]
 - [ ] `thin-state` found every thin section of a `thin_form`-declaring component carrying the matching `data-state` on its `data-section` root with no `THIN_STATE_MISMATCH` findings: [PASS/FAIL]
 - [ ] `archetype-intent` found every manifest-listed archetype route built and noindexed: [PASS/FAIL]

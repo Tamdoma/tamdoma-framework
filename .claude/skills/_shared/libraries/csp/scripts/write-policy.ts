@@ -16,17 +16,19 @@
  * case-insensitively (reserved names are refused).
  *
  *   bun write-policy.ts --project <root>
- *     [--analytics <path>] [--forms <path>] [--embed <path>]...
+ *     [--analytics <path>] [--forms <path>]
  *
  * Outputs are fixed under the project root: public/_headers and
  * csp-policy.json = { contributions, contributions_sha256, header } are
  * written every run, and src/emdash/csp-policy.json is also written when
  * src/emdash/ exists. Font delivery notes are discovered by name at
  * <project>/font-delivery.json and <project>/src/offers/<slug>/
- * font-delivery.json. An absent optional flag is skipped; a flag naming a
+ * font-delivery.json, and embed notes are discovered by name as
+ * <project>/csp-embed-<provider>.json directly in the project root. An
+ * absent optional flag is skipped; a flag naming a
  * missing or malformed file, or a discovered note that is malformed, exits 1
  * naming the file and the error. The removed flags --font-delivery,
- * --out-headers and --out-policy exit 2 naming the flag.
+ * --out-headers, --out-policy and --embed exit 2 naming the flag.
  */
 
 import * as fs from 'fs';
@@ -49,7 +51,7 @@ import {
   type CspPolicyFile,
   type CspPosture,
 } from '../compile';
-import { discoverFontDeliveryNotes } from '../discovery';
+import { discoverEmbedNotes, discoverFontDeliveryNotes } from '../discovery';
 
 const POSTURE: CspPosture = { script_src_inline: true, style_src_inline: true };
 
@@ -290,7 +292,9 @@ function fontDeliveryContributions(filePath: string): CspContribution[] {
   return contributions;
 }
 
-// Embed note {source, kind} -> the directive for that request kind.
+// Embed note {source, kind} -> the directive for that request kind. A data:
+// source is accepted for kind font only, verbatim; every other source is
+// reduced to its URL origin.
 function embedContributions(filePath: string): CspContribution[] {
   let doc: unknown;
   try {
@@ -304,11 +308,20 @@ function embedContributions(filePath: string): CspContribution[] {
     fail(filePath, 'embed note kind is not a known request kind: ' + String(doc.kind));
   }
   const kind = doc.kind as RequestKind;
+  let source: string;
+  if (doc.source.startsWith('data:')) {
+    if (kind !== 'font') {
+      fail(filePath, 'embed note source ' + JSON.stringify(doc.source) + ' uses the font-only data: scheme with kind ' + JSON.stringify(doc.kind) + ' — data: is accepted only for kind font');
+    }
+    source = doc.source;
+  } else {
+    source = urlOrigin(filePath, 'source', doc.source);
+  }
   return [{
     producer: 'embed:' + path.basename(filePath),
     origin: 'embed',
     directive: requestKindToDirective(kind),
-    source: urlOrigin(filePath, 'source', doc.source),
+    source,
     request_kind: kind,
     applicability: 'production',
   }];
@@ -318,7 +331,6 @@ interface Args {
   project: string | null;
   analytics: string | null;
   forms: string | null;
-  embeds: string[];
 }
 
 const FLAG_MAP: Record<string, 'analytics' | 'forms'> = {
@@ -332,6 +344,7 @@ const REMOVED_FLAGS: ReadonlySet<string> = new Set<string>([
   '--font-delivery',
   '--out-headers',
   '--out-policy',
+  '--embed',
 ]);
 
 function parseArgs(argv: string[]): Args {
@@ -339,7 +352,6 @@ function parseArgs(argv: string[]): Args {
     project: null,
     analytics: null,
     forms: null,
-    embeds: [],
   };
   for (let i = 0; i < argv.length; i++) {
     const flag = argv[i];
@@ -348,8 +360,6 @@ function parseArgs(argv: string[]): Args {
     if (value === undefined) throw new Error('missing value for ' + flag);
     if (flag === '--project') {
       args.project = value;
-    } else if (flag === '--embed') {
-      args.embeds.push(value);
     } else if (flag in FLAG_MAP) {
       const key = FLAG_MAP[flag];
       if (args[key] !== null) throw new Error('duplicate flag ' + flag);
@@ -360,7 +370,7 @@ function parseArgs(argv: string[]): Args {
     i++;
   }
   if (args.project === null) {
-    throw new Error('usage: write-policy.ts --project <root> [--analytics <path>] [--forms <path>] [--embed <path>]...');
+    throw new Error('usage: write-policy.ts --project <root> [--analytics <path>] [--forms <path>]');
   }
   return args;
 }
@@ -384,7 +394,6 @@ export interface ContributionInputs {
   project: string;
   analytics: string | null;
   forms: string | null;
-  embeds: string[];
 }
 
 // Collect contributions from the supplied input files plus the discovered
@@ -403,8 +412,8 @@ export function collectContributions(inputs: ContributionInputs): CspContributio
   for (const note of discoverFontDeliveryNotes(project)) {
     contributions.push(...fontDeliveryContributions(note));
   }
-  for (const embed of inputs.embeds) {
-    contributions.push(...embedContributions(resolveInput(embed)));
+  for (const embed of discoverEmbedNotes(project)) {
+    contributions.push(...embedContributions(embed));
   }
   return contributions;
 }
@@ -753,7 +762,6 @@ function run(argv: string[]): number {
       project,
       analytics: args.analytics,
       forms: args.forms,
-      embeds: args.embeds,
     }));
     const analyticsPath = args.analytics !== null ? path.resolve(project, args.analytics) : null;
     const securityHeaders = analyticsPath !== null ? parseSecurityHeadersFromYaml(analyticsPath) : null;
