@@ -89,10 +89,15 @@ describe("photo relevance rule copies", () => {
   // anatomy and plausibility clause, and the example review JSON's verdict
   // version is held to the constant like the stated copies. photo-anatomy-crop
   // criterion 1: the rule moves to 1.2.0 requiring the crop view of each
-  // visible hand, foot and face at its own pixels or larger.
-  test("the rule is version 1.2.0 and requires the crop view of each visible hand, foot and face", () => {
-    expect(PHOTO_RELEVANCE_RULE_VERSION).toBe("1.2.0");
-    expect(PHOTO_RELEVANCE_RULE_TEXT).toContain("physically possible");
+  // visible hand, foot and face at its own pixels or larger. photo-wrong-use
+  // criterion 1: the rule moves to 1.3.0 with the possibility clause stating
+  // the whole class of wrong objects — a real object in a state, orientation,
+  // fit or use it cannot have in the scene shown fails.
+  test("the rule is version 1.3.0 and fails a real object in a use it cannot have in the scene shown", () => {
+    expect(PHOTO_RELEVANCE_RULE_VERSION).toBe("1.3.0");
+    expect(PHOTO_RELEVANCE_RULE_TEXT).toContain(
+      "Visible anatomy (hands, feet, digits, limbs, faces) and visible objects (stairs, furniture, equipment) are physically possible, and every object is shown as it really works: a malformed, missing, extra or merged body part, an object that could not exist, or a real object in a state, orientation, fit or use it cannot have in the scene shown, fails, while a real, physically possible condition within the site's subject, such as a bunion, wound, deformity or amputation, is not a defect.",
+    );
     expect(PHOTO_RELEVANCE_RULE_TEXT).toContain(
       "Before a pass, view each visible hand, foot and face in a crop of the image at its own pixels or larger",
     );
