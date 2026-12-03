@@ -664,6 +664,38 @@ describe('rendered-review case machinery', () => {
     }
   });
 
+  // photo-wrong-use implement: a rendered-review worker log listing the
+  // subroutine it actually used in local_plans (the log-facts contract's
+  // optional fact) failed replay validation — checkContext resolves the ids
+  // against .claude/skills inside the materialized mirror, but
+  // renderedCaseSeed.snapshotRoots mirrored no .claude path, so the batch
+  // worker's SKILL.md (parent discovery) and the parent's subroutine files
+  // were absent and every non-empty local_plans threw unresolved. Fail-first:
+  // pre-fix the roots name no .claude path. Realistic source: the 2026-12-03
+  // photo-carry re-record logged local_plans: [phases/rendered-satellite-review]
+  // and its replay failed log-facts-unresolved though the live validation in
+  // the consumer passed.
+  test('rendered-review snapshot roots mirror the local_plans resolution surface', async () => {
+    const driver = await import('./run-unit-outcome-proof');
+    const spec = driver.KINDS.find((k) => k.kind === 'rendered-review');
+    if (spec === undefined) throw new Error('no rendered-review spec');
+    const seed = spec.seed(null);
+    const roots = seed.snapshotRoots;
+    // checkContext reads the batch worker's SKILL.md for parent discovery and
+    // resolves every listed id under the worker's and the parent's
+    // subroutines/ trees; all three surfaces must be mirrored for a log
+    // listing local_plans to validate in replay.
+    expect(roots, 'batch worker SKILL.md mirrored for parent discovery').toContain(
+      '.claude/skills/test-rendered-satellite-batch/SKILL.md',
+    );
+    expect(roots, 'batch worker subroutines mirrored').toContain(
+      '.claude/skills/test-rendered-satellite-batch/subroutines',
+    );
+    expect(roots, 'parent skill subroutines mirrored').toContain(
+      '.claude/skills/test-audit-design-impeccable/subroutines',
+    );
+  });
+
   test('missing case directories and review manifest are refused with named errors before launch', () => {
     const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'unit-outcome-missing-input-'));
     try {
