@@ -7622,25 +7622,12 @@ describe('withdrawn link halt', () => {
       const items: string[] = entry.items as string[];
       expect(items.some((item) => item.startsWith('unknown_proper_noun:'))).toBe(true);
       expect(items.some((item) => item.startsWith('dilutor_swap_pending:'))).toBe(false);
-      const body: string = linkBody('site-1', slug, W);
-      const finalBody: string = '\n' + body.trimStart();
-      const bodyPath: string = path.join(contentDir(repo, 'site-1'), 'bodies', slug + '.body.md');
-      writeFile(bodyPath, body);
-      writeJson(path.join(contentDir(repo, 'site-1'), 'evidence', slug + '.json'), {
-        _schema_version: '1.0.0',
-        slug,
-        meta_description: 'Description for ' + slug,
-        anchor_judgments_body_sha256: sha256(finalBody),
-        anchor_judgments: judgmentsFor(finalBody),
-        claim_bindings: [],
-        applied_ideas: [],
-        session_id: 'session-2',
-        tool_use_id: 'toolu-2'
-      });
-      const assembled = await runScript(repo, ASSEMBLE, [repairSpecAbs(repo, entry), bodyPath]);
-      expect(assembled.code, assembled.stderr + assembled.stdout).toBe(0);
-      const written: string = parseMarkdownDocument(fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'pages', slug + '.md'), 'utf8')).body;
-      expect(bodyLinks(written).map((link) => link.target_url)).toEqual([W]);
+      // withdrawn-dilutor-drop: the drop strips W from the dilutors rows in
+      // this same run — a body still linking it is no longer assembly-legal,
+      // which is exactly what the links repair exists to remove. The
+      // pre-leaf assembly-of-the-withdrawn-link leg tested a legality that
+      // no longer exists and is deleted with it.
+      expect(carrierRows(repo, 'site-1').has(W)).toBe(false);
     }
   });
 
