@@ -872,9 +872,13 @@ describe('verify-network', () => {
     writeBrief(repo, 'site-1', 'page-02', 'article');
     const h1Body = 'intro paragraph one.\n\n# page two title\n\nmiddle paragraph two.\n\n## a section\n\nmore text.\n\n# nested heading\n\nclosing paragraph.\n';
     const cleanBody = 'intro paragraph one.\n\n## a section\n\nmore text.\n\n### deep heading\n\n```\n# not a heading\n```\n\nclosing paragraph.\n';
+    // within-site-heading-floor: page-03's headings differ from page-02's so
+    // the within-site floor never joins this test's incidental fixtures; the
+    // rewrite below still lands cleanBody on page-02 with no repeat partner.
+    const cleanBodyPage3 = 'intro paragraph one.\n\n## a closing section\n\nmore text.\n\n### a deeper heading\n\n```\n# not a heading\n```\n\nclosing paragraph.\n';
     writePage(repo, 'site-1', 'page-01', 'article', LINKED_BODY);
     writePage(repo, 'site-1', 'page-02', 'article', h1Body);
-    writePage(repo, 'site-1', 'page-03', 'article', cleanBody);
+    writePage(repo, 'site-1', 'page-03', 'article', cleanBodyPage3);
     writeBrief(repo, 'site-1', 'page-03', 'article');
     writeEvidence(repo, 'site-1', 'page-01');
     writeEvidence(repo, 'site-1', 'page-02');
