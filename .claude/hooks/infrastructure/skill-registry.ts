@@ -464,6 +464,32 @@ function readLibrarySet(value: unknown): string[] {
     : [];
 }
 
+export interface SkillWorkerContract {
+  commands: string[];
+  write_keys: string[];
+}
+
+function parseStringArray(value: unknown): string[] | null {
+  if (!Array.isArray(value)) return null;
+  return value.every((entry) => typeof entry === 'string') ? value as string[] : null;
+}
+
+// The worker_contract a fork skill's SKILL.md declares, or null when the key
+// is absent, malformed, the skill is not a fork skill, or the file is
+// unreadable: malformed means undeclared, never a hook crash.
+export function getSkillWorkerContract(skillName: string): SkillWorkerContract | null {
+  const skillFrontmatter = readSkillFrontmatter(skillName);
+  if (!skillFrontmatter || skillFrontmatter.frontmatter.context !== 'fork') return null;
+  const contract: unknown = skillFrontmatter.frontmatter.worker_contract;
+  if (contract === undefined || contract === null) return null;
+  if (typeof contract !== 'object' || Array.isArray(contract)) return null;
+  const record = contract as Record<string, unknown>;
+  const commands = parseStringArray(record.commands);
+  const writeKeys = parseStringArray(record.write_keys);
+  if (commands === null || writeKeys === null) return null;
+  return { commands, write_keys: writeKeys };
+}
+
 // Only a fork skill runs under its own model/effort; an effort on an inline
 // skill is ignored, so it yields no pin.
 export function getSkillEffortPin(skillName: string): { model: string; effort: string } | null {

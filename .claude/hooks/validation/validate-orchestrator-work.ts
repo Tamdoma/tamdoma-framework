@@ -46,6 +46,9 @@ import { evaluateResumeReadiness, loadFrontmatterFile, type FreshnessPredicateRe
 import { escapeRegex } from './validate-spec-path';
 import { declaredOutputWindowKeysForPath, listDeclaredOutputWindowHandoffPaths, handoffWritePaths, resolveDispatchByWindowKey, terminationBlockForPath } from '../infrastructure/hook-state';
 import { decideBusinessWrite, type BusinessPhasePermission } from './business-write-gate';
+import { parseHandoffFile } from '../infrastructure/handoff';
+import { canonicalScopePath, declaringWorkerCandidates, sessionFolders, underDir } from '../infrastructure/worker-scope';
+import type { WorkerRuleCandidate } from '../infrastructure/worker-scope';
 import type { ParsedHandoff } from '../types';
 
 // Untyped require: active-set sits under skills/_shared/scripts, outside
@@ -73,7 +76,9 @@ interface OrchestratorWorkResult {
 
 export interface WriteCaller {
   agentId: string | null;
+  sessionId?: string | null;
   scratchpadDir?: string | null;
+  transcriptPath?: string | null;
   cwd?: string | null;
 }
 
@@ -359,7 +364,68 @@ function isOrchestratorOwnedPath(normalizedPath: string): boolean {
     matchesSpecPath(normalizedPath, '.spec/schema.md', { exact: true });
 }
 
+// ---------------------------------------------------------------------------
+// Worker write-key rule (research-worker-commands)
+//
+// A Write or Edit by a declaring skill's bound worker lands only inside a
+// declared write key's handoff value, exactly on the dispatch's
+// outputs.log_path, or inside the worker's own session folders; every other
+// target refuses. The rule reads the dispatch's handoff and never consults
+// output windows or their expiry. An unbound caller under several open fork
+// dispatches must pass every declaring candidate's rule. It is a refusal-only
+// gate: a passing write still flows through every later path branch.
+// ---------------------------------------------------------------------------
+
+function writeKeyGrants(candidate: WorkerRuleCandidate): string[] {
+  const handoffPath: string | undefined = candidate.dispatch.handoff_path;
+  if (typeof handoffPath !== 'string' || handoffPath === '') return [];
+  const parsed = parseHandoffFile(handoffPath);
+  if (parsed === null) return [];
+  const inputs: Record<string, unknown> = (parsed.handoff.inputs ?? {}) as Record<string, unknown>;
+  const grants: string[] = [];
+  for (const key of candidate.contract.write_keys) {
+    const value: unknown = inputs[key];
+    if (typeof value === 'string' && value !== '') grants.push(value);
+  }
+  return grants;
+}
+
+function workerWriteRefusal(filePath: string, caller: WriteCaller): OrchestratorWorkResult | null {
+  if (caller.agentId === null || caller.agentId === '' || caller.sessionId === null || caller.sessionId === undefined || caller.sessionId === '') {
+    return null;
+  }
+  let candidates: WorkerRuleCandidate[];
+  try {
+    candidates = declaringWorkerCandidates(caller.sessionId, caller.agentId);
+  } catch (error) {
+    const detail: string = error instanceof Error ? error.message : String(error);
+    const message: string = '[tamdoma][BLOCK][worker-write-lookup-failed] Write refused: running-skill lookup failed: ' + detail + ' path=' + filePath;
+    emit('BLOCK', 'worker-write-lookup-failed', 'Write refused: running-skill lookup failed', { path: filePath, error: detail, caller: caller.agentId });
+    return { allowed: false, type: 'worker-write-scope', message };
+  }
+  if (candidates.length === 0) return null;
+
+  const target: string = canonicalScopePath(filePath);
+  const folders: string[] = sessionFolders(caller.sessionId, caller.transcriptPath ?? null, caller.scratchpadDir ?? null);
+  if (folders.some((folder) => underDir(canonicalScopePath(folder), target))) return null;
+  const skills: string = candidates.map((candidate) => candidate.dispatch.skill).join(',');
+
+  for (const candidate of candidates) {
+    if (target === canonicalScopePath(candidate.dispatch.log_path)) continue;
+    const granted: boolean = writeKeyGrants(candidate).some((value) => underDir(canonicalScopePath(value), target));
+    if (granted) continue;
+    const message: string = '[tamdoma][BLOCK][worker-write-scope] Declaring worker write is outside the worker_contract write keys, the dispatch log_path and the session folders skills=' + skills + ' path=' + filePath;
+    emit('BLOCK', 'worker-write-scope', 'Declaring worker write is outside the declared write keys', { path: filePath, caller: caller.agentId, skills });
+    return { allowed: false, type: 'worker-write-scope', message };
+  }
+  return null;
+}
+
 function validateWritePath(filePath: string, caller: WriteCaller, operation: 'Write' | 'Edit', targetExists: boolean | undefined, content: string | null, toolName: string): OrchestratorWorkResult {
+  const workerRefusal = workerWriteRefusal(filePath, caller);
+  if (workerRefusal !== null) {
+    return workerRefusal;
+  }
   const normalizedPath = normalizeRepoRelative(filePath);
   if (isOrchestratorOwnedPath(normalizedPath)) {
     return { allowed: true };

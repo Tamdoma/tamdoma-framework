@@ -333,7 +333,9 @@ if (require.main === module) {
       const result = preWriteValidation(filePath, content, {
         caller: {
           agentId: stdinResult.data.agentId,
+          sessionId: stdinResult.data.sessionId,
           scratchpadDir: typeof raw.scratchpad_dir === 'string' ? raw.scratchpad_dir : null,
+          transcriptPath: typeof raw.transcript_path === 'string' ? raw.transcript_path : null,
           cwd: stdinResult.data.cwd
         },
         operation: toolName as 'Write' | 'Edit',
