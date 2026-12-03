@@ -101,7 +101,6 @@ Runs before the skill reports completion.
    - `BaseLayout.astro` imports `../styles/app.css` in frontmatter and does not load `../styles/` from a `<style>` tag
    - `BaseLayout.astro` preserves `<slot name="head" />` for page-specific robots/preload/meta tags
    - Motion observer is mounted at layout level, `motion.css` is imported once through `app.css`, reduced-motion CSS is present, and component files do not create duplicate reveal observers
-   - Variant parity (when the component library carries `_variant-code/`): run `bun .claude/skills/dev-build-astro/scripts/verify-variant-parity.ts --variant <chosen_variant_path> --dist <dist-root> --code <_variant-code/manifest.json> --record <_motion-record.json> --out <report-dir>` on the real build; a non-zero exit BLOCKS completion
    - Check 26 proves `astro.config.mjs` binds and invokes the sibling sitemap finalizer exactly once and that `sitemap-finalizer.cjs` is byte-equal to the framework kit contract.
    - Check 27 proves `astro.config.mjs` resolves `site:` through `resolveSiteUrl` and that `site-url.cjs` is byte-equal to the framework kit contract; an unresolved site URL halts the build with `SITE_URL_MISSING`.
    - Check 28 proves every kit `.cjs` helper the config binds comes from one `createRequire(import.meta.url)` block; the ESM import form is a named stale finding.

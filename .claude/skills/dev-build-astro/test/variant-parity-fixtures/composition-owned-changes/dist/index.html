@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Composition-owned changes fixture</title>
+<style>
+  @layer base { html { scrollbar-gutter: stable; } }
+  body { margin: 0; font-family: system-ui, sans-serif; }
+  section { padding: 48px 24px; }
+  .hero { min-height: 150vh; background: #123; color: #fff; }
+  .services { display: grid; gap: 16px; }
+  .faq { max-width: 720px; margin: 0 auto; }
+  .notice { padding: 8px 24px; }
+</style>
+</head>
+<body>
+<div class="notice" data-section="notice">Extra block from a component root.</div>
+<section class="hero" data-section="hero">
+  <h1>Hero</h1>
+</section>
+<section class="faq" data-section="faq">
+  <p>One question.</p>
+  <p>A second question the writer added.</p>
+  <p>A third question the writer added.</p>
+</section>
+<section class="services" data-section="services">
+  <p>Service one.</p>
+  <p>Service two.</p>
+</section>
+</body>
+</html>

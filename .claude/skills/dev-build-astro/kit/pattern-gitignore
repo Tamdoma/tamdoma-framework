@@ -9,3 +9,6 @@
 
 # .env.production contains URL-only config (build-provided SITE) - safe to commit
 !.env.production
+
+# Gate reports
+.variant-parity/

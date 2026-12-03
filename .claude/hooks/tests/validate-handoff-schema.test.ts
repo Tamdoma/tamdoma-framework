@@ -1192,6 +1192,11 @@ describe('input-manifest-vocabulary', () => {
     'dev-build-astro/phases/whole-skill-default:site_url',
     'dev-build-astro/prep/compute-content-batch-assignments:ia_path',
     'dev-build-astro/prep/compute-content-batch-assignments:component_map',
+    // parity-mockup-scope: build-verify requires chosen_variant_path as the
+    // parity gate's binding source, while the skill manifest must keep it
+    // optional — the default route and direct mode may carry no mockup
+    // (design P7/D6, locked). Deliberate shape, not debt.
+    'dev-build-astro/phases/build-verify:chosen_variant_path',
     // checker-command: finalize route requires component_map, but the
     // parent skill cannot demand it at admission — mockup-analysis
     // produces it inside the build, same debt class as the phases entries.
@@ -2560,7 +2565,8 @@ test('direct-mode + build-verify + all inputs but forms_path is refused naming f
       component_library_path: '.spec/workspaces/website/deliverables/design/components/test-project/_component-library.html',
       composition_maps_path: '.spec/workspaces/website/deliverables/design/compositions/test-project/',
       analytics_config_path: '.spec/workspaces/website/deliverables/architecture/analytics-config/test-project/analytics-config.yaml',
-      schema_recommendations_path: '.spec/workspaces/website/deliverables/testing/seo-planning/test-project/schema-recommendations.md'
+      schema_recommendations_path: '.spec/workspaces/website/deliverables/testing/seo-planning/test-project/schema-recommendations.md',
+      chosen_variant_path: '.spec/workspaces/website/deliverables/design/mockups/test-project/final.html'
     },
     outputs: {
       log_path: '.spec/development/logs/dev-build-astro/2026-01-01-test.md'
@@ -2571,6 +2577,37 @@ test('direct-mode + build-verify + all inputs but forms_path is refused naming f
   const missing = result.errors.filter((s: string) => s.startsWith('Missing required input:'));
   expect(missing.length, `Only forms_path may be missing: ${JSON.stringify(result.errors)}`).toBe(1);
   expect(missing[0], `The missing required input names forms_path: ${JSON.stringify(result.errors)}`).toContain('Missing required input: forms_path');
+});
+
+test('direct-mode + build-verify + all inputs but chosen_variant_path is refused naming chosen_variant_path', () => {
+  writeActiveWorkspaceState(ROOT_STATE_PATH, 'website');
+  resetWorkspaceCache();
+  const handoff = {
+    $schema: 'handoff-v1',
+    id: 'build-verify-missing-chosen-variant-path',
+    skill: 'dev-build-astro',
+    mode: 'direct',
+    route: 'build-verify',
+    objective: 'Verify the built project',
+    inputs: {
+      output_path: 'website/test-project',
+      project_name: 'test-project',
+      project_path: '.spec/workspaces/website/deliverables/development/site/test-project',
+      component_library_path: '.spec/workspaces/website/deliverables/design/components/test-project/_component-library.html',
+      composition_maps_path: '.spec/workspaces/website/deliverables/design/compositions/test-project/',
+      analytics_config_path: '.spec/workspaces/website/deliverables/architecture/analytics-config/test-project/analytics-config.yaml',
+      schema_recommendations_path: '.spec/workspaces/website/deliverables/testing/seo-planning/test-project/schema-recommendations.md',
+      forms_path: '.spec/workspaces/website/deliverables/development/forms/forms.yaml'
+    },
+    outputs: {
+      log_path: '.spec/development/logs/dev-build-astro/2026-01-01-test.md'
+    }
+  };
+  const result = validateHandoffSchema(handoff, 'dev-build-astro');
+  expect(result.valid, `An otherwise valid build-verify handoff without chosen_variant_path must refuse: ${JSON.stringify(result.errors)}`).toBe(false);
+  const missing = result.errors.filter((s: string) => s.startsWith('Missing required input:'));
+  expect(missing.length, `Only chosen_variant_path may be missing: ${JSON.stringify(result.errors)}`).toBe(1);
+  expect(missing[0], `The missing required input names chosen_variant_path: ${JSON.stringify(result.errors)}`).toContain('Missing required input: chosen_variant_path');
 });
 
 test('blueprint-mode + no blueprint field + variant with blueprint condition warns', () => {
@@ -4197,7 +4234,7 @@ const LEAF_DECLARED_INPUTS: LeafDeclaredInputs[] = [
   { skill: 'dev-build-astro', entry: 'analytics/consent-lifecycle', required: ['project_path', 'analytics_config_path'], optional: ['offer_slug'] },
   { skill: 'dev-build-astro', entry: 'analytics/ga4-direct', required: ['project_path', 'analytics_config_path'], optional: ['offer_slug'] },
   { skill: 'dev-build-astro', entry: 'analytics/gtm', required: ['project_path', 'analytics_config_path'], optional: ['offer_slug'] },
-  { skill: 'dev-build-astro', entry: 'phases/build-verify', optional: ['composition_maps_path'] },
+  { skill: 'dev-build-astro', entry: 'phases/build-verify', required: ['chosen_variant_path'], optional: ['composition_maps_path'] },
   { skill: 'dev-build-astro', entry: 'phases/team-data-integration', optional: ['team_data_path'] },
   { skill: 'dev-build-astro', entry: 'phases/post-build-gate', optional: ['mockup_path', 'component_library_path', 'composition_maps_path'] },
   { skill: 'dev-build-astro', entry: 'phases/whole-skill-default', optional: ['business_data_path', 'team_data_path', 'schema_recommendations_path'] },

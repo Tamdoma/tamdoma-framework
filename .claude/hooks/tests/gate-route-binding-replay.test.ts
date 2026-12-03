@@ -145,6 +145,7 @@ describe('gate-route-binding build-verify recording', () => {
       'scripts/verify-metadata-boundary.js',
       'scripts/verify-thin-state.js',
       'scripts/verify-csp-freshness.ts',
+      'scripts/verify-variant-parity.ts',
     ]);
     const expected = enabledOrder
       .filter((g) => !deferred.has(g.script))

@@ -81,7 +81,7 @@ Create project structure manually (no interactive wizards):
 
 **Create env files:** Copy from `../../kit/pattern-env.development` and `../../kit/pattern-env.example`. Write `[output_path]/.env.production` containing `SITE=<site_url>` so the handoff-provided site URL reaches `astro build`; `pattern-gitignore` whitelists `.env.production`, so the committed URL travels with the repo.
 
-**Gitignore:** Use `../../kit/pattern-gitignore` as the env section of the project's `.gitignore`.
+**Gitignore:** Use `../../kit/pattern-gitignore` as the env section of the project's `.gitignore` (it also carries the gate-report ignore line).
 
 **Production override:** For Cloudflare Pages production, add `SITE=https://yourdomain.com` in the dashboard. On other platforms, set `SITE` in their env vars UI.
 

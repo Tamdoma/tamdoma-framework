@@ -1,0 +1,23 @@
+{
+  "schema": "variant-code-v1",
+  "variant": "variant.html",
+  "styles": [
+    {
+      "file": "styles/inline.css",
+      "order": 1,
+      "selectors": [".hero", ".card", "[data-animate]", ".revealed"]
+    }
+  ],
+  "scripts": [
+    {
+      "file": "scripts/inline.js",
+      "kind": "classic",
+      "order": 1,
+      "init": "inline iife",
+      "cleanup": "none",
+      "selectors": ["[data-animate]"]
+    }
+  ],
+  "dependencies": [],
+  "rebased_urls": []
+}

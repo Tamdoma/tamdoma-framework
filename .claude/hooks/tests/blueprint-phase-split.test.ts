@@ -294,3 +294,22 @@ test('(h) website blueprints run the wireframing triple unchecked, enter at wire
     expect(order.indexOf('wireframing-finalize') < order.indexOf('seo-planning'), `${blueprint} wireframing before seo-planning`).toBe(true);
   }
 });
+
+test('(i) every shipped walk blueprint binds chosen_variant_path on development-build-verify exactly as on development-page-assembly', () => {
+  // parity-mockup-scope: the parity gate is the binding consumer — build-verify
+  // handoffs must carry the same final.html the page-assembly phase binds.
+  const walks = ['website/local-business-website', 'website/national-brand-website', 'website/ecommerce-website', 'landing-pages/advertising-landing-page'];
+  for (const blueprint of walks) {
+    const phases = parseBlueprintPhases(blueprint);
+    if (!phases) throw new Error(`Expected ${blueprint} to resolve`);
+    const byName = new Map(phases.map((phase) => [phase.name, phase]));
+    const verify = byName.get('development-build-verify');
+    const assembly = byName.get('development-page-assembly');
+    expect(verify, `${blueprint} development-build-verify must exist`).toBeDefined();
+    expect(assembly, `${blueprint} development-page-assembly must exist`).toBeDefined();
+    const verifyInputs = (verify!.inputs ?? {}) as Record<string, unknown>;
+    const assemblyInputs = (assembly!.inputs ?? {}) as Record<string, unknown>;
+    expect(typeof assemblyInputs['chosen_variant_path'], `${blueprint} development-page-assembly must bind chosen_variant_path`).toBe('string');
+    expect(verifyInputs['chosen_variant_path'], `${blueprint} development-build-verify must bind chosen_variant_path exactly as development-page-assembly`).toBe(assemblyInputs['chosen_variant_path']);
+  }
+});

@@ -232,7 +232,7 @@ The astro config template uses `loadEnv()` plus platform env vars to resolve `As
 **Usage:**
 1. Read `kit/pattern-env.development` and `kit/pattern-env.example`
 2. Write `.env.development` and `.env.example` to the project root
-3. Use `kit/pattern-gitignore` as the env section of the project's `.gitignore`
+3. Use `kit/pattern-gitignore` as the env section of the project's `.gitignore` (it also carries the gate-report ignore line)
 
 **Commit policy:** Only URL-only env files are safe to commit. `.env.development` and `.env.example` must not contain secrets.
 

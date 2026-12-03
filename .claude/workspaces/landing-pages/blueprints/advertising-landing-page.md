@@ -194,6 +194,7 @@ phases:
     checkpoint: false
     scope: build-verify
     inputs:
+      chosen_variant_path: /.spec/workspaces/[workspace]/deliverables/design/mockups/[project]/final.html
       forms_path: /.spec/workspaces/[workspace]/deliverables/development/forms/forms.yaml
       analytics_config_path: /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-config.yaml
       gtm_container: workspace

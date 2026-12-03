@@ -178,7 +178,7 @@ Copy the variant's extracted code (Step 1 of section-extraction) beside `_compon
 - `_variant-code/manifest.json` — schema `variant-code-v1` (see contracts.md): `variant`, `styles[]` (`file`, `order`, `selectors`), `scripts[]` (`file`, `kind`, `order`, `init`, `cleanup`, `selectors`), `dependencies[]` (`url`, `kind`, `before`), `rebased_urls[]` (`from`, `to`)
 - `_variant-code/styles/` — the carried stylesheets
 - `_variant-code/scripts/` — the carried scripts
-- `_motion-record.json` — schema `motion-record-v1` (see contracts.md): per-section `description` and `scenarios`; a section with no motion has no entry
+- `_motion-record.json` — schema `motion-record-v1` (see contracts.md): per-section `description` and `scenarios`; a section with no motion has no entry; a scenario whose target or acted-on element shows only below a breakpoint sets `viewport` to a width below it
 
 Components keep `data-animate` and `data-delay` and never inline a component-level reveal observer — the shared observer and the carried code own motion.
 

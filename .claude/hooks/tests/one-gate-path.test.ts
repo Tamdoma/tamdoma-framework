@@ -114,13 +114,9 @@ describe('criterion 5: the content-specimen check is gone outside recordings', (
   });
 });
 
-describe('criterion 6: the deferred prose steps stay', () => {
-  // csp-embed-notes removes the CSP freshness assertion: the freshness
-  // pre-check leaves post-build-gate.md when verify-csp-freshness.ts enters
-  // the gate registry. parity-mockup-scope owns the remaining assertion and
-  // the second gate leaf to land deletes this test.
-  test('post-build-gate.md keeps the variant parity step', () => {
+describe('parity-mockup-scope: the parity command leaves the prose file', () => {
+  test('post-build-gate.md holds no verify-variant-parity command', () => {
     const text = fs.readFileSync(POST_BUILD, 'utf8');
-    expect(text).toContain('verify-variant-parity.ts');
+    expect(text, 'post-build-gate.md still carries a variant parity step').not.toContain('verify-variant-parity');
   });
 });
