@@ -108,6 +108,31 @@ describe('cross-site copy rule agreement', () => {
     const repair = readFileSync(REPAIR_PARAGRAPHS, 'utf8');
     expect(repair).toContain('cross_site_heading_repeat');
   });
+
+  // within-site-heading-floor criterion 5: the rule covers pages of the
+  // same site, the writer bullet carries the producer sentence (a section
+  // intent or required fact is a move, never heading or opening wording),
+  // verify.md names the within-site floor and its post-review rerun
+  // recheck under the shared round bound, and the paragraphs repair
+  // resolves the new code.
+  test('the rule covers another page on this site and the writer bullet carries the producer sentence', () => {
+    expect(WRITER_RULE_BULLETS, 'writer-facing rule bullets found in ' + RULE).toHaveLength(1);
+    const bullet = WRITER_RULE_BULLETS[0];
+    expect(bullet, 'rule covers same-site pages').toContain('another page, on this site or another network site');
+    expect(bullet, 'producer sentence folded into the writer bullet').toMatch(/section intent or required fact/);
+    expect(bullet, 'producer sentence is a move, never wording').toContain('move');
+    expect(bullet, 'producer sentence bars reuse as heading or opening').toMatch(/heading or opening/);
+  });
+
+  test('the within-site floor is named with its round bound and the paragraphs repair resolves it', () => {
+    const phase = readFileSync(VERIFY_PHASE, 'utf8');
+    expect(phase, 'verify.md names the within-site floor code').toContain('within_site_heading_repeat');
+    expect(phase, 'verify.md keeps the shared round bound').toContain('HALT Protocol');
+    expect(phase, 'no per-page repair limit returns').not.toContain('per-page');
+    expect(phase, 'the post-review rerun rechecks the within-site floor').toMatch(/rerun[\s\S]{0,400}within-site floor|within-site floor[\s\S]{0,400}rerun/);
+    const repair = readFileSync(REPAIR_PARAGRAPHS, 'utf8');
+    expect(repair, 'repair-paragraphs resolves the within-site code').toContain('within_site_heading_repeat');
+  });
 });
 
 // archetype-copy-rules criterion 5: the three review page-kind subroutines

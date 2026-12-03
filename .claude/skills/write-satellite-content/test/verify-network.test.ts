@@ -4455,6 +4455,139 @@ describe('verify-network', () => {
     });
   });
 
+  // within-site-heading-floor (brief within-site-heading-floor): an exact
+  // normalized heading repeated across distinct pages of one site emits
+  // within_site_heading_repeat on every non-kept writable carrier page,
+  // kind paragraphs, naming the kept page — a read-only page first, else
+  // the first carrier in manifest order. Section-root titles and headings
+  // that are only a recorded business name are exempt; a repeat inside one
+  // page alone never groups.
+  describe('within-site heading floor', () => {
+    test('criterion 1: three writable pages carrying one heading flag the two non-kept pages, nothing on the base', async () => {
+      const repo = makeRepo();
+      writeConfig(repo, ['site-1', 'site-2']);
+      writeLedger(repo, ['site-1', 'site-2'], null);
+      writeProviders(repo);
+      writePersona(repo, 'site-1');
+      writePersona(repo, 'site-2');
+      headingSite(repo, 'site-1', {
+        'page-01': 'site-1 page-01 opens here.\n\n## Questions readers bring\n\nsite-1 page-01 closes.\n',
+        'page-02': 'site-1 page-02 opens here.\n\n## Questions readers bring\n\nsite-1 page-02 closes.\n',
+        'page-03': 'site-1 page-03 opens here.\n\n## Questions readers bring\n\nsite-1 page-03 closes.\n'
+      });
+      // site-2 is the distinct-text control: no within-site repeat, and the
+      // shared heading inside one site alone never joins a cross-site group.
+      headingSite(repo, 'site-2', {
+        'page-01': 'site-2 own notes.\n\n## Notes for this site readers\n\nsite-2 page-01 closes.\n'
+      });
+      const handoff = writeGateHandoff(repo);
+
+      const r = await runVerify(repo, handoff);
+      expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+      const repairs = readRepairs(repo).repairs;
+      expect(repairs.map((entry) => entry.unit_id).sort(), 'within-site carrier units').toEqual(['site-1/page-02', 'site-1/page-03']);
+      const withinItems = (entry: Record<string, unknown>): string[] =>
+        (entry.items as string[]).filter((item) => item.startsWith('within_site_heading_repeat:'));
+      for (const unitId of ['site-1/page-02', 'site-1/page-03']) {
+        const entry = repairs.find((e) => e.unit_id === unitId)!;
+        expect(entry.kind, unitId + ' routed kind').toBe('paragraphs');
+        const items = withinItems(entry);
+        expect(items.length, unitId + ' one within-site item ' + JSON.stringify(items)).toBe(1);
+        expect(items[0], unitId + ' names the heading').toContain('Questions readers bring');
+        expect(items[0], unitId + ' names the kept page').toMatch(/kept on page-01\b/);
+        // No within-site finding names a cross-site peer shape: the single
+        // site-2 heading never joins anything.
+        expect((entry.items as string[]).some((item) => item.startsWith('cross_site_heading_repeat:'))).toBe(false);
+        expect(fs.existsSync(repairSpecAbs(repo, entry)), unitId + ' repair brief written').toBe(true);
+        const spec = JSON.parse(fs.readFileSync(repairSpecAbs(repo, entry), 'utf8')) as { remedies?: { code: string; remedy: string }[] };
+        const remedy = (spec.remedies ?? []).find((row) => row.code === 'within_site_heading_repeat');
+        expect(remedy, unitId + ' remedy recorded in the repair brief').toBeDefined();
+      }
+      expect(repairs.find((entry) => entry.unit_id === 'site-1/page-01'), 'kept page emits nothing').toBeUndefined();
+    });
+
+    test('criterion 2: a read-only page of a cycle site is the keeper and every writable carrier is flagged', async () => {
+      const repo = makeRepo();
+      writeConfig(repo, ['site-1']);
+      // page-01 and page-03 are cycle-written (carriers); page-02 carries
+      // the heading read-only and is NOT first in manifest order, so a
+      // fallback-only keeper (first carrier) flags page-01 wrongly.
+      writeLedger(repo, ['site-1'], [{
+        cycle_id: 'cycle-1',
+        opened_at: '2026-09-02T00:00:00Z',
+        gate_intent: null,
+        sites: [cycleSite('site-1', [
+          pendingIdea({ kind: 'refresh', idea_id: 'idea-1', slug: 'page-01', source_body_sha256: sha256('site-1-page-01'), angle: 'a', rationale: 'r' }),
+          pendingIdea({ kind: 'refresh', idea_id: 'idea-2', slug: 'page-03', source_body_sha256: sha256('site-1-page-03'), angle: 'a', rationale: 'r' })
+        ])]
+      }], undefined, { 'site-1': 'live' });
+      writeProviders(repo);
+      for (const slug of ['page-01', 'page-02', 'page-03']) {
+        writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'page-01' }, { slug: 'page-02' }, { slug: 'page-03' }]);
+        writePage(repo, 'site-1', slug, 'article',
+          'site-1 ' + slug + ' opens here.\n\n## What local notes cover\n\nsite-1 ' + slug + ' closes.\n');
+        writeBrief(repo, 'site-1', slug, 'article');
+        writeEvidence(repo, 'site-1', slug);
+        writeJson(path.join(repo.artifact, 'site-1', '02-schema', 'schema.json'), {
+          _schema_version: '0.1.0', site_id: 'site-1',
+          pages: { 'page-01': { payload: { '@type': 'Article' } }, 'page-02': { payload: { '@type': 'Article' } }, 'page-03': { payload: { '@type': 'Article' } } }
+        });
+      }
+      writeWeaveManifest(repo, 'site-1', [
+        { slug: 'page-01', kind: 'article' },
+        { slug: 'page-02', kind: 'article' },
+        { slug: 'page-03', kind: 'article' }
+      ]);
+      const handoff = writeGateHandoff(repo);
+
+      const r = await runVerify(repo, handoff);
+      expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+      const repairs = readRepairs(repo).repairs;
+      const withinItems = (entry: Record<string, unknown>): string[] =>
+        (entry.items as string[]).filter((item) => item.startsWith('within_site_heading_repeat:'));
+      for (const unitId of ['site-1/page-01', 'site-1/page-03']) {
+        const entry = repairs.find((e) => e.unit_id === unitId)!;
+        expect(entry, unitId + ' flagged').toBeDefined();
+        const items = withinItems(entry);
+        expect(items.length, unitId + ' one within-site item ' + JSON.stringify(items)).toBe(1);
+        expect(items[0], unitId + ' the read-only page is the keeper').toMatch(/kept on page-02\b/);
+      }
+      // The read-only keeper page never carries a within-site item itself.
+      const keeperEntry = repairs.find((entry) => entry.unit_id === 'site-1/page-02');
+      expect(keeperEntry === undefined || withinItems(keeperEntry).length === 0, 'keeper never flagged').toBe(true);
+    });
+
+    test('criterion 3: one-page repeats, section-root titles and bare business names never emit; the cross-site bare-name heading stays silent too', async () => {
+      const repo = makeRepo();
+      writeConfig(repo, ['site-1', 'site-2']);
+      writeLedger(repo, ['site-1', 'site-2'], null);
+      writeProviders(repo, [bareGeography()], BARE_CLIENT);
+      writePersona(repo, 'site-1');
+      writePersona(repo, 'site-2');
+      // site-1: one heading repeated twice inside page-01 alone, plus the
+      // section-root title (default sitemap's topic_hub displays 'Topics')
+      // repeated across two pages, plus the bare provider name as a heading
+      // repeated across two pages. None may emit.
+      headingSite(repo, 'site-1', {
+        'page-01': 'site-1 page-01 opens.\n\n## Only this page repeats\n\nsite-1 middle notes.\n\n## Only this page repeats\n\n## Topics\n\n## ' + BARE_PROVIDER + '\n\nsite-1 page-01 closes.\n',
+        'page-02': 'site-1 page-02 opens.\n\n## Topics\n\nsite-1 page-02 middle.\n\n## ' + BARE_PROVIDER + '\n\nsite-1 page-02 closes.\n'
+      });
+      // site-2 carries the same bare-name heading: the cross-site floor
+      // exempts it too, so no cross_site_heading_repeat survives either.
+      headingSite(repo, 'site-2', {
+        'page-01': 'site-2 own notes.\n\n## ' + BARE_PROVIDER + '\n\nsite-2 page-01 closes.\n'
+      });
+      const handoff = writeGateHandoff(repo);
+
+      const r = await runVerify(repo, handoff);
+      expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+      const repairs = readRepairs(repo).repairs;
+      const allItems = repairs.flatMap((entry) => entry.items as string[]);
+      expect(allItems.filter((item) => item.startsWith('within_site_heading_repeat:')), 'no within-site items ' + JSON.stringify(allItems)).toEqual([]);
+      expect(allItems.filter((item) => item.startsWith('cross_site_heading_repeat:') && item.includes(BARE_PROVIDER)), 'bare-name heading never a cross-site repeat').toEqual([]);
+    });
+  });
+
   // heading-floor-scale (network-spread): the floor exercised at the #530
   // network size — every config site affected, bodies carrying the verbatim
   // heading table — plus the empty-affected and missing-body edges criterion
