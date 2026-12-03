@@ -4373,6 +4373,15 @@ describe('predeploy replan route', () => {
         'units: []',
         ''
       ].join('\n'));
+      // A stored rejection on a withdrawn URL exists in the real walk only
+      // when the rejection predates the withdrawal: a null choice on an
+      // already-withdrawn URL drops under withdrawn-dilutor-drop. The
+      // fixture replays that order — lift the withdrawal for the finalize
+      // run, then re-record it — so the seeded record class is the real one.
+      await updateNetworkLedger(ledgerPath, (ledger) => {
+        ledger.withdrawn_dilutors = (ledger.withdrawn_dilutors ?? []).filter((entry) => entry.url !== OLD_URL);
+        return ledger;
+      });
       const fin = await runMain(finalizeMain, [networkId], { repoRoot: project.root, specRoot });
       expect(fin.code, 'the real finalize produces the outcomes, got ' + fin.stderr).toBe(0);
       const site1Ideas = readLedger().update_cycles![0].sites.find((site) => site.site_id === 'site-1')!.ideas;
@@ -4380,6 +4389,10 @@ describe('predeploy replan route', () => {
       const rejectedOutcome = site1Ideas.find((entry) => entry.idea.idea_id === rejectedId)?.outcome;
       expect(appliedOutcome?.status === 'applied', 'finalize applies the valid choice, got ' + JSON.stringify(appliedOutcome)).toBe(true);
       expect(rejectedOutcome?.status === 'rejected' && rejectedOutcome.reason === 'NO_REPLACEMENT_CHOSEN', 'finalize rejects the null choice, got ' + JSON.stringify(rejectedOutcome)).toBe(true);
+      await updateNetworkLedger(ledgerPath, (ledger) => {
+        ledger.withdrawn_dilutors = [...(ledger.withdrawn_dilutors ?? []), { url: OLD_URL, withdrawn_at: NOW, cycle_id: readLedger().update_cycles![0].cycle_id }];
+        return ledger;
+      });
     } else {
       await updateNetworkLedger(ledgerPath, (ledger) =>
         setIdeaOutcome(ledger, cycle.cycle_id, 'site-1', appliedId, { status: 'applied', slugs: [slug], dilutor_url: NEW_URL }));

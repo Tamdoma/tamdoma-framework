@@ -601,7 +601,7 @@ function add(buckets: Map<string, Bucket>, site: SiteCtx, slug: string, code: Em
   pageBucket(buckets, site, slug).items.push({ code, detail });
 }
 
-function checkPage(buckets: Map<string, Bucket>, site: SiteCtx, entry: ManifestPage, inputs: Inputs, windows: Map<string, RankedWindow>, dropped: ReadonlySet<string> = new Set<string>()): void {
+function checkPage(buckets: Map<string, Bucket>, site: SiteCtx, entry: ManifestPage, inputs: Inputs, windows: Map<string, RankedWindow>): void {
   const slug = entry.slug;
   const file = join(site.contentDir, 'pages', slug + '.md');
   if (!existsSync(file)) {
@@ -766,10 +766,6 @@ function checkPage(buckets: Map<string, Bucket>, site: SiteCtx, entry: ManifestP
       const parsed = parseEmittedCode(upper === '' ? message.toLowerCase() : upper.toLowerCase());
       if (parsed === null) throw new Error('unknown check code: ' + upper);
       const detail = match?.[2] ?? message;
-      // A settled drop's URL never re-enters the links repair: the drop run
-      // already emitted it, and the withdrawal halt owns any page still
-      // linking it after the repair settles.
-      if (parsed === 'outbound_link_unplanned' && dropped.has(detail)) return;
       add(buckets, site, slug, parsed, detail);
     };
     if (isReviewPageKind(entry.kind)) {
@@ -1235,26 +1231,23 @@ async function applyDilutorResolutions(networkId: string, site: SiteCtx, cycleId
   const appliedSwaps = pending.flatMap(({ entry, resolved: r }) =>
     (r.swap !== null && r.applied && !droppingIds.has(entry.idea.idea_id) ? [r.swap] : []));
   const dilutorsPath = join(site.contentDir, 'dilutors.json');
-  // The drop's page scope is the union of the idea's own slugs, the
-  // dilutors rows carrying the URL and the manifest rows linking it,
-  // computed before any strip so rows carrying the URL never keep it.
-  // ponytail: the outcome records the idea's own slugs when it carries
-  // them; the wider strip union would re-open every carrier as this idea's
-  // page, so only a legacy idea without slugs records the union it scoped.
+  // The drop's page scope is the dropping idea's own pages: its slugs when
+  // it carries them, else the body scan of rows and manifest links for a
+  // legacy slug-less idea. A sibling idea's pages stay untouched — their
+  // exit is their own swap lane, never this drop's removal.
   const dropSwaps: { swap: DilutorSwap; outcomeSlugs: string[] }[] = dropping.length === 0 ? [] : (() => {
     const dilutorsDoc = loadDilutors(dilutorsPath);
     return dropping.map(({ entry }) => {
       const idea = entry.idea as Extract<UpdateIdea, { kind: 'dilutor_refresh' }>;
-      const union = new Set<string>(idea.slugs ?? []);
+      const scan = new Set<string>();
       for (const page of dilutorsDoc.pages) {
-        if (page.dilutors.some((dilutor) => dilutor.url === idea.replace_url)) union.add(page.slug);
+        if (page.dilutors.some((dilutor) => dilutor.url === idea.replace_url)) scan.add(page.slug);
       }
       for (const page of site.manifest.pages) {
-        if (page.links.some((link) => link.target_url === idea.replace_url)) union.add(page.slug);
+        if (page.links.some((link) => link.target_url === idea.replace_url)) scan.add(page.slug);
       }
-      const pageSlugs = [...union].sort();
-      const outcomeSlugs = idea.slugs !== undefined ? [...new Set(idea.slugs)].sort() : pageSlugs;
-      return { swap: { page_slugs: pageSlugs, replace_url: idea.replace_url, dilutor_url: null }, outcomeSlugs };
+      const pageSlugs = idea.slugs !== undefined ? [...new Set(idea.slugs)].sort() : [...scan].sort();
+      return { swap: { page_slugs: pageSlugs, replace_url: idea.replace_url, dilutor_url: null }, outcomeSlugs: pageSlugs };
     });
   })();
   const dropByIdeaId = new Map(dropSwaps.map((drop, index) => [dropping[index].entry.idea.idea_id, drop]));
@@ -2617,25 +2610,6 @@ export async function main(args: string[]): Promise<number> {
     // Every URL the ledger permanently withdrew; applyDilutorResolutions
     // only resolves choices, so the set is stable for the run.
     const withdrawn = new Set((inputs.ledger.withdrawn_dilutors ?? []).map((entry) => entry.url));
-    // URLs whose drop was already recorded before this run's resolutions,
-    // per site. The drop run itself strips the manifest row so the page
-    // check emits outbound_link_unplanned for the still-linking body in
-    // that same run; once the record is stored, the withdrawal halt is the
-    // enforcement lane and the check suppresses the settled URL.
-    const droppedAtLoadBySite = new Map<string, Set<string>>();
-    for (const cycle of (inputs.ledger.update_cycles as UpdateCycle[] | null | undefined) ?? []) {
-      for (const cycleSite of cycle.sites) {
-        for (const entry of cycleSite.ideas) {
-          if (entry.idea.kind !== 'dilutor_refresh' || entry.outcome.status !== 'applied' || entry.outcome.dilutor_url !== null) continue;
-          let urls = droppedAtLoadBySite.get(cycleSite.site_id);
-          if (urls === undefined) {
-            urls = new Set();
-            droppedAtLoadBySite.set(cycleSite.site_id, urls);
-          }
-          urls.add(entry.idea.replace_url);
-        }
-      }
-    }
     // (site, slug, url) keys a real emitted repair covers this run.
     const covered = new Set<string>();
     const upgradePath = join(artifactRoot, '00-network', 'renderer-upgrade.json');
@@ -2657,7 +2631,7 @@ export async function main(args: string[]): Promise<number> {
       }
       cyclesBySite.set(siteId, cycle === null ? null : { cycle_id: cycle.cycle_id, ideas: cycle.site.ideas });
       for (const entry of site.manifest.pages) {
-        checkPage(buckets, site, entry, inputs, windowAssignments, droppedAtLoadBySite.get(site.siteId) ?? new Set<string>());
+        checkPage(buckets, site, entry, inputs, windowAssignments);
       }
       const clientHost = urlHost(inputs.dossier.client.website);
       if (clientHost === null) throw haltErr('CLIENT_URL_INVALID: ' + inputs.dossier.client.website);

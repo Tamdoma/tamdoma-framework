@@ -284,26 +284,42 @@ function resolveCycleSite(
 ): SiteOutcomes {
   const out: SiteOutcomes = { writes: [], swaps: [] };
   for (const entry of ideas) {
-    if (entry.outcome.status !== 'pending') continue;
+    const status = entry.outcome.status;
+    const reprocessable = status === 'rejected' && entry.outcome.reason === 'NO_REPLACEMENT_CHOSEN';
+    if (status !== 'pending' && !reprocessable) continue;
     const idea = entry.idea;
 
     if (idea.kind === 'dilutor_refresh') {
-      // Withdrawal drop: the URL is permanently gone network-wide and no live
-      // candidate remains, so no choice file can name a fitting replacement —
-      // a valid null choice drops here too, never NO_REPLACEMENT_CHOSEN. The
-      // scope is every row carrying the URL plus every body still linking it,
-      // never the judged_sources alone; a mixed list with a live candidate
-      // stays on the normal choice path.
-      if (withdrawn.has(idea.replace_url) && !idea.candidate_urls.some((url) => !withdrawn.has(url))) {
-        const scope = new Set<string>(idea.slugs ?? []);
-        for (const page of dilutorsDoc.pages) {
-          if (page.dilutors.some((dilutor) => dilutor.url === idea.replace_url)) scope.add(page.slug);
+      const resolved = resolveDilutorEntry(site.contentDir, cycleId, entry, (slug) => bodyOf(site, slug));
+      // Withdrawal drop, the same predicate as verify: the replace_url is
+      // withdrawn network-wide and no valid choice for a non-withdrawn
+      // candidate stands. A valid null choice drops regardless of live
+      // candidates — the walk chose nothing and the withdrawal owns the
+      // outcome — a stored NO_REPLACEMENT_CHOSEN rejection reprocesses into
+      // the drop, and a candidate list with nothing non-withdrawn never
+      // reaches the rejection path. A valid choice for a non-withdrawn
+      // candidate keeps the normal swap path. The scope is the idea's own
+      // pages: its slugs, or the body scan for a legacy slug-less idea.
+      const dropping = withdrawn.has(idea.replace_url)
+        && !(resolved.swap !== null && !withdrawn.has(resolved.swap.dilutor_url))
+        && (reprocessable
+          || (resolved.choice !== null && resolved.choice.dilutor_url === null)
+          || !idea.candidate_urls.some((url) => !withdrawn.has(url)));
+      if (dropping) {
+        let slugs: string[];
+        if (idea.slugs !== undefined) {
+          slugs = [...new Set(idea.slugs)].sort();
+        } else {
+          const scope = new Set<string>();
+          for (const page of dilutorsDoc.pages) {
+            if (page.dilutors.some((dilutor) => dilutor.url === idea.replace_url)) scope.add(page.slug);
+          }
+          for (const slug of scanSlugs) {
+            const body = bodyOf(site, slug);
+            if (body !== null && bodyLinks(body).some((link) => link.target_url === idea.replace_url)) scope.add(slug);
+          }
+          slugs = [...scope].sort();
         }
-        for (const slug of scanSlugs) {
-          const body = bodyOf(site, slug);
-          if (body !== null && bodyLinks(body).some((link) => link.target_url === idea.replace_url)) scope.add(slug);
-        }
-        const slugs = [...scope].sort();
         out.swaps.push({ page_slugs: slugs, replace_url: idea.replace_url, dilutor_url: null });
         out.writes.push({
           ideaId: idea.idea_id,
@@ -311,7 +327,7 @@ function resolveCycleSite(
         });
         continue;
       }
-      const resolved = resolveDilutorEntry(site.contentDir, cycleId, entry, (slug) => bodyOf(site, slug));
+      if (status !== 'pending') continue;
       if (resolved.choice === null) continue;
       if (resolved.choice.dilutor_url === null) {
         out.writes.push({

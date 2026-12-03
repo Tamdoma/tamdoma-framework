@@ -7561,9 +7561,12 @@ describe('withdrawn link halt', () => {
     }
     writePage(repo, 'site-1', 'page-05', 'article', siteBody('site-1', 'page-05'));
     writeEvidence(repo, 'site-1', 'page-05');
+    // The run-2 manifest reflects what verify actually wrote: the dropped
+    // pages lost their links, but page-02 was never in any drop's scope —
+    // its manifest link to W survives into run 2 beside its row.
     writeWeaveManifest(repo, 'site-1', [
       { slug: 'page-01', kind: 'article', links: [] },
-      { slug: 'page-02', kind: 'article', links: [] },
+      { slug: 'page-02', kind: 'article', links: [{ kind: 'dilutor', anchor_text: 'old reference', anchor_type: 'dilutor', target_url: W, position: 'dilutor' }] },
       { slug: 'page-03', kind: 'article', links: [] },
       { slug: 'page-04', kind: 'article', links: [{ kind: 'dilutor', anchor_text: 'old reference', anchor_type: 'dilutor', target_url: APPLIED_W, position: 'dilutor' }] },
       { slug: 'page-05', kind: 'article', links: [] }
@@ -7714,13 +7717,19 @@ describe('withdrawn link halt', () => {
       const items: string[] = entry.items as string[];
       expect(items.some((item) => item.startsWith('unknown_proper_noun:'))).toBe(true);
       expect(items.some((item) => item.startsWith('dilutor_swap_pending:'))).toBe(false);
-      // withdrawn-dilutor-drop: the drop strips W from the dilutors rows in
-      // this same run — a body still linking it is no longer assembly-legal,
-      // which is exactly what the links repair exists to remove. The
-      // pre-leaf assembly-of-the-withdrawn-link leg tested a legality that
-      // no longer exists and is deleted with it.
-      expect(carrierRows(repo, 'site-1').has(W)).toBe(false);
     }
+    // withdrawn-dilutor-drop: the drop strips W from page-01's dilutors row
+    // in this same run — a body still linking it is no longer assembly-legal,
+    // which is exactly what the links repair exists to remove. The pre-leaf
+    // assembly-of-the-withdrawn-link leg tested a legality that no longer
+    // exists and is deleted with it. Page-02's row is outside the dropping
+    // idea's scope: the applied-withdrawn idea's page keeps W until its own
+    // exit, so the site-wide carrier set still names it.
+    const rows = JSON.parse(fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'dilutors.json'), 'utf8')) as {
+      pages: { slug: string; dilutors: { url: string }[] }[]
+    };
+    expect(rows.pages.find((page) => page.slug === 'page-01')!.dilutors.some((dilutor) => dilutor.url === W)).toBe(false);
+    expect(rows.pages.find((page) => page.slug === 'page-02')!.dilutors.some((dilutor) => dilutor.url === W)).toBe(true);
   });
 
   // withdrawn-dilutor-drop criteria 2, 3 and 10: on a never-deployed site
