@@ -5,7 +5,7 @@
  *
  * The gate first probes the verifier without --base-url. A noop verdict
  * (no analytics config or no container) returns 0 with no server. Any
- * other pass, or a build with no HTML,
+ * other pass, a snapshot script-execution failure, or a build with no HTML,
  * copies the project into a scratch directory beside it and starts the
  * copy through kit startProductionEmDash, waits for the origin,
  * runs the verifier with --base-url, then stops the server. Probe
@@ -157,6 +157,7 @@ async function main(argv: string[]): Promise<number> {
   }
   const needsLive =
     probe.status === 0 ||
+    probeOut.includes("SCRIPT_EXECUTION_FAILED") ||
     probeOut.includes("SCRIPT_EXECUTION_NO_HTML");
   if (!needsLive) {
     process.stdout.write(probe.stdout?.toString() ?? "");
