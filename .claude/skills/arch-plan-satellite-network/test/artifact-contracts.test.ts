@@ -68,7 +68,11 @@ const CASES: LoaderCase[] = [
     breakField: 'dilutors',
     breakValue: (value) => {
       const pages = value.pages as Record<string, unknown>[];
-      return { ...value, pages: [{ ...pages[0], dilutors: [] }, ...pages.slice(1)] };
+      // withdrawn-dilutor-drop relaxed per-page minItems to 0 (a drop leaves
+      // a row empty), so the empty-row break is now a legal document; the
+      // surviving per-page bound is maxItems 10.
+      const entry = (pages[0].dilutors as Record<string, unknown>[])[0];
+      return { ...value, pages: [{ ...pages[0], dilutors: Array.from({ length: 11 }, () => entry) }, ...pages.slice(1)] };
     }
   }
 ];
