@@ -130,10 +130,9 @@ function expectPass(result: SpawnSyncReturns<string>, label: string): void {
   expect(result.stdout, `${label}: no block reply`).not.toContain('"decision": "block"');
 }
 
-function expectPassWithoutLedger(result: SpawnSyncReturns<string>, label: string): void {
-  const before = readLedgerRows().length;
+function expectPassWithoutLedger(result: SpawnSyncReturns<string>, label: string, rowsBefore: number): void {
   expectPass(result, label);
-  expect(readLedgerRows().length, `${label}: an expanded command writes no ledger row`).toBe(before);
+  expect(readLedgerRows().length, `${label}: an expanded command writes no ledger row`).toBe(rowsBefore);
 }
 
 describe('typed-entry-refusal', () => {
@@ -151,13 +150,15 @@ describe('typed-entry-refusal', () => {
   });
 
   test('typed positional skill expands as before', () => {
-    expectPassWithoutLedger(runHook(POSITIONAL_NAME, ''), 'positional');
+    const rowsBefore: number = readLedgerRows().length;
+    expectPassWithoutLedger(runHook(POSITIONAL_NAME, ''), 'positional', rowsBefore);
   });
 
   test('typed /admin-mini-blueprint expands', () => {
     const entry = registry.skills.find((s) => s.name === 'admin-mini-blueprint');
     expect(entry?.argumentKind, 'admin-mini-blueprint is a registered positional skill').toBe('positional');
-    expectPassWithoutLedger(runHook('admin-mini-blueprint', 'add a pricing page'), 'entry command');
+    const rowsBefore: number = readLedgerRows().length;
+    expectPassWithoutLedger(runHook('admin-mini-blueprint', 'add a pricing page'), 'entry command', rowsBefore);
   });
 
   test('skill with no valid argument kind expands as before', () => {
@@ -165,6 +166,7 @@ describe('typed-entry-refusal', () => {
   });
 
   test('command naming no registered skill expands as before', () => {
-    expectPassWithoutLedger(runHook(UNKNOWN_NAME, ''), 'unregistered');
+    const rowsBefore: number = readLedgerRows().length;
+    expectPassWithoutLedger(runHook(UNKNOWN_NAME, ''), 'unregistered', rowsBefore);
   });
 });
