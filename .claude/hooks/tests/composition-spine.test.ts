@@ -683,6 +683,58 @@ describe('stage 5: candidate-binding function check', () => {
   // (leaf brief AC1-AC4, design 2a). Digits alone — dimensions, steel
   // grades, model codes — never create price parts.
 
+  test('unpriced spec-table rows produce no price parts or price findings', () => {
+    const inventory = buildInventory([{ id: 'specs', markdown:
+      '| Property | Value |\n| --- | --- |\n| Length | 20,5 cm |\n| Steel | 1.4116 |\n' +
+      '| Model | B5S |\n| Rating | 80 mm EUR certified |\n| $50 | Repair |\n| B5S |' }]);
+    expect(inventory.units.some((unit: InventoryUnit) => unit.kind === 'table-row-part')).toBe(false);
+    expect(inventory.relations.some((relation) => relation.kind === 'price-of')).toBe(false);
+    const findings: Finding[] = checkBinding({
+      consumer_id: 'specs', sources: ['specs'], component: 'Specs',
+      props: { table: { ref: 'specs' } }, shown: ['table'],
+    }, inventory, {}, pageArg('plumbing'), { producer: BINDING_PRODUCER, siblings: [] });
+    expect(findings, JSON.stringify(findings)).toEqual([]);
+  });
+
+  test('a price ref on an unpriced row fails unresolved-ref', () => {
+    const inventory = buildInventory([{ id: 'specs', markdown:
+      '| Property | Value |\n| --- | --- |\n| Length | 20,5 cm |\n| Steel | 1.4116 |' }]);
+    const binding: Binding = {
+      consumer_id: 'specs', sources: ['specs'], component: 'Specs',
+      props: { label: { ref: 'specs#table-row-1' }, price: { ref: 'specs#table-row-2.price' } },
+      shown: ['label', 'price'],
+    };
+    const findings: Finding[] = checkBinding(binding, inventory, {}, pageArg('plumbing'),
+      { producer: BINDING_PRODUCER, siblings: [] });
+    expect(findings.some((finding: Finding) =>
+      finding.rule === 'unresolved-ref' && finding.target === 'specs#table-row-2.price')).toBe(true);
+  });
+
+  test('a price ref on an unpriced row fails n1-unresolved when the source is shared', () => {
+    const inventory = buildInventory([{ id: 'specs', markdown:
+      '| Property | Value |\n| --- | --- |\n| Length | 20,5 cm |\n| Steel | 1.4116 |' }]);
+    const sibling: Binding = {
+      consumer_id: 'specs-sib', sources: ['specs'], component: 'SpecsSibling',
+      props: { s: { ref: 'specs#table-row-1' } }, shown: ['s'],
+    };
+    const binding: Binding = {
+      consumer_id: 'specs', sources: ['specs'], component: 'Specs',
+      props: { label: { ref: 'specs#table-row-1' }, price: { ref: 'specs#table-row-2.price' } },
+      shown: ['label', 'price'],
+    };
+    const findings: Finding[] = checkBinding(binding, inventory, {}, pageArg('plumbing'),
+      { producer: BINDING_PRODUCER, siblings: [sibling] });
+    // Shared source + dangling ref: n1-unresolved, never unresolved-ref. The
+    // ref dangling (not the H3-slice check) is what fires it — proven by the
+    // row staying unbound because no price part exists to claim.
+    expect(findings.some((finding: Finding) =>
+      finding.rule === 'n1-unresolved' && finding.target === 'specs#table-row-2.price')).toBe(true);
+    expect(findings.some((finding: Finding) =>
+      finding.rule === 'unresolved-ref' && finding.target === 'specs#table-row-2.price')).toBe(false);
+    expect(findings.some((finding: Finding) =>
+      finding.rule === 'unbound-unit' && finding.target === 'specs#table-row-2')).toBe(true);
+  });
+
   test('reversed ordered steps fail broken-relation', () => {
     const inventory = buildInventory([{ id: 'steps', markdown:
       '1. Open the valve\n2. Tighten the joint\n3. Test the line' }]);
