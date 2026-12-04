@@ -195,6 +195,10 @@ export function collectCensus(opts: { projectsRoot: string; ledgerRoots: string[
     }
   }
   const scannedCommonDirs: Set<string> = new Set();
+  // Dedupe identity is global, D4: ledger stop rows dedupe by equal non-null
+  // attempt across every ledger root once; the first occurrence counts and
+  // stays attributed to its own ledger's consumer pool.
+  const seenLedgerAttempts: Set<string> = new Set();
   for (const ledgerRoot of ledgerRoots) {
     const toplevel: string | null = resolveToplevel(ledgerRoot);
     if (toplevel === null) {
@@ -208,9 +212,24 @@ export function collectCensus(opts: { projectsRoot: string; ledgerRoots: string[
     scannedCommonDirs.add(commonDir);
     const ledgerFile: string = path.join(commonDir, 'tamdoma-blocks.jsonl');
     if (!fs.existsSync(ledgerFile)) continue;
-    const rows: ScanRow[] = scanLedgerFile(ledgerFile);
+    const rows: ScanRow[] = scanLedgerFile(ledgerFile).filter((row) => {
+      if (row.kind !== 'stop' || row.attempt === null) return true;
+      if (seenLedgerAttempts.has(row.attempt)) return false;
+      seenLedgerAttempts.add(row.attempt);
+      return true;
+    });
     const pool: ConsumerPool = poolFor(toplevel, toplevel);
     pool.ledgerRows.push(...rows);
+  }
+
+  // The suppression set is global, D4: every pool's transcript stops dedupe
+  // against every ledger root's deduped stop rows, not only their own, so a
+  // transcript stop in a dead cwd still dedupes by its tool-use id.
+  const globalLedgerStops: Array<Extract<ScanRow, { kind: 'stop' }>> = [];
+  for (const pool of consumers.values()) {
+    for (const row of pool.ledgerRows) {
+      if (row.kind === 'stop') globalLedgerStops.push(row);
+    }
   }
 
   // Dedupe, count and group per consumer.
@@ -228,20 +247,11 @@ export function collectCensus(opts: { projectsRoot: string; ledgerRoots: string[
   const counted: ConsumerCount[] = [];
 
   for (const pool of consumers.values()) {
-    // Ledger rows dedupe among themselves by equal non-null attempt.
-    const seenAttempts: Set<string> = new Set();
     const ledgerStops: Array<Extract<ScanRow, { kind: 'stop' }>> = [];
     const nonHookRows: Array<Extract<ScanRow, { kind: 'non-hook' }>> = [];
     for (const row of pool.ledgerRows) {
-      if (row.kind === 'non-hook') {
-        nonHookRows.push(row);
-        continue;
-      }
-      if (row.attempt !== null) {
-        if (seenAttempts.has(row.attempt)) continue;
-        seenAttempts.add(row.attempt);
-      }
-      ledgerStops.push(row);
+      if (row.kind === 'non-hook') nonHookRows.push(row);
+      else ledgerStops.push(row);
     }
 
     // Cross-source dedupe: a ledger row suppresses its transcript twin by
@@ -249,7 +259,7 @@ export function collectCensus(opts: { projectsRoot: string; ledgerRoots: string[
     const dedupedStops: CensusStopEvent[] = [];
     for (const stop of pool.stops) {
       const stopMs: number = Date.parse(stop.ts);
-      const suppressed: boolean = ledgerStops.some((row) => {
+      const suppressed: boolean = globalLedgerStops.some((row) => {
         if (row.attempt !== null) return stop.toolUseId !== null && row.attempt === stop.toolUseId;
         if (row.session === null || row.session !== stop.sessionId) return false;
         if (row.code !== stop.code) return false;
@@ -271,14 +281,14 @@ export function collectCensus(opts: { projectsRoot: string; ledgerRoots: string[
     }
 
     // Repeat dispatches per (sessionId, skill, normalized handoff): the
-    // normalization strips a truly trailing round segment. Real handoffs end
-    // in .json, so the segment is never trailing and rounds stay distinct —
-    // the fork's two-numbers-not-merged rule, which the test locks in.
+    // normalization strips the .json handoff extension, then a trailing
+    // round segment, so batch rounds of one job normalize into one repeat
+    // family while rounds above 1 still count separately under batch rounds.
     const dispatchList: Array<{ skill: string; args: string; ts: string; sessionId: string }> = [...pool.dispatches.values()];
     const normalizedOf = (args: string): string => {
       const trimmed: string = args.replace(/\/+$/, '');
       const basename: string = trimmed.includes('/') ? trimmed.slice(trimmed.lastIndexOf('/') + 1) : trimmed;
-      return basename.replace(/-r\d+(-b\d+)?$/, '');
+      return basename.replace(/\.json$/, '').replace(/-r\d+(-b\d+)?$/, '');
     };
     const repeatKeys: Set<string> = new Set();
     const repeatFlags: boolean[] = dispatchList.map((dispatch) => {

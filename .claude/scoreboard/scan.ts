@@ -159,8 +159,10 @@ export function scanSessionFile(file: string): SessionScan {
   const seenStopsByToolUse: Set<string> = new Set();
   const seenStopsBySessionTs: Set<string> = new Set();
   const seenDispatches: Set<string> = new Set();
-  const seenMessages: Set<string> = new Set();
-  const tokens: { output: number; cacheRead: number; cacheCreation: number } = { output: 0, cacheRead: 0, cacheCreation: 0 };
+  // Usage snapshots inside one message id are cumulative: the last row in
+  // file order is the message's final count. Identical replays overwrite
+  // with equal values, so replayed messages still count once.
+  const usageByMessage: Map<string, { output: number; cacheRead: number; cacheCreation: number }> = new Map();
   let cwd: string | null = null;
   let firstMs: number | null = null;
   let lastMs: number | null = null;
@@ -265,13 +267,21 @@ export function scanSessionFile(file: string): SessionScan {
         });
       }
     }
-    if (typeof message.id === 'string' && isRecord(message.usage) && !seenMessages.has(message.id)) {
-      seenMessages.add(message.id);
+    if (typeof message.id === 'string' && isRecord(message.usage)) {
       const usage: Record<string, unknown> = message.usage;
-      if (typeof usage.output_tokens === 'number') tokens.output += usage.output_tokens;
-      if (typeof usage.cache_read_input_tokens === 'number') tokens.cacheRead += usage.cache_read_input_tokens;
-      if (typeof usage.cache_creation_input_tokens === 'number') tokens.cacheCreation += usage.cache_creation_input_tokens;
+      usageByMessage.set(message.id, {
+        output: typeof usage.output_tokens === 'number' ? usage.output_tokens : 0,
+        cacheRead: typeof usage.cache_read_input_tokens === 'number' ? usage.cache_read_input_tokens : 0,
+        cacheCreation: typeof usage.cache_creation_input_tokens === 'number' ? usage.cache_creation_input_tokens : 0,
+      });
     }
+  }
+
+  const tokens: { output: number; cacheRead: number; cacheCreation: number } = { output: 0, cacheRead: 0, cacheCreation: 0 };
+  for (const usage of usageByMessage.values()) {
+    tokens.output += usage.output;
+    tokens.cacheRead += usage.cacheRead;
+    tokens.cacheCreation += usage.cacheCreation;
   }
 
   return { stops, dispatches, cwd, firstTs, lastTs, tokens, costUSD };
