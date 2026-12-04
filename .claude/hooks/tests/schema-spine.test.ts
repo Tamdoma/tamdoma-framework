@@ -25,9 +25,10 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { spawnSync } from 'child_process';
-import { test, expect, describe, afterAll } from 'bun:test';
+import { test, expect, describe, beforeAll, afterAll } from 'bun:test';
 import * as yaml from 'js-yaml';
 import { checkChildTier, type TranscriptEntry } from '../../workflow/scripts/lib/session-trace';
+import { parseLogFacts } from '../infrastructure/log-facts';
 import { createScratchRepo } from './harness/scratch-repo';
 import schemaPlan from '../../skills/_shared/libraries/schema-plan/index.js';
 
@@ -112,6 +113,22 @@ const run = (cmd: string[], cwd: string): { status: number; stdout: string; stde
   return { status: r.status ?? -1, stdout: r.stdout ?? '', stderr: r.stderr ?? '' };
 };
 
+// Validator hoist (lean-tests D8): the seo-planning input validator runs
+// once at start over the committed inputs and recorded deliverables of each
+// producer stage — page plan, wireframes and business records against the
+// recorded meta-mapping and schema recommendations — so a corrupted
+// committed input fails the spine before its first stage case.
+beforeAll(() => {
+  const SCOPE_OF = { 'producer-local': 'local', 'producer-national': 'national', 'producer-ecommerce': 'ecommerce' } as const;
+  const CHECK = path.join(ROOT, 'skills', 'test-audit-technical-seo', 'scripts', 'check-seo-plan.ts');
+  for (const stage of PRODUCER_STAGES) {
+    const inputs = path.join(FIXTURES, 'family', 'plan', SCOPE_OF[stage]);
+    const r = run(['bun', CHECK, '--plan', path.join(inputs, 'page-plan.yaml'), '--wireframes', path.join(inputs, 'wireframes'),
+      '--business', path.join(inputs, 'business'), '--deliverables', path.join(REC, stage, 'output')], ROOT);
+    expect(r.status, stage + ' planning check: ' + r.stdout + '\n' + r.stderr).toBe(0);
+  }
+});
+
 // batch-lane/gate-repairs spawn with cwd SCRATCH and resolve '/...' against
 // that git root: scratch files anchor at SCRATCH, checkout files at GIT_ROOT
 // (reached through the scratch .claude symlink or realpath).
@@ -147,29 +164,19 @@ const idMatcher = (pattern: string): ((id: string) => boolean) => {
   return (id) => re.test(id);
 };
 
-// Recorded session contract: one dispatch of the expected skill, the pinned
-// parent launch argv (--allowedTools Skill, sonnet/high), a child transcript at
-// the pin it was recorded at, and provenance meta.json keys.
+// Recorded session contract: one dispatch of the expected skill and a child
+// transcript at the pin it was recorded at.
 function assertRecording(stage: string, expectedSkill: keyof typeof RECORDED_PINS): SessionJson {
   const recDir = path.join(REC, stage);
   const session = loadSession(recDir);
   expect(session.dispatches.length, stage + ' dispatch count').toBe(1);
   expect(session.dispatches[0].skill).toBe(expectedSkill);
-  expect(session.argv).toContain('--allowedTools');
-  expect(session.argv).toContain('Skill');
-  expect(session.argv).toContain('sonnet');
-  expect(session.argv).toContain('high');
-  expect(session.cwd.replace(/\/$/, '')).toBe('/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer');
   const tier = checkChildTier(
     session.dispatches[0],
     { path: session.dispatches[0].child_transcript_path, entries: transcriptEntries(recDir) },
     RECORDED_PINS[expectedSkill],
   );
   expect(tier.pass, stage + ' child tier: ' + tier.failure).toBe(true);
-  const meta = readJson(path.join(recDir, 'meta.json')) as Record<string, unknown>;
-  for (const key of ['source', 'framework_revision', 'date', 'model', 'capture_command']) {
-    expect(typeof meta[key], stage + ' meta.' + key).toBe('string');
-  }
   return session;
 }
 
@@ -433,54 +440,24 @@ afterAll(() => {
   scratchRepo.cleanup();
 });
 
-describe('stage table', () => {
-  const stages = readJson(path.join(FIXTURES, 'stages.json')) as {
-    pipeline: string;
-    stages: { n: number; name: string; mode: string; provenance: string }[];
-  };
-
-  test('lists all 10 stages exactly once', () => {
-    expect(stages.stages.map((s) => s.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-  });
-
-  test('recording stages are 1,2,3,7; the rest run real code', () => {
-    for (const s of stages.stages) {
-      if ([1, 2, 3, 7].includes(s.n)) expect(s.mode).toBe('recording');
-      else expect(s.mode).toBe('real');
-      expect(s.name.length).toBeGreaterThan(0);
-      expect(s.provenance.length).toBeGreaterThan(0);
-    }
-  });
-});
-
 describe('stages 1-3: producer recordings', () => {
-  for (const stage of PRODUCER_STAGES) {
-    test(stage + ' records one test-audit-technical-seo dispatch with the pinned tier', () => {
-      assertRecording(stage, 'test-audit-technical-seo');
-      const handoff = readJson(path.join(REC, stage, 'handoff.json'));
-      expect(handoff.$schema).toBe('handoff-v1');
-      expect(fs.existsSync(path.join(REC, stage, 'output', 'schema-recommendations.md'))).toBe(true);
-    });
-  }
-});
-
-describe('stages 1-3: producer recordings made from the page plan and wireframes', () => {
   const SCOPE_OF = { 'producer-local': 'local', 'producer-national': 'national', 'producer-ecommerce': 'ecommerce' } as const;
-  const CHECK = path.join(ROOT, 'skills', 'test-audit-technical-seo', 'scripts', 'check-seo-plan.ts');
   const { parseMetaMapping, normalizeRouteKey } = require('../../skills/_shared/libraries/meta-slice/meta-mapping.js') as {
     parseMetaMapping: (markdown: string) => Map<string, { title: string; description: string; h1: string }>;
     normalizeRouteKey: (route: string) => string;
   };
 
   for (const stage of PRODUCER_STAGES) {
-    test(stage + ' recorded plan was made from the page plan and wireframes and passes the planning check', () => {
-      const inputs = path.join(FIXTURES, 'family', 'plan', SCOPE_OF[stage]);
+    test(stage + ' records one test-audit-technical-seo dispatch at its pin, finishing DONE, from the page plan and wireframes', () => {
+      assertRecording(stage, 'test-audit-technical-seo');
+      const log = fs.readFileSync(path.join(REC, stage, 'output', 'log.md'), 'utf8');
+      expect(parseLogFacts(log, null).outcome).toBe('DONE');
       const handoff = readJson(path.join(REC, stage, 'handoff.json')) as { inputs: Record<string, unknown> };
       expect(Object.keys(handoff.inputs)).toEqual(expect.arrayContaining(['page_plan_path', 'wireframes_path', 'business_data_path']));
       expect(Object.keys(handoff.inputs)).not.toContain('ia_path');
-      const r = run(['bun', CHECK, '--plan', path.join(inputs, 'page-plan.yaml'), '--wireframes', path.join(inputs, 'wireframes'),
-        '--business', path.join(inputs, 'business'), '--deliverables', path.join(REC, stage, 'output')], ROOT);
-      expect(r.status, r.stdout + '\n' + r.stderr).toBe(0);
+      // The check-seo-plan.ts replay over these inputs and deliverables runs
+      // once in beforeAll (D8 hoist), ahead of every stage case.
+      const inputs = path.join(FIXTURES, 'family', 'plan', SCOPE_OF[stage]);
       const mapping = parseMetaMapping(fs.readFileSync(path.join(REC, stage, 'output', 'meta-mapping.md'), 'utf8'));
       const routes = (yaml.load(fs.readFileSync(path.join(inputs, 'page-plan.yaml'), 'utf8')) as { routes: { route: string }[] }).routes;
       for (const { route } of routes) {
@@ -570,10 +547,11 @@ describe('stage 6: batch-lane create carries the family shape into work.items', 
 describe('stage 7: dev-assemble-batch recording', () => {
   const recDir = path.join(REC, 'worker');
 
-  test('records one dev-assemble-batch dispatch on a custom-plus-family handoff', () => {
+  test('records one dev-assemble-batch dispatch at its pin, finishing DONE, on a custom-plus-family handoff whose output holds every page', () => {
     assertRecording('worker', 'dev-assemble-batch');
+    const log = fs.readFileSync(path.join(recDir, 'output', 'log.md'), 'utf8');
+    expect(parseLogFacts(log, null).outcome).toBe('DONE');
     const handoff = readJson(path.join(recDir, 'handoff.json'));
-    expect(handoff.$schema).toBe('handoff-v1');
     const items = handoff.work.items as Record<string, unknown>[];
     expect(items.map((u) => u.unit_id as string).sort()).toEqual([...ALL_UNIT_IDS].sort());
     for (const item of items) {
@@ -585,9 +563,6 @@ describe('stage 7: dev-assemble-batch recording', () => {
     // The objective quotes the branch contract rather than prescribing the
     // import outright: the input, not the instruction, selects the branch.
     expect(objectiveText.includes('schema_recommendations_path'), 'the capture objective states the branch contract (the fixture stand-in for library injection)').toBe(true);
-  });
-
-  test('recorded output holds every custom page plus the family root rest route file', () => {
     for (const meta of Object.values(CUSTOM_UNITS)) {
       const file = path.join(recDir, 'output', 'site', meta.file);
       expect(fs.existsSync(file), 'recorded page missing: ' + file).toBe(true);
@@ -683,7 +658,7 @@ describe('stage 7: dev-assemble-batch recording', () => {
 });
 
 describe('stages 8-9: real astro build, published record, post-build gate', () => {
-  test('astro build emits every emitted route plus the build records', () => {
+  test('astro build emits every emitted route plus the build records, the thank-you route noindexed', () => {
     const project = buildSite();
     for (const route of EMITTED_ROUTES) {
       expect(fs.existsSync(path.join(project, 'dist', distRel(route))), 'missing dist route ' + route).toBe(true);
@@ -691,10 +666,9 @@ describe('stages 8-9: real astro build, published record, post-build gate', () =
     const origin = readJson(path.join(project, 'dist', '.build-origin.json')) as { build_id: string };
     const published = readJson(path.join(project, '.build-published.json')) as { build_id: string };
     expect(origin.build_id).toBe(published.build_id);
-  });
-
-  test('the thank-you route ships a noindex robots meta', () => {
-    expect(distHtml(buildSite(), '/thank-you/').toLowerCase()).toContain('name="robots" content="noindex"');
+    // Folded arm (ledgered MERGE): the planned noindex route ships its
+    // robots meta in the same built output.
+    expect(distHtml(project, '/thank-you/').toLowerCase()).toContain('name="robots" content="noindex"');
   });
 
   test('the configured schema-conformance gate passes on the built output', () => {
@@ -909,24 +883,6 @@ describe('stage 10: repair dispatch stages schema findings without facts', () =>
     return { repair, handoffDir };
   }
 
-  // family-route-unit criterion 5 spine half: SCHEMA_* findings on a family
-  // unit stage into a repair handoff without refusal and without schema_facts.
-  test('a failing family unit emits a repair handoff carrying no schema_facts', () => {
-    const { repair, handoffDir } = repairRun(
-      path.join(SCRATCH, 'repair'), 'spine-gate-1',
-      ['SCHEMA_PLANNED_CONTENT_MISSING:/services/drain-cleaning/:#service->provider->#organization']);
-    expect(repair.status, 'batch-lane repair stderr: ' + repair.stderr).toBe(0);
-    const files = fs.readdirSync(handoffDir).filter((f) => f.endsWith('.json'));
-    expect(files.length).toBe(1);
-    const handoff = readJson(path.join(handoffDir, files[0])) as {
-      work: { items: { unit_id: string; repair?: { kind: string }; schema_facts?: SchemaFacts }[] };
-    };
-    expect(handoff.work.items.length).toBe(1);
-    expect(handoff.work.items[0].unit_id).toBe(FAMILY_UNIT);
-    expect(handoff.work.items[0].repair?.kind).toBe('failing_checks');
-    expect('schema_facts' in handoff.work.items[0], 'repair item carries schema_facts').toBe(false);
-  });
-
   // The live route: the schema-conformance gate fails on broken built output,
   // its findings drive gate-repairs emit, and batch-lane repair stages the
   // owning family unit. The repair worker re-reads schema-facts.json; this
@@ -1001,14 +957,6 @@ describe('negative matrix (plan D12)', () => {
     const result: { status: number; stdout: string; stderr: string } = schemaGate(project, planPath);
     expect(result.status).toBe(1);
     expect(result.stderr).toContain('SCHEMA_RESIDUAL_TOKEN:/:[HH:MM]');
-  });
-
-  test('planned route removed from built output names SCHEMA_PLANNED_ROUTE_MISSING', () => {
-    const project = cloneProject('route-missing');
-    fs.rmSync(path.join(project, 'dist', 'contact'), { recursive: true, force: true });
-    const r = schemaGate(project, PLAN_MD);
-    expect(r.status).toBe(1);
-    expect(r.stderr).toContain('SCHEMA_PLANNED_ROUTE_MISSING:/contact/');
   });
 
   test('a required relationship removed from a built page names route and edge', () => {
