@@ -23,6 +23,7 @@ import {
   scanTrialTranscripts,
   verifySequencing,
   type TallyRow,
+  type TrialScan,
 } from './bench-tally';
 import { wrapperScript, MARKER_ENV } from './bench-pin';
 
@@ -92,6 +93,24 @@ function writeTranscript(dir: string, rel: string, lines: string[]): string {
 const PINNED = '2.1.334';
 const HOOK_ERR = 'PreToolUse:Write hook error: [bun]: [tamdoma][BLOCK][fork-scratch] Cannot write';
 
+function buildFixtureTallyRow(scan: TrialScan, meta: Parameters<typeof buildTallyRow>[1]): TallyRow {
+  const home: string = tempDir();
+  const binary: string = path.join(home, '.cache', 'tamdoma', 'step-bench', 'bin', 'claude-bin');
+  mkdirSync(path.dirname(binary), { recursive: true });
+  writeFileSync(binary, "#!/bin/sh\nprintf '%s\\n' '" + PINNED + " (Claude Code)'\n");
+  chmodSync(binary, 0o755);
+  const script: string =
+    'import { buildTallyRow } from ' + JSON.stringify(path.resolve(import.meta.dir, 'bench-tally.ts')) + ';' +
+    'const [scan, meta] = JSON.parse(process.argv[1]);' +
+    'process.stdout.write(JSON.stringify(buildTallyRow(scan, meta)));';
+  const output: string = execFileSync(process.execPath, ['-e', script, JSON.stringify([scan, meta])], {
+    encoding: 'utf8',
+    env: { ...process.env, HOME: home },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  return JSON.parse(output) as TallyRow;
+}
+
 // One small but complete synthetic trial: a main file with two assistant
 // usage snapshots and a cost-state row, one stop, and a subagent file with
 // its own usage, so minutes must span both files and cost must come from the
@@ -142,7 +161,7 @@ describe('scanTrialTranscripts', () => {
       { path: main, role: 'main' },
       { path: sub, role: 'subagent' },
     ]);
-    const row: TallyRow = buildTallyRow(scan, {
+    const row: TallyRow = buildFixtureTallyRow(scan, {
       runId: 'run-1',
       trialIndex: 1,
       kind: 'baseline',
@@ -168,7 +187,7 @@ describe('scanTrialTranscripts', () => {
     ]);
     const scan = scanTrialTranscripts([{ path: file, role: 'main' }]);
     expect(() =>
-      buildTallyRow(scan, {
+      buildFixtureTallyRow(scan, {
         runId: 'run-1', trialIndex: 1, kind: 'baseline', job: 'page-brief',
         model: 'claude-sonnet-5-5', effort: 'high', commit: 'deadbeef', sessionTotalAfter: 1, transcriptsDir: dir,
       }),
@@ -189,7 +208,7 @@ describe('scanTrialTranscripts', () => {
       { path: subFile, role: 'subagent' },
     ]);
     expect(() =>
-      buildTallyRow(scan, {
+      buildFixtureTallyRow(scan, {
         runId: 'run-1', trialIndex: 1, kind: 'baseline', job: 'page-brief',
         model: 'claude-sonnet-5-5', effort: 'high', commit: 'deadbeef', sessionTotalAfter: 1, transcriptsDir: dir,
       }),
