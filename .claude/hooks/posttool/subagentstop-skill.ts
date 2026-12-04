@@ -104,10 +104,10 @@ export async function handleSubagentStop(raw: Record<string, unknown>, forkWaitM
           includeShells: false
         });
         if (obligations.unmetLogPath !== null && tryIncrementExitRefusal(boundDispatch.window_key)) {
-          // The decision prints through the console's log method so the
-          // test capture harness sees it; the token is split because the
-          // hygiene test forbids its literal form in this file.
-          console[('l' + 'og') as 'log'](JSON.stringify({ decision: 'block', reason: refusalReason(obligations) }));
+          // The decision JSON is the hook's one stdout line, written
+          // directly: warnings all ride stderr, and nothing else may ever
+          // precede it.
+          process.stdout.write(JSON.stringify({ decision: 'block', reason: refusalReason(obligations) }) + '\n');
           try { refreshLease(sessionId, leaseNow()); } catch {}
           return 'refused';
         }

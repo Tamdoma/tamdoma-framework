@@ -12,7 +12,7 @@
  * writes is the one denial line.
  */
 
-import { exitAllow, readHookStdinJson, writeHookSpecificOutput } from '../infrastructure/hook-logger';
+import { exitAllow, readHookStdinJson } from '../infrastructure/hook-logger';
 import { readHookState } from '../infrastructure/hook-state-core';
 import { deriveAgentTranscriptPath, tryIncrementExitRefusal } from '../infrastructure/hook-state';
 import { checkExitObligations, refusalReason, resolveExitBinding } from '../infrastructure/exit-refusal';
@@ -51,10 +51,13 @@ export function handleHandbackPretool(raw: Record<string, unknown>): 'denied' | 
 
   if (!tryIncrementExitRefusal(dispatch.window_key)) return 'allowed';
 
-  writeHookSpecificOutput('PreToolUse', {
-    permissionDecision: 'deny',
-    permissionDecisionReason: refusalReason(obligations)
-  });
+  process.stdout.write(JSON.stringify({
+    hookSpecificOutput: {
+      hookEventName: 'PreToolUse',
+      permissionDecision: 'deny',
+      permissionDecisionReason: refusalReason(obligations)
+    }
+  }) + '\n');
   return 'denied';
 }
 
