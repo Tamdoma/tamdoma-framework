@@ -9,8 +9,8 @@
  */
 
 import { afterEach, describe, expect, test } from 'bun:test';
-import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -50,4 +50,35 @@ describe('release build drops the scoreboard folder', () => {
     const surviving: string = git(clone, ['ls-tree', '--name-only', releaseCommit, '--', '.claude/skills/admin-factory-update/scripts/release-build.ts']);
     expect(surviving).toBe('.claude/skills/admin-factory-update/scripts/release-build.ts');
   }, 60000);
+
+  test('a release tree ships no verification reference to the dropped scoreboard and its cheap lane executes', () => {
+    const root: string = mkdtempSync(path.join(tmpdir(), 'scoreboard-release-exec-'));
+    cleanup.push(root);
+    const clone: string = path.join(root, 'framework');
+    execFileSync('git', ['clone', '-q', '--shared', '--no-checkout', WORKTREE_ROOT, clone]);
+    git(clone, ['config', 'user.email', 'fixture@example.com']);
+    git(clone, ['config', 'user.name', 'fixture']);
+    git(clone, ['checkout', '-qB', 'scratch-release-exec', 'HEAD']);
+    const ref: string = git(clone, ['rev-parse', 'HEAD']);
+
+    const releaseCommit: string = buildReleaseCommit({ repoDir: clone, ref, previousRef: null });
+    git(clone, ['checkout', '-q', '--detach', releaseCommit]);
+    const pkg: Record<string, unknown> = JSON.parse(readFileSync(path.join(clone, 'package.json'), 'utf8')) as Record<string, unknown>;
+    const scripts: Record<string, string> = pkg.scripts as Record<string, string>;
+    // the framework-only suite is dropped with its folder: the shipped
+    // verification dependency chain carries no reference to it
+    expect(scripts['test:stop-census']).toBeUndefined();
+    expect(scripts['framework:verify:cheap']).not.toContain('test:stop-census');
+    // execution proof: the cheap lane consumers run passes on the release tree
+    const hostModules: string = path.join(WORKTREE_ROOT, 'node_modules');
+    expect(existsSync(hostModules)).toBe(true);
+    symlinkSync(hostModules, path.join(clone, 'node_modules'));
+    const run: ReturnType<typeof spawnSync> = spawnSync('bun', ['run', 'framework:verify:cheap'], {
+      cwd: clone,
+      encoding: 'utf8',
+      timeout: 280000,
+    });
+    expect(run.error).toBeUndefined();
+    expect(run.status).toBe(0);
+  }, 300000);
 });
