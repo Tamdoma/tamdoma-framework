@@ -721,10 +721,13 @@ test('wiring checks keep the hook selftest timeout', () => {
 });
 
 test('framework:verify attributes the registered Formspark browser spec to lead-trigger', () => {
-  // verify-pin-unlock: asserts only while the spec file exists; a leaf
-  // deleting the spec with its script line does not fail here.
+  // verify-pin-unlock: asserts only while the spec file exists and
+  // test:lead-trigger is wired in the verify closure; a leaf deleting the
+  // spec or moving the script onto the on-demand list does not fail here,
+  // while a wired script that loses the spec still does.
   const spec: string = '.claude/skills/dev-build-astro/test/lead-trigger/e2e/formspark-wired.spec.ts';
   if (!worktreeTree(sourceRoot).isFile(spec)) return;
+  if (!reachableScriptNames(current.scripts, 'framework:verify').has('test:lead-trigger')) return;
   const coverage: Map<string, string[]> = coreCoverage(current, 'framework:verify', worktreeTree(sourceRoot));
   expect(coverage.get(spec)).toEqual(['test:lead-trigger']);
 });
