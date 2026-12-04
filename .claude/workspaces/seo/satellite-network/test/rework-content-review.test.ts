@@ -305,7 +305,11 @@ describe('satellite lane rerun on a built network', () => {
 		return { root, networkRoot, contentDir };
 	}
 
-	test('edited body blocks assemble, refreshed evidence converges, finalize and verify pass', () => {
+	// Rescues at 2026-11-28/2026-12-01 were bun's default 5000ms test timeout
+	// expiring mid-subprocess under parallel verify load, not a product failure:
+	// the lane runs five CLI subprocesses. The explicit budget keeps the suite
+	// green at verify concurrency (satellite-ledger-cli precedent).
+	test('edited body blocks assemble, refreshed evidence converges, finalize and verify pass', { timeout: 30000 }, () => {
 		const { root, networkRoot, contentDir } = makeConsumer();
 
 		const record = runScript(root, CHECK_REVIEW_EDIT, [

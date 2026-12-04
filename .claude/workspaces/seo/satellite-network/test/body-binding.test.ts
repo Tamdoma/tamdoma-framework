@@ -463,7 +463,12 @@ describe('assemble parity (criterion 4)', () => {
       return assemblyBriefPath(contentDir, SLUG);
     }
 
-    test('a swap-repaired page records its repair brief and reassembles through it', async () => {
+    // The 2026-11-29 rescue was bun's default 5000ms test timeout expiring
+    // mid-assemble under parallel verify load, not a product failure: the
+    // case runs the real assemble-page repeatedly in-process plus two
+    // check-review-edit subprocesses. The explicit budget keeps the suite
+    // green at verify concurrency.
+    test('a swap-repaired page records its repair brief and reassembles through it', { timeout: 30000 }, async () => {
       const fx = await publishPage();
       writeJson(fx.repairBriefPath, swapRepairBrief());
       const repairedBody = fx.publishedBody.replace('[the old guide](' + OLD_URL + ')', '[the fresh guide](' + NEW_URL + ')');
