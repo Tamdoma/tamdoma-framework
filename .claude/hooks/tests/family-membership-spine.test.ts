@@ -48,7 +48,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { test, expect } from 'bun:test';
+import { test, expect, beforeAll } from 'bun:test';
 import * as yaml from 'js-yaml';
 import { checkChildTier } from '../../workflow/scripts/lib/session-trace';
 import type { SkillDispatchRecord, TranscriptEntry } from '../../workflow/scripts/lib/session-trace';
@@ -441,87 +441,14 @@ test('stage 8: hero without display props skips', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Stages 3, 5-7, 9-12: labelled stand-ins (minimal committed-fixture presence)
-// ---------------------------------------------------------------------------
-
-const STAND_INS: { stage: number; owner: string; label: string; assert: () => void }[] = [
-  {
-    stage: 3,
-    owner: 'section-content-authority',
-    label: 'stage 3 stand-in: authority normalizer fixture presence',
-    assert: () => {
-      expect(fs.existsSync(path.join(fixtureRoot, 'happy', 'compositions', 'custom', 'about.json'))).toBe(true);
-    },
-  },
-  {
-    stage: 5,
-    owner: 'candidate-binding-check',
-    label: 'stage 5 stand-in: design-time function check fixture presence',
-    assert: () => {
-      expect(fs.existsSync(path.join(fixtureRoot, 'happy', 'compositions', 'templates', SERVICE_FAMILY + '.json'))).toBe(true);
-    },
-  },
-  {
-    stage: 6,
-    owner: 'agent-content-extraction',
-    label: 'stage 6 stand-in: extraction output fixture presence',
-    assert: () => {
-      expect(fs.existsSync(path.join(writerRec, 'artifacts', 'content'))).toBe(true);
-    },
-  },
-  {
-    stage: 7,
-    owner: 'agent-content-extraction (candidate-binding-check contract)',
-    label: 'stage 7 stand-in: post-extraction function check fixture presence',
-    assert: () => {
-      expect(fs.existsSync(path.join(writerRec, 'artifacts', 'content'))).toBe(true);
-    },
-  },
-  {
-    stage: 9,
-    owner: 'action-function-checks',
-    label: 'stage 9 stand-in: action function checks fixture presence',
-    assert: () => {
-      expect(fs.existsSync(path.join(fixtureRoot, 'happy'))).toBe(true);
-    },
-  },
-  {
-    stage: 10,
-    owner: 'section-content-authority',
-    label: 'stage 10 stand-in: assembly output fixture presence',
-    assert: () => {
-      expect(fs.existsSync(path.join(fixtureRoot, 'happy'))).toBe(true);
-    },
-  },
-  {
-    stage: 11,
-    owner: 'agent-content-extraction',
-    label: 'stage 11 stand-in: fixture Astro build fixture presence',
-    assert: () => {
-      expect(fs.existsSync(path.join(fixtureRoot, 'happy'))).toBe(true);
-    },
-  },
-  {
-    stage: 12,
-    owner: 'agent-content-extraction',
-    label: 'stage 12 stand-in: rendered typed-payload coverage fixture presence',
-    assert: () => {
-      expect(fs.existsSync(path.join(fixtureRoot, 'happy'))).toBe(true);
-    },
-  },
-];
-
-for (const s of STAND_INS) {
-  test(s.label + ' [stand-in; owner: ' + s.owner + ']', () => {
-    s.assert();
-  });
-}
-
-// ---------------------------------------------------------------------------
 // Stage 4: family resolver + complete assignment check (real CLI run)
 // ---------------------------------------------------------------------------
 
-test('stage 4: resolver on the recorded writer census resolves the recorded pages[] set', () => {
+// Validator hoist (lean-tests D8): the family-membership input validator
+// runs once at start over the committed census the spine replays, so a
+// corrupted census fails the spine before its first case.
+let resolverOutput: { families: Record<string, string[]>; custom: string[]; secondary: string[] };
+beforeAll(() => {
   const compositions = path.join(composerRec, 'artifacts', 'compositions');
   expect(fs.existsSync(compositions), 'recorded composer compositions dir').toBe(true);
 
@@ -533,97 +460,62 @@ test('stage 4: resolver on the recorded writer census resolves the recorded page
   ], { cwd: repoRoot, stdout: 'pipe', stderr: 'pipe' });
   const stdout = proc.stdout.toString();
   expect(proc.exitCode, 'family-membership check failed: ' + stdout + proc.stderr.toString()).toBe(0);
+  resolverOutput = JSON.parse(stdout) as { families: Record<string, string[]>; custom: string[]; secondary: string[] };
+});
 
-  const out = JSON.parse(stdout) as { families: Record<string, string[]>; custom: string[]; secondary: string[] };
+test('stage 4: resolver on the recorded writer census resolves the recorded pages[] set', () => {
   const recordedPages = [...recordedServiceJson().pages].sort();
   const plannerMembers = readYaml<RecordedManifest>(path.join(plannerRec, 'artifacts', 'manifest.yaml'))
     .units.find((u) => u.unit_id === SERVICE_FAMILY)!
     .members!.map((m) => m.unit_id).sort();
 
-  expect(out.families[SERVICE_FAMILY], 'resolved family vs recorded pages[]').toEqual(recordedPages);
+  expect(resolverOutput.families[SERVICE_FAMILY], 'resolved family vs recorded pages[]').toEqual(recordedPages);
   expect(recordedPages, 'recorded pages[] vs planner members').toEqual(plannerMembers);
-  expect(out.custom).toEqual(['about']);
-  expect(out.secondary).toEqual(['privacy']);
+  expect(resolverOutput.custom).toEqual(['about']);
+  expect(resolverOutput.secondary).toEqual(['privacy']);
 });
 
-// ---------------------------------------------------------------------------
-// Composer child tier check (replayed on committed transcripts)
-// ---------------------------------------------------------------------------
+test('writer and composer recordings: checkChildTier passes on every recorded dispatch', () => {
+  // Writer: the prep dispatch's session.json sits at the recording root and
+  // the dispatch-N dirs carry the write-batch workers (dispatch count is
+  // tier_checks minus the root session).
+  for (const [rec, rootSession] of [[writerRec, true], [composerRec, false]] as const) {
+    const meta = readJson(path.join(rec, 'meta.json')) as unknown as Meta;
+    expect(meta.child && typeof meta.child.model === 'string' && typeof meta.child.effort === 'string',
+      rec + ' meta.child must record the observed model+effort').toBe(true);
 
-test('writer recording: checkChildTier passes on every recorded dispatch', () => {
-  const meta = readJson(path.join(writerRec, 'meta.json')) as unknown as Meta;
-  const expected = meta.child;
-  expect(expected && typeof expected.model === 'string' && typeof expected.effort === 'string',
-    'writer meta.child must record the observed model+effort').toBe(true);
+    const dispatchDirs = fs.readdirSync(rec)
+      .filter((name) => /^dispatch-\d+$/.test(name))
+      .sort();
+    expect(dispatchDirs.length).toBeGreaterThan(0);
+    expect(dispatchDirs.length).toBe((meta.tier_checks?.length ?? 0) - (rootSession ? 1 : 0));
 
-  // dispatch-N dirs carry the write-batch workers; the prep dispatch's
-  // session.json sits at the recording root.
-  const dispatchDirs = fs.readdirSync(writerRec)
-    .filter((name) => /^dispatch-\d+$/.test(name))
-    .sort();
-  expect(dispatchDirs.length).toBeGreaterThan(0);
-  expect(dispatchDirs.length).toBe((meta.tier_checks?.length ?? 0) - 1);
+    const sessions = [
+      ...(rootSession ? [path.join(rec, 'session.json')] : []),
+      ...dispatchDirs.map((d) => path.join(rec, d, 'session.json')),
+    ];
+    for (const [i, sessionPath] of sessions.entries()) {
+      const stored = readJson(sessionPath) as { dispatch: SkillDispatchRecord };
+      const dir = path.dirname(sessionPath);
+      const transcriptPath = path.join(dir, 'transcript.jsonl');
+      const entries = fs.readFileSync(transcriptPath, 'utf8')
+        .split('\n')
+        .filter((line) => line.trim() !== '')
+        .map((line) => JSON.parse(line) as TranscriptEntry);
+      const assistant = entries.filter((e) => e.type === 'assistant');
+      expect(assistant.length, sessionPath + ' assistant entries').toBeGreaterThan(0);
 
-  const sessions = [
-    path.join(writerRec, 'session.json'),
-    ...dispatchDirs.map((d) => path.join(writerRec, d, 'session.json')),
-  ];
-  for (const [i, sessionPath] of sessions.entries()) {
-    const stored = readJson(sessionPath) as { dispatch: SkillDispatchRecord };
-    const dir = path.dirname(sessionPath);
-    const transcriptPath = path.join(dir, 'transcript.jsonl');
-    const entries = fs.readFileSync(transcriptPath, 'utf8')
-      .split('\n')
-      .filter((line) => line.trim() !== '')
-      .map((line) => JSON.parse(line) as TranscriptEntry);
-    const assistant = entries.filter((e) => e.type === 'assistant');
-    expect(assistant.length, sessionPath + ' assistant entries').toBeGreaterThan(0);
-
-    const result = checkChildTier(
-      { ...stored.dispatch, child_transcript_path: transcriptPath },
-      { path: transcriptPath, entries },
-      { model: meta.tier_checks![i]!.model ?? '', effort: meta.tier_checks![i]!.effort ?? '' },
-    );
-    expect(result, sessionPath + ' tier check: ' + JSON.stringify(result)).toEqual({ pass: true, failure: null });
-    expect(meta.tier_checks![i]!.pass).toBe(true);
+      const result = checkChildTier(
+        { ...stored.dispatch, child_transcript_path: transcriptPath },
+        { path: transcriptPath, entries },
+        { model: meta.tier_checks![i]!.model ?? '', effort: meta.tier_checks![i]!.effort ?? '' },
+      );
+      expect(result, sessionPath + ' tier check: ' + JSON.stringify(result)).toEqual({ pass: true, failure: null });
+      expect(meta.tier_checks![i]!.pass).toBe(true);
+    }
   }
 });
 
-test('composer recording: checkChildTier passes on every recorded dispatch', () => {
-  const meta = readJson(path.join(composerRec, 'meta.json')) as unknown as Meta;
-  const expected = meta.child;
-  expect(expected && typeof expected.model === 'string' && typeof expected.effort === 'string',
-    'meta.child must record the observed model+effort').toBe(true);
-
-  const dispatchDirs = fs.readdirSync(composerRec)
-    .filter((name) => /^dispatch-\d+$/.test(name))
-    .sort();
-  expect(dispatchDirs.length).toBeGreaterThan(0);
-  expect(dispatchDirs.length).toBe(meta.tier_checks?.length ?? 0);
-
-  for (const [i, name] of dispatchDirs.entries()) {
-    const dir = path.join(composerRec, name);
-    const stored = readJson(path.join(dir, 'session.json')) as {
-      dispatch: SkillDispatchRecord;
-    };
-    const dispatch = stored.dispatch;
-    const transcriptPath = path.join(dir, 'transcript.jsonl');
-    const entries = fs.readFileSync(transcriptPath, 'utf8')
-      .split('\n')
-      .filter((line) => line.trim() !== '')
-      .map((line) => JSON.parse(line) as TranscriptEntry);
-    const assistant = entries.filter((e) => e.type === 'assistant');
-    expect(assistant.length, name + ' assistant entries').toBeGreaterThan(0);
-
-    const result = checkChildTier(
-      { ...dispatch, child_transcript_path: transcriptPath },
-      { path: transcriptPath, entries },
-      { model: meta.tier_checks![i]!.model ?? '', effort: meta.tier_checks![i]!.effort ?? '' },
-    );
-    expect(result, name + ' tier check: ' + JSON.stringify(result)).toEqual({ pass: true, failure: null });
-    expect(meta.tier_checks![i]!.pass).toBe(true);
-  }
-});
 
 // wireframe-readers-move criterion 5a: the re-recorded prep carried the live wireframe briefs and meta-mapping H1
 // into every unit spec, and the re-recorded planner points each unit at the stem list the shared reader names.

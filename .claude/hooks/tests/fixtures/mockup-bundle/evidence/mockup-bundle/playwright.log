@@ -1,7 +1,0 @@
-
-Running 2 tests using 1 worker
-
-  ✓  1 .claude/workflow/scripts/e2e/mockup-bundle.spec.mjs:79:3 › delivery folder variant-01-harbor-ledger (1.7s)
-  ✓  2 .claude/workflow/scripts/e2e/mockup-bundle.spec.mjs:79:3 › delivery folder variant-02-harbor-dispatch (1.6s)
-
-  2 passed (4.6s)

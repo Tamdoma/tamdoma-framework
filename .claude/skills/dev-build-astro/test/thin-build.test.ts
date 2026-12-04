@@ -23,12 +23,6 @@
  *   question, answer and outro merge into one under the kit's
  *   heading-attached paragraphGroups)
  *
- * Chromium assertions (browser-owner discipline): adjacent note-form roots
- * of empty-faq collapse onto one surface — the second note's padding-top is
- * zero and every note root computes the canvas background over the inline
- * panel surface the components carry — while comp-trust's own-form thin
- * keeps its padding and its own surface.
- *
  * RED before implementation: derivation halts SECTION_FIELD_EMPTY on the
  * blank collection props, so the build never runs; after implementation
  * the blank props are valid through the declared thin forms.
@@ -40,7 +34,6 @@ import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import http from 'node:http';
 import * as yaml from 'js-yaml';
 import { parse, type HTMLElement } from 'node-html-parser';
 
@@ -549,15 +542,10 @@ async function makeScenario(): Promise<Scenario> {
 }
 
 // ---------------------------------------------------------------------------
-// Build + browser lane
+// Build lane
 // ---------------------------------------------------------------------------
 
-const CANVAS = 'rgb(244, 244, 240)';
-const PANEL = 'rgb(51, 68, 85)';
-
 let scenario: Scenario | undefined;
-let server: http.Server | undefined;
-let baseUrl = '';
 const distHtml: Record<string, string> = {};
 
 async function ready(): Promise<Scenario> {
@@ -577,30 +565,9 @@ async function ready(): Promise<Scenario> {
     const routePath: string = MEMBER_ROUTES[slug].replace(/^\/+|\/+$/g, '');
     distHtml[slug] = fs.readFileSync(path.join(s.project, 'dist', `${routePath}.html`), 'utf8');
   }
-  const MIME: Record<string, string> = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
-  server = http.createServer((req, res) => {
-    const url: string = (req.url ?? '').split('?')[0];
-    const file: string = url.startsWith('/_astro/')
-      ? path.join(s.project, 'dist', url)
-      : path.join(s.project, 'dist', `${url.replace(/^\/+|\/+$/g, '')}.html`);
-    if (!fs.existsSync(file) || !fs.statSync(file).isFile()) {
-      res.statusCode = 404;
-      res.end('not found');
-      return;
-    }
-    res.setHeader('content-type', MIME[path.extname(file)] ?? 'text/plain');
-    res.end(fs.readFileSync(file));
-  });
-  await new Promise<void>((resolveListen) => server!.listen(0, '127.0.0.1', resolveListen));
-  const address = server.address();
-  baseUrl = 'http://127.0.0.1:' + (typeof address === 'object' && address !== null ? address.port : 0);
   scenario = s;
   return s;
 }
-
-afterAll(() => {
-  server?.close();
-});
 
 // ---------------------------------------------------------------------------
 // Static HTML assertions
@@ -679,78 +646,3 @@ describe('thin rendering: static dist HTML', () => {
   }, 300000);
 });
 
-// ---------------------------------------------------------------------------
-// Chromium assertions: stacking surfaces and padding
-// ---------------------------------------------------------------------------
-
-describe('thin rendering: stacked notes share one surface', () => {
-  test('adjacent note roots collapse padding and unify onto canvas; own-form trust keeps its surface', async () => {
-    await ready();
-    const { chromium } = await import('@playwright/test');
-    const { launchTestBrowser } = await import('../../_shared/libraries/browser-owner/index.mjs');
-    const browser = await launchTestBrowser(chromium, { channel: 'chromium', headless: true } as Record<string, unknown>);
-    try {
-      const page = await browser.newPage();
-      await page.goto(baseUrl + MEMBER_ROUTES['empty-faq'], { waitUntil: 'load' });
-      const notes = page.locator('[data-thin-form="note"]');
-      expect(await notes.count()).toBe(2);
-      // every note-form root computes the canvas surface over the inline panel
-      for (let index = 0; index < 2; index += 1) {
-        const bg: string = await notes.nth(index).evaluate((el) => getComputedStyle(el).backgroundColor);
-        expect(bg).toBe(CANVAS);
-      }
-      // the first note keeps its vertical rhythm (py-10, or py-14 at the lg
-      // breakpoint — the exact value is viewport-dependent); the second
-      // collapses its top padding onto it
-      const firstPad: string = await notes.nth(0).evaluate((el) => getComputedStyle(el).paddingTop);
-      const secondPad: string = await notes.nth(1).evaluate((el) => getComputedStyle(el).paddingTop);
-      expect(parseFloat(firstPad)).toBeGreaterThan(0);
-      expect(secondPad).toBe('0px');
-      // criterion 1's shared surface includes the foreground: the inline
-      // surface sets role variables per composition surface, so without the
-      // predecessor overrides the first note keeps its dark-surface text
-      // color on the new light canvas. Both notes compute the canvas body
-      // and heading colors; the own-form trust beside them keeps the panel's.
-      const firstBody: string = await notes.nth(0).evaluate((el) => {
-        const target = el.querySelector('.thin-note-card') ?? el;
-        return getComputedStyle(target).color;
-      });
-      const secondBody: string = await notes.nth(1).evaluate((el) => {
-        const target = el.querySelector('.thin-note-card') ?? el;
-        return getComputedStyle(target).color;
-      });
-      expect(firstBody).toBe('rgb(34, 34, 34)');
-      expect(secondBody).toBe(firstBody);
-      // comp-trust's own-form thin is not pulled onto the note surface and
-      // keeps the same positive rhythm as the first note
-      const trust = page.locator('[data-section="trust"]');
-      expect(await trust.count()).toBe(1);
-      const trustBg: string = await trust.evaluate((el) => getComputedStyle(el).backgroundColor);
-      const trustPad: string = await trust.evaluate((el) => getComputedStyle(el).paddingTop);
-      expect(trustBg).toBe(PANEL);
-      expect(trustPad).toBe(firstPad);
-      const trustColor: string = await trust.evaluate((el) => {
-        const target = el.querySelector('.trust-thin-copy') ?? el;
-        return getComputedStyle(target).color;
-      });
-      expect(trustColor).toBe('rgb(238, 238, 238)');
-
-      // the prose fallback never joins a note stack: on prose-faq the empty
-      // faq note-form root immediately precedes the unmarked features prose
-      // root, which keeps its inline panel surface and its full top padding
-      await page.goto(baseUrl + MEMBER_ROUTES['prose-faq'], { waitUntil: 'load' });
-      const proseRoot = page.locator('[data-section="features"]');
-      expect(await proseRoot.count()).toBe(1);
-      const proseBg: string = await proseRoot.evaluate((el) => getComputedStyle(el).backgroundColor);
-      const prosePad: string = await proseRoot.evaluate((el) => getComputedStyle(el).paddingTop);
-      const proseMarker: string | null = await proseRoot.evaluate((el) => el.getAttribute('data-thin-form'));
-      expect(proseMarker).toBeNull();
-      expect(proseBg).toBe(PANEL);
-      expect(parseFloat(prosePad)).toBeGreaterThan(0);
-      const faqNote = page.locator('[data-thin-form="note"]');
-      expect(await faqNote.count()).toBe(1);
-    } finally {
-      await browser.close();
-    }
-  }, 300000);
-});

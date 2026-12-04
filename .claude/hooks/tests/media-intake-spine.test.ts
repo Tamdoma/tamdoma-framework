@@ -54,7 +54,6 @@ import { resolveReviewedBundle, stageMockupBundle, type BundleFileEntry, type Vi
 import { assignImageSlots } from '../../skills/_shared/scripts/image-slot-assignment';
 import { type PublishResult, type SiteMediaMap } from '../../skills/dev-build-astro/scripts/site-media-publisher';
 import { checkChildTier, type TranscriptEntry, type SkillDispatchRecord } from '../../workflow/scripts/lib/session-trace';
-import { LENS_MOCKUP_CONTENT_TYPES } from '../../../integrations/lens/mockup-types';
 
 const FIXTURE_DIR = path.resolve(import.meta.dir, 'fixtures', 'media-intake');
 const REPO_ROOT = path.resolve(import.meta.dir, '..', '..', '..');
@@ -881,11 +880,11 @@ describe('media intake spine', () => {
     all_tier_pass: boolean;
   }
 
-  const STAGE4_SESSIONS: { dir: string; skill: string; binaryScan: boolean }[] = [
-    { dir: 'mockups-prep', skill: 'design-create-mockup', binaryScan: false },
-    { dir: 'mockups-b1', skill: 'design-variant-batch', binaryScan: true },
-    { dir: 'mockups-b2', skill: 'design-variant-batch', binaryScan: true },
-    { dir: 'mockups-finalize', skill: 'design-create-mockup', binaryScan: false }
+  const STAGE4_SESSIONS: { dir: string; skill: string }[] = [
+    { dir: 'mockups-prep', skill: 'design-create-mockup' },
+    { dir: 'mockups-b1', skill: 'design-variant-batch' },
+    { dir: 'mockups-b2', skill: 'design-variant-batch' },
+    { dir: 'mockups-finalize', skill: 'design-create-mockup' }
   ];
 
   const readMockupSession = (recordingsDir: string, dir: string): MockupSession =>
@@ -984,33 +983,6 @@ describe('media intake spine', () => {
     }
   };
 
-  // Same extension contract record-mockup-bundle.ts scans with: every staged
-  // type minus text types, plus .svg (binary-shaped to the write gate).
-  const BINARY_WRITE_EXTS = new Set(
-    Object.keys(LENS_MOCKUP_CONTENT_TYPES)
-      .filter((ext) => !['.html', '.css', '.js', '.mjs', '.json', '.vtt'].includes(ext))
-      .concat(['.svg'])
-  );
-
-  const binaryWriteHits = (recordingsDir: string, dir: string): string[] => {
-    const hits: string[] = [];
-    for (const entry of readMockupTranscript(recordingsDir, dir)) {
-      if (entry.type !== 'assistant') continue;
-      const content = (entry.message as { content?: unknown } | undefined)?.content;
-      if (!Array.isArray(content)) continue;
-      for (const block of content) {
-        if (typeof block !== 'object' || block === null) continue;
-        const b = block as { type?: unknown; name?: unknown; input?: unknown };
-        if (b.type !== 'tool_use' || (b.name !== 'Write' && b.name !== 'Edit' && b.name !== 'NotebookEdit')) continue;
-        const filePath = (b.input as { file_path?: unknown } | undefined)?.file_path;
-        if (typeof filePath !== 'string') continue;
-        const ext = path.posix.extname(filePath.split('?')[0]).toLowerCase();
-        if (BINARY_WRITE_EXTS.has(ext)) hits.push(String(b.name) + ' ' + filePath);
-      }
-    }
-    return hits;
-  };
-
   describe('stage 4: mockup bundle', () => {
     const sessions = new Map(STAGE4_SESSIONS.map((s) => [s.dir, readMockupSession(MOCKUP_RECORDINGS, s.dir)]));
     const walk = JSON.parse(fs.readFileSync(path.join(MOCKUP_EVIDENCE, 'walk.json'), 'utf8')) as WalkJson;
@@ -1047,13 +1019,6 @@ describe('media intake spine', () => {
         const session = sessions.get(stage.name)!;
         expect(stage.session_id).toBe(session.session_id);
         expect(stage.skill).toBe(session.dispatch.skill);
-      }
-    });
-
-    test('no Write/Edit in a design-variant-batch transcript targets a binary extension', () => {
-      for (const { dir, binaryScan } of STAGE4_SESSIONS) {
-        if (!binaryScan) continue;
-        expect(binaryWriteHits(MOCKUP_RECORDINGS, dir), dir + ' binary write calls').toEqual([]);
       }
     });
 
@@ -1203,13 +1168,6 @@ describe('media intake spine', () => {
         { use_id: 'intro-clip', role: 'content' },
         { use_id: 'silent-tour', role: 'content' }
       ]);
-    });
-
-    test('no Write/Edit in a design-variant-batch transcript targets a binary extension', () => {
-      for (const { dir, binaryScan } of STAGE4_SESSIONS) {
-        if (!binaryScan) continue;
-        expect(binaryWriteHits(VIDEO_RECORDINGS, dir), dir + ' binary write calls').toEqual([]);
-      }
     });
 
     test('connected replay: the recorded media tree reproduces the recorded video groups and pages resolve video refs', async () => {

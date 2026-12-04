@@ -10,9 +10,10 @@
 - quality judge: the recorded verdict at .claude/hooks/tests/fixtures/video-intake/recordings/quality-acceptable/verdict.json replayed through the runVideoIntake judge seam
 
 Stages: mockups-prep (variant-planner), mockups-b1/b2 (design-variant-batch),
-mockups-finalize (variant-finalize). The mockups dir holds batch-lane evidence
-(fit.txt, create.txt, emitted handoffs). Each stage dir holds session.json,
-transcript.jsonl, hook-capture payloads, and copied artifacts.
+mockups-finalize (variant-finalize). Each stage dir holds session.json and a
+stripped transcript.jsonl (envelope fields only); batch-lane evidence,
+hook-capture payloads and copied artifacts were dropped in the lean-tests trim
+as nothing reads them — a re-record restores them.
 
 evidence/mockup-video/walk.json is the walk contract the stage-5 replay and
 the U6 spec consume (MOCKUP_VIDEO_PROOF_DIR + MOCKUP_VIDEO_WALK_JSON).
