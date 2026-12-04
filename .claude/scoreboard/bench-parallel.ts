@@ -304,10 +304,29 @@ async function runTrial(evidenceRoot: string, maxBudgetUsd: string): Promise<num
       runScriptQuiet(consumer, 'validate-handoff ' + rel, ['.claude/hooks/scripts/validate-handoff.ts', 'write-batch', rel]);
     }
 
-    const calls = handoffRels
-      .map((rel, index) => 'skill "meta-batch-slot-' + String(6 + index) + '" and args "/' + rel + '"')
-      .join(', ');
-    const prompt = 'Invoke the Skill tool with ' + calls + ', all three in one message. Then stop.';
+    // Print mode runs every foreground fork serially, including
+    // context:fork skills — proof-trial transcripts on the pinned binary
+    // showed three same-message Skill invocations execute one after another
+    // (requestShape foreground on every depth-1 slot agent), while background
+    // Task agents in print mode overlap. The real dispatch path therefore
+    // nests: three background Task agents in one message, each invoking one
+    // meta-batch-slot skill, so the slot skill, its hooks and the rendered
+    // worker stay exactly the production workload and the forked slot agents
+    // run at once. session-trace collects the Skill dispatches from the
+    // session-scoped capture dir regardless of which agent invoked them.
+    const agents = handoffRels
+      .map((rel, index) => {
+        const slot = 'meta-batch-slot-' + String(6 + index);
+        return (
+          '- agent ' + String(index + 1) + ', description "batch slot ' + String(6 + index) + '", prompt exactly: "Invoke the Skill tool once with skill ' +
+          slot + ' and args "/' + rel + '". Do nothing before or after: no file reads, no exploration, no other tool calls. When the skill finishes, reply with the single word DONE."'
+        );
+      })
+      .join('\n');
+    const prompt =
+      'In ONE single message, dispatch exactly three Task tool calls, each with run_in_background true and subagent_type general-purpose:\n' +
+      agents +
+      '\nAfter dispatching all three, wait for all three to finish, then reply with the single word FINISHED. Do not invoke any Skill yourself and do not do any other work.';
     const session = await launchSkillSession({
       consumer: consumer.root,
       prompt,

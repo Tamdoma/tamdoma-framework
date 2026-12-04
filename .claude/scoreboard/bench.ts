@@ -199,11 +199,22 @@ function trialFiles(evidence: string, job: JobDef): { files: TrialFile[]; transc
     throw new Error('bench: expected exactly one top-level transcript in ' + transcriptsDir + ', found ' + String(mains.length));
   }
   const files: TrialFile[] = [{ path: path.join(transcriptsDir, mains[0]), role: 'main' }];
-  const subagents: string = path.join(transcriptsDir, mains[0].slice(0, -'.jsonl'.length), 'subagents');
-  if (fs.existsSync(subagents)) {
-    for (const name of fs.readdirSync(subagents).filter((entry) => entry.endsWith('.jsonl')).sort()) {
-      files.push({ path: path.join(subagents, name), role: 'subagent' });
+  // Subagent transcripts sit under <session-dir>/<session-id>/, nested by
+  // depth in some layouts, so collect every .jsonl recursively: job (c)'s
+  // slot forks are depth-2 children of the background task agents.
+  const sessionDir: string = path.join(transcriptsDir, mains[0].slice(0, -'.jsonl'.length));
+  const walk = (dir: string): string[] => {
+    if (!fs.existsSync(dir)) return [];
+    const out: string[] = [];
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full: string = path.join(dir, entry.name);
+      if (entry.isDirectory()) out.push(...walk(full));
+      else if (entry.isFile() && entry.name.endsWith('.jsonl')) out.push(full);
     }
+    return out;
+  };
+  for (const file of walk(sessionDir).sort()) {
+    files.push({ path: file, role: 'subagent' });
   }
   return { files, transcriptsDir };
 }
