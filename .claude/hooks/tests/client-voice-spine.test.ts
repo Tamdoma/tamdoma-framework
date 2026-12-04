@@ -3485,3 +3485,39 @@ describe('website wireframe briefs', () => {
     }
   });
 });
+
+// Spine-start validation (client-voice-spine-trim T5): every committed
+// capture input the spine replays passes the owning skill's existing prep
+// validator at suite start, so a tampered input copy fails loud here before
+// any stage runs. Inputs with no existing validator are ledgered in the
+// leaf report, never validated by new machinery.
+describe('spine start: committed capture inputs pass their existing validators', () => {
+  // research lane input: website/business plus the empty/refresh seeds are
+  // folder shapes with no validator; the artifact prep consumes downstream
+  // is the built voc/research.md, validated by write-research-voc's own
+  // check script. Every replay case keeps its final voc copy as
+  // research-after.md.
+  test('check-voc-research accepts every committed research case output', () => {
+    for (const name of ['build', 'reuse', 'refresh', 'empty'] as const) {
+      const result: RunResult = runScript(repoRoot, CHECK_VOC, [researchFile(name, 'after')]);
+      expectOk(result, 'check-voc-research ' + name);
+    }
+  });
+
+  // local lane input: the s1 facts/local.md every prep step reads, validated
+  // by write-research-voc's own check script.
+  test('check-local-facts accepts the committed s1 facts file', () => {
+    const result: RunResult = runScript(repoRoot, CHECK_FACTS, [localBusiness('s1', 'facts', 'local.md')]);
+    expectOk(result, 'check-local-facts s1');
+    expect(result.stdout.trim()).toBe('usable');
+  });
+
+  // satellite lane input: the committed seed tree is validated by the owning
+  // skill's existing prep script prepare-briefs.ts, run at start on a fresh
+  // placement, before any lane replays it.
+  test('prepare-briefs accepts the committed satellite seed', () => {
+    const root: string = makeRepo();
+    prepare(root);
+    expect(preparedBriefs(root).size).toBeGreaterThan(0);
+  }, { timeout: 60000 });
+});
