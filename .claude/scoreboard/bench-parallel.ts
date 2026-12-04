@@ -230,6 +230,39 @@ export function checkPrepInputShape(root: string): { ok: boolean; failures: stri
 }
 
 // ---------------------------------------------------------------------------
+// Pages-written acceptance check (review A-F1): overlap alone does not prove
+// the trial ran the named job. Every page a handoff work item declares must
+// exist under the consumer root before the trial records a measurement.
+// Consumer-convention '/.spec/...' paths strip their leading slash directly
+// onto the consumer root: the trial consumer is a real .spec tree.
+// ---------------------------------------------------------------------------
+
+export function checkPagesWritten(consumerRoot: string, handoffsDir: string): { ok: boolean; failures: string[] } {
+  const failures: string[] = [];
+  const handoffFiles: string[] = fs.existsSync(handoffsDir)
+    ? fs.readdirSync(handoffsDir).filter((name) => name.endsWith('.json')).sort()
+    : [];
+  for (const file of handoffFiles) {
+    let handoff: Yaml = {};
+    try {
+      handoff = JSON.parse(fs.readFileSync(path.join(handoffsDir, file), 'utf8')) as Yaml;
+    } catch {
+      failures.push('handoff ' + file + ' does not parse as JSON');
+      continue;
+    }
+    const work: Yaml = isRecord(handoff.work) ? handoff.work : {};
+    const items: Yaml[] = Array.isArray(work.items) ? (work.items as Yaml[]) : [];
+    for (const item of items) {
+      const pagePath = typeof item.path === 'string' ? item.path : '';
+      if (!fs.existsSync(path.join(consumerRoot, pagePath.replace(/^\/+/, '')))) {
+        failures.push('handoff ' + file + ' unit ' + String(item.unit_id) + ' page missing: ' + pagePath);
+      }
+    }
+  }
+  return { ok: failures.length === 0, failures };
+}
+
+// ---------------------------------------------------------------------------
 // run-trial
 // ---------------------------------------------------------------------------
 
@@ -347,12 +380,17 @@ async function runTrial(evidenceRoot: string, maxBudgetUsd: string): Promise<num
     if (!sideBySide.pass) {
       for (const failure of sideBySide.failures) console.error(failure);
     } else {
-      const firstMs = windows.map((w) => Date.parse(w.firstAssistantTs));
-      const lastMs = windows.map((w) => Date.parse(w.lastAssistantTs));
-      const wallMs = Math.max(...lastMs) - Math.min(...firstMs);
-      const fanout = computeFanout(windows, wallMs);
-      process.stdout.write(JSON.stringify({ overlap: 'pass', fanout, agents: 3 }) + '\n');
-      overlapPass = true;
+      const pagesWritten = checkPagesWritten(consumer.root, handoffsDir);
+      if (!pagesWritten.ok) {
+        for (const failure of pagesWritten.failures) console.error(failure);
+      } else {
+        const firstMs = windows.map((w) => Date.parse(w.firstAssistantTs));
+        const lastMs = windows.map((w) => Date.parse(w.lastAssistantTs));
+        const wallMs = Math.max(...lastMs) - Math.min(...firstMs);
+        const fanout = computeFanout(windows, wallMs);
+        process.stdout.write(JSON.stringify({ overlap: 'pass', fanout, agents: 3 }) + '\n');
+        overlapPass = true;
+      }
     }
     succeeded = true;
   } catch (err) {
