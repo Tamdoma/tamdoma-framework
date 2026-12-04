@@ -85,6 +85,7 @@ export {
   setClaimVisibleProbe,
   persistForkedSkillReceipt,
   claimDispatch,
+  tryIncrementExitRefusal,
   finalizeDispatch,
   takeCompletionNotices,
   completionNoticeRecords,

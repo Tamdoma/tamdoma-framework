@@ -99,7 +99,7 @@ function isPromptCandidate(entry: TranscriptEntry, agentId: string): boolean {
 // prompt is usable only when it is the first non-tool_result sidechain user
 // entry for the agent, is the sole candidate before that assistant entry, and
 // no malformed line precedes it.
-function firstPrompt(content: string, agentId: string): { prompt: string } | { verdict: DeliveryVerdict } {
+export function firstWorkerPromptText(content: string, agentId: string): { prompt: string } | { verdict: DeliveryVerdict } {
   let entryCount = 0;
   let firstIdentityLine = -1;
   let promptLine = -1;
@@ -208,7 +208,7 @@ export function checkContextDelivery(input: { transcriptPath: string | null; age
     } catch {
       return fail('transcript-unreadable', input.transcriptPath === null ? 'no-path' : input.agentId);
     }
-    const first = firstPrompt(content, input.agentId);
+    const first = firstWorkerPromptText(content, input.agentId);
     if ('verdict' in first) return first.verdict;
     return classifyDelivery(first.prompt);
   } catch (error) {

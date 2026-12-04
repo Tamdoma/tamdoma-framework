@@ -525,6 +525,10 @@ export interface SkillDispatch {
   opened_at: number;
   claimed_at?: number;
   completed_at?: number;
+  // Exit refusals counted against this record across the stop and handback
+  // exits (cap two); absent until the first refusal. Never copied into a
+  // retry record, so a retry starts at zero.
+  exit_refusals?: number;
   // Stamped at finalize: 'passed' only when the completion reached a
   // non-blocked verification disposition; a later recheck refuses on it.
   completion_outcome?: 'passed' | 'blocked';

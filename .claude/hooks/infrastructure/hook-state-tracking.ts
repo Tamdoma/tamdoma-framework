@@ -859,6 +859,29 @@ export function claimDispatch(windowKey: string, now: number = Date.now()): bool
   });
 }
 
+// Test-and-set for the exit-refusal cap: increments the record's refusal
+// count inside the strict mutation only while the dispatch is unclaimed,
+// uncompleted and below the cap of two, returning whether it incremented.
+// The increment is the refusal itself — a print without it is impossible.
+// A failed write (the strict mutation throws) refuses nothing.
+export function tryIncrementExitRefusal(windowKey: string): boolean {
+  try {
+    return mutateHookStateStrict((state) => {
+      const dispatch = state.skill_dispatches?.[windowKey];
+      if (dispatch === undefined
+        || dispatch.claimed_at !== undefined
+        || dispatch.completed_at !== undefined
+        || (dispatch.exit_refusals ?? 0) >= 2) {
+        return false;
+      }
+      dispatch.exit_refusals = (dispatch.exit_refusals ?? 0) + 1;
+      return true;
+    });
+  } catch {
+    return false;
+  }
+}
+
 export type BindClaimResult =
   | { status: 'bound-claimed'; record: SkillDispatch }
   | { status: 'rejected'; reason: string };
