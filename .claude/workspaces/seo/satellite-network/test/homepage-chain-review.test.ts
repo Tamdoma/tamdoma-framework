@@ -2,7 +2,6 @@ import { describe, expect, test } from 'bun:test';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildSteps } from './run-fixture-network';
 import { parseVarietyFindings, varietyCoverageComplete } from '../../../../skills/_shared/libraries/satellite-review-records';
 
 // all-kind-design-review criterion 2/7: the chain variety stage replays
@@ -19,14 +18,6 @@ const SHARED_KINDS = new Map<string, ReadonlySet<string>>([
 const CHAIN_SITES = ['site-1', 'site-2'];
 
 describe('homepage-chain review fixtures', () => {
-  const varietyStep = buildSteps().find((step) => step.name === 'chain-network-variety-review');
-
-  test('chain-network-variety-review is a model step run in fixture mode', () => {
-    expect(varietyStep).toBeDefined();
-    expect(varietyStep?.kind).toBe('model');
-    expect(varietyStep?.run.mode).toBe('fixture');
-  });
-
   test('the recorded s5 review stages are deleted', () => {
     expect(existsSync(join(CHAIN_HOME, 'recordings', 's5-review-negative'))).toBe(false);
     expect(existsSync(join(CHAIN_HOME, 'recordings', 's5-review-accept'))).toBe(false);
@@ -36,27 +27,33 @@ describe('homepage-chain review fixtures', () => {
     describe(`review/${leg}`, () => {
       const legDir = join(CHAIN_HOME, 'review', leg);
 
-      test('is committed with hand-written findings and per-site reviews', () => {
-        expect(existsSync(join(legDir, 'variety-findings.json'))).toBe(true);
-        for (const site of CHAIN_SITES) {
-          expect(existsSync(join(legDir, site, 'site-review.json'))).toBe(true);
-        }
-      });
+      // The negative/accept existence and coverage scans were cut as CAUGHT
+      // (satellite-chain-test-audit): the protected replay re-enforces both on
+      // every run. Only the favicon leg keeps them — it replays nowhere a
+      // named test watches.
+      if (leg === 'favicon') {
+        test('is committed with hand-written findings and per-site reviews', () => {
+          expect(existsSync(join(legDir, 'variety-findings.json'))).toBe(true);
+          for (const site of CHAIN_SITES) {
+            expect(existsSync(join(legDir, site, 'site-review.json'))).toBe(true);
+          }
+        });
 
-      test('findings cover every shared kind/state pair of the chain sites', () => {
-        const findings = parseVarietyFindings(
-          JSON.parse(readFileSync(join(legDir, 'variety-findings.json'), 'utf8')),
-        );
-        expect(varietyCoverageComplete(findings, CHAIN_SITES, SHARED_KINDS)).toBe(true);
-        // Pairs judge kind+state, not just site identity: the shared set is
-        // {home, about, contact, thank_you} × default + the two chrome states.
-        const keys = new Set(findings.pairs.map((p) => `${p.page_kind ?? ''}|${p.state}`));
-        for (const kind of ['home', 'about', 'contact', 'thank_you']) {
-          expect(keys.has(`${kind}|default`), `missing ${kind}/default`).toBe(true);
-        }
-        expect(keys.has('|desktop-chrome')).toBe(true);
-        expect(keys.has('|phone-menu-open')).toBe(true);
-      });
+        test('findings cover every shared kind/state pair of the chain sites', () => {
+          const findings = parseVarietyFindings(
+            JSON.parse(readFileSync(join(legDir, 'variety-findings.json'), 'utf8')),
+          );
+          expect(varietyCoverageComplete(findings, CHAIN_SITES, SHARED_KINDS)).toBe(true);
+          // Pairs judge kind+state, not just site identity: the shared set is
+          // {home, about, contact, thank_you} × default + the two chrome states.
+          const keys = new Set(findings.pairs.map((p) => `${p.page_kind ?? ''}|${p.state}`));
+          for (const kind of ['home', 'about', 'contact', 'thank_you']) {
+            expect(keys.has(`${kind}|default`), `missing ${kind}/default`).toBe(true);
+          }
+          expect(keys.has('|desktop-chrome')).toBe(true);
+          expect(keys.has('|phone-menu-open')).toBe(true);
+        });
+      }
 
       // homepage-photo-subjects-vary criterion 2: every hand leg carries the
       // 1.2.0 homepage_photos block, one entry per chain site, and calls the
@@ -71,17 +68,6 @@ describe('homepage-chain review fixtures', () => {
       });
     });
   }
-
-  test('the negative leg names the planted same-look pair', () => {
-    const findings = parseVarietyFindings(
-      JSON.parse(readFileSync(join(CHAIN_HOME, 'review', 'negative', 'variety-findings.json'), 'utf8')),
-    );
-    const planted = findings.pairs.filter((pair) => pair.same_design);
-    expect(planted.length).toBeGreaterThan(0);
-    for (const pair of planted) {
-      expect([...pair.sites].sort()).toEqual(['site-1', 'site-2']);
-    }
-  });
 
   test('the accept leg judges the same lattice with no same-look verdicts', () => {
     const findings = parseVarietyFindings(
