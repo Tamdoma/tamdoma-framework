@@ -1,0 +1,353 @@
+/**
+ * BENCH TALLY TESTS - proofs of the step-bench done-criteria for the tally,
+ * the pin wrapper, the session cap, sequencing and the baseline record.
+ *
+ * All inputs are synthetic transcript JSONL fragments shaped like Claude Code
+ * session files (same builders as stop-census.test.ts), written into temp
+ * directories; no session ever launches here.
+ */
+
+import { afterEach, describe, expect, test } from 'bun:test';
+import { execFileSync } from 'node:child_process';
+import { chmodSync, existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+
+import {
+  buildTallyRow,
+  checkCap,
+  checkMarkers,
+  median,
+  rangeOf,
+  renderBaseline,
+  scanTrialTranscripts,
+  verifySequencing,
+  type TallyRow,
+} from './bench-tally';
+import { wrapperScript, MARKER_ENV } from './bench-pin';
+
+const cleanup: string[] = [];
+afterEach(() => {
+  for (const dir of cleanup.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
+
+function tempDir(): string {
+  const dir: string = mkdtempSync(path.join(tmpdir(), 'step-bench-test-'));
+  cleanup.push(dir);
+  return dir;
+}
+
+// ---------------------------------------------------------------------------
+// Synthetic transcript rows
+// ---------------------------------------------------------------------------
+
+function assistantUsageRow(opts: {
+  sessionId: string;
+  timestamp: string;
+  messageId: string;
+  version: string;
+  usage: { output_tokens?: number; cache_read_input_tokens?: number; cache_creation_input_tokens?: number };
+}): string {
+  return JSON.stringify({
+    type: 'assistant',
+    version: opts.version,
+    message: { role: 'assistant', id: opts.messageId, usage: opts.usage },
+    timestamp: opts.timestamp,
+    cwd: '/tmp/fixture-consumer',
+    sessionId: opts.sessionId,
+  });
+}
+
+function userHookErrorRow(opts: {
+  sessionId: string;
+  timestamp: string;
+  version: string;
+  toolUseId: string;
+  content: string;
+}): string {
+  return JSON.stringify({
+    type: 'user',
+    version: opts.version,
+    message: {
+      role: 'user',
+      content: [{ type: 'tool_result', content: opts.content, is_error: true, tool_use_id: opts.toolUseId }],
+    },
+    timestamp: opts.timestamp,
+    cwd: '/tmp/fixture-consumer',
+    sessionId: opts.sessionId,
+  });
+}
+
+function costStateRow(opts: { timestamp: string; totalCostUSD: number }): string {
+  return JSON.stringify({ type: 'cost-state', timestamp: opts.timestamp, totalCostUSD: opts.totalCostUSD });
+}
+
+function writeTranscript(dir: string, rel: string, lines: string[]): string {
+  const file: string = path.join(dir, rel);
+  mkdirSync(path.dirname(file), { recursive: true });
+  writeFileSync(file, lines.join('\n') + '\n');
+  return file;
+}
+
+const PINNED = '2.1.334';
+const HOOK_ERR = 'PreToolUse:Write hook error: [bun]: [tamdoma][BLOCK][fork-scratch] Cannot write';
+
+// One small but complete synthetic trial: a main file with two assistant
+// usage snapshots and a cost-state row, one stop, and a subagent file with
+// its own usage, so minutes must span both files and cost must come from the
+// main file only.
+function syntheticTrial(dir: string): { main: string; sub: string } {
+  const session = 'sess-1';
+  const main: string = writeTranscript(dir, session + '.jsonl', [
+    assistantUsageRow({ sessionId: session, timestamp: '2026-12-04T10:00:00.000Z', messageId: 'm1', version: PINNED, usage: { output_tokens: 100, cache_read_input_tokens: 1000, cache_creation_input_tokens: 200 } }),
+    userHookErrorRow({ sessionId: session, timestamp: '2026-12-04T10:01:00.000Z', version: PINNED, toolUseId: 'tu-1', content: HOOK_ERR }),
+    assistantUsageRow({ sessionId: session, timestamp: '2026-12-04T10:02:00.000Z', messageId: 'm2', version: PINNED, usage: { output_tokens: 50, cache_read_input_tokens: 500, cache_creation_input_tokens: 100 } }),
+    costStateRow({ timestamp: '2026-12-04T10:03:00.000Z', totalCostUSD: 1.5 }),
+  ]);
+  const sub: string = writeTranscript(dir, path.join(session, 'subagents', 'agent-aaa.jsonl'), [
+    assistantUsageRow({ sessionId: session, timestamp: '2026-12-04T10:00:30.000Z', messageId: 's1', version: PINNED, usage: { output_tokens: 300, cache_read_input_tokens: 3000, cache_creation_input_tokens: 600 } }),
+    assistantUsageRow({ sessionId: session, timestamp: '2026-12-04T10:04:00.000Z', messageId: 's2', version: PINNED, usage: { output_tokens: 30, cache_read_input_tokens: 300, cache_creation_input_tokens: 60 } }),
+  ]);
+  return { main, sub };
+}
+
+// ---------------------------------------------------------------------------
+// T1/T2 — tally: minutes, tokens, cost and stops by class from transcripts (criteria 1, 2)
+// ---------------------------------------------------------------------------
+
+describe('scanTrialTranscripts', () => {
+  test('T1: minutes span main and subagent files, tokens sum, cost reads top-level files only', () => {
+    const dir: string = tempDir();
+    const { main, sub } = syntheticTrial(dir);
+    const scan = scanTrialTranscripts([
+      { path: main, role: 'main' },
+      { path: sub, role: 'subagent' },
+    ]);
+    // first 10:00:00 (main) to last 10:04:00 (subagent) = 4 minutes
+    expect(scan.minutes).toBeCloseTo(4, 5);
+    expect(scan.tokens.output).toBe(480);
+    expect(scan.tokens.cacheRead).toBe(4800);
+    expect(scan.tokens.cacheCreation).toBe(960);
+    expect(scan.costUsd).toBeCloseTo(1.5, 6);
+    expect(scan.versions).toEqual([PINNED]);
+    expect(scan.stops.byCode['fork-scratch']).toBe(1);
+    expect(scan.stops.byClass.mixed).toBe(1);
+    expect(scan.sessions).toBe(1);
+  });
+
+  test('T2: buildTallyRow carries every tally field criterion 2 names', () => {
+    const dir: string = tempDir();
+    const { main, sub } = syntheticTrial(dir);
+    const scan = scanTrialTranscripts([
+      { path: main, role: 'main' },
+      { path: sub, role: 'subagent' },
+    ]);
+    const row: TallyRow = buildTallyRow(scan, {
+      runId: 'run-1',
+      trialIndex: 1,
+      kind: 'baseline',
+      job: 'page-brief',
+      model: 'claude-sonnet-5-5',
+      effort: 'high',
+      commit: 'deadbeef',
+      sessionTotalAfter: 3,
+      transcriptsDir: dir,
+    });
+    for (const key of ['job', 'model', 'effort', 'claude_version', 'commit', 'minutes', 'tokens', 'cost_usd', 'stops', 'session_total_after', 'first_ts', 'last_ts'] as const) {
+      expect(row[key], 'missing tally field ' + key).not.toBeUndefined();
+    }
+    expect(row.claude_version).toBe(PINNED);
+    expect(row.stops.byClass.mixed).toBe(1);
+  });
+
+  test('T5: a transcript version other than the pinned one fails the tally loudly', () => {
+    const dir: string = tempDir();
+    const file: string = writeTranscript(dir, 's.jsonl', [
+      assistantUsageRow({ sessionId: 's', timestamp: '2026-12-04T10:00:00.000Z', messageId: 'm1', version: '2.1.331', usage: {} }),
+      costStateRow({ timestamp: '2026-12-04T10:01:00.000Z', totalCostUSD: 1 }),
+    ]);
+    const scan = scanTrialTranscripts([{ path: file, role: 'main' }]);
+    expect(() =>
+      buildTallyRow(scan, {
+        runId: 'run-1', trialIndex: 1, kind: 'baseline', job: 'page-brief',
+        model: 'claude-sonnet-5-5', effort: 'high', commit: 'deadbeef', sessionTotalAfter: 1, transcriptsDir: dir,
+      }),
+    ).toThrow(/version/i);
+  });
+
+  test('T5b: more than one distinct version across a trial fails the tally loudly', () => {
+    const dir: string = tempDir();
+    const mainFile: string = writeTranscript(dir, 's.jsonl', [
+      assistantUsageRow({ sessionId: 's', timestamp: '2026-12-04T10:00:00.000Z', messageId: 'm1', version: PINNED, usage: {} }),
+      costStateRow({ timestamp: '2026-12-04T10:01:00.000Z', totalCostUSD: 1 }),
+    ]);
+    const subFile: string = writeTranscript(dir, path.join('s', 'subagents', 'agent-a.jsonl'), [
+      assistantUsageRow({ sessionId: 's', timestamp: '2026-12-04T10:00:30.000Z', messageId: 'x', version: '2.1.335', usage: {} }),
+    ]);
+    const scan = scanTrialTranscripts([
+      { path: mainFile, role: 'main' },
+      { path: subFile, role: 'subagent' },
+    ]);
+    expect(() =>
+      buildTallyRow(scan, {
+        runId: 'run-1', trialIndex: 1, kind: 'baseline', job: 'page-brief',
+        model: 'claude-sonnet-5-5', effort: 'high', commit: 'deadbeef', sessionTotalAfter: 1, transcriptsDir: dir,
+      }),
+    ).toThrow(/version/i);
+  });
+
+  test('T5c: a session count mismatch against the marker file fails the trial loudly', () => {
+    expect(() => checkMarkers(0, 1)).toThrow(/marker/i);
+    expect(() => checkMarkers(2, 1)).toThrow(/marker/i);
+    expect(() => checkMarkers(1, 1)).not.toThrow();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// T4 — session cap: refused before launch (criterion 3)
+// ---------------------------------------------------------------------------
+
+describe('checkCap', () => {
+  test('T4: trials fitting under 100 are allowed, one past 100 is refused naming the count', () => {
+    expect(checkCap(99, 1).allowed).toBe(true);
+    const refused = checkCap(99, 2);
+    expect(refused.allowed).toBe(false);
+    expect(refused.refusal ?? '').toMatch(/100/);
+    expect(refused.refusal ?? '').toMatch(/99/);
+  });
+
+  test('T4b: the CLI refuses before writing anything or resolving the job', () => {
+    const dir: string = tempDir();
+    const results: string = path.join(dir, 'results.jsonl');
+    const rows: string[] = [];
+    for (let i = 0; i < 99; i += 1) rows.push(JSON.stringify({ run_id: 'r', trial_index: i, job: 'page-brief' }));
+    writeFileSync(results, rows.join('\n') + '\n');
+    const buffer: string = path.join(dir, 'buffer.jsonl');
+    const bench: string = path.resolve(import.meta.dir, 'bench.ts');
+    const started: number = Date.now();
+    const run = execFileSyncSafe(['bun', bench, 'run', '--job', 'bogus-job', '--trials', '2', '--results', results, '--buffer', buffer]);
+    expect(run.status).not.toBe(0);
+    expect(run.stderr + run.stdout).toMatch(/100/);
+    expect(Date.now() - started).toBeLessThan(20000);
+    expect(existsSync(buffer)).toBe(false);
+  });
+});
+
+function execFileSyncSafe(argv: string[]): { status: number; stdout: string; stderr: string } {
+  try {
+    const stdout: string = execFileSync(argv[0], argv.slice(1), { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    return { status: 0, stdout, stderr: '' };
+  } catch (error) {
+    const err = error as { status?: number; stdout?: string | Buffer; stderr?: string | Buffer };
+    return {
+      status: err.status ?? 1,
+      stdout: String(err.stdout ?? ''),
+      stderr: String(err.stderr ?? ''),
+    };
+  }
+}
+
+// ---------------------------------------------------------------------------
+// T6 — sequencing: trials run one after another (criterion 2)
+// ---------------------------------------------------------------------------
+
+function seqRow(runId: string, trialIndex: number, firstTs: string, lastTs: string): TallyRow {
+  return {
+    schema: 'step-bench-tally/v1',
+    run_id: runId,
+    trial_index: trialIndex,
+    kind: 'baseline',
+    job: 'page-brief',
+    model: 'claude-sonnet-5-5',
+    effort: 'high',
+    claude_version: PINNED,
+    commit: 'deadbeef',
+    first_ts: firstTs,
+    last_ts: lastTs,
+    minutes: 1,
+    tokens: { output: 1, cacheRead: 1, cacheCreation: 1 },
+    cost_usd: 1,
+    stops: { byClass: {}, byCode: {} },
+    session_total_after: trialIndex,
+    transcripts_dir: '/tmp/x',
+  };
+}
+
+describe('verifySequencing', () => {
+  test('T6: sequential trial windows pass, overlapping windows are named as violations', () => {
+    const sequential: TallyRow[] = [
+      seqRow('run-1', 1, '2026-12-04T10:00:00Z', '2026-12-04T10:05:00Z'),
+      seqRow('run-1', 2, '2026-12-04T10:06:00Z', '2026-12-04T10:11:00Z'),
+    ];
+    expect(verifySequencing(sequential).ok).toBe(true);
+    const overlapping: TallyRow[] = [
+      seqRow('run-1', 1, '2026-12-04T10:00:00Z', '2026-12-04T10:05:00Z'),
+      seqRow('run-1', 2, '2026-12-04T10:04:00Z', '2026-12-04T10:11:00Z'),
+    ];
+    const result = verifySequencing(overlapping);
+    expect(result.ok).toBe(false);
+    expect(result.violations.length).toBe(1);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// T7 — baseline record: median, full range, stated limits (criterion 6)
+// ---------------------------------------------------------------------------
+
+describe('baseline record', () => {
+  test('T7: median and range are exact, the stated limits render verbatim', () => {
+    expect(median([1, 2, 3, 4, 5])).toBe(3);
+    expect(median([5, 1, 3, 2, 4])).toBe(3);
+    expect(median([1, 2, 3, 4])).toBe(2.5);
+    expect(rangeOf([5, 1, 3, 2, 4])).toEqual({ min: 1, max: 5 });
+    const rows: TallyRow[] = [1, 2, 3, 4, 5].map((n) => ({
+      ...seqRow('run-1', n, '2026-12-04T10:0' + String(n) + ':00Z', '2026-12-04T10:0' + String(n) + ':30Z'),
+      minutes: n,
+    }));
+    const text: string = renderBaseline(rows, { pinnedVersion: PINNED, commit: 'deadbeef' });
+    expect(text).toContain('(c) measures dispatch, context load and side-by-side time, not prep-side splitting or context growth inside one agent');
+    expect(text).toContain('this machine only');
+    expect(text).toContain('median');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// T11 — the pin wrapper marks only session-shaped invocations (criterion 1)
+// ---------------------------------------------------------------------------
+
+describe('wrapperScript', () => {
+  test('T11: a -p invocation appends one marker line; --version appends none; the copy execs', () => {
+    const dir: string = tempDir();
+    const bin: string = path.join(dir, 'bin');
+    mkdirSync(bin, { recursive: true });
+    const marker: string = path.join(dir, 'markers.log');
+    // A stub binary that records its argv, standing in for claude-bin.
+    const stub: string = path.join(bin, 'claude-bin');
+    writeFileSync(stub, '#!/bin/sh\necho stub-ran "$@"\n');
+    chmodSync(stub, 0o755);
+    const wrapper: string = path.join(bin, 'claude');
+    writeFileSync(wrapper, wrapperScript(bin));
+    chmodSync(wrapper, 0o755);
+
+    const env = { ...process.env, [MARKER_ENV]: marker };
+    const session = execFileSyncSafe2(wrapper, ['-p', '--output-format', 'json', 'do things'], env);
+    expect(session.status).toBe(0);
+    expect(session.stdout).toContain('stub-ran');
+    expect(readFileSync(marker, 'utf8').trim().split('\n').length).toBe(1);
+
+    rmSync(marker);
+    const version = execFileSyncSafe2(wrapper, ['--version'], env);
+    expect(version.status).toBe(0);
+    expect(existsSync(marker)).toBe(false);
+  });
+});
+
+function execFileSyncSafe2(file: string, args: string[], env: NodeJS.ProcessEnv): { status: number; stdout: string; stderr: string } {
+  try {
+    const stdout: string = execFileSync(file, args, { encoding: 'utf8', env });
+    return { status: 0, stdout, stderr: '' };
+  } catch (error) {
+    const err = error as { status?: number; stdout?: string | Buffer; stderr?: string | Buffer };
+    return { status: err.status ?? 1, stdout: String(err.stdout ?? ''), stderr: String(err.stderr ?? '') };
+  }
+}
