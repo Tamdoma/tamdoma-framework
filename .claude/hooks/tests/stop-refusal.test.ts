@@ -400,6 +400,38 @@ test('c1: a reply whose Log: line names a fresh file completes without refusal t
 
     const outcome = await handleSubagentStop(stopPayload(run, transcript, reply), 100);
     expect(outcome, 'the reply Log: line resolves the log first').toBe('completed');
+    const dispatch = getDispatches()[normalizeRepoRelative(run.handoff)];
+    expect(dispatch?.completion_outcome, 'the reply-selected log completes the dispatch passed, not NO_LOG').toBe('passed');
+    expect(String(dispatch?.failure_evidence ?? ''), 'no NO_LOG evidence on a passed completion').not.toMatch(/^NO_LOG/);
+  });
+}, { timeout: 30000 });
+
+test('c1: a stale reply-selected log is refused naming that file even when the declared path is fresh; refreshing it clears the refusal', async () => {
+  await inTempRoot(async () => {
+    const run = await seedForkedRun('stalereply');
+    writeSuccessLog(run.log);
+    const altLog = '/.spec/testing/logs/' + SKILL + '/refusal-stalereply-alt.md';
+    writeSuccessLog(altLog);
+    const altFile = path.join(TEMP_ROOT, altLog.replace(/^\/+/, ''));
+    const ancient = new Date(Date.now() - 3600000);
+    fs.utimesSync(altFile, ancient, ancient);
+
+    const transcript = path.join(TEMP_ROOT, '.temp', 'transcripts', 'fork-stalereply.jsonl');
+    const reply = 'DONE\nLog: ' + altLog + '\nCoverage complete';
+    writePlainReplyTranscript(transcript, run.agentId, run.sessionId, skillForkPrompt(run.log), reply);
+
+    const { result: outcome, out } = await captureStdout(() => handleSubagentStop(stopPayload(run, transcript, reply), 100));
+    expect(outcome as string, 'the stale selected log is refused').toBe('refused');
+    const printed = JSON.parse(out[0] ?? 'null') as { decision?: string; reason?: string } | null;
+    expect(printed?.reason ?? '', 'the refusal names the stale selected file').toContain('refusal-stalereply-alt.md');
+    expect(printed?.reason ?? '', 'never the fresh declared file').not.toContain('refusal-stalereply.md');
+
+    // Following the instruction clears the obligation: the selected file
+    // refreshed, the next stop completes passed.
+    writeSuccessLog(altLog);
+    const second = await handleSubagentStop(stopPayload(run, transcript, reply), 100);
+    expect(second, 'refreshing the named file clears the refusal').toBe('completed');
+    expect(getDispatches()[normalizeRepoRelative(run.handoff)]?.completion_outcome, 'the refreshed log passes').toBe('passed');
   });
 }, { timeout: 30000 });
 

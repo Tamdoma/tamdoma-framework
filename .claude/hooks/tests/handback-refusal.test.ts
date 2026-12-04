@@ -409,6 +409,33 @@ test('c2: a fresh log or a fresh reply Log: line passes with no output', async (
   });
 }, { timeout: 30000 });
 
+test('c2: a stale reply-selected log is denied naming that file even when the declared path is fresh; refreshing it passes silently', async () => {
+  await inTempRoot(async () => {
+    const agentId = 'agent-gate-stalereply';
+    const run = await seedBoundRun('stalereply', agentId);
+    writeDeliveryPassingTranscript(run.sessionId, agentId, run.log);
+    writeSuccessLog(run.log);
+    const altLog = '/.spec/testing/logs/' + SKILL + '/gate-stalereply-alt.md';
+    writeSuccessLog(altLog);
+    const altFile = path.join(TEMP_ROOT, altLog.replace(/^\/+/, ''));
+    const ancient = new Date(Date.now() - 3600000);
+    fs.utimesSync(altFile, ancient, ancient);
+
+    const reply = 'DONE\nLog: ' + altLog + '\nCoverage complete';
+    const { result: outcome, out } = captureStdout(() => handleHandbackPretool(gatePayload(run, reply)));
+    expect(outcome, 'the stale selected log denies the handback').toBe('denied');
+    const printed = JSON.parse(out[0] ?? 'null') as { hookSpecificOutput?: { permissionDecisionReason?: string } } | null;
+    const reason = printed?.hookSpecificOutput?.permissionDecisionReason ?? '';
+    expect(reason, 'the denial names the stale selected file').toContain('gate-stalereply-alt.md');
+    expect(reason, 'never the fresh declared file').not.toContain('gate-stalereply.md');
+
+    writeSuccessLog(altLog);
+    const second = captureStdout(() => handleHandbackPretool(gatePayload(run, reply)));
+    expect(second.result, 'refreshing the named file passes silently').toBe('allowed');
+    expect(second.out, 'passing prints nothing').toEqual([]);
+  });
+}, { timeout: 30000 });
+
 test('c2: two open shells are both named in one denial', async () => {
   await inTempRoot(async () => {
     const run = await seedBoundRun('twoshells');
