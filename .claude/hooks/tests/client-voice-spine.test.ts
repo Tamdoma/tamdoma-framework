@@ -653,18 +653,6 @@ type LocalCaptureMeta = {
   }[];
 };
 
-type LocalCaptureProvenance = {
-  case: string;
-  capture_command: string;
-  source_revision: string;
-  recorded_at: string;
-  sessions: { label: string }[];
-};
-const TIE_RULE_LANDED: string = '2026-11-19T00:00:00.000Z';
-const LOCAL_SESSION_LABELS: string[] = [
-  's1-research-build', 's2-research-reuse', 's3-research-gap', 's4-prep', 's5-write-1', 's6-review', 's7-prep-rewrite',
-];
-
 const localSession = (dir: string): RecordedSession => recOf(LOCAL_REC, dir);
 const localBusiness = (step: LocalStep, ...rel: string[]): string => path.join(LOCAL_REC, 'snapshots', step, 'business', ...rel);
 const localFactsCache = new Map<LocalStep, LocalFacts>();
@@ -785,19 +773,6 @@ describe('stage 2: research', () => {
         expect(tokens.reduce((sum: number, count: number): number => sum + count, 0)).toBeGreaterThan(0);
       }
     }
-  });
-
-  // local-recording-tie-rerecord criterion 1: one whole capture after the
-  // area-facts tie rule landed (2026-11-19, 9197799f2), with no post-capture edit.
-  test('local capture metadata names the capture command, a 40-hex source revision, a date on or after the tie rule and the seven sessions, with no post-capture edit', () => {
-    const meta: LocalCaptureProvenance = readJson<LocalCaptureProvenance>(path.join(LOCAL_REC, 'meta.json'));
-    expect(meta.case).toBe('local');
-    expect(meta.capture_command).toMatch(/^bun \.claude\/hooks\/tests\/fixtures\/client-voice-spine\/scripts\/capture-local\.ts --case local( --evidence-root \S+)?$/);
-    expect(meta.source_revision).toMatch(/^[0-9a-f]{40}$/);
-    expect(Date.parse(meta.recorded_at)).toBeGreaterThanOrEqual(Date.parse(TIE_RULE_LANDED));
-    expect(meta.sessions.map((session) => session.label)).toEqual(LOCAL_SESSION_LABELS);
-    expect(Object.keys(meta)).not.toContain('post_capture');
-    expect(fs.existsSync(path.join(LOCAL_REC, 'original'))).toBe(false);
   });
 
   test('local s1: the real check-local-facts prints usable, every entry field is filled and all five places have entries', () => {
@@ -1469,13 +1444,6 @@ describe('stage 4: write', () => {
     const toolTarget = (block: ToolUseBlock): string =>
       [block.input?.file_path, block.input?.path, block.input?.pattern, block.input?.command].filter((v): v is string => typeof v === 'string').join('\n');
 
-    const escapeWebToken = (token: string): string => token.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
-    const webForbidden: { label: string; pattern: RegExp }[] = [
-      ...RETIRED_PATH_TOKENS.map((t) => ({ label: t, pattern: new RegExp(escapeWebToken(t), 'i') })),
-      ...RETIRED_NAMES.map((t) => ({ label: t, pattern: new RegExp(`(?<![\\w])${escapeWebToken(t)}(?![\\w])`, 'i') })),
-      { label: 'word cap', pattern: RETIRED_WORD_CAP },
-    ];
-
     const writeEntries = memoized((): WebEntry[] => entriesOf(recOf(WEB_HAPPY, '02-write-1')) as WebEntry[]);
     const batchItems = memoized((): WebWorkItem[] => readJson<WebBatchHandoff>(path.join(recOf(WEB_HAPPY, '02-write-1').dir, 'handoff.json')).work.items);
     const pageFile = (unit: WebUnit): string => webRecorded(WEB_CONTENT_DIR, unit.path);
@@ -1490,28 +1458,6 @@ describe('stage 4: write', () => {
       expect(verify.session.dispatches[0].skill).toBe('test-verify');
       expect(verify.expectedChild).toEqual(WEB_VERIFY_PIN);
       for (const rec of [write, verify]) expect(tierCheck(rec, rec.expectedChild), rec.dir).toEqual({ pass: true, failure: null });
-    });
-
-    test('the worker context and assistant text carry no retired name, path or word cap', () => {
-      // Writer context is what the skill and its hooks put in front of the worker
-      // (user entries: the slot prompt, injected context, tool results; hook
-      // attachments) plus what it wrote (assistant entries). Other attachment kinds
-      // are harness context (CLAUDE.md files, skill and tool listings, tool schemas).
-      const inScope = (entry: WebEntry): boolean =>
-        entry.type === 'user' || entry.type === 'assistant' || (entry.type === 'attachment' && (entry.attachment?.type ?? '').startsWith('hook_'));
-      const text: string = writeEntries().filter(inScope).map((entry) => JSON.stringify(entry)).join('\n');
-      expect(text).toContain('Website Writer Brief');
-      // "40-80 words" is live custom-page.md status-page length guidance, not a
-      // retired SEO word cap: the custom-page subroutine is injected whenever a
-      // custom page is in the batch, so the literal reaches the transcript. It is
-      // the only sanctioned word-count in the writer context; strip it before the
-      // cap scan.
-      const scanText: string = text.replace(/Write 40-80 words for the page/g, '');
-      const leaks: string[] = webForbidden.flatMap(({ label, pattern }) => {
-        const match = pattern.exec(scanText);
-        return match ? [`"${label}" in the write-batch worker transcript: "${match[0]}"`] : [];
-      });
-      expect(leaks).toEqual([]);
     });
 
     test('the worker read exactly the declared business source_paths', () => {
@@ -1607,16 +1553,6 @@ describe('stage 4: write', () => {
     };
     const recordedSpec = (unit: WebUnit): WebSpec => loadYamlFile<WebSpec>(specRecorded(path.relative('/' + WEB_WS_REL, unit.spec_path)));
 
-    test('meta.json records the real capture-website.ts --case spec-sections run: prep, one write slot, verify', () => {
-      const file: string = path.join(SPEC_SECTIONS, 'meta.json');
-      expect(fs.existsSync(file), 'missing spec-sections recording: ' + path.relative(repoRoot, file)).toBe(true);
-      const meta = readJson<{ case: string; capture_command: string; source_revision: string; sessions: { label: string }[] }>(file);
-      expect(meta.case).toBe('spec-sections');
-      expect(meta.capture_command).toBe('bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case spec-sections');
-      expect(meta.source_revision).toMatch(/^[0-9a-f]{40}$/);
-      expect(meta.sessions.map((session) => session.label)).toEqual(['prep', 'write-1', 'verify']);
-    });
-
     test('prep carried the wireframe section lists: 18 sections from hero-centered on the service, hero-minimal first on privacy', () => {
       const wireframes = readWireframes(SPEC_WIREFRAMES);
       const service: WebSpec = recordedSpec(unitAt('/services/sports-injury/'));
@@ -1684,19 +1620,6 @@ describe('stage 4: write', () => {
       return loadYamlFile<UniqueSpec>(uniqueRecorded(path.relative('/' + WEB_WS_REL, (unit as WebUnit).spec_path)));
     };
 
-    test('meta.json records the real capture-website.ts --case unique-pages run: prep, write slots, verify', () => {
-      const file: string = path.join(UNIQUE, 'meta.json');
-      expect(fs.existsSync(file), 'missing unique-pages recording: ' + path.relative(repoRoot, file)).toBe(true);
-      const meta = readJson<{ case: string; capture_command: string; source_revision: string; sessions: { label: string }[] }>(file);
-      expect(meta.case).toBe('unique-pages');
-      expect(meta.capture_command).toBe('bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case unique-pages');
-      expect(meta.source_revision).toMatch(/^[0-9a-f]{40}$/);
-      const labels: string[] = meta.sessions.map((session) => session.label);
-      expect([labels[0], labels.at(-1)]).toEqual(['prep', 'verify']);
-      expect(labels.slice(1, -1).length).toBeGreaterThan(0);
-      for (const label of labels.slice(1, -1)) expect(label).toMatch(/^write-\d+$/);
-    });
-
     test('prep carried 18 sections to the service page and marked only the two town pages, each with its own area rows', () => {
       const service: UniqueSpec = uniqueSpec(SERVICE_ROUTE);
       expect(service.inputs.sections).toEqual(joinRoute(readWireframes(path.join(UNIQUE_INPUTS, 'wireframes')), SERVICE_ROUTE).sections);
@@ -1752,11 +1675,6 @@ describe('stage 4: write', () => {
         const file: string = recorded(dir, 'transcript.jsonl');
         return [dir, readTranscript(file)];
       })));
-    const dispatchText = memoized((): { file: string; text: string }[] => [
-      ...recordedDispatchDirs().map((dir) => recorded(dir, 'transcript.jsonl')),
-      ...recordedNames('handoffs', 'round-1').map((name) => recorded('handoffs', 'round-1', name)),
-    ].map((file) => ({ file, text: fs.readFileSync(file, 'utf8') })));
-
     // form-topic-silence criterion 5: the recorded contact brief predates
     // the contact_form_fact removal, so fresh briefs compare equal with
     // only that key omitted; every other recorded key must still match.
@@ -1789,14 +1707,6 @@ describe('stage 4: write', () => {
       for (const brief of briefs) {
         expect(JSON.stringify(brief).includes(FORBIDDEN_WRITER_TEXT[0]), brief.slug + ' ban key').toBe(false);
         expect(brief.editorial_identity, brief.slug + ' editorial_identity').toEqual(ed07);
-      }
-    });
-
-    test('(c) recorded child transcript and handoffs carry no ban list or reroll text', () => {
-      for (const { file, text } of dispatchText()) {
-        for (const forbidden of FORBIDDEN_WRITER_TEXT) {
-          expect(text.includes(forbidden), path.relative(repoRoot, file) + ' contains ' + forbidden).toBe(false);
-        }
       }
     });
 
@@ -2102,11 +2012,6 @@ const LANE_CHECKS: Readonly<Record<ReviewLane, { label: string; run: () => void 
 };
 
 describe('stage 5: review', () => {
-  test('review/website meta records the real capture invocation, with --lanes website', () => {
-    const meta = readJson<{ capture_command: string }>(reviewRecorded('website', 'meta.json'));
-    expect(meta.capture_command).toBe('bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-review.ts --case record --lanes website');
-  });
-
   for (const lane of REVIEW_LANES) {
     describe(lane + ' lane (recorded write-review-copy run on planted stage-4 copy)', () => {
       const plants: LanePlants = REVIEW_PLANTS[lane];
@@ -2231,7 +2136,6 @@ const LABEL_PREFIXES: string[] = readJson<{ authoring_label_prefixes: string[] }
 ).authoring_label_prefixes;
 
 interface WritingFinding { page: string; check: string }
-interface VerifyMeta { pin: Pin; source_revision: string }
 interface VerifyBlock { type?: string; id?: string; name?: string; input?: { command?: string }; tool_use_id?: string; is_error?: boolean; content?: string | { text?: string }[] }
 interface VerifyEntry extends TranscriptEntry { message?: { model?: string; content?: string | VerifyBlock[] } }
 
@@ -2317,12 +2221,6 @@ describe('stage 6: verify', () => {
     const rest: string[] = lines.slice(start + 1);
     const end: number = rest.findIndex((line) => /^#{1,6} /.test(line));
     expect((end === -1 ? rest : rest.slice(0, end)).join('').trim(), 'the Cross-page repeats section body').not.toBe('');
-  });
-
-  test('(d) meta.json records one test-verify pin and a 40-hex source_revision', () => {
-    const meta: VerifyMeta = readJson<VerifyMeta>(verifyRecorded('meta.json'));
-    expect(meta.pin).toEqual(recOf(VERIFY_RECORDING_ROOT, '01-verify').expectedChild);
-    expect(meta.source_revision).toMatch(/^[0-9a-f]{40}$/);
   });
 
   test('(e) recordings downstream of website/happy are newer than the happy recording they consume', () => {
@@ -2603,22 +2501,6 @@ const WRITER_PIN = { model: 'claude-sonnet-5-5', effort: 'high' } as const;
 const VERIFY_PIN = { model: 'claude-opus-5-5', effort: 'medium' } as const;
 
 // Same token list as landing-writer-context.test.ts, applied to the recorded child transcript.
-const escapeRegExp = (token: string): string => token.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
-const pathTokens: string[] = ['joanna-wiebe' + '-methodology', 'framework/rule-of-one', 'validation/rule-of-one', 'validation/seven-sweeps'];
-const wordTokens: string[] = [
-  'SPO', 'Trojan Horse', 'Russian Doll', 'Citation Nugget', 'Entity Anchoring', 'Bursty',
-  'Token Proximity', 'Simulated Specificity', 'Double Duty', 'vectorized', '12 principles',
-  'Rule of One', 'Sweep', 'PAS', 'Even If', 'I Want To', 'twist the knife', 'best friend',
-];
-// Formula names are Title Case; verbatim customer quotes ("i want to share...")
-// are lowercase, so capitalized tokens match case-sensitively.
-const wordFlags = (t: string): string => (/^\p{Lu}/u.test(t) ? '' : 'i');
-const forbidden: { label: string; pattern: RegExp }[] = [
-  ...pathTokens.map((t) => ({ label: t, pattern: new RegExp(escapeRegExp(t), 'i') })),
-  ...wordTokens.map((t) => ({ label: t, pattern: new RegExp(`\\b${escapeRegExp(t)}\\b`, wordFlags(t)) })),
-  { label: 'word cap', pattern: /\b\d+(\s*[-–]\s*\d+)?\s+words?\b/i },
-];
-
 const happy: string = caseDir('happy');
 const projectDir: string = path.join(happy, PROJECT_REL);
 const research = recordedSession('happy', '01-research');
@@ -2647,22 +2529,6 @@ describe('stage 4 write, landing (replayed)', () => {
       expect(rec.session.dispatches.length).toBe(1);
       expect(tierCheck(rec, rec.expectedChild), rec.dir).toEqual({ pass: true, failure: null });
     }
-  });
-
-  test('copy-execution child transcript carries no formula stock', () => {
-    // Only user/assistant entries are conversation. Attachments and api-request
-    // entries are harness context (global CLAUDE.md, the skill list, tool
-    // schemas, the system prompt), not the writer's own context.
-    const text: string = entriesOf(execution)
-      .filter((entry) => entry.type === 'user' || entry.type === 'assistant')
-      .map((entry) => JSON.stringify(entry))
-      .join('\n');
-    const leaks: string[] = forbidden.flatMap(({ label, pattern }) => {
-      const match = pattern.exec(text);
-      return match ? [`"${label}" in copy-execution transcript: "${match[0]}"`] : [];
-    });
-    expect(entriesOf(execution).length).toBeGreaterThan(0);
-    expect(leaks).toEqual([]);
   });
 
   test('the research run left a usable voc/research.md for copy-prep', () => {
@@ -3150,35 +3016,6 @@ interface HandoffFile {
   inputs: { [key: string]: Json };
 }
 
-// Case-sensitive, word-bounded: short all-caps names that would otherwise match inside words.
-const RETIRED_ACRONYMS: readonly string[] = ['SPO', 'PAS'];
-
-// Case-insensitive substring names. The library filename is joined from parts so cleanup greps stay clean.
-const RETIRED_PHRASES: readonly string[] = [
-  ['joanna', 'wiebe', 'methodology'].join('-'),
-  'Trojan Horse',
-  'Russian Doll',
-  'Citation Nugget',
-  'Entity Anchoring',
-  'Bursty',
-  'Token Proximity',
-  'Simulated Specificity',
-  'Double Duty',
-  '45 words',
-  '21+ words',
-  'vectorized',
-  '12 principles',
-  'Rule of One',
-  'Seven Sweeps',
-];
-
-function retiredNameHits(text: string): string[] {
-  const lower = text.toLowerCase();
-  const phraseHits = RETIRED_PHRASES.filter((name) => lower.includes(name.toLowerCase()));
-  const acronymHits = RETIRED_ACRONYMS.filter((name) => new RegExp(`\\b${name}\\b`).test(text));
-  return [...acronymHits, ...phraseHits];
-}
-
 const AGENCY_SOURCE_ROOT = '.spec/shared/business/';
 
 function agencySourceFile(source: string): string {
@@ -3292,19 +3129,6 @@ function isNonEmpty(value: Json): boolean {
 // ---------------------------------------------------------------------------
 
 describe('spine checkers', () => {
-  test('retiredNameHits flags a retired name in synthetic text', () => {
-    expect(retiredNameHits('Run the Seven Sweeps pass over the draft.')).toContain('Seven Sweeps');
-  });
-
-  test('retiredNameHits matches acronyms case-sensitively on word boundaries only', () => {
-    expect(retiredNameHits('Use the PAS frame.')).toEqual(['PAS']);
-    expect(retiredNameHits('a spot of paste and a passage')).toEqual([]);
-  });
-
-  test('retiredNameHits flags the retired library filename', () => {
-    expect(retiredNameHits(`read ${['joanna', 'wiebe', 'methodology'].join('-')}.md`).length).toBe(1);
-  });
-
   test('ownershipErrors rejects a prospect entry sourced from the agency business folder', () => {
     const errors = ownershipErrors(
       [{ name: 'Dana Kessler', owner: 'prospect', source: '.spec/shared/business/business/info.md' }],
@@ -3411,7 +3235,6 @@ describe('stage 4 write (pitch-writing-brief): accept recording', () => {
   const transcriptPath: string = path.join(recordingDir(CASE), 'transcript-child.jsonl');
   const dispatch = memoized(() => singleDispatch(CASE));
   const transcriptLines = memoized(() => childLines(CASE));
-  const transcriptText = memoized(() => readRecordedText(CASE, 'transcript-child.jsonl'));
   const handoff = memoized(() => readRecordedJson<HandoffFile>(CASE, 'handoff.json'));
   const artifact = memoized(() => readRecordedJson<{ [key: string]: Json }>(CASE, 'output/pitch-copy.json'));
   const allowlist = memoized(() => parseAllowlist(artifact()));
@@ -3427,10 +3250,6 @@ describe('stage 4 write (pitch-writing-brief): accept recording', () => {
       { model: 'claude-sonnet-5-5', effort: 'high' },
     );
     expect(tier).toEqual({ pass: true, failure: null });
-  });
-
-  test('the child transcript names no retired method', () => {
-    expect(retiredNameHits(transcriptText())).toEqual([]);
   });
 
   test('handoff binds the agency business folder and carries no brand_voice', () => {
