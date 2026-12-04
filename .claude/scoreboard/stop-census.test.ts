@@ -606,8 +606,8 @@ describe('renderCensus output', () => {
     // dispatches and rates per 100: 4 dispatches, 4 stops -> 100.0 per 100
     expect(out).toMatch(/dispatches: 4/);
     expect(out).toMatch(/100\.0/);
-    // repeat dispatches: the finalize handoff dispatched twice in one session
-    expect(out).toMatch(/repeat dispatches: 1/);
+    // repeat dispatches: the finalize handoff twice plus the r2 batch round redispatch, D7
+    expect(out).toMatch(/repeat dispatches: 2/);
     // batch rounds above 1: round 2 of the content-writing batch job
     expect(out).toMatch(/batch rounds above 1: 1/);
   });
