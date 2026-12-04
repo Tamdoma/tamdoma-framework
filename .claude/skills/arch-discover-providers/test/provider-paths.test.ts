@@ -8,15 +8,25 @@
 // Criterion 5: no doc under the skill routes a command through the skill
 // directory and every documented script command is repo-root invocable.
 
-import { describe, expect, test } from 'bun:test';
+import { afterAll, describe, expect, test } from 'bun:test';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { createTempProjectRoot } from '../../../hooks/tests/harness/temp-project-root';
 
 const SCRIPTS = join(import.meta.dir, '..', 'scripts');
 const FIXTURES = join(import.meta.dir, 'fixtures');
 const SKILL_DIR = join(import.meta.dir, '..');
+
+// research-worker-commands cutover: the scripts refuse path arguments
+// outside the project and spec roots, so the temp dirs the child processes
+// read live inside one temp project root the children inherit through
+// CLAUDE_PROJECT_DIR plus TAMDOMA_TEST_SPEC_ROOT. The project root is bound
+// once for the file: spawnSync children inherit process.env.
+const project = createTempProjectRoot('provider-paths-');
+afterAll(() => project.cleanup());
+mkdirSync(join(project.root, 'fixtures'), { recursive: true });
+cpSync(join(FIXTURES, 'config-two-review-cities.json'), join(project.root, 'fixtures', 'config-two-review-cities.json'));
 
 interface CliResult {
   status: number | null;
@@ -34,7 +44,7 @@ function run(script: string, args: string[], cwd?: string): CliResult {
 }
 
 function tempDir(prefix: string): string {
-  return mkdtempSync(join(tmpdir(), prefix));
+  return mkdtempSync(join(project.root, prefix));
 }
 
 describe('criterion 1: --check reads and validates --network-config before the observations verdict', () => {
@@ -86,7 +96,7 @@ describe('criterion 2: a readable config with no observations answers exit 3 MIS
     try {
       const result = run('build-providers.ts', [
         '--check',
-        '--network-config', join(FIXTURES, 'config-two-review-cities.json'),
+        '--network-config', join(project.root, 'fixtures', 'config-two-review-cities.json'),
         '--output-dir', join(dir, 'no-such-output-dir')
       ]);
       expect(result.status, 'stdout: ' + result.stdout + ' stderr: ' + result.stderr).toBe(3);

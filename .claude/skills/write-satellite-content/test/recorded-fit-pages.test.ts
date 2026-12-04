@@ -14,6 +14,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { sha256 } from '../../../hooks/infrastructure/hash-canonical';
+import { resetRepoRootCache } from '../../_shared/libraries/repo-paths';
 import { serializeMarkdownDocument } from '../scripts/content-weaver-contract';
 import { main as predeployMain } from '../scripts/predeploy-dilutor-swap';
 import { main as rebalanceMain } from '../scripts/rebalance-dilutors';
@@ -49,8 +50,11 @@ const NEW_B = 'https://new.example/b';
 const NEW_C = 'https://new.example/c';
 
 const tmpRoots: string[] = [];
+const projects: Array<{ cleanup: () => void }> = [];
 afterEach(() => {
   while (tmpRoots.length > 0) fs.rmSync(tmpRoots.pop()!, { recursive: true, force: true });
+  while (projects.length > 0) projects.pop()!.cleanup();
+  resetRepoRootCache();
 });
 
 interface RepoFixture {
@@ -59,9 +63,14 @@ interface RepoFixture {
   artifact: string;
 }
 
+// research-worker-commands cutover: the scripts refuse path arguments
+// outside the project and spec roots, so every fixture repo lives inside a
+// temp project root the env binds for the in-process runs.
 function makeRepo(): RepoFixture {
-  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'recorded-fit-')));
-  tmpRoots.push(root);
+  const project = createTempProjectRoot('recorded-fit-');
+  projects.push(project);
+  resetRepoRootCache();
+  const root = project.root;
   const control = path.join(root, '.spec/workspaces/seo/satellite-network', NETWORK_ID);
   const artifact = path.join(root, 'seo/satellite-network', NETWORK_ID);
   fs.mkdirSync(control, { recursive: true });
@@ -628,7 +637,7 @@ describe('recorded-fit-pages', () => {
 
   test('criterion 5: a fresh plan refuses a fit bound to other pages', async () => {
     const project = createTempProjectRoot('recorded-fit-fresh-');
-    tmpRoots.push(project.root);
+    projects.push(project);
     const ctx: Ctx = {
       runRoot: project.root,
       artifactRoot: path.join(project.root, 'seo/satellite-network', FIXTURE_NETWORK_ID),

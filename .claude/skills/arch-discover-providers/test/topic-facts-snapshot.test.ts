@@ -4,17 +4,26 @@
 // --check on the restored tree, and match a freeze of the recorded judgments.
 
 import { afterAll, expect, test } from 'bun:test';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { createTempProjectRoot } from '../../../hooks/tests/harness/temp-project-root';
+import { resetRepoRootCache } from '../../_shared/libraries/repo-paths';
 import { captureFileName, loadTopicFacts, main as topicFactsMain, normalizeCaptureText, type TopicFactsFile } from '../scripts/topic-facts';
 import { seedPilotAboutTitles } from './about-titles-helpers';
 
 const SNAPSHOT_DIR = join(import.meta.dir, '../../../workflow/scripts/fixtures/pilot-trials/snapshot');
 const NETWORK_ID = 'fixture-network-2026-q1';
 
-const root = mkdtempSync(join(tmpdir(), 'topic-facts-snapshot-'));
-afterAll(() => rmSync(root, { recursive: true, force: true }));
+// research-worker-commands cutover: the scripts refuse path arguments
+// outside the project and spec roots, so the restored snapshot tree must
+// live inside a temp project root the env binds for the in-process runs.
+const project = createTempProjectRoot('topic-facts-snapshot-');
+resetRepoRootCache();
+const root = project.root;
+afterAll(() => {
+  project.cleanup();
+  resetRepoRootCache();
+});
 
 // Restore every recorded file under the consumer-relative paths the manifest
 // lists, so the check reads exactly the recorded tree.

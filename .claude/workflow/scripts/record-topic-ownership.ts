@@ -136,8 +136,16 @@ function appendedEntries(planted: Observations, after: Observations): Record<str
 
 async function build(configPath: string, net00: string, ownership: string | null): Promise<number> {
   const log = (chunk: string): void => { process.stdout.write(chunk); };
+  // research-worker-commands binding decision 3: the script refuses path
+  // arguments outside the temp project root, so the recording judgments are
+  // staged inside net00 before the build.
+  let stagedOwnership: string | null = null;
+  if (ownership !== null) {
+    stagedOwnership = path.join(net00, 'topic-ownership-judgments.json');
+    fs.copyFileSync(ownership, stagedOwnership);
+  }
   return buildPoolsMain(
-    ['--network-config', configPath, '--observations', path.join(net00, 'pool-observations.json'), '--output-dir', net00, ...(ownership === null ? [] : ['--ownership', ownership])],
+    ['--network-config', configPath, '--observations', path.join(net00, 'pool-observations.json'), '--output-dir', net00, ...(stagedOwnership === null ? [] : ['--ownership', stagedOwnership])],
     log,
     (chunk: string): void => { process.stderr.write(chunk); },
   );

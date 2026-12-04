@@ -605,7 +605,12 @@ function stageMaterialize(ctx: CaptureCtx, plant: 'canned' | 'alias' | 'pool' | 
   ctx.networkId = networkIdFromSnapshot(ctx.consumer.root);
   const paths = consumerPaths(ctx.consumer.root, ctx.networkId);
   // The first plan draws every site fresh, so their About titles freeze first.
-  runScript(ctx, BUILD_POOLS_SCRIPT, ['--about-titles', PILOT_ABOUT_TITLES, '--network-config', paths.configPath, '--output-dir', path.join(paths.artifactRoot, '00-network')], 'build-pools-about-titles');
+  // research-worker-commands binding decision 3: the framework fixture input
+  // is staged under the consumer root before the script call.
+  const titlesScratch = path.join(ctx.consumer.root, '.temp', 'cadence-capture', 'about-titles-research.json');
+  fs.mkdirSync(path.dirname(titlesScratch), { recursive: true });
+  fs.copyFileSync(PILOT_ABOUT_TITLES, titlesScratch);
+  runScript(ctx, BUILD_POOLS_SCRIPT, ['--about-titles', titlesScratch, '--network-config', paths.configPath, '--output-dir', path.join(paths.artifactRoot, '00-network')], 'build-pools-about-titles');
   if (plant === 'alias') {
     fs.copyFileSync(paths.configPath, path.join(paths.controlRoot, 'network-config.json'));
   } else if (plant === 'canned') {

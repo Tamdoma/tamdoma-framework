@@ -5,10 +5,11 @@
 // The --check exit code is 0 only when the artifact is present and current.
 
 import { afterAll, expect, test } from 'bun:test';
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { stableJsonForHash, sha256 } from '../../../hooks/infrastructure/hash-canonical';
+import { createTempProjectRoot } from '../../../hooks/tests/harness/temp-project-root';
+import { resetRepoRootCache } from '../../_shared/libraries/repo-paths';
 import { main as buildPoolsMain } from '../scripts/build-pools';
 import { buildProviders } from '../scripts/build-providers';
 import { boundFitInput, main as dilutorFitMain } from '../scripts/dilutor-fit';
@@ -19,7 +20,12 @@ import { seedDrawnAboutTitles } from './about-titles-helpers';
 const FIXTURE_ROOT = join(import.meta.dir, '../../../workspaces/seo/satellite-network/test/fixture-network');
 const NOW = '2026-10-18T00:00:00.000Z';
 
-const root = mkdtempSync(join(tmpdir(), 'dilutor-fit-'));
+// research-worker-commands cutover: the scripts refuse path arguments
+// outside the project and spec roots, so the fixture tree stages inside a
+// temp project root the env binds for the in-process runs.
+const project = createTempProjectRoot('dilutor-fit-');
+resetRepoRootCache();
+const root = project.root;
 const controlRoot = join(root, 'control');
 const net00 = join(root, '00-network');
 const configPath = join(controlRoot, 'satellite-network-config.json');
@@ -163,5 +169,6 @@ test('boundFitInput seeds the update preview from the ledger config_hash', async
 });
 
 afterAll(() => {
-  rmSync(root, { recursive: true, force: true });
+  project.cleanup();
+  resetRepoRootCache();
 });

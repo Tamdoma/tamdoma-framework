@@ -32,6 +32,8 @@ import {
 } from '../scripts/content-weaver-contract';
 import { runMain } from './run-in-process';
 import { resetWorkspaceCache } from '../../../hooks/infrastructure/paths';
+import { createTempProjectRoot } from '../../../hooks/tests/harness/temp-project-root';
+import { resetRepoRootCache } from '../../_shared/libraries/repo-paths';
 import { seedDrawnAboutTitles } from '../../arch-discover-providers/test/about-titles-helpers';
 
 const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
@@ -294,8 +296,13 @@ function seedPhaseEntry(root: string): void {
   resetWorkspaceCache();
 }
 
+// research-worker-commands cutover: the research scripts refuse path
+// arguments outside the project and spec roots, so the fixture repo lives
+// inside a temp project root the env binds for the in-process runs.
 function makeRepo(): { root: string; control: string; artifact: string } {
-  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'rol-e2e-')));
+  const project = createTempProjectRoot('rol-e2e-');
+  resetRepoRootCache();
+  const root = project.root;
   const control = path.join(root, '.spec/workspaces/seo/satellite-network', NETWORK_ID);
   const artifact = path.join(root, 'seo/satellite-network', NETWORK_ID);
   fs.mkdirSync(control, { recursive: true });
@@ -352,10 +359,14 @@ describe('readable-outbound-links e2e', () => {
     expect(geography.providers.every((p) => p.google_business_profile !== null)).toBe(true);
 
     // Real build-pools over recorded probe outcomes, then the fit artifact its
-    // --check requires, then the --check pass itself.
+    // --check requires, then the --check pass itself. The observations fixture
+    // stages inside the project root: the out-of-root path would be refused.
+    const stagedObservations = path.join(outputDir, 'pool-observations.json');
+    fs.mkdirSync(outputDir, { recursive: true });
+    fs.copyFileSync(path.join(FIXTURES, 'pool-observations.json'), stagedObservations);
     const out: string[] = [];
     const errs: string[] = [];
-    const buildCode = await buildPoolsMain(['--network-config', path.join(repo.control, 'satellite-network-config.json'), '--observations', path.join(FIXTURES, 'pool-observations.json'), '--output-dir', outputDir], (c) => out.push(c), (c) => errs.push(c));
+    const buildCode = await buildPoolsMain(['--network-config', path.join(repo.control, 'satellite-network-config.json'), '--observations', stagedObservations, '--output-dir', outputDir], (c) => out.push(c), (c) => errs.push(c));
     capture('build-pools exit=' + buildCode, errs.join('') + out.join(''));
     expect(buildCode, errs.join('')).toBe(0);
     writeBoundOwnership(path.join(repo.control, 'satellite-network-config.json'), outputDir);

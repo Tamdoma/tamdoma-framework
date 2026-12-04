@@ -3,6 +3,7 @@
 declare const Bun: { argv: string[] };
 
 import { PROBE_REQUEST_HEADERS } from '../../../workspaces/seo/satellite-network/lib/probe-request-headers';
+import { assertHttpUrl } from './path-args';
 
 interface ProbeResult {
   url: string;
@@ -21,6 +22,12 @@ export async function main(argv: string[], stdout: (chunk: string) => void, stde
   if (flag !== '--url' || url === undefined || argv.length !== 2) {
     stderr(USAGE);
     return 2;
+  }
+  try {
+    assertHttpUrl(url);
+  } catch (error) {
+    stderr((error as Error).message + '\n');
+    return 1;
   }
   let response: Response;
   try {

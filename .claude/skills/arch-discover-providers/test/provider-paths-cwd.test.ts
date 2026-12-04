@@ -100,10 +100,7 @@ describe('criterion 3: repo-relative arguments give the same result from the rep
     );
   });
 
-  test('absolute paths outside the repo pass through unchanged', () => {
-    // The inputs live outside the fixture repo root; an implementation that
-    // rooted them inside the repo would report a missing input instead of
-    // the deep verdict.
+  test('absolute paths outside the repo are refused at parse naming the path', () => {
     const outside = mkdtempSync(join(tmpdir(), 'ppr-c3-outside-'));
     try {
       writeFileSync(join(outside, 'network-config.json'), readFileSync(join(FIXTURES, 'config-two-review-cities.json')));
@@ -115,20 +112,19 @@ describe('criterion 3: repo-relative arguments give the same result from the rep
         '--output-dir', join(outside, 'out')
       ];
       const fromRoot = runFrom('build-providers.ts', args, root);
-      const fromSkill = runFrom('build-providers.ts', args, skillCwd);
-      const evidence = 'root: ' + JSON.stringify(fromRoot) + ' skill: ' + JSON.stringify(fromSkill);
-      expect(fromRoot, evidence).toEqual(fromSkill);
-      expect(fromRoot.status, evidence).toBe(4);
-      expect(fromRoot.stdout, evidence).toBe('MISSING providers.json\n');
+      const evidence = 'root: ' + JSON.stringify(fromRoot);
+      expect(fromRoot.status === null || fromRoot.status === 0, evidence).toBe(false);
+      expect(fromRoot.stderr, evidence).toContain('INPUT_PATH_REFUSED');
+      expect(fromRoot.stderr, evidence).toContain(join(outside, 'network-config.json'));
     } finally {
       rmSync(outside, { recursive: true, force: true });
     }
   });
 
-  test('an absolute path passes through unchanged even when its first segment exists under the project root', () => {
+  test('an absolute path outside the roots is refused even when its first segment exists under the project root', () => {
     // The artifact-field convention inside the shared resolver re-roots an
     // absolute input whose first segment names an existing directory under
-    // the repo root; criterion 3's pass-through promise must hold even then,
+    // the repo root; the refusal must hold even then,
     // so this case stages exactly that collision.
     const outside = mkdtempSync(join(tmpdir(), 'ppr-c3-collide-'));
     const projectRoot = mkdtempSync(join(tmpdir(), 'ppr-c3-collide-root-'));
@@ -145,21 +141,21 @@ describe('criterion 3: repo-relative arguments give the same result from the rep
         timeout: 60000
       });
       const evidence = JSON.stringify({ status: result.status, stdout: result.stdout, stderr: result.stderr });
-      expect(result.status, evidence).toBe(4);
-      expect(result.stdout, evidence).toBe('MISSING providers.json\n');
+      expect(result.status === null || result.status === 0, evidence).toBe(false);
+      expect(result.stderr, evidence).toContain('INPUT_PATH_REFUSED');
+      expect(result.stderr, evidence).toContain(configPath);
     } finally {
       rmSync(outside, { recursive: true, force: true });
       rmSync(projectRoot, { recursive: true, force: true });
     }
   });
 
-  test('absolute marker-prefixed paths pass through unchanged', () => {
+  test('absolute marker-prefixed paths outside the roots are refused', () => {
     // The artifact-field convention inside the shared resolver treats a
     // slashed '/.spec/...', '/.claude/...' or '/.temp/...' input as a
-    // repo-or-spec-root marker; criterion 3's pass-through promise has no
-    // marker exception, so each marker case below stages observations under
-    // the redirected repo path and proves the run still reads the external
-    // absolute directory instead.
+    // repo-or-spec-root marker; the refusal has no marker exception, so each
+    // marker case below stages observations under the redirected repo path
+    // and proves the run refuses the external absolute directory instead.
     const projectRoot = mkdtempSync(join(tmpdir(), 'ppr-c3-marker-root-'));
     try {
       for (const marker of ['.spec', '.claude', '.temp']) {
@@ -176,8 +172,9 @@ describe('criterion 3: repo-relative arguments give the same result from the rep
         });
         const evidence = JSON.stringify({ marker, status: result.status, stdout: result.stdout, stderr: result.stderr });
         expect(existsSync(join(externalOutput, 'provider-observations.json')), 'test precondition: external ' + externalOutput + ' must not exist').toBe(false);
-        expect(result.status, evidence).toBe(3);
-        expect(result.stdout, evidence).toBe('MISSING provider-observations.json\n');
+        expect(result.status === null || result.status === 0, evidence).toBe(false);
+        expect(result.stderr, evidence).toContain('INPUT_PATH_REFUSED');
+        expect(result.stderr, evidence).toContain(join(FIXTURES, 'config-two-review-cities.json'));
       }
     } finally {
       rmSync(projectRoot, { recursive: true, force: true });

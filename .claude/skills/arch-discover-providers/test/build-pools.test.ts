@@ -1,11 +1,12 @@
-import { describe, expect, test } from "bun:test";
+import { afterAll, describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { main } from "../scripts/build-pools";
 import { buildProviders } from "../scripts/build-providers";
 import { stableJsonForHash } from "../../../hooks/infrastructure/hash-canonical";
+import { createTempProjectRoot, type TempProjectRoot } from "../../../hooks/tests/harness/temp-project-root";
+import { resetRepoRootCache } from "../../_shared/libraries/repo-paths";
 import { writeAllEligible } from "./fit-helpers";
 import { writeBoundOwnership } from "./ownership-helpers";
 import { configHash } from "../../arch-plan-satellite-network/scripts/dilutor-contract";
@@ -31,8 +32,27 @@ async function runCli(argv: string[]): Promise<{ code: number; stdout: string; s
   return { code, stdout, stderr };
 }
 
+// research-worker-commands cutover: the scripts refuse path arguments
+// outside the project and spec roots, so every fixture dir lives inside one
+// temp project root the env binds for the in-process runs.
+let project: TempProjectRoot | null = null;
+function projectRoot(): string {
+  if (project === null) {
+    project = createTempProjectRoot("build-pools-");
+    resetRepoRootCache();
+  }
+  process.env.CLAUDE_PROJECT_DIR = project.root;
+  process.env.TAMDOMA_TEST_SPEC_ROOT = join(project.root, ".spec");
+  resetRepoRootCache();
+  return project.root;
+}
+afterAll(() => {
+  project?.cleanup();
+  resetRepoRootCache();
+});
+
 function tempDir(): string {
-  return mkdtempSync(join(tmpdir(), "build-pools-"));
+  return mkdtempSync(join(projectRoot(), "run-"));
 }
 
 interface SourcedString { value: string; source_url: string; observed_at: string }
