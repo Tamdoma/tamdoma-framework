@@ -1172,7 +1172,7 @@ test('parallel no-exit-on-error run names every failing lane script and exits no
 test('test:meta-content-coverage is a direct core member reached from no rest lane', () => {
   // verify-pin-unlock: the pin holds only while the script is wired; absence
   // is the missingNames check's case.
-  if (!effectiveSteps(current, 'framework:verify').has('test:meta-content-coverage')) return;
+  if (!reachableScriptNames(current.scripts, 'framework:verify').has('test:meta-content-coverage')) return;
   const coreTokens = directTokens(script(current, 'framework:verify:core'));
   expect(
     coreTokens.filter((m) => m === 'test:meta-content-coverage').length,
