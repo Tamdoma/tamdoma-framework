@@ -2139,8 +2139,10 @@ describe('stage 3: reads', () => {
     expect(readYaml<SavedRead>(readPath(inputs.competition, betaAnts)).pages, 'the fixture\'s beta ants saved file lacks the added page').toEqual(['city/beta/ants']);
     expect(planPages.get(betaAnts), 'the current plan adds city/beta/bees first').toEqual(['city/beta/bees', 'city/beta/ants']);
 
+    const before = readFiles(inputs.competition);
     const reported = cr('report-reads.ts', ['--run', inputs.competition]);
     expect(reported.status, reported.stderr).toBe(0);
+    expect(readFiles(inputs.competition), 'saved read files stay byte-identical').toEqual(before);
     const report = readYaml<ReadsReport>(path.join(inputs.competition, 'report.yaml'));
     for (const entry of report.reads) {
       expect(entry.pages, `${entry.id}: report pages are the plan entry's`).toEqual(planPages.get(entry.id)!);
