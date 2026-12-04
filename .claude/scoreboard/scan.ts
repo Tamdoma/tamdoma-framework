@@ -39,6 +39,7 @@ export interface SessionScan {
   lastTs: string | null;
   tokens: { output: number; cacheRead: number; cacheCreation: number };
   costUSD: number;
+  versions: string[];
 }
 
 // ---------------------------------------------------------------------------
@@ -53,14 +54,16 @@ interface RowFields {
   ts: string | null;
   cwd: string | null;
   sessionId: string | null;
+  version: string | null;
 }
 
 function rowFields(line: string): RowFields {
-  const fields: { type: string | null; ts: string | null; cwd: string | null; sessionId: string | null } = {
+  const fields: { type: string | null; ts: string | null; cwd: string | null; sessionId: string | null; version: string | null } = {
     type: null,
     ts: null,
     cwd: null,
     sessionId: null,
+    version: null,
   };
   let inString: boolean = false;
   let depth: number = 0;
@@ -81,11 +84,12 @@ function rowFields(line: string): RowFields {
       if (depth === 1) {
         const rest: string = line.slice(i);
         let marker: string | null = null;
-        let key: 'type' | 'ts' | 'cwd' | 'sessionId' | null = null;
+        let key: 'type' | 'ts' | 'cwd' | 'sessionId' | 'version' | null = null;
         if (rest.startsWith('"type":"')) { marker = '"type":"'; key = 'type'; }
         else if (rest.startsWith('"timestamp":"')) { marker = '"timestamp":"'; key = 'ts'; }
         else if (rest.startsWith('"cwd":"')) { marker = '"cwd":"'; key = 'cwd'; }
         else if (rest.startsWith('"sessionId":"')) { marker = '"sessionId":"'; key = 'sessionId'; }
+        else if (rest.startsWith('"version":"')) { marker = '"version":"'; key = 'version'; }
         if (marker !== null && key !== null) {
           const start: number = i + marker.length;
           let j: number = start;
@@ -169,11 +173,15 @@ export function scanSessionFile(file: string): SessionScan {
   let firstTs: string | null = null;
   let lastTs: string | null = null;
   let costUSD: number = 0;
+  const versions: string[] = [];
 
   const content: string = fs.readFileSync(file, 'utf8');
   for (const line of content.split('\n')) {
     if (line.length === 0) continue;
     const fields: RowFields = rowFields(line);
+    // every row type counts (attachment and api-request rows carry version
+    // too): collect distinct values in first-seen order before the type filter.
+    if (fields.version !== null && !versions.includes(fields.version)) versions.push(fields.version);
     const type: string | null = fields.type;
     if (type !== 'user' && type !== 'assistant' && type !== 'system' && type !== 'cost-state') continue;
 
@@ -284,7 +292,7 @@ export function scanSessionFile(file: string): SessionScan {
     tokens.cacheCreation += usage.cacheCreation;
   }
 
-  return { stops, dispatches, cwd, firstTs, lastTs, tokens, costUSD };
+  return { stops, dispatches, cwd, firstTs, lastTs, tokens, costUSD, versions };
 }
 
 // ---------------------------------------------------------------------------
