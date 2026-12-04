@@ -30,6 +30,7 @@ import {
   buildTallyRow,
   checkCap,
   checkMarkers,
+  countSessions,
   renderBaseline,
   scanTrialTranscripts,
   verifySequencing,
@@ -247,7 +248,7 @@ async function cmdRun(args: string[]): Promise<number> {
   flushBuffer(resultsPath, bufferPath);
   const trialsArg: string | null = argValue(args, '--trials');
   const trials: number = trialsArg === null ? 0 : Number.parseInt(trialsArg, 10);
-  const existing: number = readRows(resultsPath).length;
+  const existing: number = countSessions(readRows(resultsPath));
   const cap = checkCap(existing, trials);
   if (!cap.allowed) {
     process.stderr.write((cap.refusal ?? 'bench session cap refused') + '\n');
@@ -282,11 +283,29 @@ async function cmdRun(args: string[]): Promise<number> {
     const markersBefore: number = markerLines();
     const trial = await spawnTrial(argv, path.join(evidence, 'trial-stdout.log'), path.join(evidence, 'trial-stderr.log'));
     if (trial.exitCode !== 0) {
+      // a launched trial that failed still consumed its session: record it
+      // when transcripts exist so the cap and the report count it.
+      const failed: TallyRow | null = failedRow(evidence, job, jobName, { runId, trialIndex, kind, commit, resultsPath, bufferPath });
+      if (failed !== null) appendBufferRow(bufferPath, failed);
       process.stderr.write('bench: trial ' + String(trialIndex) + ' of ' + jobName + ' exited ' + String(trial.exitCode) + '; evidence kept at ' + evidence + '\n');
       flushBuffer(resultsPath, bufferPath);
       return trial.exitCode;
     }
-    const after = scanAndRow(evidence, job, jobName, { runId, trialIndex, kind, commit, resultsPath, bufferPath, markersBefore, trialStdout: trial.stdout });
+    let after: TallyRow;
+    try {
+      after = scanAndRow(evidence, job, jobName, { runId, trialIndex, kind, commit, resultsPath, bufferPath, markersBefore, trialStdout: trial.stdout });
+    } catch (error) {
+      // the session did launch: write the failed row from whatever scan data
+      // is available, then fail loudly with the tally error.
+      const failed: TallyRow | null = failedRow(evidence, job, jobName, { runId, trialIndex, kind, commit, resultsPath, bufferPath });
+      if (failed !== null) appendBufferRow(bufferPath, failed);
+      flushBuffer(resultsPath, bufferPath);
+      process.stderr.write(
+        'bench: trial ' + String(trialIndex) + ' of ' + jobName + ' exited zero but its tally failed: ' +
+          (error instanceof Error ? error.message : String(error)) + '\n',
+      );
+      return 1;
+    }
     appendBufferRow(bufferPath, after);
     process.stdout.write('bench: ' + runId + ' trial ' + String(trialIndex) + '/' + String(trials) + ' tallied\n');
   }
@@ -312,7 +331,7 @@ function scanAndRow(
   const { files, transcriptsDir } = trialFiles(evidence, job);
   const scan = scanTrialTranscripts(files);
   checkMarkers(markerLines() - ctx.markersBefore, scan.sessions);
-  const sessionTotalAfter: number = readRows(ctx.resultsPath).length + readRows(ctx.bufferPath).length + 1;
+  const sessionTotalAfter: number = countSessions(readRows(ctx.resultsPath)) + countSessions(readRows(ctx.bufferPath)) + 1;
   const row: TallyRow = buildTallyRow(scan, {
     runId: ctx.runId,
     trialIndex: ctx.trialIndex,
@@ -323,6 +342,7 @@ function scanAndRow(
     commit: ctx.commit,
     sessionTotalAfter,
     transcriptsDir,
+    outcome: 'ok',
   });
   if (jobName === 'parallel-pages') {
     const parallel = parallelStdout(ctx.trialStdout);
@@ -330,6 +350,48 @@ function scanAndRow(
     row.fanout = parallel.fanout;
   }
   return row;
+}
+
+// The failed-trial row: transcripts and their scan only, no marker check or
+// stdout parse (a trial that failed before writing its final stdout line
+// still consumed its session). null means no recordable scan: the session
+// never launched or the scan is impossible.
+function failedRow(
+  evidence: string,
+  job: JobDef,
+  jobName: string,
+  ctx: {
+    runId: string;
+    trialIndex: number;
+    kind: 'baseline' | 'proof' | 'chart';
+    commit: string;
+    resultsPath: string;
+    bufferPath: string;
+  },
+): TallyRow | null {
+  try {
+    const { files, transcriptsDir } = trialFiles(evidence, job);
+    const scan = scanTrialTranscripts(files);
+    const sessionTotalAfter: number = countSessions(readRows(ctx.resultsPath)) + countSessions(readRows(ctx.bufferPath)) + 1;
+    return buildTallyRow(scan, {
+      runId: ctx.runId,
+      trialIndex: ctx.trialIndex,
+      kind: ctx.kind,
+      job: jobName,
+      model: job.model,
+      effort: job.effort,
+      commit: ctx.commit,
+      sessionTotalAfter,
+      transcriptsDir,
+      outcome: 'failed',
+    });
+  } catch (error) {
+    process.stderr.write(
+      'bench: trial ' + String(ctx.trialIndex) + ' of ' + jobName + ' left no recordable transcripts; no row written: ' +
+        (error instanceof Error ? error.message : String(error)) + '\n',
+    );
+    return null;
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -350,6 +412,7 @@ function cmdReport(args: string[]): number {
         ' trial ' + String(row.trial_index) +
         ' ' + row.job +
         ' (' + row.kind + ')' +
+        (row.outcome === 'failed' ? ' (failed)' : '') +
         ' minutes ' + String(Math.round(row.minutes * 100) / 100) +
         ' cost $' + String(Math.round(row.cost_usd * 100) / 100) +
         ' tokens out ' + String(row.tokens.output) +

@@ -182,12 +182,9 @@ export function scanSessionFile(file: string): SessionScan {
     // every row type counts (attachment and api-request rows carry version
     // too): collect distinct values in first-seen order before the type filter.
     if (fields.version !== null && !versions.includes(fields.version)) versions.push(fields.version);
-    const type: string | null = fields.type;
-    if (type !== 'user' && type !== 'assistant' && type !== 'system' && type !== 'cost-state') continue;
-
+    // the measured window spans every timestamped row regardless of type:
+    // queue-operation rows precede the first user/assistant row and start it.
     const ts: string | null = fields.ts;
-    const sessionId: string | null = fields.sessionId;
-    if (cwd === null && fields.cwd !== null) cwd = fields.cwd;
     if (ts !== null) {
       const ms: number = Date.parse(ts);
       if (!Number.isNaN(ms)) {
@@ -195,6 +192,11 @@ export function scanSessionFile(file: string): SessionScan {
         if (lastMs === null || ms > lastMs) { lastMs = ms; lastTs = ts; }
       }
     }
+    const type: string | null = fields.type;
+    if (type !== 'user' && type !== 'assistant' && type !== 'system' && type !== 'cost-state') continue;
+
+    const sessionId: string | null = fields.sessionId;
+    if (cwd === null && fields.cwd !== null) cwd = fields.cwd;
 
     const parseCandidate: boolean =
       (type === 'user' && line.includes('hook error:')) ||

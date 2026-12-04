@@ -50,6 +50,7 @@ export interface TallyRow {
   stops: { byClass: Record<string, number>; byCode: Record<string, number> };
   session_total_after: number;
   transcripts_dir: string;
+  outcome?: 'ok' | 'failed';
   overlap?: string;
   fanout?: number;
 }
@@ -131,6 +132,7 @@ export function buildTallyRow(
     commit: string;
     sessionTotalAfter: number;
     transcriptsDir: string;
+    outcome?: 'ok' | 'failed';
   },
 ): TallyRow {
   if (scan.versions.length !== 1) {
@@ -172,7 +174,14 @@ export function buildTallyRow(
     stops: scan.stops,
     session_total_after: meta.sessionTotalAfter,
     transcripts_dir: meta.transcriptsDir,
+    outcome: meta.outcome ?? 'ok',
   };
+}
+
+// every row is one launched trial: rows.length is the cap/report count and
+// failed rows count toward it.
+export function countSessions(rows: TallyRow[]): number {
+  return rows.length;
 }
 
 export const SESSION_CAP: number = 100;
@@ -252,7 +261,8 @@ function measureLine(label: string, values: number[]): string {
 }
 
 export function renderBaseline(rows: TallyRow[], meta: { pinnedVersion: string; commit: string }): string {
-  const baseline: TallyRow[] = rows.filter((row) => row.kind === 'baseline');
+  // failed trials count toward the cap but never toward any measure.
+  const baseline: TallyRow[] = rows.filter((row) => row.kind === 'baseline' && row.outcome !== 'failed');
   const lines: string[] = [
     '# step-bench baseline',
     '',
@@ -277,6 +287,8 @@ export function renderBaseline(rows: TallyRow[], meta: { pinnedVersion: string; 
     lines.push(measureLine('tokens.cacheRead', group.map((row) => row.tokens.cacheRead)));
     lines.push(measureLine('tokens.cacheCreation', group.map((row) => row.tokens.cacheCreation)));
     lines.push(measureLine('stops', stops));
+    const fanout: number[] = group.filter((row) => typeof row.fanout === 'number').map((row) => row.fanout as number);
+    if (fanout.length > 0) lines.push(measureLine('fanout', fanout));
     lines.push('');
   }
   if (baseline.length === 0) lines.push('no baseline rows recorded yet.', '');
