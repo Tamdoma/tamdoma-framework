@@ -80,6 +80,12 @@ export async function main(args: string[]): Promise<number> {
     process.stderr.write('usage: predeploy-dilutor-swap.ts <network_id> <failed_url>\n');
     return 2;
   }
+  // The network_id composes spec paths through join, so it must be exactly
+  // one path segment — a '/' separator or a '.'/'..' segment escapes the
+  // network root before any other validation reads it.
+  if (networkId.includes('/') || networkId.includes('\\') || networkId === '.' || networkId === '..') {
+    halt('INPUT_PATH_REFUSED', 'network_id is not one path segment: ' + networkId);
+  }
 
   // Read-only pass (D2): context load, the citing scan, every fit refusal
   // and every live-site precondition run before the first ledger write, so
