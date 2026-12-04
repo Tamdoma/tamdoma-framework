@@ -113,6 +113,29 @@
         }
       ]
     },
+    "edge_check": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["skipped", "reason"],
+          "properties": {
+            "skipped": { "const": true },
+            "reason": { "type": "string", "minLength": 1 }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["skipped", "http", "www"],
+          "properties": {
+            "skipped": { "const": false },
+            "http": { "$ref": "#/$defs/edge_probe" },
+            "www": { "$ref": "#/$defs/edge_probe" }
+          }
+        }
+      ]
+    },
     "wrangler_invocations": {
       "type": "array",
       "items": { "$ref": "#/$defs/wrangler_invocation" }
@@ -183,6 +206,41 @@
     }
   ],
   "$defs": {
+    "edge_probe": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["url", "pass", "status_code", "location"],
+          "properties": {
+            "url": { "type": "string", "format": "uri" },
+            "pass": { "type": "boolean" },
+            "status_code": { "type": "integer" },
+            "location": { "type": ["string", "null"] }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["url", "pass", "unresolved"],
+          "properties": {
+            "url": { "type": "string", "format": "uri" },
+            "pass": { "type": "boolean" },
+            "unresolved": { "type": "string", "minLength": 1 }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["url", "pass", "error"],
+          "properties": {
+            "url": { "type": "string", "format": "uri" },
+            "pass": { "type": "boolean" },
+            "error": { "type": "string", "minLength": 1 }
+          }
+        }
+      ]
+    },
     "wrangler_invocation": {
       "type": "object",
       "additionalProperties": false,
