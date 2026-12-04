@@ -451,7 +451,6 @@ describe('collectCensus dedupe and grouping', () => {
 describe('release grouping', () => {
   test('stops and dispatches land in the release in force at their time', () => {
     const fixture: { projectsRoot: string; ledgerRoots: string[] } = censusFixture({
-      transcriptLines: [],
       ledgerLines: [],
       markerCommits: [
         { date: '2026-11-01T10:00:00Z', sha: 'aaaa1111bbbb2222cccc3333dddd4444eeee5555' },
@@ -525,7 +524,6 @@ describe('release grouping', () => {
 describe('renderCensus output', () => {
   test('prints per consumer and group with rates, holds no slash or consumer name', () => {
     const fixture: { projectsRoot: string; ledgerRoots: string[] } = censusFixture({
-      transcriptLines: [],
       ledgerLines: [
         ledgerRow({ ts: '2026-11-20T10:00:00.000Z', source: 'hook', rule: 'write-validation', code: 'fork-scratch', session: 's1', attempt: 'toolu_p1', file: 'x', diagnostic: '[tamdoma][BLOCK][fork-scratch] x' }),
         ledgerRow({ ts: '2026-11-20T10:00:01.000Z', source: 'hook', rule: 'write-validation', code: 'effort-failure', session: 's1', attempt: 'toolu_p2', file: 'x', diagnostic: '[tamdoma][BLOCK][effort-failure] x' }),
