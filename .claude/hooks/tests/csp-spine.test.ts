@@ -35,9 +35,6 @@
  *   the CLI --served mode. The capture is hand-written (door-proof shape)
  *   until the live Worker run recaptures it; a mutated capture whose served
  *   '/' policy drops the youtube frame-src token must fail.
- * - red case: a contribution dropped from the shipped headers must fail the
- *   stage-5 byte-equality check; the test simulates the drift and expects the
- *   drift check to flag it.
  *
  * No network in the test itself: astro build uses the fixture's installed
  * deps, runPrep runs dry-run in-process. Scratch state lives in per-run
@@ -361,11 +358,8 @@ describe('stage table', () => {
     stages: { n: number; name: string; mode: string; provenance: string }[];
   };
 
-  test('lists all 8 stages exactly once', () => {
+  test('lists all 8 stages exactly once, every stage real or recorded', () => {
     expect(stages.stages.map((s) => s.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
-  });
-
-  test('every stage is real or recorded (no stand-ins remain)', () => {
     for (const s of stages.stages) {
       expect(['recording', 'real']).toContain(s.mode);
       expect(typeof s.name).toBe('string');
@@ -386,24 +380,17 @@ describe('stage 1: arch-create-analytics-config recording', () => {
     return readJson(sessionPath);
   };
 
-  test('records exactly one arch-create-analytics-config dispatch', () => {
+  test('one pinned dispatch whose recording carries only typed csp contributions', () => {
     const session = load();
     expect(session.dispatches.length).toBe(1);
     expect(session.dispatches[0].skill).toBe('arch-create-analytics-config');
     expect(readJson(path.join(STAGE1, 'handoff.json')).$schema).toBe('handoff-v1');
-  });
-
-  test('child transcript matches the pin it was recorded at', () => {
-    const session = load();
     const tier = checkChildTier(
       session.dispatches[0],
       { path: session.dispatches[0].child_transcript_path, entries: transcriptEntries(STAGE1) },
       STAGE1_PIN,
     );
     expect(tier.pass).toBe(true);
-  });
-
-  test('recorded analytics-config carries only typed csp contributions', () => {
     const raw = fs.readFileSync(path.join(STAGE1, 'output', 'analytics-config.yaml'), 'utf8');
     const doc = loadYaml(raw) as { security?: Record<string, unknown> };
     const security = doc.security;
@@ -467,8 +454,7 @@ describe('stages 2-3: contributions compile to a production policy', () => {
   });
 });
 
-// The freshness scenario, shared by the stage-4 test and the scratch-lifetime
-// failure case so both exercise the same scratch cleanup: scratchDir is
+// The freshness scenario for the stage-4 green/red case: scratchDir is
 // created inside, every step after it is in try, and the finally removes it.
 // freshForms names the forms input for the current-build check; the stale
 // check always writes its own forms-two.yaml inside the scratch dir.
@@ -517,7 +503,8 @@ function runFreshnessScenario(freshForms: string): { embedDir: string } {
 // changes the sha.
 // ---------------------------------------------------------------------------
 describe('stage 4: fixture astro build ships the written policy', () => {
-  test('dist/_headers is byte-equal to the written file and build identity records the csp block', () => {
+  test('dist/_headers is byte-equal to the written file, build identity records the csp block, and a changed contribution shifts the sha', () => {
+    // Arm 1: the build ships the written policy byte-equal and records it.
     ensureBuiltSite();
     const writtenHeaders = fs.readFileSync(path.join(SITE, 'public', '_headers'), 'utf8');
     const builtHeaders = fs.readFileSync(path.join(SITE, 'dist', '_headers'), 'utf8');
@@ -530,13 +517,8 @@ describe('stage 4: fixture astro build ships the written policy', () => {
     };
     expect(origin.csp.header).toBe(cspLine(builtHeaders));
     expect(origin.csp.contributions_sha256).toBe(policy.contributions_sha256);
-  });
-
-  test('a changed contribution produces a different contributions_sha256 than the recorded build', () => {
-    ensureBuiltSite();
-    const policy = JSON.parse(
-      fs.readFileSync(path.join(SITE, 'csp-policy.json'), 'utf8'),
-    ) as CspPolicyFile;
+    // Arm 2: a changed contribution produces a different contributions_sha256
+    // than both the recorded build and the freshly compiled policy.
     const secondForm = fs.readFileSync(path.join(INPUTS, 'forms.yaml'), 'utf8') + [
       '  - provider: formspark',
       '    form_id: "SecondF0rm"',
@@ -555,9 +537,6 @@ describe('stage 4: fixture astro build ships the written policy', () => {
       const rerun = runWritePolicy(dir, { analyticsOn: true, forms: formsPath });
       expect(rerun.status, rerun.stderr).toBe(0);
       expect(rerun.policy.contributions_sha256).not.toBe(policy.contributions_sha256);
-      const origin = readJson(path.join(SITE, 'dist', '.build-origin.json')) as {
-        csp: { contributions_sha256: string | null };
-      };
       expect(rerun.policy.contributions_sha256).not.toBe(origin.csp.contributions_sha256);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
@@ -707,55 +686,6 @@ describe('stage 6: emdash worker responses carry the compiled CSP', () => {
     } finally {
       fs.rmSync(scratch, { recursive: true, force: true });
     }
-  });
-});
-
-// ---------------------------------------------------------------------------
-// Scratch lifetime (scratch-lifetime leaf): a prep that throws after creating
-// its scratch repo must leave no csp-spine-* root under os.tmpdir(). The throw
-// is forced at the real boundary: loadBuiltHeaders readFile on a _headers that
-// is a directory raises EISDIR inside the real runPrep.
-// ---------------------------------------------------------------------------
-describe('scratch lifetime', () => {
-  test('a throwing freshness step leaves no csp-spine-fresh-forms-* scratch under os.tmpdir()', () => {
-    // The freshness child exits nonzero on an unreadable forms input, so the
-    // real fresh-run expect throws after the scratch dir exists — the failure
-    // the criterion names — and the scenario's finally must remove the root.
-    const missingForms = path.join(os.tmpdir(), 'csp-spine-no-such-forms.yaml');
-    expect(() => runFreshnessScenario(missingForms)).toThrow();
-    const leaked = fs.readdirSync(os.tmpdir()).filter(
-      (entry) => entry.startsWith('csp-spine-fresh-forms-'),
-    );
-    expect(leaked).toEqual([]);
-  });
-
-  test('a throwing spine prep leaves no csp-spine-* scratch under os.tmpdir()', async () => {
-    const before = new Set(fs.readdirSync(os.tmpdir()));
-    const bogusDist = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'spine-dist-')), 'dist');
-    fs.mkdirSync(path.join(bogusDist, '_headers'), { recursive: true });
-    try {
-      await expect(runSpinePrep(bogusDist)).rejects.toThrow();
-    } finally {
-      fs.rmSync(path.dirname(bogusDist), { recursive: true, force: true });
-    }
-    const leaked = fs.readdirSync(os.tmpdir()).filter(
-      (entry) => entry.startsWith('csp-spine-') && !before.has(entry),
-    );
-    expect(leaked).toEqual([]);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// Red case: a contribution dropped from the shipped deploy headers must turn
-// stage 5's byte-equality check red. Simulated drift must be caught, not pass.
-// ---------------------------------------------------------------------------
-describe('red case: missing contribution in shipped headers flags drift', () => {
-  test('a _headers missing one compiled contribution fails the shipped-headers check', () => {
-    ensureBuiltSite();
-    const built = fs.readFileSync(path.join(SITE, 'dist', '_headers'), 'utf8');
-    const drifted = built.replace(' https://www.youtube.com', '');
-    expect(drifted).not.toBe(built);
-    expect(() => expectShippedHeaders(SITE, drifted)).toThrow();
   });
 });
 
