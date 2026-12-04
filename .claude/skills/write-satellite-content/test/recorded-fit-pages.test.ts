@@ -29,7 +29,6 @@ import { writeEligibility } from '../../arch-discover-providers/test/fit-helpers
 import { writeBoundOwnership } from '../../arch-discover-providers/test/ownership-helpers';
 import { createTempProjectRoot } from '../../../hooks/tests/harness/temp-project-root';
 import { seedRun, execNetworkInit, execProviderBuild, execPoolBuild, execDilutorFit, execNetworkPlan, NETWORK_ID as FIXTURE_NETWORK_ID, type Ctx } from '../../../workspaces/seo/satellite-network/test/run-fixture-network';
-import { resetRepoRootCache } from '../../_shared/libraries/repo-paths';
 import { runMain } from './run-in-process';
 import { seedDrawnAboutTitles } from '../../arch-discover-providers/test/about-titles-helpers';
 
