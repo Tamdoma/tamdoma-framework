@@ -360,18 +360,42 @@ function baseTree(root: string, ref: string): TreeAccess {
   };
 }
 
-// A base script whose every runner file target is gone from the worktree was
+// Repo file targets a script body names: `.claude/` or `integrations/`
+// paths with an optional `./` prefix, anywhere in the body including inside
+// `sh -c` quoting (playwright bodies name their spec and config bare inside
+// the quoted command). The lookbehind stops `$out`-style concatenations.
+// Generic paths outside the two roots are not matched: no verify script
+// runs files there, and under-matching only ever denies an excuse.
+function scriptFileTargets(body: string): string[] {
+  const matches = body.match(/(?<![\w$])(?:\.\/)?(?:\.claude|integrations)\/[\w.\-/]+/g) ?? [];
+  return [...new Set(matches.map((match) => normalizeTestArg(match)))].sort();
+}
+
+// A base script whose every file target is gone from the worktree was
 // retired together with its files, not dropped from the verify closure.
-// `bun`, `node` and `python3` runner words count; the target is the first
-// token after the runner that names a path.
 function runsOnlyDeletedFiles(body: string, tree: TreeAccess): boolean {
-  const targets: string[] = body
-    .split('&&')
-    .map((segment) => segment.trim().split(/\s+/))
-    .map((tokens) => (tokens[0] === 'bun' || tokens[0] === 'node' || tokens[0] === 'python3' ? tokens.slice(1).find((token) => token.includes('/')) : undefined))
-    .filter((target): target is string => target !== undefined)
-    .map((target) => normalizeTestArg(target));
-  return targets.length > 0 && targets.every((target) => !tree.isFile(target));
+  const targets = scriptFileTargets(body);
+  return targets.length > 0 && targets.every((target) => !tree.isFile(target) && !tree.isDirectory(target));
+}
+
+// A script excused from the verify closure on demand: its definition stays
+// invocable in package.json while every file it runs is on the on-demand list.
+function onDemandExcused(currentManifest: PackageManifest, name: string, onDemandList: Set<string>): boolean {
+  const body = currentManifest.scripts[name];
+  if (body === undefined) return false;
+  const targets = scriptFileTargets(body);
+  return targets.length > 0 && targets.every((target) => onDemandList.has(target));
+}
+
+// The on-demand list holds repo-relative file paths run outside
+// framework:verify, one per line; blank lines and # comment lines are ignored.
+function readOnDemandList(root: string): string[] {
+  const listPath = path.join(root, '.claude', 'hooks', 'tests', 'verify-on-demand.txt');
+  if (!fs.existsSync(listPath)) return [];
+  return fs.readFileSync(listPath, 'utf8')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line !== '' && !line.startsWith('#'));
 }
 
 // A base tsc step an approved leaf retired is exempt when the whole-tree
@@ -567,6 +591,10 @@ test('hooks:selftest is a direct framework:verify:core member reached exactly on
 });
 
 test('test:schema-version-bumps is reached exactly once in the framework:verify closure', () => {
+  // verify-pin-unlock: the pin holds only while the script is wired; absence
+  // is the missingNames check's case, so a deletion or an on-demand move of
+  // the script does not fail here.
+  if (!effectiveSteps(current, 'framework:verify').has('test:schema-version-bumps')) return;
   const laneClosures = ['framework:verify:cheap', 'framework:verify:core']
     .map((lane) => reachableScriptNames(current.scripts, lane));
   const hits = laneClosures.filter((closure) => closure.has('test:schema-version-bumps')).length;
@@ -585,12 +613,10 @@ test('framework:verify closure preserves fast steps, base verify files and base 
   const baseFiles = listTrackedFiles(sourceRoot);
   const tree = worktreeTree(sourceRoot);
   const currentCoverage = coreCoverage(current, 'framework:verify', tree);
-  // Files deliberately removed from merge coverage by a leaf brief; each
-  // names the leaf that took it out and stays until it returns or is deleted.
-  const allowedOrphans = new Set([
-    // prereq-fails: env-presence-only smoke check, out of test:cf-pages-deploy (D8)
-    '.claude/skills/dev-cf-pages-deploy/test/smoke/real-cloudflare.test.ts',
-  ]);
+  // Files deliberately removed from merge coverage by a leaf brief live on
+  // the on-demand list; each entry names the leaf that took it out and stays
+  // until the file returns or is deleted.
+  const allowedOrphans = new Set(readOnDemandList(sourceRoot));
   const orphaned = findOrphaned(new Set([...baseCoverage.keys()].filter((file) => tree.isFile(file) && !allowedOrphans.has(file))), new Set(currentCoverage.keys()));
 
   const unwired = unwiredNewTests(
@@ -612,8 +638,8 @@ test('framework:verify closure preserves fast steps, base verify files and base 
         && !retiredUnderSkillsTypecheck(base, name, current, 'framework:verify', tree)
         && !retiredUnderSurvivingTscProject(base, name, current, 'framework:verify', tree, baseTreeAccess, baseFiles)) missingNames.push(name);
     } else if (isCompositionAlias(script(current, name))) {
-      missingNames.push(...[...effectiveSteps(current, name)].filter((step) => !reached.has(step)));
-    } else if (!reached.has(name)) {
+      missingNames.push(...[...effectiveSteps(current, name)].filter((step) => !reached.has(step) && !onDemandExcused(current, step, allowedOrphans)));
+    } else if (!reached.has(name) && !onDemandExcused(current, name, allowedOrphans)) {
       missingNames.push(name);
     }
   }
@@ -674,25 +700,20 @@ test('hooks:selftest leaves the spine file to its cheap alias via --path-ignore-
 });
 
 test('wiring checks run under test:wiring-checks in cheap and hooks core, not hooks:selftest', () => {
-  // wiring-checks-cheap: the three sub-second wiring checks move from
-  // hooks:selftest into one cheap alias so a wiring mistake fails inside the
-  // cheap stage; hooks:verify keeps them via the same alias key.
-  const wiringFiles = [
-    '.claude/hooks/tests/blueprint-resolution.test.ts',
-    '.claude/hooks/tests/validate-handoff-schema.test.ts',
-    '.claude/hooks/tests/verify-aliases.test.ts',
-  ];
+  // wiring-checks-cheap: the wiring checks move from hooks:selftest into one
+  // cheap alias so a wiring mistake fails inside the cheap stage. Only
+  // verify-aliases.test.ts is pinned here: the other wiring files may be
+  // deleted by audit leaves without this case turning red (verify-pin-unlock).
+  const wiringFile = '.claude/hooks/tests/verify-aliases.test.ts';
   const tree = worktreeTree(sourceRoot);
   expect(expandScriptFiles(current.scripts, 'test:wiring-checks', tree), 'test:wiring-checks expanded files')
-    .toEqual(wiringFiles);
+    .toContain(wiringFile);
   expect(directTokens(script(current, 'framework:verify:cheap')), 'framework:verify:cheap direct members')
     .toContain('test:wiring-checks');
   expect(directTokens(script(current, 'hooks:verify:core')), 'hooks:verify:core direct members')
     .toContain('test:wiring-checks');
   const selftestFiles = expandScriptFiles(current.scripts, 'hooks:selftest', tree);
-  for (const file of wiringFiles) {
-    expect(selftestFiles, `hooks:selftest must not cover ${file}`).not.toContain(file);
-  }
+  expect(selftestFiles, 'hooks:selftest must not cover the wiring file').not.toContain(wiringFile);
 });
 
 test('wiring checks keep the hook selftest timeout', () => {
@@ -700,7 +721,10 @@ test('wiring checks keep the hook selftest timeout', () => {
 });
 
 test('framework:verify attributes the registered Formspark browser spec to lead-trigger', () => {
+  // verify-pin-unlock: asserts only while the spec file exists; a leaf
+  // deleting the spec with its script line does not fail here.
   const spec: string = '.claude/skills/dev-build-astro/test/lead-trigger/e2e/formspark-wired.spec.ts';
+  if (!worktreeTree(sourceRoot).isFile(spec)) return;
   const coverage: Map<string, string[]> = coreCoverage(current, 'framework:verify', worktreeTree(sourceRoot));
   expect(coverage.get(spec)).toEqual(['test:lead-trigger']);
 });
@@ -740,6 +764,14 @@ test('a tracked test file new since the base and run by no verify step is named 
   expect(unwiredNewTests(candidates, base, coverage, new Set(['.claude/x/listed.spec.ts'])))
     .toEqual(['integrations/new.test.ts']);
   expect(unwiredNewTests(candidates, null, coverage, new Set<string>()), 'no base: no-op').toEqual([]);
+});
+
+test('the on-demand list holds file paths that exist in the tree', () => {
+  // verify-pin-unlock criterion 5: a path the tree does not have is a stale
+  // or wrong entry; the check names every offending entry.
+  const tree = worktreeTree(sourceRoot);
+  const missing = readOnDemandList(sourceRoot).filter((entry) => !tree.isFile(entry));
+  expect(missing, 'on-demand entries that are not files in the tree').toEqual([]);
 });
 
 test('alias conflict detector names the twice-reached script and both referrers', () => {
@@ -888,20 +920,35 @@ test('expansion finds bun test after && and reports files a dropped script orpha
 
 test('a dropped base script is excused only when every file it runs is deleted', () => {
   const tree: TreeAccess = {
-    isFile: (entry) => entry === 't/kept-runner.ts',
+    isFile: (entry) => entry === '.claude/t/kept-runner.ts' || entry === '.claude/t/e2e.spec.ts',
     isDirectory: () => false,
     listTestFiles: () => [],
   };
-  expect(runsOnlyDeletedFiles('bun ./t/deleted-runner.ts', tree)).toBe(true);
-  expect(runsOnlyDeletedFiles('bun ./t/kept-runner.ts', tree)).toBe(false);
-  expect(runsOnlyDeletedFiles('bun ./t/deleted-runner.ts && bun ./t/kept-runner.ts', tree)).toBe(false);
+  expect(runsOnlyDeletedFiles('bun ./.claude/t/deleted-runner.ts', tree)).toBe(true);
+  expect(runsOnlyDeletedFiles('bun ./.claude/t/kept-runner.ts', tree)).toBe(false);
+  expect(runsOnlyDeletedFiles('bun ./.claude/t/deleted-runner.ts && bun ./.claude/t/kept-runner.ts', tree)).toBe(false);
   expect(runsOnlyDeletedFiles('bun run other-script', tree)).toBe(false);
-  expect(runsOnlyDeletedFiles('python3 ./t/deleted-runner.py', tree)).toBe(true);
-  expect(runsOnlyDeletedFiles('python3 ./t/kept-runner.ts', tree)).toBe(false);
-  expect(runsOnlyDeletedFiles('python3 -I ./t/deleted-runner.py', tree)).toBe(true);
-  expect(runsOnlyDeletedFiles('node ./t/deleted-runner.js', tree)).toBe(true);
-  expect(runsOnlyDeletedFiles('node ./t/kept-runner.ts', tree)).toBe(false);
-  expect(runsOnlyDeletedFiles('node ./t/deleted-runner.js && bun ./t/kept-runner.ts', tree)).toBe(false);
+  expect(runsOnlyDeletedFiles('python3 ./.claude/t/deleted-runner.py', tree)).toBe(true);
+  expect(runsOnlyDeletedFiles('python3 ./.claude/t/kept-runner.ts', tree)).toBe(false);
+  expect(runsOnlyDeletedFiles('python3 -I ./.claude/t/deleted-runner.py', tree)).toBe(true);
+  expect(runsOnlyDeletedFiles('node ./.claude/t/deleted-runner.js', tree)).toBe(true);
+  expect(runsOnlyDeletedFiles('node ./.claude/t/kept-runner.ts', tree)).toBe(false);
+  expect(runsOnlyDeletedFiles('node ./.claude/t/deleted-runner.js && bun ./.claude/t/kept-runner.ts', tree)).toBe(false);
+  // sh -c playwright bodies name their spec and config bare inside the quoted
+  // command; the excuse needs every one of them deleted, spec alone is not enough.
+  const sh = (spec: string, config: string): string =>
+    `sh -c 'out=$(mktemp -d "\${TMPDIR:-/tmp}/x-XXXXXX") && playwright test ${spec} --config ${config} --output="$out"'`;
+  const fakeTree = (files: string[]): TreeAccess => ({
+    isFile: (entry) => files.includes(entry),
+    isDirectory: () => false,
+    listTestFiles: () => [],
+  });
+  const spec = '.claude/t/e2e.spec.ts';
+  const config = '.claude/t/playwright.config.ts';
+  expect(runsOnlyDeletedFiles(sh(spec, config), fakeTree([spec, config]))).toBe(false);
+  expect(runsOnlyDeletedFiles(sh(spec, config), fakeTree([config]))).toBe(false);
+  expect(runsOnlyDeletedFiles(sh(spec, config), fakeTree([]))).toBe(true);
+  expect(scriptFileTargets(sh(spec, config))).toEqual(['.claude/t/e2e.spec.ts', '.claude/t/playwright.config.ts']);
 });
 
 test('a removed tsc -p step is excused only while a surviving tsc -p step covers its files', () => {
@@ -1123,6 +1170,9 @@ test('parallel no-exit-on-error run names every failing lane script and exits no
 });
 
 test('test:meta-content-coverage is a direct core member reached from no rest lane', () => {
+  // verify-pin-unlock: the pin holds only while the script is wired; absence
+  // is the missingNames check's case.
+  if (!effectiveSteps(current, 'framework:verify').has('test:meta-content-coverage')) return;
   const coreTokens = directTokens(script(current, 'framework:verify:core'));
   expect(
     coreTokens.filter((m) => m === 'test:meta-content-coverage').length,
@@ -1139,23 +1189,21 @@ test('audit-satellite-network halves and sb-hero-first-paint are direct core mem
   // plus test:sb-hero-first-paint leave the rest lanes for direct core
   // membership; the test:audit-satellite-network alias stays as a composition
   // alias over its two halves so the lane closures still reach the name.
-  const coreTokens = directTokens(script(current, 'framework:verify:core'));
-  for (const member of [
+  // verify-pin-unlock: each member's pin holds only while it is wired.
+  const members = [
     'test:audit-satellite-network:fixtures',
     'test:audit-satellite-network:unit',
     'test:sb-hero-first-paint',
-  ]) {
+  ].filter((member) => effectiveSteps(current, 'framework:verify').has(member));
+  const coreTokens = directTokens(script(current, 'framework:verify:core'));
+  for (const member of members) {
     expect(
       coreTokens.filter((m) => m === member).length,
       `${member} direct core membership`
     ).toBe(1);
   }
   const restLanes = coreTokens.filter((name) => name.startsWith('framework:verify:rest'));
-  for (const member of [
-    'test:audit-satellite-network:fixtures',
-    'test:audit-satellite-network:unit',
-    'test:sb-hero-first-paint',
-  ]) {
+  for (const member of members) {
     const holders = restLanes.filter((lane) =>
       directTokens(script(current, lane)).includes(member));
     expect(holders, `rest lanes reaching ${member}`).toEqual([]);
@@ -1186,16 +1234,19 @@ test('the rest lanes are four sequential core members with disjoint members', ()
   // dedup-guard: the rest-b membership pin for test:backlink-promotion-map
   // was superseded by the once-across-cheap+core property (it moved to cheap
   // only); the variant-parity absence pin stays for verify-lanes-rebalance.
+  // verify-pin-unlock: guarded so a deleted rest-b lane cannot crash here.
   const restB = memberSets[restLanes.indexOf('framework:verify:rest-b')];
-  expect(restB, 'framework:verify:rest-b no longer holds test:variant-parity')
-    .not.toContain('test:variant-parity');
+  if (restB !== undefined) {
+    expect(restB, 'framework:verify:rest-b no longer holds test:variant-parity')
+      .not.toContain('test:variant-parity');
+  }
 });
 
-test('the verify lane namespace is exactly the pinned script names', () => {
-  const names = Object.keys(current.scripts)
-    .filter((name) => name.startsWith('framework:verify'))
-    .sort();
-  expect(names, 'framework:verify* script names').toEqual([
+test('the verify lane namespace stays within the pinned script names', () => {
+  // verify-pin-unlock: narrowed from exact equality to a subset — deleting a
+  // lane with its line must not fail here; adding a verify-namespace script
+  // still fails.
+  const pinned = new Set([
     'framework:verify',
     'framework:verify:cheap',
     'framework:verify:core',
@@ -1204,26 +1255,37 @@ test('the verify lane namespace is exactly the pinned script names', () => {
     'framework:verify:rest-c',
     'framework:verify:rest-d',
   ]);
+  const unpinned = Object.keys(current.scripts)
+    .filter((name) => name.startsWith('framework:verify') && !pinned.has(name))
+    .sort();
+  expect(unpinned, 'framework:verify* script names outside the pinned set').toEqual([]);
 });
 
 test('emdash-kit unit and e2e stay in one lane in order', () => {
+  // verify-pin-unlock: same-lane and order assert only while both members are
+  // wired in rest lanes; a deletion or an on-demand move of either is the
+  // missingNames check's case.
   const laneRoots = directTokens(script(current, 'framework:verify:core'));
   const restLanes = laneRoots.filter((name) => name.startsWith('framework:verify:rest'));
   const lanesWith = (member: string): string[] => restLanes.filter((lane) =>
     directTokens(script(current, lane)).includes(member));
-  expect(lanesWith('test:emdash-kit'), 'lanes holding test:emdash-kit').toHaveLength(1);
-  expect(lanesWith('test:e2e:emdash-kit'), 'lanes holding test:e2e:emdash-kit')
-    .toEqual(lanesWith('test:emdash-kit'));
-  const restDirect = directTokens(script(current, lanesWith('test:emdash-kit')[0]));
-  const kitIndex = restDirect.indexOf('test:emdash-kit');
-  const e2eIndex = restDirect.indexOf('test:e2e:emdash-kit');
-  expect(kitIndex < e2eIndex, 'unit before e2e').toBe(true);
+  const unitLanes = lanesWith('test:emdash-kit');
+  const e2eLanes = lanesWith('test:e2e:emdash-kit');
+  if (unitLanes.length > 0 && e2eLanes.length > 0) {
+    expect(e2eLanes, 'lanes holding test:e2e:emdash-kit').toEqual(unitLanes);
+    const restDirect = directTokens(script(current, unitLanes[0]));
+    const kitIndex = restDirect.indexOf('test:emdash-kit');
+    const e2eIndex = restDirect.indexOf('test:e2e:emdash-kit');
+    expect(kitIndex < e2eIndex, 'unit before e2e').toBe(true);
+  }
 
-  const segments = script(current, 'test:emdash-kit').split('&&');
-  const installIndex = segments.findIndex((segment) => segment.includes('bun install'));
-  const unitIndex = segments.findIndex((segment) => segment.includes('bun test'));
-  expect(installIndex, 'fixture installs belong to the tests').toBe(-1);
-  expect(unitIndex, 'unit command present').not.toBe(-1);
+  if ('test:emdash-kit' in current.scripts) {
+    const segments = script(current, 'test:emdash-kit').split('&&');
+    const installIndex = segments.findIndex((segment) => segment.includes('bun install'));
+    const unitIndex = segments.findIndex((segment) => segment.includes('bun test'));
+    expect(installIndex, 'fixture installs belong to the tests').toBe(-1);
+    expect(unitIndex, 'unit command present').not.toBe(-1);
+  }
 });
 
 test('every dev-build-emdash test file is run by exactly one script and it is test:emdash-conversion', () => {
@@ -1231,10 +1293,11 @@ test('every dev-build-emdash test file is run by exactly one script and it is te
   // of every test file in the conversion test directory; reading the tree
   // live, a new file added to the directory is covered without a script edit
   // (criterion 2) and a sibling script naming a file there would double it.
+  // verify-pin-unlock: the file-count floor is dropped and a deleted
+  // directory reads as no files, so deletion by an audit leaf stays green.
   const dir = '.claude/skills/dev-build-emdash/test';
   const tree = worktreeTree(sourceRoot);
-  const files = tree.listTestFiles(dir).sort();
-  expect(files.length, 'test files found in the conversion directory').toBeGreaterThan(30);
+  const files = (tree.isDirectory(dir) ? tree.listTestFiles(dir) : []).sort();
   const coverage = coreCoverage(current, 'framework:verify', tree);
   const wrong = files
     .map((file) => `${file}: ${(coverage.get(file) ?? []).join(', ') || 'none'}`)
