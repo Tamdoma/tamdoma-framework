@@ -373,27 +373,25 @@ function censusFixture(opts: {
   mkdirSync(consumerFolder, { recursive: true });
   const ledgerRoots: string[] = [];
   let cwd: string = CWD;
-  if (!opts.deadCwd) {
-    const repo: string = path.join(root, 'consumer');
-    mkdirSync(repo, { recursive: true });
-    execFileSync('git', ['init', '-q', repo]);
-    execFileSync('git', ['-C', repo, 'config', 'user.email', 'fixture@example.com']);
-    execFileSync('git', ['-C', repo, 'config', 'user.name', 'fixture']);
-    for (const marker of opts.markerCommits ?? []) {
-      writeFileSync(path.join(repo, 'marker.txt'), marker.sha);
-      execFileSync('git', ['-C', repo, 'add', 'marker.txt']);
-      execFileSync('git', ['-C', repo, 'commit', '-q', '--no-verify', '-m', 'framework: update to release ' + marker.sha], {
-        env: {
-          ...process.env,
-          GIT_AUTHOR_DATE: marker.date,
-          GIT_COMMITTER_DATE: marker.date,
-        },
-      });
-    }
-    writeFileSync(path.join(repo, '.git', 'tamdoma-blocks.jsonl'), opts.ledgerLines.join('\n') + '\n');
-    ledgerRoots.push(repo);
-    cwd = repo;
+  const repo: string = path.join(root, 'consumer');
+  mkdirSync(repo, { recursive: true });
+  execFileSync('git', ['init', '-q', repo]);
+  execFileSync('git', ['-C', repo, 'config', 'user.email', 'fixture@example.com']);
+  execFileSync('git', ['-C', repo, 'config', 'user.name', 'fixture']);
+  for (const marker of opts.markerCommits ?? []) {
+    writeFileSync(path.join(repo, 'marker.txt'), marker.sha);
+    execFileSync('git', ['-C', repo, 'add', 'marker.txt']);
+    execFileSync('git', ['-C', repo, 'commit', '-q', '--no-verify', '-m', 'framework: update to release ' + marker.sha], {
+      env: {
+        ...process.env,
+        GIT_AUTHOR_DATE: marker.date,
+        GIT_COMMITTER_DATE: marker.date,
+      },
+    });
   }
+  writeFileSync(path.join(repo, '.git', 'tamdoma-blocks.jsonl'), opts.ledgerLines.join('\n') + '\n');
+  ledgerRoots.push(repo);
+  if (!opts.deadCwd) cwd = repo;
   const lines: string[] = opts.transcriptLines.map((line) => line.replaceAll(CWD, cwd));
   writeFileSync(path.join(consumerFolder, 's1.jsonl'), lines.join('\n') + '\n');
   return { projectsRoot, ledgerRoots };
@@ -429,6 +427,26 @@ describe('collectCensus dedupe and grouping', () => {
       ],
     });
     const result: ReturnType<typeof collectCensus> = collectCensus({ projectsRoot: fixture.projectsRoot, ledgerRoots: fixture.ledgerRoots });
+    expect(result.totals.stops).toBe(1);
+  });
+
+  test('a transcript stop in a dead cwd dedupes against a resolved repo ledger row by tool-use id', () => {
+    const fixture: { projectsRoot: string; ledgerRoots: string[] } = censusFixture({
+      transcriptLines: [
+        userToolResultRow({
+          sessionId: 's1', timestamp: '2026-11-20T10:00:00.000Z', cwd: '/tmp/gone-forever-cwd',
+          toolUseId: 'toolu_cross', content: HOOK_ERR, isError: true,
+        }),
+      ],
+      ledgerLines: [
+        ledgerRow({ ts: '2026-11-20T10:00:00.000Z', source: 'hook', rule: 'write-validation', code: 'fork-scratch', session: 's1', attempt: 'toolu_cross', file: 'x', diagnostic: '[tamdoma][BLOCK][fork-scratch] x' }),
+      ],
+      deadCwd: true,
+    });
+    const result: ReturnType<typeof collectCensus> = collectCensus({ projectsRoot: fixture.projectsRoot, ledgerRoots: fixture.ledgerRoots });
+    // one real refusal seen in both sources counts once even when the
+    // transcript's consumer no longer resolves, D4
+    expect(result.stops.filter((stop) => stop.toolUseId === 'toolu_cross').length).toBe(1);
     expect(result.totals.stops).toBe(1);
   });
 
