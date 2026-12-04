@@ -28,6 +28,7 @@ import * as yaml from 'yaml';
 
 import {
   buildTallyRow,
+  failedTallyRow,
   checkCap,
   checkMarkers,
   countSessions,
@@ -352,10 +353,11 @@ function scanAndRow(
   return row;
 }
 
-// The failed-trial row: transcripts and their scan only, no marker check or
-// stdout parse (a trial that failed before writing its final stdout line
-// still consumed its session). null means no recordable scan: the session
-// never launched or the scan is impossible.
+// The failed-trial row: transcripts and their scan only, no marker check,
+// stdout parse or pin validation (a launched trial consumes its cap slot even
+// when its measurement is rejected; the failed outcome keeps it out of every
+// baseline median). null means no recordable scan: the session never launched
+// or the transcripts carry no timestamps.
 function failedRow(
   evidence: string,
   job: JobDef,
@@ -373,7 +375,7 @@ function failedRow(
     const { files, transcriptsDir } = trialFiles(evidence, job);
     const scan = scanTrialTranscripts(files);
     const sessionTotalAfter: number = countSessions(readRows(ctx.resultsPath)) + countSessions(readRows(ctx.bufferPath)) + 1;
-    return buildTallyRow(scan, {
+    return failedTallyRow(scan, {
       runId: ctx.runId,
       trialIndex: ctx.trialIndex,
       kind: ctx.kind,

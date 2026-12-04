@@ -120,21 +120,54 @@ export function pinnedVersion(): string {
   return match === null ? out : match[0];
 }
 
-export function buildTallyRow(
-  scan: TrialScan,
-  meta: {
-    runId: string;
-    trialIndex: number;
-    kind: 'baseline' | 'proof' | 'chart';
-    job: string;
-    model: string;
-    effort: string;
-    commit: string;
-    sessionTotalAfter: number;
-    transcriptsDir: string;
-    outcome?: 'ok' | 'failed';
-  },
-): TallyRow {
+interface RowMeta {
+  runId: string;
+  trialIndex: number;
+  kind: 'baseline' | 'proof' | 'chart';
+  job: string;
+  model: string;
+  effort: string;
+  commit: string;
+  sessionTotalAfter: number;
+  transcriptsDir: string;
+  outcome?: 'ok' | 'failed';
+}
+
+// The row builder both paths share. buildTallyRow validates the measurement
+// (exactly one version matching the pin) before constructing; failedTallyRow
+// skips the version validation only: a launched trial consumes its cap slot
+// even when its measurement is rejected, while the outcome: failed row is
+// excluded from every baseline median, so the rejected measurement never
+// enters a comparison. Everything else — timestamps present, the scan's own
+// numbers — is identical.
+function constructTallyRow(scan: TrialScan, meta: RowMeta): TallyRow {
+  if (scan.firstTs === null || scan.lastTs === null) {
+    throw new Error('buildTallyRow: trial transcripts carry no timestamps');
+  }
+  return {
+    schema: 'step-bench-tally/v1',
+    run_id: meta.runId,
+    trial_index: meta.trialIndex,
+    kind: meta.kind,
+    job: meta.job,
+    model: meta.model,
+    effort: meta.effort,
+    claude_version: scan.versions[0] ?? 'unrecorded',
+    commit: meta.commit,
+    first_ts: scan.firstTs,
+    last_ts: scan.lastTs,
+    minutes: scan.minutes,
+    tokens: scan.tokens,
+    cost_usd: scan.costUsd,
+    stops: scan.stops,
+    session_total_after: meta.sessionTotalAfter,
+    transcripts_dir: meta.transcriptsDir,
+    outcome: meta.outcome ?? 'ok',
+  };
+}
+
+// The successful-measurement row: pin validation first, then construction.
+export function buildTallyRow(scan: TrialScan, meta: RowMeta): TallyRow {
   if (scan.versions.length !== 1) {
     throw new Error(
       'buildTallyRow: trial transcripts must carry exactly one distinct claude version, found ' +
@@ -153,29 +186,15 @@ export function buildTallyRow(
         ': a session ran outside the pinned binary',
     );
   }
-  if (scan.firstTs === null || scan.lastTs === null) {
-    throw new Error('buildTallyRow: trial transcripts carry no timestamps');
-  }
-  return {
-    schema: 'step-bench-tally/v1',
-    run_id: meta.runId,
-    trial_index: meta.trialIndex,
-    kind: meta.kind,
-    job: meta.job,
-    model: meta.model,
-    effort: meta.effort,
-    claude_version: scan.versions[0],
-    commit: meta.commit,
-    first_ts: scan.firstTs,
-    last_ts: scan.lastTs,
-    minutes: scan.minutes,
-    tokens: scan.tokens,
-    cost_usd: scan.costUsd,
-    stops: scan.stops,
-    session_total_after: meta.sessionTotalAfter,
-    transcripts_dir: meta.transcriptsDir,
-    outcome: meta.outcome ?? 'ok',
-  };
+  return constructTallyRow(scan, meta);
+}
+
+// The failed-trial accounting row: no pin validation — the measurement stays
+// rejected (the row never enters a baseline median because its outcome is
+// failed) but the launched trial must still consume its cap slot. Recording
+// the observed version is honest: the row names exactly what ran.
+export function failedTallyRow(scan: TrialScan, meta: RowMeta): TallyRow {
+  return constructTallyRow(scan, meta);
 }
 
 // every row is one launched trial: rows.length is the cap/report count and
