@@ -1,0 +1,5 @@
+# On-demand list: repo-relative file paths (a test file or a runner file) run outside framework:verify.
+# Read by .claude/hooks/tests/verify-aliases.test.ts. One path per line; blank lines and lines starting with # are ignored.
+# A script may leave framework:verify while every file it runs stays invocable here; every entry must be a file present in the tree.
+# prereq-fails: env-presence-only smoke check, out of test:cf-pages-deploy (D8)
+.claude/skills/dev-cf-pages-deploy/test/smoke/real-cloudflare.test.ts
