@@ -237,6 +237,22 @@ describe('scanSessionFile', () => {
     expect(scan.lastTs).toBe('2026-11-20T10:04:00.000Z');
   });
 
+  test('counts the final usage snapshot once per message when snapshots grow inside one message id', () => {
+    const dir: string = tempDir();
+    const file: string = writeSession(dir, 'sg', [
+      assistantUsageRow({ sessionId: 'sg', timestamp: '2026-11-20T10:00:00.000Z', messageId: 'msg_g', usage: { output_tokens: 10, cache_creation_input_tokens: 100, cache_read_input_tokens: 50 } }),
+      // the same message id streamed further: usage is cumulative inside one message
+      assistantUsageRow({ sessionId: 'sg', timestamp: '2026-11-20T10:00:01.000Z', messageId: 'msg_g', usage: { output_tokens: 10, cache_creation_input_tokens: 100, cache_read_input_tokens: 50 } }),
+      assistantUsageRow({ sessionId: 'sg', timestamp: '2026-11-20T10:00:02.000Z', messageId: 'msg_g', usage: { output_tokens: 299, cache_creation_input_tokens: 160, cache_read_input_tokens: 80 } }),
+    ]);
+    const scan: ReturnType<typeof scanSessionFile> = scanSessionFile(file);
+    // real Claude rows carry growing cumulative snapshots per message id:
+    // the reader counts the message once, at its final snapshot
+    expect(scan.tokens.output).toBe(299);
+    expect(scan.tokens.cacheCreation).toBe(160);
+    expect(scan.tokens.cacheRead).toBe(80);
+  });
+
   test('reads subagent transcript files the same as session files', () => {
     const dir: string = tempDir();
     const sub: string = path.join(dir, 's9', 'subagents');
