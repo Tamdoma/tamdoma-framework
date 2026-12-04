@@ -465,6 +465,141 @@ function noticeTag(content: string, tag: string): string | null {
   return match === null ? null : match[1].trim();
 }
 
+// The text a tool_result block carries, whether the host wrote it as one
+// string or a list of text parts.
+function toolResultText(content: unknown): string {
+  return typeof content === 'string'
+    ? content
+    : Array.isArray(content)
+      ? content.map((part) => (typeof part === 'object' && part !== null && (part as { text?: unknown }).text !== undefined ? String((part as { text?: unknown }).text) : '')).join('')
+      : '';
+}
+
+interface TaskNotice {
+  index: number;
+  toolUseId: string | null;
+  taskId: string | null;
+  status: string | null;
+}
+
+interface ShellScanLaunch {
+  kind: 'bash' | 'agent';
+  label: string;
+  index: number;
+  toolUseId: string | null;
+  taskId: string | null;
+}
+
+interface ShellScanCore {
+  launches: ShellScanLaunch[];
+  notices: TaskNotice[];
+  taskStops: Array<{ taskId: string; index: number }>;
+}
+
+// One pass over the entries attributed to this worker collecting the raw
+// shell facts: every async Agent or background Bash launch (encounter
+// order, transcript line index), every host <task-notification>, and every
+// result of the worker's own TaskStop calls that names a task id — the
+// tool_result text parsing to JSON with a string task_id, or the entry's
+// toolUseResult object carrying one. Launch task ids fill in afterward
+// from each Bash launch result's `Command running in background with ID:`
+// line, against the attributed entries only.
+function scanShellFacts(entries: TranscriptEntry[], agentId: string, sessionId: string): ShellScanCore {
+  const launches: ShellScanLaunch[] = [];
+  const notices: TaskNotice[] = [];
+  const stopCallIds = new Set<string>();
+  const stopCandidates: Array<{ toolUseId: string; index: number; textId: string | null; resultId: string | null }> = [];
+  const attributedEntries: TranscriptEntry[] = [];
+
+  for (let i = 0; i < entries.length; i += 1) {
+    const entry = entries[i];
+    if (entry.agentId !== agentId || entry.sessionId !== sessionId) continue;
+    attributedEntries.push(entry);
+    if (entry.type === 'user' && entry.isMeta === true
+      && (entry as { origin?: unknown }).origin !== null && typeof (entry as { origin?: unknown }).origin === 'object') {
+      const origin = (entry as { origin: { kind?: unknown; producer?: unknown } }).origin;
+      const content = entry.message !== null && typeof entry.message === 'object'
+        ? (entry.message as { content?: unknown }).content : undefined;
+      if (origin.kind === 'task-notification' && origin.producer === 'session-task' && typeof content === 'string'
+        && content.includes('<task-notification>')) {
+        notices.push({
+          index: i,
+          toolUseId: noticeTag(content, 'tool-use-id'),
+          taskId: noticeTag(content, 'task-id'),
+          status: noticeTag(content, 'status'),
+        });
+      }
+    }
+    for (const block of contentBlocks(entry)) {
+      if (block.type === 'tool_result' && typeof block.tool_use_id === 'string' && block.tool_use_id !== '') {
+        const parsed = parseTranscriptEntry(toolResultText(block.content));
+        const record = entry.toolUseResult;
+        stopCandidates.push({
+          toolUseId: block.tool_use_id,
+          index: i,
+          textId: typeof (parsed as { task_id?: unknown } | null)?.task_id === 'string' ? (parsed as { task_id: string }).task_id : null,
+          resultId: record !== null && typeof record === 'object' && !Array.isArray(record)
+            && typeof (record as Record<string, unknown>).task_id === 'string'
+            ? (record as Record<string, unknown>).task_id as string
+            : null,
+        });
+      }
+      if (block.type !== 'tool_use') continue;
+      if (block.name === 'TaskStop' && typeof block.id === 'string') {
+        stopCallIds.add(block.id);
+      }
+      const input = block.input;
+      const background = input !== null && typeof input === 'object' && !Array.isArray(input)
+        && Boolean((input as Record<string, unknown>).run_in_background);
+      const id = typeof block.id === 'string' ? block.id : null;
+      if (block.name === 'Agent' && background) {
+        launches.push({ kind: 'agent', label: `Agent child ${id ?? 'unknown'}`, index: i, toolUseId: id, taskId: null });
+      }
+      if (block.name === 'Bash' && background) {
+        const name = typeof (input as Record<string, unknown>).taskId === 'string'
+          ? (input as Record<string, unknown>).taskId
+          : id ?? 'unknown';
+        launches.push({ kind: 'bash', label: `Bash background task ${name}`, index: i, toolUseId: id, taskId: null });
+      }
+    }
+  }
+
+  for (const launch of launches) {
+    if (launch.toolUseId !== null && launch.kind === 'bash') {
+      launch.taskId = launchResultTaskId(attributedEntries, launch.toolUseId);
+    }
+  }
+
+  const taskStops: Array<{ taskId: string; index: number }> = [];
+  for (const candidate of stopCandidates) {
+    if (!stopCallIds.has(candidate.toolUseId)) continue;
+    if (candidate.textId !== null) taskStops.push({ taskId: candidate.textId, index: candidate.index });
+    if (candidate.resultId !== null && candidate.resultId !== candidate.textId) {
+      taskStops.push({ taskId: candidate.resultId, index: candidate.index });
+    }
+  }
+
+  return { launches, notices, taskStops };
+}
+
+// The shell facts of a worker's attributed transcript entries, raw: no
+// closing verdict, no terminal bound. Unreadable transcripts scan empty.
+export interface ShellScan {
+  launches: Array<{ toolUseId: string | null; taskId: string | null; index: number }>;
+  notices: Array<{ taskId: string | null; toolUseId: string | null; status: string | null; index: number }>;
+  taskStops: Array<{ taskId: string; index: number }>;
+}
+export function scanWorkerShells(transcriptPath: string, agentId: string, sessionId: string): ShellScan {
+  const scan = scanShellFacts(readTranscriptEntries(transcriptPath) ?? [], agentId, sessionId);
+  return {
+    launches: scan.launches
+      .filter((launch) => launch.kind === 'bash')
+      .map((launch) => ({ toolUseId: launch.toolUseId, taskId: launch.taskId, index: launch.index })),
+    notices: scan.notices.map((notice) => ({ taskId: notice.taskId, toolUseId: notice.toolUseId, status: notice.status, index: notice.index })),
+    taskStops: scan.taskStops,
+  };
+}
+
 interface LegacyLaunch {
   kind: 'bash' | 'agent';
   label: string;
@@ -483,12 +618,6 @@ export interface OpenLaunch {
   taskId: string | null;
 }
 
-interface TaskNotice {
-  index: number;
-  toolUseId: string | null;
-  taskId: string | null;
-  status: string | null;
-}
 
 // The accepted terminal shape of an attributed transcript: the last
 // attributed non-trailer entry is the correlated successful
@@ -531,8 +660,12 @@ export function inspectWorkerTranscript(
   sessionId: string,
 ): { launches: string[]; openLaunches: OpenLaunch[]; handbackMessage: string | null; terminal: WorkerTerminal | null } {
   const entries = readTranscriptEntries(transcriptPath) ?? [];
-  const launches: LegacyLaunch[] = [];
-  const notices: TaskNotice[] = [];
+  // Launches and notices come from the shared shell scan (one pass over the
+  // attributed entries); this pass adds the handback tracking and the
+  // attributed list the terminal pick needs.
+  const scan = scanShellFacts(entries, agentId, sessionId);
+  const launches: LegacyLaunch[] = scan.launches;
+  const notices: TaskNotice[] = scan.notices;
   let finalCallIndex = -1;
   let finalCallId: string | null = null;
   let finalCallMessage: string | null = null;
@@ -542,50 +675,15 @@ export function inspectWorkerTranscript(
     const entry = entries[i];
     if (entry.agentId !== agentId || entry.sessionId !== sessionId) continue;
     attributed.push({ entry, index: i });
-    if (entry.type === 'user' && entry.isMeta === true
-      && (entry as { origin?: unknown }).origin !== null && typeof (entry as { origin?: unknown }).origin === 'object') {
-      const origin = (entry as { origin: { kind?: unknown; producer?: unknown } }).origin;
-      const content = entry.message !== null && typeof entry.message === 'object'
-        ? (entry.message as { content?: unknown }).content : undefined;
-      if (origin.kind === 'task-notification' && origin.producer === 'session-task' && typeof content === 'string'
-        && content.includes('<task-notification>')) {
-        notices.push({
-          index: i,
-          toolUseId: noticeTag(content, 'tool-use-id'),
-          taskId: noticeTag(content, 'task-id'),
-          status: noticeTag(content, 'status'),
-        });
-      }
-    }
     for (const block of contentBlocks(entry)) {
       if (block.type !== 'tool_use') continue;
       const input = block.input;
-      const background = input !== null && typeof input === 'object' && !Array.isArray(input)
-        && Boolean((input as Record<string, unknown>).run_in_background);
-      const id = typeof block.id === 'string' ? block.id : null;
-      if (block.name === 'Agent' && background) {
-        launches.push({ kind: 'agent', label: `Agent child ${id ?? 'unknown'}`, index: i, toolUseId: id, taskId: null });
-      }
-      if (block.name === 'Bash' && background) {
-        const name = typeof (input as Record<string, unknown>).taskId === 'string'
-          ? (input as Record<string, unknown>).taskId
-          : id ?? 'unknown';
-        launches.push({ kind: 'bash', label: `Bash background task ${name}`, index: i, toolUseId: id, taskId: null });
-      }
       if (block.name === 'SubagentHandback' && typeof block.id === 'string') {
         finalCallIndex = i;
         finalCallId = block.id;
         const message = (input as Record<string, unknown>)?.message;
         finalCallMessage = typeof message === 'string' ? message : '';
       }
-    }
-  }
-
-  // The task id each Bash launch's tool result recorded, read once per launch.
-  const attributedEntries = attributed.map(({ entry }) => entry);
-  for (const launch of launches) {
-    if (launch.toolUseId !== null && launch.kind === 'bash') {
-      launch.taskId = launchResultTaskId(attributedEntries, launch.toolUseId);
     }
   }
 

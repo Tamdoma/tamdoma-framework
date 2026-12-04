@@ -82,7 +82,8 @@ import type { DeliverableVerificationResult } from '../infrastructure/deliverabl
 import { isLeaseScoped } from '../infrastructure/session-lease';
 import type { HeldLease } from '../infrastructure/session-lease';
 import type { ProgressionContext, ProgressionLeaseScope, VerificationDisposition } from './posttool-core';
-import { contextFromHandoff, readLogFacts, sidecarPathFor, UnresolvedLogFacts } from '../infrastructure/log-facts';
+import { contextFromHandoff, readLogFacts, UnresolvedLogFacts } from '../infrastructure/log-facts';
+import { isStaleLog, resolveExistingSkillLogPath, resolveSkillLogPath } from '../infrastructure/skill-log-resolution';
 import { removeFrontmatter } from '../infrastructure/frontmatter-utils';
 import { commitStepOutputs, freezeStepOutputs, resolveStepOutputs } from '../infrastructure/step-commit';
 import { captureTerminalSnapshot, commitSourcesFor } from '../infrastructure/step-baseline';
@@ -970,11 +971,6 @@ function finalizeDispatchRecord(dispatch: SkillDispatch | null, result: Completi
   return result;
 }
 
-function resolveSkillLogPath(handoff: ParsedHandoff | null, toolOutput: string | undefined): string | null {
-  return toolOutput?.match(/Log:\s*(\/?.spec\/[^\s]+\.md)/i)?.[1]
-    || (typeof handoff?.outputs?.log_path === 'string' ? handoff.outputs.log_path : null);
-}
-
 function evaluateSkillCompletion(
   skillName: string,
   logPath: string,
@@ -1060,44 +1056,6 @@ function closeSkillDeclaredOutputWindow(argsPath: string): void {
   } catch (error) {
     console.error(`[posttool-skill] Declared-output window close warning: ${(error as Error).message}`);
   }
-}
-
-// A log file is stale when its modification time predates the moment this
-// dispatch opened: nothing this run did can have written it, so reading its
-// verdict would judge an earlier run. Filesystem clocks quantize writes onto
-// a millisecond grid that can stamp a same-instant fresh write fractionally
-// behind opened_at, so the comparison carries a tolerance far below any real
-// run's duration: a genuinely stale log is a previous run's product and
-// predates this dispatch by seconds at minimum, never by sub-second noise.
-const STALE_LOG_TOLERANCE_MS = 100;
-function isStaleLog(logPath: string, openedAt: number): boolean {
-  try {
-    if (fs.statSync(resolveRepoPathField(logPath)).mtimeMs < openedAt - STALE_LOG_TOLERANCE_MS) {
-      return true;
-    }
-    // A script outcome lives in the sidecar, and a same-handoff retry carries
-    // the same handoff id, so the sidecar's mtime is the only staleness
-    // signal for the outcome itself: an agent touch refreshing the log body
-    // cannot make an old sidecar this run's product.
-    const sidecarPath = sidecarPathFor(logPath);
-    if (fs.existsSync(sidecarPath) && fs.statSync(sidecarPath).mtimeMs < openedAt - STALE_LOG_TOLERANCE_MS) {
-      return true;
-    }
-    return false;
-  } catch {
-    return false;
-  }
-}
-
-function resolveExistingSkillLogPath(logPath: string | null, handoff: ParsedHandoff | null): string | null {
-  const declared = typeof handoff?.outputs?.log_path === 'string' ? handoff.outputs.log_path : null;
-  if (logPath && fs.existsSync(resolveRepoPathField(logPath))) {
-    return logPath;
-  }
-  if (declared && fs.existsSync(resolveRepoPathField(declared))) {
-    return declared;
-  }
-  return null;
 }
 
 function clearKilledSkillRun(logPath: string | null, handoff: ParsedHandoff | null): void {
