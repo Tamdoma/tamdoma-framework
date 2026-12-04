@@ -119,7 +119,9 @@ export function checkExitObligations(dispatch: SkillDispatch, input: {
     if (deliveryPassed) {
       const resolved = resolveSkillLogPath(handoff, input.replyText ?? undefined);
       const existing = resolveExistingSkillLogPath(resolved, handoff);
-      if (existing === null || isStaleLog(existing, dispatch.opened_at)) {
+      if (existing !== null && isStaleLog(existing, dispatch.opened_at)) {
+        unmetLogPath = normalizeRepoRelative(existing);
+      } else if (existing === null) {
         unmetLogPath = normalizeRepoRelative(declared);
       }
     }
