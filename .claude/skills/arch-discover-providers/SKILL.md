@@ -26,7 +26,6 @@ worker_contract:
     - blepsis snapshot <text>
     - blepsis html <text>
     - blepsis click <text> <text>
-    - blepsis eval <text> <text>
     - blepsis stop <text>
     - blepsis quit
   write_keys: [output_path]
