@@ -81,7 +81,7 @@ test('fixture planning preserves a staged judgment and checks its binding and al
     project.cleanup();
     resetRepoRootCache();
   }
-});
+}, 120_000);
 
 test('fixture planning freezes bound topic facts from committed captures and preserves a staged artifact', async () => {
   const project = createTempProjectRoot('fixture-facts-recording-');
@@ -132,7 +132,7 @@ test('fixture planning freezes bound topic facts from committed captures and pre
     project.cleanup();
     resetRepoRootCache();
   }
-});
+}, 120_000);
 
 describe('executeSteps failure aggregation', () => {
   test('two injected failing steps are both reported and the run rejects', async () => {

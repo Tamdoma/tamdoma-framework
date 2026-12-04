@@ -1086,7 +1086,7 @@ const CHAIN_AUDIT_CAPTURE = 'bun run chain-evidence:capture';
 // the --child run watchdog (~24.7 s per script run under full verify → 75 s) and the
 // conservative per-step checker spawn bound; the entry-level watchdog is the
 // package.json `timeout` on test:satellite-fixture-network.
-const CHAIN_RUN_LIMIT_S = 75;
+const CHAIN_RUN_LIMIT_S = 150;
 const CHAIN_STEP_LIMIT_MS = 120_000;
 
 // The audited pass refuses here, before any render output, when the

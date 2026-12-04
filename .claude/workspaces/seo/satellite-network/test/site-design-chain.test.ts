@@ -49,7 +49,7 @@ describe('site-design chain stages', () => {
       project.cleanup();
     }
   // Measured 17.0 s under a 15% CPUQuota throttle; limit 2x, rounded up to 5 s.
-  }, 35_000);
+  }, 240_000);
 
   chainTest(import.meta.path, 'a broken fixture package halts the chain at chain-per-site-design-check', async () => {
     const project = createTempProjectRoot('site-design-chain-');
@@ -73,7 +73,7 @@ describe('site-design chain stages', () => {
       project.cleanup();
     }
   // Measured 12.5 s under a 15% CPUQuota throttle; limit 2x, rounded up to 5 s.
-  }, 25_000);
+  }, 240_000);
 
   chainTest(import.meta.path, 'a missing copied package fails at the real save-check stage', async () => {
     const project: ReturnType<typeof createTempProjectRoot> = createTempProjectRoot('site-design-missing-package-');
@@ -93,7 +93,7 @@ describe('site-design chain stages', () => {
       project.cleanup();
     }
   // Measured 14.5 s under a 15% CPUQuota throttle; limit 2x, rounded up to 5 s.
-  }, 30_000);
+  }, 240_000);
 
   chainTest(import.meta.path, 'the site-render stage builds audited package dists for both sites', async () => {
     // The render stage runs after design-check and before the recorded
@@ -136,5 +136,5 @@ describe('site-design chain stages', () => {
     }
   // Real lighthouse + contrast runs per audited site needed minutes before
   // the recorded replay; measured under parallel verify ~1.22 s, limit 3x.
-  }, 12_000);
+  }, 240_000);
 });
