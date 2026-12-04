@@ -1,0 +1,25 @@
+config:
+  parallel_max: 5
+  units_per_agent_per_round: 1
+  total_units: 3
+  total_batches: 3
+batches:
+  - batch_id: 1
+    unit_ids:
+      - bed-bugs
+    unit_count: 1
+  - batch_id: 2
+    unit_ids:
+      - new-providence-nj
+    unit_count: 1
+  - batch_id: 3
+    unit_ids:
+      - chatham-nj
+    unit_count: 1
+rounds:
+  - round_number: 1
+    batch_ids:
+      - 1
+      - 2
+      - 3
+    units_in_round: 3
