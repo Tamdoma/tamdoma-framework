@@ -277,7 +277,11 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
   //   2. residue coverage, HALT:, or status: failed (a HALT: line
   //      outranks residue coverage; triage filing is unchanged)
   //   3. failed verification gate
-  const resolvedLogPath = resolveSkillLogPath(handoff, isPositionalSkill ? evidence : toolOutput);
+  // Every completer resolves reply-first off the same evidence the refusal
+  // reads: fork paths carry terminalEvidence, never toolOutput, so a
+  // toolOutput-only resolution would drop the reply's Log: line the refusal
+  // already accepted and complete NO_LOG off the absent declared path.
+  const resolvedLogPath = resolveSkillLogPath(handoff, evidence);
   const existingLogPath = resolveExistingSkillLogPath(resolvedLogPath, handoff);
   // halt-record (criterion 1): a log this completion cannot prove was
   // written in the current run is evidence of nothing — never of success
@@ -978,11 +982,20 @@ function evaluateSkillCompletion(
   handoffPath: string | null,
   openedAt: number | null
 ): VerifiedCompletion {
+  // Verification must judge the log the reply-first resolution selected:
+  // when the worker's Log: line names its log elsewhere than the declared
+  // path, the declared outputs.log_path is satisfied by that selected file,
+  // never by a file the run was never required to write.
+  const verificationHandoff = handoff !== null
+    && typeof handoff.outputs?.log_path === 'string'
+    && handoff.outputs.log_path !== logPath
+    ? { ...handoff, outputs: { ...handoff.outputs, log_path: logPath } }
+    : handoff;
   const phaseRead = handoff?.mode === 'blueprint' ? readEffectivePhaseSnapshot() : null;
   const verificationResult = evaluateVerificationDisposition({
     skillName: skillName.toLowerCase(),
     logPath,
-    handoff,
+    handoff: verificationHandoff,
     handoffPath: handoffPath || null,
     phaseResolution: phaseRead?.resolution
   });
