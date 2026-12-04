@@ -59,7 +59,7 @@ const laneFetch = (inner: (input: RequestInfo | URL, init?: RequestInit) => Prom
     if (/^\d+\.\d+\.\d+\.\d+$/.test(url.hostname)) {
       const host = new Headers(init?.headers).get("host");
       if (host !== null) {
-        return inner(new URL(`https://${host}${url.pathname}${url.search}`), init);
+        return inner(new URL(`${url.protocol}//${host}${url.pathname}${url.search}`), init);
       }
     }
     if (url.hostname !== "api.cloudflare.com") directPageCalls += 1;
@@ -191,6 +191,9 @@ test("dry run writes shaped deploy log and leaves ledger domain_ready", async ()
   const ledger = JSON.parse(await readFile(fixture.ledgerPath, "utf8")) as { sites: Array<{ current_state: string }> };
   expect(log.dry_run).toBe(true);
   expect(log._deployed_dist_tree_hash).toHaveLength(64);
+  // deploy-edge-report criterion 2: a dry run records the edge check skipped
+  // with its reason, never a passing result.
+  expect(log.edge_check).toEqual({ skipped: true, reason: "dry-run" });
   expect(ledger.sites[0].current_state).toBe("domain_ready");
   expect(existsSync(path.join(fixture.networkRoot, "09-network", "deploy-index.json"))).toBe(false);
 });
@@ -227,10 +230,60 @@ test("successful deploy redacts token output and advances ledger live", async ()
   expect(serialized).toContain("<redacted>");
   expect(log.hosting_platform).toBe("cloudflare_workers");
   expect(log.cf_worker_name).toBe("test-network-2026-q2-site-1");
+  // deploy-edge-report criterion 2: the plain deploy path writes edge_check.
+  expect(log.edge_check?.skipped).toBe(false);
+  const writtenLog = JSON.parse(await readFile(path.join(fixture.siteRoot, "09-deploy", "deploy_log.json"), "utf8")) as { edge_check?: { skipped: boolean } };
+  expect(writtenLog.edge_check?.skipped).toBe(false);
   expect(ledger.sites[0].current_state).toBe("live");
   expect(ledger.sites[0].live_url).toBe("https://site-1.example.test/");
   expect(ledger.phase_log.some((entry) => entry.status === "completed")).toBe(true);
   expect(existsSync(path.join(fixture.networkRoot, "09-network", "deploy-index.json"))).toBe(true);
+});
+
+// deploy-edge-report criterion 1: a whole deploy through laneFetch whose edge
+// answers are the #855 failure mode (200 with no redirect on both probes)
+// still writes its log and ends live — the edge report never gates the deploy.
+test("a whole deploy with a failing edge still writes its log and ends live", async () => {
+  const fixture = await createFixture("failing-edge-live");
+  const log = await withFixtureWranglerRoot(fixture, () => runPerSiteDeploy(fixture.handoffPath));
+  const ledger = JSON.parse(await readFile(fixture.ledgerPath, "utf8")) as { sites: Array<{ current_state: string }> };
+  expect(ledger.sites[0].current_state).toBe("live");
+  expect(log.edge_check?.skipped).toBe(false);
+  if (log.edge_check === undefined || log.edge_check.skipped) throw new Error("expected a run edge check");
+  expect(log.edge_check.http).toMatchObject({ pass: false, status_code: 200, location: null });
+  expect(log.edge_check.www).toMatchObject({ pass: false });
+  // The default dohImpl answers positively, so the www probe reached its
+  // pinned request and recorded the same 200 answer.
+  expect(log.edge_check.www).toMatchObject({ status_code: 200 });
+  const writtenLog = JSON.parse(await readFile(path.join(fixture.siteRoot, "09-deploy", "deploy_log.json"), "utf8")) as typeof log;
+  expect(writtenLog.edge_check).toEqual(log.edge_check);
+});
+
+// deploy-edge-report criterion 3: a single-site deploy names a failing edge
+// in its own reply text; a passing edge adds no Edge line.
+test("single-site deploy reply names a failing edge and omits a passing one", async () => {
+  const failing = await createFixture("reply-edge-failing");
+  const logPath = path.join(failing.siteRoot, "09-deploy", "deploy.log");
+  await withFixtureWranglerRoot(failing, () => runPerSiteDeploy(failing.handoffPath));
+  const failingText = await readFile(logPath, "utf8");
+  expect(failingText).toContain("Edge: site-1.example.test");
+  expect(failingText).toContain("http 200");
+
+  const passing = await createFixture("reply-edge-passing");
+  const servingFetch = globalThis.fetch;
+  globalThis.fetch = laneFetch(async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
+    if (url.hostname === "api.cloudflare.com") return servingFetch(input, init);
+    if ((url.href === "http://site-1.example.test/" || url.href === "https://www.site-1.example.test/") && url.pathname === "/") {
+      return new Response("", { status: 301, headers: { location: "https://site-1.example.test/" } });
+    }
+    return servingFetch(input, init);
+  });
+  const passingLogPath = path.join(passing.siteRoot, "09-deploy", "deploy.log");
+  await withFixtureWranglerRoot(passing, () => runPerSiteDeploy(passing.handoffPath));
+  const passingText = await readFile(passingLogPath, "utf8");
+  expect(passingText).toContain("DONE");
+  expect(passingText).not.toContain("Edge:");
 });
 
 test("pitch deploy writes evidence without satellite ledger mutation", async () => {
@@ -269,6 +322,9 @@ test("pitch deploy writes evidence without satellite ledger mutation", async () 
   const wranglerConfig = JSON.parse(await readFile(path.join(pitchRoot, "deploy", "wrangler.jsonc"), "utf8")) as { compatibility_date: string };
   expect(wranglerConfig.compatibility_date).toBe("2026-07-01");
   expect(existsSync(path.join(pitchRoot, "deploy", "pitch-deploy-log.json"))).toBe(true);
+  // deploy-edge-report criterion 2: a pitch deploy log holds no edge_check.
+  const pitchLog = JSON.parse(await readFile(path.join(pitchRoot, "deploy", "pitch-deploy-log.json"), "utf8")) as Record<string, unknown>;
+  expect("edge_check" in pitchLog).toBe(false);
   expect(ledger.sites[0].current_state).toBe("domain_ready");
 });
 
@@ -373,6 +429,9 @@ test.each([false, true])("skip liveness preserves an unavailable site's staged d
     await readFile(path.join(fixture.siteRoot, "09-deploy", "deploy_log.json"), "utf8"),
   );
   expect(receipt.url_smoke.skipped).toBe(true);
+  // deploy-edge-report criterion 2: a skip_liveness_check run records the
+  // edge check skipped with the operator reason, never a passing result.
+  expect((receipt as { edge_check?: unknown }).edge_check).toEqual({ skipped: true, reason: "operator requested liveness follow-up" });
   expect(receipt.wrangler_invocations.some((invocation) => invocation.args[0] === "deploy")).toBe(true);
   expect((await deployErrorAt(fixture.siteRoot))?.error_code).toBe("LIVENESS_SKIPPED");
 });
@@ -386,6 +445,8 @@ test("liveness follow-up after skip advances ledger without upload", async () =>
   const log = await withFixtureWranglerRoot(fixture, () => runPerSiteDeploy(fixture.handoffPath));
   const ledger = JSON.parse(await readFile(fixture.ledgerPath, "utf8")) as { sites: Array<{ current_state: string }> };
   expect(log.liveness_check.skipped).toBe(false);
+  // deploy-edge-report criterion 2: the liveness follow-up writes edge_check.
+  expect(log.edge_check?.skipped).toBe(false);
   expect(ledger.sites[0].current_state).toBe("live");
 });
 
@@ -570,6 +631,82 @@ test("deploy log schema rejects non-dry run without deployment evidence", () => 
     liveness_check: { skipped: false, attempts: 1, status_code: 200, url: "https://site-1.example.test/", title: "ok", duration_seconds: 0 },
     wrangler_invocations: [],
     iso_timestamp: "2026-05-09T00:00:00.000Z",
+  })).toBe(false);
+});
+
+// deploy-edge-report criterion 4: a 1.1.0 deploy log without edge_check and
+// logs holding each edge_check shape validate against the hand-maintained
+// schema — the same file cast-satellite-status-report loads by path. The
+// no-field case is a guard (valid before and after); the shape cases are the
+// red-first proofs, and the negative controls prove the union strictness
+// fires rather than accepting everything (2026-10-28 lesson).
+test("deploy log schema validates legacy logs and every edge_check shape", () => {
+  const base = {
+    _schema_version: "1.1.0",
+    _deploy_run_id: "deploy-1",
+    _deployer_skill_version: "1.0.0",
+    _wrangler_version: "4.54.0",
+    _deploy_log_parser_version: "1.0.0",
+    site_id: "site-1",
+    network_id: "test-network-2026-q2",
+    dry_run: false,
+    cf_hosting_label: "pool-a",
+    cf_account_id: "acc-1",
+    cf_account_id_env: "CF_TEST_ACCOUNT_ID",
+    cf_api_token_env: "CF_TEST_API_TOKEN",
+    hosting_platform: "cloudflare_workers",
+    cf_pages_project_name: null,
+    cf_worker_name: "test-network-2026-q2-site-1",
+    _deployment_id: "dep-1",
+    cf_pages_preview_url: null,
+    domain: "site-1.example.test",
+    live_url: "https://site-1.example.test/",
+    _deployed_dist_tree_hash: "0".repeat(64),
+    deploy_at_planned: null,
+    deploy_at_actual: "2026-05-09T00:00:00.000Z",
+    quota_check: { project_count: 1, hard_limit: 25, warn_threshold_pct: 80, warning: null },
+    liveness_check: { skipped: false, attempts: 1, status_code: 200, url: "https://site-1.example.test/", title: "ok", duration_seconds: 0 },
+    url_smoke: { skipped: false, urls_checked: 1, duration_seconds: 0 },
+    wrangler_invocations: [],
+    iso_timestamp: "2026-05-09T00:00:00.000Z",
+  };
+  expect(validateWithSchema(deployLogSchema, base)).toBe(true);
+  const passing = {
+    skipped: false,
+    http: { url: "http://site-1.example.test/", pass: true, status_code: 301, location: "https://site-1.example.test/" },
+    www: { url: "https://www.site-1.example.test/", pass: true, status_code: 308, location: "https://site-1.example.test/" },
+  };
+  expect(validateWithSchema(deployLogSchema, { ...base, edge_check: { skipped: true, reason: "dry-run" } })).toBe(true);
+  expect(validateWithSchema(deployLogSchema, { ...base, edge_check: passing })).toBe(true);
+  expect(validateWithSchema(deployLogSchema, {
+    ...base,
+    edge_check: {
+      skipped: false,
+      http: { url: "http://site-1.example.test/", pass: false, status_code: 200, location: null },
+      www: { url: "https://www.site-1.example.test/", pass: false, unresolved: "https://cloudflare-dns.com/dns-query type 1: NXDOMAIN; https://dns.google/resolve type 1: NXDOMAIN" },
+    },
+  })).toBe(true);
+  expect(validateWithSchema(deployLogSchema, {
+    ...base,
+    edge_check: {
+      skipped: false,
+      http: { url: "http://site-1.example.test/", pass: false, error: "cert provisioning" },
+      www: { url: "https://www.site-1.example.test/", pass: false, error: "no settled address answered https://www.site-1.example.test/" },
+    },
+  })).toBe(true);
+  // Negative controls: a contradictory skipped-with-probes shape and a probe
+  // mixing response and failure keys must be rejected.
+  expect(validateWithSchema(deployLogSchema, {
+    ...base,
+    edge_check: { skipped: true, reason: "dry-run", http: passing.http, www: passing.www },
+  })).toBe(false);
+  expect(validateWithSchema(deployLogSchema, {
+    ...base,
+    edge_check: {
+      skipped: false,
+      http: { url: "http://site-1.example.test/", pass: false, status_code: 200, location: null, unresolved: "NXDOMAIN" },
+      www: passing.www,
+    },
   })).toBe(false);
 });
 

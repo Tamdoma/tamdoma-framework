@@ -188,6 +188,24 @@ test("receipt account drift halts on dry run before any preflight", async () => 
 // the same drop-trailing-slash assets handling as the deploy callers. The
 // shim captures the real generated wrangler.jsonc; removing the shutdown
 // call site's htmlHandling argument turns this red.
+// deploy-edge-report criterion 2: shutdown never runs the edge check, and a
+// receipt holding edge_check is rewritten without it.
+test("shutdown over a receipt holding edge_check writes a log without it", async () => {
+  const fixture = await createShutdownFixture("drops-edge-check");
+  const receipt = JSON.parse(await readFile(fixture.deployLogPath, "utf8")) as Record<string, unknown>;
+  receipt.edge_check = {
+    skipped: false,
+    http: { url: "http://site-1.example.test/", pass: true, status_code: 301, location: "https://site-1.example.test/" },
+    www: { url: "https://www.site-1.example.test/", pass: true, status_code: 308, location: "https://site-1.example.test/" },
+  };
+  const { writeFile } = await import("fs/promises");
+  await writeFile(fixture.deployLogPath, `${JSON.stringify(receipt, null, 2)}\n`);
+  const report = await withFixtureWranglerRoot(fixture, () => runShutdownDeploy(fixture.handoffPath));
+  expect(report.link_removed).toBe(true);
+  const rewritten = JSON.parse(await readFile(fixture.deployLogPath, "utf8")) as Record<string, unknown>;
+  expect("edge_check" in rewritten).toBe(false);
+});
+
 test("shutdown wrangler config carries drop-trailing-slash assets handling", async () => {
   const fixture = await createShutdownFixture("config-capture");
   await withFixtureWranglerRoot(fixture, () => runShutdownDeploy(fixture.handoffPath));

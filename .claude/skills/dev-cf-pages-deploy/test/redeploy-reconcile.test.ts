@@ -533,6 +533,75 @@ test("after a reset, a second kill between upload and activation reconciles to a
   expect(await siteStateOf(fixture, "site-1")).toBe("live");
 });
 
+// deploy-edge-report criteria 2+3: a reconcile whose finish runs the checks
+// (recorded false) writes edge_check and names the failing edge in the reply,
+// keeping the already_deployed line start; a fully recorded finish runs no
+// check and prints no edge line.
+test("a reconcile finishing an unrecorded log names its failing edge, keeping already_deployed", async () => {
+  const fixture = await setupNetwork("edge-reconcile-unrecorded", [
+    { siteId: "site-1", state: "deploying", domainStatus: "configured", deployedVersionId: null },
+  ]);
+  await writePending(fixture, "site-1", {
+    prior_state: "domain_ready",
+    previous_version_id: null,
+    uploaded_version_id: NEW_VERSION,
+  });
+  await mutateWorkerState(fixture, (workers) => activateVersion(workers, fixture.workerName("site-1"), NEW_VERSION, null));
+
+  const run = await runNetworkDeploy(fixture);
+  expect(run.exitCode).toBe(0);
+  expect(await siteStateOf(fixture, "site-1")).toBe("live");
+  // The finish ran the check (no prior log, so recorded is false): the log
+  // carries edge_check and the reply names the failing edge after the
+  // unchanged line start.
+  const log = JSON.parse(await readFile(path.join(fixture.siteRoot("site-1"), "09-deploy", "deploy_log.json"), "utf8")) as {
+    edge_check?: { skipped: boolean };
+  };
+  expect(log.edge_check?.skipped).toBe(false);
+  const logText = await readFile(path.join(fixture.root, "network-deploy.log"), "utf8");
+  const line = logText.split("\n").find((entry) => entry.startsWith("site-1:"));
+  expect(line).toBeDefined();
+  expect(line as string).toMatch(/^site-1: already_deployed/);
+  expect(line as string).toContain("edge:");
+  expect(line as string).toContain("http 200");
+});
+
+test("a reconcile finishing a fully recorded log prints no edge line", async () => {
+  const fixture = await setupNetwork("edge-reconcile-recorded", [
+    { siteId: "site-1", state: "deploying", domainStatus: "configured", deployedVersionId: null },
+  ]);
+  await writePending(fixture, "site-1", {
+    prior_state: "domain_ready",
+    previous_version_id: null,
+    uploaded_version_id: NEW_VERSION,
+  });
+  await mutateWorkerState(fixture, (workers) => activateVersion(workers, fixture.workerName("site-1"), NEW_VERSION, null));
+  // The attempt's finish already wrote a complete receipt for the active
+  // version — including a failing edge from the original attempt — before
+  // dying; the reconcile must not rerun the check or print the stored edge.
+  await writeDeployLog(fixture, "site-1", NEW_VERSION, await fixture.buildRecordHash("site-1"));
+  const logPath = path.join(fixture.siteRoot("site-1"), "09-deploy", "deploy_log.json");
+  const prior = JSON.parse(await readFile(logPath, "utf8")) as Record<string, unknown>;
+  prior.url_smoke = { skipped: false, urls_checked: 1, duration_seconds: 0 };
+  prior.edge_check = {
+    skipped: false,
+    http: { url: "http://site-1.net-deploy.test/", pass: false, status_code: 200, location: null },
+    www: { url: "https://www.site-1.net-deploy.test/", pass: false, unresolved: "NXDOMAIN" },
+  };
+  await writeFile(logPath, JSON.stringify(prior, null, 2) + "\n");
+
+  const run = await runNetworkDeploy(fixture);
+  expect(run.exitCode).toBe(0);
+  expect(await siteStateOf(fixture, "site-1")).toBe("live");
+  const logText = await readFile(path.join(fixture.root, "network-deploy.log"), "utf8");
+  const line = logText.split("\n").find((entry) => entry.startsWith("site-1:"));
+  expect(line).toBe("site-1: already_deployed");
+  // recorded true: nothing rewrote the log, so the stored failing edge is
+  // still there — and still unprinted.
+  const after = JSON.parse(await readFile(logPath, "utf8")) as Record<string, unknown>;
+  expect(after.edge_check).toEqual(prior.edge_check);
+});
+
 test("unchanged inputs on a fully recorded live site take the normal finish with no reset", async () => {
   const fixture = await setupNetwork("unchanged-finish", [
     { siteId: "site-1", state: "live", domainStatus: "configured", deployedVersionId: OLD_VERSION, openCycle: "older" },

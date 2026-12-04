@@ -38,6 +38,12 @@ export interface OfflineControls {
   // Per-host DoH answer overrides: "nxdomain" answers Status 3 for that name
   // on every resolver; absent entries resolve world hostnames positively.
   doh?: Record<string, "nxdomain">;
+  // Per-URL answer overrides (deploy-edge-report): keyed by the exact request
+  // href, consulted inside the world-hostname branch before the hostname-keyed
+  // liveness fallback, so http and https probes can be told apart and a
+  // redirect Location can be programmed per URL. The hostname-keyed liveness
+  // answers keep working unchanged for consumers that never set this.
+  answers?: Record<string, { status: number; location?: string; html?: string }>;
   // Test-side answer overrides derived from the resolved recorded answer
   // (pages-replay D3): argv prefix match -> replace literals -> set fields.
   wrangler_answers?: OfflineAnswer[];
@@ -231,6 +237,18 @@ const offlineFetch = async (input, init) => {
     return json(body, 200);
   }
   if (isWorldHostname(url.hostname, state, controls)) {
+    const pinned = consumePinned();
+    // Per-URL answers win over the hostname-keyed liveness fallback so a test
+    // can program http/https probes and redirect Locations per exact URL
+    // (deploy-edge-report); content-type is served for html bodies.
+    const perUrl = controls.answers?.[url.href];
+    if (perUrl !== undefined) {
+      const headers = {};
+      if (perUrl.location !== undefined) headers.location = perUrl.location;
+      if (perUrl.html !== undefined) headers["content-type"] = "text/html";
+      record("fetch", detail, false, pinned);
+      return new Response(perUrl.html ?? "", { status: perUrl.status, headers });
+    }
     const canonicalPath = url.pathname === "/" ? "/" : url.pathname.replace(/\/+$/, "");
     const answer = controls.liveness[url.hostname] ?? {
       status: 200,
@@ -238,7 +256,7 @@ const offlineFetch = async (input, init) => {
         + '<link rel="canonical" href="' + url.origin + canonicalPath + '">'
         + "</head><body></body></html>",
     };
-    record("fetch", detail, false, consumePinned());
+    record("fetch", detail, false, pinned);
     return new Response(answer.html, { status: answer.status, headers: { "content-type": "text/html" } });
   }
   record("fetch", detail, true);
