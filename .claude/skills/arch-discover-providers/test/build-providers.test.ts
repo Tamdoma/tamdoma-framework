@@ -1,14 +1,36 @@
-import { describe, expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { afterAll, describe, expect, test } from "bun:test";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import Ajv2020 from "ajv/dist/2020";
 import addFormats from "ajv-formats";
 import { buildProviders, HaltError, main, validateProviders } from "../scripts/build-providers";
+import { createTempProjectRoot, type TempProjectRoot } from "../../../hooks/tests/harness/temp-project-root";
+import { resetRepoRootCache } from "../../_shared/libraries/repo-paths";
 import { assertValidSatelliteConfig, type SatelliteNetworkConfig } from "../../../workspaces/seo/satellite-network/scripts/satellite-ledger";
 import { satelliteConfigFixture } from "../../../hooks/tests/harness/satellite-config-fixture";
 
-const FIXTURES = join(import.meta.dir, "fixtures");
+// research-worker-commands cutover: the scripts refuse path arguments
+// outside the project and spec roots, so the fixture copies the CLI consumes
+// stage inside one temp project root the env binds for the in-process runs.
+let project: TempProjectRoot | null = null;
+function projectRoot(): string {
+  if (project === null) {
+    project = createTempProjectRoot("build-providers-");
+    cpSync(join(import.meta.dir, "fixtures"), join(project.root, "fixtures"), { recursive: true });
+  }
+  process.env.CLAUDE_PROJECT_DIR = project.root;
+  process.env.TAMDOMA_TEST_SPEC_ROOT = join(project.root, ".spec");
+  resetRepoRootCache();
+  return project.root;
+}
+afterAll(() => {
+  project?.cleanup();
+  resetRepoRootCache();
+});
+
+function fixturesDir(): string {
+  return join(projectRoot(), "fixtures");
+}
 const SCHEMAS = join(import.meta.dir, "..", "schemas");
 const REPO_ROOT = join(import.meta.dir, "..", "..", "..", "..");
 
@@ -17,7 +39,7 @@ function readJson<T>(path: string): T {
 }
 
 function fixture<T>(name: string): T {
-  return readJson<T>(join(FIXTURES, name));
+  return readJson<T>(join(fixturesDir(), name));
 }
 
 function runCli(argv: string[]): { code: number; stdout: string; stderr: string } {
@@ -28,7 +50,7 @@ function runCli(argv: string[]): { code: number; stdout: string; stderr: string 
 }
 
 function tempDir(): string {
-  return mkdtempSync(join(tmpdir(), "build-providers-"));
+  return mkdtempSync(join(projectRoot(), "run-"));
 }
 
 interface ProvidersFile {
@@ -266,11 +288,11 @@ describe("build-providers --check", () => {
   test("a resumed build uses the persisted ranking and passes preflight", () => {
     const dir: string = tempDir();
     const obsPath: string = join(dir, 'provider-observations.json');
-    const configPath: string = join(FIXTURES, 'config-two-review-cities.json');
+    const configPath: string = join(fixturesDir(), 'config-two-review-cities.json');
     const args: string[] = ['--network-config', configPath, '--output-dir', dir];
     try {
-      writeFileSync(obsPath, readFileSync(join(FIXTURES, 'observations-two-cities.json')));
-      writeFileSync(join(dir, 'operator-ranking.json'), readFileSync(join(FIXTURES, 'operator-ranking-valid.json')));
+      writeFileSync(obsPath, readFileSync(join(fixturesDir(), 'observations-two-cities.json')));
+      writeFileSync(join(dir, 'operator-ranking.json'), readFileSync(join(fixturesDir(), 'operator-ranking-valid.json')));
       expect(runCli(['--check', ...args]).code).toBe(4);
       const built: ReturnType<typeof runCli> = runCli([...args, '--observations', obsPath]);
       expect(built.code, built.stderr).toBe(0);
@@ -286,7 +308,7 @@ describe("build-providers --check", () => {
   function writeNetwork(dir: string, observations: unknown, providers: ProvidersFile | null): { configPath: string; obsPath: string; outDir: string } {
     const outDir = join(dir, '00-network');
     mkdirSync(outDir, { recursive: true });
-    const configPath = join(FIXTURES, 'config-two-review-cities.json');
+    const configPath = join(fixturesDir(), 'config-two-review-cities.json');
     let obsPath = join(outDir, 'provider-observations.json');
     if (observations !== null) writeFileSync(obsPath, JSON.stringify(observations));
     if (providers !== null) writeFileSync(join(outDir, 'providers.json'), JSON.stringify(providers));
@@ -424,8 +446,8 @@ describe("two-city fixture", () => {
     const dirB = tempDir();
     try {
       const argv = (dir: string) => [
-        "--network-config", join(FIXTURES, "config-two-review-cities.json"),
-        "--observations", join(FIXTURES, "observations-two-cities.json"),
+        "--network-config", join(fixturesDir(), "config-two-review-cities.json"),
+        "--observations", join(fixturesDir(), "observations-two-cities.json"),
         "--output-dir", dir
       ];
       expect(runCli(argv(dirA)).code).toBe(0);
@@ -461,8 +483,8 @@ describe("two-city fixture", () => {
 
 describe("halts", () => {
   const baseArgv = (observations: string, dir: string, extra: string[] = []) => [
-    "--network-config", join(FIXTURES, "config-two-review-cities.json"),
-    "--observations", join(FIXTURES, observations),
+    "--network-config", join(fixturesDir(), "config-two-review-cities.json"),
+    "--observations", join(fixturesDir(), observations),
     "--output-dir", dir,
     ...extra
   ];
@@ -538,10 +560,10 @@ describe("halts", () => {
 
 describe("operator_ranking", () => {
   const argv = (ranking: string, dir: string) => [
-    "--network-config", join(FIXTURES, "config-two-review-cities.json"),
-    "--observations", join(FIXTURES, "observations-two-cities.json"),
+    "--network-config", join(fixturesDir(), "config-two-review-cities.json"),
+    "--observations", join(fixturesDir(), "observations-two-cities.json"),
     "--output-dir", dir,
-    "--operator-ranking", join(FIXTURES, ranking)
+    "--operator-ranking", join(fixturesDir(), ranking)
   ];
 
   test("valid override writes the file with that criterion and direction", () => {
@@ -707,8 +729,8 @@ describe("ranking label (criterion-label)", () => {
       const rankingPath = join(dir, "ranking.json");
       writeFileSync(rankingPath, JSON.stringify(ranking));
       const result = runCli([
-        "--network-config", join(FIXTURES, "config-no-review.json"),
-        "--observations", join(FIXTURES, "observations-two-cities.json"),
+        "--network-config", join(fixturesDir(), "config-no-review.json"),
+        "--observations", join(fixturesDir(), "observations-two-cities.json"),
         "--output-dir", join(dir, "out"),
         "--operator-ranking", rankingPath
       ]);
@@ -725,7 +747,15 @@ describe("ranking label (criterion-label)", () => {
     ["fixture-network", ".claude/workspaces/seo/satellite-network/test/fixture-network"],
     ["fixture-network-bookstore", ".claude/workspaces/seo/satellite-network/test/fixture-network-bookstore"]
   ])("recorded operator ranking for %s carries a label the build accepts", (_name, rel) => {
-    const fixtureRoot = join(REPO_ROOT, rel);
+    // research-worker-commands cutover: the consumed fixture files stage
+    // inside the project root; the repo tree paths would be refused.
+    const fixtureRoot = join(projectRoot(), "fixture-trees", rel);
+    mkdirSync(join(fixtureRoot, "control"), { recursive: true });
+    mkdirSync(join(fixtureRoot, "00-network"), { recursive: true });
+    cpSync(join(REPO_ROOT, rel, "control", "satellite-network-config.json"), join(fixtureRoot, "control", "satellite-network-config.json"));
+    for (const file of ["provider-observations.json", "operator-ranking.json"]) {
+      cpSync(join(REPO_ROOT, rel, "00-network", file), join(fixtureRoot, "00-network", file));
+    }
     const dir = tempDir();
     try {
       const result = runCli([
@@ -751,8 +781,8 @@ describe("inactive network", () => {
     const dir = tempDir();
     try {
       const result = runCli([
-        "--network-config", join(FIXTURES, "config-no-review.json"),
-        "--observations", join(FIXTURES, "observations-two-cities.json"),
+        "--network-config", join(fixturesDir(), "config-no-review.json"),
+        "--observations", join(fixturesDir(), "observations-two-cities.json"),
         "--output-dir", dir
       ]);
       expect(result.code).toBe(0);

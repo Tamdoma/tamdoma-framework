@@ -206,7 +206,10 @@ export const execPoolBuild = async (ctx: RunCtx): Promise<string> => {
   const mod = await import(join(REPO, '.claude', 'skills', 'arch-discover-providers', 'scripts', 'build-pools.ts'));
   const outputDir = join(ctx.artifactRoot, '00-network');
   const config = join(ctx.controlRoot, 'satellite-network-config.json');
-  const observations = join(FIXTURE_ROOT, '00-network', 'pool-observations.json');
+  // research-worker-commands cutover: the script refuses path arguments
+  // outside the run root, so every input is the copy seedRun staged inside
+  // the run root, never the repo fixture path.
+  const observations = join(ctx.artifactRoot, '00-network', 'pool-observations.json');
   const invoke = async (argv: string[], out: string[]): Promise<{ code: number; stderr: string }> => {
     const errs: string[] = [];
     const code = await mod.main(argv, (chunk: string) => out.push(chunk), (chunk: string) => errs.push(chunk));
@@ -217,11 +220,11 @@ export const execPoolBuild = async (ctx: RunCtx): Promise<string> => {
   const build = await invoke(buildArgv, wrote);
   if (build.code !== 0) throw new Error('BUILD_POOLS_FAILED: exit ' + build.code + ' ' + build.stderr);
   // The hand-written About titles freeze next, as discovery/about-titles does.
-  const titles = await invoke(['--about-titles', join(FIXTURE_ROOT, '00-network', 'about-titles-research.json'), '--network-config', config, '--output-dir', outputDir], []);
+  const titles = await invoke(['--about-titles', join(ctx.artifactRoot, '00-network', 'about-titles-research.json'), '--network-config', config, '--output-dir', outputDir], []);
   if (titles.code !== 0) throw new Error('BUILD_POOLS_FAILED: exit ' + titles.code + ' ' + titles.stderr);
   // The plain build is a stock freeze; the hand-written whole-kind judgments
   // then run the draw gate and freeze pools/topic-ownership.json.
-  const owned = await invoke([...buildArgv, '--ownership', join(FIXTURE_ROOT, '00-network', 'topic-ownership-judgments.json')], []);
+  const owned = await invoke([...buildArgv, '--ownership', join(ctx.artifactRoot, '00-network', 'topic-ownership-judgments.json')], []);
   if (owned.code !== 0) throw new Error('BUILD_POOLS_FAILED: exit ' + owned.code + ' ' + owned.stderr);
   // execDilutorFit seeds the eligibility artifact after this step, so --check
   // reports MISSING dilutor-eligibility.json (exit 4) here: the pool bytes are

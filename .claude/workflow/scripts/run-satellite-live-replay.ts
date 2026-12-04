@@ -1420,21 +1420,31 @@ function gateReceipt(run: GateRun, accepted: boolean): GateRecord {
 // RECORDED fixture observations (read-only) so plan printing needs no
 // session. The live run never calls this: its research session owns an empty
 // 00-network and runs fresh WebSearch plus these same scripts.
+// research-worker-commands binding decision 3: the research scripts refuse
+// path arguments outside the consumer root, so every framework fixture file
+// handed to a script is first staged under consumer.root/.temp.
+function stageRecordedInput(consumer: ReplayConsumer, source: string): string {
+  const staged = path.join(consumer.root, '.temp', 'live-replay', path.basename(source));
+  fs.mkdirSync(path.dirname(staged), { recursive: true });
+  fs.copyFileSync(source, staged);
+  return staged;
+}
+
 function buildResearchOutputs(consumer: ReplayConsumer, paths: ConsumerPaths): void {
   const outDir = path.join(paths.artifactRoot, '00-network');
   // The consumer's fixture-network tree is excluded at build time; the
-  // recorded observations are read from the driver checkout (ROOT).
+  // recorded observations are read from the driver checkout (ROOT) and
+  // staged under the consumer root before the script calls.
   const recorded = path.join(ROOT, RECORDED_00_REL);
-  const rankingScratch = path.join(consumer.root, '.temp', 'live-replay', 'operator-ranking.json');
-  fs.mkdirSync(path.dirname(rankingScratch), { recursive: true });
-  fs.copyFileSync(path.join(recorded, 'operator-ranking.json'), rankingScratch);
-  runBun([RESEARCH_SCRIPTS + '/build-providers.ts', '--network-config', paths.configPath, '--observations', path.join(recorded, 'provider-observations.json'), '--output-dir', outDir, '--min-providers', '8', '--operator-ranking', rankingScratch], consumer.root, 'build-providers');
-  runBun([RESEARCH_SCRIPTS + '/build-pools.ts', '--about-titles', path.join(ROOT, PILOT_ABOUT_TITLES_REL), '--network-config', paths.configPath, '--output-dir', outDir], consumer.root, 'build-pools-about-titles');
+  const rankingScratch = stageRecordedInput(consumer, path.join(recorded, 'operator-ranking.json'));
+  const observationsScratch = stageRecordedInput(consumer, path.join(recorded, 'provider-observations.json'));
+  runBun([RESEARCH_SCRIPTS + '/build-providers.ts', '--network-config', paths.configPath, '--observations', observationsScratch, '--output-dir', outDir, '--min-providers', '8', '--operator-ranking', rankingScratch], consumer.root, 'build-providers');
+  runBun([RESEARCH_SCRIPTS + '/build-pools.ts', '--about-titles', stageRecordedInput(consumer, path.join(ROOT, PILOT_ABOUT_TITLES_REL)), '--network-config', paths.configPath, '--output-dir', outDir], consumer.root, 'build-pools-about-titles');
   const poolsCheck = spawnBun([RESEARCH_SCRIPTS + '/build-pools.ts', '--check', '--network-config', paths.configPath, '--output-dir', outDir], consumer.root);
   // Exit 4 is the eligibility verdict (MISSING/STALE/INVALID dilutor-eligibility.json):
   // print-plan seeds that artifact after this step, so the pool bytes are good.
   if (poolsCheck.code !== 0 && poolsCheck.code !== 4) {
-    runBun([RESEARCH_SCRIPTS + '/build-pools.ts', '--network-config', paths.configPath, '--observations', path.join(recorded, 'pool-observations.json'), '--output-dir', outDir], consumer.root, 'build-pools');
+    runBun([RESEARCH_SCRIPTS + '/build-pools.ts', '--network-config', paths.configPath, '--observations', stageRecordedInput(consumer, path.join(recorded, 'pool-observations.json')), '--output-dir', outDir], consumer.root, 'build-pools');
   }
 }
 
@@ -1444,7 +1454,7 @@ function buildOwnershipWhenAbsent(consumer: ReplayConsumer, paths: ConsumerPaths
   const outDir = path.join(paths.artifactRoot, '00-network');
   if (fs.existsSync(path.join(outDir, 'pools', 'topic-ownership.json'))) return;
   const recorded = path.join(ROOT, RECORDED_00_REL);
-  runBun([RESEARCH_SCRIPTS + '/build-pools.ts', '--network-config', paths.configPath, '--observations', path.join(recorded, 'pool-observations.json'), '--output-dir', outDir, '--ownership', path.join(recorded, 'topic-ownership-judgments.json')], consumer.root, 'build-pools-ownership');
+  runBun([RESEARCH_SCRIPTS + '/build-pools.ts', '--network-config', paths.configPath, '--observations', stageRecordedInput(consumer, path.join(recorded, 'pool-observations.json')), '--output-dir', outDir, '--ownership', stageRecordedInput(consumer, path.join(recorded, 'topic-ownership-judgments.json'))], consumer.root, 'build-pools-ownership');
 }
 
 // A fresh plan reads 00-network/dilutor-eligibility.json and print-plan has no
@@ -2424,9 +2434,14 @@ export function restoreTrialInputs(consumerRoot: string): void {
   if (!fs.existsSync(path.join(consumerRoot, titleSchema))) return;
 
   const paths = consumerPaths(consumerRoot, fixtureNetworkId());
+  // research-worker-commands binding decision 3: the framework fixture input
+  // is staged under the consumer root before the script call.
+  const titlesScratch = path.join(consumerRoot, '.temp', 'live-replay', 'about-titles-research.json');
+  fs.mkdirSync(path.dirname(titlesScratch), { recursive: true });
+  fs.copyFileSync(path.join(ROOT, PILOT_ABOUT_TITLES_REL), titlesScratch);
   const result = spawnBun([
     RESEARCH_SCRIPTS + '/build-pools.ts',
-    '--about-titles', path.join(ROOT, PILOT_ABOUT_TITLES_REL),
+    '--about-titles', titlesScratch,
     '--network-config', paths.configPath,
     '--output-dir', path.join(paths.artifactRoot, '00-network'),
   ], consumerRoot, { CLAUDE_PROJECT_DIR: consumerRoot });

@@ -303,6 +303,25 @@ function seedCitingSites(repo: RepoFixture, siteIds: string[]): void {
 }
 
 describe('predeploy-dilutor-swap opener', () => {
+
+  test('check.fix F2: a network_id that is not one path segment is refused before any read, naming the value', async () => {
+    const repo = makeRepo();
+    const control = await runMain(openerMain, ['net-one', 'https://u.example/x'], {
+      repoRoot: repo.root,
+      specRoot: path.join(repo.root, '.spec')
+    });
+    expect(control.stderr, 'control: a one-segment network_id is not caught by the segment refusal; stderr=' + control.stderr).not.toContain('network_id is not one path segment');
+    for (const bad of ['../escape', 'a/b', 'a\\b', '..', '.']) {
+      const run = await runMain(openerMain, [bad, 'https://u.example/x'], {
+        repoRoot: repo.root,
+        specRoot: path.join(repo.root, '.spec')
+      });
+      expect(run.code, bad + ': traversal network_id exits non-zero; stderr=' + run.stderr).not.toBe(0);
+      expect(run.stderr, bad + ': refusal names the network_id and the one-segment rule; stderr=' + run.stderr).toContain('network_id is not one path segment');
+      expect(run.stderr, bad + ': refusal names the offending value; stderr=' + run.stderr).toContain(bad);
+    }
+  });
+
   test('F1: joining a live-site cycle creates ideas for newly added citing sites', async () => {
     const repo = makeRepo();
     seedThreeSites(repo);

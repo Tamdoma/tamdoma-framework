@@ -29,7 +29,7 @@ import {
 import type { DrawPreview, FitPageSource } from '../../_shared/scripts/site-draws';
 import { boundFitInput, writeJsonFile } from './dilutor-fit';
 import { ERROR_PAGE_TOKENS } from './build-pools';
-import { resolveRepoPathArg } from './path-args';
+import { assertHttpUrl, resolveRepoPathArg } from './path-args';
 import type { FitRecording } from '../../arch-plan-satellite-network/scripts/dilutor-contract';
 
 declare const Bun: { argv: string[] };
@@ -186,6 +186,7 @@ function parseArgs(argv: string[]): CliArgs {
     const value = flags.get(flag);
     if (value !== undefined) flags.set(flag, resolveRepoPathArg(flag, value));
   }
+  if (mode === 'capture') assertHttpUrl(flags.get('--url') as string);
   return {
     mode,
     outputDir: flags.get('--output-dir') ?? '',

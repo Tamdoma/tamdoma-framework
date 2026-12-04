@@ -382,6 +382,12 @@ function validateConfig(doc: unknown): asserts doc is NetworkConfig {
     if (typeof site?.site_id !== 'string' || site.site_id.length === 0) {
       schemaInvalid('network config site missing site_id');
     }
+    // research-worker-commands binding decision 3: a site_id becomes an
+    // artifact directory name, so it must be exactly one path segment — a
+    // '/' separator or a '.'/'..' segment escapes the network root.
+    if (site.site_id.includes('/') || site.site_id.includes('\\') || site.site_id === '.' || site.site_id === '..') {
+      schemaInvalid(`${site.site_id}: site_id is not one path segment`);
+    }
     if (typeof site?.site_type !== 'string' || typeof site?.target_city !== 'string' || site.target_city.length === 0) {
       schemaInvalid(`${String(site?.site_id)}: site missing site_type or target_city`);
     }

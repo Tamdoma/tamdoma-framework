@@ -90,7 +90,11 @@ async function build(ownership?: string): Promise<{ code: number; stdout: string
 // discovery/about-titles does.
 async function freezeTitles(): Promise<void> {
   let stderr = '';
-  const code = await buildPoolsMain(['--about-titles', join(NETWORK_ROOT, '00-network', 'about-titles-research.json'), '--network-config', configPath, '--output-dir', net00], () => undefined, (chunk) => { stderr += chunk; });
+  // research-worker-commands cutover: the script refuses path arguments
+  // outside the project root, so the research input is staged inside net00.
+  const titlesInput = join(net00, 'about-titles-research.json');
+  cpSync(join(NETWORK_ROOT, '00-network', 'about-titles-research.json'), titlesInput);
+  const code = await buildPoolsMain(['--about-titles', titlesInput, '--network-config', configPath, '--output-dir', net00], () => undefined, (chunk) => { stderr += chunk; });
   expect(code, 'title freeze: ' + stderr).toBe(0);
 }
 

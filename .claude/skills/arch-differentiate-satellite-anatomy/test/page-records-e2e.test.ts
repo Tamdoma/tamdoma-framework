@@ -26,6 +26,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { main as buildPoolsMain } from '../../arch-discover-providers/scripts/build-pools';
+import { createTempProjectRoot, type TempProjectRoot } from '../../../hooks/tests/harness/temp-project-root';
 import { writeAllEligible } from '../../arch-discover-providers/test/fit-helpers';
 import { readFrozenStock, wholeKindRows, writeBoundOwnership } from '../../arch-discover-providers/test/ownership-helpers';
 import type { TopicOwnershipRow } from '../../../workspaces/seo/satellite-network/lib/topic-ownership';
@@ -210,6 +211,9 @@ describe('page-records end-to-end (plan C9)', () => {
       };
       writeFileSync(configPath, JSON.stringify(runConfig, null, 2) + '\n');
       copyFileSync(join(FIXTURES, '00-network', 'providers.json'), join(artifactRoot, '00-network', 'providers.json'));
+      // research-worker-commands cutover: the script refuses path arguments
+      // outside the run root, so the observations input is staged inside it.
+      copyFileSync(join(FIXTURES, '00-network', 'pool-observations.json'), join(artifactRoot, '00-network', 'pool-observations.json'));
       process.env.CLAUDE_PROJECT_DIR = runRoot;
       process.env.TAMDOMA_TEST_SPEC_ROOT = join(runRoot, '.spec');
       resetRepoRootCache();
@@ -219,7 +223,7 @@ describe('page-records end-to-end (plan C9)', () => {
       const poolCode = await buildPoolsMain(
         [
           '--network-config', configPath,
-          '--observations', join(FIXTURES, '00-network', 'pool-observations.json'),
+          '--observations', join(artifactRoot, '00-network', 'pool-observations.json'),
           '--output-dir', join(artifactRoot, '00-network')
         ],
         () => undefined,
@@ -400,63 +404,59 @@ describe('page-records end-to-end (plan C9)', () => {
 
 describe('pool-build negatives (plan C9 criterion 4)', () => {
   const OBS_PATH = join(FIXTURES, '00-network', 'pool-observations.json');
-  const CONFIG_PATH = join(FIXTURES, 'control', 'satellite-network-config.json');
   const SRC = { source_url: 'https://research.example.com/mutant', observed_at: '2026-09-28' };
 
+  // research-worker-commands cutover: the script refuses path arguments
+  // outside the project and spec roots, so every negative run stages its
+  // inputs inside one temp project root the env binds for the in-process run.
+  let negativesProject: TempProjectRoot | null = null;
+  function negativesRoot(): string {
+    if (negativesProject === null) negativesProject = createTempProjectRoot('page-records-neg-root-');
+    process.env.CLAUDE_PROJECT_DIR = negativesProject.root;
+    process.env.TAMDOMA_TEST_SPEC_ROOT = join(negativesProject.root, '.spec');
+    resetRepoRootCache();
+    return negativesProject.root;
+  }
+
   // Every negative mutates a clone of the valid fixture observations, then
-  // runs the real build-pools.main against the real fixture config.
+  // runs the real build-pools.main against a copy of the fixture config.
+  async function runMutated(prefix: string, mutate: (doc: ObsDoc) => void): Promise<{ code: number; stdout: string; stderr: string }> {
+    const root = negativesRoot();
+    const dir = mkdtempSync(join(root, prefix));
+    mkdirSync(join(dir, '00-network'));
+    copyFileSync(join(FIXTURES, '00-network', 'providers.json'), join(dir, '00-network', 'providers.json'));
+    const configPath = join(dir, 'config.json');
+    copyFileSync(join(FIXTURES, 'control', 'satellite-network-config.json'), configPath);
+    const doc = structuredClone(readJson<ObsDoc>(OBS_PATH));
+    mutate(doc);
+    writeFileSync(join(dir, 'observations.json'), JSON.stringify(doc));
+    let stdout = '';
+    let stderr = '';
+    const code = await buildPoolsMain(
+      [
+        '--network-config', configPath,
+        '--observations', join(dir, 'observations.json'),
+        '--output-dir', join(dir, '00-network')
+      ],
+      (chunk) => { stdout += chunk; },
+      (chunk) => { stderr += chunk; }
+    );
+    return { code, stdout, stderr };
+  }
+
   async function expectHalt(mutate: (doc: ObsDoc) => void, expected: { code: string; matches: RegExp[] }): Promise<void> {
-    const dir = mkdtempSync(join(tmpdir(), 'page-records-neg-'));
-    try {
-      mkdirSync(join(dir, '00-network'));
-      copyFileSync(join(FIXTURES, '00-network', 'providers.json'), join(dir, '00-network', 'providers.json'));
-      const doc = structuredClone(readJson<ObsDoc>(OBS_PATH));
-      mutate(doc);
-      writeFileSync(join(dir, 'observations.json'), JSON.stringify(doc));
-      let stderr = '';
-      const code = await buildPoolsMain(
-        [
-          '--network-config', CONFIG_PATH,
-          '--observations', join(dir, 'observations.json'),
-          '--output-dir', join(dir, '00-network')
-        ],
-        () => undefined,
-        (chunk) => { stderr += chunk; }
-      );
-      expect(code, 'expected exit 1, stderr: ' + stderr).toBe(1);
-      expect(stderr).toContain('HALT: ' + expected.code + ':');
-      for (const match of expected.matches) expect(stderr).toMatch(match);
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
+    const { code, stderr } = await runMutated('neg-', mutate);
+    expect(code, 'expected exit 1, stderr: ' + stderr).toBe(1);
+    expect(stderr).toContain('HALT: ' + expected.code + ':');
+    for (const match of expected.matches) expect(stderr).toMatch(match);
   }
 
   // research-counts: patterns and group counts print evidence on stdout and
   // the build exits 0.
   async function expectEvidence(mutate: (doc: ObsDoc) => void, expected: { matches: RegExp[] }): Promise<void> {
-    const dir = mkdtempSync(join(tmpdir(), 'page-records-ev-'));
-    try {
-      mkdirSync(join(dir, '00-network'));
-      copyFileSync(join(FIXTURES, '00-network', 'providers.json'), join(dir, '00-network', 'providers.json'));
-      const doc = structuredClone(readJson<ObsDoc>(OBS_PATH));
-      mutate(doc);
-      writeFileSync(join(dir, 'observations.json'), JSON.stringify(doc));
-      let stdout = '';
-      let stderr = '';
-      const code = await buildPoolsMain(
-        [
-          '--network-config', CONFIG_PATH,
-          '--observations', join(dir, 'observations.json'),
-          '--output-dir', join(dir, '00-network')
-        ],
-        (chunk) => { stdout += chunk; },
-        (chunk) => { stderr += chunk; }
-      );
-      expect(code, 'expected exit 0, stderr: ' + stderr).toBe(0);
-      for (const match of expected.matches) expect(stdout).toMatch(match);
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
+    const { code, stdout, stderr } = await runMutated('ev-', mutate);
+    expect(code, 'expected exit 0, stderr: ' + stderr).toBe(0);
+    for (const match of expected.matches) expect(stdout).toMatch(match);
   }
 
   test('dangling article group names the child slug and group', async () => {

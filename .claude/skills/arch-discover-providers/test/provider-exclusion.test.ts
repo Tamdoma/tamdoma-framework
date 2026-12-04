@@ -1,7 +1,8 @@
-import { describe, expect, test } from "bun:test";
+import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { createTempProjectRoot, type TempProjectRoot } from "../../../hooks/tests/harness/temp-project-root";
+import { resetRepoRootCache } from "../../_shared/libraries/repo-paths";
 import { main, type NetworkConfig, type ObservationsFile, type ProvidersFile } from "../scripts/build-providers";
 
 interface ExclusionEntry {
@@ -100,8 +101,26 @@ function providerNames(file: ProvidersFile): string[] {
   ]);
 }
 
+// research-worker-commands cutover: the scripts refuse path arguments
+// outside the project and spec roots, so every network dir lives inside one
+// temp project root the env binds for the in-process runs.
+let project: TempProjectRoot | null = null;
+function projectRoot(): string {
+  if (project === null) {
+    project = createTempProjectRoot("provider-exclusion-");
+  }
+  process.env.CLAUDE_PROJECT_DIR = project.root;
+  process.env.TAMDOMA_TEST_SPEC_ROOT = join(project.root, ".spec");
+  resetRepoRootCache();
+  return project.root;
+}
+afterAll(() => {
+  project?.cleanup();
+  resetRepoRootCache();
+});
+
 function withDir(run: (dir: string) => void): void {
-  const dir: string = mkdtempSync(join(tmpdir(), "provider-exclusion-"));
+  const dir: string = mkdtempSync(join(projectRoot(), "run-"));
   try {
     run(dir);
   } finally {

@@ -11,10 +11,11 @@
 // dilutor-fit --check still prints OK (C5).
 
 import { afterAll, expect, test } from 'bun:test';
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync, readdirSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { cpSync, existsSync, readFileSync, rmSync, writeFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
+import { createTempProjectRoot } from '../../../hooks/tests/harness/temp-project-root';
+import { resetRepoRootCache } from '../../_shared/libraries/repo-paths';
 import { main as buildPoolsMain } from '../scripts/build-pools';
 import { buildProviders } from '../scripts/build-providers';
 import { main as dilutorFitMain } from '../scripts/dilutor-fit';
@@ -34,7 +35,12 @@ import { seedDrawnAboutTitles } from './about-titles-helpers';
 const FIXTURE_ROOT = join(import.meta.dir, '../../../workspaces/seo/satellite-network/test/fixture-network');
 const NOW = '2026-10-18T00:00:00.000Z';
 
-const root = mkdtempSync(join(tmpdir(), 'topic-facts-'));
+// research-worker-commands cutover: the scripts refuse path arguments
+// outside the project and spec roots, so the fixture tree stages inside a
+// temp project root the env binds for the in-process runs.
+const project = createTempProjectRoot('topic-facts-');
+resetRepoRootCache();
+const root = project.root;
 const controlRoot = join(root, 'control');
 const net00 = join(root, '00-network');
 const configPath = join(controlRoot, 'satellite-network-config.json');
@@ -563,5 +569,6 @@ test('a non-text body (PDF) captures as unusable; a text body does not', async (
 });
 
 afterAll(() => {
-  rmSync(root, { recursive: true, force: true });
+  project.cleanup();
+  resetRepoRootCache();
 });

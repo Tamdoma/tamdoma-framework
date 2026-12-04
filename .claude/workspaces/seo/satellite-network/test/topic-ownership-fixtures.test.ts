@@ -8,7 +8,7 @@
 // through restoreSnapshot's hash check and plans through network-plan.
 
 import { afterAll, expect, test } from 'bun:test';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { sha256 } from '../../../../hooks/infrastructure/hash-canonical';
@@ -98,8 +98,13 @@ test('criterion 3: the pilot-trials snapshot restores through its hash check and
   const controlRoot = join(consumer, '.spec/workspaces/seo/satellite-network', NETWORK_ID);
   const artifactRoot = join(consumer, 'seo/satellite-network', NETWORK_ID);
   const configPath = join(controlRoot, 'satellite-network-config.json');
+  // research-worker-commands cutover: the script refuses path arguments
+  // outside the consumer root, so the research input is staged inside it.
+  const titlesInput = join(artifactRoot, '00-network', 'about-titles-research.json');
+  mkdirSync(join(artifactRoot, '00-network'), { recursive: true });
+  copyFileSync(PILOT_ABOUT_TITLES_RESEARCH, titlesInput);
   const freezeErr: string[] = [];
-  const freeze = await buildPoolsMain(['--about-titles', PILOT_ABOUT_TITLES_RESEARCH, '--network-config', configPath, '--output-dir', join(artifactRoot, '00-network')], () => undefined, (chunk) => freezeErr.push(chunk));
+  const freeze = await buildPoolsMain(['--about-titles', titlesInput, '--network-config', configPath, '--output-dir', join(artifactRoot, '00-network')], () => undefined, (chunk) => freezeErr.push(chunk));
   expect(freeze, 'title freeze: ' + freezeErr.join('')).toBe(0);
   await writeAllEligible(configPath, join(artifactRoot, '00-network'), join(controlRoot, 'ledger.json'), NOW);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });

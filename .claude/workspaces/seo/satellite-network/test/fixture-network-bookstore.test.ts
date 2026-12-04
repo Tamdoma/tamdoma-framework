@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   sha256,
@@ -128,14 +127,26 @@ describe('fixture-network-bookstore', () => {
     // --output-dir is the network's 00-network dir: expectedFiles resolves
     // required pools from dirname(outputDir)/00-network/pools, matching the
     // real consumer's <artifactRoot>/00-network call.
-    const outputDir = join(mkdtempSync(join(tmpdir(), 'bookstore-pools-')), '00-network');
+    // research-worker-commands cutover: the script refuses path arguments
+    // outside the project and spec roots, so the consumed inputs stage
+    // inside a temp project root the env binds for the in-process run.
+    const { createTempProjectRoot } = await import('../../../../hooks/tests/harness/temp-project-root');
+    const { resetRepoRootCache } = await import('../../../../skills/_shared/libraries/repo-paths');
+    const project = createTempProjectRoot('bookstore-pools-');
+    resetRepoRootCache();
     try {
-      mkdirSync(outputDir, { recursive: true });
+      const stagedConfig = join(project.root, 'control', 'satellite-network-config.json');
+      const stagedObs = join(project.root, '00-network', 'pool-observations.json');
+      mkdirSync(join(project.root, 'control'), { recursive: true });
+      mkdirSync(join(project.root, '00-network'), { recursive: true });
+      copyFileSync(configPath, stagedConfig);
+      copyFileSync(join(observationsDir, 'pool-observations.json'), stagedObs);
+      const outputDir = join(project.root, '00-network');
       writeFileSync(join(outputDir, 'providers.json'), stableJsonForHash(providers as unknown as JsonValue));
       const code = await poolsMain(
         [
-          '--network-config', configPath,
-          '--observations', join(observationsDir, 'pool-observations.json'),
+          '--network-config', stagedConfig,
+          '--observations', stagedObs,
           '--output-dir', outputDir
         ],
         () => {},
@@ -143,7 +154,8 @@ describe('fixture-network-bookstore', () => {
       );
       expect(code).toBe(0);
     } finally {
-      rmSync(outputDir, { recursive: true, force: true });
+      project.cleanup();
+      resetRepoRootCache();
     }
   });
 
