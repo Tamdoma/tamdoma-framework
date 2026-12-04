@@ -7,7 +7,6 @@ One real `write-review-copy` run against the satellite-write lane's output, writ
 | `meta.json` | capture command, source revision, recorded_at, pins, session ids |
 | `01-review/` | the review session capture: handoff, session record, child transcript, hook captures |
 | `before/`, `after/` | the unit tree `review-plants.ts` built (`before`) and the reviewer's accepted `after` |
-| `before.json` | recorded before-tree page facts |
 | `diff.txt` | `git diff --no-index --src-prefix=1/ --dst-prefix=2/ --abbrev=9 before/ after/` |
 | `log.md` | the review log |
 | `result.json`, `verify-network.json` | the review check result and verify output |
