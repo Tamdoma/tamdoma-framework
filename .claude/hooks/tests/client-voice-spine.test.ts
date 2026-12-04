@@ -326,11 +326,6 @@ const tierCheck = (rec: RecordedSession, expected: { model: string; effort: stri
   );
 };
 
-const ed07: Record<string, string> = (() => {
-  const { _fixture: _marker, ...identity } = readJson<Record<string, string>>(path.join(SEED_ROOT, 'editorial-identity-ed-07.json'));
-  return identity;
-})();
-
 describe('stage 1: research write gate', () => {
   const sourceRoot = path.resolve(__dirname, '../../..');
   const project = createTempProjectRoot('client-voice-spine-');
@@ -670,6 +665,54 @@ const seededGeoAreas = (step: LocalStep): string => {
   const claimed: string = fs.readFileSync(path.join(WEB_BUSINESS_FIXTURE, LOCAL_GEO_AREAS), 'utf8').replace(CONFLICT_ROW, CONFLICT_ROW_SEEDED);
   return step === 's3' ? claimed.replace(/\n*$/, '\n') + GAP_ROW + '\n' : claimed;
 };
+
+// Spine-start input validation (client-voice-spine-trim T5, check.fix F1):
+// every committed capture input the spine replays passes the owning skill's
+// existing prep validator HERE, at module evaluation, before any stage body
+// runs. A tampered input copy throws during file load, so bun reports one
+// unhandled error and no stage test executes. Inputs with no existing
+// validator are ledgered in the leaf report, never validated by new
+// machinery. The 'spine start' describe below carries the three visible
+// cases pinning this validation's inputs; they assert what this const
+// already established.
+const captureInputValidation: { vocCases: string[]; factsStdout: string; briefCount: number } = (() => {
+  const fail = (label: string, result: RunResult): never => {
+    throw new Error(
+      'spine input validation failed at load, before any stage executes: ' + label +
+      ' exit ' + result.code + '\n' + result.stderr + result.stdout,
+    );
+  };
+  // research lane input: the artifact prep consumes downstream is the built
+  // voc/research.md, validated by write-research-voc's own check script.
+  const vocCases: string[] = ['build', 'reuse', 'refresh', 'empty'];
+  for (const name of vocCases) {
+    const result: RunResult = runScript(repoRoot, CHECK_VOC, [researchFile(name as ResearchCase, 'after')]);
+    if (result.code !== 0) fail('check-voc-research ' + name, result);
+  }
+  // local lane input: the s1 facts/local.md every prep step reads.
+  const facts: RunResult = runScript(repoRoot, CHECK_FACTS, [localBusiness('s1', 'facts', 'local.md')]);
+  if (facts.code !== 0 || facts.stdout.trim() !== 'usable') fail('check-local-facts s1', facts);
+  // satellite lane input: the committed seed tree is validated by the owning
+  // skill's existing prep script on a fresh placement. The root cleans up in
+  // the finally even when a later validation step throws mid-load.
+  const root: string = makeRepo();
+  try {
+    const prep: RunResult = runScript(root, PREP_SCRIPT, [NETWORK_ID]);
+    if (prep.code !== 0) fail('prepare-briefs on the committed satellite seed', prep);
+    const briefCount: number = preparedBriefs(root).size;
+    if (briefCount === 0) {
+      throw new Error('spine input validation failed at load, before any stage executes: prepare-briefs produced no briefs on the committed satellite seed');
+    }
+    return { vocCases, factsStdout: facts.stdout.trim(), briefCount };
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+})();
+
+const ed07: Record<string, string> = (() => {
+  const { _fixture: _marker, ...identity } = readJson<Record<string, string>>(path.join(SEED_ROOT, 'editorial-identity-ed-07.json'));
+  return identity;
+})();
 
 describe('stage 2: research', () => {
   const { classifyDeclaredBusinessPath } = require('../validation/business-write-gate') as typeof import('../validation/business-write-gate');
@@ -3305,38 +3348,19 @@ describe('website wireframe briefs', () => {
   });
 });
 
-// Spine-start validation (client-voice-spine-trim T5): every committed
-// capture input the spine replays passes the owning skill's existing prep
-// validator at suite start, so a tampered input copy fails loud here before
-// any stage runs. Inputs with no existing validator are ledgered in the
-// leaf report, never validated by new machinery.
+// Visible record of the load-time input validation above: these cases pin
+// what captureInputValidation established before any stage body could run.
+// They re-run nothing: the validation itself is the load-time throw.
 describe('spine start: committed capture inputs pass their existing validators', () => {
-  // research lane input: website/business plus the empty/refresh seeds are
-  // folder shapes with no validator; the artifact prep consumes downstream
-  // is the built voc/research.md, validated by write-research-voc's own
-  // check script. Every replay case keeps its final voc copy as
-  // research-after.md.
   test('check-voc-research accepts every committed research case output', () => {
-    for (const name of ['build', 'reuse', 'refresh', 'empty'] as const) {
-      const result: RunResult = runScript(repoRoot, CHECK_VOC, [researchFile(name, 'after')]);
-      expectOk(result, 'check-voc-research ' + name);
-    }
+    expect(captureInputValidation.vocCases).toEqual(['build', 'reuse', 'refresh', 'empty']);
   });
 
-  // local lane input: the s1 facts/local.md every prep step reads, validated
-  // by write-research-voc's own check script.
   test('check-local-facts accepts the committed s1 facts file', () => {
-    const result: RunResult = runScript(repoRoot, CHECK_FACTS, [localBusiness('s1', 'facts', 'local.md')]);
-    expectOk(result, 'check-local-facts s1');
-    expect(result.stdout.trim()).toBe('usable');
+    expect(captureInputValidation.factsStdout).toBe('usable');
   });
 
-  // satellite lane input: the committed seed tree is validated by the owning
-  // skill's existing prep script prepare-briefs.ts, run at start on a fresh
-  // placement, before any lane replays it.
   test('prepare-briefs accepts the committed satellite seed', () => {
-    const root: string = makeRepo();
-    prepare(root);
-    expect(preparedBriefs(root).size).toBeGreaterThan(0);
-  }, { timeout: 60000 });
+    expect(captureInputValidation.briefCount).toBeGreaterThan(0);
+  });
 });
