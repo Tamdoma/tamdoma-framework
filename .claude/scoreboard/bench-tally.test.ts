@@ -440,3 +440,75 @@ describe('baseline fanout measure', () => {
     expect(text).toMatch(/\| fanout \| 2\.7 \| 2\.5 \.\. 2\.9 \|/);
   });
 });
+
+
+// ---------------------------------------------------------------------------
+// T20 — reproduction of review B-F1 round 2: a launched trial whose measurement
+// is rejected by pin validation still consumes its cap slot (criteria 2/3).
+// Real bench CLI boundary: fixture HOME holds a pin reporting 2.1.335 while the
+// replayed transcripts carry 2.1.334; fixture akrogon/bun executables stand in
+// for the ledger and the capture lane. No session ever launches.
+// ---------------------------------------------------------------------------
+
+function writeExecutable(file: string, lines: string[]): void {
+  writeFileSync(file, lines.join('\n') + '\n');
+  chmodSync(file, 0o755);
+}
+
+describe('failed trial cap accounting at the CLI', () => {
+  test('T20: the pin-rejected trial writes a failed row and the next invocation is refused at 100', () => {
+    const home: string = tempDir();
+    // fixture pin: the "re-pinned" binary reports a newer version
+    const pinBin: string = path.join(home, '.cache', 'tamdoma', 'step-bench', 'bin');
+    mkdirSync(pinBin, { recursive: true });
+    writeExecutable(path.join(pinBin, 'claude-bin'), ['#!/bin/sh', 'echo "2.1.335 (Claude Code)"']);
+    writeExecutable(path.join(pinBin, 'claude'), ['#!/bin/sh', 'exec "' + path.join(pinBin, 'claude-bin') + '" "$@"']);
+
+    // fixture akrogon: skip past `run-check --name x --` and exec the rest
+    const fixtureBin: string = path.join(home, 'fixture-bin');
+    mkdirSync(fixtureBin, { recursive: true });
+    writeExecutable(path.join(fixtureBin, 'akrogon'), ['#!/bin/sh', 'while [ "$1" != "--" ]; do shift; done', 'shift', 'exec "$@"']);
+
+    // fixture bun: replay transcripts (version 2.1.334, the old pin) into the
+    // consumer project dir, then exit 1 like a failed capture.
+    const rowA: string = '{"type":"assistant","version":"2.1.334","message":{"role":"assistant","id":"m1","usage":{"output_tokens":10}},"timestamp":"2026-12-04T10:00:00.000Z","sessionId":"sess-fixture"}';
+    const rowB: string = '{"type":"cost-state","timestamp":"2026-12-04T10:01:00.000Z","totalCostUSD":0.5}';
+    writeExecutable(path.join(fixtureBin, 'bun'), [
+      '#!/bin/sh',
+      'evidence=""',
+      'prev=""',
+      'for a in "$@"; do',
+      '  if [ "$prev" = "--evidence-root" ]; then evidence="$a"; fi',
+      '  prev="$a"',
+      'done',
+      'consumer="$evidence/unique-pages-sonnet-5-5-high/consumer"',
+      'encoded=$(echo "$consumer" | sed "s#[/.]#-#g")',
+      'proj="$HOME/.claude/projects/$encoded"',
+      'mkdir -p "$proj"',
+      'printf "%s\n" ' + JSON.stringify(rowA) + ' > "$proj/sess-fixture.jsonl"',
+      'printf "%s\n" ' + JSON.stringify(rowB) + ' >> "$proj/sess-fixture.jsonl"',
+      'exit 1',
+    ]);
+
+    const results: string = path.join(home, 'results.jsonl');
+    const preRows: string[] = [];
+    for (let i: number = 0; i < 99; i += 1) preRows.push(JSON.stringify({ run_id: 'r', trial_index: i, job: 'page-brief' }));
+    writeFileSync(results, preRows.join('\n') + '\n');
+    const buffer: string = path.join(home, 'buffer.jsonl');
+    const bench: string = path.resolve(import.meta.dir, 'bench.ts');
+    const env = { ...process.env, HOME: home, PATH: fixtureBin + ':' + (process.env.PATH ?? '') };
+
+    const first = execFileSyncSafe2(process.execPath, [bench, 'run', '--job', 'page-brief', '--trials', '1', '--results', results, '--buffer', buffer], env);
+    expect(first.status).not.toBe(0);
+    const after: TallyRow[] = readFileSync(results, 'utf8').trim().split('\n').map((line) => JSON.parse(line) as TallyRow);
+    expect(after.length).toBe(100);
+    const written: TallyRow = after[after.length - 1];
+    expect(written.outcome).toBe('failed');
+    expect(written.claude_version).toBe('2.1.334');
+
+    const second = execFileSyncSafe2(process.execPath, [bench, 'run', '--job', 'page-brief', '--trials', '1', '--results', results, '--buffer', buffer], env);
+    expect(second.status).not.toBe(0);
+    expect(second.stderr + second.stdout).toMatch(/100/);
+    expect(readFileSync(results, 'utf8').trim().split('\n').length).toBe(100);
+  });
+});
