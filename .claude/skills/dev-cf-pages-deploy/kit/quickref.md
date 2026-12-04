@@ -20,7 +20,7 @@ Satellite success path:
 domain_ready -> deploying -> live
 ```
 
-Satellite configs emit `assets.html_handling: "drop-trailing-slash"` (pitch keeps the default). Every satellite success path — deploy, redeploy, reconcile finish, liveness follow-up, and shutdown — verifies liveness then runs the URL smoke: every emitted page URL (canonical, og:url, sitemap locs, internal links, form actions) must answer 200 with redirects off and each indexable page must be self-canonical, else `URL_SMOKE_FAILED`/`URL_SMOKE_EMPTY`. The receipt's `url_smoke` field is the evidence; a saved receipt without it is never reused as passing.
+Satellite configs emit `assets.html_handling: "drop-trailing-slash"` (pitch keeps the default). Every satellite success path — deploy, redeploy, reconcile finish, liveness follow-up, and shutdown — verifies liveness then runs the URL smoke: every emitted page URL (canonical, og:url, sitemap locs, internal links, form actions) must answer 200 with redirects off and each indexable page must be self-canonical, else `URL_SMOKE_FAILED`/`URL_SMOKE_EMPTY`. The receipt's `url_smoke` field is the evidence; a saved receipt without it is never reused as passing. Every satellite success path also records `edge_check` (shutdown drops it, never running the check), and reply lines name failing edges.
 
 `handed_off` is downstream operator intent. `--skip-liveness-check` halts with `LIVENESS_SKIPPED`, preserves `09-deploy/`, and leaves the site in `deploying` so the next non-skip invocation can finish liveness and post-deploy.
 

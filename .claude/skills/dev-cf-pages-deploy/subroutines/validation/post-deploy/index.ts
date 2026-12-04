@@ -3,7 +3,7 @@ import { mkdir, readFile, rm } from "fs/promises";
 import path from "path";
 import deployIndexSchema from "../../../data/deploy-index.schema.json";
 import { writeJsonAtomic } from "../../../scripts/libraries/atomic-write";
-import { DeploymentRun, DeployIndex, DeployLog } from "../../../scripts/libraries/contracts";
+import { DeploymentRun, DeployIndex, DeployLog, EdgeCheck } from "../../../scripts/libraries/contracts";
 import { DeployHalt, halt } from "../../../scripts/libraries/halt-codes";
 import { appendPhaseLog, findLedgerSite, transitionSite, updateLedgerAtomic, updateSite } from "../../../scripts/libraries/ledger";
 import { DEPLOY_INDEX_PATH } from "../../../scripts/libraries/paths";
@@ -94,6 +94,7 @@ export const makeDeployLog = (
   distHash: string,
   livenessCheck: DeployLog["liveness_check"],
   urlSmoke: DeployLog["url_smoke"],
+  edgeCheck: EdgeCheck,
 ): DeployLog => ({
   _schema_version: "1.1.0",
   _deploy_run_id: run.deployRunId,
@@ -120,6 +121,7 @@ export const makeDeployLog = (
   quota_check: run.quotaCheck,
   liveness_check: livenessCheck,
   url_smoke: urlSmoke,
+  edge_check: edgeCheck,
   wrangler_invocations: run.wrangler.invocations,
   iso_timestamp: run.startedAt,
 });
