@@ -19,8 +19,10 @@ import type { WorkerRuleCandidate } from '../infrastructure/worker-scope';
 // A bound worker whose dispatch candidates declare worker_contract.commands
 // runs only the declared entries: fixed words plus typed slots, matched slot
 // for slot, from the repository root. The lexer is POSIX quoting minus every
-// expansion and metacharacter: space, tab and backslash-newline separate
-// words, single quotes are literal, adjacent quoted parts join into one word.
+// expansion and metacharacter: space and tab separate words, a raw newline is
+// refused outside quotes (bash executes what follows as a second command),
+// backslash-newline continues the line, single quotes are literal, adjacent
+// quoted parts join into one word.
 // ---------------------------------------------------------------------------
 
 type EntrySlot =
@@ -60,10 +62,11 @@ function lexWorkerCommand(command: string): LexResult {
       current += ch;
       continue;
     }
-    if (ch === ' ' || ch === '\t' || ch === '\n') {
+    if (ch === ' ' || ch === '\t') {
       if (hasCurrent) { words.push(current); current = ''; hasCurrent = false; }
       continue;
     }
+    if (ch === '\n') return { ok: false, reason: 'newline outside quotes' };
     if (ch === '\\') {
       if (command[i + 1] === '\n') { i++; continue; }
       return { ok: false, reason: 'backslash outside quotes' };
