@@ -12,6 +12,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { z } from 'zod';
 
 import { scanSessionFile, scanLedgerFile, type ScanStop, type ScanRow } from './scan';
 import { collectCensus, renderCensus } from './census';
@@ -646,6 +647,22 @@ describe('committed census artifacts', () => {
     // every mixed code in the class table is covered by the read
     for (const code of classTableMixedCodes()) {
       expect(text).toContain('code: ' + code);
+    }
+  });
+
+  test('each mixed-read label retains its source stop identity', async () => {
+    const text: string = await Bun.file(mixedReadPath).text();
+    const entries: string[] = text.split(/^- label: /m).slice(1);
+    expect(entries.length).toBeGreaterThan(0);
+    const sourceSchema: z.ZodType<{ ts: string; sessionId: string; toolUseId: string | null }> = z.strictObject({
+      ts: z.iso.datetime(),
+      sessionId: z.string().min(1),
+      toolUseId: z.string().min(1).nullable(),
+    });
+    for (const entry of entries) {
+      const sources: RegExpMatchArray[] = [...entry.matchAll(/^  source: (.+)$/gm)];
+      expect(sources).toHaveLength(1);
+      sourceSchema.parse(JSON.parse(sources[0][1]));
     }
   });
 });
