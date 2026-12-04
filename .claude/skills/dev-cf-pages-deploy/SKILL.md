@@ -148,6 +148,7 @@ Deploy either one satellite-network site or one assembled pitch presentation to 
 | `connectors/cf-custom-domain` | Retired legacy Pages custom-domain connector retained only as migration history. | Do not invoke for Workers deploys. | no |
 | `validation/liveness` | Wait for DNS to settle, then fetch the custom domain with bounded retries. | Domain is attached and should be reachable. | yes |
 | `validation/url-smoke` | Fetch every emitted page URL (canonical, og:url, sitemap locs, internal links) with redirects off; require direct 200 and self-canonical on indexable pages. | After liveness, before any success path reaches live. | yes |
+| `validation/edge-check` | Probe `http://<domain>/` and `https://www.<domain>/` for an exact `301`/`308` redirect to the apex root and record every outcome in `edge_check`; a failing edge never halts the deploy and is named in the reply. | After liveness and URL smoke on every satellite success path. | yes |
 | `validation/post-deploy` | Write deploy logs, deploy index, and final ledger fields. | Deploy, liveness and URL smoke succeeded. | yes |
 
 When the resolved route carries no entries, use `handoff.objective` and resolved `deploy_mode` to choose `phases/per-site`, `phases/per-network`, or `phases/per-pitch`. Halt with `NEEDS_CLARIFICATION` when the objective cannot be mapped safely. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
@@ -225,3 +226,5 @@ Return only:
 DONE
 Log: [handoff.outputs.log_path]
 ```
+
+When this run's edge check found a failing edge, the reply gains one conditional line after `Log:`: `Edge: [domain] [failing-edge summary]`. A passing, skipped, or never-run edge adds no line.

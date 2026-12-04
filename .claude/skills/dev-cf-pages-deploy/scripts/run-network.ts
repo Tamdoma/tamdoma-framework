@@ -2,11 +2,12 @@ import path from "path";
 import { resolveRepoPathField } from "../../../hooks/infrastructure/paths";
 import { writeLogFacts } from "../../../hooks/infrastructure/log-facts";
 import { readJsonFile } from "./libraries/atomic-write";
-import { DeployLog, SatelliteHandoff, SatelliteNetworkHandoff, Ledger } from "./libraries/contracts";
+import { DeployLog, EdgeCheck, SatelliteHandoff, SatelliteNetworkHandoff, Ledger } from "./libraries/contracts";
 import { DeployHalt, halt } from "./libraries/halt-codes";
 import { findLedgerSite, appendPhaseLog, readLedger, updateLedgerAtomic } from "./libraries/ledger";
 import { BUILD_DIST_PATH, DEPLOY_LOG_PATH } from "./libraries/paths";
 import { readDeployPending, reconcilePendingSite, runSingleSiteDeploy, SKILL_NAME } from "./deploy-core";
+import { edgeFailureSummary } from "../subroutines/validation/edge-check";
 import { buildFreshness, buildRecordFileHash, BuildRecordHalt, ledgerBuildContract } from "../../_shared/libraries/build-record";
 import { treeHash } from "../../_shared/libraries/tree-hash";
 import { affectedSites, openCycleSite, siteOwesDeploy } from "../../../workspaces/seo/satellite-network/lib/update-cycle";
@@ -19,6 +20,7 @@ type SiteOutcome = {
   site_id: string;
   status: "deployed" | "already_deployed" | "not_ready" | "failed";
   reason: string | null;
+  edge: EdgeCheck | null;
 };
 
 const parseNetworkHandoff = async (handoffPath: string): Promise<SatelliteNetworkHandoff> => {
@@ -159,7 +161,7 @@ export const runNetworkDeploy = async (handoffPath: string): Promise<SiteOutcome
   const captureSiteHalt = async (siteId: string, error: DeployHalt): Promise<void> => {
     if (!dryRun) await recordSiteDeployFailure(ledgerPath, siteId, error.code);
     failedIds.add(siteId);
-    outcomes.push({ site_id: siteId, status: "failed", reason: failureReason(error) });
+    outcomes.push({ site_id: siteId, status: "failed", reason: failureReason(error), edge: null });
   };
 
   // Reconcile every pending holder first, in config order, including sites
@@ -167,13 +169,18 @@ export const runNetworkDeploy = async (handoffPath: string): Promise<SiteOutcome
   // reconcile is captured as that site's failed outcome; the run continues
   // with the remaining sites and ends NETWORK_INCOMPLETE naming it.
   const cleanedIds: Set<string> = new Set<string>();
+  // A reconcile finish that ran the edge check is this run's edge evidence
+  // for the site (deploy-edge-report criterion 3); reset/cleaned/recorded
+  // finishes carry no edge.
+  const reconcileEdges: Map<string, EdgeCheck> = new Map<string, EdgeCheck>();
   if (!dryRun) {
     for (const configSite of config.sites) {
       const pending = await readDeployPending(siteRootFor(networkRoot, configSite.site_id));
       if (pending !== null) {
         try {
-          const result: Awaited<ReturnType<typeof reconcilePendingSite>> = await reconcilePendingSite(siteHandoff(handoff, configSite.site_id), pending);
+          const { result, edge } = await reconcilePendingSite(siteHandoff(handoff, configSite.site_id), pending);
           if (result === "cleaned") cleanedIds.add(configSite.site_id);
+          if (result === "finished" && edge !== null) reconcileEdges.set(configSite.site_id, edge);
         } catch (error) {
           if (!(error instanceof DeployHalt)) throw error;
           await captureSiteHalt(configSite.site_id, error);
@@ -202,7 +209,7 @@ export const runNetworkDeploy = async (handoffPath: string): Promise<SiteOutcome
         : !domainReadyForDeploy(site)
           ? `domain not ready (${site.domain?.status ?? "none"})`
           : `state ${site.current_state}`;
-      outcomes.push({ site_id: siteId, status: "not_ready", reason });
+      outcomes.push({ site_id: siteId, status: "not_ready", reason, edge: null });
       continue;
     }
     // Every live site with no open cycle gets the already-deployed
@@ -234,14 +241,14 @@ export const runNetworkDeploy = async (handoffPath: string): Promise<SiteOutcome
         }
       }
       if (lastCompletedDeployHash(ledger, siteId) === distHash) {
-        outcomes.push({ site_id: siteId, status: "already_deployed", reason: null });
+        outcomes.push({ site_id: siteId, status: "already_deployed", reason: null, edge: reconcileEdges.get(siteId) ?? null });
         continue;
       }
     }
     if (!candidate) continue;
     try {
-      await runSingleSiteDeploy(siteHandoff(handoff, siteId), { network: true });
-      outcomes.push({ site_id: siteId, status: "deployed", reason: null });
+      const outcome = await runSingleSiteDeploy(siteHandoff(handoff, siteId), { network: true });
+      outcomes.push({ site_id: siteId, status: "deployed", reason: null, edge: outcome.edge });
     } catch (error) {
       if (!(error instanceof DeployHalt)) throw error;
       await captureSiteHalt(siteId, error);
@@ -272,7 +279,13 @@ export const runNetworkDeploy = async (handoffPath: string): Promise<SiteOutcome
   }
 
   const pendingSites = outcomes.filter((outcome) => outcome.status === "failed" || outcome.status === "not_ready");
-  const lines = outcomes.map((outcome) => `${outcome.site_id}: ${outcome.status}${outcome.reason === null ? "" : " (" + outcome.reason + ")"}`);
+  const lines = outcomes.map((outcome) => {
+    const edgeSummary = outcome.edge === null ? null : edgeFailureSummary(outcome.edge);
+    const parenthetical = [outcome.reason, edgeSummary === null ? null : `edge: ${edgeSummary}`]
+      .filter((part): part is string => part !== null)
+      .join("; ");
+    return `${outcome.site_id}: ${outcome.status}${parenthetical === "" ? "" : ` (${parenthetical})`}`;
+  });
   if (pendingSites.length > 0) {
     await writeLogFacts(handoff.outputs.log_path, {
       skill: SKILL_NAME, outcome: "FAILED", coverage: { kind: "complete" }, units: [], inventory: [], local_plans: [],

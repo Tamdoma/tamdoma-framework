@@ -6,7 +6,7 @@ import { writeLogFacts } from "../../../hooks/infrastructure/log-facts";
 import deployErrorSchema from "../data/deploy-error.schema.json";
 import deployLogSchema from "../data/deploy-log.schema.json";
 import { readJsonFile, writeJsonAtomic } from "./libraries/atomic-write";
-import { DeploymentRun, DeployError, DeployLog, DeployPending, Handoff, NetworkConfig, PitchDeployLog, PitchDeploymentRun, PitchHandoff, ResolvedCloudflareAccount, SatelliteHandoff, WranglerInvocation } from "./libraries/contracts";
+import { DeploymentRun, DeployError, DeployLog, DeployPending, EdgeCheck, Handoff, NetworkConfig, PitchDeployLog, PitchDeploymentRun, PitchHandoff, ResolvedCloudflareAccount, SatelliteHandoff, SiteDeployOutcome, WranglerInvocation } from "./libraries/contracts";
 import { resolveAccount } from "./libraries/env-resolver";
 import { DeployHalt, halt } from "./libraries/halt-codes";
 import { appendPhaseLog, findLedgerSite, readLedger, transitionSite, updateLedgerAtomic } from "./libraries/ledger";
@@ -20,6 +20,7 @@ import { renderProjectName } from "./libraries/project-name";
 import { createWranglerRunner } from "./libraries/wrangler-runner";
 import { renderWorkersStaticAssetsConfig } from "../../_shared/libraries/cf-workers-deploy";
 import { checkLiveness } from "../subroutines/validation/liveness";
+import { checkEdge, edgeFailureSummary } from "../subroutines/validation/edge-check";
 import { checkUrlSmoke } from "../subroutines/validation/url-smoke";
 import { existingSkippedDeployLog, readDomainPurchaseLog, runPreflight } from "../subroutines/validation/preflight";
 import { makeDeployLog, recordDeployFailure, transitionToDeploying, transitionToLive, updateDeployIndex } from "../subroutines/validation/post-deploy";
@@ -79,6 +80,14 @@ const normalizePitchTargetPath = (handoff: PitchHandoff): string => {
 
 const pitchLiveUrl = (domain: string, targetPath: string): string => `https://${domain}${targetPath}`;
 const wranglerConfigPath = (deployDir: string): string => path.join(deployDir, "wrangler.jsonc");
+
+// The single-site reply names this run's failing edge after the log path
+// (deploy-edge-report criterion 3); a passing, skipped or never-run edge
+// leaves the two-line body byte-exact.
+const deployDoneBody = (deployLogPath: string, domain: string, edge: EdgeCheck | null): string => {
+  const summary = edge === null ? null : edgeFailureSummary(edge);
+  return `DONE\nLog: ${deployLogPath}\n${summary === null ? "" : `Edge: ${domain} ${summary}\n`}`;
+};
 
 const isWorkersDevHost = (host: string): boolean => host.toLowerCase().endsWith(".workers.dev");
 
@@ -393,13 +402,15 @@ const renameTerminalDeployDir = async (run: DeploymentRun): Promise<void> => {
   }
 };
 
-const finishLivenessFollowUp = async (run: DeploymentRun, prior: DeployLog): Promise<DeployLog> => {
+const finishLivenessFollowUp = async (run: DeploymentRun, prior: DeployLog): Promise<SiteDeployOutcome> => {
   const { livenessCheck, addresses } = await checkLiveness({ domain: run.domain, url: `https://${run.domain}/`, config: run.config, skipLiveness: run.skipLiveness, dryRun: run.dryRun });
   const urlSmoke = await checkUrlSmoke({ distPath: run.distPath, origin: `https://${run.domain}`, config: run.config, dryRun: run.dryRun, addresses });
+  const edge = await checkEdge({ domain: run.domain, apexAddresses: addresses, config: run.config, skipLiveness: run.skipLiveness, dryRun: run.dryRun });
   const log = {
     ...prior,
     liveness_check: livenessCheck,
     url_smoke: urlSmoke,
+    edge_check: edge,
     iso_timestamp: new Date().toISOString(),
     deploy_at_actual: new Date().toISOString(),
     wrangler_invocations: run.wrangler.invocations,
@@ -411,8 +422,8 @@ const finishLivenessFollowUp = async (run: DeploymentRun, prior: DeployLog): Pro
   await updateDeployIndex(run, deployLogPath, log);
   await writeLogFacts(run.handoff.outputs.log_path, {
     skill: SKILL_NAME, outcome: "DONE", coverage: { kind: "complete" }, units: [], inventory: [], local_plans: [],
-  }, `DONE\nLog: ${deployLogPath}\n`, run.handoff.id);
-  return log;
+  }, deployDoneBody(deployLogPath, run.domain, edge), run.handoff.id);
+  return { log, edge };
 };
 
 export const readDeployPending = async (siteRoot: string): Promise<DeployPending | null> => {
@@ -471,7 +482,7 @@ const maybeHashIdenticalUpdate = async (run: DeploymentRun): Promise<DeployLog |
 // reconciliation"). Each step checks before it writes so a crash rerun never
 // repeats a completed step: log, live transition, snapshot, cycle close, then
 // the pending file goes last.
-const finishActivatedDeploy = async (run: DeploymentRun, pending: DeployPending, versionId: string | null): Promise<DeployLog> => {
+const finishActivatedDeploy = async (run: DeploymentRun, pending: DeployPending, versionId: string | null): Promise<SiteDeployOutcome> => {
   const deployLogPath = path.join(run.handoff.inputs.site_root, DEPLOY_LOG_PATH);
   const deployErrorPath = path.join(run.handoff.inputs.site_root, DEPLOY_ERROR_PATH);
   const priorLog = await readJsonFile<DeployLog>(deployLogPath).catch(() => null);
@@ -485,13 +496,15 @@ const finishActivatedDeploy = async (run: DeploymentRun, pending: DeployPending,
     && priorLog.url_smoke.urls_checked > 0
     && (pending.attempted_build_record_hash === "" || priorLog._deployed_build_record_hash === pending.attempted_build_record_hash);
   let log = priorLog;
+  let edge: EdgeCheck | null = null;
   if (!recorded) {
     const { livenessCheck, addresses } = await checkLiveness({ domain: run.domain, url: `https://${run.domain}/`, config: run.config, skipLiveness: run.skipLiveness, dryRun: run.dryRun });
     const urlSmoke: DeployLog["url_smoke"] = run.skipLiveness
       ? { skipped: true, reason: "operator requested liveness follow-up" }
       : await checkUrlSmoke({ distPath: run.distPath, origin: `https://${run.domain}`, config: run.config, dryRun: run.dryRun, addresses });
+    edge = await checkEdge({ domain: run.domain, apexAddresses: addresses, config: run.config, skipLiveness: run.skipLiveness, dryRun: run.dryRun });
     log = {
-      ...makeDeployLog(run, versionId, pending.attempted_dist_tree_hash, livenessCheck, urlSmoke),
+      ...makeDeployLog(run, versionId, pending.attempted_dist_tree_hash, livenessCheck, urlSmoke, edge),
       _deployed_build_record_hash: pending.attempted_build_record_hash === "" ? null : pending.attempted_build_record_hash,
     };
     await writeJsonAtomic(deployLogPath, log, deployLogSchema);
@@ -527,8 +540,8 @@ const finishActivatedDeploy = async (run: DeploymentRun, pending: DeployPending,
   }
   await writeLogFacts(run.handoff.outputs.log_path, {
     skill: SKILL_NAME, outcome: "DONE", coverage: { kind: "complete" }, units: [], inventory: [], local_plans: [],
-  }, `DONE\nLog: ${deployLogPath}\n`, run.handoff.id);
-  return settledLog;
+  }, deployDoneBody(deployLogPath, run.domain, edge), run.handoff.id);
+  return { log: settledLog, edge };
 };
 
 // One satellite site deploy, shared by run-per-site.ts (networkMode off) and
@@ -538,7 +551,7 @@ const finishActivatedDeploy = async (run: DeploymentRun, pending: DeployPending,
 export const runSingleSiteDeploy = async (
   handoffInput: string | SatelliteHandoff,
   options: { network?: boolean } = {},
-): Promise<DeployLog> => {
+): Promise<SiteDeployOutcome> => {
   const networkMode = options.network === true;
   let run: DeploymentRun | null = null;
   try {
@@ -552,7 +565,7 @@ export const runSingleSiteDeploy = async (
         await writeLogFacts(run.handoff.outputs.log_path, {
           skill: SKILL_NAME, outcome: "DONE", coverage: { kind: "complete" }, units: [], inventory: [], local_plans: [],
         }, `DONE\nLog: ${path.join(run.handoff.inputs.site_root, DEPLOY_LOG_PATH)}\n`, run.handoff.id);
-        return identical;
+        return { log: identical, edge: null };
       }
     }
     const preflight = await runPreflight(run, run.wranglerVersion);
@@ -591,8 +604,7 @@ export const runSingleSiteDeploy = async (
       await writeDeployPending(run, { ...run.pending as DeployPending, uploaded_version_id: uploadedId });
       await activateWorkerVersion(run, uploadedId, attemptId);
       run.activatedVersionId = uploadedId;
-      const log = await finishActivatedDeploy(run, run.pending as DeployPending, uploadedId);
-      return log;
+      return await finishActivatedDeploy(run, run.pending as DeployPending, uploadedId);
     }
     const deployStdout = await deployWorker(run, configPath);
     run.activatedVersionId = deployedVersionId(deployStdout);
@@ -600,14 +612,14 @@ export const runSingleSiteDeploy = async (
       await writeDeployPending(run, { ...run.pending as DeployPending, uploaded_version_id: run.activatedVersionId });
     }
     if (networkMode && run.pending !== null) {
-      const log = await finishActivatedDeploy(run, run.pending, run.activatedVersionId ?? run.pending.uploaded_version_id);
-      return log;
+      return await finishActivatedDeploy(run, run.pending, run.activatedVersionId ?? run.pending.uploaded_version_id);
     }
     const { livenessCheck, addresses } = await checkLiveness({ domain: run.domain, url: `https://${run.domain}/`, config: run.config, skipLiveness: run.skipLiveness, dryRun: run.dryRun });
     const urlSmoke: DeployLog["url_smoke"] = run.skipLiveness
       ? { skipped: true, reason: "operator requested liveness follow-up" }
       : await checkUrlSmoke({ distPath: run.distPath, origin: `https://${run.domain}`, config: run.config, dryRun: run.dryRun, addresses });
-    const log = makeDeployLog(run, run.activatedVersionId, preflight.distHash, livenessCheck, urlSmoke);
+    const edge = await checkEdge({ domain: run.domain, apexAddresses: addresses, config: run.config, skipLiveness: run.skipLiveness, dryRun: run.dryRun });
+    const log = makeDeployLog(run, run.activatedVersionId, preflight.distHash, livenessCheck, urlSmoke, edge);
     const deployLogPath = path.join(run.handoff.inputs.site_root, DEPLOY_LOG_PATH);
     await writeJsonAtomic(deployLogPath, log, deployLogSchema);
     if (run.skipLiveness) halt("LIVENESS_SKIPPED", "operator requested liveness follow-up", "validation/liveness", { deploy_log_path: deployLogPath });
@@ -615,8 +627,8 @@ export const runSingleSiteDeploy = async (
     if (!run.dryRun) await updateDeployIndex(run, deployLogPath, log);
     await writeLogFacts(run.handoff.outputs.log_path, {
       skill: SKILL_NAME, outcome: "DONE", coverage: { kind: "complete" }, units: [], inventory: [], local_plans: [],
-    }, `DONE\nLog: ${deployLogPath}\n`, run.handoff.id);
-    return log;
+    }, deployDoneBody(deployLogPath, run.domain, edge), run.handoff.id);
+    return { log, edge };
   } catch (error) {
     if (error instanceof DeployHalt) {
       if (run) {
@@ -631,7 +643,7 @@ export const runSingleSiteDeploy = async (
   }
 };
 
-export const runPerSiteDeploy = async (handoffPath: string): Promise<DeployLog> => runSingleSiteDeploy(handoffPath);
+export const runPerSiteDeploy = async (handoffPath: string): Promise<DeployLog> => (await runSingleSiteDeploy(handoffPath)).log;
 
 type ActiveDeployment = { version_id: string; percentage: number } | null;
 
@@ -695,7 +707,7 @@ const resetPendingAttempt = async (run: DeploymentRun, pending: DeployPending, d
 export const reconcilePendingSite = async (
   handoffInput: string | SatelliteHandoff,
   pending: DeployPending,
-): Promise<"finished" | "reset" | "cleaned"> => {
+): Promise<{ result: "finished" | "reset" | "cleaned"; edge: EdgeCheck | null }> => {
   const run = await prepareRun(handoffInput, true);
   run.pending = pending;
   const siteId = run.handoff.inputs.site_id;
@@ -718,7 +730,7 @@ export const reconcilePendingSite = async (
   };
   try {
     const active = await readActiveDeployment(run, pending.worker_name);
-    const activated = async (): Promise<"finished" | "reset" | "cleaned"> => {
+    const activated = async (): Promise<{ result: "finished" | "reset" | "cleaned"; edge: EdgeCheck | null }> => {
       const activeVersionId = (active as { version_id: string }).version_id;
       const distNow = await treeHash(run.distPath, []);
       const recordNow = pending.attempted_build_record_hash === ""
@@ -741,24 +753,24 @@ export const reconcilePendingSite = async (
         ) {
           await rm(path.join(run.handoff.inputs.site_root, DEPLOY_PENDING_PATH), { force: true });
           run.pending = null;
-          return "cleaned";
+          return { result: "cleaned", edge: null };
         }
         await resetPendingAttempt(run, pending, true);
-        return "reset";
+        return { result: "reset", edge: null };
       }
-      await finishActivatedDeploy(run, pending, activeVersionId);
-      return "finished";
+      const finish = await finishActivatedDeploy(run, pending, activeVersionId);
+      return { result: "finished", edge: finish.edge };
     };
     if (active === null) {
       await resetPendingAttempt(run, pending, false);
-      return "reset";
+      return { result: "reset", edge: null };
     }
     if (pending.previous_version_id !== null) {
       const tag = active.percentage === 100 ? await readVersionTag(run, pending.worker_name, active.version_id) : null;
       if (tag === pending.attempt_id) return await activated();
       if (active.version_id === pending.previous_version_id) {
         await resetPendingAttempt(run, pending, false);
-        return "reset";
+        return { result: "reset", edge: null };
       }
       halt("DEPLOY_RECONCILE_UNRELATED_VERSION", "active version is neither the pending attempt nor its predecessor", "phases/per-network", {
         site_id: siteId,
@@ -778,7 +790,7 @@ export const reconcilePendingSite = async (
       });
     }
     await resetPendingAttempt(run, pending, false);
-    return "reset";
+    return { result: "reset", edge: null };
   } catch (error) {
     if (error instanceof DeployHalt) await recordReconcileHalt(error);
     throw error;

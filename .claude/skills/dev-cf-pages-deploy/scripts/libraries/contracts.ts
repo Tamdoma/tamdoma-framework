@@ -211,6 +211,19 @@ export type UrlSmoke =
     reason: string;
   };
 
+// Post-deploy edge evidence: the plain host and the www host probed from
+// outside. Each probe is exactly one of a redirect/response record, an
+// unresolved-DNS record, or an error record, distinguished by key presence.
+export type EdgeProbeRecord = { url: string; pass: boolean } & (
+  | { status_code: number; location: string | null }
+  | { unresolved: string }
+  | { error: string }
+);
+export type EdgeCheck =
+  | { skipped: true; reason: string }
+  | { skipped: false; http: EdgeProbeRecord; www: EdgeProbeRecord };
+export type SiteDeployOutcome = { log: DeployLog; edge: EdgeCheck | null };
+
 // 09-deploy/deploy_pending.json: written before any activating wrangler call on
 // the satellite-network deploy route; the reconcile pass resolves it.
 export type DeployPending = {
@@ -256,6 +269,7 @@ export type DeployLog = {
   };
   liveness_check: LivenessCheck;
   url_smoke: UrlSmoke;
+  edge_check?: EdgeCheck;
   wrangler_invocations: WranglerInvocation[];
   iso_timestamp: string;
   link_removed?: boolean;

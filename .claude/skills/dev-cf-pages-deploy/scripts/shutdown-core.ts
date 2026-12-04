@@ -223,8 +223,12 @@ export const runShutdownDeploy = async (handoffPath: string): Promise<ShutdownSi
     const urlSmoke = await checkUrlSmoke({ distPath: workDist, origin: `https://${receipt.domain}`, config: shutdownLivenessConfig(), dryRun, addresses });
     const now = new Date().toISOString();
     const linkRemoved = inputs.mode === "link-removal-only";
+    // Shutdown never runs the edge check: the rewritten receipt drops a
+    // carried edge_check rather than passing the original attempt's answer
+    // off as evidence of the rewritten deploy (deploy-edge-report D10).
+    const { edge_check: _dropped, ...receiptBase } = receipt;
     const rewritten: DeployLog = {
-      ...receipt,
+      ...receiptBase,
       dry_run: dryRun,
       _deploy_run_id: deployRunId,
       _wrangler_version: wranglerVersion,
