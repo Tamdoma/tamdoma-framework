@@ -16,6 +16,7 @@ Step table (`buildSteps()` order; report prints kind/run per step):
 
 | step | kind | run |
 | --- | --- | --- |
+| validate-inputs | script | real (gates the committed chain design-plan directions and seed design specs through their real validators, run in an isolated scratch copy) |
 | network-init | script | real |
 | network-provider-discovery | script | real |
 | network-pool-build | script | real |
@@ -107,8 +108,8 @@ site reviews through the real verify.
   `captured_at`; a capture re-records only states whose key moved. Do not
   hand-edit.
 
-Chain steps (`buildSteps()` order, after `network-rendered-review`; the
-recorded step skips until `recordings/` exists):
+Chain steps (`buildSteps()` order, after `network-rendered-review`; a
+missing recording or fixture fails the step, it never skips):
 
 | step | kind | run |
 | --- | --- | --- |

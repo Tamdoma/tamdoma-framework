@@ -715,20 +715,12 @@ const execDesignSystem = (ctx: RunCtx): string => {
   }).join(' ');
 };
 
-// The recorded build ships under the ledger's planned domain name; verify
-// sitemap.xml and robots.txt carry that site_url.
+// The recorded build ships under the ledger's planned domain name; the
+// site-address binding proof lives in dev-render-satellite's
+// site-address-binding.test.ts (lean-tests satellite-spine-trim D3/R1).
 const execBuild = (ctx: RunCtx): string => SITES.map((s) => {
   copyRecorded(ctx, s, '07-build');
   copyRecorded(ctx, s, '07-project');
-  const ledger = readJson<any>(join(ctx.controlRoot, 'ledger.json'));
-  const site = ledger.sites.find((entry: any) => entry.site_id === s.site_id);
-  const siteUrl = 'https://' + site.domain.name;
-  const dist = join(siteRoot(ctx, s), '07-build', 'dist');
-  for (const file of ['sitemap.xml', 'robots.txt']) {
-    if (!readFileSync(join(dist, file), 'utf8').includes(siteUrl)) {
-      throw new Error('SITE_URL_MISMATCH: ' + s.site_id + '/' + file + ' does not carry ' + siteUrl);
-    }
-  }
   return s.site_id;
 }).join(' ');
 
@@ -736,10 +728,10 @@ const execBuild = (ctx: RunCtx): string => SITES.map((s) => {
 
 // The homepage chain replays committed fixtures plus one paid s1 recording
 // on a second seeded network under the same run root. Every chain step seeds
-// the network from the committed homepage-chain/seed tree; the s1 step skips
-// with a note while its paid recordings/ tree is absent, and the review legs
-// replay the committed homepage-chain/review/ fixtures through the real
-// verify.
+// the network from the committed homepage-chain/seed tree; a missing
+// recording or fixture fails the step loudly (a missing recording fails,
+// never skips), and the review legs replay the committed
+// homepage-chain/review/ fixtures through the real verify.
 export const CHAIN_NETWORK_ID = 'homepage-chain-2026-q4';
 export const CHAIN_SEED = join(FIXTURE_ROOT, 'homepage-chain', 'seed');
 const CHAIN_HOME = join(FIXTURE_ROOT, 'homepage-chain');
@@ -763,7 +755,7 @@ export const chainConfigSites = (ctx: RunCtx): string[] =>
     .sites.map((site) => site.site_id);
 
 const chainRecordingsAbsent = (): string | null =>
-  existsSync(CHAIN_RECORDINGS) ? null : 'skipped: ' + CHAIN_RECORDINGS + ' absent (paid run not landed)';
+  existsSync(CHAIN_RECORDINGS) ? null : 'CHAIN_RECORDING_MISSING: ' + CHAIN_RECORDINGS + ' (a missing recording fails, never skips)';
 
 // A stage's recorded site artifact sits at <stage>/<siteId>/<rel> when the
 // stage is laid out per site; the flat <stage>/<siteId>-<rel-slug> spelling
@@ -781,8 +773,8 @@ export const execChainDisplayCopy = async (ctx: RunCtx): Promise<string> => {
   for (const siteId of chainConfigSites(ctx)) {
     rebuildSessionBodies(join(chainRoot(ctx), siteId, '04-content'));
   }
-  const skip = chainRecordingsAbsent();
-  if (skip !== null) return skip;
+  const missing = chainRecordingsAbsent();
+  if (missing !== null) throw new Error(missing);
   const stage = chainStage('s1-display-copy');
   if (!existsSync(stage)) throw new Error('CHAIN_RECORDING_MISSING: ' + stage);
   const check = await import(join(REPO, '.claude', 'skills', 'write-satellite-content', 'scripts', 'check-home-display.ts'));
@@ -802,6 +794,48 @@ export const execChainDisplayCopy = async (ctx: RunCtx): Promise<string> => {
     if (code !== 0) throw new Error('CHAIN_CHECK_FAILED: check-home-display ' + siteId + ' exit ' + code);
   }
   return 'display copy x' + chainConfigSites(ctx).length;
+};
+
+// Input validation at spine start (lean-tests satellite-spine-trim T5/D9):
+// the two committed chain inputs validated nowhere else in the chain — the
+// hand-written design-plan directions and the seed design specs — are gated
+// through the same real validators the owning steps use. The staging copies
+// the committed seed into an isolated scratch root, never the run root:
+// seedChain there would stage the chain control ledger before network-init
+// and change the main network's hosting assignment (config hash) — the
+// validators are read-only and need only the byte copies. Display sidecar
+// inputs are already gated by check-home-display inside execChainDisplayCopy;
+// committed inputs with no existing validator are report-listed in the leaf
+// implementation report (T5), no validator is built.
+export const execValidateInputs = async (ctx: RunCtx): Promise<string> => {
+  const directionsSrc = join(CHAIN_DESIGN_PLAN, 'homepage-directions.json');
+  if (!existsSync(directionsSrc)) throw new Error('CHAIN_INPUT_MISSING: ' + directionsSrc);
+  const scratch = mkdtempSync(join(tmpdir(), 'chain-input-validate-'));
+  const net = join(scratch, 'net');
+  copyTree(join(CHAIN_SEED, '00-network'), join(net, '00-network'));
+  copyTree(join(CHAIN_SEED, 'sites'), net);
+  copyFileSync(join(CHAIN_SEED, 'control', 'satellite-network-config.json'), join(scratch, 'control-config.json'));
+  copyFileSync(directionsSrc, join(net, '00-network', 'homepage-directions.json'));
+  const proc = Bun.spawnSync({
+    cmd: ['bun', join(REPO, '.claude', 'skills', 'design-satellite-homepage', 'scripts', 'check-homepage-directions.ts'), join(net, '00-network', 'homepage-directions.json'), join(scratch, 'control-config.json'), net],
+    stdout: 'pipe',
+    stderr: 'pipe',
+    timeout: CHAIN_STEP_LIMIT_MS
+  });
+  if (proc.exitCode !== 0) {
+    throw new Error('CHAIN_INPUT_INVALID: check-homepage-directions exit ' + proc.exitCode + ': ' + new TextDecoder().decode(proc.stderr));
+  }
+  const specCheck = join(REPO, '.claude', 'skills', 'design-satellite-homepage', 'scripts', 'check-design-instructions.ts');
+  const specsDir = join(CHAIN_SEED, '00-network', 'homepage-design-specs');
+  const config = readJson<{ sites: Array<{ site_id: string }> }>(join(scratch, 'control-config.json'));
+  for (const site of config.sites) {
+    const specProc = Bun.spawnSync({ cmd: ['bun', specCheck, '--spec', join(specsDir, site.site_id + '.yaml')], stdout: 'pipe', stderr: 'pipe', timeout: CHAIN_STEP_LIMIT_MS });
+    if (specProc.exitCode !== 0) {
+      throw new Error('CHAIN_INPUT_INVALID: check-design-instructions ' + site.site_id + ' exit ' + specProc.exitCode + ': ' + new TextDecoder().decode(specProc.stderr));
+    }
+  }
+  rmSync(scratch, { recursive: true, force: true });
+  return 'chain inputs validated';
 };
 
 // Design-plan stage (site-design-contract): the committed hand-written
@@ -1216,7 +1250,7 @@ export const execChainSiteRender = async (ctx: RunCtx): Promise<string> => {
   const siteIds = chainConfigSites(ctx);
   for (const siteId of siteIds) {
     if (!existsSync(join(chainRoot(ctx), siteId, '05-design-system', 'site-design', 'manifest.json'))) {
-      return 'skipped: ' + siteId + ' has no site design package (site-design step did not run)';
+      throw new Error('CHAIN_FIXTURE_MISSING: ' + siteId + ' has no site design package (site-design step did not run)');
     }
   }
   await chainRunBuild(ctx, 'recorded', 'v1');
@@ -1229,10 +1263,10 @@ export const execChainVarietyReview = async (ctx: RunCtx): Promise<string> => {
   const siteIds = chainConfigSites(ctx);
   for (const siteId of siteIds) {
     if (!existsSync(join(chainRoot(ctx), siteId, designRel, 'manifest.json'))) {
-      return 'skipped: ' + siteId + ' has no site design package (site-design step did not run)';
+      throw new Error('CHAIN_FIXTURE_MISSING: ' + siteId + ' has no site design package (site-design step did not run)');
     }
     if (!existsSync(join(chainRoot(ctx), siteId, '07-build', 'build-record.json'))) {
-      return 'skipped: ' + siteId + ' has no build record (chain-render step did not run)';
+      throw new Error('CHAIN_FIXTURE_MISSING: ' + siteId + ' has no build record (chain-render step did not run)');
     }
   }
   // build-freshness: seedChain restores the authored tokens.yaml while the
@@ -1323,6 +1357,11 @@ interface StepSpec {
 }
 
 const steps: StepSpec[] = [
+  {
+    name: 'validate-inputs', kind: 'script', run: { mode: 'real' }, exec: execValidateInputs,
+    reads: [FIXTURE + '/homepage-chain/design-plan/', FIXTURE + '/homepage-chain/seed/'],
+    writes: []
+  },
   {
     name: 'network-init', kind: 'script', run: { mode: 'real' }, exec: execNetworkInit,
     reads: [CTL + '/satellite-network-config.json'],

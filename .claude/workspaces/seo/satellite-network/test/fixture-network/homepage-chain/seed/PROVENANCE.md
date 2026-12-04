@@ -77,7 +77,7 @@ Generated 2026-11-04 from source revision 0986905531ec32110c9a84f12114448ad2b8d3
    (`seo/satellite-network/homepage-chain-2026-q4/...`,
    `.spec/workspaces/seo/satellite-network/homepage-chain-2026-q4/...`) and the
    old network id rebased in `persona-log.json`, `providers.json`,
-   `dilutor-eligibility.json`, `topic-facts.json` and `ledger.json`.
+   `topic-facts.json` and `ledger.json`.
    No committed seed file contains an absolute path.
 
 ## Boundaries a consumer must know
@@ -85,14 +85,15 @@ Generated 2026-11-04 from source revision 0986905531ec32110c9a84f12114448ad2b8d3
 - The source run is a 4-site run: a 2-site config cannot drive init (the
   recorded `topic-facts-judgments.json` only covers the 4-site draw, and the
   anchor mix is tuned for 4 sites). Site-scoped lists are therefore trimmed,
-  and the binding hashes inside `dilutor-eligibility.json`,
-  `topic-facts.json` (`config_sha256`, `pages_sha256`,
+  and the binding hashes inside `topic-facts.json` (`config_sha256`, `pages_sha256`,
   `citations_sha256`, `captures_sha256`), `persona-seeds.json`'s `seed`
   and the ledger's network-plan `input_hash`/`output_hash` still describe the
   4-site source run, not this trimmed config. Do not run `assertFitCurrent`
   or a binding check against these bytes; treat them as recorded content.
-- `dilutor-eligibility.json` and `topic-facts.json` `pages` are filtered to
-  site-1/site-2; `persona-seeds.json` `sites` is trimmed to the two sites.
+- `topic-facts.json` `pages` are filtered to site-1/site-2;
+  `persona-seeds.json` `sites` is trimmed to the two sites.
+- `dilutor-eligibility.json` is absent. Chain consumers use the per-site
+  `dilutors.json` files and `00-network/citations.json`.
 - `package.size` stays `5` (schema enum allows only 5/10/15; a 2-site size
   is unrepresentable) and `picker_seed` stays `fixture-network-2026-q1`
   (non-path fixture value left verbatim).
