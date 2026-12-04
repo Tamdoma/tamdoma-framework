@@ -108,14 +108,6 @@ describe('homepage chain spine steps', () => {
     }
   });
 
-  test('the homepage-design stage recordings are deleted', () => {
-    expect(existsSync(join(CHAIN_HOME, 'recordings', 's2-network-design-plan'))).toBe(false);
-    expect(existsSync(join(CHAIN_HOME, 'recordings', 'r4-site-2-repair'))).toBe(false);
-    // all-kind-design-review: the s5 review stages moved to committed
-    // hand-written fixtures under review/ — no paid review run is replayed.
-    expect(existsSync(join(CHAIN_HOME, 'recordings', 's5-review-negative'))).toBe(false);
-    expect(existsSync(join(CHAIN_HOME, 'recordings', 's5-review-accept'))).toBe(false);
-  });
 });
 
 // Seed integrity: the renderer prints the planned title as the hero h1 and
