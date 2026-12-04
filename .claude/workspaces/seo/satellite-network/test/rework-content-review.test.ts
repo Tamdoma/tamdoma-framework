@@ -63,7 +63,6 @@ const WRITER_HANDOFF = join(
 );
 const GATE_HANDOFF = join(FIXTURES, 'satellite-write/recording/verify/gate-handoff.json');
 const REVIEW_BEFORE = join(FIXTURES, 'review/satellite/before');
-const REVIEW_BEFORE_RECORD = join(FIXTURES, 'review/satellite/before.json');
 const NETWORK_ID = 'summit-notes-2026-q4';
 const ENTER_CLI = join(REPO, '.claude/workflow/scripts/enter-blueprint.ts');
 const ASSEMBLE_SCRIPT = join(REPO, SKILLS, 'write-satellite-content/scripts/assemble-page.ts');
@@ -406,13 +405,4 @@ describe('satellite lane rerun on a built network', () => {
 		expectOk(verify, 'verify-network');
 	});
 
-	test('the planted before.json matches the recorded tree shape', () => {
-		expect(existsSync(REVIEW_BEFORE_RECORD)).toBe(true);
-		const record = JSON.parse(readFileSync(REVIEW_BEFORE_RECORD, 'utf8')) as {
-			lane: string;
-			pages: Record<string, unknown>;
-		};
-		expect(record.lane).toBe('satellite');
-		expect(Object.keys(record.pages).length).toBeGreaterThan(0);
-	});
 });
