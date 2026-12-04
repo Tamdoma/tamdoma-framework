@@ -26,6 +26,8 @@
  * Usage:
  *   capture-seo-planning.ts --case buffalo|national|ecommerce
  *     [--evidence-root <dir>]   default: a fresh mkdtemp under os.tmpdir()
+ *     [--recording-dir <dir>]   write the recording under <dir>/<case> instead of the committed fixture tree
+ *     [--max-budget-usd <n>]    pass --max-budget-usd <n> to the launched claude session
  *     [--help]                  print usage
  */
 import * as fs from 'node:fs';
@@ -118,8 +120,15 @@ interface Step {
   stdout: string;
 }
 
-function stageSpec(name: CaseName): StageSpec {
+/** The recording destination of one case: under `--recording-dir` when given, else the committed fixture default. */
+export function recordingDestFor(name: string, recordingDir: string | null): string {
+  if (recordingDir !== null) return path.join(recordingDir, name);
+  return path.join(FIXTURE, 'seo-planning', name);
+}
+
+function stageSpec(name: CaseName, budget: { maxBudgetUsd?: string } = {}): StageSpec {
   return {
+    maxBudgetUsd: budget.maxBudgetUsd,
     label: 'seo-planning',
     skill: SKILL,
     phase: PHASE,
@@ -147,10 +156,10 @@ function stageSpec(name: CaseName): StageSpec {
   };
 }
 
-async function capture(consumer: ReplayConsumer, name: CaseName, deps: CaptureStageDeps): Promise<{ spec: StageSpec; session: StageSession; steps: Step[] }> {
+async function capture(consumer: ReplayConsumer, name: CaseName, deps: CaptureStageDeps, options: { maxBudgetUsd?: string } = {}): Promise<{ spec: StageSpec; session: StageSession; steps: Step[] }> {
   const root = consumer.root;
   fs.mkdirSync(path.join(root, deliverableRel(name)), { recursive: true });
-  const spec = stageSpec(name);
+  const spec = stageSpec(name, options);
   const target: CaptureTarget = { workspace: WORKSPACE, blueprint: CASES[name].blueprint, parent: PARENT };
   const result = await captureStage(consumer, target, spec, deps);
   if (result.status === 'stopped') {
@@ -211,12 +220,12 @@ function writeRecording(consumer: ReplayConsumer, name: CaseName, runDir: string
   });
 }
 
-/** Records one case; `deps` lets a no-launch check stub the session. Returns the exit status. */
-export async function runCase(name: CaseName, evidenceRoot: string, deps: CaptureStageDeps = {}): Promise<number> {
+/** Records one case; `deps` lets a no-launch check stub the session. `options.recordingDir` redirects the recording destination, `options.maxBudgetUsd` caps every launched session. Returns the exit status. */
+export async function runCase(name: CaseName, evidenceRoot: string, deps: CaptureStageDeps = {}, options: { maxBudgetUsd?: string; recordingDir?: string | null } = {}): Promise<number> {
   log('evidence root: ' + evidenceRoot);
   const evidenceDir = path.join(evidenceRoot, 'seo-planning-' + name);
   const runDir = path.join(evidenceRoot, name);
-  const dest = path.join(FIXTURE, 'seo-planning', name);
+  const dest = recordingDestFor(name, options.recordingDir ?? null);
   let status = 0;
   try {
     const consumer = await createReplayConsumer(evidenceDir);
@@ -224,7 +233,7 @@ export async function runCase(name: CaseName, evidenceRoot: string, deps: Captur
     applySessionEnv(consumer);
     fs.rmSync(runDir, { recursive: true, force: true });
     fs.mkdirSync(runDir, { recursive: true });
-    const { spec, session, steps } = await capture(consumer, name, deps);
+    const { spec, session, steps } = await capture(consumer, name, deps, options);
     writeRecording(consumer, name, runDir, spec, session, steps);
     fs.rmSync(dest, { recursive: true, force: true });
     // Copy rather than rename: the evidence root may sit on another device.
@@ -248,10 +257,11 @@ export async function runCase(name: CaseName, evidenceRoot: string, deps: Captur
 }
 
 const USAGE =
-  'usage: capture-seo-planning.ts --case buffalo|national|ecommerce [--evidence-root <dir>]\n' +
+  'usage: capture-seo-planning.ts --case buffalo|national|ecommerce [--evidence-root <dir>] [--recording-dir <dir>] [--max-budget-usd <n>]\n' +
   '  records ia-spine/seo-planning/<case>/{handoff.json, session.json, meta.json, transcript-child.jsonl, output/}\n' +
-  '  from one real test-audit-technical-seo run of the seo-planning phase (route planning-<scope>) over the\n' +
-  '  page plan, recorded wireframes and business folder of the case, then runs check-seo-plan.ts on the output';
+  '  (under --recording-dir <dir>, <dir>/<case>/ instead) from one real test-audit-technical-seo run of the\n' +
+  '  seo-planning phase (route planning-<scope>) over the page plan, recorded wireframes and business folder\n' +
+  '  of the case, then runs check-seo-plan.ts on the output; --max-budget-usd caps every launched claude session';
 
 async function main(): Promise<number> {
   const args = process.argv.slice(2);
@@ -262,7 +272,11 @@ async function main(): Promise<number> {
   const name = argValue(args, '--case') ?? fail('--case is required\n' + USAGE);
   if (!Object.hasOwn(CASES, name)) fail('--case must be one of ' + Object.keys(CASES).join('|') + ': ' + name);
   const evidenceRoot = path.resolve(argValue(args, '--evidence-root') ?? fs.mkdtempSync(path.join(os.tmpdir(), 'ia-spine-seo-planning-')));
-  return runCase(name as CaseName, evidenceRoot);
+  const recordingDirArg = argValue(args, '--recording-dir');
+  return runCase(name as CaseName, evidenceRoot, {}, {
+    maxBudgetUsd: argValue(args, '--max-budget-usd') ?? undefined,
+    recordingDir: recordingDirArg === null ? null : path.resolve(recordingDirArg),
+  });
 }
 
 if (import.meta.main) process.exit(await main());

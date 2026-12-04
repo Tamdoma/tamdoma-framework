@@ -19,6 +19,7 @@ import {
   launchSkillSession,
   type SessionRecord,
   type SkillDispatchRecord,
+  type SkillLaunch,
   type TierCheck,
   type TranscriptEntry,
 } from '../../../../../workflow/scripts/lib/session-trace';
@@ -118,6 +119,12 @@ export interface SessionSpec {
   phase: string;
   handoffRel: string;
   handoff: JsonObject | null;
+  maxBudgetUsd?: string;
+}
+
+/** The exact launch input runSession hands to launchSkillSession: the parent pin, plus the spec budget only when set. */
+export function sessionLaunchInput(consumerRoot: string, prompt: string, parent: { model: string; effort: string }, budget: { maxBudgetUsd?: string }): SkillLaunch {
+  return { consumer: consumerRoot, prompt, model: parent.model, effort: parent.effort, ...(budget.maxBudgetUsd !== undefined ? { maxBudgetUsd: budget.maxBudgetUsd } : {}) };
 }
 
 export interface SessionOutcome {
@@ -143,7 +150,7 @@ export async function runSession(consumer: ReplayConsumer, target: WorkspaceTarg
 
   const prompt = 'Invoke the Skill tool with skill "' + spec.skill + '" and args "/' + spec.handoffRel + '". Then stop.';
   const started = Date.now();
-  const session = await launchSkillSession({ consumer: root, prompt, model: PARENT.model, effort: PARENT.effort });
+  const session = await launchSkillSession(sessionLaunchInput(root, prompt, PARENT, { maxBudgetUsd: spec.maxBudgetUsd }));
   const wallMs = Date.now() - started;
   const claudeResult = claudeResultFor(root, session.session_id);
   const parsed = JSON.parse(claudeResult) as { total_cost_usd?: number; modelUsage?: JsonObject };
