@@ -155,7 +155,7 @@ export function validateBatchFile(filePath: string, content: string): BatchValid
   if (content.length > MAX_BATCH_CHARS) {
     return {
       allowed: false,
-      message: `BLOCKED: Batch exceeds size limit.\n` +
+      message: `[tamdoma][BLOCK][batch] BLOCKED: Batch exceeds size limit.\n` +
                `Estimated tokens: ${estimatedTokens.toLocaleString()}\n` +
                `Maximum allowed: ${MAX_BATCH_TOKENS.toLocaleString()}\n` +
                `Characters: ${content.length.toLocaleString()} / ${MAX_BATCH_CHARS.toLocaleString()}\n\n` +
@@ -167,7 +167,7 @@ export function validateBatchFile(filePath: string, content: string): BatchValid
   if (!content.includes('BATCH_BOUNDARY')) {
     return {
       allowed: false,
-      message: `BLOCKED: Batch file missing BATCH_BOUNDARY marker.\n` +
+      message: `[tamdoma][BLOCK][batch] BLOCKED: Batch file missing BATCH_BOUNDARY marker.\n` +
                `Add at end of batch content:\n` +
                `<!-- BATCH_BOUNDARY -->\n` +
                `<!-- Next batch starts with: [section name] -->`
@@ -205,7 +205,7 @@ export function validateBatchManifest(filePath: string, content: string): BatchV
   if (missingFields.length > 0) {
     return {
       allowed: false,
-      message: `BLOCKED: Batch manifest missing required field(s):\n` +
+      message: `[tamdoma][BLOCK][batch] BLOCKED: Batch manifest missing required field(s):\n` +
                `- ${missingFields.join('\n- ')}\n\n` +
                `Required fields: ${REQUIRED_MANIFEST_FIELDS.join(', ')}`
     };
@@ -217,7 +217,7 @@ export function validateBatchManifest(filePath: string, content: string): BatchV
     if (!VALID_STATUS_VALUES.includes(status)) {
       return {
         allowed: false,
-        message: `BLOCKED: Invalid status value: "${status}"\n` +
+        message: `[tamdoma][BLOCK][batch] BLOCKED: Invalid status value: "${status}"\n` +
                  `Valid values: ${VALID_STATUS_VALUES.join(', ')}`
       };
     }
@@ -229,7 +229,7 @@ export function validateBatchManifest(filePath: string, content: string): BatchV
     if (!AGENT_PREFIX_PATTERN.test(agent)) {
       return {
         allowed: false,
-        message: `BLOCKED: Invalid agent name: "${agent}"\n` +
+        message: `[tamdoma][BLOCK][batch] BLOCKED: Invalid agent name: "${agent}"\n` +
                  `Agent names must use category prefix format (e.g., arch-*, dev-*, test-*)`
       };
     }
@@ -290,7 +290,7 @@ export function validateBatch(filePath: string, content: string): BatchValidatio
     return {
       allowed: false,
       message:
-        `BLOCKED: Batched delivery is not allowed for page content deliverables.\n` +
+        `[tamdoma][BLOCK][batch] BLOCKED: Batched delivery is not allowed for page content deliverables.\n` +
         `Path: ${filePath}\n\n` +
         `Required behavior:\n` +
         `- One file per page at: /.spec/workspaces/[workspace]/deliverables/writing/pages/[project]/[page_type]-pages/[slug].md\n` +

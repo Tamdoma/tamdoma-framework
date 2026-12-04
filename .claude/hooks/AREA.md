@@ -12,7 +12,7 @@
 - `.claude/hooks/index.ts` is the hook entrypoint.
 - `.claude/hooks/infrastructure/enforcement/engine.ts` is the priority-ordered PreToolUse rule engine.
 - `.claude/hooks/infrastructure/enforcement/rules/` holds one file per rule.
-- `.claude/hooks/infrastructure/block-ledger.ts` is the common-dir block ledger that `exitBlock` appends one line to per refusal.
+- `.claude/hooks/infrastructure/block-ledger.ts` is the common-dir block ledger that `exitBlock` appends one line to per refusal; exit-0 refusal hooks (`pretool-personal-browser.ts`, `typed-entry.ts`) append through `appendLedgerLine` directly, and every row's `code` is the refusal message's own bracket code or the hook name.
 - `.claude/hooks/infrastructure/hook-state-core.ts` persists hook state under `.spec/`.
 - `.claude/hooks/infrastructure/halt-signal.ts` decides whether a text holds a halt (`HALT:` at column 0) or failed (`status: failed`) signal line.
 - `.claude/hooks/infrastructure/context-delivery.ts` checks a forked run's delivered context (ten fingerprint pages) from the child transcript inside `completeDispatch`.
