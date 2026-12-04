@@ -15,6 +15,7 @@
   },
   "include": [
     ".claude/hooks/**/*.ts",
+    ".claude/scoreboard/**/*.ts",
     ".claude/workflow/**/*.ts",
     ".claude/skills/dev-render-satellite/scripts/ambient.d.ts"
   ],

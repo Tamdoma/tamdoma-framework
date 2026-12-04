@@ -13,6 +13,7 @@
   "files": {
     "includes": [
       ".claude/hooks/**/*.ts",
+      ".claude/scoreboard/**/*.ts",
       ".claude/skills/**/*.ts",
       ".claude/workspaces/**/*.ts",
       ".claude/workflow/**/*.ts",

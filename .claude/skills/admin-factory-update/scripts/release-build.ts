@@ -1,18 +1,19 @@
 #!/usr/bin/env bun
 // The single definition of what a framework release drops and the whole body
 // of the publish step (plan D1, D2): read-tree <ref>, remove RELEASE_DROPS
-// from a temp index, write-tree, commit-tree with [previous release, ref] as
-// parents in that order, and push the result to origin/release from the CLI.
+// from a temp index, rewrite package.json when the scoreboard is dropped,
+// write-tree, commit-tree with [previous release, ref] as parents in that
+// order, and push the result to origin/release from the CLI.
 // Node builtins and git only: the Actions job installs no packages.
 
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
 const NL: string = String.fromCharCode(10);
 
-export const RELEASE_DROPS: readonly string[] = ["issues", ".github/workflows/release-branch.yml", ".claude/skills/admin-factory-update/test/framework-history"];
+export const RELEASE_DROPS: readonly string[] = ["issues", ".github/workflows/release-branch.yml", ".claude/skills/admin-factory-update/test/framework-history", ".claude/scoreboard"];
 
 const BOT_NAME: string = "github-actions[bot]";
 const BOT_EMAIL: string = "41898282+github-actions[bot]@users.noreply.github.com";
@@ -44,6 +45,44 @@ const refOrNull = (repoDir: string, ref: string, env: NodeJS.ProcessEnv): string
   }
 };
 
+// A dropped .claude/scoreboard takes its verification references with it:
+// the test:stop-census script key and its token in framework:verify:cheap are
+// removed from the index copy of package.json before write-tree. The rewrite
+// works on the index (the working tree is not the release tree); an absent
+// key or token is a no-op.
+const dropScoreboardRefs = (repoDir: string, env: NodeJS.ProcessEnv, indexDir: string): void => {
+  const entry: string = git(repoDir, ["ls-files", "-s", "--", "package.json"], env);
+  if (entry.length === 0) {
+    return;
+  }
+  const parts: string[] = entry.split(" ");
+  const mode: string = parts[0] as string;
+  const blobSha: string = parts[1] as string;
+  const pkg: Record<string, unknown> = JSON.parse(git(repoDir, ["cat-file", "blob", blobSha], env)) as Record<string, unknown>;
+  const scripts: unknown = pkg["scripts"];
+  if (typeof scripts !== "object" || scripts === null || Array.isArray(scripts)) {
+    return;
+  }
+  const map: Record<string, unknown> = scripts as Record<string, unknown>;
+  let changed: boolean = false;
+  if (Object.prototype.hasOwnProperty.call(map, "test:stop-census")) {
+    delete map["test:stop-census"];
+    changed = true;
+  }
+  const cheap: unknown = map["framework:verify:cheap"];
+  if (typeof cheap === "string" && cheap.split(" ").includes("test:stop-census")) {
+    map["framework:verify:cheap"] = cheap.split(" ").filter((token: string): boolean => token !== "test:stop-census").join(" ");
+    changed = true;
+  }
+  if (!changed) {
+    return;
+  }
+  const rewritten: string = path.join(indexDir, "package.json");
+  writeFileSync(rewritten, JSON.stringify(pkg, null, 2) + NL, "utf8");
+  const newSha: string = git(repoDir, ["hash-object", "-w", rewritten], env);
+  git(repoDir, ["update-index", "--cacheinfo", mode + "," + newSha + ",package.json"], env);
+};
+
 // Returns the existing release commit untouched when the stripped tree already
 // matches it, so a push of main with no drop-list change moves nothing.
 export const buildReleaseCommit = (opts: BuildReleaseOpts): string => {
@@ -63,6 +102,9 @@ export const buildReleaseCommit = (opts: BuildReleaseOpts): string => {
     git(opts.repoDir, ["read-tree", opts.ref + "^{tree}"], env);
     if (drops.length > 0) {
       git(opts.repoDir, ["rm", "-rq", "--cached", "--ignore-unmatch", "--"].concat(drops), env);
+    }
+    if (drops.includes(".claude/scoreboard")) {
+      dropScoreboardRefs(opts.repoDir, env, indexDir);
     }
     const tree: string = git(opts.repoDir, ["write-tree"], env);
     if (prev !== null && git(opts.repoDir, ["rev-parse", prev + "^{tree}"], process.env) === tree) {
