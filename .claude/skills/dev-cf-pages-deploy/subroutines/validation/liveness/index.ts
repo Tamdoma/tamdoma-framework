@@ -76,7 +76,7 @@ export const settleAddresses = async (
 const mergeAddresses = (result: DohQueryResult): string[] =>
   [...new Set([...(result.positive.get(1) ?? []), ...(result.positive.get(28) ?? [])])];
 
-const queryAddresses = async (
+export const queryAddresses = async (
   host: string,
   config: NetworkConfig,
   deps: DohDeps,
