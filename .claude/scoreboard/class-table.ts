@@ -11,8 +11,8 @@ export type StopClass = 'protection' | 'crash' | 'form' | 'mixed' | 'retired';
 
 export const RETIRED_CODES: readonly string[] = [
   'spec-bash-write',
-  'spec-bash-unresolved',
-  'spec-bash-blocked',
+  'spec-bash-write-unresolved',
+  'spec-bash-write-blocked',
   'effort-failure',
   'pending-log',
   'log-collision',
@@ -21,8 +21,8 @@ export const RETIRED_CODES: readonly string[] = [
 const CLASS_BY_CODE: Readonly<Record<string, StopClass>> = {
   // retired: the check is no longer on main
   'spec-bash-write': 'retired',
-  'spec-bash-unresolved': 'retired',
-  'spec-bash-blocked': 'retired',
+  'spec-bash-write-unresolved': 'retired',
+  'spec-bash-write-blocked': 'retired',
   'effort-failure': 'retired',
   'pending-log': 'retired',
   'log-collision': 'retired',
