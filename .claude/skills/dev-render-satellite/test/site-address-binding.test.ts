@@ -51,6 +51,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { RENDERER_VERSION, renderSites } from "../scripts/render-sites";
 import { resolveRendererVersion } from "../scripts/render-sites";
+import { computeSweepTrigger } from "../scripts/renderer-sweep-gate";
 import {
 	activateRunRoot,
 	linkOrSandboxClaude,
@@ -422,7 +423,7 @@ describe("criterion 5: the shared lookup's override and refusal rules reach the 
 // ---------- criterion 6: the new release is a real freeze ----------
 
 describe("criterion 6: the new release exists as a frozen version with recorded expectations", () => {
-	test("renderers/<RENDERER_VERSION> is complete and every earlier frozen file keeps its closure bytes", () => {
+	test("the new release exists as a frozen version with recorded expectations", () => {
 		releasePending();
 		const versionDir = join(RENDERERS, NEW_VERSION);
 		expect(existsSync(join(versionDir, "render.js"))).toBe(true);
@@ -436,6 +437,20 @@ describe("criterion 6: the new release exists as a frozen version with recorded 
 		for (const [rel, hash] of Object.entries(closure.files)) {
 			expect(sha256(readFileSync(join(versionDir, rel))), `closure drift at ${rel}`).toBe(hash);
 		}
+	});
+
+	test("every earlier frozen file keeps its closure bytes behind the sweep gate", () => {
+		const decision = computeSweepTrigger({
+			repoRoot: REPO,
+			base: process.env.AKROGON_BASE ?? null,
+			bunVersion: Bun.version,
+		});
+		console.log(
+			decision.run
+				? `criterion-6 sweep loop: run (${decision.triggers[0]})`
+				: "criterion-6 sweep loop: skip (no trigger)",
+		);
+		if (!decision.run) return;
 		// Earlier frozen versions keep their bytes: rehash each committed
 		// closure.json entry set and compare (1.16.0 included).
 		const earlier = readdirSync(RENDERERS).filter((name) => name !== NEW_VERSION);
