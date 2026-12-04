@@ -9,7 +9,7 @@ import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-import { checkSideBySide, computeFanout, checkPrepInputShape, type AgentWindow } from './bench-parallel';
+import { checkSideBySide, computeFanout, checkPagesWritten, checkPrepInputShape, type AgentWindow } from './bench-parallel';
 
 const cleanup: string[] = [];
 afterEach(() => {
@@ -80,5 +80,28 @@ describe('checkPrepInputShape', () => {
     const withHookState = checkPrepInputShape(copy);
     expect(withHookState.ok).toBe(false);
     expect(withHookState.failures.join('\n')).toMatch(/hook-state/i);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// T16 — reproduction of review A-F1: a trial whose agents wrote no pages must
+// fail acceptance, never record a measurement (criterion 4)
+// ---------------------------------------------------------------------------
+
+describe('checkPagesWritten', () => {
+  test('T16: a consumer missing a unit page file fails acceptance; one holding all passes', () => {
+    const root: string = mkdtempSync(path.join(tmpdir(), 'step-bench-pages-'));
+    cleanup.push(root);
+    // two of the three unit pages exist under their handoff-declared paths
+    mkdirSync(path.join(root, '.spec', 'workspaces', 'website', 'deliverables', 'writing', 'pages', 'hollow-brook', 'service-pages'), { recursive: true });
+    writeFileSync(path.join(root, '.spec', 'workspaces', 'website', 'deliverables', 'writing', 'pages', 'hollow-brook', 'service-pages', 'bed-bugs.md'), 'page\n');
+    writeFileSync(path.join(root, '.spec', 'workspaces', 'website', 'deliverables', 'writing', 'pages', 'hollow-brook', 'service-pages', 'chatham-nj.md'), 'page\n');
+    const handoffsDir: string = path.resolve(import.meta.dir, 'bench', 'prep-input', 'spec', 'workspaces', 'website', 'orchestrator', 'handoffs');
+    const missing = checkPagesWritten(root, handoffsDir);
+    expect(missing.ok).toBe(false);
+    expect(missing.failures.join('\n')).toMatch(/new-providence-nj/);
+    writeFileSync(path.join(root, '.spec', 'workspaces', 'website', 'deliverables', 'writing', 'pages', 'hollow-brook', 'service-pages', 'new-providence-nj.md'), 'page\n');
+    const complete = checkPagesWritten(root, handoffsDir);
+    expect(complete.ok).toBe(true);
   });
 });

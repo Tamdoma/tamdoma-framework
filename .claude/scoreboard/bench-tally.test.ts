@@ -17,6 +17,7 @@ import {
   buildTallyRow,
   checkCap,
   checkMarkers,
+  countSessions,
   median,
   rangeOf,
   renderBaseline,
@@ -370,3 +371,72 @@ function execFileSyncSafe2(file: string, args: string[], env: NodeJS.ProcessEnv)
     return { status: err.status ?? 1, stdout: String(err.stdout ?? ''), stderr: String(err.stderr ?? '') };
   }
 }
+
+// ---------------------------------------------------------------------------
+// T17 — reproduction of review B-F1: failed trial rows count toward the cap
+// and stay out of the baseline medians (criteria 2 and 3)
+// ---------------------------------------------------------------------------
+
+describe('failed trial accounting', () => {
+  test('T17: a failed-outcome row counts for the session cap but never enters baseline medians', () => {
+    const okRow: TallyRow = { ...seqRow('run-1', 1, '2026-12-04T10:01:00Z', '2026-12-04T10:02:00Z'), outcome: 'ok', minutes: 5 };
+    const failedRow: TallyRow = { ...seqRow('run-failed', 1, '2026-12-04T10:03:00Z', '2026-12-04T10:03:30Z'), outcome: 'failed', minutes: 0.5 };
+    // counting covers every launched trial, failed or not
+    expect(countSessions([okRow, failedRow])).toBe(2);
+    // the baseline renderer never lets the failed row drag the median down
+    const rows: TallyRow[] = [
+      { ...seqRow('run-1', 1, '2026-12-04T10:01:00Z', '2026-12-04T10:06:00Z'), outcome: 'ok', minutes: 5 },
+      { ...seqRow('run-1', 2, '2026-12-04T10:07:00Z', '2026-12-04T10:12:00Z'), outcome: 'ok', minutes: 5 },
+      { ...seqRow('run-1', 3, '2026-12-04T10:13:00Z', '2026-12-04T10:18:00Z'), outcome: 'ok', minutes: 5 },
+      { ...seqRow('run-1', 4, '2026-12-04T10:19:00Z', '2026-12-04T10:24:00Z'), outcome: 'ok', minutes: 5 },
+      { ...seqRow('run-1', 5, '2026-12-04T10:25:00Z', '2026-12-04T10:30:00Z'), outcome: 'ok', minutes: 5 },
+      { ...seqRow('run-f', 1, '2026-12-04T09:00:00Z', '2026-12-04T09:00:30Z'), outcome: 'failed', minutes: 0.5 },
+    ];
+    const text: string = renderBaseline(rows, { pinnedVersion: PINNED, commit: 'deadbeef' });
+    expect(text).toContain('| minutes | 5 | 5 .. 5 |');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// T18 — reproduction of review B-F3: minutes span every timestamped row, not
+// only the stop/token row types (criterion 2's minutes definition)
+// ---------------------------------------------------------------------------
+
+describe('queue-operation timestamps', () => {
+  test('T18: a queue-operation row earlier than the first assistant row starts the measured window', () => {
+    const dir: string = tempDir();
+    const queueRow: string = JSON.stringify({
+      type: 'queue-operation',
+      operation: 'enqueue',
+      timestamp: '2026-12-04T09:59:00.000Z',
+      sessionId: 'sess-1',
+      content: 'prompt',
+    });
+    const file: string = writeTranscript(dir, 'sess-1.jsonl', [
+      queueRow,
+      assistantUsageRow({ sessionId: 'sess-1', timestamp: '2026-12-04T10:00:00.000Z', messageId: 'm1', version: PINNED, usage: { output_tokens: 100 } }),
+      assistantUsageRow({ sessionId: 'sess-1', timestamp: '2026-12-04T10:02:00.000Z', messageId: 'm2', version: PINNED, usage: {} }),
+    ]);
+    const scan = scanTrialTranscripts([{ path: file, role: 'main' }]);
+    expect(scan.firstTs).toBe('2026-12-04T09:59:00.000Z');
+    expect(scan.minutes).toBeCloseTo(3, 5);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// T19 — reproduction of review B-F4: the fan-out measure renders in the
+// baseline with median and full range (criterion 6's per-measure reading)
+// ---------------------------------------------------------------------------
+
+describe('baseline fanout measure', () => {
+  test('T19: parallel-pages rows render fanout median and range', () => {
+    const rows: TallyRow[] = [2.5, 2.6, 2.7, 2.8, 2.9].map((fanout, index) => ({
+      ...seqRow('run-1', index + 1, '2026-12-04T10:0' + String(index + 1) + ':00Z', '2026-12-04T10:0' + String(index + 1) + ':30Z'),
+      job: 'parallel-pages',
+      overlap: 'pass',
+      fanout,
+    }));
+    const text: string = renderBaseline(rows, { pinnedVersion: PINNED, commit: 'deadbeef' });
+    expect(text).toMatch(/\| fanout \| 2\.7 \| 2\.5 \.\. 2\.9 \|/);
+  });
+});
