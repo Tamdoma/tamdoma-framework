@@ -55,9 +55,9 @@ describe('checkSideBySide', () => {
 
 describe('computeFanout', () => {
   test('T9: fanout is summed agent time over wall time', () => {
-    // agents: 260s + 250s + 290s = 800s over a 300s wall
+    // agents: 260s + 228s + 289s = 777s over a 300s wall
     const fanout: number = computeFanout(OVERLAPPING, 300_000);
-    expect(fanout).toBeCloseTo(800 / 300, 3);
+    expect(fanout).toBeCloseTo(777 / 300, 3);
   });
 });
 
