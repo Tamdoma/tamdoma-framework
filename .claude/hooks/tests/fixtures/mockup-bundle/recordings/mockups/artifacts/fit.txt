@@ -1,2 +1,0 @@
-batch=1 pages=2 size=38785
-batch=2 pages=2 size=38898

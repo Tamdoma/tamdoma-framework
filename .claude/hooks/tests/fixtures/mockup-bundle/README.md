@@ -8,9 +8,10 @@
 - claude: 2.1.295 (Claude Code)
 
 Stages: mockups-prep (variant-planner), mockups-b1/b2 (design-variant-batch),
-mockups-finalize (variant-finalize). The mockups dir holds batch-lane evidence
-(fit.txt, create.txt, emitted handoffs). Each stage dir holds session.json,
-transcript.jsonl, hook-capture payloads, and copied artifacts.
+mockups-finalize (variant-finalize). Each stage dir holds session.json and a
+stripped transcript.jsonl (envelope fields only); batch-lane evidence,
+hook-capture payloads and copied artifacts were dropped in the lean-tests trim
+as nothing reads them — a re-record restores them.
 
 Spec contract: evidence/mockup-bundle/walk.json; run via
 MOCKUP_BUNDLE_PROOF_DIR + MOCKUP_BUNDLE_WALK_JSON and
