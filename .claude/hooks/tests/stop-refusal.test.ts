@@ -298,13 +298,19 @@ function stopPayload(run: { sessionId: string; agentId: string }, transcript: st
   };
 }
 
-function captureConsoleLog<T>(fn: () => Promise<T>): Promise<{ result: T; out: string[] }> {
+// Captures everything the hook writes to stdout inside the callback: the
+// decision JSON is written with process.stdout.write (the hooks carry no
+// console.log at all — warnings ride stderr), so that is the patched surface.
+function captureStdout<T>(fn: () => Promise<T>): Promise<{ result: T; out: string[] }> {
   const lines: string[] = [];
-  const original = console.log;
-  console.log = (...args: unknown[]) => { lines.push(args.map((arg) => String(arg)).join(' ')); };
+  const originalWrite = process.stdout.write.bind(process.stdout);
+  process.stdout.write = ((chunk: unknown, ...rest: unknown[]) => {
+    lines.push(String(chunk));
+    return true;
+  }) as typeof process.stdout.write;
   return fn().then(
-    (result) => { console.log = original; return { result, out: lines }; },
-    (error) => { console.log = original; throw error; }
+    (result) => { process.stdout.write = originalWrite; return { result, out: lines }; },
+    (error) => { process.stdout.write = originalWrite; throw error; }
   );
 }
 
@@ -328,7 +334,7 @@ test('c1: a terminal plain-reply stop with a missing log is refused, writes no l
     expect(seeded, 'lease taken at admission').not.toBeNull();
     writeFile(leaseFilePath, JSON.stringify({ session_id: run.sessionId, last_seen: leaseNow() - 120000 }));
 
-    const { result: outcome, out } = await captureConsoleLog(() => handleSubagentStop(stopPayload(run, transcript, 'DONE'), 100));
+    const { result: outcome, out } = await captureStdout(() => handleSubagentStop(stopPayload(run, transcript, 'DONE'), 100));
     expect(outcome as string, 'the stop is refused').toBe('refused');
     expect(out.length, 'exactly one stdout line').toBe(1);
     const printed = JSON.parse(out[0] ?? 'null') as { decision?: string; reason?: string } | null;
@@ -386,9 +392,10 @@ test('c1: a log written before the dispatch opened is stale and refused; a fresh
 test('c1: a reply whose Log: line names a fresh file completes without refusal though the declared path is absent', async () => {
   await inTempRoot(async () => {
     const run = await seedForkedRun('replyline');
-    writeSuccessLog(run.log);
+    const altLog = '/.spec/testing/logs/' + SKILL + '/refusal-replyline-alt.md';
+    writeSuccessLog(altLog);
     const transcript = path.join(TEMP_ROOT, '.temp', 'transcripts', 'fork-replyline.jsonl');
-    const reply = 'DONE\nLog ' + run.log + '\nCoverage complete';
+    const reply = 'DONE\nLog: ' + altLog + '\nCoverage complete';
     writePlainReplyTranscript(transcript, run.agentId, run.sessionId, skillForkPrompt(run.log), reply);
 
     const outcome = await handleSubagentStop(stopPayload(run, transcript, reply), 100);
@@ -411,7 +418,7 @@ test('c3: two open unbound fork dispatches in one session refuse each worker for
     const transcriptB = path.join(TEMP_ROOT, '.temp', 'transcripts', 'fork-bind-b.jsonl');
     writePlainReplyTranscript(transcriptB, 'agent-parallel-b', sessionId, skillForkPrompt(runB.log), 'DONE');
 
-    const { result: outcomeA, out: outA } = await captureConsoleLog(() =>
+    const { result: outcomeA, out: outA } = await captureStdout(() =>
       handleSubagentStop(stopPayload({ sessionId, agentId: 'agent-parallel-a' }, transcriptA, 'DONE'), 100));
     expect(outcomeA as string, 'worker a is refused').toBe('refused');
     expect(outA.join('\n'), 'the refusal names dispatch a\'s log').toContain('refusal-bind-a.md');

@@ -277,14 +277,20 @@ function gatePayload(run: { sessionId: string; agentId: string }, message: strin
   };
 }
 
-function captureConsoleLog<T>(fn: () => T): { result: T; out: string[] } {
+// Captures everything the hook writes to stdout inside the callback: the
+// denial JSON is written with process.stdout.write (the hook carries no
+// console.log at all), so that is the patched surface.
+function captureStdout<T>(fn: () => T): { result: T; out: string[] } {
   const lines: string[] = [];
-  const original = console.log;
-  console.log = (...args: unknown[]) => { lines.push(args.map((arg) => String(arg)).join(' ')); };
+  const originalWrite = process.stdout.write.bind(process.stdout);
+  process.stdout.write = ((chunk: unknown, ...rest: unknown[]) => {
+    lines.push(String(chunk));
+    return true;
+  }) as typeof process.stdout.write;
   try {
     return { result: fn(), out: lines };
   } finally {
-    console.log = original;
+    process.stdout.write = originalWrite;
   }
 }
 
@@ -299,7 +305,7 @@ test('c2: the recorded p10 call passes with no output — delivery failed and it
   await inTempRoot(async () => {
     const run = await seedBoundRun('p10-pass');
     writeP10Variant(run.sessionId, run.agentId, (entries) => entries);
-    const { result: outcome, out } = captureConsoleLog(() => handleHandbackPretool(gatePayload(run)));
+    const { result: outcome, out } = captureStdout(() => handleHandbackPretool(gatePayload(run)));
     expect(outcome, 'shell closed, log obligation dropped: the call passes').toBe('allowed');
     expect(out, 'passing prints nothing').toEqual([]);
   });
@@ -309,7 +315,7 @@ test('c2: with the completion notice removed the same call is denied for the ope
   await inTempRoot(async () => {
     const run = await seedBoundRun('p10-open');
     writeP10Variant(run.sessionId, run.agentId, (entries) => entries.filter((entry) => !isCompletionNotice(entry)));
-    const { result: outcome, out } = captureConsoleLog(() => handleHandbackPretool(gatePayload(run)));
+    const { result: outcome, out } = captureStdout(() => handleHandbackPretool(gatePayload(run)));
     expect(outcome, 'the open shell denies the handback').toBe('denied');
     expect(out.length, 'exactly one stdout line').toBe(1);
     const printed = JSON.parse(out[0] ?? 'null') as { hookSpecificOutput?: { permissionDecision?: string; permissionDecisionReason?: string } } | null;
@@ -333,7 +339,7 @@ for (const status of ['failed', 'killed', 'stopped']) {
           message: { ...entry.message, content: (entry.message.content as string).replace('<status>completed</status>', '<status>' + status + '</status>') }
         };
       }));
-      const { result: outcome, out } = captureConsoleLog(() => handleHandbackPretool(gatePayload(run)));
+      const { result: outcome, out } = captureStdout(() => handleHandbackPretool(gatePayload(run)));
       expect(outcome, 'a ' + status + ' notice closes the shell').toBe('allowed');
       expect(out, 'passing prints nothing').toEqual([]);
     });
@@ -365,7 +371,7 @@ test('c2: a TaskStop result for the task id closes the shell', async () => {
       const at = handbackIndex === -1 ? kept.length : handbackIndex;
       return [...kept.slice(0, at), call, result, ...kept.slice(at)];
     });
-    const { result: outcome, out } = captureConsoleLog(() => handleHandbackPretool(gatePayload(run)));
+    const { result: outcome, out } = captureStdout(() => handleHandbackPretool(gatePayload(run)));
     expect(outcome, 'the TaskStop result closes the shell').toBe('allowed');
     expect(out, 'passing prints nothing').toEqual([]);
   });
@@ -376,7 +382,7 @@ test('c2: a delivery-passing worker with a missing log is denied naming the log 
     const agentId = 'agent-gate-log';
     const run = await seedBoundRun('logdeny', agentId);
     writeDeliveryPassingTranscript(run.sessionId, agentId, run.log);
-    const { result: outcome, out } = captureConsoleLog(() => handleHandbackPretool(gatePayload(run)));
+    const { result: outcome, out } = captureStdout(() => handleHandbackPretool(gatePayload(run)));
     expect(outcome, 'the missing log denies the handback').toBe('denied');
     const printed = JSON.parse(out[0] ?? 'null') as { hookSpecificOutput?: { permissionDecisionReason?: string } } | null;
     expect(printed?.hookSpecificOutput?.permissionDecisionReason ?? '', 'the denial names the log path').toContain('gate-logdeny.md');
@@ -389,7 +395,7 @@ test('c2: a fresh log or a fresh reply Log: line passes with no output', async (
     const run = await seedBoundRun('logfresh', agentId);
     writeDeliveryPassingTranscript(run.sessionId, agentId, run.log);
     writeSuccessLog(run.log);
-    const { result: outcome, out } = captureConsoleLog(() => handleHandbackPretool(gatePayload(run)));
+    const { result: outcome, out } = captureStdout(() => handleHandbackPretool(gatePayload(run)));
     expect(outcome, 'log fresh at the declared path: passes').toBe('allowed');
     expect(out, 'passing prints nothing').toEqual([]);
 
@@ -398,7 +404,7 @@ test('c2: a fresh log or a fresh reply Log: line passes with no output', async (
     removeLog(run.log);
     const altLog = '/.spec/testing/logs/' + SKILL + '/gate-logfresh-alt.md';
     writeSuccessLog(altLog);
-    const second = captureConsoleLog(() => handleHandbackPretool(gatePayload(run, 'DONE\nLog ' + altLog + '\nCoverage complete')));
+    const second = captureStdout(() => handleHandbackPretool(gatePayload(run, 'DONE\nLog: ' + altLog + '\nCoverage complete')));
     expect(second.result, 'the reply Log: line resolves first').toBe('allowed');
   });
 }, { timeout: 30000 });
@@ -410,7 +416,7 @@ test('c2: two open shells are both named in one denial', async () => {
       const kept = entries.filter((entry) => !isCompletionNotice(entry));
       // A second shell launched after the first, never closed: clone the
       // launch pair with fresh ids.
-      const launchIndex = kept.findIndex((entry) => JSON.stringify(entry).includes('sleep 12'));
+      const launchIndex = kept.findIndex((entry) => entry.type === 'assistant' && JSON.stringify(entry).includes('sleep 12'));
       const launch = kept[launchIndex];
       const resultEntry = kept[launchIndex + 1];
       const call2 = JSON.parse(JSON.stringify(launch).replace(/vyeTXic6/g, 'zzSecond01').replace(/sleep 12/g, 'sleep 99'));
@@ -419,7 +425,7 @@ test('c2: two open shells are both named in one denial', async () => {
         .replace(new RegExp(P10_SHELL, 'g'), 'zzshelltwo'));
       return [...kept.slice(0, launchIndex + 2), call2, result2, ...kept.slice(launchIndex + 2)];
     });
-    const { result: outcome, out } = captureConsoleLog(() => handleHandbackPretool(gatePayload(run)));
+    const { result: outcome, out } = captureStdout(() => handleHandbackPretool(gatePayload(run)));
     expect(outcome).toBe('denied');
     const printed = JSON.parse(out[0] ?? 'null') as { hookSpecificOutput?: { permissionDecisionReason?: string } } | null;
     const reason = printed?.hookSpecificOutput?.permissionDecisionReason ?? '';
@@ -477,7 +483,7 @@ test('c4: one stop refusal plus one gate denial cap the dispatch; the next gate 
 
     // The cap reached: the next gate call with the log still missing passes
     // silently — today's path.
-    const { result: outcome, out } = captureConsoleLog(() => handleHandbackPretool(gatePayload(run)));
+    const { result: outcome, out } = captureStdout(() => handleHandbackPretool(gatePayload(run)));
     expect(outcome, 'capped: the gate falls open').toBe('allowed');
     expect(out, 'the capped pass prints nothing').toEqual([]);
     expect(getDispatches()[normalizeRepoRelative(run.handoff)]?.exit_refusals, 'the counter never exceeds two').toBe(2);
