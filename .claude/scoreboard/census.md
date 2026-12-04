@@ -5,21 +5,18 @@ retired list frozen at 2026-12-03: spec-bash-write spec-bash-write-unresolved sp
 consumer 1
 release 0 marker none
   stops pretool-write-error: 20 (1.6 per 100 dispatches)
-  stops pretool-skill-error: 13 (1.0 per 100 dispatches)
   stops log-route: 5 (0.4 per 100 dispatches)
   stops file-read-scope-outside: 2 (0.2 per 100 dispatches)
-  stops fork-scratch: 2 (0.2 per 100 dispatches)
-  stops selection-writer: 2 (0.2 per 100 dispatches)
   stops handoff-schema-invalid: 1 (0.1 per 100 dispatches)
   stops model-not-available: 1 (0.1 per 100 dispatches)
-  protection: 4 (0.3 per 100 dispatches)
+  protection: 2 (0.2 per 100 dispatches)
   form: 5 (0.4 per 100 dispatches)
-  mixed: 4 (0.3 per 100 dispatches)
+  mixed: 2 (0.2 per 100 dispatches)
   unlabelled: 0 (0.0 per 100 dispatches)
   retired: 0 (0.0 per 100 dispatches)
-  crash: 33 (2.6 per 100 dispatches)
+  crash: 20 (1.6 per 100 dispatches)
   non-hook: 0
-  stops: 46 (3.7 per 100 dispatches)
+  stops: 29 (2.3 per 100 dispatches)
   dispatches: 1257
   repeat dispatches: 56 (4.5 per 100 dispatches)
   batch rounds above 1: 181 (14.4 per 100 dispatches)
@@ -78,7 +75,7 @@ release 4 marker 33ddfafc
   non-hook: 0
   stops: 103 (16.7 per 100 dispatches)
   dispatches: 616
-  repeat dispatches: 28 (4.5 per 100 dispatches)
+  repeat dispatches: 292 (47.4 per 100 dispatches)
   batch rounds above 1: 24 (3.9 per 100 dispatches)
 release 5 marker 54e4b449
   stops checkpoint-ambiguous: 2 (3.7 per 100 dispatches)
@@ -166,7 +163,7 @@ release 2 marker 54e4b449
   non-hook: 0
   stops: 16 (14.5 per 100 dispatches)
   dispatches: 110
-  repeat dispatches: 22 (20.0 per 100 dispatches)
+  repeat dispatches: 29 (26.4 per 100 dispatches)
   batch rounds above 1: 0 (0.0 per 100 dispatches)
 
 consumer 6
@@ -248,7 +245,7 @@ release 3 marker 69d36180
   non-hook: 0
   stops: 7 (21.9 per 100 dispatches)
   dispatches: 32
-  repeat dispatches: 4 (12.5 per 100 dispatches)
+  repeat dispatches: 11 (34.4 per 100 dispatches)
   batch rounds above 1: 3 (9.4 per 100 dispatches)
 
 consumer 9
