@@ -21,6 +21,7 @@ import {
   checkChildTier,
   launchSkillSession,
   type SessionRecord,
+  type SkillLaunch,
   type TranscriptEntry,
 } from './session-trace';
 import type { ReplayConsumer } from './satellite-replay-consumer';
@@ -246,6 +247,12 @@ export interface StageSpec {
   /** Expanded operator values, written to .temp and passed via --overlay. */
   operatorValues: UserOverlay;
   stageArtifacts: StagedArtifact[];
+  maxBudgetUsd?: string;
+}
+
+/** The exact launch input captureStage hands to its launcher: the parent pin, plus the spec budget only when set. */
+export function stageLaunchInput(consumerRoot: string, prompt: string, parent: { model: string; effort: string }, budget: { maxBudgetUsd?: string }): SkillLaunch {
+  return { consumer: consumerRoot, prompt, model: parent.model, effort: parent.effort, ...(budget.maxBudgetUsd !== undefined ? { maxBudgetUsd: budget.maxBudgetUsd } : {}) };
 }
 
 export interface StageSession {
@@ -324,7 +331,7 @@ export async function captureStage(
   const prompt = 'Invoke the Skill tool with skill "' + spec.skill + '" and args "/' + spec.handoffRel + '". Then stop.';
   const launch = deps.launch ?? launchSkillSession;
   const started = Date.now();
-  const session = await launch({ consumer: consumer.root, prompt, model: parent.model, effort: parent.effort });
+  const session = await launch(stageLaunchInput(consumer.root, prompt, parent, { maxBudgetUsd: spec.maxBudgetUsd }));
   const wallMs = Date.now() - started;
   // An injected launch has no claude result file; the real one always does.
   const claudeResult = fs.existsSync(path.join(consumer.root, '.temp', 'hook-capture', 'result-' + session.session_id + '.json'))

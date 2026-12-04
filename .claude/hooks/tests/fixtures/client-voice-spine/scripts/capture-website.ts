@@ -55,10 +55,14 @@
  * Usage:
  *   bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case <happy|stop|neutral|no-voc|no-voc-approved|refine|repair|rewrite|spec-sections|unique-pages|ecommerce>[+<case>...]
  *     [--evidence-root <dir>]   default: a fresh mkdtemp under os.tmpdir() (rewrite cases get their own prefix)
+ *     [--recording-dir <dir>]   write the recording under <dir>/<case> instead of the committed fixture tree
+ *     [--max-budget-usd <n>]    pass --max-budget-usd <n> to every launched claude session
+ *     [--prep-only]             end the run after prep (no batch-lane, no writer, no review);
+ *                               applies to happy, stop, neutral, no-voc, no-voc-approved, spec-sections,
+ *                               unique-pages and ecommerce; rejected for rewrite, refine and repair
  *
  * The ecommerce case alone takes, in its own evidence root:
  *     [--records <name>]        seed ecommerce/records/<name>/ as the consumer's products folder
- *     [--prep-only]             end the run after prep (no batch-lane, no writer, no review)
  *     [--page-variant <name>]   write ecommerce/pages/<name>/ over the written pages before the review
  *     [--fixture <name>]        gate-check ecommerce/<name>/ instead of ecommerce/ itself
  * The case dir is ecommerce/good/ for the bare run and ecommerce/<variant>/ for --records and --page-variant.
@@ -254,6 +258,7 @@ interface CaseRun {
   scripts: ScriptStep[];
   snapshots: Record<string, Record<string, string>>;
   command?: string;
+  maxBudgetUsd?: string;
   ecommerce?: EcomRecording;
   plants?: { unit: string; source_unit: string; section: string; sentence: string };
 }
@@ -632,18 +637,20 @@ export async function runSlots(run: CaseRun, label: string, handoffRels: string[
         phase,
         handoffRel,
         handoff: null,
+        maxBudgetUsd: run.maxBudgetUsd,
       }, target),
     );
   }
 }
 
-async function runWriterLane(run: CaseRun, caseName: WriterLaneCase): Promise<void> {
+async function runWriterLane(run: CaseRun, caseName: WriterLaneCase, prepOnly: boolean): Promise<void> {
   const root = run.consumer.root;
   const prepRel = HANDOFF_DIR_REL + '/website-' + caseName + '-prep-001.json';
-  run.outcomes.push(await runSession(run.consumer, { label: 'prep', skill: 'write-content', pinSkill: 'write-content', phase: 'content-writing-prep', handoffRel: prepRel, handoff: prepHandoff(caseName) }));
+  run.outcomes.push(await runSession(run.consumer, { label: 'prep', skill: 'write-content', pinSkill: 'write-content', phase: 'content-writing-prep', handoffRel: prepRel, handoff: prepHandoff(caseName), maxBudgetUsd: run.maxBudgetUsd }));
   for (const rel of [CONTENT_REL + '/manifest.yaml', SPEC_DIR_REL + '/_batch-assignments.yaml']) {
     if (!fs.existsSync(path.join(root, rel))) fail('prep did not publish ' + rel);
   }
+  if (prepOnly) return;
 
   const create = runBun(run.consumer, 'batch-lane create', [
     BATCH_LANE, 'create',
@@ -663,12 +670,12 @@ async function runWriterLane(run: CaseRun, caseName: WriterLaneCase): Promise<vo
   run.scripts.push(runBun(run.consumer, 'batch-lane sync', [BATCH_LANE, 'sync', abs(CONTENT_REL) + '/manifest.yaml']));
 
   const verifyRel = HANDOFF_DIR_REL + '/website-' + caseName + '-verify-001.json';
-  run.outcomes.push(await runSession(run.consumer, { label: 'verify', skill: 'test-verify', pinSkill: 'test-verify', phase: 'content-writing-verify', handoffRel: verifyRel, handoff: verifyHandoff(caseName, batchRels[0], prepRel) }));
+  run.outcomes.push(await runSession(run.consumer, { label: 'verify', skill: 'test-verify', pinSkill: 'test-verify', phase: 'content-writing-verify', handoffRel: verifyRel, handoff: verifyHandoff(caseName, batchRels[0], prepRel), maxBudgetUsd: run.maxBudgetUsd }));
 }
 
 async function runPrepOnly(run: CaseRun, caseName: Exclude<PrepCaseName, 'happy'>): Promise<void> {
   const prepRel = HANDOFF_DIR_REL + '/website-' + caseName + '-prep-001.json';
-  run.outcomes.push(await runSession(run.consumer, { label: 'prep', skill: 'write-content', pinSkill: 'write-content', phase: 'content-writing-prep', handoffRel: prepRel, handoff: prepHandoff(caseName) }));
+  run.outcomes.push(await runSession(run.consumer, { label: 'prep', skill: 'write-content', pinSkill: 'write-content', phase: 'content-writing-prep', handoffRel: prepRel, handoff: prepHandoff(caseName), maxBudgetUsd: run.maxBudgetUsd }));
 }
 
 async function runRefine(run: CaseRun): Promise<void> {
@@ -686,6 +693,7 @@ async function runRefine(run: CaseRun): Promise<void> {
     phase: 'mockups-refine',
     handoffRel: HANDOFF_DIR_REL + '/website-refine-001.json',
     handoff: refineHandoff(root),
+    maxBudgetUsd: run.maxBudgetUsd,
   }));
   run.outcomes.push(await runSession(run.consumer, {
     label: 'refine-sync',
@@ -694,6 +702,7 @@ async function runRefine(run: CaseRun): Promise<void> {
     phase: 'mockups-refine',
     handoffRel: HANDOFF_DIR_REL + '/website-refine-sync-001.json',
     handoff: refineSyncHandoff(root),
+    maxBudgetUsd: run.maxBudgetUsd,
   }));
   run.scripts.push(runBun(run.consumer, 'refine coverage', [RUN_COVERAGE, '--handoff', abs(HANDOFF_DIR_REL) + '/website-refine-001.json']));
 }
@@ -831,7 +840,7 @@ export function plantRepeat(source: string, target: string, others: readonly str
 async function runRewrite(run: CaseRun): Promise<void> {
   const root = run.consumer.root;
   const prepRel = HANDOFF_DIR_REL + '/website-rewrite-prep-001.json';
-  run.outcomes.push(await runSession(run.consumer, { label: 'prep', skill: 'write-content', pinSkill: 'write-content', phase: 'content-writing-prep', handoffRel: prepRel, handoff: prepHandoff('rewrite') }));
+  run.outcomes.push(await runSession(run.consumer, { label: 'prep', skill: 'write-content', pinSkill: 'write-content', phase: 'content-writing-prep', handoffRel: prepRel, handoff: prepHandoff('rewrite'), maxBudgetUsd: run.maxBudgetUsd }));
   for (const rel of [CONTENT_REL + '/manifest.yaml', SPEC_DIR_REL + '/_batch-assignments.yaml']) {
     if (!fs.existsSync(path.join(root, rel))) fail('prep did not publish ' + rel);
   }
@@ -847,7 +856,7 @@ async function runRewrite(run: CaseRun): Promise<void> {
   fs.cpSync(path.join(INPUTS, 'rewrite', 'saved-source'), path.join(root, BUSINESS_REL), { recursive: true });
 
   const rewritePrepRel = HANDOFF_DIR_REL + '/website-rewrite-prep-002.json';
-  run.outcomes.push(await runSession(run.consumer, { label: 'rewrite-prep', skill: 'write-content', pinSkill: 'write-content', phase: 'content-writing-prep', handoffRel: rewritePrepRel, handoff: rewritePrepHandoff(rewriteIds) }));
+  run.outcomes.push(await runSession(run.consumer, { label: 'rewrite-prep', skill: 'write-content', pinSkill: 'write-content', phase: 'content-writing-prep', handoffRel: rewritePrepRel, handoff: rewritePrepHandoff(rewriteIds), maxBudgetUsd: run.maxBudgetUsd }));
 
   const rewrite = runBun(run.consumer, 'batch-lane rewrite', [
     BATCH_LANE, 'rewrite', ...writerArgs('2', REWRITE_INPUTS_REL + '/objective.md'), '--units', rewriteIds.join(','),
@@ -882,7 +891,7 @@ async function runRewrite(run: CaseRun): Promise<void> {
   if (!rewriteHandoffs.includes(REWRITE_REVIEW_WRITER_REL)) fail('batch-lane rewrite emitted no ' + REWRITE_REVIEW_WRITER_REL + ': ' + JSON.stringify(rewriteHandoffs));
   const reviewLane = { ...LANE_CONFIG.website, writerHandoffRel: REWRITE_REVIEW_WRITER_REL, extraInputs: { business_data_path: abs(BUSINESS_REL) + '/', unit_ids: rewriteIds } };
   const handoff: JsonObject = reviewHandoff(reviewLane, root, 'website', REWRITE_REVIEW_REL);
-  const review: SessionOutcome = await runSession(run.consumer, { label: 'review', skill: REVIEW_SKILL, pinSkill: REVIEW_SKILL, phase: 'content-writing-review', handoffRel: REWRITE_REVIEW_REL, handoff });
+  const review: SessionOutcome = await runSession(run.consumer, { label: 'review', skill: REVIEW_SKILL, pinSkill: REVIEW_SKILL, phase: 'content-writing-review', handoffRel: REWRITE_REVIEW_REL, handoff, maxBudgetUsd: run.maxBudgetUsd });
   run.outcomes.push(review);
   const reviewLogRel: string = (handoff as { outputs: { log_path: string } }).outputs.log_path.slice(1);
   if (!fs.existsSync(path.join(root, reviewLogRel))) fail('review wrote no log at ' + reviewLogRel);
@@ -989,7 +998,7 @@ async function reviewEcommerce(run: CaseRun, options: EcomOptions, writerHandoff
   run.outcomes.push(
     await runSession(
       consumer,
-      { label: 'review', skill: REVIEW_SKILL, pinSkill: REVIEW_SKILL, phase: 'content-writing-review', handoffRel: ECOM_REVIEW_REL, handoff },
+      { label: 'review', skill: REVIEW_SKILL, pinSkill: REVIEW_SKILL, phase: 'content-writing-review', handoffRel: ECOM_REVIEW_REL, handoff, maxBudgetUsd: run.maxBudgetUsd },
       ECOM_TARGET,
     ),
   );
@@ -1013,7 +1022,7 @@ export async function runEcommerce(run: CaseRun, options: EcomOptions): Promise<
   const root: string = run.consumer.root;
   const command: string = run.command ?? fail('the ecommerce run needs its capture command');
   run.outcomes.push(
-    await runSession(run.consumer, { label: 'prep', skill: 'write-content', pinSkill: 'write-content', phase: 'content-writing-prep', handoffRel: ECOM_PREP_REL, handoff: ecommercePrepHandoff() }, ECOM_TARGET),
+    await runSession(run.consumer, { label: 'prep', skill: 'write-content', pinSkill: 'write-content', phase: 'content-writing-prep', handoffRel: ECOM_PREP_REL, handoff: ecommercePrepHandoff(), maxBudgetUsd: run.maxBudgetUsd }, ECOM_TARGET),
   );
   if (options.prepOnly) {
     run.ecommerce = { command };
@@ -1124,10 +1133,40 @@ export function writeRecording(dir: string, run: CaseRun, recordBusiness = false
   if (run.plants !== undefined) writeJson(path.join(dir, 'plants.json'), run.plants);
 }
 
+/** The recording destination of one case: under `--recording-dir` when given, else the committed fixture default. */
+export function caseDirFor(caseName: CaseName, ecommerce: boolean, caseDirName: string, recordingDir: string | null): string {
+  if (recordingDir !== null) return path.join(recordingDir, ecommerce ? caseDirName : caseName);
+  return ecommerce ? path.join(ECOMMERCE_ROOT, caseDirName) : path.join(FIXTURE_ROOT, caseName);
+}
+
+/**
+ * The flag-combination rejections of main(): null when the run may proceed,
+ * the full error line main() prints otherwise. `--records`, `--page-variant`
+ * and `--fixture` are ecommerce-only; `--prep-only` never combines with
+ * `--page-variant` and is meaningless on rewrite, refine and repair.
+ */
+export function validateFlagCombination(caseNames: CaseName[], ecom: EcomOptions): string | null {
+  const ecommerceOnly: readonly string[] = [
+    ...(ecom.records === null ? [] : ['--records']),
+    ...(ecom.pageVariant === null ? [] : ['--page-variant']),
+    ...(ecom.fixture === null ? [] : ['--fixture']),
+  ];
+  if (caseNames[0] !== 'ecommerce' && ecommerceOnly.length > 0) {
+    return 'capture-website.ts: ' + ecommerceOnly.join(', ') + ' apply to --case ecommerce only';
+  }
+  if (ecom.prepOnly && ecom.pageVariant !== null) {
+    return 'capture-website.ts: --prep-only and --page-variant do not combine';
+  }
+  if (ecom.prepOnly && ['rewrite', 'refine', 'repair'].includes(caseNames[0])) {
+    return 'capture-website.ts: --prep-only does not apply to --case ' + caseNames[0];
+  }
+  return null;
+}
+
 async function runCase(run: CaseRun, caseName: CaseName, options: EcomOptions = NO_ECOM_OPTIONS): Promise<void> {
   if (isPrepCase(caseName)) resetPrepCase(run.consumer.root, caseName);
   if (caseName === 'ecommerce') await runEcommerce(run, options);
-  else if (caseName === 'happy' || caseName === 'spec-sections' || caseName === 'unique-pages') await runWriterLane(run, caseName);
+  else if (caseName === 'happy' || caseName === 'spec-sections' || caseName === 'unique-pages') await runWriterLane(run, caseName, options.prepOnly);
   else if (isPrepCase(caseName)) await runPrepOnly(run, caseName);
   else if (caseName === 'refine') await runRefine(run);
   else if (caseName === 'rewrite') await runRewrite(run);
@@ -1140,6 +1179,8 @@ async function capture(
   evidenceDir: string,
   options: EcomOptions = NO_ECOM_OPTIONS,
   caseDirName = '',
+  recordingDir: string | null = null,
+  maxBudgetUsd?: string,
 ): Promise<void> {
   const ecommerce = caseNames[0] === 'ecommerce';
   // The gate runs before the consumer exists, so a missing fixture never launches.
@@ -1151,8 +1192,8 @@ async function capture(
 
   for (const caseName of caseNames) {
     const started = Date.now();
-    const caseDir = ecommerce ? path.join(ECOMMERCE_ROOT, caseDirName) : path.join(FIXTURE_ROOT, caseName);
-    const run: CaseRun = { consumer, caseDir, outcomes: [], scripts: [], snapshots: {}, command: captureCommand(caseNames.join('+'), options) };
+    const caseDir = caseDirFor(caseName, ecommerce, caseDirName, recordingDir);
+    const run: CaseRun = { consumer, caseDir, outcomes: [], scripts: [], snapshots: {}, command: captureCommand(caseNames.join('+'), options), maxBudgetUsd };
     try {
       await runCase(run, caseName, options);
     } catch (error) {
@@ -1179,7 +1220,7 @@ async function main(): Promise<number> {
   const parts: string[] = caseArg === null ? [] : caseArg.split('+');
   if (parts.length === 0 || !parts.every((p) => (CASES as readonly string[]).includes(p))) {
     console.error(
-      'usage: capture-website.ts --case <' + CASES.join('|') + '>[+<case>...] [--evidence-root <dir>]\n' +
+      'usage: capture-website.ts --case <' + CASES.join('|') + '>[+<case>...] [--evidence-root <dir>] [--recording-dir <dir>] [--max-budget-usd <n>]\n' +
       '       capture-website.ts --case ecommerce [--records <name>] [--prep-only] [--page-variant <name>] [--fixture <name>]',
     );
     return 2;
@@ -1196,20 +1237,14 @@ async function main(): Promise<number> {
     pageVariant: argValue(args, '--page-variant'),
     fixture: argValue(args, '--fixture'),
   };
-  const ecomFlags: readonly string[] = [
-    ...(ecom.records === null ? [] : ['--records']),
-    ...(ecom.prepOnly ? ['--prep-only'] : []),
-    ...(ecom.pageVariant === null ? [] : ['--page-variant']),
-    ...(ecom.fixture === null ? [] : ['--fixture']),
-  ];
-  if (caseNames[0] !== 'ecommerce' && ecomFlags.length > 0) {
-    console.error('capture-website.ts: ' + ecomFlags.join(', ') + ' apply to --case ecommerce only');
+  const combinationError = validateFlagCombination(caseNames, ecom);
+  if (combinationError !== null) {
+    console.error(combinationError);
     return 2;
   }
-  if (ecom.prepOnly && ecom.pageVariant !== null) {
-    console.error('capture-website.ts: --prep-only and --page-variant do not combine');
-    return 2;
-  }
+  const recordingDirArg = argValue(args, '--recording-dir');
+  const recordingDir: string | null = recordingDirArg === null ? null : path.resolve(recordingDirArg);
+  const maxBudgetUsd: string | undefined = argValue(args, '--max-budget-usd') ?? undefined;
   const rewrite = caseNames[0] === 'rewrite';
   const customRoot = argValue(args, '--evidence-root') !== null;
   const evidenceRoot = path.resolve(argValue(args, '--evidence-root') ?? fs.mkdtempSync(path.join(os.tmpdir(), rewrite ? 'selected-page-rewrite-' : 'website-writing-brief-')));
@@ -1217,7 +1252,7 @@ async function main(): Promise<number> {
   const evidenceDir = path.join(evidenceRoot, caseNames.map((c) => c + '-' + CASE_PIN[c]).join('+'));
   let status = 0;
   try {
-    await capture(caseNames, evidenceRoot, evidenceDir, ecom, ecom.records ?? ecom.pageVariant ?? 'good');
+    await capture(caseNames, evidenceRoot, evidenceDir, ecom, ecom.records ?? ecom.pageVariant ?? 'good', recordingDir, maxBudgetUsd);
   } catch (error) {
     console.error(error instanceof Error ? error.stack ?? error.message : String(error));
     status = 1;
