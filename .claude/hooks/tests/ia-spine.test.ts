@@ -5011,6 +5011,19 @@ describe('stage 6: wireframes', () => {
     expect(gate.status, `${gate.stdout}\n${gate.stderr}`).toBe(0);
   });
 
+  test('[wf-a2] a stem holding a page with an area and no local-area fails the gate AREA_SECTION_MISSING', () => {
+    const missing = wireTwoAreaSet(twoAreaSet());
+    const areaStem = factOf(missing, AMHERST).stem;
+    expect(routeFacts(missing).filter((page: WfPage) => page.stem === areaStem).map((page: WfPage) => page.page_role)).not.toContain('city_service');
+    editYaml<WfSidecar>(wfPaths(missing.wireframes).sidecar(areaStem), (sidecar) => ({ ...sidecar, sections: sidecar.sections.filter((section: WfSidecarSection) => section.id !== 'local-area') }));
+    expectOk(assemble(missing), 'assemble without local-area');
+    expect(areaTopicsOf(pageBrief(missing, AMHERST).required_sections)).toEqual([]);
+    const gate = gateRun(missing);
+    expect(gate.status, `${gate.stdout}\n${gate.stderr}`).toBe(1);
+    expect(gateOf(gate).codes).toEqual(['AREA_SECTION_MISSING']);
+    expect(gateOf(gate).details.some((detail: string) => detail.startsWith(`AREA_SECTION_MISSING: ${areaStem} sections:`)), gateOf(gate).details.join('\n')).toBe(true);
+  });
+
   test('[wf-c1] the recorded Buffalo run replays: lists pass the hook, home exists, every page has one brief, locks are hosted or waived, gate passes', () => {
     const set = expectReplayPasses('buffalo');
     const w = wfPaths(set.wireframes);
