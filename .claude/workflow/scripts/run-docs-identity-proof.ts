@@ -121,8 +121,8 @@ function assertSeedsIntact(consumer: string): void {
   }
 }
 
-// Same seedSpec shape as run-lookup-tools-proof: the root sentinel names the
-// active workspace (website); workspace state sits at a development phase.
+// The root sentinel names the active workspace (website); workspace state
+// sits at a development phase.
 function seedSpec(consumer: string, nowIso: string): void {
   const head = (extra: string[]) => [
     '---', '_schema_version: "1.0.0"', '_created_with: "proof"',
