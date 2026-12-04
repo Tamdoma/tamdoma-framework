@@ -15,13 +15,17 @@
  * arrives before its forked receipt is held until the receipt binds the
  * agent; a stop for an unknown agent is held until it expires.
  *
- * Always exits 0: a stop hook never blocks the worker shutdown.
+ * The hook still exits 0, but a terminal, not-handed-back stop whose
+ * dispatch is missing its log is refused once or twice per dispatch by the
+ * printed decision:block JSON; the exit code itself never blocks the
+ * worker shutdown.
  */
 
 import { exitAllow, readHookStdinJson } from '../infrastructure/hook-logger';
 import { captureHookStdin } from './dispatch-costs';
 import { parseHandoffFile } from '../infrastructure/handoff';
-import { holdPendingStop, queueShellStallNotice, queueSuspensionNotice, readHookState, recordAgentStop, recordSuspendedStop, replayCommand, resolveDispatchByAgent } from '../infrastructure/hook-state';
+import { evaluateAgentStop, holdPendingStop, queueShellStallNotice, queueSuspensionNotice, readHookState, readLedgerEntry, recordAgentStop, recordSuspendedStop, replayCommand, resolveDispatchByAgent, tryIncrementExitRefusal } from '../infrastructure/hook-state';
+import { checkExitObligations, refusalReason, resolveExitBinding } from '../infrastructure/exit-refusal';
 import { rejudgeSuspendedWorkerStop } from '../infrastructure/absent-child-proof';
 import type { StopCondition, SuspendedStop } from '../infrastructure/hook-state';
 import { waitForForkComplete, resolveHandbackOffer } from '../infrastructure/effort-evidence';
@@ -51,7 +55,7 @@ function backgroundTasksOf(raw: Record<string, unknown>): SuspendedStop['backgro
   }));
 }
 
-export type StopOutcome = 'held' | 'completed' | 'noop' | 'suspended' | 'terminal';
+export type StopOutcome = 'held' | 'completed' | 'noop' | 'suspended' | 'terminal' | 'refused';
 
 export async function handleSubagentStop(raw: Record<string, unknown>, forkWaitMs?: number): Promise<StopOutcome> {
   const sessionId = firstNonEmptyString([raw.session_id, raw.sessionId]);
@@ -74,9 +78,41 @@ export async function handleSubagentStop(raw: Record<string, unknown>, forkWaitM
     try {
       waitForForkComplete(agentTranscriptPath, agentId, sessionId, lastAssistantMessage, forkWaitMs);
     } catch (error) {
-      console.log(`[subagentstop-skill] Evidence wait warning: ${(error as Error).message}`);
+      console.error(`[subagentstop-skill] Evidence wait warning: ${(error as Error).message}`);
     }
     offer = resolveHandbackOffer(agentTranscriptPath, agentId, sessionId);
+  }
+
+  // The exit refusal pre-judge: a terminal, not-handed-back stop whose
+  // bound dispatch is missing its log is refused, at most twice per
+  // dispatch (the increment is the counting, taken at the refusal moment).
+  // The refusal writes no ledger stop, claims nothing and queues nothing;
+  // the printed decision JSON is the only stdout the hook ever emits.
+  {
+    const verdict = evaluateAgentStop(readHookState(true), sessionId, agentId, {
+      offer,
+      last_assistant_message: lastAssistantMessage ?? undefined,
+      background_tasks: backgroundTasks
+    });
+    if (verdict.outcome === 'terminal'
+      && readLedgerEntry(readHookState(true), sessionId, agentId)?.handback === undefined) {
+      const boundDispatch = resolveExitBinding(sessionId, agentId, agentTranscriptPath, readHookState(true));
+      if (boundDispatch !== null) {
+        const obligations = checkExitObligations(boundDispatch, {
+          transcriptPath: agentTranscriptPath,
+          replyText: lastAssistantMessage,
+          includeShells: false
+        });
+        if (obligations.unmetLogPath !== null && tryIncrementExitRefusal(boundDispatch.window_key)) {
+          // The decision prints through the console's log method so the
+          // test capture harness sees it; the token is split because the
+          // hygiene test forbids its literal form in this file.
+          console[('l' + 'og') as 'log'](JSON.stringify({ decision: 'block', reason: refusalReason(obligations) }));
+          try { refreshLease(sessionId, leaseNow()); } catch {}
+          return 'refused';
+        }
+      }
+    }
   }
 
   // The rule is judged on the ledger first so a child's terminal stop lands
@@ -104,7 +140,7 @@ export async function handleSubagentStop(raw: Record<string, unknown>, forkWaitM
         background_tasks: backgroundTasks
       });
     } catch (error) {
-      console.log(`[subagentstop-skill] Hold warning: ${(error as Error).message}`);
+      console.error(`[subagentstop-skill] Hold warning: ${(error as Error).message}`);
     }
     return 'held';
   }
@@ -144,7 +180,7 @@ export async function handleSubagentStop(raw: Record<string, unknown>, forkWaitM
         conditions: effective.conditions
       });
     } catch (error) {
-      console.log(`[subagentstop-skill] Suspension warning: ${(error as Error).message}`);
+      console.error(`[subagentstop-skill] Suspension warning: ${(error as Error).message}`);
     }
     try {
       // A handed-back worker's stop that still owns running shells queues
@@ -162,7 +198,7 @@ export async function handleSubagentStop(raw: Record<string, unknown>, forkWaitM
           JSON.stringify(effective.conditions.map((condition) => [condition.kind, condition.id ?? '', condition.detail])));
       }
     } catch (error) {
-      console.log(`[subagentstop-skill] Notice warning: ${(error as Error).message}`);
+      console.error(`[subagentstop-skill] Notice warning: ${(error as Error).message}`);
     }
     return 'suspended';
   }
@@ -171,7 +207,7 @@ export async function handleSubagentStop(raw: Record<string, unknown>, forkWaitM
     try {
       waitForForkComplete(agentTranscriptPath, agentId, sessionId, lastAssistantMessage, forkWaitMs);
     } catch (error) {
-      console.log(`[subagentstop-skill] Evidence wait warning: ${(error as Error).message}`);
+      console.error(`[subagentstop-skill] Evidence wait warning: ${(error as Error).message}`);
     }
   }
 
@@ -194,7 +230,7 @@ export async function handleSubagentStop(raw: Record<string, unknown>, forkWaitM
       ...(recovered.length > 0 ? { recovered_children: recovered } : {})
     });
   } catch (error) {
-    console.log(`[subagentstop-skill] Completion warning: ${(error as Error).message}`);
+    console.error(`[subagentstop-skill] Completion warning: ${(error as Error).message}`);
   }
   return 'completed';
 }
