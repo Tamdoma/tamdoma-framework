@@ -201,6 +201,27 @@ test('criterion 1: a dollar inside double quotes is refused', () => {
   expectRefused(call('Bash', 'blepsis eval t "document.querySelector(\'$x\')"'), 'dollar in double quotes', '$');
 });
 
+test('criterion 1: a raw newline smuggling a second command into trailing args is refused through Bash and Monitor', () => {
+  seedBoundDeclaring();
+  const f: Fixture = makeFixture();
+  const command: string = 'bun ' + SCRIPT + ' --network-config x --output-dir y\ncat ' + path.join(f.sibling, 'pool-observations.json');
+  expectRefused(call('Bash', command), 'newline second command (Bash)', 'cat');
+  expectRefused(call('Monitor', command), 'newline second command (Monitor)', 'cat');
+});
+
+test('criterion 1: a trailing newline after a declared blepsis form is refused the same way', () => {
+  seedBoundDeclaring();
+  expectRefused(call('Bash', 'blepsis quit\n'), 'trailing newline', 'blepsis quit');
+});
+
+test('criterion 1 carve-outs: backslash-newline continuations and quoted literal newlines still pass', () => {
+  seedBoundDeclaring();
+  const continuation: string = 'bun ' + SCRIPT + ' \\\n  --check --network-config x --output-dir y';
+  expectAllowed(call('Bash', continuation), 'backslash-newline continuation');
+  expectAllowed(call('Bash', "blepsis click t 'sel\nector'"), 'single-quoted literal newline');
+  expectAllowed(call('Bash', 'blepsis click t "sel\nector"'), 'double-quoted literal newline');
+});
+
 // ---------- Criterion 3: declared forms pass for a bound declaring worker ----------
 
 test('criterion 3: the documented script invocations pass the hook', () => {
