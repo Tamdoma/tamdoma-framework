@@ -25,7 +25,7 @@ Recording: one real `arch-research-keywords` run per case, in `phrases/<case>/`:
 
 - `answers/`: every `keyword-ideas-*.json`, `search-volume-*.json` and `manifest-*.json` the run saved, including the keyword-ideas and city-phrase `search-volume` answers, with no geo-area answers.
 - `run/`: `plan.yaml`, `candidates.yaml`, `groups.yaml`, `phrases.yaml` and the execution log `log.md`. `phrases.yaml` is the `build-phrases.ts` output on the recorded plan, candidates, groups and answers, rebuilt with no paid call when the build rule changes. A rebuild that keeps every `head_term`, `pages[].queries` and `homepage.term` leaves stage 3 current.
-- `session/`: the child transcript, hook captures, handoff, claude result, resolver draft report and operator values, with the consumer path replaced by `<consumer>`.
+- `session/`: dropped in the seo-planning-spine-trim (2026-12-04). Transcripts and hook capture files carried no provenance and no test read them; `reads/buffalo/session/captures/pretool-browser.json` stays because pretool-personal-browser.test.ts reads it.
 - `meta.json`: capture command, source revision, UTC date, claude version, parent and child pins, model usage, total cost, wall time, and the DataForSEO cost and request count summed from the manifests.
 
 Capture, from a clean committed worktree, one case per run:
@@ -53,8 +53,8 @@ Read scope: per office, one office home read, then up to 10 services (`read_serv
 Recording: one real `arch-extract-competition-data` run per case in the operator's Chrome through claude-in-chrome, in `reads/<case>/`:
 
 - `run/`: `reads-plan.yaml`, `reads/` (one saved read per planned read, with the host, path and title of every result), `report.yaml`, the execution log `log.md`, and `stops/` (the cleared CAPTCHA stops) when the run was resumed.
-- `session/`: the child transcript `transcript-child.jsonl` (a resumed run adds `transcript-child-2.jsonl`, then `-3`, ...), the Skill hook captures, handoff, claude result, resolver draft report, operator values and `session.json` of the last attempt, plus `captures/pretool-browser.json`, the first browser call made by `arch-competition-reader` in the first attempt. The consumer path is replaced by `<consumer>`.
-- `meta.json`: capture command, source revision, UTC date, claude version, blueprint, phase, skill, parent and child pins, session id, model usage, total cost, wall time, and `google_page_loads`, the count of `navigate` calls summed over every child transcript. A resumed run adds `resumed_from` (the earlier session ids) and `attempts` (the earlier metas). Cost and wall time are the last session's.
+- `session/`: only `captures/pretool-browser.json` remains, the first browser call made by `arch-competition-reader` in the first attempt, read by pretool-personal-browser.test.ts. Transcripts, handoff, claude result, draft report, operator values and `session.json` were dropped in the seo-planning-spine-trim (2026-12-04): unprovenanced and unread.
+- `meta.json`: capture command, source revision, UTC date, claude version, blueprint, phase, skill, parent and child pins, session id, model usage, total cost, wall time, and `google_page_loads`, the count of `navigate` calls summed over every child transcript at capture time (transcripts dropped 2026-12-04). A resumed run adds `resumed_from` (the earlier session ids) and `attempts` (the earlier metas). Cost and wall time are the last session's.
 
 Capture, from a clean committed worktree with the operator's Chrome open, one case per run, in this order: `national`, `ecommerce`, `buffalo`.
 
