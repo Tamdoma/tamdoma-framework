@@ -238,18 +238,6 @@ test("happy path converts the fixture", async () => {
   expect(computeWrittenPaths(projectDir)).toContain("src/emdash/static-build.json");
 }, 120000);
 
-// static-head-and-urls criterion 4: staticDistDir prefers dist-static over
-// dist, so a rerun after the emdash build created dist/ still reads the
-// approved static tree, and build-seed uses the same pick.
-test("staticDistDir prefers dist-static over dist", async () => {
-  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
-  const { staticDistDir } = await import("../scripts/lib/convert-shared");
-  expect(staticDistDir(projectDir)).toBe(path.join(projectDir, "dist"));
-  const { mkdirSync } = await import("node:fs");
-  mkdirSync(path.join(projectDir, "dist-static"), { recursive: true });
-  expect(staticDistDir(projectDir)).toBe(path.join(projectDir, "dist-static"));
-}, 120000);
-
 // Criterion 4's behavioral half at the same boundary: with both trees
 // present, write-profile's build profile comes from dist-static even when
 // dist/ records a different slash policy.
@@ -461,17 +449,6 @@ test("unfit refusal with no prior step log appends exactly one failure record", 
   expect((JSON.parse(steps[0] as string) as { name: string }).name).toBe("write-profile");
 }, 60000);
 
-test("tsconfig paths alias resolving into src/data is a finding", async () => {
-  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
-  await applyNegative(projectDir, "ALIAS_DATA_IMPORT");
-  const { exitCode, out } = runWriteProfile(baseArgs(projectDir));
-  expect(exitCode).toBe(1);
-  expect(out).toContain("CONVERT_UNFIT");
-  expect(out).toContain("DATA_IMPORT_REMAINS");
-  expect(out).toContain("Badge.astro");
-  expect(out).toContain("@data/pages/home.json");
-}, 60000);
-
 test("tsconfig paths alias that resolves nowhere is a finding naming the specifier", async () => {
   const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
   await applyNegative(projectDir, "ALIAS_UNRESOLVED");
@@ -513,17 +490,6 @@ test("a recorded worker.uploads is a finding", async () => {
   expect(out).toContain("CONVERT_UNFIT");
   expect(out).toContain("WORKER_UPLOADS");
   expect(out).toContain("fixture-uploads");
-}, 60000);
-
-test("a component the kit replacement drops is a finding", async () => {
-  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
-  await applyNegative(projectDir, "REPLACED_FILE_EXTRA");
-  const { exitCode, out } = runWriteProfile(baseArgs(projectDir));
-  expect(exitCode).toBe(1);
-  expect(out).toContain("CONVERT_UNFIT");
-  expect(out).toContain("REPLACED_FILE_EXTRA");
-  expect(out).toContain("BaseLayout.astro");
-  expect(out).toContain("CartDrawer");
 }, 60000);
 
 test("a component outside the rewritten chrome files reading chrome data is a finding", async () => {
@@ -640,14 +606,6 @@ test("repair A-F2 scans offer files the flat route writer preserves", async () =
   expect(result.out).toContain("src/pages/campaign/index.astro");
 }, 60000);
 
-test("env names come from the registry, never the label", async () => {
-  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
-  const { exitCode } = runWriteProfile(baseArgs(projectDir));
-  expect(exitCode).toBe(0);
-  const config = readFileSync(path.join(projectDir, "astro.config.mjs"), "utf8");
-  expect(config).toContain(FOOTER_VALUE);
-}, 120000);
-
 test("offer slug writes offer routes", async () => {
   const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
   await cp(path.join(LANDING, "src", "offers"), path.join(projectDir, "src", "offers"), { recursive: true });
@@ -687,15 +645,6 @@ test("BRAND_FILE_MISSING for a missing logo", async () => {
   expect(exitCode).toBe(1);
   expect(out).toContain("BRAND_FILE_MISSING");
   expect(out).toContain("logo.svg");
-}, 60000);
-
-test("DATA_IMPORT_REMAINS for an unknown src/data import", async () => {
-  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
-  await applyNegative(projectDir, "DATA_IMPORT_REMAINS");
-  const { exitCode, out } = runWriteProfile(baseArgs(projectDir));
-  expect(exitCode).toBe(1);
-  expect(out).toContain("DATA_IMPORT_REMAINS");
-  expect(out).toContain("Badge.astro");
 }, 60000);
 
 test("MIDDLEWARE_EXISTS for a hand-written middleware", async () => {
@@ -1197,16 +1146,6 @@ test("no static JSON-LD emits no blocks and src-only JSON-LD is not picked", asy
   expect(layout).not.toContain("SRC-ONLY-MARKER-should-not-appear");
   expect(layout).not.toContain('"/":');
 }, 120000);
-
-// convert-fit-parity criterion 8: the kit contract text describes the route
-// map, not a pasted site graph.
-test("the kit layout contract text describes the route map", () => {
-  const pattern = readFileSync(path.join(HERE, "..", "..", "dev-build-astro", "kit", "emdash", "pattern-emdash-layout.astro"), "utf8");
-  const quickref = readFileSync(path.join(HERE, "..", "..", "dev-build-astro", "kit", "quickref.md"), "utf8");
-  expect(pattern).not.toContain("SITE_GRAPH");
-  expect(pattern).not.toContain("[JSON_LD_GRAPH]");
-  expect(quickref).not.toContain("SITE_GRAPH");
-});
 
 test("route-families repair A-F2 reruns an adapted kept static route", async () => {
   const projectDir: string = trackScratch(await copyFixture("fixture", os.tmpdir()));

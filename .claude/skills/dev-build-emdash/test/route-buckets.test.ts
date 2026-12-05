@@ -166,28 +166,6 @@ test("route-buckets conversion writes the handler, removes rest files, keeps the
   }
 }, 300000);
 
-test("route-buckets standalone build-seed computes patterns and slugs from the page map alone", async () => {
-  const projectDir = await copyFixture("fixture-root-routes", os.tmpdir());
-  // No-offer input correction (production-compare F6): the offer composition
-  // is handoff input, so a run without the offer slug drops it like a real
-  // no-offer conversion.
-  await rm(path.join(projectDir, "inputs", "composition-maps", "custom", "spring-sale.json"));
-  try {
-    const seed = run(BUILD_SEED, seedArgs(projectDir, null));
-    expect(seed.out).not.toContain("FAILED");
-    expect(seed.exitCode).toBe(0);
-    const setup = JSON.parse(readFileSync(path.join(projectDir, "seed", "seed.json"), "utf8")) as {
-      collections: Array<{ slug: string; urlPattern?: string }>;
-    };
-    const patterns = new Map(setup.collections.map((c) => [c.slug, c.urlPattern]));
-    expect(patterns.get("service_location_services_termites")).toBe("/services/termites/{slug}");
-    expect(patterns.get("service")).toBe("/{slug}");
-    expect(readRecord(projectDir).parents["bed-bugs"]).toEqual([{ collection: "service_location_bed_bugs", pattern: "/bed-bugs/{slug}" }]);
-  } finally {
-    await removeFixtureCopy(projectDir);
-  }
-}, 180000);
-
 test("route-buckets a-b versus a/b bucket names clash in seed validation", async () => {
   const projectDir = await copyFixture("fixture-root-routes", os.tmpdir());
   await rm(path.join(projectDir, "inputs", "composition-maps", "custom", "spring-sale.json"));

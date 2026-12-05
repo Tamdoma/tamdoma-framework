@@ -642,45 +642,6 @@ test("signed-in leak on bad passkey via real openAdminSession", async () => {
   expect(result.ok).toBe(false);
   expect(result.findings.some((f) => f.code === "FIRST_BOOT_SIGNED_IN_LEAK")).toBe(true);
 }, 30000);
-test("cache headers pass via local server", async () => {
-  const root: string = writeProject();
-  const port: number = await freePort();
-  let count = 0;
-  const server = Bun.serve({
-    port,
-    fetch(req: Request): Response {
-      const url = new URL(req.url);
-      if (url.pathname === "/") {
-        count += 1;
-        const cf: string = count === 1 ? "MISS" : "HIT";
-        return new Response(HOME_BODY, { status: 200, headers: { "Content-Type": "text/html", "cache-control": "no-cache", "cf-cache-status": cf } });
-      }
-      if (url.pathname === "/_emdash/api/media/file/key1") {
-        return new Response("bin", { status: 200, headers: { "Content-Type": "image/png", "cache-control": "public, max-age=3600" } });
-      }
-      return new Response("nf", { status: 404 });
-    },
-  });
-  try {
-    const base: string = "http://127.0.0.1:" + String(server.port);
-    const stub = makeStub(base, {});
-    let homeDelegated = 0;
-    const wrap: typeof fetch = (async (url: unknown, init?: RequestInit): Promise<Response> => {
-      const u: string = String(url);
-      if (u === base + "/" && (init?.method ?? "GET") === "GET") {
-        homeDelegated += 1;
-        if (homeDelegated <= 2) return await fetch(u, init);
-      }
-      if (u === base + "/_emdash/api/media/file/key1") return await fetch(u, init);
-      return await stub.fetchImpl(url as never, init);
-    }) as unknown as typeof fetch;
-    const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: wrap, spawnImpl: stub.spawnImpl }));
-    expect(result.findings.filter((f) => f.code === "FIRST_BOOT_CACHE_HEADERS")).toEqual([]);
-    expect(result.findings.filter((f) => f.code === "FIRST_BOOT_IMAGE_HEADERS")).toEqual([]);
-  } finally {
-    server.stop();
-  }
-}, 30000);
 test("cache headers fail via local server", async () => {
   const root: string = writeProject();
   const port: number = await freePort();

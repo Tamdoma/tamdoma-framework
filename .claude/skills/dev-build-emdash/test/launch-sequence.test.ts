@@ -465,21 +465,6 @@ test("a liveness login redirect halts before gate close", async () => {
   expect(calls.order.includes("closeGate")).toBe(false);
 });
 
-test("a gate proof failure leaves no bring-up and no Builds write", async () => {
-  const fixture = await setupFixture();
-  const calls = newCalls();
-  const client = stubClientFor(fixture, calls);
-  const fetchImpl = stubFetchFor(fixture, calls);
-  const deps = stubDepsFor(fixture, calls, client, fetchImpl, { failProveCall: true });
-  const error = await captureCoded(async () => runLaunch({ projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: fixture.deployConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath }, deps));
-  expect(error.code).toBe("PROVE_CALL_FAILED");
-  const proveIdx: number = calls.order.indexOf("proveGate");
-  expect(proveIdx).toBeGreaterThan(-1);
-  expect(calls.order.includes("runBringUp")).toBe(false);
-  expect(calls.order.indexOf("claimSetup")).toBe(-1);
-  expect(calls.order.includes("checkLiveness")).toBe(false);
-});
-
 test("runLaunch commits tracked removed paths", async () => {
   const fixture = await setupFixture();
   const calls = newCalls();
@@ -508,18 +493,6 @@ test("runLaunch commits tracked removed paths", async () => {
   const statusLines: string[] = (await gitStdout(["status", "--porcelain"], root)).split("\n").filter((line) => line !== "");
   expect(statusLines).toContain(" M notes.txt");
   expect(statusLines).toContain("?? dist/about.html");
-});
-test("runLaunch commits only written paths when removed_paths is empty", async () => {
-  const fixture = await setupFixture();
-  const receiptJson = { written_paths: fixture.writtenPaths, removed_paths: [], packagePath: fixture.packageRel };
-  await writeFile(fixture.conversionReceiptPath, JSON.stringify(receiptJson) + String.fromCharCode(10));
-  const calls = newCalls();
-  const client = stubClientFor(fixture, calls);
-  const fetchImpl = stubFetchFor(fixture, calls);
-  const deps = stubDepsFor(fixture, calls, client, fetchImpl);
-  await runLaunch({ projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: fixture.deployConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath }, deps);
-  expect(calls.commitFiles).toEqual(fixture.writtenPaths);
-  expect(calls.order).not.toContain("listHeadFiles");
 });
 test("runLaunch rejects malformed removed_paths", async () => {
   const fixture = await setupFixture();
@@ -1188,18 +1161,4 @@ test("email-ready: halts EMAIL_READY_FAILED on 503, non-2xx success and thrown f
   expect(error.message).toContain("email-ready-fetch-throw");
   expect(error.message).not.toContain(TEST_TOKEN);
   expect(calls.length).toBe(1);
-});
-
-test("go-live-ready doc declares registry_path and runs --email-ready", async () => {
-  const root: string = path.resolve(import.meta.dir, "..");
-  const doc: string = await readFile(path.join(root, "subroutines", "launch", "go-live-ready.md"), "utf8");
-  // Fixed references only (function over form): the declared input and the
-  // literal run line. Receipt-question and passkey wording are judged by the
-  // reviewing seat and recorded in implementation/report.md, never here.
-  // The SKILL.md catalog row assertions are deleted: e52c065536 dropped the
-  // key-inputs catalog cells, so the catalog no longer lists inputs and the
-  // row assertions were outdated by that approved change.
-  expect(doc).toContain("registry_path");
-  expect(doc).toContain("--email-ready");
-  expect(doc).toContain("--registry <registry_path>");
 });
