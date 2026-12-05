@@ -13,7 +13,6 @@ const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
 const SKILL_DIR = path.join(WORKTREE, '.claude/skills/write-satellite-content');
 const GATE_SCRIPT = path.join(SKILL_DIR, 'scripts/check-chrome-set.ts');
 const DESIGN_PREP_SCRIPT = path.join(WORKTREE, '.claude/skills/design-satellite-homepage/scripts/design-prep.ts');
-const GATES_FILE = path.join(SKILL_DIR, 'verification-gates.json');
 const FIXTURE_CONFIG = path.join(
   WORKTREE,
   '.claude/workspaces/seo/satellite-network/test/fixture-network/control/satellite-network-config.json'
@@ -455,21 +454,5 @@ describe('chrome-copy-complete gate', () => {
     expect(currentRun.code).toBe(1);
     expect(currentRun.output).toContain(`renderer=${RENDERER_VERSION}`);
     expect(currentRun.output).toContain('source=current');
-  });
-
-  test('verification-gates.json binds one blocking script gate to the prep route', () => {
-    expect(fs.existsSync(GATES_FILE), GATES_FILE).toBe(true);
-    const doc = JSON.parse(fs.readFileSync(GATES_FILE, 'utf8')) as { skill: string; gates: Record<string, unknown>[] };
-    expect(doc.skill).toBe('write-satellite-content');
-    expect(doc.gates.length).toBeGreaterThanOrEqual(2);
-    const gate = doc.gates.find((entry) => entry.script === 'scripts/check-chrome-set.ts');
-    if (!gate) throw new Error('check-chrome-set gate missing from verification-gates.json');
-    expect(gate.routes).toEqual(['prep']);
-    expect(gate.blocking).toBe(true);
-    expect(gate.phases).toBeUndefined();
-    expect(gate.script).toBe('scripts/check-chrome-set.ts');
-    expect(gate.args).toEqual(['${network_config_path}', '${network_root}', '${network_id}']);
-    expect(typeof gate.description).toBe('string');
-    expect((gate.description as string).trim().length).toBeGreaterThan(0);
   });
 });

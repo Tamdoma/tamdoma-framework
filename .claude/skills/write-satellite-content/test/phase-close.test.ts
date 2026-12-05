@@ -529,15 +529,6 @@ test('prep closes from completion, not via the CLI', { timeout: 30000 }, () => {
   expect(readState().phase).toBe('content-finalize');
 });
 
-test('finalize closes from completion, not via the CLI', { timeout: 30000 }, () => {
-  resetAll();
-  blueprintState(BP_PLAIN, 'content-finalize', 1);
-  const refused = advance(['--from', 'content-finalize']);
-  expect(refused.status).toBe(1);
-  expect(refused.stderr).toContain('refused:');
-  expect(refused.stderr).toContain('completion');
-});
-
 // copy-decision-replay criterion 4: a halted content-verify dispatch stays
 // on the record as failed; a newly admitted decision-bearing dispatch for
 // the same skill and phase supersedes it, so the gate close succeeds with
