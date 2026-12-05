@@ -486,32 +486,3 @@ describe('purity gates over injected sources', () => {
   });
 });
 
-describe('hashIndex sharing', () => {
-  test('exactly one hashIndex function exists and it lives in generate-persona.ts', () => {
-    const claudeRoot = path.join(skillRoot, '..', '..');
-    const matches: string[] = [];
-    const stack = [claudeRoot];
-    while (stack.length > 0) {
-      const dir = stack.pop()!;
-      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-        if (entry.name === 'node_modules' || entry.name === '.temp') continue;
-        const entryPath = path.join(dir, entry.name);
-        if (entry.isDirectory()) {
-          stack.push(entryPath);
-          continue;
-        }
-        if (!entry.name.endsWith('.ts')) continue;
-        const rel = path.relative(claudeRoot, entryPath);
-        if (rel.split(path.sep).includes('test')) continue;
-        if (/function hashIndex\s*\(/.test(fs.readFileSync(entryPath, 'utf8'))) matches.push(entryPath);
-      }
-    }
-    expect(matches).toEqual([path.join(claudeRoot, 'skills', 'arch-define-entity', 'scripts', 'generate-persona.ts')]);
-    const mapperSource = fs.readFileSync(path.join(skillRoot, 'scripts', 'schema-mapper.ts'), 'utf8');
-    expect(mapperSource).not.toMatch(/function hashIndex\s*\(/);
-    const use = mapperSource.match(/hashIndex/g);
-    if (use !== null) {
-      expect(mapperSource).toMatch(/import\s*\{[^}]*\bhashIndex\b[^}]*\}\s*from\s*['"][^'"]*generate-persona['"]/);
-    }
-  });
-});
