@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 
+const crypto = require('crypto');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { parse } = require('node-html-parser');
 const { readBuiltRouteIndexability } = require('../kit/pattern-sitemap-finalizer.cjs');
@@ -356,8 +358,28 @@ async function expectStatus(name, projectPath, expectedStatus, expectedFinding) 
   return 0;
 }
 
+// social-oversize copies its fixture to a temp dir and writes the over-8MB
+// og-image.jpg there, so the repo carries no multi-megabyte binary. Random
+// noise at JPEG quality 100 barely compresses, so 3600x2400 lands near 12 MB.
+async function oversizeSocialFixture(sourceDir) {
+  const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sitemap-social-oversize-'));
+  fs.cpSync(sourceDir, tempRoot, { recursive: true });
+  const width = 3600;
+  const height = 2400;
+  const imagePath = path.join(tempRoot, 'dist', 'og-image.jpg');
+  await sharp(crypto.randomBytes(width * height * 3), { raw: { width, height, channels: 3 } })
+    .jpeg({ quality: 100, progressive: false })
+    .toFile(imagePath);
+  const size = fs.statSync(imagePath).size;
+  if (size <= SOCIAL_MAX_BYTES) {
+    throw new Error(`SOCIAL_OVERSIZE_FIXTURE_TOO_SMALL: ${imagePath} is ${size} bytes, expected over ${SOCIAL_MAX_BYTES}`);
+  }
+  return tempRoot;
+}
+
 async function selfTest() {
   const fixtureRoot = process.env.SITEMAP_FIXTURE_ROOT || path.join(__dirname, 'fixtures', 'sitemap');
+  const oversizeRoot = await oversizeSocialFixture(path.join(fixtureRoot, 'social-oversize'));
   const cases = [
     ['pass', path.join(fixtureRoot, 'pass'), 0],
     ['base-file-pass', path.join(fixtureRoot, 'base-file-pass'), 0],
@@ -399,7 +421,7 @@ async function selfTest() {
     ['social-webp-bytes', path.join(fixtureRoot, 'social-webp-bytes'), 1, 'SOCIAL_IMAGE_FORMAT'],
     ['social-svg', path.join(fixtureRoot, 'social-svg'), 1, 'SOCIAL_IMAGE_FORMAT'],
     ['social-undersize', path.join(fixtureRoot, 'social-undersize'), 1, 'SOCIAL_IMAGE_SMALL'],
-    ['social-oversize', path.join(fixtureRoot, 'social-oversize'), 1, 'SOCIAL_IMAGE_LARGE'],
+    ['social-oversize', oversizeRoot, 1, 'SOCIAL_IMAGE_LARGE'],
     ['social-noindex-untagged', path.join(fixtureRoot, 'social-noindex-untagged'), 1, 'SOCIAL_TAG_MISSING'],
     ['social-page-image-pass', path.join(fixtureRoot, 'social-page-image-pass'), 0],
     ['origin-missing', path.join(fixtureRoot, 'origin-missing'), 1, 'SITEMAP_ORIGIN_MISSING'],
@@ -409,9 +431,13 @@ async function selfTest() {
   ];
 
   let failures = 0;
-  for (const [name, projectPath, expectedStatus, expectedFinding] of cases) {
-    const status = await expectStatus(name, projectPath, expectedStatus, expectedFinding);
-    if (status !== 0) failures += 1;
+  try {
+    for (const [name, projectPath, expectedStatus, expectedFinding] of cases) {
+      const status = await expectStatus(name, projectPath, expectedStatus, expectedFinding);
+      if (status !== 0) failures += 1;
+    }
+  } finally {
+    fs.rmSync(oversizeRoot, { recursive: true, force: true });
   }
   if (failures > 0) return 1;
 

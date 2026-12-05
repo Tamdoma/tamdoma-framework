@@ -5,3 +5,11 @@
 .claude/skills/dev-cf-pages-deploy/test/smoke/real-cloudflare.test.ts
 # renderer-sweep-trigger: frozen renderer sweep moved behind the gate script
 .claude/skills/dev-render-satellite/test/record-expectations.ts
+# site-build-test-audit: delete-verdict runners (D13) left in place because tracked recording transcripts name them; out of framework:verify
+.claude/skills/test-verify/scripts/verify-invariant-adherence-fixtures.ts
+.claude/skills/design-create-compositions/scripts/verify-canonical-section-coherence-fixtures.js
+.claude/skills/design-create-components/scripts/verify-ecommerce-coverage.ts
+.claude/skills/design-create-components/scripts/verify-local-business-coverage.ts
+.claude/skills/design-create-components/scripts/verify-stem-sampling.ts
+.claude/skills/design-create-components/scripts/verify-markdown-field-coverage.ts
+.claude/skills/design-create-mockup/scripts/verify-variant-plan.ts
