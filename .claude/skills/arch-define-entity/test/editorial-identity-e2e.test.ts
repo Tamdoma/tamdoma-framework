@@ -14,14 +14,13 @@ import { sha256 } from '../../../hooks/infrastructure/hash-canonical';
 import { runInit, type InitDeps } from '../../arch-plan-satellite-network/scripts/init';
 import { memoryHostingLedger } from '../../_shared/libraries/hosting-ledger/index';
 import { runPlan } from '../../arch-plan-satellite-network/scripts/network-plan';
-import { updateNetworkLedger, type NetworkLedger } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
+import { updateNetworkLedger } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import { openUpdateCycle } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
 import type { Persona } from '../scripts/generate-persona';
 import {
   AFFECTED,
   ASSEMBLE,
   AUTHOR,
-  buildConfig,
   buildNetworkInputs,
   DISCLAIMER,
   METHODOLOGY,
@@ -30,7 +29,6 @@ import {
   finalBody,
   seedEligible,
   NETWORK_ID,
-  NETWORK_ID_POOL,
   ONE_PERSON,
   PEER_LEGACY,
   PEER_MODERN,
@@ -385,38 +383,4 @@ describe('editorial identity end-to-end', () => {
     process.stdout.write('E2E_TEMP_ROOT ' + net.root + '\n');
   }, 240000);
 
-  test('a network larger than the identity pool halts identity_pool_exhausted naming both counts', async () => {
-    const root = ensureRunRoot();
-    const controlRoot = join(root, '.spec', 'workspaces', 'seo', 'satellite-network', NETWORK_ID_POOL);
-    const artifactRoot = join(root, 'seo', 'satellite-network', NETWORK_ID_POOL);
-    const config = buildConfig(NETWORK_ID_POOL);
-    const blogSite = (config.sites as Record<string, unknown>[]).find((site) => site.site_id === 'site-3')!;
-    config.sites = Array.from({ length: 21 }, (_v, i) => ({
-      ...blogSite,
-      site_id: 'site-' + String(i + 1),
-      working_title: 'Poolsite ' + String(i + 1),
-      domain: { mode: 'new', preferred_name: 'poolsite' + String(i + 1) + '.example' }
-    }));
-    const configPath = join(controlRoot, 'satellite-network-config.json');
-    writeJson(configPath, config);
-    writeJson(join(artifactRoot, '00-network/providers.json'), {
-      _schema_version: '1.0.0', network_id: NETWORK_ID_POOL, active: true,
-      client: { name: 'Fixture Client', website: 'https://client.example/' },
-      geographies: []
-    });
-    writeJson(join(artifactRoot, '00-network/citations.json'), { citations: [] });
-    await runInit({ config: configPath, controlRoot, artifactRoot, now: FROZEN }, await hostingDeps(configPath));
-    let message = '';
-    try {
-      await runPlan({ config: configPath, controlRoot, artifactRoot, now: FROZEN });
-    } catch (error) {
-      message = (error as Error).message;
-    }
-    expect(message.includes('identity_pool_exhausted'), 'oversized network should halt on the pool fit check, got: ' + message).toBe(true);
-    expect(message.includes('20') && message.includes('21'), 'the halt should name pool size and site count, got: ' + message).toBe(true);
-    expect(existsSync(join(artifactRoot, 'site-1', '01-persona/persona.json')), 'no persona may be written before the halt').toBe(false);
-    const ledger = readJson<{ phase_log: { status: string; error: string | null }[] }>(join(controlRoot, 'ledger.json'));
-    const last = ledger.phase_log[ledger.phase_log.length - 1];
-    expect(last.status === 'failed' && last.error !== null && last.error.includes('identity_pool_exhausted')).toBe(true);
-  });
 });

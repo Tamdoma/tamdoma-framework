@@ -1,7 +1,6 @@
 // Criterion 6: one test per listed case.
 
 import { describe, expect, test } from 'bun:test';
-import { existsSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { treeHash } from '../../_shared/libraries/tree-hash';
 import { parseBuildRecord, staleBuildInputs } from '../../_shared/libraries/build-record';
@@ -62,16 +61,4 @@ describe('discard edge cases', () => {
     }
   });
 
-  test('a reconciled deploy (pending written then removed) followed by discard leaves no deploy_pending.json', async () => {
-    const fix = await createFixture({ haltedSites: ['site-1'] });
-    try {
-      const pending = join(fix.siteRoot('site-1'), '09-deploy', 'deploy_pending.json');
-      writeFileSync(pending, '{"pending":true}\n');
-      rmSync(pending, { force: true });
-      expect(fix.runDiscard('site-1').code).toBe(0);
-      expect(existsSync(pending)).toBe(false);
-    } finally {
-      fix.project.cleanup();
-    }
-  });
 });

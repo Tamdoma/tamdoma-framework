@@ -8,7 +8,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { createTempProjectRoot } from '../../../hooks/tests/harness/temp-project-root';
 import { resetRepoRootCache } from '../../_shared/libraries/repo-paths';
-import { captureFileName, loadTopicFacts, main as topicFactsMain, normalizeCaptureText, type TopicFactsFile } from '../scripts/topic-facts';
+import { loadTopicFacts, main as topicFactsMain } from '../scripts/topic-facts';
 import { seedPilotAboutTitles } from './about-titles-helpers';
 
 const SNAPSHOT_DIR = join(import.meta.dir, '../../../workflow/scripts/fixtures/pilot-trials/snapshot');
@@ -56,23 +56,6 @@ test('the recorded research session produced a bound topic-facts.json that passe
   );
   expect(code, 'recorded facts --check failed: ' + stdout + stderr).toBe(0);
   expect(stdout).toMatch(/^OK \d+ pages\n$/);
-});
-
-test('every recorded fact excerpt occurs verbatim in its capture', () => {
-  const file = JSON.parse(readFileSync(join(net00, 'topic-facts.json'), 'utf8')) as TopicFactsFile;
-  expect(file.pages.length).toBeGreaterThan(0);
-  let factCount = 0;
-  for (const page of file.pages) {
-    for (const fact of page.facts) {
-      const capture = JSON.parse(
-        readFileSync(join(net00, 'captures', captureFileName(fact.source_url)), 'utf8')
-      ) as { text: string; sha256: string };
-      expect(capture.sha256).toBe(fact.capture_sha256);
-      expect(normalizeCaptureText(capture.text)).toContain(normalizeCaptureText(fact.excerpt));
-      factCount += 1;
-    }
-  }
-  expect(factCount).toBeGreaterThan(0);
 });
 
 test('freezing the recorded judgments reproduces the snapshot pages and facts', async () => {

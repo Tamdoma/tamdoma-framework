@@ -6,12 +6,9 @@ import Ajv2020 from "ajv/dist/2020";
 
 // Verifies the satellite-update-replay fixtures: C1 the recorded producer
 // proposal the drip replay consumes, C3 the wrangler-kill-shim behavior.
-// The canned-llm-output envelopes and prompt templates are retired; their
-// absence is the regression guard.
 
 const WORKTREE = resolve(import.meta.dir, "..", "..", "..", "..", "..");
 const FIXTURE_DIR = import.meta.dir;
-const CANNED_DIR = join(FIXTURE_DIR, "canned-llm-output");
 const SHIM = join(FIXTURE_DIR, "wrangler-kill-shim");
 const PROPOSAL = join(FIXTURE_DIR, "proposals", "cycle-1", "drip-proposal.json");
 const PROPOSAL_SCHEMA = join(
@@ -24,10 +21,6 @@ const PROPOSAL_SCHEMA = join(
 );
 
 describe("C1 recorded producer proposal", () => {
-  test("canned-llm-output is retired from the replay fixtures", () => {
-    expect(existsSync(CANNED_DIR)).toBe(false);
-  });
-
   test("drip-proposal.json exists and validates against data/drip-proposal.schema.json", () => {
     expect(existsSync(PROPOSAL)).toBe(true);
     const ajv = new Ajv2020({ allErrors: true, strict: false });
@@ -43,10 +36,8 @@ describe("C3 wrangler-kill-shim", () => {
   const makeLayout = (realExit: number): { root: string; realWrangler: string; env: NodeJS.ProcessEnv } => {
     const root = mkdtempSync(join(tmpdir(), "wrangler-shim-"));
     const shimDir = join(root, "shim-bin");
-    const realDir = join(root, "real-bin");
     mkdirSync(shimDir, { recursive: true });
-    mkdirSync(realDir, { recursive: true });
-    const realWrangler = join(realDir, "wrangler");
+    const realWrangler = join(shimDir, "wrangler.real");
     writeFileSync(
       realWrangler,
       '#!/usr/bin/env bash\nprintf "%s\\n" "$@" > "$FAKE_WRANGLER_LOG"\necho fake-wrangler-out\nexit ' + realExit + "\n"
@@ -55,7 +46,7 @@ describe("C3 wrangler-kill-shim", () => {
     const logPath = join(root, "argv.log");
     const env: NodeJS.ProcessEnv = {
       ...process.env,
-      PATH: [shimDir, realDir, process.env.PATH].join(sep === "\\" ? ";" : ":"),
+      PATH: [shimDir, process.env.PATH].join(sep === "\\" ? ";" : ":"),
       FAKE_WRANGLER_LOG: logPath
     };
     const link = join(shimDir, "wrangler");

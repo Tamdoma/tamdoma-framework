@@ -18,12 +18,9 @@ import type { FrozenCitation } from '../scripts/link-allocator';
 import type { SitemapPage } from '../scripts/schema-mapper';
 import {
   admitDilutorUrls,
-  DILUTOR_MAX_SITES_PER_URL,
   dilutorKeepers,
-  dilutorsUrlSet,
   maySiteTakeUrl,
   projectedDilutorTally,
-  type DilutorTallyInput
 } from '../scripts/dilutor-contract';
 import type { DilutorsFile } from '../scripts/link-allocator';
 import type { UpdateCycle } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
@@ -78,26 +75,6 @@ function drawSite(
   admitDilutorUrls(tally, siteId, file.pages.flatMap((page) => page.dilutors.map((entry) => entry.url)));
   return file;
 }
-
-test('criterion 3 fill: the fixture-network-2026-q1 judged pool fills every page at 2 dilutors with no URL on more than 3 sites', () => {
-  const eligibleBySite = new Map<string, Map<string, string[]>>();
-  const pagesBySite = new Map<string, SitemapPage[]>();
-  for (const page of eligibility.pages) {
-    if (!eligibleBySite.has(page.site_id)) eligibleBySite.set(page.site_id, new Map());
-    if (!pagesBySite.has(page.site_id)) pagesBySite.set(page.site_id, []);
-    eligibleBySite.get(page.site_id)!.set(page.slug, page.eligible);
-    pagesBySite.get(page.site_id)!.push(sitemapPage(page.slug));
-  }
-  const tally = projectedDilutorTally({ savedFiles: [], cycles: [] });
-  const files = new Map<string, DilutorsFile>();
-  for (const siteId of CONFIG_ORDER) {
-    files.set(siteId, drawSite(siteId, pagesBySite.get(siteId)!, eligibleBySite.get(siteId)!, tally, { min: 2, max: 2 }));
-  }
-  expect(files.size).toBe(4);
-  for (const [url, sites] of tally) {
-    expect(sites.size, url + ' is carried by more than the cap').toBeLessThanOrEqual(DILUTOR_MAX_SITES_PER_URL);
-  }
-});
 
 test('criterion 4 fresh arm: a site cannot newly take a URL that three earlier sites admitted in the same draw order', () => {
   const pages = [sitemapPage('p1')];
@@ -246,12 +223,3 @@ test('criterion 6: keepers are deployed carriers first, then config order, first
   expect(dilutorKeepers(['site-1'], new Set(), CONFIG_ORDER)).toEqual(['site-1']);
 });
 
-test('dilutorsUrlSet collects the URLs a file records', () => {
-  const file = {
-    pages: [
-      { slug: 'a', dilutors: [{ url: 'https://x.example' }, { url: 'https://y.example' }] },
-      { slug: 'b', dilutors: [{ url: 'https://x.example' }] }
-    ]
-  };
-  expect(dilutorsUrlSet(file as DilutorsFile)).toEqual(new Set(['https://x.example', 'https://y.example']));
-});

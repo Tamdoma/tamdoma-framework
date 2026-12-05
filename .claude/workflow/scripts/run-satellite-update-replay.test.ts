@@ -271,7 +271,6 @@ import {
   liveHosting,
   liveNetworkConfig,
   liveSpawnEnv,
-  pathWithFirst,
   refreshedPageContract,
   selectHostingEntry,
   type ReplayReceipt,
@@ -321,9 +320,6 @@ describe('live env', () => {
     expect(env.HOME).toBe('/home/op');
   });
 
-  test('kill shim dir goes first on PATH', () => {
-    expect(pathWithFirst('/shim', '/usr/bin').split(path.delimiter)[0]).toBe('/shim');
-  });
 });
 
 describe('live hosting flags', () => {

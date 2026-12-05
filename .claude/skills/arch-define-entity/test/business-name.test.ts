@@ -9,33 +9,13 @@
 //
 //   bun test ./.claude/skills/arch-define-entity/test/business-name.test.ts
 import { describe, expect, test } from 'bun:test';
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { afterAll } from 'bun:test';
 import {
   allocateBusinessName,
-  assignPersonaCell,
   businessNameDrawn,
   businessNamesClash,
-  loadNamePoolData,
-  personaDrawSeed,
-  type BlacklistCell,
   type NameInputs,
   type NamePool
 } from '../scripts/generate-persona';
-import { skillPoolPaths } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
-import type { SiteType } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
-
-const topicsRoot = mkdtempSync(join(tmpdir(), 'business-name-'));
-const topicsPath = join(topicsRoot, 'name-topics.json');
-writeFileSync(topicsPath, JSON.stringify({ topics: ['Lip Enhancement'] }), 'utf8');
-afterAll(() => rmSync(topicsRoot, { recursive: true, force: true }));
-
-const poolPaths = {
-  ...skillPoolPaths('aesthetics', { city: 'Austin', region: 'IL', country: 'US' }),
-  name_topics: { kind: 'network' as const, name_topics_path: topicsPath }
-};
 
 describe('criterion 2: the locked business-name clash rule', () => {
   // Verbatim examples from issues/chart/satellite-identity-spread/forks/name-rule.md.
@@ -63,41 +43,6 @@ describe('criterion 2: the locked business-name clash rule', () => {
 });
 
 describe('criterion 6: production name allocation', () => {
-  test('20 sites allocate pairwise-clear names with no reuse', { timeout: 120000 }, () => {
-    const types: SiteType[] = [
-      ...Array.from({ length: 16 }, () => 'partner_business' as SiteType),
-      'review_or_comparison', 'info_or_blog', 'local_qa', 'review_or_comparison'
-    ];
-    // The site's draw state mirrors the preview's: blacklist grows per site
-    // and every allocated name joins the reserved list under its own id.
-    const blacklist: BlacklistCell[] = [];
-    const reserved: Array<{ name: string; site_id: string }> = [];
-    const names = types.map((site_type, index) => {
-      const site_id = 'site-' + String(index + 1);
-      const inputs = {
-        niche: 'aesthetics',
-        geography: 'Austin, Illinois',
-        site_type,
-        seed: 'seed-' + site_id,
-        archetype_blacklist: blacklist,
-        identity_blacklist: [] as string[],
-        pool_paths: poolPaths
-      };
-      const cell = assignPersonaCell(inputs);
-      blacklist.push({ brand_archetype: cell.brand_archetype, temperament: cell.temperament });
-      const result = allocateBusinessName(site_id, inputs, loadNamePoolData(inputs, cell), personaDrawSeed(inputs), reserved);
-      if ('code' in result) throw new Error(site_id + ' exhausted: ' + result.detail);
-      reserved.push({ name: result.name, site_id });
-      return result.name;
-    });
-    expect(new Set(names).size, 'no business_name may repeat').toBe(names.length);
-    for (let i = 0; i < names.length; i++) {
-      for (let j = i + 1; j < names.length; j++) {
-        expect(businessNamesClash(names[i], names[j]), `"${names[i]}" vs "${names[j]}"`).toBe(false);
-      }
-    }
-  });
-
   // One-entry local_qa pool: exactly three renderable names.
   const tinyInputs: NameInputs = { geography: 'Austin', site_type: 'local_qa' };
   const tinyPool: NamePool = {

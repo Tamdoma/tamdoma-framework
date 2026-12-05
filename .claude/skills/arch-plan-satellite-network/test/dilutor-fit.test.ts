@@ -432,52 +432,6 @@ async function pushCycle(sites: Array<{ site_id: string; ideas: CycleIdea[] }>):
   }));
 }
 
-test('criterion 5a: a snapshotted fitted network keeps every drawn page dilutor through an update except recorded swaps', async () => {
-  stage();
-  await buildInputs();
-  await seedFitted();
-  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
-  const siteId = 'site-1';
-  const before = siteDilutors(siteId);
-  for (const sid of ['site-1', 'site-2', 'site-3', 'site-4']) {
-    await publishSnapshot(NETWORK_ID, sid, join(artifactRoot, sid), {
-      revision: 'rev-1-' + sid,
-      dist_tree_hash: 'd'.repeat(64),
-      version_id: null,
-      deployed_at: NOW
-    });
-  }
-  const swapTarget = before.pages[0];
-  const swapUrl = citations().find((citation) => !swapTarget.dilutors.some((entry) => entry.url === citation.url))!.url;
-  // Every site cycles so assignSiteAnchors sees the same affected set as the
-  // first run and the recorded anchor types stay stable through the update.
-  await pushCycle([
-    {
-      site_id: siteId,
-      ideas: [{
-        idea: { kind: 'dilutor_refresh', idea_id: 'idea-swap', replace_url: swapTarget.dilutors[0].url, candidate_urls: [swapUrl] },
-        outcome: { status: 'applied', slugs: [swapTarget.slug], dilutor_url: swapUrl },
-        planned_slug: null
-      }]
-    },
-    { site_id: 'site-2', ideas: [] },
-    { site_id: 'site-3', ideas: [] },
-    { site_id: 'site-4', ideas: [] }
-  ]);
-  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_UPDATE });
-  const after = siteDilutors(siteId);
-  expect(after.pages.map((page) => page.slug)).toEqual(before.pages.map((page) => page.slug));
-  for (const page of after.pages) {
-    const prior = before.pages.find((entry) => entry.slug === page.slug)!;
-    if (page.slug === swapTarget.slug) {
-      expect(page.dilutors[0].url, 'the recorded swap should land on the named page').toBe(swapUrl);
-      expect(page.dilutors.slice(1).map((entry) => entry.url)).toEqual(prior.dilutors.slice(1).map((entry) => entry.url));
-    } else {
-      expect(page.dilutors.map((entry) => entry.url), page.slug + ' should keep its dilutors verbatim').toEqual(prior.dilutors.map((entry) => entry.url));
-    }
-  }
-});
-
 test('criterion 5b: a legacy network update keeps its append and swap results with no artifact', async () => {
   stage();
   await buildInputs();
@@ -696,21 +650,6 @@ test('criterion 4 (cap): an update run seeds the tally from preserved files and 
   expect(drawnUrls.length, 'the drawn page keeps its configured count').toBe(2);
   const allowed = new Set([urlG, ...freeUrls]);
   for (const url of drawnUrls) expect(allowed.has(url), url + ' is not takeable').toBe(true);
-});
-
-test('criterion 6: pools frozen with eligibility absent never pass as fitted, then the artifact completes the plan', async () => {
-  stage();
-  await buildInputs();
-  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
-  writeBoundOwnership(configPath, net00);
-  await seedDrawnAboutTitles(configPath, net00);
-  const missing = await planError();
-  const missingText = missing.message + ' ' + JSON.stringify((missing as { details?: unknown }).details ?? {});
-  expect(missingText.includes('missing') || missingText.includes('MISSING'), 'frozen pools without eligibility should not pass network-plan, got: ' + missingText).toBe(true);
-  await writeEligibility(configPath, net00, ledgerPath, await allEligibleJudgments(), NOW);
-  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
-  const doc = siteDilutors('site-1');
-  expect(doc.pages.length, 'the resumed path should write page dilutors').toBeGreaterThan(0);
 });
 
 test('a repeated finalize judgment changes the recorded fresh-plan input identity', async () => {

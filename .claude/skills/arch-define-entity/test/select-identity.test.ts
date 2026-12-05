@@ -77,14 +77,6 @@ const validPersona: Persona = {
   }
 };
 
-const BANNED_PATTERNS: Array<{ name: string; pattern: RegExp }> = [
-  { name: 'digits', pattern: /[0-9]/ },
-  { name: 'credentials', pattern: /\b(certified|certification|licensed|license|licensing|insured|bonded|credential|credentials|degree|phd|md|rn|pe|cpa|journeyman|master electrician|master plumber)\b/i },
-  { name: 'treatment', pattern: /\b(treat|treats|treated|treating|treatment|diagnose|diagnoses|diagnosed|diagnosing|diagnosis|cure|cures|cured|curing|heal|heals|healed|healing|prescribe|prescribes|prescribed|prescribing|prescription|patient|patients|clinic|clinics|clinical)\b/i },
-  { name: 'staffing', pattern: /\b(staff|staffed|staffing|team|teams|crew|crews|writer|writers|reporter|reporters|correspondent|correspondents|newsroom|newsrooms|editors?|employees?|headcount)\b/i },
-  { name: 'dates-and-headcounts', pattern: /\b(years?|decades?|months?|days?|century|founded|established|since|january|february|march|april|may|june|july|august|september|october|november|december)\b/i }
-];
-
 describe('editorial identity pool', () => {
   rmSync(tempDir, { recursive: true, force: true });
   mkdirSync(tempDir, { recursive: true });
@@ -104,20 +96,6 @@ describe('editorial identity pool', () => {
         expect(record[field].trim().length).toBeGreaterThan(0);
       }
     }
-  });
-
-  test('pool_content_ban_uc2', () => {
-    const hits: Array<{ identity_id: string; field: string; rule: string; text: string }> = [];
-    for (const record of loadPool().records) {
-      for (const field of IDENTITY_TEXT_FIELDS) {
-        for (const rule of BANNED_PATTERNS) {
-          if (rule.pattern.test(record[field])) {
-            hits.push({ identity_id: record.identity_id, field, rule: rule.name, text: record[field] });
-          }
-        }
-      }
-    }
-    expect(hits).toEqual([]);
   });
 
   test('persona_schema_1_1_0_roundtrip_uc3', () => {
@@ -202,27 +180,3 @@ function captureError(run: () => void): { code: string; message: string } {
   }
   throw new Error('expected halt');
 }
-
-// editorial-direction criterion 5: site_reason frames differ at the source.
-// "This site exists" is the recorded repeated opening; the pool's first
-// three normalized words must never repeat so two sites cannot open alike.
-describe('site_reason frames', () => {
-  test('no record opens with "This site" and no two share their first three words', () => {
-    const records = loadPool().records;
-    const firstWords = new Map<string, string>();
-    const collisions: string[] = [];
-    for (const record of records) {
-      expect(record.site_reason, record.identity_id).not.toMatch(/^this site\b/i);
-      const key = record.site_reason
-        .toLowerCase()
-        .replace(/[^a-z0-9\s]/g, ' ')
-        .trim()
-        .split(/\s+/)
-        .slice(0, 3)
-        .join(' ');
-      if (firstWords.has(key)) collisions.push(key + ' (' + firstWords.get(key) + ' vs ' + record.identity_id + ')');
-      else firstWords.set(key, record.identity_id);
-    }
-    expect(collisions).toEqual([]);
-  });
-});

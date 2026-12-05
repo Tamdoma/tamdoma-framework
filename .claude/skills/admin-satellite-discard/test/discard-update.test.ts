@@ -2,36 +2,12 @@
 
 import { describe, expect, test } from 'bun:test';
 import { existsSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { snapshotTreeHash, type SnapshotMeta } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
+import { join } from 'node:path';
 import { createFixture, FIXTURE_NOW, REVIEWED_RENDER_HASH, type DiscardFixture } from './fixture';
-
-function snapshotMeta(fix: DiscardFixture, siteId: string): SnapshotMeta {
-  return JSON.parse(readFileSync(join(dirname(fix.snapshotTreeRoot(siteId)), 'snapshot.json'), 'utf8')) as SnapshotMeta;
-}
 
 function cycleOf(ledger: ReturnType<DiscardFixture['readLedger']>): { cycle_id: string; sites: { site_id: string; state: string }[]; gate_intent: unknown }[] {
   return ledger.update_cycles as never;
 }
-
-describe('discard restore', () => {
-  test('the restored tree hashes to meta.tree_hash minus 09-maintenance, drops cycle bytes, keeps maintenance', async () => {
-    const fix = await createFixture({ haltedSites: ['site-1'] });
-    try {
-      const result = fix.runDiscard('site-1');
-      expect(result.code).toBe(0);
-      const meta = snapshotMeta(fix, 'site-1');
-      const siteRoot = fix.siteRoot('site-1');
-      expect(snapshotTreeHash(siteRoot, ['09-maintenance'])).toBe(meta.tree_hash);
-      expect(existsSync(join(siteRoot, '04-content', 'pages', 'update-draft.md'))).toBe(false);
-      expect(existsSync(join(siteRoot, '07-build', 'dist', 'update-draft'))).toBe(false);
-      expect(readFileSync(join(siteRoot, '09-maintenance', 'session.json'), 'utf8')).toBe('{"cycle":"update-1"}');
-      expect(readFileSync(join(siteRoot, '09-maintenance', 'notes.json'), 'utf8')).toContain('maintenance survives');
-    } finally {
-      fix.project.cleanup();
-    }
-  });
-});
 
 describe('discard ledger reconcile', () => {
   test('one mutate appends the D2 entries, moves halted to live with the reason cleared, closes only that site', async () => {

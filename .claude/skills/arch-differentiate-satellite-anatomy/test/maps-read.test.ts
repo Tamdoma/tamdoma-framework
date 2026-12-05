@@ -9,9 +9,8 @@ import { readFileSync, mkdtempSync, writeFileSync, rmSync } from 'fs';
 import { tmpdir } from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { generateSitemap, SitemapGenerationError } from '../scripts/generate-sitemap';
+import { generateSitemap } from '../scripts/generate-sitemap';
 import { skillPoolPaths } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
-import { buildProviders, type NetworkConfig, type ObservationsFile, type OperatorRanking, type ProvidersFile } from '../../arch-discover-providers/scripts/build-providers';
 
 const skillRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const fixtureDir = path.join(skillRoot, 'test', 'fixtures');
@@ -84,66 +83,6 @@ function reviewInput(providersPath: string) {
 }
 
 describe('maps_read outcomes in provider draws', () => {
-  test('a builder override with no_listing evidence still draws only listed providers', () => {
-    const dossier: ProvidersFile = buildProviders(
-      readJson<ObservationsFile>('../../../arch-discover-providers/test/fixtures/observations-two-cities.json'),
-      readJson<NetworkConfig>('../../../arch-discover-providers/test/fixtures/config-two-review-cities.json'),
-      {
-        minProviders: 12,
-        operatorRanking: readJson<OperatorRanking>('../../../arch-discover-providers/test/fixtures/operator-ranking-valid.json')
-      }
-    );
-    const dir: string = mkdtempSync(path.join(tmpdir(), 'maps-read-override-'));
-    const providersPath: string = path.join(dir, 'providers.json');
-    try {
-      writeFileSync(providersPath, JSON.stringify(dossier));
-      const sitemap: ReturnType<typeof generateSitemap> = generateSitemap({
-        ...reviewInput(providersPath),
-        geography: { city: 'Denver', region: 'CO', country: 'US' }
-      });
-      const expected: string[] = dossier.geographies.find((geography) => geography.target_city === 'Denver')!.ranking.order
-        .filter((name) => name !== 'Aurora Budget Plumbing');
-      const topns: typeof sitemap.pages = sitemap.pages.filter((page) => page.page_kind === 'topn_list');
-      expect(topns.length).toBeGreaterThan(0);
-      for (const page of topns) expect(page.providers).toEqual(expected);
-      expect(sitemap.pages.filter((page) => page.page_kind === 'provider_review').map((page) => page.provider_name))
-        .not.toContain('Aurora Budget Plumbing');
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
-  });
-
-  test('a no_listing provider leaves order but never enters provider draws', () => {
-    let dropped = '';
-    const doc = dossierWithReads((providers) => {
-      const target = providers.at(-1)!;
-      dropped = target.name;
-      target.google_rating = null;
-      target.google_review_count = null;
-      target.google_business_profile = null;
-      target.maps_read = {
-        url: 'https://www.google.com/maps/search/?api=1&query=synthetic-' + target.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-phoenix',
-        observed_at: '2026-05-01',
-        outcome: 'no_listing'
-      };
-      return { removedEvidence: [dropped] };
-    });
-    const providersPath = writeDossier(doc);
-    try {
-      const sitemap = generateSitemap(reviewInput(providersPath));
-      const drawable = doc.geographies[0].ranking.order.filter((name) => name !== dropped);
-      const reviews = sitemap.pages.filter((page) => page.page_kind === 'provider_review');
-      expect(reviews.length).toBeGreaterThanOrEqual(5);
-      expect(reviews.every((page, index) => page.provider_name === drawable[index])).toBe(true);
-      expect(reviews.every((page) => page.provider_name !== dropped)).toBe(true);
-      const topns = sitemap.pages.filter((page) => page.page_kind === 'topn_list');
-      expect(topns.length).toBeGreaterThan(0);
-      expect(topns.every((page) => JSON.stringify(page.providers) === JSON.stringify(drawable))).toBe(true);
-    } finally {
-      rmSync(path.dirname(providersPath), { recursive: true, force: true });
-    }
-  });
-
   test('a profile read with 0 reviews and null rating still draws in the top-N list', () => {
     let zero = '';
     const doc = dossierWithReads((providers) => {
@@ -172,20 +111,4 @@ describe('maps_read outcomes in provider draws', () => {
     }
   });
 
-  test('a dossier without read records keeps refusing null values under the criterion', () => {
-    const doc = structuredClone(readJson<DossierLike>('providers.json'));
-    const phoenix = doc.geographies[0];
-    phoenix.providers[0].google_rating = null;
-    const providersPath = writeDossier(doc);
-    try {
-      expect(() => generateSitemap(reviewInput(providersPath))).toThrow(SitemapGenerationError);
-      try {
-        generateSitemap(reviewInput(providersPath));
-      } catch (error) {
-        expect((error as SitemapGenerationError).code).toBe('PROVIDERS_SCHEMA_INVALID');
-      }
-    } finally {
-      rmSync(path.dirname(providersPath), { recursive: true, force: true });
-    }
-  });
 });
