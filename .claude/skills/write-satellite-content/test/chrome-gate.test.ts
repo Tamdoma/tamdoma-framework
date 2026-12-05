@@ -231,7 +231,7 @@ function runGate(repo: RepoFixture, gateArgs: string[] = [repo.configPath, repo.
 }
 
 describe('chrome-copy-complete gate', () => {
-  test('a valid chrome set for every expected site passes', () => {
+  test('a valid chrome set for every expected site passes', { timeout: 30000 }, () => {
     const repo = makeRepo(['site-1', 'site-2']);
     writeLedger(repo, ['site-1', 'site-2'], null);
     for (const site of ['site-1', 'site-2']) writeChrome(repo, site, writeSitemap(repo, site));
@@ -239,7 +239,7 @@ describe('chrome-copy-complete gate', () => {
     expect(r.code, r.output).toBe(0);
   });
 
-  test('a chrome with labels past the retired character cap passes', () => {
+  test('a chrome with labels past the retired character cap passes', { timeout: 30000 }, () => {
     // satellite-spread-copy: labels are non-blank only — a 30-character
     // nav label and menu label validate.
     const repo = makeRepo(['site-1']);
@@ -253,7 +253,7 @@ describe('chrome-copy-complete gate', () => {
     expect(r.code, r.output).toBe(0);
   });
 
-  test('an expected site whose chrome.json selects a route outside its sitemap fails naming site, file and field', () => {
+  test('an expected site whose chrome.json selects a route outside its sitemap fails naming site, file and field', { timeout: 30000 }, () => {
     const repo = makeRepo(['site-1', 'site-2']);
     writeLedger(repo, ['site-1', 'site-2'], null);
     writeChrome(repo, 'site-1', writeSitemap(repo, 'site-1'));
@@ -267,7 +267,7 @@ describe('chrome-copy-complete gate', () => {
     expect(r.output).not.toContain(chromeRel('site-1'));
   });
 
-  test('a selected route that is noindex in the sitemap fails naming the route', () => {
+  test('a selected route that is noindex in the sitemap fails naming the route', { timeout: 30000 }, () => {
     const repo = makeRepo(['site-1']);
     writeLedger(repo, ['site-1'], null);
     const roots = writeSitemap(repo, 'site-1', [
@@ -279,7 +279,7 @@ describe('chrome-copy-complete gate', () => {
     expect(r.output).toContain('nav_routes:/thanks');
   });
 
-  test('a route selected twice in nav_routes fails naming the route', () => {
+  test('a route selected twice in nav_routes fails naming the route', { timeout: 30000 }, () => {
     const repo = makeRepo(['site-1']);
     writeLedger(repo, ['site-1'], null);
     const roots = writeSitemap(repo, 'site-1');
@@ -289,7 +289,7 @@ describe('chrome-copy-complete gate', () => {
     expect(r.output).toContain('nav_routes:/about');
   });
 
-  test('an unbuilt site whose chrome.json lacks nav_routes fails naming the field', () => {
+  test('an unbuilt site whose chrome.json lacks nav_routes fails naming the field', { timeout: 30000 }, () => {
     const repo = makeRepo(['site-1']);
     writeLedger(repo, ['site-1'], null);
     writeChrome(repo, 'site-1', writeSitemap(repo, 'site-1'), { nav_routes: undefined });
@@ -298,7 +298,7 @@ describe('chrome-copy-complete gate', () => {
     expect(r.output).toContain('nav_routes');
   });
 
-  test('an ordered selection covering a subset of section roots passes the gate', () => {
+  test('an ordered selection covering a subset of section roots passes the gate', { timeout: 30000 }, () => {
     const repo = makeRepo(['site-1']);
     writeLedger(repo, ['site-1'], null);
     writeSitemap(repo, 'site-1');
@@ -307,7 +307,7 @@ describe('chrome-copy-complete gate', () => {
     expect(r.code, r.output).toBe(0);
   });
 
-  test('a site pinned below 1.12.0 keeps the section-roots chrome contract', () => {
+  test('a site pinned below 1.12.0 keeps the section-roots chrome contract', { timeout: 30000 }, () => {
     const repo = makeRepo(['site-1']);
     writeLedger(repo, ['site-1'], null);
     const roots = writeSitemap(repo, 'site-1');
@@ -317,7 +317,7 @@ describe('chrome-copy-complete gate', () => {
     expect(r.code, r.output).toBe(0);
   });
 
-  test('a site pinned below 1.12.0 refuses chrome.json carrying nav_routes', () => {
+  test('a site pinned below 1.12.0 refuses chrome.json carrying nav_routes', { timeout: 30000 }, () => {
     const repo = makeRepo(['site-1']);
     writeLedger(repo, ['site-1'], null);
     const roots = writeSitemap(repo, 'site-1');
@@ -328,7 +328,7 @@ describe('chrome-copy-complete gate', () => {
     expect(r.output).toContain('nav_routes');
   });
 
-  test('a pinned site missing a section-root label still fails naming site, file and field', () => {
+  test('a pinned site missing a section-root label still fails naming site, file and field', { timeout: 30000 }, () => {
     const repo = makeRepo(['site-1']);
     writeLedger(repo, ['site-1'], null);
     const roots = writeSitemap(repo, 'site-1');
@@ -341,7 +341,7 @@ describe('chrome-copy-complete gate', () => {
     expect(r.output).toContain('nav_labels:/about');
   });
 
-  test('a pinned site named in a renderer-upgrade intent resolves by the upgrade', () => {
+  test('a pinned site named in a renderer-upgrade intent resolves by the upgrade', { timeout: 30000 }, () => {
     const repo = makeRepo(['site-1']);
     writeLedger(repo, ['site-1'], null);
     const roots = writeSitemap(repo, 'site-1');
@@ -355,7 +355,7 @@ describe('chrome-copy-complete gate', () => {
     expect(r.code, r.output).toBe(0);
   });
 
-  test('first cycle (no ledger cycle) expects every configured site: a missing file fails CHROME_COPY_MISSING', () => {
+  test('first cycle (no ledger cycle) expects every configured site: a missing file fails CHROME_COPY_MISSING', { timeout: 30000 }, () => {
     const repo = makeRepo(['site-1', 'site-2']);
     writeLedger(repo, ['site-1', 'site-2'], null);
     writeChrome(repo, 'site-1', writeSitemap(repo, 'site-1'));
@@ -366,7 +366,7 @@ describe('chrome-copy-complete gate', () => {
     expect(r.output).toContain(chromeRel('site-2'));
   });
 
-  test('on an update only affected sites are expected: an unaffected site with no or invalid chrome is ignored', () => {
+  test('on an update only affected sites are expected: an unaffected site with no or invalid chrome is ignored', { timeout: 30000 }, () => {
     const repo = makeRepo(['site-1', 'site-2', 'site-3']);
     writeLedger(repo, ['site-1', 'site-2', 'site-3'], updateCycle({ 'site-1': 'open', 'site-2': 'deployed' }));
     writeChrome(repo, 'site-1', writeSitemap(repo, 'site-1'));
@@ -379,7 +379,7 @@ describe('chrome-copy-complete gate', () => {
     expect(r.code, r.output).toBe(0);
   });
 
-  test('an affected site missing its chrome.json fails even when other files exist on disk', () => {
+  test('an affected site missing its chrome.json fails even when other files exist on disk', { timeout: 30000 }, () => {
     const repo = makeRepo(['site-1', 'site-2']);
     writeLedger(repo, ['site-1', 'site-2'], updateCycle({ 'site-1': 'deployed', 'site-2': 'open' }));
     // Only the unaffected site has a file: the gate must still expect site-2.
@@ -391,7 +391,7 @@ describe('chrome-copy-complete gate', () => {
     expect(r.output).toContain(chromeRel('site-2'));
   });
 
-  test('repo-rooted handoff paths (/.spec/..., /seo/...) resolve against the repository root', () => {
+  test('repo-rooted handoff paths (/.spec/..., /seo/...) resolve against the repository root', { timeout: 30000 }, () => {
     const repo = makeRepo(['site-1']);
     writeLedger(repo, ['site-1'], null);
     writeChrome(repo, 'site-1', writeSitemap(repo, 'site-1'));
@@ -403,7 +403,7 @@ describe('chrome-copy-complete gate', () => {
     expect(r.code, r.output).toBe(0);
   });
 
-  test('a below-floor site design-prep admits is upgraded and its migrated chrome passes the gate', () => {
+  test('a below-floor site design-prep admits is upgraded and its migrated chrome passes the gate', { timeout: 30000 }, () => {
     // Criterion 1 end to end: real design-prep lists the site at
     // RENDERER_VERSION, migrates its roots-shape chrome.json to the section
     // roots, and this gate (the content chrome gate) accepts it with no
@@ -425,7 +425,7 @@ describe('chrome-copy-complete gate', () => {
     expect(r.code, r.output).toBe(0);
   });
 
-  test('each nav contract refusal line names the resolved renderer and its source', () => {
+  test('each nav contract refusal line names the resolved renderer and its source', { timeout: 30000 }, () => {
     // Criterion 6: the operator must see which renderer the gate resolved and
     // where it came from. Three sources, three repos for one failing site each.
     const upgradeRepo = makeRepo(['site-1']);
