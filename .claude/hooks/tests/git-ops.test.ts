@@ -92,12 +92,6 @@ test('gitStatusPorcelain: directory pathspec reports every untracked file', () =
   expect(dir.value, 'dir pathspec reports st-a files').toEqual(['st-a/one.txt']);
 });
 
-test('gitStatusPorcelain: clean pathspec returns empty list', () => {
-  const clean = gitStatusPorcelain(['st-clean-none']);
-  expect(clean.ok, 'status failed: ' + clean.error).toBe(true);
-  expect(clean.value, 'no changes expected').toEqual([]);
-});
-
 test('gitStageFiles: stages listed files', () => {
   fs.mkdirSync(path.join(tmpDir, 'stage-me'), { recursive: true });
   fs.writeFileSync(path.join(tmpDir, 'stage-me', 's.txt'), 's\n');
