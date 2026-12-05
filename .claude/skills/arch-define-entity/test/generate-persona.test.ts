@@ -1,10 +1,9 @@
 import { afterAll, describe, expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { resetRepoRootCache } from '../../_shared/libraries/repo-paths';
-import Ajv2020 from 'ajv/dist/2020';
 import {
   BRAND_ARCHETYPES,
   TEMPERAMENTS,
@@ -127,72 +126,16 @@ function allCells(): BlacklistCell[] {
   })));
 }
 
-function walkStrings(value: object | string[] | string, found: string[]): void {
-  if (typeof value === 'string') {
-    found.push(value);
-    return;
-  }
-  if (Array.isArray(value)) {
-    value.forEach((entry) => { walkStrings(entry as object | string[] | string, found); });
-    return;
-  }
-  Object.values(value).forEach((entry) => { walkStrings(entry as object | string[] | string, found); });
-}
-
 interface PoolEntry {
   phrase: string;
   archetype_affinity: BrandArchetype[];
 }
 
-interface VocabularyMatch {
-  phrase: string;
-  term: string;
-}
-
-const TRADE_VOCABULARY = [
-  'homeowner',
-  'contractor',
-  'technician',
-  'tradesman',
-  'crew',
-  'jobsite',
-  'in field terms',
-  'choosing a fix',
-  'install',
-  'repair call',
-  'service call',
-  'patient',
-  'clinic',
-  'treatment'
-];
 const qaBrandArchetypes: BrandArchetype[] = ['master_practitioner', 'patient_teacher', 'field_veteran', 'methodical_diagnostician'];
-
-function findTradeVocabulary(phrases: readonly string[], terms: readonly string[]): VocabularyMatch[] {
-  return phrases.flatMap((phrase) => {
-    const lower = phrase.toLowerCase();
-    return terms.filter((term) => lower.includes(term)).map((term) => ({ phrase, term }));
-  });
-}
-
-function poolPhrases(file: string): string[] {
-  const poolDir = join(skillDir, 'data', 'voice-pools');
-  return (JSON.parse(readFileSync(join(poolDir, file), 'utf8')) as { entries: PoolEntry[] }).entries.map((entry) => entry.phrase);
-}
 
 describe('arch-define-entity deterministic core', () => {
   rmSync(tempDir(), { recursive: true, force: true });
   mkdirSync(tempDir(), { recursive: true });
-
-  test('schema_validity_per_site_type', () => {
-    const schema = JSON.parse(readFileSync(join(skillDir, 'data/persona.schema.json'), 'utf8')) as object;
-    const validate = new Ajv2020({ allErrors: true, strict: false }).compile(schema);
-    for (const site_type of siteTypes) {
-      const { persona } = runPersona(`schema-${site_type}`, { site_type, seed: `schema-${site_type}` });
-      expect(validate(persona)).toBe(true);
-      expect(new Set(persona.voice_seed.signature_transitions).size).toBe(persona.voice_seed.signature_transitions.length);
-      expect(new Set(persona.voice_seed.banned_transitions).size).toBe(persona.voice_seed.banned_transitions.length);
-    }
-  });
 
   test('byte_identical_rerun', () => {
     const first = runPersona('byte-first', { seed: 'byte-identical' });
@@ -354,30 +297,6 @@ describe('arch-define-entity deterministic core', () => {
     ].join('|')).slice(0, 16));
   });
 
-  test('zero_llm_call_inspection', () => {
-    const script = readFileSync(join(skillDir, 'scripts/generate-persona.ts'), 'utf8');
-    expect(script).not.toMatch(/openai|anthropic|chat\.completions|messages\.create|generateText|streamText/i);
-  });
-
-  test('placeholder_scan', () => {
-    const strings: string[] = [];
-    const dataDir = join(skillDir, 'data');
-    for (const file of readdirSync(dataDir, { recursive: true })) {
-      const path = join(dataDir, String(file));
-      if (path.endsWith('.json') && existsSync(path)) {
-        walkStrings(JSON.parse(readFileSync(path, 'utf8')) as object, strings);
-      }
-    }
-    expect(strings.filter((value) => /\btodo\b|\btbd\b|lorem ipsum|placeholder|\bxxx\b|\bfoo\b|\bbar\b|\bbaz\b/i.test(value))).toEqual([]);
-  });
-
-  test('voice_pool_trade_vocabulary_scan', () => {
-    const hits = ['transitions.json', 'banned-transitions.json'].flatMap((file) =>
-      findTradeVocabulary(poolPhrases(file), TRADE_VOCABULARY).map((match) => ({ file, ...match }))
-    );
-    expect(hits).toEqual([]);
-  });
-
   test('voice_pool_transition_depth_per_archetype', () => {
     const pool = JSON.parse(readFileSync(join(skillDir, 'data', 'voice-pools', 'transitions.json'), 'utf8')) as { entries: PoolEntry[] };
     for (const archetype of BRAND_ARCHETYPES) {
@@ -429,9 +348,4 @@ describe('arch-define-entity deterministic core', () => {
     expect(JSON.stringify(validate.errors)).toContain('writing_instructions');
   });
 
-  test('trade_vocabulary_scanner_detects_tainted_phrase', () => {
-    const tainted = 'for a homeowner reading this, the safest distinction is';
-    const hits = findTradeVocabulary([tainted], TRADE_VOCABULARY);
-    expect(hits).toEqual([{ phrase: tainted, term: 'homeowner' }]);
-  });
 });

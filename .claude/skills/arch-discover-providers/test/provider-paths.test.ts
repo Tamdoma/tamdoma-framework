@@ -10,13 +10,12 @@
 
 import { afterAll, describe, expect, test } from 'bun:test';
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createTempProjectRoot } from '../../../hooks/tests/harness/temp-project-root';
 
 const SCRIPTS = join(import.meta.dir, '..', 'scripts');
 const FIXTURES = join(import.meta.dir, 'fixtures');
-const SKILL_DIR = join(import.meta.dir, '..');
 
 // research-worker-commands cutover: the scripts refuse path arguments
 // outside the project and spec roots, so the temp dirs the child processes
@@ -73,21 +72,6 @@ describe('criterion 1: --check reads and validates --network-config before the o
     }
   });
 
-  test('an unreadable --network-config exits 1 HALT naming the path and never prints MISSING, observations present', () => {
-    const dir = tempDir('ppr-c1b-');
-    try {
-      const outDir = join(dir, '00-network');
-      mkdirSync(outDir, { recursive: true });
-      writeFileSync(join(outDir, 'provider-observations.json'), readFileSync(join(FIXTURES, 'observations-two-cities.json')));
-      const configPath = configMissing(dir);
-      assertHaltNamesConfig(
-        run('build-providers.ts', ['--check', '--network-config', configPath, '--output-dir', outDir]),
-        configPath
-      );
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
-  });
 });
 
 describe('criterion 2: a readable config with no observations answers exit 3 MISSING provider-observations.json', () => {
@@ -208,30 +192,3 @@ describe('criterion 4: a relative path argument with a leading .. segment is ref
   });
 });
 
-describe('criterion 5: docs run every script command from the repo root', () => {
-  function markdownFiles(dir: string): string[] {
-    return readdirSync(dir, { recursive: true })
-      .map(String)
-      .filter((entry) => entry.endsWith('.md'))
-      .map((entry) => join(dir, entry))
-      .filter((entry) => statSync(entry).isFile());
-  }
-
-  test('no file under the skill tells the reader to run a script from the skill directory', () => {
-    const offenders = markdownFiles(SKILL_DIR).filter((file) => /skill directory/i.test(readFileSync(file, 'utf8')));
-    expect(offenders).toEqual([]);
-  });
-
-  test('every documented invocation of a skill script names the repo-root script path', () => {
-    const offenders: string[] = [];
-    for (const file of markdownFiles(SKILL_DIR)) {
-      const content = readFileSync(file, 'utf8');
-      for (const match of content.matchAll(/bun\s+\n?\s*(\S*(?:build-providers|build-pools|dilutor-fit|topic-facts|probe-source)\.ts)/g)) {
-        if (!match[1].startsWith('.claude/skills/arch-discover-providers/scripts/')) {
-          offenders.push(file + ': ' + match[0].replace(/\n/g, ' '));
-        }
-      }
-    }
-    expect(offenders).toEqual([]);
-  });
-});

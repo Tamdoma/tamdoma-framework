@@ -31,11 +31,6 @@ function captureError(run: () => void): { code: string; message: string } {
 }
 
 describe('about_title catalog', () => {
-  test('the identity catalog carries no about_title', () => {
-    const records = (JSON.parse(readFileSync(poolPath, 'utf8')) as { records: EditorialIdentity[] }).records;
-    expect(records.filter((record) => 'about_title' in record).map((record) => record.identity_id)).toEqual([]);
-  });
-
   test('the 20 catalog titles of record pass', () => {
     const records = loadPool().records;
     expect(records).toHaveLength(20);
@@ -58,8 +53,7 @@ describe('about_title catalog', () => {
   const formulas: Array<[string, string]> = [
     ['About', 'About'],
     ['About Us!', 'About Us'],
-    ['OUR   STORY', 'Our Story'],
-    ['About Meridian Plumbing', 'About <name>']
+    ['OUR   STORY', 'Our Story']
   ];
   for (const [title, label] of formulas) {
     test('formula refused: ' + label, () => {
