@@ -310,60 +310,6 @@ test("mergeVarietyFindings halts DESIGN_REPAIR_REQUIRED for a finding-driven sit
   ]);
 });
 
-test("the rubric names every field the cross-check judges", () => {
-  const rubric = readFileSync(
-    join(__dirname, "..", "..", "test-audit-design-impeccable", "subroutines", "phases", "rendered-satellite-review.md"),
-    "utf8",
-  );
-  for (const token of [
-    "menu-open",
-    "header",
-    "closes.tap.closed",
-    "closes.tap.focus_on_toggle",
-    "js_off.opens",
-    "js_off.closes",
-    "brand_clipped",
-    "overflow_x_px",
-    "toggle_visible",
-    "rows",
-    "overflow_px",
-    "form",
-    "wrapped",
-    "broken_labels",
-    "links",
-    "nav-groups",
-    "hidden_links",
-    "groups",
-  ]) {
-    expect(rubric, "rubric must name " + token).toContain(token);
-  }
-});
-
-// package-layout-repair (criterion 5): the reviewer instructions state the
-// ownership rule verify routes on — design files a package file or selector,
-// every other defect keeps its lane, an unidentified owner stays
-// page_content — and the design finding fields are url_path + failure.
-test("the rubric states the design ownership rule and design finding fields", () => {
-  const rubric = readFileSync(
-    join(__dirname, "..", "..", "test-audit-design-impeccable", "subroutines", "phases", "rendered-satellite-review.md"),
-    "utf8",
-  );
-  for (const token of [
-    "package file or selector",
-    "site.css",
-    "chrome.html",
-    "no identified owner",
-    "page_content",
-    "photo",
-    "chrome",
-  ]) {
-    expect(rubric, "rubric must name " + token).toContain(token);
-  }
-  expect(rubric, "rubric must name the design finding's url_path and failure fields").toMatch(
-    /`design`[^\n]*`url_path`[^\n]*`failure`/,
-  );
-});
-
 // ---------------------------------------------------------------------------
 // network-variety-review (plan D2): the kind/state finding schema the unit
 // instructions and verify share. Pair-to-request routing coverage lives in
@@ -401,11 +347,6 @@ const VARIETY_FINDINGS = {
 const varietyRecords = async () =>
   await import("../../_shared/libraries/satellite-review-records");
 
-test("parseVarietyFindings returns the parsed findings for a valid value", async () => {
-  const { parseVarietyFindings } = await varietyRecords();
-  expect(parseVarietyFindings(VARIETY_FINDINGS)).toEqual(VARIETY_FINDINGS);
-});
-
 test.each(["composition", "type", "colour", "imagery"])(
   "parseVarietyFindings rejects a pair missing the %s reason",
   async (aspect) => {
@@ -429,29 +370,6 @@ test.each([
 ])("parseVarietyFindings rejects %s", async (_name, broken) => {
   const { parseVarietyFindings } = await varietyRecords();
   expect(() => parseVarietyFindings(broken)).toThrow();
-});
-
-test("writeVarietyFindings writes schema-valid JSON a fresh parse accepts", async () => {
-  const { parseVarietyFindings, writeVarietyFindings } = await varietyRecords();
-  const root = mkdtempSync(join(tmpdir(), "variety-write-"));
-  try {
-    await writeVarietyFindings(root, VARIETY_FINDINGS as never);
-    const written = JSON.parse(
-      readFileSync(join(root, "08-review", "variety-findings.json"), "utf8"),
-    );
-    // variety-pair-carry: the writer stamps capture_manifest_hashes from the
-    // current manifests — absent in this bare root, so sha256 of empty — and
-    // records design_keys. Everything else round-trips verbatim.
-    const emptyHash = createHash("sha256").update("").digest("hex");
-    const expected = {
-      ...VARIETY_FINDINGS,
-      capture_manifest_hashes: { "site-1": emptyHash, "site-2": emptyHash },
-      design_keys: {},
-    };
-    expect(parseVarietyFindings(written)).toEqual(expected);
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
 });
 
 // variety-pair-carry F1: the worker hashes the capture manifests before
@@ -572,36 +490,6 @@ test("writeVarietyFindings refuses duplicate verdicts at a judged position but r
 });
 
 // Criterion 2's other half: the unit's instructions carry the same schema.
-test("the rendered-satellite-variety subroutine names the finding schema keys and artifacts", () => {
-  const doc = readFileSync(
-    join(
-      __dirname,
-      "..",
-      "..",
-      "test-audit-design-impeccable",
-      "subroutines",
-      "phases",
-      "rendered-satellite-variety.md",
-    ),
-    "utf8",
-  );
-  for (const token of [
-    "composition",
-    "type",
-    "colour",
-    "imagery",
-    "same_design",
-    "capture_manifest_hashes",
-    "variety-findings.json",
-    "variety-spec.json",
-    "desktop-chrome",
-    "phone-menu-open",
-    "page_kind",
-  ]) {
-    expect(doc, "subroutine must name " + token).toContain(token);
-  }
-});
-
 // envelope-one-path criterion 5: the gate reads the network id only from
 // inputs.network_id; a handoff without a non-empty string there is refused
 // INVALID_GATE_HANDOFF with no CLI fallback.

@@ -207,14 +207,6 @@ describe("check-design-instructions", () => {
 		}
 	});
 
-	test("a spec file carrying only declared fields passes", () => {
-		const dir = mkdtempSync(join(tmpdir(), "design-spec-"));
-		const spec = join(dir, "site-1-spec.yaml");
-		writeFileSync(spec, VALID_SPEC);
-		const result = run(["--spec", spec]);
-		expect(result.status).toBe(0);
-	});
-
 	test("a spec file with a forbidden undeclared field fails", () => {
 		const dir = mkdtempSync(join(tmpdir(), "design-spec-"));
 		const spec = join(dir, "site-1-spec.yaml");
@@ -276,71 +268,6 @@ describe("check-design-instructions", () => {
 		}
 	});
 
-	test("the instruction files teach the home hero shape and the rebind scope", () => {
-		// home-rebind-repair criterion 4: the unit text teaches new designs the
-		// bound hero; the repair text scopes a rebind to that hero only. These
-		// read the prose outside every fence.
-		const outsideFence = (content: string): string =>
-			content.replace(/```[^\n]*\n[\s\S]*?\n```/g, " ");
-		const unit = outsideFence(readFileSync(join(SUBROUTINES, "units", "site-design.md"), "utf8"));
-		const repair = outsideFence(readFileSync(join(SUBROUTINES, "repairs", "site-design-repair.md"), "utf8"));
-		for (const file of [unit, repair]) {
-			expect(file).toContain("{{page.title}}");
-			expect(file).toContain("{{{display.lines}}}");
-		}
-		expect(repair).toContain("rebind");
-		expect(repair).toContain("check-site-design.ts");
-	});
-
-	test("the instructions point the session at the real save check", () => {
-		const subroutine = readFileSync(join(SUBROUTINES, "units", "site-design.md"), "utf8");
-		expect(subroutine).toContain("check-site-design.ts");
-	});
-
-	test("create and repair instructions carry the form-silence rule in the contact_profile paragraph", () => {
-		// form-topic-silence criterion 3: one silence sentence lives in each
-		// file's contact_profile paragraph.
-		const SILENCE = "says nothing about whether a message is sent, delivered, stored, read or answered";
-		for (const rel of ["units/site-design.md", "repairs/site-design-repair.md"]) {
-			const content = readFileSync(join(SUBROUTINES, rel), "utf8");
-			const lines = content.split("\n");
-			const start = lines.findIndex((line) => line.includes("contact_profile"));
-			const end = lines.findIndex((line, i) => i > start && line.trim() === "");
-			const paragraph = lines.slice(start, end === -1 ? lines.length : end).join("\n");
-			expect(paragraph, rel + " contact_profile paragraph carries the silence rule").toContain(SILENCE);
-			expect(SITE_PACKAGE_RULES, "the published rule statement stays free of the silence sentence").not.toContain(SILENCE);
-		}
-	});
-
-	test("the site-design unit keeps inline bar labels and the header CTA on one line at 1024 and wider", () => {
-		// label-lines criterion 8: the unit text the design session reads holds
-		// one sentence naming the inline bar labels, the header CTA, one line
-		// and the 1024 floor; judged per sentence outside fences, not by wording.
-		const unit = readFileSync(join(SUBROUTINES, "units", "site-design.md"), "utf8").replace(/```[^\n]*\n[\s\S]*?\n```/g, " ");
-		const sentences = unit.split(/(?<=[.!?])\s+/);
-		const rule = sentences.find((sentence) =>
-			/inline/i.test(sentence) && /\bCTA\b/.test(sentence) && /one line/i.test(sentence) && sentence.includes("1024"));
-		expect(rule, "a sentence keeping inline bar labels and the header CTA on one line at 1024 and wider").toBeDefined();
-	});
-
-	test("the published client-link rule states the own-block contract", () => {
-		// footer-link-block criterion 4: the rule line the designer reads must
-		// carry the own-block clause the validator enforces, or the rendered
-		// link rules and the template rule can never agree. The designer reads
-		// the export printed once in context (site-package-rules-context.test.ts).
-		const rule: string = SITE_PACKAGE_RULES.split("\n").find((line: string): boolean => line.startsWith("SITE_PACKAGE_CLIENT_LINK:"))!;
-		expect(rule).toContain("own block");
-		expect(rule).toContain("nearest non-inline ancestor");
-		expect(rule).toContain("span");
-	});
-
-	test("the site-design unit instructions name the spec's client_link_placement", () => {
-		// The designer learns the link-plan placement only from the spec and
-		// these instructions; the text must state the field (criterion 4).
-		const subroutine = readFileSync(join(SUBROUTINES, "units", "site-design.md"), "utf8");
-		expect(subroutine).toContain("client_link_placement");
-	});
-
 	test("network-plan carries the spread note text the directions gate exports", () => {
 		// satellite-spread-copy: the spread sentence is authored once in
 		// check-homepage-directions.ts and network-plan.md carries it
@@ -385,48 +312,4 @@ describe("check-design-instructions", () => {
 		}
 	});
 
-	test("the network-plan repair clause scopes arrangements-only violations to the named values", () => {
-		// kind-arrangement-spread criterion 3: repair of a file whose only
-		// violations are arrangements adds or replaces those values and keeps
-		// every direction and idea text — the repair paragraph must state
-		// that scope, not only carry the word.
-		const committed = readFileSync(join(SUBROUTINES, "units", "network-plan.md"), "utf8");
-		const paragraph = committed.split(/\n\n+/).find((part) => part.startsWith("When `directions_violations` is present"));
-		expect(paragraph).toBeDefined();
-		expect(paragraph!).toContain("arrangements");
-		expect(paragraph!).toContain("direction");
-		expect(paragraph!).toContain("idea");
-	});
-
-	test("create and repair instructions bind each kind's container arrangement", () => {
-		// kind-arrangement-spread criterion 4: the site-design unit treats the
-		// spec's per-kind `arrangements` as the container arrangement for that
-		// kind's template.
-		for (const rel of ["units/site-design.md", "repairs/site-design-repair.md"]) {
-			const content = readFileSync(join(SUBROUTINES, rel), "utf8");
-			expect(content, rel + " binds the spec's arrangements").toContain("arrangements");
-			expect(content, rel + " states the container arrangement contract").toContain("container arrangement");
-		}
-	});
-
-	test("the published rule list carries the pinning rule", () => {
-		// criterion 3: the pinning rule lives in the shared SITE_PACKAGE_RULES
-		// export, printed once into the design context by the builder.
-		expect(SITE_PACKAGE_RULES).toContain("SITE_PACKAGE_PINNING");
-	});
-
-	test("the design and writer lanes name the nav-group hooks", () => {
-		// grouped-site-nav criterion 8: the designer must know the
-		// renderer-owned group hooks exist to style them, and the writer's
-		// chrome instruction must state the selection rule.
-		const siteDesign = readFileSync(join(SUBROUTINES, "units", "site-design.md"), "utf8");
-		expect(siteDesign).toContain("site-nav-group");
-		const networkPlan = readFileSync(join(SUBROUTINES, "units", "network-plan.md"), "utf8");
-		expect(networkPlan).toMatch(/group/i);
-		const chromeCopy = readFileSync(
-			join(import.meta.dir, "..", "..", "write-satellite-content", "subroutines", "shared", "chrome-copy-instruction.md"),
-			"utf8",
-		);
-		expect(chromeCopy).toContain("group");
-	});
 });

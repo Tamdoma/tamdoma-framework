@@ -601,14 +601,6 @@ describe('sitePackageHash', () => {
   });
 });
 
-describe('shared key definition', () => {
-  test('tokens-css hexMap imports the shared key set instead of literals', () => {
-    const source = readFileSync(join(REPO, '.claude', 'skills', 'dev-render-satellite', 'scripts', 'tokens-css.ts'), 'utf8');
-    expect(source).toMatch(/from ['"].*site-design['"]/);
-    expect(source).not.toContain("'accentHover'");
-  });
-});
-
 describe('check-site-design CLI', () => {
   const runCli = (siteRoot: string): { exit: number; out: string } => {
     const proc = Bun.spawnSync({

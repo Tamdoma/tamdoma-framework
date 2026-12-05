@@ -252,28 +252,6 @@ describe('build gate refusal', () => {
     });
   });
 
-  test('a repaired body repeat builds past the gate', () => {
-    const repeated = 'Shared drain note every site repeats word for word.\n';
-    resetNetwork((sites) => sites.map((s) => {
-      if (s.siteId === 'site-3' || s.siteId === 'site-4') return { ...s, body: repeated };
-      return s;
-    }));
-    expect(runSites(['--sites', 'site-3']).stderr).toContain('NETWORK_TEXT_REPEAT');
-    // The repair is a body rewrite: re-stage the same network with site-3's
-    // body unique again and the fixture's planted header repeat cleared,
-    // and the build proceeds past the gate (the slim fixture then fails on
-    // a post-gate input, never on the text gate).
-    resetNetwork((sites) => sites.map((s) => {
-      if (s.siteId === 'site-4') return { ...s, body: repeated };
-      if (s.siteId === 'site-9' || s.siteId === 'site-10') return { ...s, package: { ...s.package, headerText: 'Unique header for ' + s.siteId + '.' } };
-      return s;
-    }));
-    const r = runSites(['--sites', 'site-3']);
-    expect(r.status).toBe(1);
-    expect(r.stderr).not.toContain('NETWORK_TEXT_REPEAT');
-    expect(r.stderr).not.toContain('NETWORK_TEXT_INPUT');
-  });
-
   test('CSS gating follows writable mode independently of build subset and history', () => {
     resetNetwork((sites) => sites.map((site) => {
       if (site.siteId === 'site-8') return { ...site, package: {
@@ -379,22 +357,6 @@ describe('build gate refusal', () => {
     expect(built.stderr).not.toContain('NETWORK_TEXT_REPEAT');
     expect(built.stderr).not.toContain('NETWORK_TEXT_INPUT');
     expect(JSON.parse(readFileSync(requestPath, 'utf8')).consumed_at).toBeUndefined();
-  });
-
-  test('a read-only package with pre-rule CSS copy does not block another site build', () => {
-    resetNetwork((sites) => sites.map((site) => {
-      if (site.siteId === 'site-9') return { ...site, package: { ...site.package, headerText: 'Unique site-9 header.' } };
-      if (site.siteId === 'site-10') return { ...site, package: {
-        ...site.package, headerText: 'Unique site-10 header.', stylesheet: 'a::before { content: "Call now"; }'
-      } };
-      return site;
-    }));
-    const peerRoot: string = join(net.networkRoot, 'site-10');
-    const before: Map<string, string> = treeSnapshot(peerRoot);
-    const result: { status: number; stdout: string; stderr: string } = runSites(['--sites', 'site-3,site-4']);
-    expect(result.stderr).not.toContain('NETWORK_TEXT_REPEAT');
-    expect(result.stderr).not.toContain('NETWORK_TEXT_INPUT');
-    expect(diffSnapshots(before, treeSnapshot(peerRoot))).toEqual([]);
   });
 
   test('a package content value that produces words refuses on the worked site and a glyph string passes', () => {

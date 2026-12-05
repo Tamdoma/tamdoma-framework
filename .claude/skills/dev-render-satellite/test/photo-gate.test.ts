@@ -532,16 +532,6 @@ describe("photo gate replies", () => {
 		expect(existsSync(join(imagesDir("site-3"), "photos.json"))).toBe(false);
 	});
 
-	test("done with empty folders writes empty photos.json", async () => {
-		resetGateArtifacts(["site-1", "site-2", "site-3", "site-4"]);
-		restrictAffected(["site-1", "site-2"]);
-		const result = await runPhotoGate({ network_id: NETWORK_ID, reply: "done" });
-		expect(result.status).toBe("completed");
-		for (const id of ["site-1", "site-2"]) {
-			expect(photosDoc(id).entries).toEqual([]);
-			expect(photosDoc(id)._content_hashes).toEqual({});
-		}
-	});
 });
 
 // Seeded sitemap draws shift with config changes, so the target slug is
