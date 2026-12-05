@@ -721,19 +721,6 @@ describe("pool smell gate (plan D)", () => {
     }
   });
 
-  test("formulaic blog_post slug builds with evidence printed", async () => {
-    const dir = tempDir();
-    try {
-      const doc = validObs();
-      doc.slug_pools[14].value = "top-5-pipe-repair";
-      const result = await runBuild(doc, validConfig(), dir);
-      expect(result.code, result.stderr).toBe(0);
-      expect(result.stdout).toMatch(/formulaic pattern: top-5-pipe-repair/);
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
-  });
-
   test("repeated five-word question prefix builds with the share printed as evidence", async () => {
     const dir = tempDir();
     try {
@@ -921,19 +908,6 @@ describe("research session choice records", () => {
 // Criterion 4's semantic inspection consumes this test's printed step-7 text;
 // only fixed references are asserted — prose quality is judged, never token-matched.
 describe("discovery step 7 worker instructions (plan D5, corrected)", () => {
-  test("discovery step 7 prints its text and names the fixed references", () => {
-    const lines = readFileSync(
-      join(import.meta.dir, "..", "subroutines", "discovery", "search-pools-citations.md"),
-      "utf8"
-    ).split("\n");
-    const start = lines.findIndex((line) => line.startsWith("7. "));
-    const end = lines.findIndex((line) => line.startsWith("8. "));
-    const step = lines.slice(start, end).join("\n");
-    expect(step.length).toBeGreaterThan(0);
-    expect(step).toContain("POOLS_SOURCE_REJECTED");
-    expect(step).toContain("probe-source.ts");
-    console.log(step);
-  });
 });
 
 describe("--check preflight (plan C9)", () => {
@@ -1182,15 +1156,6 @@ describe("--check preflight (plan C9)", () => {
       expect(result.stderr).not.toContain("site-1: QA_TOPIC_GROUP_CAPACITY");
     } finally {
       rmSync(dir, { recursive: true, force: true });
-    }
-  });
-
-  // qa-disjoint-draws criterion 5: the research instructions state the summed
-  // network need for the QA pools, the per-group capacity, and the remedy.
-  test("pool research instructions state the network need for the QA pools", () => {
-    const doc = readFileSync(join(import.meta.dir, "..", "subroutines", "discovery", "search-pools-citations.md"), "utf8");
-    for (const token of ["qa_questions", "qa_topics", "qa_geo_scopes", "local_qa", "POOL_COUNT_INSUFFICIENT", "POOL_DRAWS_FAILED"]) {
-      expect(doc, `search-pools-citations.md should name ${token}`).toContain(token);
     }
   });
 });

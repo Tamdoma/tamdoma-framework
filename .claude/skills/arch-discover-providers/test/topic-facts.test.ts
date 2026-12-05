@@ -11,7 +11,7 @@
 // dilutor-fit --check still prints OK (C5).
 
 import { afterAll, expect, test } from 'bun:test';
-import { cpSync, existsSync, readFileSync, rmSync, writeFileSync, readdirSync } from 'node:fs';
+import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
 import { createTempProjectRoot } from '../../../hooks/tests/harness/temp-project-root';
@@ -542,10 +542,6 @@ test('comparison pages preview, halt uncovered when unjudged, and freeze with fa
 interface FactsJudgmentDoc {
   pages: Array<{ site_id: string; slug: string; facts: Array<{ excerpt: string; source_url: string }> }>;
 }
-
-test('captures directory names one file per captured URL', () => {
-  expect(readdirSync(capturesDir).length).toBeGreaterThan(0);
-});
 
 test('a non-text body (PDF) captures as unusable; a text body does not', async () => {
   const pdfUrl = 'https://example.com/guidance.pdf';

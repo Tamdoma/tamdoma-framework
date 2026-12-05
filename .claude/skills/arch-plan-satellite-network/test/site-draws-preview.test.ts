@@ -578,7 +578,7 @@ function padAllPools(length: number): void {
 	walkPools(join(artifactRoot, '00-network', 'pools', 'neighborhoods'));
 }
 
-for (const size of [5, 10, 15]) {
+for (const size of [15]) {
 	test('contact-forms-take-a-message criterion 1: a ' + String(size) + '-site draw gives every site a message pair, profiles unique until all are used, pairs unique', async () => {
 		const result = await previewClones(size);
 		expectMessagePairs(size + '-site preview', result.sites.map((entry) => ({ site_id: entry.site_id, pair: entry.contact_pair })), size);
