@@ -233,6 +233,35 @@ describe('check-site-design render coverage', () => {
 		}
 	});
 
+	// pinning-postcss-reader criterion 1 (Tamdoma/tamdoma-framework#552):
+	// a comment carrying a comma before the sticky header rule must not leak
+	// into the rule's selector — the sticky spec passes and the same sheet
+	// fails a static spec.
+	test('a comment before a sticky header rule does not hide the pin', () => {
+		try {
+			for (const css of [
+				'/* apollo, header */\nheader { position: sticky; top: 0; }\n',
+				'/* header */\nheader { position: sticky; top: 0; }\n',
+			]) {
+				const siteRoot = stageSite('site-1');
+				stageSpec(siteRoot, { lockup: 'separate', pinning: 'sticky' });
+				const cssPath = join(siteRoot, '05-design-system', 'site-design', 'site.css');
+				writeFileSync(cssPath, readFileSync(cssPath, 'utf8') + '\n' + css);
+				const result = runCheck(siteRoot);
+				expect(result.status, css).toBe(0);
+			}
+			const siteRoot = stageSite('site-1');
+			stageSpec(siteRoot, { lockup: 'separate', pinning: 'static' });
+			const cssPath = join(siteRoot, '05-design-system', 'site-design', 'site.css');
+			writeFileSync(cssPath, readFileSync(cssPath, 'utf8') + '\n/* apollo, header */\nheader { position: sticky; top: 0; }\n');
+			const result = runCheck(siteRoot);
+			expect(result.status).toBe(1);
+			expect(result.out).toContain('SITE_PACKAGE_PINNING');
+		} finally {
+			cleanup();
+		}
+	});
+
 	// pinning-postcss-reader criterion 4 (revised under network-text-gates):
 	// the package-source CSS check parses declared files before the pinning
 	// stage, so an unparseable stylesheet refuses SITE_PACKAGE_CSS_CONTENT

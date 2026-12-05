@@ -359,6 +359,22 @@ describe('build gate refusal', () => {
     expect(JSON.parse(readFileSync(requestPath, 'utf8')).consumed_at).toBeUndefined();
   });
 
+  test('a read-only package with pre-rule CSS copy does not block another site build', () => {
+    resetNetwork((sites) => sites.map((site) => {
+      if (site.siteId === 'site-9') return { ...site, package: { ...site.package, headerText: 'Unique site-9 header.' } };
+      if (site.siteId === 'site-10') return { ...site, package: {
+        ...site.package, headerText: 'Unique site-10 header.', stylesheet: 'a::before { content: "Call now"; }'
+      } };
+      return site;
+    }));
+    const peerRoot: string = join(net.networkRoot, 'site-10');
+    const before: Map<string, string> = treeSnapshot(peerRoot);
+    const result: { status: number; stdout: string; stderr: string } = runSites(['--sites', 'site-3,site-4']);
+    expect(result.stderr).not.toContain('NETWORK_TEXT_REPEAT');
+    expect(result.stderr).not.toContain('NETWORK_TEXT_INPUT');
+    expect(diffSnapshots(before, treeSnapshot(peerRoot))).toEqual([]);
+  });
+
   test('a package content value that produces words refuses on the worked site and a glyph string passes', () => {
     resetNetwork((sites) => sites.map((s) => {
       // G5: the CSS check binds writable sites — the violating site is
