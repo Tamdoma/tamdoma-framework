@@ -1,0 +1,7 @@
+# Widening a timeout at a cross-library call site must read the callee's declared options type
+
+Case: satellite-chain-test-audit (framework lean-tests), implement wave 1, 2026-12-05. The U1 worker widened private-browser launch deadlines in `.claude/workflow/scripts/capture-chain-evidence.ts` by passing `{ launchTimeoutMs: 60_000, opTimeoutMs: 60_000 }` into `launchIsolatedBrowser`. The helper's declared options type `LaunchBoundOptions` (page-measure.d.mts:99) carries only `launchTimeoutMs`; `opTimeoutMs` belongs to per-call `bc`/session options and is dead at the launch call site.
+
+Evidence: `hooks:typecheck` green in the worker's file-level validation (the worker validated behavior, not types), red in the release-tree cheap-lane proof during `akrogon verify` with TS2353 at both call sites; repaired in 0bf9811c22 by dropping the dead property. History file written at check.review, leaf `issues/open/lean-tests/test-cuts/satellite-chain-test-audit/review-A.md`.
+
+Learning: a worker widening timeout or deadline options across a library boundary must read the callee's declared options type, not assume shared vocabulary across the library's option families — validation that runs only the consuming test never exercises the type error, because unknown object properties are silently ignored at runtime. The cheap lane's release-tree typecheck is the only lane position where the mistake surfaces, which costs a full verify cycle.
