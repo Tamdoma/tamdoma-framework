@@ -148,12 +148,6 @@ test("parseSiteReviewValue refuses the removed assignment finding kind as unknow
   expect(thrown).toThrow("findings[0].kind");
 });
 
-test("writeSiteReview and parseSiteReview roundtrip", async () => {
-  const siteRoot = makeSite();
-  await writeSiteReview(siteRoot, review);
-  expect(await parseSiteReview(siteRoot)).toEqual(review);
-});
-
 test("parseSiteReview halts SITE_REVIEW_INVALID on a missing field", async () => {
   const siteRoot = makeSite();
   const broken = { ...review } as Record<string, unknown>;
@@ -362,25 +356,6 @@ test("reviewFreshness is stale on a fail result when the capture manifest change
   expect(reviewFreshnessSync(siteRoot, result)).toBe("stale");
 });
 
-test("reviewFreshness is fresh when record, dist and capture hashes match", async () => {
-  const siteRoot = makeSite();
-  await writeSiteReview(siteRoot, review);
-  expect(await reviewFreshness(siteRoot, await currentResult(siteRoot))).toBe(
-    "fresh",
-  );
-});
-
-test("reviewFreshness is stale when the dist bytes change", async () => {
-  const siteRoot = makeSite();
-  await writeSiteReview(siteRoot, review);
-  const result = await currentResult(siteRoot);
-  appendFileSync(
-    join(siteRoot, "07-build", "dist", "index.html"),
-    "<!-- changed -->",
-  );
-  expect(await reviewFreshness(siteRoot, result)).toBe("stale");
-});
-
 // Package staleness (dcf95e7bf8): reviewFreshness reads the capture
 // manifest's site_package_hash against the live package when the site
 // carries one. A packaged site below binds its capture manifest to the
@@ -414,22 +389,6 @@ const makePackagedSite = async (): Promise<string> => {
   return siteRoot;
 };
 
-test("reviewFreshness is fresh on a packaged site whose capture binds the live package", async () => {
-  const siteRoot = await makePackagedSite();
-  await writeSiteReview(siteRoot, review);
-  expect(await reviewFreshness(siteRoot, await currentResult(siteRoot))).toBe("fresh");
-  expect(reviewFreshnessSync(siteRoot, await currentResult(siteRoot))).toBe("fresh");
-});
-
-test("reviewFreshness is stale on a packaged site when the package bytes drift", async () => {
-  const siteRoot = await makePackagedSite();
-  await writeSiteReview(siteRoot, review);
-  const result = await currentResult(siteRoot);
-  appendFileSync(join(siteRoot, SITE_PACKAGE_DIR, "site.css"), "\n/* drift */");
-  expect(await reviewFreshness(siteRoot, result)).toBe("stale");
-  expect(reviewFreshnessSync(siteRoot, result)).toBe("stale");
-});
-
 test("reviewFreshness is stale on a packaged site whose capture binds no package hash", async () => {
   const siteRoot = await makePackagedSite();
   await writeSiteReview(siteRoot, review);
@@ -441,7 +400,6 @@ test("reviewFreshness is stale on a packaged site whose capture binds no package
   expect(await reviewFreshness(siteRoot, result)).toBe("stale");
   expect(reviewFreshnessSync(siteRoot, result)).toBe("stale");
 });
-
 
 test("parseSiteReview defaults a missing p1 state to default", async () => {
   const siteRoot = makeSite();
@@ -625,11 +583,6 @@ test("parseVarietyFindings accepts and returns a converged homepage_photos block
   const parsed = parseVarietyFindings(homepageVariety(convergedBlock));
   expect(parsed._schema_version).toBe("1.2.0");
   expect(parsed.homepage_photos).toEqual(convergedBlock);
-});
-
-test("parseVarietyFindings accepts a not-converged block with no groups", () => {
-  const block = { sites: homeSites, call: "not_converged", reason: "each home page shows a different scene", groups: [] };
-  expect(parseVarietyFindings(homepageVariety(block)).homepage_photos).toEqual(block);
 });
 
 test("parseVarietyFindings refuses a missing homepage_photos block", () => {

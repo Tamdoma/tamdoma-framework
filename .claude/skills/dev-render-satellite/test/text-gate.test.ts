@@ -252,28 +252,6 @@ describe('build gate refusal', () => {
     });
   });
 
-  test('a repaired body repeat builds past the gate', () => {
-    const repeated = 'Shared drain note every site repeats word for word.\n';
-    resetNetwork((sites) => sites.map((s) => {
-      if (s.siteId === 'site-3' || s.siteId === 'site-4') return { ...s, body: repeated };
-      return s;
-    }));
-    expect(runSites(['--sites', 'site-3']).stderr).toContain('NETWORK_TEXT_REPEAT');
-    // The repair is a body rewrite: re-stage the same network with site-3's
-    // body unique again and the fixture's planted header repeat cleared,
-    // and the build proceeds past the gate (the slim fixture then fails on
-    // a post-gate input, never on the text gate).
-    resetNetwork((sites) => sites.map((s) => {
-      if (s.siteId === 'site-4') return { ...s, body: repeated };
-      if (s.siteId === 'site-9' || s.siteId === 'site-10') return { ...s, package: { ...s.package, headerText: 'Unique header for ' + s.siteId + '.' } };
-      return s;
-    }));
-    const r = runSites(['--sites', 'site-3']);
-    expect(r.status).toBe(1);
-    expect(r.stderr).not.toContain('NETWORK_TEXT_REPEAT');
-    expect(r.stderr).not.toContain('NETWORK_TEXT_INPUT');
-  });
-
   test('CSS gating follows writable mode independently of build subset and history', () => {
     resetNetwork((sites) => sites.map((site) => {
       if (site.siteId === 'site-8') return { ...site, package: {

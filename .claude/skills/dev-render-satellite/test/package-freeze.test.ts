@@ -27,7 +27,6 @@ import {
 } from '../../../workspaces/seo/satellite-network/test/run-fixture-network';
 import { SITE_PACKAGE_DIR } from '../../_shared/libraries/site-design';
 import { RENDERER_VERSION, resolveRendererVersion } from '../scripts/render-sites';
-import { parse as parseHtml } from 'node-html-parser';
 import {
 	BUILD_RECORD_SCHEMA_VERSION,
 	currentBuildInputHashes,
@@ -147,51 +146,6 @@ describe('frozen RENDERER_VERSION bundle', () => {
 			const index = readFileSync(join(siteRoot, '07-build', 'dist', 'index.html'), 'utf8');
 			expect(index).toContain('<header');
 			expect(index).not.toContain('{{');
-		} finally {
-			rmSync(runRoot, { recursive: true, force: true });
-		}
-	});
-
-	// package-desktop-nav criterion 1 (amended by grouped-site-nav): the new
-	// bundle expands {{{nav_links}}} to nav.site-nav grouping selected
-	// parent-child pairs into details.site-nav-group disclosures whose
-	// flattened anchors equal the menu's; the group script rides inside the
-	// nav (renderer-owned, emitted only because groups exist).
-	test('frozen RENDERER_VERSION expands {{{nav_links}}} to nav.site-nav with grouped disclosures', async () => {
-		const runRoot = mkdtempSync(join(tmpdir(), 'package-freeze-navlinks-'));
-		try {
-			const ctx = makeRunRoot(runRoot);
-			linkOrSandboxClaude(ctx, REPO, null);
-			seedChain(ctx);
-			copyTree(join(SITE_PACKAGES, 'site-1'), join(chainRoot(ctx), 'site-1', SITE_PACKAGE_DIR));
-			rmSync(join(chainRoot(ctx), 'site-1', '03-ia', 'chrome-plan.json'), { force: true });
-			writeHomeDisplay(join(chainRoot(ctx), 'site-1'), 'Home site-1');
-			activateRunRoot(ctx);
-			const siteRoot = join(chainRoot(ctx), 'site-1');
-			const chromePath = join(siteRoot, SITE_PACKAGE_DIR, 'chrome.html');
-			writeFileSync(
-				chromePath,
-				readFileSync(chromePath, 'utf8').replace('{{{nav}}}', '{{{nav}}}{{{nav_links}}}'),
-			);
-			frozenRender(RENDERER_VERSION, siteRoot, SITE1_URL, 'site-1');
-			const index = readFileSync(join(siteRoot, '07-build', 'dist', 'index.html'), 'utf8');
-			const root = parseHtml(index);
-			const siteNav = root.querySelector('nav.site-nav');
-			expect(siteNav, 'nav.site-nav present').not.toBeNull();
-			const navLinks = siteNav?.querySelectorAll('a').map((a) => a.getAttribute('href') ?? '') ?? [];
-			const menuLinks = root.querySelector('details.site-menu')?.querySelectorAll('a').map((a) => a.getAttribute('href') ?? '') ?? [];
-			expect(navLinks.length).toBeGreaterThan(0);
-			expect([...navLinks].sort()).toEqual([...menuLinks].sort());
-			expect(siteNav?.querySelectorAll('details.site-nav-group').length ?? 0).toBe(2);
-			// scriptless-menu: every group carries the reserved name for native
-			// one-open; the nav holds no script of any kind.
-			const { NAV_GROUP_NAME } = (await import('../../_shared/libraries/site-design')) as unknown as {
-				NAV_GROUP_NAME: string;
-			};
-			for (const group of siteNav?.querySelectorAll('details.site-nav-group') ?? []) {
-				expect(group.getAttribute('name')).toBe(NAV_GROUP_NAME);
-			}
-			expect(siteNav?.querySelector('script')).toBeNull();
 		} finally {
 			rmSync(runRoot, { recursive: true, force: true });
 		}

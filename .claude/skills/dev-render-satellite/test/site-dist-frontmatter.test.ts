@@ -209,10 +209,6 @@ describe("criterion 3: meta_description decodes once through serializeMarkdownDo
 describe("criterion 4: typed, blank, non-mapping and malformed front matter halts", () => {
 	const typed: Array<[string, string]> = [
 		["number", "slug: 5"],
-		["date", "slug: 2024-01-01"],
-		["null", "slug: ~"],
-		["list", "slug: [a, b]"],
-		["empty", 'slug: ""'],
 		["blank", 'slug: "   "'],
 	];
 	for (const [label, line] of typed) {

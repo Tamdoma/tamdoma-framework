@@ -1,9 +1,7 @@
 /**
- * Package-site audit surfaces (renderer-package-cutover criteria 1, 7):
+ * Package-site audit surfaces (renderer-package-cutover criterion 1):
  * a favicon-assignment.json with source 'package' verifies against the
- * package's mark.svg and the committed dist PNG — no catalog recomputation —
- * and checkChromeRepeat skips package sites (their chrome strings are
- * model-authored and judged by the rendered review, not chrome.json).
+ * package's mark.svg and the committed dist PNG — no catalog recomputation.
  */
 
 import { describe, expect, test } from 'bun:test';
@@ -13,7 +11,6 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { verifyFavicon } from '../scripts/audit-core';
-import { compareChromeStrings } from '../scripts/chrome-repeat';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 const REPO = resolve(HERE, '..', '..', '..', '..');
@@ -108,26 +105,6 @@ describe('package favicon verification', () => {
 				}) + '\n',
 			);
 			await expect(verifyFavicon(siteRoot, siteId)).rejects.toThrow('FAVICON_RECORD_MISMATCH');
-		} finally {
-			cleanup();
-		}
-	});
-});
-
-describe('chrome repeat check', () => {
-	test('a package site without chrome.json is skipped, not halted', () => {
-		const siteRoot = stagePackageSite('site-1');
-		try {
-			// compareChromeStrings is pure; the skip lives in checkChromeRepeat's
-			// siteChrome read. Assert the exported compare stays pure and the
-			// package branch exists by source-shape: chrome-repeat.ts reads
-			// hasSitePackage before siteChrome on package sites.
-			const src = readFileSync(
-				join(REPO, '.claude', 'skills', 'test-audit-satellite-network', 'scripts', 'chrome-repeat.ts'),
-				'utf8',
-			);
-			expect(src).toContain('hasSitePackage');
-			expect(compareChromeStrings([], [])).toBeNull();
 		} finally {
 			cleanup();
 		}

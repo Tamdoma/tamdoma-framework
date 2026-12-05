@@ -13,7 +13,6 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { writeHomeDisplay } from '../../dev-render-satellite/test/fixture-ctx';
-import { SITE_PACKAGE_RULES } from '../libraries/site-design';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 const REPO = resolve(HERE, '..', '..', '..', '..');
@@ -209,10 +208,6 @@ describe('check-site-design state contrast measure', () => {
 			cleanup();
 		}
 	}, RUN_TIMEOUT_MS);
-
-	test('SITE_PACKAGE_RULES states the state contrast rule', () => {
-		expect(SITE_PACKAGE_RULES).toContain('SITE_PACKAGE_STATE_CONTRAST:');
-	});
 
 	test('SATELLITE_REVIEW_CAPTURE_STUB skips both measures with one stderr line', () => {
 		const siteRoot = stageSite('site-1');

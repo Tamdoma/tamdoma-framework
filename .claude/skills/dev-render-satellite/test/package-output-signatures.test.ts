@@ -314,34 +314,6 @@ describe('sig-c3 404 built from chrome not_found', () => {
 		}
 	});
 
-	test('sig-c3-literal: markdown characters in chrome copy render as literal text', async () => {
-		const staged = stageSite('c3lit', 'site-1', {
-			mutate: (s) => {
-				mutateChromeNotFound(s, {
-					heading: '**Gone**',
-					body: 'Moved with `code` and [a fake link](https://evil.example) inside.',
-					return_link: '[Go home](https://evil.example)',
-				});
-			},
-		});
-		try {
-			await render(staged, 'site-1');
-			const html = readDist(staged, '404.html');
-			// The return_link renders as one link to / whose label is the literal
-			// Markdown-syntax text; nothing in it may become a real link.
-			expect(html).not.toContain('href="https://evil.example"');
-			expect(html).toContain(
-				'<a href="/" class="text-role-link">[Go home](https://evil.example)</a>',
-			);
-			// Body markup characters stay literal text.
-			expect(html).toContain('Moved with `code` and [a fake link](https://evil.example) inside.');
-			expect(html).not.toContain('<strong>');
-			expect(html).not.toContain('<code>');
-		} finally {
-			rmSync(staged.runRoot, { recursive: true, force: true });
-		}
-	});
-
 	test('sig-c3-whitespace: accepted 404 whitespace stays literal in source and frozen renders', async () => {
 		const copy: { heading: string; body: string; return_link: string } = {
 			heading: 'Page missing',

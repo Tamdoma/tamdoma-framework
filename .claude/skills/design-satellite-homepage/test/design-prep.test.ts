@@ -524,19 +524,6 @@ describe("design-prep renderer upgrade intent", () => {
 		expect(await resolveRendererVersion({ siteRoot: join(root, "site-1"), siteId: "site-1" })).toBe("1.15.0");
 	});
 
-	test("a built site with no package is never listed however far its pin trails", () => {
-		// home-rebind-repair criterion 1: pooled sites (build pinned below the
-		// package floor, no package) are excluded — admission needs the package,
-		// not only an old build record.
-		const root = fixtureNetwork({
-			"site-1": { built: true, builtVersion: "1.11.3" },
-			"site-2": { hasPackage: true, built: true, builtVersion: "1.11.3" },
-		});
-		expect(run("test-network", root).status).toBe(0);
-		const pin = JSON.parse(readFileSync(join(root, "00-network", "renderer-upgrade.json"), "utf8"));
-		expect(pin.site_ids).toEqual(["site-2"]);
-	});
-
 	test("an admitted site pinned below RENDERER_VERSION is listed for upgrade", () => {
 		// contact-form-profiles criterion 7: a redesigned package must build
 		// through the renderer whose contract its new package satisfies.

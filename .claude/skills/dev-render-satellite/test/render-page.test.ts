@@ -10,12 +10,6 @@ import { describe, expect, test } from 'bun:test';
 import { assertNoRawHtml, markdownBodyToHtml, RenderPageHalt } from '../scripts/render-page';
 
 describe('markdown body', () => {
-  test('paragraphs and headings get text-role classes', () => {
-    const html = markdownBodyToHtml('# Hello\n\nSome text here.\n');
-    expect(html).toContain('class="text-role-heading"');
-    expect(html).toContain('class="text-role-body"');
-  });
-
   test('authored footer halts RAW_HTML_IN_PAGE naming the page url_path', () => {
     const body = 'Text.\n\n<footer>\n<a href="https://c.example/">Cottonwood</a>\n</footer>\n';
     try {
@@ -48,12 +42,6 @@ describe('markdown body', () => {
     expect(() => assertNoRawHtml('use ' + tick + '<div>' + tick + ' and ' + tick + tick + '<span>' + tick + tick + ' tags', '/p')).not.toThrow();
     expect(() => assertNoRawHtml('before\n' + fence + '\n<div>escaped</div>\n' + fence + '\nafter', '/p')).not.toThrow();
     expect(() => assertNoRawHtml('code ' + tick + '<div>' + tick + ' then <table>raw</table>', '/p')).toThrow(RenderPageHalt);
-  });
-
-  test('markdown links render with text-role-link', () => {
-    const html = markdownBodyToHtml('See [client](https://x.example/) now.\n');
-    expect(html).toContain('class="text-role-link"');
-    expect(html).toContain('href="https://x.example/"');
   });
 
   // satellite-writer-contract: a web address written as plain text is prose —

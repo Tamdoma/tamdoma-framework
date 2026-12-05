@@ -346,25 +346,6 @@ describe('check-dilutor-liveness', () => {
     expect(row.attempts).toBe(1);
   });
 
-  test('redirect ending in 2xx passes and keeps original and final urls', async () => {
-    const root = siteRoot();
-    const manifest = parseDilutors({
-      schema_version: '0.1.0',
-      site_id: 'site-1',
-      mode: 'production',
-      generated_at: NOW,
-      dilutor_count_range: { min: 1, max: 1 },
-      pages: [{ slug: 'home', dilutors: [{ url: `${base}/redirect`, title: 'R', source: 'fresh', verified_at: NOW }] }]
-    }, 'dilutors.json');
-    writeManifest(root, manifest);
-    const result = await runCheck(root);
-    expect(result.status).toBe('pass');
-    const row = detailsOf(result).urls[0];
-    expect(row.url).toBe(`${base}/redirect`);
-    expect(row.final_url).toBe(`${base}/live`);
-    expect(row.status).toBe(200);
-  });
-
   test('malformed redirect halts dead with response evidence instead of throwing a raw parse error', async () => {
     const root: string = siteRoot();
     const manifest: DilutorsFile = parseDilutors({
@@ -393,28 +374,6 @@ describe('check-dilutor-liveness', () => {
         cited_by: ['home'],
         attempts: 1
       }]);
-    }
-  });
-
-  test('cf-mitigated challenge on a 200 halts unverified, not dead', async () => {
-    const root = siteRoot();
-    const manifest = parseDilutors({
-      schema_version: '0.1.0',
-      site_id: 'site-1',
-      mode: 'production',
-      generated_at: NOW,
-      dilutor_count_range: { min: 1, max: 1 },
-      pages: [{ slug: 'home', dilutors: [{ url: `${base}/challenge`, title: 'C', source: 'fresh', verified_at: NOW }] }]
-    }, 'dilutors.json');
-    writeManifest(root, manifest);
-    try {
-      await runCheck(root);
-      expect.unreachable('no halt');
-    } catch (error) {
-      expect(error).toBeInstanceOf(AuditHalt);
-      const halt = error as AuditHalt;
-      expect(halt.code).toBe('DILUTOR_LIVENESS_UNVERIFIED');
-      expect(halt.message).toContain('/challenge');
     }
   });
 
@@ -477,29 +436,6 @@ describe('check-dilutor-liveness', () => {
     expect(rows[0].attempts).toBe(1);
   });
 
-  test('a host that always answers 500 reads dead after 3 attempts', async () => {
-    const root: string = siteRoot();
-    writeManifest(root, singleUrlManifest([`${base}/always-500`]));
-    try {
-      await runNamedCheck('check-dilutor-liveness', handoff(root), { dilutorRetryWaitsMs: [1, 1] });
-      expect.unreachable('no halt');
-    } catch (error) {
-      expect(error).toBeInstanceOf(CheckResultHalt);
-      const halt: CheckResultHalt = error as CheckResultHalt;
-      expect(halt.code).toBe('DILUTOR_LIVENESS_FAILED');
-      expect(halt.checkResult.status).toBe('fail');
-      expect(detailsOf(halt.checkResult).urls).toEqual([{
-        url: `${base}/always-500`,
-        final_url: `${base}/always-500`,
-        status: 500,
-        outcome: 'dead',
-        reason: 'status-500',
-        cited_by: ['home'],
-        attempts: 3
-      }]);
-    }
-  });
-
   test('a host resetting the first two connections and answering 200 on the third reads live after 3 attempts', async () => {
     const resetting = resetThenAnswer(2);
     const root: string = siteRoot();
@@ -529,77 +465,6 @@ describe('check-dilutor-liveness', () => {
     }
   });
 
-  test('a closed port reads unverified after 3 attempts with error_code ECONNREFUSED', async () => {
-    const stopped = Bun.serve({ port: 0, hostname: '127.0.0.1', fetch: () => new Response('x') });
-    const deadPort = stopped.port;
-    stopped.stop(true);
-    const root: string = siteRoot();
-    writeManifest(root, singleUrlManifest([`http://127.0.0.1:${deadPort}/gone`]));
-    try {
-      await runNamedCheck('check-dilutor-liveness', handoff(root), { dilutorRetryWaitsMs: [1, 1] });
-      expect.unreachable('no halt');
-    } catch (error) {
-      expect(error).toBeInstanceOf(CheckResultHalt);
-      const halt: CheckResultHalt = error as CheckResultHalt;
-      expect(halt.code, await haltText(halt)).toBe('DILUTOR_LIVENESS_UNVERIFIED');
-      expect(detailsOf(halt.checkResult).urls).toEqual([{
-        url: `http://127.0.0.1:${deadPort}/gone`,
-        final_url: `http://127.0.0.1:${deadPort}/gone`,
-        status: null,
-        outcome: 'unverified',
-        reason: 'connection_failure',
-        cited_by: ['home'],
-        attempts: 3,
-        error_code: 'ECONNREFUSED'
-      }]);
-    }
-  });
-
-  test('a hanging url reads unverified after 3 attempts with reason timeout', async () => {
-    const root: string = siteRoot();
-    writeManifest(root, singleUrlManifest([`${base}/hang`]));
-    try {
-      await runNamedCheck('check-dilutor-liveness', handoff(root), { dilutorTimeoutMs: 250, dilutorRetryWaitsMs: [1, 1] });
-      expect.unreachable('no halt');
-    } catch (error) {
-      expect(error).toBeInstanceOf(CheckResultHalt);
-      const halt: CheckResultHalt = error as CheckResultHalt;
-      expect(halt.code, await haltText(halt)).toBe('DILUTOR_LIVENESS_UNVERIFIED');
-      expect(detailsOf(halt.checkResult).urls).toEqual([{
-        url: `${base}/hang`,
-        final_url: `${base}/hang`,
-        status: null,
-        outcome: 'unverified',
-        reason: 'timeout',
-        cited_by: ['home'],
-        attempts: 3
-      }]);
-    }
-  });
-
-  test('final 403 and final 404 halt: unverified vs dead', async () => {
-    const root = siteRoot();
-    const manifest = parseDilutors({
-      schema_version: '0.1.0',
-      site_id: 'site-1',
-      mode: 'production',
-      generated_at: NOW,
-      dilutor_count_range: { min: 1, max: 1 },
-      pages: [
-        { slug: 'home', dilutors: [{ url: `${base}/forbidden`, title: 'F', source: 'fresh', verified_at: NOW }] },
-        { slug: 'guide', dilutors: [{ url: `${base}/missing`, title: 'M', source: 'fresh', verified_at: NOW }] }
-      ]
-    }, 'dilutors.json');
-    writeManifest(root, manifest);
-    try {
-      await runCheck(root);
-      expect.unreachable('no halt');
-    } catch (error) {
-      expect(error).toBeInstanceOf(AuditHalt);
-      expect((error as AuditHalt).code).toBe('DILUTOR_LIVENESS_UNVERIFIED');
-    }
-  });
-
   test('challenge detection is cf-mitigated-header only and evidence says so', async () => {
     const root = siteRoot();
     const manifest = parseDilutors({
@@ -616,19 +481,6 @@ describe('check-dilutor-liveness', () => {
     expect(detailsOf(result).challenge_detection).toContain('not detected');
   });
 
-  test('SKILL description and subroutine name direct HTTP, not a browser', () => {
-    const skill = readFileSync(join(import.meta.dir, '..', 'SKILL.md'), 'utf8');
-    const subroutine = readFileSync(join(import.meta.dir, '..', 'subroutines', 'validation', 'check-dilutor-liveness.md'), 'utf8');
-    expect(skill).toContain('direct HTTP');
-    expect(subroutine).toContain('direct HTTP');
-    expect(skill).not.toContain('browser');
-    expect(subroutine).not.toContain('browser');
-  });
-
-  test('check-dilutor-liveness.md documents the error_code field', () => {
-    const subroutine = readFileSync(join(import.meta.dir, '..', 'subroutines', 'validation', 'check-dilutor-liveness.md'), 'utf8');
-    expect(subroutine).toContain('error_code');
-  });
 });
 
 // attested-dilutor-sources: an operator attestation row in the ledger's

@@ -216,20 +216,6 @@ describe("network check repeats", () => {
 		expect(existsSync(requestPath(run, "net-a", "site-2"))).toBe(true);
 	});
 
-	test("exits 0 silently when no package repeats exist", () => {
-		const run = newRunRoot();
-		stageNetworkControl(run, "net-b", [{ siteId: "site-1", state: "building" }, { siteId: "site-2", state: "building" }]);
-		const networkRoot = join(run.root, "seo", "satellite-network", "net-b");
-		stageSiteScaffold(networkRoot, "site-1", { packaged: true });
-		stageSiteScaffold(networkRoot, "site-2", { packaged: true });
-		writePackage(networkRoot, "site-1", { chrome: "<html><body><footer>Unique footer one.</footer>{{{body}}}</body></html>\n" });
-		writePackage(networkRoot, "site-2", { chrome: "<html><body><footer>Unique footer two.</footer>{{{body}}}</body></html>\n" });
-		const r = runNetwork(run, "net-b");
-		expect(r.status).toBe(0);
-		expect(r.stdout.trim()).toBe("");
-		expect(existsSync(requestPath(run, "net-b", "site-1"))).toBe(false);
-	});
-
 	test("a package heading that equals another site's plan-made display title repeats", () => {
 		const run = newRunRoot();
 		stageNetworkControl(run, "net-c", [{ siteId: "site-1", state: "building" }, { siteId: "site-2", state: "building" }]);

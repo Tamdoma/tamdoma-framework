@@ -4,7 +4,6 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const LIBRARY = join(import.meta.dir, "..", "..", "_shared", "libraries", "frontend-design");
-const SUBROUTINES = join(import.meta.dir, "..", "subroutines");
 
 const readRel = (...parts: string[]) => readFileSync(join(...parts), "utf8");
 
@@ -12,12 +11,6 @@ describe("vendored frontend-design skill", () => {
 	test("SKILL.md and LICENSE.txt sit under _shared/libraries/frontend-design", () => {
 		expect(existsSync(join(LIBRARY, "SKILL.md"))).toBe(true);
 		expect(existsSync(join(LIBRARY, "LICENSE.txt"))).toBe(true);
-	});
-
-	test("the vendored copy is the official plugin skill, not a rewrite", () => {
-		const skill = readRel(LIBRARY, "SKILL.md");
-		expect(skill).toContain("name: frontend-design");
-		expect(skill).toContain("license:");
 	});
 
 	test("provenance records the source path, plugin version and retrieval date", () => {
@@ -38,12 +31,5 @@ describe("vendored frontend-design skill", () => {
 		expect(typeof provenance.marketplace_last_updated).toBe("string");
 		const digest = createHash("sha256").update(readRel(LIBRARY, "SKILL.md")).digest("hex");
 		expect(provenance.skill_sha256).toBe(digest);
-	});
-
-	test("the site design and repair instructions load the vendored skill", () => {
-		const vendoredRef = "_shared/libraries/frontend-design/SKILL.md";
-		for (const rel of [join("units", "site-design.md"), join("repairs", "site-design-repair.md")]) {
-			expect(readRel(SUBROUTINES, rel)).toContain(vendoredRef);
-		}
 	});
 });

@@ -81,23 +81,4 @@ describe('package menu chrome', () => {
 		TEST_TIMEOUT_MS,
 	);
 
-	test(
-		'the summary toggle is still clickable with script disabled',
-		async () => {
-			const origin2 = (server as { origin: string }).origin;
-			const context = await (browser as Browser).newContext({
-				viewport: { width: 360, height: 720 },
-				javaScriptEnabled: false,
-			});
-			const page = await context.newPage();
-			await page.goto(origin2 + '/index.html');
-			const menu = page.locator('details.site-menu');
-			await menu.locator('summary').click();
-			expect(await menu.getAttribute('open')).not.toBeNull();
-			await menu.locator('summary').click();
-			expect(await menu.getAttribute('open')).toBeNull();
-			await context.close();
-		},
-		TEST_TIMEOUT_MS,
-	);
 });

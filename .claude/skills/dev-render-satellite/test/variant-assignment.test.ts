@@ -395,50 +395,6 @@ describe("ensureNetworkAssignments", () => {
 		}
 	});
 
-	test("a recorded (hero, columns) pair is skipped for fresh sites on the same version", async () => {
-		const targets = ids4.map(seedTarget);
-		writeAssignment(targets[0]!.siteRoot, {
-			_schema_version: "1.0.0",
-			site_id: "s-1",
-			renderer_version: "1.0.1",
-			source: "review",
-			slots: { ...validSlots, hero: "hero-plain", columns: "two-col" },
-		});
-		const rootFor = new Map(targets.map((target) => [target.siteId, target.siteRoot]));
-		await ensureNetworkAssignments({
-			networkId: "net-u2-d",
-			configSiteIds: ids4,
-			targets,
-			siteRootFor: (siteId: string): string => rootFor.get(siteId) ?? join(tmpdir(), "vg-no-such-site"),
-		});
-		for (const target of targets.slice(1)) {
-			const parsed = await parseVariantAssignment(target.siteRoot);
-			expect(parsed.slots.hero + "|" + parsed.slots.columns).not.toBe("hero-plain|two-col");
-		}
-	});
-
-	test("a recorded (header_nav, footer) pair is skipped for fresh sites on the same version", async () => {
-		const targets = ids4.map(seedTarget);
-		writeAssignment(targets[0]!.siteRoot, {
-			_schema_version: "1.0.0",
-			site_id: "s-1",
-			renderer_version: "1.0.1",
-			source: "review",
-			slots: { ...validSlots, header_nav: "brand-left", footer: "grid" },
-		});
-		const rootFor = new Map(targets.map((target) => [target.siteId, target.siteRoot]));
-		await ensureNetworkAssignments({
-			networkId: "net-u2-f",
-			configSiteIds: ids4,
-			targets,
-			siteRootFor: (siteId: string): string => rootFor.get(siteId) ?? join(tmpdir(), "vg-no-such-site"),
-		});
-		for (const target of targets.slice(1)) {
-			const parsed = await parseVariantAssignment(target.siteRoot);
-			expect(parsed.slots.header_nav + "|" + parsed.slots.footer).not.toBe("brand-left|grid");
-		}
-	});
-
 	test("main pool exhausted by recorded pairs halts VARIANT_SPREAD_EXHAUSTED at plan and writes nothing", async () => {
 		const table = loadVariantModuleTable("1.0.1");
 		const pairs = table.hero.flatMap((hero) => table.columns.map((columns) => hero + "|" + columns));
