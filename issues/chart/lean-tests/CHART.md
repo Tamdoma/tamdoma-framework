@@ -15,10 +15,11 @@ Route: lifecycle
 - [fixtures](forks/fixtures.md) 2026-12-04 "1a | 2a | 3 - ..." then "3a": deep trim (about 312 MB to 15-25 MB) with a proof per trim, each trim in the leaf owning the folder, 512 KB single-file check over test-data folders only (5 walk-control transcripts listed until lean-walk-control); corrected 2026-12-04 after consultant D ("1a | 2a | 3a")
 - [wiring](forks/wiring.md) 2026-12-04 "1a | 2a | 3a": unlock first, cuts remove their own script lines, one collapse leaf last; custom runners judged in area leaves and kept as written; verify-aliases.test.ts replaced by a short wiring check; corrected 2026-12-04 after consultant D ("1a | 2a | 3a")
 - [split](forks/split.md) 2026-12-04 "1a | 2a | 3a": 22 leaves in one epic, data-led-pr-campaign tests wait for N1, class package approved (35 files)
+- [merge-gate](forks/merge-gate.md) 2026-12-05 "go" to 1d, then "q1 o2 | q2 - drop the plan, go with the plan that's coming from the akrogon charting agent.": full verify stays at every merge, made cheaper by the akrogon door's verify-fixture-builds (V2) and verify-input-cache (V3); releases still publish on every push to main; the CPU cap is the akrogon door's V1 machine setting; no leaves
 
 ## Open forks
 
-- [merge-gate](forks/merge-gate.md): is the full framework:verify at merge necessary; once per batch without akrogon changes; CPU cap (re-opened 2026-12-05 by the operator through the watch)
+none
 
 ## Fog
 
