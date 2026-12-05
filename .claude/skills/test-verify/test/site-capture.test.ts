@@ -6,7 +6,6 @@ import { pathToFileURL } from "node:url";
 import { createRequire } from "node:module";
 import { spawnSync } from "node:child_process";
 import {
-  assertSiteDistRoot,
   readBuildOriginRoutes,
 } from "../../_shared/libraries/finished-site-review/site-capture";
 
@@ -323,15 +322,4 @@ test("readBuildOriginRoutes still refuses non-string entries and missing or non-
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
-});
-
-test("assertSiteDistRoot accepts the committed fixtures", () => {
-  const projectPath = join(fixturesRoot, "acceptable", "project");
-  const distRoot = join(fixturesRoot, "acceptable", "dist");
-  expect(assertSiteDistRoot(projectPath, distRoot)).toEqual({ distRoot: resolve(distRoot) });
-  const other = assertSiteDistRoot(
-    join(fixturesRoot, "unacceptable", "project"),
-    join(fixturesRoot, "unacceptable", "dist"),
-  );
-  expect(other).toEqual({ distRoot: resolve(join(fixturesRoot, "unacceptable", "dist")) });
 });

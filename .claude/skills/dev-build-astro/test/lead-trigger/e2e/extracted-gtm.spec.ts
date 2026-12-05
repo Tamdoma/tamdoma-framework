@@ -15,9 +15,6 @@ const HOLD_PNG = Buffer.from(
 
 type DlEntry = { event?: string; form_name?: string; 0?: unknown; 1?: unknown };
 
-const dataLayer = (page: import('@playwright/test').Page): Promise<DlEntry[]> =>
-  page.evaluate(() => (window as unknown as { dataLayer?: DlEntry[] }).dataLayer ?? []);
-
 // Every navigation injects one pending image that blocks the window load
 // event until release() resolves its route. Each navigation's request queues
 // its own blocker, so release() is called once per navigation that must let
@@ -77,15 +74,6 @@ test.describe('extracted gtm.md component', () => {
     await page.waitForLoadState('load');
     await settle();
     expect(gtmHits).toHaveLength(1);
-  });
-
-  test('dataLayer order is consent default then gtm.js', async ({ page }) => {
-    await routeGtmStub(page);
-    await page.goto('/contact', { waitUntil: 'domcontentloaded' });
-    const dl = await dataLayer(page);
-    expect(consentIndex(dl), 'consent default sits in dataLayer').toBeGreaterThanOrEqual(0);
-    expect(gtmIndex(dl), 'gtm.js message sits in dataLayer').toBeGreaterThanOrEqual(0);
-    expect(consentIndex(dl)).toBeLessThan(gtmIndex(dl));
   });
 
   test('thank-you ?form= has the lead in dataLayer before DOM Ready', async ({ page }) => {

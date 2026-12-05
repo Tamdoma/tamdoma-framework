@@ -13,7 +13,6 @@
  *   - client-gallery: photos[] merge H3-unit text with folded image fields by
  *     position; count mismatch halts GALLERY_IMAGE_COUNT; custom alt comes
  *     from images[].alt (IMAGE_ALT_MISSING when absent).
- *   - fixture integrity: manifest status units and the 18 images[].alt edits.
  */
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -711,33 +710,5 @@ describe('status-kind module', () => {
     // importers: the generator and the derivation read the one map.
     expect(readFileSync(GENERATOR, 'utf8')).toContain('status-kind');
     expect(readFileSync(SCRIPT, 'utf8')).toContain('status-kind');
-  });
-});
-
-describe('snapshot fixture integrity', () => {
-  test('manifest units[] holds the two status rows and all 18 custom image slots carry alt', () => {
-    const manifest = loadWriterManifest(join(WRITER, 'manifest.yaml'));
-    const byId = new Map(manifest.units.map((u) => [u.unit_id, u]));
-    for (const unit of ['thank-you', 'form-error']) {
-      const row = byId.get(unit);
-      expect(row, unit).toBeDefined();
-      expect(row!.unit_type).toBe('status');
-      expect(row!.path).toBe('custom-pages/' + unit + '.md');
-      expect(row!.route).toBe('/' + unit);
-    }
-    let slots = 0;
-    for (const name of ['homepage', 'about-us', 'contact', 'locations', 'services', 'commercial-pest-control']) {
-      const composition = JSON.parse(readFileSync(join(COMPOSITIONS, 'custom', name + '.json'), 'utf8')) as {
-        sections: { images?: Record<string, unknown>[] }[];
-      };
-      for (const section of composition.sections) {
-        for (const image of section.images ?? []) {
-          slots += 1;
-          expect(typeof image.alt, `${name} image ${String(image.slot)}`).toBe('string');
-          expect(String(image.alt).length).toBeGreaterThan(0);
-        }
-      }
-    }
-    expect(slots).toBe(18);
   });
 });

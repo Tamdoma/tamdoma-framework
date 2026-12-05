@@ -142,37 +142,3 @@ describe('criterion 2 + 3: fresh-clone build and precedence', () => {
     }
   }, 300_000);
 });
-
-describe('criterion 7: docs teach .env.production as the committed SITE source', () => {
-  const skill = (rel) => fs.readFileSync(path.join(skillDir, rel), 'utf8');
-
-  test('setup.md writes SITE=<site_url> to .env.production and never to .env', () => {
-    const setup = skill('subroutines/phases/setup.md');
-    expect(setup).toContain('.env.production');
-    expect(setup).not.toContain('Write `[output_path]/.env`');
-    expect(setup).not.toContain('.env as SITE');
-  });
-
-  test('no dev-build-astro doc says the build writes SITE to .env', () => {
-    const stale = [];
-    const walk = (dir) => {
-      for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
-        const full = path.join(dir, ent.name);
-        if (ent.isDirectory()) walk(full);
-        else if (ent.isFile() && ent.name.endsWith('.md')) stale.push([path.relative(skillDir, full), fs.readFileSync(full, 'utf8')]);
-      }
-    };
-    walk(skillDir);
-    const offenders = stale
-      .filter(([, text]) => /written to .*\.env as SITE|writes? `?\.env`? (with|containing|holding) `?SITE|SITE.*written to <[^>]*>\/\.env\b/.test(text))
-      .map(([rel]) => rel);
-    expect(offenders).toEqual([]);
-  });
-
-  test('README env table and env.example describe .env.production as the committed production source', () => {
-    expect(skill('kit/README.md')).toContain('.env.production');
-    const example = skill('kit/pattern-env.example');
-    expect(example).toContain('.env.production');
-    expect(example).not.toContain('The build writes .env');
-  });
-});

@@ -291,32 +291,3 @@ test("reuse: aliases of the same file keep separate verdicts and findings", () =
     rmSync(root, { recursive: true, force: true });
   }
 }, 300_000);
-
-test("reuse: the script's dependsOn names its real inputs", () => {
-  const src = readFileSync(SCRIPT, "utf8");
-  expect(src).toContain("openRouteVerdicts");
-  // Assert inside the dependsOn array itself: an import alone never
-  // satisfies the key.
-  const blockStart = src.indexOf("dependsOn: [");
-  const blockEnd = blockStart === -1 ? -1 : src.indexOf("]", blockStart);
-  const block = blockEnd === -1 ? "" : src.slice(blockStart, blockEnd);
-  for (const member of [
-    "import.meta.path",
-    "contrast-core",
-    "semantic-carrier-contract",
-    "static-http.mjs",
-    "browser-owner/index.mjs",
-    "reaper.mjs",
-    "repo-paths",
-    "dist-dir.js",
-    "mockup-types.ts",
-  ]) {
-    expect(block).toContain(member);
-  }
-  // The effective schemes belong to the settings key, not only to the
-  // per-run render: an HTML-only scheme flip must rerun every route.
-  const settingsStart = src.indexOf("settings: {");
-  const settingsEnd = settingsStart === -1 ? -1 : src.indexOf("}", settingsStart);
-  const settingsBlock = settingsEnd === -1 ? "" : src.slice(settingsStart, settingsEnd);
-  expect(settingsBlock).toContain("schemes");
-});

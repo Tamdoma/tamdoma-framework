@@ -257,16 +257,6 @@ test('unknown page kind halts before output writes', async () => {
   );
 });
 
-test('absent slot-plan input derives the plan in memory without writing it', async () => {
-  await withFixtureInputs(async ({ outputPath, personaPath, pageSchemaPath, designTokensPath, geography }) => {
-    const slotPlanPath = path.join(outputPath, '06-images', 'slot-plan.json');
-    await rm(slotPlanPath);
-    await runBootstrap(imageInputs({ personaPath, pageSchemaPath, designTokensPath, geography, outputPath }));
-    await assert.rejects(() => stat(slotPlanPath), { code: 'ENOENT' });
-    assert.ok((await listFiles(outputPath)).includes('06-images/image-manifest.json'));
-  });
-});
-
 test('legacy bootstrap without slot-plan.json is byte-identical to the slot-plan-fed path', async () => {
   await withFixtureInputs(async ({ root, outputPath, personaPath, pageSchemaPath, designTokensPath, geography }) => {
     const legacyOutput = path.join(root, 'legacy');

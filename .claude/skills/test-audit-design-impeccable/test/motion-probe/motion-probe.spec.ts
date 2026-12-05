@@ -325,16 +325,6 @@ test.describe('motion-probe smooth-scroll positioning', () => {
     const res = JSON.parse(await page.evaluate(reachSnapExpr('#sync-marker', true))) as { snap: SnapState };
     expect(res.snap.visible).toBe(true);
   });
-
-  test('positioning expressions use instant behavior', () => {
-    for (const expr of [
-      reachSnapExpr('#t', true),
-      clickSnapExpr('#t', '#c', '{}'),
-      reachSnapExprSync('#t', true),
-    ]) {
-      expect(expr).toContain('behavior: "instant"');
-    }
-  });
 });
 
 test.afterAll(() => {

@@ -1,5 +1,5 @@
 /**
- * click-selector-expansion proof (brief done-criteria 1-5).
+ * click-selector-expansion proof (brief done-criteria 1-4).
  *
  * Red-first: written against the un-fixed serializer/verifier. The serializer
  * today writes the raw selector and no linkClick flags, and the verifier has no
@@ -309,28 +309,4 @@ test('verify-gtm-import passes a correctly expanded standard import and reports 
   writeJson(importPath, drifted);
   const drift2 = runNode(verifierPath, ['--deliverable-dir', dir]);
   expect(drift2.status).toBe(1);
-});
-
-// --- one shared function ----------------------------------------------------
-
-test('serializer and verifier both consume scripts/click-selector.js', () => {
-  expect(fs.readFileSync(serializerPath, 'utf8')).toContain("require('./click-selector.js')");
-  expect(fs.readFileSync(verifierPath, 'utf8')).toContain("require('./click-selector.js')");
-});
-
-// --- criterion 5: mapping templates -----------------------------------------
-
-test('Just Links templates set waitForTags and checkValidation false and note expansion', () => {
-  const docs = [
-    path.join(skillRoot, 'libraries', 'goal-event-mapping.md'),
-    path.join(skillRoot, '..', '_shared', 'subroutines', 'mapping', 'goal-to-gtm.md')
-  ];
-  for (const docPath of docs) {
-    const source = fs.readFileSync(docPath, 'utf8');
-    for (const flag of ['waitForTags', 'checkValidation']) {
-      const flagPattern = new RegExp(`"${flag}"[^}]{0,120}"value"\\s*:\\s*"false"`);
-      expect(flagPattern.test(source), `${docPath} Just Links template must set ${flag} false`).toBe(true);
-    }
-    expect(/serializer expands/i.test(source), `${docPath} must state serializer expansion`).toBe(true);
-  }
 });

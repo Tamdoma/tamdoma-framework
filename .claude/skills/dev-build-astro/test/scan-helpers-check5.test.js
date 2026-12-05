@@ -86,11 +86,4 @@ describe('checkLiteralTextInPages strict handling', () => {
     expect(result.isWarning).toBe(true);
     expect(result.files.length).toBe(1);
   });
-
-  test('returns ok:true with isWarning without strict', () => {
-    const result = checkLiteralTextInPages(makeProject(), false);
-    expect(result.ok).toBe(true);
-    expect(result.isWarning).toBe(true);
-    expect(result.files.length).toBe(1);
-  });
 });

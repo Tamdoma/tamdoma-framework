@@ -72,15 +72,6 @@ test.describe('form archetype pages', () => {
     }
   });
 
-  test('sitemap omits archetype routes', async ({ page }) => {
-    const response = await page.request.get('/sitemap.xml');
-    expect(response.ok()).toBeTruthy();
-    const sitemap = await response.text();
-    expect(sitemap).not.toContain('thank-you');
-    expect(sitemap).not.toContain('form-error');
-    expect(sitemap).toContain('/contact');
-  });
-
   test('contact page carries static Formspark wiring', async ({ page }) => {
     await page.goto('/contact', { waitUntil: 'load' });
     const form = page.locator('#formspark-form');

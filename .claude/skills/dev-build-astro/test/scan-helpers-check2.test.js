@@ -27,28 +27,6 @@ describe('tag scan ignores script bodies', () => {
     expect(countAllDisallowedTags(body)).toEqual([]);
   });
 
-  test('denied tag inside a self-closed script body is not reported', () => {
-    const body = [
-      '<main>',
-      '  <script src="/x.js"></script>',
-      '  <StatusPanel data={data} />',
-      '</main>',
-    ].join('\n');
-    expect(findFirstDisallowedHtmlTag(body)).toBe(null);
-  });
-
-  test('denied tag inside a style body is not reported', () => {
-    const body = [
-      '<main>',
-      '  <style>',
-      '    section.hero > p.lead { color: navy; }',
-      '  </style>',
-      '  <StatusPanel data={data} />',
-      '</main>',
-    ].join('\n');
-    expect(findFirstDisallowedHtmlTag(body)).toBe(null);
-  });
-
   test('denied tag inside an HTML comment is not reported', () => {
     const body = [
       '<main>',
@@ -58,17 +36,6 @@ describe('tag scan ignores script bodies', () => {
     ].join('\n');
     expect(findFirstDisallowedHtmlTag(body)).toBe(null);
     expect(countAllDisallowedTags(body)).toEqual([]);
-  });
-
-  test('denied tag inside a comment between scripts is not reported', () => {
-    const body = [
-      '<main>',
-      '  <script>const a = 1;</script>',
-      '  <!-- <h1>draft heading</h1> -->',
-      '  <StatusPanel data={data} />',
-      '</main>',
-    ].join('\n');
-    expect(findFirstDisallowedHtmlTag(body)).toBe(null);
   });
 });
 

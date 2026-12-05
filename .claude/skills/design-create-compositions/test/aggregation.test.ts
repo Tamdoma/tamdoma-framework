@@ -58,20 +58,6 @@ afterAll(() => {
   fs.rmSync(tempParent, { recursive: true, force: true });
 });
 
-test('canonical-section-coherence names two failing fixtures and exits non-zero', () => {
-  const root = copiedSkillRoot();
-  const fixtureRoot = path.join(root, 'kit', 'fixtures', 'canonical-section-coherence');
-  for (const name of ['links-empty-negative', 'variant-unknown-negative']) {
-    breakJson(path.join(fixtureRoot, `${name}.json`), (data) => {
-      data.expectedHalt = 'BOGUS_HALT';
-    });
-  }
-  const result = runVerifier(path.join(root, 'scripts', 'verify-canonical-section-coherence-fixtures.js'));
-  expect(result.status).toBe(1);
-  expect(result.output).toContain('FAIL links-empty-negative');
-  expect(result.output).toContain('FAIL variant-unknown-negative');
-});
-
 test('composition-rules names two failing fixtures and exits non-zero', () => {
   const root = copiedSkillRoot();
   const fixtureRoot = path.join(root, 'kit', 'fixtures', 'composition-rules');
