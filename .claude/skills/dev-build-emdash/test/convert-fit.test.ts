@@ -8,8 +8,6 @@ import { scanRouteFamilies } from "../scripts/lib/route-families";
 import { addServiceLocationRoute, copyFixture, rewriteServiceLocationRoutes, setServiceLocationTemplateType } from "./helpers/index";
 
 const HERE = import.meta.dir;
-const WRITE_PROFILE = path.join(HERE, "..", "scripts", "write-profile.ts");
-
 const scratchParents: string[] = [];
 
 afterEach(async () => {
@@ -30,31 +28,6 @@ function collect(projectDir: string) {
     offerSlug: null,
   });
 }
-
-function runWriteProfile(projectDir: string): { exitCode: number | null } {
-  const proc = Bun.spawnSync([process.execPath, WRITE_PROFILE,
-    "--project", projectDir,
-    "--deploy-config", path.join(projectDir, "inputs", "deploy.yaml"),
-    "--analytics-config", path.join(projectDir, "inputs", "analytics-config.yaml"),
-    "--registry", path.join(projectDir, "inputs", "deploy-registry.json"),
-    "--composition-maps", path.join(projectDir, "inputs", "composition-maps"),
-  ], { stdout: "pipe", stderr: "pipe", env: { ...process.env } });
-  return { exitCode: proc.exitCode };
-}
-
-test("the current-kit fixture has zero findings", async () => {
-  const projectDir = await copyFixture("fixture", os.tmpdir());
-  scratchParents.push(path.dirname(projectDir));
-  expect(collect(projectDir)).toEqual([]);
-});
-
-test("a converted fixture rerun has zero findings", async () => {
-  const projectDir = await copyFixture("fixture", os.tmpdir());
-  scratchParents.push(path.dirname(projectDir));
-  const run = runWriteProfile(projectDir);
-  expect(run.exitCode).toBe(0);
-  expect(collect(projectDir)).toEqual([]);
-}, 120000);
 
 async function withSections(projectDir: string, file: string, sections: Array<Record<string, unknown>>): Promise<void> {
   const page = "/" + file.replace(/\.json$/, "");

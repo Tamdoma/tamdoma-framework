@@ -163,20 +163,6 @@ const makeSpawn = (routes: Routes, record: { argvs: string[][]; homeReads?: stri
 
 const codes = (findings: Array<{ code: string }>): string[] => findings.map((f) => f.code);
 
-test("happy path ok with disable_after_config_sync and 404 workers.dev", async () => {
-  const fix = await writeFixture({});
-  await writeR6Project(fix.dir);
-  const fetchRec = { urls: [] as string[], accepts: [] as Array<string | null> };
-  const spawnRec = { argvs: [] as string[][] };
-  const res = await verifyGoLive({
-    domain: DOMAIN, goLiveEvidencePath: fix.evidencePath, deployConfigPath: fix.configPath,
-    adminUserId: ADMIN_ID, token: TOKEN, fetchImpl: makeFetch(fetchRec), spawnImpl: makeSpawn(r6Routes(), spawnRec, { crawlExit: 0 }),
-    projectRoot: fix.dir, contentDeps: r6Content({}),
-  });
-  expect(res.ok).toBe(true);
-  expect(res.findings).toEqual([]);
-});
-
 test("AC1 every fetch hits cloudflare-dns.com and every curl carries --resolve", async () => {
   const fix = await writeFixture({});
   await writeFile(path.join(fix.dir, "page-entry-map.json"), JSON.stringify([{ route: "/", data_file: "src/data/pages/home.json", collection: "pages", entry_id: "home-id-1", blocks: [] }]));

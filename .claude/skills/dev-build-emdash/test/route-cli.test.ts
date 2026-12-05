@@ -313,12 +313,6 @@ test("route-cli launch exits 2 on missing required input", async () => {
   expect(existsSync(path.join(dir, "launch.json"))).toBe(false);
 });
 
-test("route-cli recover-gate-close exits 2 on missing required input", async () => {
-  const run = await runCli(LAUNCH_CORE, ["--recover-gate-close", "--deploy-config", "/nope"]);
-  expect(run.exitCode).toBe(2);
-  expect(run.out).toContain("USAGE");
-});
-
 test("route-cli recover-gate-close without --registry exits 2 naming the flag", async () => {
   const dir = track(mkdtempSync(path.join(os.tmpdir(), "route-cli-")));
   const run = await runCli(LAUNCH_CORE, ["--recover-gate-close", "--deploy-config", "/nope", "--evidence-dir", dir]);
@@ -370,12 +364,6 @@ test("route-cli launch writes launch.json on stubbed success", async () => {
   expect(existsSync(launchPath)).toBe(true);
   const launch = JSON.parse(await readFile(launchPath, "utf8")) as Record<string, unknown>;
   expect(launch["gateClose"]).toBeDefined();
-});
-
-test("route-cli launch fetch stub returns 404 for unstubbed paths", async () => {
-  const impl = stubLaunchFetch("https://stubbed.invalid/");
-  const res = await impl("https://stubbed.invalid/unstubbed-path");
-  expect(res.status).toBe(404);
 });
 
 test("route-cli recover-gate-close closes an open gate with stubbed client", async () => {

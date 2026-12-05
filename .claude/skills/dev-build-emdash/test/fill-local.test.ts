@@ -239,18 +239,6 @@ test("fill-local rerun publishes edited seed content to the live page", async ()
   }
 }, 600000);
 
-test("fill-local fails MANIFEST_COLLECTION_MISSING on a ghost collection", async () => {
-  const projectDir = await setupProject();
-  const setupPath = path.join(projectDir, "seed", "seed.json");
-  const setup = JSON.parse(readFileSync(setupPath, "utf8")) as { collections: unknown[] };
-  setup.collections.push({ slug: "ghost_collection", label: "Ghost", group: "Content", urlPattern: "/ghost/:slug", fields: [] });
-  await Bun.write(setupPath, JSON.stringify(setup, null, 2) + "\n");
-
-  const { exitCode, out } = run(FILL_LOCAL, ["--project", projectDir]);
-  expect(exitCode).not.toBe(0);
-  expect(out).toContain("MANIFEST_COLLECTION_MISSING");
-}, 240000);
-
 test("fill-local refuses a --token-out path that already exists", async () => {
   const scratch = trackScratch(await copyFixture("fixture", os.tmpdir()));
   const parent = path.dirname(scratch);

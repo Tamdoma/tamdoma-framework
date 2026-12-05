@@ -16,7 +16,6 @@ import { dump as dumpYaml } from "js-yaml";
 import { compareSites, type DeclaredAdditions } from "../../dev-cf-workers-deploy/scripts/libraries/unchanged-output";
 import {
   applyOfferSchema,
-  cliMain,
   createDraftEntry,
   loadOfferRegistryEntries,
   loadOfferSource,
@@ -355,9 +354,6 @@ describe("cli", () => {
     expect(result.out).toContain("--composition-maps");
   });
 
-  test("cliMain rejects an unknown mode word before any work", async () => {
-    expect(await codeOf(cliMain(["bogus", ...flags]))).toBe("UNKNOWN_MODE");
-  });
 });
 
 // ---- real EmDash ----

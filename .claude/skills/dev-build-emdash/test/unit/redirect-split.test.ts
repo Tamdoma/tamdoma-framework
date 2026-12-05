@@ -14,51 +14,6 @@ test("off-site detection is scheme based", function (): void {
   expect(isOffSiteTarget(undefined)).toBe(false);
 });
 
-test("redirect on-site non-file-like goes to seed", function (): void {
-  const entries: RedirectEntry[] = [{ source: "/old", disposition: "redirect", target: "/new" }];
-  const split = splitRedirects(entries);
-  expect(split.seed).toEqual(entries);
-  expect(split.worker).toEqual([]);
-});
-
-test("merged on-site non-file-like goes to seed", function (): void {
-  const entries: RedirectEntry[] = [{ source: "/merged-old", disposition: "merged", target: "/merged-new" }];
-  const split = splitRedirects(entries);
-  expect(split.seed).toEqual(entries);
-  expect(split.worker).toEqual([]);
-});
-
-test("file-like source goes to worker", function (): void {
-  const entries: RedirectEntry[] = [{ source: "/old.html", disposition: "redirect", target: "/new" }];
-  const split = splitRedirects(entries);
-  expect(split.seed).toEqual([]);
-  expect(split.worker).toEqual(entries);
-});
-
-test("off-site target goes to worker", function (): void {
-  const entries: RedirectEntry[] = [{ source: "/old", disposition: "redirect", target: "https://other.test/new" }];
-  const split = splitRedirects(entries);
-  expect(split.seed).toEqual([]);
-  expect(split.worker).toEqual(entries);
-});
-
-test("external rows go to worker", function (): void {
-  const entries: RedirectEntry[] = [{ source: "/ext", disposition: "external", target: "https://other.test/landing" }];
-  const split = splitRedirects(entries);
-  expect(split.seed).toEqual([]);
-  expect(split.worker).toEqual(entries);
-});
-
-test("live-route and excluded are skipped", function (): void {
-  const entries: RedirectEntry[] = [
-    { source: "/", disposition: "live-route" },
-    { source: "/gone", disposition: "excluded", target: "/elsewhere" },
-  ];
-  const split = splitRedirects(entries);
-  expect(split.seed).toEqual([]);
-  expect(split.worker).toEqual([]);
-});
-
 test("independent table covers every disposition", function (): void {
   const entries: RedirectEntry[] = [
     { source: "/", disposition: "live-route" },

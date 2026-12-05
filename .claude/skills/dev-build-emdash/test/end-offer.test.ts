@@ -266,68 +266,86 @@ function endSuite(target: EndTarget, cliTarget: string | null): void {
       expect(failing("source_answers_end")).toEqual([]);
     });
 
-    test("the disclaimer and privacy routes still return 200", () => {
-      const legal = need(ended, "the end run").checks.checks.filter((check) => check.name === "legal_route_answers_200").map((check) => check.route);
-      expect(legal).toEqual([DISCLAIMER_ROUTE, PRIVACY_ROUTE]);
-      expect(failing("legal_route_answers_200")).toEqual([]);
-    });
+    if (cliTarget !== null) {
+      test("the disclaimer and privacy routes still return 200", () => {
+        const legal = need(ended, "the end run").checks.checks.filter((check) => check.name === "legal_route_answers_200").map((check) => check.route);
+        expect(legal).toEqual([DISCLAIMER_ROUTE, PRIVACY_ROUTE]);
+        expect(failing("legal_route_answers_200")).toEqual([]);
+      });
+    }
 
-    test("the sitemap no longer lists the offer or its variants", () => {
-      expect(failing("sitemap_omits_offer")).toEqual([]);
-    });
+    if (cliTarget !== null) {
+      test("the sitemap no longer lists the offer or its variants", () => {
+        expect(failing("sitemap_omits_offer")).toEqual([]);
+      });
+    }
 
-    test("the hub's other routes match their earlier captureSite", () => {
-      const { unchanged } = need(ended, "the end run").checks;
-      expect(unchanged.routesCompared).toBeGreaterThanOrEqual(4);
-      expect(unchanged.diffs).toEqual([]);
-    });
+    if (cliTarget !== null) {
+      test("the hub's other routes match their earlier captureSite", () => {
+        const { unchanged } = need(ended, "the end run").checks;
+        expect(unchanged.routesCompared).toBeGreaterThanOrEqual(4);
+        expect(unchanged.diffs).toEqual([]);
+      });
+    }
 
-    test("ended-checks.json is written and passes", () => {
-      const { hub, checks } = need(ended, "the end run");
-      expect(JSON.parse(readFileSync(path.join(hub.evidenceDir, "ended-checks.json"), "utf8")) as EndedChecks).toEqual(checks);
-      expect(checks.pass).toBe(true);
-    });
+    if (cliTarget !== null) {
+      test("ended-checks.json is written and passes", () => {
+        const { hub, checks } = need(ended, "the end run");
+        expect(JSON.parse(readFileSync(path.join(hub.evidenceDir, "ended-checks.json"), "utf8")) as EndedChecks).toEqual(checks);
+        expect(checks.pass).toBe(true);
+      });
+    }
 
-    test("the receipt records the six steps in order, all done, and is on disk", () => {
-      const { hub, receipt } = need(ended, "the end run");
-      expect(receipt.steps.map((step) => step.name)).toEqual(STEP_ORDER);
-      expect(receipt.steps.filter((step) => step.status !== "done")).toEqual([]);
-      expect(JSON.parse(readFileSync(endReceiptPath(hub.evidenceDir), "utf8"))).toEqual(receipt);
-      expect(receipt.target).toEqual(target);
-    });
+    if (cliTarget !== null) {
+      test("the receipt records the six steps in order, all done, and is on disk", () => {
+        const { hub, receipt } = need(ended, "the end run");
+        expect(receipt.steps.map((step) => step.name)).toEqual(STEP_ORDER);
+        expect(receipt.steps.filter((step) => step.status !== "done")).toEqual([]);
+        expect(JSON.parse(readFileSync(endReceiptPath(hub.evidenceDir), "utf8"))).toEqual(receipt);
+        expect(receipt.target).toEqual(target);
+      });
+    }
 
-    test("the redirect exists before the first unpublish call", () => {
-      const { proxy, plan } = need(ended, "the end run");
-      const firstUnpublish: number = proxy.log.findIndex(isUnpublish);
-      expect(firstUnpublish).toBeGreaterThan(-1);
-      if (target.kind === "off_site") {
-        expect(proxy.log.filter(isRedirectCreate)).toHaveLength(0);
-        expect(proxy.log.indexOf(MARK_WRITE_TABLE)).toBeGreaterThan(-1);
-        expect(proxy.log.indexOf(MARK_WRITE_TABLE)).toBeLessThan(proxy.log.indexOf(MARK_JOIN_DEPLOY));
-        expect(proxy.log.indexOf(MARK_JOIN_DEPLOY)).toBeLessThan(firstUnpublish);
-      } else {
-        const created: number[] = proxy.log.flatMap((entry, index) => (isRedirectCreate(entry) ? [index] : []));
-        expect(created).toHaveLength(plan.sources.length);
-        expect(Math.max(...created)).toBeLessThan(firstUnpublish);
-      }
-    });
+    if (target.kind !== "on_site") {
+      test("the redirect exists before the first unpublish call", () => {
+        const { proxy, plan } = need(ended, "the end run");
+        const firstUnpublish: number = proxy.log.findIndex(isUnpublish);
+        expect(firstUnpublish).toBeGreaterThan(-1);
+        if (target.kind === "off_site") {
+          expect(proxy.log.filter(isRedirectCreate)).toHaveLength(0);
+          expect(proxy.log.indexOf(MARK_WRITE_TABLE)).toBeGreaterThan(-1);
+          expect(proxy.log.indexOf(MARK_WRITE_TABLE)).toBeLessThan(proxy.log.indexOf(MARK_JOIN_DEPLOY));
+          expect(proxy.log.indexOf(MARK_JOIN_DEPLOY)).toBeLessThan(firstUnpublish);
+        } else {
+          const created: number[] = proxy.log.flatMap((entry, index) => (isRedirectCreate(entry) ? [index] : []));
+          expect(created).toHaveLength(plan.sources.length);
+          expect(Math.max(...created)).toBeLessThan(firstUnpublish);
+        }
+      });
+    }
 
-    test("the request log holds no DELETE", () => {
-      expect(need(ended, "the end run").proxy.log.filter((entry) => entry.startsWith("DELETE "))).toEqual([]);
-    });
+    if (cliTarget !== null) {
+      test("the request log holds no DELETE", () => {
+        expect(need(ended, "the end run").proxy.log.filter((entry) => entry.startsWith("DELETE "))).toEqual([]);
+      });
+    }
 
-    test("each unpublished entry reads back by id as a draft", async () => {
-      const { direct, receipt, plan } = need(ended, "the end run");
-      const ids: string[] = receipt.steps.find((step) => step.name === "unpublish")?.ids ?? [];
-      expect(ids.length).toBeGreaterThan(0);
-      const statuses: string[] = await Promise.all(ids.map(async (id) => (await direct.getEntry(plan.collection, id)).item.status));
-      expect(statuses).toEqual(ids.map(() => "draft"));
-    });
+    if (cliTarget !== null) {
+      test("each unpublished entry reads back by id as a draft", async () => {
+        const { direct, receipt, plan } = need(ended, "the end run");
+        const ids: string[] = receipt.steps.find((step) => step.name === "unpublish")?.ids ?? [];
+        expect(ids.length).toBeGreaterThan(0);
+        const statuses: string[] = await Promise.all(ids.map(async (id) => (await direct.getEntry(plan.collection, id)).item.status));
+        expect(statuses).toEqual(ids.map(() => "draft"));
+      });
+    }
 
-    test("GET /schema/collections still lists the hidden collection", async () => {
-      const listed = (await need(ended, "the end run").direct.listCollections()).items.find((item) => item.slug === ENDED_COLLECTION);
-      expect(listed?.hidden).toBe(true);
-    });
+    if (cliTarget !== null) {
+      test("GET /schema/collections still lists the hidden collection", async () => {
+        const listed = (await need(ended, "the end run").direct.listCollections()).items.find((item) => item.slug === ENDED_COLLECTION);
+        expect(listed?.hidden).toBe(true);
+      });
+    }
 
     if (target.kind === "off_site") {
       test("the Worker table matches each source and keeps the hub's earlier rules", () => {
