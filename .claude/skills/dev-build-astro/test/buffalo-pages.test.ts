@@ -13,7 +13,6 @@
  *   - client-gallery: photos[] merge H3-unit text with folded image fields by
  *     position; count mismatch halts GALLERY_IMAGE_COUNT; custom alt comes
  *     from images[].alt (IMAGE_ALT_MISSING when absent).
- *   - fixture integrity: manifest status units and the 18 images[].alt edits.
  */
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
