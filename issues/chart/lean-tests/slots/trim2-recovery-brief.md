@@ -1,0 +1,7 @@
+# Quick check: site-build-trim-2 recovery (slots B, C, D)
+
+Facts: `site-build-trim-2` (started before the re-cut, carries the old 60-minute implement cap) is `failed`: its cap expired during the repo pause before its first prompt, so it judged nothing, has zero commits, and akrogon refuses a zero-diff move to check.review (`requireNonEmpty`). Its report lists the 14 unjudged files under `## Required scope for site-build-trim-rest` (issues/open/lean-tests/test-trim/site-build-trim-2/implementation/report.md). `site-build-trim-area` (unstarted, no cap) criterion 1 already judges "every file those leaves list under `## Required scope for site-build-trim-rest` in their reports" and is blocked by trim-1 and trim-2; `verify-area-collapse` is blocked by trim-2 too.
+
+A's proposed recovery: retire trim-2 (move it with its report to issues/chart/lean-tests/retired/site-build-trim-2/), drop it from the blocked-by of `site-build-trim-area` and `verify-area-collapse`, and add a line to test-trim/ISSUE.md giving the report's new path. No re-timed cap, no re-slug. trim-1 (same cap, still in implement) is left alone; its leftovers reach the area leaf through the same clause.
+
+Answer in under 120 words: agree, or name the defect and the fix. Write `/home/ivan/Work/infra/tamdoma/framework/issues/chart/lean-tests/slots/trim2-recovery-<your slot letter>.md`, then `hc send t4vv "done <your slot letter>: <path>"`.

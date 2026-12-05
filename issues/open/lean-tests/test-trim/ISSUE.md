@@ -2,7 +2,7 @@
 
 - [deploy-cause-fixes](deploy-cause-fixes/brief.md): Land the three committed flaky-cause fixes of the retired deploy-test-audit.
 - [site-build-trim-1](site-build-trim-1/brief.md): site-build tests, part 1 (started before the re-cut by function; kept).
-- [site-build-trim-2](site-build-trim-2/brief.md): site-build tests, part 2 (started before the re-cut by function; kept).
+- site-build-trim-2: retired 2026-12-06 (failed at implement, zero commits: its 60-minute cap expired during the repo pause). Its 14 unjudged files are `site-build-trim-area`'s under criterion 1, with their criterion 5 sweep: [Required scope for site-build-trim-rest](../../../chart/lean-tests/retired/site-build-trim-2/implementation/report.md).
 - [satellite-content-trim-area](satellite-content-trim-area/brief.md): satellite-content tests (38 files), one leaf by function under the 2026-12-05 keep rule, no time cap.
 - [deploy-trim-area](deploy-trim-area/brief.md): deploy tests (66 files), one leaf by function under the 2026-12-05 keep rule, no time cap.
 - [site-build-trim-area](site-build-trim-area/brief.md): site-build tests (60 files), one leaf by function under the 2026-12-05 keep rule, no time cap.

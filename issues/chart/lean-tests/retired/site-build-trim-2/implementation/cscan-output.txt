@@ -1,0 +1,50 @@
+criterion-4 C-scan, run 2026-12-05T23:42:19Z, head 06a2ec0a530337b684467d0dbe1d1711ebc5c741
+red command rows since 2026-11-12: 455; logs surviving on disk: 7
+distinct failing titles extracted: 40
+
+=== MATCHED (file -> titles) ===
+(none)
+
+=== UNMATCHED TITLES (40), listed for the reviewer per criterion 4 ===
+  - (unnamed)
+  - F1: baseline precedes writing and a new outside finding refuses without fixture changes
+  - F3: chrome-only recording reaches the real chrome repair handoff without page sessions
+  - a STATUS render failure is recorded in the run log instead of claiming the artifact
+  - a consumer repo with no framework objects > test:satellite-content exits 0
+  - a later published offer is committed to the served-route record and listed in the sitemap
+  - a reconcile-halted pending holder outside the affected set forces NETWORK_INCOMPLETE
+  - a reconcile-halted site is captured while remaining sites still deploy
+  - anchor capture reports the truth when every h2 id is hidden
+  - capture plan > capture starts live collection when a matching state has a missing recording
+  - capture plan > matching capture leaves manifest bytes unchanged and starts no audit tools
+  - capture records requests whose observation stalls past the old quiet window
+  - chain recorded audit > a chromium revision drift refuses naming both revisions
+  - chain recorded audit > a missing recording set refuses with the capture command
+  - chain recorded audit > a one-byte chrome.json change refuses before the audited render
+  - chain recorded audit > the chain builds replay recorded evidence with tool stubs on PATH
+  - chain recorded audit > the fixture-network script replays with tools unable to start and reports the recorded set
+  - cleanup after a changed dist validates the missing snapshot on the next run
+  - deploying site without pending record fails instead of blind redeploy
+  - effort runner receipts remain checkable after exporting state and removing scratch consumers
+  - every page request in a live deploy run is pinned
+  - evidence key > one-input changes move the key; a rerun over the same tree is identical
+  - first-publication holder cleanup with no cycle history does not enter deploy preflight
+  - gate-after-repair: a named repair clears co-attributed outside findings and records
+  - kill after versions deploy reconciles the receipt with no second upload or deploy
+  - no-baseline cycle entry: first deploy runs the real path and closes the entry deployed
+  - operator dispositions survive mixed fail without batch staging
+  - pending first deployment whose Worker was never created reconciles through the recorded 10007 answer
+  - post-step crashes rerun the remaining finishing steps with no second deploy
+  - pretool-skill-write-destination > (unnamed)
+  - print-plan builds the recorded research inputs before planning
+  - release build drops the scoreboard folder > a release tree ships no verification reference to the dropped scoreboard and its cheap lane executes
+  - republished live site with changed dist deploys through the live cycle branch
+  - run-effort-guard-live: caller --scratch-root keeps consumers verbatim after nonzero stub exits
+  - run-effort-guard-live: nonzero stub exits still record receipts, export .spec, and remove the owned root
+  - satellite record keeps the prior fixture when the verifier exits nonzero
+  - scan-kind-warning > (unnamed)
+  - skip-liveness halt rerun performs liveness without the flag and re-halts with it
+  - v2 close order at 10 sites (one batch) > manifest, completion and gate closes land on network-human-gate
+  - v2 close order at 11 sites (two batches) > the same order holds with two batch records per manifest
+
+unmatched total: 40

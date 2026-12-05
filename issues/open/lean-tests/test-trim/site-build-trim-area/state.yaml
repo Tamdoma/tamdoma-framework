@@ -5,6 +5,5 @@ repo: "framework"
 blocked-by:
   - "site-build-test-audit"
   - "site-build-trim-1"
-  - "site-build-trim-2"
 sources:
   - "Tamdoma/tamdoma-framework#1015"

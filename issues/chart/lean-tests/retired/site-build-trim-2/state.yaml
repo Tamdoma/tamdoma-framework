@@ -1,0 +1,46 @@
+slug: site-build-trim-2
+phase: failed
+created: 2026-12-05
+repo: framework
+blocked-by:
+  - site-build-test-audit
+sources:
+  - "Tamdoma/tamdoma-framework#1015"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akd6dc427935886b4780d0988585d218
+worktree: /home/ivan/.akrogon/worktrees/framework/site-build-trim-2
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t5gb
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+failure:
+  cause: blocked
+  phase: implement
+  slot: A
+  reason: "criterion-6 cap reached (implement visit_start 21:02:42Z +60min expired 22:02:42Z, first prompt delivered 22:08:43Z after the repo pause 21:00:39Z-22:08:41Z) so every file hands on unchanged, but the lawful zero-diff outcome cannot move to check.review: requireNonEmpty refuses 'Empty leaf branch: no changes against origin/main' (live capture in report); operator must re-time the cap, no-op-close, or re-slug; also reported stuck: satellite-content-test-audit land lane wedged since 20:50Z holding the whole framework admission line; full blocker fields in implementation/report.md"
+  delivery: shown
+frozen: {}
+frozen_cited: []

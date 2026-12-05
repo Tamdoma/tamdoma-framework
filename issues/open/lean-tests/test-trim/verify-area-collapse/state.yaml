@@ -23,7 +23,6 @@ blocked-by:
   - "deploy-cause-fixes"
   - "verify-area-lanes"
   - "site-build-trim-1"
-  - "site-build-trim-2"
   - "satellite-content-trim-area"
   - "deploy-trim-area"
   - "site-build-trim-area"
