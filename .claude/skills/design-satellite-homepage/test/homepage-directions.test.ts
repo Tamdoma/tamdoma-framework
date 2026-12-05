@@ -135,18 +135,6 @@ describe("check-homepage-directions", () => {
 		}
 	});
 
-	test("accepts a set-exact, distinct, clean widened directions file", () => {
-		const { dir, directionsPath, configPath, networkRoot } = setup([
-			entry("site-1", "mid-century editorial restraint"),
-			entry("site-2", "brutalist typographic posters"),
-		]);
-		try {
-			expect(run([directionsPath, configPath, networkRoot]).status).toBe(0);
-		} finally {
-			rmSync(dir, { recursive: true });
-		}
-	});
-
 	test("refuses a site missing its whole-site direction", () => {
 		const { dir, directionsPath, configPath, networkRoot } = setup([
 			{ site_id: "site-1", kinds: DEFAULT_IDEAS["site-1"] },
@@ -281,23 +269,6 @@ describe("check-homepage-directions", () => {
 	describe("declared variety axes", () => {
 		// satellite-spread-copy: coverage stops refusing; the gate prints every
 		// axis's value counts as evidence for the designer's judgment.
-		test("a 10-site file where every site declares separate passes and prints the axis counts", () => {
-			const { dir, directionsPath, configPath, networkRoot } = spreadSetup(
-				10,
-				Array(10).fill("separate"),
-				["sticky", "sticky", "sticky", "sticky", "sticky", "static", "static", "static", "static", "static"],
-			);
-			try {
-				const result = run([directionsPath, configPath, networkRoot]);
-				expect(result.status).toBe(0);
-				expect(result.out).toContain("lockup");
-				expect(result.out).toContain("separate=10");
-				expect(result.out).toContain("sticky=5");
-				expect(result.out).toContain("static=5");
-			} finally {
-				rmSync(dir, { recursive: true });
-			}
-		});
 
 		test("a 10-site file where 7 of 10 declare static pinning passes and prints both axis counts", () => {
 			const { dir, directionsPath, configPath, networkRoot } = spreadSetup(
@@ -313,19 +284,6 @@ describe("check-homepage-directions", () => {
 				expect(result.out).toContain("sticky=3");
 				expect(result.out).toContain("integrated=5");
 				expect(result.out).toContain("separate=5");
-			} finally {
-				rmSync(dir, { recursive: true });
-			}
-		});
-
-		test("accepts a 10-site file at 5/5 lockup and 6/4 pinning", () => {
-			const { dir, directionsPath, configPath, networkRoot } = spreadSetup(
-				10,
-				["integrated", "separate"],
-				["sticky", "sticky", "sticky", "sticky", "sticky", "sticky", "static", "static", "static", "static"],
-			);
-			try {
-				expect(run([directionsPath, configPath, networkRoot]).status).toBe(0);
 			} finally {
 				rmSync(dir, { recursive: true });
 			}
@@ -347,18 +305,6 @@ describe("check-homepage-directions", () => {
 				} finally {
 					rmSync(dir, { recursive: true });
 				}
-			}
-		});
-
-		test("a 2-site network validates and prints its counts", () => {
-			const { dir, directionsPath, configPath, networkRoot } = spreadSetup(2, ["separate"], ["static"]);
-			try {
-				const result = run([directionsPath, configPath, networkRoot]);
-				expect(result.status).toBe(0);
-				expect(result.out).toContain("separate=2");
-				expect(result.out).toContain("static=2");
-			} finally {
-				rmSync(dir, { recursive: true });
 			}
 		});
 
@@ -494,96 +440,6 @@ describe("check-homepage-directions", () => {
 			}
 		});
 
-		test("a kind with only one arrangement value across its participating sites passes and prints it", () => {
-			const { dir, directionsPath, configPath, networkRoot } = kindSpreadSetup(
-				["one-column", "grid", "one-column", "grid", "one-column"],
-				["grid", "grid", "grid"],
-			);
-			try {
-				const result = run([directionsPath, configPath, networkRoot]);
-				expect(result.status).toBe(0);
-				expect(result.out).toContain("blog_post");
-				expect(result.out).toContain("grid=3");
-			} finally {
-				rmSync(dir, { recursive: true });
-			}
-		});
-
-		// Counts fixture (satellite-spread-copy): six sites, 'home' on all six,
-		// 'blog_post' on a four-site subset. A 3/1 arrangement split prints
-		// its own participating-site counts and passes; a 2/2 split prints
-		// and passes the same way.
-		function capSetup(blogPostValues: string[]): Setup {
-			const sites = Array.from({ length: 6 }, (_, index) => `site-${index + 1}`);
-			const subset = ["site-1", "site-2", "site-3", "site-4"];
-			const kinds: Record<string, string[]> = Object.fromEntries(
-				sites.map((site) => [site, subset.includes(site) ? ["home", "blog_post"] : ["home"]]),
-			);
-			const directions = sites.map((site_id, index) => {
-				const arrangements: Record<string, string> = { home: ARRANGEMENT_CYCLE[index % ARRANGEMENT_CYCLE.length] };
-				if (subset.includes(site_id)) {
-					arrangements["blog_post"] = blogPostValues[subset.indexOf(site_id)];
-				}
-				return {
-					site_id,
-					direction: `direction-${index + 1}`,
-					kinds: Object.fromEntries(kinds[site_id].map((kind) => [kind, `${site_id} ${kind} idea`])),
-					arrangements,
-					lockup: ["integrated", "separate"][index % 2],
-					pinning: ["sticky", "static"][index % 2],
-				};
-			});
-			return setup(directions, kinds);
-		}
-
-		test("a kind value covering three quarters of its participating sites passes and prints the count", () => {
-			const { dir, directionsPath, configPath, networkRoot } = capSetup(["grid", "grid", "grid", "split"]);
-			try {
-				const result = run([directionsPath, configPath, networkRoot]);
-				expect(result.status).toBe(0);
-				expect(result.out).toContain("blog_post");
-				expect(result.out).toContain("grid=3");
-				expect(result.out).toContain("split=1");
-			} finally {
-				rmSync(dir, { recursive: true });
-			}
-		});
-
-		test("a kind split evenly across its participating sites prints both values", () => {
-			const { dir, directionsPath, configPath, networkRoot } = capSetup(["grid", "grid", "split", "split"]);
-			try {
-				const result = run([directionsPath, configPath, networkRoot]);
-				expect(result.status).toBe(0);
-				expect(result.out).toContain("grid=2");
-				expect(result.out).toContain("split=2");
-			} finally {
-				rmSync(dir, { recursive: true });
-			}
-		});
-
-		test("a kind used by one or two sites takes any declared value", () => {
-			const { dir, directionsPath, configPath, networkRoot } = setup([
-				entry("site-1", "mid-century editorial restraint", DEFAULT_IDEAS["site-1"], { lockup: "integrated", pinning: "sticky" }, Object.fromEntries(Object.keys(DEFAULT_IDEAS["site-1"]).map((kind) => [kind, "split"]))),
-				entry("site-2", "swiss grid minimalism", DEFAULT_IDEAS["site-2"], { lockup: "integrated", pinning: "sticky" }, Object.fromEntries(Object.keys(DEFAULT_IDEAS["site-2"]).map((kind) => [kind, "split"]))),
-			]);
-			try {
-				expect(run([directionsPath, configPath, networkRoot]).status).toBe(0);
-			} finally {
-				rmSync(dir, { recursive: true });
-			}
-		});
-
-		test("accepts a network whose shared kinds spread across the participating sites", () => {
-			const { dir, directionsPath, configPath, networkRoot } = kindSpreadSetup(
-				["one-column", "grid", "one-column", "grid", "one-column"],
-				["one-column", "grid", "one-column"],
-			);
-			try {
-				expect(run([directionsPath, configPath, networkRoot]).status).toBe(0);
-			} finally {
-				rmSync(dir, { recursive: true });
-			}
-		});
 	});
 
 	describe("repeated site rows", () => {

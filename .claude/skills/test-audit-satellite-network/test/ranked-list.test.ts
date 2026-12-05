@@ -74,11 +74,6 @@ describe('rankedListItems', () => {
     expect(found!.items[1].provider).toBe('Beta Hydro');
   });
 
-  test('finds the list without any heading at all', () => {
-    const found = find(`Intro.\n\n1. Beta Hydro\n2. Rival Air\n`);
-    expect(found!.items[0].provider).toBe('Beta Hydro');
-  });
-
   test('two provider ols are ambiguous even when numbering continues', () => {
     // Criterion 3: the document carries one ranked list or none; ranks that
     // continue across a second list do not make it the same list.

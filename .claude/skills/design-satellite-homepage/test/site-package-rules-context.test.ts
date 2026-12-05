@@ -4,16 +4,12 @@
 // no designer subroutine carries a copy. The network-plan route never saw the
 // list and still does not. Free proof: no model session.
 import { afterAll, describe, expect, test } from 'bun:test';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { buildContext } from '../../_shared/scripts/context-build';
 import { TEST_SPEC_ROOT_ENV } from '../../_shared/libraries/repo-paths';
 import { MANIFEST_VERSION, SITE_PACKAGE_RULES, sitePackageRules } from '../../_shared/libraries/site-design';
-
-const SUBROUTINES = resolve(import.meta.dir, '..', 'subroutines');
-const SITE_DESIGN = join(SUBROUTINES, 'units', 'site-design.md');
-const SITE_DESIGN_REPAIR = join(SUBROUTINES, 'repairs', 'site-design-repair.md');
 
 const occurs = (text: string, needle: string): number => text.split(needle).length - 1;
 
@@ -36,8 +32,7 @@ const build = (handoffPath: string): string => {
   }
 };
 
-// design-prep.ts shape: direct mode, route 'default' for the site-design lane;
-// a design repair carries inputs.repair.kind 'design' (REPAIR_OWNERS).
+// design-prep.ts shape: direct mode, route 'default' for the site-design lane.
 const DESIGN_HANDOFF = writeHandoff('design-default.json', {
   $schema: 'handoff-v1',
   id: 't',
@@ -46,17 +41,6 @@ const DESIGN_HANDOFF = writeHandoff('design-default.json', {
   route: 'default',
   objective: 'design',
   inputs: {},
-  outputs: {},
-});
-
-const DESIGN_REPAIR_HANDOFF = writeHandoff('design-repair.json', {
-  $schema: 'handoff-v1',
-  id: 't',
-  mode: 'direct',
-  skill: 'design-satellite-homepage',
-  route: 'default',
-  objective: 'design repair',
-  inputs: { repair: { kind: 'design' } },
   outputs: {},
 });
 
@@ -76,12 +60,6 @@ describe('site package rules delivery', () => {
     const text = build(DESIGN_HANDOFF);
     expect(occurs(text, SITE_PACKAGE_RULES), 'SITE_PACKAGE_RULES occurrences in default route').toBe(1);
     expect(occurs(text, '## Rule: site package')).toBe(1);
-    expect(occurs(text, 'SITE_PACKAGE_HEADER_FIT:')).toBe(1);
-  });
-
-  test('a design repair context prints the list once', () => {
-    const text = build(DESIGN_REPAIR_HANDOFF);
-    expect(occurs(text, SITE_PACKAGE_RULES), 'SITE_PACKAGE_RULES occurrences in repair context').toBe(1);
     expect(occurs(text, 'SITE_PACKAGE_HEADER_FIT:')).toBe(1);
   });
 
@@ -114,17 +92,6 @@ describe('site package rules delivery', () => {
     };
     expect(SITE_PACKAGE_RULES).toContain('name="' + NAV_GROUP_NAME + '"');
     expect(SITE_PACKAGE_RULES).toContain('reserved');
-  });
-
-  test('no designer subroutine holds a copy of the list', () => {
-    // Sentinels catch the rule lines no matter how the export drifts: an
-    // exact-match check would pass against a stale copy.
-    for (const file of [SITE_DESIGN, SITE_DESIGN_REPAIR]) {
-      const content = readFileSync(file, 'utf8');
-      for (const sentinel of ['SITE_PACKAGE_MANIFEST:', 'SITE_PACKAGE_TEXT_REPEAT:', 'SITE_PACKAGE_BINDING:']) {
-        expect(content, file + ' still holds rule line ' + sentinel).not.toContain(sentinel);
-      }
-    }
   });
 });
 

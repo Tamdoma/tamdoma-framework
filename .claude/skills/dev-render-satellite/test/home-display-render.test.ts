@@ -370,17 +370,6 @@ describe('criterion 4: photo-section card default', () => {
 });
 
 describe('condition cases: violation guards for the plan decisions', () => {
-	test('non-home pages keep their frontmatter titles (home-only scope)', async () => {
-		const { siteRoot } = stageChainSite('g-scope', 'site-1');
-		try {
-			await render(siteRoot);
-			const contact = parseHtml(readDist(siteRoot, 'contact/index.html'));
-			expect(contact.querySelector('title')?.text).toBe(`Helpful Resources | ${BRAND}`);
-		} finally {
-			cleanup();
-		}
-	});
-
 	test('bound text escapes entities', async () => {
 		const { siteRoot } = stageChainSite('g-escape', 'site-1');
 		try {

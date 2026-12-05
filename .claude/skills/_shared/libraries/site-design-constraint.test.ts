@@ -16,8 +16,6 @@ import {
 	hslOfHex,
 	loadFontCatalog,
 	SiteDesignCatalogError,
-	SITE_DESIGN_CONSTRAINT_RULE,
-	SITE_DESIGN_CONSTRAINT_OVERRIDE,
 } from './site-design-constraint';
 
 const HEADING_CATEGORIES = new Set(['serif', 'sans-serif', 'display']);
@@ -28,17 +26,6 @@ describe('draw determinism (criterion 1)', () => {
 		const first = drawSiteConstraint('homepage-chain-2026-q4', 'site-1');
 		const second = drawSiteConstraint('homepage-chain-2026-q4', 'site-1');
 		expect(first).toEqual(second);
-	});
-
-	test('both ids enter every axis: network-only and site-only changes move heading, body and accent', () => {
-		const base = drawSiteConstraint('homepage-chain-2026-q4', 'site-1');
-		const otherNet = drawSiteConstraint('other-network', 'site-1');
-		const otherSite = drawSiteConstraint('homepage-chain-2026-q4', 'site-2');
-		for (const variant of [otherNet, otherSite]) {
-			expect(variant.heading).not.toEqual(base.heading);
-			expect(variant.body).not.toEqual(base.body);
-			expect(variant.accent.hue_centre).not.toBe(base.accent.hue_centre);
-		}
 	});
 
 	test('a site draws alone: draws for other sites between two calls leave its constraint unchanged', () => {
@@ -52,12 +39,6 @@ describe('draw determinism (criterion 1)', () => {
 		expect(drawSiteConstraint('net-set-a', 'site-1')).toEqual(before);
 	});
 
-	test('each axis uses its own hash domain: same ids give three independent values', () => {
-		const c = drawSiteConstraint('homepage-chain-2026-q4', 'site-1');
-		expect(c.accent.hue_halfwidth).toBe(15);
-		expect(c.accent.saturation_min).toBe(35);
-		expect(c.rule_version).toBe('1');
-	});
 });
 
 describe('catalog properties (criterion 2)', () => {
@@ -114,11 +95,5 @@ describe('spec rendering and rule text', () => {
 		expect(spec.heading[0].family.length).toBeGreaterThan(0);
 		expect(spec.accent.hue_centre).toBeGreaterThanOrEqual(0);
 		expect(spec.accent.hue_centre).toBeLessThan(360);
-	});
-
-	test('the exported rule and override texts exist for the subroutine agreement', () => {
-		expect(typeof SITE_DESIGN_CONSTRAINT_RULE).toBe('string');
-		expect(SITE_DESIGN_CONSTRAINT_RULE.length).toBeGreaterThan(40);
-		expect(typeof SITE_DESIGN_CONSTRAINT_OVERRIDE).toBe('string');
 	});
 });

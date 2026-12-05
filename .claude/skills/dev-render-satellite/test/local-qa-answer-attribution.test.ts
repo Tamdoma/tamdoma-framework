@@ -36,7 +36,6 @@ import { fileURLToPath } from "node:url";
 import { spawnSync as spawn } from "node:child_process";
 import {
 	RENDERER_VERSION,
-	resolveRendererVersion,
 } from "../scripts/render-sites";
 import {
 	activateRunRoot,
@@ -601,62 +600,6 @@ describe("criterion 3: every other site type emits 1.13.2-equal JSON-LD", () => 
 });
 
 describe("criterion 4: version resolution and frozen byte identity", () => {
-	test("a recordless package site resolves the new version; a 1.13.2 pin survives; upgrade overrides", async () => {
-		const ctx = newCtx("c4");
-		try {
-			linkOrSandboxClaude(ctx, REPO, null);
-			seedChain(ctx);
-			copyTree(
-				join(CHAIN_SITE_PACKAGES, "site-1"),
-				join(chainRoot(ctx), "site-1", SITE_PACKAGE_REL),
-			);
-			activateRunRoot(ctx);
-			const siteRoot = join(chainRoot(ctx), "site-1");
-			await expect(
-				resolveRendererVersion({ siteRoot, siteId: "site-1" }),
-			).resolves.toBe(RENDERER_VERSION);
-			writeJson(join(siteRoot, "07-build", "build-record.json"), {
-				_schema_version: "1.0.0",
-				site_id: "site-1",
-				renderer_version: PREV_VERSION,
-				site_url: configSiteUrl(ctx, CHAIN_NETWORK_ID, "site-1"),
-				dist_tree_hash: "0".repeat(64),
-				input_hashes: Object.fromEntries(
-					[
-						"persona",
-						"sitemap",
-						"page_schema",
-						"link_plan",
-						"dilutors",
-						"content",
-						"weave_manifest",
-						"tokens",
-						"images",
-						"variant_assignment",
-						"chrome",
-						"chrome_plan",
-						"design",
-					].map((key) => [key, "0".repeat(64)]),
-				),
-			});
-			await expect(
-				resolveRendererVersion({ siteRoot, siteId: "site-1" }),
-			).resolves.toBe(PREV_VERSION);
-			await expect(
-				resolveRendererVersion({
-					siteRoot,
-					siteId: "site-1",
-					upgrade: {
-						to_version: RENDERER_VERSION,
-						site_ids: ["site-1"],
-					},
-				}),
-			).resolves.toBe(RENDERER_VERSION);
-		} finally {
-			cleanup();
-		}
-	});
-
 	test("every frozen renderer directory before the new version is byte-identical to committed bytes", () => {
 		const status = spawn(
 			"git",

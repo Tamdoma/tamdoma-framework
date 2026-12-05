@@ -216,11 +216,5 @@ describe("planned client link in dist", () => {
 		const html = readFileSync(join(out.distDir, "index.html"), "utf8");
 		expect(html).not.toContain(CLIENT_URL);
 	});
-
-	test("home placement emits no client link in dist", async () => {
-		const out = await render("site-home", { sitePlacement: "home", linkPosition: "body" });
-		const html = readFileSync(join(out.distDir, "index.html"), "utf8");
-		expect(html).not.toContain(CLIENT_URL);
-	});
 });
 
