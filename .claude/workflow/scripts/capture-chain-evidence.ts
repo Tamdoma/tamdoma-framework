@@ -186,7 +186,7 @@ export const assertSiteFonts = async (input: {
   const pkg = parseSitePackage(readFileSync(join(input.packageDir, 'manifest.json'), 'utf8'));
   let owned: IsolatedBrowser;
   try {
-    owned = await launchIsolatedBrowser({ launchTimeoutMs: 60_000, opTimeoutMs: 60_000 });
+    owned = await launchIsolatedBrowser({ launchTimeoutMs: 60_000 });
   } catch (error) {
     throw new Error(`CHAIN_FONT_REFUSED ${input.siteId}: browser launch failed: ${error instanceof Error ? error.message : String(error)}`);
   }
@@ -281,7 +281,7 @@ const blepsisVersion = async (): Promise<string> => {
 export const chromeVersion = async (): Promise<string> => {
   let owned: IsolatedBrowser;
   try {
-    owned = await launchIsolatedBrowser({ launchTimeoutMs: 60_000, opTimeoutMs: 60_000 });
+    owned = await launchIsolatedBrowser({ launchTimeoutMs: 60_000 });
   } catch (error) {
     throw new Error('CHAIN_VERSION_DISCOVERY: browser launch failed: ' + (error instanceof Error ? error.message : String(error)));
   }
