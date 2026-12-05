@@ -925,6 +925,31 @@ test('sibling configs exclude their resolved accounts; archived/aborted sites st
   expect(ids.has(sib('x1')), 'net-x under the same repo scan is a config sibling too, got: ' + [...ids]).toBe(false);
 });
 
+test('a sibling under a different repo id does not supply exclusions (c5)', async () => {
+  resetRoots();
+  const configPath = writeConfig(defaultConfig);
+  const deps = await freshDeps(0);
+  await seedAccounts(deps.hosting!, [sib('c1'), sib('c2'), sib('c3')]);
+  await insertAssignment(deps.hosting!, 'o/r_x/net-a', 'site-1', sib('c1'));
+
+  writeSibling({
+    network_id: 'net-s-2026-q1',
+    sites: [siblingSite('site-1')],
+    pool: [sibAccount('c1', 'sib-c1'), sibAccount('c2', 'sib-c2')],
+    overrides: [{ site_id: 'site-1', overrides: { cf_hosting_label: 'sib-c1' } }]
+  });
+
+  // c1 is held by the foreign-repo row AND resolves through net-s's config;
+  // net-b must still avoid it (config sibling), while o/r_x rows alone never
+  // block: with no siblings the same rows leave c1 assignable.
+  const ids = await assignedIdsAfterRun(deps, configPath);
+  expect(ids.has(sib('c1'))).toBe(false);
+});
+async function assignedIdsAfterRun(deps: InitDeps, configPath: string): Promise<Set<string>> {
+  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, deps);
+  return assignedIds(deps, LEDGER_KEY);
+}
+
 test('more sibling-held accounts than free accounts halts INIT_HOSTING_CLIENT_COLLISION naming every sibling and held account (c3)', async () => {
   resetRoots();
   const configPath = writeConfig(defaultConfig);
