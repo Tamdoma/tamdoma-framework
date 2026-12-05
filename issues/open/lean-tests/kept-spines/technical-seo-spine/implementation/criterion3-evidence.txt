@@ -1,0 +1,27 @@
+# criterion 3 trim evidence (2026-12-05T22:29:56Z)
+
+## size audit
+.claude/skills/test-audit-technical-seo/kit/fixtures: 111 files, 2565423 bytes, files over 512 KiB: 0
+.claude/hooks/tests/fixtures/technical-seo-crawl: 36 files, 421445 bytes, files over 512 KiB: 0
+
+## unread-file audit (git grep over .claude, integrations, hooks.json; fixture-internal readers excluded)
+unread files: 0
+
+## transcript needle survival (every string tracked tests assert)
+modernmedicalfl-core-partial: check-ingest-input-completeness.ts images_all.csv Dimensions pagination_all.csv
+modernmedicalfl-g2b-full: check-ingest-input-completeness.ts images_all.csv Dimensions pagination_all.csv
+modernmedicalfl-g2b-full-missing-dimensions: check-ingest-input-completeness.ts images_all.csv Dimensions pagination_all.csv
+modernmedicalfl-g2b-full-missing-images: check-ingest-input-completeness.ts images_all.csv Dimensions pagination_all.csv
+technical-pack-selection: Dimensions
+technical-page-inventory: Dimensions
+triage-rule-edges: check-ingest-input-completeness.ts images_all.csv Dimensions pagination_all.csv
+required needles missing: NONE
+valid jsonl: .claude/skills/test-audit-technical-seo/kit/fixtures/recordings/modernmedicalfl-core-partial/01-ingest/transcript-child.jsonl
+valid jsonl: .claude/skills/test-audit-technical-seo/kit/fixtures/recordings/modernmedicalfl-g2b-full-missing-dimensions/01-ingest/transcript-child.jsonl
+valid jsonl: .claude/skills/test-audit-technical-seo/kit/fixtures/recordings/modernmedicalfl-g2b-full-missing-images/01-ingest/transcript-child.jsonl
+valid jsonl: .claude/skills/test-audit-technical-seo/kit/fixtures/recordings/modernmedicalfl-g2b-full/01-ingest/transcript-child.jsonl
+valid jsonl: .claude/skills/test-audit-technical-seo/kit/fixtures/recordings/technical-pack-selection/transcript-child.jsonl
+valid jsonl: .claude/skills/test-audit-technical-seo/kit/fixtures/recordings/technical-page-inventory/01-ingest/transcript-child.jsonl
+valid jsonl: .claude/skills/test-audit-technical-seo/kit/fixtures/recordings/triage-rule-edges/01-ingest/transcript-child.jsonl
+
+## byte-compare: see byte-compare-evidence.txt (scratch was cleaned from /tmp before this file was written)

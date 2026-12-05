@@ -1,0 +1,9 @@
+1. **Concrete defects**
+   - **F1. Area-lanes brief:14 vs design:200.** Core already has eight direct sequential scripts: `core-lane-a..c`, `rest-a..d`, and `test:meta-content-coverage`. This leaf does not own all eight. Require exactly one *designated heavy chain* in this leaf, with emdash and satellite-network as its direct children. Enforce exactly one sequential member after collapse removes/regroups the legacy members, before V3 starts.
+   - **F2. Area-lanes brief:14,16.** “Every/each new script” includes the chain, which takes script names, not test paths, and owns no test title. Apply path and named-rerun requirements to test-owning children. Plant a red in a child and require the chain to propagate its exit; rerun the child, not the aggregate.
+   - **F3. Area-collapse brief:7,9,46–47.** Unchanged parallel `hooks:selftest` already executes `client-handover.test.ts` (`Bun.serve`) and `port-contract.test.ts` (starts two servers). If either survives, “all heavy tests serial” and “hooks unchanged” cannot both pass. Ask whether these surviving cases move to a guarded serial owner, leaving hooks unsplit by purity, or whether hooks is explicitly exempt. Do not silently duplicate them.
+   - **F4. Area-lanes brief:14 / area-collapse brief:6.** Both allow explicit file lists for light roots; Taken specifies folder-prefix light roots. Also, deleting a literal file named in a script *does* require a script edit, contrary to area-lanes design:200. Use folder prefixes for light lanes and name the owner of any explicit serial-path update during trims.
+
+2. **Old requirement dropped.** Old lane-split criterion 2 recorded the *longest core script* before and after. New criterion 3 times only new scripts, which did not exist before. Record old versus replacement scripts and the actual longest core member in each run, without a speed threshold.
+
+3. **Verdict: hand off after F1–F4 and the timing correction.**

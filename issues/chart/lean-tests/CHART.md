@@ -16,6 +16,7 @@ Route: lifecycle
 - [wiring](forks/wiring.md) 2026-12-04 "1a | 2a | 3a": unlock first, cuts remove their own script lines, one collapse leaf last; custom runners judged in area leaves and kept as written; verify-aliases.test.ts replaced by a short wiring check; corrected 2026-12-04 after consultant D ("1a | 2a | 3a")
 - [split](forks/split.md) 2026-12-04 "1a | 2a | 3a": 22 leaves in one epic, data-led-pr-campaign tests wait for N1, class package approved (35 files)
 - [merge-gate](forks/merge-gate.md) 2026-12-05 "go" to 1d, then "q1 o2 | q2 - drop the plan, go with the plan that's coming from the akrogon charting agent.": full verify stays at every merge, made cheaper by the akrogon door's verify-fixture-builds (V2) and verify-input-cache (V3); releases still publish on every push to main; the CPU cap is the akrogon door's V1 machine setting; no leaves
+- [lane-shape](forks/lane-shape.md) 2026-12-05 A under semi-autopilot after the operator chose V3: `verify-lane-split` and `verify-collapse` superseded by `verify-area-lanes` and `verify-area-collapse` (area light roots, one heavy chain of per-area serial scripts inside core, runners per area); `hooks:selftest` stays whole; wiring correction recorded; handed off 2026-12-05 after leaf review (slots/lane-shape-leaf-review-B.md, -C.md, -D.md, fixes applied)
 
 ## Open forks
 
@@ -35,7 +36,7 @@ none (2026-12-04, A, after the last fork: fake model server spike is off route b
 
 - Done 2026-12-05: the #1015 lesson line and history reached `origin/main` as 9906e063dd (9e0b7d8aa7 rebased); checked by `git show origin/main:learnings/LESSONS.md` and the history file on origin/main.
 - Watch: start `satellite-content-test-audit` (reconcile its stale `batch` holder against main first, C 4) and `site-build-test-audit`, then unpause and run `akrogon next` for `test-trim`. Owner: the watch t1xw.
-- When lean-check-classes hands off its deleted-check list: this chart hands off the hook-guard successor leaves (same template, `slots/rehandoff-review-brief.md` drafts in the scratchpad are not kept), retires `hook-guard-test-audit` after salvaging its two commits (b8c13cabc9 cause fix, c765fb1975), and adds the new leaves to `verify-collapse` `blocked-by` in place of `hook-guard-test-audit`. Owner: door.
+- When lean-check-classes hands off its deleted-check list: this chart hands off the hook-guard successor leaves (same template, `slots/rehandoff-review-brief.md` drafts in the scratchpad are not kept), retires `hook-guard-test-audit` after salvaging its two commits (b8c13cabc9 cause fix, c765fb1975), and adds the new leaves to `verify-area-collapse` `blocked-by` in place of `hook-guard-test-audit`. Owner: door.
 - Re-cut by function 2026-12-05: the `*-trim-rest` leaves are retired, so no empty follow-up can occur. If an area leaf reports work it could not finish, this chart hands off a further leaf. Owner: door.
 
 ## Mode record

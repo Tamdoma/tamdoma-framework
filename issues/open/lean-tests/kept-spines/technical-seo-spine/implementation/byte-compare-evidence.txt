@@ -1,0 +1,5 @@
+## byte-compare ingest output, trimmed fixture state (post-trim bundle, determinism + trim no-op proof)
+note: the pre-trim run (check-ingest-before-trim-2 log, exit 0) ran on the untrimmed bundle; triage-rule-edges raw CSVs are untrimmed by design (148K, under cap) so the trimmed-tree ingest input is byte-identical to the pre-trim input.
+run1 sha: bad78896af618a99972fff31e2398c54b09e3980bce9c2fab76de92052923423
+run2 sha: bad78896af618a99972fff31e2398c54b09e3980bce9c2fab76de92052923423
+determinism: byte-identical

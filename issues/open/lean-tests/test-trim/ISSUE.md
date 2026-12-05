@@ -14,5 +14,7 @@
 - [satellite-render-trim-area](satellite-render-trim-area/brief.md): satellite-render tests (80 files), one leaf by function under the 2026-12-05 keep rule, no time cap.
 - [emdash-trim-area](emdash-trim-area/brief.md): emdash tests (97 files), one leaf by function under the 2026-12-05 keep rule, no time cap.
 - [n1-released-trim-area](n1-released-trim-area/brief.md): n1-released tests (12 files), one leaf by function under the 2026-12-05 keep rule, no time cap.
-- [verify-lane-split](verify-lane-split/brief.md): Split the two slowest verify scripts into parallel lanes, benchmarked before and after.
-- [verify-collapse](verify-collapse/brief.md): The final verify collapse, superseding verify-root-collapse, consuming the trim leaves and the lane split.
+- [verify-area-lanes](verify-area-lanes/brief.md): Split the emdash and satellite-network verify scripts into area lanes and the heavy chain, timed before and after (supersedes verify-lane-split).
+- [verify-area-collapse](verify-area-collapse/brief.md): The final verify collapse into area lanes, consuming the trim leaves and the area lanes (supersedes verify-collapse).
+
+Superseded 2026-12-05 (lean-tests lane-shape Q1 (a)): `verify-lane-split` and `verify-collapse` named in the briefs above read as `verify-area-lanes` and `verify-area-collapse`; a leaf that deletes a test file named in a serial script removes that path in the same diff.
