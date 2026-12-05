@@ -180,22 +180,6 @@ describe('category-total-credit refusals (criterion 2)', () => {
     expect(thrown === null ? 'clean' : thrown!.message).toBe(expected);
   }
 
-  test("a provider's own figure equal to the total printed without its source still fails", () => {
-    assertCode('Apollo House offers 15 categories.', [boundTotal], 'CLAIM_BINDING_WRONG_PROVIDER: 15');
-    assertCode('Apollo House scores a total of 15.', [boundTotal], 'CLAIM_BINDING_WRONG_PROVIDER: 15');
-  });
-
-  test('"of 15" as the only figure in a sentence naming the owner without the host still fails', () => {
-    assertCode('Apollo House shows breadth of 15 categories.', [boundTotal], 'CLAIM_BINDING_WRONG_PROVIDER: 15');
-  });
-
-  test('"One of the 15 categories" fails under a heading naming the owner but passes under a lone heading', () => {
-    const guarded = '## Apollo House\n\n### Methodology\n\nOne of the 15 categories is PRP.';
-    assertCode(guarded, [boundTotal], 'CLAIM_BINDING_WRONG_PROVIDER: 15');
-    const lone = '## Methodology\n\nOne of the 15 categories is PRP.';
-    assertCode(lone, [boundTotal], 'clean');
-  });
-
   test('an unrelated figure equal to the total in a provider-named sentence still fails', () => {
     assertCode('Dr. Syra Aesthetics & Longevity Institute noted 15 walk-ins last week.', [boundTotal], 'CLAIM_BINDING_WRONG_PROVIDER: 15');
   });

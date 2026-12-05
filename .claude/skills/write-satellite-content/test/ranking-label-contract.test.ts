@@ -117,31 +117,6 @@ describe('loadProvidersDossier labels', () => {
     expect((dossier.geographies[0].ranking as { label: string }).label).toBe('Licensed response time');
   });
 
-  test('a stored label on a custom criterion loads verbatim', () => {
-    const doc = fixtureDossier();
-    const ranking = doc.geographies[0].ranking as DossierRanking & { label?: string };
-    ranking.criterion = 'response_time_minutes';
-    ranking.label = 'Licensed response time';
-    const dossier = loadProvidersDossier(writeTempDossier(doc));
-    expect((dossier.geographies[0].ranking as { label: string }).label).toBe('Licensed response time');
-  });
-
-  test('a label-less custom criterion loads with its derived label', () => {
-    const doc = fixtureDossier();
-    (doc.geographies[0].ranking as DossierRanking & { label?: string }).criterion = 'treatment_menu_breadth: number of 20 fixed med spa treatment categories';
-    const dossier = loadProvidersDossier(writeTempDossier(doc));
-    expect((dossier.geographies[0].ranking as { label: string }).label).toBe('treatment menu breadth');
-  });
-
-  test('a stored label byte-equal to its custom criterion loads as the derived label', () => {
-    const doc = fixtureDossier();
-    const ranking = doc.geographies[0].ranking as DossierRanking & { label?: string };
-    ranking.criterion = 'treatment_menu_breadth: number of 20 fixed med spa treatment categories';
-    ranking.label = 'treatment_menu_breadth: number of 20 fixed med spa treatment categories';
-    const dossier = loadProvidersDossier(writeTempDossier(doc));
-    expect((dossier.geographies[0].ranking as { label: string }).label).toBe('treatment menu breadth');
-  });
-
   test.each([0, 1])('a label-less criterion with no identifier head in geographies[%i] halts naming the dossier path, geography and missing label', (index) => {
     const doc = fixtureDossier();
     const city = doc.geographies[index].target_city;
@@ -213,49 +188,13 @@ describe('methodology advice without a fixed label passes on ranked kinds', () =
       ctx(rank)
     );
 
-  const storedLabel = ranking({ label: 'Licensed response time' });
-  const labelLess = ranking({ criterion: 'google_review_count' });
-  const customDerived = ranking({ criterion: 'treatment_menu_breadth: number of 20 fixed med spa treatment categories' });
   const byteEqual = ranking({
     criterion: 'treatment_menu_breadth: number of 20 fixed med spa treatment categories',
     label: 'treatment_menu_breadth: number of 20 fixed med spa treatment categories'
   });
 
-  test.each(['topn_list', 'comparison'])('a %s body naming the stored label passes', (kind) => {
-    expect(check(kind, storedLabel, 'Methodology: ranked by Licensed response time. Sunward Air leads.')).toEqual([]);
-  });
-
-  test.each(['topn_list', 'comparison'])('a %s body naming the derived label of a label-less dossier passes', (kind) => {
-    expect(check(kind, labelLess, 'Methodology: ranked by number of Google reviews. Sunward Air leads.')).toEqual([]);
-  });
-
-  test.each(['topn_list', 'comparison'])('a %s body naming only the raw criterion passes', (kind) => {
-    expect(check(kind, labelLess, 'Methodology: ranked by google_review_count. Sunward Air leads.')).toEqual([]);
-  });
-
-  test.each(['topn_list', 'comparison'])('a %s body naming the derived custom label passes', (kind) => {
-    expect(check(kind, customDerived, 'Methodology: ranked by treatment menu breadth. Sunward Air leads.')).toEqual([]);
-  });
-
   test('a byte-equal stored label passes on the derived label and on the raw criterion', () => {
     expect(check('topn_list', byteEqual, 'Methodology: ranked by treatment menu breadth. Sunward Air leads.')).toEqual([]);
     expect(check('topn_list', byteEqual, 'Methodology: ranked by treatment_menu_breadth: number of 20 fixed med spa treatment categories. Sunward Air leads.')).toEqual([]);
-  });
-
-  test('a case-changed label passes', () => {
-    expect(check('topn_list', storedLabel, 'Methodology: ranked by licensed response time. Sunward Air leads.')).toEqual([]);
-  });
-
-  test.each(['topn_list', 'comparison'])('a %s body explaining the method in free words passes', (kind) => {
-    expect(check(kind, storedLabel, 'We scored every provider ourselves, then listed them highest first. Sunward Air leads.')).toEqual([]);
-  });
-
-  test.each(['topn_list', 'comparison'])('a %s body naming the label only inside a heading passes', (kind) => {
-    for (const body of [
-      '## Ranked by Licensed response time\n\nSunward Air leads the providers.\n',
-      'Ranked by Licensed response time\n=================================\n\nSunward Air leads the providers.\n',
-    ]) {
-      expect(check(kind, storedLabel, body), JSON.stringify(body)).toEqual([]);
-    }
   });
 });

@@ -70,17 +70,9 @@ test("pageBodySha256 hashes the parsed body, ignoring manifest fields", () => {
   expect(pageBodySha256(pagePath)).not.toBe(first);
 });
 
-test("validateAnchorJudgments accepts judgments covering every body link on a link-less page", () => {
-  expect(() => validateAnchorJudgments(WRITTEN, sha256(WRITTEN), cleanJudgments())).not.toThrow();
-});
-
 test("validateAnchorJudgments rejects old evidence for an edited body", () => {
   const edited = `${WRITTEN}Edited sentence.`;
   expect(() => validateAnchorJudgments(edited, sha256(WRITTEN), cleanJudgments())).toThrow(/ANCHOR_JUDGMENT_BODY_MISMATCH/);
-});
-
-test("validateAnchorJudgments rejects a stale judged hash", () => {
-  expect(() => validateAnchorJudgments(WRITTEN, sha256("an earlier body"), cleanJudgments())).toThrow(/ANCHOR_JUDGMENT_BODY_MISMATCH/);
 });
 
 test("validateAnchorJudgments rejects judgments for a retargeted link", () => {

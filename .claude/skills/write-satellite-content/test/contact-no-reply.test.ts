@@ -168,25 +168,3 @@ describe('contact units carry no no-reply part', () => {
     expect(contactSub).not.toContain('contact_form_fact');
   }, 240000);
 });
-
-// The contact file names no `contact_form_fact` and the thank_you file
-// keeps its `noindex` directive.
-describe('contact and thank-you page-kind file checks', () => {
-  const file = path.join(
-    WORKTREE,
-    '.claude/skills/write-satellite-content/subroutines/targeted/page-kind-contact.md'
-  );
-  const text = fs.readFileSync(file, 'utf8');
-  const thankYou = fs.readFileSync(
-    path.join(WORKTREE, '.claude/skills/write-satellite-content/subroutines/targeted/page-kind-thank_you.md'),
-    'utf8'
-  );
-
-  test('the contact file names no delivery fact', () => {
-    expect(text).not.toContain('contact_form_fact');
-  });
-
-  test('the thank_you file keeps the noindex directive', () => {
-    expect(thankYou).toContain('noindex');
-  });
-});

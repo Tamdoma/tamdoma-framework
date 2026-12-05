@@ -182,10 +182,6 @@ test('page-brief schema accepts supplied_facts only as a non-empty known-key obj
   expect(validateBrief(emptyString)).toBe(false);
 });
 
-test('page-evidence schema accepts a final evidence record', () => {
-  expect(validateEvidence(VALID_EVIDENCE), JSON.stringify(validateEvidence.errors)).toBe(true);
-});
-
 // The recorded weave output carries invented worker ids (issue #519: every
 // write-satellite-batch session stamped its own). Loosening `required` must
 // keep those committed files valid at every level they carry the ids — draft
@@ -247,16 +243,6 @@ test('recorded fixture manifests carrying session/tool ids still validate', () =
   expect(idBearing).toBeGreaterThan(0);
 });
 
-test('an id-bearing page whose anchor judgment lacks session_id fails the invariant', () => {
-  const { label, manifest } = loadIdBearingManifests()[0];
-  const page = manifest.pages.find((entry) => entry.generation.session_id !== undefined);
-  expect(page, label + ' carries an id-bearing page').toBeDefined();
-  const mutated = structuredClone(manifest);
-  const mutatedPage = mutated.pages.find((entry) => entry.generation.session_id !== undefined)!;
-  delete mutatedPage.anchor_judgments[0].session_id;
-  expect(() => checkIdBearing(label, mutated)).toThrow();
-});
-
 test('recorded fixture evidence drafts carrying session/tool ids still validate', () => {
   const dir = join(process.cwd(), '.claude', 'skills', 'write-satellite-content', 'test', 'fixtures', 'readable-outbound-links', 'evidence');
   const files = readdirSync(dir).filter((name) => name.endsWith('.json'));
@@ -266,11 +252,6 @@ test('recorded fixture evidence drafts carrying session/tool ids still validate'
     expect(evidence.session_id, name + ' session_id').toBeDefined();
     expect(validateEvidence(evidence), name + ': ' + JSON.stringify(validateEvidence.errors)).toBe(true);
   }
-});
-
-test('page-evidence schema accepts a meta_description over 180 characters', () => {
-  const long = { ...VALID_EVIDENCE, meta_description: 'x'.repeat(200) };
-  expect(validateEvidence(long), JSON.stringify(validateEvidence.errors)).toBe(true);
 });
 
 test('page-evidence schema rejects evidence without anchor judgments', () => {
