@@ -122,10 +122,14 @@ test('gitStageFiles: nonexistent path fails with exitCode, never throws', () => 
 });
 
 test('gitStageFiles: timeoutMs is honored and failures never throw', () => {
-  // A 1ms deadline kills git add of a few hundred files before it can finish.
+  // git add blocks on an fsmonitor hook, so the 1ms deadline always fires
+  // first; git add alone finishes in about 3ms, within Bun's late 1ms kill.
   // The killed child can leave .git/index.lock behind, so the run gets its
   // own repo: a stale lock must never poison this suite's shared tmpDir.
   const timeoutDir = setupTmpRepo();
+  const blockHook = path.join(timeoutDir, '.git', 'block-fsmonitor.sh');
+  fs.writeFileSync(blockHook, '#!/bin/sh\nexec sleep 3 2>/dev/null\n', { mode: 0o755 });
+  execFileSync('git', ['config', 'core.fsmonitor', blockHook], { cwd: timeoutDir, stdio: 'pipe' });
   resetRepoRootCache();
   setRepoRootOverride(timeoutDir);
   try {
