@@ -37,7 +37,6 @@ none (2026-12-04, A, after the last fork: fake model server spike is off route b
 - Watch: start `satellite-content-test-audit` (reconcile its stale `batch` holder against main first, C 4) and `site-build-test-audit`, then unpause and run `akrogon next` for `test-trim`. Owner: the watch t1xw.
 - When lean-check-classes hands off its deleted-check list: this chart hands off the hook-guard successor leaves (same template, `slots/rehandoff-review-brief.md` drafts in the scratchpad are not kept), retires `hook-guard-test-audit` after salvaging its two commits (b8c13cabc9 cause fix, c765fb1975), and adds the new leaves to `verify-collapse` `blocked-by` in place of `hook-guard-test-audit`. Owner: door.
 - Re-cut by function 2026-12-05: the `*-trim-rest` leaves are retired, so no empty follow-up can occur. If an area leaf reports work it could not finish, this chart hands off a further leaf. Owner: door.
-- After `verify-lane-split` lands: the shadow emdash selector trial if emdash is still the longest lane (akrogon-review 2a). Owner: door.
 
 ## Mode record
 

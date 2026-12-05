@@ -1,5 +1,7 @@
 # merge-gate, proposed final shape 1d (A, 2026-12-05)
 
+Dropped 2026-12-05 by the operator ("scrap your plan and clean it up"); no leaves. The full verify stays at merge, made cheaper by verify-fixture-builds (V2) and verify-input-cache (V3). Kept as evidence only.
+
 The operator answered "go" to: merge runs a smaller fast test set, plus a full run on main as a safety net. Evidence: merge-gate-usefulness-B.md (43 product catches in 255 red episodes; 3 cheap, 11 same-folder, 21 cross-folder of which 17 real, 18 of 21 in `.claude/hooks/tests`, 17 of 21 failing files name a changed product file; about 150 machine-hours in five weeks).
 
 ## A correction to the shape A first offered
