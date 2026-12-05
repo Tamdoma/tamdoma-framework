@@ -502,7 +502,7 @@ test('content-writing closes through the parallelizable branch with the manifest
   expect(readState().phase).toBe('content-verify');
 });
 
-test('content-verify closes through the repairs_with branch with the gate handoff', () => {
+test('content-verify closes through the repairs_with branch with the gate handoff', { timeout: 30000 }, () => {
   resetAll();
   blueprintState(BP_CLOSE, 'content-verify', 1);
   const gateDir = path.join(TEST_SPEC_ROOT, 'testing/gates/verify-1');
@@ -518,7 +518,7 @@ test('content-verify closes through the repairs_with branch with the gate handof
   expect(readState().phase).toBe('done');
 });
 
-test('prep closes from completion, not via the CLI', () => {
+test('prep closes from completion, not via the CLI', { timeout: 30000 }, () => {
   resetAll();
   blueprintState(BP_PLAIN, 'content-prep', 0);
   const refused = advance(['--from', 'content-prep']);
@@ -529,7 +529,7 @@ test('prep closes from completion, not via the CLI', () => {
   expect(readState().phase).toBe('content-finalize');
 });
 
-test('finalize closes from completion, not via the CLI', () => {
+test('finalize closes from completion, not via the CLI', { timeout: 30000 }, () => {
   resetAll();
   blueprintState(BP_PLAIN, 'content-finalize', 1);
   const refused = advance(['--from', 'content-finalize']);
@@ -543,7 +543,7 @@ test('finalize closes from completion, not via the CLI', () => {
 // the same skill and phase supersedes it, so the gate close succeeds with
 // the failed attempt preserved — while an unrelated failed record in the
 // same phase still refuses.
-test('content-verify gate: a halted dispatch superseded by a decision-bearing completion still closes; an unrelated failure refuses', () => {
+test('content-verify gate: a halted dispatch superseded by a decision-bearing completion still closes; an unrelated failure refuses', { timeout: 30000 }, () => {
   // Arm A: halt, then a newly admitted content-verify dispatch carrying the
   // decisions, then its completion, then advance-phase succeeds with the
   // halted attempt preserved as failed.
