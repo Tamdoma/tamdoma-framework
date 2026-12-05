@@ -1,9 +1,10 @@
 import { afterEach, expect, test } from "bun:test";
 import { detachRm } from "./helpers/dev-boot";
-import { cp, rm } from "node:fs/promises";
+import { cp, mkdir, rm, writeFile } from "node:fs/promises";
 import { existsSync, readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import sharp from "sharp";
 import {
   menuToNavigation,
   type EmdashMenu,
@@ -93,6 +94,26 @@ async function applyNegative(projectDir: string, code: string): Promise<string |
   const filesDir = path.join(dir, "files");
   if (existsSync(filesDir)) {
     await cp(filesDir, projectDir, { recursive: true });
+  }
+  // IMAGE_TOO_LARGE generates its oversized input at test time instead of
+  // committing a 20 MB binary: noise encodes past the 20 MB budget even at
+  // quality 100 because random pixels compress poorly. The mulberry32 stream
+  // is fixed-seeded so the output size is deterministic run to run.
+  const oversizedTarget = path.join(projectDir, "public", "images", "gallery-1.jpg");
+  const committed = path.join(filesDir, "public", "images", "gallery-1.jpg");
+  if (code === "IMAGE_TOO_LARGE" && !existsSync(committed)) {
+    const dim = 2800;
+    const length = dim * dim * 3;
+    const pixels = Buffer.allocUnsafe(length);
+    let state = 12345;
+    for (let i = 0; i < length; i++) {
+      state = (state + 0x6d2b79f5) | 0;
+      let t = Math.imul(state ^ (state >>> 15), 1 | state);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      pixels[i] = (t ^ (t >>> 14)) >>> 24;
+    }
+    await mkdir(path.dirname(oversizedTarget), { recursive: true });
+    await writeFile(oversizedTarget, await sharp(pixels, { raw: { width: dim, height: dim, channels: 3 } }).jpeg({ quality: 100, chromaSubsampling: "4:4:4" }).toBuffer());
   }
   return redirectMap;
 }
