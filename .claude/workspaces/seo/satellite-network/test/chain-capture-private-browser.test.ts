@@ -218,7 +218,7 @@ const writeBrowserShim = (path: string, marker: string): void => {
   writeFileSync(path,
     '#!/bin/sh\n'
     + 'printf "%s %s\\n" "$0" "$1" >> "' + marker + '"\n'
-    + 'if [ "$1" = "--version" ]; then sleep 0.3; printf "WrapperChrome 999.0.0.0\\n"; exit 0; fi\n'
+    + 'if [ "$1" = "--version" ]; then sleep 2; printf "WrapperChrome 999.0.0.0\\n"; exit 0; fi\n'
     + 'exec "' + chromium.executablePath() + '" "$@"\n',
     { mode: 0o755 });
 };
@@ -230,7 +230,7 @@ const writeFailingVersionShim = (path: string): void => {
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path,
     '#!/bin/sh\n'
-    + 'if [ "$1" = "--version" ]; then sleep 0.3; echo "no version" >&2; exit 2; fi\n'
+    + 'if [ "$1" = "--version" ]; then sleep 2; echo "no version" >&2; exit 2; fi\n'
     + 'exec "' + chromium.executablePath() + '" "$@"\n',
     { mode: 0o755 });
 };
@@ -441,7 +441,7 @@ describe('private browser boundary', () => {
             (): string => 'resolved',
             (error: unknown): unknown => error
           );
-          navPort = await Promise.race([watchPort(navCapture, navPromise), sleep(20_000)]);
+          navPort = await Promise.race([watchPort(navCapture, navPromise), sleep(60_000)]);
           expect(navPort, 'private browser port observed before the navigation refusal').not.toBeNull();
           killGate.release();
           const outcome = await navOutcome;

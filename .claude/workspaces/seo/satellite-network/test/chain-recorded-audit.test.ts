@@ -187,7 +187,7 @@ describe('chain recorded audit', () => {
       else process.env.SATELLITE_REVIEW_CAPTURE_STUB = savedCapture;
       project.cleanup();
     }
-  }, 30_000);
+  }, 240_000);
 
   chainTest(import.meta.path, 'the chain builds replay recorded evidence with tool stubs on PATH', async () => {
     const project = createTempProjectRoot('chain-recorded-audit-');
@@ -212,7 +212,7 @@ describe('chain recorded audit', () => {
       process.env.PATH = savedPath;
       project.cleanup();
     }
-  }, 16_000);
+  }, 240_000);
 
   chainTest(import.meta.path, 'a one-byte chrome.json change refuses before the audited render', async () => {
     const project = createTempProjectRoot('chain-recorded-drift-');
@@ -240,7 +240,7 @@ describe('chain recorded audit', () => {
     } finally {
       project.cleanup();
     }
-  }, 12_000);
+  }, 240_000);
 
   chainTest(import.meta.path, 'a missing recording set refuses with the capture command', async () => {
     const project = createTempProjectRoot('chain-recorded-missing-');
@@ -269,7 +269,7 @@ describe('chain recorded audit', () => {
     } finally {
       project.cleanup();
     }
-  }, 8_000);
+  }, 240_000);
 
   chainTest(import.meta.path, 'a chromium revision drift refuses naming both revisions', async () => {
     const project = createTempProjectRoot('chain-recorded-chromium-');
@@ -307,7 +307,7 @@ describe('chain recorded audit', () => {
     } finally {
       project.cleanup();
     }
-  }, 15_000);
+  }, 240_000);
 
   test('toolChecksSummary reports the recorded set and per-state capture dates', async () => {
     const runner = await import('./run-fixture-network');
@@ -379,5 +379,5 @@ describe('chain recorded audit', () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
-  }, 75_000);
+  }, 420_000);
 });

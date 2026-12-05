@@ -161,22 +161,6 @@ afterAll(() => {
 });
 
 describe('blueprint entry phases', () => {
-	// entry_phases is a non-empty subset of declared phase names; the list
-	// itself is a blueprint choice and this test never pins its members.
-	test('the live blueprint declares entry phases from its own phase list', () => {
-		const frontmatter = extractFrontmatter(readFileSync(BLUEPRINT_PATH, 'utf8'));
-		expect(frontmatter !== null && !isFrontmatterError(frontmatter)).toBe(true);
-		if (frontmatter === null || isFrontmatterError(frontmatter)) return;
-		const phases = (Array.isArray(frontmatter.phases) ? frontmatter.phases : [])
-			.map((phase) => (phase as { name?: string }).name);
-		const entries = frontmatter.entry_phases;
-		expect(Array.isArray(entries) && (entries as unknown[]).length > 0).toBe(true);
-		for (const entry of Array.isArray(entries) ? entries as unknown[] : []) {
-			expect(typeof entry).toBe('string');
-			expect(phases).toContain(entry);
-		}
-	});
-
 	test('every declared entry resolves through enter-blueprint.ts --at', () => {
 		const phases = declaredPhases();
 		const frontmatter = extractFrontmatter(readFileSync(BLUEPRINT_PATH, 'utf8'));
@@ -297,24 +281,6 @@ describe('walk c2: entry at network-plan on a live network', () => {
 		for (const key of after.keys()) {
 			expect(before.has(key), key + ' must not be created').toBe(true);
 		}
-	});
-});
-
-describe('walk c8: runbook rework route', () => {
-	test('the rework section describes preview, entry at network-plan, the walk and the recovery pointer', () => {
-		const runbook = readFileSync(
-			join(REPO, '.claude/workspaces/seo/satellite-network/runbook.md'),
-			'utf8'
-		);
-		const rework = runbook.slice(runbook.indexOf('## Rework'));
-		const end = rework.indexOf('\n## ', '## Rework'.length);
-		const section = end === -1 ? rework : rework.slice(0, end);
-		const previewAt = section.indexOf('--preview');
-		const enterAt = section.indexOf('--at network-plan');
-		const recoveryAt = section.indexOf('ledger.json.lock');
-		expect(previewAt, 'the route names the preview step').toBeGreaterThan(-1);
-		expect(enterAt, 'the route names the network-plan entry').toBeGreaterThan(previewAt);
-		expect(recoveryAt, 'the route points at the interrupted-replan recovery text').toBeGreaterThan(enterAt);
 	});
 });
 

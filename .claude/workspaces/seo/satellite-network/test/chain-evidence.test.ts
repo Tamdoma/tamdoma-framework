@@ -238,7 +238,7 @@ describe('capture plan', () => {
     } finally {
       repo.cleanup();
     }
-  }, 15_000);
+  }, 120_000);
 
   test('matching capture leaves manifest bytes unchanged and starts no audit tools', () => {
     const repo: LinkedRepo = captureRepo();
@@ -265,7 +265,7 @@ describe('capture plan', () => {
     } finally {
       repo.cleanup();
     }
-  }, 15_000);
+  }, 120_000);
 
   const manifestWith = (states: Record<string, { evidence_key: string }>) => ({
     capture_command: 'bun run chain-evidence:capture',

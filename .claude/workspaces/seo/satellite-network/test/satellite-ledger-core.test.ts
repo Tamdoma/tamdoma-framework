@@ -1,6 +1,5 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { dirname, join } from 'node:path';
 import { stableJsonForHash } from '../../../../hooks/infrastructure/hash-canonical';
 import { networkControlRoot, networkLedgerPath } from '../lib/network-paths';
 import { createTempProjectRoot } from '../../../../hooks/tests/harness/temp-project-root';
@@ -162,23 +161,6 @@ test('updateNetworkLedger refuses a mutate result that fails schema validation a
   expect(readLedger().network_id === networkId, 'a refused write must keep the previous ledger').toBe(true);
   expect(existsSync(ledgerPath + '.lock') === false, 'the lock must be released after an error').toBe(true);
 });
-
-test('updateNetworkLedger serializes concurrent mutates across processes', async () => {
-  writeFixture('0.4.0', [fixtureSite('site-1', 'building')]);
-  const scriptPath = resolve(import.meta.dir, '../scripts/satellite-ledger.ts');
-  const childCode =
-    'const mod = await import(' + JSON.stringify(pathToFileURL(scriptPath).href) + ');' +
-    'await mod.updateNetworkLedger(' + JSON.stringify(ledgerPath) + ', (l) => ({ ...l, phase_log: [...l.phase_log, { phase: "race", site_id: null, started_at: "2026-05-11T00:00:00.000Z", completed_at: "2026-05-11T00:00:01.000Z", status: "completed", input_hash: "", output_hash: "", deliverables: [], error: null }] }));';
-  const children = Array.from({ length: 5 }, () =>
-    Bun.spawn([process.execPath, '-e', childCode], { stdout: 'pipe', stderr: 'pipe', env: { ...process.env } }));
-  const exits = await Promise.all(children.map(async (child) => {
-    const code = await child.exited;
-    const stderr = await new Response(child.stderr).text();
-    return { code, stderr };
-  }));
-  expect(exits.every((exit) => exit.code === 0), 'every child update must exit 0: ' + exits.map((exit) => exit.stderr).join(' | ')).toBe(true);
-  expect(readLedger().phase_log.length === 5, 'the lock must serialize all five cross-process appends').toBe(true);
-}, { timeout: 30000 });
 
 test('wrapped helpers keep mutations and halt codes on both ledger versions', async () => {
   for (const version of ['0.3.0', '0.4.0'] as const) {

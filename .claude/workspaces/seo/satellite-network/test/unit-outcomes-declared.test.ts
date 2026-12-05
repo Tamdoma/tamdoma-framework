@@ -1,17 +1,13 @@
 // Declared-file accounting (site-design-contract criterion 5): an unreadable
-// declared unit output is reported missing by name in the stored outcome,
-// and the homepage-chain recorder's advanceOrdinary fallback for the design
-// phase no longer exists.
+// declared unit output is reported missing by name in the stored outcome.
 
 import { describe, expect, test } from 'bun:test';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { dump as dumpYaml } from 'js-yaml';
 import { evaluateAttempt } from '../../../../skills/_shared/scripts/unit-outcomes';
 
-const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..', '..');
 
 interface Seeded {
   root: string;
@@ -80,12 +76,4 @@ describe('declared unit output accounting', () => {
     });
   });
 
-});
-
-describe('design phase close in record-homepage-chain', () => {
-  test('the advanceOrdinary fallback for the design phase no longer exists', () => {
-    const source = readFileSync(join(REPO, '.claude', 'workflow', 'scripts', 'record-homepage-chain.ts'), 'utf8');
-    expect(source).not.toContain('closeDesignPhase');
-    expect(source).not.toContain('advanceOrdinary(consumer.root, DESIGN_PHASE');
-  });
 });

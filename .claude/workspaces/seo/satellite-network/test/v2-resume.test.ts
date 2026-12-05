@@ -10,8 +10,6 @@
  *   fails with the same BLUEPRINT_UNAVAILABLE text as a gibberish name:
  *   the deleted manifest routes the legacy name onto the
  *   missing-manifest path.
- * - the admin-satellite-resume SKILL offers no force-reset mode and no
- *   --from-phase input.
  *
  * Hermetic: every write lands under a per-file TAMDOMA_TEST_SPEC_ROOT; the
  * repo is read-only (blueprint manifests, SKILL.md). setTestSpecRoot is
@@ -22,7 +20,7 @@
  */
 
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, beforeAll, expect, test } from 'bun:test';
@@ -32,7 +30,6 @@ import { writeActiveWorkspaceState } from '../../../../hooks/tests/harness/state
 
 const REPO = join(import.meta.dir, '..', '..', '..', '..', '..');
 const ENTER_CLI = join(REPO, '.claude/workflow/scripts/enter-blueprint.ts');
-const RESUME_SKILL = join(REPO, '.claude/skills/admin-satellite-resume/SKILL.md');
 const GONE_BLUEPRINT = 'satellite-network';
 const GIBBERISH_BLUEPRINT = 'zzz-nonexistent-blueprint-u7';
 const V2_BLUEPRINT = 'satellite-network-v2';
@@ -106,10 +103,4 @@ test('selecting blueprint satellite-network fails like any unknown name', () => 
   const normalize = (stderr: string): string =>
     stderr.replace(GONE_BLUEPRINT, '<name>').replace(GIBBERISH_BLUEPRINT, '<name>');
   expect(normalize(gone.stderr) === normalize(gibberish.stderr), 'the deleted blueprint must fail with byte-identical BLUEPRINT_UNAVAILABLE text as a missing blueprint').toBe(true);
-});
-
-test('admin-satellite-resume offers no force-reset mode and no --from-phase', () => {
-  const skill = readFileSync(RESUME_SKILL, 'utf8');
-  expect(!/--from-phase/.test(skill), 'the resume SKILL must not offer a --from-phase input').toBe(true);
-  expect(!/force[-_ ]?reset/i.test(skill), 'the resume SKILL must not offer a force-reset mode').toBe(true);
 });

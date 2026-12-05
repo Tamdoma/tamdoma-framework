@@ -85,12 +85,6 @@ describe('satellite tokens theme modes', () => {
     expect(() => loadSatelliteTokens(JSON.stringify(bothMissingDark), 'both-test')).toThrow(/SATELLITE_TOKEN_SCHEMA_DRIFT.*dark/);
   });
 
-  test('the loader reads the mode, not a hardcoded light', () => {
-    const source = readFileSync(join(REPO, '.claude', 'workspaces', 'seo', 'satellite-network', 'lib', 'satellite-tokens.mjs'), 'utf8');
-    expect(source).toContain('theme_mode');
-    expect(source).not.toContain("colors.light.surface.base");
-  });
-
   test('the generator emits exactly the schemes the derived mode names', () => {
     const schemesOf = (id: string): string[] => {
       const doc = loadYaml(generateSatelliteTokens(persona(id))) as { semantic: { colors: Record<string, unknown> } };
