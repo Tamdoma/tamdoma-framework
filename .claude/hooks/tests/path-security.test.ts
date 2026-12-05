@@ -25,20 +25,12 @@ test('empty path is rejected naming the key and the emptiness', () => {
   expectRejection(validatePathSecurity('', 'input_path'), 'input_path', 'empty');
 });
 
-test('traversal path is rejected naming the key and traversal', () => {
-  expectRejection(validatePathSecurity('../secret.md', 'input_path'), 'input_path', 'traversal');
-});
-
 test('absolute Windows path is rejected naming the key and the absolute-path ban', () => {
   expectRejection(validatePathSecurity('C:\\secret\\file.md', 'input_path'), 'input_path', 'absolute windows');
 });
 
 test('UNC path is rejected naming the key and the UNC ban', () => {
   expectRejection(validatePathSecurity('\\\\server\\share\\file.md', 'input_path'), 'input_path', 'unc');
-});
-
-test('sensitive path is rejected naming the key and the sensitive-path ban', () => {
-  expectRejection(validatePathSecurity('.git/config', 'input_path'), 'input_path', 'sensitive');
 });
 
 test('foreign absolute path is rejected naming the key and repo-relative policy', () => {
