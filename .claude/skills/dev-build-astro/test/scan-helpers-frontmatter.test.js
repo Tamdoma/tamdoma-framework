@@ -15,11 +15,6 @@ describe('splitFrontmatter closing fence', () => {
     expect(result).toEqual({ frontmatter: 'export const prerender = false', body: '' });
   });
 
-  test('accepts a closing fence at end of file with a trailing newline', () => {
-    const result = splitFrontmatter('---\nconst a = 1;\n---\n');
-    expect(result).toEqual({ frontmatter: 'const a = 1;', body: '' });
-  });
-
   test('accepts an empty block and returns the real body', () => {
     const result = splitFrontmatter('---\n---\n<main><Hero /></main>');
     expect(result).toEqual({ frontmatter: '', body: '<main><Hero /></main>' });

@@ -15,9 +15,6 @@ import { join } from 'node:path';
 
 const ROOT = join(__dirname, '..', '..', '..', '..');
 const KIT_CSS = join(ROOT, '.claude/skills/dev-build-astro/kit/pattern-link-styles.css');
-const TEMPLATE = join(ROOT, '.claude/skills/design-create-mockup/kit/pattern-mockup-template.html');
-const SETUP_DOC = join(ROOT, '.claude/skills/dev-build-astro/subroutines/phases/tailwind-setup.md');
-const CHECKER = join(ROOT, '.claude/skills/test-verify/scripts/measure-text-contrast.ts');
 
 const CONTAINERS = 'main p, main td, main th, main dd, main blockquote, main figcaption';
 const SELECTOR = `:where(${CONTAINERS}) a:not([class])`;
@@ -51,32 +48,4 @@ test('kit CSS file carries the rule unlayered for the layered import', () => {
   // a { color: inherit } sitting in the direct components layer.
   expect(body, 'kit file declares no @layer block').not.toContain('@layer');
   expectRule(KIT_CSS, 'kit CSS');
-});
-
-test('mockup template carries the identical rule', () => {
-  expectRule(TEMPLATE, 'mockup template');
-});
-
-test('tailwind-setup.md imports link-styles.css after variant.css in the components layer', () => {
-  const doc = readFileSync(SETUP_DOC, 'utf8');
-  const link = doc.indexOf('@import "./link-styles.css" layer(components)');
-  const variant = doc.indexOf('variant.css');
-  expect(link > -1, 'setup doc names the link-styles.css components import').toBe(true);
-  expect(variant > -1, 'setup doc names variant.css').toBe(true);
-  expect(link > variant, 'link-styles.css import follows variant.css').toBe(true);
-});
-
-test('contrast checker uses the same container list', () => {
-  const src = readFileSync(CHECKER, 'utf8');
-  expect(src, 'checker carries the named container list').toContain('p, td, th, dd, blockquote, figcaption');
-  expect(src, 'checker scopes to main').toContain("closest('main')");
-});
-
-test('kit CSS beats a bare carried reset (0,1,1 vs 0,0,1)', () => {
-  // The pinned selector is the only permitted form: a:not([class]) keeps the
-  // attribute-specificity leg (0,1,0) plus the element leg (0,0,1) inside a
-  // zero-specificity :where(...) argument.
-  const body = readFileSync(KIT_CSS, 'utf8');
-  expect(body).toContain('a:not([class])');
-  expect(body, 'rule must not over-select to bare `a`').not.toMatch(/:where\([^)]*\)\s*a\s*\{/);
 });

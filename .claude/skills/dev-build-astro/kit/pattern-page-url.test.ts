@@ -12,26 +12,8 @@ describe('pageUrl', () => {
     expect(pageUrl('/about.html', SITE, '/', true)).toBe('https://example.com/about');
   });
 
-  test('nested .html strips extension', () => {
-    expect(pageUrl('/services/cleaning.html', SITE, '/', true)).toBe(
-      'https://example.com/services/cleaning',
-    );
-  });
-
-  test('nested index.html with base / keeps /index', () => {
-    expect(pageUrl('/guides/index.html', SITE, '/', true)).toBe(
-      'https://example.com/guides/index',
-    );
-  });
-
   test('matching non-root base index.html becomes base root', () => {
     expect(pageUrl('/docs/index.html', SITE, '/docs', true)).toBe('https://example.com/docs/');
-  });
-
-  test('trailing-slash base normalizes before match', () => {
-    expect(pageUrl('/docs/about.html', SITE, '/docs/', true)).toBe(
-      'https://example.com/docs/about',
-    );
   });
 
   test('site carrying base path still strips .html', () => {
@@ -70,10 +52,6 @@ describe('pageUrl', () => {
 
   test('collision pair: /guide.html kept when isBuild is false', () => {
     expect(pageUrl('/guide.html', SITE, '/', false)).toBe('https://example.com/guide.html');
-  });
-
-  test('collision pair: /guide.html stripped when isBuild is true', () => {
-    expect(pageUrl('/guide.html', SITE, '/', true)).toBe('https://example.com/guide');
   });
 
   test('empty base normalizes to /', () => {

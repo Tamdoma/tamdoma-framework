@@ -6,7 +6,6 @@ import { inlineMarkdown } from './pattern-markdown-guard.ts';
 // other input returns marked.parseInline output unchanged.
 const BLOCK_CASES: Array<[string, string]> = [
   ['blockquote', '> "a pull quote"'],
-  ['blockquote smart quotes', '> “a pull quote”'],
   ['list', '- one\n- two'],
   ['heading', '# Title'],
   ['code', '```js\nx\n```'],

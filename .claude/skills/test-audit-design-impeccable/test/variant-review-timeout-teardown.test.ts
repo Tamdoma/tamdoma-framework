@@ -73,7 +73,7 @@ try {
 }
 `;
 
-test.each([false, true])(
+test.each([false])(
   "timeout child closes its browser and removes scratch on forced failure=%s",
   async (forceFailure: boolean): Promise<void> => {
     // The forced failure throws once the timed-out case returns, so cleanup

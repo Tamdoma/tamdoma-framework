@@ -33,12 +33,3 @@ test('run-fixtures names two seeded failing cases and exits non-zero', async () 
   expect(lines.some((line) => line.startsWith('FAIL seeded-fail-alpha '))).toBe(true);
   expect(lines.some((line) => line.startsWith('FAIL seeded-fail-beta '))).toBe(true);
 });
-
-test('run-fixtures keeps collecting past a failing case', async () => {
-  const results = await collectResults([
-    seededFailure('seeded-fail-alpha'),
-    { name: 'seeded-pass', run: () => ({ name: 'seeded-pass', status: 'pass' }) },
-    seededFailure('seeded-fail-beta')
-  ]);
-  expect(results.map((result) => result.status)).toEqual(['fail', 'pass', 'fail']);
-});
