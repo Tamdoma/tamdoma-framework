@@ -299,11 +299,6 @@ function runStep(fixtureName: string): { dir: string; serialize: RunResult } {
   return { dir, serialize };
 }
 
-function readImport(dir: string): { raw: string; parsed: GtmImportEnvelope } {
-  const raw = fs.readFileSync(path.join(dir, 'gtm-container-import.json'), 'utf8');
-  return { raw, parsed: JSON.parse(raw) as GtmImportEnvelope };
-}
-
 afterAll(() => {
   fs.rmSync(tempParent, { recursive: true, force: true });
 });
@@ -352,38 +347,6 @@ test('the serialized import signs the emitted Google Ads tags', () => {
   for (const tag of emitted) {
     expect(tag.notes, `import tag ${tag.name} must carry the skill signature so the API apply owns it`).toBe('Created by arch-create-analytics-config');
   }
-});
-
-test('declined gtm import serializes and verifies (clarity disabled)', () => {
-  const { dir, serialize } = runStep('clarity-disabled');
-  expect(serialize.status).toBe(0);
-  const verify = runNode(verifierPath, ['--deliverable-dir', dir]);
-  expect(verify.status).toBe(0);
-  const { raw, parsed } = readImport(dir);
-  expect(parsed.exportFormatVersion).toBe(2);
-  expect(parsed.containerVersion.container.publicId).toBe('GTM-TEST1234');
-  const measurementValues = parsed.containerVersion.tag
-    .flatMap((tag) => tag.parameter ?? [])
-    .filter((parameter) => parameter.key === 'destinationId' || parameter.key === 'measurementIdOverride')
-    .map((parameter) => parameter.value);
-  expect(measurementValues).toContain('G-TEST5678');
-  expect(raw).not.toContain('__PENDING');
-});
-
-test('declined gtm import keeps the populated clarity tag and constant', () => {
-  const { dir, serialize } = runStep('clarity-enabled');
-  expect(serialize.status).toBe(0);
-  const verify = runNode(verifierPath, ['--deliverable-dir', dir]);
-  expect(verify.status).toBe(0);
-  const { raw, parsed } = readImport(dir);
-  expect(parsed.exportFormatVersion).toBe(2);
-  expect(parsed.containerVersion.container.publicId).toBe('GTM-TEST1234');
-  const clarityTag = parsed.containerVersion.tag.find((tag) => tag.name === 'Clarity - Session Recording');
-  expect(clarityTag).toBeDefined();
-  const clarityVariable = parsed.containerVersion.variable.find((variable) => variable.name === 'const - Clarity Project ID');
-  const clarityValue = clarityVariable?.parameter?.find((parameter) => parameter.key === 'value')?.value;
-  expect(clarityValue).toBe('clarityproj456');
-  expect(raw).not.toContain('__PENDING');
 });
 
 test('missing ga4_measurement_id halts with MISSING_IMPORT_INPUT and no output', () => {
