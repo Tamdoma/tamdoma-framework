@@ -1,0 +1,10 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/formspark-client.test.ts:
+(pass) client writes > post is never retried and raises on the first 500 [0.49ms]
+
+ 1 pass
+ 12 filtered out
+ 0 fail
+ 5 expect() calls
+Ran 1 test across 1 file. [10.00ms]

@@ -1,0 +1,30 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-workers-deploy/test/upload-worker.test.ts:
+155 |     const statuses: number[] = [];
+156 |     for (const name of ["drawing.constructor", "drawing.__proto__"]) {
+157 |       const response: Response = await fetch_(uploadReq({ name }), env);
+158 |       statuses.push(response.status);
+159 |     }
+160 |     expect(statuses).toEqual([415, 415]);
+                           ^
+error: expect(received).toEqual(expected)
+
+  [
+-   415,
+-   415,
++   200,
++   200,
+  ]
+
+- Expected  - 2
++ Received  + 2
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u2/.claude/skills/dev-cf-workers-deploy/test/upload-worker.test.ts:160:22)
+(fail) done-criterion 2: refusals > inherited type-map properties are refused without writing to R2 [0.86ms]
+
+ 0 pass
+ 25 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [13.00ms]

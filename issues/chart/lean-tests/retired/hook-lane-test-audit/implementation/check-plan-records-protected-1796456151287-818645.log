@@ -1,0 +1,2 @@
+RECORDS INCOMPLETE 1
+  .claude/hooks/tests/batch-scripts.test.ts / create emits one VALID handoff per non-empty batch: delete verdict on a protected file or hygiene case

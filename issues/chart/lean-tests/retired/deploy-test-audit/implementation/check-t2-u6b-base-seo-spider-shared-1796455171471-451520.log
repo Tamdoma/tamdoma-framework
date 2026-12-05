@@ -1,0 +1,26 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/seo-spider-shared.test.ts:
+(pass) seo-spider shared helpers > normalizes site slugs from urls [0.22ms]
+(pass) seo-spider shared helpers > extracts ssh params from settings env mapping [0.23ms]
+(pass) seo-spider shared helpers > counts csv rows without loading the whole file [0.85ms]
+(pass) seo-spider shared helpers > writes manifest and latest pointer from raw crawl files [1.73ms]
+(pass) seo-spider shared helpers > writes manifest provenance fields as null when the run used no config or auth [0.40ms]
+(pass) seo-spider shared helpers > writeManifest derives a failed status when no export row carries an HTTP status [0.33ms]
+(pass) seo-spider shared helpers > writeManifest derives a complete status without failure_reason when one export row carries an HTTP status [0.32ms]
+(pass) seo-spider shared helpers > parseRunProvenance returns the ten fields and rejects malformed input [0.21ms]
+(pass) seo-spider shared helpers > preserves the recorded crawl_list basename verbatim into the manifest [0.29ms]
+(pass) seo-spider shared helpers > reads the typed seo-spider settings [0.04ms]
+(pass) seo-spider shared helpers > reads approved_profiles digests and rejects malformed entries [0.14ms]
+(pass) seo-spider shared helpers > resolves the remote Screaming Frog config dir from the SSH user placeholder [0.02ms]
+(pass) seo-spider shared helpers > resolves the workspace artifact root from the seo workspace manifest [1.08ms]
+(pass) seo-spider shared helpers > builds a crawl command that targets the run crawl folder without timestamped output [0.11ms]
+(pass) seo-spider shared helpers > uses the run profile path verbatim for an approved uploaded profile [0.04ms]
+(pass) seo-spider shared helpers > keeps core and extended export tiers stable while extending full [0.05ms]
+(pass) seo-spider shared helpers > extends the full tier with the nine 24.3-verified export tabs [0.07ms]
+(pass) seo-spider shared helpers > keeps the contains-structured-data bulk export out of core and extended tiers [0.05ms]
+
+ 18 pass
+ 0 fail
+ 97 expect() calls
+Ran 18 tests across 1 file. [25.00ms]

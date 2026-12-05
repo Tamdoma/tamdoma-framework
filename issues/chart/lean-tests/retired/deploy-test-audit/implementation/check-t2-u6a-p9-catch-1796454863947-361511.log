@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/formspark-domain.test.ts:
+193 | 
+194 | test('created receipt hash matches the provider-normalized spam words on rerun', () => {
+195 |   const payload: FormCreateFields = createPayload('Acme - Website - Contact', 'ws-1', ['a@example.com'], loadSpamWords(REPO_ROOT));
+196 |   const providerSpamWords: string = fs.readFileSync(SPAM_WORDS_PATH, 'utf8').trim();
+197 |   const applied: AppliedSettings = toApplied(payload);
+198 |   expect(applied.custom_spam_words_sha256).toBe(sha256Hex(providerSpamWords));
+                                                 ^
+error: expect(received).toBe(expected)
+
+Expected: "faa6af2a36939c4124fedd144b942c59e1c1d4aa51f44fcd14047239e554a82c"
+Received: "4913f38133f23d3ef556f4edbbf4f463128538126d2e277afa428adc0f43a65f"
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/tests/formspark-domain.test.ts:198:44)
+(fail) created receipt hash matches the provider-normalized spam words on rerun [0.29ms]
+
+ 0 pass
+ 52 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [13.00ms]

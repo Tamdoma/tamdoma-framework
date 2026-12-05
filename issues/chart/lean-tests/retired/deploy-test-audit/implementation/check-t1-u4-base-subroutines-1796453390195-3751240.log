@@ -1,0 +1,34 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/seo-spider-subroutines.test.ts:
+(pass) seo-spider blueprint and subroutine contracts > seo workspace blueprint wires the new analysis subroutines [0.08ms]
+(pass) seo-spider blueprint and subroutine contracts > ingest and triage subroutines declare the expected deliverables [0.07ms]
+(pass) seo-spider blueprint and subroutine contracts > technical SEO skill defines the setup and crawl scopes used by the seo blueprint [10.28ms]
+(pass) seo-spider blueprint and subroutine contracts > existing validation subroutines remain available alongside the spider additions [0.04ms]
+(pass) seo-spider blueprint and subroutine contracts > ingest writes category-grouped findings to deliverable findings.json [0.03ms]
+(pass) seo-spider blueprint and subroutine contracts > ingest and triage keep conditional export gaps and classification gaps visible [0.05ms]
+(pass) seo-spider blueprint and subroutine contracts > ingest gates structured-data findings on extraction capture evidence [0.03ms]
+(pass) seo-spider blueprint and subroutine contracts > ingest discovers crawl-root run artifacts and never treats run metadata as an export [0.14ms]
+(pass) seo-spider blueprint and subroutine contracts > whole-skill-crawl runs pagespeed collect with the pull run id after the artifact check [0.04ms]
+(pass) seo-spider blueprint and subroutine contracts > the crawl phase C2 stops on the pull result ok false and states no crawl rule of its own [0.06ms]
+(pass) seo-spider blueprint and subroutine contracts > the audit crawl no longer directs a separate pagespeed rank step [0.02ms]
+(pass) seo-spider blueprint and subroutine contracts > ingest reads pagespeed-ranked.json and carries band plus source into findings [0.05ms]
+(pass) seo-spider blueprint and subroutine contracts > triage maps pagespeed bands to severities and restates no threshold numbers [0.13ms]
+(pass) seo-spider blueprint and subroutine contracts > the audit crawl step selects the approved technical-audit-v1 profile [0.01ms]
+(pass) seo-spider blueprint and subroutine contracts > the audit crawl runs extract-schema-values after verification when extraction is enabled [0.01ms]
+(pass) seo-spider blueprint and subroutine contracts > the contains export is registered as the extract-schema-values input, not a findings handler [0.04ms]
+(pass) seo-spider blueprint and subroutine contracts > ingest allows the schema-review category and triage classifies it review-needed [0.11ms]
+(pass) seo-spider blueprint and subroutine contracts > the structured-data-detail ingest contract names every recorded validation-report column [0.14ms]
+(pass) seo-spider blueprint and subroutine contracts > the structured-data summary contract names the Total Types column [0.03ms]
+(pass) seo-spider blueprint and subroutine contracts > triage maps recorded Issue Severity values to severity and fixability [0.10ms]
+(pass) seo-spider blueprint and subroutine contracts > every documented ingest category is classified in the merged rule table without runtime gaps [0.40ms]
+(pass) seo-spider blueprint and subroutine contracts > triage has one rule table where every row carries exactly one valid severity and fixability [0.31ms]
+(pass) seo-spider blueprint and subroutine contracts > soft 404 and nofollow observations retain review-needed fixability [0.19ms]
+(pass) seo-spider blueprint and subroutine contracts > a sitemap-only orphan indexable URL is one warning sitemap-membership item [0.25ms]
+(pass) seo-spider blueprint and subroutine contracts > meta-description lengths of 70 to 160 characters are the rule-table bounds [0.25ms]
+(pass) seo-spider blueprint and subroutine contracts > healthy page-title inventory is informational and external [0.10ms]
+
+ 26 pass
+ 0 fail
+ 443 expect() calls
+Ran 26 tests across 1 file. [24.00ms]

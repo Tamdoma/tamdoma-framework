@@ -1,0 +1,24 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/seo-spider.test.ts:
+312 | function expectFailedPull(
+313 |   expectation: FailedPullExpectation,
+314 |   expectedStatus: CrawlManifest['status'] = 'failed'
+315 | ): Record<string, unknown> {
+316 |   const crawl = expectation.result.crawl as { runId: string; manifestPath: string; failure_reason: string };
+317 |   expect(expectation.result.ok).toBe(false);
+                                      ^
+error: expect(received).toBe(expected)
+
+Expected: false
+Received: true
+
+      at expectFailedPull (/home/ivan/.akrogon/scratch-deploy-audit-t1-u4/integrations/tests/seo-spider.test.ts:317:33)
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u4/integrations/tests/seo-spider.test.ts:1424:5)
+(fail) seo-spider pull and resolve > pull over the recorded DNS-failed crawl export writes a failed manifest, keeps latest.json and reports ok false [6.41ms]
+
+ 0 pass
+ 49 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [23.00ms]

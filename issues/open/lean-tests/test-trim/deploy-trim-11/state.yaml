@@ -1,0 +1,8 @@
+slug: "deploy-trim-11"
+phase: "plan.synthesis"
+created: "2026-12-05"
+repo: "framework"
+blocked-by:
+  - "deploy-cause-fixes"
+sources:
+  - "Tamdoma/tamdoma-framework#1015"

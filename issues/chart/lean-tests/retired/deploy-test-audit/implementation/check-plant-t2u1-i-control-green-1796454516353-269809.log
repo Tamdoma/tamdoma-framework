@@ -1,0 +1,10 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-pages-deploy/test/renderer-deploy-contract.test.ts:
+(pass) ledger domain changed after build is refused naming site_url [76.94ms]
+
+ 1 pass
+ 11 filtered out
+ 0 fail
+ 3 expect() calls
+Ran 1 test across 1 file. [146.00ms]

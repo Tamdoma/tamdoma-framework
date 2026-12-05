@@ -1,0 +1,46 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/portal-pull.test.ts:
+(pass) pull-request-responses > GETs the info-request with the exchanged client bearer token and returns the body verbatim [0.62ms]
+(pass) pull-request-responses > rejects a partner-kind exchange before any info-request request [0.15ms]
+(pass) pull-request-responses > surfaces the portal error envelope code as PortalApiError [0.21ms]
+(pass) pull-request-responses > requires --request-id [0.08ms]
+(pass) pull-client-credentials > GETs the vault at the session clientId path with the exchanged bearer token [0.22ms]
+(pass) pull-client-credentials > throws PortalClientIdMissingError before any vault request when clientId is null [0.11ms]
+(pass) pull-client-credentials > reveals each --credential-id and merges value onto the matching listed entry only [0.13ms]
+(pass) pull-client-credentials > ignores empty --credential-id tokens [0.08ms]
+(pass) pull-client-credentials > surfaces the portal error envelope code as PortalApiError [0.09ms]
+(pass) create-info-request > POSTs the input file body verbatim with the exchanged partner bearer token [0.35ms]
+368 |     await expect(
+369 |       runIntegrationCli(['portal', 'create-info-request', '--input', inputPath], {
+370 |         cwd: repoRoot,
+371 |         ambientEnv: { PORTAL_PARTNER_API_KEY_PROD: 'k', PORTAL_CLIENT_API_KEY_PROD: 'c' }
+372 |       })
+373 |     ).rejects.toThrow('--agent-acknowledged-write');
+                    ^
+error: expect(received).toThrow(expected)
+
+Expected substring: "--agent-acknowledged-write"
+Received message: "fetch should not run"
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6b/integrations/tests/portal-pull.test.ts:373:15)
+(fail) create-info-request > refuses without --agent-acknowledged-write true before any request [71.39ms]
+(pass) create-info-request > surfaces the portal error envelope code as PortalApiError [0.22ms]
+(pass) create-info-request > requires --input before any request [0.07ms]
+(pass) create-info-request > rejects an invalid JSON --input file before any request [0.10ms]
+(pass) create-info-request > names the missing partner env var before any request [0.09ms]
+(pass) create-info-request > rejects a client-kind exchange before the info-request POST [0.11ms]
+(pass) list-modules > GETs the module catalog with the exchanged partner bearer token and omits findings [0.35ms]
+(pass) list-modules > reports each unmatched --expected-refs entry as a WARN finding with ok true [0.74ms]
+(pass) list-modules > surfaces the portal error envelope code as PortalApiError [0.29ms]
+(pass) list-modules > rejects a non-string-array --expected-refs file [0.23ms]
+(pass) list-modules > names the missing partner env var before any request [0.09ms]
+(pass) list-modules > rejects a client-kind exchange before the modules GET [0.08ms]
+
+1 tests failed:
+(fail) create-info-request > refuses without --agent-acknowledged-write true before any request [71.39ms]
+
+ 21 pass
+ 1 fail
+ 58 expect() calls
+Ran 22 tests across 1 file. [91.00ms]

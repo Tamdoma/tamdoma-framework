@@ -1,0 +1,10 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-pages-deploy/test/subroutines/validation/liveness.test.ts:
+(pass) liveness rejects non-html response [1.21ms]
+
+ 1 pass
+ 15 filtered out
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [12.00ms]

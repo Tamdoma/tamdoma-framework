@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/portal-push.test.ts:
+137 |       await expect(
+138 |         runIntegrationCli(['portal', command, '--input', inputPath], {
+139 |           cwd: worktreeRoot,
+140 |           ambientEnv: { PORTAL_CLIENT_API_KEY_PROD: 'client-key' }
+141 |         })
+142 |       ).rejects.toThrow('--agent-acknowledged-write true');
+                      ^
+error: expect(received).toThrow(expected)
+
+Expected substring: "--agent-acknowledged-write true"
+Received message: "no request should be made without the write acknowledgement"
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6b/integrations/tests/portal-push.test.ts:142:17)
+(fail) portal push write guard > push-report refuses dispatch without --agent-acknowledged-write true [70.69ms]
+
+ 0 pass
+ 12 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [84.00ms]

@@ -1,0 +1,27 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/formspark-provision.test.ts:
+46 |       code = (payload as Record<string, unknown>).code as string;
+47 |     }
+48 |   } catch {
+49 |     // Non-JSON error body: code stays null, raw text is preserved in body.
+50 |   }
+51 |   return new FormsparkApiError({ method, path, status: response.status, code, body });
+              ^
+FormsparkApiError: Formspark PATCH /forms/form-1 failed with 400 (validation_error): {"status":400,"code":"validation_error","detail":"spamProtection: BOTPOISON requires its secret key, which is set in the dashboard"}
+ method: "PATCH",
+   path: "/forms/form-1",
+ status: 400,
+   body: "{\"status\":400,\"code\":\"validation_error\",\"detail\":\"spamProtection: BOTPOISON requires its secret key, which is set in the dashboard\"}",
+   code: "validation_error"
+
+      at readApiError (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/formspark/client.ts:51:10)
+      at async requestJson (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/formspark/client.ts:94:19)
+      at async enableProtection (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/formspark/provision-run.ts:151:18)
+      at async runProvision (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/formspark/provision-run.ts:384:15)
+(fail) key sync > pending entry refreshed before PATCH 400 paste action [4.39ms]
+
+ 0 pass
+ 45 filtered out
+ 1 fail
+Ran 1 test across 1 file. [18.00ms]

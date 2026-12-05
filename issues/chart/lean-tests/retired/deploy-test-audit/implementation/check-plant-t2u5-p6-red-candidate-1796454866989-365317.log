@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/lens.test.ts:
+1394 |       thrown = error as Error;
+1395 |     }
+1396 |     expect(thrown).not.toBeNull();
+1397 |     expect(thrown!.name).toBe('LensHttpError');
+1398 |     expect(thrown!.message).toContain('SCOPE_FORBIDDEN');
+1399 |     expect(thrown!.message).toContain('GET');
+                                   ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "GET"
+Received: "Lens /partner failed with 403 SCOPE_FORBIDDEN: missing partner.read"
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u5/integrations/tests/lens.test.ts:1399:29)
+(fail) lens partner > propagates typed LensHttpError context on failure [0.97ms]
+
+ 0 pass
+ 87 filtered out
+ 1 fail
+ 4 expect() calls
+Ran 1 test across 1 file. [34.00ms]

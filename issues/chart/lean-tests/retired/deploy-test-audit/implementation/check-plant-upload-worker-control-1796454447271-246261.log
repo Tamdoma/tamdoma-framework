@@ -1,0 +1,12 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-workers-deploy/test/upload-worker.test.ts:
+(pass) done-criterion 2: refusals > disallowed extension refused [0.60ms]
+(pass) done-criterion 2: refusals > missing x-file-name returns 400 [0.11ms]
+(pass) done-criterion 2: refusals > malformed x-file-name !!! returns 400 [0.06ms]
+
+ 3 pass
+ 23 filtered out
+ 0 fail
+ 4 expect() calls
+Ran 3 tests across 1 file. [11.00ms]

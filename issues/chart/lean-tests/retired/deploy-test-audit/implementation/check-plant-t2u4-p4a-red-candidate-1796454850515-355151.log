@@ -1,0 +1,25 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-lens-connector/test/mockup-attribute-refs.test.ts:
+40 |     const index: string = join(variants, 'index.html');
+41 |     write(index, `<html><body>
+42 |       <button data-action="missing/consent-settings">x</button>
+43 |       <div data-href="missing/page" data-src="missing/div-src.png" data-poster="missing/poster.png" data-srcset="missing/a.png 1x" formaction="missing/form-target"></div>
+44 |     </body></html>`);
+45 |     expect(() => mockupDependencyFiles(index, variants)).not.toThrow();
+                                                                  ^
+error: expect(received).not.toThrow()
+
+Error name: "MockupDependencyError"
+Error message: "/tmp/akr-run/run-0Q5oLb/mockup-attribute-refs-5VnQoE/mockups/missing/consent-settings is missing under /tmp/akr-run/run-0Q5oLb/mockup-attribute-refs-5VnQoE/mockups"
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u4/.claude/skills/dev-lens-connector/test/mockup-attribute-refs.test.ts:45:62)
+      at withFixture (/home/ivan/.akrogon/scratch-deploy-audit-t2-u4/.claude/skills/dev-lens-connector/test/mockup-attribute-refs.test.ts:31:5)
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u4/.claude/skills/dev-lens-connector/test/mockup-attribute-refs.test.ts:38:3)
+(fail) data-* hook attributes are neither collected nor required to exist [0.88ms]
+
+ 0 pass
+ 5 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [14.00ms]

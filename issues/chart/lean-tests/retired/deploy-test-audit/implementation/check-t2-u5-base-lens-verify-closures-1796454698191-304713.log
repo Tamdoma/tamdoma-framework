@@ -1,0 +1,22 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/lens-verify-closures.test.ts:
+(pass) verify-closures partitions every resolved annotation into exactly one of the four D7 states [2.82ms]
+(pass) verify-closures names an annotation whose evidence file is gone instead of aborting the audit [0.48ms]
+(pass) verify-closures reports the served surface without moving an annotation between partitions [0.57ms]
+(pass) verify-closures reports every partition meaning string with its Resolved-in-Lens semantics [0.34ms]
+(pass) verify-closures refuses a missing deliverable root when Lens has no resolved annotations [0.39ms]
+(pass) verify-closures evaluates the newest round per id on multi-round work [0.32ms]
+(pass) verify-closures persists a deterministic audit under the scoped project artifact directory [0.48ms]
+(pass) verify-closures required and invalid errors route callers to the read-only audit subroutine [0.17ms]
+(pass) verify-closures substantiates a mockup content closure checked under both roots [0.54ms]
+(pass) verify-closures refuses a mockup content closure without --content-dir, naming the flag [0.23ms]
+(pass) verify-closures reports a writer file that lacks the applied text as unsubstantiated [0.33ms]
+(pass) verify-closures reads one relative path under each root for the entry that routes there [0.35ms]
+(pass) verify-closures refuses a writer path that escapes the content root before reading it [0.24ms]
+(pass) regression: verify-closures substantiates a built-site content closure with no --content-dir [0.27ms]
+
+ 14 pass
+ 0 fail
+ 48 expect() calls
+Ran 14 tests across 1 file. [37.00ms]

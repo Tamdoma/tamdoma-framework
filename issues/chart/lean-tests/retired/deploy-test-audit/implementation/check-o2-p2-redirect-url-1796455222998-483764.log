@@ -1,0 +1,164 @@
+bun test v1.4.5 (a7733435c)
+installing wrangler 4.54.0 into /tmp/akr-run/run-RmV8Uj/dev-cf-pages-deploy-self-install-missing-pES114/.claude/tools/pages-wrangler
+installing wrangler 4.54.0 into /tmp/akr-run/run-RmV8Uj/dev-cf-pages-deploy-self-install-mismatch-46bmy9/.claude/tools/pages-wrangler
+installing wrangler 4.54.0 into /tmp/akr-run/run-RmV8Uj/dev-cf-pages-deploy-self-install-failed-HDlDGq/.claude/tools/pages-wrangler
+installing wrangler 4.54.0 into /tmp/akr-run/run-RmV8Uj/dev-cf-pages-deploy-self-install-combined-failure-snJ4bk/.claude/tools/pages-wrangler
+installing wrangler 4.54.0 into /tmp/akr-run/run-RmV8Uj/dev-cf-pages-deploy-self-install-removal-eacces-3SXmkL/.claude/tools/pages-wrangler
+installing wrangler 4.54.0 into /tmp/akr-run/run-RmV8Uj/dev-cf-pages-deploy-self-install-success-wrong-pin-rpwMik/.claude/tools/pages-wrangler
+
+.claude/skills/dev-cf-pages-deploy/test/url-smoke.test.ts:
+(pass) the smoke fetches every emitted page URL exactly once [8.89ms]
+136 |   const error = await checkUrlSmoke({ distPath: dist, origin: ORIGIN, config }, { fetch }).then(
+137 |     () => { throw new Error("expected the smoke to halt"); },
+138 |     (thrown) => thrown as Error,
+139 |   );
+140 |   expect(error.message).toContain("URL_SMOKE_FAILED");
+141 |   expect(error.message).toContain(broken);
+                              ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "/"
+Received: "URL_SMOKE_FAILED: 1 emitted URL(s) failed: answered 307"
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-o2/.claude/skills/dev-cf-pages-deploy/test/url-smoke.test.ts:141:25)
+(fail) a redirecting emitted URL halts the smoke naming the URL and status [5.71ms]
+(pass) a page whose canonical is not itself halts the smoke [4.70ms]
+(pass) a dist with no emitted page URLs halts the smoke [0.32ms]
+(pass) the generated assets config decides pass or fail on a real serving emulation [5.26ms]
+(pass) the smoke resolves nothing when liveness addresses are passed [3.25ms]
+(pass) the smoke settles the origin once per run when no addresses are passed [4.81ms]
+(pass) a failed resolve halts LIVENESS_SETTLE_TIMEOUT, not URL_SMOKE_FAILED [4.29ms]
+(pass) the smoke retries transient 5xx and thrown requests in a later round [4.00ms]
+(pass) a url answering 500 in every round halts after exactly the configured rounds [2.94ms]
+(pass) a 404 halts the smoke after round 1 with no retry [3.18ms]
+(pass) a redirect halts the smoke after round 1 with no retry [3.49ms]
+(pass) a foreign canonical halts the smoke after round 1 with no retry [4.11ms]
+(pass) a 500 whose body read fails retries as its received status and recovers [4.07ms]
+(pass) an unused non-200 body is cancelled before the worker proceeds to the retry round [4.41ms]
+552 |   const counts = countsByPath(seen);
+553 |   for (const route of await expectedRoutes(dist)) expect(counts.get(route), `route ${route}`).toBe(1);
+554 |   expect(waits).toEqual([]);
+555 |   const entries = failureEntries(error);
+556 |   expect(entries).toHaveLength(2);
+557 |   expect(entries.some((entry) => entry.includes(perm) && entry.includes("404"))).toBe(true);
+                                                                                       ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-o2/.claude/skills/dev-cf-pages-deploy/test/url-smoke.test.ts:557:82)
+(fail) a round holding both a permanent failure and a transient answer runs no second round [3.60ms]
+
+.claude/skills/dev-cf-pages-deploy/test/deploy-core.test.ts:
+(pass) per-site deploy log resolves DONE through the dispatch-context reader [128.14ms]
+(pass) per-pitch deploy log resolves DONE through the dispatch-context reader [17.30ms]
+(pass) dry run writes shaped deploy log and leaves ledger domain_ready [1.66ms]
+(pass) canonical satellite handoff path fields resolve under the repo root [1.79ms]
+(pass) successful deploy redacts token output and advances ledger live [25.63ms]
+(pass) a whole deploy with a failing edge still writes its log and ends live [24.69ms]
+(pass) single-site deploy reply names a failing edge and omits a passing one [52.89ms]
+(pass) pitch deploy writes evidence without satellite ledger mutation [12.55ms]
+(pass) canonical pitch handoff path fields resolve under the repo root [14.17ms]
+(pass) pitch subfolder deploy verifies liveness at target path [15.31ms]
+(pass) skip liveness preserves deploy directory and leaves ledger deploying [33.39ms]
+(pass) skip liveness preserves an unavailable site's staged deploy (network=%s) [38.62ms]
+(pass) skip liveness preserves an unavailable site's staged deploy (network=%s) [36.10ms]
+(pass) liveness follow-up after skip advances ledger without upload [29.34ms]
+(pass) liveness follow-up rejects non-liveness-skipped deploying state [1.42ms]
+(pass) liveness follow-up boundary rejects wrong account and incomplete prior log [1.92ms]
+(pass) planned site halts with ledger state contract violation [0.64ms]
+(pass) schema halt enum matches runtime halt codes [0.21ms]
+(pass) skill contract preserves deploy-mode implementation fields [0.09ms]
+(pass) wrangler version parser handles real prefixed output [0.06ms]
+(pass) project names truncate deterministically [0.06ms]
+(pass) illegal ledger transitions halt [0.03ms]
+(pass) deploy error schema accepts liveness skip evidence [0.05ms]
+(pass) deploy log schema rejects non-dry run without deployment evidence [0.14ms]
+(pass) deploy log schema validates legacy logs and every edge_check shape [0.36ms]
+(pass) legacy Pages deploy evidence schemas remain valid [0.11ms]
+(pass) sticky strategy still deploys on the purchase-log account [27.01ms]
+(pass) missing env halts before external mutation [1.56ms]
+(pass) denied scripts list halts deploy preflight before wrangler deploy [12.75ms]
+(pass) malformed scripts envelope halts deploy preflight [14.15ms]
+(pass) scripts envelope missing success halts deploy preflight [13.08ms]
+(pass) non-array scripts result halts deploy preflight [14.91ms]
+(pass) pool account drift halts on sticky resume naming both ids [1.22ms]
+(pass) a purchase receipt for acc-2 deploys on acc-2 [25.99ms]
+(pass) a renamed pool label still deploys on the purchase account [27.72ms]
+(pass) a purchase account absent from the pool halts POOL_ACCOUNT_DRIFT [1.66ms]
+(pass) an env-resolved account differing from the purchase id halts POOL_ACCOUNT_DRIFT [1.20ms]
+(pass) wrangler deploy retries transient failure then succeeds [1040.04ms]
+(pass) wrangler deploy retry exhaustion uses deploy halt code [1036.99ms]
+(pass) wrangler quota exhaustion uses quota halt code [21.81ms]
+(pass) project quota projection halts before mutation [12.93ms]
+(pass) worker deploy writes wrangler config outside immutable dist [22.76ms]
+(pass) worker deploy does not require deployment id evidence [20.75ms]
+(pass) stale build and baseline drift halt during preflight [2.68ms]
+(pass) deploy write preserves the recorded ledger schema version [47.09ms]
+(pass) invalid handoff missing site root preserves invalid handoff halt [1.12ms]
+(pass) domain readiness variants halt during preflight [2.75ms]
+(pass) invalid purchase log (null-body) halts DOMAIN_NOT_READY [0.91ms]
+(pass) invalid purchase log (no-propagation) halts DOMAIN_NOT_READY [0.93ms]
+(pass) invalid purchase log (missing-id) halts DOMAIN_NOT_READY [0.80ms]
+(pass) invalid purchase log (empty-id) halts DOMAIN_NOT_READY [0.77ms]
+(pass) a site absent from the ledger halts INVALID_HANDOFF before the purchase-log read [0.94ms]
+{"event":"cf_workers_api_retry","method":"GET","url":"https://api.cloudflare.com/client/v4/accounts/acc-1/workers/scripts","status":429,"attempt":0}
+(pass) workers api helper retries rate limit then succeeds [0.21ms]
+(pass) liveness settle timeout writes deploy error and ledger failure [21.48ms]
+(pass) per-site deploy passes liveness and smoke with the OS resolver dead [25.07ms]
+(pass) pitch deploy passes liveness with the OS resolver dead [12.89ms]
+(pass) the lane seam counts a direct page request [0.10ms]
+(pass) liveness retry exhaustion halts after retriable fetch failures [24.72ms]
+(pass) corrupt deploy-index halts with deploy-index code [2.01ms]
+(pass) liveness rejects non-html success responses [20.30ms]
+(pass) atomic ledger updates preserve concurrent different-site patches [51.46ms]
+(pass) deploy-index updates preserve concurrent site entries [51.63ms]
+(pass) deploy-index update upgrades legacy Pages rows before Workers write [1.58ms]
+(pass) deploy-index update rejects unsupported schema versions [2.44ms]
+(pass) pitch deploy to matching workers.dev host enables workers_dev and clears routes [13.69ms]
+(pass) pitch deploy to custom-domain host keeps workers_dev false with custom route [10.91ms]
+(pass) pitch deploy rejects workers.dev host whose first label differs from project name [1.47ms]
+(pass) satellite wrangler config carries drop-trailing-slash assets handling [2.28ms]
+1657 |   // A failed attempt without a pending record resets to its prior state; the
+1658 |   // success path never reached live.
+1659 |   expect(redLedger.sites[0].current_state).toBe("domain_ready");
+1660 |   const deployError = await deployErrorAt(red.siteRoot);
+1661 |   expect(deployError?.error_code).toBe("URL_SMOKE_FAILED");
+1662 |   expect(deployError?.error_message).toContain("/about");
+                                            ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "/about"
+Received: "URL_SMOKE_FAILED: 1 emitted URL(s) failed: answered 307"
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-o2/.claude/skills/dev-cf-pages-deploy/test/deploy-core.test.ts:1662:38)
+(fail) per-site deploy records url smoke evidence and a redirect halts before live [51.20ms]
+(pass) a saved receipt is reused only with url smoke evidence [55.81ms]
+(pass) the liveness follow-up rerun runs the smoke before live [1.95ms]
+(pass) a hash-identical update halts LIVENESS_SETTLE_TIMEOUT on a failed resolve [2.37ms]
+(pass) wrangler runs the tool-folder binary with a wrangler-free PATH [23.33ms]
+(pass) unset TAMDOMA_WRANGLER_ROOT resolves the repo tool folder, not the root .bin or PATH [22.89ms]
+(pass) preflight halts WRANGLER_NOT_INSTALLED naming the project-local path [1.11ms]
+(pass) preflight halts WRANGLER_VERSION_MISMATCH on a wrong local version [1.76ms]
+(pass) preflight rejects a version containing the pinned version [1.57ms]
+(pass) preflight halts WRANGLER_VERSION_MISMATCH carrying stderr and exit code [1.58ms]
+(pass) install on a missing wrangler runs the installer then halts WRANGLER_NOT_INSTALLED with its output [0.75ms]
+(pass) install on a version mismatch runs the installer then halts WRANGLER_VERSION_MISMATCH with versions and output [1.94ms]
+(pass) install on a crashed wrangler runs the installer then halts WRANGLER_VERSION_MISMATCH with probe stderr and output [2.02ms]
+(pass) a failed install whose cleanup also fails carries both the bun output and the removal error [6.54ms]
+(pass) a removal failure during self-install ends in the deploy halt carrying the error [1.05ms]
+(pass) a successful install still halts when the new Wrangler reports the wrong pin [1.17ms]
+(pass) a tool folder without package.json makes no install call and halts naming the missing package.json [0.80ms]
+(pass) dry run touches no wrangler binary [1.13ms]
+(pass) every generated wrapper invokes the running bun by quoted absolute path and keeps its prefixes [2.01ms]
+
+3 tests failed:
+(fail) a redirecting emitted URL halts the smoke naming the URL and status [5.71ms]
+(fail) a round holding both a permanent failure and a transient answer runs no second round [3.60ms]
+(fail) per-site deploy records url smoke evidence and a redirect halts before live [51.20ms]
+
+ 100 pass
+ 3 fail
+ 577 expect() calls
+Ran 103 tests across 2 files. [3.35s]

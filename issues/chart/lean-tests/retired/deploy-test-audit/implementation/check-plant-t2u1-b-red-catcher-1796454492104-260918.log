@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-pages-deploy/test/wrangler-replay.test.ts:
+181 | 
+182 |     const view = await wrangler(installed, ["versions", "view", versionId, "--name", "net-worker-1", "--json"]);
+183 |     expect(view.exitCode).toBe(0);
+184 |     const record = JSON.parse(view.stdout) as { id: string; annotations: Record<string, string | null> };
+185 |     expect(record.id).toBe(versionId);
+186 |     expect(record.annotations["workers/tag"]).toBe("attempt-y");
+                                                    ^
+error: expect(received).toBe(expected)
+
+Expected: "attempt-y"
+Received: null
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u1/.claude/skills/dev-cf-pages-deploy/test/wrangler-replay.test.ts:186:47)
+(fail) criterion 1: every production argv replays its 4.54.0 recording > offline bin: versions deploy and status/view read back the world's active version [56.29ms]
+
+ 0 pass
+ 29 filtered out
+ 1 fail
+ 9 expect() calls
+Ran 1 test across 1 file. [124.00ms]

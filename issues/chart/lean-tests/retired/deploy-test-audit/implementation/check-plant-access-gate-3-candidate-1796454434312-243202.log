@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-workers-deploy/test/access-gate.test.ts:
+548 |       : { status: 200 },
+549 |   );
+550 |   const recordFile = await recordPath();
+551 |   const record = openRecord(WORKER_PLAN);
+552 |   const proof = await proveGate(record, { clientId: FAKE_CLIENT_ID, clientSecret: FAKE_CLIENT_SECRET }, recordFile, { fetch, sleep: noSleep });
+553 |   const written = JSON.parse(await readFile(recordFile, "utf8")) as GateRecord;
+                                         ^
+ENOENT: no such file or directory, open '/tmp/akr-run/run-z9jhrK/access-gate-test-w0488u/access-gate.json'
+    path: "/tmp/akr-run/run-z9jhrK/access-gate-test-w0488u/access-gate.json",
+ syscall: "open",
+   errno: -2,
+    code: "ENOENT"
+
+      at async <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u2/.claude/skills/dev-cf-workers-deploy/test/access-gate.test.ts:553:36)
+(fail) proveGate writes the record file with proofs.prove and no close before returning [0.80ms]
+
+ 0 pass
+ 36 filtered out
+ 1 fail
+Ran 1 test across 1 file. [32.00ms]

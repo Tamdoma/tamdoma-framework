@@ -1,0 +1,25 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/lens-closure-proof.test.ts:
+91 |     });
+92 |   }
+93 |   const snapshotAnnotation = await readAnnotationsSnapshot(snapshotArgument, annotationId);
+94 |   const recomputedFingerprint = annotationFingerprint(snapshotAnnotation);
+95 |   if (recomputedFingerprint !== proofReference.fingerprint) {
+96 |     throw new LensClosureProofError({
+               ^
+LensClosureProofError: LENS_CLOSURE_PROOF_MISMATCH: Annotation "ann_valid" fingerprint "74303ccad721fbceb462d3f99e4c78f076aa5a39f31d1d6e5945ec43ff429a40" does not match the snapshot recomputation "f53dc1841ff6c6bba4feee6722a6b9cf1cd9bbd5db3fec952a2d981f72528f32". Use dev-lens-connector connectors/resolve.
+     detail: "Annotation \"ann_valid\" fingerprint \"74303ccad721fbceb462d3f99e4c78f076aa5a39f31d1d6e5945ec43ff429a40\" does not match the snapshot recomputation \"f53dc1841ff6c6bba4feee6722a6b9cf1cd9bbd5db3fec952a2d981f72528f32\".",
+ appliedAnnotationsPath: "/tmp/akr-run/run-FDNfL9/tamdoma-lens-proof-N9Sdsn/_applied-annotations.json",
+ annotationId: "ann_valid",
+ disposition: "applied_content",
+       code: "LENS_CLOSURE_PROOF_MISMATCH"
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u5/integrations/lens/commands/resolve.ts:96:11)
+      at async <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u5/integrations/tests/lens-closure-proof.test.ts:970:26)
+(fail) Lens resolve closure boundary > PATCHes only after proof and returns the exact proof reference [2.94ms]
+
+ 0 pass
+ 75 filtered out
+ 1 fail
+Ran 1 test across 1 file. [43.00ms]

@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-index-urls/scripts/test/index-urls-runner.test.ts:
+301 |   expect(requests.filter((request) => request.url.includes("/submit"))).toHaveLength(2);
+302 | });
+303 | 
+304 | test("empty urls in direct mode halts with EMPTY_URL_LIST before any fetch", async () => {
+305 |   const result = await runIndexUrls({ mode: "direct", urls: [] });
+306 |   expect(result.status).toBe("halted");
+                              ^
+error: expect(received).toBe(expected)
+
+Expected: "halted"
+Received: "accepted"
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u3/.claude/skills/dev-index-urls/scripts/test/index-urls-runner.test.ts:306:25)
+(fail) empty urls in direct mode halts with EMPTY_URL_LIST before any fetch [1.24ms]
+
+ 0 pass
+ 23 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [13.00ms]

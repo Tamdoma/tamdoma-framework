@@ -1,0 +1,10 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/runner.test.ts:
+(pass) integration registry validation > accepts valid credentialTolerantCommands entries [2.54ms]
+
+ 1 pass
+ 40 filtered out
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [17.00ms]

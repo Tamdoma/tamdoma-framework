@@ -1,0 +1,21 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/fixture-weave-recorder-repair.test.ts:
+(pass) F1: baseline precedes writing and a new outside finding refuses without fixture changes [3520.17ms]
+(pass) gate-after-repair: a named repair clears co-attributed outside findings and records [4238.88ms]
+(pass) gate-after-repair: surviving novel outside findings refuse without fixture changes [4282.23ms]
+(pass) D14: carry recorded unrelated copy findings and repair only named members of a mixed finding [108.48ms]
+(pass) F3: chrome-only recording reaches the real chrome repair handoff without page sessions [6130.00ms]
+(pass) B-F3: a three-handoff copy repair launches within the shared batch pool and records nothing [3252.70ms]
+(pass) F2: baseline residue still requires copy judgment and a verifying rerun before recording [3231.55ms]
+(pass) session limit trips on a create batch over the limit [2149.68ms]
+(pass) session limit trips on a repair batch over the limit [3017.54ms]
+(pass) session limit trips on a copy judgment over the limit [2870.52ms]
+(pass) judgment ceiling stops a third copy judgment above the session limit [2882.56ms]
+(pass) recorder with real verify-network leaves a sealed copy-review record [7171.74ms]
+(pass) review-B F2: a body-changing repair reseals the copy review before the real verify rerun [8932.95ms]
+
+ 13 pass
+ 0 fail
+ 579 expect() calls
+Ran 13 tests across 1 file. [51.82s]

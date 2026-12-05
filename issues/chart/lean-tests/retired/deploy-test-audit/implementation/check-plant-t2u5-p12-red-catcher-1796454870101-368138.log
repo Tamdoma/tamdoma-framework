@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/lens-mockup-support.test.ts:
+203 |   test('schema lacking .vtt fails support naming the type and deploy Lens first', async () => {
+204 |     const body = liveSchemaBody();
+205 |     const { '.vtt': _dropped, ...rest } = body.mockupContentTypes;
+206 |     mockDoctorFetch(new Response(JSON.stringify({ ...body, mockupContentTypes: rest }), { status: 200 }));
+207 |     const result = await doctor(createSupportContext());
+208 |     expect(result.ok).toBe(false);
+                            ^
+error: expect(received).toBe(expected)
+
+Expected: false
+Received: true
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u5/integrations/tests/lens-mockup-support.test.ts:208:23)
+(fail) doctor support step > schema lacking .vtt fails support naming the type and deploy Lens first [1.00ms]
+
+ 0 pass
+ 14 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [28.00ms]

@@ -1,0 +1,21 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/runner.test.ts:
+51 |   }
+52 | 
+53 |   const data = (await response.json()) as Record<string, unknown>;
+54 |   const token = data[tokenField];
+55 |   if (typeof token !== 'string' || token.trim() === '') {
+56 |     throw new Error(`Session exchange failed: missing "${tokenField}" in response`);
+                   ^
+error: Session exchange failed: missing "agentToken" in response
+      at exchangeAgentSession (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6b/integrations/_internal/auth.ts:56:15)
+      at async prepareCommand (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6b/integrations/_runner.ts:146:26)
+      at async runIntegrationCli (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6b/integrations/_runner.ts:199:32)
+      at async <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6b/integrations/tests/runner.test.ts:480:26)
+(fail) runner guardrails > uses configured exchange_path and token_field for session exchange [3.43ms]
+
+ 0 pass
+ 40 filtered out
+ 1 fail
+Ran 1 test across 1 file. [18.00ms]

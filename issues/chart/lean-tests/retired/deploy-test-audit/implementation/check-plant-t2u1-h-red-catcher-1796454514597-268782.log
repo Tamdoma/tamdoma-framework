@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-pages-deploy/test/network-deploy.test.ts:
+148 |     { siteId: "site-2", state: "domain_ready", domainStatus: "configured", deployedVersionId: null },
+149 |   ]);
+150 |   // Mutate site-2 dist after its build record so preflight refuses it.
+151 |   await writeFile(path.join(fixture.siteRoot("site-2"), "07-build", "dist", "index.html"), "<title>drift</title>");
+152 |   const run = await runNetworkDeploy(fixture);
+153 |   expect(run.exitCode).toBe(1);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: 1
+Received: 0
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u1/.claude/skills/dev-cf-pages-deploy/test/network-deploy.test.ts:153:24)
+(fail) a site failure appends a failed entry and completes no network [397.51ms]
+
+ 0 pass
+ 18 filtered out
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [465.00ms]

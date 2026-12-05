@@ -1,0 +1,10 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/lens-mockup-support.test.ts:
+(pass) checkMockupSupport > schema lacking .vtt names the type and deploy Lens first [0.20ms]
+
+ 1 pass
+ 14 filtered out
+ 0 fail
+ 3 expect() calls
+Ran 1 test across 1 file. [29.00ms]

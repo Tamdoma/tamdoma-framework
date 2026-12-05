@@ -1,0 +1,16 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-workers-deploy/test/media-checker.test.ts:
+(pass) checker records one row per requested range against the deployed origin and the commit [3.81ms]
+(pass) checker halts MEDIA_RANGE_FAILED on full-200 [1.96ms]
+(pass) checker halts MEDIA_RANGE_FAILED on wrong-content-range [1.71ms]
+(pass) checker halts MEDIA_RANGE_FAILED on short-body [1.54ms]
+(pass) checker halts MEDIA_RANGE_FAILED on wrong-window [1.31ms]
+(pass) checker halts MEDIA_RANGE_FAILED on bad-suffix [1.55ms]
+(pass) a commit without media records none and never fetches [6.82ms]
+(pass) checker halts when the full GET differs from the committed file outside both windows [2.58ms]
+
+ 8 pass
+ 0 fail
+ 23 expect() calls
+Ran 8 tests across 1 file. [168.00ms]

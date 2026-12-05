@@ -1,0 +1,10 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-lens-connector/test/mockup-attribute-refs.test.ts:
+(pass) data-* hook attributes are neither collected nor required to exist [0.58ms]
+
+ 1 pass
+ 5 filtered out
+ 0 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [14.00ms]

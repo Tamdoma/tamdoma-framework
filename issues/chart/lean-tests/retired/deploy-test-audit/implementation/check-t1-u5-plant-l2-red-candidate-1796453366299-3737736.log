@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/lens-closure-proof.test.ts:
+1116 |       requests.push(typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url);
+1117 |       return Promise.resolve(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+1118 |     }) as typeof fetch;
+1119 |     const { 'content-dir': _omitted, ...args } = fixtureArgs('a2', firstRoundManifest());
+1120 |     const error = await captureClosureProofError(() => resolve(createContext(args)));
+1121 |     expect(error.code).toBe('LENS_CLOSURE_PROOF_REQUIRED');
+                              ^
+error: expect(received).toBe(expected)
+
+Expected: "LENS_CLOSURE_PROOF_REQUIRED"
+Received: "LENS_CLOSURE_EVIDENCE_UNREADABLE"
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u5/integrations/tests/lens-closure-proof.test.ts:1121:24)
+(fail) Lens resolve on the refine fixture layout > refuses the content annotation without --content-dir, naming the flag, before any request [4.56ms]
+
+ 0 pass
+ 75 filtered out
+ 1 fail
+ 3 expect() calls
+Ran 1 test across 1 file. [37.00ms]

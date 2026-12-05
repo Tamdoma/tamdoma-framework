@@ -1,0 +1,92 @@
+# Issue: test-trim
+
+- [deploy-cause-fixes](deploy-cause-fixes/brief.md): Land the three committed flaky-cause fixes of the retired deploy-test-audit.
+- [satellite-content-trim-1](satellite-content-trim-1/brief.md): satellite-content tests, part 1 of 8 (4 files, 3771 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [satellite-content-trim-2](satellite-content-trim-2/brief.md): satellite-content tests, part 2 of 8 (9 files, 3979 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [satellite-content-trim-3](satellite-content-trim-3/brief.md): satellite-content tests, part 3 of 8 (7 files, 3930 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [satellite-content-trim-4](satellite-content-trim-4/brief.md): satellite-content tests, part 4 of 8 (5 files, 3847 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [satellite-content-trim-5](satellite-content-trim-5/brief.md): satellite-content tests, part 5 of 8 (2 files, 3967 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [satellite-content-trim-6](satellite-content-trim-6/brief.md): satellite-content tests, part 6 of 8 (6 files, 3635 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [satellite-content-trim-7](satellite-content-trim-7/brief.md): satellite-content tests, part 7 of 8 (1 files, 10370 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [satellite-content-trim-8](satellite-content-trim-8/brief.md): satellite-content tests, part 8 of 8 (4 files, 1571 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [satellite-content-trim-rest](satellite-content-trim-rest/brief.md): satellite-content tests left at the parts' 60-minute cap, and the area's shared fixture, runner and script-line sweep.
+- [deploy-trim-1](deploy-trim-1/brief.md): deploy tests, part 1 of 11 (7 files, 3466 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [deploy-trim-2](deploy-trim-2/brief.md): deploy tests, part 2 of 11 (3 files, 3042 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [deploy-trim-3](deploy-trim-3/brief.md): deploy tests, part 3 of 11 (10 files, 3410 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [deploy-trim-4](deploy-trim-4/brief.md): deploy tests, part 4 of 11 (1 files, 955 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [deploy-trim-5](deploy-trim-5/brief.md): deploy tests, part 5 of 11 (1 files, 15421 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [deploy-trim-6](deploy-trim-6/brief.md): deploy tests, part 6 of 11 (15 files, 3856 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [deploy-trim-7](deploy-trim-7/brief.md): deploy tests, part 7 of 11 (10 files, 3085 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [deploy-trim-8](deploy-trim-8/brief.md): deploy tests, part 8 of 11 (7 files, 3691 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [deploy-trim-9](deploy-trim-9/brief.md): deploy tests, part 9 of 11 (2 files, 2740 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [deploy-trim-10](deploy-trim-10/brief.md): deploy tests, part 10 of 11 (5 files, 3826 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [deploy-trim-11](deploy-trim-11/brief.md): deploy tests, part 11 of 11 (5 files, 3337 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [deploy-trim-rest](deploy-trim-rest/brief.md): deploy tests left at the parts' 60-minute cap, and the area's shared fixture, runner and script-line sweep.
+- [site-build-trim-1](site-build-trim-1/brief.md): site-build tests, part 1 of 6 (15 files, 3321 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [site-build-trim-2](site-build-trim-2/brief.md): site-build tests, part 2 of 6 (15 files, 2208 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [site-build-trim-3](site-build-trim-3/brief.md): site-build tests, part 3 of 6 (15 files, 3152 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [site-build-trim-4](site-build-trim-4/brief.md): site-build tests, part 4 of 6 (15 files, 2177 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [site-build-trim-5](site-build-trim-5/brief.md): site-build tests, part 5 of 6 (15 files, 1752 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [site-build-trim-6](site-build-trim-6/brief.md): site-build tests, part 6 of 6 (15 files, 3533 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [site-build-trim-rest](site-build-trim-rest/brief.md): site-build tests left at the parts' 60-minute cap, and the area's shared fixture, runner and script-line sweep.
+- [hook-cli-trim-1](hook-cli-trim-1/brief.md): hook-cli tests, part 1 of 7 (15 files, 3495 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [hook-cli-trim-2](hook-cli-trim-2/brief.md): hook-cli tests, part 2 of 7 (15 files, 2843 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [hook-cli-trim-3](hook-cli-trim-3/brief.md): hook-cli tests, part 3 of 7 (15 files, 2945 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [hook-cli-trim-4](hook-cli-trim-4/brief.md): hook-cli tests, part 4 of 7 (15 files, 2645 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [hook-cli-trim-5](hook-cli-trim-5/brief.md): hook-cli tests, part 5 of 7 (15 files, 2705 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [hook-cli-trim-6](hook-cli-trim-6/brief.md): hook-cli tests, part 6 of 7 (15 files, 3060 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [hook-cli-trim-7](hook-cli-trim-7/brief.md): hook-cli tests, part 7 of 7 (9 files, 2479 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [hook-cli-trim-rest](hook-cli-trim-rest/brief.md): hook-cli tests left at the parts' 60-minute cap, and the area's shared fixture, runner and script-line sweep.
+- [hook-lane-trim-1](hook-lane-trim-1/brief.md): hook-lane tests, part 1 of 7 (6 files, 3860 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [hook-lane-trim-2](hook-lane-trim-2/brief.md): hook-lane tests, part 2 of 7 (8 files, 3531 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [hook-lane-trim-3](hook-lane-trim-3/brief.md): hook-lane tests, part 3 of 7 (4 files, 2682 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [hook-lane-trim-4](hook-lane-trim-4/brief.md): hook-lane tests, part 4 of 7 (6 files, 3857 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [hook-lane-trim-5](hook-lane-trim-5/brief.md): hook-lane tests, part 5 of 7 (12 files, 3735 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [hook-lane-trim-6](hook-lane-trim-6/brief.md): hook-lane tests, part 6 of 7 (8 files, 3799 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [hook-lane-trim-7](hook-lane-trim-7/brief.md): hook-lane tests, part 7 of 7 (5 files, 1995 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [hook-lane-trim-rest](hook-lane-trim-rest/brief.md): hook-lane tests left at the parts' 60-minute cap, and the area's shared fixture, runner and script-line sweep.
+- [shared-workflow-trim-1](shared-workflow-trim-1/brief.md): shared-workflow tests, part 1 of 8 (15 files, 3767 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [shared-workflow-trim-2](shared-workflow-trim-2/brief.md): shared-workflow tests, part 2 of 8 (13 files, 3710 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [shared-workflow-trim-3](shared-workflow-trim-3/brief.md): shared-workflow tests, part 3 of 8 (15 files, 3109 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [shared-workflow-trim-4](shared-workflow-trim-4/brief.md): shared-workflow tests, part 4 of 8 (15 files, 3138 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [shared-workflow-trim-5](shared-workflow-trim-5/brief.md): shared-workflow tests, part 5 of 8 (11 files, 3933 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [shared-workflow-trim-6](shared-workflow-trim-6/brief.md): shared-workflow tests, part 6 of 8 (8 files, 3828 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [shared-workflow-trim-7](shared-workflow-trim-7/brief.md): shared-workflow tests, part 7 of 8 (15 files, 3629 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [shared-workflow-trim-8](shared-workflow-trim-8/brief.md): shared-workflow tests, part 8 of 8 (3 files, 1142 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [shared-workflow-trim-rest](shared-workflow-trim-rest/brief.md): shared-workflow tests left at the parts' 60-minute cap, and the area's shared fixture, runner and script-line sweep.
+- [satellite-plan-trim-1](satellite-plan-trim-1/brief.md): satellite-plan tests, part 1 of 7 (15 files, 2303 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [satellite-plan-trim-2](satellite-plan-trim-2/brief.md): satellite-plan tests, part 2 of 7 (10 files, 3731 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [satellite-plan-trim-3](satellite-plan-trim-3/brief.md): satellite-plan tests, part 3 of 7 (9 files, 3570 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [satellite-plan-trim-4](satellite-plan-trim-4/brief.md): satellite-plan tests, part 4 of 7 (10 files, 3814 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [satellite-plan-trim-5](satellite-plan-trim-5/brief.md): satellite-plan tests, part 5 of 7 (2 files, 1587 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [satellite-plan-trim-6](satellite-plan-trim-6/brief.md): satellite-plan tests, part 6 of 7 (1 files, 5402 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [satellite-plan-trim-7](satellite-plan-trim-7/brief.md): satellite-plan tests, part 7 of 7 (10 files, 3059 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [satellite-plan-trim-rest](satellite-plan-trim-rest/brief.md): satellite-plan tests left at the parts' 60-minute cap, and the area's shared fixture, runner and script-line sweep.
+- [satellite-chain-trim-1](satellite-chain-trim-1/brief.md): satellite-chain tests, part 1 of 3 (15 files, 3455 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [satellite-chain-trim-2](satellite-chain-trim-2/brief.md): satellite-chain tests, part 2 of 3 (15 files, 2258 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [satellite-chain-trim-3](satellite-chain-trim-3/brief.md): satellite-chain tests, part 3 of 3 (8 files, 2157 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [satellite-chain-trim-rest](satellite-chain-trim-rest/brief.md): satellite-chain tests left at the parts' 60-minute cap, and the area's shared fixture, runner and script-line sweep.
+- [satellite-render-trim-1](satellite-render-trim-1/brief.md): satellite-render tests, part 1 of 10 (6 files, 3822 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [satellite-render-trim-2](satellite-render-trim-2/brief.md): satellite-render tests, part 2 of 10 (8 files, 3043 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [satellite-render-trim-3](satellite-render-trim-3/brief.md): satellite-render tests, part 3 of 10 (2 files, 1659 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [satellite-render-trim-4](satellite-render-trim-4/brief.md): satellite-render tests, part 4 of 10 (3 files, 3390 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [satellite-render-trim-5](satellite-render-trim-5/brief.md): satellite-render tests, part 5 of 10 (15 files, 3581 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [satellite-render-trim-6](satellite-render-trim-6/brief.md): satellite-render tests, part 6 of 10 (11 files, 3750 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [satellite-render-trim-7](satellite-render-trim-7/brief.md): satellite-render tests, part 7 of 10 (6 files, 3683 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [satellite-render-trim-8](satellite-render-trim-8/brief.md): satellite-render tests, part 8 of 10 (10 files, 3519 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [satellite-render-trim-9](satellite-render-trim-9/brief.md): satellite-render tests, part 9 of 10 (7 files, 3920 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [satellite-render-trim-10](satellite-render-trim-10/brief.md): satellite-render tests, part 10 of 10 (12 files, 3356 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [satellite-render-trim-rest](satellite-render-trim-rest/brief.md): satellite-render tests left at the parts' 60-minute cap, and the area's shared fixture, runner and script-line sweep.
+- [emdash-trim-1](emdash-trim-1/brief.md): emdash tests, part 1 of 8 (14 files, 3912 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [emdash-trim-2](emdash-trim-2/brief.md): emdash tests, part 2 of 8 (15 files, 3596 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [emdash-trim-3](emdash-trim-3/brief.md): emdash tests, part 3 of 8 (13 files, 3606 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [emdash-trim-4](emdash-trim-4/brief.md): emdash tests, part 4 of 8 (10 files, 3738 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [emdash-trim-5](emdash-trim-5/brief.md): emdash tests, part 5 of 8 (15 files, 3750 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [emdash-trim-6](emdash-trim-6/brief.md): emdash tests, part 6 of 8 (8 files, 3894 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [emdash-trim-7](emdash-trim-7/brief.md): emdash tests, part 7 of 8 (15 files, 3351 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [emdash-trim-8](emdash-trim-8/brief.md): emdash tests, part 8 of 8 (7 files, 3814 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [emdash-trim-rest](emdash-trim-rest/brief.md): emdash tests left at the parts' 60-minute cap, and the area's shared fixture, runner and script-line sweep.
+- [n1-released-trim-1](n1-released-trim-1/brief.md): n1-released tests, part 1 of 1 (12 files, 4336 lines), under the 2026-12-05 keep rule with a 60-minute cap.
+- [n1-released-trim-rest](n1-released-trim-rest/brief.md): n1-released tests left at the parts' 60-minute cap, and the area's shared fixture, runner and script-line sweep.
+- [verify-lane-split](verify-lane-split/brief.md): Split the two slowest verify scripts into parallel lanes, benchmarked before and after.
+- [verify-collapse](verify-collapse/brief.md): The final verify collapse, superseding verify-root-collapse, consuming the trim leaves and the lane split.

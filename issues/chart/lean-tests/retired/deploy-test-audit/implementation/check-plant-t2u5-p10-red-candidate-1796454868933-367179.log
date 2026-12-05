@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/lens-mockup-support.test.ts:
+216 |     mockDoctorFetch(new Response('denied', { status: 403 }));
+217 |     const result = await doctor(createSupportContext());
+218 |     const steps = result.steps as Array<{ name: string; ok: boolean; detail: string }>;
+219 |     expect(steps.find((step) => step.name === 'schema')?.ok).toBe(false);
+220 |     const support = steps.find((step) => step.name === 'support')!;
+221 |     expect(support.ok).toBe(false);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: false
+Received: true
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u5/integrations/tests/lens-mockup-support.test.ts:221:24)
+(fail) doctor support step > denied schema fails support with URL, status, response, and unknown [0.84ms]
+
+ 0 pass
+ 14 filtered out
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [30.00ms]

@@ -1,0 +1,10 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/portal-pull.test.ts:
+(pass) create-info-request > refuses without --agent-acknowledged-write true before any request [72.05ms]
+
+ 1 pass
+ 21 filtered out
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [87.00ms]

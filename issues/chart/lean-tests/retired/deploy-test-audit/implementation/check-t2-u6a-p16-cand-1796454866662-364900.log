@@ -1,0 +1,132 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/formspark-provision.test.ts:
+(pass) fatal inputs (criterion 1) > missing --input flag throws and makes no API calls [1.07ms]
+(pass) fatal inputs (criterion 1) > unreadable input path throws [0.16ms]
+(pass) fatal inputs (criterion 1) > throws for invalid JSON [0.14ms]
+(pass) fatal inputs (criterion 1) > throws for non-object JSON [0.06ms]
+(pass) fatal inputs (criterion 1) > throws for missing client [0.06ms]
+(pass) fatal inputs (criterion 1) > throws for non-array forms [0.05ms]
+(pass) problem aggregation before any POST (criterion 2) > collects every input problem class and makes zero POSTs [1.22ms]
+(pass) problem aggregation before any POST (criterion 2) > workspace problems are collected and stop the run before any POST [0.52ms]
+(pass) problem aggregation before any POST (criterion 2) > missing token scopes are a problem, not a crash [0.29ms]
+(pass) problem aggregation before any POST (criterion 2) > missing FORMSPARK_WORKSPACE_ID throws a config error naming the env var [0.19ms]
+(pass) problem aggregation before any POST (criterion 2) > missing BOTPOISON_PUBLIC_KEY throws a config error naming the env var [0.08ms]
+(pass) recovery (criterion 3) > a creating entry yields unresolved-create-intent naming key and intent_at, zero POSTs [2.29ms]
+(pass) recovery (criterion 3) > an unverified entry that matches moves to pending then ready [1.38ms]
+(pass) recovery (criterion 3) > an unverified entry that mismatches stays unverified with settings-drift [0.54ms]
+(pass) recorded entries (criteria 4 and 8) > a pending entry with drifted read-back gets per-field settings-drift problems [0.52ms]
+(pass) recorded entries (criteria 4 and 8) > input recipients differing from applied.notification_emails produce an info entry only [0.57ms]
+(pass) recorded entries (criteria 4 and 8) > a ready entry that reads back BOTPOISON is not PATCHed [0.39ms]
+(pass) recorded entries (criteria 4 and 8) > a ready entry that reads back non-BOTPOISON goes through the PATCH flow [0.60ms]
+(pass) room check (criterion 5) > zero missing keys skips the form count even when the workspace is full [0.34ms]
+(pass) room check (criterion 5) > count + missing over 100 produces form-cap and zero POSTs [0.39ms]
+(pass) room check (criterion 5) > existing %s + 1 missing vs the near-cap note and form-cap [0.62ms]
+(pass) room check (criterion 5) > existing %s + 1 missing vs the near-cap note and form-cap [0.46ms]
+(pass) room check (criterion 5) > existing %s + 1 missing vs the near-cap note and form-cap [0.38ms]
+(pass) room check (criterion 5) > existing %s + 1 missing vs the near-cap note and form-cap [0.14ms]
+(pass) allowance floor info (criteria 4 and 11) > a non-FREE configured workspace below the 5000-submission floor gets a workspace-low-quota info entry [0.43ms]
+(pass) allowance floor info (criteria 4 and 11) > exactly 5000 remaining and a FREE workspace produce no low-quota info [0.51ms]
+(pass) create loop (criterion 6) > a missing key runs creating → POST → unverified → GET → pending → ready [0.54ms]
+(pass) create loop (criterion 6) > a read-back workspaceId mismatch on create is settings-drift and stays unverified [0.41ms]
+(pass) create loop (criterion 6) > a POST with unknown outcome leaves the entry creating and the run throws [0.50ms]
+46 |       code = (payload as Record<string, unknown>).code as string;
+47 |     }
+48 |   } catch {
+49 |     // Non-JSON error body: code stays null, raw text is preserved in body.
+50 |   }
+51 |   return new FormsparkApiError({ method, path, status: response.status, code, body });
+              ^
+FormsparkApiError: Formspark PATCH /forms/form-1 failed with 400 (validation_error): {"status":400,"code":"validation_error","detail":"spamProtection: BOTPOISON requires its secret key, which is set in the dashboard"}
+ method: "PATCH",
+   path: "/forms/form-1",
+ status: 400,
+   body: "{\"status\":400,\"code\":\"validation_error\",\"detail\":\"spamProtection: BOTPOISON requires its secret key, which is set in the dashboard\"}",
+   code: "validation_error"
+
+      at readApiError (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/formspark/client.ts:51:10)
+      at async requestJson (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/formspark/client.ts:94:19)
+      at async enableProtection (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/formspark/provision-run.ts:151:18)
+      at async runProvision (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/formspark/provision-run.ts:384:15)
+(fail) protection loop (criterion 7) > PATCH 400 produces a botpoison-paste action and keeps the entry pending [0.50ms]
+(pass) protection loop (criterion 7) > a non-400 PATCH error rethrows and leaves the entry pending [0.55ms]
+(pass) protection loop (criterion 7) > PATCH 200 without BOTPOISON read-back keeps the entry pending with no action [0.55ms]
+(pass) result contract (criteria 9, 10, 12) > full ready result shape, recipients_confirmation_unknown only for transitioned entries [0.70ms]
+46 |       code = (payload as Record<string, unknown>).code as string;
+47 |     }
+48 |   } catch {
+49 |     // Non-JSON error body: code stays null, raw text is preserved in body.
+50 |   }
+51 |   return new FormsparkApiError({ method, path, status: response.status, code, body });
+              ^
+FormsparkApiError: Formspark PATCH /forms/form-1 failed with 400 (validation_error): {"status":400,"code":"validation_error","detail":"needs the secret key"}
+ method: "PATCH",
+   path: "/forms/form-1",
+ status: 400,
+   body: "{\"status\":400,\"code\":\"validation_error\",\"detail\":\"needs the secret key\"}",
+   code: "validation_error"
+
+      at readApiError (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/formspark/client.ts:51:10)
+      at async requestJson (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/formspark/client.ts:94:19)
+      at async enableProtection (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/formspark/provision-run.ts:151:18)
+      at async runProvision (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/formspark/provision-run.ts:384:15)
+(fail) result contract (criteria 9, 10, 12) > recipients_confirmation_unknown covers entries still pending at run end [0.42ms]
+(pass) result contract (criteria 9, 10, 12) > stdout result never carries token, botpoison key or spam-word text [0.37ms]
+(pass) key sync > ready entry with old key records env key with no POST/PATCH [0.54ms]
+46 |       code = (payload as Record<string, unknown>).code as string;
+47 |     }
+48 |   } catch {
+49 |     // Non-JSON error body: code stays null, raw text is preserved in body.
+50 |   }
+51 |   return new FormsparkApiError({ method, path, status: response.status, code, body });
+              ^
+FormsparkApiError: Formspark PATCH /forms/form-1 failed with 400 (validation_error): {"status":400,"code":"validation_error","detail":"spamProtection: BOTPOISON requires its secret key, which is set in the dashboard"}
+ method: "PATCH",
+   path: "/forms/form-1",
+ status: 400,
+   body: "{\"status\":400,\"code\":\"validation_error\",\"detail\":\"spamProtection: BOTPOISON requires its secret key, which is set in the dashboard\"}",
+   code: "validation_error"
+
+      at readApiError (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/formspark/client.ts:51:10)
+      at async requestJson (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/formspark/client.ts:94:19)
+      at async enableProtection (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/formspark/provision-run.ts:151:18)
+      at async runProvision (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/formspark/provision-run.ts:384:15)
+(fail) key sync > pending entry refreshed before PATCH 400 paste action [0.43ms]
+(pass) key sync > pending entry becomes ready with env key [0.41ms]
+(pass) key sync > ready non-BOTPOISON demotion keeps env key [0.56ms]
+(pass) key sync > problem gate blocks key refresh on input problems [0.34ms]
+(pass) key sync > problem gate blocks key refresh on recorded-entry drift [0.31ms]
+(pass) key sync > unnamed entries keep key; named entry fields preserved [0.47ms]
+46 |       code = (payload as Record<string, unknown>).code as string;
+47 |     }
+48 |   } catch {
+49 |     // Non-JSON error body: code stays null, raw text is preserved in body.
+50 |   }
+51 |   return new FormsparkApiError({ method, path, status: response.status, code, body });
+              ^
+FormsparkApiError: Formspark PATCH /forms/form-1 failed with 400 (validation_error): {"status":400,"code":"validation_error","detail":"spamProtection: BOTPOISON requires its secret key, which is set in the dashboard"}
+ method: "PATCH",
+   path: "/forms/form-1",
+ status: 400,
+   body: "{\"status\":400,\"code\":\"validation_error\",\"detail\":\"spamProtection: BOTPOISON requires its secret key, which is set in the dashboard\"}",
+   code: "validation_error"
+
+      at readApiError (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/formspark/client.ts:51:10)
+      at async requestJson (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/formspark/client.ts:94:19)
+      at async enableProtection (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/formspark/provision-run.ts:151:18)
+      at async runProvision (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/formspark/provision-run.ts:384:15)
+(fail) key sync > result carries neither old nor env key [0.57ms]
+(pass) recipient order > input and remote recipients in another order produce no recipient-diff info and no drift [0.33ms]
+(pass) recipient order > input recipients differing only in duplicate count still report recipient-diff [0.35ms]
+(pass) recipient order > a remote non-list notificationEmails still reports settings-drift [0.27ms]
+
+4 tests failed:
+(fail) protection loop (criterion 7) > PATCH 400 produces a botpoison-paste action and keeps the entry pending [0.50ms]
+(fail) result contract (criteria 9, 10, 12) > recipients_confirmation_unknown covers entries still pending at run end [0.42ms]
+(fail) key sync > pending entry refreshed before PATCH 400 paste action [0.43ms]
+(fail) key sync > result carries neither old nor env key [0.57ms]
+
+ 42 pass
+ 4 fail
+ 207 expect() calls
+Ran 46 tests across 1 file. [37.00ms]

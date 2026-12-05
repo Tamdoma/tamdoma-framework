@@ -1,0 +1,78 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/seo-spider.test.ts:
+(pass) seo-spider module shape > exports exactly the declared commands with resolve write-guarded and no auth stubs [1.23ms]
+(pass) seo-spider doctor > stops at the first unresolved required check [0.60ms]
+(pass) seo-spider doctor > reports all checks passing when the runtime succeeds [0.71ms]
+(pass) seo-spider doctor > reports an ok remote step when retry recovered below the runtime mock [0.27ms]
+(pass) seo-spider doctor > routes persistent SSH transport failures to SSH troubleshooting [0.27ms]
+(pass) seo-spider doctor > keeps legitimate remote failures on VPS setup guidance [0.19ms]
+(pass) seo-spider doctor > reads the Screaming Frog version from the CLI file product version [0.37ms]
+(pass) seo-spider doctor > fails doctor when remote disk space is below the supported threshold [0.31ms]
+(pass) seo-spider project > reports last crawl metadata and remote profiles for one site [0.69ms]
+(pass) seo-spider project > preserves project domain-failure behavior for remote profile listing [0.16ms]
+(pass) seo-spider project > throws structured transport errors for project remote profile transport failures [0.21ms]
+(pass) seo-spider pull and resolve > pull crawls into an integration-named run folder and downloads exactly that run [3.80ms]
+(pass) seo-spider pull and resolve > pull writes manifest fields from provenance including profile, digest and auth [1.03ms]
+(pass) seo-spider pull and resolve > preserves pull domain-failure behavior for legitimate remote crawl exits [0.30ms]
+(pass) seo-spider pull and resolve > throws structured transport errors for pull crawl transport failures [0.27ms]
+(pass) seo-spider pull and resolve > pull --skip-crawl <run-id> downloads the named run and writes the manifest from its provenance [0.91ms]
+(pass) seo-spider pull and resolve > pull --skip-crawl fails naming the run id and remote path when the remote provenance is missing [0.31ms]
+(pass) seo-spider pull and resolve > pull --skip-crawl without a run id fails before any SSH call [0.12ms]
+(pass) seo-spider pull and resolve > pull --skip-crawl refuses a run whose local provenance differs and changes nothing [0.67ms]
+(pass) seo-spider pull and resolve > pull --skip-crawl with matching provenance replaces only raw, provenance and manifest [0.77ms]
+1080 |   });
+1081 |   const provenance = parseRunProvenance(await fsp.readFile(path.join(stagedDir, 'provenance.json'), 'utf8'));
+1082 | 
+1083 |   const localProvenancePath = path.join(options.runDir, 'provenance.json');
+1084 |   if (fs.existsSync(options.runDir)) {
+1085 |     const localProvenance = parseRunProvenance(await fsp.readFile(localProvenancePath, 'utf8'));
+                                                                ^
+ENOENT: no such file or directory, open '/tmp/akr-run/run-1oZdTB/seo-spider-root-F96Vll/seo/example-com/crawls/2026-04-04T12-00-00Z-3fa9c2d1/provenance.json'
+    path: "/tmp/akr-run/run-1oZdTB/seo-spider-root-F96Vll/seo/example-com/crawls/2026-04-04T12-00-00Z-3fa9c2d1/provenance.json",
+ syscall: "open",
+   errno: -2,
+    code: "ENOENT"
+
+      at async stageSkippedRun (/home/ivan/.akrogon/scratch-deploy-audit-o3/integrations/seo-spider/shared.ts:1085:58)
+      at async executeCrawlAndFetch (/home/ivan/.akrogon/scratch-deploy-audit-o3/integrations/seo-spider/shared.ts:1208:25)
+      at async <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-o3/integrations/seo-spider/commands/pull.ts:40:24)
+      at async <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-o3/integrations/tests/seo-spider.test.ts:1125:26)
+(fail) seo-spider pull and resolve > pull --skip-crawl installs a run that has no local provenance [0.52ms]
+(pass) seo-spider pull and resolve > pull strips downloaded project files and keeps every other remote file [1.02ms]
+(pass) seo-spider pull and resolve > pull --skip-crawl strips downloaded project files and keeps every other remote file [0.83ms]
+(pass) seo-spider pull and resolve > pull --skip-crawl keeps the prior run untouched and leaves no scratch when the download fails mid-transfer [0.47ms]
+(pass) seo-spider pull and resolve > pull leaves no run folder and no scratch when the provenance download fails after the crawl bytes arrive [0.41ms]
+(pass) seo-spider pull and resolve > pull --skip-crawl keeps the prior raw when the staged move into raw fails [0.51ms]
+(pass) seo-spider pull and resolve > pull leaves no scratch when a reuse pull succeeds [0.62ms]
+(pass) seo-spider pull and resolve > pull over the recorded DNS-failed crawl export writes a failed manifest, keeps latest.json and reports ok false [1.02ms]
+(pass) seo-spider pull and resolve > pull over an export whose internal_all.csv is missing writes a failed manifest naming why [0.70ms]
+(pass) seo-spider pull and resolve > pull over an export whose internal_all.csv is zero-byte writes a failed manifest naming why [0.50ms]
+(pass) seo-spider pull and resolve > pull over an export whose internal_all.csv is header-only writes a failed manifest naming why [0.49ms]
+(pass) seo-spider pull and resolve > pull over an export whose internal_all.csv is no-status-code writes a failed manifest naming why [0.67ms]
+(pass) seo-spider pull and resolve > pull --list over the failing export writes a failed manifest and reports ok false [0.84ms]
+(pass) seo-spider pull and resolve > pull --skip-crawl over the failing export writes a failed manifest, keeps latest.json and reports ok false [0.76ms]
+(pass) seo-spider pull and resolve > pull over an export holding one row with an HTTP status writes a complete manifest, reports ok true and moves latest.json [0.84ms]
+(pass) seo-spider pull and resolve > resolve reports ok false over the failing export and ok true over a reached export [1.43ms]
+(pass) seo-spider pull and resolve > resolve always runs a crawl even when skip-crawl is requested [0.75ms]
+(pass) seo-spider pull and resolve > pull --config <approved> uploads the committed profile bytes into the run profile folder [1.28ms]
+(pass) seo-spider pull and resolve > pull --config <approved> stops before any SSH call when the committed file digest differs [0.27ms]
+(pass) seo-spider pull and resolve > pull --config <approved> stops before any SSH call when the profile file is missing [0.21ms]
+(pass) seo-spider pull and resolve > pull --config <unapproved> keeps the remote config-dir profile and marks extraction not_captured [0.74ms]
+(pass) seo-spider pull and resolve > pull with the approved profile marks extraction not_captured when a structured-data file is absent [0.75ms]
+(pass) seo-spider pull and resolve > pull with the approved profile marks extraction not_captured when the provenance digest is unapproved [0.75ms]
+(pass) seo-spider pull and resolve > pull --skip-crawl computes extraction state from the reused run provenance and files [0.69ms]
+(pass) seo-spider pull and resolve > pull --list uploads the file, crawls with --crawl-list and leaves latest.json byte-identical [0.75ms]
+(pass) seo-spider pull and resolve > pull --list validates and uploads the caller-relative list path [0.67ms]
+(pass) seo-spider pull and resolve > pull --skip-crawl moves latest.json only when the reused run names no list [0.92ms]
+(pass) seo-spider pull and resolve > pull --list refuses invalid invocations before any scratch folder or SSH call [0.35ms]
+(pass) seo-spider pull and resolve > pull preserves full-tier runtime artifacts including URL and hreflang exports [0.81ms]
+(pass) sshExec streaming > stream mode routes remote stdout and stderr to the parent stderr and keeps the buffers [2.05ms]
+
+1 tests failed:
+(fail) seo-spider pull and resolve > pull --skip-crawl installs a run that has no local provenance [0.52ms]
+
+ 49 pass
+ 1 fail
+ 357 expect() calls
+Ran 50 tests across 1 file. [53.00ms]

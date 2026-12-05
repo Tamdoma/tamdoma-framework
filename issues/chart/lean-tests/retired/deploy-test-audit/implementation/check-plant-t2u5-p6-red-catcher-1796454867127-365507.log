@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/lens.test.ts:
+1605 |         thrown = error as Error;
+1606 |       }
+1607 |       expect(thrown).not.toBeNull();
+1608 |       expect(thrown!.name).toBe('LensHttpError');
+1609 |       expect(thrown!.message).toContain(failure.code);
+1610 |       expect(thrown!.message).toContain('POST');
+                                     ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "POST"
+Received: "Lens /partner/mockup-hostname/refresh failed with 404 HOSTNAME_NOT_FOUND: refresh failed"
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u5/integrations/tests/lens.test.ts:1610:31)
+(fail) lens refresh-mockup-host > propagates lifecycle refresh LensHttpError responses literally [1.09ms]
+
+ 0 pass
+ 87 filtered out
+ 1 fail
+ 4 expect() calls
+Ran 1 test across 1 file. [35.00ms]

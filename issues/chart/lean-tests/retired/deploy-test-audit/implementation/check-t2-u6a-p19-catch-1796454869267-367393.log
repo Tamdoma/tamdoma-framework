@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/formspark-update.test.ts:
+373 |       : { notificationEmails: RECIPIENTS };
+374 |     const result: Record<string, unknown> = await run(repo, updateArgs(repo, change));
+375 | 
+376 |     expect(result.ok).toBe(true);
+377 |     expect(patchCalls(calls).map((call: ApiCall) => call.body)).toEqual(changeThreading ? [{ emailThreading: false }] : []);
+378 |     expect((result.info as Problem[]).some((problem: Problem) => problem.type === 'settings-drift')).toBe(true);
+                                                                                                           ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/tests/formspark-update.test.ts:378:102)
+(fail) unrelated drift (criteria 4 and 6) > receipt-equal fields remain untouched when remote settings drift (other change: true) [16.56ms]
+
+ 0 pass
+ 61 filtered out
+ 1 fail
+ 3 expect() calls
+Ran 1 test across 1 file. [61.00ms]

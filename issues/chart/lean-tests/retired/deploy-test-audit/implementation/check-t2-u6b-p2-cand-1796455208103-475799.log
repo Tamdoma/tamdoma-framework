@@ -1,0 +1,61 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/portal.test.ts:
+(pass) portal module > registers all eight commands with the right guards [0.12ms]
+124 |         settings: ctx.settings,
+125 |         profile: ctx.profile,
+126 |         envValues: ctx.envValues,
+127 |         config: ctx.config
+128 |       })
+129 |     ).toEqual({ apiKey: 'client-key', requestedScopes: ['reports.write'] });
+            ^
+error: expect(received).toEqual(expected)
+
+  {
+    "apiKey": "client-key",
++   "extra": true,
+    "requestedScopes": [
+      "reports.write",
+    ],
+  }
+
+- Expected  - 0
++ Received  + 1
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6b/integrations/tests/portal.test.ts:129:7)
+(fail) buildPortalExchangePayload > returns exactly apiKey and requestedScopes [0.26ms]
+139 |       return Promise.resolve(new Response(JSON.stringify(exchangeFixture()), { status: 200 }));
+140 |     }) as typeof fetch;
+141 | 
+142 |     const exchange = await exchangePartnerSession(createContext(), ['info-requests.write']);
+143 | 
+144 |     expect(requests).toEqual([
+                           ^
+error: expect(received).toEqual(expected)
+
+  [
+    {
+-     "body": "{"apiKey":"partner-key","requestedScopes":["info-requests.write"]}",
++     "body": "{"apiKey":"partner-key","requestedScopes":["info-requests.write"],"extra":true}",
+      "method": "POST",
+      "url": "https://portal.example.com/v1/auth/token",
+    },
+  ]
+
+- Expected  - 1
++ Received  + 1
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6b/integrations/tests/portal.test.ts:144:22)
+(fail) exchangePartnerSession > reads partner_api_key_env and POSTs the exchange payload to /v1/auth/token [0.59ms]
+(pass) exchangePartnerSession > throws naming the env var when the partner key is absent [0.07ms]
+(pass) exchangePartnerSession > rejects a non-partner exchange kind [0.12ms]
+(pass) assertKeyKind > passes when the kind matches [0.02ms]
+(pass) assertKeyKind > throws PortalKeyKindError naming expected and received kind [0.03ms]
+(pass) portal doctor > reports both env vars missing and both sessions skipped when envValues is empty [0.36ms]
+(pass) portal doctor > probes both session kinds when credentials exist [0.16ms]
+(pass) portal source hygiene > no product-name strings outside the base_urls host line [0.41ms]
+
+ 8 pass
+ 2 fail
+ 30 expect() calls
+Ran 10 tests across 1 file. [14.00ms]

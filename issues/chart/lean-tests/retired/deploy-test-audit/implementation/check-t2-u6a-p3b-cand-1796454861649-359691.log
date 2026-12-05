@@ -1,0 +1,90 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/formspark-receipt.test.ts:
+(pass) receiptPath > points at .spec/shared/business/integrations/formspark.yaml [0.09ms]
+(pass) loadReceipt > returns an empty receipt when the file does not exist [0.15ms]
+(pass) loadReceipt > throws when the schema marker is wrong [1.18ms]
+(pass) loadReceipt > throws when entries is not an array [0.16ms]
+(pass) saveReceipt > round-trips a receipt and creates the integrations dir [1.45ms]
+(pass) saveReceipt > a second entry survives an unrelated save [0.77ms]
+(pass) saveReceipt > does not leave temp files behind [0.20ms]
+(pass) upsertEntry > appends a new key [0.03ms]
+(pass) upsertEntry > replaces an existing key in place [0.03ms]
+151 | describe('protection states', () => {
+152 |   test('a creating entry without form_id or intent_at round-trips', () => {
+153 |     const repoRoot = makeTempDir();
+154 |     const entry = makeEntry({ form_id: null, intent_at: '', protection: 'creating' });
+155 |     saveReceipt(repoRoot, { schema: 'formspark-receipt-v1', entries: [entry] });
+156 |     expect(loadReceipt(repoRoot).entries[0]).toEqual(entry);
+                                                   ^
+error: expect(received).toEqual(expected)
+
+- {
+-   "applied": {
+-     "automatic_spam_filter": true,
+-     "custom_honeypot": null,
+-     "custom_spam_words_sha256": "abc123",
+-     "email_threading": true,
+-     "notification_emails": [
+-       "a@example.com",
+-     ],
+-   },
+-   "botpoison_public_key": "pk-1",
+-   "form_id": null,
+-   "intent_at": "",
+-   "key": "client-a",
+-   "name": "Contact form",
+-   "owner": "operator",
+-   "protection": "creating",
+-   "recipients_confirmation": "unknown",
+-   "workspace_id": "ws-1",
+- }
++ undefined
+
+- Expected  - 20
++ Received  + 1
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/tests/formspark-receipt.test.ts:156:46)
+(fail) protection states > a creating entry without form_id or intent_at round-trips [0.33ms]
+158 | 
+159 |   test('an unverified entry round-trips', () => {
+160 |     const repoRoot = makeTempDir();
+161 |     const entry = makeEntry({ protection: 'unverified' });
+162 |     saveReceipt(repoRoot, { schema: 'formspark-receipt-v1', entries: [entry] });
+163 |     expect(loadReceipt(repoRoot).entries[0]).toEqual(entry);
+                                                   ^
+error: expect(received).toEqual(expected)
+
+- {
+-   "applied": {
+-     "automatic_spam_filter": true,
+-     "custom_honeypot": null,
+-     "custom_spam_words_sha256": "abc123",
+-     "email_threading": true,
+-     "notification_emails": [
+-       "a@example.com",
+-     ],
+-   },
+-   "botpoison_public_key": "pk-1",
+-   "form_id": "form-1",
+-   "intent_at": "2026-10-10T00:00:00.000Z",
+-   "key": "client-a",
+-   "name": "Contact form",
+-   "owner": "operator",
+-   "protection": "unverified",
+-   "recipients_confirmation": "unknown",
+-   "workspace_id": "ws-1",
+- }
++ undefined
+
+- Expected  - 20
++ Received  + 1
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/tests/formspark-receipt.test.ts:163:46)
+(fail) protection states > an unverified entry round-trips [0.30ms]
+(pass) repoRootFromContext > resolves three levels up from .temp/integrations/<slug> [0.05ms]
+
+ 10 pass
+ 2 fail
+ 17 expect() calls
+Ran 12 tests across 1 file. [19.00ms]

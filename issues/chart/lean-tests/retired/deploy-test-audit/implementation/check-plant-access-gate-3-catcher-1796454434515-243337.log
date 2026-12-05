@@ -1,0 +1,26 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-workers-deploy/test/access-gate.test.ts:
+742 |     const calls: GateCalls = gateCalls();
+743 |     const client: CfRestClient = gateClient(calls, {
+744 |       listWorkerScripts: async () => [{ id: "emdash-fixture", tag: "worker-tag-1" }],
+745 |       deleteAccessApp: async (id: string): Promise<void> => {
+746 |         const written: GateRecord = JSON.parse(await readFile(recordFile, "utf8")) as GateRecord;
+747 |         expect(written.proofs.prove).not.toBeNull();
+                                               ^
+error: expect(received).not.toBeNull()
+
+Received: null
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u2/.claude/skills/dev-cf-workers-deploy/test/access-gate.test.ts:747:42)
+      at async <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u2/.claude/skills/dev-cf-workers-deploy/scripts/libraries/access-gate.ts:308:11)
+      at async <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u2/.claude/skills/dev-cf-workers-deploy/scripts/libraries/access-gate.ts:319:11)
+      at async <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u2/.claude/skills/dev-cf-workers-deploy/scripts/run-access-gate.ts:85:9)
+      at async <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u2/.claude/skills/dev-cf-workers-deploy/test/access-gate.test.ts:759:11)
+(fail) runCheck writes the proof to the gate record before deleting the app [46.55ms]
+
+ 0 pass
+ 36 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [76.00ms]

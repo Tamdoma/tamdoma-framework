@@ -1,0 +1,84 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/formspark-provision.test.ts:
+(pass) fatal inputs (criterion 1) > missing --input flag throws and makes no API calls [1.12ms]
+(pass) fatal inputs (criterion 1) > unreadable input path throws [0.17ms]
+(pass) fatal inputs (criterion 1) > throws for invalid JSON [0.14ms]
+(pass) fatal inputs (criterion 1) > throws for non-object JSON [0.06ms]
+(pass) fatal inputs (criterion 1) > throws for missing client [0.06ms]
+(pass) fatal inputs (criterion 1) > throws for non-array forms [0.06ms]
+(pass) problem aggregation before any POST (criterion 2) > collects every input problem class and makes zero POSTs [1.20ms]
+(pass) problem aggregation before any POST (criterion 2) > workspace problems are collected and stop the run before any POST [0.50ms]
+(pass) problem aggregation before any POST (criterion 2) > missing token scopes are a problem, not a crash [0.31ms]
+(pass) problem aggregation before any POST (criterion 2) > missing FORMSPARK_WORKSPACE_ID throws a config error naming the env var [0.15ms]
+(pass) problem aggregation before any POST (criterion 2) > missing BOTPOISON_PUBLIC_KEY throws a config error naming the env var [0.07ms]
+(pass) recovery (criterion 3) > a creating entry yields unresolved-create-intent naming key and intent_at, zero POSTs [2.28ms]
+(pass) recovery (criterion 3) > an unverified entry that matches moves to pending then ready [1.26ms]
+(pass) recovery (criterion 3) > an unverified entry that mismatches stays unverified with settings-drift [0.56ms]
+(pass) recorded entries (criteria 4 and 8) > a pending entry with drifted read-back gets per-field settings-drift problems [0.52ms]
+(pass) recorded entries (criteria 4 and 8) > input recipients differing from applied.notification_emails produce an info entry only [0.48ms]
+(pass) recorded entries (criteria 4 and 8) > a ready entry that reads back BOTPOISON is not PATCHed [0.39ms]
+419 |     writeReceipt(repo, [receiptEntry({ protection: 'ready' })]);
+420 |     const calls = stubApi({ forms: new Map([['form-1', formBack('form-1', WS_ID, { spamProtection: null })]]) });
+421 |     const result = await provision(makeCtx(repo));
+422 | 
+423 |     expect(result.ok).toBe(true);
+424 |     expect(patchCalls(calls)).toHaveLength(1);
+                                    ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 1
+Received length: 0
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/tests/formspark-provision.test.ts:424:31)
+(fail) recorded entries (criteria 4 and 8) > a ready entry that reads back non-BOTPOISON goes through the PATCH flow [0.48ms]
+(pass) room check (criterion 5) > zero missing keys skips the form count even when the workspace is full [0.36ms]
+(pass) room check (criterion 5) > count + missing over 100 produces form-cap and zero POSTs [0.36ms]
+(pass) room check (criterion 5) > existing %s + 1 missing vs the near-cap note and form-cap [0.62ms]
+(pass) room check (criterion 5) > existing %s + 1 missing vs the near-cap note and form-cap [0.44ms]
+(pass) room check (criterion 5) > existing %s + 1 missing vs the near-cap note and form-cap [0.40ms]
+(pass) room check (criterion 5) > existing %s + 1 missing vs the near-cap note and form-cap [0.14ms]
+(pass) allowance floor info (criteria 4 and 11) > a non-FREE configured workspace below the 5000-submission floor gets a workspace-low-quota info entry [0.41ms]
+(pass) allowance floor info (criteria 4 and 11) > exactly 5000 remaining and a FREE workspace produce no low-quota info [0.53ms]
+(pass) create loop (criterion 6) > a missing key runs creating → POST → unverified → GET → pending → ready [0.53ms]
+(pass) create loop (criterion 6) > a read-back workspaceId mismatch on create is settings-drift and stays unverified [0.55ms]
+(pass) create loop (criterion 6) > a POST with unknown outcome leaves the entry creating and the run throws [0.54ms]
+(pass) protection loop (criterion 7) > PATCH 400 produces a botpoison-paste action and keeps the entry pending [0.48ms]
+(pass) protection loop (criterion 7) > a non-400 PATCH error rethrows and leaves the entry pending [0.50ms]
+(pass) protection loop (criterion 7) > PATCH 200 without BOTPOISON read-back keeps the entry pending with no action [0.48ms]
+(pass) result contract (criteria 9, 10, 12) > full ready result shape, recipients_confirmation_unknown only for transitioned entries [0.75ms]
+(pass) result contract (criteria 9, 10, 12) > recipients_confirmation_unknown covers entries still pending at run end [0.35ms]
+(pass) result contract (criteria 9, 10, 12) > stdout result never carries token, botpoison key or spam-word text [0.36ms]
+(pass) key sync > ready entry with old key records env key with no POST/PATCH [0.54ms]
+(pass) key sync > pending entry refreshed before PATCH 400 paste action [0.43ms]
+(pass) key sync > pending entry becomes ready with env key [0.41ms]
+836 |     const envValues = { FORMSPARK_TOKEN: 'token-secret-xyz', FORMSPARK_WORKSPACE_ID: WS_ID, BOTPOISON_PUBLIC_KEY: 'pk-new' };
+837 |     const calls = stubApi({ forms: new Map([['form-1', formBack('form-1', WS_ID, { spamProtection: null })]]) });
+838 |     const result = await provision(makeCtx(repo, {}, envValues));
+839 | 
+840 |     expect(result.ok).toBe(true);
+841 |     expect(patchCalls(calls)).toHaveLength(1);
+                                    ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 1
+Received length: 0
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/tests/formspark-provision.test.ts:841:31)
+(fail) key sync > ready non-BOTPOISON demotion keeps env key [0.43ms]
+(pass) key sync > problem gate blocks key refresh on input problems [0.60ms]
+(pass) key sync > problem gate blocks key refresh on recorded-entry drift [0.33ms]
+(pass) key sync > unnamed entries keep key; named entry fields preserved [0.48ms]
+(pass) key sync > result carries neither old nor env key [0.59ms]
+(pass) recipient order > input and remote recipients in another order produce no recipient-diff info and no drift [0.40ms]
+(pass) recipient order > input recipients differing only in duplicate count still report recipient-diff [0.40ms]
+(pass) recipient order > a remote non-list notificationEmails still reports settings-drift [0.31ms]
+
+2 tests failed:
+(fail) recorded entries (criteria 4 and 8) > a ready entry that reads back non-BOTPOISON goes through the PATCH flow [0.48ms]
+(fail) key sync > ready non-BOTPOISON demotion keeps env key [0.43ms]
+
+ 44 pass
+ 2 fail
+ 217 expect() calls
+Ran 46 tests across 1 file. [38.00ms]

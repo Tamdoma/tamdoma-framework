@@ -1,0 +1,7 @@
+== round 1 ==
+instance s14 rc=0 wall=1216ms
+instance s16 rc=0 wall=1231ms
+instance s13 rc=0 wall=1233ms
+instance s11 rc=0 wall=1247ms
+instance s15 rc=0 wall=1271ms
+instance s12 rc=0 wall=1552ms

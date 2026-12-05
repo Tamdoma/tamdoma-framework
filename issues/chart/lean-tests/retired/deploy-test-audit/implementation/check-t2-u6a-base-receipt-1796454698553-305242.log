@@ -1,0 +1,20 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/formspark-receipt.test.ts:
+(pass) receiptPath > points at .spec/shared/business/integrations/formspark.yaml [0.08ms]
+(pass) loadReceipt > returns an empty receipt when the file does not exist [0.12ms]
+(pass) loadReceipt > throws when the schema marker is wrong [1.11ms]
+(pass) loadReceipt > throws when entries is not an array [0.14ms]
+(pass) saveReceipt > round-trips a receipt and creates the integrations dir [1.45ms]
+(pass) saveReceipt > a second entry survives an unrelated save [0.74ms]
+(pass) saveReceipt > does not leave temp files behind [0.16ms]
+(pass) upsertEntry > appends a new key [0.02ms]
+(pass) upsertEntry > replaces an existing key in place [0.03ms]
+(pass) protection states > a creating entry without form_id or intent_at round-trips [0.19ms]
+(pass) protection states > an unverified entry round-trips [0.20ms]
+(pass) repoRootFromContext > resolves three levels up from .temp/integrations/<slug> [0.04ms]
+
+ 12 pass
+ 0 fail
+ 17 expect() calls
+Ran 12 tests across 1 file. [17.00ms]

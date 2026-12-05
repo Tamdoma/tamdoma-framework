@@ -1,0 +1,36 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-workers-setup/test/setup-core.test.ts:
+333 |     ],
+334 |   });
+335 | 
+336 |   const readiness = await buildReadiness(fixture.registryPath, true);
+337 | 
+338 |   expect(readiness.items.find((item) => item.id === "primary.github_token_env")).toMatchObject({
+                                                                                       ^
+error: expect(received).toMatchObject(expected)
+
+  {
++   "ask_reason": "Create or choose the GitHub repository manually, push the production branch, and provide the numeric repo_id before prep.",
+    "class": "operator_dashboard_action",
+-   "status": "action_required",
++   "derived_value": null,
++   "doc_anchor_key": "github-repository-api",
++   "doc_anchor_status": "official_url_configured",
++   "doc_anchor_url": "https://docs.github.com/en/rest/repos/repos",
++   "id": "primary.github_token_env",
++   "next_command": "Use the manual repo_id path, or add github_token_env to enable provision_handoff.",
++   "status": "pass",
+  }
+
+- Expected  - 1
++ Received  + 8
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u5/.claude/skills/dev-cf-workers-setup/test/setup-core.test.ts:338:82)
+(fail) doctor reports manual repo provisioning when github_token_env is absent [33.49ms]
+
+ 0 pass
+ 30 filtered out
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [81.00ms]

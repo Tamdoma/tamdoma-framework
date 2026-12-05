@@ -1,0 +1,28 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/formspark-domain.test.ts:
+134 |     expect(parsed.names.size).toBe(0);
+135 |   });
+136 | 
+137 |   test('reports name-too-long through parse', () => {
+138 |     const parsed = parseProvisionInput(inputJson([validForm({ what: 'x'.repeat(200) })], 'c'.repeat(10)));
+139 |     expect(problemTypes(parsed.problems)).toEqual(['name-too-long']);
+                                                ^
+error: expect(received).toEqual(expected)
+
+- [
+-   "name-too-long",
+- ]
++ []
+
+- Expected  - 3
++ Received  + 1
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/tests/formspark-domain.test.ts:139:43)
+(fail) parseProvisionInput > reports name-too-long through parse [0.43ms]
+
+ 0 pass
+ 52 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [12.00ms]

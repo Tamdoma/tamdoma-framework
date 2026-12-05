@@ -1,0 +1,38 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-lens-connector/test/extra-pages.test.ts:
+255 |       write(f.extraPagesJson, JSON.stringify([
+256 |         { root: f.extraRoot, served_prefix: 'pages', pages: ['zeta.html'] },
+257 |         { root: secondRoot, served_prefix: 'pages/.', pages: ['./zeta.html'] }
+258 |       ]));
+259 |       const collided: ReturnType<typeof runLoopPipeline> = runLoopPipeline(f, f.extraPagesJson);
+260 |       expect(collided.staged.status, collided.staged.stdout + collided.staged.stderr).toBe(1);
+                                                                                            ^
+error: {
+  "ok": true,
+  "out": "/tmp/akr-run/run-P8BkXW/extra-pages-So6JmA/out",
+  "staged": [
+    "final.html",
+    "index.html",
+    "pages/assets/a.css",
+    "pages/brand.svg",
+    "pages/zeta.html",
+    "shared/shared.svg"
+  ],
+  "skipped": []
+}
+
+
+Expected: 1
+Received: 0
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u4/.claude/skills/dev-lens-connector/test/extra-pages.test.ts:260:87)
+      at withFixture (/home/ivan/.akrogon/scratch-deploy-audit-t2-u4/.claude/skills/dev-lens-connector/test/extra-pages.test.ts:38:5)
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u4/.claude/skills/dev-lens-connector/test/extra-pages.test.ts:247:5)
+(fail) criterion 4: stager halts naming the path, before copying > canonical page paths agree with evidence and reject aliased collisions before copying [67.62ms]
+
+ 0 pass
+ 19 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [94.00ms]

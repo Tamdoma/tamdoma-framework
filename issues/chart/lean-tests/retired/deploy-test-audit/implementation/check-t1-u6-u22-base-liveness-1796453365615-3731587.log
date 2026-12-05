@@ -1,0 +1,24 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-pages-deploy/test/subroutines/validation/liveness.test.ts:
+(pass) liveness requires text/html title [1.34ms]
+(pass) liveness rejects non-html response [0.25ms]
+(pass) liveness keeps polling through NXDOMAIN until an address appears [0.16ms]
+(pass) settle timeout with both resolvers failing names each resolver's error [1000.61ms]
+(pass) settle timeout at zero budget launches nothing and names each resolver [0.20ms]
+(pass) settle timeout on NXDOMAIN names each resolver and polled until the deadline [1000.83ms]
+(pass) one failing resolver does not stall a poll when the other answers [0.33ms]
+(pass) liveness honors configured attempts across addresses [0.19ms]
+(pass) one liveness attempt fails over to a serving address in the same round [0.17ms]
+(pass) a settle round is capped by the deadline and no round launches after it [1000.46ms]
+(pass) a dead address round still halts LIVENESS_CHECK_FAILED instead of hanging [0.24ms]
+(pass) a redirect hop is resolved once through DoH and pinned [0.27ms]
+(pass) liveness retries a transient 5xx through backoff until success [0.29ms]
+(pass) a lasting 500 halts LIVENESS_HTTP_ERROR with status_code after exactly the configured attempts [0.21ms]
+(pass) a 404 halts LIVENESS_HTTP_ERROR on attempt 1 with no backoff [0.17ms]
+(pass) a non-html 200 halts LIVENESS_HTTP_ERROR on attempt 1 with no backoff [0.14ms]
+
+ 16 pass
+ 0 fail
+ 53 expect() calls
+Ran 16 tests across 1 file. [3.02s]

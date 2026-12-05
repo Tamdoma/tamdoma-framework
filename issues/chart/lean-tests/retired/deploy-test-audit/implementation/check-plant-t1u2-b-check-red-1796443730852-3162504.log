@@ -1,0 +1,34 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-domain-purchase/test/check-domains.test.ts:
+(pass) a pending taken name exits non-zero naming the name, its reason and the no-rename step, writing nothing [101.30ms]
+(pass) a pending site with a live purchase log is skipped and exits 0 [99.43ms]
+(pass) a missing token is named with its account label before any Registrar call [84.77ms]
+(pass) a failed or unreadable reply is reported as could not verify, never as taken [79.64ms]
+(pass) site_id scopes the check to one pending site [84.93ms]
+(pass) the launch line loads .env.local: a token in the file is found, and absent from every file it is reported missing [172.17ms]
+(pass) a later env file wins over an earlier one, and a missing file is skipped [99.00ms]
+(pass) every markdown launch line of the token readers carries the env-file launch rule [75.64ms]
+(pass) no file under .claude/ references the deleted readiness surface [157.53ms]
+(pass) the dry-run route runs check-domains.ts and drops the dry-run purchase log [0.15ms]
+(pass) secret-env-operator-setup.md names the Registrar token contract and the launch-line files [0.07ms]
+(pass) checkEarlyDomains lists every missing token and every rejected name in one result [5.17ms]
+445 |       fetcher: repliesMapFetcher({ [siteDomain('site-1')]: replyFor(siteDomain('site-1'), 'domain-check-available.json', mutate) }).fetcher,
+446 |       readToken: () => ({ ok: true as const, value: 'token-a' })
+447 |     }
+448 |   );
+449 |   const premium = await run((entry) => { entry.tier = 'premium'; });
+450 |   expect(premium.ok === false && premium.problems.some((problem) => problem.detail.includes('tier')), 'a premium-tier name is rejected by the registrable step').toBe(true);
+                                                                                                                                                                       ^
+error: a premium-tier name is rejected by the registrable step
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u2/.claude/skills/dev-cf-domain-purchase/test/check-domains.test.ts:450:162)
+(fail) checkEarlyDomains reports non-standard tier, unpriced and non-USD as hand-written negatives [0.55ms]
+
+ 12 pass
+ 1 fail
+ 41 expect() calls
+Ran 13 tests across 1 file. [972.00ms]

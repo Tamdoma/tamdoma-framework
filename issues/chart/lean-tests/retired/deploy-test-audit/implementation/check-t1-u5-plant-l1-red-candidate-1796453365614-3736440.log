@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/lens-closure-proof.test.ts:
+277 |     });
+278 |   });
+279 | 
+280 |   test('pins the fingerprint recipe: the manifest digest equals the shared recomputation of its snapshot annotation', () => {
+281 |     expect(annotationFingerprint({ comment: 'valid-2', targetType: 'element', target: { selector: '#valid-2' } }))
+282 |       .toBe(FINGERPRINT_VALID_2);
+             ^
+error: expect(received).toBe(expected)
+
+Expected: "74303ccad721fbceb462d3f99e4c78f076aa5a39f31d1d6e5945ec43ff429a40"
+Received: "f53dc1841ff6c6bba4feee6722a6b9cf1cd9bbd5db3fec952a2d981f72528f32"
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u5/integrations/tests/lens-closure-proof.test.ts:282:8)
+(fail) Lens closure proof parser > pins the fingerprint recipe: the manifest digest equals the shared recomputation of its snapshot annotation [0.32ms]
+
+ 0 pass
+ 75 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [37.00ms]

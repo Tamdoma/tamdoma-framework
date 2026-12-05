@@ -1,0 +1,18 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-pages-deploy/test/subroutines/validation/liveness.test.ts:
+265 | };
+266 | 
+267 | const haltOf = async (run: Promise<unknown>): Promise<DeployHalt> => {
+268 |   const thrown = await run.then(
+269 |     () => {
+270 |       throw new Error("expected a halt");
+                      ^
+error: expected a halt
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u6/.claude/skills/dev-cf-pages-deploy/test/subroutines/validation/liveness.test.ts:270:17)
+(fail) a non-html 200 halts LIVENESS_HTTP_ERROR on attempt 1 with no backoff [1.25ms]
+
+ 0 pass
+ 15 filtered out
+ 1 fail
+Ran 1 test across 1 file. [12.00ms]

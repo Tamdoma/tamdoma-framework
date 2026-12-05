@@ -22,3 +22,7 @@ Chart 4 of the 2026-12-03 lean session: remove blocking checks by class where th
 ## Agent findings
 
 Map: slots/map-merged.md (A, B, C, D) with rebuttals. Seeds were not imported: the handover named this chart from the split, with no seed. `akrogon flaky` and `akrogon status` were read at session open in framework-lean; the lean-tests epic is open and its hook test audits overlap this chart (map-merged "After rebuttals").
+
+## Source: operator, door message 2026-12-05 (semi-autopilot)
+
+"when this is done, let's continue charting everything that I owe you from yesterday and before. This time semi-autopilot mode, I only want to focus on singposts, but make them detailed and precise, so I contribute to the pathway of all forks." and, after the handed list was shown, "ok, conitnue"

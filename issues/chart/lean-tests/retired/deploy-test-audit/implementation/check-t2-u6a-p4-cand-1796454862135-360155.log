@@ -1,0 +1,75 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/formspark-receipt.test.ts:
+(pass) receiptPath > points at .spec/shared/business/integrations/formspark.yaml [0.11ms]
+(pass) loadReceipt > returns an empty receipt when the file does not exist [0.18ms]
+(pass) loadReceipt > throws when the schema marker is wrong [1.30ms]
+(pass) loadReceipt > throws when entries is not an array [0.18ms]
+(pass) saveReceipt > round-trips a receipt and creates the integrations dir [1.58ms]
+113 |     const loaded = loadReceipt(repoRoot);
+114 |     upsertEntry(loaded, makeEntry({ key: 'client-b', form_id: 'form-2', protection: 'pending' }));
+115 |     saveReceipt(repoRoot, loaded);
+116 | 
+117 |     const reloaded = loadReceipt(repoRoot);
+118 |     expect(reloaded.entries.map((entry) => entry.key)).toEqual(['client-a', 'client-b']);
+                                                             ^
+error: expect(received).toEqual(expected)
+
+  [
+    "client-a",
+-   "client-b",
+  ]
+
+- Expected  - 1
++ Received  + 0
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/tests/formspark-receipt.test.ts:118:56)
+(fail) saveReceipt > a second entry survives an unrelated save [0.84ms]
+(pass) saveReceipt > does not leave temp files behind [0.18ms]
+130 | 
+131 | describe('upsertEntry', () => {
+132 |   test('appends a new key', () => {
+133 |     const receipt: Receipt = { schema: 'formspark-receipt-v1', entries: [] };
+134 |     upsertEntry(receipt, makeEntry({ key: 'client-a' }));
+135 |     expect(receipt.entries).toEqual([makeEntry({ key: 'client-a' })]);
+                                  ^
+error: expect(received).toEqual(expected)
+
+- [
+-   {
+-     "applied": {
+-       "automatic_spam_filter": true,
+-       "custom_honeypot": null,
+-       "custom_spam_words_sha256": "abc123",
+-       "email_threading": true,
+-       "notification_emails": [
+-         "a@example.com",
+-       ],
+-     },
+-     "botpoison_public_key": "pk-1",
+-     "form_id": "form-1",
+-     "intent_at": "2026-10-10T00:00:00.000Z",
+-     "key": "client-a",
+-     "name": "Contact form",
+-     "owner": "operator",
+-     "protection": "ready",
+-     "recipients_confirmation": "unknown",
+-     "workspace_id": "ws-1",
+-   },
+- ]
++ []
+
+- Expected  - 22
++ Received  + 1
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/tests/formspark-receipt.test.ts:135:29)
+(fail) upsertEntry > appends a new key [0.11ms]
+(pass) upsertEntry > replaces an existing key in place [0.04ms]
+(pass) protection states > a creating entry without form_id or intent_at round-trips [0.20ms]
+(pass) protection states > an unverified entry round-trips [0.17ms]
+(pass) repoRootFromContext > resolves three levels up from .temp/integrations/<slug> [0.04ms]
+
+ 10 pass
+ 2 fail
+ 15 expect() calls
+Ran 12 tests across 1 file. [22.00ms]

@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/lens.test.ts:
+1806 |     expect(LENS_MOCKUP_CONTENT_TYPES['.ttf']).toBe('font/ttf');
+1807 |   });
+1808 | 
+1809 |   test('validateMockupFiles refuses unknown extensions naming the shared rule', async () => {
+1810 |     const violations = await validateMockupFiles([mockupFile('tool.exe', 10)]);
+1811 |     expect(violations).toHaveLength(1);
+                              ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 1
+Received length: 0
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u5/integrations/tests/lens.test.ts:1811:24)
+(fail) lens upload pure helpers > validateMockupFiles refuses unknown extensions naming the shared rule [0.41ms]
+
+ 0 pass
+ 87 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [33.00ms]

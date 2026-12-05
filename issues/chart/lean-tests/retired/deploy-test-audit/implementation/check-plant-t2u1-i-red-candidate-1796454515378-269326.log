@@ -1,0 +1,20 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-pages-deploy/test/renderer-deploy-contract.test.ts:
+31 |     const message = (error as Error).message;
+32 |     expect(message).toContain(code);
+33 |     if (named !== undefined) expect(message).toContain(named);
+34 |     return;
+35 |   }
+36 |   throw new Error("deploy accepted a site it should have refused");
+                 ^
+error: deploy accepted a site it should have refused
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u1/.claude/skills/dev-cf-pages-deploy/test/renderer-deploy-contract.test.ts:36:13)
+      at async <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u1/.claude/skills/dev-cf-pages-deploy/test/renderer-deploy-contract.test.ts:144:9)
+(fail) ledger domain changed after build is refused naming site_url [109.09ms]
+
+ 0 pass
+ 11 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [173.00ms]

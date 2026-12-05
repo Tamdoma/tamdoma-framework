@@ -1,0 +1,19 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/lens.test.ts:
+1771 |       reasonsByPath.set(violation.path, [...(reasonsByPath.get(violation.path) ?? []), violation.reason]);
+1772 |     }
+1773 |     expect(reasonsByPath.get('report.exe')).toEqual(['unsupported extension ".exe" (not in LENS_MOCKUP_CONTENT_TYPES)']);
+1774 |     expect(reasonsByPath.get('noextension')).toEqual(['unsupported extension "(none)" (not in LENS_MOCKUP_CONTENT_TYPES)']);
+1775 |     expect(reasonsByPath.get('empty.html')).toEqual(['empty file']);
+1776 |     expect(reasonsByPath.get('huge.png')![0]).toContain('per-file limit');
+                                              ^
+TypeError: undefined is not an object (evaluating 'reasonsByPath.get("huge.png")[0]')
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u5/integrations/tests/lens.test.ts:1776:40)
+(fail) lens upload pure helpers > validateMockupFiles reports the full violation matrix [0.52ms]
+
+ 0 pass
+ 87 filtered out
+ 1 fail
+ 3 expect() calls
+Ran 1 test across 1 file. [34.00ms]

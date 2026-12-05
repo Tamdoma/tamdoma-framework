@@ -1,0 +1,36 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/formspark-client.test.ts:
+(pass) createClient > throws when settings.base_url is missing [0.18ms]
+(pass) createClient > throws when apiKey is missing [0.05ms]
+(pass) client.get > returns parsed JSON and sends bearer auth [0.38ms]
+(pass) client.get > retries once on 429 with a warning and returns the 200 body [0.14ms]
+(pass) client.get > raises FormsparkApiError with all fields after three 500 responses [0.19ms]
+(pass) client.get > parses the provider problem code from a 400 body [0.08ms]
+formspark GET /me returned 502; retrying (1 of 3)
+formspark GET /me returned 502; retrying (2 of 3)
+(pass) client.get > keeps code null and raw body when the error payload is not JSON [0.08ms]
+(pass) client writes > post is never retried and raises on the first 500 [0.09ms]
+197 | 
+198 |     const result = await client.post('/forms', { name: 'x', workspaceId: 'w-1' });
+199 | 
+200 |     expect(result).toEqual({ id: 'form-1' });
+201 |     expect(calls[0]?.method).toBe('POST');
+202 |     expect(calls[0]?.body).toBe(JSON.stringify({ name: 'x', workspaceId: 'w-1' }));
+                                 ^
+error: expect(received).toBe(expected)
+
+Expected: "{\"name\":\"x\",\"workspaceId\":\"w-1\"}"
+Received: undefined
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/tests/formspark-client.test.ts:202:28)
+(fail) client writes > post sends a JSON body and returns parsed JSON [0.12ms]
+(pass) client writes > patch is never retried [0.06ms]
+(pass) client writes > delete resolves void on 204 and is never retried [0.06ms]
+(pass) client.listAll > follows nextCursor across pages and concatenates data [0.19ms]
+(pass) client.listAll > throws when hasMore is true but nextCursor is absent [0.07ms]
+
+ 12 pass
+ 1 fail
+ 52 expect() calls
+Ran 13 tests across 1 file. [12.00ms]

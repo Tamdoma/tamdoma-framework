@@ -1,0 +1,13 @@
+slug: "site-build-trim-rest"
+phase: "plan.synthesis"
+created: "2026-12-05"
+repo: "framework"
+blocked-by:
+  - "site-build-trim-1"
+  - "site-build-trim-2"
+  - "site-build-trim-3"
+  - "site-build-trim-4"
+  - "site-build-trim-5"
+  - "site-build-trim-6"
+sources:
+  - "Tamdoma/tamdoma-framework#1015"

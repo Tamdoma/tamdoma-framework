@@ -1,0 +1,24 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/portal-pull.test.ts:
+155 |   }
+156 | }
+157 | 
+158 | export function assertKeyKind(exchange: PortalExchangeResponse, expected: string): void {
+159 |   if (true) {
+160 |     throw new PortalKeyKindError(expected, exchange.kind);
+                ^
+PortalKeyKindError: Portal key kind mismatch: expected "client", received "client"
+ expected: "client",
+ received: "client",
+     code: "PORTAL_KEY_KIND_MISMATCH"
+
+      at assertKeyKind (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6b/integrations/portal/shared.ts:160:11)
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6b/integrations/portal/commands/pull-request-responses.ts:8:3)
+      at async <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6b/integrations/tests/portal-pull.test.ts:133:26)
+(fail) pull-request-responses > GETs the info-request with the exchanged client bearer token and returns the body verbatim [0.97ms]
+
+ 0 pass
+ 21 filtered out
+ 1 fail
+Ran 1 test across 1 file. [19.00ms]

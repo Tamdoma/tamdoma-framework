@@ -1,0 +1,10 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-pages-deploy/test/wrangler-replay.test.ts:
+(pass) criterion 1: every production argv replays its 4.54.0 recording > deliberate break: a recorded exit-code change halts the caller (offline bin override) [13.32ms]
+
+ 1 pass
+ 29 filtered out
+ 0 fail
+ 3 expect() calls
+Ran 1 test across 1 file. [68.00ms]

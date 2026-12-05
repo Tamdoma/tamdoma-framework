@@ -1,0 +1,31 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/formspark-provision.test.ts:
+(pass) room check (criterion 5) > existing %s + 1 missing vs the near-cap note and form-cap [4.14ms]
+(pass) room check (criterion 5) > existing %s + 1 missing vs the near-cap note and form-cap [0.70ms]
+(pass) room check (criterion 5) > existing %s + 1 missing vs the near-cap note and form-cap [0.48ms]
+480 |       expect(nearCap.key).toBe(WS_ID);
+481 |       expect(nearCap.detail).toContain(WS_ID);
+482 |       expect(nearCap.detail).toContain(String(existing + 1));
+483 |       expect(nearCap.detail).toContain('100');
+484 |     }
+485 |     expect(problemTypes(result)).toEqual(existing + 1 > 100 ? ['form-cap'] : []);
+                                       ^
+error: expect(received).toEqual(expected)
+
+- [
+-   "form-cap",
+- ]
++ []
+
+- Expected  - 3
++ Received  + 1
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/tests/formspark-provision.test.ts:485:34)
+(fail) room check (criterion 5) > existing %s + 1 missing vs the near-cap note and form-cap [0.53ms]
+
+ 3 pass
+ 42 filtered out
+ 1 fail
+ 22 expect() calls
+Ran 4 tests across 1 file. [19.00ms]

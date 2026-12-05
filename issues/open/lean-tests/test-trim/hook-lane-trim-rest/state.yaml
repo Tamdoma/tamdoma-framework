@@ -1,0 +1,14 @@
+slug: "hook-lane-trim-rest"
+phase: "plan.synthesis"
+created: "2026-12-05"
+repo: "framework"
+blocked-by:
+  - "hook-lane-trim-1"
+  - "hook-lane-trim-2"
+  - "hook-lane-trim-3"
+  - "hook-lane-trim-4"
+  - "hook-lane-trim-5"
+  - "hook-lane-trim-6"
+  - "hook-lane-trim-7"
+sources:
+  - "Tamdoma/tamdoma-framework#1015"

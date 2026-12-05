@@ -1,0 +1,311 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/formspark-update.test.ts:
+(pass) registered command (criterion 1) > update without the write acknowledgement is rejected [16.80ms]
+242 | 
+243 |     expect(result.ok).toBe(true);
+244 |     const patches = patchCalls(calls);
+245 |     expect(patches).toHaveLength(1);
+246 |     expect(patches[0]?.pathname).toBe(`/forms/${FORM_ID}`);
+247 |     expect(Object.keys(patches[0]?.body ?? {})).toEqual([field]);
+                                                      ^
+error: expect(received).toEqual(expected)
+
+  [
+    "emailThreading",
++   "spamProtection",
+  ]
+
+- Expected  - 0
++ Received  + 1
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/tests/formspark-update.test.ts:247:49)
+(fail) registered command (criterion 1) > emailThreading is the only field PATCHed and lands mapped in the receipt [15.57ms]
+242 | 
+243 |     expect(result.ok).toBe(true);
+244 |     const patches = patchCalls(calls);
+245 |     expect(patches).toHaveLength(1);
+246 |     expect(patches[0]?.pathname).toBe(`/forms/${FORM_ID}`);
+247 |     expect(Object.keys(patches[0]?.body ?? {})).toEqual([field]);
+                                                      ^
+error: expect(received).toEqual(expected)
+
+  [
+    "automaticSpamFilter",
++   "spamProtection",
+  ]
+
+- Expected  - 0
++ Received  + 1
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/tests/formspark-update.test.ts:247:49)
+(fail) registered command (criterion 1) > automaticSpamFilter is the only field PATCHed and lands mapped in the receipt [8.03ms]
+242 | 
+243 |     expect(result.ok).toBe(true);
+244 |     const patches = patchCalls(calls);
+245 |     expect(patches).toHaveLength(1);
+246 |     expect(patches[0]?.pathname).toBe(`/forms/${FORM_ID}`);
+247 |     expect(Object.keys(patches[0]?.body ?? {})).toEqual([field]);
+                                                      ^
+error: expect(received).toEqual(expected)
+
+  [
+    "notificationEmails",
++   "spamProtection",
+  ]
+
+- Expected  - 0
++ Received  + 1
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/tests/formspark-update.test.ts:247:49)
+(fail) registered command (criterion 1) > notificationEmails is the only field PATCHed and lands mapped in the receipt [8.09ms]
+257 |     const result = await run(repo, updateArgs(repo, { customSpamWords: '  new spam words  ' }));
+258 | 
+259 |     expect(result.ok).toBe(true);
+260 |     const patches = patchCalls(calls);
+261 |     expect(patches).toHaveLength(1);
+262 |     expect(patches[0]?.body).toEqual({ customSpamWords: 'new spam words' });
+                                   ^
+error: expect(received).toEqual(expected)
+
+  {
+    "customSpamWords": "new spam words",
++   "spamProtection": "BOTPOISON",
+  }
+
+- Expected  - 0
++ Received  + 1
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/tests/formspark-update.test.ts:262:30)
+(fail) registered command (criterion 1) > customSpamWords is trimmed, PATCHed and stored as its sha256 [12.31ms]
+(pass) input validation (criterion 2) > a change with name fails before any request [9.55ms]
+(pass) input validation (criterion 2) > a change with customHoneypot fails before any request [10.11ms]
+(pass) input validation (criterion 2) > a change with spamProtection fails before any request [10.93ms]
+(pass) input validation (criterion 2) > a change with workspaceId fails before any request [10.31ms]
+(pass) input validation (criterion 2) > a change with an unknown field fails before any request [9.46ms]
+(pass) input validation (criterion 2) > a change with null spam words fails before any request [12.09ms]
+(pass) input validation (criterion 2) > a change with empty spam words fails before any request [11.38ms]
+(pass) input validation (criterion 2) > a change with whitespace spam words fails before any request [10.14ms]
+(pass) input validation (criterion 2) > a change with empty recipient list fails before any request [8.18ms]
+(pass) input validation (criterion 2) > a change with an implausible recipient fails before any request [8.71ms]
+(pass) input validation (criterion 2) > a change with spam words over the provider limit fails before any request [10.05ms]
+(pass) input validation (criterion 2) > a change with over 100 recipients fails before any request [8.76ms]
+(pass) input validation (criterion 2) > an unknown form key fails before any request [6.54ms]
+(pass) identity check (criterion 3) > a receipt outside the configured workspace is refused even when both workspaces are visible [6.32ms]
+(pass) identity check (criterion 3) > a missing token scope stops after the read-only checks with no PATCH and no receipt change [12.20ms]
+(pass) identity check (criterion 3) > an invisible workspace stops after the read-only checks with no PATCH and no receipt change [8.42ms]
+(pass) identity check (criterion 3) > a workspace id mismatch stops after the read-only checks with no PATCH and no receipt change [7.68ms]
+(pass) identity check (criterion 3) > a form name mismatch stops after the read-only checks with no PATCH and no receipt change [7.48ms]
+(pass) identity check (criterion 3) > a 404 form stops after the read-only checks with no PATCH and no receipt change [8.72ms]
+(pass) identity check (criterion 3) > an incomplete create receipt fails before any PATCH [8.38ms]
+(pass) unrelated drift (criteria 4 and 6) > receipt-equal fields remain untouched when remote settings drift (other change: false) [6.92ms]
+372 |       ? { notificationEmails: RECIPIENTS, emailThreading: false }
+373 |       : { notificationEmails: RECIPIENTS };
+374 |     const result: Record<string, unknown> = await run(repo, updateArgs(repo, change));
+375 | 
+376 |     expect(result.ok).toBe(true);
+377 |     expect(patchCalls(calls).map((call: ApiCall) => call.body)).toEqual(changeThreading ? [{ emailThreading: false }] : []);
+                                                                      ^
+error: expect(received).toEqual(expected)
+
+  [
+    {
+      "emailThreading": false,
++     "spamProtection": "BOTPOISON",
+    },
+  ]
+
+- Expected  - 0
++ Received  + 1
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/tests/formspark-update.test.ts:377:65)
+(fail) unrelated drift (criteria 4 and 6) > receipt-equal fields remain untouched when remote settings drift (other change: true) [6.31ms]
+388 |       forms: new Map([[FORM_ID, formBack(FORM_ID, WS_ID, { notificationEmails: ['outsider@example.com'] })]])
+389 |     });
+390 |     const result = await run(repo, updateArgs(repo, { emailThreading: false }));
+391 | 
+392 |     expect(patchCalls(calls)).toHaveLength(1);
+393 |     expect(patchCalls(calls)[0]?.body).toEqual({ emailThreading: false });
+                                             ^
+error: expect(received).toEqual(expected)
+
+  {
+    "emailThreading": false,
++   "spamProtection": "BOTPOISON",
+  }
+
+- Expected  - 0
++ Received  + 1
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/tests/formspark-update.test.ts:393:40)
+(fail) unrelated drift (criteria 4 and 6) > a drifted unrelated field is reported, never adopted, never PATCHed [5.99ms]
+(pass) unrelated drift (criteria 4 and 6) > drift on a reconciling run is reported and left alone [11.46ms]
+424 |     const { repo, calls } = seededRepo();
+425 |     const result = await run(repo, updateArgs(repo, { emailThreading: false }));
+426 | 
+427 |     expect(result.ok).toBe(true);
+428 |     const patched = patchCalls(calls)[0]?.body ?? {};
+429 |     expect(patched).not.toHaveProperty('spamProtection');
+                              ^
+error: expect(received).not.toHaveProperty(path)
+
+Expected path: not "spamProtection"
+
+Received value: "BOTPOISON"
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/tests/formspark-update.test.ts:429:25)
+(fail) unrelated drift (criteria 4 and 6) > spamProtection, name and workspace binding are unchanged after an update [8.88ms]
+(pass) interrupted runs (criterion 5) > a pending intent with a different receipt identity is preserved: {"form_id":"form-original"} [6.40ms]
+(pass) interrupted runs (criterion 5) > a pending intent with a different receipt identity is preserved: {"workspace_id":"ws-original"} [5.29ms]
+(pass) interrupted runs (criterion 5) > a pending intent with a different receipt identity is preserved: {"name":"Original form"} [9.31ms]
+(pass) interrupted runs (criterion 5) > a malformed pending intent is rejected without changing local or remote state: {} [8.61ms]
+(pass) interrupted runs (criterion 5) > a malformed pending intent is rejected without changing local or remote state: {"prior":{}} [7.14ms]
+(pass) interrupted runs (criterion 5) > a malformed pending intent is rejected without changing local or remote state: {} [6.00ms]
+(pass) interrupted runs (criterion 5) > a malformed pending intent is rejected without changing local or remote state: {"change":{}} [9.37ms]
+(pass) interrupted runs (criterion 5) > a malformed pending intent is rejected without changing local or remote state: {"change":{"email_threading":"false"}} [8.42ms]
+(pass) interrupted runs (criterion 5) > a malformed pending intent is rejected without changing local or remote state: {"change":{"custom_honeypot":null}} [6.15ms]
+(pass) interrupted runs (criterion 5) > a run stopped after PATCH and before the receipt save reconciles by GET without a second PATCH [5.80ms]
+(pass) interrupted runs (criterion 5) > a run stopped after the receipt save and before intent removal retires the intent without a PATCH [6.63ms]
+(pass) interrupted runs (criterion 5) > a different change while an intent is pending is refused and the intent is kept [10.45ms]
+(pass) interrupted runs (criterion 5) > an unexpected remote state on reconcile stops and is not adopted [7.49ms]
+(pass) recipient multiset order > a PATCHed recipient change whose read-back reorders still reports success, saves the requested order and removes the intent [6.65ms]
+(pass) recipient multiset order > a pending intent already on the remote in another order reconciles with no PATCH when rerun in the stored intent order [6.26ms]
+(pass) recipient multiset order > a pending intent already on the remote in another order reconciles with no PATCH when rerun in the remote order [10.05ms]
+(pass) recipient multiset order > a run stopped after the receipt save, the receipt holding the intended recipients in another order than the intent, retires the intent with no PATCH and keeps the receipt order [7.93ms]
+(pass) recipient multiset order > a change that only reorders the recorded recipients sends no PATCH and writes no intent [7.06ms]
+643 |     });
+644 |     const result = await run(repo, updateArgs(repo, { emailThreading: false }));
+645 | 
+646 |     expect(result.ok).toBe(true);
+647 |     expect(patchCalls(calls)).toHaveLength(1);
+648 |     expect(patchCalls(calls)[0]?.body).toEqual({ emailThreading: false });
+                                             ^
+error: expect(received).toEqual(expected)
+
+  {
+    "emailThreading": false,
++   "spamProtection": "BOTPOISON",
+  }
+
+- Expected  - 0
++ Received  + 1
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/tests/formspark-update.test.ts:648:40)
+(fail) recipient multiset order > a reordered remote recipient list reports no settings drift beside a real change [6.07ms]
+(pass) recipient multiset order > a reconciling run reports no drift for a remote holding the recipients in another order [8.44ms]
+684 |     const calls = stubApi({ forms: new Map([[FORM_ID, formBack(FORM_ID, WS_ID)]]) });
+685 |     const result = await run(repo, updateArgs(repo, { notificationEmails: recipients }));
+686 | 
+687 |     expect(result.ok).toBe(true);
+688 |     expect(patchCalls(calls)).toHaveLength(1);
+689 |     expect(patchCalls(calls)[0]?.body).toEqual({ notificationEmails: recipients });
+                                             ^
+error: expect(received).toEqual(expected)
+
+  {
+    "notificationEmails": [
+      "a@example.com",
+      "b@example.com",
+      "e@example.com",
+    ],
++   "spamProtection": "BOTPOISON",
+  }
+
+- Expected  - 0
++ Received  + 1
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/tests/formspark-update.test.ts:689:40)
+(fail) recipient multiset order > a request that changes recipients by an added address still sends a PATCH and lands the new list [10.10ms]
+684 |     const calls = stubApi({ forms: new Map([[FORM_ID, formBack(FORM_ID, WS_ID)]]) });
+685 |     const result = await run(repo, updateArgs(repo, { notificationEmails: recipients }));
+686 | 
+687 |     expect(result.ok).toBe(true);
+688 |     expect(patchCalls(calls)).toHaveLength(1);
+689 |     expect(patchCalls(calls)[0]?.body).toEqual({ notificationEmails: recipients });
+                                             ^
+error: expect(received).toEqual(expected)
+
+  {
+    "notificationEmails": [
+      "a@example.com",
+    ],
++   "spamProtection": "BOTPOISON",
+  }
+
+- Expected  - 0
++ Received  + 1
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/tests/formspark-update.test.ts:689:40)
+(fail) recipient multiset order > a request that changes recipients by a removed address still sends a PATCH and lands the new list [7.48ms]
+684 |     const calls = stubApi({ forms: new Map([[FORM_ID, formBack(FORM_ID, WS_ID)]]) });
+685 |     const result = await run(repo, updateArgs(repo, { notificationEmails: recipients }));
+686 | 
+687 |     expect(result.ok).toBe(true);
+688 |     expect(patchCalls(calls)).toHaveLength(1);
+689 |     expect(patchCalls(calls)[0]?.body).toEqual({ notificationEmails: recipients });
+                                             ^
+error: expect(received).toEqual(expected)
+
+  {
+    "notificationEmails": [
+      "a@example.com",
+      "z@example.com",
+    ],
++   "spamProtection": "BOTPOISON",
+  }
+
+- Expected  - 0
++ Received  + 1
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/tests/formspark-update.test.ts:689:40)
+(fail) recipient multiset order > a request that changes recipients by a changed address still sends a PATCH and lands the new list [6.68ms]
+684 |     const calls = stubApi({ forms: new Map([[FORM_ID, formBack(FORM_ID, WS_ID)]]) });
+685 |     const result = await run(repo, updateArgs(repo, { notificationEmails: recipients }));
+686 | 
+687 |     expect(result.ok).toBe(true);
+688 |     expect(patchCalls(calls)).toHaveLength(1);
+689 |     expect(patchCalls(calls)[0]?.body).toEqual({ notificationEmails: recipients });
+                                             ^
+error: expect(received).toEqual(expected)
+
+  {
+    "notificationEmails": [
+      "a@example.com",
+      "a@example.com",
+      "b@example.com",
+    ],
++   "spamProtection": "BOTPOISON",
+  }
+
+- Expected  - 0
++ Received  + 1
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/tests/formspark-update.test.ts:689:40)
+(fail) recipient multiset order > a request that changes recipients by a changed duplicate count still sends a PATCH and lands the new list [5.76ms]
+(pass) recipient multiset order > a rerun requesting different recipients while an intent pends is refused: a changed address [9.48ms]
+(pass) recipient multiset order > a rerun requesting different recipients while an intent pends is refused: a changed duplicate count [11.05ms]
+(pass) recipient multiset order > a read-back with different addresses still reports unexpected-remote-state and keeps the intent [8.05ms]
+(pass) recipient multiset order > a read-back with a different duplicate count still reports unexpected-remote-state and keeps the intent [6.01ms]
+(pass) recipient multiset order > a remote notificationEmails of a scalar string still reports a read-back mismatch [10.93ms]
+(pass) recipient multiset order > a remote notificationEmails of a numeric element still reports a read-back mismatch [6.93ms]
+(pass) recipient multiset order > a remote notificationEmails of null still reports a read-back mismatch [7.87ms]
+(pass) parseUpdateChange > normalizes a valid partial change and rejects the protected fields [0.14ms]
+
+12 tests failed:
+(fail) registered command (criterion 1) > emailThreading is the only field PATCHed and lands mapped in the receipt [15.57ms]
+(fail) registered command (criterion 1) > automaticSpamFilter is the only field PATCHed and lands mapped in the receipt [8.03ms]
+(fail) registered command (criterion 1) > notificationEmails is the only field PATCHed and lands mapped in the receipt [8.09ms]
+(fail) registered command (criterion 1) > customSpamWords is trimmed, PATCHed and stored as its sha256 [12.31ms]
+(fail) unrelated drift (criteria 4 and 6) > receipt-equal fields remain untouched when remote settings drift (other change: true) [6.31ms]
+(fail) unrelated drift (criteria 4 and 6) > a drifted unrelated field is reported, never adopted, never PATCHed [5.99ms]
+(fail) unrelated drift (criteria 4 and 6) > spamProtection, name and workspace binding are unchanged after an update [8.88ms]
+(fail) recipient multiset order > a reordered remote recipient list reports no settings drift beside a real change [6.07ms]
+(fail) recipient multiset order > a request that changes recipients by an added address still sends a PATCH and lands the new list [10.10ms]
+(fail) recipient multiset order > a request that changes recipients by a removed address still sends a PATCH and lands the new list [7.48ms]
+(fail) recipient multiset order > a request that changes recipients by a changed address still sends a PATCH and lands the new list [6.68ms]
+(fail) recipient multiset order > a request that changes recipients by a changed duplicate count still sends a PATCH and lands the new list [5.76ms]
+
+ 50 pass
+ 12 fail
+ 234 expect() calls
+Ran 62 tests across 1 file. [572.00ms]

@@ -1,0 +1,10 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/formspark-forms-provision-subroutine.test.ts:
+(pass) forms-provision subroutine info printing (criterion 5) > the ok:true branch of Step 3 prints every info entry with its type and detail [0.15ms]
+(pass) forms-provision subroutine info printing (criterion 5) > the action-needed halt still prints problems and actions verbatim and never mentions info [0.09ms]
+
+ 2 pass
+ 0 fail
+ 9 expect() calls
+Ran 2 tests across 1 file. [10.00ms]

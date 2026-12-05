@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-pages-deploy/test/offline-cloudflare/self-test.test.ts:
+127 |     expect(current).not.toBeNull();
+128 |     const versionId = (current as RegExpMatchArray)[1];
+129 | 
+130 |     const workers = await readOfflineWorkers(installed);
+131 |     expect(workers).toHaveLength(1);
+132 |     expect(workers[0].versions.map((v) => v.id)).toContain(versionId);
+                                                       ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "340938ba-1770-442e-9a1f-31befff44991"
+Received: [ "ver-1" ]
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u1/.claude/skills/dev-cf-pages-deploy/test/offline-cloudflare/self-test.test.ts:132:50)
+(fail) offline cloudflare seam > wrangler version and deploy round-trip [57.00ms]
+
+ 0 pass
+ 8 filtered out
+ 1 fail
+ 8 expect() calls
+Ran 1 test across 1 file. [72.00ms]

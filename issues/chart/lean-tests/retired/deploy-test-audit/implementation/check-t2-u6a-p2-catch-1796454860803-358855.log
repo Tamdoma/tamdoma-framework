@@ -1,0 +1,24 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/formspark-provision.test.ts:
+63 | }
+64 | 
+65 | export function saveReceipt(repoRoot: string, receipt: Receipt): void {
+66 |   const file = receiptPath(repoRoot);
+67 |   const tempFile = `${file}.tmp-${process.pid}-${crypto.randomBytes(6).toString('hex')}`;
+68 |   fs.writeFileSync(tempFile, yaml.dump(receipt));
+          ^
+ENOENT: no such file or directory, open '/tmp/akr-run/run-poJ2tx/formspark-provision-test-wGczQ8/.spec/shared/business/integrations/formspark.yaml.tmp-359011-c5a084046dac'
+    path: "/tmp/akr-run/run-poJ2tx/formspark-provision-test-wGczQ8/.spec/shared/business/integrations/formspark.yaml.tmp-359011-c5a084046dac",
+ syscall: "open",
+   errno: -2,
+    code: "ENOENT"
+
+      at saveReceipt (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/formspark/receipt.ts:68:6)
+      at runProvision (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/formspark/provision-run.ts:319:9)
+(fail) create loop (criterion 6) > a missing key runs creating → POST → unverified → GET → pending → ready [3.44ms]
+
+ 0 pass
+ 45 filtered out
+ 1 fail
+Ran 1 test across 1 file. [17.00ms]

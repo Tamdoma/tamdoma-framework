@@ -1,0 +1,36 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-lens-connector/test/extra-pages.test.ts:
+146 |   test('staged publish set holds exactly the gallery, final, extra pages at served paths, and layout deps', (): void => {
+147 |     withFixture((root: string): void => {
+148 |       const f: LoopFixture = makeLoopFixture(root, { fontNote: true });
+149 |       const { staged } = runLoopPipeline(f, f.extraPagesJson);
+150 |       expect(staged.status, staged.stdout + staged.stderr).toBe(0);
+151 |       expect(stagedTree(f.out)).toEqual([
+                                      ^
+error: expect(received).toEqual(expected)
+
+  [
+    "_font-delivery.json",
+    "final.html",
+    "index.html",
+    "pages/alpha.html",
+-   "pages/assets/a.css",
+-   "pages/brand.svg",
+    "pages/zeta.html",
+-   "shared/shared.svg",
+  ]
+
+- Expected  - 3
++ Received  + 0
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u4/.claude/skills/dev-lens-connector/test/extra-pages.test.ts:151:33)
+      at withFixture (/home/ivan/.akrogon/scratch-deploy-audit-t2-u4/.claude/skills/dev-lens-connector/test/extra-pages.test.ts:38:5)
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u4/.claude/skills/dev-lens-connector/test/extra-pages.test.ts:147:5)
+(fail) criterion 1+2: loop round with extra_pages > staged publish set holds exactly the gallery, final, extra pages at served paths, and layout deps [31.78ms]
+
+ 0 pass
+ 19 filtered out
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [57.00ms]

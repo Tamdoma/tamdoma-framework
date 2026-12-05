@@ -1,0 +1,40 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/lens-mockup-support.test.ts:
+280 |     try {
+281 |       await upload(createSupportContext({ args: { dir: writeValidDir(), 'agent-acknowledged-write': 'true' } }));
+282 |     } catch (error) {
+283 |       thrown = error as Error;
+284 |     }
+285 |     expect(thrown).toBeInstanceOf(LensSchemaDiscoveryError);
+                         ^
+error: expect(received).toBeInstanceOf(expected)
+
+Expected constructor: [class LensSchemaDiscoveryError extends Error]
+Received value: 530 |     body: body ? JSON.stringify(body) : undefined
+531 |   });
+532 | 
+533 |   if (!response.ok) {
+534 |     const { code, message } = await readLensErrorEnvelope(response);
+535 |     throw new LensHttpError({
+                ^
+LensHttpError: Lens GET /projects/proj_123/mockups failed with 403: 403
+     status: 403,
+       code: null,
+      route: "/projects/proj_123/mockups",
+     method: "GET",
+ requestBody: null,
+
+      at lensProvisioningRequestJson (/home/ivan/.akrogon/scratch-deploy-audit-t2-u5/integrations/lens/shared.ts:535:11)
+      at async readRemoteMockupPaths (/home/ivan/.akrogon/scratch-deploy-audit-t2-u5/integrations/lens/commands/upload.ts:27:25)
+      at async executePreparedUpload (/home/ivan/.akrogon/scratch-deploy-audit-t2-u5/integrations/lens/commands/upload.ts:73:30)
+
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u5/integrations/tests/lens-mockup-support.test.ts:285:20)
+(fail) upload support gate > denied schema stops with URL, status, response, and unknown [2.71ms]
+
+ 0 pass
+ 14 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [31.00ms]

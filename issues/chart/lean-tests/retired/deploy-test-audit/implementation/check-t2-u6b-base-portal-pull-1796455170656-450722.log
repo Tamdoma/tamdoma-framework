@@ -1,0 +1,30 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/portal-pull.test.ts:
+(pass) pull-request-responses > GETs the info-request with the exchanged client bearer token and returns the body verbatim [0.76ms]
+(pass) pull-request-responses > rejects a partner-kind exchange before any info-request request [0.19ms]
+(pass) pull-request-responses > surfaces the portal error envelope code as PortalApiError [0.21ms]
+(pass) pull-request-responses > requires --request-id [0.08ms]
+(pass) pull-client-credentials > GETs the vault at the session clientId path with the exchanged bearer token [0.22ms]
+(pass) pull-client-credentials > throws PortalClientIdMissingError before any vault request when clientId is null [0.10ms]
+(pass) pull-client-credentials > reveals each --credential-id and merges value onto the matching listed entry only [0.13ms]
+(pass) pull-client-credentials > ignores empty --credential-id tokens [0.08ms]
+(pass) pull-client-credentials > surfaces the portal error envelope code as PortalApiError [0.09ms]
+(pass) create-info-request > POSTs the input file body verbatim with the exchanged partner bearer token [0.39ms]
+(pass) create-info-request > refuses without --agent-acknowledged-write true before any request [72.07ms]
+(pass) create-info-request > surfaces the portal error envelope code as PortalApiError [0.35ms]
+(pass) create-info-request > requires --input before any request [0.11ms]
+(pass) create-info-request > rejects an invalid JSON --input file before any request [0.13ms]
+(pass) create-info-request > names the missing partner env var before any request [0.13ms]
+(pass) create-info-request > rejects a client-kind exchange before the info-request POST [0.14ms]
+(pass) list-modules > GETs the module catalog with the exchanged partner bearer token and omits findings [0.19ms]
+(pass) list-modules > reports each unmatched --expected-refs entry as a WARN finding with ok true [0.30ms]
+(pass) list-modules > surfaces the portal error envelope code as PortalApiError [0.13ms]
+(pass) list-modules > rejects a non-string-array --expected-refs file [0.14ms]
+(pass) list-modules > names the missing partner env var before any request [0.06ms]
+(pass) list-modules > rejects a client-kind exchange before the modules GET [0.06ms]
+
+ 22 pass
+ 0 fail
+ 58 expect() calls
+Ran 22 tests across 1 file. [91.00ms]

@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-index-urls/scripts/test/index-urls-runner.test.ts:
+103 |   installMiFetchMock(requests, (request) => request.url.includes("/submit")
+104 |     ? jsonResponse({ submitted: 1, credits_remaining: 0 }, { status: 402 })
+105 |     : undefined);
+106 |   const result = await runIndexUrls({ mode: "direct", urls: ["https://fixture.test/a"] });
+107 |   expect(result.status).toBe("halted");
+108 |   expect(result.halt?.code).toBe("INSUFFICIENT_CREDITS");
+                                  ^
+error: expect(received).toBe(expected)
+
+Expected: "INSUFFICIENT_CREDITS"
+Received: "SERVER_ERROR"
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u3/.claude/skills/dev-index-urls/scripts/test/index-urls-runner.test.ts:108:29)
+(fail) mid-submit 402 halts without partial submit context [1.24ms]
+
+ 0 pass
+ 23 filtered out
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [13.00ms]

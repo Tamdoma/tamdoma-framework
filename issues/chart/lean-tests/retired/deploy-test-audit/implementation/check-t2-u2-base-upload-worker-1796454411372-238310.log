@@ -1,0 +1,34 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-workers-deploy/test/upload-worker.test.ts:
+(pass) settings contract > settings file exposes the stable keys the other leaves read [0.09ms]
+(pass) done-criterion 1: upload then download round-trip > same-origin POST returns { url } with YYYY-MM-DD/<uuid>.<ext> key free of the client name; GET serves identical bytes with download headers [1.10ms]
+(pass) done-criterion 2: refusals > disallowed extension refused [0.08ms]
+(pass) done-criterion 2: refusals > inherited type-map properties are refused without writing to R2 [0.08ms]
+(pass) done-criterion 2: refusals > body over the byte cap refused by received bytes, without content-length [2.09ms]
+(pass) done-criterion 2: refusals > empty body refused [0.12ms]
+(pass) done-criterion 2: refusals > foreign Origin refused [0.04ms]
+(pass) done-criterion 2: refusals > missing x-file-name returns 400 [0.04ms]
+(pass) done-criterion 2: refusals > malformed x-file-name %E0%A4%A4 returns 400 [0.09ms]
+(pass) done-criterion 2: refusals > malformed x-file-name !!! returns 400 [0.01ms]
+(pass) done-criterion 2: refusals > malformed x-file-name no-extension returns 400 [0.01ms]
+(pass) done-criterion 2: refusals > malformed key /_uploads/not-a-key returns 400 [0.04ms]
+(pass) done-criterion 2: refusals > malformed key /_uploads/2026-10-15 returns 400 [0.01ms]
+(pass) done-criterion 2: refusals > malformed key /_uploads/2026-10-15/4f1e2c3d-9a8b-4c5d-8e6f-7a8b9c0d1e2f.exe returns 400
+(pass) done-criterion 2: refusals > malformed key /_uploads/2026-10-15/4f1e2c3d-9a8b-4c5d-8e6f-7a8b9c0d1e2f.pdf/extra returns 400
+(pass) done-criterion 2: refusals > unknown well-formed key returns 404 [0.10ms]
+(pass) done-criterion 2: refusals > GET on the upload path returns 405 [0.05ms]
+(pass) done-criterion 2: refusals > POST on a download path returns 405 [0.07ms]
+(pass) done-criterion 2: refusals > path /index.html outside the upload paths reaches env.ASSETS.fetch [0.25ms]
+(pass) done-criterion 2: refusals > path /api/upload outside the upload paths reaches env.ASSETS.fetch [0.02ms]
+(pass) done-criterion 2: refusals > path /_uploadsX outside the upload paths reaches env.ASSETS.fetch [0.01ms]
+(pass) done-criterion 3: rate limits > sequential uploads from one key reach 429 once the limiter reports the limit; limiter keys include the host [0.36ms]
+(pass) done-criterion 3: rate limits > site-wide limit uses a host-only key and download limit 429s once reported [0.17ms]
+(pass) done-criterion 4: retention refusal > a download whose key date is older than retentionDays is refused while the object still exists [0.09ms]
+(pass) done-criterion 4: retention refusal > a key exactly retentionDays old still serves [0.07ms]
+(pass) done-criterion 5: keys and contents never logged > no console line contains an object key or file content across upload, download and refusals [0.30ms]
+
+ 26 pass
+ 0 fail
+ 61 expect() calls
+Ran 26 tests across 1 file. [16.00ms]

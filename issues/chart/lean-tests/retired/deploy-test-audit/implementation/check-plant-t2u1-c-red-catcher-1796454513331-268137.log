@@ -1,0 +1,22 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-pages-deploy/test/redeploy-reconcile.test.ts:
+225 | test("kill after versions deploy reconciles the receipt with no second upload or deploy", async () => {
+226 |   const fixture = await setupNetwork("kill-post-deploy", [
+227 |     { siteId: "site-1", state: "live", domainStatus: "configured", deployedVersionId: OLD_VERSION, openCycle: "older" },
+228 |   ], { liveness: {}, kill_parent_after: "versions deploy" });
+229 |   const killed = await runNetworkDeploy(fixture);
+230 |   expect(killed.exitCode).not.toBe(0);
+                                    ^
+error: expect(received).not.toBe(expected)
+
+Expected: not 0
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u1/.claude/skills/dev-cf-pages-deploy/test/redeploy-reconcile.test.ts:230:31)
+(fail) kill after versions deploy reconciles the receipt with no second upload or deploy [402.56ms]
+
+ 0 pass
+ 40 filtered out
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [468.00ms]

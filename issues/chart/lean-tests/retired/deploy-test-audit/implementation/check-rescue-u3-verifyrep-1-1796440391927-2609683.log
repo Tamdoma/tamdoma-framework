@@ -1,0 +1,26 @@
+lane exit 1
+  ^ this test timed out after 5000ms.
+  ^ this test timed out after 5000ms.
+Ran 271 tests across 13 files. [131.06s]
+--- network-deploy sections:
+.claude/skills/dev-cf-pages-deploy/test/network-deploy.test.ts:
+(pass) satellite-network deploys every domain-ready affected site in order and renders STATUS [1097.84ms]
+(pass) the replay producer's direct reconciliation handoff drives the CLI to a clean exit [1428.58ms]
+(pass) unready and halted sites are skipped, listed and fail the run with NETWORK_INCOMPLETE [1377.45ms]
+(pass) a site failure appends a failed entry and completes no network [1424.24ms]
+(pass) rerun skips sites already deployed at their current dist hash [1891.69ms]
+(pass) post-gate ledger domain change refuses the site with STALE_BUILD_DETECTED naming site_url [768.32ms]
+(pass) deploying site without pending record fails instead of blind redeploy [1465.82ms]
+(pass) network dry-run mutates no ledger, pending record, or remote state [1173.50ms]
+(pass) a STATUS render failure is recorded in the run log instead of claiming the artifact [1279.68ms]
+(pass) run-network log resolves DONE through the dispatch-context reader [1389.06ms]
+(pass) deploy binds each site's purchase-log account across all three lanes [1913.51ms]
+(pass) reply lines name only failing edges this run checked [2320.14ms]
+(pass) a hash-identical redeploy prints no edge line even when the stored log holds a failing edge [1168.41ms]
+(pass) run-network failed log resolves FAILED through the dispatch-context reader [2538.68ms]
+(pass) a site owing a deploy deploys even when it is outside the affected set [2561.81ms]
+(pass) a site owing a deploy is deployed even when its rebuilt dist equals the last completed deploy hash [1585.71ms]
+(pass) a site owing a deploy that is not in a deployable state is reported, not deployed [1495.61ms]
+(pass) a legacy DEPLOY_PENDING_RECONCILIATION entry after the last completed deploy creates no debt [979.05ms]
+(pass) network deploy runs the offline tool-folder wrangler, never root .bin or PATH [1603.79ms]
+

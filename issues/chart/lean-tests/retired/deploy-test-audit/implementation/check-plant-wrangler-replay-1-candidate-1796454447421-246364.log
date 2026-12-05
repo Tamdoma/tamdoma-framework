@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-workers-deploy/test/wrangler-replay.test.ts:
+145 | 
+146 |   // The drifted declaration matches this never-recorded argv; the refusal
+147 |   // must reject, not resolve with the select.default case's recording.
+148 |   await expect(
+149 |     wranglerAnswer(spec(["whoami", "--json", "phantom"]), pinFile, { default: "default-ok" }),
+150 |   ).rejects.toThrow(/recording-declaration-mismatch/);
+                  ^
+error: expect(received).toThrow(expected)
+
+Expected pattern: /recording-declaration-mismatch/
+Received message: "recording-missing: case default-ok does not match argv against its declared pattern; argv=[\"whoami\",\"--json\",\"phantom\"] scenario=default-ok pin_dir=/tmp/akr-run/run-JoDVuh/replay-decl-Thl5qZ/data/recordings/wrangler-1.0.0"
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u2/.claude/skills/dev-cf-workers-deploy/test/wrangler-replay.test.ts:150:13)
+(fail) a declared-argv refusal propagates through select.default instead of replaying the default (extra) [0.90ms]
+
+ 0 pass
+ 9 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [14.00ms]

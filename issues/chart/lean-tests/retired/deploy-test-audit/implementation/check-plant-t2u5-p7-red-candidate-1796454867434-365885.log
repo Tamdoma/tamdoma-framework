@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/lens.test.ts:
+2148 |     const dir = makeTempDir();
+2149 |     fs.writeFileSync(path.join(dir, 'index.html'), '<html>ok</html>');
+2150 |     fs.writeFileSync(path.join(dir, 'tool.exe'), 'binary');
+2151 |     const calls = mockNoNetwork();
+2152 |     await expect(upload(createContext({ args: { dir, 'agent-acknowledged-write': 'true' } })))
+2153 |       .rejects.toThrow('not in LENS_MOCKUP_CONTENT_TYPES');
+                      ^
+error: expect(received).toThrow(expected)
+
+Expected substring: "not in LENS_MOCKUP_CONTENT_TYPES"
+Received message: "GET https://lens.example.com/v1/schema -> unreachable: Unexpected network call during pre-validation; support unknown, repair access"
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u5/integrations/tests/lens.test.ts:2153:16)
+(fail) lens upload > mixed valid-plus-refused set uploads nothing with zero network calls [3.34ms]
+
+ 0 pass
+ 87 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [35.00ms]

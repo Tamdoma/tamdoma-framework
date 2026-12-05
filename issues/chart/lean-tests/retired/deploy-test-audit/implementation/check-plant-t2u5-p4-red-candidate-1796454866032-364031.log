@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/lens.test.ts:
+853 |     expect(lens.artifactScopedCommands).toEqual(['pull', 'verify-closures']);
+854 |     expect(Object.keys(lens.preSessionCommandPreparers ?? {})).toEqual(['upload']);
+855 |   });
+856 | 
+857 |   test('runner refuses rotate-key without explicit confirmation', async () => {
+858 |     await expect(runIntegrationCli(['lens', 'rotate-key'], { cwd: process.cwd(), ambientEnv: {} })).rejects.toThrow(
+                                                                                                                  ^
+error: expect(received).toThrow(expected)
+
+Expected substring: "Command \"rotate-key\" requires --agent-acknowledged-write true"
+Received message: "Missing required Lens project id env var: LENS_PROJECT_ID_PROD"
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u5/integrations/tests/lens.test.ts:858:109)
+(fail) lens mint-key > runner refuses rotate-key without explicit confirmation [49.66ms]
+
+ 0 pass
+ 87 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [84.00ms]

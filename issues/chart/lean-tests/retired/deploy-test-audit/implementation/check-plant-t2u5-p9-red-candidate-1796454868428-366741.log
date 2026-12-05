@@ -1,0 +1,22 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/lens-mockup-support.test.ts:
+117 | });
+118 | 
+119 | describe('fetchLensSchema discovery failures', () => {
+120 |   test('non-string MIME reports structured discovery failure', async () => {
+121 |     globalThis.fetch = mock(() => Promise.resolve(malformedMimeResponse())) as typeof fetch;
+122 |     await expect(fetchLensSchema('https://lens.example.com', '/v1')).rejects.toMatchObject({
+                                                                                   ^
+error: expect(received).rejects.toMatchObject(expected)
+
+Expected promise that rejects
+Received promise that resolved: Promise { <resolved> }
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u5/integrations/tests/lens-mockup-support.test.ts:122:78)
+(fail) fetchLensSchema discovery failures > non-string MIME reports structured discovery failure [0.43ms]
+
+ 0 pass
+ 14 filtered out
+ 1 fail
+Ran 1 test across 1 file. [28.00ms]

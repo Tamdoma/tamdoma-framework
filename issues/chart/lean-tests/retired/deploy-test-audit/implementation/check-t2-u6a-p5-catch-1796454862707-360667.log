@@ -1,0 +1,21 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/formspark-provision.test.ts:
+63 |   const file = path.resolve(repoRoot, flag);
+64 |   let raw: unknown;
+65 |   try {
+66 |     raw = JSON.parse(fs.readFileSync(file, 'utf8'));
+67 |   } catch (error) {
+68 |     throw new Error(
+                   ^
+error: provision input at /tmp/akr-run/run-NCVuBN/formspark-provision-test-Q0R4vk/.temp/input.json is not readable JSON: ENOENT: no such file or directory, open '/tmp/akr-run/run-NCVuBN/formspark-provision-test-Q0R4vk/.temp/input.json'
+      at readProvisionInput (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/formspark/provision-run.ts:68:15)
+      at runProvision (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/formspark/provision-run.ts:183:20)
+      at provision (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/formspark/commands/provision.ts:5:54)
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/tests/formspark-provision.test.ts:548:26)
+(fail) create loop (criterion 6) > a missing key runs creating → POST → unverified → GET → pending → ready [1.24ms]
+
+ 0 pass
+ 45 filtered out
+ 1 fail
+Ran 1 test across 1 file. [15.00ms]

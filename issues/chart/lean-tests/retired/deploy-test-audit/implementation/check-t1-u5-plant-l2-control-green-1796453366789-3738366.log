@@ -1,0 +1,10 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/lens-closure-proof.test.ts:
+(pass) Lens resolve on the refine fixture layout > refuses the content annotation without --content-dir, naming the flag, before any request [1.86ms]
+
+ 1 pass
+ 75 filtered out
+ 0 fail
+ 5 expect() calls
+Ran 1 test across 1 file. [43.00ms]

@@ -1,0 +1,30 @@
+integrations/tests/dataforseo.test.ts:
+      at expectThrow (/home/ivan/.akrogon/scratch-deploy-audit-t1-u3/integrations/tests/dataforseo.test.ts:237:13)
+      at async <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u3/integrations/tests/dataforseo.test.ts:664:23)
+(fail) fingerprint reuse (criterion 4) > the manifest is a complete object after a mid-batch failure [0.87ms]
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u3/integrations/tests/dataforseo.test.ts:714:21)
+(fail) retry classes (criterion 5) > task 40203 is never retried [0.30ms]
+      at expectThrow (/home/ivan/.akrogon/scratch-deploy-audit-t1-u3/integrations/tests/dataforseo.test.ts:237:13)
+      at async <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u3/integrations/tests/dataforseo.test.ts:727:23)
+(fail) retry classes (criterion 5) > a non-retryable task failure does not stop a mixed batch; exit names failed tasks [0.52ms]
+integrations/tests/formspark-client.test.ts:
+integrations/tests/formspark-doctor.test.ts:
+integrations/tests/formspark-domain.test.ts:
+integrations/tests/formspark-forms-provision-subroutine.test.ts:
+integrations/tests/formspark-provision.test.ts:
+integrations/tests/formspark-receipt.test.ts:
+integrations/tests/formspark-update.test.ts:
+integrations/tests/hyperframes.test.ts:
+integrations/tests/lens-closure-proof.test.ts:
+integrations/tests/lens-mockup-support.test.ts:
+integrations/tests/lens-mockup-types-release.test.ts:
+integrations/tests/lens-verify-closures.test.ts:
+integrations/tests/lens.test.ts:
+integrations/tests/pagespeed.test.ts:
+integrations/tests/portal-pull.test.ts:
+integrations/tests/portal-push.test.ts:
+integrations/tests/portal.test.ts:
+integrations/tests/runner.test.ts:
+integrations/tests/seo-spider-shared.test.ts:
+integrations/tests/seo-spider-subroutines.test.ts:
+integrations/tests/seo-spider.test.ts:

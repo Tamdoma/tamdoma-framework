@@ -1,0 +1,8 @@
+slug: "site-build-trim-2"
+phase: "plan.synthesis"
+created: "2026-12-05"
+repo: "framework"
+blocked-by:
+  - "site-build-test-audit"
+sources:
+  - "Tamdoma/tamdoma-framework#1015"

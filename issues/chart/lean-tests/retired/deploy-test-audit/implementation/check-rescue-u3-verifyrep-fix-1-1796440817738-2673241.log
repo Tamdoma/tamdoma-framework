@@ -1,0 +1,24 @@
+lane exit 0
+Ran 271 tests across 13 files. [117.33s]
+--- network-deploy sections:
+.claude/skills/dev-cf-pages-deploy/test/network-deploy.test.ts:
+(pass) satellite-network deploys every domain-ready affected site in order and renders STATUS [1650.18ms]
+(pass) the replay producer's direct reconciliation handoff drives the CLI to a clean exit [1192.53ms]
+(pass) unready and halted sites are skipped, listed and fail the run with NETWORK_INCOMPLETE [982.42ms]
+(pass) a site failure appends a failed entry and completes no network [1266.93ms]
+(pass) rerun skips sites already deployed at their current dist hash [1895.31ms]
+(pass) post-gate ledger domain change refuses the site with STALE_BUILD_DETECTED naming site_url [1018.68ms]
+(pass) deploying site without pending record fails instead of blind redeploy [1023.55ms]
+(pass) network dry-run mutates no ledger, pending record, or remote state [1189.00ms]
+(pass) a STATUS render failure is recorded in the run log instead of claiming the artifact [2192.40ms]
+(pass) run-network log resolves DONE through the dispatch-context reader [1346.90ms]
+(pass) deploy binds each site's purchase-log account across all three lanes [2177.56ms]
+(pass) reply lines name only failing edges this run checked [2256.97ms]
+(pass) a hash-identical redeploy prints no edge line even when the stored log holds a failing edge [1005.50ms]
+(pass) run-network failed log resolves FAILED through the dispatch-context reader [1571.53ms]
+(pass) a site owing a deploy deploys even when it is outside the affected set [1455.94ms]
+(pass) a site owing a deploy is deployed even when its rebuilt dist equals the last completed deploy hash [1440.08ms]
+(pass) a site owing a deploy that is not in a deployable state is reported, not deployed [1764.54ms]
+(pass) a legacy DEPLOY_PENDING_RECONCILIATION entry after the last completed deploy creates no debt [1073.60ms]
+(pass) network deploy runs the offline tool-folder wrangler, never root .bin or PATH [1374.94ms]
+

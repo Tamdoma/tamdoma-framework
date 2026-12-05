@@ -1,0 +1,15 @@
+slug: "satellite-content-trim-rest"
+phase: "plan.synthesis"
+created: "2026-12-05"
+repo: "framework"
+blocked-by:
+  - "satellite-content-trim-1"
+  - "satellite-content-trim-2"
+  - "satellite-content-trim-3"
+  - "satellite-content-trim-4"
+  - "satellite-content-trim-5"
+  - "satellite-content-trim-6"
+  - "satellite-content-trim-7"
+  - "satellite-content-trim-8"
+sources:
+  - "Tamdoma/tamdoma-framework#1015"

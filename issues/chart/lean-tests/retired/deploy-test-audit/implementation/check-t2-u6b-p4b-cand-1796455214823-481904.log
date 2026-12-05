@@ -1,0 +1,60 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/portal-pull.test.ts:
+(pass) pull-request-responses > GETs the info-request with the exchanged client bearer token and returns the body verbatim [0.68ms]
+(pass) pull-request-responses > rejects a partner-kind exchange before any info-request request [0.16ms]
+(pass) pull-request-responses > surfaces the portal error envelope code as PortalApiError [0.20ms]
+(pass) pull-request-responses > requires --request-id [0.07ms]
+(pass) pull-client-credentials > GETs the vault at the session clientId path with the exchanged bearer token [0.22ms]
+(pass) pull-client-credentials > throws PortalClientIdMissingError before any vault request when clientId is null [0.10ms]
+(pass) pull-client-credentials > reveals each --credential-id and merges value onto the matching listed entry only [0.14ms]
+(pass) pull-client-credentials > ignores empty --credential-id tokens [0.12ms]
+(pass) pull-client-credentials > surfaces the portal error envelope code as PortalApiError [0.15ms]
+(pass) create-info-request > POSTs the input file body verbatim with the exchanged partner bearer token [0.44ms]
+(pass) create-info-request > refuses without --agent-acknowledged-write true before any request [73.26ms]
+(pass) create-info-request > surfaces the portal error envelope code as PortalApiError [0.26ms]
+(pass) create-info-request > requires --input before any request [0.08ms]
+(pass) create-info-request > rejects an invalid JSON --input file before any request [0.11ms]
+(pass) create-info-request > names the missing partner env var before any request [0.10ms]
+439 |       throw new Error(`Unexpected request: ${url}`);
+440 |     });
+441 | 
+442 |     await expect(
+443 |       createInfoRequest(createContext({ args: { input: inputPath } }))
+444 |     ).rejects.toThrow(PortalKeyKindError);
+                    ^
+error: expect(received).toThrow(expected)
+
+Expected constructor: PortalKeyKindError
+Received constructor: Error
+
+Received message: "Unexpected request: https://portal.example.com/v1/info-requests"
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6b/integrations/tests/portal-pull.test.ts:444:15)
+(fail) create-info-request > rejects a client-kind exchange before the info-request POST [0.18ms]
+(pass) list-modules > GETs the module catalog with the exchanged partner bearer token and omits findings [0.25ms]
+(pass) list-modules > reports each unmatched --expected-refs entry as a WARN finding with ok true [0.33ms]
+(pass) list-modules > surfaces the portal error envelope code as PortalApiError [0.12ms]
+(pass) list-modules > rejects a non-string-array --expected-refs file [0.15ms]
+(pass) list-modules > names the missing partner env var before any request [0.06ms]
+562 |     const requests = mockFetch((url) => {
+563 |       if (url.endsWith('/v1/auth/token')) return jsonResponse(exchangeFixture());
+564 |       throw new Error(`Unexpected request: ${url}`);
+565 |     });
+566 | 
+567 |     await expect(listModules(createContext())).rejects.toThrow(PortalKeyKindError);
+                                                             ^
+error: expect(received).toThrow(expected)
+
+Expected constructor: PortalKeyKindError
+Received constructor: Error
+
+Received message: "Unexpected request: https://portal.example.com/v1/modules"
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6b/integrations/tests/portal-pull.test.ts:567:56)
+(fail) list-modules > rejects a client-kind exchange before the modules GET [0.10ms]
+
+ 20 pass
+ 2 fail
+ 56 expect() calls
+Ran 22 tests across 1 file. [94.00ms]

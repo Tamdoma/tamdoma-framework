@@ -1,0 +1,18 @@
+slug: "deploy-trim-rest"
+phase: "plan.synthesis"
+created: "2026-12-05"
+repo: "framework"
+blocked-by:
+  - "deploy-trim-1"
+  - "deploy-trim-2"
+  - "deploy-trim-3"
+  - "deploy-trim-4"
+  - "deploy-trim-5"
+  - "deploy-trim-6"
+  - "deploy-trim-7"
+  - "deploy-trim-8"
+  - "deploy-trim-9"
+  - "deploy-trim-10"
+  - "deploy-trim-11"
+sources:
+  - "Tamdoma/tamdoma-framework#1015"

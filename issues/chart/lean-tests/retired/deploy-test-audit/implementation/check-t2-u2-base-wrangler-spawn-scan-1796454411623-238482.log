@@ -1,0 +1,9 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-workers-deploy/test/wrangler-spawn-scan.test.ts:
+(pass) no Bun.spawn handler answers a wrangler argv with an unlabelled {} [2.63ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [12.00ms]

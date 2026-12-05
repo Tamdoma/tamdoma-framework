@@ -1,0 +1,21 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/portal-push.test.ts:
+(pass) portal push write guard > push-report refuses dispatch without --agent-acknowledged-write true [72.38ms]
+(pass) portal push write guard > push-update refuses dispatch without --agent-acknowledged-write true [0.69ms]
+(pass) portal push write guard > push-resource refuses dispatch without --agent-acknowledged-write true [0.58ms]
+(pass) portal push commands > push-report POSTs the parsed --input payload to /v1/reports and returns the 201 body verbatim [0.71ms]
+(pass) portal push commands > push-update POSTs the parsed --input payload to /v1/updates and returns the 201 body verbatim [0.14ms]
+(pass) portal push commands > push-resource POSTs the parsed --input payload to /v1/resources and returns the 201 body verbatim [0.14ms]
+(pass) portal push commands > push-report surfaces a portal 400 envelope as PortalApiError through the runner [1.19ms]
+(pass) portal push commands > push-resource rejects a non-link kind before any request [0.14ms]
+(pass) portal push commands > push-resource rejects a JSON null payload with the same typed error [0.11ms]
+(pass) portal push commands > push-report rejects a partner-kind exchange before the POST [0.16ms]
+(pass) portal push --input handling > rejects a missing --input flag [0.05ms]
+(pass) portal push --input handling > rejects an unreadable --input file [0.07ms]
+(pass) portal push --input handling > rejects an --input file that is not valid JSON [1.63ms]
+
+ 13 pass
+ 0 fail
+ 28 expect() calls
+Ran 13 tests across 1 file. [96.00ms]

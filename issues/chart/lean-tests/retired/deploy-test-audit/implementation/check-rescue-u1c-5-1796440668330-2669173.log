@@ -1,0 +1,12 @@
+exit=1
+79 |   }
+80 |   res.writeHead(404).end();
+81 | });
+82 | 
+83 | const browser = await chromium.launch({ headless: true });
+84 | const browserPid = browser.process()?.pid;
+                                ^
+TypeError: browser.process is not a function. (In 'browser.process()', 'browser.process' is undefined)
+      at /home/ivan/.akrogon/scratch-deploy-audit-t0-u1c/stall-probe.mjs:84:28
+
+Bun v1.4.5 (Linux x64)

@@ -1,0 +1,32 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-index-urls/scripts/test/index-urls-runner.test.ts:
+(pass) Monkey Indexer REST resolves the key once and redacts error bodies [1.05ms]
+(pass) missing API key uses the shared MISSING_ENV halt [0.07ms]
+(pass) malformed success envelope becomes SERVER_ERROR [0.79ms]
+(pass) all accepted URLs produce an accepted contract [0.16ms]
+(pass) a key with no expiry is accepted [0.11ms]
+(pass) rejected or invalid URLs halt with PARTIAL_REJECT [0.10ms]
+(pass) insufficient credits preflight halts before submit [0.11ms]
+(pass) mid-submit 402 halts without partial submit context [0.09ms]
+(pass) 429 retries before accepting [0.17ms]
+(pass) 500 retries malformed bodies before raising SERVER_ERROR [0.13ms]
+(pass) 503 indexing_paused maps to INDEXING_PAUSED after retries [0.14ms]
+(pass) 503 without indexing_paused maps to SERVER_ERROR after retries [0.15ms]
+(pass) 401 surfaces INVALID_API_KEY immediately [0.12ms]
+(pass) 422 surfaces INVALID_INPUT immediately [0.09ms]
+(pass) non-enveloped error bodies use the strict SERVER_ERROR parse behavior [0.08ms]
+(pass) health failure halts before credit spend or submit [0.09ms]
+(pass) hour or day exhaustion halts instead of sleeping [0.09ms]
+(pass) minute near-exhaustion sleeps to the reset boundary and proceeds [0.12ms]
+(pass) runner chunks 120 URLs into three submit calls [0.24ms]
+(pass) all-accepted tracking mismatch halts with SERVER_ERROR [0.12ms]
+(pass) mid-run halt keeps accepted URLs and exact remaining URLs [0.18ms]
+(pass) empty urls in direct mode halts with EMPTY_URL_LIST before any fetch [0.04ms]
+(pass) empty urls in sitemap mode halts with EMPTY_URL_LIST before any fetch [0.03ms]
+(pass) main prints exactly one parseable JSON object [0.31ms]
+
+ 24 pass
+ 0 fail
+ 88 expect() calls
+Ran 24 tests across 1 file. [17.00ms]

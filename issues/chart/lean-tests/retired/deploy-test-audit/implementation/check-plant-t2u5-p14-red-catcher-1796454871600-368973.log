@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/lens-mockup-types-release.test.ts:
+15 |   const dir: string = mkdtempSync(join(tmpdir(), 'lens-types-release-'));
+16 |   try {
+17 |     const fixture: string = join(dir, 'source.ts');
+18 |     writeFileSync(fixture, body);
+19 |     const result: ReturnType<typeof spawnSync> = spawnSync('bun', [script, '--recorded', fixture], { encoding: 'utf8' });
+20 |     expect(result.status).toBe(expectedStatus);
+                               ^
+error: expect(received).toBe(expected)
+
+Expected: 0
+Received: 1
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u5/integrations/tests/lens-mockup-types-release.test.ts:20:27)
+(fail) release CLI handles comment prose [318.22ms]
+
+ 0 pass
+ 2 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [333.00ms]

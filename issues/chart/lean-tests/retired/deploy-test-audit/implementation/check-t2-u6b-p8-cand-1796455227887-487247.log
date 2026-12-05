@@ -1,0 +1,104 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/runner.test.ts:
+(pass) integration config validation > names missing integration field [0.15ms]
+(pass) integration config validation > rejects unknown root fields including the deleted kind taxonomy [0.02ms]
+(pass) integration config validation > names invalid status field [0.01ms]
+(pass) integration config validation > rejects auth without declared profiles [0.05ms]
+(pass) integration config validation > rejects auth base_urls keys that are not declared profiles [0.05ms]
+(pass) integration config validation > rejects declared profiles without an auth base URL [0.02ms]
+(pass) integration config validation > requires doctor whenever commands are declared [0.06ms]
+(pass) integration config validation > rejects an empty auth.exchange_path [0.02ms]
+(pass) integration config validation > rejects an auth.exchange_path without a leading slash [0.02ms]
+(pass) integration config validation > rejects an empty auth.token_field [0.02ms]
+283 |         exchange_path: '/auth/token',
+284 |         token_field: 'token'
+285 |       }
+286 |     });
+287 | 
+288 |     expect(config.auth).toMatchObject({ exchange_path: '/auth/token', token_field: 'token' });
+                              ^
+error: expect(received).toMatchObject(expected)
+
+  {
+-   "exchange_path": "/auth/token",
+-   "token_field": "token",
++   "base_path": "/v1",
++   "base_urls": {
++     "local": "http://127.0.0.1:8787",
++   },
++   "required_scopes": [
++     "annotations.read",
++   ],
+  }
+
+- Expected  - 2
++ Received  + 7
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6b/integrations/tests/runner.test.ts:288:25)
+(fail) integration config validation > preserves configured auth.exchange_path and auth.token_field [0.13ms]
+(pass) integration config validation > rejects a non-object settings bucket [0.03ms]
+(pass) profile resolution > prefers CLI profile over env profile over default local [0.17ms]
+(pass) profile resolution > defaults to the sole declared profile when neither flag nor env selects one [0.03ms]
+(pass) profile resolution > rejects integrations that do not declare profiles [0.03ms]
+(pass) runner guardrails > blocks write commands without explicit confirmation [0.03ms]
+(pass) runner guardrails > normalizes pull artifact directory under .temp/integrations/<app>/<artifact-id> [0.17ms]
+(pass) runner guardrails > keeps base artifact directory for commands that are not artifact-scoped [0.09ms]
+(pass) runner guardrails > rejects unknown commands before running the integration [2.05ms]
+(pass) runner guardrails > runs doctor credential-tolerant when the credential env is missing [0.79ms]
+(pass) runner guardrails > requires credentials for every non-doctor command on profile-declaring integrations [0.43ms]
+(pass) runner guardrails > skips session exchange for integrations without auth even when credentials exist [0.39ms]
+(pass) runner guardrails > runs session exchange for auth-declaring integrations on non-doctor commands [0.73ms]
+51 |   }
+52 | 
+53 |   const data = (await response.json()) as Record<string, unknown>;
+54 |   const token = data[tokenField];
+55 |   if (typeof token !== 'string' || token.trim() === '') {
+56 |     throw new Error(`Session exchange failed: missing "${tokenField}" in response`);
+                   ^
+error: Session exchange failed: missing "agentToken" in response
+      at exchangeAgentSession (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6b/integrations/_internal/auth.ts:56:15)
+      at async prepareCommand (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6b/integrations/_runner.ts:146:26)
+      at async runIntegrationCli (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6b/integrations/_runner.ts:199:32)
+      at async <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6b/integrations/tests/runner.test.ts:480:26)
+(fail) runner guardrails > uses configured exchange_path and token_field for session exchange [0.47ms]
+500 |       )
+501 |     ) as typeof fetch;
+502 | 
+503 |     await expect(
+504 |       runIntegrationCli(['demo', 'pull'], { cwd: repoRoot, ambientEnv: { DEMO_API_KEY: 'secret' } })
+505 |     ).rejects.toThrow('Session exchange failed: missing "token" in response');
+                    ^
+error: expect(received).rejects.toThrow(expected)
+
+Expected promise that rejects
+Received promise that resolved: Promise { <resolved> }
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6b/integrations/tests/runner.test.ts:505:15)
+(fail) runner guardrails > names the configured token field when the exchange response omits it [0.44ms]
+(pass) runner guardrails > never runs session exchange for doctor even on auth-declaring integrations with credentials [0.34ms]
+(pass) runner guardrails > runs declared credential-tolerant commands when the credential env is missing [0.34ms]
+(pass) runner guardrails > skips the runner-managed exchange for credential-tolerant commands on auth-declaring integrations [0.34ms]
+(pass) runner guardrails > still requires credentials for commands outside credentialTolerantCommands [0.28ms]
+(pass) runner guardrails > rejects config-only integrations before command lookup [0.20ms]
+(pass) runner cli exit mapping > exits 1 when a command result is ok false and 0 when ok true [30.10ms]
+(pass) integration registry validation > accepts valid artifactScopedCommands entries [0.60ms]
+(pass) integration registry validation > rejects artifactScopedCommands entries that are not declared commands [0.41ms]
+(pass) integration registry validation > accepts valid credentialTolerantCommands entries [0.32ms]
+(pass) integration registry validation > rejects credentialTolerantCommands entries that are not declared commands [0.31ms]
+(pass) integration registry validation > rejects modules whose commands do not exactly match the declared config commands [0.26ms]
+(pass) integration registry validation > rejects modules exporting commands the config does not declare [0.27ms]
+(pass) integration registry validation > registers config-only integrations with a null module [0.18ms]
+(pass) integration registry validation > requires buildExchangePayload for auth-declaring integrations [0.28ms]
+(pass) integration registry validation > rejects buildExchangePayload stubs on integrations without auth [0.22ms]
+(pass) integration registry validation > preserves existing writeCommands validation behavior [0.23ms]
+
+3 tests failed:
+(fail) integration config validation > preserves configured auth.exchange_path and auth.token_field [0.13ms]
+(fail) runner guardrails > uses configured exchange_path and token_field for session exchange [0.47ms]
+(fail) runner guardrails > names the configured token field when the exchange response omits it [0.44ms]
+
+ 38 pass
+ 3 fail
+ 53 expect() calls
+Ran 41 tests across 1 file. [56.00ms]

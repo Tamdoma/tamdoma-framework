@@ -1,0 +1,76 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/lens.test.ts:
+92 |     const policy = parsePolicy(`DeFaUlT-SrC 'none'; script-src ${REVIEW_SCRIPT_ORIGIN}; SCRIPT-SRC 'none'; style-src ${REVIEW_STYLESHEET_ORIGIN} 'unsafe-inline'; connect-src ${REVIEW_API_ORIGIN}`);
+93 |     expect(policy.directives.map((directive) => directive.name)).toEqual([
+94 |       'default-src', 'script-src', 'script-src', 'style-src', 'connect-src'
+95 |     ]);
+96 |     expect(policy.directives[0]?.sources).toEqual(["'none'"]);
+97 |     expect(REVIEW_REQUEST_KINDS.map((requestKind) => evaluate(policy, requestKind))).toEqual([
+                                                                                          ^
+error: expect(received).toEqual(expected)
+
+  [
+    {
+-     "allowed": true,
++     "allowed": false,
+      "governing_directives": [
+-       "script-src",
++       "default-src",
+      ],
+      "request_kind": "script-element",
+      "required_source": "https://lens.tamdoma.ai",
+    },
+    {
+-     "allowed": true,
++     "allowed": false,
+      "governing_directives": [
+-       "style-src",
++       "default-src",
+      ],
+      "request_kind": "stylesheet-element",
+      "required_source": "https://tamdoma-lens-widget-production.withered-silence-050f.workers.dev",
+    },
+    {
+-     "allowed": true,
++     "allowed": false,
+      "governing_directives": [
+-       "connect-src",
++       "default-src",
+      ],
+      "request_kind": "api-connection",
+      "required_source": "https://tamdoma-lens-api-production.withered-silence-050f.workers.dev",
+    },
+    {
+-     "allowed": true,
++     "allowed": false,
+      "governing_directives": [
+-       "style-src",
+-       "style-src",
++       "default-src",
++       "default-src",
+      ],
+      "request_kind": "inline-style",
+      "required_source": "'unsafe-inline'",
+    },
+    {
+      "allowed": false,
+      "governing_directives": [
+        "default-src",
+      ],
+      "request_kind": "image-element",
+      "required_source": "https://tamdoma-lens-api-production.withered-silence-050f.workers.dev",
+    },
+  ]
+
+- Expected  - 9
++ Received  + 9
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u5/integrations/tests/lens.test.ts:97:86)
+(fail) Lens review CSP evaluation > parses ordered directives and evaluates first occurrences through CSP fallback chains [0.66ms]
+
+ 0 pass
+ 87 filtered out
+ 1 fail
+ 3 expect() calls
+Ran 1 test across 1 file. [34.00ms]

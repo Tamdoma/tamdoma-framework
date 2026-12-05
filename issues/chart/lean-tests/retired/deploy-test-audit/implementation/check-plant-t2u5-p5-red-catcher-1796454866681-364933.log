@@ -1,0 +1,30 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/lens.test.ts:
+530 |     body: body ? JSON.stringify(body) : undefined
+531 |   });
+532 | 
+533 |   if (!response.ok) {
+534 |     const { code, message } = await readLensErrorEnvelope(response);
+535 |     throw new LensHttpError({
+                ^
+LensHttpError: Lens POST /projects/proj_123/domains failed with 409 DOMAIN_EXISTS: host already registered (request body: {"host":"mockups.example.com","mode":"exact"})
+     status: 409,
+      route: "/projects/proj_123/domains",
+     method: "POST",
+ requestBody: {
+  host: "mockups.example.com",
+  mode: "exact",
+},
+       code: "DOMAIN_EXISTS"
+
+      at lensProvisioningRequestJson (/home/ivan/.akrogon/scratch-deploy-audit-t2-u5/integrations/lens/shared.ts:535:11)
+      at async createOrFindDomain (/home/ivan/.akrogon/scratch-deploy-audit-t2-u5/integrations/lens/shared.ts:351:27)
+      at async <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u5/integrations/lens/commands/ensure-domain.ts:25:37)
+      at async <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u5/integrations/tests/lens.test.ts:1252:28)
+(fail) lens ensure-domain > treats a code-checked 409 DOMAIN_EXISTS as idempotent success [1.19ms]
+
+ 0 pass
+ 87 filtered out
+ 1 fail
+Ran 1 test across 1 file. [34.00ms]

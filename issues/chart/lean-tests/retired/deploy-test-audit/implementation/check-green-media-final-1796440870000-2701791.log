@@ -1,0 +1,48 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-workers-deploy/test/media-range.test.ts:
+(pass) review wrapper: bounded range starting past the first source chunk streams the exact window [30.01ms]
+(pass) review wrapper: open-ended range starting past the first source chunk streams the exact window [32.91ms]
+(pass) review wrapper: suffix range starting past the first source chunk streams the exact window [26.24ms]
+(pass) review wrapper: bounded and open ranges stream the exact window [8.11ms]
+(pass) review wrapper: no Range returns the whole file plus Accept-Ranges [1.44ms]
+(pass) review wrapper: unsatisfiable range answers 416 with the file length [2.15ms]
+(pass) review wrapper: HEAD with Range returns headers only [1.36ms]
+(pass) review wrapper: non-matching If-Range, malformed and multi-range get the full 200 [3.23ms]
+(pass) upload worker: bounded range starting past the first source chunk streams the exact window [25.00ms]
+(pass) upload worker: open-ended range starting past the first source chunk streams the exact window [35.18ms]
+(pass) upload worker: suffix range starting past the first source chunk streams the exact window [24.34ms]
+(pass) upload worker: bounded and open ranges stream the exact window [6.67ms]
+(pass) upload worker: no Range returns the whole file plus Accept-Ranges [0.99ms]
+(pass) upload worker: unsatisfiable range answers 416 with the file length [3.66ms]
+(pass) upload worker: HEAD with Range returns headers only [1.30ms]
+(pass) upload worker: non-matching If-Range, malformed and multi-range get the full 200 [4.38ms]
+(pass) media entry: bounded range starting past the first source chunk streams the exact window [24.40ms]
+(pass) media entry: open-ended range starting past the first source chunk streams the exact window [29.64ms]
+(pass) media entry: suffix range starting past the first source chunk streams the exact window [22.15ms]
+(pass) media entry: bounded and open ranges stream the exact window [5.81ms]
+(pass) media entry: no Range returns the whole file plus Accept-Ranges [0.95ms]
+(pass) media entry: unsatisfiable range answers 416 with the file length [1.00ms]
+(pass) media entry: HEAD with Range returns headers only [1.29ms]
+(pass) media entry: non-matching If-Range, malformed and multi-range get the full 200 [3.81ms]
+kj::getCaughtExceptionAsKj() = rust/cxx/kj-rs-io/ffi.rs:164: disconnected: write(): Broken pipe (os error 32)
+stack: /tmp/akr-run/run-itQNdM/upload-review-miniflare-koNlUV/upload-review-miniflare/node_modules/@cloudflare/workerd-linux-64/bin/workerd@576a203 /tmp/akr-run/run-itQNdM/upload-review-miniflare-koNlUV/upload-review-miniflare/node_modules/@cloudflare/workerd-linux-64/bin/workerd@576ddf7 /tmp/akr-run/run-itQNdM/upload-review-miniflare-koNlUV/upload-review-miniflare/node_modules/@cloudflare/workerd-linux-64/bin/workerd@576e144 /tmp/akr-run/run-itQNdM/upload-review-miniflare-koNlUV/upload-review-miniflare/node_modules/@cloudflare/workerd-linux-64/bin/workerd@3129330 /tmp/akr-run/run-itQNdM/upload-review-miniflare-koNlUV/upload-review-miniflare/node_modules/@cloudflare/workerd-linux-64/bin/workerd@22861f7
+(pass) review wrapper still rewrites HTML while media is ranged [7.56ms]
+kj::getCaughtExceptionAsKj() = rust/cxx/kj-rs-io/ffi.rs:164: disconnected: write(): Broken pipe (os error 32)
+stack: /tmp/akr-run/run-itQNdM/upload-review-miniflare-koNlUV/upload-review-miniflare/node_modules/@cloudflare/workerd-linux-64/bin/workerd@576a203 /tmp/akr-run/run-itQNdM/upload-review-miniflare-koNlUV/upload-review-miniflare/node_modules/@cloudflare/workerd-linux-64/bin/workerd@576ddf7 /tmp/akr-run/run-itQNdM/upload-review-miniflare-koNlUV/upload-review-miniflare/node_modules/@cloudflare/workerd-linux-64/bin/workerd@576e144 /tmp/akr-run/run-itQNdM/upload-review-miniflare-koNlUV/upload-review-miniflare/node_modules/@cloudflare/workerd-linux-64/bin/workerd@3129330 /tmp/akr-run/run-itQNdM/upload-review-miniflare-koNlUV/upload-review-miniflare/node_modules/@cloudflare/workerd-linux-64/bin/workerd@22861f7
+kj::getCaughtExceptionAsKj() = rust/cxx/kj-rs-io/ffi.rs:164: disconnected: write(): Broken pipe (os error 32)
+stack: /tmp/akr-run/run-itQNdM/upload-review-miniflare-koNlUV/upload-review-miniflare/node_modules/@cloudflare/workerd-linux-64/bin/workerd@576a203 /tmp/akr-run/run-itQNdM/upload-review-miniflare-koNlUV/upload-review-miniflare/node_modules/@cloudflare/workerd-linux-64/bin/workerd@576ddf7 /tmp/akr-run/run-itQNdM/upload-review-miniflare-koNlUV/upload-review-miniflare/node_modules/@cloudflare/workerd-linux-64/bin/workerd@576e144 /tmp/akr-run/run-itQNdM/upload-review-miniflare-koNlUV/upload-review-miniflare/node_modules/@cloudflare/workerd-linux-64/bin/workerd@3129330 /tmp/akr-run/run-itQNdM/upload-review-miniflare-koNlUV/upload-review-miniflare/node_modules/@cloudflare/workerd-linux-64/bin/workerd@22861f7
+(pass) review wrapper answers a conditional HTML GET with 200 and both Lens scripts [9.35ms]
+(pass) review wrapper answers an HTML GET with cache-control no-store and no etag [2.14ms]
+(pass) review wrapper answers an HTML HEAD with cache-control no-store and no etag [1.66ms]
+(pass) review wrapper passes non-HTML assets through unchanged [2.75ms]
+kj::getCaughtExceptionAsKj() = rust/cxx/kj-rs-io/ffi.rs:164: disconnected: write(): Broken pipe (os error 32)
+stack: /tmp/akr-run/run-itQNdM/upload-review-miniflare-koNlUV/upload-review-miniflare/node_modules/@cloudflare/workerd-linux-64/bin/workerd@576a203 /tmp/akr-run/run-itQNdM/upload-review-miniflare-koNlUV/upload-review-miniflare/node_modules/@cloudflare/workerd-linux-64/bin/workerd@576ddf7 /tmp/akr-run/run-itQNdM/upload-review-miniflare-koNlUV/upload-review-miniflare/node_modules/@cloudflare/workerd-linux-64/bin/workerd@576e144 /tmp/akr-run/run-itQNdM/upload-review-miniflare-koNlUV/upload-review-miniflare/node_modules/@cloudflare/workerd-linux-64/bin/workerd@3129330 /tmp/akr-run/run-itQNdM/upload-review-miniflare-koNlUV/upload-review-miniflare/node_modules/@cloudflare/workerd-linux-64/bin/workerd@22861f7
+(pass) media entry routing keeps non-media paths assets-first [4.73ms]
+(pass) serveMediaRange streams a late window and cancels the source before it ends [135.54ms]
+(pass) ranged GET preserves the window Content-Length through workerd [16.03ms]
+
+ 32 pass
+ 0 fail
+ 170 expect() calls
+Ran 32 tests across 1 file. [1.88s]

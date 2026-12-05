@@ -94,3 +94,7 @@ this is annoying
 A's reading of the operator messages above (sent while headed probe windows opened on the operator's screen): no probe or test in this session opens a visible window; probes run headless. Scope: every chart of this session, and every leaf test this chart writes.
 
 Shared opening map: issues/chart/issue-loops/slots/map-merged.md and the slot rebuttals beside it; dispositions in issues/chart/issue-loops/CHART.md `## Map`.
+
+## Source: operator, door message 2026-12-05 (semi-autopilot)
+
+"when this is done, let's continue charting everything that I owe you from yesterday and before. This time semi-autopilot mode, I only want to focus on singposts, but make them detailed and precise, so I contribute to the pathway of all forks." and, after the handed list was shown, "ok, conitnue"

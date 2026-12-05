@@ -1,0 +1,31 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/lens-mockup-support.test.ts:
+235 |     globalThis.fetch = mock((_input: string | URL | Request, init?: RequestInit) => {
+236 |       methods.push(init?.method ?? 'GET');
+237 |       return Promise.resolve(malformedMimeResponse());
+238 |     }) as typeof fetch;
+239 |     await expect(upload(createSupportContext({ args: { dir: writeValidDir(), 'agent-acknowledged-write': 'true' } })))
+240 |       .rejects.toMatchObject({
+                     ^
+error: expect(received).toMatchObject(expected)
+
+- {
+-   "name": "LensSchemaDiscoveryError",
+-   "snippet": "{"name":"tamdoma-lens-api","apiVersion":"v1","openapi":"/v1/openapi.json","mockupContentTypes":{".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".js":"application/javascript; chars",
+-   "status": 200,
+-   "url": "https://lens.example.com/v1/schema",
+- }
++ [TypeError: undefined is not an object (evaluating '(await lensProvisioningRequestJson(ctx, "GET", route)).files.map')]
+
+- Expected  - 6
++ Received  + 1
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u5/integrations/tests/lens-mockup-support.test.ts:240:16)
+(fail) upload support gate > non-string MIME stops before writes with discovery context [2.44ms]
+
+ 0 pass
+ 14 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [31.00ms]

@@ -1,0 +1,20 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-pages-deploy/test/shutdown-core.test.ts:
+(pass) shutdown redeploy passes liveness and smoke with the OS resolver dead [71.63ms]
+(pass) shutdown preflight passes on an empty scripts list without whoami [25.04ms]
+(pass) denied scripts list halts shutdown preflight before wrangler deploy [14.52ms]
+(pass) malformed scripts envelope halts shutdown preflight [12.37ms]
+(pass) scripts envelope missing success halts shutdown preflight [13.37ms]
+(pass) non-array scripts result halts shutdown preflight [12.19ms]
+(pass) receipt account drift halts before access read and wrangler [0.75ms]
+(pass) receipt account drift halts on dry run before any preflight [0.47ms]
+(pass) shutdown over a receipt holding edge_check writes a log without it [22.98ms]
+(pass) shutdown wrangler config carries drop-trailing-slash assets handling [23.12ms]
+(pass) shutdown runs the project-local wrangler, never PATH [23.58ms]
+(pass) shutdown dry run touches no wrangler binary [1.05ms]
+
+ 12 pass
+ 0 fail
+ 53 expect() calls
+Ran 12 tests across 1 file. [288.00ms]

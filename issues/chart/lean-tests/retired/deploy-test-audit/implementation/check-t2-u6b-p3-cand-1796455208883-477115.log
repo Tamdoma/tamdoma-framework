@@ -1,0 +1,31 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/portal.test.ts:
+(pass) portal module > registers all eight commands with the right guards [0.15ms]
+(pass) buildPortalExchangePayload > returns exactly apiKey and requestedScopes [0.19ms]
+(pass) exchangePartnerSession > reads partner_api_key_env and POSTs the exchange payload to /v1/auth/token [0.59ms]
+159 |   });
+160 | 
+161 |   test('throws naming the env var when the partner key is absent', async () => {
+162 |     await expect(
+163 |       exchangePartnerSession(createContext({ envValues: {} }), ['info-requests.write'])
+164 |     ).rejects.toThrow('PORTAL_PARTNER_API_KEY_PROD');
+                    ^
+error: expect(received).toThrow(expected)
+
+Expected substring: "PORTAL_PARTNER_API_KEY_PROD"
+Received message: "Missing required Portal partner key env var"
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6b/integrations/tests/portal.test.ts:164:15)
+(fail) exchangePartnerSession > throws naming the env var when the partner key is absent [0.20ms]
+(pass) exchangePartnerSession > rejects a non-partner exchange kind [0.18ms]
+(pass) assertKeyKind > passes when the kind matches [0.02ms]
+(pass) assertKeyKind > throws PortalKeyKindError naming expected and received kind [0.03ms]
+(pass) portal doctor > reports both env vars missing and both sessions skipped when envValues is empty [0.43ms]
+(pass) portal doctor > probes both session kinds when credentials exist [0.18ms]
+(pass) portal source hygiene > no product-name strings outside the base_urls host line [0.37ms]
+
+ 9 pass
+ 1 fail
+ 31 expect() calls
+Ran 10 tests across 1 file. [18.00ms]

@@ -1,0 +1,26 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/formspark-provision.test.ts:
+50 |   if (false) {
+51 |     return emptyReceipt();
+52 |   }
+53 | 
+54 |   // A corrupt receipt is fatal: never silently reset and lose recorded form IDs.
+55 |   const parsed = yaml.load(fs.readFileSync(file, 'utf8')) as unknown;
+                                   ^
+ENOENT: no such file or directory, open '/tmp/akr-run/run-T4koXN/formspark-provision-test-WudEPq/.spec/shared/business/integrations/formspark.yaml'
+    path: "/tmp/akr-run/run-T4koXN/formspark-provision-test-WudEPq/.spec/shared/business/integrations/formspark.yaml",
+ syscall: "open",
+   errno: -2,
+    code: "ENOENT"
+
+      at loadReceipt (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/formspark/receipt.ts:55:31)
+      at runProvision (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/formspark/provision-run.ts:188:21)
+      at provision (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/formspark/commands/provision.ts:5:54)
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/tests/formspark-provision.test.ts:548:26)
+(fail) create loop (criterion 6) > a missing key runs creating → POST → unverified → GET → pending → ready [1.66ms]
+
+ 0 pass
+ 45 filtered out
+ 1 fail
+Ran 1 test across 1 file. [16.00ms]

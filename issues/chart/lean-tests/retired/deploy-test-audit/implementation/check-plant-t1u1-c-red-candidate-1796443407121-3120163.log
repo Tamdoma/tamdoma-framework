@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-pages-deploy/test/url-smoke.test.ts:
+311 |   };
+312 |   const error = await checkUrlSmoke({ distPath: dist, origin: ORIGIN, config: shortConfig }, { doh }).then(
+313 |     () => { throw new Error("expected the smoke to halt"); },
+314 |     (thrown) => thrown as Error,
+315 |   );
+316 |   expect(error.message).toContain("LIVENESS_SETTLE_TIMEOUT");
+                              ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "LIVENESS_SETTLE_TIMEOUT"
+Received: "URL_SMOKE_FAILED: origin https://smoke.test did not settle"
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u1/.claude/skills/dev-cf-pages-deploy/test/url-smoke.test.ts:316:25)
+(fail) a failed resolve halts LIVENESS_SETTLE_TIMEOUT, not URL_SMOKE_FAILED [6.41ms]
+
+ 0 pass
+ 15 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [18.00ms]

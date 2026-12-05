@@ -1,0 +1,15 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-workers-deploy/test/media-range.test.ts:
+(pass) review wrapper: bounded range starting past the first source chunk streams the exact window [14.18ms]
+(pass) review wrapper: suffix range starting past the first source chunk streams the exact window [13.32ms]
+(pass) upload worker: bounded range starting past the first source chunk streams the exact window [14.71ms]
+(pass) upload worker: suffix range starting past the first source chunk streams the exact window [12.66ms]
+(pass) media entry: bounded range starting past the first source chunk streams the exact window [13.52ms]
+(pass) media entry: suffix range starting past the first source chunk streams the exact window [13.57ms]
+
+ 6 pass
+ 26 filtered out
+ 0 fail
+ 24 expect() calls
+Ran 6 tests across 1 file. [594.00ms]

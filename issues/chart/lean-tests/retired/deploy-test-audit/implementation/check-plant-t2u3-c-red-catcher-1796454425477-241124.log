@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-index-urls/scripts/test/index-urls-runner.test.ts:
+292 |       ? jsonResponse({ error: "credits" }, { status: 402 })
+293 |       : undefined;
+294 |   });
+295 |   const result = await runIndexUrls({ mode: "direct", urls });
+296 |   expect(result.status).toBe("halted");
+297 |   expect(result.halt?.code).toBe("INSUFFICIENT_CREDITS");
+                                  ^
+error: expect(received).toBe(expected)
+
+Expected: "INSUFFICIENT_CREDITS"
+Received: "SERVER_ERROR"
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u3/.claude/skills/dev-index-urls/scripts/test/index-urls-runner.test.ts:297:29)
+(fail) mid-run halt keeps accepted URLs and exact remaining URLs [1.56ms]
+
+ 0 pass
+ 23 filtered out
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [12.00ms]

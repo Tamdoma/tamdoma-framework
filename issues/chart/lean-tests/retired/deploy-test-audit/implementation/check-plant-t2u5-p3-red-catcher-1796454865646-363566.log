@@ -1,0 +1,43 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/lens.test.ts:
+1886 |       '<a href="https://example.com/asset.js"></a>',
+1887 |       '<img srcset="data:image/svg+xml,%3Csvg%3E 1x, ./image.png 2x">',
+1888 |       '<!-- <a href="/commented"></a> -->',
+1889 |       '<script>const markup = `<img src="/script-text">`;</script>'
+1890 |     ].join('');
+1891 |     expect(await validateMockupHtml(html)).toEqual([]);
+                                                  ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   {
++     "attribute": "href",
++     "kind": "subpath-reference",
++     "path": "index.html",
++     "reason": "single-slash root-absolute reference is not prefix-compatible",
++     "reference": "./relative.html",
++     "tag": "a",
++   },
++   {
++     "attribute": "srcset",
++     "kind": "subpath-reference",
++     "path": "index.html",
++     "reason": "single-slash root-absolute reference is not prefix-compatible",
++     "reference": "./image.png",
++     "tag": "img",
++   },
++ ]
+
+- Expected  - 1
++ Received  + 18
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u5/integrations/tests/lens.test.ts:1891:44)
+(fail) lens upload pure helpers > allows prefix-compatible and explicitly out-of-scope reference forms [5.45ms]
+
+ 0 pass
+ 87 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [39.00ms]

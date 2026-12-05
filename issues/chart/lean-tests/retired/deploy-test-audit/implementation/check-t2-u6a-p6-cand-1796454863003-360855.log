@@ -1,0 +1,53 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/formspark-client.test.ts:
+(pass) createClient > throws when settings.base_url is missing [0.18ms]
+(pass) createClient > throws when apiKey is missing [0.04ms]
+(pass) client.get > returns parsed JSON and sends bearer auth [0.32ms]
+(pass) client.get > retries once on 429 with a warning and returns the 200 body [0.14ms]
+(pass) client.get > raises FormsparkApiError with all fields after three 500 responses [0.20ms]
+(pass) client.get > parses the provider problem code from a 400 body [0.08ms]
+formspark GET /me returned 502; retrying (1 of 3)
+formspark GET /me returned 502; retrying (2 of 3)
+(pass) client.get > keeps code null and raw body when the error payload is not JSON [0.08ms]
+formspark POST /forms returned 500; retrying (1 of 3)
+formspark POST /forms returned 500; retrying (2 of 3)
+181 |       await client.post('/forms', { name: 'x' });
+182 |     } catch (error) {
+183 |       thrown = error;
+184 |     }
+185 | 
+186 |     expect(calls).toHaveLength(1);
+                        ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 1
+Received length: 3
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/tests/formspark-client.test.ts:186:19)
+(fail) client writes > post is never retried and raises on the first 500 [0.17ms]
+(pass) client writes > post sends a JSON body and returns parsed JSON [0.06ms]
+formspark PATCH /forms/x returned 503; retrying (1 of 3)
+formspark PATCH /forms/x returned 503; retrying (2 of 3)
+205 |   test('patch is never retried', async () => {
+206 |     const calls = stubFetch(() => jsonResponse(503, { code: 'unavailable' }));
+207 |     const client = createClient(createContext());
+208 | 
+209 |     await expect(client.patch('/forms/x', { name: 'y' })).rejects.toBeInstanceOf(FormsparkApiError);
+210 |     expect(calls).toHaveLength(1);
+                        ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 1
+Received length: 3
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/tests/formspark-client.test.ts:210:19)
+(fail) client writes > patch is never retried [0.09ms]
+(pass) client writes > delete resolves void on 204 and is never retried [0.06ms]
+(pass) client.listAll > follows nextCursor across pages and concatenates data [0.19ms]
+(pass) client.listAll > throws when hasMore is true but nextCursor is absent [0.08ms]
+
+ 11 pass
+ 2 fail
+ 47 expect() calls
+Ran 13 tests across 1 file. [13.00ms]

@@ -1,0 +1,1737 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/_internal/ssh.test.ts:
+(pass) sshExec > retries retryable transport exits and returns the recovered remote exit [0.57ms]
+(pass) sshExec > returns transport-error after persistent retryable failures [0.08ms]
+(pass) sshExec > does not retry non-retryable auth failures [0.04ms]
+(pass) sshExec > classifies timeout before retryable stderr signatures [1.13ms]
+(pass) sshExec > bypasses retry and streams remote output to stderr while keeping it [3.18ms]
+(pass) sshExec > clears each attempt timer independently [10.15ms]
+
+integrations/tests/dataforseo.test.ts:
+(pass) module and config declaration (criterion 10) > module exports exactly the declared commands, no write or tolerant commands [0.07ms]
+(pass) module and config declaration (criterion 10) > root .env.example holds the DataForSEO block verbatim [0.07ms]
+(pass) doctor (criterion 1) > reports balance and daily limit, prints neither login nor the raw response [0.64ms]
+(pass) doctor (criterion 1) > each missing credential name is a finding and makes no network call [0.17ms]
+(pass) paid command refusals before any network call (criterion 3) > a task field outside the endpoint allowed list is refused by name [1.00ms]
+(pass) paid command refusals before any network call (criterion 3) > the same task twice in one list is refused, key order aside [0.34ms]
+(pass) paid command refusals before any network call (criterion 3) > a missing or non-existent --out is refused [0.41ms]
+(pass) paid command refusals before any network call (criterion 3) > a missing --input or malformed list is refused [0.15ms]
+(pass) paid command refusals before any network call (criterion 3) > a missing --max-cost is refused [0.17ms]
+(pass) paid command refusals before any network call (criterion 3) > a missing credential name is refused before any call [0.22ms]
+(pass) paid command refusals before any network call (criterion 3) > an occupied manifest name stops the run before any call and never overwrites it [0.33ms]
+(pass) endpoint field schemas (criterion 7) > serp accepts resolve_goto_urls and sends it in the task body [1.18ms]
+(pass) endpoint field schemas (criterion 7) > serp accepts the other documented request fields [0.46ms]
+(pass) endpoint field schemas (criterion 7) > content-parsing accepts its documented fields [0.39ms]
+(pass) endpoint field schemas (criterion 7) > business-info accepts keyword, location, language and tag fields [0.35ms]
+(pass) endpoint field schemas (criterion 7) > a request running past 260 s is not aborted (timeout wired above 260 s) [25.94ms]
+(pass) committed recordings replay through the commands (criterion 2) > serp writes the recorded answer under a fingerprint name and the manifest carries its non-zero cost [1.03ms]
+(pass) committed recordings replay through the commands (criterion 2) > content-parsing writes the recorded answer under a fingerprint name and the manifest carries its non-zero cost [0.47ms]
+(pass) committed recordings replay through the commands (criterion 2) > business-info writes the recorded answer under a fingerprint name and the manifest carries its non-zero cost [1.14ms]
+(pass) committed recordings replay through the commands (criterion 2) > keyword-ideas writes the recorded answer under a fingerprint name and the manifest carries its non-zero cost [12.64ms]
+(pass) committed recordings replay through the commands (criterion 2) > search-volume writes the recorded answer under a fingerprint name and the manifest carries its non-zero cost [0.79ms]
+(pass) locations (criterion 8) > writes the location list for the country to a file in --out at no cost [38.49ms]
+(pass) locations (criterion 8) > a missing --country is refused before any call [0.45ms]
+(pass) fingerprint reuse (criterion 4) > a second run reuses the fingerprint file at $0, writes a new manifest and changes no existing file [1.70ms]
+(pass) fingerprint reuse (criterion 4) > the manifest is a complete object after a mid-batch failure [0.76ms]
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 1,
+  wait_ms: 10000,
+  reason: "socket closed",
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 2,
+  wait_ms: 30000,
+  reason: "socket closed",
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 3,
+  wait_ms: 60000,
+  reason: "socket closed",
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 1,
+  wait_ms: 10000,
+  status: 503,
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 2,
+  wait_ms: 30000,
+  status: 503,
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 3,
+  wait_ms: 60000,
+  status: 503,
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 1,
+  wait_ms: 10000,
+  status: 50000,
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 2,
+  wait_ms: 30000,
+  status: 50000,
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 3,
+  wait_ms: 60000,
+  status: 50000,
+}
+(pass) retry classes (criterion 5) > network errors, HTTP 5xx and task 5xxxx are retried up to 3 times with waits [1.32ms]
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 1,
+  wait_ms: 10000,
+  reason: "socket closed",
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 2,
+  wait_ms: 30000,
+  reason: "socket closed",
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 3,
+  wait_ms: 60000,
+  reason: "socket closed",
+}
+(pass) retry classes (criterion 5) > a fourth failure ends the task; its row records cost null and the totals stay a lower bound [0.44ms]
+(pass) retry classes (criterion 5) > HTTP 401 is never retried [0.36ms]
+(pass) retry classes (criterion 5) > HTTP 402 is never retried [0.21ms]
+(pass) retry classes (criterion 5) > task 40100 is never retried [0.20ms]
+(pass) retry classes (criterion 5) > task 40200 is never retried [0.35ms]
+(pass) retry classes (criterion 5) > task 40203 is never retried [0.31ms]
+(pass) retry classes (criterion 5) > task 40210 is never retried [0.22ms]
+(pass) retry classes (criterion 5) > task 40501 is never retried [0.22ms]
+(pass) retry classes (criterion 5) > a non-retryable task failure does not stop a mixed batch; exit names failed tasks [0.58ms]
+(pass) retry classes (criterion 5) > HTTP 401 stops the batch: a later task is never sent [0.49ms]
+(pass) retry classes (criterion 5) > HTTP 402 stops the batch: a later task is never sent [0.25ms]
+(pass) retry classes (criterion 5) > task 40200 stops the batch: a later task is never sent [0.18ms]
+(pass) retry classes (criterion 5) > task 40203 stops the batch: a later task is never sent [0.16ms]
+(pass) retry classes (criterion 5) > task 40210 stops the batch: a later task is never sent [0.14ms]
+(pass) retry classes (criterion 5) > every task failing the same way stops the batch early [0.42ms]
+(pass) cost cap (criteria 5 and 6) > when spent plus the highest single cost seen would pass --max-cost, no further request goes out [0.52ms]
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 1,
+  wait_ms: 10000,
+  status: 503,
+}
+(pass) cost cap (criteria 5 and 6) > a retry attempt that would pass the cap is never sent [0.47ms]
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 1,
+  wait_ms: 10000,
+  reason: "socket closed",
+}
+(pass) cost cap (criteria 5 and 6) > an unanswered attempt counts against the cap at the highest single cost seen [0.53ms]
+(pass) redaction (criterion 9) > the login is scrubbed from a saved answer that echoes it [0.40ms]
+(pass) redaction (criterion 9) > no error carries the Authorization header or the login [0.32ms]
+(pass) redaction (criterion 9) > no manifest or printed output contains the login or the header [0.35ms]
+(pass) B-F1 redacts task credentials from initial manifests, API errors and task labels [0.63ms]
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 1,
+  wait_ms: 10000,
+  reason: "socket closed",
+}
+(pass) B-F2 persists an unanswered attempt before waiting and retains it after retry success [0.50ms]
+(pass) B-F3 finalizes stopped batches and names the failed or capped task [0.94ms]
+(pass) B-F4 concurrent invocations preserve the first saved answer and record the losing paid attempt [0.74ms]
+(pass) A-F1 locations refuses API error envelopes and malformed JSON without saving an answer [0.31ms]
+(pass) keyword-ideas and search-volume recordings (brief criteria 1 and 2) > keyword-ideas sends the three Buffalo seeds at 1022764 and saves every idea with its search_volume [12.39ms]
+(pass) keyword-ideas and search-volume recordings (brief criteria 1 and 2) > search-volume sends the three region phrases at 21167 and keeps null volumes as null [0.60ms]
+(pass) keyword command refusals before any request (brief criterion 3) > keyword-ideas refuses more than 20 seeds [0.22ms]
+(pass) keyword command refusals before any request (brief criterion 3) > both commands refuse a task with no location_code or location_name [0.23ms]
+(pass) keyword command refusals before any request (brief criterion 3) > both commands refuse a coordinate location by field name [0.20ms]
+(pass) keyword command refusals before any request (brief criterion 3) > a refused task later in the list stops the earlier valid tasks too [0.25ms]
+(pass) keyword commands through the integration entry (brief criterion 4) > bun run integration dataforseo keyword-ideas replays its recording [46.67ms]
+(pass) keyword commands through the integration entry (brief criterion 4) > bun run integration dataforseo search-volume replays its recording [1.33ms]
+
+integrations/tests/formspark-client.test.ts:
+(pass) createClient > throws when settings.base_url is missing [0.19ms]
+(pass) createClient > throws when apiKey is missing [0.05ms]
+(pass) client.get > returns parsed JSON and sends bearer auth [0.31ms]
+(pass) client.get > retries once on 429 with a warning and returns the 200 body [0.16ms]
+(pass) client.get > raises FormsparkApiError with all fields after three 500 responses [0.19ms]
+(pass) client.get > parses the provider problem code from a 400 body [0.08ms]
+formspark GET /me returned 502; retrying (1 of 3)
+formspark GET /me returned 502; retrying (2 of 3)
+(pass) client.get > keeps code null and raw body when the error payload is not JSON [0.07ms]
+(pass) client writes > post is never retried and raises on the first 500 [0.10ms]
+(pass) client writes > post sends a JSON body and returns parsed JSON [0.05ms]
+(pass) client writes > patch is never retried [0.07ms]
+(pass) client writes > delete resolves void on 204 and is never retried [0.05ms]
+(pass) client.listAll > follows nextCursor across pages and concatenates data [0.21ms]
+(pass) client.listAll > throws when hasMore is true but nextCursor is absent [0.08ms]
+
+integrations/tests/formspark-doctor.test.ts:
+(pass) formspark doctor > reports ready with structured token, workspace and workspace list on a healthy setup [0.97ms]
+(pass) formspark doctor > flags action-needed with missing-env names when the token env is absent and skips API calls [0.13ms]
+(pass) formspark doctor > names FORMSPARK_WORKSPACE_ID when it is absent and skips the workspace check [0.18ms]
+(pass) formspark doctor > flags a FREE plan on the configured workspace [0.09ms]
+(pass) formspark doctor > names the missing scope when the token lacks forms:write [0.07ms]
+(pass) formspark doctor > flags zero submissions quota on the configured workspace [0.07ms]
+(pass) formspark doctor > reports workspace-not-found when the configured id is not in the list [0.11ms]
+(pass) formspark doctor > reports an expired token [0.10ms]
+formspark GET /forms?workspaceId=ws-paid&limit=100 returned 500; retrying (1 of 3)
+formspark GET /forms?workspaceId=ws-paid&limit=100 returned 500; retrying (2 of 3)
+(pass) formspark doctor > reports an unavailable count and action-needed after form-list retries fail [0.27ms]
+(pass) formspark doctor > the serialized result never contains the token value [0.12ms]
+(pass) formspark doctor > reads a form count for every non-FREE workspace, never for FREE ones [0.14ms]
+(pass) formspark doctor > info notes every non-FREE workspace below the 5000-submission floor, configured or not [0.12ms]
+(pass) formspark doctor > exactly 5000 remaining, a zero balance and a FREE plan produce no low-quota info [0.10ms]
+(pass) formspark doctor > info notes a non-FREE workspace holding 90 forms or more [0.21ms]
+(pass) formspark doctor > 89 forms produce no near-cap note; more than 100 is still noted [0.18ms]
+formspark GET /forms?workspaceId=ws-fail&limit=100 returned 500; retrying (1 of 3)
+formspark GET /forms?workspaceId=ws-fail&limit=100 returned 500; retrying (2 of 3)
+(pass) formspark doctor > a failed forms read on a non-configured workspace becomes an info entry with formCount null [0.17ms]
+formspark GET /workspaces?limit=100 returned 500; retrying (1 of 3)
+formspark GET /workspaces?limit=100 returned 500; retrying (2 of 3)
+(pass) formspark doctor > a failed workspaces list read runs no forms reads and leaves info empty [0.11ms]
+
+integrations/tests/formspark-domain.test.ts:
+(pass) buildFormName > joins trimmed parts with " - " [0.07ms]
+(pass) buildFormName > reports an empty part once for a single problem [0.03ms]
+(pass) buildFormName > reports a joined name longer than 128 chars [0.02ms]
+(pass) buildFormName > accepts a joined name of exactly 128 chars
+(pass) parseProvisionInput > parses a valid input and names every form [0.23ms]
+(pass) parseProvisionInput > reports a single invalid-input for not-json [0.03ms]
+(pass) parseProvisionInput > reports a single invalid-input for non-object
+(pass) parseProvisionInput > reports a single invalid-input for missing client
+(pass) parseProvisionInput > reports a single invalid-input for non-array forms
+(pass) parseProvisionInput > reports a single invalid-input for a non-object form entry [0.04ms]
+(pass) parseProvisionInput > reports invalid-key for uppercase [0.02ms]
+(pass) parseProvisionInput > reports invalid-key for trailing slash
+(pass) parseProvisionInput > reports invalid-key for empty offer slug
+(pass) parseProvisionInput > reports invalid-key for extra segment [0.01ms]
+(pass) parseProvisionInput > reports invalid-key for leading hyphen segment
+(pass) parseProvisionInput > reports invalid-key for uppercase offer segment [0.02ms]
+(pass) parseProvisionInput > reports invalid-key for unknown prefix
+(pass) parseProvisionInput > reports duplicate-key on the later occurrence only [0.03ms]
+(pass) parseProvisionInput > reports invalid-owner for site key with offer owner [0.04ms]
+(pass) parseProvisionInput > reports invalid-owner for offer key with site owner [0.01ms]
+(pass) parseProvisionInput > reports invalid-owner for offer key with wrong slug [0.01ms]
+(pass) parseProvisionInput > reports empty-name-part through parse with the form key attached [0.02ms]
+(pass) parseProvisionInput > reports name-too-long through parse [0.02ms]
+(pass) parseProvisionInput > reports empty-recipients for a missing or empty list [0.03ms]
+(pass) parseProvisionInput > reports invalid-recipient for no at sign [0.02ms]
+(pass) parseProvisionInput > reports invalid-recipient for no domain
+(pass) parseProvisionInput > reports invalid-recipient for no tld
+(pass) parseProvisionInput > reports invalid-recipient for spaces
+(pass) parseProvisionInput > reports invalid-recipient for not a string [0.01ms]
+(pass) parseProvisionInput > collects problems from several forms in one pass [0.03ms]
+(pass) loadSpamWords > returns the library content normalized for provider storage [0.04ms]
+(pass) created receipt hash matches the provider-normalized spam words on rerun [0.16ms]
+(pass) sha256Hex > matches node:crypto sha256 [0.02ms]
+(pass) createPayload > builds the create body with every agency field [0.02ms]
+(pass) toApplied > records the sha of the exact sent spam string [0.02ms]
+(pass) diffApplied > returns no problems when every field matches [0.03ms]
+(pass) diffApplied > notification email order does not matter [0.01ms]
+(pass) diffApplied > customSpamWords compares via sha256 of the string field [0.03ms]
+(pass) diffApplied > reports settings-drift for automaticSpamFilter [0.01ms]
+(pass) diffApplied > reports settings-drift for emailThreading [0.01ms]
+(pass) diffApplied > reports settings-drift for customHoneypot
+(pass) diffApplied > a missing form field is ignored [0.01ms]
+(pass) diffApplied > reports each drifted field [0.01ms]
+(pass) sameRecipients > the same addresses in any order are equal [0.01ms]
+(pass) sameRecipients > equal multiset with duplicates is still equal
+(pass) sameRecipients > an actual of a shorter list is unequal
+(pass) sameRecipients > an actual of a longer list is unequal
+(pass) sameRecipients > an actual of a changed address is unequal
+(pass) sameRecipients > an actual of a different duplicate count is unequal
+(pass) sameRecipients > an actual of a non-string element is unequal
+(pass) sameRecipients > an actual of a scalar string is unequal
+(pass) sameRecipients > an actual of a non-array is unequal
+(pass) sameRecipients > the compare never reorders its input lists
+
+integrations/tests/formspark-forms-provision-subroutine.test.ts:
+(pass) forms-provision subroutine info printing (criterion 5) > the ok:true branch of Step 3 prints every info entry with its type and detail [0.11ms]
+(pass) forms-provision subroutine info printing (criterion 5) > the action-needed halt still prints problems and actions verbatim and never mentions info [0.05ms]
+
+integrations/tests/formspark-provision.test.ts:
+(pass) fatal inputs (criterion 1) > missing --input flag throws and makes no API calls [1.11ms]
+(pass) fatal inputs (criterion 1) > unreadable input path throws [0.19ms]
+(pass) fatal inputs (criterion 1) > throws for invalid JSON [0.15ms]
+(pass) fatal inputs (criterion 1) > throws for non-object JSON [0.07ms]
+(pass) fatal inputs (criterion 1) > throws for missing client [0.06ms]
+(pass) fatal inputs (criterion 1) > throws for non-array forms [0.05ms]
+(pass) problem aggregation before any POST (criterion 2) > collects every input problem class and makes zero POSTs [0.80ms]
+(pass) problem aggregation before any POST (criterion 2) > workspace problems are collected and stop the run before any POST [0.47ms]
+(pass) problem aggregation before any POST (criterion 2) > missing token scopes are a problem, not a crash [0.23ms]
+(pass) problem aggregation before any POST (criterion 2) > missing FORMSPARK_WORKSPACE_ID throws a config error naming the env var [0.15ms]
+(pass) problem aggregation before any POST (criterion 2) > missing BOTPOISON_PUBLIC_KEY throws a config error naming the env var [0.07ms]
+(pass) recovery (criterion 3) > a creating entry yields unresolved-create-intent naming key and intent_at, zero POSTs [1.44ms]
+(pass) recovery (criterion 3) > an unverified entry that matches moves to pending then ready [1.03ms]
+(pass) recovery (criterion 3) > an unverified entry that mismatches stays unverified with settings-drift [0.47ms]
+(pass) recorded entries (criteria 4 and 8) > a pending entry with drifted read-back gets per-field settings-drift problems [0.47ms]
+(pass) recorded entries (criteria 4 and 8) > input recipients differing from applied.notification_emails produce an info entry only [0.44ms]
+(pass) recorded entries (criteria 4 and 8) > a ready entry that reads back BOTPOISON is not PATCHed [0.37ms]
+(pass) recorded entries (criteria 4 and 8) > a ready entry that reads back non-BOTPOISON goes through the PATCH flow [0.55ms]
+(pass) room check (criterion 5) > zero missing keys skips the form count even when the workspace is full [0.34ms]
+(pass) room check (criterion 5) > count + missing over 100 produces form-cap and zero POSTs [0.31ms]
+(pass) room check (criterion 5) > existing %s + 1 missing vs the near-cap note and form-cap [0.65ms]
+(pass) room check (criterion 5) > existing %s + 1 missing vs the near-cap note and form-cap [0.45ms]
+(pass) room check (criterion 5) > existing %s + 1 missing vs the near-cap note and form-cap [0.40ms]
+(pass) room check (criterion 5) > existing %s + 1 missing vs the near-cap note and form-cap [0.18ms]
+(pass) allowance floor info (criteria 4 and 11) > a non-FREE configured workspace below the 5000-submission floor gets a workspace-low-quota info entry [0.51ms]
+(pass) allowance floor info (criteria 4 and 11) > exactly 5000 remaining and a FREE workspace produce no low-quota info [0.56ms]
+(pass) create loop (criterion 6) > a missing key runs creating → POST → unverified → GET → pending → ready [0.56ms]
+(pass) create loop (criterion 6) > a read-back workspaceId mismatch on create is settings-drift and stays unverified [0.44ms]
+(pass) create loop (criterion 6) > a POST with unknown outcome leaves the entry creating and the run throws [0.52ms]
+(pass) protection loop (criterion 7) > PATCH 400 produces a botpoison-paste action and keeps the entry pending [0.59ms]
+(pass) protection loop (criterion 7) > a non-400 PATCH error rethrows and leaves the entry pending [0.52ms]
+(pass) protection loop (criterion 7) > PATCH 200 without BOTPOISON read-back keeps the entry pending with no action [0.44ms]
+(pass) result contract (criteria 9, 10, 12) > full ready result shape, recipients_confirmation_unknown only for transitioned entries [0.70ms]
+(pass) result contract (criteria 9, 10, 12) > recipients_confirmation_unknown covers entries still pending at run end [0.35ms]
+(pass) result contract (criteria 9, 10, 12) > stdout result never carries token, botpoison key or spam-word text [0.39ms]
+(pass) key sync > ready entry with old key records env key with no POST/PATCH [0.58ms]
+(pass) key sync > pending entry refreshed before PATCH 400 paste action [0.59ms]
+(pass) key sync > pending entry becomes ready with env key [0.45ms]
+(pass) key sync > ready non-BOTPOISON demotion keeps env key [0.45ms]
+(pass) key sync > problem gate blocks key refresh on input problems [0.33ms]
+(pass) key sync > problem gate blocks key refresh on recorded-entry drift [0.29ms]
+(pass) key sync > unnamed entries keep key; named entry fields preserved [0.47ms]
+(pass) key sync > result carries neither old nor env key [0.56ms]
+(pass) recipient order > input and remote recipients in another order produce no recipient-diff info and no drift [0.36ms]
+(pass) recipient order > input recipients differing only in duplicate count still report recipient-diff [0.38ms]
+(pass) recipient order > a remote non-list notificationEmails still reports settings-drift [0.28ms]
+
+integrations/tests/formspark-receipt.test.ts:
+(pass) receiptPath > points at .spec/shared/business/integrations/formspark.yaml [0.07ms]
+(pass) loadReceipt > returns an empty receipt when the file does not exist [0.09ms]
+(pass) loadReceipt > throws when the schema marker is wrong [0.39ms]
+(pass) loadReceipt > throws when entries is not an array [0.15ms]
+(pass) saveReceipt > round-trips a receipt and creates the integrations dir [0.63ms]
+(pass) saveReceipt > a second entry survives an unrelated save [0.44ms]
+(pass) saveReceipt > does not leave temp files behind [0.12ms]
+(pass) upsertEntry > appends a new key [0.02ms]
+(pass) upsertEntry > replaces an existing key in place [0.04ms]
+(pass) protection states > a creating entry without form_id or intent_at round-trips [0.15ms]
+(pass) protection states > an unverified entry round-trips [0.13ms]
+(pass) repoRootFromContext > resolves three levels up from .temp/integrations/<slug> [0.08ms]
+
+integrations/tests/formspark-update.test.ts:
+(pass) registered command (criterion 1) > update without the write acknowledgement is rejected [14.45ms]
+(pass) registered command (criterion 1) > emailThreading is the only field PATCHed and lands mapped in the receipt [10.72ms]
+(pass) registered command (criterion 1) > automaticSpamFilter is the only field PATCHed and lands mapped in the receipt [10.44ms]
+(pass) registered command (criterion 1) > notificationEmails is the only field PATCHed and lands mapped in the receipt [8.45ms]
+(pass) registered command (criterion 1) > customSpamWords is trimmed, PATCHed and stored as its sha256 [7.32ms]
+(pass) input validation (criterion 2) > a change with name fails before any request [6.09ms]
+(pass) input validation (criterion 2) > a change with customHoneypot fails before any request [4.86ms]
+(pass) input validation (criterion 2) > a change with spamProtection fails before any request [4.62ms]
+(pass) input validation (criterion 2) > a change with workspaceId fails before any request [5.27ms]
+(pass) input validation (criterion 2) > a change with an unknown field fails before any request [5.17ms]
+(pass) input validation (criterion 2) > a change with null spam words fails before any request [9.10ms]
+(pass) input validation (criterion 2) > a change with empty spam words fails before any request [8.88ms]
+(pass) input validation (criterion 2) > a change with whitespace spam words fails before any request [5.52ms]
+(pass) input validation (criterion 2) > a change with empty recipient list fails before any request [7.48ms]
+(pass) input validation (criterion 2) > a change with an implausible recipient fails before any request [6.35ms]
+(pass) input validation (criterion 2) > a change with spam words over the provider limit fails before any request [14.16ms]
+(pass) input validation (criterion 2) > a change with over 100 recipients fails before any request [6.57ms]
+(pass) input validation (criterion 2) > an unknown form key fails before any request [5.31ms]
+(pass) identity check (criterion 3) > a receipt outside the configured workspace is refused even when both workspaces are visible [5.42ms]
+(pass) identity check (criterion 3) > a missing token scope stops after the read-only checks with no PATCH and no receipt change [4.79ms]
+(pass) identity check (criterion 3) > an invisible workspace stops after the read-only checks with no PATCH and no receipt change [4.90ms]
+(pass) identity check (criterion 3) > a workspace id mismatch stops after the read-only checks with no PATCH and no receipt change [4.49ms]
+(pass) identity check (criterion 3) > a form name mismatch stops after the read-only checks with no PATCH and no receipt change [4.61ms]
+(pass) identity check (criterion 3) > a 404 form stops after the read-only checks with no PATCH and no receipt change [4.55ms]
+(pass) identity check (criterion 3) > an incomplete create receipt fails before any PATCH [7.58ms]
+(pass) unrelated drift (criteria 4 and 6) > receipt-equal fields remain untouched when remote settings drift (other change: false) [6.95ms]
+(pass) unrelated drift (criteria 4 and 6) > receipt-equal fields remain untouched when remote settings drift (other change: true) [5.14ms]
+(pass) unrelated drift (criteria 4 and 6) > a drifted unrelated field is reported, never adopted, never PATCHed [4.57ms]
+(pass) unrelated drift (criteria 4 and 6) > drift on a reconciling run is reported and left alone [8.49ms]
+(pass) unrelated drift (criteria 4 and 6) > spamProtection, name and workspace binding are unchanged after an update [6.27ms]
+(pass) interrupted runs (criterion 5) > a pending intent with a different receipt identity is preserved: {"form_id":"form-original"} [8.13ms]
+(pass) interrupted runs (criterion 5) > a pending intent with a different receipt identity is preserved: {"workspace_id":"ws-original"} [6.94ms]
+(pass) interrupted runs (criterion 5) > a pending intent with a different receipt identity is preserved: {"name":"Original form"} [5.78ms]
+(pass) interrupted runs (criterion 5) > a malformed pending intent is rejected without changing local or remote state: {} [7.34ms]
+(pass) interrupted runs (criterion 5) > a malformed pending intent is rejected without changing local or remote state: {"prior":{}} [4.85ms]
+(pass) interrupted runs (criterion 5) > a malformed pending intent is rejected without changing local or remote state: {} [4.92ms]
+(pass) interrupted runs (criterion 5) > a malformed pending intent is rejected without changing local or remote state: {"change":{}} [4.48ms]
+(pass) interrupted runs (criterion 5) > a malformed pending intent is rejected without changing local or remote state: {"change":{"email_threading":"false"}} [4.27ms]
+(pass) interrupted runs (criterion 5) > a malformed pending intent is rejected without changing local or remote state: {"change":{"custom_honeypot":null}} [4.38ms]
+(pass) interrupted runs (criterion 5) > a run stopped after PATCH and before the receipt save reconciles by GET without a second PATCH [5.27ms]
+(pass) interrupted runs (criterion 5) > a run stopped after the receipt save and before intent removal retires the intent without a PATCH [4.57ms]
+(pass) interrupted runs (criterion 5) > a different change while an intent is pending is refused and the intent is kept [4.44ms]
+(pass) interrupted runs (criterion 5) > an unexpected remote state on reconcile stops and is not adopted [4.64ms]
+(pass) recipient multiset order > a PATCHed recipient change whose read-back reorders still reports success, saves the requested order and removes the intent [4.53ms]
+(pass) recipient multiset order > a pending intent already on the remote in another order reconciles with no PATCH when rerun in the stored intent order [4.62ms]
+(pass) recipient multiset order > a pending intent already on the remote in another order reconciles with no PATCH when rerun in the remote order [7.22ms]
+(pass) recipient multiset order > a run stopped after the receipt save, the receipt holding the intended recipients in another order than the intent, retires the intent with no PATCH and keeps the receipt order [5.84ms]
+(pass) recipient multiset order > a change that only reorders the recorded recipients sends no PATCH and writes no intent [7.39ms]
+(pass) recipient multiset order > a reordered remote recipient list reports no settings drift beside a real change [4.96ms]
+(pass) recipient multiset order > a reconciling run reports no drift for a remote holding the recipients in another order [7.34ms]
+(pass) recipient multiset order > a request that changes recipients by an added address still sends a PATCH and lands the new list [8.63ms]
+(pass) recipient multiset order > a request that changes recipients by a removed address still sends a PATCH and lands the new list [9.38ms]
+(pass) recipient multiset order > a request that changes recipients by a changed address still sends a PATCH and lands the new list [5.67ms]
+(pass) recipient multiset order > a request that changes recipients by a changed duplicate count still sends a PATCH and lands the new list [5.85ms]
+(pass) recipient multiset order > a rerun requesting different recipients while an intent pends is refused: a changed address [5.01ms]
+(pass) recipient multiset order > a rerun requesting different recipients while an intent pends is refused: a changed duplicate count [4.50ms]
+(pass) recipient multiset order > a read-back with different addresses still reports unexpected-remote-state and keeps the intent [6.70ms]
+(pass) recipient multiset order > a read-back with a different duplicate count still reports unexpected-remote-state and keeps the intent [7.48ms]
+(pass) recipient multiset order > a remote notificationEmails of a scalar string still reports a read-back mismatch [5.70ms]
+(pass) recipient multiset order > a remote notificationEmails of a numeric element still reports a read-back mismatch [5.03ms]
+(pass) recipient multiset order > a remote notificationEmails of null still reports a read-back mismatch [4.64ms]
+(pass) parseUpdateChange > normalizes a valid partial change and rejects the protected fields [0.12ms]
+
+integrations/tests/hyperframes.test.ts:
+(pass) hyperframes config-only integration > validates config and registers without an index module [13.09ms]
+(pass) hyperframes config-only integration > runner rejects config-only integrations before command lookup [0.31ms]
+
+integrations/tests/lens-closure-proof.test.ts:
+(pass) Lens closure proof parser > authorizes only an applied entry from the latest round and preserves the producer fingerprint [0.66ms]
+(pass) Lens closure proof parser > pins the fingerprint recipe: the manifest digest equals the shared recomputation of its snapshot annotation [0.09ms]
+(pass) Lens closure proof parser > all-round audit lookup finds historic applied proof without weakening authorization [0.15ms]
+(pass) Lens closure proof parser > rejects malformed JSON [0.04ms]
+(pass) Lens closure proof parser > rejects wrong schema
+(pass) Lens closure proof parser > rejects empty rounds
+(pass) Lens closure proof parser > rejects invalid entry
+(pass) Lens closure proof parser > rejects duplicate ids [0.01ms]
+(pass) Lens closure proof parser > rejects a non-hex fingerprint
+(pass) Lens closure proof parser > rejects a non-hex previous_fingerprint [0.01ms]
+(pass) Lens closure proof parser > rejects an empty present array [0.01ms]
+(pass) Lens closure proof parser > rejects a traversal evidence path [0.01ms]
+(pass) Lens closure proof parser > rejects an absolute evidence path
+(pass) Lens closure proof parser > rejects a backslash evidence path
+(pass) Lens closure proof parser > rejects an evidence path outside touched_files
+(pass) Lens closure proof parser > rejects applied_content evidence that omits the rendered surface [0.01ms]
+(pass) Lens closure proof parser > rejects applied_content evidence with no non-rendered surface [0.01ms]
+(pass) Lens closure proof parser > rejects applied_content present that does not carry a replacement applied_text verbatim [0.02ms]
+(pass) Lens closure proof parser > rejects an applied entry with an empty absent array [0.01ms]
+(pass) Lens closure proof parser > rejects an applied entry omitting absent entirely
+(pass) Lens closure proof parser > rejects an empty present literal that would match every file
+(pass) Lens closure proof parser > rejects an empty absent literal that would fail every file
+(pass) Lens closure proof parser > rejects a whitespace-only present literal [0.01ms]
+(pass) Lens closure proof parser > rejects an empty evidence path
+(pass) Lens closure proof parser > rejects an absent literal subsumed by a present literal
+(pass) Lens closure proof parser > retains edit_evidence.source_files of a built-site round instead of discarding them [0.05ms]
+(pass) Lens closure proof parser > rejects a malformed source_files shape with the handoff-validator rules [0.04ms]
+(pass) Lens closure proof parser > parses a built-site round whose touched_files carry no rendered surface [0.02ms]
+(pass) Lens closure proof parser > a text-extension edit authorizes once its absent anchor is widened past the replacement [0.05ms]
+(pass) Lens closure proof parser > a legacy manifest with no edit_evidence still parses; only authorization refuses it [0.05ms]
+(pass) Lens closure proof parser > a needs_operator entry may carry no edit_evidence and still parses [0.02ms]
+(pass) Lens closure proof parser > the mockup producer reference round parses as two rounds [0.08ms]
+(pass) Lens closure proof parser > rejects missing and non-applied latest-round ids without falling back to an older round [0.06ms]
+(pass) Lens closure substance verifier > matches a present literal against the entity-decoded view of a rendered surface [0.06ms]
+(pass) Lens closure substance verifier > fails an asserted-present literal that occurs in no listed path [0.02ms]
+(pass) Lens closure substance verifier > fails an asserted-absent literal that survives escaped on the rendered surface [0.02ms]
+(pass) Lens closure substance verifier > locateEvidencePaths carries source_files as source-root locations for a built-site round [0.01ms]
+(pass) Lens closure substance verifier > the substance verifier refuses a present literal missing from the source root [0.03ms]
+(pass) Lens closure substance verifier > the substance verifier closes when both the derived file and the writer source carry the literal [0.02ms]
+(pass) Lens closure substance verifier > fails rather than passing vacuously when a listed path has no observed content [0.02ms]
+(pass) Lens resolve closure boundary > requires a manifest before project lookup or PATCH [0.51ms]
+(pass) Lens resolve closure boundary > requires a deliverable directory with the existing required-flag shape [0.94ms]
+(pass) Lens resolve closure boundary > rejects invalid proof before project lookup or PATCH [0.19ms]
+(pass) Lens resolve closure boundary > retains the annotation id and resolved path for an unreadable proof manifest [0.13ms]
+(pass) Lens resolve closure boundary > names the offending path and issues no PATCH when the writer file is missing from the content root [0.73ms]
+(pass) Lens resolve closure boundary > refuses an undecodable evidence file rather than silently dropping it from the candidate set [0.42ms]
+(pass) Lens resolve closure boundary > refuses a resolve whose asserted-present literal is absent from both roots, and issues no PATCH [0.39ms]
+(pass) Lens resolve closure boundary > refuses a writer file that lacks the applied text even when the rendered mockup carries it, and issues no PATCH [0.35ms]
+(pass) Lens resolve closure boundary > refuses a rendered mockup that lacks the applied text even when the writer file carries it, and issues no PATCH [0.30ms]
+(pass) Lens resolve closure boundary > refuses a content edit whose escaped original survives on the rendered surface [0.30ms]
+(pass) Lens resolve closure boundary > refuses a design edit whose escaped query-string asset URL survives on the rendered surface [0.26ms]
+(pass) Lens resolve closure boundary > authorizes a replacement applied_text carrying & and " that landed escaped on HTML and raw in the writer file [0.57ms]
+(pass) Lens resolve closure boundary > refuses a symlinked rendered path that escapes the deliverable root before reading it [0.29ms]
+(pass) Lens resolve closure boundary > refuses a symlinked writer path that escapes the content root before reading it [0.29ms]
+(pass) Lens resolve closure boundary > refuses a writer path that resolves into the sibling deliverable root [0.28ms]
+(pass) Lens resolve closure boundary > refuses a mockup content entry without --content-dir, naming the flag, before any request [0.23ms]
+(pass) Lens resolve closure boundary > accepts a design asset edit under the deliverable root while a content root is supplied [0.31ms]
+(pass) Lens resolve closure boundary > regression: a built-site content closure keeps the single-root route with no --content-dir [0.27ms]
+(pass) Lens resolve closure boundary > refuses a fingerprint that does not survive snapshot recomputation, and issues no PATCH [0.29ms]
+(pass) Lens resolve closure boundary > requires the durable annotations snapshot [0.25ms]
+(pass) Lens resolve closure boundary > PATCHes only after proof and returns the exact proof reference [0.33ms]
+(pass) Lens resolve closure boundary > reports an unreachable served surface without converting a passing resolve into a failure [0.42ms]
+(pass) Lens resolve closure boundary > passes one canonical resolve through the runner with PATCH proof [22.59ms]
+(pass) Lens resolve closure boundary > canonical runner rejects a bare-id resolve after auth and before PATCH [0.87ms]
+(pass) Lens resolve on the refine fixture layout > closes the content annotation and both design annotations with both roots [0.87ms]
+(pass) Lens resolve on the refine fixture layout > refuses the content annotation without --content-dir, naming the flag, before any request [0.26ms]
+(pass) Lens closure scripted round > authorizes a scripted round with a three-file content correction plus an image swap [0.15ms]
+(pass) Lens closure scripted round > refuses a scripted content correction whose present literal occurs in none of its paths [0.08ms]
+(pass) Lens closure scripted round > refuses a scripted content correction whose absent literal survives in one path [0.05ms]
+(pass) Lens closure mockup replacements (11-string hand manifest) > accepts an 11-string mockup replacements list and keeps every pair [0.25ms]
+(pass) Lens closure mockup replacements (11-string hand manifest) > refuses the mockup single-pair shape and names replacements [0.12ms]
+(pass) Lens closure mockup replacements (11-string hand manifest) > refuses a mockup entry whose 11th applied_text is missing from present [0.07ms]
+(pass) Lens closure mockup replacements (11-string hand manifest) > refuses a mockup entry whose 11th replaced_text lies in no absent literal [0.04ms]
+(pass) Lens closure mockup replacements (11-string hand manifest) > resolve PATCHes once all 11 applied strings landed under both roots and every replaced string is gone [0.42ms]
+(pass) Lens closure mockup replacements (11-string hand manifest) > resolve refuses, without PATCH, while the 11th replaced string survives in the writer file [0.33ms]
+(pass) Lens closure pre-upgrade mockup manifest > an appended round cannot clear the refusal, which names the round-1 restart that can [0.18ms]
+
+integrations/tests/lens-mockup-support.test.ts:
+(pass) checkMockupSupport > recorded live schema supports the whole copy [0.17ms]
+(pass) checkMockupSupport > schema lacking .vtt names the type and deploy Lens first [0.07ms]
+(pass) checkMockupSupport > short Lens limit names the shortfall and deploy Lens first [0.03ms]
+(pass) checkMockupSupport > extra Lens types and a larger limit pass without widening the copy [0.03ms]
+(pass) fetchLensSchema discovery failures > non-string MIME reports structured discovery failure [0.35ms]
+(pass) fetchLensSchema discovery failures > denied schema reports URL, status, and response with support unknown [0.09ms]
+(pass) fetchLensSchema discovery failures > malformed body reports URL, status, and response with support unknown [0.05ms]
+(pass) fetchLensSchema discovery failures > schema without type fields reports support unknown [0.05ms]
+(pass) doctor support step > non-string MIME leaves support unknown with discovery context [0.53ms]
+(pass) doctor support step > recorded live schema yields a passing support step [0.12ms]
+(pass) doctor support step > schema lacking .vtt fails support naming the type and deploy Lens first [0.11ms]
+(pass) doctor support step > denied schema fails support with URL, status, response, and unknown [0.07ms]
+(pass) upload support gate > non-string MIME stops before writes with discovery context [1.77ms]
+(pass) upload support gate > missing .vtt stops before any upload or prune with zero POST/DELETE [0.33ms]
+(pass) upload support gate > denied schema stops with URL, status, response, and unknown [0.24ms]
+
+integrations/tests/lens-mockup-types-release.test.ts:
+(pass) release CLI handles recorded map [224.05ms]
+(pass) release CLI handles comment prose [87.41ms]
+(pass) release CLI handles MIME change [91.23ms]
+
+integrations/tests/lens-verify-closures.test.ts:
+(pass) verify-closures partitions every resolved annotation into exactly one of the four D7 states [2.80ms]
+(pass) verify-closures names an annotation whose evidence file is gone instead of aborting the audit [0.49ms]
+(pass) verify-closures reports the served surface without moving an annotation between partitions [0.55ms]
+(pass) verify-closures reports every partition meaning string with its Resolved-in-Lens semantics [0.57ms]
+(pass) verify-closures refuses a missing deliverable root when Lens has no resolved annotations [0.28ms]
+(pass) verify-closures evaluates the newest round per id on multi-round work [0.36ms]
+(pass) verify-closures persists a deterministic audit under the scoped project artifact directory [0.49ms]
+(pass) verify-closures required and invalid errors route callers to the read-only audit subroutine [0.18ms]
+(pass) verify-closures substantiates a mockup content closure checked under both roots [0.48ms]
+(pass) verify-closures refuses a mockup content closure without --content-dir, naming the flag [0.22ms]
+(pass) verify-closures reports a writer file that lacks the applied text as unsubstantiated [0.34ms]
+(pass) verify-closures reads one relative path under each root for the entry that routes there [0.36ms]
+(pass) verify-closures refuses a writer path that escapes the content root before reading it [0.25ms]
+(pass) regression: verify-closures substantiates a built-site content closure with no --content-dir [0.27ms]
+
+integrations/tests/lens.test.ts:
+(pass) Lens review CSP contract metadata > exports the fixed script URLs, origins, request kinds, and fallback chains [0.14ms]
+(pass) Lens review CSP evaluation > parses ordered directives and evaluates first occurrences through CSP fallback chains [0.41ms]
+(pass) Lens review CSP evaluation > treats an absent chain as unrestricted and honors element overrides and none [0.06ms]
+(pass) Lens review CSP evaluation > requires both inline style sinks and reports their governing directives [0.29ms]
+(pass) Lens review CSP evaluation > reconciles image-element exactly as the criterion states and refuses it before [0.25ms]
+(pass) Lens review CSP evaluation > evaluates img-src before default-src for image-element [0.02ms]
+(pass) Lens review CSP source expressions > accepts host-source forms that permit the fixed Lens script origin [0.07ms]
+(pass) Lens review CSP source expressions > accepts hyphen-edge host labels and validates every source before aggregating permission [0.12ms]
+(pass) Lens review CSP source expressions > refuses strict-dynamic and reports malformed scheme-qualified host sources deterministically [0.09ms]
+(pass) Lens review CSP policy occurrences > parses policy lists without merging policies and evaluates each occurrence [0.19ms]
+(pass) Lens review CSP policy occurrences > fails malformed policies deterministically [0.03ms]
+(pass) Lens review CSP policy occurrences > permits commas inside one policy and limits policy-list splitting to header parsing [0.02ms]
+(pass) Lens review CSP policy occurrences > applies sandbox only to header script execution and accepts allow-scripts case-insensitively [0.09ms]
+(pass) lens doctor > reports partial failure instead of throwing on env problems [0.28ms]
+(pass) lens doctor > still performs its own diagnostic session probe when credentials exist [0.15ms]
+(pass) lens project > returns project metadata mapped to the artifact shape [0.20ms]
+(pass) lens pull > pulls the bounded annotation list and writes both artifact files [0.61ms]
+(pass) lens pull > fails loudly on invalid target_json instead of writing artifacts [0.14ms]
+(pass) lens pull > keeps snapshot bytes authoritative while markdown renders the complete target payload [0.19ms]
+(pass) lens resolve > requires one explicit annotation id [0.06ms]
+(pass) lens resolve > patches the annotation status and returns the generic Ok response [0.68ms]
+(pass) lens mint-key > module registers all commands with the right guards [0.04ms]
+(pass) lens mint-key > runner refuses rotate-key without explicit confirmation [28.06ms]
+(pass) lens mint-key > fresh mint reveals once on stdout and returns a plaintext-free result [0.75ms]
+(pass) lens mint-key > existing active key yields masked metadata, no reveal, and no rotate call [0.16ms]
+(pass) lens mint-key > missing partner key env var throws its specific error [0.06ms]
+(pass) lens mint-key > missing partner_api_key_env declaration throws its specific error [0.05ms]
+(pass) lens mint-key > failure-path error text stays plaintext-free [0.20ms]
+(pass) lens mint-key > malformed success body error text stays plaintext-free [0.09ms]
+(pass) lens rotate-key > rotates with the full scope set and reveals the new key once [0.16ms]
+(pass) lens rotate-key > malformed success body error text stays plaintext-free [0.08ms]
+(pass) lens ensure-project > requires --name [0.15ms]
+(pass) lens ensure-project > runner refuses provisioning write commands without explicit confirmation [2.15ms]
+(pass) lens ensure-project > existing project is a no-op with no key material and no create call [0.42ms]
+(pass) lens ensure-project > absent project creates once, reveals the key on stdout only, and scopes the exchange minimally [0.32ms]
+(pass) lens ensure-domain > fails naming ensure-mockup-host when the partner has no mockup_host [0.19ms]
+(pass) lens ensure-domain > registers the partner mockup host with mode exact and the minimal scope set [0.30ms]
+(pass) lens ensure-domain > treats a code-checked 409 DOMAIN_EXISTS as idempotent success [0.64ms]
+(pass) lens ensure-domain > propagates every other error with full typed context [0.13ms]
+(pass) lens ensure-site-domain > requires --host [0.13ms]
+(pass) lens ensure-site-domain > registers the explicit site host with mode exact and no partner read scope [0.21ms]
+(pass) lens ensure-site-domain > treats typed DOMAIN_EXISTS as idempotent for the explicit host [0.19ms]
+(pass) lens partner > reads the partner record with only partner.read and never mutates [0.24ms]
+(pass) lens partner > dispatches through the runner without LENS_PROJECT_API_KEY_PROD or a write guard [0.46ms]
+(pass) lens partner > propagates typed LensHttpError context on failure [0.12ms]
+(pass) lens ensure-mockup-host > requires --host [0.14ms]
+(pass) lens ensure-mockup-host > provisions a lifecycle hostname when no row exists [0.23ms]
+(pass) lens ensure-mockup-host > never overwrites an active mockup_host and reports the current value [0.19ms]
+(pass) lens ensure-mockup-host > safely re-PUTs the same pending hostname [0.23ms]
+(pass) lens ensure-mockup-host > refuses a different pending hostname without PUT [0.12ms]
+(pass) lens refresh-mockup-host > reports promotion when the lifecycle becomes active [0.23ms]
+(pass) lens refresh-mockup-host > reports wait states as success without promotion [0.26ms]
+(pass) lens refresh-mockup-host > throws command failure when the parsed lifecycle status failed [0.13ms]
+(pass) lens refresh-mockup-host > propagates lifecycle refresh LensHttpError responses literally [0.22ms]
+(pass) lens ensure-review-link > requires --start-url [0.20ms]
+(pass) lens ensure-review-link > reuses an active link whose normalized startUrl matches [0.26ms]
+(pass) lens ensure-review-link > halts when multiple active links match the normalized start URL [0.10ms]
+(pass) lens ensure-review-link > creates a link when no active one matches [0.20ms]
+(pass) lens ensure-review-link > START_URL_NOT_ALLOWED propagates naming the prerequisite commands [0.12ms]
+(pass) lens upload pure helpers > validateMockupFiles reports the full violation matrix [0.20ms]
+(pass) lens upload pure helpers > validateMockupFiles passes a clean set [3.29ms]
+(pass) lens upload pure helpers > validateMockupFiles admits the copy keys including video and captions [0.06ms]
+(pass) lens upload pure helpers > validateMockupFiles refuses unknown extensions naming the shared rule [0.03ms]
+(pass) lens upload pure helpers > validateMockupFiles bounds files at exactly 26214400 bytes [0.03ms]
+(pass) lens upload pure helpers > rejects every scalar URL attribute with a single-slash root reference [0.60ms]
+(pass) lens upload pure helpers > rejects root references in candidate and ASCII-whitespace lists [0.50ms]
+(pass) lens upload pure helpers > decodes, trims, normalizes, and preserves repeated root-reference occurrences [0.24ms]
+(pass) lens upload pure helpers > rejects re-rooting base href forms independently of the scalar rule [0.36ms]
+(pass) lens upload pure helpers > allows prefix-compatible and explicitly out-of-scope reference forms [0.24ms]
+(pass) lens upload pure helpers > accepts the generated-gallery reference shape [0.13ms]
+(pass) lens upload pure helpers > sorts the complete aggregate by path, kind, tag, attribute, reference, and reason [0.20ms]
+(pass) lens upload pure helpers > enumerateLocalMockupFiles walks recursively into sorted POSIX-relative paths [0.53ms]
+(pass) lens upload pure helpers > splitUploadBatches honors the file-count boundary [0.06ms]
+(pass) lens upload pure helpers > splitUploadBatches honors the byte boundary without splitting an exact fit [0.03ms]
+(pass) lens upload pure helpers > diffMockupSets feeds both the prune set and the equality verdict [0.05ms]
+(pass) lens upload > requires --dir with zero network calls [0.08ms]
+(pass) lens upload > runner refuses upload without explicit confirmation [0.44ms]
+(pass) lens upload > mirrors the local folder: upload, prune, verify, artifact with before/after evidence [0.91ms]
+(pass) lens upload > multipart request uses relative paths as field names and never sets content-type manually [0.37ms]
+(pass) lens upload > refuses to mirror an empty folder with zero network calls [0.09ms]
+(pass) lens upload > pre-validation failures name every violator and make zero network calls [0.20ms]
+(pass) lens upload > mixed valid-plus-refused set uploads nothing with zero network calls [0.21ms]
+(pass) lens upload > subpath-unsafe artifacts throw the typed exact-prefix error before transport [0.61ms]
+(pass) lens upload > runner rejects subpath-unsafe artifacts before session exchange [0.74ms]
+(pass) lens upload > oversize file fails pre-validation with zero network calls [8.54ms]
+(pass) lens upload > prune never runs after a failed upload and the error carries a paths-only descriptor [0.69ms]
+(pass) lens upload > a failed second upload batch leaves the partial mirror unresolved and prunes nothing [8.42ms]
+(pass) lens upload > fails loudly when the remote-after set does not equal the local set [0.52ms]
+
+integrations/tests/pagespeed.test.ts:
+(pass) pagespeed module shape > exports exactly the declared commands with no write commands or auth stubs [2.51ms]
+(pass) collect boundary validation > throws naming the missing run folder [0.58ms]
+(pass) collect boundary validation > throws naming the missing internal_all.csv [0.28ms]
+(pass) collect boundary validation > throws on missing or empty --site and --run [0.19ms]
+(pass) collect boundary validation > throws when internal_all.csv lacks the Content Type column [0.29ms]
+(pass) collect boundary validation > throws when the key is absent [0.41ms]
+(pass) collect eligibility and result file > collects only text/html status-200 rows and writes every slot a named status [32.07ms]
+(pass) collect eligibility and result file > a 200 carrying runWarnings stays measured with the warnings kept [16.94ms]
+(pass) collect eligibility and result file > a lighthouse-domain 400 is page_error and never holds the step [2.52ms]
+(pass) internal_all parser ownership and eligibility > parseInternalAllCsv is defined exactly once in seo-spider/shared.ts and pagespeed imports it [1.05ms]
+(pass) internal_all parser ownership and eligibility > listEligibleUrls for the pagespeed export keeps exactly the text/html status-200 rows [0.45ms]
+(pass) field data and origin slots > 404 NOT_FOUND marks url and origin no_data; origin counted outside per-url counts [30.32ms]
+(pass) field data and origin slots > fetches one origin record per distinct origin per form factor [23.16ms]
+(pass) field data and origin slots > url without a record gets no_data while the origin stays measured [29.17ms]
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=mobile&category=performance",
+  status: 429,
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=mobile&category=performance",
+  status: 429,
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=mobile&category=performance",
+  status: 429,
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=mobile&category=performance",
+  status: 429,
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=mobile&category=performance",
+  status: 429,
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=mobile&category=performance",
+  status: 429,
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=mobile&category=performance",
+  status: 429,
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=mobile&category=performance",
+  status: 429,
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=mobile&category=performance",
+  status: 429,
+  wait_ms: 60000,
+}
+(pass) quota, retries and resume > 429 marks only that API's unfinished slots quota_exhausted; the other API continues; rerun retries only retried-class slots [61.87ms]
+(pass) quota, retries and resume > rerun never repeats a final slot and fills only retried-class ones [34.31ms]
+(pass) lab sampling > collects up to 5 samples per slot in rounds and writes the median-LCP sample [70.08ms]
+(pass) lab sampling > runs URLs at the same time but never a URL's mobile and desktop calls together [63.22ms]
+(pass) lab sampling > lab calls pool across at most six URLs at once, never overlapping one URL's two strategies [164.78ms]
+(pass) lab sampling > the field pass starts before the lab pass ends and both passes land their shapes [59.35ms]
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=mobile&category=performance",
+  status: 429,
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=mobile&category=performance",
+  status: 429,
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=mobile&category=performance",
+  status: 429,
+  wait_ms: 60000,
+}
+(pass) lab sampling > a lab quota lets in-flight calls finish, starts no new lab call and lets the field pass complete [30.89ms]
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=mobile&category=performance",
+  status: 429,
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=mobile&category=performance",
+  status: 429,
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=mobile&category=performance",
+  status: 429,
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=mobile&category=performance",
+  status: 429,
+  wait_ms: 60000,
+}
+(pass) lab sampling > a retry waiting when quota exhausts starts no new request and its slot stays resumable [66.99ms]
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=mobile&category=performance",
+  status: 429,
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=mobile&category=performance",
+  status: 429,
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=mobile&category=performance",
+  status: 429,
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=mobile&category=performance",
+  status: 429,
+  wait_ms: 60000,
+}
+(pass) lab sampling > a retry resuming in the quota-classification turn starts no new request [6.08ms]
+(pass) lab sampling > a lab hold starts no new URL, fails the collect after both passes settle and writes nothing after return [74.81ms]
+(pass) lab sampling > a field hold lets the lab pass complete, then fails the collect [69.18ms]
+(pass) lab sampling > a repeated fetchTime is an uncounted duplicate and two extras close the slot [56.46ms]
+(pass) lab sampling > one duplicate leaves room for five regular attempts [59.83ms]
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=mobile&category=performance",
+  status: 500,
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=mobile&category=performance",
+  status: 500,
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=mobile&category=performance",
+  status: 500,
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=mobile&category=performance",
+  status: 500,
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=mobile&category=performance",
+  status: 500,
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=mobile&category=performance",
+  status: 500,
+  wait_ms: 60000,
+}
+(pass) lab sampling > page_error attempts count while api_error and retried calls are not attempts [57.28ms]
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=mobile&category=performance",
+  status: 500,
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=mobile&category=performance",
+  status: 500,
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=mobile&category=performance",
+  status: 500,
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=desktop&category=performance",
+  status: 429,
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=desktop&category=performance",
+  status: 429,
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=desktop&category=performance",
+  status: 429,
+  wait_ms: 60000,
+}
+(pass) lab sampling > a quota stop restores a sample displaced by an earlier API error [14.95ms]
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=mobile&category=performance",
+  status: 429,
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=mobile&category=performance",
+  status: 429,
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=mobile&category=performance",
+  status: 429,
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=mobile&category=performance",
+  status: 429,
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=mobile&category=performance",
+  status: 429,
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=mobile&category=performance",
+  status: 429,
+  wait_ms: 60000,
+}
+(pass) lab sampling > a quota stop keeps counted samples measured and a rerun completes only remaining attempts [81.73ms]
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 60000,
+}
+(pass) lab sampling > a failed sidecar rename leaves the lab slot eligible on rerun [61.18ms]
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=desktop&category=performance",
+  status: 429,
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=desktop&category=performance",
+  status: 429,
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=desktop&category=performance",
+  status: 429,
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+(pass) lab sampling > a slot closed at its attempt bound makes no calls when quota stops the same round [66.21ms]
+(pass) lab sampling > a stale pagespeed.json rebuilds lab slots from the sidecar with no PSI call [64.54ms]
+(pass) lab sampling > a stop between the sidecar rename and the file write still resumes from the sidecar [57.94ms]
+(pass) lab sampling > the new collect output parses and ranks to the same shape [69.66ms]
+(pass) holds > API_KEY_INVALID on either API stops the step naming the cause [0.63ms]
+(pass) holds > SERVICE_DISABLED and PERMISSION_DENIED stop the step (hand-written shapes, not observed live) [0.65ms]
+(pass) holds > a 200 that fails the response schema stops the step (writer/reader mismatch) [0.59ms]
+(pass) holds > a CrUX 200 with an empty record shape holds instead of storing measured with no values [21.97ms]
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=mobile&category=performance",
+  status: 500,
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=mobile&category=performance",
+  status: 500,
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=mobile&category=performance",
+  status: 500,
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=mobile&category=performance",
+  status: 500,
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=mobile&category=performance",
+  status: 500,
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=mobile&category=performance",
+  status: 500,
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=mobile&category=performance",
+  status: 500,
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=mobile&category=performance",
+  status: 500,
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=mobile&category=performance",
+  status: 500,
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=desktop&category=performance",
+  status: 500,
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=desktop&category=performance",
+  status: 500,
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=desktop&category=performance",
+  status: 500,
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=desktop&category=performance",
+  status: 500,
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=desktop&category=performance",
+  status: 500,
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=desktop&category=performance",
+  status: 500,
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=desktop&category=performance",
+  status: 500,
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=desktop&category=performance",
+  status: 500,
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=desktop&category=performance",
+  status: 500,
+  wait_ms: 60000,
+}
+(pass) holds > an API ending the run with nothing measured and identical api_errors stops the step (hand-written 5xx) [1.24ms]
+(pass) key redaction > redacts the key from malformed PSI 200 parse errors (hand-written body) [0.55ms]
+(pass) key redaction > redacts the key from malformed CrUX 200 parse errors (hand-written body) [20.56ms]
+(pass) key redaction > the key never appears in errors, records or output [1.09ms]
+(pass) parsePagespeedFile boundary > round-trips a valid file and rejects malformed shapes [23.50ms]
+(pass) lcp_diagnosis > recorded PSI replay carries the H1 element and both subparts by type and key [64.33ms]
+(pass) lcp_diagnosis > lookup is by item type: a swapped items order keeps element and subparts [62.34ms]
+(pass) lcp_diagnosis > a copy without the node item keeps subparts and writes element null [58.81ms]
+(pass) lcp_diagnosis > a selector-only node and no table writes subparts null and no invented strings [58.06ms]
+(pass) lcp_diagnosis > no audit writes lcp_diagnosis null beside lighthouse_version [64.87ms]
+(pass) lcp_diagnosis > notApplicable with details null writes lcp_diagnosis null beside lighthouse_version [60.42ms]
+(pass) opportunity item urls > a kept opportunity carries at most 3 distinct item URLs stripped of query and fragment [61.02ms]
+(pass) opportunity item urls > an opportunity without item urls keeps no urls field [68.57ms]
+(pass) opportunity item urls > a Lighthouse inline CSS preview in item urls never aborts collection [64.49ms]
+(pass) doctor > reports the credential check without printing the key [0.24ms]
+
+integrations/tests/portal-pull.test.ts:
+(pass) pull-request-responses > GETs the info-request with the exchanged client bearer token and returns the body verbatim [0.66ms]
+(pass) pull-request-responses > rejects a partner-kind exchange before any info-request request [0.15ms]
+(pass) pull-request-responses > surfaces the portal error envelope code as PortalApiError [0.19ms]
+(pass) pull-request-responses > requires --request-id [0.07ms]
+(pass) pull-client-credentials > GETs the vault at the session clientId path with the exchanged bearer token [0.21ms]
+(pass) pull-client-credentials > throws PortalClientIdMissingError before any vault request when clientId is null [0.10ms]
+(pass) pull-client-credentials > reveals each --credential-id and merges value onto the matching listed entry only [0.13ms]
+(pass) pull-client-credentials > ignores empty --credential-id tokens [0.07ms]
+(pass) pull-client-credentials > surfaces the portal error envelope code as PortalApiError [0.09ms]
+(pass) create-info-request > POSTs the input file body verbatim with the exchanged partner bearer token [0.40ms]
+(pass) create-info-request > refuses without --agent-acknowledged-write true before any request [26.52ms]
+(pass) create-info-request > surfaces the portal error envelope code as PortalApiError [0.48ms]
+(pass) create-info-request > requires --input before any request [0.12ms]
+(pass) create-info-request > rejects an invalid JSON --input file before any request [0.13ms]
+(pass) create-info-request > names the missing partner env var before any request [0.15ms]
+(pass) create-info-request > rejects a client-kind exchange before the info-request POST [0.15ms]
+(pass) list-modules > GETs the module catalog with the exchanged partner bearer token and omits findings [0.23ms]
+(pass) list-modules > reports each unmatched --expected-refs entry as a WARN finding with ok true [0.28ms]
+(pass) list-modules > surfaces the portal error envelope code as PortalApiError [0.11ms]
+(pass) list-modules > rejects a non-string-array --expected-refs file [0.15ms]
+(pass) list-modules > names the missing partner env var before any request [0.25ms]
+(pass) list-modules > rejects a client-kind exchange before the modules GET [0.06ms]
+
+integrations/tests/portal-push.test.ts:
+(pass) portal push write guard > push-report refuses dispatch without --agent-acknowledged-write true [33.87ms]
+(pass) portal push write guard > push-update refuses dispatch without --agent-acknowledged-write true [0.74ms]
+(pass) portal push write guard > push-resource refuses dispatch without --agent-acknowledged-write true [0.43ms]
+(pass) portal push commands > push-report POSTs the parsed --input payload to /v1/reports and returns the 201 body verbatim [0.91ms]
+(pass) portal push commands > push-update POSTs the parsed --input payload to /v1/updates and returns the 201 body verbatim [0.18ms]
+(pass) portal push commands > push-resource POSTs the parsed --input payload to /v1/resources and returns the 201 body verbatim [0.17ms]
+(pass) portal push commands > push-report surfaces a portal 400 envelope as PortalApiError through the runner [1.10ms]
+(pass) portal push commands > push-resource rejects a non-link kind before any request [0.18ms]
+(pass) portal push commands > push-resource rejects a JSON null payload with the same typed error [0.13ms]
+(pass) portal push commands > push-report rejects a partner-kind exchange before the POST [0.18ms]
+(pass) portal push --input handling > rejects a missing --input flag [0.06ms]
+(pass) portal push --input handling > rejects an unreadable --input file [0.08ms]
+(pass) portal push --input handling > rejects an --input file that is not valid JSON [0.10ms]
+
+integrations/tests/portal.test.ts:
+(pass) portal module > registers all eight commands with the right guards [1.88ms]
+(pass) buildPortalExchangePayload > returns exactly apiKey and requestedScopes [0.22ms]
+(pass) exchangePartnerSession > reads partner_api_key_env and POSTs the exchange payload to /v1/auth/token [0.27ms]
+(pass) exchangePartnerSession > throws naming the env var when the partner key is absent [0.06ms]
+(pass) exchangePartnerSession > rejects a non-partner exchange kind [0.10ms]
+(pass) assertKeyKind > passes when the kind matches [0.04ms]
+(pass) assertKeyKind > throws PortalKeyKindError naming expected and received kind [0.03ms]
+(pass) portal doctor > reports both env vars missing and both sessions skipped when envValues is empty [0.41ms]
+(pass) portal doctor > probes both session kinds when credentials exist [0.14ms]
+(pass) portal source hygiene > no product-name strings outside the base_urls host line [0.32ms]
+
+integrations/tests/runner.test.ts:
+(pass) integration config validation > names missing integration field [0.07ms]
+(pass) integration config validation > rejects unknown root fields including the deleted kind taxonomy [0.03ms]
+(pass) integration config validation > names invalid status field [0.01ms]
+(pass) integration config validation > rejects auth without declared profiles [0.02ms]
+(pass) integration config validation > rejects auth base_urls keys that are not declared profiles [0.04ms]
+(pass) integration config validation > rejects declared profiles without an auth base URL [0.04ms]
+(pass) integration config validation > requires doctor whenever commands are declared [0.03ms]
+(pass) integration config validation > rejects an empty auth.exchange_path [0.02ms]
+(pass) integration config validation > rejects an auth.exchange_path without a leading slash [0.02ms]
+(pass) integration config validation > rejects an empty auth.token_field [0.03ms]
+(pass) integration config validation > preserves configured auth.exchange_path and auth.token_field [0.03ms]
+(pass) integration config validation > rejects a non-object settings bucket [0.01ms]
+(pass) profile resolution > prefers CLI profile over env profile over default local [0.14ms]
+(pass) profile resolution > defaults to the sole declared profile when neither flag nor env selects one [0.03ms]
+(pass) profile resolution > rejects integrations that do not declare profiles [0.04ms]
+(pass) runner guardrails > blocks write commands without explicit confirmation [0.03ms]
+(pass) runner guardrails > normalizes pull artifact directory under .temp/integrations/<app>/<artifact-id> [0.16ms]
+(pass) runner guardrails > keeps base artifact directory for commands that are not artifact-scoped [0.08ms]
+(pass) runner guardrails > rejects unknown commands before running the integration [0.98ms]
+(pass) runner guardrails > runs doctor credential-tolerant when the credential env is missing [0.57ms]
+(pass) runner guardrails > requires credentials for every non-doctor command on profile-declaring integrations [0.47ms]
+(pass) runner guardrails > skips session exchange for integrations without auth even when credentials exist [0.40ms]
+(pass) runner guardrails > runs session exchange for auth-declaring integrations on non-doctor commands [0.55ms]
+(pass) runner guardrails > uses configured exchange_path and token_field for session exchange [0.43ms]
+(pass) runner guardrails > names the configured token field when the exchange response omits it [0.35ms]
+(pass) runner guardrails > never runs session exchange for doctor even on auth-declaring integrations with credentials [0.34ms]
+(pass) runner guardrails > runs declared credential-tolerant commands when the credential env is missing [0.38ms]
+(pass) runner guardrails > skips the runner-managed exchange for credential-tolerant commands on auth-declaring integrations [0.45ms]
+(pass) runner guardrails > still requires credentials for commands outside credentialTolerantCommands [0.31ms]
+(pass) runner guardrails > rejects config-only integrations before command lookup [0.24ms]
+(pass) runner cli exit mapping > exits 1 when a command result is ok false and 0 when ok true [31.98ms]
+(pass) integration registry validation > accepts valid artifactScopedCommands entries [1.84ms]
+(pass) integration registry validation > rejects artifactScopedCommands entries that are not declared commands [0.40ms]
+(pass) integration registry validation > accepts valid credentialTolerantCommands entries [0.30ms]
+(pass) integration registry validation > rejects credentialTolerantCommands entries that are not declared commands [0.27ms]
+(pass) integration registry validation > rejects modules whose commands do not exactly match the declared config commands [0.25ms]
+(pass) integration registry validation > rejects modules exporting commands the config does not declare [0.28ms]
+(pass) integration registry validation > registers config-only integrations with a null module [0.17ms]
+(pass) integration registry validation > requires buildExchangePayload for auth-declaring integrations [0.25ms]
+(pass) integration registry validation > rejects buildExchangePayload stubs on integrations without auth [0.24ms]
+(pass) integration registry validation > preserves existing writeCommands validation behavior [0.26ms]
+
+integrations/tests/seo-spider-shared.test.ts:
+(pass) seo-spider shared helpers > normalizes site slugs from urls [0.15ms]
+(pass) seo-spider shared helpers > extracts ssh params from settings env mapping [0.17ms]
+(pass) seo-spider shared helpers > counts csv rows without loading the whole file [0.77ms]
+(pass) seo-spider shared helpers > writes manifest and latest pointer from raw crawl files [1.11ms]
+(pass) seo-spider shared helpers > writes manifest provenance fields as null when the run used no config or auth [0.30ms]
+(pass) seo-spider shared helpers > writeManifest derives a failed status when no export row carries an HTTP status [0.25ms]
+(pass) seo-spider shared helpers > writeManifest derives a complete status without failure_reason when one export row carries an HTTP status [0.36ms]
+(pass) seo-spider shared helpers > parseRunProvenance returns the ten fields and rejects malformed input [0.16ms]
+(pass) seo-spider shared helpers > preserves the recorded crawl_list basename verbatim into the manifest [0.25ms]
+(pass) seo-spider shared helpers > reads the typed seo-spider settings [0.04ms]
+(pass) seo-spider shared helpers > reads approved_profiles digests and rejects malformed entries [0.07ms]
+(pass) seo-spider shared helpers > resolves the remote Screaming Frog config dir from the SSH user placeholder [0.02ms]
+(pass) seo-spider shared helpers > resolves the workspace artifact root from the seo workspace manifest [0.48ms]
+(pass) seo-spider shared helpers > builds a crawl command that targets the run crawl folder without timestamped output [0.11ms]
+(pass) seo-spider shared helpers > uses the run profile path verbatim for an approved uploaded profile [0.04ms]
+(pass) seo-spider shared helpers > keeps core and extended export tiers stable while extending full [0.05ms]
+(pass) seo-spider shared helpers > extends the full tier with the nine 24.3-verified export tabs [0.06ms]
+(pass) seo-spider shared helpers > keeps the contains-structured-data bulk export out of core and extended tiers [0.03ms]
+
+integrations/tests/seo-spider-subroutines.test.ts:
+(pass) seo-spider blueprint and subroutine contracts > seo workspace blueprint wires the new analysis subroutines [0.07ms]
+(pass) seo-spider blueprint and subroutine contracts > ingest and triage subroutines declare the expected deliverables [0.13ms]
+(pass) seo-spider blueprint and subroutine contracts > technical SEO skill defines the setup and crawl scopes used by the seo blueprint [10.66ms]
+(pass) seo-spider blueprint and subroutine contracts > existing validation subroutines remain available alongside the spider additions [0.06ms]
+(pass) seo-spider blueprint and subroutine contracts > ingest writes category-grouped findings to deliverable findings.json [0.04ms]
+(pass) seo-spider blueprint and subroutine contracts > ingest and triage keep conditional export gaps and classification gaps visible [0.07ms]
+(pass) seo-spider blueprint and subroutine contracts > ingest gates structured-data findings on extraction capture evidence [0.03ms]
+(pass) seo-spider blueprint and subroutine contracts > ingest discovers crawl-root run artifacts and never treats run metadata as an export [0.21ms]
+(pass) seo-spider blueprint and subroutine contracts > whole-skill-crawl runs pagespeed collect with the pull run id after the artifact check [0.04ms]
+(pass) seo-spider blueprint and subroutine contracts > the crawl phase C2 stops on the pull result ok false and states no crawl rule of its own [0.07ms]
+(pass) seo-spider blueprint and subroutine contracts > the audit crawl no longer directs a separate pagespeed rank step [0.02ms]
+(pass) seo-spider blueprint and subroutine contracts > ingest reads pagespeed-ranked.json and carries band plus source into findings [0.05ms]
+(pass) seo-spider blueprint and subroutine contracts > triage maps pagespeed bands to severities and restates no threshold numbers [0.20ms]
+(pass) seo-spider blueprint and subroutine contracts > the audit crawl step selects the approved technical-audit-v1 profile [0.01ms]
+(pass) seo-spider blueprint and subroutine contracts > the audit crawl runs extract-schema-values after verification when extraction is enabled [0.01ms]
+(pass) seo-spider blueprint and subroutine contracts > the contains export is registered as the extract-schema-values input, not a findings handler [0.04ms]
+(pass) seo-spider blueprint and subroutine contracts > ingest allows the schema-review category and triage classifies it review-needed [0.09ms]
+(pass) seo-spider blueprint and subroutine contracts > the structured-data-detail ingest contract names every recorded validation-report column [0.12ms]
+(pass) seo-spider blueprint and subroutine contracts > the structured-data summary contract names the Total Types column [0.03ms]
+(pass) seo-spider blueprint and subroutine contracts > triage maps recorded Issue Severity values to severity and fixability [0.08ms]
+(pass) seo-spider blueprint and subroutine contracts > every documented ingest category is classified in the merged rule table without runtime gaps [0.43ms]
+(pass) seo-spider blueprint and subroutine contracts > triage has one rule table where every row carries exactly one valid severity and fixability [0.41ms]
+(pass) seo-spider blueprint and subroutine contracts > soft 404 and nofollow observations retain review-needed fixability [0.25ms]
+(pass) seo-spider blueprint and subroutine contracts > a sitemap-only orphan indexable URL is one warning sitemap-membership item [0.27ms]
+(pass) seo-spider blueprint and subroutine contracts > meta-description lengths of 70 to 160 characters are the rule-table bounds [0.45ms]
+(pass) seo-spider blueprint and subroutine contracts > healthy page-title inventory is informational and external [0.13ms]
+
+integrations/tests/seo-spider.test.ts:
+(pass) seo-spider module shape > exports exactly the declared commands with resolve write-guarded and no auth stubs [0.82ms]
+(pass) seo-spider doctor > stops at the first unresolved required check [0.59ms]
+(pass) seo-spider doctor > reports all checks passing when the runtime succeeds [0.84ms]
+(pass) seo-spider doctor > reports an ok remote step when retry recovered below the runtime mock [0.31ms]
+(pass) seo-spider doctor > routes persistent SSH transport failures to SSH troubleshooting [0.26ms]
+(pass) seo-spider doctor > keeps legitimate remote failures on VPS setup guidance [0.22ms]
+(pass) seo-spider doctor > reads the Screaming Frog version from the CLI file product version [0.32ms]
+(pass) seo-spider doctor > fails doctor when remote disk space is below the supported threshold [0.23ms]
+(pass) seo-spider project > reports last crawl metadata and remote profiles for one site [0.62ms]
+(pass) seo-spider project > preserves project domain-failure behavior for remote profile listing [0.20ms]
+(pass) seo-spider project > throws structured transport errors for project remote profile transport failures [0.50ms]
+(pass) seo-spider pull and resolve > pull crawls into an integration-named run folder and downloads exactly that run [2.83ms]
+(pass) seo-spider pull and resolve > pull writes manifest fields from provenance including profile, digest and auth [0.87ms]
+(pass) seo-spider pull and resolve > preserves pull domain-failure behavior for legitimate remote crawl exits [0.27ms]
+(pass) seo-spider pull and resolve > throws structured transport errors for pull crawl transport failures [0.26ms]
+(pass) seo-spider pull and resolve > pull --skip-crawl <run-id> downloads the named run and writes the manifest from its provenance [0.86ms]
+(pass) seo-spider pull and resolve > pull --skip-crawl fails naming the run id and remote path when the remote provenance is missing [0.24ms]
+(pass) seo-spider pull and resolve > pull --skip-crawl without a run id fails before any SSH call [0.09ms]
+(pass) seo-spider pull and resolve > pull --skip-crawl refuses a run whose local provenance differs and changes nothing [0.64ms]
+(pass) seo-spider pull and resolve > pull --skip-crawl with matching provenance replaces only raw, provenance and manifest [0.77ms]
+(pass) seo-spider pull and resolve > pull --skip-crawl installs a run that has no local provenance [0.65ms]
+(pass) seo-spider pull and resolve > pull strips downloaded project files and keeps every other remote file [1.09ms]
+(pass) seo-spider pull and resolve > pull --skip-crawl strips downloaded project files and keeps every other remote file [0.81ms]
+(pass) seo-spider pull and resolve > pull --skip-crawl keeps the prior run untouched and leaves no scratch when the download fails mid-transfer [0.44ms]
+(pass) seo-spider pull and resolve > pull leaves no run folder and no scratch when the provenance download fails after the crawl bytes arrive [0.38ms]
+(pass) seo-spider pull and resolve > pull --skip-crawl keeps the prior raw when the staged move into raw fails [0.50ms]
+(pass) seo-spider pull and resolve > pull leaves no scratch when a reuse pull succeeds [0.75ms]
+(pass) seo-spider pull and resolve > pull over the recorded DNS-failed crawl export writes a failed manifest, keeps latest.json and reports ok false [0.99ms]
+(pass) seo-spider pull and resolve > pull over an export whose internal_all.csv is missing writes a failed manifest naming why [0.68ms]
+(pass) seo-spider pull and resolve > pull over an export whose internal_all.csv is zero-byte writes a failed manifest naming why [0.52ms]
+(pass) seo-spider pull and resolve > pull over an export whose internal_all.csv is header-only writes a failed manifest naming why [0.65ms]
+(pass) seo-spider pull and resolve > pull over an export whose internal_all.csv is no-status-code writes a failed manifest naming why [0.61ms]
+(pass) seo-spider pull and resolve > pull --list over the failing export writes a failed manifest and reports ok false [0.82ms]
+(pass) seo-spider pull and resolve > pull --skip-crawl over the failing export writes a failed manifest, keeps latest.json and reports ok false [0.71ms]
+(pass) seo-spider pull and resolve > pull over an export holding one row with an HTTP status writes a complete manifest, reports ok true and moves latest.json [0.78ms]
+(pass) seo-spider pull and resolve > resolve reports ok false over the failing export and ok true over a reached export [1.30ms]
+(pass) seo-spider pull and resolve > resolve always runs a crawl even when skip-crawl is requested [0.65ms]
+(pass) seo-spider pull and resolve > pull --config <approved> uploads the committed profile bytes into the run profile folder [1.11ms]
+(pass) seo-spider pull and resolve > pull --config <approved> stops before any SSH call when the committed file digest differs [0.25ms]
+(pass) seo-spider pull and resolve > pull --config <approved> stops before any SSH call when the profile file is missing [0.21ms]
+(pass) seo-spider pull and resolve > pull --config <unapproved> keeps the remote config-dir profile and marks extraction not_captured [0.79ms]
+(pass) seo-spider pull and resolve > pull with the approved profile marks extraction not_captured when a structured-data file is absent [0.76ms]
+(pass) seo-spider pull and resolve > pull with the approved profile marks extraction not_captured when the provenance digest is unapproved [0.80ms]
+(pass) seo-spider pull and resolve > pull --skip-crawl computes extraction state from the reused run provenance and files [0.73ms]
+(pass) seo-spider pull and resolve > pull --list uploads the file, crawls with --crawl-list and leaves latest.json byte-identical [0.93ms]
+(pass) seo-spider pull and resolve > pull --list validates and uploads the caller-relative list path [0.72ms]
+(pass) seo-spider pull and resolve > pull --skip-crawl moves latest.json only when the reused run names no list [1.06ms]
+(pass) seo-spider pull and resolve > pull --list refuses invalid invocations before any scratch folder or SSH call [0.34ms]
+(pass) seo-spider pull and resolve > pull preserves full-tier runtime artifacts including URL and hreflang exports [0.84ms]
+(pass) sshExec streaming > stream mode routes remote stdout and stderr to the parent stderr and keeps the buffers [1.60ms]
+
+integrations/tests/slug-escape.test.ts:
+(pass) slug escape > index import allowed [10.13ms]
+(pass) slug escape > lookalike not matched [11.90ms]
+(pass) slug escape > internal rejected [10.74ms]
+
+integrations/tests/verify.test.ts:
+(pass) integrations verify collect-all > two independently failing cases are both named and the run exits non-zero [12.65ms]
+
+ 707 pass
+ 0 fail
+ 7122 expect() calls
+Ran 707 tests across 25 files. [3.65s]

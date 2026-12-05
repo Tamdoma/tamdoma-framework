@@ -1,0 +1,18 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-pages-deploy/test/url-smoke.test.ts:
+132 |   const broken = await selfCanonicalPage(dist);
+133 |   const { fetch } = serveDist(dist, {
+134 |     [broken]: { status: 307, location: `${ORIGIN}${broken}` },
+135 |   });
+136 |   const error = await checkUrlSmoke({ distPath: dist, origin: ORIGIN, config }, { fetch }).then(
+137 |     () => { throw new Error("expected the smoke to halt"); },
+                            ^
+error: expected the smoke to halt
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u1/.claude/skills/dev-cf-pages-deploy/test/url-smoke.test.ts:137:23)
+(fail) a redirecting emitted URL halts the smoke naming the URL and status [7.48ms]
+
+ 0 pass
+ 15 filtered out
+ 1 fail
+Ran 1 test across 1 file. [24.00ms]

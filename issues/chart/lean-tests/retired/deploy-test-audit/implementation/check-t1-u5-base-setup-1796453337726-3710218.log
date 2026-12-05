@@ -1,0 +1,39 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-workers-setup/test/setup-core.test.ts:
+(pass) doctor emits four-class readiness without secret values [51.22ms]
+(pass) doctor reports manual repo provisioning when github_token_env is absent [0.93ms]
+(pass) doctor reports automated repo provisioning when github_token_env resolves [0.81ms]
+(pass) doctor derives GitHub owner and private repo through gh api probes [0.70ms]
+(pass) repair_registry replaces placeholder registry values and writes env template [1.97ms]
+(pass) doctor maps private repo 404 to an operator GitHub readiness item [1.20ms]
+(pass) doctor keeps GitHub owner id repair as operator approval [0.55ms]
+(pass) doctor blocks when Cloudflare zone discovery returns no zones [0.53ms]
+(pass) doctor raises setup halt for missing Cloudflare token permission [0.54ms]
+(pass) smoke_handoff reserves the prep-owned project config and writes prep plus bring_up handoffs [10.64ms]
+(pass) the generated smoke bring_up handoff records its outcome through the deploy writer [147.32ms]
+(pass) provision_handoff reserves the prep-owned project config and writes a production prep handoff [3.42ms]
+(pass) provision_handoff preserves manual repo_id when github_token_env is absent [1.12ms]
+(pass) provision_handoff does not create an absent repo without explicit greenfield policy [0.77ms]
+(pass) provision_handoff creates an absent repo only with explicit greenfield policy [1.32ms]
+(pass) smoke_handoff refuses public hostname writes without matching approval [0.61ms]
+(pass) smoke_handoff refuses extra custom domains outside the approved hostname [0.81ms]
+(pass) guarded_smoke refuses go_live [1.42ms]
+(pass) a guarded_smoke success leaves a DONE facts log [1.09ms]
+(pass) a non-halt setup error leaves no log and removes an earlier DONE log [0.86ms]
+(pass) doctor reports zero secret and blocked counts with repo_id [0.79ms]
+(pass) doctor keeps missing cf_api_token_env as operator_secret [0.49ms]
+(pass) doctor keeps github_token_env as dashboard action with and without repo_id [0.90ms]
+(pass) doctor pages every zone page for a 150-zone account [1.00ms]
+(pass) doctor requests one zones page when total_pages is one [0.59ms]
+(pass) doctor halts PROVIDER_ACCESS_FAILED on unusable zone pages [1.58ms]
+(pass) doctor emits no github_app_installation item and never calls user/installations [0.58ms]
+(pass) run-setup resolves /.spec/... handoff paths under TAMDOMA_TEST_SPEC_ROOT [146.03ms]
+(pass) run-setup smoke_handoff writes generated handoffs at resolved /.spec/... targets with declared contents [54.57ms]
+(pass) guarded_smoke spawns the deploy runner from the repo root with the declared handoff path [1.26ms]
+(pass) run-setup guarded_smoke resolves the deploy handoff and starts the repo-root runner [182.96ms]
+
+ 31 pass
+ 0 fail
+ 357 expect() calls
+Ran 31 tests across 1 file. [660.00ms]

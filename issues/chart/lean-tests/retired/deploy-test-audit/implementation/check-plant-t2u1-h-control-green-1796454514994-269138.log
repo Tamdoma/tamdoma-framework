@@ -1,0 +1,10 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-pages-deploy/test/renderer-deploy-contract.test.ts:
+(pass) dist byte changed after build is refused STALE_BUILD_DETECTED [74.87ms]
+
+ 1 pass
+ 11 filtered out
+ 0 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [138.00ms]

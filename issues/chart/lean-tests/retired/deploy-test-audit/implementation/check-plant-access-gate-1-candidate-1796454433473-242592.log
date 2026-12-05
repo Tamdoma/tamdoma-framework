@@ -1,0 +1,19 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-workers-deploy/test/access-gate.test.ts:
+72 |     await run();
+73 |   } catch (error) {
+74 |     if (error instanceof DeployHalt) return error;
+75 |     throw error;
+76 |   }
+77 |   throw new Error("expected DeployHalt, call succeeded");
+                 ^
+error: expected DeployHalt, call succeeded
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u2/.claude/skills/dev-cf-workers-deploy/test/access-gate.test.ts:77:13)
+      at async <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u2/.claude/skills/dev-cf-workers-deploy/test/access-gate.test.ts:360:23)
+(fail) openGate halts ACCESS_GATE_ALREADY_OPEN on an unclosed record before any call [29.16ms]
+
+ 0 pass
+ 36 filtered out
+ 1 fail
+Ran 1 test across 1 file. [58.00ms]

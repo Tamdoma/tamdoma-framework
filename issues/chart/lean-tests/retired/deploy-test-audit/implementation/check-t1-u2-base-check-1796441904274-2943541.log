@@ -1,0 +1,21 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-domain-purchase/test/check-domains.test.ts:
+(pass) a pending taken name exits non-zero naming the name, its reason and the no-rename step, writing nothing [138.92ms]
+(pass) a pending site with a live purchase log is skipped and exits 0 [102.87ms]
+(pass) a missing token is named with its account label before any Registrar call [85.29ms]
+(pass) a failed or unreadable reply is reported as could not verify, never as taken [98.18ms]
+(pass) site_id scopes the check to one pending site [89.27ms]
+(pass) the launch line loads .env.local: a token in the file is found, and absent from every file it is reported missing [179.48ms]
+(pass) a later env file wins over an earlier one, and a missing file is skipped [91.47ms]
+(pass) every markdown launch line of the token readers carries the env-file launch rule [87.81ms]
+(pass) no file under .claude/ references the deleted readiness surface [167.57ms]
+(pass) the dry-run route runs check-domains.ts and drops the dry-run purchase log [0.14ms]
+(pass) secret-env-operator-setup.md names the Registrar token contract and the launch-line files [0.07ms]
+(pass) checkEarlyDomains lists every missing token and every rejected name in one result [5.23ms]
+(pass) checkEarlyDomains reports non-standard tier, unpriced and non-USD as hand-written negatives [0.57ms]
+
+ 13 pass
+ 0 fail
+ 43 expect() calls
+Ran 13 tests across 1 file. [1062.00ms]

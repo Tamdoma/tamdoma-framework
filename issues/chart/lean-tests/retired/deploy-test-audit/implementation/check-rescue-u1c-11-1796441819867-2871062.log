@@ -1,0 +1,10 @@
+lane:     "test:cf-workers-deploy": "bun test --isolate --parallel=3 --timeout=30000 ./.claude/skills/dev-cf-workers-deploy/test/access-gate.test.ts ./.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts ./.claude/skills/dev-cf-workers-deploy/test/emdash-build-site.test.ts ./.claude/skills/dev-cf-workers-deploy/test/emdash-profile.test.ts ./.claude/skills/dev-cf-workers-deploy/test/media-checker.test.ts ./.claude/skills/dev-cf-workers-deploy/test/media-range.test.ts ./.claude/skills/dev-cf-workers-deploy/test/media-range-live-harness.test.ts ./.claude/skills/dev-cf-workers-deploy/test/upload-review-rejection.test.ts ./.claude/skills/dev-cf-workers-deploy/test/upload-worker.test.ts ./.claude/skills/dev-cf-workers-deploy/test/wrangler-replay.test.ts ./.claude/skills/dev-cf-workers-deploy/test/wrangler-spawn-scan.test.ts",
+    "framework:core-lane-a": "bun run --sequential --no-exit-on-error test:cf-workers-deploy test:render-satellite",
+lane rc=0 wall=27941ms
+(pass) emdash dry-run bring_up with declared names absent keeps today's calls [5.31ms]
+
+ 675 pass
+ 0 fail
+ 4100 expect() calls
+Ran 675 tests across 11 files. [27.93s]
+675

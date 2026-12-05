@@ -1,0 +1,56 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/portal-pull.test.ts:
+(pass) pull-request-responses > GETs the info-request with the exchanged client bearer token and returns the body verbatim [1.05ms]
+(pass) pull-request-responses > rejects a partner-kind exchange before any info-request request [0.24ms]
+(pass) pull-request-responses > surfaces the portal error envelope code as PortalApiError [0.27ms]
+(pass) pull-request-responses > requires --request-id [0.10ms]
+(pass) pull-client-credentials > GETs the vault at the session clientId path with the exchanged bearer token [0.44ms]
+(pass) pull-client-credentials > throws PortalClientIdMissingError before any vault request when clientId is null [0.17ms]
+(pass) pull-client-credentials > reveals each --credential-id and merges value onto the matching listed entry only [0.18ms]
+(pass) pull-client-credentials > ignores empty --credential-id tokens [0.10ms]
+(pass) pull-client-credentials > surfaces the portal error envelope code as PortalApiError [0.13ms]
+(pass) create-info-request > POSTs the input file body verbatim with the exchanged partner bearer token [0.57ms]
+(pass) create-info-request > refuses without --agent-acknowledged-write true before any request [86.48ms]
+(pass) create-info-request > surfaces the portal error envelope code as PortalApiError [0.42ms]
+(pass) create-info-request > requires --input before any request [0.13ms]
+(pass) create-info-request > rejects an invalid JSON --input file before any request [0.23ms]
+426 |     const inputPath = writeInputFile({ 'template-id': 'tpl-4' });
+427 |     const requests = mockFetch(() => jsonResponse({}));
+428 |     const ctx = createContext({ args: { input: inputPath } });
+429 |     delete ctx.envValues.PORTAL_PARTNER_API_KEY_PROD;
+430 | 
+431 |     await expect(createInfoRequest(ctx)).rejects.toThrow('PORTAL_PARTNER_API_KEY_PROD');
+                                                       ^
+error: expect(received).toThrow(expected)
+
+Expected substring: "PORTAL_PARTNER_API_KEY_PROD"
+Received message: "Missing required Portal partner key env var"
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6b/integrations/tests/portal-pull.test.ts:431:50)
+(fail) create-info-request > names the missing partner env var before any request [0.29ms]
+(pass) create-info-request > rejects a client-kind exchange before the info-request POST [0.20ms]
+(pass) list-modules > GETs the module catalog with the exchanged partner bearer token and omits findings [0.24ms]
+(pass) list-modules > reports each unmatched --expected-refs entry as a WARN finding with ok true [0.35ms]
+(pass) list-modules > surfaces the portal error envelope code as PortalApiError [0.15ms]
+(pass) list-modules > rejects a non-string-array --expected-refs file [0.25ms]
+552 |   test('names the missing partner env var before any request', async () => {
+553 |     const requests = mockFetch(() => jsonResponse({}));
+554 |     const ctx = createContext();
+555 |     delete ctx.envValues.PORTAL_PARTNER_API_KEY_PROD;
+556 | 
+557 |     await expect(listModules(ctx)).rejects.toThrow('PORTAL_PARTNER_API_KEY_PROD');
+                                                 ^
+error: expect(received).toThrow(expected)
+
+Expected substring: "PORTAL_PARTNER_API_KEY_PROD"
+Received message: "Missing required Portal partner key env var"
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6b/integrations/tests/portal-pull.test.ts:557:44)
+(fail) list-modules > names the missing partner env var before any request [0.24ms]
+(pass) list-modules > rejects a client-kind exchange before the modules GET [0.12ms]
+
+ 20 pass
+ 2 fail
+ 56 expect() calls
+Ran 22 tests across 1 file. [111.00ms]

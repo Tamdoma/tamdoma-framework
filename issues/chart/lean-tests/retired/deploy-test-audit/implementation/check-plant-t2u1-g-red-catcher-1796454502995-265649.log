@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-pages-deploy/test/wrangler-replay.test.ts:
+336 |     } as OfflineControls);
+337 |     const configPath = await writeConfig(installed);
+338 |     const denied = await wrangler(installed, [
+339 |       "versions", "upload", "--config", configPath, "--tag", "t", "--message", "t",
+340 |     ]);
+341 |     expect(denied.exitCode).toBe(1);
+                                  ^
+error: expect(received).toBe(expected)
+
+Expected: 1
+Received: 0
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u1/.claude/skills/dev-cf-pages-deploy/test/wrangler-replay.test.ts:341:29)
+(fail) criterion 5: every answer starts from a recording; faults derive in-test > an override does not mutate recordings or later replays [12.20ms]
+
+ 0 pass
+ 29 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [69.00ms]

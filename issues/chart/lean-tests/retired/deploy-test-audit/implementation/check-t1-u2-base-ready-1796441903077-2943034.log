@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-domain-purchase/test/domain-ready.test.ts:
+(pass) C1: a registered new-mode site ends domain_ready through the recorded zones reply [126.92ms]
+(pass) C1: a zone_ready new-mode site also ends domain_ready with branch explicit [1.86ms]
+(pass) F2: an interrupted purchase stays unready until its ledger status is reconciled [2.66ms]
+(pass) C2: a domain_ready log with an unready state gets only the ledger write and validation [0.77ms]
+(pass) C3: an existing-mode site with an active delegated zone is adopted [1.33ms]
+(pass) C4: absent, inactive and undelegated zones halt their site unchanged while the others finish [3.99ms]
+(pass) C4: a new-mode site not yet registered counts toward NETWORK_INCOMPLETE with no lookup [2.07ms]
+(pass) F4: a missing account token halts only the affected site [1.37ms]
+(pass) C4: the managed CLI log reads FAILED while a site is pending and DONE once every site is ready [377.95ms]
+(pass) delegation-unverified: the command leaves the log and ledger unchanged and reports the code in NETWORK_INCOMPLETE [5.10ms]
+(pass) C5: a held purchase lock refuses before any outside call and changes nothing [0.41ms]
+(pass) F1: a site completed by the preceding lock holder is skipped [1.66ms]
+(pass) C5: a site whose state cannot reach domain_ready is refused before its lookup while the others finish [1.43ms]
+(pass) delegation-reads-public-dns criterion 6: the offline seam answers production-wired NS reads and the site reaches domain_ready [235.86ms]
+(pass) delegation-reads-public-dns criterion 6: controls.doh halts the site unverified with log and state unchanged [137.03ms]
+
+ 15 pass
+ 0 fail
+ 146 expect() calls
+Ran 15 tests across 1 file. [995.00ms]

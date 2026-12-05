@@ -1,0 +1,22 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/formspark-provision.test.ts:
+570 |     expect(countCall.url.searchParams.get('workspaceId')).toBe(WS_ID);
+571 |     expect(countCall.url.searchParams.get('limit')).toBe('100');
+572 |     expect(calls.indexOf(countCall)).toBeLessThan(calls.indexOf(post[0]!));
+573 | 
+574 |     const entry = loadReceipt(repo).entries[0]!;
+575 |     expect(entry).toMatchObject({
+                        ^
+error: expect(received).toMatchObject(expected)
+
+Matcher error: received value must be a non-null object
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/tests/formspark-provision.test.ts:575:19)
+(fail) create loop (criterion 6) > a missing key runs creating → POST → unverified → GET → pending → ready [4.25ms]
+
+ 0 pass
+ 45 filtered out
+ 1 fail
+ 10 expect() calls
+Ran 1 test across 1 file. [19.00ms]

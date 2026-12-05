@@ -1,0 +1,13 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/portal-pull.test.ts:
+(pass) pull-request-responses > surfaces the portal error envelope code as PortalApiError [1.32ms]
+(pass) pull-client-credentials > surfaces the portal error envelope code as PortalApiError [0.33ms]
+(pass) create-info-request > surfaces the portal error envelope code as PortalApiError [0.54ms]
+(pass) list-modules > surfaces the portal error envelope code as PortalApiError [0.23ms]
+
+ 4 pass
+ 18 filtered out
+ 0 fail
+ 12 expect() calls
+Ran 4 tests across 1 file. [19.00ms]

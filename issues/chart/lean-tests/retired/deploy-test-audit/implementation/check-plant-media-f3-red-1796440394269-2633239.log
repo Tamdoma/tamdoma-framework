@@ -1,0 +1,3 @@
+(fail) media entry: no Range returns the whole file plus Accept-Ranges [1.17ms]
+(fail) review wrapper: no Range returns the whole file plus Accept-Ranges [1.20ms]
+(fail) upload worker: no Range returns the whole file plus Accept-Ranges [1.31ms]

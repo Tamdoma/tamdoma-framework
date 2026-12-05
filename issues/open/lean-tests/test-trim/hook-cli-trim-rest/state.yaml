@@ -1,0 +1,14 @@
+slug: "hook-cli-trim-rest"
+phase: "plan.synthesis"
+created: "2026-12-05"
+repo: "framework"
+blocked-by:
+  - "hook-cli-trim-1"
+  - "hook-cli-trim-2"
+  - "hook-cli-trim-3"
+  - "hook-cli-trim-4"
+  - "hook-cli-trim-5"
+  - "hook-cli-trim-6"
+  - "hook-cli-trim-7"
+sources:
+  - "Tamdoma/tamdoma-framework#1015"

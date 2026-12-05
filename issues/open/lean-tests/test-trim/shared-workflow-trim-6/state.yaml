@@ -1,0 +1,9 @@
+slug: "shared-workflow-trim-6"
+phase: "plan.synthesis"
+created: "2026-12-05"
+repo: "framework"
+blocked-by:
+  - "backlink-spine-trim"
+  - "technical-seo-spine"
+sources:
+  - "Tamdoma/tamdoma-framework#1015"

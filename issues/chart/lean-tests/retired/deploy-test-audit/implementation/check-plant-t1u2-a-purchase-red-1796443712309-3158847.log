@@ -1,0 +1,156 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-domain-purchase/test/purchase-domains.test.ts:
+(pass) C1: recorded available reply reports registrable at 1117 cents USD [0.15ms]
+296 | });
+297 | 
+298 | test('C1: recorded taken reply is not registrable', () => {
+299 |   const domains = parseDomainCheckDomains(recorded('domain-check-taken.json'));
+300 |   const quote = assertPlannedDomainRegistrable('site-1', domains[0], 'USD');
+301 |   expect(quote.ok).toBe(false);
+                         ^
+error: expect(received).toBe(expected)
+
+Expected: false
+Received: true
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u2/.claude/skills/dev-cf-domain-purchase/test/purchase-domains.test.ts:301:20)
+(fail) C1: recorded taken reply is not registrable [0.15ms]
+(pass) C1: envelope without result.domains[] halts CF_REPLY_UNREADABLE [0.09ms]
+309 | });
+310 | 
+311 | test('C1: non-finite or non-positive prices halt as unpriced', () => {
+312 |   for (const cost of ['not-a-price', '0', '-3.50', null]) {
+313 |     const quote = assertPlannedDomainRegistrable('site-1', parseDomainCheckDomains(domainCheckFor('fixture.com', { pricing: { currency: 'USD', registration_cost: cost, renewal_cost: cost } }))[0], 'USD');
+314 |     expect(quote.ok).toBe(false);
+                           ^
+error: expect(received).toBe(expected)
+
+Expected: false
+Received: true
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u2/.claude/skills/dev-cf-domain-purchase/test/purchase-domains.test.ts:314:22)
+(fail) C1: non-finite or non-positive prices halt as unpriced [0.10ms]
+320 | });
+321 | 
+322 | test('C1: a tier other than "standard" is not purchasable', () => {
+323 |   for (const tier of ['premium', 'other']) {
+324 |     const quote = assertPlannedDomainRegistrable('site-1', parseDomainCheckDomains(domainCheckFor('fixture.com', { tier }))[0], 'USD');
+325 |     expect(quote.ok).toBe(false);
+                           ^
+error: expect(received).toBe(expected)
+
+Expected: false
+Received: true
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u2/.claude/skills/dev-cf-domain-purchase/test/purchase-domains.test.ts:325:22)
+(fail) C1: a tier other than "standard" is not purchasable [0.05ms]
+330 | });
+331 | 
+332 | test('C1: quoted currency other than the expected halts CF_BILLING_CURRENCY_MISMATCH', () => {
+333 |   const domains = parseDomainCheckDomains(domainCheckFor('fixture.com', { pricing: { currency: 'EUR', registration_cost: '9.00', renewal_cost: '9.00' } }));
+334 |   const quote = assertPlannedDomainRegistrable('site-1', domains[0], 'USD');
+335 |   expect(quote.ok).toBe(false);
+                         ^
+error: expect(received).toBe(expected)
+
+Expected: false
+Received: true
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u2/.claude/skills/dev-cf-domain-purchase/test/purchase-domains.test.ts:335:20)
+(fail) C1: quoted currency other than the expected halts CF_BILLING_CURRENCY_MISMATCH [0.04ms]
+(pass) C2: one pending new-mode site is bought through the recorded replies [95.67ms]
+(pass) C2: the registering write lands before that site's POST with the quoted cost [1.38ms]
+(pass) C2: skipped surfaces get no Registrar call [1.64ms]
+(pass) C3: prior non-failed logs over the cap halt before any POST [0.79ms]
+(pass) C3: a cost-less non-adoption log halts PURCHASE_COST_UNKNOWN naming the file [0.48ms]
+(pass) C3: a quoted currency other than the approval halts CF_BILLING_CURRENCY_MISMATCH [0.44ms]
+(pass) C3: a superseded log alone changes allow to deny [0.62ms]
+(pass) C3: a failed log alone changes allow to deny [0.98ms]
+(pass) C3: the recorded account alone changes allow to deny [0.61ms]
+(pass) C4: registering + recorded succeeded writes registered with no POST [1.18ms]
+(pass) C4: an uncompleted or differently named workflow never writes registered [1.87ms]
+(pass) C4: a domain_ready log ahead of the ledger writes purchased only, current_state stays [0.58ms]
+(pass) C4: unreadable, non-2xx and thrown status reads halt CF_REGISTRATION_PENDING keeping registering [2.13ms]
+(pass) C4: workflow failed writes failed and reruns halt until superseded [0.87ms]
+(pass) C4: poll exhaustion never writes registered [0.60ms]
+(pass) C4: an action_required workflow halts naming the action [0.53ms]
+(pass) C4: hand-edited registered log gets purchased with no call; schema failure names the file [0.77ms]
+(pass) C5: log naming another domain or account halts PURCHASE_LOG_OCCUPIED [0.79ms]
+(pass) C5: purchased ledger without a live log halts PURCHASE_LOG_MISSING [0.33ms]
+(pass) C5: an existing lock file halts PURCHASE_LOCK_HELD [0.32ms]
+(pass) C5: a state that cannot reach domain_ready halts SATELLITE_ILLEGAL_SITE_TRANSITION [0.38ms]
+(pass) C5: a 0.3.0 ledger halts naming its contract before any call [0.26ms]
+756 |       } else {
+757 |         await expect(run(net, stub)).rejects.toBeInstanceOf(DomainPurchaseHalt);
+758 |       }
+759 |       const log = readJson(logPath(net, 'site-1'));
+760 |       const approval = log.approval as Record<string, unknown>;
+761 |       expect(approval.renewal_cost, scenario.name + ': approval.renewal_cost rides the quote').toBe(19.95);
+                                                                                                     ^
+error: succeeded: approval.renewal_cost rides the quote
+
+Expected: 19.95
+Received: 11.17
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u2/.claude/skills/dev-cf-domain-purchase/test/purchase-domains.test.ts:761:96)
+(fail) C5: fresh-registration logs carry auto_renew_requested and approval.renewal_cost; returned and expiry are never written [0.99ms]
+(pass) C6: no .claude file references the removed purchase surface [192.98ms]
+(pass) C6: route texts and blueprint name scripts/purchase-domains.ts then scripts/domain-ready.ts [0.37ms]
+(pass) F1: scoped purchase keeps the gate account assignment [2.17ms]
+(pass) F2: a succeeded POST still requires the status GET [1.37ms]
+(pass) F3: purchased ledger resumes validate log domain and account first [1.59ms]
+(pass) F4: reconcile refuses an illegal domain_ready transition before any call [0.81ms]
+(pass) F7: purchase and reconcile retain raw replies and earlier attempts [1.72ms]
+(pass) F8: invalid archived spend logs halt before a new registration [0.46ms]
+258 |     expect(error).toBeInstanceOf(DomainPurchaseHalt);
+259 |     const halt = error as DomainPurchaseHalt;
+260 |     expect(halt.code).toBe(code);
+261 |     return halt;
+262 |   }
+263 |   throw new Error('expected halt ' + code);
+                  ^
+error: expected halt NETWORK_INCOMPLETE
+      at runHalt (/home/ivan/.akrogon/scratch-deploy-audit-t1-u2/.claude/skills/dev-cf-domain-purchase/test/purchase-domains.test.ts:263:13)
+      at async <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u2/.claude/skills/dev-cf-domain-purchase/test/purchase-domains.test.ts:973:24)
+(fail) F10: every site outcome is recorded and the run ends NETWORK_INCOMPLETE [1.71ms]
+(pass) F11: managed CLI preserves site outcomes without inventing dispatch units [297.96ms]
+(pass) DS1: a fresh workflow failed after the POST stops the run and the rest stay not_run [4.40ms]
+(pass) DS2: a registering log reconciled to workflow failed stops the run with a pending site behind it [0.84ms]
+(pass) DS3: a rerun over the failed log continues the pending sites and reports the cause [1.65ms]
+(pass) DS4: the managed CLI log carries the stale-halt summary and outcome message [124.94ms]
+(pass) DS5: a fresh failed reply with error null halts cleanly and its rerun names the step without a bracket [2.43ms]
+(pass) DS6: a failed log with no failed-parsing attempt says the cause is not recorded [0.57ms]
+(pass) DS7: a non-2xx registration POST mentioning payment stays pending while the poll waits [1.20ms]
+(pass) PB1: an early-check problem on a later account halts EARLY_CHECK_FAILED before any POST, log write or leftover lock [0.57ms]
+(pass) PB2a: the preflight registration total carries prior spend and the breach halts before any POST [1.13ms]
+258 |     expect(error).toBeInstanceOf(DomainPurchaseHalt);
+259 |     const halt = error as DomainPurchaseHalt;
+260 |     expect(halt.code).toBe(code);
+261 |     return halt;
+262 |   }
+263 |   throw new Error('expected halt ' + code);
+                  ^
+error: expected halt NETWORK_TOTAL_SPEND_CAP_EXCEEDED
+      at runHalt (/home/ivan/.akrogon/scratch-deploy-audit-t1-u2/.claude/skills/dev-cf-domain-purchase/test/purchase-domains.test.ts:263:13)
+      at async <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u2/.claude/skills/dev-cf-domain-purchase/test/purchase-domains.test.ts:1353:24)
+(fail) PB2b: the preflight yearly renewal total covers the run's sites and the breach halts before any POST [1.21ms]
+(pass) PB3: a rerun reconciles the registering site while the preflight checks only the uncovered site [1.22ms]
+(pass) PB4: no pending new site in the work set means the early-check seam is never invoked [0.63ms]
+(pass) PB5: a malformed live log masks no preflight halt at the managed CLI: site outcomes and lock survive the index rebuild [119.45ms]
+(pass) PB6: a distinct index-write failure surfaces beside the in-flight halt (F3) [1.68ms]
+(pass) DS8: the same non-2xx POST followed by a workflow failed read stops the run [0.80ms]
+
+7 tests failed:
+(fail) C1: recorded taken reply is not registrable [0.15ms]
+(fail) C1: non-finite or non-positive prices halt as unpriced [0.10ms]
+(fail) C1: a tier other than "standard" is not purchasable [0.05ms]
+(fail) C1: quoted currency other than the expected halts CF_BILLING_CURRENCY_MISMATCH [0.04ms]
+(fail) C5: fresh-registration logs carry auto_renew_requested and approval.renewal_cost; returned and expiry are never written [0.99ms]
+(fail) F10: every site outcome is recorded and the run ends NETWORK_INCOMPLETE [1.71ms]
+(fail) PB2b: the preflight yearly renewal total covers the run's sites and the breach halts before any POST [1.21ms]
+
+ 47 pass
+ 7 fail
+ 333 expect() calls
+Ran 54 tests across 1 file. [941.00ms]

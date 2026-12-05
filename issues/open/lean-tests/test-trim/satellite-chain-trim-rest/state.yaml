@@ -1,0 +1,10 @@
+slug: "satellite-chain-trim-rest"
+phase: "plan.synthesis"
+created: "2026-12-05"
+repo: "framework"
+blocked-by:
+  - "satellite-chain-trim-1"
+  - "satellite-chain-trim-2"
+  - "satellite-chain-trim-3"
+sources:
+  - "Tamdoma/tamdoma-framework#1015"

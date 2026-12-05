@@ -1,0 +1,10 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts:
+(pass) capture refuses a module worker that registers only with its options [90.92ms]
+
+ 1 pass
+ 496 filtered out
+ 0 fail
+ 3 expect() calls
+Ran 1 test across 1 file. [504.00ms]

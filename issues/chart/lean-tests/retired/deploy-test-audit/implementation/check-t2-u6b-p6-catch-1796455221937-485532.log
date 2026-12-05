@@ -1,0 +1,30 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/portal.test.ts:
+106 |       'pull-request-responses',
+107 |       'push-report',
+108 |       'push-resource',
+109 |       'push-update'
+110 |     ]);
+111 |     expect(portal.writeCommands).toEqual(['push-report', 'push-update', 'push-resource', 'create-info-request']);
+                                       ^
+error: expect(received).toEqual(expected)
+
+  [
+    "push-report",
+    "push-update",
+    "push-resource",
+-   "create-info-request",
+  ]
+
+- Expected  - 1
++ Received  + 0
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6b/integrations/tests/portal.test.ts:111:34)
+(fail) portal module > registers all eight commands with the right guards [0.22ms]
+
+ 0 pass
+ 9 filtered out
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [11.00ms]

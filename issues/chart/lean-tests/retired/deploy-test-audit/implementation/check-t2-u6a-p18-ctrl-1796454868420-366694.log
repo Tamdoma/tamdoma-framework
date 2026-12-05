@@ -1,0 +1,10 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/formspark-update.test.ts:
+(pass) unrelated drift (criteria 4 and 6) > spamProtection, name and workspace binding are unchanged after an update [16.11ms]
+
+ 1 pass
+ 61 filtered out
+ 0 fail
+ 8 expect() calls
+Ran 1 test across 1 file. [59.00ms]

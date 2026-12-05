@@ -1,0 +1,24 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/lens-closure-proof.test.ts:
+275 |   value: JsonValue,
+276 |   field: string,
+277 |   path: string,
+278 |   round: { touchedFiles: readonly string[]; disposition: ClosureDisposition; claim: ContentClaim | null }
+279 | ): EditEvidence {
+280 |   if (!isJsonObject(value)) throw invalid(path, `${field} must be an object`);
+                                                                                  ^
+LensClosureProofError: LENS_CLOSURE_PROOF_INVALID: Applied-annotations manifest "/proof.json" is invalid: rounds[1].entries[1].edit_evidence must be an object Use dev-lens-connector connectors/resolve.
+      at parseEditEvidence (/home/ivan/.akrogon/scratch-deploy-audit-t1-u5/integrations/lens/closure-proof.ts:280:77)
+      at parseEntry (/home/ivan/.akrogon/scratch-deploy-audit-t1-u5/integrations/lens/closure-proof.ts:336:24)
+      at map (1:11)
+      at parseRound (/home/ivan/.akrogon/scratch-deploy-audit-t1-u5/integrations/lens/closure-proof.ts:354:33)
+      at map (1:11)
+      at parseAppliedAnnotationsManifest (/home/ivan/.akrogon/scratch-deploy-audit-t1-u5/integrations/lens/closure-proof.ts:382:32)
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u5/integrations/tests/lens-closure-proof.test.ts:268:22)
+(fail) Lens closure proof parser > authorizes only an applied entry from the latest round and preserves the producer fingerprint [0.87ms]
+
+ 0 pass
+ 75 filtered out
+ 1 fail
+Ran 1 test across 1 file. [32.00ms]

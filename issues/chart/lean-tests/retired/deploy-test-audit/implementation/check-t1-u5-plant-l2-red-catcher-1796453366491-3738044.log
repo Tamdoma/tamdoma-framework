@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/lens-closure-proof.test.ts:
+892 |       id: 'ann_valid',
+893 |       'applied-annotations': writeManifest(),
+894 |       'annotations-snapshot': writeSnapshot(),
+895 |       ...deliverableOnly
+896 |     })));
+897 |     expect(error.code).toBe('LENS_CLOSURE_PROOF_REQUIRED');
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: "LENS_CLOSURE_PROOF_REQUIRED"
+Received: "LENS_CLOSURE_EVIDENCE_UNREADABLE"
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u5/integrations/tests/lens-closure-proof.test.ts:897:24)
+(fail) Lens resolve closure boundary > refuses a mockup content entry without --content-dir, naming the flag, before any request [2.89ms]
+
+ 0 pass
+ 75 filtered out
+ 1 fail
+ 3 expect() calls
+Ran 1 test across 1 file. [39.00ms]

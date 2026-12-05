@@ -1,0 +1,87 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-pages-deploy/test/offline-cloudflare/self-test.test.ts:
+(pass) offline cloudflare seam > install refuses when state exists and controls rewrite is honored [13.08ms]
+(pass) offline cloudflare seam > wrangler version and deploy round-trip [40.87ms]
+(pass) offline cloudflare seam > version tag round-trips through status and versions view [38.96ms]
+(pass) offline cloudflare seam > preload answers api, liveness, doh and pinned; unmatched requests are recorded and fail [7.21ms]
+(pass) offline cloudflare seam > wrangler delete has no production caller and fails recording-missing [8.93ms]
+(pass) offline cloudflare seam > argv --preload loads the offline transport from a path with space, #, % and + [7.04ms]
+(pass) offline cloudflare seam > the probe child refuses when started without the preload [4.39ms]
+(pass) offline cloudflare seam > the test spawns pass the preload as argv and never set BUN_OPTIONS [0.07ms]
+(pass) offline cloudflare seam > kill_parent_after kills the spawning deploy process after the command succeeds [35.23ms]
+
+.claude/skills/dev-cf-pages-deploy/test/regression/concurrent-ledger-write.test.ts:
+(pass) concurrent ledger writes keep valid JSON on Windows [49.77ms]
+
+.claude/skills/dev-cf-pages-deploy/test/renderer-deploy-contract.test.ts:
+(pass) renderer build record accepted by deploy preflight [82.08ms]
+(pass) renderer site with already_anonymized summary and no record is refused [2.13ms]
+(pass) legacy site with a build record and no summary is refused [1.42ms]
+(pass) dist byte changed after build is refused STALE_BUILD_DETECTED [4.45ms]
+(pass) tampered build-record dist hash is refused STALE_BUILD_DETECTED [1.66ms]
+(pass) ledger without a completed site-render entry halts MISSING_RECORDED_HASH [3.56ms]
+(pass) tokens changed after build is refused naming tokens [1.66ms]
+(pass) variant assignment changed after build is refused naming variant_assignment [1.39ms]
+(pass) page schema changed after build is refused naming page_schema [1.41ms]
+(pass) content page changed after build is refused naming content [1.33ms]
+(pass) one image byte changed after build is refused naming images [1.31ms]
+(pass) ledger domain changed after build is refused naming site_url [1.41ms]
+
+.claude/skills/dev-cf-pages-deploy/test/subroutines/prep/pick-hosting-account.test.ts:
+(pass) round-robin chooses the lowest prior assignment count [0.15ms]
+(pass) sticky strategy requires explicit label [0.05ms]
+(pass) existing sticky assignment wins over rotation [0.02ms]
+(pass) ten-site round-robin assignment uses at least two accounts [0.16ms]
+
+.claude/skills/dev-cf-pages-deploy/test/subroutines/validation/edge-check.test.ts:
+(pass) http 301 and www 308 redirecting exactly to the apex record passing [0.67ms]
+(pass) a 200 with no Location records failing for both probes [0.10ms]
+(pass) a 302 to the apex records failing — only 301/308 pass [0.09ms]
+(pass) a 301 to another host records failing with the foreign location [0.05ms]
+(pass) a 301 to a deep apex URL records failing — the compare is the exact apex root [0.05ms]
+(pass) an unresolved www records each resolver's answer and costs one DoH round [0.08ms]
+(pass) a rejected request records its error text and never throws [0.07ms]
+(pass) failover across apex addresses shares one timeout signal [0.12ms]
+(pass) the http probe reuses the apex addresses and never resolves the apex again [0.08ms]
+(pass) unread probe bodies are cancelled [0.09ms]
+(pass) dry run records skipped with the dry-run reason, never a passing result [0.04ms]
+(pass) skip_liveness records skipped with the operator reason and takes precedence over dry run [0.03ms]
+(pass) edgeFailureSummary names failing probes and nothing else [0.04ms]
+
+.claude/skills/dev-cf-pages-deploy/test/wrangler-replay.test.ts:
+(pass) criterion 1: every production argv replays its 4.54.0 recording > offline bin: --version is the recorded answer [9.21ms]
+(pass) criterion 1: every production argv replays its 4.54.0 recording > offline bin: deploy over a missing worker is p1-deploy-first and creates the worker [11.24ms]
+(pass) criterion 1: every production argv replays its 4.54.0 recording > offline bin: deploy over an existing worker is p1-deploy-existing [9.53ms]
+(pass) criterion 1: every production argv replays its 4.54.0 recording > offline bin: versions upload derives a world version from the recorded answer [9.33ms]
+(pass) criterion 1: every production argv replays its 4.54.0 recording > offline bin: versions deploy and status/view read back the world's active version [37.50ms]
+(pass) criterion 1: every production argv replays its 4.54.0 recording > offline bin: deployments status on an absent worker is the recorded 10007 answer [9.65ms]
+(pass) criterion 1: every production argv replays its 4.54.0 recording > shim: production argv replays recordings [88.82ms]
+(pass) criterion 1: every production argv replays its 4.54.0 recording > deliberate break: a production-shaped argv with no recording fails recording-missing [25.91ms]
+(pass) criterion 1: every production argv replays its 4.54.0 recording > deliberate break: a recorded exit-code change halts the caller (offline bin override) [12.08ms]
+(pass) criterion 2: fakes answer no argv without a production caller > offline bin: whoami fails recording-missing [10.48ms]
+(pass) criterion 2: fakes answer no argv without a production caller > shim: whoami fails recording-missing [10.29ms]
+(pass) criterion 2: fakes answer no argv without a production caller > offline bin: whoami --json fails recording-missing [8.98ms]
+(pass) criterion 2: fakes answer no argv without a production caller > shim: whoami --json fails recording-missing [10.37ms]
+(pass) criterion 2: fakes answer no argv without a production caller > offline bin: delete fails recording-missing [11.30ms]
+(pass) criterion 2: fakes answer no argv without a production caller > shim: delete fails recording-missing [10.81ms]
+(pass) criterion 2: fakes answer no argv without a production caller > offline bin: pages project list fails recording-missing [8.48ms]
+(pass) criterion 2: fakes answer no argv without a production caller > shim: pages project list fails recording-missing [11.62ms]
+(pass) criterion 2: fakes answer no argv without a production caller > offline bin: pages project create fails recording-missing [10.81ms]
+(pass) criterion 2: fakes answer no argv without a production caller > shim: pages project create fails recording-missing [10.70ms]
+(pass) criterion 2: fakes answer no argv without a production caller > offline bin: pages deploy fails recording-missing [8.56ms]
+(pass) criterion 2: fakes answer no argv without a production caller > shim: pages deploy fails recording-missing [9.52ms]
+(pass) criterion 2: fakes answer no argv without a production caller > offline bin: pages deployment list fails recording-missing [9.84ms]
+(pass) criterion 2: fakes answer no argv without a production caller > shim: pages deployment list fails recording-missing [10.96ms]
+(pass) criterion 2: fakes answer no argv without a production caller > offline bin: d1 fails recording-missing [9.13ms]
+(pass) criterion 2: fakes answer no argv without a production caller > shim: d1 fails recording-missing [10.05ms]
+(pass) criterion 5: every answer starts from a recording; faults derive in-test > failed mutating answers leave the offline world unchanged [49.77ms]
+(pass) criterion 5: every answer starts from a recording; faults derive in-test > recorded literals reach the caller through both binaries [35.85ms]
+(pass) criterion 5: every answer starts from a recording; faults derive in-test > shim keeps the token redaction probe on non-version calls [22.87ms]
+(pass) criterion 5: every answer starts from a recording; faults derive in-test > an override does not mutate recordings or later replays [19.20ms]
+(pass) criterion 5: every answer starts from a recording; faults derive in-test > the recorded cases stay declared; whoami is regression evidence only [0.09ms]
+
+ 69 pass
+ 0 fail
+ 246 expect() calls
+Ran 69 tests across 6 files. [913.00ms]

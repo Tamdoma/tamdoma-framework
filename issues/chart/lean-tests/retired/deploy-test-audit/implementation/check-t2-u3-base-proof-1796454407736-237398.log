@@ -1,0 +1,15 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/admin-factory-update/test/run-fixtures-proof.test.ts:
+(pass) run-fixtures one-process runner > induced failures name their files, others still run, all in one process, log written [12.16ms]
+(pass) run-fixtures one-process runner > a fixed-name skip reports SKIP counted apart from PASS and FAIL [8.85ms]
+(pass) run-fixtures one-process runner > a plain error still reports FAIL and fails the run [10.66ms]
+(pass) run-fixtures one-process runner > fixture temp dirs land under the run root, the root is removed, the log stays outside [8.90ms]
+(pass) run-fixtures one-process runner > an absent framework-history folder prints one SKIP line not counted in the summary [8.63ms]
+(pass) run-fixtures one-process runner > a present framework-history folder's fixtures run after the top-level files, named folder-relative [11.19ms]
+(pass) run-fixtures one-process runner > a failing fixture's run root is removed too [8.84ms]
+
+ 7 pass
+ 0 fail
+ 37 expect() calls
+Ran 7 tests across 1 file. [78.00ms]

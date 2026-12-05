@@ -1,0 +1,24 @@
+== round 1 ==
+instance 15 rc=0 wall=577ms
+instance 11 rc=0 wall=586ms
+instance 16 rc=0 wall=591ms
+instance 13 rc=0 wall=591ms
+instance 12 rc=0 wall=594ms
+instance 14 rc=0 wall=594ms
+== round 2 ==
+instance 25 rc=0 wall=386ms
+instance 23 rc=0 wall=390ms
+instance 26 rc=0 wall=399ms
+instance 22 rc=0 wall=401ms
+instance 21 rc=0 wall=401ms
+instance 24 rc=0 wall=406ms
+== round 3 ==
+instance 36 rc=0 wall=378ms
+instance 35 rc=0 wall=379ms
+instance 32 rc=0 wall=394ms
+instance 33 rc=0 wall=404ms
+instance 31 rc=0 wall=406ms
+instance 34 rc=0 wall=413ms
+pass-lines:
+18
+18

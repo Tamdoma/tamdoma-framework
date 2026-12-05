@@ -1,0 +1,10 @@
+exits: poststep=0 killafter=0 killbetween=0
+--- target1
+(pass) post-step crashes rerun the remaining finishing steps with no second deploy [4872.57ms]
+ 32 expect() calls
+--- target2
+(pass) kill after versions deploy reconciles the receipt with no second upload or deploy [2363.95ms]
+ 12 expect() calls
+--- target3
+(pass) kill between upload and deploy returns to prior state and deploys once [2518.52ms]
+ 7 expect() calls

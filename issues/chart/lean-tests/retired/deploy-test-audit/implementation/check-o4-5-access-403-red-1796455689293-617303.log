@@ -1,0 +1,28 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-workers-deploy/test/access-gate.test.ts:
+(pass) proveGate worker plan records the four N4 probes with manual redirects [24.57ms]
+(pass) proveGate polls gated expectations up to six attempts [0.36ms]
+(pass) proveGate halts ACCESS_PROOF_FAILED when a gated expectation never gates [0.25ms]
+(pass) proveGate paths plan checks allow gated, bypass and public pass, authed pass [0.43ms]
+(pass) proveGate paths plan authed probes fail ACCESS_PROOF_FAILED on 401 [0.19ms]
+72 |     await run();
+73 |   } catch (error) {
+74 |     if (error instanceof DeployHalt) return error;
+75 |     throw error;
+76 |   }
+77 |   throw new Error("expected DeployHalt, call succeeded");
+                 ^
+error: expected DeployHalt, call succeeded
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-o4/.claude/skills/dev-cf-workers-deploy/test/access-gate.test.ts:77:13)
+      at async <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-o4/.claude/skills/dev-cf-workers-deploy/test/access-gate.test.ts:515:25)
+(fail) proveGate paths plan authed probes fail ACCESS_PROOF_FAILED on 403 [0.24ms]
+(pass) proveGate paths plan authed probes fail ACCESS_PROOF_FAILED on 404 [0.08ms]
+(pass) proveGate paths plan authed probe fails ACCESS_PROOF_FAILED on the Access 302 [0.18ms]
+(pass) proveGate writes the record file with proofs.prove and no close before returning [0.20ms]
+
+ 8 pass
+ 28 filtered out
+ 1 fail
+ 22 expect() calls
+Ran 9 tests across 1 file. [58.00ms]

@@ -1,0 +1,5 @@
++153ms browser tree SIGSTOP for 8000ms (phase=settle, armed on /hold)
++8157ms browser tree SIGCONT
++8286ms captureSite returned: rejected service worker registered during capture: http://127.0.0.1:45429/sw.js
++8441ms done
+probe-exit=0

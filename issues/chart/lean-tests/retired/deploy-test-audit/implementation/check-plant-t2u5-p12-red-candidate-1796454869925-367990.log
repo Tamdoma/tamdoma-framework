@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/lens-mockup-support.test.ts:
+86 | 
+87 |   test('schema lacking .vtt names the type and deploy Lens first', () => {
+88 |     const body = liveSchemaBody();
+89 |     const { '.vtt': _dropped, ...rest } = body.mockupContentTypes;
+90 |     const gaps = checkMockupSupport(LENS_MOCKUP_CONTENT_TYPES, LENS_MOCKUP_MAX_FILE_BYTES, { ...body, mockupContentTypes: rest });
+91 |     expect(gaps).toHaveLength(1);
+                      ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 1
+Received length: 0
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u5/integrations/tests/lens-mockup-support.test.ts:91:18)
+(fail) checkMockupSupport > schema lacking .vtt names the type and deploy Lens first [0.30ms]
+
+ 0 pass
+ 14 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [27.00ms]

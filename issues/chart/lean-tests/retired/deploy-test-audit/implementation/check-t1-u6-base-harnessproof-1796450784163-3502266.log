@@ -1,0 +1,19 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/admin-factory-update/test/fixture-harness-proof.test.ts:
+(pass) live-tree fixture harness > the reserved record is one object shared with the updater [0.09ms]
+(pass) live-tree fixture harness > a shared clone copies no objects and resolves them through alternates [14.32ms]
+(pass) live-tree fixture harness > a fixture release built from a consumer-shaped clone carries no reserved path [5065.25ms]
+(pass) live-tree fixture harness > a release published from a detached checkout carries the checkout commit as a parent [6177.00ms]
+(pass) live-tree fixture harness > requirePinned throws FixtureSkip naming the first absent commit [1269.75ms]
+(pass) spawnRunner empty-stdout contract > a non-zero exit after writing stdout throws naming the run [9.20ms]
+(pass) spawnRunner empty-stdout contract > a silent non-zero run returns its result untouched [9.23ms]
+(pass) spawnRunner empty-stdout contract > an exit-0 run keeps its stdout output [7.68ms]
+(pass) fixture stream-contract ownership > no fixture file asserts empty stdout on a runner result [1.16ms]
+(pass) fixture stream-contract ownership > root-lock fixtures never concatenate result streams [0.17ms]
+(pass) fixture stream-contract ownership > replay-consumer refusal details read stderr alone [0.18ms]
+
+ 11 pass
+ 0 fail
+ 22421 expect() calls
+Ran 11 tests across 1 file. [13.12s]

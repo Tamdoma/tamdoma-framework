@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/admin-factory-update/test/run-fixtures-proof.test.ts:
+116 |     const { dir } = buildScratch({
+117 |       "a-ok.fixtures.ts": 'process.stdout.write("a-ok-body\\n");' + NL,
+118 |       "b-throw.fixtures.ts": 'throw new Error("planted");' + NL,
+119 |     });
+120 |     const run = runCopied(dir);
+121 |     expect(run.status).toBe(1);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: 1
+Received: 0
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u3/.claude/skills/admin-factory-update/test/run-fixtures-proof.test.ts:121:24)
+(fail) run-fixtures one-process runner > a plain error still reports FAIL and fails the run [10.38ms]
+
+ 0 pass
+ 6 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [21.00ms]

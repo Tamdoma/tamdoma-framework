@@ -1,0 +1,35 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/lens.test.ts:
+825 |       'resolve',
+826 |       'rotate-key',
+827 |       'upload',
+828 |       'verify-closures'
+829 |     ]);
+830 |     expect(lens.writeCommands).toEqual([
+                                     ^
+error: expect(received).toEqual(expected)
+
+  [
+    "resolve",
+-   "rotate-key",
+    "ensure-project",
+    "ensure-domain",
+    "ensure-mockup-host",
+    "ensure-review-link",
+    "ensure-site-domain",
+    "upload",
+    "refresh-mockup-host",
+  ]
+
+- Expected  - 1
++ Received  + 0
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u5/integrations/tests/lens.test.ts:830:32)
+(fail) lens mint-key > module registers all commands with the right guards [0.28ms]
+
+ 0 pass
+ 87 filtered out
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [33.00ms]

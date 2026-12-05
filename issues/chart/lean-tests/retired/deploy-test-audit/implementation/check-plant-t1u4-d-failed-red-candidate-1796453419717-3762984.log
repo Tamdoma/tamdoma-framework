@@ -1,0 +1,39 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/seo-spider.test.ts:
+312 | function expectFailedPull(
+313 |   expectation: FailedPullExpectation,
+314 |   expectedStatus: CrawlManifest['status'] = 'failed'
+315 | ): Record<string, unknown> {
+316 |   const crawl = expectation.result.crawl as { runId: string; manifestPath: string; failure_reason: string };
+317 |   expect(expectation.result.ok).toBe(false);
+                                      ^
+error: expect(received).toBe(expected)
+
+Expected: false
+Received: true
+
+      at expectFailedPull (/home/ivan/.akrogon/scratch-deploy-audit-t1-u4/integrations/tests/seo-spider.test.ts:317:33)
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u4/integrations/tests/seo-spider.test.ts:1490:22)
+(fail) seo-spider pull and resolve > pull --list over the failing export writes a failed manifest and reports ok false [4.79ms]
+312 | function expectFailedPull(
+313 |   expectation: FailedPullExpectation,
+314 |   expectedStatus: CrawlManifest['status'] = 'failed'
+315 | ): Record<string, unknown> {
+316 |   const crawl = expectation.result.crawl as { runId: string; manifestPath: string; failure_reason: string };
+317 |   expect(expectation.result.ok).toBe(false);
+                                      ^
+error: expect(received).toBe(expected)
+
+Expected: false
+Received: true
+
+      at expectFailedPull (/home/ivan/.akrogon/scratch-deploy-audit-t1-u4/integrations/tests/seo-spider.test.ts:317:33)
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u4/integrations/tests/seo-spider.test.ts:1514:5)
+(fail) seo-spider pull and resolve > pull --skip-crawl over the failing export writes a failed manifest, keeps latest.json and reports ok false [1.10ms]
+
+ 0 pass
+ 48 filtered out
+ 2 fail
+ 2 expect() calls
+Ran 2 tests across 1 file. [21.00ms]

@@ -1,0 +1,18 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-domain-purchase/test/purchase-approval.test.ts:
+(pass) purchaseApprovalFor records planned names, assigned accounts and caps for affected sites [0.54ms]
+(pass) checkPurchaseApproval halts PURCHASE_APPROVAL_MISSING before any network work [0.09ms]
+(pass) checkPurchaseApproval halts PURCHASE_APPROVAL_STALE naming the drifted site [0.07ms]
+(pass) checkPurchaseApproval halts PURCHASE_APPROVAL_STALE when the assigned account moved [0.03ms]
+(pass) checkPurchaseApproval halts PURCHASE_APPROVAL_STALE when a site mode drifted after approval [0.02ms]
+(pass) sitesNeedingPurchase and siteDomainReady split ready from pending surfaces [0.08ms]
+(pass) the registrable step and caps step compose the pre-POST gate [0.18ms]
+(pass) a new name with no finite positive renewal_cost is not registrable with reason renewal_unpriced [0.07ms]
+(pass) purchaseTotalMatrices sums integer cents once: equal caps pass, a per-account renewal breach names yearly renewal [0.13ms]
+(pass) approve refuses a frozen 0.3.0 ledger; matrix math stays byte-identical [0.62ms]
+
+ 10 pass
+ 0 fail
+ 57 expect() calls
+Ran 10 tests across 1 file. [190.00ms]

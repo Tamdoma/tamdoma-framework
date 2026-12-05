@@ -1,0 +1,4 @@
+OVER 512KB:
+  9916200 integrations/tests/fixtures/dataforseo/locations-us.json
+  5521019 integrations/tests/fixtures/dataforseo/keyword-ideas-live.json
+  779441 integrations/tests/fixtures/pagespeed/recorded-psi-200.json

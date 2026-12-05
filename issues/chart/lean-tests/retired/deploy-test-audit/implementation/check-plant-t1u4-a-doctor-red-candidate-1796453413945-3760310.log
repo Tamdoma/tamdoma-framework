@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/seo-spider.test.ts:
+464 |     );
+465 | 
+466 |     const sfCliStep = (result.steps as Array<{ name: string; ok: boolean; kind: string; detail: string }>).find(
+467 |       (step) => step.name === 'sf-cli'
+468 |     );
+469 |     expect(result.ok).toBe(true);
+                            ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u4/integrations/tests/seo-spider.test.ts:469:23)
+(fail) seo-spider doctor > reports an ok remote step when retry recovered below the runtime mock [2.25ms]
+
+ 0 pass
+ 49 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [19.00ms]

@@ -1,0 +1,10 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-workers-deploy/test/media-range.test.ts:
+(pass) upload worker: non-matching If-Range, malformed and multi-range get the full 200 [6.52ms]
+
+ 1 pass
+ 31 filtered out
+ 0 fail
+ 6 expect() calls
+Ran 1 test across 1 file. [537.00ms]

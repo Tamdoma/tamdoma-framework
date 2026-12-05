@@ -1,0 +1,15 @@
+slug: "emdash-trim-rest"
+phase: "plan.synthesis"
+created: "2026-12-05"
+repo: "framework"
+blocked-by:
+  - "emdash-trim-1"
+  - "emdash-trim-2"
+  - "emdash-trim-3"
+  - "emdash-trim-4"
+  - "emdash-trim-5"
+  - "emdash-trim-6"
+  - "emdash-trim-7"
+  - "emdash-trim-8"
+sources:
+  - "Tamdoma/tamdoma-framework#1015"

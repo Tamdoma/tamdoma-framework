@@ -1,0 +1,18 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/portal.test.ts:
+(pass) portal module > registers all eight commands with the right guards [0.14ms]
+(pass) buildPortalExchangePayload > returns exactly apiKey and requestedScopes [0.17ms]
+(pass) exchangePartnerSession > reads partner_api_key_env and POSTs the exchange payload to /v1/auth/token [0.53ms]
+(pass) exchangePartnerSession > throws naming the env var when the partner key is absent [0.11ms]
+(pass) exchangePartnerSession > rejects a non-partner exchange kind [0.14ms]
+(pass) assertKeyKind > passes when the kind matches [0.02ms]
+(pass) assertKeyKind > throws PortalKeyKindError naming expected and received kind [0.03ms]
+(pass) portal doctor > reports both env vars missing and both sessions skipped when envValues is empty [0.47ms]
+(pass) portal doctor > probes both session kinds when credentials exist [0.23ms]
+(pass) portal source hygiene > no product-name strings outside the base_urls host line [0.38ms]
+
+ 10 pass
+ 0 fail
+ 31 expect() calls
+Ran 10 tests across 1 file. [13.00ms]

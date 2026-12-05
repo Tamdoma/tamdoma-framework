@@ -1,0 +1,51 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/lens.test.ts:
+1899 |   test('accepts the generated-gallery reference shape', async () => {
+1900 |     expect(
+1901 |       await validateMockupHtml(
+1902 |         '<a href="./variant-01.html"><iframe src="./variant-01.html"></iframe></a><img src="./assets/logo.svg">'
+1903 |       )
+1904 |     ).toEqual([]);
+             ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   {
++     "attribute": "href",
++     "kind": "subpath-reference",
++     "path": "index.html",
++     "reason": "single-slash root-absolute reference is not prefix-compatible",
++     "reference": "./variant-01.html",
++     "tag": "a",
++   },
++   {
++     "attribute": "src",
++     "kind": "subpath-reference",
++     "path": "index.html",
++     "reason": "single-slash root-absolute reference is not prefix-compatible",
++     "reference": "./variant-01.html",
++     "tag": "iframe",
++   },
++   {
++     "attribute": "src",
++     "kind": "subpath-reference",
++     "path": "index.html",
++     "reason": "single-slash root-absolute reference is not prefix-compatible",
++     "reference": "./assets/logo.svg",
++     "tag": "img",
++   },
++ ]
+
+- Expected  - 1
++ Received  + 26
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u5/integrations/tests/lens.test.ts:1904:7)
+(fail) lens upload pure helpers > accepts the generated-gallery reference shape [6.76ms]
+
+ 0 pass
+ 87 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [41.00ms]

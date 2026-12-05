@@ -1,0 +1,27 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-pages-deploy/test/wrangler-replay.test.ts:
+107 | describe("criterion 1: every production argv replays its 4.54.0 recording", () => {
+108 |   test("offline bin: --version is the recorded answer", async () => {
+109 |     const installed = await install("version");
+110 |     const result = await wrangler(installed, ["--version"]);
+111 |     expect(result.exitCode).toBe(0);
+112 |     expect(result.stdout).toBe(recorded("p1-version", "stdout.txt"));
+                                ^
+error: expect(received).toBe(expected)
+
+- "4.54.0
++ "4.54.1
+  "
+
+- Expected  - 1
++ Received  + 1
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u1/.claude/skills/dev-cf-pages-deploy/test/wrangler-replay.test.ts:112:27)
+(fail) criterion 1: every production argv replays its 4.54.0 recording > offline bin: --version is the recorded answer [24.96ms]
+
+ 0 pass
+ 29 filtered out
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [131.00ms]

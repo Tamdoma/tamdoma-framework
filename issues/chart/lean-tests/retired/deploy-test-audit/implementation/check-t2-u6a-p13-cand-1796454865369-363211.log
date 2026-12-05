@@ -1,0 +1,127 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/formspark-domain.test.ts:
+(pass) buildFormName > joins trimmed parts with " - " [0.12ms]
+(pass) buildFormName > reports an empty part once for a single problem [0.02ms]
+(pass) buildFormName > reports a joined name longer than 128 chars [0.02ms]
+(pass) buildFormName > accepts a joined name of exactly 128 chars [0.01ms]
+(pass) parseProvisionInput > parses a valid input and names every form [0.25ms]
+(pass) parseProvisionInput > reports a single invalid-input for not-json [0.04ms]
+(pass) parseProvisionInput > reports a single invalid-input for non-object
+(pass) parseProvisionInput > reports a single invalid-input for missing client
+(pass) parseProvisionInput > reports a single invalid-input for non-array forms
+(pass) parseProvisionInput > reports a single invalid-input for a non-object form entry [0.03ms]
+(pass) parseProvisionInput > reports invalid-key for uppercase [0.02ms]
+(pass) parseProvisionInput > reports invalid-key for trailing slash
+(pass) parseProvisionInput > reports invalid-key for empty offer slug
+(pass) parseProvisionInput > reports invalid-key for extra segment [0.01ms]
+(pass) parseProvisionInput > reports invalid-key for leading hyphen segment [0.07ms]
+(pass) parseProvisionInput > reports invalid-key for uppercase offer segment
+(pass) parseProvisionInput > reports invalid-key for unknown prefix
+(pass) parseProvisionInput > reports duplicate-key on the later occurrence only [0.04ms]
+(pass) parseProvisionInput > reports invalid-owner for site key with offer owner [0.03ms]
+(pass) parseProvisionInput > reports invalid-owner for offer key with site owner [0.02ms]
+(pass) parseProvisionInput > reports invalid-owner for offer key with wrong slug
+(pass) parseProvisionInput > reports empty-name-part through parse with the form key attached [0.02ms]
+(pass) parseProvisionInput > reports name-too-long through parse [0.02ms]
+(pass) parseProvisionInput > reports empty-recipients for a missing or empty list [0.03ms]
+(pass) parseProvisionInput > reports invalid-recipient for no at sign [0.02ms]
+(pass) parseProvisionInput > reports invalid-recipient for no domain
+(pass) parseProvisionInput > reports invalid-recipient for no tld
+(pass) parseProvisionInput > reports invalid-recipient for spaces
+(pass) parseProvisionInput > reports invalid-recipient for not a string
+(pass) parseProvisionInput > collects problems from several forms in one pass [0.03ms]
+(pass) loadSpamWords > returns the library content normalized for provider storage [0.03ms]
+(pass) created receipt hash matches the provider-normalized spam words on rerun [0.16ms]
+(pass) sha256Hex > matches node:crypto sha256 [0.01ms]
+(pass) createPayload > builds the create body with every agency field [0.02ms]
+(pass) toApplied > records the sha of the exact sent spam string [0.01ms]
+(pass) diffApplied > returns no problems when every field matches [0.03ms]
+265 | 
+266 |   test('notification email order does not matter', () => {
+267 |     expect(diffApplied(
+268 |       appliedFixture(),
+269 |       formFixture({ notificationEmails: ['b@example.com', 'a@example.com'] })
+270 |     )).toEqual([]);
+             ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   {
++     "detail": "notificationEmails: recorded ["a@example.com","b@example.com"], actual ["b@example.com","a@example.com"]",
++     "type": "settings-drift",
++   },
++ ]
+
+- Expected  - 1
++ Received  + 6
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/tests/formspark-domain.test.ts:270:8)
+(fail) diffApplied > notification email order does not matter [0.10ms]
+(pass) diffApplied > customSpamWords compares via sha256 of the string field [0.03ms]
+(pass) diffApplied > reports settings-drift for automaticSpamFilter [0.01ms]
+(pass) diffApplied > reports settings-drift for emailThreading [0.01ms]
+(pass) diffApplied > reports settings-drift for customHoneypot
+(pass) diffApplied > a missing form field is ignored [0.01ms]
+(pass) diffApplied > reports each drifted field [0.01ms]
+306 | });
+307 | 
+308 | 
+309 | describe('sameRecipients', () => {
+310 |   test('the same addresses in any order are equal', () => {
+311 |     expect(sameRecipients(['a@example.com', 'b@example.com'], ['b@example.com', 'a@example.com'])).toBe(true);
+                                                                                                         ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/tests/formspark-domain.test.ts:311:100)
+(fail) sameRecipients > the same addresses in any order are equal [0.04ms]
+312 |     expect(sameRecipients(['a@example.com'], ['a@example.com'])).toBe(true);
+313 |     expect(sameRecipients([], [])).toBe(true);
+314 |   });
+315 | 
+316 |   test('equal multiset with duplicates is still equal', () => {
+317 |     expect(sameRecipients(['a@example.com', 'a@example.com', 'b@example.com'], ['b@example.com', 'a@example.com', 'a@example.com'])).toBe(true);
+                                                                                                                                           ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/tests/formspark-domain.test.ts:317:134)
+(fail) sameRecipients > equal multiset with duplicates is still equal [0.02ms]
+(pass) sameRecipients > an actual of a shorter list is unequal
+(pass) sameRecipients > an actual of a longer list is unequal
+(pass) sameRecipients > an actual of a changed address is unequal
+(pass) sameRecipients > an actual of a different duplicate count is unequal
+(pass) sameRecipients > an actual of a non-string element is unequal
+(pass) sameRecipients > an actual of a scalar string is unequal
+(pass) sameRecipients > an actual of a non-array is unequal
+330 |   });
+331 | 
+332 |   test('the compare never reorders its input lists', () => {
+333 |     const intended = ['b@example.com', 'a@example.com'];
+334 |     const actual = ['a@example.com', 'b@example.com'];
+335 |     expect(sameRecipients(intended, actual)).toBe(true);
+                                                   ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/tests/formspark-domain.test.ts:335:46)
+(fail) sameRecipients > the compare never reorders its input lists [0.02ms]
+
+4 tests failed:
+(fail) diffApplied > notification email order does not matter [0.10ms]
+(fail) sameRecipients > the same addresses in any order are equal [0.04ms]
+(fail) sameRecipients > equal multiset with duplicates is still equal [0.02ms]
+(fail) sameRecipients > the compare never reorders its input lists [0.02ms]
+
+ 49 pass
+ 4 fail
+ 113 expect() calls
+Ran 53 tests across 1 file. [14.00ms]

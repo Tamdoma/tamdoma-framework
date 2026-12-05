@@ -1,0 +1,2150 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/pagespeed.test.ts:
+(pass) pagespeed module shape > exports exactly the declared commands with no write commands or auth stubs [1.18ms]
+(pass) collect boundary validation > throws naming the missing run folder [0.84ms]
+(pass) collect boundary validation > throws naming the missing internal_all.csv [0.36ms]
+(pass) collect boundary validation > throws on missing or empty --site and --run [0.22ms]
+(pass) collect boundary validation > throws when internal_all.csv lacks the Content Type column [0.35ms]
+(pass) collect boundary validation > throws when the key is absent [0.25ms]
+328 |     installRuntime(defaultHandler);
+329 |     await collect(makeContext());
+330 | 
+331 |     const result = readResult();
+332 |     expect(result.run_id).toBe(RUN_ID);
+333 |     expect(result.urls.map((entry) => entry.url).sort()).toEqual([
+                                                               ^
+error: expect(received).toEqual(expected)
+
+  [
+    "https://example.com/",
+    "https://example.com/about",
++   "https://example.com/gone",
+    "https://sub.other.org/",
+  ]
+
+- Expected  - 0
++ Received  + 1
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u3/integrations/tests/pagespeed.test.ts:333:58)
+(fail) collect eligibility and result file > collects only text/html status-200 rows and writes every slot a named status [41.95ms]
+(pass) collect eligibility and result file > a 200 carrying runWarnings stays measured with the warnings kept [22.82ms]
+(pass) collect eligibility and result file > a lighthouse-domain 400 is page_error and never holds the step [2.27ms]
+(pass) internal_all parser ownership and eligibility > parseInternalAllCsv is defined exactly once in seo-spider/shared.ts and pagespeed imports it [0.75ms]
+429 |       }
+430 |     }
+431 |     expect(expected.length).toBeGreaterThan(0);
+432 | 
+433 |     const eligible = await listEligibleUrls(dir);
+434 |     expect(eligible.sort()).toEqual([...expected].sort());
+                                  ^
+error: expect(received).toEqual(expected)
+
+  [
+    "https://example.com/",
+    "https://example.com/about",
++   "https://example.com/gone",
+    "https://sub.other.org/",
+  ]
+
+- Expected  - 0
++ Received  + 1
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u3/integrations/tests/pagespeed.test.ts:434:29)
+(fail) internal_all parser ownership and eligibility > listEligibleUrls for the pagespeed export keeps exactly the text/html status-200 rows [0.40ms]
+447 |       expect(entry.field.PHONE.status).toBe('no_data');
+448 |       expect(entry.field.DESKTOP.status).toBe('no_data');
+449 |     }
+450 |     expect(result.origin_field['https://example.com'].PHONE.status).toBe('no_data');
+451 |     expect(result.origin_field['https://sub.other.org'].PHONE.status).toBe('no_data');
+452 |     expect(result.counts.field.PHONE).toMatchObject({ expected: 3, measured: 0, no_data: 3 });
+                                            ^
+error: expect(received).toMatchObject(expected)
+
+  {
+-   "expected": 3,
++   "expected": 4,
+    "measured": 0,
+-   "no_data": 3,
++   "no_data": 4,
+  }
+
+- Expected  - 2
++ Received  + 2
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u3/integrations/tests/pagespeed.test.ts:452:39)
+(fail) field data and origin slots > 404 NOT_FOUND marks url and origin no_data; origin counted outside per-url counts [35.55ms]
+456 |   test('fetches one origin record per distinct origin per form factor', async () => {
+457 |     seedRun();
+458 |     installRuntime(defaultHandler);
+459 |     await collect(makeContext());
+460 |     expect(cruxOriginCalls()).toHaveLength(4);
+461 |     expect(cruxCalls()).toHaveLength(3 * 2 + 4);
+                              ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 10
+Received length: 12
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u3/integrations/tests/pagespeed.test.ts:461:25)
+(fail) field data and origin slots > fetches one origin record per distinct origin per form factor [34.38ms]
+(pass) field data and origin slots > url without a record gets no_data while the origin stays measured [30.33ms]
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=mobile&category=performance",
+  status: 429,
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=mobile&category=performance",
+  status: 429,
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=mobile&category=performance",
+  status: 429,
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: 429,
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=mobile&category=performance",
+  status: 429,
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=mobile&category=performance",
+  status: 429,
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=mobile&category=performance",
+  status: 429,
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: 429,
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=mobile&category=performance",
+  status: 429,
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=mobile&category=performance",
+  status: 429,
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=mobile&category=performance",
+  status: 429,
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: 429,
+  wait_ms: 60000,
+}
+514 | 
+515 |     const psiAttempts = psiCalls().length;
+516 |     const cruxAttemptCount = cruxCalls().length;
+517 |     // A lab quota that stops every PSI call still lets the field pass run to
+518 |     // completion: all per-url and origin slots measured across both form factors.
+519 |     expect(cruxAttemptCount).toBe(10);
+                                   ^
+error: expect(received).toBe(expected)
+
+Expected: 10
+Received: 12
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u3/integrations/tests/pagespeed.test.ts:519:30)
+(fail) quota, retries and resume > 429 marks only that API's unfinished slots quota_exhausted; the other API continues; rerun retries only retried-class slots [1.79ms]
+(pass) quota, retries and resume > rerun never repeats a final slot and fills only retried-class ones [42.85ms]
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+660 | 
+661 |     const order = psiCalls().map((call) => {
+662 |       const request = new URL(call.url);
+663 |       return slotKey(request.searchParams.get('url')!, request.searchParams.get('strategy')!);
+664 |     });
+665 |     expect(order).toHaveLength(ALL_SLOTS.length * 5);
+                        ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 30
+Received length: 38
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u3/integrations/tests/pagespeed.test.ts:665:19)
+(fail) lab sampling > collects up to 5 samples per slot in rounds and writes the median-LCP sample [65.84ms]
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+735 |       inFlight.delete(target);
+736 |       return serve(url, body);
+737 |     });
+738 |     await collect(makeContext());
+739 | 
+740 |     expect(maxInFlight).toBe(LAB_URLS.length);
+                              ^
+error: expect(received).toBe(expected)
+
+Expected: 3
+Received: 4
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u3/integrations/tests/pagespeed.test.ts:740:25)
+(fail) lab sampling > runs URLs at the same time but never a URL's mobile and desktop calls together [79.40ms]
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+765 | 
+766 |     // More than six URLs in the run: never more than six target URLs in
+767 |     // flight at once, and real parallelism rather than one URL at a time.
+768 |     expect(tracked.maxInFlight()).toBe(6);
+769 |     expect(tracked.sameUrlOverlap()).toBe(false);
+770 |     expect(psiCalls()).toHaveLength(70);
+                             ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 70
+Received length: 78
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u3/integrations/tests/pagespeed.test.ts:770:24)
+(fail) lab sampling > lab calls pool across at most six URLs at once, never overlapping one URL's two strategies [165.57ms]
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+802 |       expect(slot.open).toBe(false);
+803 |       expect(slot.attempts).toHaveLength(5);
+804 |       expect(slot.attempts.every((attempt) => attempt.counted)).toBe(true);
+805 |     }
+806 |     for (const entry of result.urls) {
+807 |       expect(entry.lab.mobile.status).toBe('measured');
+                                            ^
+error: expect(received).toBe(expected)
+
+Expected: "measured"
+Received: "api_error"
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u3/integrations/tests/pagespeed.test.ts:807:39)
+(fail) lab sampling > the field pass starts before the lab pass ends and both passes land their shapes [66.71ms]
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=mobile&category=performance",
+  status: 429,
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=mobile&category=performance",
+  status: 429,
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=mobile&category=performance",
+  status: 429,
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+836 |     expect(output.ok).toBe(true);
+837 | 
+838 |     // The in-flight chains finished: url1 mobile retried its 429 to the end
+839 |     // (4 fetches), url2 and url3 mobile completed their one call each, and no
+840 |     // URL ever started its desktop slot after the quota stop.
+841 |     expect(psiCalls()).toHaveLength(6);
+                             ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 6
+Received length: 11
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u3/integrations/tests/pagespeed.test.ts:841:24)
+(fail) lab sampling > a lab quota lets in-flight calls finish, starts no new lab call and lets the field pass complete [30.88ms]
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=mobile&category=performance",
+  status: 429,
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=mobile&category=performance",
+  status: 429,
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+(fail) lab sampling > a retry waiting when quota exhausts starts no new request and its slot stays resumable [5001.34ms]
+  ^ this test timed out after 5000ms.
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=mobile&category=performance",
+  status: 429,
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=mobile&category=performance",
+  status: 429,
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+(fail) lab sampling > a retry resuming in the quota-classification turn starts no new request [5001.49ms]
+  ^ this test timed out after 5000ms.
+1059 |     expect(psiCalls()).toHaveLength(11);
+1060 | 
+1061 |     // The collect failed only after both passes settled: the field pass ran
+1062 |     // to completion and its results are in the final file, and nothing is
+1063 |     // written after the collect returns.
+1064 |     expect(cruxCalls()).toHaveLength(18);
+                               ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 18
+Received length: 20
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u3/integrations/tests/pagespeed.test.ts:1064:25)
+(fail) lab sampling > a lab hold starts no new URL, fails the collect after both passes settle and writes nothing after return [32.19ms]
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+1090 |     await expectThrow(collect(makeContext()), /API_KEY_INVALID/);
+1091 | 
+1092 |     // The field pass died on its first call; the lab pass still ran every
+1093 |     // slot to its five samples before the collect failed.
+1094 |     expect(cruxCalls()).toHaveLength(1);
+1095 |     expect(psiCalls()).toHaveLength(30);
+                              ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 30
+Received length: 38
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u3/integrations/tests/pagespeed.test.ts:1095:24)
+(fail) lab sampling > a field hold lets the lab pass complete, then fails the collect [64.45ms]
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+1134 |     await collect(makeContext());
+1135 | 
+1136 |     // url1 mobile closes on its 2nd duplicate extra after 4 calls, before the
+1137 |     // 5th variant is ever served; url1 desktop closes after 3 calls the same
+1138 |     // way. The other four slots take 5 calls each.
+1139 |     expect(psiCalls()).toHaveLength(4 + 3 + 5 + 5 + 5 + 5);
+                              ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 27
+Received length: 35
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u3/integrations/tests/pagespeed.test.ts:1139:24)
+(fail) lab sampling > a repeated fetchTime is an uncounted duplicate and two extras close the slot [52.83ms]
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+(pass) lab sampling > one duplicate leaves room for five regular attempts [69.37ms]
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=mobile&category=performance",
+  status: 500,
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=mobile&category=performance",
+  status: 500,
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=mobile&category=performance",
+  status: 500,
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=mobile&category=performance",
+  status: 500,
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=mobile&category=performance",
+  status: 500,
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=mobile&category=performance",
+  status: 500,
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+1248 |     expect(slotCalls('https://sub.other.org/', 'mobile')).toHaveLength(3);
+1249 |     const second = readResult();
+1250 |     expect(second.urls[0]!.lab.mobile.status).toBe('measured');
+1251 |     expect(second.urls[1]!.lab.mobile.status).toBe('page_error');
+1252 |     expect(second.urls[2]!.lab.mobile.status).toBe('measured');
+1253 |     expect(second.processed).toBe(true);
+                                    ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u3/integrations/tests/pagespeed.test.ts:1253:30)
+(fail) lab sampling > page_error attempts count while api_error and retried calls are not attempts [58.63ms]
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=mobile&category=performance",
+  status: 500,
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=mobile&category=performance",
+  status: 500,
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=mobile&category=performance",
+  status: 500,
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=desktop&category=performance",
+  status: 429,
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=desktop&category=performance",
+  status: 429,
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=desktop&category=performance",
+  status: 429,
+  wait_ms: 60000,
+}
+(pass) lab sampling > a quota stop restores a sample displaced by an earlier API error [13.50ms]
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=mobile&category=performance",
+  status: 429,
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=mobile&category=performance",
+  status: 429,
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=mobile&category=performance",
+  status: 429,
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=mobile&category=performance",
+  status: 429,
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=mobile&category=performance",
+  status: 429,
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=mobile&category=performance",
+  status: 429,
+  wait_ms: 60000,
+}
+1300 |     const first = readResult();
+1301 |     expect(first.urls[0]!.lab.mobile.status).toBe('measured');
+1302 |     expect(first.urls[0]!.lab.desktop.status).toBe('measured');
+1303 |     for (const entry of first.urls.slice(1)) {
+1304 |       for (const strategy of ['mobile', 'desktop'] as const) {
+1305 |         expect(entry.lab[strategy].status).toBe('quota_exhausted');
+                                                  ^
+error: expect(received).toBe(expected)
+
+Expected: "quota_exhausted"
+Received: "api_error"
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u3/integrations/tests/pagespeed.test.ts:1305:44)
+(fail) lab sampling > a quota stop keeps counted samples measured and a rerun completes only remaining attempts [22.85ms]
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "CrUX",
+  url: "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+(pass) lab sampling > a failed sidecar rename leaves the lab slot eligible on rerun [62.29ms]
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=desktop&category=performance",
+  status: 429,
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=desktop&category=performance",
+  status: 429,
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=desktop&category=performance",
+  status: 429,
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+1400 |     expect(firstSamples.lab['https://example.com/']!['desktop']!.open).toBe(true);
+1401 |     expect(firstSamples.lab['https://example.com/']!['desktop']!.attempts).toHaveLength(4);
+1402 |     const first = readResult();
+1403 |     for (const entry of first.urls) {
+1404 |       for (const strategy of ['mobile', 'desktop'] as const) {
+1405 |         expect(entry.lab[strategy].status).toBe('measured');
+                                                  ^
+error: expect(received).toBe(expected)
+
+Expected: "measured"
+Received: "api_error"
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u3/integrations/tests/pagespeed.test.ts:1405:44)
+(fail) lab sampling > a slot closed at its attempt bound makes no calls when quota stops the same round [52.47ms]
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+1451 |     fs.writeFileSync(pagespeedPath(), JSON.stringify(stale), 'utf8');
+1452 | 
+1453 |     calls.length = 0;
+1454 |     installRuntime(defaultHandler);
+1455 |     await collect(makeContext());
+1456 |     expect(psiCalls()).toHaveLength(0);
+                              ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 0
+Received length: 6
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u3/integrations/tests/pagespeed.test.ts:1456:24)
+(fail) lab sampling > a stale pagespeed.json rebuilds lab slots from the sidecar with no PSI call [67.93ms]
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+(pass) lab sampling > a stop between the sidecar rename and the file write still resumes from the sidecar [66.96ms]
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: "network",
+  wait_ms: 60000,
+}
+1524 |     };
+1525 |     expect(typeof ranked.rules.checked).toBe('string');
+1526 |     const bands = new Set(['good', 'needs_improvement', 'poor']);
+1527 |     for (const entry of ranked.urls) {
+1528 |       for (const strategy of ['mobile', 'desktop'] as const) {
+1529 |         expect(entry.lab[strategy]!.status).toBe('measured');
+                                                   ^
+error: expect(received).toBe(expected)
+
+Expected: "measured"
+Received: "api_error"
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u3/integrations/tests/pagespeed.test.ts:1529:45)
+(fail) lab sampling > the new collect output parses and ranks to the same shape [52.75ms]
+(pass) holds > API_KEY_INVALID on either API stops the step naming the cause [0.61ms]
+(pass) holds > SERVICE_DISABLED and PERMISSION_DENIED stop the step (hand-written shapes, not observed live) [0.55ms]
+(pass) holds > a 200 that fails the response schema stops the step (writer/reader mismatch) [0.65ms]
+(pass) holds > a CrUX 200 with an empty record shape holds instead of storing measured with no values [26.62ms]
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=mobile&category=performance",
+  status: 500,
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=mobile&category=performance",
+  status: 500,
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=mobile&category=performance",
+  status: 500,
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: 500,
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=mobile&category=performance",
+  status: 500,
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=mobile&category=performance",
+  status: 500,
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=mobile&category=performance",
+  status: 500,
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: 500,
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=mobile&category=performance",
+  status: 500,
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=mobile&category=performance",
+  status: 500,
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=mobile&category=performance",
+  status: 500,
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=mobile&category=performance",
+  status: 500,
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=desktop&category=performance",
+  status: 500,
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=desktop&category=performance",
+  status: 500,
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=desktop&category=performance",
+  status: 500,
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: 500,
+  wait_ms: 10000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=desktop&category=performance",
+  status: 500,
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=desktop&category=performance",
+  status: 500,
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=desktop&category=performance",
+  status: 500,
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: 500,
+  wait_ms: 30000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=desktop&category=performance",
+  status: 500,
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fabout&strategy=desktop&category=performance",
+  status: 500,
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fsub.other.org%2F&strategy=desktop&category=performance",
+  status: 500,
+  wait_ms: 60000,
+}
+{
+  event: "pagespeed_retry",
+  api: "PSI",
+  url: "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2Fgone&strategy=desktop&category=performance",
+  status: 500,
+  wait_ms: 60000,
+}
+(pass) holds > an API ending the run with nothing measured and identical api_errors stops the step (hand-written 5xx) [1.95ms]
+(pass) key redaction > redacts the key from malformed PSI 200 parse errors (hand-written body) [0.58ms]
+(pass) key redaction > redacts the key from malformed CrUX 200 parse errors (hand-written body) [26.22ms]
+(pass) key redaction > the key never appears in errors, records or output [1.07ms]
+(pass) parsePagespeedFile boundary > round-trips a valid file and rejects malformed shapes [27.62ms]
+(pass) lcp_diagnosis > recorded PSI replay carries the H1 element and both subparts by type and key [86.58ms]
+(pass) lcp_diagnosis > lookup is by item type: a swapped items order keeps element and subparts [74.33ms]
+(pass) lcp_diagnosis > a copy without the node item keeps subparts and writes element null [78.56ms]
+(pass) lcp_diagnosis > a selector-only node and no table writes subparts null and no invented strings [73.32ms]
+(pass) lcp_diagnosis > no audit writes lcp_diagnosis null beside lighthouse_version [80.11ms]
+(pass) lcp_diagnosis > notApplicable with details null writes lcp_diagnosis null beside lighthouse_version [78.21ms]
+(pass) opportunity item urls > a kept opportunity carries at most 3 distinct item URLs stripped of query and fragment [74.40ms]
+(pass) opportunity item urls > an opportunity without item urls keeps no urls field [81.42ms]
+(pass) opportunity item urls > a Lighthouse inline CSS preview in item urls never aborts collection [79.68ms]
+(pass) doctor > reports the credential check without printing the key [0.22ms]
+
+20 tests failed:
+(fail) collect eligibility and result file > collects only text/html status-200 rows and writes every slot a named status [41.95ms]
+(fail) internal_all parser ownership and eligibility > listEligibleUrls for the pagespeed export keeps exactly the text/html status-200 rows [0.40ms]
+(fail) field data and origin slots > 404 NOT_FOUND marks url and origin no_data; origin counted outside per-url counts [35.55ms]
+(fail) field data and origin slots > fetches one origin record per distinct origin per form factor [34.38ms]
+(fail) quota, retries and resume > 429 marks only that API's unfinished slots quota_exhausted; the other API continues; rerun retries only retried-class slots [1.79ms]
+(fail) lab sampling > collects up to 5 samples per slot in rounds and writes the median-LCP sample [65.84ms]
+(fail) lab sampling > runs URLs at the same time but never a URL's mobile and desktop calls together [79.40ms]
+(fail) lab sampling > lab calls pool across at most six URLs at once, never overlapping one URL's two strategies [165.57ms]
+(fail) lab sampling > the field pass starts before the lab pass ends and both passes land their shapes [66.71ms]
+(fail) lab sampling > a lab quota lets in-flight calls finish, starts no new lab call and lets the field pass complete [30.88ms]
+(fail) lab sampling > a retry waiting when quota exhausts starts no new request and its slot stays resumable [5001.34ms]
+  ^ this test timed out after 5000ms.
+(fail) lab sampling > a retry resuming in the quota-classification turn starts no new request [5001.49ms]
+  ^ this test timed out after 5000ms.
+(fail) lab sampling > a lab hold starts no new URL, fails the collect after both passes settle and writes nothing after return [32.19ms]
+(fail) lab sampling > a field hold lets the lab pass complete, then fails the collect [64.45ms]
+(fail) lab sampling > a repeated fetchTime is an uncounted duplicate and two extras close the slot [52.83ms]
+(fail) lab sampling > page_error attempts count while api_error and retried calls are not attempts [58.63ms]
+(fail) lab sampling > a quota stop keeps counted samples measured and a rerun completes only remaining attempts [22.85ms]
+(fail) lab sampling > a slot closed at its attempt bound makes no calls when quota stops the same round [52.47ms]
+(fail) lab sampling > a stale pagespeed.json rebuilds lab slots from the sidecar with no PSI call [67.93ms]
+(fail) lab sampling > the new collect output parses and ranks to the same shape [52.75ms]
+
+ 34 pass
+ 20 fail
+ 308 expect() calls
+Ran 54 tests across 1 file. [12.05s]

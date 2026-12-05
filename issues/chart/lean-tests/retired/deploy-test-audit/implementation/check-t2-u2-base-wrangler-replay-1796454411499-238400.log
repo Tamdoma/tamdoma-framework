@@ -1,0 +1,18 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-workers-deploy/test/wrangler-replay.test.ts:
+(pass) the standard pin replays recorded bytes for bring-up argv [2.52ms]
+(pass) the emdash pin replays recorded bytes for bring-up argv, and the dry run writes its recorded outdir [5.39ms]
+(pass) an ambiguous argv fails recording-missing without a scenario selector [1.63ms]
+(pass) deliberate break: an unrecorded production argv fails recording-missing [1.62ms]
+(pass) the go-live custom-domain attach keeps its labelled unrecorded answer [0.07ms]
+(pass) queues select the recorded lifecycle cases in call order [1.14ms]
+(pass) the recorded default multipart abort rule is never parsed as the expiry rule [2.32ms]
+(pass) a declared-argv refusal propagates through select.default instead of replaying the default (extra) [0.39ms]
+(pass) a declared-argv refusal propagates through select.default instead of replaying the default (ambiguous) [0.11ms]
+(pass) inject changes the recorded answer and sees live stdin (deliberate break and secret echo) [1.67ms]
+
+ 10 pass
+ 0 fail
+ 30 expect() calls
+Ran 10 tests across 1 file. [29.00ms]

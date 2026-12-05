@@ -1,0 +1,10 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-workers-deploy/test/media-range-live-harness.test.ts:
+(pass) a deploy that creates the Worker then fails still deletes and confirms absence [216.98ms]
+(pass) the next deployment's readiness sentinel cannot be served by the previous version [194.71ms]
+
+ 2 pass
+ 0 fail
+ 8 expect() calls
+Ran 2 tests across 1 file. [423.00ms]

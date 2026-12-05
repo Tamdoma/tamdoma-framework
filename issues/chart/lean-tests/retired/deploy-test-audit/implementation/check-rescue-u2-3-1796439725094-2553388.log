@@ -1,0 +1,7 @@
+iter 1 exit 0: (pass) serveMediaRange streams a late window and cancels the source before it ends [373.89ms]
+iter 2 exit 0: (pass) serveMediaRange streams a late window and cancels the source before it ends [373.03ms]
+iter 3 exit 0: (pass) serveMediaRange streams a late window and cancels the source before it ends [398.58ms]
+iter 4 exit 0: (pass) serveMediaRange streams a late window and cancels the source before it ends [364.13ms]
+iter 5 exit 0: (pass) serveMediaRange streams a late window and cancels the source before it ends [392.02ms]
+iter 6 exit 0: (pass) serveMediaRange streams a late window and cancels the source before it ends [374.78ms]
+total fails: 0 / 6

@@ -1,0 +1,11 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/lens-mockup-types-release.test.ts:
+(pass) release CLI handles recorded map [219.61ms]
+(pass) release CLI handles comment prose [96.51ms]
+(pass) release CLI handles MIME change [103.21ms]
+
+ 3 pass
+ 0 fail
+ 4 expect() calls
+Ran 3 tests across 1 file. [430.00ms]

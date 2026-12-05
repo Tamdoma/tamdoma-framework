@@ -6,7 +6,7 @@ fix_rounds: 8
 max_active: 4
 pass_env: [DISPLAY, WAYLAND_DISPLAY, XDG_RUNTIME_DIR]
 env: [GOOGLE_OAUTH_REFRESH_TOKEN, GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET]
-implement: subagents
+implement: inline
 checks:
   cheap: bun run framework:verify:cheap
 merge_checks:

@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/seo-spider-shared.test.ts:
+391 |     });
+392 | 
+393 |     expect(command).toContain("& 'C:\\Program Files (x86)\\Screaming Frog SEO Spider\\ScreamingFrogSEOSpiderCli.exe'");
+394 |     expect(command).toContain('--output-folder');
+395 |     expect(command).toContain("'C:\\data\\crawls\\example-com\\2026-04-04T12-00-00Z-3fa9c2d1\\crawl'");
+396 |     expect(command).toContain("'C:\\Users\\crawlbot\\.ScreamingFrogSEOSpider\\default.seospiderconfig'");
+                          ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "'C:\\Users\\crawlbot\\.ScreamingFrogSEOSpider\\default.seospiderconfig'"
+Received: "& 'C:\\Program Files (x86)\\Screaming Frog SEO Spider\\ScreamingFrogSEOSpiderCli.exe' --crawl 'https://example.com' --headless --save-crawl --output-folder 'C:\\data\\crawls\\example-com\\2026-04-04T12-00-00Z-3fa9c2d1\\crawl' --config 'C:\\Users\\<ssh-user>\\.ScreamingFrogSEOSpider\\default.seospiderconfig' --auth-config 'C:\\Users\\<ssh-user>\\.ScreamingFrogSEOSpider\\members.seospiderauthconfig' --export-tabs 'Internal:All,Response Codes:Client Error (4xx),Response Codes:Server Error (5xx),Page Titles:All,Meta Description:All,H1:All,Canonicals:All,Directives:All,Images:Missing Alt Text' --bulk-export 'Links:All Inlinks' --save-report 'Crawl Overview'"
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6b/integrations/tests/seo-spider-shared.test.ts:396:21)
+(fail) seo-spider shared helpers > builds a crawl command that targets the run crawl folder without timestamped output [0.43ms]
+
+ 0 pass
+ 17 filtered out
+ 1 fail
+ 4 expect() calls
+Ran 1 test across 1 file. [14.00ms]

@@ -1,0 +1,22 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-pages-deploy/test/wrangler-replay.test.ts:
+254 |     ["d1", ["d1", "list"]],
+255 |   ] as const) {
+256 |     test(`offline bin: ${label} fails recording-missing`, async () => {
+257 |       const installed = await install("refuse-" + label.replace(/\W+/g, "-"));
+258 |       const result = await wrangler(installed, [...args]);
+259 |       expect(result.exitCode).not.toBe(0);
+                                        ^
+error: expect(received).not.toBe(expected)
+
+Expected: not 0
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u1/.claude/skills/dev-cf-pages-deploy/test/wrangler-replay.test.ts:259:35)
+(fail) criterion 2: fakes answer no argv without a production caller > offline bin: d1 fails recording-missing [13.36ms]
+
+ 0 pass
+ 29 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [95.00ms]

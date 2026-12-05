@@ -1,0 +1,25 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-pages-deploy/test/regression/concurrent-ledger-write.test.ts:
+ 8 |   const tempPath = `${filePath}.tmp`;
+ 9 |   await writeFile(tempPath, `${JSON.stringify(value, null, 2)}\n`);
+10 |   const waits = [100, 500, 2000];
+11 |   for (let attempt = 0; attempt <= waits.length; attempt += 1) {
+12 |     try {
+13 |       await rename(tempPath, filePath);
+                 ^
+ENOENT: no such file or directory, rename '/tmp/akr-run/run-IJVpfZ/ledger-Krf25F/ledger.json.tmp' -> '/tmp/akr-run/run-IJVpfZ/ledger-Krf25F/ledger.json'
+    path: "/tmp/akr-run/run-IJVpfZ/ledger-Krf25F/ledger.json.tmp",
+    dest: "/tmp/akr-run/run-IJVpfZ/ledger-Krf25F/ledger.json",
+ syscall: "rename",
+   errno: -2,
+    code: "ENOENT"
+
+      at async <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-o4/.claude/skills/dev-cf-pages-deploy/scripts/libraries/atomic-write.ts:13:13)
+      at async <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-o4/.claude/skills/dev-cf-pages-deploy/test/regression/concurrent-ledger-write.test.ts:40:13)
+(fail) concurrent ledger writes keep valid JSON on Windows [2669.57ms]
+
+ 0 pass
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [2.70s]

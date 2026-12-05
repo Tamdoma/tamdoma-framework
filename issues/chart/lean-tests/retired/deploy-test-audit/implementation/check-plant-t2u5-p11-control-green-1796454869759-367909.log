@@ -1,0 +1,10 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/lens-mockup-support.test.ts:
+(pass) upload support gate > denied schema stops with URL, status, response, and unknown [2.33ms]
+
+ 1 pass
+ 14 filtered out
+ 0 fail
+ 5 expect() calls
+Ran 1 test across 1 file. [29.00ms]

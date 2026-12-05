@@ -1,0 +1,17 @@
+slug: "satellite-render-trim-rest"
+phase: "plan.synthesis"
+created: "2026-12-05"
+repo: "framework"
+blocked-by:
+  - "satellite-render-trim-1"
+  - "satellite-render-trim-2"
+  - "satellite-render-trim-3"
+  - "satellite-render-trim-4"
+  - "satellite-render-trim-5"
+  - "satellite-render-trim-6"
+  - "satellite-render-trim-7"
+  - "satellite-render-trim-8"
+  - "satellite-render-trim-9"
+  - "satellite-render-trim-10"
+sources:
+  - "Tamdoma/tamdoma-framework#1015"

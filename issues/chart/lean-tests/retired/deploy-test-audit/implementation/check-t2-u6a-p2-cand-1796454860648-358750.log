@@ -1,0 +1,70 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/formspark-receipt.test.ts:
+(pass) receiptPath > points at .spec/shared/business/integrations/formspark.yaml [0.10ms]
+(pass) loadReceipt > returns an empty receipt when the file does not exist [0.16ms]
+(pass) loadReceipt > throws when the schema marker is wrong [1.25ms]
+(pass) loadReceipt > throws when entries is not an array [0.17ms]
+63 | }
+64 | 
+65 | export function saveReceipt(repoRoot: string, receipt: Receipt): void {
+66 |   const file = receiptPath(repoRoot);
+67 |   const tempFile = `${file}.tmp-${process.pid}-${crypto.randomBytes(6).toString('hex')}`;
+68 |   fs.writeFileSync(tempFile, yaml.dump(receipt));
+          ^
+error: ENOENT: no such file or directory, open '/tmp/akr-run/run-Cc1Os4/formspark-receipt-test-GbwCSG/.spec/shared/business/integrations/formspark.yaml.tmp-358826-dee4239dfa5f'
+      at saveReceipt (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/formspark/receipt.ts:68:6)
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/tests/formspark-receipt.test.ts:103:5)
+(fail) saveReceipt > round-trips a receipt and creates the integrations dir [1.27ms]
+63 | }
+64 | 
+65 | export function saveReceipt(repoRoot: string, receipt: Receipt): void {
+66 |   const file = receiptPath(repoRoot);
+67 |   const tempFile = `${file}.tmp-${process.pid}-${crypto.randomBytes(6).toString('hex')}`;
+68 |   fs.writeFileSync(tempFile, yaml.dump(receipt));
+          ^
+error: ENOENT: no such file or directory, open '/tmp/akr-run/run-Cc1Os4/formspark-receipt-test-cRo6V8/.spec/shared/business/integrations/formspark.yaml.tmp-358826-bd26e618de28'
+      at saveReceipt (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/formspark/receipt.ts:68:6)
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/tests/formspark-receipt.test.ts:111:5)
+(fail) saveReceipt > a second entry survives an unrelated save [0.23ms]
+63 | }
+64 | 
+65 | export function saveReceipt(repoRoot: string, receipt: Receipt): void {
+66 |   const file = receiptPath(repoRoot);
+67 |   const tempFile = `${file}.tmp-${process.pid}-${crypto.randomBytes(6).toString('hex')}`;
+68 |   fs.writeFileSync(tempFile, yaml.dump(receipt));
+          ^
+error: ENOENT: no such file or directory, open '/tmp/akr-run/run-Cc1Os4/formspark-receipt-test-XHKSPe/.spec/shared/business/integrations/formspark.yaml.tmp-358826-bc9a1b8c9a8c'
+      at saveReceipt (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/formspark/receipt.ts:68:6)
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/tests/formspark-receipt.test.ts:125:5)
+(fail) saveReceipt > does not leave temp files behind [0.13ms]
+(pass) upsertEntry > appends a new key [0.06ms]
+(pass) upsertEntry > replaces an existing key in place [0.05ms]
+63 | }
+64 | 
+65 | export function saveReceipt(repoRoot: string, receipt: Receipt): void {
+66 |   const file = receiptPath(repoRoot);
+67 |   const tempFile = `${file}.tmp-${process.pid}-${crypto.randomBytes(6).toString('hex')}`;
+68 |   fs.writeFileSync(tempFile, yaml.dump(receipt));
+          ^
+error: ENOENT: no such file or directory, open '/tmp/akr-run/run-Cc1Os4/formspark-receipt-test-XXyGqN/.spec/shared/business/integrations/formspark.yaml.tmp-358826-6427fb49bca3'
+      at saveReceipt (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/formspark/receipt.ts:68:6)
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/tests/formspark-receipt.test.ts:155:5)
+(fail) protection states > a creating entry without form_id or intent_at round-trips [0.18ms]
+63 | }
+64 | 
+65 | export function saveReceipt(repoRoot: string, receipt: Receipt): void {
+66 |   const file = receiptPath(repoRoot);
+67 |   const tempFile = `${file}.tmp-${process.pid}-${crypto.randomBytes(6).toString('hex')}`;
+68 |   fs.writeFileSync(tempFile, yaml.dump(receipt));
+          ^
+error: ENOENT: no such file or directory, open '/tmp/akr-run/run-Cc1Os4/formspark-receipt-test-3tNyrQ/.spec/shared/business/integrations/formspark.yaml.tmp-358826-464cde0b563d'
+      at saveReceipt (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/formspark/receipt.ts:68:6)
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/tests/formspark-receipt.test.ts:162:5)
+(fail) protection states > an unverified entry round-trips [0.16ms]
+(pass) repoRootFromContext > resolves three levels up from .temp/integrations/<slug> [0.04ms]
+
+ 7 pass
+ 5 fail
+ 9 expect() calls
+Ran 12 tests across 1 file. [18.00ms]

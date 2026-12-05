@@ -1,0 +1,21 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/seo-spider.test.ts:
+1079 |     timeoutMs: 10 * 60 * 1000
+1080 |   });
+1081 |   const provenance = parseRunProvenance(await fsp.readFile(path.join(stagedDir, 'provenance.json'), 'utf8'));
+1082 | 
+1083 |   const localProvenancePath = path.join(options.runDir, 'provenance.json');
+1084 |   if (!fs.existsSync(localProvenancePath)) throw new Error('plant: local provenance required');
+                                                            ^
+error: plant: local provenance required
+      at stageSkippedRun (/home/ivan/.akrogon/scratch-deploy-audit-t1-u4/integrations/seo-spider/shared.ts:1084:54)
+      at async executeCrawlAndFetch (/home/ivan/.akrogon/scratch-deploy-audit-t1-u4/integrations/seo-spider/shared.ts:1209:25)
+      at async <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u4/integrations/seo-spider/commands/pull.ts:40:24)
+      at async <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u4/integrations/tests/seo-spider.test.ts:940:26)
+(fail) seo-spider pull and resolve > pull --skip-crawl <run-id> downloads the named run and writes the manifest from its provenance [3.51ms]
+
+ 0 pass
+ 49 filtered out
+ 1 fail
+Ran 1 test across 1 file. [24.00ms]

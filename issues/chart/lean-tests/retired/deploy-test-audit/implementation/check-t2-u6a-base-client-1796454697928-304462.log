@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/formspark-client.test.ts:
+(pass) createClient > throws when settings.base_url is missing [0.15ms]
+(pass) createClient > throws when apiKey is missing [0.03ms]
+(pass) client.get > returns parsed JSON and sends bearer auth [0.29ms]
+(pass) client.get > retries once on 429 with a warning and returns the 200 body [0.14ms]
+(pass) client.get > raises FormsparkApiError with all fields after three 500 responses [0.19ms]
+(pass) client.get > parses the provider problem code from a 400 body [0.09ms]
+formspark GET /me returned 502; retrying (1 of 3)
+formspark GET /me returned 502; retrying (2 of 3)
+(pass) client.get > keeps code null and raw body when the error payload is not JSON [0.08ms]
+(pass) client writes > post is never retried and raises on the first 500 [0.09ms]
+(pass) client writes > post sends a JSON body and returns parsed JSON [0.05ms]
+(pass) client writes > patch is never retried [0.05ms]
+(pass) client writes > delete resolves void on 204 and is never retried [0.05ms]
+(pass) client.listAll > follows nextCursor across pages and concatenates data [0.18ms]
+(pass) client.listAll > throws when hasMore is true but nextCursor is absent [0.07ms]
+
+ 13 pass
+ 0 fail
+ 52 expect() calls
+Ran 13 tests across 1 file. [13.00ms]

@@ -1,0 +1,19 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/formspark-provision.test.ts:
+622 |     });
+623 |     await expect(provision(makeCtx(repo))).rejects.toThrow(/formspark/i);
+624 | 
+625 |     expect(postCalls(calls)).toHaveLength(1);
+626 |     const entry = loadReceipt(repo).entries[0]!;
+627 |     expect(entry.protection).toBe('creating');
+                 ^
+TypeError: undefined is not an object (evaluating 'entry.protection')
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/tests/formspark-provision.test.ts:627:12)
+(fail) create loop (criterion 6) > a POST with unknown outcome leaves the entry creating and the run throws [5.24ms]
+
+ 0 pass
+ 45 filtered out
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [26.00ms]

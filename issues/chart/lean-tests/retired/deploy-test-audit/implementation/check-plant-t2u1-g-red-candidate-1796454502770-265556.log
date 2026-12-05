@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-pages-deploy/test/wrangler-replay.test.ts:
+233 |     } as OfflineControls);
+234 |     const configPath = await writeConfig(installed);
+235 |     const upload = await wrangler(installed, [
+236 |       "versions", "upload", "--config", configPath, "--tag", "t", "--message", "t",
+237 |     ]);
+238 |     expect(upload.exitCode).toBe(1);
+                                  ^
+error: expect(received).toBe(expected)
+
+Expected: 1
+Received: 0
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u1/.claude/skills/dev-cf-pages-deploy/test/wrangler-replay.test.ts:238:29)
+(fail) criterion 1: every production argv replays its 4.54.0 recording > deliberate break: a recorded exit-code change halts the caller (offline bin override) [11.67ms]
+
+ 0 pass
+ 29 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [67.00ms]

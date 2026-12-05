@@ -1,0 +1,10 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/lens-closure-proof.test.ts:
+(pass) Lens closure proof parser > pins the fingerprint recipe: the manifest digest equals the shared recomputation of its snapshot annotation [0.22ms]
+
+ 1 pass
+ 75 filtered out
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [35.00ms]

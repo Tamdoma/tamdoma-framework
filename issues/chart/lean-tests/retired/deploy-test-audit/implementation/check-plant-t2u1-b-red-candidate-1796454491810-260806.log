@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-pages-deploy/test/offline-cloudflare/self-test.test.ts:
+154 |     const deployment = JSON.parse(status.stdout) as { versions: { version_id: string; percentage: number }[] };
+155 |     expect(deployment.versions).toEqual([{ version_id: versionId, percentage: 100 }]);
+156 | 
+157 |     const view = await wrangler(installed, ["versions", "view", versionId, "--name", "net-worker-1", "--json"]);
+158 |     const record = JSON.parse(view.stdout) as { annotations: Record<string, string | null>; metadata: { created_on: string } };
+159 |     expect(record.annotations["workers/tag"]).toBe("attempt-1");
+                                                    ^
+error: expect(received).toBe(expected)
+
+Expected: "attempt-1"
+Received: null
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u1/.claude/skills/dev-cf-pages-deploy/test/offline-cloudflare/self-test.test.ts:159:47)
+(fail) offline cloudflare seam > version tag round-trips through status and versions view [54.07ms]
+
+ 0 pass
+ 8 filtered out
+ 1 fail
+ 4 expect() calls
+Ran 1 test across 1 file. [67.00ms]

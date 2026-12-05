@@ -1,0 +1,59 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/portal.test.ts:
+(pass) portal module > registers all eight commands with the right guards [0.10ms]
+(pass) buildPortalExchangePayload > returns exactly apiKey and requestedScopes [0.14ms]
+155 |   }
+156 | }
+157 | 
+158 | export function assertKeyKind(exchange: PortalExchangeResponse, expected: string): void {
+159 |   if (true) {
+160 |     throw new PortalKeyKindError(expected, exchange.kind);
+                ^
+PortalKeyKindError: Portal key kind mismatch: expected "partner", received "partner"
+ expected: "partner",
+ received: "partner",
+     code: "PORTAL_KEY_KIND_MISMATCH"
+
+      at assertKeyKind (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6b/integrations/portal/shared.ts:160:11)
+      at exchangePartnerSession (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6b/integrations/portal/shared.ts:174:3)
+      at async <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6b/integrations/tests/portal.test.ts:142:28)
+(fail) exchangePartnerSession > reads partner_api_key_env and POSTs the exchange payload to /v1/auth/token [0.55ms]
+(pass) exchangePartnerSession > throws naming the env var when the partner key is absent [0.08ms]
+(pass) exchangePartnerSession > rejects a non-partner exchange kind [0.10ms]
+184 |     grantedScopes: [],
+185 |     expiresAt: null
+186 |   };
+187 | 
+188 |   test('passes when the kind matches', () => {
+189 |     expect(() => assertKeyKind(exchange, 'client')).not.toThrow();
+                                                              ^
+error: expect(received).not.toThrow()
+
+Error name: "PortalKeyKindError"
+Error message: "Portal key kind mismatch: expected \"client\", received \"client\""
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6b/integrations/tests/portal.test.ts:189:57)
+(fail) assertKeyKind > passes when the kind matches [0.07ms]
+(pass) assertKeyKind > throws PortalKeyKindError naming expected and received kind [0.03ms]
+(pass) portal doctor > reports both env vars missing and both sessions skipped when envValues is empty [0.37ms]
+267 |     }) as typeof fetch;
+268 | 
+269 |     const result = await doctor(createContext());
+270 | 
+271 |     const steps = result.steps as Array<{ name: string; ok: boolean; detail: string }>;
+272 |     expect(result.ok).toBe(true);
+                            ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6b/integrations/tests/portal.test.ts:272:23)
+(fail) portal doctor > probes both session kinds when credentials exist [0.19ms]
+(pass) portal source hygiene > no product-name strings outside the base_urls host line [0.31ms]
+
+ 7 pass
+ 3 fail
+ 27 expect() calls
+Ran 10 tests across 1 file. [14.00ms]

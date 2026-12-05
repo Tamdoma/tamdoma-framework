@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-workers-setup/test/setup-core.test.ts:
+921 |     return new Response(JSON.stringify(zonePage(zonesNumbered((page - 1) * 50 + 1, 50), page, 3)), { status: 200 });
+922 |   }) as unknown as typeof fetch;
+923 | 
+924 |   const readiness = await buildReadiness(fixture.registryPath, false, undefined, ownerOnlyGhApi);
+925 | 
+926 |   expect(zoneRequests).toHaveLength(3);
+                             ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 3
+Received length: 4
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u5/.claude/skills/dev-cf-workers-setup/test/setup-core.test.ts:926:24)
+(fail) doctor pages every zone page for a 150-zone account [35.81ms]
+
+ 0 pass
+ 30 filtered out
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [76.00ms]

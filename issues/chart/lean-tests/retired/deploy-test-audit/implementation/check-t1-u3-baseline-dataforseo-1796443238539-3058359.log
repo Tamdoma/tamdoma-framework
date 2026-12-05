@@ -1,0 +1,173 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/dataforseo.test.ts:
+(pass) module and config declaration (criterion 10) > module exports exactly the declared commands, no write or tolerant commands [0.12ms]
+(pass) module and config declaration (criterion 10) > root .env.example holds the DataForSEO block verbatim [0.11ms]
+(pass) doctor (criterion 1) > reports balance and daily limit, prints neither login nor the raw response [0.72ms]
+(pass) doctor (criterion 1) > each missing credential name is a finding and makes no network call [0.20ms]
+(pass) paid command refusals before any network call (criterion 3) > a task field outside the endpoint allowed list is refused by name [1.07ms]
+(pass) paid command refusals before any network call (criterion 3) > the same task twice in one list is refused, key order aside [0.35ms]
+(pass) paid command refusals before any network call (criterion 3) > a missing or non-existent --out is refused [0.43ms]
+(pass) paid command refusals before any network call (criterion 3) > a missing --input or malformed list is refused [0.15ms]
+(pass) paid command refusals before any network call (criterion 3) > a missing --max-cost is refused [0.17ms]
+(pass) paid command refusals before any network call (criterion 3) > a missing credential name is refused before any call [0.20ms]
+(pass) paid command refusals before any network call (criterion 3) > an occupied manifest name stops the run before any call and never overwrites it [0.32ms]
+(pass) endpoint field schemas (criterion 7) > serp accepts resolve_goto_urls and sends it in the task body [1.14ms]
+(pass) endpoint field schemas (criterion 7) > serp accepts the other documented request fields [0.42ms]
+(pass) endpoint field schemas (criterion 7) > content-parsing accepts its documented fields [0.39ms]
+(pass) endpoint field schemas (criterion 7) > business-info accepts keyword, location, language and tag fields [0.42ms]
+(pass) endpoint field schemas (criterion 7) > a request running past 260 s is not aborted (timeout wired above 260 s) [25.93ms]
+(pass) committed recordings replay through the commands (criterion 2) > serp writes the recorded answer under a fingerprint name and the manifest carries its non-zero cost [1.14ms]
+(pass) committed recordings replay through the commands (criterion 2) > content-parsing writes the recorded answer under a fingerprint name and the manifest carries its non-zero cost [0.58ms]
+(pass) committed recordings replay through the commands (criterion 2) > business-info writes the recorded answer under a fingerprint name and the manifest carries its non-zero cost [0.46ms]
+(pass) committed recordings replay through the commands (criterion 2) > keyword-ideas writes the recorded answer under a fingerprint name and the manifest carries its non-zero cost [16.11ms]
+(pass) committed recordings replay through the commands (criterion 2) > search-volume writes the recorded answer under a fingerprint name and the manifest carries its non-zero cost [0.76ms]
+(pass) locations (criterion 8) > writes the location list for the country to a file in --out at no cost [33.56ms]
+(pass) locations (criterion 8) > a missing --country is refused before any call [0.43ms]
+(pass) fingerprint reuse (criterion 4) > a second run reuses the fingerprint file at $0, writes a new manifest and changes no existing file [1.54ms]
+(pass) fingerprint reuse (criterion 4) > the manifest is a complete object after a mid-batch failure [0.76ms]
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 1,
+  wait_ms: 10000,
+  reason: "socket closed",
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 2,
+  wait_ms: 30000,
+  reason: "socket closed",
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 3,
+  wait_ms: 60000,
+  reason: "socket closed",
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 1,
+  wait_ms: 10000,
+  status: 503,
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 2,
+  wait_ms: 30000,
+  status: 503,
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 3,
+  wait_ms: 60000,
+  status: 503,
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 1,
+  wait_ms: 10000,
+  status: 50000,
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 2,
+  wait_ms: 30000,
+  status: 50000,
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 3,
+  wait_ms: 60000,
+  status: 50000,
+}
+(pass) retry classes (criterion 5) > network errors, HTTP 5xx and task 5xxxx are retried up to 3 times with waits [1.46ms]
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 1,
+  wait_ms: 10000,
+  reason: "socket closed",
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 2,
+  wait_ms: 30000,
+  reason: "socket closed",
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 3,
+  wait_ms: 60000,
+  reason: "socket closed",
+}
+(pass) retry classes (criterion 5) > a fourth failure ends the task; its row records cost null and the totals stay a lower bound [0.47ms]
+(pass) retry classes (criterion 5) > HTTP 401 is never retried [0.37ms]
+(pass) retry classes (criterion 5) > HTTP 402 is never retried [0.21ms]
+(pass) retry classes (criterion 5) > task 40100 is never retried [0.20ms]
+(pass) retry classes (criterion 5) > task 40200 is never retried [0.17ms]
+(pass) retry classes (criterion 5) > task 40203 is never retried [0.18ms]
+(pass) retry classes (criterion 5) > task 40210 is never retried [0.16ms]
+(pass) retry classes (criterion 5) > task 40501 is never retried [0.16ms]
+(pass) retry classes (criterion 5) > a non-retryable task failure does not stop a mixed batch; exit names failed tasks [0.43ms]
+(pass) retry classes (criterion 5) > HTTP 401 stops the batch: a later task is never sent [0.32ms]
+(pass) retry classes (criterion 5) > HTTP 402 stops the batch: a later task is never sent [0.20ms]
+(pass) retry classes (criterion 5) > task 40200 stops the batch: a later task is never sent [0.16ms]
+(pass) retry classes (criterion 5) > task 40203 stops the batch: a later task is never sent [0.16ms]
+(pass) retry classes (criterion 5) > task 40210 stops the batch: a later task is never sent [0.16ms]
+(pass) retry classes (criterion 5) > every task failing the same way stops the batch early [0.36ms]
+(pass) cost cap (criteria 5 and 6) > when spent plus the highest single cost seen would pass --max-cost, no further request goes out [0.49ms]
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 1,
+  wait_ms: 10000,
+  status: 503,
+}
+(pass) cost cap (criteria 5 and 6) > a retry attempt that would pass the cap is never sent [0.47ms]
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 1,
+  wait_ms: 10000,
+  reason: "socket closed",
+}
+(pass) cost cap (criteria 5 and 6) > an unanswered attempt counts against the cap at the highest single cost seen [1.25ms]
+(pass) redaction (criterion 9) > the login is scrubbed from a saved answer that echoes it [0.65ms]
+(pass) redaction (criterion 9) > no error carries the Authorization header or the login [0.37ms]
+(pass) redaction (criterion 9) > no manifest or printed output contains the login or the header [0.37ms]
+(pass) B-F1 redacts task credentials from initial manifests, API errors and task labels [0.63ms]
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 1,
+  wait_ms: 10000,
+  reason: "socket closed",
+}
+(pass) B-F2 persists an unanswered attempt before waiting and retains it after retry success [0.50ms]
+(pass) B-F3 finalizes stopped batches and names the failed or capped task [0.95ms]
+(pass) B-F4 concurrent invocations preserve the first saved answer and record the losing paid attempt [0.81ms]
+(pass) A-F1 locations refuses API error envelopes and malformed JSON without saving an answer [0.38ms]
+(pass) keyword-ideas and search-volume recordings (brief criteria 1 and 2) > keyword-ideas sends the three Buffalo seeds at 1022764 and saves every idea with its search_volume [12.94ms]
+(pass) keyword-ideas and search-volume recordings (brief criteria 1 and 2) > search-volume sends the three region phrases at 21167 and keeps null volumes as null [0.67ms]
+(pass) keyword command refusals before any request (brief criterion 3) > keyword-ideas refuses more than 20 seeds [0.24ms]
+(pass) keyword command refusals before any request (brief criterion 3) > both commands refuse a task with no location_code or location_name [0.28ms]
+(pass) keyword command refusals before any request (brief criterion 3) > both commands refuse a coordinate location by field name [0.28ms]
+(pass) keyword command refusals before any request (brief criterion 3) > a refused task later in the list stops the earlier valid tasks too [0.26ms]
+(pass) keyword commands through the integration entry (brief criterion 4) > bun run integration dataforseo keyword-ideas replays its recording [55.56ms]
+(pass) keyword commands through the integration entry (brief criterion 4) > bun run integration dataforseo search-volume replays its recording [1.33ms]
+
+ 60 pass
+ 0 fail
+ 3720 expect() calls
+Ran 60 tests across 1 file. [220.00ms]

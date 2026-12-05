@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/lens-mockup-support.test.ts:
+186 |     const support = steps.find((step) => step.name === 'support')!;
+187 |     expect(schema.ok).toBe(false);
+188 |     expect(schema.detail).toContain('https://lens.example.com/v1/schema');
+189 |     expect(schema.detail).toContain('200');
+190 |     expect(schema.detail).toContain(await malformedMimeResponse().text().then((body: string): string => body.slice(0, 200)));
+191 |     expect(support.ok).toBe(false);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: false
+Received: true
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u5/integrations/tests/lens-mockup-support.test.ts:191:24)
+(fail) doctor support step > non-string MIME leaves support unknown with discovery context [0.97ms]
+
+ 0 pass
+ 14 filtered out
+ 1 fail
+ 5 expect() calls
+Ran 1 test across 1 file. [28.00ms]

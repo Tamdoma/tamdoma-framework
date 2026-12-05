@@ -1,0 +1,10 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/portal-pull.test.ts:
+(pass) list-modules > names the missing partner env var before any request [0.55ms]
+
+ 1 pass
+ 21 filtered out
+ 0 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [17.00ms]

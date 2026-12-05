@@ -1,0 +1,3 @@
+A1 INCOMPLETE
+  .claude/skills/dev-cf-pages-deploy/test/deploy-core.test.ts: 1 verdict rows < 2 inventory cases
+  .claude/skills/dev-cf-pages-deploy/test/deploy-core.test.ts: inventory cases without verdict: case 2 of deploy-core.test.ts

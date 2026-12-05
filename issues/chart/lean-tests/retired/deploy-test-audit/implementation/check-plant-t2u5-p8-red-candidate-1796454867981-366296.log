@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/lens.test.ts:
+2205 | 
+2206 |   test('oversize file fails pre-validation with zero network calls', async () => {
+2207 |     const dir = makeTempDir();
+2208 |     fs.writeFileSync(path.join(dir, 'huge.png'), Buffer.alloc(LENS_MOCKUP_MAX_FILE_BYTES + 1));
+2209 |     const calls = mockNoNetwork();
+2210 |     await expect(upload(createContext({ args: { dir, 'agent-acknowledged-write': 'true' } }))).rejects.toThrow(
+                                                                                                              ^
+error: expect(received).toThrow(expected)
+
+Expected substring: "per-file limit"
+Received message: "GET https://lens.example.com/v1/schema -> unreachable: Unexpected network call during pre-validation; support unknown, repair access"
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u5/integrations/tests/lens.test.ts:2210:104)
+(fail) lens upload > oversize file fails pre-validation with zero network calls [12.48ms]
+
+ 0 pass
+ 87 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [45.00ms]

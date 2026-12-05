@@ -1,0 +1,32 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-lens-connector/test/extra-pages.test.ts:
+169 |       const checked: SpawnSyncReturns<string> = runEvidence(f);
+170 |       expect(checked.status, checked.stdout + checked.stderr).toBe(0);
+171 |       const result = JSON.parse(checked.stdout) as { review: string; files: Array<{ path: string }> };
+172 |       expect(result.review).toBe('none (refine round)');
+173 |       const htmlOrder: string[] = result.files.filter((file) => file.path.endsWith('.html') && file.path !== 'index.html').map((file) => file.path);
+174 |       expect(htmlOrder).toEqual(['final.html', 'pages/zeta.html', 'pages/alpha.html']);
+                              ^
+error: expect(received).toEqual(expected)
+
+  [
+    "final.html",
+-   "pages/zeta.html",
+    "pages/alpha.html",
++   "pages/zeta.html",
+  ]
+
+- Expected  - 1
++ Received  + 1
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u4/.claude/skills/dev-lens-connector/test/extra-pages.test.ts:174:25)
+      at withFixture (/home/ivan/.akrogon/scratch-deploy-audit-t2-u4/.claude/skills/dev-lens-connector/test/extra-pages.test.ts:38:5)
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u4/.claude/skills/dev-lens-connector/test/extra-pages.test.ts:166:5)
+(fail) criterion 1+2: loop round with extra_pages > evidence files[] lists HTML pages in gallery order, then the rest sorted [39.71ms]
+
+ 0 pass
+ 19 filtered out
+ 1 fail
+ 3 expect() calls
+Ran 1 test across 1 file. [65.00ms]

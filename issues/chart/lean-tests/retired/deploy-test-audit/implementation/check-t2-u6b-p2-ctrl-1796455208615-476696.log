@@ -1,0 +1,10 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/portal.test.ts:
+(pass) buildPortalExchangePayload > returns exactly apiKey and requestedScopes [0.31ms]
+
+ 1 pass
+ 9 filtered out
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [12.00ms]

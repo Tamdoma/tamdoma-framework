@@ -1,0 +1,22 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-pages-deploy/test/wrangler-replay.test.ts:
+215 |   });
+216 | 
+217 |   test("deliberate break: a production-shaped argv with no recording fails recording-missing", async () => {
+218 |     const installed = await install("missing-argv");
+219 |     const unknown = await wrangler(installed, ["deployments", "list"]);
+220 |     expect(unknown.exitCode).not.toBe(0);
+                                       ^
+error: expect(received).not.toBe(expected)
+
+Expected: not 0
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u1/.claude/skills/dev-cf-pages-deploy/test/wrangler-replay.test.ts:220:34)
+(fail) criterion 1: every production argv replays its 4.54.0 recording > deliberate break: a production-shaped argv with no recording fails recording-missing [22.01ms]
+
+ 0 pass
+ 29 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [89.00ms]

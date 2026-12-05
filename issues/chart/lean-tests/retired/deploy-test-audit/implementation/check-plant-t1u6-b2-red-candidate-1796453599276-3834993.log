@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-pages-deploy/test/subroutines/validation/liveness.test.ts:
+211 |   const { doh } = dohOf(uniform({ addresses: ["203.0.113.1", "203.0.113.2"] }));
+212 |   await expect(checkLiveness(input({ liveness_check_attempts: 1, liveness_check_backoff_seconds: 0 }), {
+213 |     doh,
+214 |     pinned,
+215 |     sleep: noSleep,
+216 |   })).rejects.toThrow("LIVENESS_CHECK_FAILED");
+                    ^
+error: expect(received).rejects.toThrow(expected)
+
+Expected promise that rejects
+Received promise that resolved: Promise { <resolved> }
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u6/.claude/skills/dev-cf-pages-deploy/test/subroutines/validation/liveness.test.ts:216:15)
+(fail) a dead address round still halts LIVENESS_CHECK_FAILED instead of hanging [3.81ms]
+
+ 0 pass
+ 15 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [26.00ms]

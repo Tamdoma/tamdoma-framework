@@ -1,0 +1,11 @@
+--- full-a: 40 pass, 2 fail
+(fail) post-step crashes rerun the remaining finishing steps with no second deploy [5001.92ms]
+  ^ this test timed out after 5000ms.
+(fail) post-step crashes rerun the remaining finishing steps with no second deploy [5001.92ms]
+  ^ this test timed out after 5000ms.
+--- full-b: 41 pass, 0 fail
+--- full-c: 40 pass, 2 fail
+(fail) recorded-id first publication reconciles; unrecorded resets and redeploys; foreign recorded id halts UNRESOLVED [5023.01ms]
+  ^ this test timed out after 5000ms.
+(fail) recorded-id first publication reconciles; unrecorded resets and redeploys; foreign recorded id halts UNRESOLVED [5023.01ms]
+  ^ this test timed out after 5000ms.

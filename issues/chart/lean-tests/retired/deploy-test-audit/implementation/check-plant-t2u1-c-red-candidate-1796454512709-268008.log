@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-pages-deploy/test/offline-cloudflare/self-test.test.ts:
+261 |     ].join("\n"));
+262 |     const proc = Bun.spawn({ cmd: ["bun", helperPath], env: envFor(installed, { WRANGLER_PATH: installed.wrangler_path }), stdout: "pipe", stderr: "pipe" });
+263 |     const [stdout, stderr, exitCode] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
+264 |     if (stderr.trim().length > 0) console.error("helper stderr:", stderr);
+265 |     expect(stdout).toContain("upload 0");
+266 |     expect(stdout).not.toContain("helper-survived-deploy");
+                             ^
+error: expect(received).not.toContain(expected)
+
+Expected to not contain: "helper-survived-deploy"
+Received: "upload 0 true\nhelper-survived-deploy 0\n"
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u1/.claude/skills/dev-cf-pages-deploy/test/offline-cloudflare/self-test.test.ts:266:24)
+(fail) offline cloudflare seam > kill_parent_after kills the spawning deploy process after the command succeeds [39.88ms]
+
+ 0 pass
+ 8 filtered out
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [51.00ms]

@@ -1,0 +1,5 @@
++207ms browser tree SIGSTOP for 60000ms (phase=settle, armed on /hold)
++60208ms browser tree SIGCONT
++299244ms captureSite returned: rejected capture did not settle for route "/" at 390px within 30000ms; unfinished requests: http://127.0.0.1:37341/hold
++299250ms done
+probe-exit=124

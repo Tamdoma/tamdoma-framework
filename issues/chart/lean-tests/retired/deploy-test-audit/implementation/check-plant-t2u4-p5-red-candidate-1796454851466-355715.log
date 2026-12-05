@@ -1,0 +1,25 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-lens-connector/test/mockup-attribute-refs.test.ts:
+77 |     write(join(variants, 'index.html'), '<video data-src="assets/videos/clip.mp4"></video>');
+78 |     write(join(variants, 'assets/videos/clip.mp4'), 'binary');
+79 |     const present = readMockupDependencies(join(variants, 'index.html'), variants).find(
+80 |       (dep) => dep.path === join(variants, 'assets/videos/clip.mp4'),
+81 |     );
+82 |     expect(present?.status).toBe('present');
+                                 ^
+error: expect(received).toBe(expected)
+
+Expected: "present"
+Received: undefined
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u4/.claude/skills/dev-lens-connector/test/mockup-attribute-refs.test.ts:82:29)
+      at withFixture (/home/ivan/.akrogon/scratch-deploy-audit-t2-u4/.claude/skills/dev-lens-connector/test/mockup-attribute-refs.test.ts:31:5)
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u4/.claude/skills/dev-lens-connector/test/mockup-attribute-refs.test.ts:75:3)
+(fail) <video data-src> is collected as a dependency and staged by localAssetRefs [0.66ms]
+
+ 0 pass
+ 5 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [13.00ms]

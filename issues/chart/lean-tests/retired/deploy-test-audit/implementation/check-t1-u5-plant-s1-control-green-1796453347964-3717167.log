@@ -1,0 +1,10 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-workers-setup/test/setup-core.test.ts:
+(pass) doctor reports manual repo provisioning when github_token_env is absent [33.40ms]
+
+ 1 pass
+ 30 filtered out
+ 0 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [77.00ms]

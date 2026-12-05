@@ -105,3 +105,7 @@ Reply to A's plan (A1 look at report-owner-sweep and local-landing-services and 
 "go, autopilot, full automated mode."
 
 Earlier in the same conversation, verbatim: "We need a pipeline that removes the human from the loop as much as possible. But at the same time, it needs to be elegant and clear without cramming on more unnecessary code. If anything, we should remove redundant code."
+
+## Source: operator, door message 2026-12-05 (semi-autopilot)
+
+"when this is done, let's continue charting everything that I owe you from yesterday and before. This time semi-autopilot mode, I only want to focus on singposts, but make them detailed and precise, so I contribute to the pathway of all forks." and, after the handed list was shown, "ok, conitnue"

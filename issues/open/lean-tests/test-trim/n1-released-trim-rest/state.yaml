@@ -1,0 +1,8 @@
+slug: "n1-released-trim-rest"
+phase: "plan.synthesis"
+created: "2026-12-05"
+repo: "framework"
+blocked-by:
+  - "n1-released-trim-1"
+sources:
+  - "Tamdoma/tamdoma-framework#1015"

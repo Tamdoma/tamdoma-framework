@@ -1,0 +1,37 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-workers-deploy/test/upload-worker.test.ts:
+191 |       method: "POST",
+192 |       headers: { origin: ORIGIN, "cf-connecting-ip": IP },
+193 |       body: new Uint8Array([1, 2, 3]),
+194 |     });
+195 |     const res = await fetch_(req, makeEnv().env);
+196 |     expect(res.status).toBe(400);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: 400
+Received: 415
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u2/.claude/skills/dev-cf-workers-deploy/test/upload-worker.test.ts:196:24)
+(fail) done-criterion 2: refusals > missing x-file-name returns 400 [0.56ms]
+201 |       method: "POST",
+202 |       headers: { origin: ORIGIN, "x-file-name": name, "cf-connecting-ip": IP },
+203 |       body: new Uint8Array([1, 2, 3]),
+204 |     });
+205 |     const res = await fetch_(req, makeEnv().env);
+206 |     expect(res.status).toBe(400);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: 400
+Received: 415
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u2/.claude/skills/dev-cf-workers-deploy/test/upload-worker.test.ts:206:24)
+(fail) done-criterion 2: refusals > malformed x-file-name !!! returns 400 [0.13ms]
+
+ 0 pass
+ 24 filtered out
+ 2 fail
+ 2 expect() calls
+Ran 2 tests across 1 file. [11.00ms]

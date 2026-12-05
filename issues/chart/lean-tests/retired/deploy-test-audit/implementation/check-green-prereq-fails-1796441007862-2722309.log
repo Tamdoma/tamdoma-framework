@@ -1,0 +1,16 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/prereq-fails.test.ts:
+(pass) required proofs fail naming the missing prerequisite > run-fixtures headless-chrome case fails MISSING_PREREQ with no resolvable browser [1573.88ms]
+(pass) required proofs fail naming the missing prerequisite > csp-spine stage-1 prereq throws MISSING_PREREQ for an absent recording path [0.22ms]
+(pass) required proofs fail naming the missing prerequisite > manifest-enforcement symlink prereq throws MISSING_PREREQ when both link attempts fail [0.22ms]
+(pass) required proofs fail naming the missing prerequisite > lens-closure symlink prereq throws MISSING_PREREQ when the link parent is absent [0.16ms]
+(pass) variant-count replay names the missing prerequisite and runs green with it > variant-count replay fails MISSING_PREREQ when recordings are absent [81.28ms]
+(pass) variant-count replay names the missing prerequisite and runs green with it > variant-count replay passes with the committed recordings [71.68ms]
+(pass) real-cloudflare.test.ts leaves merge coverage with the reason recorded > test:cf-pages-deploy lists every test file except the smoke file, never the directory or smoke path [1.17ms]
+(pass) routing skips to a required separate runner stay > the lighthouse routing skip and the CF_SMOKE_TEST gate are unchanged [0.90ms]
+
+ 8 pass
+ 0 fail
+ 31 expect() calls
+Ran 8 tests across 1 file. [1.82s]

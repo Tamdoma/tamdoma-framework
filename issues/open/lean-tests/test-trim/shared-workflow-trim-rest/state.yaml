@@ -1,0 +1,15 @@
+slug: "shared-workflow-trim-rest"
+phase: "plan.synthesis"
+created: "2026-12-05"
+repo: "framework"
+blocked-by:
+  - "shared-workflow-trim-1"
+  - "shared-workflow-trim-2"
+  - "shared-workflow-trim-3"
+  - "shared-workflow-trim-4"
+  - "shared-workflow-trim-5"
+  - "shared-workflow-trim-6"
+  - "shared-workflow-trim-7"
+  - "shared-workflow-trim-8"
+sources:
+  - "Tamdoma/tamdoma-framework#1015"

@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-pages-deploy/test/network-deploy.test.ts:
+184 |   ]);
+185 |   const ledger = JSON.parse(await readFile(fixture.ledgerPath, "utf8")) as { sites: { domain: { name: string } | null }[] };
+186 |   ledger.sites[0].domain = { ...(ledger.sites[0].domain as object), name: "moved." + "net-deploy.test" };
+187 |   await writeFile(fixture.ledgerPath, JSON.stringify(ledger, null, 2));
+188 |   const run = await runNetworkDeploy(fixture);
+189 |   expect(run.exitCode).toBe(1);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: 1
+Received: 0
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u1/.claude/skills/dev-cf-pages-deploy/test/network-deploy.test.ts:189:24)
+(fail) post-gate ledger domain change refuses the site with STALE_BUILD_DETECTED naming site_url [381.43ms]
+
+ 0 pass
+ 18 filtered out
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [442.00ms]

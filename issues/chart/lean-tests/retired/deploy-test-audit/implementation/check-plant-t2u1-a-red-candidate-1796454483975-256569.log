@@ -1,0 +1,22 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-pages-deploy/test/offline-cloudflare/self-test.test.ts:
+196 |   });
+197 | 
+198 |   test("wrangler delete has no production caller and fails recording-missing", async () => {
+199 |     const installed = await install("delete");
+200 |     const deleted = await wrangler(installed, ["delete", "--name", "net-worker-1"]);
+201 |     expect(deleted.exitCode).not.toBe(0);
+                                       ^
+error: expect(received).not.toBe(expected)
+
+Expected: not 0
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u1/.claude/skills/dev-cf-pages-deploy/test/offline-cloudflare/self-test.test.ts:201:34)
+(fail) offline cloudflare seam > wrangler delete has no production caller and fails recording-missing [14.91ms]
+
+ 0 pass
+ 8 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [28.00ms]

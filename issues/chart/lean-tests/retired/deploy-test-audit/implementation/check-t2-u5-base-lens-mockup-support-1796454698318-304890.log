@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/lens-mockup-support.test.ts:
+(pass) checkMockupSupport > recorded live schema supports the whole copy [0.20ms]
+(pass) checkMockupSupport > schema lacking .vtt names the type and deploy Lens first [0.06ms]
+(pass) checkMockupSupport > short Lens limit names the shortfall and deploy Lens first [0.04ms]
+(pass) checkMockupSupport > extra Lens types and a larger limit pass without widening the copy [0.03ms]
+(pass) fetchLensSchema discovery failures > non-string MIME reports structured discovery failure [0.44ms]
+(pass) fetchLensSchema discovery failures > denied schema reports URL, status, and response with support unknown [0.09ms]
+(pass) fetchLensSchema discovery failures > malformed body reports URL, status, and response with support unknown [0.06ms]
+(pass) fetchLensSchema discovery failures > schema without type fields reports support unknown [0.05ms]
+(pass) doctor support step > non-string MIME leaves support unknown with discovery context [0.54ms]
+(pass) doctor support step > recorded live schema yields a passing support step [0.12ms]
+(pass) doctor support step > schema lacking .vtt fails support naming the type and deploy Lens first [0.11ms]
+(pass) doctor support step > denied schema fails support with URL, status, response, and unknown [0.08ms]
+(pass) upload support gate > non-string MIME stops before writes with discovery context [1.82ms]
+(pass) upload support gate > missing .vtt stops before any upload or prune with zero POST/DELETE [0.35ms]
+(pass) upload support gate > denied schema stops with URL, status, response, and unknown [0.26ms]
+
+ 15 pass
+ 0 fail
+ 47 expect() calls
+Ran 15 tests across 1 file. [33.00ms]

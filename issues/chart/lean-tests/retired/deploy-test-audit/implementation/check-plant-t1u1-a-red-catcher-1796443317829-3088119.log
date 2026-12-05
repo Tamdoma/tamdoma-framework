@@ -1,0 +1,18 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-pages-deploy/test/url-smoke.test.ts:
+345 | };
+346 | 
+347 | const smokeHalt = async (run: Promise<unknown>): Promise<DeployHalt> => {
+348 |   const thrown = await run.then(
+349 |     () => {
+350 |       throw new Error("expected the smoke to halt");
+                      ^
+error: expected the smoke to halt
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u1/.claude/skills/dev-cf-pages-deploy/test/url-smoke.test.ts:350:17)
+(fail) a redirect halts the smoke after round 1 with no retry [7.17ms]
+
+ 0 pass
+ 15 filtered out
+ 1 fail
+Ran 1 test across 1 file. [18.00ms]

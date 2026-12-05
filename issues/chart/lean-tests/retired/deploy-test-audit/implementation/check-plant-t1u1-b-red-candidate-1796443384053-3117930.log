@@ -1,0 +1,19 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-pages-deploy/test/url-smoke.test.ts:
+152 |     `<link rel="canonical" href="${ORIGIN}/other-page">`,
+153 |   );
+154 |   expect(doctored).not.toBe(original);
+155 |   const { fetch } = serveDist(dist, { [page]: { status: 200, html: doctored } });
+156 |   const error = await checkUrlSmoke({ distPath: dist, origin: ORIGIN, config }, { fetch }).then(
+157 |     () => { throw new Error("expected the smoke to halt"); },
+                            ^
+error: expected the smoke to halt
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u1/.claude/skills/dev-cf-pages-deploy/test/url-smoke.test.ts:157:23)
+(fail) a page whose canonical is not itself halts the smoke [8.22ms]
+
+ 0 pass
+ 15 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [19.00ms]

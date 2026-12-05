@@ -1,0 +1,122 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-domain-purchase/test/purchase-approval.test.ts:
+(pass) purchaseApprovalFor records planned names, assigned accounts and caps for affected sites [0.50ms]
+(pass) checkPurchaseApproval halts PURCHASE_APPROVAL_MISSING before any network work [0.08ms]
+(pass) checkPurchaseApproval halts PURCHASE_APPROVAL_STALE naming the drifted site [0.10ms]
+(pass) checkPurchaseApproval halts PURCHASE_APPROVAL_STALE when the assigned account moved [0.03ms]
+(pass) checkPurchaseApproval halts PURCHASE_APPROVAL_STALE when a site mode drifted after approval [0.02ms]
+(pass) sitesNeedingPurchase and siteDomainReady split ready from pending surfaces [0.05ms]
+(pass) the registrable step and caps step compose the pre-POST gate [0.16ms]
+(pass) a new name with no finite positive renewal_cost is not registrable with reason renewal_unpriced [0.07ms]
+(pass) purchaseTotalMatrices sums integer cents once: equal caps pass, a per-account renewal breach names yearly renewal [0.13ms]
+(pass) approve refuses a frozen 0.3.0 ledger; matrix math stays byte-identical [0.59ms]
+
+.claude/skills/dev-cf-domain-purchase/test/purchase-domains.test.ts:
+(pass) C1: recorded available reply reports registrable at 1117 cents USD [0.15ms]
+(pass) C1: recorded taken reply is not registrable [0.11ms]
+(pass) C1: envelope without result.domains[] halts CF_REPLY_UNREADABLE [0.13ms]
+(pass) C1: non-finite or non-positive prices halt as unpriced [0.08ms]
+324 |     const quote = assertPlannedDomainRegistrable('site-1', parseDomainCheckDomains(domainCheckFor('fixture.com', { tier }))[0], 'USD');
+325 |     expect(quote.ok).toBe(false);
+326 |     if (!quote.ok) expect(quote.error.code).toBe('PLANNED_DOMAIN_UNAVAILABLE');
+327 |   }
+328 |   const noTier = assertPlannedDomainRegistrable('site-1', parseDomainCheckDomains(domainCheckFor('fixture.com', { tier: undefined }))[0], 'USD');
+329 |   expect(noTier.ok).toBe(false);
+                          ^
+error: expect(received).toBe(expected)
+
+Expected: false
+Received: true
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-o2/.claude/skills/dev-cf-domain-purchase/test/purchase-domains.test.ts:329:21)
+(fail) C1: a tier other than "standard" is not purchasable [0.14ms]
+(pass) C1: quoted currency other than the expected halts CF_BILLING_CURRENCY_MISMATCH [0.02ms]
+(pass) C2: one pending new-mode site is bought through the recorded replies [86.00ms]
+(pass) C2: the registering write lands before that site's POST with the quoted cost [1.52ms]
+(pass) C2: skipped surfaces get no Registrar call [1.84ms]
+(pass) C3: prior non-failed logs over the cap halt before any POST [1.00ms]
+(pass) C3: a cost-less non-adoption log halts PURCHASE_COST_UNKNOWN naming the file [0.60ms]
+(pass) C3: a quoted currency other than the approval halts CF_BILLING_CURRENCY_MISMATCH [0.62ms]
+(pass) C3: a superseded log alone changes allow to deny [0.75ms]
+(pass) C3: a failed log alone changes allow to deny [1.38ms]
+(pass) C3: the recorded account alone changes allow to deny [0.95ms]
+(pass) C4: registering + recorded succeeded writes registered with no POST [1.60ms]
+(pass) C4: an uncompleted or differently named workflow never writes registered [2.07ms]
+(pass) C4: a domain_ready log ahead of the ledger writes purchased only, current_state stays [0.67ms]
+(pass) C4: unreadable, non-2xx and thrown status reads halt CF_REGISTRATION_PENDING keeping registering [2.53ms]
+(pass) C4: workflow failed writes failed and reruns halt until superseded [0.90ms]
+(pass) C4: poll exhaustion never writes registered [0.62ms]
+(pass) C4: an action_required workflow halts naming the action [0.63ms]
+(pass) C4: hand-edited registered log gets purchased with no call; schema failure names the file [0.88ms]
+(pass) C5: log naming another domain or account halts PURCHASE_LOG_OCCUPIED [0.82ms]
+(pass) C5: purchased ledger without a live log halts PURCHASE_LOG_MISSING [0.33ms]
+(pass) C5: an existing lock file halts PURCHASE_LOCK_HELD [0.48ms]
+(pass) C5: a state that cannot reach domain_ready halts SATELLITE_ILLEGAL_SITE_TRANSITION [0.37ms]
+(pass) C5: a 0.3.0 ledger halts naming its contract before any call [0.29ms]
+(pass) C5: fresh-registration logs carry auto_renew_requested and approval.renewal_cost; returned and expiry are never written [2.86ms]
+(pass) C6: no .claude file references the removed purchase surface [199.23ms]
+(pass) C6: route texts and blueprint name scripts/purchase-domains.ts then scripts/domain-ready.ts [0.29ms]
+(pass) F1: scoped purchase keeps the gate account assignment [1.86ms]
+(pass) F2: a succeeded POST still requires the status GET [0.97ms]
+(pass) F3: purchased ledger resumes validate log domain and account first [1.73ms]
+(pass) F4: reconcile refuses an illegal domain_ready transition before any call [0.84ms]
+(pass) F7: purchase and reconcile retain raw replies and earlier attempts [1.93ms]
+(pass) F8: invalid archived spend logs halt before a new registration [0.53ms]
+(pass) F10: every site outcome is recorded and the run ends NETWORK_INCOMPLETE [1.15ms]
+(pass) F11: managed CLI preserves site outcomes without inventing dispatch units [312.92ms]
+(pass) DS1: a fresh workflow failed after the POST stops the run and the rest stay not_run [9.98ms]
+(pass) DS2: a registering log reconciled to workflow failed stops the run with a pending site behind it [1.92ms]
+(pass) DS3: a rerun over the failed log continues the pending sites and reports the cause [2.80ms]
+(pass) DS4: the managed CLI log carries the stale-halt summary and outcome message [115.03ms]
+(pass) DS5: a fresh failed reply with error null halts cleanly and its rerun names the step without a bracket [2.57ms]
+(pass) DS6: a failed log with no failed-parsing attempt says the cause is not recorded [0.60ms]
+(pass) DS7: a non-2xx registration POST mentioning payment stays pending while the poll waits [1.28ms]
+(pass) PB1: an early-check problem on a later account halts EARLY_CHECK_FAILED before any POST, log write or leftover lock [0.58ms]
+(pass) PB2a: the preflight registration total carries prior spend and the breach halts before any POST [1.13ms]
+(pass) PB2b: the preflight yearly renewal total covers the run's sites and the breach halts before any POST [0.49ms]
+(pass) PB3: a rerun reconciles the registering site while the preflight checks only the uncovered site [1.40ms]
+(pass) PB4: no pending new site in the work set means the early-check seam is never invoked [0.75ms]
+(pass) PB5: a malformed live log masks no preflight halt at the managed CLI: site outcomes and lock survive the index rebuild [134.04ms]
+(pass) PB6: a distinct index-write failure surfaces beside the in-flight halt (F3) [4.00ms]
+(pass) DS8: the same non-2xx POST followed by a workflow failed read stops the run [1.06ms]
+
+.claude/skills/dev-cf-domain-purchase/test/check-domains.test.ts:
+(pass) a pending taken name exits non-zero naming the name, its reason and the no-rename step, writing nothing [86.30ms]
+(pass) a pending site with a live purchase log is skipped and exits 0 [86.75ms]
+(pass) a missing token is named with its account label before any Registrar call [91.33ms]
+(pass) a failed or unreadable reply is reported as could not verify, never as taken [80.21ms]
+(pass) site_id scopes the check to one pending site [82.45ms]
+(pass) the launch line loads .env.local: a token in the file is found, and absent from every file it is reported missing [168.05ms]
+(pass) a later env file wins over an earlier one, and a missing file is skipped [79.19ms]
+(pass) every markdown launch line of the token readers carries the env-file launch rule [80.82ms]
+(pass) no file under .claude/ references the deleted readiness surface [159.38ms]
+(pass) the dry-run route runs check-domains.ts and drops the dry-run purchase log [0.16ms]
+(pass) secret-env-operator-setup.md names the Registrar token contract and the launch-line files [0.08ms]
+(pass) checkEarlyDomains lists every missing token and every rejected name in one result [4.07ms]
+(pass) checkEarlyDomains reports non-standard tier, unpriced and non-USD as hand-written negatives [0.59ms]
+
+.claude/skills/dev-cf-domain-purchase/test/domain-ready.test.ts:
+(pass) C1: a registered new-mode site ends domain_ready through the recorded zones reply [72.09ms]
+(pass) C1: a zone_ready new-mode site also ends domain_ready with branch explicit [1.76ms]
+(pass) F2: an interrupted purchase stays unready until its ledger status is reconciled [2.10ms]
+(pass) C2: a domain_ready log with an unready state gets only the ledger write and validation [0.69ms]
+(pass) C3: an existing-mode site with an active delegated zone is adopted [0.96ms]
+(pass) C4: absent, inactive and undelegated zones halt their site unchanged while the others finish [2.24ms]
+(pass) C4: a new-mode site not yet registered counts toward NETWORK_INCOMPLETE with no lookup [0.75ms]
+(pass) F4: a missing account token halts only the affected site [1.10ms]
+(pass) C4: the managed CLI log reads FAILED while a site is pending and DONE once every site is ready [240.80ms]
+(pass) delegation-unverified: the command leaves the log and ledger unchanged and reports the code in NETWORK_INCOMPLETE [3.47ms]
+(pass) C5: a held purchase lock refuses before any outside call and changes nothing [0.46ms]
+(pass) F1: a site completed by the preceding lock holder is skipped [1.19ms]
+(pass) C5: a site whose state cannot reach domain_ready is refused before its lookup while the others finish [1.10ms]
+(pass) delegation-reads-public-dns criterion 6: the offline seam answers production-wired NS reads and the site reaches domain_ready [152.64ms]
+(pass) delegation-reads-public-dns criterion 6: controls.doh halts the site unverified with log and state unchanged [120.23ms]
+
+1 tests failed:
+(fail) C1: a tier other than "standard" is not purchasable [0.14ms]
+
+ 91 pass
+ 1 fail
+ 641 expect() calls
+Ran 92 tests across 4 files. [2.67s]

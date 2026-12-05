@@ -1,0 +1,10 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-pages-deploy/test/offline-cloudflare/self-test.test.ts:
+(pass) offline cloudflare seam > version tag round-trips through status and versions view [139.52ms]
+
+ 1 pass
+ 8 filtered out
+ 0 fail
+ 5 expect() calls
+Ran 1 test across 1 file. [162.00ms]

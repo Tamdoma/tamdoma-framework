@@ -1,0 +1,5 @@
+iter 1: cleanup-changed-dist=0 [2678.80ms] first-pub=0 [2125.51ms]
+iter 2: cleanup-changed-dist=0 [2035.93ms] first-pub=0 [1795.32ms]
+iter 3: cleanup-changed-dist=0 [2037.58ms] first-pub=0 [2002.75ms]
+iter 4: cleanup-changed-dist=0 [2132.13ms] first-pub=0 [1797.87ms]
+total fails: 0 / 8

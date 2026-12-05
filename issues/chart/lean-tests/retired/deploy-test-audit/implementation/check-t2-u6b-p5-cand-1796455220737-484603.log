@@ -1,0 +1,82 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/portal-pull.test.ts:
+(pass) pull-request-responses > GETs the info-request with the exchanged client bearer token and returns the body verbatim [0.93ms]
+(pass) pull-request-responses > rejects a partner-kind exchange before any info-request request [0.19ms]
+172 |       await pullRequestResponses(createContext({ args: { 'request-id': 'req-9' } }));
+173 |     } catch (error) {
+174 |       thrown = error;
+175 |     }
+176 |     expect(thrown).toBeInstanceOf(PortalApiError);
+177 |     expect((thrown as PortalApiError).code).toBe('INFO_REQUEST_NOT_FOUND');
+                                                  ^
+error: expect(received).toBe(expected)
+
+Expected: "INFO_REQUEST_NOT_FOUND"
+Received: "HTTP_404"
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6b/integrations/tests/portal-pull.test.ts:177:45)
+(fail) pull-request-responses > surfaces the portal error envelope code as PortalApiError [0.33ms]
+(pass) pull-request-responses > requires --request-id [0.11ms]
+(pass) pull-client-credentials > GETs the vault at the session clientId path with the exchanged bearer token [0.25ms]
+(pass) pull-client-credentials > throws PortalClientIdMissingError before any vault request when clientId is null [0.10ms]
+(pass) pull-client-credentials > reveals each --credential-id and merges value onto the matching listed entry only [0.14ms]
+(pass) pull-client-credentials > ignores empty --credential-id tokens [0.07ms]
+304 |       await pullClientCredentials(createContext());
+305 |     } catch (error) {
+306 |       thrown = error;
+307 |     }
+308 |     expect(thrown).toBeInstanceOf(PortalApiError);
+309 |     expect((thrown as PortalApiError).code).toBe('VAULT_READ_DENIED');
+                                                  ^
+error: expect(received).toBe(expected)
+
+Expected: "VAULT_READ_DENIED"
+Received: "HTTP_403"
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6b/integrations/tests/portal-pull.test.ts:309:45)
+(fail) pull-client-credentials > surfaces the portal error envelope code as PortalApiError [0.18ms]
+(pass) create-info-request > POSTs the input file body verbatim with the exchanged partner bearer token [0.49ms]
+(pass) create-info-request > refuses without --agent-acknowledged-write true before any request [69.16ms]
+387 |       await createInfoRequest(createContext({ args: { input: inputPath } }));
+388 |     } catch (error) {
+389 |       thrown = error;
+390 |     }
+391 |     expect(thrown).toBeInstanceOf(PortalApiError);
+392 |     expect((thrown as PortalApiError).code).toBe('INFO_REQUEST_INVALID');
+                                                  ^
+error: expect(received).toBe(expected)
+
+Expected: "INFO_REQUEST_INVALID"
+Received: "HTTP_400"
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6b/integrations/tests/portal-pull.test.ts:392:45)
+(fail) create-info-request > surfaces the portal error envelope code as PortalApiError [0.55ms]
+(pass) create-info-request > requires --input before any request [0.12ms]
+(pass) create-info-request > rejects an invalid JSON --input file before any request [0.16ms]
+(pass) create-info-request > names the missing partner env var before any request [0.16ms]
+(pass) create-info-request > rejects a client-kind exchange before the info-request POST [0.38ms]
+(pass) list-modules > GETs the module catalog with the exchanged partner bearer token and omits findings [0.22ms]
+(pass) list-modules > reports each unmatched --expected-refs entry as a WARN finding with ok true [0.29ms]
+523 |       await listModules(createContext());
+524 |     } catch (error) {
+525 |       thrown = error;
+526 |     }
+527 |     expect(thrown).toBeInstanceOf(PortalApiError);
+528 |     expect((thrown as PortalApiError).code).toBe('CATALOG_READ_DENIED');
+                                                  ^
+error: expect(received).toBe(expected)
+
+Expected: "CATALOG_READ_DENIED"
+Received: "HTTP_403"
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6b/integrations/tests/portal-pull.test.ts:528:45)
+(fail) list-modules > surfaces the portal error envelope code as PortalApiError [0.21ms]
+(pass) list-modules > rejects a non-string-array --expected-refs file [0.20ms]
+(pass) list-modules > names the missing partner env var before any request [0.07ms]
+(pass) list-modules > rejects a client-kind exchange before the modules GET [0.06ms]
+
+ 18 pass
+ 4 fail
+ 54 expect() calls
+Ran 22 tests across 1 file. [92.00ms]

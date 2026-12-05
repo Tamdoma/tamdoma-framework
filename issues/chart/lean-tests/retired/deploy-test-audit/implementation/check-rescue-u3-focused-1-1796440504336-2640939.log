@@ -1,0 +1,9 @@
+=== full-file instances:
+=== failed-case loops:
+(pass) run-network failed log resolves FAILED through the dispatch-context reader [2730.59ms]
+(pass) run-network failed log resolves FAILED through the dispatch-context reader [1255.28ms]
+(pass) run-network failed log resolves FAILED through the dispatch-context reader [1334.12ms]
+=== debt-case loops:
+(pass) a site owing a deploy that is not in a deployable state is reported, not deployed [2255.25ms]
+(pass) a site owing a deploy that is not in a deployable state is reported, not deployed [1483.65ms]
+(pass) a site owing a deploy that is not in a deployable state is reported, not deployed [1320.05ms]

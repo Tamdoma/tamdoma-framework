@@ -1,0 +1,10 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-pages-deploy/test/offline-cloudflare/self-test.test.ts:
+(pass) offline cloudflare seam > wrangler delete has no production caller and fails recording-missing [12.06ms]
+
+ 1 pass
+ 8 filtered out
+ 0 fail
+ 3 expect() calls
+Ran 1 test across 1 file. [26.00ms]

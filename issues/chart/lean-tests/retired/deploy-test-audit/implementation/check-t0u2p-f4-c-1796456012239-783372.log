@@ -1,0 +1,11 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-workers-deploy/test/media-range.test.ts:
+(pass) review wrapper: unsatisfiable range answers 416 with the file length [8.15ms]
+(pass) upload worker: unsatisfiable range answers 416 with the file length [5.21ms]
+
+ 2 pass
+ 30 filtered out
+ 0 fail
+ 4 expect() calls
+Ran 2 tests across 1 file. [663.00ms]

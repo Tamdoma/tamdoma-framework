@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/portal-push.test.ts:
+247 |       thrown = error;
+248 |     }
+249 | 
+250 |     expect(thrown).toBeInstanceOf(PortalApiError);
+251 |     const error = thrown as PortalApiError;
+252 |     expect(error.code).toBe('REPORT_INVALID');
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: "REPORT_INVALID"
+Received: "HTTP_400"
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6b/integrations/tests/portal-push.test.ts:252:24)
+(fail) portal push commands > push-report surfaces a portal 400 envelope as PortalApiError through the runner [84.63ms]
+
+ 0 pass
+ 12 filtered out
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [102.00ms]

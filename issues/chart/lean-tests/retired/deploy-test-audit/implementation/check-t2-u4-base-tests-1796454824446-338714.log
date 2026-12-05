@@ -1,0 +1,80 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-lens-connector/test/extra-pages.test.ts:
+(pass) criterion 1+2: loop round with extra_pages > declared HTML dependencies remain staged pages in gallery order [38.13ms]
+(pass) criterion 1+2: loop round with extra_pages > gallery links final.html then the extra pages in input order [30.46ms]
+(pass) criterion 1+2: loop round with extra_pages > staged publish set holds exactly the gallery, final, extra pages at served paths, and layout deps [29.46ms]
+(pass) criterion 1+2: loop round with extra_pages > evidence files[] lists HTML pages in gallery order, then the rest sorted [36.14ms]
+(pass) criterion 2: restyle keeps extra pages and card order > restyle replays the same pages in the same card order and files[] order [36.05ms]
+(pass) criterion 4: stager halts naming the path, before copying > canonical page paths agree with evidence and reject aliased collisions before copying [56.86ms]
+(pass) criterion 4: stager halts naming the path, before copying > missing extra page [10.84ms]
+(pass) criterion 4: stager halts naming the path, before copying > reference escaping the page root [11.21ms]
+(pass) criterion 4: stager halts naming the path, before copying > missing referenced file [12.28ms]
+(pass) criterion 4: stager halts naming the path, before copying > html file entering only through a page closure [11.60ms]
+(pass) criterion 4: stager halts naming the path, before copying > served path colliding with final.html [10.84ms]
+(pass) criterion 4: stager halts naming the path, before copying > served path colliding with the gallery [11.85ms]
+(pass) criterion 4: stager halts naming the path, before copying > served path colliding with a variants_dir file [11.14ms]
+(pass) criterion 4: stager halts naming the path, before copying > same served path from two entries [11.04ms]
+(pass) criterion 4: stager halts naming the path, before copying > extra_pages given in round 1 [10.84ms]
+(pass) criterion 5: evidence fails when cards and staged pages disagree > a gallery card linking a page that is not staged fails [33.51ms]
+(pass) criterion 5: evidence fails when cards and staged pages disagree > a staged page with no gallery card fails [36.45ms]
+(pass) criterion 6: publish-dir font gate > a nested extra page with a stale or missing note fails; a correct one passes [15.17ms]
+(pass) criterion 6: publish-dir font gate > a nested index.html is a normal page, not the gallery [6.04ms]
+(pass) criterion 6: extra_pages declared in the handoff schema > a handoff carrying extra_pages validates against the connector schema [25.91ms]
+
+.claude/skills/dev-lens-connector/test/gallery-fonts.test.ts:
+(pass) gallery loads the recorded Google font stylesheet and rejects a missing delivery URL [16.21ms]
+(pass) a system-font loop publish clears the previous gallery delivery note [41.38ms]
+(pass) an Arial gallery system stack needs no font note and uncovered brand families still fail [8.47ms]
+
+.claude/skills/dev-lens-connector/test/mockup-attribute-refs.test.ts:
+(pass) data-* hook attributes are neither collected nor required to exist [0.65ms]
+(pass) mapMockupReferences leaves non-video data-* byte-identical while rewriting src and <video data-src> [0.11ms]
+(pass) <video data-src> is collected as a dependency and staged by localAssetRefs [0.73ms]
+(pass) src, href, poster, action, srcset and xlink:href keep collection, navigation and UNRESOLVED behavior [0.43ms]
+(pass) localAssetRefs returns neither data-href nor data-action in staged or skipped [0.07ms]
+(pass) collection and staging agree on the attribute set [0.27ms]
+
+.claude/skills/dev-lens-connector/test/mockups-layout-publish.test.ts:
+(pass) round 1 on the flat mockups dir halts naming deliverables/design/mockups/<project>/ [0.60ms]
+(pass) round 1 in mockups/<project>/ stages the planned designs [1.30ms]
+
+.claude/skills/dev-lens-connector/test/provision-pause.test.ts:
+(pass) criterion 1: pause codes are listed in the library and the SKILL.md table > each pause step names a halt code from CONNECTOR_HALT_CODES [0.30ms]
+(pass) criterion 1: pause codes are listed in the library and the SKILL.md table > the three pause codes are distinct [0.09ms]
+(pass) criterion 1: pause codes are listed in the library and the SKILL.md table > Step 5's pause code is not MOCKUP_HOST_UNREACHABLE [0.02ms]
+(pass) criterion 1: pause codes are listed in the library and the SKILL.md table > each pause code has a SKILL.md Halt Codes row with a meaning and a next operator action [1.53ms]
+(pass) criterion 2: provision.md states the pause log shape > each pause step names its code and the PARTIAL log with residue naming every unrun step [0.12ms]
+(pass) criterion 2: provision.md states the pause log shape > the Final Step states the pause log shape [0.08ms]
+(pass) criterion 2: provision.md states the pause log shape > the Return section keeps DONE / Log: for a completed run and gives a pause reply starting HALT: <CODE> [0.18ms]
+
+.claude/skills/dev-lens-connector/test/restyle.test.ts:
+(pass) restyle preparation > refuses unreferenced disk drift before changing the round [25.59ms]
+(pass) restyle preparation > refuses with the cause named and changes no file when the active round lacks publish.json [9.18ms]
+(pass) restyle preparation > refuses when a newer round folder exists, complete or not [8.24ms]
+(pass) restyle preparation > refuses naming a missing or changed reviewed path, shared gallery dependency included [12.03ms]
+(pass) restyle preparation > refuses naming a deleted reviewed path [13.88ms]
+(pass) restyle preparation > writes the new index.html from the published set in publish.json order, leaves reviewed bytes identical, removes unreferenced gallery-only assets [25.53ms]
+(pass) restyle publish.json rewrite > records newly referenced gallery assets and converges on rerun [68.93ms]
+(pass) restyle publish.json rewrite > records new gallery hashes, keeps round, reviewed paths and hashes, review record and review link; session files untouched [28.94ms]
+(pass) restyle rerun convergence > preserves generator-escaped titles across interrupted reruns [78.35ms]
+(pass) restyle rerun convergence > rerunning from each interruption point reaches the same files and publish.json [151.69ms]
+(pass) restyle served-style check > rejects served gallery with incorrect card destinations [28.71ms]
+(pass) restyle served-style check > accepts served gallery carrying the index style declarations, title and links; mismatch refuses [30.24ms]
+
+.claude/skills/dev-lens-connector/test/selection-publish.test.ts:
+(pass) round-1 publication inputs equal the declared set, including missing outputs and excluding stray HTML [14.73ms]
+(pass) imported CSS and module dependencies are hashed and staged transitively [51.40ms]
+(pass) import maps root-absolute HTML, CSS and module references into the isolated snapshot [13.80ms]
+(pass) loop-round gallery retains final.html as the canonical artifact [11.99ms]
+(pass) dependency closure includes a copied module static src assignment [0.53ms]
+(pass) video src, poster, source and track refs under assets/videos land in selectedArtifactDeps [0.22ms]
+(pass) dependency snapshot preserves a supported entry symlink path [0.20ms]
+
+.claude/skills/dev-lens-connector/test/selection-rendered.test.ts:
+(pass) rendered review loads an imported nested operator artifact and its mapped root stylesheet [1973.95ms]
+
+ 58 pass
+ 0 fail
+ 287 expect() calls
+Ran 58 tests across 8 files. [3.15s]

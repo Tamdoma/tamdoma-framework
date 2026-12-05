@@ -1,0 +1,24 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-pages-deploy/test/url-smoke.test.ts:
+(pass) the smoke fetches every emitted page URL exactly once [8.86ms]
+(pass) a redirecting emitted URL halts the smoke naming the URL and status [4.60ms]
+(pass) a page whose canonical is not itself halts the smoke [3.75ms]
+(pass) a dist with no emitted page URLs halts the smoke [0.35ms]
+(pass) the generated assets config decides pass or fail on a real serving emulation [6.43ms]
+(pass) the smoke resolves nothing when liveness addresses are passed [4.40ms]
+(pass) the smoke settles the origin once per run when no addresses are passed [3.95ms]
+(pass) a failed resolve halts LIVENESS_SETTLE_TIMEOUT, not URL_SMOKE_FAILED [3.69ms]
+(pass) the smoke retries transient 5xx and thrown requests in a later round [3.85ms]
+(pass) a url answering 500 in every round halts after exactly the configured rounds [2.86ms]
+(pass) a 404 halts the smoke after round 1 with no retry [2.82ms]
+(pass) a redirect halts the smoke after round 1 with no retry [2.82ms]
+(pass) a foreign canonical halts the smoke after round 1 with no retry [3.93ms]
+(pass) a 500 whose body read fails retries as its received status and recovers [4.67ms]
+(pass) an unused non-200 body is cancelled before the worker proceeds to the retry round [4.01ms]
+(pass) a round holding both a permanent failure and a transient answer runs no second round [3.65ms]
+
+ 16 pass
+ 0 fail
+ 121 expect() calls
+Ran 16 tests across 1 file. [76.00ms]

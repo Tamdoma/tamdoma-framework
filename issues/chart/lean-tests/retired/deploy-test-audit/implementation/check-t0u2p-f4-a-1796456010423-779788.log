@@ -1,0 +1,37 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-workers-deploy/test/media-range.test.ts:
+249 |   });
+250 | 
+251 |   test(`${label}: unsatisfiable range answers 416 with the file length`, async () => {
+252 |     const file = await clipBytes();
+253 |     const response = await mediaFetch(origin, { Range: "bytes=99999999-" });
+254 |     expect(response.status).toBe(416);
+                                  ^
+error: expect(received).toBe(expected)
+
+Expected: 416
+Received: 200
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t0-u2p/.claude/skills/dev-cf-workers-deploy/test/media-range.test.ts:254:29)
+(fail) review wrapper: unsatisfiable range answers 416 with the file length [6.52ms]
+249 |   });
+250 | 
+251 |   test(`${label}: unsatisfiable range answers 416 with the file length`, async () => {
+252 |     const file = await clipBytes();
+253 |     const response = await mediaFetch(origin, { Range: "bytes=99999999-" });
+254 |     expect(response.status).toBe(416);
+                                  ^
+error: expect(received).toBe(expected)
+
+Expected: 416
+Received: 200
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t0-u2p/.claude/skills/dev-cf-workers-deploy/test/media-range.test.ts:254:29)
+(fail) upload worker: unsatisfiable range answers 416 with the file length [4.97ms]
+
+ 0 pass
+ 30 filtered out
+ 2 fail
+ 2 expect() calls
+Ran 2 tests across 1 file. [1027.00ms]

@@ -1,0 +1,2 @@
+RECORDS INCOMPLETE 1
+  .claude/hooks/tests/scratch-writer-isolation.test.ts / writer.name + ' routes scratch through os.tmpdir()' + (writer.note ? ' [' + writer.note + ']' : ''): delete verdict on a protected file or hygiene case

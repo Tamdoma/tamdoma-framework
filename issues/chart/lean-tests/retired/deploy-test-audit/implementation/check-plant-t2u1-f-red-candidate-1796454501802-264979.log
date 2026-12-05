@@ -1,0 +1,24 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-pages-deploy/test/wrangler-replay.test.ts:
+ 99 | };
+100 | 
+101 | // Criterion 5's kept hand-written answer: the shim echoes the token to stderr
+102 | // on every non---version call so the runner's redact is still exercised.
+103 | const expectTokenLine = (stderr: string): void => {
+104 |   expect(stderr).toContain("token:test-token");
+                       ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "token:test-token"
+Received: ""
+
+      at expectTokenLine (/home/ivan/.akrogon/scratch-deploy-audit-t2-u1/.claude/skills/dev-cf-pages-deploy/test/wrangler-replay.test.ts:104:18)
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u1/.claude/skills/dev-cf-pages-deploy/test/wrangler-replay.test.ts:324:5)
+(fail) criterion 5: every answer starts from a recording; faults derive in-test > shim keeps the token redaction probe on non-version calls [66.92ms]
+
+ 0 pass
+ 29 filtered out
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [132.00ms]

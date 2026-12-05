@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/lens.test.ts:
+2135 |       await upload(createContext({ args: { dir, 'agent-acknowledged-write': 'true' } }));
+2136 |     } catch (error) {
+2137 |       thrown = error as Error;
+2138 |     }
+2139 |     expect(thrown).not.toBeNull();
+2140 |     expect(thrown!.message).toContain('3 violation(s)');
+                                   ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "3 violation(s)"
+Received: "Upload refuses to mirror the empty folder \"/tmp/akr-run/run-v9ISK0/tamdoma-lens-1vVlfc\": mirroring an empty local set would wipe the remote mockup set"
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u5/integrations/tests/lens.test.ts:2140:29)
+(fail) lens upload > pre-validation failures name every violator and make zero network calls [1.31ms]
+
+ 0 pass
+ 87 filtered out
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [35.00ms]

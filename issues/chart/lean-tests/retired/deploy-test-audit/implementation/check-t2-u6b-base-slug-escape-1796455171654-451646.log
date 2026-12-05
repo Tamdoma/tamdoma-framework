@@ -1,0 +1,11 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/slug-escape.test.ts:
+(pass) slug escape > index import allowed [12.37ms]
+(pass) slug escape > lookalike not matched [9.61ms]
+(pass) slug escape > internal rejected [10.07ms]
+
+ 3 pass
+ 0 fail
+ 4 expect() calls
+Ran 3 tests across 1 file. [44.00ms]

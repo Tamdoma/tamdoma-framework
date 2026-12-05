@@ -1,0 +1,94 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/formspark-provision.test.ts:
+(pass) fatal inputs (criterion 1) > missing --input flag throws and makes no API calls [1.13ms]
+(pass) fatal inputs (criterion 1) > unreadable input path throws [0.19ms]
+(pass) fatal inputs (criterion 1) > throws for invalid JSON [0.16ms]
+(pass) fatal inputs (criterion 1) > throws for non-object JSON [0.07ms]
+(pass) fatal inputs (criterion 1) > throws for missing client [0.06ms]
+(pass) fatal inputs (criterion 1) > throws for non-array forms [0.06ms]
+(pass) problem aggregation before any POST (criterion 2) > collects every input problem class and makes zero POSTs [1.22ms]
+(pass) problem aggregation before any POST (criterion 2) > workspace problems are collected and stop the run before any POST [0.47ms]
+(pass) problem aggregation before any POST (criterion 2) > missing token scopes are a problem, not a crash [0.28ms]
+(pass) problem aggregation before any POST (criterion 2) > missing FORMSPARK_WORKSPACE_ID throws a config error naming the env var [0.15ms]
+(pass) problem aggregation before any POST (criterion 2) > missing BOTPOISON_PUBLIC_KEY throws a config error naming the env var [0.07ms]
+(pass) recovery (criterion 3) > a creating entry yields unresolved-create-intent naming key and intent_at, zero POSTs [2.15ms]
+(pass) recovery (criterion 3) > an unverified entry that matches moves to pending then ready [1.21ms]
+(pass) recovery (criterion 3) > an unverified entry that mismatches stays unverified with settings-drift [0.52ms]
+(pass) recorded entries (criteria 4 and 8) > a pending entry with drifted read-back gets per-field settings-drift problems [0.51ms]
+(pass) recorded entries (criteria 4 and 8) > input recipients differing from applied.notification_emails produce an info entry only [0.46ms]
+(pass) recorded entries (criteria 4 and 8) > a ready entry that reads back BOTPOISON is not PATCHed [0.37ms]
+(pass) recorded entries (criteria 4 and 8) > a ready entry that reads back non-BOTPOISON goes through the PATCH flow [0.54ms]
+(pass) room check (criterion 5) > zero missing keys skips the form count even when the workspace is full [0.42ms]
+449 |         nextCursor: null
+450 |       })
+451 |     });
+452 |     const result = await provision(makeCtx(repo));
+453 | 
+454 |     expect(problemTypes(result)).toEqual(['form-cap']);
+                                       ^
+error: expect(received).toEqual(expected)
+
+- [
+-   "form-cap",
+- ]
++ []
+
+- Expected  - 3
++ Received  + 1
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/tests/formspark-provision.test.ts:454:34)
+(fail) room check (criterion 5) > count + missing over 100 produces form-cap and zero POSTs [1.21ms]
+(pass) room check (criterion 5) > existing %s + 1 missing vs the near-cap note and form-cap [0.55ms]
+(pass) room check (criterion 5) > existing %s + 1 missing vs the near-cap note and form-cap [0.41ms]
+(pass) room check (criterion 5) > existing %s + 1 missing vs the near-cap note and form-cap [0.32ms]
+480 |       expect(nearCap.key).toBe(WS_ID);
+481 |       expect(nearCap.detail).toContain(WS_ID);
+482 |       expect(nearCap.detail).toContain(String(existing + 1));
+483 |       expect(nearCap.detail).toContain('100');
+484 |     }
+485 |     expect(problemTypes(result)).toEqual(existing + 1 > 100 ? ['form-cap'] : []);
+                                       ^
+error: expect(received).toEqual(expected)
+
+- [
+-   "form-cap",
+- ]
++ []
+
+- Expected  - 3
++ Received  + 1
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/tests/formspark-provision.test.ts:485:34)
+(fail) room check (criterion 5) > existing %s + 1 missing vs the near-cap note and form-cap [0.43ms]
+(pass) allowance floor info (criteria 4 and 11) > a non-FREE configured workspace below the 5000-submission floor gets a workspace-low-quota info entry [0.41ms]
+(pass) allowance floor info (criteria 4 and 11) > exactly 5000 remaining and a FREE workspace produce no low-quota info [0.49ms]
+(pass) create loop (criterion 6) > a missing key runs creating → POST → unverified → GET → pending → ready [0.57ms]
+(pass) create loop (criterion 6) > a read-back workspaceId mismatch on create is settings-drift and stays unverified [0.42ms]
+(pass) create loop (criterion 6) > a POST with unknown outcome leaves the entry creating and the run throws [0.50ms]
+(pass) protection loop (criterion 7) > PATCH 400 produces a botpoison-paste action and keeps the entry pending [0.45ms]
+(pass) protection loop (criterion 7) > a non-400 PATCH error rethrows and leaves the entry pending [0.49ms]
+(pass) protection loop (criterion 7) > PATCH 200 without BOTPOISON read-back keeps the entry pending with no action [0.41ms]
+(pass) result contract (criteria 9, 10, 12) > full ready result shape, recipients_confirmation_unknown only for transitioned entries [0.64ms]
+(pass) result contract (criteria 9, 10, 12) > recipients_confirmation_unknown covers entries still pending at run end [0.36ms]
+(pass) result contract (criteria 9, 10, 12) > stdout result never carries token, botpoison key or spam-word text [0.35ms]
+(pass) key sync > ready entry with old key records env key with no POST/PATCH [0.56ms]
+(pass) key sync > pending entry refreshed before PATCH 400 paste action [0.44ms]
+(pass) key sync > pending entry becomes ready with env key [0.40ms]
+(pass) key sync > ready non-BOTPOISON demotion keeps env key [0.43ms]
+(pass) key sync > problem gate blocks key refresh on input problems [0.33ms]
+(pass) key sync > problem gate blocks key refresh on recorded-entry drift [0.30ms]
+(pass) key sync > unnamed entries keep key; named entry fields preserved [0.45ms]
+(pass) key sync > result carries neither old nor env key [0.55ms]
+(pass) recipient order > input and remote recipients in another order produce no recipient-diff info and no drift [0.36ms]
+(pass) recipient order > input recipients differing only in duplicate count still report recipient-diff [0.36ms]
+(pass) recipient order > a remote non-list notificationEmails still reports settings-drift [0.25ms]
+
+2 tests failed:
+(fail) room check (criterion 5) > count + missing over 100 produces form-cap and zero POSTs [1.21ms]
+(fail) room check (criterion 5) > existing %s + 1 missing vs the near-cap note and form-cap [0.43ms]
+
+ 44 pass
+ 2 fail
+ 217 expect() calls
+Ran 46 tests across 1 file. [38.00ms]

@@ -1,0 +1,67 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/runner.test.ts:
+(pass) integration config validation > names missing integration field [0.15ms]
+(pass) integration config validation > rejects unknown root fields including the deleted kind taxonomy [0.02ms]
+(pass) integration config validation > names invalid status field [0.01ms]
+(pass) integration config validation > rejects auth without declared profiles [0.06ms]
+(pass) integration config validation > rejects auth base_urls keys that are not declared profiles [0.05ms]
+(pass) integration config validation > rejects declared profiles without an auth base URL [0.02ms]
+(pass) integration config validation > requires doctor whenever commands are declared [0.06ms]
+(pass) integration config validation > rejects an empty auth.exchange_path [0.02ms]
+(pass) integration config validation > rejects an auth.exchange_path without a leading slash [0.01ms]
+(pass) integration config validation > rejects an empty auth.token_field [0.02ms]
+(pass) integration config validation > preserves configured auth.exchange_path and auth.token_field [0.04ms]
+(pass) integration config validation > rejects a non-object settings bucket [0.02ms]
+(pass) profile resolution > prefers CLI profile over env profile over default local [0.17ms]
+(pass) profile resolution > defaults to the sole declared profile when neither flag nor env selects one [0.03ms]
+(pass) profile resolution > rejects integrations that do not declare profiles [0.03ms]
+372 |   });
+373 | });
+374 | 
+375 | describe('runner guardrails', () => {
+376 |   test('blocks write commands without explicit confirmation', () => {
+377 |     expect(() => assertWriteAcknowledgement('resolve', {}, ['resolve'])).toThrow('--agent-acknowledged-write true');
+                                                                               ^
+error: expect(received).toThrow(expected)
+
+Expected substring: "--agent-acknowledged-write true"
+
+Received function did not throw
+Received value: undefined
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6b/integrations/tests/runner.test.ts:377:74)
+(fail) runner guardrails > blocks write commands without explicit confirmation [0.08ms]
+(pass) runner guardrails > normalizes pull artifact directory under .temp/integrations/<app>/<artifact-id> [0.17ms]
+(pass) runner guardrails > keeps base artifact directory for commands that are not artifact-scoped [0.09ms]
+(pass) runner guardrails > rejects unknown commands before running the integration [2.07ms]
+(pass) runner guardrails > runs doctor credential-tolerant when the credential env is missing [0.77ms]
+(pass) runner guardrails > requires credentials for every non-doctor command on profile-declaring integrations [0.49ms]
+(pass) runner guardrails > skips session exchange for integrations without auth even when credentials exist [0.50ms]
+(pass) runner guardrails > runs session exchange for auth-declaring integrations on non-doctor commands [0.71ms]
+(pass) runner guardrails > uses configured exchange_path and token_field for session exchange [0.43ms]
+(pass) runner guardrails > names the configured token field when the exchange response omits it [0.44ms]
+(pass) runner guardrails > never runs session exchange for doctor even on auth-declaring integrations with credentials [0.42ms]
+(pass) runner guardrails > runs declared credential-tolerant commands when the credential env is missing [0.37ms]
+(pass) runner guardrails > skips the runner-managed exchange for credential-tolerant commands on auth-declaring integrations [0.44ms]
+(pass) runner guardrails > still requires credentials for commands outside credentialTolerantCommands [0.29ms]
+(pass) runner guardrails > rejects config-only integrations before command lookup [0.20ms]
+(pass) runner cli exit mapping > exits 1 when a command result is ok false and 0 when ok true [30.01ms]
+(pass) integration registry validation > accepts valid artifactScopedCommands entries [0.71ms]
+(pass) integration registry validation > rejects artifactScopedCommands entries that are not declared commands [0.47ms]
+(pass) integration registry validation > accepts valid credentialTolerantCommands entries [0.37ms]
+(pass) integration registry validation > rejects credentialTolerantCommands entries that are not declared commands [0.30ms]
+(pass) integration registry validation > rejects modules whose commands do not exactly match the declared config commands [0.27ms]
+(pass) integration registry validation > rejects modules exporting commands the config does not declare [0.27ms]
+(pass) integration registry validation > registers config-only integrations with a null module [0.21ms]
+(pass) integration registry validation > requires buildExchangePayload for auth-declaring integrations [0.30ms]
+(pass) integration registry validation > rejects buildExchangePayload stubs on integrations without auth [0.28ms]
+(pass) integration registry validation > preserves existing writeCommands validation behavior [0.24ms]
+
+1 tests failed:
+(fail) runner guardrails > blocks write commands without explicit confirmation [0.08ms]
+
+ 40 pass
+ 1 fail
+ 54 expect() calls
+Ran 41 tests across 1 file. [56.00ms]

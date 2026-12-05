@@ -1,0 +1,2 @@
+RECORDS INCOMPLETE 1
+  .claude/hooks/tests/fixture-weave-recorder-repair.test.ts: cases without verdict: F1: baseline precedes writing and a new outside finding refuses without fixture changes

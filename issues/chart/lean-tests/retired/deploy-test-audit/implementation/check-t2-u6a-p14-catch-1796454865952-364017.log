@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/formspark-provision.test.ts:
+836 |     const envValues = { FORMSPARK_TOKEN: 'token-secret-xyz', FORMSPARK_WORKSPACE_ID: WS_ID, BOTPOISON_PUBLIC_KEY: 'pk-new' };
+837 |     const calls = stubApi({ forms: new Map([['form-1', formBack('form-1', WS_ID, { spamProtection: null })]]) });
+838 |     const result = await provision(makeCtx(repo, {}, envValues));
+839 | 
+840 |     expect(result.ok).toBe(true);
+841 |     expect(patchCalls(calls)).toHaveLength(1);
+                                    ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 1
+Received length: 0
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/tests/formspark-provision.test.ts:841:31)
+(fail) key sync > ready non-BOTPOISON demotion keeps env key [5.19ms]
+
+ 0 pass
+ 45 filtered out
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [18.00ms]

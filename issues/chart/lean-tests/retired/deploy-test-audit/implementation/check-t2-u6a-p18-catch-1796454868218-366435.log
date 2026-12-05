@@ -1,0 +1,28 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/formspark-update.test.ts:
+242 | 
+243 |     expect(result.ok).toBe(true);
+244 |     const patches = patchCalls(calls);
+245 |     expect(patches).toHaveLength(1);
+246 |     expect(patches[0]?.pathname).toBe(`/forms/${FORM_ID}`);
+247 |     expect(Object.keys(patches[0]?.body ?? {})).toEqual([field]);
+                                                      ^
+error: expect(received).toEqual(expected)
+
+  [
+    "emailThreading",
++   "spamProtection",
+  ]
+
+- Expected  - 0
++ Received  + 1
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/tests/formspark-update.test.ts:247:49)
+(fail) registered command (criterion 1) > emailThreading is the only field PATCHed and lands mapped in the receipt [17.71ms]
+
+ 0 pass
+ 61 filtered out
+ 1 fail
+ 4 expect() calls
+Ran 1 test across 1 file. [67.00ms]

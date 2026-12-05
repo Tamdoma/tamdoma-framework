@@ -1,0 +1,30 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/formspark-receipt.test.ts:
+(pass) receiptPath > points at .spec/shared/business/integrations/formspark.yaml [0.11ms]
+50 |   if (false) {
+51 |     return emptyReceipt();
+52 |   }
+53 | 
+54 |   // A corrupt receipt is fatal: never silently reset and lose recorded form IDs.
+55 |   const parsed = yaml.load(fs.readFileSync(file, 'utf8')) as unknown;
+                                   ^
+error: ENOENT: no such file or directory, open '/tmp/akr-run/run-MZM7kr/formspark-receipt-test-RokHp8/.spec/shared/business/integrations/formspark.yaml'
+      at loadReceipt (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/formspark/receipt.ts:55:31)
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/tests/formspark-receipt.test.ts:75:12)
+(fail) loadReceipt > returns an empty receipt when the file does not exist [0.21ms]
+(pass) loadReceipt > throws when the schema marker is wrong [1.03ms]
+(pass) loadReceipt > throws when entries is not an array [0.12ms]
+(pass) saveReceipt > round-trips a receipt and creates the integrations dir [1.40ms]
+(pass) saveReceipt > a second entry survives an unrelated save [0.71ms]
+(pass) saveReceipt > does not leave temp files behind [0.13ms]
+(pass) upsertEntry > appends a new key [0.02ms]
+(pass) upsertEntry > replaces an existing key in place [0.03ms]
+(pass) protection states > a creating entry without form_id or intent_at round-trips [0.18ms]
+(pass) protection states > an unverified entry round-trips [0.19ms]
+(pass) repoRootFromContext > resolves three levels up from .temp/integrations/<slug> [0.04ms]
+
+ 11 pass
+ 1 fail
+ 16 expect() calls
+Ran 12 tests across 1 file. [17.00ms]

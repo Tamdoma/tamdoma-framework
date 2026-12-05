@@ -23,3 +23,7 @@ A2 as the door stated it in the reply the operator answered: "Reopen the start-u
 - The flip logs are gone (closed leaves, `akrogon log` answers `nomatch`). The one surviving emdash-kit red log, `issues/open/emdash-static-parity/production-compare/production-compare/implementation/check-verify-1795944611994-115455.log`, is a real red, not a flake: `createFixtureRoot: install failed ... lockfile had changes, but lockfile is frozen` (`@tailwindcss/vite` added), failing all startLocalEmDash cases in ~30-50 ms. It shows the cases share one fixture install path.
 - Open leaf production-compare (emdash-static-parity) owns `dev-build-astro/kit/emdash/local-dev.ts` "(a production start beside `startLocalEmDash`, sharing its config writer)"; it merged 2026-11-29T09:50Z per merge-attempts.jsonl.
 - Chart full-suite-load-flakes Off route: "A global `--timeout` on all `bun test` scripts: foreclosed by the operator 2026-10-10 (merge-gate load-flakes)."
+
+## Source: operator, door message 2026-12-05 (semi-autopilot)
+
+"when this is done, let's continue charting everything that I owe you from yesterday and before. This time semi-autopilot mode, I only want to focus on singposts, but make them detailed and precise, so I contribute to the pathway of all forks." and, after the handed list was shown, "ok, conitnue"

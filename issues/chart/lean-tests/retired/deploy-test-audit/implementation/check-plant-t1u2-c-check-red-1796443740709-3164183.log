@@ -1,0 +1,34 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-domain-purchase/test/check-domains.test.ts:
+(pass) a pending taken name exits non-zero naming the name, its reason and the no-rename step, writing nothing [114.60ms]
+(pass) a pending site with a live purchase log is skipped and exits 0 [100.88ms]
+(pass) a missing token is named with its account label before any Registrar call [101.20ms]
+(pass) a failed or unreadable reply is reported as could not verify, never as taken [96.12ms]
+(pass) site_id scopes the check to one pending site [86.00ms]
+(pass) the launch line loads .env.local: a token in the file is found, and absent from every file it is reported missing [214.29ms]
+(pass) a later env file wins over an earlier one, and a missing file is skipped [93.39ms]
+(pass) every markdown launch line of the token readers carries the env-file launch rule [88.87ms]
+(pass) no file under .claude/ references the deleted readiness surface [176.19ms]
+(pass) the dry-run route runs check-domains.ts and drops the dry-run purchase log [0.18ms]
+(pass) secret-env-operator-setup.md names the Registrar token contract and the launch-line files [0.09ms]
+(pass) checkEarlyDomains lists every missing token and every rejected name in one result [6.35ms]
+449 |   const premium = await run((entry) => { entry.tier = 'premium'; });
+450 |   expect(premium.ok === false && premium.problems.some((problem) => problem.detail.includes('tier')), 'a premium-tier name is rejected by the registrable step').toBe(true);
+451 |   const unpriced = await run((entry) => { delete entry.pricing; });
+452 |   expect(unpriced.ok === false && unpriced.problems.some((problem) => problem.detail.includes('unpriced')), 'an unpriced name is rejected by the registrable step').toBe(true);
+453 |   const eur = await run((entry) => { (entry.pricing as Record<string, unknown>).currency = 'EUR'; });
+454 |   expect(eur.ok === false && eur.problems.some((problem) => problem.code === 'CF_BILLING_CURRENCY_MISMATCH'), 'a non-USD quote is rejected by the registrable step').toBe(true);
+                                                                                                                                                                           ^
+error: a non-USD quote is rejected by the registrable step
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u2/.claude/skills/dev-cf-domain-purchase/test/check-domains.test.ts:454:166)
+(fail) checkEarlyDomains reports non-standard tier, unpriced and non-USD as hand-written negatives [0.98ms]
+
+ 12 pass
+ 1 fail
+ 43 expect() calls
+Ran 13 tests across 1 file. [1094.00ms]

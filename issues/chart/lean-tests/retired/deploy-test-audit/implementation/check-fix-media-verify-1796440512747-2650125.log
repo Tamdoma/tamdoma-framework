@@ -1,0 +1,10 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-workers-deploy/test/media-range.test.ts:
+(pass) serveMediaRange streams a late window and cancels the source before it ends [121.96ms]
+
+ 1 pass
+ 31 filtered out
+ 0 fail
+ 5 expect() calls
+Ran 1 test across 1 file. [1.78s]

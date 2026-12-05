@@ -1,0 +1,8 @@
+slug: "satellite-content-trim-4"
+phase: "plan.synthesis"
+created: "2026-12-05"
+repo: "framework"
+blocked-by:
+  - "satellite-content-test-audit"
+sources:
+  - "Tamdoma/tamdoma-framework#1015"

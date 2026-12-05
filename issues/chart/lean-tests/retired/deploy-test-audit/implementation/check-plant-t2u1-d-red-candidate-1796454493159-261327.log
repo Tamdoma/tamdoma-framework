@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-pages-deploy/test/wrangler-replay.test.ts:
+136 |     const configPath = await writeConfig(installed);
+137 |     const result = await wrangler(installed, ["deploy", "--config", configPath]);
+138 |     expect(result.exitCode).toBe(0);
+139 |     const answer = recorded("p1-deploy-existing", "stdout.txt");
+140 |     expect(result.stdout).toContain("wrangler 4.54.0");
+141 |     expect(result.stdout).toContain("Uploaded net-worker-1");
+                                ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "Uploaded net-worker-1"
+Received: "\n ⛅️ wrangler 4.54.0 (update available 4.151.1)\n──────────────────────────────────────────────\n🌀 Building list of assets...\n✨ Read 1 file from the assets directory /tmp/capture/fixtures/pages/dist\n🌀 Starting asset upload...\n🌀 Found 1 new or modified static asset to upload. Proceeding with upload...\n+ /index.html\nUploaded 1 of 1 asset\n✨ Success! Uploaded 1 file (1.61 sec)\n\nTotal Upload: 0.31 KiB / gzip: 0.22 KiB\nUploaded probe-20261016-c1-pages (8.10 sec)\nDeployed probe-20261016-c1-pages triggers (2.44 sec)\n  https://probe-20261016-c1-pages.sample-capture-0f0f.workers.dev\nCurrent Version ID: 340938ba-1770-442e-9a1f-31befff44991\n"
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u1/.claude/skills/dev-cf-pages-deploy/test/wrangler-replay.test.ts:141:27)
+(fail) criterion 1: every production argv replays its 4.54.0 recording > offline bin: deploy over an existing worker is p1-deploy-existing [15.85ms]
+
+ 0 pass
+ 29 filtered out
+ 1 fail
+ 3 expect() calls
+Ran 1 test across 1 file. [80.00ms]

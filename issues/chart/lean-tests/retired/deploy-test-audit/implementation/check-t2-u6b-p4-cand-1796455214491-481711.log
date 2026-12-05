@@ -1,0 +1,31 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/portal.test.ts:
+(pass) portal module > registers all eight commands with the right guards [0.11ms]
+(pass) buildPortalExchangePayload > returns exactly apiKey and requestedScopes [0.14ms]
+(pass) exchangePartnerSession > reads partner_api_key_env and POSTs the exchange payload to /v1/auth/token [0.48ms]
+(pass) exchangePartnerSession > throws naming the env var when the partner key is absent [0.09ms]
+167 |   test('rejects a non-partner exchange kind', async () => {
+168 |     globalThis.fetch = mock(() =>
+169 |       Promise.resolve(new Response(JSON.stringify(exchangeFixture({ kind: 'client' })), { status: 200 }))
+170 |     ) as typeof fetch;
+171 | 
+172 |     await expect(exchangePartnerSession(createContext(), ['info-requests.write'])).rejects.toThrow(
+                                                                                                 ^
+error: expect(received).rejects.toThrow(expected)
+
+Expected promise that rejects
+Received promise that resolved: Promise { <resolved> }
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6b/integrations/tests/portal.test.ts:172:92)
+(fail) exchangePartnerSession > rejects a non-partner exchange kind [0.14ms]
+(pass) assertKeyKind > passes when the kind matches [0.03ms]
+(pass) assertKeyKind > throws PortalKeyKindError naming expected and received kind [0.05ms]
+(pass) portal doctor > reports both env vars missing and both sessions skipped when envValues is empty [0.52ms]
+(pass) portal doctor > probes both session kinds when credentials exist [0.75ms]
+(pass) portal source hygiene > no product-name strings outside the base_urls host line [0.45ms]
+
+ 9 pass
+ 1 fail
+ 31 expect() calls
+Ran 10 tests across 1 file. [15.00ms]

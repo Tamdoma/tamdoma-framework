@@ -1,0 +1,19 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/prereq-fails.test.ts:
+156 | describe('routing skips to a required separate runner stay', () => {
+157 |   test('the lighthouse routing skip and the CF_SMOKE_TEST gate are unchanged', () => {
+158 |     const runFixtures = readFileSync(RUN_FIXTURES, 'utf8');
+159 |     expect(runFixtures).toContain("process.exit(0)");
+160 |     expect(runFixtures).toMatch(/SKIP real Lighthouse integration: lighthouse CLI is not installed/);
+161 |     const smoke = readFileSync(SMOKE_FILE, 'utf8');
+                        ^
+error: ENOENT: no such file or directory, open '/home/ivan/.akrogon/scratch-deploy-audit-o4/.claude/skills/dev-cf-pages-deploy/test/smoke/real-cloudflare.test.ts'
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-o4/.claude/hooks/tests/prereq-fails.test.ts:161:19)
+(fail) routing skips to a required separate runner stay > the lighthouse routing skip and the CF_SMOKE_TEST gate are unchanged [0.48ms]
+
+ 0 pass
+ 7 filtered out
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [10.00ms]

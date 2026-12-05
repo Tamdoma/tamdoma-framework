@@ -1,0 +1,14 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/_internal/ssh.test.ts:
+(pass) sshExec > retries retryable transport exits and returns the recovered remote exit [1.03ms]
+(pass) sshExec > returns transport-error after persistent retryable failures [0.17ms]
+(pass) sshExec > does not retry non-retryable auth failures [0.07ms]
+(pass) sshExec > classifies timeout before retryable stderr signatures [1.18ms]
+(pass) sshExec > bypasses retry and streams remote output to stderr while keeping it [4.23ms]
+(pass) sshExec > clears each attempt timer independently [10.25ms]
+
+ 6 pass
+ 0 fail
+ 18 expect() calls
+Ran 6 tests across 1 file. [29.00ms]

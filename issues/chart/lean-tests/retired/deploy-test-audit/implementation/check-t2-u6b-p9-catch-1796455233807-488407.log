@@ -1,0 +1,21 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/runner.test.ts:
+153 |       errors.push(error instanceof Error ? error.message : `${slug}: failed to load module`);
+154 |     }
+155 |   }
+156 | 
+157 |   if (errors.length > 0) {
+158 |     throw new Error(`Integration registry failed:\n- ${errors.join('\n- ')}`);
+                    ^
+error: Integration registry failed:
+- demo: module.credentialTolerantCommands contains unknown command "pull"
+      at loadRegistry (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6b/integrations/_internal/registry.ts:158:15)
+      at async runIntegrationCli (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6b/integrations/_runner.ts:172:26)
+      at async <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6b/integrations/tests/runner.test.ts:529:26)
+(fail) runner guardrails > runs declared credential-tolerant commands when the credential env is missing [2.49ms]
+
+ 0 pass
+ 40 filtered out
+ 1 fail
+Ran 1 test across 1 file. [17.00ms]

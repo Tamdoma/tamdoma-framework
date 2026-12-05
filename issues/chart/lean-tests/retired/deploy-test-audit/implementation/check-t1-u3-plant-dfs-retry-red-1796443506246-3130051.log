@@ -1,0 +1,596 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/dataforseo.test.ts:
+(pass) module and config declaration (criterion 10) > module exports exactly the declared commands, no write or tolerant commands [0.11ms]
+(pass) module and config declaration (criterion 10) > root .env.example holds the DataForSEO block verbatim [0.09ms]
+(pass) doctor (criterion 1) > reports balance and daily limit, prints neither login nor the raw response [0.62ms]
+(pass) doctor (criterion 1) > each missing credential name is a finding and makes no network call [0.15ms]
+(pass) paid command refusals before any network call (criterion 3) > a task field outside the endpoint allowed list is refused by name [0.95ms]
+(pass) paid command refusals before any network call (criterion 3) > the same task twice in one list is refused, key order aside [0.32ms]
+(pass) paid command refusals before any network call (criterion 3) > a missing or non-existent --out is refused [0.49ms]
+(pass) paid command refusals before any network call (criterion 3) > a missing --input or malformed list is refused [0.15ms]
+(pass) paid command refusals before any network call (criterion 3) > a missing --max-cost is refused [0.17ms]
+(pass) paid command refusals before any network call (criterion 3) > a missing credential name is refused before any call [0.19ms]
+(pass) paid command refusals before any network call (criterion 3) > an occupied manifest name stops the run before any call and never overwrites it [0.31ms]
+(pass) endpoint field schemas (criterion 7) > serp accepts resolve_goto_urls and sends it in the task body [1.09ms]
+(pass) endpoint field schemas (criterion 7) > serp accepts the other documented request fields [0.40ms]
+(pass) endpoint field schemas (criterion 7) > content-parsing accepts its documented fields [0.34ms]
+(pass) endpoint field schemas (criterion 7) > business-info accepts keyword, location, language and tag fields [0.33ms]
+(pass) endpoint field schemas (criterion 7) > a request running past 260 s is not aborted (timeout wired above 260 s) [25.81ms]
+(pass) committed recordings replay through the commands (criterion 2) > serp writes the recorded answer under a fingerprint name and the manifest carries its non-zero cost [0.98ms]
+(pass) committed recordings replay through the commands (criterion 2) > content-parsing writes the recorded answer under a fingerprint name and the manifest carries its non-zero cost [0.55ms]
+(pass) committed recordings replay through the commands (criterion 2) > business-info writes the recorded answer under a fingerprint name and the manifest carries its non-zero cost [0.33ms]
+(pass) committed recordings replay through the commands (criterion 2) > keyword-ideas writes the recorded answer under a fingerprint name and the manifest carries its non-zero cost [14.83ms]
+(pass) committed recordings replay through the commands (criterion 2) > search-volume writes the recorded answer under a fingerprint name and the manifest carries its non-zero cost [2.04ms]
+(pass) locations (criterion 8) > writes the location list for the country to a file in --out at no cost [32.25ms]
+(pass) locations (criterion 8) > a missing --country is refused before any call [0.36ms]
+(pass) fingerprint reuse (criterion 4) > a second run reuses the fingerprint file at $0, writes a new manifest and changes no existing file [1.39ms]
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 1,
+  wait_ms: 10000,
+  status: 40501,
+}
+232 |   } catch (error) {
+233 |     const err = error instanceof Error ? error : new Error(String(error));
+234 |     expect(err.message).toMatch(pattern);
+235 |     return err;
+236 |   }
+237 |   throw new Error('Expected the call to throw');
+                  ^
+error: Expected the call to throw
+      at expectThrow (/home/ivan/.akrogon/scratch-deploy-audit-t1-u3/integrations/tests/dataforseo.test.ts:237:13)
+      at async <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u3/integrations/tests/dataforseo.test.ts:664:23)
+(fail) fingerprint reuse (criterion 4) > the manifest is a complete object after a mid-batch failure [0.81ms]
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 1,
+  wait_ms: 10000,
+  reason: "socket closed",
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 2,
+  wait_ms: 30000,
+  reason: "socket closed",
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 3,
+  wait_ms: 60000,
+  reason: "socket closed",
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 1,
+  wait_ms: 10000,
+  status: 503,
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 2,
+  wait_ms: 30000,
+  status: 503,
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 3,
+  wait_ms: 60000,
+  status: 503,
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 1,
+  wait_ms: 10000,
+  status: 50000,
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 2,
+  wait_ms: 30000,
+  status: 50000,
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 3,
+  wait_ms: 60000,
+  status: 50000,
+}
+(pass) retry classes (criterion 5) > network errors, HTTP 5xx and task 5xxxx are retried up to 3 times with waits [2.05ms]
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 1,
+  wait_ms: 10000,
+  reason: "socket closed",
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 2,
+  wait_ms: 30000,
+  reason: "socket closed",
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 3,
+  wait_ms: 60000,
+  reason: "socket closed",
+}
+(pass) retry classes (criterion 5) > a fourth failure ends the task; its row records cost null and the totals stay a lower bound [0.51ms]
+(pass) retry classes (criterion 5) > HTTP 401 is never retried [0.36ms]
+(pass) retry classes (criterion 5) > HTTP 402 is never retried [0.22ms]
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 1,
+  wait_ms: 10000,
+  status: 40100,
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 2,
+  wait_ms: 30000,
+  status: 40100,
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 3,
+  wait_ms: 60000,
+  status: 40100,
+}
+713 |   ] as const) {
+714 |     test(`${label} is never retried`, async () => {
+715 |       installRuntime(() => (body === '' ? new Response('denied', { status: httpStatus }) : jsonResponse(httpStatus, body)));
+716 |       const err = await expectThrow(serp(makeCtx(paidArgs([SERP_TASK]))), /\d{5}|401|402|failed|denied/i);
+717 |       expect(err).toBeInstanceOf(DataforseoBatchError);
+718 |       expect(calls).toHaveLength(1);
+                          ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 1
+Received length: 4
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u3/integrations/tests/dataforseo.test.ts:718:21)
+(fail) retry classes (criterion 5) > task 40100 is never retried [0.37ms]
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 1,
+  wait_ms: 10000,
+  status: 40200,
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 2,
+  wait_ms: 30000,
+  status: 40200,
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 3,
+  wait_ms: 60000,
+  status: 40200,
+}
+713 |   ] as const) {
+714 |     test(`${label} is never retried`, async () => {
+715 |       installRuntime(() => (body === '' ? new Response('denied', { status: httpStatus }) : jsonResponse(httpStatus, body)));
+716 |       const err = await expectThrow(serp(makeCtx(paidArgs([SERP_TASK]))), /\d{5}|401|402|failed|denied/i);
+717 |       expect(err).toBeInstanceOf(DataforseoBatchError);
+718 |       expect(calls).toHaveLength(1);
+                          ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 1
+Received length: 4
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u3/integrations/tests/dataforseo.test.ts:718:21)
+(fail) retry classes (criterion 5) > task 40200 is never retried [0.32ms]
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 1,
+  wait_ms: 10000,
+  status: 40203,
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 2,
+  wait_ms: 30000,
+  status: 40203,
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 3,
+  wait_ms: 60000,
+  status: 40203,
+}
+713 |   ] as const) {
+714 |     test(`${label} is never retried`, async () => {
+715 |       installRuntime(() => (body === '' ? new Response('denied', { status: httpStatus }) : jsonResponse(httpStatus, body)));
+716 |       const err = await expectThrow(serp(makeCtx(paidArgs([SERP_TASK]))), /\d{5}|401|402|failed|denied/i);
+717 |       expect(err).toBeInstanceOf(DataforseoBatchError);
+718 |       expect(calls).toHaveLength(1);
+                          ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 1
+Received length: 4
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u3/integrations/tests/dataforseo.test.ts:718:21)
+(fail) retry classes (criterion 5) > task 40203 is never retried [0.30ms]
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 1,
+  wait_ms: 10000,
+  status: 40210,
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 2,
+  wait_ms: 30000,
+  status: 40210,
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 3,
+  wait_ms: 60000,
+  status: 40210,
+}
+713 |   ] as const) {
+714 |     test(`${label} is never retried`, async () => {
+715 |       installRuntime(() => (body === '' ? new Response('denied', { status: httpStatus }) : jsonResponse(httpStatus, body)));
+716 |       const err = await expectThrow(serp(makeCtx(paidArgs([SERP_TASK]))), /\d{5}|401|402|failed|denied/i);
+717 |       expect(err).toBeInstanceOf(DataforseoBatchError);
+718 |       expect(calls).toHaveLength(1);
+                          ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 1
+Received length: 4
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u3/integrations/tests/dataforseo.test.ts:718:21)
+(fail) retry classes (criterion 5) > task 40210 is never retried [0.29ms]
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 1,
+  wait_ms: 10000,
+  status: 40501,
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 2,
+  wait_ms: 30000,
+  status: 40501,
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 3,
+  wait_ms: 60000,
+  status: 40501,
+}
+713 |   ] as const) {
+714 |     test(`${label} is never retried`, async () => {
+715 |       installRuntime(() => (body === '' ? new Response('denied', { status: httpStatus }) : jsonResponse(httpStatus, body)));
+716 |       const err = await expectThrow(serp(makeCtx(paidArgs([SERP_TASK]))), /\d{5}|401|402|failed|denied/i);
+717 |       expect(err).toBeInstanceOf(DataforseoBatchError);
+718 |       expect(calls).toHaveLength(1);
+                          ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 1
+Received length: 4
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u3/integrations/tests/dataforseo.test.ts:718:21)
+(fail) retry classes (criterion 5) > task 40501 is never retried [0.36ms]
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 1,
+  wait_ms: 10000,
+  status: 40501,
+}
+232 |   } catch (error) {
+233 |     const err = error instanceof Error ? error : new Error(String(error));
+234 |     expect(err.message).toMatch(pattern);
+235 |     return err;
+236 |   }
+237 |   throw new Error('Expected the call to throw');
+                  ^
+error: Expected the call to throw
+      at expectThrow (/home/ivan/.akrogon/scratch-deploy-audit-t1-u3/integrations/tests/dataforseo.test.ts:237:13)
+      at async <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u3/integrations/tests/dataforseo.test.ts:731:23)
+(fail) retry classes (criterion 5) > a non-retryable task failure does not stop a mixed batch; exit names failed tasks [0.60ms]
+(pass) retry classes (criterion 5) > HTTP 401 stops the batch: a later task is never sent [0.36ms]
+(pass) retry classes (criterion 5) > HTTP 402 stops the batch: a later task is never sent [0.22ms]
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 1,
+  wait_ms: 10000,
+  status: 40200,
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 2,
+  wait_ms: 30000,
+  status: 40200,
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 3,
+  wait_ms: 60000,
+  status: 40200,
+}
+(pass) retry classes (criterion 5) > task 40200 stops the batch: a later task is never sent [0.25ms]
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 1,
+  wait_ms: 10000,
+  status: 40203,
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 2,
+  wait_ms: 30000,
+  status: 40203,
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 3,
+  wait_ms: 60000,
+  status: 40203,
+}
+(pass) retry classes (criterion 5) > task 40203 stops the batch: a later task is never sent [0.24ms]
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 1,
+  wait_ms: 10000,
+  status: 40210,
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 2,
+  wait_ms: 30000,
+  status: 40210,
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 3,
+  wait_ms: 60000,
+  status: 40210,
+}
+(pass) retry classes (criterion 5) > task 40210 stops the batch: a later task is never sent [0.24ms]
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 1,
+  wait_ms: 10000,
+  status: 40501,
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 2,
+  wait_ms: 30000,
+  status: 40501,
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 3,
+  wait_ms: 60000,
+  status: 40501,
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 1,
+  wait_ms: 10000,
+  status: 40501,
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 2,
+  wait_ms: 30000,
+  status: 40501,
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 3,
+  wait_ms: 60000,
+  status: 40501,
+}
+(pass) retry classes (criterion 5) > every task failing the same way stops the batch early [0.62ms]
+(pass) cost cap (criteria 5 and 6) > when spent plus the highest single cost seen would pass --max-cost, no further request goes out [0.48ms]
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 1,
+  wait_ms: 10000,
+  status: 503,
+}
+(pass) cost cap (criteria 5 and 6) > a retry attempt that would pass the cap is never sent [0.48ms]
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 1,
+  wait_ms: 10000,
+  reason: "socket closed",
+}
+(pass) cost cap (criteria 5 and 6) > an unanswered attempt counts against the cap at the highest single cost seen [0.48ms]
+(pass) redaction (criterion 9) > the login is scrubbed from a saved answer that echoes it [0.34ms]
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 1,
+  wait_ms: 10000,
+  status: 40501,
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 2,
+  wait_ms: 30000,
+  status: 40501,
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 3,
+  wait_ms: 60000,
+  status: 40501,
+}
+(pass) redaction (criterion 9) > no error carries the Authorization header or the login [0.41ms]
+(pass) redaction (criterion 9) > no manifest or printed output contains the login or the header [0.35ms]
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 1,
+  wait_ms: 10000,
+  status: 40203,
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 2,
+  wait_ms: 30000,
+  status: 40203,
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 3,
+  wait_ms: 60000,
+  status: 40203,
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 1,
+  wait_ms: 10000,
+  status: 40501,
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 2,
+  wait_ms: 30000,
+  status: 40501,
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 3,
+  wait_ms: 60000,
+  status: 40501,
+}
+(pass) B-F1 redacts task credentials from initial manifests, API errors and task labels [0.91ms]
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 1,
+  wait_ms: 10000,
+  reason: "socket closed",
+}
+(pass) B-F2 persists an unanswered attempt before waiting and retains it after retry success [0.49ms]
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 1,
+  wait_ms: 10000,
+  status: 40501,
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 2,
+  wait_ms: 30000,
+  status: 40501,
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 3,
+  wait_ms: 60000,
+  status: 40501,
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 1,
+  wait_ms: 10000,
+  status: 40501,
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 2,
+  wait_ms: 30000,
+  status: 40501,
+}
+{
+  event: "dataforseo_retry",
+  url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+  attempt: 3,
+  wait_ms: 60000,
+  status: 40501,
+}
+(pass) B-F3 finalizes stopped batches and names the failed or capped task [1.09ms]
+(pass) B-F4 concurrent invocations preserve the first saved answer and record the losing paid attempt [0.74ms]
+(pass) A-F1 locations refuses API error envelopes and malformed JSON without saving an answer [0.30ms]
+(pass) keyword-ideas and search-volume recordings (brief criteria 1 and 2) > keyword-ideas sends the three Buffalo seeds at 1022764 and saves every idea with its search_volume [14.24ms]
+(pass) keyword-ideas and search-volume recordings (brief criteria 1 and 2) > search-volume sends the three region phrases at 21167 and keeps null volumes as null [1.60ms]
+(pass) keyword command refusals before any request (brief criterion 3) > keyword-ideas refuses more than 20 seeds [0.26ms]
+(pass) keyword command refusals before any request (brief criterion 3) > both commands refuse a task with no location_code or location_name [0.27ms]
+(pass) keyword command refusals before any request (brief criterion 3) > both commands refuse a coordinate location by field name [0.25ms]
+(pass) keyword command refusals before any request (brief criterion 3) > a refused task later in the list stops the earlier valid tasks too [0.28ms]
+(pass) keyword commands through the integration entry (brief criterion 4) > bun run integration dataforseo keyword-ideas replays its recording [40.73ms]
+(pass) keyword commands through the integration entry (brief criterion 4) > bun run integration dataforseo search-volume replays its recording [2.68ms]
+
+7 tests failed:
+(fail) fingerprint reuse (criterion 4) > the manifest is a complete object after a mid-batch failure [0.81ms]
+(fail) retry classes (criterion 5) > task 40100 is never retried [0.37ms]
+(fail) retry classes (criterion 5) > task 40200 is never retried [0.32ms]
+(fail) retry classes (criterion 5) > task 40203 is never retried [0.30ms]
+(fail) retry classes (criterion 5) > task 40210 is never retried [0.29ms]
+(fail) retry classes (criterion 5) > task 40501 is never retried [0.36ms]
+(fail) retry classes (criterion 5) > a non-retryable task failure does not stop a mixed batch; exit names failed tasks [0.60ms]
+
+ 53 pass
+ 7 fail
+ 3712 expect() calls
+Ran 60 tests across 1 file. [205.00ms]

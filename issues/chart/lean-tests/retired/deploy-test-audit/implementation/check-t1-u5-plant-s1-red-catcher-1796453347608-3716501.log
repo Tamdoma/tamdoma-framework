@@ -1,0 +1,36 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-workers-setup/test/setup-core.test.ts:
+882 |   });
+883 | 
+884 |   const absentWithoutRepo = await buildReadiness(fixture.registryPath, true);
+885 |   const absentWithoutItems = absentWithoutRepo.items.filter((item) => item.id === "primary.github_token_env");
+886 |   expect(absentWithoutItems).toHaveLength(1);
+887 |   expect(absentWithoutItems[0]).toMatchObject({ class: "operator_dashboard_action", status: "action_required" });
+                                      ^
+error: expect(received).toMatchObject(expected)
+
+  {
++   "ask_reason": "Create or choose the GitHub repository manually, push the production branch, and provide the numeric repo_id before prep.",
+    "class": "operator_dashboard_action",
+-   "status": "action_required",
++   "derived_value": null,
++   "doc_anchor_key": "github-repository-api",
++   "doc_anchor_status": "official_url_configured",
++   "doc_anchor_url": "https://docs.github.com/en/rest/repos/repos",
++   "id": "primary.github_token_env",
++   "next_command": "Use the manual repo_id path, or add github_token_env to enable provision_handoff.",
++   "status": "pass",
+  }
+
+- Expected  - 1
++ Received  + 8
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u5/.claude/skills/dev-cf-workers-setup/test/setup-core.test.ts:887:33)
+(fail) doctor keeps github_token_env as dashboard action with and without repo_id [33.34ms]
+
+ 0 pass
+ 30 filtered out
+ 1 fail
+ 9 expect() calls
+Ran 1 test across 1 file. [75.00ms]

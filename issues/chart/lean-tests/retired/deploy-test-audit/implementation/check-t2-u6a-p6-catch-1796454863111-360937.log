@@ -1,0 +1,25 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/formspark-provision.test.ts:
+formspark POST /forms returned 500; retrying (1 of 3)
+formspark POST /forms returned 500; retrying (2 of 3)
+620 |     const calls = stubApi({
+621 |       create: () => jsonResponse(500, { status: 500, code: 'internal_error', detail: 'boom' })
+622 |     });
+623 |     await expect(provision(makeCtx(repo))).rejects.toThrow(/formspark/i);
+624 | 
+625 |     expect(postCalls(calls)).toHaveLength(1);
+                                   ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 1
+Received length: 3
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/tests/formspark-provision.test.ts:625:30)
+(fail) create loop (criterion 6) > a POST with unknown outcome leaves the entry creating and the run throws [3.37ms]
+
+ 0 pass
+ 45 filtered out
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [17.00ms]

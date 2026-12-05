@@ -1,0 +1,39 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/portal-push.test.ts:
+194 |         return fetchMock(input, init);
+195 |       }) as typeof fetch;
+196 | 
+197 |       const result = await handler(createContext({ args: { input: inputPath } }));
+198 | 
+199 |       expect(requests).toEqual([
+                             ^
+error: expect(received).toEqual(expected)
+
+  [
+    {
+      "authorization": undefined,
+-     "body": "{"apiKey":"client-key","requestedScopes":["reports.write","updates.write","resources.write","info-requests.read","vault.read"]}",
++     "body": "{"apiKey":"client-key","requestedScopes":["reports.write","updates.write","resources.write","info-requests.read","vault.read"],"extra":true}",
+      "method": "POST",
+      "url": "https://portal.example.com/v1/auth/token",
+    },
+    {
+      "authorization": "Bearer client-session-token",
+      "body": "{"$schema":"report-v1","title":"Sprint report","workspace":"acme","blocks":[]}",
+      "method": "POST",
+      "url": "https://portal.example.com/v1/reports",
+    },
+  ]
+
+- Expected  - 1
++ Received  + 1
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6b/integrations/tests/portal-push.test.ts:199:24)
+(fail) portal push commands > push-report POSTs the parsed --input payload to /v1/reports and returns the 201 body verbatim [1.24ms]
+
+ 0 pass
+ 12 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [16.00ms]

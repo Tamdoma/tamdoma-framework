@@ -1,0 +1,9 @@
+target exit: 0
+.claude/skills/dev-cf-pages-deploy/test/redeploy-reconcile.test.ts:
+(pass) post-step crashes rerun the remaining finishing steps with no second deploy [3853.77ms]
+
+ 1 pass
+ 40 filtered out
+ 0 fail
+ 32 expect() calls
+Ran 1 test across 1 file. [4.01s]

@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/portal-pull.test.ts:
+426 |     const inputPath = writeInputFile({ 'template-id': 'tpl-4' });
+427 |     const requests = mockFetch(() => jsonResponse({}));
+428 |     const ctx = createContext({ args: { input: inputPath } });
+429 |     delete ctx.envValues.PORTAL_PARTNER_API_KEY_PROD;
+430 | 
+431 |     await expect(createInfoRequest(ctx)).rejects.toThrow('PORTAL_PARTNER_API_KEY_PROD');
+                                                       ^
+error: expect(received).toThrow(expected)
+
+Expected substring: "PORTAL_PARTNER_API_KEY_PROD"
+Received message: "Missing required Portal partner key env var"
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6b/integrations/tests/portal-pull.test.ts:431:50)
+(fail) create-info-request > names the missing partner env var before any request [0.90ms]
+
+ 0 pass
+ 21 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [22.00ms]

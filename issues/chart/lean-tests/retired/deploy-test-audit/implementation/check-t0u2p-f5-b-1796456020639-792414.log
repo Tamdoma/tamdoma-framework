@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-workers-deploy/test/media-range.test.ts:
+257 | 
+258 |   test(`${label}: HEAD with Range returns headers only`, async () => {
+259 |     const response = await mediaFetch(origin, { Range: "bytes=0-1023" }, "HEAD");
+260 |     expect(response.status).toBe(206);
+261 |     expect(response.headers.get("content-range")).toBe("bytes 0-1023/8208");
+262 |     expect(response.headers.get("content-length")).toBe("1024");
+                                                         ^
+error: expect(received).toBe(expected)
+
+Expected: "1024"
+Received: "1023"
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t0-u2p/.claude/skills/dev-cf-workers-deploy/test/media-range.test.ts:262:52)
+(fail) media entry: HEAD with Range returns headers only [6.79ms]
+
+ 0 pass
+ 31 filtered out
+ 1 fail
+ 3 expect() calls
+Ran 1 test across 1 file. [552.00ms]

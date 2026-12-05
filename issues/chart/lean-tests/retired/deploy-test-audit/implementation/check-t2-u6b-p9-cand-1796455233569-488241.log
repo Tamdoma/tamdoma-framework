@@ -1,0 +1,103 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/runner.test.ts:
+(pass) integration config validation > names missing integration field [0.17ms]
+(pass) integration config validation > rejects unknown root fields including the deleted kind taxonomy [0.03ms]
+(pass) integration config validation > names invalid status field [0.01ms]
+(pass) integration config validation > rejects auth without declared profiles [0.06ms]
+(pass) integration config validation > rejects auth base_urls keys that are not declared profiles [0.05ms]
+(pass) integration config validation > rejects declared profiles without an auth base URL [0.03ms]
+(pass) integration config validation > requires doctor whenever commands are declared [0.07ms]
+(pass) integration config validation > rejects an empty auth.exchange_path [0.02ms]
+(pass) integration config validation > rejects an auth.exchange_path without a leading slash [0.02ms]
+(pass) integration config validation > rejects an empty auth.token_field [0.03ms]
+(pass) integration config validation > preserves configured auth.exchange_path and auth.token_field [0.03ms]
+(pass) integration config validation > rejects a non-object settings bucket [0.02ms]
+(pass) profile resolution > prefers CLI profile over env profile over default local [0.19ms]
+(pass) profile resolution > defaults to the sole declared profile when neither flag nor env selects one [0.03ms]
+(pass) profile resolution > rejects integrations that do not declare profiles [0.03ms]
+(pass) runner guardrails > blocks write commands without explicit confirmation [0.04ms]
+(pass) runner guardrails > normalizes pull artifact directory under .temp/integrations/<app>/<artifact-id> [0.18ms]
+(pass) runner guardrails > keeps base artifact directory for commands that are not artifact-scoped [0.11ms]
+(pass) runner guardrails > rejects unknown commands before running the integration [2.26ms]
+(pass) runner guardrails > runs doctor credential-tolerant when the credential env is missing [0.57ms]
+(pass) runner guardrails > requires credentials for every non-doctor command on profile-declaring integrations [0.36ms]
+(pass) runner guardrails > skips session exchange for integrations without auth even when credentials exist [0.36ms]
+(pass) runner guardrails > runs session exchange for auth-declaring integrations on non-doctor commands [0.68ms]
+(pass) runner guardrails > uses configured exchange_path and token_field for session exchange [0.43ms]
+(pass) runner guardrails > names the configured token field when the exchange response omits it [0.35ms]
+(pass) runner guardrails > never runs session exchange for doctor even on auth-declaring integrations with credentials [0.31ms]
+153 |       errors.push(error instanceof Error ? error.message : `${slug}: failed to load module`);
+154 |     }
+155 |   }
+156 | 
+157 |   if (errors.length > 0) {
+158 |     throw new Error(`Integration registry failed:\n- ${errors.join('\n- ')}`);
+                    ^
+error: Integration registry failed:
+- demo: module.credentialTolerantCommands contains unknown command "pull"
+      at loadRegistry (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6b/integrations/_internal/registry.ts:158:15)
+      at async runIntegrationCli (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6b/integrations/_runner.ts:172:26)
+      at async <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6b/integrations/tests/runner.test.ts:529:26)
+(fail) runner guardrails > runs declared credential-tolerant commands when the credential env is missing [0.35ms]
+153 |       errors.push(error instanceof Error ? error.message : `${slug}: failed to load module`);
+154 |     }
+155 |   }
+156 | 
+157 |   if (errors.length > 0) {
+158 |     throw new Error(`Integration registry failed:\n- ${errors.join('\n- ')}`);
+                    ^
+error: Integration registry failed:
+- demo: module.credentialTolerantCommands contains unknown command "pull"
+      at loadRegistry (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6b/integrations/_internal/registry.ts:158:15)
+      at async runIntegrationCli (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6b/integrations/_runner.ts:172:26)
+      at async <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6b/integrations/tests/runner.test.ts:544:26)
+(fail) runner guardrails > skips the runner-managed exchange for credential-tolerant commands on auth-declaring integrations [0.34ms]
+557 |     const repoRoot = createIntegrationRepo({
+558 |       commands: ['doctor', 'pull', 'mint'],
+559 |       credentialTolerantCommands: ['mint']
+560 |     });
+561 | 
+562 |     await expect(runIntegrationCli(['demo', 'pull'], { cwd: repoRoot, ambientEnv: {} })).rejects.toThrow(
+                                                                                                       ^
+error: expect(received).toThrow(expected)
+
+Expected substring: "Missing required credential env var: DEMO_API_KEY"
+Received message: "Integration registry failed:\n- demo: module.credentialTolerantCommands contains unknown command \"mint\""
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6b/integrations/tests/runner.test.ts:562:98)
+(fail) runner guardrails > still requires credentials for commands outside credentialTolerantCommands [0.34ms]
+(pass) runner guardrails > rejects config-only integrations before command lookup [0.25ms]
+(pass) runner cli exit mapping > exits 1 when a command result is ok false and 0 when ok true [29.77ms]
+(pass) integration registry validation > accepts valid artifactScopedCommands entries [0.74ms]
+(pass) integration registry validation > rejects artifactScopedCommands entries that are not declared commands [0.40ms]
+153 |       errors.push(error instanceof Error ? error.message : `${slug}: failed to load module`);
+154 |     }
+155 |   }
+156 | 
+157 |   if (errors.length > 0) {
+158 |     throw new Error(`Integration registry failed:\n- ${errors.join('\n- ')}`);
+                    ^
+error: Integration registry failed:
+- demo: module.credentialTolerantCommands contains unknown command "pull"
+      at loadRegistry (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6b/integrations/_internal/registry.ts:158:15)
+      at async <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6b/integrations/tests/runner.test.ts:644:28)
+(fail) integration registry validation > accepts valid credentialTolerantCommands entries [0.34ms]
+(pass) integration registry validation > rejects credentialTolerantCommands entries that are not declared commands [0.27ms]
+(pass) integration registry validation > rejects modules whose commands do not exactly match the declared config commands [0.25ms]
+(pass) integration registry validation > rejects modules exporting commands the config does not declare [0.25ms]
+(pass) integration registry validation > registers config-only integrations with a null module [0.18ms]
+(pass) integration registry validation > requires buildExchangePayload for auth-declaring integrations [0.28ms]
+(pass) integration registry validation > rejects buildExchangePayload stubs on integrations without auth [0.23ms]
+(pass) integration registry validation > preserves existing writeCommands validation behavior [0.24ms]
+
+4 tests failed:
+(fail) runner guardrails > runs declared credential-tolerant commands when the credential env is missing [0.35ms]
+(fail) runner guardrails > skips the runner-managed exchange for credential-tolerant commands on auth-declaring integrations [0.34ms]
+(fail) runner guardrails > still requires credentials for commands outside credentialTolerantCommands [0.34ms]
+(fail) integration registry validation > accepts valid credentialTolerantCommands entries [0.34ms]
+
+ 37 pass
+ 4 fail
+ 52 expect() calls
+Ran 41 tests across 1 file. [56.00ms]

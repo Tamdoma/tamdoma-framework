@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: git fetch with a release-only refspec from the framework origin
+    command: "git fetch --no-tags --depth=1 tamdomasource (refspec +refs/heads/release:refs/remotes/tamdomasource/release)"
+    identity: operator's local git credential for github.com
+    target: https://github.com/Tamdoma/tamdoma-framework.git
+    version: git 2.56.1
+    date: '2026-12-05'
+    result: exit 0; only refs/remotes/tamdomasource/release created, tip 2892fee3
+    cleanup: scratch clone removed
+    limits: proves the narrow refspec is accepted and fetches one ref; not chain size after rebuild or updater behaviour, which the leaf's own tests prove on fixtures
+    record: issues/chart/issues-retention/forks/release-history.md

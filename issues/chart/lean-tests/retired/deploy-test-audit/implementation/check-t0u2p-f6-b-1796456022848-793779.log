@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-workers-deploy/test/media-range.test.ts:
+264 |   });
+265 | 
+266 |   test(`${label}: non-matching If-Range, malformed and multi-range get the full 200`, async () => {
+267 |     const file = await clipBytes();
+268 |     const ifRange = await mediaFetch(origin, { Range: "bytes=0-1023", "If-Range": '"not-the-etag"' });
+269 |     expect(ifRange.status).toBe(200);
+                                 ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 206
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t0-u2p/.claude/skills/dev-cf-workers-deploy/test/media-range.test.ts:269:28)
+(fail) media entry: non-matching If-Range, malformed and multi-range get the full 200 [5.28ms]
+
+ 0 pass
+ 31 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [547.00ms]

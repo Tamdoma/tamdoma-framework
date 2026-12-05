@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/formspark-domain.test.ts:
+306 | });
+307 | 
+308 | 
+309 | describe('sameRecipients', () => {
+310 |   test('the same addresses in any order are equal', () => {
+311 |     expect(sameRecipients(['a@example.com', 'b@example.com'], ['b@example.com', 'a@example.com'])).toBe(true);
+                                                                                                         ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6a/integrations/tests/formspark-domain.test.ts:311:100)
+(fail) sameRecipients > the same addresses in any order are equal [0.19ms]
+
+ 0 pass
+ 52 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [15.00ms]

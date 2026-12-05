@@ -95,3 +95,29 @@ A's reading of the operator's note (operator may correct): adopt this pattern on
 - "100% better" is not a measurable target. The signposts round turns it into ranked priorities and limits.
 - Hotspots 2026-10-03..2026-12-03, satellite excluded by name (Haiku Explore, spot-checked by A on timings.jsonl): 854 non-satellite leaves created; 1,940 `fix` and 3,305 `test` commits of 7,496. Most fix commits: hook tests (330), dev-build-astro (297), skills `_shared` (267), workflow scripts (239), hook infrastructure (172), dev-build-emdash (95), test-audit-technical-seo (73), test-verify (71), dev-cf-workers-deploy (67), design-create-compositions (59). Merge attempts: merged 860, red 445. Leaf check time: `verify` 1,811 runs, 891 nonzero (49%), 244.7 h; `test_changed` 31.6 h; `cheap` 2,468 runs, 17.5 h (A recount). Failure-kind counts are keyword matches, low confidence.
 - Portal: `/home/ivan/Work/infra/tamdoma/portal` has no commits, only `userinput/` (intakeprompt.md: rebuild the old portal, new UI, account types and stack; old-portal-spec.md; tamdoma-app-standard.md). The old app is `/home/ivan/Work/infra/tamdoma/portal-old`. The framework already holds a portal bridge, `integrations/portal/` (push-report, push-update, push-resource, push-input, pull-client-credentials, create-info-request), under `integrations/docs/app-api-contract.md`; no skill calls it (slot C, checked by A).
+
+## Operator, 2026-12-05, semi-autopilot signposts round reply (verbatim)
+
+1a | 2 - These were used, but not by me, but by other repo consumers on other computers. So do what you think is the best | 3 - Isn't this resolved by subroutines and subcommands that only enter the particular text or library when needed? How does that work today? Look it up in detail. | 4a | 5a | 6 - What do you mean by several projects? What do you consider projects in this case? | 7a | n12 - what is this how can I do this? What's up with all those Ns, when are they decided on?
+
+## Operator, 2026-12-05, reply to the re-asked round (verbatim)
+
+Okay, but these m-backlink and data-led PRs tests still need to go through trimming and pruning, okay? | 3 - How is this doable? What is the most elegant way to do this? How do we split the libraries and make them load exactly as they need to be loaded? Is there a way to create some kind of a system or a rule inside of the framework of what the biggest file size chunk can be? How do we split it? I don't understand. I want to understand. What is the best way to do it? Ask the consultants. | 6a | n3 ok
+
+## Operator, 2026-12-05, on Q3 scaling (verbatim)
+
+Okay, this is okay, but you need to take into account that we're going to be adding new skills and new subroutines as well. So, is this the most scalable solution? Give me your opinion and also ask the consultants. This is very important.
+
+## Operator, 2026-12-05, authoring rules audit (verbatim)
+
+Because we, while we find the best solution that reduces the context the most, we also need to update the rules files that skill creation and subroutine creation uses. What are those files, anyways?
+
+Please look into this matter. Do we have duplicates? Do we have the skills as well as the rules for creating skills and subroutines? Are they conflicting?
+
+## Operator, 2026-12-05, one place of change (verbatim)
+
+But can we make the entire process more simple so there's no multiple places where this happens? Can you ask the consultants to see if only one point of failure but one point of change?
+
+## Operator, 2026-12-05, final Q3 and session lease (verbatim)
+
+3a, ok, let's do it

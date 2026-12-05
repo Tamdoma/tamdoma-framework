@@ -1,0 +1,30 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/seo-spider.test.ts:
+1243 |     expect(manifest.run_id).toBe(runId);
+1244 |     expect(manifest.files.some((file) => file.name.endsWith('.seospider') || file.name.endsWith('.dbseospider'))).toBe(false);
+1245 | 
+1246 |     const latest = JSON.parse(fs.readFileSync(path.join(siteRoot, 'latest.json'), 'utf8'));
+1247 |     expect(latest.path).toBe(`crawls/${runId}`);
+1248 |     expect(scratchResidue()).toEqual([]);
+                                    ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "pull-77lSFN",
++   "pull-77lSFN/.staging-2026-04-04T12-00-00Z-3fa9c2d1",
++   "pull-77lSFN/.staging-2026-04-04T12-00-00Z-3fa9c2d1/provenance.json",
++ ]
+
+- Expected  - 1
++ Received  + 5
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u4/integrations/tests/seo-spider.test.ts:1248:30)
+(fail) seo-spider pull and resolve > pull --skip-crawl strips downloaded project files and keeps every other remote file [5.72ms]
+
+ 0 pass
+ 49 filtered out
+ 1 fail
+ 9 expect() calls
+Ran 1 test across 1 file. [22.00ms]

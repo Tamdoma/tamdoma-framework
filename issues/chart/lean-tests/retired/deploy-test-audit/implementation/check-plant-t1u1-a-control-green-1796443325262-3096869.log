@@ -1,0 +1,10 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-pages-deploy/test/url-smoke.test.ts:
+(pass) a redirecting emitted URL halts the smoke naming the URL and status [9.05ms]
+
+ 1 pass
+ 15 filtered out
+ 0 fail
+ 3 expect() calls
+Ran 1 test across 1 file. [22.00ms]

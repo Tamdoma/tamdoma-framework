@@ -1,0 +1,26 @@
+A1 INCOMPLETE
+  no verdict table section: .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts
+  no verdict table section: .claude/skills/dev-cf-pages-deploy/test/redeploy-reconcile.test.ts
+  no verdict table section: .claude/skills/dev-cf-pages-deploy/test/network-deploy.test.ts
+  no verdict table section: .claude/skills/dev-cf-workers-deploy/test/media-range.test.ts
+  no verdict table section: .claude/skills/admin-factory-update/test/fixture-harness-proof.test.ts
+  no verdict table section: .claude/skills/admin-factory-update/test/run-fixtures-proof.test.ts
+  no verdict table section: .claude/skills/dev-cf-domain-purchase/test/check-domains.test.ts
+  no verdict table section: .claude/skills/dev-cf-domain-purchase/test/domain-ready.test.ts
+  no verdict table section: .claude/skills/dev-cf-domain-purchase/test/purchase-approval.test.ts
+  no verdict table section: .claude/skills/dev-cf-domain-purchase/test/purchase-domains.test.ts
+  no verdict table section: .claude/skills/dev-cf-domain-purchase/test/run-fixtures-meta.test.mjs
+  no verdict table section: .claude/skills/dev-cf-pages-deploy/test/deploy-core.test.ts
+  no verdict table section: .claude/skills/dev-cf-pages-deploy/test/offline-cloudflare/self-test.test.ts
+  no verdict table section: .claude/skills/dev-cf-pages-deploy/test/regression/concurrent-ledger-write.test.ts
+  no verdict table section: .claude/skills/dev-cf-pages-deploy/test/renderer-deploy-contract.test.ts
+  no verdict table section: .claude/skills/dev-cf-pages-deploy/test/shutdown-core.test.ts
+  no verdict table section: .claude/skills/dev-cf-pages-deploy/test/smoke/real-cloudflare.test.ts
+  no verdict table section: .claude/skills/dev-cf-pages-deploy/test/subroutines/prep/pick-hosting-account.test.ts
+  no verdict table section: .claude/skills/dev-cf-pages-deploy/test/subroutines/validation/edge-check.test.ts
+  no verdict table section: .claude/skills/dev-cf-pages-deploy/test/subroutines/validation/liveness.test.ts
+  no verdict table section: .claude/skills/dev-cf-pages-deploy/test/url-smoke.test.ts
+  no verdict table section: .claude/skills/dev-cf-pages-deploy/test/wrangler-replay.test.ts
+  no verdict table section: .claude/skills/dev-cf-workers-deploy/test/access-gate.test.ts
+  no verdict table section: .claude/skills/dev-cf-workers-deploy/test/live/media-range-live.test.ts
+  no verdict table section: .claude/skills/dev-cf-workers-deploy/test/media-checker.test.ts

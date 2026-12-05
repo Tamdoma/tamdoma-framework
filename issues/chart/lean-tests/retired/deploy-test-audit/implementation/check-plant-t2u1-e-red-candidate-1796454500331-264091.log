@@ -1,0 +1,27 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-pages-deploy/test/wrangler-replay.test.ts:
+304 |   });
+305 | 
+306 |   test("recorded literals reach the caller through both binaries", async () => {
+307 |     const installed = await install("literals");
+308 |     const version = await wrangler(installed, ["--version"]);
+309 |     expect(version.stdout).toBe(recorded("p1-version", "stdout.txt"));
+                                 ^
+error: expect(received).toBe(expected)
+
+- "4.54.0
++ "4.54.1
+  "
+
+- Expected  - 1
++ Received  + 1
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u1/.claude/skills/dev-cf-pages-deploy/test/wrangler-replay.test.ts:309:28)
+(fail) criterion 5: every answer starts from a recording; faults derive in-test > recorded literals reach the caller through both binaries [21.38ms]
+
+ 0 pass
+ 29 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [92.00ms]

@@ -1,0 +1,7 @@
+slug: "emdash-trim-1"
+phase: "plan.synthesis"
+created: "2026-12-05"
+repo: "framework"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1015"

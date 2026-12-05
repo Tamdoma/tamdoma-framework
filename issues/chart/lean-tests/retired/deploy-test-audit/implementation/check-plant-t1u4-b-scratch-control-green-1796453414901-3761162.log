@@ -1,0 +1,10 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/seo-spider.test.ts:
+(pass) seo-spider pull and resolve > pull leaves no scratch when a reuse pull succeeds [4.77ms]
+
+ 1 pass
+ 49 filtered out
+ 0 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [21.00ms]

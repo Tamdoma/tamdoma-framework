@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-pages-deploy/test/deploy-core.test.ts:
+1855 |   dohImpl = () => ({ status: 3, addresses: [] });
+1856 |   const error = await withFixtureWranglerRoot(fixture, () => runSingleSiteDeploy(fixture.handoffPath, { network: true })).then(
+1857 |     () => { throw new Error("expected a halt"); },
+1858 |     (thrown) => thrown as Error,
+1859 |   );
+1860 |   expect(error.message).toContain("LIVENESS_SETTLE_TIMEOUT");
+                               ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "LIVENESS_SETTLE_TIMEOUT"
+Received: "URL_SMOKE_FAILED: origin https://site-1.example.test did not settle"
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t1-u1/.claude/skills/dev-cf-pages-deploy/test/deploy-core.test.ts:1860:25)
+(fail) a hash-identical update halts LIVENESS_SETTLE_TIMEOUT on a failed resolve [90.17ms]
+
+ 0 pass
+ 86 filtered out
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [159.00ms]

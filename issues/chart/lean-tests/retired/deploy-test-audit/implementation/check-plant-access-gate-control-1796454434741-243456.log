@@ -1,0 +1,12 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/skills/dev-cf-workers-deploy/test/access-gate.test.ts:
+(pass) openGate halts ACCESS_GATE_ALREADY_OPEN on an unclosed record before any call [0.54ms]
+(pass) proveGate paths plan authed probes fail ACCESS_PROOF_FAILED on 403 [0.64ms]
+(pass) proveGate writes the record file with proofs.prove and no close before returning [23.87ms]
+
+ 3 pass
+ 34 filtered out
+ 0 fail
+ 8 expect() calls
+Ran 3 tests across 1 file. [55.00ms]

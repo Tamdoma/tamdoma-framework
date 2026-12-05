@@ -1,0 +1,31 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/formspark-doctor.test.ts:
+(pass) formspark doctor > reports ready with structured token, workspace and workspace list on a healthy setup [1.16ms]
+(pass) formspark doctor > flags action-needed with missing-env names when the token env is absent and skips API calls [0.11ms]
+(pass) formspark doctor > names FORMSPARK_WORKSPACE_ID when it is absent and skips the workspace check [0.14ms]
+(pass) formspark doctor > flags a FREE plan on the configured workspace [0.08ms]
+(pass) formspark doctor > names the missing scope when the token lacks forms:write [0.07ms]
+(pass) formspark doctor > flags zero submissions quota on the configured workspace [0.06ms]
+(pass) formspark doctor > reports workspace-not-found when the configured id is not in the list [0.10ms]
+(pass) formspark doctor > reports an expired token [0.31ms]
+formspark GET /forms?workspaceId=ws-paid&limit=100 returned 500; retrying (1 of 3)
+formspark GET /forms?workspaceId=ws-paid&limit=100 returned 500; retrying (2 of 3)
+(pass) formspark doctor > reports an unavailable count and action-needed after form-list retries fail [0.50ms]
+(pass) formspark doctor > the serialized result never contains the token value [0.12ms]
+(pass) formspark doctor > reads a form count for every non-FREE workspace, never for FREE ones [0.13ms]
+(pass) formspark doctor > info notes every non-FREE workspace below the 5000-submission floor, configured or not [0.13ms]
+(pass) formspark doctor > exactly 5000 remaining, a zero balance and a FREE plan produce no low-quota info [0.09ms]
+(pass) formspark doctor > info notes a non-FREE workspace holding 90 forms or more [0.26ms]
+(pass) formspark doctor > 89 forms produce no near-cap note; more than 100 is still noted [0.20ms]
+formspark GET /forms?workspaceId=ws-fail&limit=100 returned 500; retrying (1 of 3)
+formspark GET /forms?workspaceId=ws-fail&limit=100 returned 500; retrying (2 of 3)
+(pass) formspark doctor > a failed forms read on a non-configured workspace becomes an info entry with formCount null [0.19ms]
+formspark GET /workspaces?limit=100 returned 500; retrying (1 of 3)
+formspark GET /workspaces?limit=100 returned 500; retrying (2 of 3)
+(pass) formspark doctor > a failed workspaces list read runs no forms reads and leaves info empty [0.11ms]
+
+ 17 pass
+ 0 fail
+ 96 expect() calls
+Ran 17 tests across 1 file. [17.00ms]

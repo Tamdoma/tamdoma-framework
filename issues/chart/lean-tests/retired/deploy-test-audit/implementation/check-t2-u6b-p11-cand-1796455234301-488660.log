@@ -1,0 +1,52 @@
+bun test v1.4.5 (a7733435c)
+
+integrations/tests/seo-spider-shared.test.ts:
+(pass) seo-spider shared helpers > normalizes site slugs from urls [0.28ms]
+(pass) seo-spider shared helpers > extracts ssh params from settings env mapping [0.21ms]
+(pass) seo-spider shared helpers > counts csv rows without loading the whole file [0.75ms]
+(pass) seo-spider shared helpers > writes manifest and latest pointer from raw crawl files [1.31ms]
+(pass) seo-spider shared helpers > writes manifest provenance fields as null when the run used no config or auth [0.28ms]
+(pass) seo-spider shared helpers > writeManifest derives a failed status when no export row carries an HTTP status [0.25ms]
+(pass) seo-spider shared helpers > writeManifest derives a complete status without failure_reason when one export row carries an HTTP status [0.21ms]
+(pass) seo-spider shared helpers > parseRunProvenance returns the ten fields and rejects malformed input [0.43ms]
+(pass) seo-spider shared helpers > preserves the recorded crawl_list basename verbatim into the manifest [0.45ms]
+(pass) seo-spider shared helpers > reads the typed seo-spider settings [0.04ms]
+(pass) seo-spider shared helpers > reads approved_profiles digests and rejects malformed entries [0.13ms]
+367 |       })
+368 |     ).toThrow(/approved_profiles/);
+369 |   });
+370 | 
+371 |   test('resolves the remote Screaming Frog config dir from the SSH user placeholder', () => {
+372 |     expect(resolveRemoteSfConfigDir('C:/Users/<ssh-user>/.ScreamingFrogSEOSpider', 'crawlbot')).toBe(
+                                                                                                      ^
+error: expect(received).toBe(expected)
+
+Expected: "C:/Users/crawlbot/.ScreamingFrogSEOSpider"
+Received: "C:/Users/<ssh-user>/.ScreamingFrogSEOSpider"
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6b/integrations/tests/seo-spider-shared.test.ts:372:97)
+(fail) seo-spider shared helpers > resolves the remote Screaming Frog config dir from the SSH user placeholder [0.12ms]
+(pass) seo-spider shared helpers > resolves the workspace artifact root from the seo workspace manifest [1.11ms]
+391 |     });
+392 | 
+393 |     expect(command).toContain("& 'C:\\Program Files (x86)\\Screaming Frog SEO Spider\\ScreamingFrogSEOSpiderCli.exe'");
+394 |     expect(command).toContain('--output-folder');
+395 |     expect(command).toContain("'C:\\data\\crawls\\example-com\\2026-04-04T12-00-00Z-3fa9c2d1\\crawl'");
+396 |     expect(command).toContain("'C:\\Users\\crawlbot\\.ScreamingFrogSEOSpider\\default.seospiderconfig'");
+                          ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "'C:\\Users\\crawlbot\\.ScreamingFrogSEOSpider\\default.seospiderconfig'"
+Received: "& 'C:\\Program Files (x86)\\Screaming Frog SEO Spider\\ScreamingFrogSEOSpiderCli.exe' --crawl 'https://example.com' --headless --save-crawl --output-folder 'C:\\data\\crawls\\example-com\\2026-04-04T12-00-00Z-3fa9c2d1\\crawl' --config 'C:\\Users\\<ssh-user>\\.ScreamingFrogSEOSpider\\default.seospiderconfig' --auth-config 'C:\\Users\\<ssh-user>\\.ScreamingFrogSEOSpider\\members.seospiderauthconfig' --export-tabs 'Internal:All,Response Codes:Client Error (4xx),Response Codes:Server Error (5xx),Page Titles:All,Meta Description:All,H1:All,Canonicals:All,Directives:All,Images:Missing Alt Text' --bulk-export 'Links:All Inlinks' --save-report 'Crawl Overview'"
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-deploy-audit-t2-u6b/integrations/tests/seo-spider-shared.test.ts:396:21)
+(fail) seo-spider shared helpers > builds a crawl command that targets the run crawl folder without timestamped output [0.20ms]
+(pass) seo-spider shared helpers > uses the run profile path verbatim for an approved uploaded profile [0.06ms]
+(pass) seo-spider shared helpers > keeps core and extended export tiers stable while extending full [0.05ms]
+(pass) seo-spider shared helpers > extends the full tier with the nine 24.3-verified export tabs [0.06ms]
+(pass) seo-spider shared helpers > keeps the contains-structured-data bulk export out of core and extended tiers [0.04ms]
+
+ 16 pass
+ 2 fail
+ 91 expect() calls
+Ran 18 tests across 1 file. [22.00ms]
