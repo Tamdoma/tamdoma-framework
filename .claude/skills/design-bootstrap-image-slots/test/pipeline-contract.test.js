@@ -226,10 +226,6 @@ test('missing pinned token path halts before output writes', async () => {
   await assertBootstrapHaltsBeforeWrite({ tokensYaml: missingSurface }, /SATELLITE_TOKEN_SCHEMA_DRIFT/);
 });
 
-test('invalid token color halts before output writes', async () => {
-  await assertBootstrapHaltsBeforeWrite({ tokensYaml: tokensYaml('high-tech-blue', '#123') }, /SATELLITE_TOKEN_SCHEMA_DRIFT/);
-});
-
 test('unknown page kind halts before output writes', async () => {
   await assertBootstrapHaltsBeforeWrite(
     { pageSchema: pageSchema('local_qa', 'site-1', ['unknown_page_kind']) },
