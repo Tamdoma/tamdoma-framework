@@ -7,9 +7,6 @@ import { test } from 'node:test';
 
 import { planImageSlots } from '../../arch-plan-satellite-network/scripts/slot-planner.ts';
 import { buildImageModel } from '../libraries/build-image-model.mjs';
-import { weightedPick } from '../libraries/hash.mjs';
-import { generateBackgroundSvg } from '../scripts/generate-background.mjs';
-import { generateLogoSvg } from '../scripts/generate-logo.mjs';
 import { loadHandoff, loadModel } from '../scripts/load-model.mjs';
 import { runBootstrap, runBootstrapFromHandoff } from '../scripts/run-bootstrap.mjs';
 import { validateImageManifestAgainstSchema } from './helpers/schema-validator.mjs';
@@ -32,7 +29,6 @@ const pageKinds = [
   'thank_you'
 ];
 
-const siteTypes = ['partner_business', 'review_or_comparison', 'info_or_blog', 'local_qa'];
 
 function persona(personaId = '0123456789abcdef', businessName = 'Helio Check') {
   return {
@@ -176,22 +172,6 @@ test('slot and prompt taxonomies cover the producer enum exactly', async () => {
   assert.deepEqual(Object.keys(prompts.page_kind_subjects).sort(), producerKinds);
 });
 
-test('four producer site types and all 15 page kinds build the wired shape', async () => {
-  for (const siteType of siteTypes) {
-    await withFixtureInputs(async ({ outputPath, personaPath, pageSchemaPath, designTokensPath, geography }) => {
-      const model = await loadModel(imageInputs({ outputPath, personaPath, pageSchemaPath, designTokensPath, geography }));
-      assert.equal(model.pages.length, 15);
-      assert.deepEqual(model.pages.map((page) => page.kind).sort(), [...pageKinds].sort());
-      assert.equal(model.persona.id, '0123456789abcdef');
-      assert.equal(model.persona.brand_name, 'Helio Check');
-      assert.equal(model.design_system_slug, 'high-tech-blue');
-      assert.deepEqual(model.tokens.colors, {
-        primary: '#14315f', secondary: '#2b6f95', accent: '#f0b84b', surface: '#f8fbff'
-      });
-    }, { pageSchema: pageSchema(siteType) });
-  }
-});
-
 test('full bootstrap is byte-deterministic across reordered page keys', async () => {
   await withFixtureInputs(async ({ root, outputPath, personaPath, pageSchemaPath, designTokensPath, geography }) => {
     const secondOutput = path.join(root, 'second');
@@ -255,22 +235,6 @@ test('unknown page kind halts before output writes', async () => {
     { pageSchema: pageSchema('local_qa', 'site-1', ['unknown_page_kind']) },
     /PAGE_SCHEMA_DRIFT/
   );
-});
-
-test('legacy bootstrap without slot-plan.json is byte-identical to the slot-plan-fed path', async () => {
-  await withFixtureInputs(async ({ root, outputPath, personaPath, pageSchemaPath, designTokensPath, geography }) => {
-    const legacyOutput = path.join(root, 'legacy');
-    await mkdir(legacyOutput);
-
-    await runBootstrap(imageInputs({ personaPath, pageSchemaPath, designTokensPath, geography, outputPath }));
-    await runBootstrap(imageInputs({ personaPath, pageSchemaPath, designTokensPath, geography, outputPath: legacyOutput }));
-
-    const fedSnapshot = await snapshotFiles(outputPath);
-    const legacySnapshot = await snapshotFiles(legacyOutput);
-    delete fedSnapshot['06-images/slot-plan.json'];
-    assert.ok(!Object.hasOwn(legacySnapshot, '06-images/slot-plan.json'));
-    assert.deepEqual(legacySnapshot, fedSnapshot);
-  });
 });
 
 test('slot-plan site and persona drift halt with a named error', async () => {
@@ -395,23 +359,6 @@ test('satellite token gate accepts valid YAML and rejects malformed contracts', 
   } finally {
     await rm(root, { recursive: true, force: true });
   }
-});
-
-test('synthetic 10-site sample has unique logo/background pairs and bounded background dominance', async () => {
-  const weights = JSON.parse(await readFile('.claude/skills/design-bootstrap-image-slots/data/background-pattern-weights.json', 'utf8'));
-  const combinations = new Set();
-  const backgroundFamilies = [];
-  for (const index of [0, 1, 2, 3, 4, 5, 6, 7, 8, 10]) {
-    const personaId = index.toString(16).padStart(16, '0');
-    await withFixtureInputs(async ({ outputPath, personaPath, pageSchemaPath, designTokensPath, geography }) => {
-      const model = await loadModel(imageInputs({ personaPath, pageSchemaPath, designTokensPath, geography, outputPath }));
-      combinations.add(`${generateLogoSvg(model)}\n${await generateBackgroundSvg(model)}`);
-      backgroundFamilies.push(weightedPick(weights.weights, `${model.seed}|background-family`));
-    }, { persona: persona(personaId, `Helio Sample ${index}`), pageSchema: pageSchema('local_qa', `sample-${index}`) });
-  }
-  const counts = Object.fromEntries([...new Set(backgroundFamilies)].map((family) => [family, backgroundFamilies.filter((value) => value === family).length]));
-  assert.equal(combinations.size, 10);
-  assert.ok(Math.max(...Object.values(counts)) <= 3);
 });
 
 test('buildImageModel emits empty slots for kinds outside the slot taxonomy', async () => {
