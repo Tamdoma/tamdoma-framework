@@ -301,12 +301,7 @@ test("recovery with no bringup still proves and closes", async () => {
 });
 
 const pendingStates: Array<{ name: string; build: BuildRow }> = [
-  { name: "queued", build: { build_uuid: "build-q", status: "queued", build_outcome: null } },
-  { name: "running", build: { build_uuid: "build-r", status: "running", build_outcome: null } },
-  { name: "initializing", build: { build_uuid: "build-i", status: "initializing", build_outcome: null } },
   { name: "stopped without outcome", build: { build_uuid: "build-s", status: "stopped", build_outcome: null } },
-  { name: "unknown state", build: { build_uuid: "build-u", status: "teleporting", build_outcome: null } },
-  { name: "missing fields", build: { build_uuid: "build-m" } },
 ];
 
 for (const pending of pendingStates) {

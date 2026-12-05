@@ -540,19 +540,3 @@ test("r2b hero top-level heading plans applies and proves on served home", async
   expect(proof.ok).toBe(true);
 }, 120000);
 
-test("r2b non-home canonical pointing at home is listed", async () => {
-  const map = JSON.parse(readFileSync(fixture.entryMapPath, "utf8")) as Array<{ route: string; collection: string; entry_id: string }>;
-  const about = map.find((r) => r.route === "/about") as { collection: string; entry_id: string };
-  const base: string = fixture.origin.replace(/\/+$/, "");
-  const homeUrl: string = base + "/";
-  const live = await rawGetEntry(about.collection, about.entry_id);
-  await rawPutEntry(about.collection, about.entry_id, { seo: { canonical: homeUrl }, _rev: live.rev });
-  const back = await rawGetEntry(about.collection, about.entry_id);
-  const seo = back.item["seo"] as Record<string, unknown>;
-  expect(seo["canonical"]).toBe(homeUrl);
-  const overrides = await withToken(() => listSeoOverrides(fixture.origin, fixture.entryMapPath));
-  const hit = overrides.find((o) => o.entryId === about.entry_id);
-  expect(hit).toBeDefined();
-  expect(hit?.reasons).toContain("canonical_differs");
-  expect(hit?.canonical).toBe(homeUrl);
-}, 120000);

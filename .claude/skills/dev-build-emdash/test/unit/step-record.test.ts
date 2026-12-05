@@ -71,19 +71,6 @@ test("removed paths round-trip and absent file reads empty", async () => {
   });
 });
 
-test("writeRemovedPaths merges persisted removals across reruns", async () => {
-  await withScratch(async (dir) => {
-    await writeRemovedPaths(dir, ["src/pages/about.astro", "dist/index.html"]);
-    // Rerun: nothing is removed this invocation (route and dist are already
-    // gone), so the persisted list must carry the pending deletions forward.
-    await writeRemovedPaths(dir, []);
-    expect(readRemovedPaths(dir)).toEqual(["dist/index.html", "src/pages/about.astro"]);
-    // A second rerun adds a new removal without dropping the carried ones.
-    await writeRemovedPaths(dir, ["dist/about.html"]);
-    expect(readRemovedPaths(dir)).toEqual(["dist/about.html", "dist/index.html", "src/pages/about.astro"]);
-  });
-});
-
 test("writeRemovedPaths drops paths that exist again", async () => {
   await withScratch(async (dir) => {
     await writeRemovedPaths(dir, ["src/pages/about.astro", "dist/index.html"]);

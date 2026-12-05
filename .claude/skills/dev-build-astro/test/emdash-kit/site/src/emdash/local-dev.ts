@@ -12,9 +12,9 @@
  */
 
 import { spawnSync } from "node:child_process";
-import { closeSync, openSync } from "node:fs";
+import { closeSync, existsSync, openSync, readFileSync } from "node:fs";
 import { mkdir, readFile, rm } from "node:fs/promises";
-import { createConnection } from "node:net";
+import { createConnection, createServer } from "node:net";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
@@ -70,23 +70,53 @@ export interface LocalEmDash {
  */
 export const LOCAL_EMDASH_START_DEADLINE_MS = 240_000;
 
-async function ownsDevLock(lockPath: string, port: number, processGroup: number): Promise<boolean> {
-  let lock: { pid: number; port: number } | null;
+interface DevLock {
+  pid: number;
+  port: number;
+}
+
+async function readDevLock(lockPath: string): Promise<DevLock | null> {
   try {
-    lock = JSON.parse(await readFile(lockPath, "utf8"));
+    const lock = JSON.parse(await readFile(lockPath, "utf8")) as DevLock;
+    if (!Number.isSafeInteger(lock.pid) || lock.pid <= 0 || !Number.isSafeInteger(lock.port)) return null;
+    return lock;
   } catch (error: unknown) {
     // Astro can remove the old lock or expose an incomplete write while starting.
-    if (error instanceof SyntaxError || (error as NodeJS.ErrnoException).code === "ENOENT") return false;
+    if (error instanceof SyntaxError || (error as NodeJS.ErrnoException).code === "ENOENT") return null;
     throw error;
   }
-  if (lock?.port !== port || !Number.isSafeInteger(lock.pid) || lock.pid <= 0) return false;
+}
 
-  const info = spawnSync("ps", ["-o", "pgid=", "-p", String(lock.pid)], { encoding: "utf8" });
+function sameProcessGroup(pid: number, processGroup: number, lockPath: string): boolean {
+  const info = spawnSync("ps", ["-o", "pgid=", "-p", String(pid)], { encoding: "utf8" });
   const group: string = info.stdout.trim();
   const stderr: string = info.stderr;
   if (info.status === 1 && group === "" && stderr === "") return false;
-  if (info.status !== 0) throw new Error(`ps exited ${info.status} checking Astro PID ${lock.pid} from ${lockPath}: ${stderr}`);
+  if (info.status !== 0) throw new Error(`ps exited ${info.status} checking Astro PID ${pid} from ${lockPath}: ${stderr}`);
   return group === String(processGroup);
+}
+
+async function ownsDevLock(lockPath: string, port: number, processGroup: number): Promise<boolean> {
+  const lock = await readDevLock(lockPath);
+  if (lock === null || lock.port !== port) return false;
+  return sameProcessGroup(lock.pid, processGroup, lockPath);
+}
+
+/** An ephemeral loopback port, probed and released. Callers treat it as a preference, never a guarantee. */
+function probeFreePort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const probe = createServer();
+    probe.once("error", reject);
+    probe.listen(0, "127.0.0.1", () => {
+      const address = probe.address();
+      if (address === null || typeof address === "string") {
+        probe.close(() => reject(new Error("listen(0) returned no port")));
+        return;
+      }
+      const port: number = address.port;
+      probe.close(() => resolve(port));
+    });
+  });
 }
 
 function hasLiveGroupMembers(processGroup: number): boolean {
@@ -143,8 +173,7 @@ export async function startLocalEmDash(input: {
   host?: string;
   deadlineMs?: number;
 }): Promise<LocalEmDash> {
-  const { projectPath, port, localId, host = "127.0.0.1", deadlineMs = LOCAL_EMDASH_START_DEADLINE_MS } = input;
-  const origin = `http://${host}:${port}`;
+  const { projectPath, localId, host = "127.0.0.1", deadlineMs = LOCAL_EMDASH_START_DEADLINE_MS } = input;
   const emdashDir = join(projectPath, ".emdash");
   const configPath = join(emdashDir, "wrangler.local.jsonc");
   const astroDir: string = join(projectPath, ".astro");
@@ -152,68 +181,98 @@ export async function startLocalEmDash(input: {
   const lockPath: string = join(astroDir, "dev.json");
   await mkdir(emdashDir, { recursive: true });
   await mkdir(astroDir, { recursive: true });
-  await Bun.write(
-    configPath,
-    JSON.stringify(renderLocalWranglerConfig({ localId, port, host }), null, 2) + "\n",
-  );
-  const command = ["bunx", "astro", "dev", "--force", "--host", "127.0.0.1", "--port", String(port)];
-  const logFd = openSync(logPath, "w");
-  let proc: Bun.Subprocess;
-  try {
-    proc = Bun.spawn(command, {
-      cwd: projectPath,
-      env: {
-        ...process.env,
-        ASTRO_DEV_BACKGROUND: "1",
-        EMDASH_LOCAL_WRANGLER_CONFIG: configPath,
-        SITE: origin,
-        EMDASH_SITE_URL: origin,
-      },
-      stdin: "ignore",
-      stdout: logFd,
-      stderr: logFd,
-      detached: true,
-    });
-  } finally {
-    closeSync(logFd);
-  }
-  proc.unref();
-  const stopChild = async (): Promise<void> => {
+  // Every probed port races its winner: astro dev answers an occupied port by
+  // silently incrementing to the next free one (vite's httpServerStart), and
+  // a lock naming the actual bound port then never matches the requested one,
+  // so waiting on it hits the deadline no matter how long it is. One retry on
+  // a freshly probed port removes the class: the port parameter is a
+  // preference and the resolved origin carries the port that listened.
+  let port: number = input.port;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const origin = `http://${host}:${port}`;
+    await Bun.write(
+      configPath,
+      JSON.stringify(renderLocalWranglerConfig({ localId, port, host }), null, 2) + "\n",
+    );
+    const command = ["bunx", "astro", "dev", "--force", "--host", "127.0.0.1", "--port", String(port)];
+    const logFd = openSync(logPath, attempt === 0 ? "w" : "a");
+    let proc: Bun.Subprocess;
     try {
-      process.kill(-proc.pid, "SIGKILL");
-    } catch (error: unknown) {
-      if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error;
+      proc = Bun.spawn(command, {
+        cwd: projectPath,
+        env: {
+          ...process.env,
+          ASTRO_DEV_BACKGROUND: "1",
+          EMDASH_LOCAL_WRANGLER_CONFIG: configPath,
+          SITE: origin,
+          EMDASH_SITE_URL: origin,
+        },
+        stdin: "ignore",
+        stdout: logFd,
+        stderr: logFd,
+        detached: true,
+      });
+    } finally {
+      closeSync(logFd);
     }
-    await proc.exited;
-    // The launcher can exit before its descendants, and zombies still have a PGID.
-    while (hasLiveGroupMembers(proc.pid)) await sleep(20);
-    await rm(configPath, { force: true });
-  };
-  const deadline = Date.now() + deadlineMs;
-  try {
-    while (proc.exitCode === null && Date.now() < deadline) {
-      if (await ownsDevLock(lockPath, port, proc.pid) && await accepts(port)) {
-        return {
-          origin,
-          stop: async (): Promise<void> => {
-            const stop = Bun.spawnSync(["bunx", "astro", "dev", "stop"], { cwd: projectPath });
-            if (!stop.success) {
-              throw new Error(`astro dev stop exited ${stop.exitCode}`);
-            }
-            await rm(configPath, { force: true });
-          },
-        };
+    proc.unref();
+    const stopChild = async (): Promise<void> => {
+      try {
+        process.kill(-proc.pid, "SIGKILL");
+      } catch (error: unknown) {
+        if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error;
       }
-      await sleep(200);
+      await proc.exited;
+      // The launcher can exit before its descendants, and zombies still have a PGID.
+      while (hasLiveGroupMembers(proc.pid)) await sleep(20);
+      await rm(configPath, { force: true });
+    };
+    const deadline = Date.now() + deadlineMs;
+    let collided = false;
+    try {
+      while (proc.exitCode === null && Date.now() < deadline) {
+        if (await ownsDevLock(lockPath, port, proc.pid) && await accepts(port)) {
+          return {
+            origin,
+            stop: async (): Promise<void> => {
+              const stop = Bun.spawnSync(["bunx", "astro", "dev", "stop"], { cwd: projectPath });
+              if (!stop.success) {
+                throw new Error(`astro dev stop exited ${stop.exitCode}`);
+              }
+              await rm(configPath, { force: true });
+            },
+          };
+        }
+        const lock = await readDevLock(lockPath);
+        if (lock !== null && lock.port !== port && sameProcessGroup(lock.pid, proc.pid, lockPath)) {
+          collided = true;
+          break;
+        }
+        await sleep(200);
+      }
+    } catch (error: unknown) {
+      await stopChild();
+      throw error;
     }
-  } catch (error: unknown) {
+    const exitCode: number | null = proc.exitCode;
     await stopChild();
-    throw error;
+    if (collided && attempt === 0) {
+      port = await probeFreePort();
+      continue;
+    }
+    const reason: string =
+      exitCode === null
+        ? `reached its ${deadlineMs} ms deadline`
+        : collided
+          ? `lost port ${port} to a concurrent listener twice`
+          : `exited ${exitCode}`;
+    // The project's scratch dirs are usually deleted by the caller right after
+    // this throw, so the log path alone is dead evidence; carry the tail in
+    // the message itself.
+    const tail: string = existsSync(logPath) ? readFileSync(logPath, "utf8").slice(-3000).trim() : "";
+    throw new Error(`${command.join(" ")} ${reason} in ${projectPath} before ${origin} listened; see ${logPath}${tail === "" ? "" : `\ndev.log tail:\n${tail}`}`);
   }
-  const exitCode: number | null = proc.exitCode;
-  await stopChild();
-  const reason: string = exitCode === null ? `reached its ${deadlineMs} ms deadline` : `exited ${exitCode}`;
-  throw new Error(`${command.join(" ")} ${reason} in ${projectPath} before ${origin} listened; see ${logPath}`);
+  throw new Error("unreachable: startLocalEmDash attempts exhausted");
 }
 
 /**
@@ -288,48 +347,71 @@ export async function startProductionEmDash(input: {
     "--inspector-port",
     "0",
   ];
-  const logFd = openSync(logPath, "a");
-  let proc: Bun.Subprocess;
-  try {
-    proc = Bun.spawn(command, {
-      cwd: projectPath,
-      stdin: "ignore",
-      stdout: logFd,
-      stderr: logFd,
-      detached: true,
-    });
-  } finally {
-    closeSync(logFd);
-  }
-  proc.unref();
-  const stopChild = async (): Promise<void> => {
+  // The port cannot change on a collision: the production build above baked
+  // this origin into canonicals and asset URLs, and wrangler dev answers an
+  // occupied port with an immediate nonzero exit, never an increment. An
+  // early exit is therefore either deterministic (a real listener owns the
+  // port or the build broke) or transient (the port probe winner died, or a
+  // restart's predecessor is still unwinding); one retry on the same port
+  // resolves the transient half while the deterministic half still fails.
+  let lastExit: number | null = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const logFd = openSync(logPath, "a");
+    let proc: Bun.Subprocess;
     try {
-      process.kill(-proc.pid, "SIGKILL");
-    } catch (error: unknown) {
-      if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error;
+      proc = Bun.spawn(command, {
+        cwd: projectPath,
+        stdin: "ignore",
+        stdout: logFd,
+        stderr: logFd,
+        detached: true,
+      });
+    } finally {
+      closeSync(logFd);
     }
-    await proc.exited;
-    // The launcher can exit before its descendants, and zombies still have a PGID.
-    while (hasLiveGroupMembers(proc.pid)) await sleep(20);
-    await rm(configPath, { force: true });
-  };
-  const deadline = Date.now() + deadlineMs;
-  try {
-    while (proc.exitCode === null && Date.now() < deadline) {
-      if (await accepts(port) && await answersHttp(port)) {
-        return {
-          origin,
-          stop: stopChild,
-        };
+    proc.unref();
+    const stopChild = async (): Promise<void> => {
+      try {
+        process.kill(-proc.pid, "SIGKILL");
+      } catch (error: unknown) {
+        if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error;
       }
-      await sleep(200);
+      await proc.exited;
+      // The launcher can exit before its descendants, and zombies still have a PGID.
+      while (hasLiveGroupMembers(proc.pid)) await sleep(20);
+    };
+    const deadline = Date.now() + deadlineMs;
+    try {
+      while (proc.exitCode === null && Date.now() < deadline) {
+        if (await accepts(port) && await answersHttp(port)) {
+          return {
+            origin,
+            stop: async (): Promise<void> => {
+              await stopChild();
+              await rm(configPath, { force: true });
+            },
+          };
+        }
+        await sleep(200);
+      }
+    } catch (error: unknown) {
+      await stopChild();
+      await rm(configPath, { force: true });
+      throw error;
     }
-  } catch (error: unknown) {
+    lastExit = proc.exitCode;
     await stopChild();
-    throw error;
+    if (lastExit !== null && attempt === 0) {
+      await sleep(1000);
+      continue;
+    }
+    const reason: string = lastExit === null ? `reached its ${deadlineMs} ms deadline` : `exited ${lastExit}`;
+    // The project's scratch dirs are usually deleted by the caller right after
+    // this throw, so the log path alone is dead evidence; carry the tail in
+    // the message itself.
+    const tail: string = existsSync(logPath) ? readFileSync(logPath, "utf8").slice(-3000).trim() : "";
+    await rm(configPath, { force: true });
+    throw new Error(`${command.join(" ")} ${reason} in ${projectPath} before ${origin} listened; see ${logPath}${tail === "" ? "" : `\nwrangler-dev.log tail:\n${tail}`}`);
   }
-  const exitCode: number | null = proc.exitCode;
-  await stopChild();
-  const reason: string = exitCode === null ? `reached its ${deadlineMs} ms deadline` : `exited ${exitCode}`;
-  throw new Error(`${command.join(" ")} ${reason} in ${projectPath} before ${origin} listened; see ${logPath}`);
+  throw new Error("unreachable: startProductionEmDash attempts exhausted");
 }

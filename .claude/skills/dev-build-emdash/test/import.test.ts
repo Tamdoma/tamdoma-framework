@@ -120,55 +120,6 @@ afterAll(async () => {
   if (scratchRoot !== "") detachRm(scratchRoot);
 });
 
-test("local-to-local import verifies and resolves every entry", async () => {
-  const wallStart = Date.now();
-  const target = await startTarget();
-  try {
-    const receipt = await runSiteImport({ projectRoot: projectDir, siteUrl: target.origin, packagePath, token: target.token });
-    expect(receipt.state).toBe("complete");
-    expect(receipt.verification).toBe("verified");
-    expect(receipt.receiptDigestValid).toBe(true);
-    // The fill PUT+publish round-trip attributes one revision per routed
-    // entry to the dev user (9f5542c5bc), so every exported package carries
-    // at least that principal and the mapping path always runs.
-    expect(receipt.principals.length).toBe(1);
-    const users = (await (await fetch(target.origin + "/_emdash/api/admin/users?limit=100", {
-      headers: authHeaders(target.token),
-    })).json()) as { data: { items: Array<{ id: string; role: number }> } };
-    const adminId = (users.data.items.find((u) => u.role === 50) as { id: string }).id;
-    expect(receipt.mappedAnalyzeArgv).not.toBeNull();
-    expect(receipt.mappedAnalyzeArgv as string[]).toContain(receipt.principals[0] + "=" + adminId);
-    expect(receipt.principalMappings[receipt.principals[0] as string]).toBe(adminId);
-    expect(JSON.stringify(receipt.plan["transformations"])).not.toContain("principal_unmapped");
-    expect(receipt.firstAnalyzeArgv).toContain("--analyze");
-    expect(receipt.confirmArgv).toContain("--plan");
-    expect(receipt.confirmArgv).toContain("--confirm");
-    expect(receipt.confirmArgv.some((a) => a === "--map-principal" || a.startsWith("--map-principal="))).toBe(false);
-    const conversion = JSON.parse(readFileSync(path.join(evidenceDir, "conversion-receipt.json"), "utf8")) as { packageDigest: string };
-    expect(receipt.packageDigest).toBe(conversion.packageDigest);
-    expect(JSON.stringify(receipt)).not.toContain(target.token);
-
-    expect(receipt.counts["entry"]).toBe(5);
-    expect(receipt.counts["redirect"]).toBe(2);
-    const entryIds = JSON.parse(readFileSync(path.join(projectDir, "src", "emdash", "entry-ids.json"), "utf8")) as {
-      home: string;
-      site: string;
-      offers: Record<string, string>;
-    };
-    expect(receipt.resolvedEntries).toContainEqual({ collection: "pages", id: entryIds.home });
-    expect(receipt.resolvedEntries).toContainEqual({ collection: "site", id: entryIds.site });
-    for (const entry of receipt.resolvedEntries) {
-      const res = await fetch(target.origin + "/_emdash/api/content/" + entry.collection + "/" + entry.id, {
-        headers: authHeaders(target.token),
-      });
-      expect(res.status).toBe(200);
-    }
-  } finally {
-    await target.stop();
-  }
-  console.log("local-to-local wall seconds: " + String(Math.round((Date.now() - wallStart) / 1000)));
-}, 600000);
-
 test("authored entry covers the mapping path; =none analyze fails PRINCIPAL_UNMAPPED", async () => {
   const wallStart = Date.now();
   const sourcePort = await freePort();

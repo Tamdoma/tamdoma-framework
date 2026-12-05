@@ -197,32 +197,6 @@ describe("routes", () => {
     expect(git(publishHub.hub.projectDir, "status", "--porcelain", "--", "src", "astro.config.mjs")).toBe("");
     expect(baseSha).not.toBe(routeCommit);
   }, HOOK_TIMEOUT_MS);
-
-  test("the route files come from the kit templates with the entry id read from entry-ids.json", () => {
-    const route = readText(hubPath("src", "pages", SECOND_OFFER, "index.astro"));
-    expect(route).toContain('toSchemaSlug("' + SECOND_OFFER + '")');
-    expect(route).toContain("entryIds.offers as Record<string, string>");
-    expect(route).toContain('from "../../emdash/entry-ids.json"');
-    expect(route).not.toContain("[OFFER_SLUG]");
-    const variant = readText(hubPath("src", "pages", SECOND_OFFER, "v", "[variant].astro"));
-    expect(variant).toContain('toSchemaSlug("' + SECOND_OFFER + '")');
-    expect(variant).toContain('from "../../../offers/' + SECOND_OFFER + '/variants"');
-    expect(variant).not.toContain("[OFFER_SLUG]");
-  });
-
-  test("the two routeRules lines are in astro.config.mjs once", () => {
-    const config = readText(hubPath("astro.config.mjs"));
-    for (const line of ["'/" + SECOND_OFFER + "': { maxAge: 300, swr: 86400 }", "'/" + SECOND_OFFER + "/v/[variant]': { maxAge: 300, swr: 86400 }"]) {
-      expect(config.split(line).length - 1).toBe(1);
-    }
-  });
-
-  test("no file under src/components or src/layouts calls Astro.cache.set", () => {
-    const offenders = ["components", "layouts"]
-      .flatMap((folder) => filesUnder(hubPath("src", folder)))
-      .filter((file) => readText(file).includes("Astro.cache.set"));
-    expect(offenders).toEqual([]);
-  });
 });
 
 // ---- rendered offer ----

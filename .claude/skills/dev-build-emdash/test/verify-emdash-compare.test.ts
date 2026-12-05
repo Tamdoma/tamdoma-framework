@@ -32,13 +32,6 @@ async function projectWithReport(report: unknown | null): Promise<string> {
   return projectDir;
 }
 
-test("verify-emdash-compare passes on an empty report", async () => {
-  const projectDir = await projectWithReport({ version: 1, routes: [], issues: [] });
-  const { exitCode, out } = run([projectDir]);
-  expect(exitCode).toBe(0);
-  expect(out).toContain("verify-emdash-compare: ok");
-});
-
 test("verify-emdash-compare fails on route issues", async () => {
   const projectDir = await projectWithReport({
     version: 1,

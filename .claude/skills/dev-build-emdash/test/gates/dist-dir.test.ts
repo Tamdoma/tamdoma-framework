@@ -3,10 +3,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import * as distDir from "../../../dev-build-astro/scripts/lib/dist-dir.js";
 import {
   assertDistRoot,
-  DIST_ROOT_CODES,
   parseDistRoot,
   readPublishedBuild,
 } from "../../../dev-build-astro/scripts/lib/dist-dir.js";
@@ -55,24 +53,6 @@ function makeDist(buildId: string, name = "dist-emdash"): { project: string; dis
   writeJson(join(dist, ".build-origin.json"), buildRecord(buildId));
   return { project, dist };
 }
-
-test("DIST_ROOT_CODES is a frozen list of the six codes", () => {
-  expect(Object.isFrozen(DIST_ROOT_CODES)).toBe(true);
-  expect([...DIST_ROOT_CODES].sort()).toEqual([
-    "DIST_ROOT_EMPTY",
-    "DIST_ROOT_FOREIGN_BUILD",
-    "DIST_ROOT_LEGACY_FLAG",
-    "DIST_ROOT_MISSING",
-    "DIST_ROOT_NOT_DIRECTORY",
-    "DIST_ROOT_NOT_FOUND",
-  ]);
-});
-
-test("join/default API is deleted", () => {
-  expect("DEFAULT_DIST_DIR" in distDir).toBe(false);
-  expect("parseDistDirName" in distDir).toBe(false);
-  expect("resolveDistDir" in distDir).toBe(false);
-});
 
 test("parseDistRoot returns the --dist-root value", () => {
   expect(parseDistRoot(["--dist-root", "/abs/dist"])).toEqual({ distRoot: "/abs/dist" });

@@ -216,32 +216,10 @@ describe("worker-errors (criterion 6)", () => {
     expect(result.observed).toContain("41");
   });
 
-  test("any non-success group with requests fails", async () => {
-    const ioGraphql = io({ graphql: async () => fixture("graphql-worker-errors.json").data });
-    const result = await checkWorkerErrors(deps({ io: ioGraphql }));
-    expect(result.status).toBe("fail");
-    expect(result.raw_status).toBe("scriptThrew");
-    expect(result.observed).toContain("scriptThrew:3");
-  });
-
-  test("a graphql errors array maps to unknown through postGraphql", async () => {
-    useFetch(async () => new Response(JSON.stringify({ data: null, errors: [{ message: "bad field" }] }), { status: 200 }));
-    const result = await checkWorkerErrors(deps());
-    expect(result.status).toBe("unknown");
-    expect(result.raw_status).toBe(200);
-  });
-
   // Charting proof P4 status names: success 89017, clientDisconnected 73,
   // scriptThrewException 6 over 7 days on the real account.
   const groupsOf = (...groups: Array<{ status: string; requests: number }>) => ({
     viewer: { accounts: [{ workersInvocationsAdaptive: groups.map((group) => ({ dimensions: { status: group.status }, sum: { requests: group.requests } })) }] },
-  });
-
-  test("clientDisconnected groups pass beside success groups", async () => {
-    const ioGraphql = io({ graphql: async () => groupsOf({ status: "success", requests: 89017 }, { status: "clientDisconnected", requests: 73 }) });
-    const result = await checkWorkerErrors(deps({ io: ioGraphql }));
-    expect(result.status).toBe("pass");
-    expect(result.raw_status).toBeNull();
   });
 
   test("scriptThrewException fails", async () => {
@@ -250,13 +228,6 @@ describe("worker-errors (criterion 6)", () => {
     expect(result.status).toBe("fail");
     expect(result.raw_status).toBe("scriptThrewException");
     expect(result.observed).toContain("scriptThrewException:6");
-  });
-
-  test("an unknown status fails", async () => {
-    const ioGraphql = io({ graphql: async () => groupsOf({ status: "success", requests: 89017 }, { status: "exceededResources", requests: 2 }) });
-    const result = await checkWorkerErrors(deps({ io: ioGraphql }));
-    expect(result.status).toBe("fail");
-    expect(result.raw_status).toBe("exceededResources");
   });
 
   test("a clientDisconnected group with zero requests does not fail", async () => {

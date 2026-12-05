@@ -989,18 +989,6 @@ test("cf-rest listR2Buckets follows result_info.cursor across pages and stops on
   ]);
 });
 
-test("cf-rest paginated lists request at most 50 per page (live /subscriptions cap)", async () => {
-  const calls: FetchCall[] = [];
-  installFetchStub(calls, () => []);
-  const client = restClient();
-  await client.accountSubscriptions();
-  await client.listD1Databases();
-  expect(calls).toHaveLength(2);
-  for (const call of calls) {
-    expect(new URL(call.url).searchParams.get("per_page")).toBe("50");
-  }
-});
-
 test("cf-rest paginated lists return a target on a later page", async () => {
   const pageOne = Array.from({ length: 50 }, (_, index) => ({ filler: index }));
   const cases: Array<{

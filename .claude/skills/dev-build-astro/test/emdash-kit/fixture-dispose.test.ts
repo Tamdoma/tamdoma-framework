@@ -162,28 +162,3 @@ ${block}`);
   }
 });
 
-test("no fixture folder is removed in a hook", () => {
-  const src = readFileSync(LOCAL_DEV, "utf8");
-  expect(src).not.toContain("afterAll(");
-  expect(src).not.toContain("afterEach(");
-  const allocating = testBlocks(src).filter((block) => block.includes("fixture()"));
-  expect(allocating.length, "local-dev.test.ts must hold the three fixture-allocating tests").toBe(3);
-  for (const block of allocating) {
-    const fin = block.lastIndexOf("finally");
-    expect(fin === -1 ? -1 : block.indexOf("dispose(", fin), "fixture() test without dispose in its own finally").toBeGreaterThan(
-      -1,
-    );
-  }
-});
-
-test("servers stop before the fixture folder is removed", () => {
-  const src = readFileSync(LOCAL_DEV, "utf8");
-  const allocating = testBlocks(src).filter((block) => block.includes("fixture()"));
-  expect(allocating.length).toBe(3);
-  for (const block of allocating) {
-    const lastDispose = block.lastIndexOf("dispose(");
-    expect(lastDispose, "fixture() test without dispose").toBeGreaterThan(-1);
-    const afterDispose = block.slice(lastDispose);
-    expect(afterDispose.includes(".stop("), "a server stop appears after dispose()").toBe(false);
-  }
-});

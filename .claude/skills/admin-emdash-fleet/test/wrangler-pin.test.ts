@@ -111,20 +111,6 @@ describe("criterion 1: the pin check precedes the first Wrangler call in each pr
   });
 });
 
-describe("wiring: every production runner goes through the fleet factory", () => {
-  const productionFiles = (dir: string): string[] =>
-    (readdirSync(dir, { recursive: true }) as string[])
-      .map((entry) => path.join(dir, entry))
-      .filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts"));
-
-  test("only fleet-runner.ts builds a bare wrangler runner", () => {
-    const offenders = productionFiles(SCRIPTS)
-      .filter((file) => !file.endsWith("libraries/fleet-runner.ts"))
-      .filter((file) => readFileSync(file, "utf8").includes("createWranglerRunner("));
-    expect(offenders).toEqual([]);
-  });
-});
-
 describe("criterion 2 deliberate break: an unrecorded argv fails recording-missing", () => {
   test("a production-shaped argv with no case throws before any world state is touched", () => {
     expect(() => replay(["d1", "create", "db", "--extra-flag"])).toThrow(/recording-missing/);

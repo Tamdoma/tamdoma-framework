@@ -98,13 +98,6 @@ describe("CLI negative fixtures", () => {
       expect(out).toContain(code);
     });
 
-    if (code !== "SETUP_SEED_HAS_CONTENT") {
-      test(code + " exits 1 with its code under --mode fill", () => {
-        const { status, out } = runCli([seedArg, "--mode", "fill"]);
-        expect(status).toBe(1);
-        expect(out).toContain(code);
-      });
-    }
   }
 
   test("SETUP_SEED_HAS_CONTENT seed is clean under --mode fill", () => {

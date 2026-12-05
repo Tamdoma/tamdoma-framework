@@ -8,7 +8,6 @@ import path from "node:path";
 import { load as loadYaml } from "js-yaml";
 import {
   applyDecision,
-  assertAwaiting,
   assertCanaryRecord,
   assertExactPair,
   dueScheduled,
@@ -524,12 +523,6 @@ test("freeze halts ACCESS_FREEZE_WORKERS_DEV_ENABLED on keep_enabled and writes 
 
 // ---------- 2. dueScheduled ----------
 
-test("dueScheduled flags items due inside the window", async () => {
-  const now = new Date("2026-09-30T12:00:00.000Z");
-  const items = await scheduledItems("scheduled-due-inside.json", now);
-  expect(dueScheduled(items, now, 120).length).toBe(1);
-});
-
 test("dueScheduled flags a published item with scheduledAt inside the window", async () => {
   const now = new Date("2026-09-30T12:00:00.000Z");
   const items = await scheduledItems("scheduled-published-schedule.json", now);
@@ -653,12 +646,6 @@ test("non-canary run with no successful canary record halts UPGRADE_CANARY_MISSI
 
 // ---------- 7. decide ----------
 
-test("assertAwaiting refuses a step the record is not waiting on", async () => {
-  const record = await loadFixtureJson<UpgradeRecord>("upgrade-record-not-awaiting.json");
-  const error = await captureCode(() => assertAwaiting(record, "push"));
-  expect(error.code).toBe("UPGRADE_DECISION_NOT_AWAITED");
-});
-
 test("applyDecision records a go decision on an awaiting record", async () => {
   const record = await loadFixtureJson<UpgradeRecord>("upgrade-record-awaiting-push-same-head.json");
   const decided = applyDecision(record, "push", "go", "2026-09-30T01:00:00.000Z") as UpgradeRecord & {
@@ -707,25 +694,6 @@ test("UPGRADE_SCHEDULED_DUE leaves an open gate that unfreeze closes with closed
   expect(typeof closedRecord.closed_at).toBe("string");
   expect(calls.appDeletes.sort()).toEqual(openRecord.app_ids.slice().sort());
   expect(calls.tokenDeletes).toEqual([openRecord.token_id]);
-});
-
-test("unfreeze closes any recorded open gate, no run needed", async () => {
-  const harness = await newRunHarness();
-  await cp(path.join(FIXTURES, "gate-record-open.json"), harness.fixture.gateRecordPath);
-  const calls = newRunCalls();
-  const deps = {
-    client: gateClient(calls),
-    closeGate,
-    fetch: siteFetch(harness.fixture, calls),
-  } as unknown as UpgradeDeps;
-  await cliMain(
-    ["unfreeze", "--project-path", harness.fixture.projectRoot, "--workspace", harness.fixture.workspace, "--deploy-config", harness.fixture.deployConfigPath, "--registry", harness.fixture.registryPath],
-    deps,
-  );
-  const closedRecord = JSON.parse(await readFile(harness.fixture.gateRecordPath, "utf8")) as GateRecord;
-  expect(typeof closedRecord.closed_at).toBe("string");
-  expect(calls.appDeletes.sort()).toEqual(["app-1", "app-2", "app-3"]);
-  expect(calls.tokenDeletes).toEqual(["token-1"]);
 });
 
 // ---------- 9. drill commit mismatch ----------

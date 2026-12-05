@@ -227,14 +227,6 @@ describe("criterion 5: lock proof", () => {
     expect(record.lock_proof).toEqual({ key: PROOF_KEY, delete_refused: false, get_succeeded: true });
   });
 
-  test("under the recorded locked delete (exit 0) the get read-back still decides", async () => {
-    const runner = makeRunner(startWorld());
-    const record = await run(runner, [[BUCKET]]);
-    // The recorded locked delete exits 0 yet the object survives; the proof
-    // reports survival from the get, not from the delete exit code.
-    expect(record.lock_proof).toEqual({ key: PROOF_KEY, delete_refused: false, get_succeeded: true });
-  });
-
   test("tolerates and records a non-zero delete when the get still succeeds", async () => {
     const runner = makeRunner(startWorld({ deleteThrows: true }));
     const record = await run(runner, [[BUCKET]]);

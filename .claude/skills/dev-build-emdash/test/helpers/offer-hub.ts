@@ -26,6 +26,7 @@ import type { JoinPrepEvidence } from "../../../dev-cf-workers-deploy/scripts/de
 import { HUB_CHECK_FILE_NAME, type HubCheckResult } from "../../../dev-cf-workers-deploy/scripts/libraries/hub-check";
 import { PREP_EVIDENCE_NAME } from "../../../dev-cf-workers-deploy/scripts/libraries/paths";
 import { copyFixture, freePort } from "./index";
+import { DEV_BOOT_DEADLINE_MS } from "./dev-boot";
 
 const TEST_DIR = path.resolve(import.meta.dir, "..");
 const SCRIPTS_DIR = path.join(TEST_DIR, "..", "scripts");
@@ -177,7 +178,7 @@ export async function serveProduction(prepared: PreparedHub, localId: string): P
   const port = await freePort();
   let server: LocalEmDash;
   try {
-    server = await startProductionEmDash({ projectPath: prepared.projectDir, port, localId });
+    server = await startProductionEmDash({ deadlineMs: DEV_BOOT_DEADLINE_MS, projectPath: prepared.projectDir, port, localId });
   } catch (error: unknown) {
     await rm(prepared.root, { recursive: true, force: true });
     throw error;
@@ -191,7 +192,7 @@ export async function serveProduction(prepared: PreparedHub, localId: string): P
   };
   const restart = async (): Promise<void> => {
     await server.stop();
-    server = await startProductionEmDash({ projectPath: prepared.projectDir, port, localId });
+    server = await startProductionEmDash({ deadlineMs: DEV_BOOT_DEADLINE_MS, projectPath: prepared.projectDir, port, localId });
   };
   return { origin: server.origin, restart, stop };
 }
