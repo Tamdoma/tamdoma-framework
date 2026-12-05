@@ -1,0 +1,40 @@
+slug: client-voice-spine-trim
+phase: merged
+created: 2026-12-04
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1015"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: akfd70b8045ed3a1e6384e00011457b0
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t511
+  B:
+    session: infra
+    address: t51k
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-04T20:09:50.531Z
+frozen:
+  .claude/hooks/tests/client-voice-spine.test.ts: 1016367710232cf0992e1ed56cef4e096b7e3603
+frozen_cited: []

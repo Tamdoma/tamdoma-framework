@@ -1,0 +1,57 @@
+slug: satellite-content-test-audit
+phase: merge
+created: 2026-12-04
+repo: framework
+blocked-by:
+  - scripted-class-cut
+  - verify-pin-unlock
+  - satellite-spine-trim
+sources:
+  - "Tamdoma/tamdoma-framework#1015"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak242cd08f66c3d0d4e138dcae389b8a
+worktree: /home/ivan/.akrogon/worktrees/framework/satellite-content-test-audit
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 1
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t567
+  B:
+    session: infra
+    address: t56k
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-05T07:41:58.321Z
+batch:
+  attempt: 1698f34a-1e93-4f8b-a8d5-8e357d9e2cc8
+  started: 2026-12-05T07:41:59.159Z
+  pressure_start:
+    cpu: 4071360591
+    memory: 383072832
+    io: 160710263
+    boot_id: 6a8427af-a02b-416b-878e-cbb3a3189720
+  built_on: 3b481fb0de9403dcd8fdd6c78c827f194e9cc7f4
+  holder:
+    base: 3b481fb0de9403dcd8fdd6c78c827f194e9cc7f4
+    head: 48957c50479e6d216f9b6d66d455374e483e42f2
+  top: 48957c50479e6d216f9b6d66d455374e483e42f2
+  applied: true
+frozen: {}
+frozen_cited: []

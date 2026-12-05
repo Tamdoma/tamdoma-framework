@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: existing satellite content suite (pre-existing key part of every criterion)
+    command: bun run test:satellite-content (akrogon run-check, log issues/chart/satellite-content-gaps/direct/check-satellite-content-1796294078445-325587.log)
+    identity: local operator checkout, no outside call
+    target: framework main 8db219ee4b
+    version: bun 1.4.5
+    date: '2026-12-03'
+    result: 995 pass, 0 fail across 42 files in 28.2 s
+    cleanup: none needed
+    limits: proves the suite and its fixtures are green on main; does not prove the new behavior
+    record: issues/chart/satellite-content-gaps/forks/content-gaps.md
+  - operation: stored direction files of the reported network (evidence for the Why, no criterion rests on it) (A,B,C)
+    command: gh api repos/MDConsultingNY/360wellness-v2/contents/seo/satellite-network/360wellness-houma-la-2026-12/site-N/04-content/editorial-direction.json?ref=main for N=1..5 (copies in issues/chart/satellite-content-gaps/direct/consumer/)
+    identity: operator's gh login (read-only GitHub contents API), no write
+    target: MDConsultingNY/360wellness-v2 main, read-only
+    version: bun 1.4.5
+    date: '2026-12-03'
+    result: site-5 question_detail intent "finish with the follow-up question a patient is likely to ask next" matches the repeated "The question patients ask next"; site-4 provider_review holds four fixed moves for all five profiles; site-5 required_facts "The questions come from patients in Houma, Louisiana and the surrounding Terrebonne area." matches the 23-page opening
+    cleanup: none needed
+    limits: shows the producers behind the repeats; does not prove the floor or the rule change
+    record: issues/chart/satellite-content-gaps/forks/content-gaps.md
+  - operation: existing render text gate suite (pre-existing key part of criterion 4) (A,C)
+    command: bun test --isolate ./.claude/skills/dev-render-satellite/test/text-gate.test.ts (akrogon run-check, log issues/chart/satellite-content-gaps/direct/check-render-text-gate-1796294365010-342585.log)
+    identity: local operator checkout, no outside call
+    target: framework main 8db219ee4b
+    version: bun 1.4.5
+    date: '2026-12-03'
+    result: 14 pass, 0 fail in 6.3 s
+    cleanup: none needed
+    limits: proves the render gate's existing cases are green on main; does not prove the new floor
+    record: issues/chart/satellite-content-gaps/forks/content-gaps.md

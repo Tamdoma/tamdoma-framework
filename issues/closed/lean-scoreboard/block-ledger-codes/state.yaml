@@ -1,0 +1,41 @@
+slug: block-ledger-codes
+phase: merged
+created: 2026-12-03
+repo: framework
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak12d652cc8fd21a6c3b168b046f4a57
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4z5
+  B:
+    session: infra
+    address: t4zq
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-04T00:19:46.816Z
+frozen:
+  .claude/hooks/tests/pretool-personal-browser.test.ts: 2f67fdc2a115b71bb4a9e9298f08169688a1d0e3
+  .claude/hooks/tests/typed-entry.test.ts: c7bd74c59b3c791d9e1bd041ee8eb117fd216a79
+  .claude/hooks/tests/write-ledger-codes.test.ts: 922150dcda409f233e89859717ad38306d1cb0ba
+frozen_cited: []

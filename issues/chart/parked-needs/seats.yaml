@@ -1,0 +1,35 @@
+opened: '2026-12-03T19:02:29Z'
+seats:
+  - seat: A
+    address: t1xr
+    name: null
+    recipe:
+      harness: claude
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/78c6785d-437e-46ea-9769-8e52f87abb25.jsonl
+  - seat: B
+    address: t4xg
+    name: fw-slot-b
+    recipe:
+      harness: claude
+      model: claude-fable-5-2
+      effort: medium
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/0b795f72-642f-4a62-b289-0dd556755d37.jsonl
+  - seat: C
+    address: t4xh
+    name: fw-slot-c
+    recipe:
+      harness: agy
+      model: gemini-4-neon-high
+      effort: high
+    session: /home/ivan/.gemini/antigravity-cli/conversations/6788b985-87e6-4487-b0ce-f205218e2de2.db
+  - seat: A
+    address: t1xr
+    name: null
+    recipe:
+      harness: claude
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/ecbf14e0-9409-4538-b161-8a27f52cbb82.jsonl
+spans:
+  - from: '2026-12-03T19:02:29Z'
+    to: '2026-12-03T19:21:09Z'
+  - from: '2026-12-03T21:24:15Z'
+    to: '2026-12-03T21:24:24Z'

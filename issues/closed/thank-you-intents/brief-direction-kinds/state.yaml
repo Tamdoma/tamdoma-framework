@@ -1,0 +1,52 @@
+slug: brief-direction-kinds
+phase: merged
+created: 2026-12-03
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1004"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak58b341b0ae5b70ef2ad7f7843b23fa
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4wm
+  B:
+    session: infra
+    address: t4wt
+prompted:
+  B:
+    turn: 4
+    address: t4wt
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-03T13:23:41.626Z
+broadcast:
+  kind: issue
+  name: thank-you-intents
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/thank-you-intents
+  pushed: 262f84b6a74ac975e49251e88874a37fcc674941
+  sources:
+    - "Tamdoma/tamdoma-framework#1004"
+frozen:
+  .claude/skills/write-satellite-content/test/direction-gate.test.ts: c52794644b5d04173a013ed52865006c55888870
+  .claude/skills/write-satellite-content/test/direction-instructions.test.ts: 65bc9d273fff4a11f86fe312fa2d10897a10e274
+  .claude/skills/write-satellite-content/test/prepare-briefs.test.ts: 44b32dea9acd60f47909d2fbcb265816d7c4a373
+frozen_cited: []

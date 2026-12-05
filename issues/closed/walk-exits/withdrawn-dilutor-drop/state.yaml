@@ -1,0 +1,51 @@
+slug: withdrawn-dilutor-drop
+phase: merged
+created: 2026-12-03
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1003"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: akcd1e07fde62ad1898f1b6826e71bb4
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4vs
+  B:
+    session: infra
+    address: t4wv
+prompted:
+  B:
+    turn: 3
+    address: t4wv
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-03T14:18:27.240Z
+broadcast:
+  kind: issue
+  name: walk-exits
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/walk-exits
+  pushed: 680e82326f7f8ff8e173b143045afb21f63d20df
+  sources:
+    - "Tamdoma/tamdoma-framework#1010"
+    - "Tamdoma/tamdoma-framework#1003"
+    - "Tamdoma/tamdoma-framework#1005"
+frozen: {}
+frozen_cited: []

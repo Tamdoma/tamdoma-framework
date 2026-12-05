@@ -1,0 +1,39 @@
+slug: scripted-class-cut
+phase: merged
+created: 2026-12-04
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1015"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: akd175b1408f5aec4284e25d4cfc7ffd
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t50v
+  B:
+    session: infra
+    address: t50y
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-04T14:13:27.604Z
+frozen: {}
+frozen_cited: []

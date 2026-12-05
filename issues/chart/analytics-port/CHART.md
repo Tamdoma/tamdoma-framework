@@ -52,5 +52,6 @@ none
 - leaf review: B and C reviewed the three drafts; A took every correction in slots/leaves-corrections.md except B's grant `fixtures` edit (akrogon `fixtureSchema` is for live resources); the exact own-resource check was cut (forks/apply-proof-gaps.md 2026-11-22 correction; C dissent stands)
 - handed off: analytics-apply-port (reference-apply-port, apply-proves-its-run blocked-by reference-apply-port); presence check no gaps; preflight origin/main 79ddb36cf2
 - wait: N1 pending (three GOOGLE_OAUTH_* keys and the grant for buffalo-live-readback; presence check names all three missing) — next: on the operator's approval, fill the grant's `approved`, rerun the presence check and the handoff review, then write analytics-live-readback; drafts in slots/leaves/buffalo-live-readback/ and slots/leaves/analytics-live-readback.ISSUE.md
+- moved: N1 supplied 2026-12-03 by the operator's N5 answer; the drafts are re-audited and handed off in analytics-live-readback (parked-needs session)
 
 Handed off 2026-11-22

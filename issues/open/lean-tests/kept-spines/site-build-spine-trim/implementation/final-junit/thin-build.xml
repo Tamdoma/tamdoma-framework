@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="4" assertions="39" failures="0" skipped="0" time="1.101982818">
+  <testsuite name=".claude/skills/dev-build-astro/test/thin-build.test.ts" file=".claude/skills/dev-build-astro/test/thin-build.test.ts" tests="4" assertions="39" failures="0" skipped="0" time="1.100505991" hostname="omarchy">
+    <testsuite name="thin rendering: static dist HTML" file=".claude/skills/dev-build-astro/test/thin-build.test.ts" line="583" tests="4" assertions="39" failures="0" skipped="0" time="1.051" hostname="omarchy">
+      <testcase name="the full member renders no thin root at all" classname="thin rendering: static dist HTML" time="1.046288" file=".claude/skills/dev-build-astro/test/thin-build.test.ts" line="584" assertions="5" />
+      <testcase name="the single member collapses its faq into the note form on the faq root, and its features thin root holds heading, intro and item text" classname="thin rendering: static dist HTML" time="0.005064" file=".claude/skills/dev-build-astro/test/thin-build.test.ts" line="593" assertions="12" />
+      <testcase name="the empty member renders empty thin roots for faq, features and trust, each on its own data-section root" classname="thin rendering: static dist HTML" time="0.000626" file=".claude/skills/dev-build-astro/test/thin-build.test.ts" line="611" assertions="16" />
+      <testcase name="the prose member keeps data-state but drops the note marker on the prose root" classname="thin rendering: static dist HTML" time="0.000243" file=".claude/skills/dev-build-astro/test/thin-build.test.ts" line="636" assertions="6" />
+    </testsuite>
+  </testsuite>
+</testsuites>

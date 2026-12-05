@@ -1,0 +1,46 @@
+{
+  "_schema_version": "1.0.0",
+  "site_id": "site-4",
+  "reader_purpose": "People near Thibodaux and Houma weighing fat reduction or laser hair removal who want early signs of a poor provider or a poor fit spotted before they commit.",
+  "required_facts": [
+    "The guide covers providers near Thibodaux, Louisiana and Houma, Louisiana."
+  ],
+  "section_intents": {
+    "home": [
+      "open with the smallest signal that a body contouring plan is going wrong",
+      "introduce the two provider lists and the order in which a reader should check them",
+      "close with the first question to ask on a consultation call"
+    ],
+    "topn_list": [
+      "begin with the earliest warning signs this provider list is built to catch",
+      "order providers by the criterion and show how each position was reached",
+      "flag the entries where a reader needs one more check before booking",
+      "end with the follow-up steps once a provider is chosen"
+    ],
+    "provider_review": [
+      "open with the first thing a patient could notice at this provider",
+      "set out the documented complaints, ratings and credentials in that order",
+      "say what the listed treatments cover and what they leave out",
+      "close with the check a patient should make that the listing cannot answer"
+    ],
+    "comparison": [
+      "start with the symptom or doubt that makes a reader ask this question",
+      "compare the two options along the points where problems tend to appear",
+      "explain how a small mismatch between expectation and result grows",
+      "end with the order in which to rule options out"
+    ],
+    "about": [
+      "explain why the guide works backward from reported problems",
+      "describe how a complaint or failure report becomes a check on a page",
+      "say what the guide does not claim to know"
+    ],
+    "contact": [
+      "invite readers to report a problem experience or an outdated detail",
+      "say how a report is checked before a page changes"
+    ],
+    "thank_you": [
+      "confirm the report or question was received",
+      "point the reader to the guides"
+    ]
+  }
+}

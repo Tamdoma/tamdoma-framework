@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="3" assertions="11" failures="0" skipped="0" time="0.568511406">
+  <testsuite name="extract-template-family-spine.test.ts" file="extract-template-family-spine.test.ts" tests="3" assertions="11" failures="0" skipped="0" time="0.566460054" hostname="omarchy">
+    <testcase name="extracted data matches the recorded goldens and passes render coverage" classname="" time="0.271339" file="extract-template-family-spine.test.ts" line="79" assertions="4" />
+    <testcase name="by_page members extract their own alt and manifest image" classname="" time="0.144328" file="extract-template-family-spine.test.ts" line="116" assertions="5" />
+    <testcase name="a child-links table extracts as child-listing items" classname="" time="0.146707" file="extract-template-family-spine.test.ts" line="226" assertions="2" />
+  </testsuite>
+</testsuites>

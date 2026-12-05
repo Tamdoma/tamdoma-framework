@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="15" assertions="193" failures="0" skipped="0" time="0.227113122">
+  <testsuite name=".claude/hooks/tests/family-membership-spine.test.ts" file=".claude/hooks/tests/family-membership-spine.test.ts" tests="15" assertions="193" failures="0" skipped="0" time="0.22516298" hostname="omarchy">
+    <testcase name="recordings index lists the writer, planner and composer recordings" classname="" time="0.000416" file=".claude/hooks/tests/family-membership-spine.test.ts" line="176" assertions="7" />
+    <testcase name="stage 1: recorded planner manifest carries the complete family members list" classname="" time="0.001896" file=".claude/hooks/tests/family-membership-spine.test.ts" line="190" assertions="22" />
+    <testcase name="stage 1: published batch assignments carry the family unit and fit accounted for it" classname="" time="0.000326" file=".claude/hooks/tests/family-membership-spine.test.ts" line="223" assertions="5" />
+    <testcase name="stage 2: recorded writer artifacts are a real writer manifest covering the census" classname="" time="0.000468" file=".claude/hooks/tests/family-membership-spine.test.ts" line="243" assertions="45" />
+    <testcase name="stage 8: recorded service hero resolves on every member with no findings" classname="" time="0.001345" file=".claude/hooks/tests/family-membership-spine.test.ts" line="321" assertions="6" />
+    <testcase name="stage 8: recorded custom about hero resolves with no findings" classname="" time="0.000123" file=".claude/hooks/tests/family-membership-spine.test.ts" line="333" assertions="1" />
+    <testcase name="stage 8: bound title rendered outside H1 fails; display rendered as H2 fails" classname="" time="0.000178" file=".claude/hooks/tests/family-membership-spine.test.ts" line="343" assertions="2" />
+    <testcase name="stage 8: hero display without a bound H1 is a named missing value" classname="" time="0.000096" file=".claude/hooks/tests/family-membership-spine.test.ts" line="363" assertions="1" />
+    <testcase name="stage 8: H1-only writer source names its missing display value" classname="" time="0.000064" file=".claude/hooks/tests/family-membership-spine.test.ts" line="378" assertions="1" />
+    <testcase name="stage 8: recorded about hero carries the mockup eyebrow literal and reports the CTA conflict" classname="" time="0.000029" file=".claude/hooks/tests/family-membership-spine.test.ts" line="391" assertions="3" />
+    <testcase name="stage 8: planner emits approved evidence and the composer run reads it" classname="" time="0.000249" file=".claude/hooks/tests/family-membership-spine.test.ts" line="400" assertions="6" />
+    <testcase name="stage 8: hero without display props skips" classname="" time="0.000073" file=".claude/hooks/tests/family-membership-spine.test.ts" line="426" assertions="1" />
+    <testcase name="stage 4: resolver on the recorded writer census resolves the recorded pages[] set" classname="" time="0.000133" file=".claude/hooks/tests/family-membership-spine.test.ts" line="466" assertions="4" />
+    <testcase name="writer and composer recordings: checkChildTier passes on every recorded dispatch" classname="" time="0.000448" file=".claude/hooks/tests/family-membership-spine.test.ts" line="478" assertions="15" />
+    <testcase name="wireframe briefs: recorded prep specs carry the live briefs and H1, and planner wireframe paths name each route stem" classname="" time="0.003217" file=".claude/hooks/tests/family-membership-spine.test.ts" line="522" assertions="74" />
+  </testsuite>
+</testsuites>

@@ -1,0 +1,4 @@
+# Rebuttal, slot C: leaf-commit (`analytics-live-readback`)
+
+- **Pitfalls line 22 (`verify-analytics-apply.js` on the guard's `outputs.json`):** Only run `verify-analytics-apply.js` on that temp directory if the guard temp copy was kept. If it has already been cleaned up (per line 25 `cleanup`), do **not** make a second live Google call just to regenerate `outputs.json`: run the local read-only gates (`bun run skills:typecheck`, `bun run hooks:typecheck`, `bun run hooks:verify`) and `verify-gtm-import.js` on Buffalo's saved deliverable dir, and rely on `direct/guard.log` + `direct/preflight.log` (which already record `published_version: "10"`, `live_version: "10"`, `matched: true`, `content_differences: []`, and matching container/stream targets — the exact fields checked by `verify-analytics-apply.js:98-120`).
+- No other disagreement; hold `1a`.

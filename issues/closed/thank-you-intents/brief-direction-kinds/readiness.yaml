@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: existing satellite content suite (pre-existing key part of every criterion)
+    command: bun run test:satellite-content (akrogon run-check, log issues/chart/satellite-content-gaps/direct/check-satellite-content-1796294078445-325587.log)
+    identity: local operator checkout, no outside call
+    target: framework main 8db219ee4b
+    version: bun 1.4.5
+    date: '2026-12-03'
+    result: 995 pass, 0 fail across 42 files in 28.2 s
+    cleanup: none needed
+    limits: proves the suite and its fixtures are green on main; does not prove the new behavior
+    record: issues/chart/satellite-content-gaps/forks/content-gaps.md
+  - operation: stored direction files of the reported network (pre-existing key part of criteria 1 and 2)
+    command: gh api repos/MDConsultingNY/360wellness-v2/contents/seo/satellite-network/360wellness-houma-la-2026-12/site-N/04-content/editorial-direction.json?ref=main for N=1..5 (copies in issues/chart/satellite-content-gaps/direct/consumer/)
+    identity: operator's gh login (read-only GitHub contents API), no write
+    target: MDConsultingNY/360wellness-v2 main, read-only
+    version: bun 1.4.5
+    date: '2026-12-03'
+    result: all five thank_you lists ask to confirm receipt; contact lists on sites 3, 4, 5 ask what happens after sending; legacy files carry both kinds
+    cleanup: none needed
+    limits: shows the stored shape a legacy file has; does not prove the gate or brief behavior
+    record: issues/chart/satellite-content-gaps/forks/content-gaps.md

@@ -1,0 +1,7 @@
+# Final-shape check, slot C: edge-report
+
+Checked `edge-report-final-shape.md` (`[corr]` lines and interactions across the shape, HEAD `7277b65be1`, 2026-12-03).
+
+1. **Proof item 4 (`[corr B D2]`) cannot simulate a passing site on `run-network.ts` while `[corr C Q2.2]` names only `deploy-core.test.ts` `laneFetch`**:
+   - **Evidence**: `better-than-training`, `.claude/skills/dev-cf-pages-deploy/test/_helpers/network-fixture.ts` (`runNetworkDeploy`) and `.claude/skills/dev-cf-pages-deploy/test/offline-cloudflare/index.ts` (`OfflineControls`, `offlineFetch`), inspected 2026-12-03. All `run-network.ts` tests (`network-deploy.test.ts`, `redeploy-reconcile.test.ts`) run against `offline-cloudflare/preload.ts`. In `offlineFetch`, `controls.liveness` is keyed solely by `url.hostname` (cannot tell `http://<domain>/` from `https://<domain>/`) and always builds `new Response(answer.html, { status: answer.status, headers: { "content-type": "text/html" } })` with no `location` header support.
+   - **Consequence if built as written**: Under `offline-cloudflare`, every site's `http://<domain>/` and `https://www.<domain>/` requests receive `200` with no `Location` header, so the "none for a passing site" case in Proof item 4 cannot be proven on the `run-network.ts` lane unless `offline-cloudflare/index.ts` is also extended (to match scheme/origin or URL and return an optional `location` header).

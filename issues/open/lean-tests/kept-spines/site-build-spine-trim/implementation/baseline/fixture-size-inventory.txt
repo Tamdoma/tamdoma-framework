@@ -1,0 +1,45 @@
+composition-spine: 283 files, 7.1MB total, 10 transcripts = 6.4MB (90%)
+  1003KB  recordings/write-content/transcript.jsonl
+  708KB  recordings/stage-2/transcript-child.jsonl
+  696KB  recordings/stage-10/transcript-child.jsonl
+  695KB  recordings/finalize/transcript-child.jsonl
+  640KB  recordings/write-content/dispatch-1/transcript.jsonl
+  597KB  recordings/landing/finalize/transcript-child.jsonl
+  575KB  recordings/design-compose-batch/dispatch-1/transcript.jsonl
+  512KB  recordings/page-planner/transcript.jsonl
+schema-spine: 148 files, 3.5MB total, 4 transcripts = 3.1MB (90%)
+  820KB  recordings/producer-local/transcript-child.jsonl
+  813KB  recordings/worker/transcript-child.jsonl
+  753KB  recordings/producer-national/transcript-child.jsonl
+  731KB  recordings/producer-ecommerce/transcript-child.jsonl
+  26KB  recordings/worker/output/site/src/utils/section-content.ts
+  26KB  fixture-site/src/utils/section-content.ts
+  26KB  scripts/capture.ts
+  24KB  recordings/producer-national/output/schema-recommendations.md
+csp-spine: 31 files, 0.7MB total, 1 transcripts = 0.5MB (78%)
+  543KB  recordings/stage-1/transcript-child.jsonl
+  67KB  site/bun.lock
+  21KB  scripts/live-worker-proof.ts
+  10KB  scripts/capture.ts
+  9KB  site/sitemap-finalizer.cjs
+  7KB  recordings/stage-8/capture.json
+  5KB  recordings/stage-1/output/analytics-config.yaml
+  4KB  site/build-origin.cjs
+mockup-video: 86 files, 5.1MB total, 4 transcripts = 1.6MB (31%)
+  625KB  delivery/media/web/videos/tour/intro-clip-f91f0815.mp4
+  625KB  delivery/assets/videos/tour/intro-clip-f91f0815.mp4
+  548KB  delivery/media/videos/tour/intro-clip.mp4
+  468KB  recordings/mockups-finalize/transcript.jsonl
+  419KB  recordings/mockups-prep/transcript.jsonl
+  405KB  delivery/media/videos/hero/bg-loop.mp4
+  391KB  delivery/media/web/videos/hero/bg-loop-0e4eb514.mp4
+  391KB  delivery/assets/videos/hero/bg-loop-0e4eb514.mp4
+mockup-bundle: 62 files, 2.4MB total, 4 transcripts = 1.5MB (62%)
+  463KB  recordings/mockups-finalize/transcript.jsonl
+  388KB  recordings/mockups-prep/transcript.jsonl
+  367KB  e2e/.claude-workflow-scripts-e-48630-er-variant-01-harbor-ledger/trace.zip
+  317KB  recordings/mockups-b1/transcript.jsonl
+  310KB  recordings/mockups-b2/transcript.jsonl
+  280KB  e2e/.claude-workflow-scripts-e-22cab--variant-02-harbor-dispatch/trace.zip
+  36KB  delivery/sources/home/team-at-work.jpg
+  36KB  delivery/sources/home/van-exterior.jpg

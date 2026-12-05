@@ -1,0 +1,13 @@
+**X1 example:** `.claude/skills/dev-render-satellite/test/favicon-marks.test.ts`, “different shape, accent, letter or colours give different bytes”. The kept redraw comparison stayed green when every shape became a roundel; this case went red. That proves the assertion matters, not that every catalog check alongside it does.
+**X1 concession:** Delete whole files or families when one rationale covers all their outcomes. Inspect mixed files at the case level; no per-case dossier. D’s 11.2–11.7k is a scenario for six remaining areas, **before** content/spine trims, not a lower bound or a target.
+
+- **F2:** Replace the range with **95/989 render, 292/3,294 total**. Render’s `implementation/report.md`, “check.fix A”, explicitly supersedes the yield table: 100 was intermediate. Commit `6912fecc82` restored the glyph regression before `3b481fb0de` restored four more.
+- **F3/F4:** My 30-title sample did not test uniqueness. Don’t cite D as showing most survivors are sole coverage. Nor did I measure ten false-delete candidates for spine equivalence: I found **zero identical test-file blobs**, not ten semantically equivalent files. “D accepts none” means none of the *new predicates I tested*, not that I independently disproved B/C’s narrower candidates. Don’t add or promise their yields without checking overlaps, exclusions and false deletes.
+- **X2:** A red file followed by a source change doesn’t establish which assertion caught which defect. Protect the demonstrated assertion; nominate the rest. The render report names the exact cherry-picked regression and failing probe, a stronger record than temporal proximity.
+- **X3:** Don’t cite 2a as settling replay protection: the brief locks walk-control **unit** deferral and explicitly reopens the replay class. I would defer the two named replay cuts unless another kept entry is shown refusing their actual bad input.
+- **X4:** A slow lane justifies moving the frozen sweep off unrelated changes, not deleting historical coverage. `forks/flaky.md`, correction to 3a, already names that trigger.
+- **X5:** A targeted second pass over an identified cheap family is acceptable. A new review of 176 files without a predicate repeats the cost the operator reopened.
+- **X6:** Splitting a 611-second lane doesn’t establish a six-minute verify. The next reported lane is already 383 seconds before setup. Benchmark the proposed split on the same host; don’t infer 90–190 seconds from file count.
+- **X7:** None on operator authority. Checkpoint means preserve the last verified diff, not finish another old-rule batch. If there is no verified diff, re-brief immediately after approval.
+
+Other picks and sources: none.

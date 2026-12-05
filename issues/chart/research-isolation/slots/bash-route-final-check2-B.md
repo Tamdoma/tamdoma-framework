@@ -1,0 +1,17 @@
+# Final-shape check: bash-route round 2, slot B
+
+2026-12-03, main 7277b65be1. Defects only. Items 5, 6 and 8: no defect.
+
+## Defects
+
+- D1. Item 2 leaves a read route open: brace expansion. The refused set has no `{` or `}`. Measured on this host (`$SHELL` is `/usr/bin/bash`): `bash -c 'echo blepsis navigate {t,file:///abs} https://ok'` prints `blepsis navigate t file:///abs https://ok`. The hook sees three words after `blepsis`, with `{t,file:///abs}` in the `<text>` slot and `https://ok` in the `<url>` slot, and passes it. The shell then runs `blepsis navigate t file:///abs https://ok`. The hook judged words the shell did not run. Fix: refuse `{` and `}` outside quotes, and refuse an unquoted word-leading `#`, which makes the shell drop words the hook counted. Add `blepsis navigate {t,file:///<abs>} https://ok` to the refused done-criteria.
+- D2. Item 3 breaks a test it says stays green. `test/provider-paths-cwd.test.ts` has `'absolute paths outside the repo pass through unchanged'` and `'an absolute path passes through unchanged even when its first segment exists under the project root'`. Both pass absolute temp paths outside the fixture root to `build-providers.ts` and expect the deep verdict. Item 3 refuses those paths. Seven more test files under `test/` use `tmpdir()` without setting `CLAUDE_PROJECT_DIR` (`build-pools.test.ts`, `build-providers.test.ts`, `dilutor-fit.test.ts`, `topic-facts.test.ts`, `topic-facts-snapshot.test.ts`, `provider-exclusion.test.ts`, `provider-paths.test.ts`). I did not read how each passes its paths, so the count that breaks is unknown. Fix: the leaf says the two pass-through tests flip to refusals, and the plan lists which other tests need a test root.
+- D3. Items 3 and 7 contradict. Item 7 lets the plan put the operator ranking file in the worker's session folder. Item 3 makes `resolveRepoPathArg` refuse every path outside `repoRoot()` and `rootSpecDir()`, so `--operator-ranking <session folder file>` is refused. Fix: item 7 says `output_path` only.
+- D4. Item 4 may refuse the worker's log write. The only write key is `output_path`. `_shared/subroutines/logging/execution-log.md` tells a worker to write `handoff.outputs.log_path`, and `hook-state-tracking.ts` `buildDeclaredOutputAuthority` lists `log_path` as a path the dispatch writes. #856 says the run logged `result: DONE`. I did not confirm that this worker writes the log through Write, or that `log_path` sits outside `output_path`. Fix: the write rule also allows the dispatch's `outputs.log_path`, and the done-criteria add a passing log write.
+- D5. Done-criteria, first bullet, wrong wording. "These are refused today" should read "allowed today". Every listed case passes on main: `pretool-bash-lease.ts` `main` refuses only the two selection writers, and no hook refuses those writes for this worker.
+- D6. Charting proof limit leaves a route unproven, not closed. The bound-worker test needs `agentId` (`pretool-read.ts` `main`). If Claude Code sends no `agent_id` on a subagent's Monitor call, the worker's Monitor command is judged as the main session and passes. Crafted stdin cannot show which is true. Fix: name it in the leaf as an open residue with the capture that would close it, a real forked worker with Monitor in its tools.
+
+## Not checked
+
+- Which blepsis ops the plan will declare for the panel read, and the Chrome `file:` navigation measure for `eval`.
+- zsh expansions. This host has no zsh. A consumer whose Bash tool runs zsh adds `=word` expansion, which yields a path and reads nothing.

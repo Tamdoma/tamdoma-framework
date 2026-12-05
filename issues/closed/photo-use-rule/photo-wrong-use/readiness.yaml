@@ -1,0 +1,50 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: standing
+      date: '2026-11-23'
+      answer: '3b: every money or usage limit (paid runs, paid launches, nested runs), no operator approval'
+    principal: lifecycle seat running the leaf
+    account: logged-in claude harness account on this machine
+    credential:
+      name: claude harness login
+      holder: framework
+    targets: [rendered-review recording session (meta-batch-slot-1 via run-unit-outcome-proof.ts)]
+    fixtures: []
+    operations: ['bun .claude/workflow/scripts/run-unit-outcome-proof.ts --kind rendered-review --case .claude/hooks/tests/fixtures/unit-outcome/rendered-review/<distinct-15|nav-wrap|photo-carry|stub>/case, run through akrogon run-check']
+    effects: paid claude -p sessions on the logged-in account; local writes under .temp/proof-34b/consumer and .temp/unit-outcome-proof, emptied when the run ends; committed recording dirs rewritten
+    bounds: none
+    stop_line: no satellite-update kind recording, no other account or provider, no outside write, no client photo fetched or committed
+retained: []
+proofs:
+  - operation: rendered-review recorder (photo-carry case)
+    command: "bun .claude/workflow/scripts/run-unit-outcome-proof.ts --kind rendered-review --case .claude/hooks/tests/fixtures/unit-outcome/rendered-review/photo-carry/case --dry-run"
+    identity: door A local shell (t1xr)
+    target: trusted consumer .temp/proof-34b/consumer
+    version: 8db219ee4b
+    date: '2026-12-03'
+    result: "exit 0; printed the seeded handoff and the paid argv `claude -p --output-format json --model claude-sonnet-5-5 --effort low ... meta-batch-slot-1`, no launch (direct/check-dry-recorder-1796295249261-568679.log)"
+    cleanup: none needed, dry run
+    limits: "proves the recorder seeds the case and builds the launch on current main; does not prove a paid launch or the re-recorded verdicts"
+    record: issues/chart/photo-use-rule/forks/wrong-use-rule.md
+  - operation: baselines of the suites the leaf keeps green
+    command: "bun test ./.claude/skills/test-audit-satellite-network/test/photo-carry.test.ts; bun test ./.claude/workflow/scripts/check-unit-outcome-proof.test.ts; bun run test:photo-relevance-rule; bun test ./.claude/skills/test-audit-satellite-network/test/photo-relevance-rule.test.ts"
+    identity: door A local shell (t1xr)
+    target: framework main checkout
+    version: 8db219ee4b
+    date: '2026-12-03'
+    result: "photo-carry 31 pass 0 fail; check-unit-outcome-proof 41 pass 0 fail; photo-relevance-rule OK rendered-satellite-review, OK photo-gate; photo-relevance-rule.test.ts 8 pass 0 fail (direct/check-base-*.log)"
+    cleanup: none, read-only run
+    limits: "proves the suites pass at head; does not prove the leaf's behavior"
+    record: issues/chart/photo-use-rule/forks/wrong-use-rule.md
+  - operation: judge verdicts on the three reported photos under the 1.3.0 clause (charting measurement, not a leaf proof)
+    command: "fresh blind subagents (Opus 5.5) per photo with only the rule text and page description, photos fetched read-only by gh api from MDConsultingNY/maintenance-bar at 5e1b3fbaf1, 14586c8b03, 303b018c5c"
+    identity: door A session (t1xr) on the logged-in claude account
+    target: five photos held in the door's scratchpad only, never committed
+    version: rule 1.2.0 at 8db219ee4b and the 1.3.0 clause in brief.md
+    date: '2026-12-03'
+    result: "see the fork's Findings: 1.2.0 passes all three; the 1.3.0 clause fails the capped needle and the overhang photo, passes the upside-down clipboard, passes the accepted clipboard and fails the accepted needle on its grip"
+    cleanup: scratchpad copies and crops deleted by the door after the measurement
+    limits: "one run per photo, five photos; does not prove a catch rate; the orientation case is not caught on the production model"
+    record: issues/chart/photo-use-rule/forks/wrong-use-rule.md

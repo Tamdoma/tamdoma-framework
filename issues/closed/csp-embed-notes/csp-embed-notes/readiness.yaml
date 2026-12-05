@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: existing CSP and gate-binding tests
+    command: "bun test ./.claude/hooks/tests/csp-compiler.test.ts ./.claude/hooks/tests/csp-headers-freshness.test.ts ./.claude/hooks/tests/gate-route-binding-replay.test.ts ./.claude/hooks/tests/gate-route-binding-live-list.test.ts ./.claude/hooks/tests/gate-input-sources.test.ts ./.claude/hooks/tests/one-gate-path.test.ts"
+    identity: operator shell on this host, no credential
+    target: framework main
+    version: framework main 7277b65be1
+    date: '2026-12-03'
+    result: "88 pass, 0 fail"
+    cleanup: none, read only
+    limits: main behaviour only
+    record: issues/chart/build-gate-port/forks/gate-registration.md

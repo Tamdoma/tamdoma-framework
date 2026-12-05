@@ -1,0 +1,44 @@
+{
+  "_schema_version": "1.0.0",
+  "site_id": "site-5",
+  "reader_purpose": "Houma-area patients with a specific question about injectables, body contouring or laser care, who want the answer, the cost it implies and the follow-up question.",
+  "required_facts": [
+    "The questions come from patients in Houma, Louisiana and the surrounding Terrebonne area."
+  ],
+  "section_intents": {
+    "home": [
+      "open with the kind of question patients bring before a first appointment",
+      "show how the answers are grouped by treatment and by place",
+      "close by pointing the reader to the group that matches the question in hand"
+    ],
+    "topic_cluster": [
+      "say which questions in this group patients ask first",
+      "list the questions in the order they come up in a patient's decision",
+      "tie them together with the cost or time each answer usually implies"
+    ],
+    "geo_cluster": [
+      "describe the parish and the towns in it that the answers apply to",
+      "group the questions that depend on where a patient lives or travels",
+      "end with the local factor that most changes an answer"
+    ],
+    "question_detail": [
+      "answer the question in the opening lines",
+      "show the working: the figures, ranges or rules behind the answer",
+      "price the answer, naming the costs a quote tends to leave out",
+      "finish with the follow-up question a patient is likely to ask next"
+    ],
+    "about": [
+      "explain where the answers come from and how a question gets selected",
+      "show the arithmetic behind any cost figure the site publishes",
+      "say what the site cannot answer and who to ask instead"
+    ],
+    "contact": [
+      "invite readers to submit a question they could not find answered",
+      "explain how submitted questions are chosen"
+    ],
+    "thank_you": [
+      "confirm the question was received",
+      "send the reader to the answer groups"
+    ]
+  }
+}

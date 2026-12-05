@@ -1,0 +1,223 @@
+# T0-U1d verdict table — deploy-core.test.ts cases in source lines 12554-15421
+
+## file: .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts inventory: 108 | resources: build server | scriptline: test:cf-workers-deploy
+
+- case: join prep halts UPLOAD_KIT_MISMATCH on a changed working kit file for an upload hub
+- case: join bring_up halts UPLOAD_KIT_MISMATCH on committed kit drift at its entry
+- case: prep emits the upload render for a recorded worker.uploads
+- case: review render of an upload site is byte-identical to a plain site's
+- case: plain review render preserves the base revision bytes
+- case: go-live committed wrangler.jsonc carries upload fields beside routes
+- case: review-off of an upload site writes upload fields and emits the upload static_config_proof
+- case: assertStaticUploadReviewOffConfig halts REVIEW_MODE_ACTIVE when an upload field is missing
+- case: bring_up creates the upload bucket and lifecycle rule before the first deploy
+- case: bring_up adds the expiry rule exactly once on the recorded lists, whose default multipart rule never counts
+- case: bring_up skips create and add when the bucket and rule already exist
+- case: bring_up halts UPLOAD_BUCKET_SETUP_FAILED when the re-list still lacks the rule
+- case: dry-run bring_up records the bucket and lifecycle invocations and does not halt
+- case: go_live runs the upload probe before the first DNS mutation and probes production after attach (review never) :: never
+- case: go_live runs the upload probe before the first DNS mutation and probes production after attach (review off) :: off
+- case: go_live runs the upload probe after the review-off build and widget probe when review was on
+- case: go_live upload probe times out a stalled %s before DNS mutation :: POST
+- case: go_live upload probe times out a stalled %s before DNS mutation :: GET
+- case: go_live halts UPLOAD_PROBE_FAILED on a failed upload POST without touching DNS
+- case: go_live halts UPLOAD_PROBE_FAILED on a download reply without the required headers
+- case: join bring_up of a plain offer leaves the hub's committed upload wrangler.jsonc fields
+- case: upload scope: emdash prep with an upload declaration halts UPLOAD_SCOPE_UNSUPPORTED before any write
+- case: upload scope: emdash prep with a recorded bucket halts UPLOAD_SCOPE_UNSUPPORTED before the stale-record halt
+- case: upload scope: join prep halts UPLOAD_SCOPE_UNSUPPORTED naming the offer when its forms declare uploads
+- case: upload scope: static create with an upload declaration and offer_slug but no recorded hub succeeds
+- case: bring_up pushes and proves the source commit before any Cloudflare call
+- case: bring_up pins its build to the proven source commit and records it even when HEAD moves during the build
+- case: bring_up halts BUILD_COMMIT_MISMATCH when the build record carries a different commit :: a different
+- case: bring_up halts BUILD_COMMIT_MISMATCH when the build record carries no commit :: no
+- case: bring_up pushes and proves the source commit before the upload bucket setup
+- case: bring_up halts GITHUB_PUSH_FAILED on a diverged remote without touching Cloudflare
+- case: bring_up halts REMOTE_COMMIT_MISMATCH with neutral wording when the remote tip moves after push
+- case: bring_up halts SOURCE_COMMIT_FAILED on a dirty or missing source tree before any push
+- case: bring_up halts SOURCE_COMMIT_FAILED missing_tree when repo_subdirectory is absent from HEAD
+- case: bring_up ignores dirty files outside repo_subdirectory
+- case: bring_up rerun pushes nothing when the remote tip already equals HEAD
+- case: bring_up dry run runs no git command on a non-git project root and claims no proof
+- case: REST dry run sends no commit pin and reads no build record
+- case: review_deploy records the media check through the schema writer and halts before success on failure
+- case: review_deploy media failure writes only the deploy error and no success evidence
+- case: review_deploy dry run records media not-checked
+- case: bring_up records the media check in the build evidence
+- case: bring_up dry run records media not-checked
+- case: go_live records the media check and a go-live media failure leaves deploy-error without success evidence
+- case: go_live without a recorded live commit records media not-checked
+- case: go_live dry run records media not-checked
+- case: review-off evidence records the media check and its halt blocks the proof write
+- case: go-live renderer emits the media worker config for a static site with and without uploads
+- case: a clean checkout of a real prep-plus-review commit bundles every installed entry, static with media and without
+- case: a clean checkout of an upload prep commit bundles the upload entry with the media module
+- case: go_live checks media on the canonical origin after workers.dev is disabled
+- case: go_live media failure leaves completion unset and writes only failure evidence
+- case: %s rejects drifted static media kit bytes before deployment :: bring_up
+- case: %s rejects drifted static media kit bytes before deployment :: bring_up_head
+- case: %s rejects drifted static media kit bytes before deployment :: review_deploy
+- case: %s rejects drifted static media kit bytes before deployment :: go_live
+- case: deployed CLI and go-live fail excluded redirect loops as not observed after five hops
+- case: deployed CLI checks a single declared alias and rejects its temporary hop
+- case: route probe accepts its verified canonical host with only aliases declared
+- case: route probe records hops across scheme and host changes
+- case: route probe keeps readiness observations free of hops
+- case: go_live runs the deployed-redirect check when the handoff carries the map
+- case: join go-live records the old-URL check as not run
+- case: bring_up halts FORM_DELIVERY_FAILED before wrangler or GitHub access
+- case: bring_up halts FORM_DELIVERY_DIST_MISSING when the build root is absent
+- case: bring_up dry run never invokes the form-delivery check
+- case: bring_up outside the website workspace halts FORM_DELIVERY_FAILED before wrangler or GitHub access
+- case: bring_up outside the website workspace dry run never invokes the form-delivery check
+- case: review_deploy halts FORM_DELIVERY_FAILED before the remote read and config writes
+- case: review_deploy halts FORM_DELIVERY_DIST_MISSING when the build root is absent
+- case: %s halts FORM_DELIVERY_DIST_MISSING through the default verifier :: bring_up
+- case: %s halts FORM_DELIVERY_DIST_MISSING through the default verifier :: review_deploy
+- case: %s halts FORM_DELIVERY_DIST_MISSING through the default verifier :: go_live
+- case: review_deploy dry run never invokes the form-delivery check
+- case: review_deploy on an emdash runtime never invokes the form-delivery check
+- case: review_deploy outside the website workspace halts FORM_DELIVERY_FAILED before the remote read and config writes
+- case: review_deploy outside the website workspace dry run never invokes the form-delivery check
+- case: go_live confirmed halts FORM_DELIVERY_FAILED before DNS mutation
+- case: go_live confirmed halts FORM_DELIVERY_DIST_MISSING when the build root is absent
+- case: go_live %s never invokes the form-delivery check :: dry
+- case: go_live %s never invokes the form-delivery check :: unconfirmed
+- case: go_live on an emdash runtime never invokes the form-delivery check
+- case: go_live outside the website workspace halts FORM_DELIVERY_FAILED before review-off and DNS mutation, after the DNS preview
+- case: go_live outside the website workspace %s never invokes the form-delivery check :: dry
+- case: go_live outside the website workspace %s never invokes the form-delivery check :: unconfirmed
+- case: %s runs the real check over the local dist through the seam :: bring_up
+- case: %s runs the real check over the local dist through the seam :: review_deploy
+- case: %s runs the real check over the local dist through the seam :: go_live
+- case: prep writes build_env to worker.build_env in the project deploy config
+- case: prep without build_env writes the same config as a build_env input stripped of the key
+- case: deploy handoff schema accepts valid build_env names and an empty list
+- case: deploy handoff schema refuses SITE, BUN_VERSION, off-pattern and repeated build_env names
+- case: bring_up sends declared names secret on production beside SITE and on preview before the first build, and re-sends them on rerun
+- case: bring_up with no declared names patches SITE only and never touches the preview environment
+- case: bring_up with build_env empty patches SITE only and never touches the preview environment
+- case: bring_up halts MISSING_ENV before any Cloudflare mutation or wrangler call when a declared value is absent
+- case: emdash go-live halts MISSING_ENV before any Cloudflare mutation or wrangler call when a declared value is absent
+- case: dry-run bring_up with declared names absent completes as today
+- case: unconfirmed emdash go-live with declared names absent completes as today
+- case: an echoed declared value appears in no deploy artifact raw or JSON-escaped
+- case: emdash bring_up sends declared names secret in the same production PATCH as SITE and BUN_VERSION before the first build
+- case: confirmed emdash go-live sends declared names secret in the production PATCH before the build
+- case: confirmed emdash go-live halts before the build when %s reads back incorrectly :: SITE
+- case: confirmed emdash go-live halts before the build when %s reads back incorrectly :: BUN_VERSION
+- case: confirmed emdash go-live restores deleted DNS records and starts no build when the variables PATCH is rejected
+- case: confirmed emdash go-live restores deleted DNS records and starts no build when the variables PATCH exhausts 429 retries
+- case: bring_up sends the schema-accepted __proto__ build_env name as a secret on both triggers
+- case: emdash dry-run bring_up with declared names absent keeps today's calls
+
+- verdict: join prep halts UPLOAD_KIT_MISMATCH on a changed working kit file for an upload hub | code: KEEP | reason: protected (C): guards that join prep refuses a drifted working upload kit before writing evidence, leaving the recorded live commit untouched
+- verdict: join bring_up halts UPLOAD_KIT_MISMATCH on committed kit drift at its entry | code: KEEP | reason: protected (C): guards that join bring_up rejects committed upload kit drift at entry with no success evidence written
+- verdict: prep emits the upload render for a recorded worker.uploads | code: KEEP | reason: protected (C): guards that prep renders the upload worker main, routes list, R2 binding and ratelimits into wrangler.jsonc
+- verdict: review render of an upload site is byte-identical to a plain site's | code: KEEP | reason: protected (C): guards that the review wrapper render never leaks upload fields, staying byte-identical to a plain site's render
+- verdict: plain review render preserves the base revision bytes | code: KEEP | reason: protected (C): guards that the plain review render stays byte-exact against the base revision candidate shape
+- verdict: go-live committed wrangler.jsonc carries upload fields beside routes | code: KEEP | reason: protected (C): guards that the committed go-live wrangler config carries upload worker fields next to the custom-domain routes with workers.dev disabled
+- verdict: review-off of an upload site writes upload fields and emits the upload static_config_proof | code: KEEP | reason: protected (C): guards that review-off restores upload fields in the committed config and records the upload static config proof schema-validly
+- verdict: assertStaticUploadReviewOffConfig halts REVIEW_MODE_ACTIVE when an upload field is missing | code: KEEP | reason: protected (C): guards that every missing or foreign upload field in the review-off candidate halts REVIEW_MODE_ACTIVE while a complete one passes
+- verdict: bring_up creates the upload bucket and lifecycle rule before the first deploy | code: KEEP | reason: protected (C): guards that bring_up creates the R2 upload bucket and its expire-30d lifecycle rule ahead of the first deploy invocation
+- verdict: bring_up adds the expiry rule exactly once on the recorded lists, whose default multipart rule never counts | code: KEEP | reason: protected (C): guards that the expiry rule is added exactly once using recorded list output, with the default multipart rule never counted as expiry
+- verdict: bring_up skips create and add when the bucket and rule already exist | code: KEEP | reason: protected (C): guards that bring_up skips bucket create and lifecycle add idempotently when both already exist
+- verdict: bring_up halts UPLOAD_BUCKET_SETUP_FAILED when the re-list still lacks the rule | code: KEEP | reason: protected (C): guards that a re-list missing the expiry rule halts UPLOAD_BUCKET_SETUP_FAILED before any deploy runs
+- verdict: dry-run bring_up records the bucket and lifecycle invocations and does not halt | code: KEEP | reason: protected (C): guards that dry-run bring_up records the bucket and lifecycle wrangler invocations in evidence without halting
+- verdict: go_live runs the upload probe before the first DNS mutation and probes production after attach (review never) :: never | code: KEEP | reason: protected (C): guards that the upload probe round-trip precedes every DNS mutation and re-probes the production host after attach with review never enabled
+- verdict: go_live runs the upload probe before the first DNS mutation and probes production after attach (review off) :: off | code: KEEP | reason: protected (C): guards the same probe-before-mutation and probe-after-attach ordering when review is already off
+- verdict: go_live runs the upload probe after the review-off build and widget probe when review was on | code: KEEP | reason: protected (C): guards that with review on, the upload probe follows the review-off build and widget probe and still precedes DNS mutation
+- verdict: go_live upload probe times out a stalled %s before DNS mutation :: POST | code: KEEP | reason: protected (C): guards that a stalled upload POST is aborted by the 30-second timeout and halts UPLOAD_PROBE_FAILED with zero DNS mutations
+- verdict: go_live upload probe times out a stalled %s before DNS mutation :: GET | code: KEEP | reason: protected (C): guards that a stalled upload download GET is aborted by the same timeout with zero DNS mutations
+- verdict: go_live halts UPLOAD_PROBE_FAILED on a failed upload POST without touching DNS | code: KEEP | reason: protected (C): guards that a failing upload POST halts go-live before any DNS delete or attach
+- verdict: go_live halts UPLOAD_PROBE_FAILED on a download reply without the required headers | code: KEEP | reason: protected (C): guards that a download reply missing the required nosniff/noindex/disposition headers halts before DNS mutation
+- verdict: join bring_up of a plain offer leaves the hub's committed upload wrangler.jsonc fields | code: KEEP | reason: protected (C): guards that joining a plain offer preserves the hub's committed upload wrangler fields byte-intact
+- verdict: upload scope: emdash prep with an upload declaration halts UPLOAD_SCOPE_UNSUPPORTED before any write | code: KEEP | reason: protected (C): guards that emdash prep with declared uploads halts before any file write, leaving headers and config untouched
+- verdict: upload scope: emdash prep with a recorded bucket halts UPLOAD_SCOPE_UNSUPPORTED before the stale-record halt | code: KEEP | reason: protected (C): guards that the scope halt precedes the stale-record halt and leaves the recorded deploy config byte-identical
+- verdict: upload scope: join prep halts UPLOAD_SCOPE_UNSUPPORTED naming the offer when its forms declare uploads | code: KEEP | reason: protected (C): guards that join prep rejects upload declarations naming the offer with no evidence written
+- verdict: upload scope: static create with an upload declaration and offer_slug but no recorded hub succeeds | code: KEEP | reason: protected (C): guards that a static create carrying offer_slug and uploads preps successfully and installs the upload kit files
+- verdict: bring_up pushes and proves the source commit before any Cloudflare call | code: KEEP | reason: protected (C): guards that the source push and remote proof complete before the first Cloudflare request, with the head commit recorded
+- verdict: bring_up pins its build to the proven source commit and records it even when HEAD moves during the build | code: KEEP | reason: protected (C): guards that the build trigger pins the proven commit and live_commit_sha records it even when a late commit lands mid-build
+- verdict: bring_up halts BUILD_COMMIT_MISMATCH when the build record carries a different commit :: a different | code: KEEP | reason: protected (C): guards that a build record carrying a different commit halts with schema-valid error evidence and no live commit persisted
+- verdict: bring_up halts BUILD_COMMIT_MISMATCH when the build record carries no commit :: no | code: KEEP | reason: protected (C): guards the same halt when the build record carries no commit hash at all
+- verdict: bring_up pushes and proves the source commit before the upload bucket setup | code: KEEP | reason: protected (C): guards that on upload sites the push and proof still precede bucket setup and deploy with no early Cloudflare request
+- verdict: bring_up halts GITHUB_PUSH_FAILED on a diverged remote without touching Cloudflare | code: KEEP | reason: protected (C): guards that a diverged remote halts the push without touching it or any Cloudflare resource
+- verdict: bring_up halts REMOTE_COMMIT_MISMATCH with neutral wording when the remote tip moves after push | code: KEEP | reason: protected (C): guards that a remote tip moved after push halts REMOTE_COMMIT_MISMATCH with neutral wording and no Cloudflare calls
+- verdict: bring_up halts SOURCE_COMMIT_FAILED on a dirty or missing source tree before any push | code: KEEP | reason: protected (C): guards that a dirty or untracked source tree halts SOURCE_COMMIT_FAILED before any push or remote read
+- verdict: bring_up halts SOURCE_COMMIT_FAILED missing_tree when repo_subdirectory is absent from HEAD | code: KEEP | reason: protected (C): guards that a repo_subdirectory missing from HEAD halts with reason missing_tree before any Cloudflare call
+- verdict: bring_up ignores dirty files outside repo_subdirectory | code: KEEP | reason: protected (C): guards that dirt outside repo_subdirectory does not block the push-proof flow
+- verdict: bring_up rerun pushes nothing when the remote tip already equals HEAD | code: KEEP | reason: protected (C): guards that a rerun with the remote tip already at HEAD performs no second push and still records the commit
+- verdict: bring_up dry run runs no git command on a non-git project root and claims no proof | code: KEEP | reason: protected (C): guards that a dry run on a non-git root spawns no git command and claims no commit proof in schema-valid evidence
+- verdict: REST dry run sends no commit pin and reads no build record | code: KEEP | reason: protected (C): guards that the dry-run REST client resolves trigger and build reads locally with zero network fetches
+- verdict: review_deploy records the media check through the schema writer and halts before success on failure | code: KEEP | reason: protected (C): guards that review_deploy persists the media check in schema-valid evidence and halts before success evidence on failure
+- verdict: review_deploy media failure writes only the deploy error and no success evidence | code: KEEP | reason: protected (C): guards that a media failure writes only schema-valid deploy-error evidence and no success file
+- verdict: review_deploy dry run records media not-checked | code: KEEP | reason: protected (C): guards that a dry review deploy records media not-checked with reason dry_run
+- verdict: bring_up records the media check in the build evidence | code: KEEP | reason: protected (C): guards that bring_up persists the media check results in schema-valid build evidence
+- verdict: bring_up dry run records media not-checked | code: KEEP | reason: protected (C): guards that dry-run bring_up records media not-checked with reason dry_run
+- verdict: go_live records the media check and a go-live media failure leaves deploy-error without success evidence | code: KEEP | reason: protected (C): guards that go_live records the media check and a failure leaves only deploy-error evidence
+- verdict: go_live without a recorded live commit records media not-checked | code: KEEP | reason: protected (C): guards that go_live with no recorded live commit records media not-checked with reason no_live_commit
+- verdict: go_live dry run records media not-checked | code: KEEP | reason: protected (C): guards that a dry-run go-live records media not-checked with reason dry_run
+- verdict: review-off evidence records the media check and its halt blocks the proof write | code: KEEP | reason: protected (C): guards that review-off proof carries the media check and a media halt blocks the proof write entirely
+- verdict: go-live renderer emits the media worker config for a static site with and without uploads | code: KEEP | reason: protected (C): guards that the go-live renderer emits media patterns for static sites and upload-plus-media patterns for upload sites
+- verdict: a clean checkout of a real prep-plus-review commit bundles every installed entry, static with media and without | code: KEEP | reason: protected (C): guards that the committed tree carries every installed entry and each bundles cleanly from a pristine checkout
+- verdict: a clean checkout of an upload prep commit bundles the upload entry with the media module | code: KEEP | reason: protected (C): guards that the upload worker committed tree bundles successfully with the media module included
+- verdict: go_live checks media on the canonical origin after workers.dev is disabled | code: KEEP | reason: protected (C): guards that the post-cutover media check targets the canonical origin rather than the disabled workers.dev host
+- verdict: go_live media failure leaves completion unset and writes only failure evidence | code: KEEP | reason: protected (C): guards that a go-live media failure never records completion and writes only deploy-error evidence
+- verdict: %s rejects drifted static media kit bytes before deployment :: bring_up | code: KEEP | reason: protected (C): guards that bring_up rejects drifted media kit working bytes with MEDIA_KIT_MISMATCH before deploying
+- verdict: %s rejects drifted static media kit bytes before deployment :: bring_up_head | code: KEEP | reason: protected (C): guards that bring_up also rejects kit drift committed at HEAD even when the working copy is restored
+- verdict: %s rejects drifted static media kit bytes before deployment :: review_deploy | code: KEEP | reason: protected (C): guards that review_deploy rejects committed media kit drift before the push step is reached
+- verdict: %s rejects drifted static media kit bytes before deployment :: go_live | code: KEEP | reason: protected (C): guards that go_live rejects drifted media kit bytes before any deploy proceeds
+- verdict: deployed CLI and go-live fail excluded redirect loops as not observed after five hops | code: KEEP | reason: protected (C): guards that redirect loops on excluded URLs are failed as not observed after exactly five hops in both the CLI and go-live
+- verdict: deployed CLI checks a single declared alias and rejects its temporary hop | code: KEEP | reason: protected (C): guards that the deployed-redirect CLI verifies a single declared alias host and fails its temporary redirect hop
+- verdict: route probe accepts its verified canonical host with only aliases declared | code: KEEP | reason: protected (C): guards that the route probe accepts the verified canonical host directly without resolving aliases when only aliases are declared
+- verdict: route probe records hops across scheme and host changes | code: KEEP | reason: protected (C): guards that the route probe records per-hop status and location across scheme and host changes and refuses undeclared hosts
+- verdict: route probe keeps readiness observations free of hops | code: KEEP | reason: protected (C): guards that readiness route observations stay hop-free so the readiness verdict shape remains exact
+- verdict: go_live runs the deployed-redirect check when the handoff carries the map | code: KEEP | reason: protected (C): guards that the old-URL check runs only when the handoff carries the map, failing on 302 hops and skipping cleanly in dry, unconfirmed and readiness-failed runs
+- verdict: join go-live records the old-URL check as not run | code: KEEP | reason: protected (C): guards that join go-live records the old-URL check as not run in join mode in schema-valid evidence
+- verdict: bring_up halts FORM_DELIVERY_FAILED before wrangler or GitHub access | code: KEEP | reason: protected (C): guards that a failing form-delivery check halts bring_up before any wrangler spawn or GitHub access
+- verdict: bring_up halts FORM_DELIVERY_DIST_MISSING when the build root is absent | code: KEEP | reason: protected (C): guards that a missing dist halts bring_up FORM_DELIVERY_DIST_MISSING before any remote access
+- verdict: bring_up dry run never invokes the form-delivery check | code: KEEP | reason: protected (C): guards that dry-run bring_up never invokes the form-delivery verifier at all
+- verdict: bring_up outside the website workspace halts FORM_DELIVERY_FAILED before wrangler or GitHub access | code: KEEP | reason: protected (C): guards the same pre-access form-delivery halt for configs outside the website workspace
+- verdict: bring_up outside the website workspace dry run never invokes the form-delivery check | code: KEEP | reason: protected (C): guards that dry-run bring_up outside the website workspace skips the form-delivery check
+- verdict: review_deploy halts FORM_DELIVERY_FAILED before the remote read and config writes | code: KEEP | reason: protected (C): guards that review_deploy halts on form-delivery failure with config and wrangler files byte-unchanged
+- verdict: review_deploy halts FORM_DELIVERY_DIST_MISSING when the build root is absent | code: KEEP | reason: protected (C): guards that review_deploy halts FORM_DELIVERY_DIST_MISSING before any dependency event when dist is absent
+- verdict: %s halts FORM_DELIVERY_DIST_MISSING through the default verifier :: bring_up | code: KEEP | reason: protected (C): guards that the production bring_up entry point with no injected seam halts FORM_DELIVERY_DIST_MISSING through the real default verifier
+- verdict: %s halts FORM_DELIVERY_DIST_MISSING through the default verifier :: review_deploy | code: KEEP | reason: protected (C): guards the same default-verifier halt for the production review_deploy entry point
+- verdict: %s halts FORM_DELIVERY_DIST_MISSING through the default verifier :: go_live | code: KEEP | reason: protected (C): guards the same default-verifier halt for the production go_live entry point
+- verdict: review_deploy dry run never invokes the form-delivery check | code: KEEP | reason: protected (C): guards that dry-run review_deploy never invokes the form-delivery verifier
+- verdict: review_deploy on an emdash runtime never invokes the form-delivery check | code: KEEP | reason: protected (C): guards that emdash-runtime review deploys skip the form-delivery check entirely
+- verdict: review_deploy outside the website workspace halts FORM_DELIVERY_FAILED before the remote read and config writes | code: KEEP | reason: protected (C): guards the pre-access halt plus byte-unchanged config outside the website workspace, with the verifier still invoked
+- verdict: review_deploy outside the website workspace dry run never invokes the form-delivery check | code: KEEP | reason: protected (C): guards that dry-run review_deploy outside the website workspace skips the form-delivery check
+- verdict: go_live confirmed halts FORM_DELIVERY_FAILED before DNS mutation | code: KEEP | reason: protected (C): guards that confirmed go_live halts on form-delivery failure before any DNS record is deleted
+- verdict: go_live confirmed halts FORM_DELIVERY_DIST_MISSING when the build root is absent | code: KEEP | reason: protected (C): guards that confirmed go_live halts FORM_DELIVERY_DIST_MISSING before any DNS mutation when dist is absent
+- verdict: go_live %s never invokes the form-delivery check :: dry | code: KEEP | reason: protected (C): guards that dry-run go_live never invokes the form-delivery verifier
+- verdict: go_live %s never invokes the form-delivery check :: unconfirmed | code: KEEP | reason: protected (C): guards that unconfirmed go_live never invokes the form-delivery verifier
+- verdict: go_live on an emdash runtime never invokes the form-delivery check | code: KEEP | reason: protected (C): guards that emdash-runtime go-live skips the form-delivery check
+- verdict: go_live outside the website workspace halts FORM_DELIVERY_FAILED before review-off and DNS mutation, after the DNS preview | code: KEEP | reason: protected (C): guards the outside-workspace go-live halt ordering: DNS preview first, then the form-delivery halt before review-off and mutation
+- verdict: go_live outside the website workspace %s never invokes the form-delivery check :: dry | code: KEEP | reason: protected (C): guards that dry-run outside-workspace go_live skips the form-delivery check
+- verdict: go_live outside the website workspace %s never invokes the form-delivery check :: unconfirmed | code: KEEP | reason: protected (C): guards that unconfirmed outside-workspace go_live skips the form-delivery check
+- verdict: %s runs the real check over the local dist through the seam :: bring_up | code: KEEP | reason: protected (C): guards that bring_up passes the real local dist root through the seam to the actual form-delivery CLI
+- verdict: %s runs the real check over the local dist through the seam :: review_deploy | code: KEEP | reason: protected (C): guards the same real-CLI dist wiring for review_deploy
+- verdict: %s runs the real check over the local dist through the seam :: go_live | code: KEEP | reason: protected (C): guards the same real-CLI dist wiring for go_live
+- verdict: prep writes build_env to worker.build_env in the project deploy config | code: KEEP | reason: protected (C): guards that prep persists declared build_env names into worker.build_env schema-validly
+- verdict: prep without build_env writes the same config as a build_env input stripped of the key | code: KEEP | reason: protected (C): guards that omitting build_env leaves the config identical to stripping the key, with no empty field written
+- verdict: deploy handoff schema accepts valid build_env names and an empty list | code: KEEP | reason: protected (C): guards that the handoff schema accepts valid build_env names including an empty list
+- verdict: deploy handoff schema refuses SITE, BUN_VERSION, off-pattern and repeated build_env names | code: KEEP | reason: protected (C): guards that the schema refuses reserved, off-pattern and duplicated build_env names
+- verdict: bring_up sends declared names secret on production beside SITE and on preview before the first build, and re-sends them on rerun | code: KEEP | reason: protected (C): guards that declared values are PATCHed secret to production beside SITE and to preview before the first build, and re-sent identically on rerun
+- verdict: bring_up with no declared names patches SITE only and never touches the preview environment | code: KEEP | reason: protected (C): guards that with no declared names only the production SITE variable is PATCHed and preview is untouched
+- verdict: bring_up with build_env empty patches SITE only and never touches the preview environment | code: KEEP | reason: protected (C): guards that an empty build_env list behaves identically to an absent one
+- verdict: bring_up halts MISSING_ENV before any Cloudflare mutation or wrangler call when a declared value is absent | code: KEEP | reason: protected (C): guards that a missing declared value halts MISSING_ENV before any mutation, spawn or evidence write
+- verdict: emdash go-live halts MISSING_ENV before any Cloudflare mutation or wrangler call when a declared value is absent | code: KEEP | reason: protected (C): guards the same pre-mutation MISSING_ENV halt on the emdash go-live path
+- verdict: dry-run bring_up with declared names absent completes as today | code: KEEP | reason: protected (C): guards that dry-run bring_up ignores absent declared values and completes with success-shaped evidence
+- verdict: unconfirmed emdash go-live with declared names absent completes as today | code: KEEP | reason: protected (C): guards that unconfirmed emdash go-live ignores absent declared values and completes with planned-cutover evidence
+- verdict: an echoed declared value appears in no deploy artifact raw or JSON-escaped | code: KEEP | reason: protected (C): guards that a secret echoed by the upstream API is redacted raw and JSON-escaped from every deploy artifact and the halt message
+- verdict: emdash bring_up sends declared names secret in the same production PATCH as SITE and BUN_VERSION before the first build | code: KEEP | reason: protected (C): guards that emdash bring_up merges declared secrets into the single production PATCH with SITE and BUN_VERSION before the first build
+- verdict: confirmed emdash go-live sends declared names secret in the production PATCH before the build | code: KEEP | reason: protected (C): guards that confirmed emdash go-live PATCHes declared secrets before the build with SITE and BUN_VERSION non-secret
+- verdict: confirmed emdash go-live halts before the build when %s reads back incorrectly :: SITE | code: KEEP | reason: protected (C): guards that a wrong SITE read-back halts BUILDS_TRIGGER_FAILED before any build is triggered
+- verdict: confirmed emdash go-live halts before the build when %s reads back incorrectly :: BUN_VERSION | code: KEEP | reason: protected (C): guards the same read-back halt for a wrong BUN_VERSION
+- verdict: confirmed emdash go-live restores deleted DNS records and starts no build when the variables PATCH is rejected | code: KEEP | reason: protected (C): guards that a rejected variables PATCH restores the deleted DNS record before halting with no build started
+- verdict: confirmed emdash go-live restores deleted DNS records and starts no build when the variables PATCH exhausts 429 retries | code: KEEP | reason: protected (C): guards the same DNS restore and no-build contract when the PATCH exhausts its 429 retries
+- verdict: bring_up sends the schema-accepted __proto__ build_env name as a secret on both triggers | code: KEEP | reason: protected (C): guards that the schema-accepted __proto__ name survives accumulator assignment and is PATCHed secret on both triggers
+- verdict: emdash dry-run bring_up with declared names absent keeps today's calls | code: KEEP | reason: protected (C): guards that emdash dry-run bring_up ignores absent declared values and completes as before
+- batch-objection: weakest keep is '%s runs the real check over the local dist through the seam :: go_live', whose reason is only 'the same real-CLI dist wiring for go_live', i.e. a sibling of the bring_up and review_deploy rows of one test.each (deploy-core.test.ts:14781).
+- batch-answer: KEEP stands: protected (C, plan D9); and the rows are not copies: each branch drives a different runner (runBringUp, runReviewDeploy, runGoLive) with its own verifyFormDelivery injection and fixture prep, so the go_live row is the only one proving runGoLive hands the real local dist root to the check.

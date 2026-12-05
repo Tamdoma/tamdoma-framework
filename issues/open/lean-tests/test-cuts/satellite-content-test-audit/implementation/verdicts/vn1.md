@@ -1,0 +1,242 @@
+# VN1 verdict table — satellite-content-test-audit, verify-network.test.ts cases before line 5,426
+
+Audit-unit VN1 verdicts, worker-written 2026-12-05. Codes per plan D4; catcher coherence per plan D6. Tier record: `verify-network.test.ts` is T1 — 70 touches in the 30-day window (`git log --since=2026-11-05`) and no `akrogon flaky` row names any case of this file in the window (never-red half of the predicate holds). Inventory: 115 static `test(`/`test.each(` declarations enumerate to 117 live cases (the `test.each` at line 2,669 expands to two titles). No worktree file was edited; plants ran only in `/home/ivan/.akrogon/scratch-sat-content-audit-vn1` (rsync of the leaf worktree, symlinked node_modules, `git init` + one base commit).
+
+## file: .claude/skills/write-satellite-content/test/verify-network.test.ts inventory: 117 resources: build
+
+- case: AC7.1 full pass writes repairs: []; a content finding writes one repair entry for that page
+- case: a long evidence meta_description verifies clean; an empty or absent one is schema-invalid evidence
+- case: body_h1 finding: one item per h1, none for h2/fence, clean after deletion
+- case: AC7.2 a finding with no mapped kind blocks: no envelope, error names the finding
+- case: AC7.3 missing weave-manifest halts with no repairs file; missing handoff exits nonzero
+- case: AC7.4 unknown proper noun plus stale judgments is one paragraphs entry; repair, finalize, verify rerun clean
+- case: a parenthesized dilutor URL survives assembly, finalize and verify end to end
+- case: a topic_hub missing a child link fails; linked and childless hubs pass
+- case: an added child flags the parent hub and the repair brief lists current sitemap children
+- case: the recorded writer bodies assemble, finalize and verify clean on the real inputs
+- case: R1.1 a refused client link assembles, finalizes without it, and verifies clean
+- case: R1.2 a NO verdict with a matching recorded refusal verifies clean
+- case: R1.2 a bare NO verdict with no matching refusal still flags anchor_text_mismatch
+- case: AC7.5 update findings: pending idea, stale choice file, unswapped dilutor link
+- case: R2.2 swap repairs for spanning ideas chunk at eight units per batch
+- case: AC3.2 an unplanned absolute link on a committed page maps to a links repair
+- case: D10.1 authored client-link checks follow site_placement: home, rank and footer sites pass clean
+- case: AC3.2 a committed binding with no dossier entry maps to claim_binding_unknown_fact
+- case: D10.2 a rank page without a client-domain link fails even with a recorded no_natural_host refusal
+- case: AC3.2 a stale generation hash fails before link and binding checks
+- case: AC3.2 an evidence-only stale generation hash still gates dependent checks
+- case: an unstamped evidence file maps to a links repair
+- case: QK-O1 the client-item link verifies only on the planned top-N page
+- case: earned-rank: a client link verifies in the client's own ranked item, and items before it stay closed
+- case: a topn page carrying a profile link, a dilutor link inside rank items and a plain-text URL verifies clean
+- case: saved evidence belonging to another page repairs as evidence_slug_mismatch
+- case: a sibling evidence overwrite emits slug and hash findings, never a judgment finding
+- case: criterion-label 4/5: a label-less google_review_count dossier verifies by label, and a raw-key body carries only the kept link refusal
+- case: a raw-criterion topn body verifies clean; provider_review stays exempt
+- case: sentence helpers split on terminal punctuation and normalize to compare
+- case: sentence helpers drop link targets and keep anchor text
+- case: supplied author_name passes verification and repair fallback carries identity plus facts
+- case: supplied_facts {} normalizes to absent in the repair-brief fallback
+- case: dilutor-choice fallback repair brief carries identity and supplied_facts
+- case: cross-site repeat: identical About sentences on two affected sites flag both pages
+- case: cross-site repeat: repeated marked disclaimer on a non-About page flags both sites
+- case: non-About authored repeat: an unmarked sentence repeated on two article pages flags both
+- case: cross-site repeat: affected-to-peer match flags only the affected page and writes nothing under the peer
+- case: cross-site repeat: a peer with a missing content dir halts INPUT_FAILURE naming site and file
+- case: cross-site repeat: sentences matching supplied_facts values are skipped
+- case: cross-site repeat: bare client and provider names in table cells and bullet lead-ins produce no finding (active dossier)
+- case: cross-site repeat: bare client and provider names in table cells and bullet lead-ins produce no finding (inactive dossier)
+- case: cross-site repeat: a repeated sentence containing the client name among other words still flags
+- case: cross-site repeat: about bodies sharing only link URLs do not flag
+- case: cross-site repeat: a shared sentence containing different links still flags
+- case: cross-site repeat: list markers, decimals and bare domains compare whole, a true repeat still flags
+- case: cross-site repeat: emphasis splits, headings, code and footer are never sentences
+- case: R1 a stale review entry halts VERIFY_COPY_REVIEW_DUE naming only the due pages
+- case: a sealed page reassembled during an existing copy cycle halts without changing that cycle
+- case: R2 the review-due halt waits while findings occupy the buckets
+- case: R3 routed copy findings land in the repair brief copy_findings field
+- case: F1 a new finding at the round bound halts instead of routing a third wave
+- case: F2 a judged pass advances the changed-page baseline
+- case: F3 a kept page subset allows current passages and directions, and needs none at the bound
+- case: F4 a consumed acceptance expires when a bound page changes later
+- case: F9 acceptance binds the finding pages rather than pages already removed
+- case: F5 repeating the same repair decision does not consume another attempt
+- case: F6 a consumed repair authorization does not exempt later rechecks
+- case: F8 an accepted snapshot position cannot accept a later unrelated finding
+- case: F7 nested state corruption halts with discard recovery before using the state
+- case: criterion 1: the round count survives a new handoff, rerun and evidence hash; a new entry starts fresh
+- case: criterion 1: a missing or mismatched phase entry halts naming the condition
+- case: criterion 1: invalid state halts naming discard state; honored while invalid, refused while valid
+- case: criterion 2: a kept finding routes only its named subset; a page outside the subset makes it new
+- case: criterion 2: a new finding naming only unchanged pages is invalid
+- case: criterion 2: a new finding routes only to its changed affected pages; body-only edits do not count
+- case: criterion 2: a page absent from the baseline counts as changed
+- case: criterion 3: the third routed wave halts with no repairs file and records the awaiting set
+- case: criterion 3: a finding that routes to no affected page is invalid without the judge disposition and completes with it
+- case: B F1: a residual after an accepted finding keeps its verdict index and cannot accept the affected finding
+- case: a verdict mixing a routed finding and a disposed residual routes and consumes in one run
+- case: B F2: a persisted residual awaiting entry is consumed by the judge and stays resolved on replay
+- case: a malformed disposition on a residual is invalid naming the field
+- case: A F1: a bound decision reusing a judge reference emits only the operator disposition
+- case: criterion 4: an accept decision for a bound finding emits dispositions and empty repairs
+- case: criterion 4: a floor finding on an accepted page still routes
+- case: criterion 5: an accept voids on a judged-entry change and keeps on a body-only change
+- case: criterion 5: a decision naming a reference outside the awaiting set halts
+- case: criterion 5: an exactly repeated decision is a no-op; a different reason for a consumed ref halts
+- case: criterion 5: repair again routes the sent-back residual once; a second attempt is refused
+- case: criterion 5: an un-disposed residual gives no reference to repair again
+- case: criterion 5: a stop decision halts the gate with no repairs file
+- case: replay: verbatim verdict replay after COPY_BOUND accepts the residual
+- case: replay: verbatim verdict replay after COPY_BOUND repair_again routes the finding once
+- case: replay: a residual verdict disposition consumes the judgment; un-disposed stays invalid
+- case: replay: mixed kept and new residuals consume their dispositions while floor items still route
+- case: replay: a changed peer residual recheck rebinds the judge acceptance
+- case: replay: a changed verdict is judged by the current rules, not replayed
+- case: criteria 1/2: identical normalized headings flag each carrying page; peers and exemptions hold
+- case: criterion 2: a heading equal to a section-root display title of its own site is never a carrier
+- case: criterion 3: a heading repair clears through the normal verdict-refresh protocol
+- case: criterion 1: three writable pages carrying one heading flag the two non-kept pages, nothing on the base
+- case: criterion 2: a read-only page of a cycle site is the keeper and every writable carrier is flagged
+- case: criterion 3: one-page repeats, section-root titles and bare business names never emit; the cross-site bare-name heading stays silent too
+- case: criterion 1: the #530 heading table across 10 affected sites flags every carrier page naming the other carriers
+- case: criterion 2: an all-deployed cycle leaves the affected set empty and the copy gate stands down
+- case: criterion 2: an affected carrier whose body file is missing gets page_unreadable, which emit reports unmappable
+- case: criterion 2: a peer with missing content halts INPUT_FAILURE and receives no repair
+- case: D10.3 authored-link negatives: extra body link, client citation, link-less home, second rank item
+- case: D6-verify the script never invents a footer client link
+- case: AC7.6 the content-verify route row exists with the six repair kinds
+- case: chrome gate: missing chrome.json halts with VERIFY_CHROME_MISSING naming the file
+- case: chrome gate: every invalid shape emits one site/chrome repair routed kind chrome with a full brief
+- case: chrome gate: a nav_routes omission the home body does not link is not refused
+- case: chrome gate: four sites sharing only not_found.body flag it, repair rewrites just that field
+- case: chrome gate: sites sharing only short prose strings produce no chrome_copy_repeat items
+- case: chrome gate: a shared short nav label and return_link flag per affected site naming the label fields
+- case: chrome gate: a label used twice on one site is not a finding
+- case: chrome gate: a shared label with a read-only peer flags only the affected site
+- case: chrome gate: ten distinct label sets pass; one repeat flags the pair only
+- case: D6b a page naming its own title subject verifies clean
+- case: D6b a foreign name absent from the page allowlist still fails
+- case: page-noun-builder: dilutor publisher names pass on their own page only
+- case: page-noun-builder: service-area and region names pass; unrecorded places still fail
+- case: page-noun-builder: a proper noun inside a heading line is not judged
+- case: page-noun-builder: a repair brief rewrites the stale allowlist with dilutor and region names
+- case: D6b sibling isolation: a title subject passes on its own page and fails on another
+
+- verdict: AC7.1 full pass writes repairs: []; a content finding writes one repair entry for that page | code: KEEP | reason: guards the repairs-envelope shape (blueprint, output_dir, units_per_batch, gate_handoff_id) and the unknown_proper_noun finding end-to-end including the post-repair clean pass, with the one real CLI boot of verify-network
+- verdict: a long evidence meta_description verifies clean; an empty or absent one is schema-invalid evidence | code: KEEP | reason: guards the content-length-caps D1 rule: long evidence meta_description emits nothing while empty or absent ones are schema-invalid evidence findings
+- verdict: body_h1 finding: one item per h1, none for h2/fence, clean after deletion | code: KEEP | reason: guards the #368 body_h1 finding: one item per h1 line, h2/fence exempt, and clean verification after the h1 lines are removed
+- verdict: AC7.2 a finding with no mapped kind blocks: no envelope, error names the finding | code: DUP | reason: criterion 2: an affected carrier whose body file is missing gets page_unreadable, which emit reports unmappable in the same file exercises the identical unmappable-emit defect (manifest-ghost and missing-body pages hit the same page_unreadable emit path) and asserts a superset including findings.json content | catcher: .claude/skills/write-satellite-content/test/verify-network.test.ts case "criterion 2: an affected carrier whose body file is missing gets page_unreadable, which emit reports unmappable" | plant: check plant-vn1-2-candidate: 1 check-plant-vn1-2-candidate-1796435539449-1117490.log; catcher red check plant-vn1-2-catcher: 1 check-plant-vn1-2-catcher-1796435540130-1117760.log; control green check plant-vn1-2-control: 0 check-plant-vn1-2-control-1796435545269-1119250.log | objection: Read verify-network.test.ts 940-959 and catcher 4730-4751, verify-network.ts checkPage 604-616 and the manifest loop 2633-2634, and runVerify vs runVerifyOnce (696-738). Weakest point: the candidate's ghost page-03 is in the weave manifest only, not the link plan, while the catcher's missing home page is a link-plan carrier. A defect that checks only link-plan pages would fail only the candidate. Also the plant diff is not recorded in any log or scratch root, so the plant can be judged only from its failure output. | answer: Concur. verify-network.ts 2633-2634 iterates site.manifest.pages for every page, and the missing-file branch at 606-608 does not consult the link plan, so both cases reach the same page_unreadable add and the same emit. runVerify only retries on VERIFY_COPY_VERDICT_* errors (730-738), which does not apply here. The catcher also asserts the UNMAPPABLE_FINDING stderr and the missing repairs.json, plus findings.json content. Plant logs check-plant-vn1-2-{candidate,catcher,control} read: candidate red (exit 0, expected 1), catcher red (exit 0 with repairs.json WRITTEN), control green. That fits a plant that makes page_unreadable mappable or non-blocking. Catcher is KEEP (vn1.md row 221), same file, D6 rule (a).
+- verdict: AC7.3 missing weave-manifest halts with no repairs file; missing handoff exits nonzero | code: KEEP | reason: guards the missing-weave-manifest halt producing no repairs or findings files plus the missing-handoff nonzero exit naming VERIFY_GATE_HANDOFF
+- verdict: AC7.4 unknown proper noun plus stale judgments is one paragraphs entry; repair, finalize, verify rerun clean | code: KEEP | reason: guards the merged paragraphs entry for unknown_proper_noun plus two stale anchor-judgment items and the full repair-assemble-finalize-verify loop closing clean
+- verdict: a parenthesized dilutor URL survives assembly, finalize and verify end to end | code: KEEP | reason: guards the #289 F1 regression: a parenthesized dilutor URL surviving assembly, finalization manifest rewrite and verify untruncated end to end
+- verdict: a topic_hub missing a child link fails; linked and childless hubs pass | code: KEEP | reason: guards hub_child_link_missing emission for an unlinked sitemap child and clean verification of childless and doubly-linked hubs
+- verdict: an added child flags the parent hub and the repair brief lists current sitemap children | code: KEEP | reason: guards the update-added-child hub flag for topic_hub and topic_cluster kinds and the repair brief carrying the current sitemap children list
+- verdict: the recorded writer bodies assemble, finalize and verify clean on the real inputs | code: KEEP | reason: guards the real producer case: the recorded satellite-write briefs, bodies and evidence assemble, finalize and verify clean including topic_bindings resolution
+- verdict: R1.1 a refused client link assembles, finalizes without it, and verifies clean | code: KEEP | reason: guards the refusal path end to end: assembly drops the refused client link, finalize records the refusal and verify accepts clean
+- verdict: R1.2 a NO verdict with a matching recorded refusal verifies clean | code: KEEP | reason: guards the anchor_text_mismatch exemption: a NO anchor judgment with a matching recorded refusal verifies clean
+- verdict: R1.2 a bare NO verdict with no matching refusal still flags anchor_text_mismatch | code: KEEP | reason: guards anchor_text_mismatch emission for a bare NO judgment lacking a matching refusal
+- verdict: AC7.5 update findings: pending idea, stale choice file, unswapped dilutor link | code: KEEP | reason: guards the three update finding shapes: update_idea_pending, dilutor_choice_stale and dilutor_swap_pending with their repair-brief update payloads
+- verdict: R2.2 swap repairs for spanning ideas chunk at eight units per batch | code: KEEP | reason: guards batch-lane repair chunking of spanning dilutor swaps at eight units per batch with both applied ideas riding the shared page brief
+- verdict: AC3.2 an unplanned absolute link on a committed page maps to a links repair | code: KEEP | reason: guards outbound_link_unplanned emission for an absolute link absent from the weave manifest
+- verdict: D10.1 authored client-link checks follow site_placement: home, rank and footer sites pass clean | code: KEEP | reason: guards the positive placement control: home, rank and footer site_placements each verify their correct client-link shape clean
+- verdict: AC3.2 a committed binding with no dossier entry maps to claim_binding_unknown_fact | code: KEEP | reason: guards claim_binding_unknown_fact emission for a committed binding whose dossier entry is absent
+- verdict: D10.2 a rank page without a client-domain link fails even with a recorded no_natural_host refusal | code: KEEP | reason: guards client_link_missing on a rank page despite a recorded no_natural_host refusal
+- verdict: AC3.2 a stale generation hash fails before link and binding checks | code: KEEP | reason: guards stale generation gating emitting exactly the dual evidence and manifest body_hash_mismatch items before dependent checks
+- verdict: AC3.2 an evidence-only stale generation hash still gates dependent checks | code: KEEP | reason: guards the #800 sibling-write shape: an evidence-only stale stamp emits the single evidence item and still gates dependent checks
+- verdict: an unstamped evidence file maps to a links repair | code: KEEP | reason: guards generation_missing emission for schema-valid evidence lacking the assembly generation stamp
+- verdict: QK-O1 the client-item link verifies only on the planned top-N page | code: KEEP | reason: guards client_link_misplaced on non-planned and brief-less top-N pages while the planned page passes, with the repair brief inheriting planned_topn_slug
+- verdict: earned-rank: a client link verifies in the client's own ranked item, and items before it stay closed | code: KEEP | reason: guards the earned-rank rule: the client link verifies inside its own ranked item while items ahead of it stay closed
+- verdict: a topn page carrying a profile link, a dilutor link inside rank items and a plain-text URL verifies clean | code: KEEP | reason: guards the satellite-writer-contract positives: provider profile links and assigned dilutors inside rank items plus plain-text URLs all verify clean
+- verdict: saved evidence belonging to another page repairs as evidence_slug_mismatch | code: KEEP | reason: guards evidence_slug_mismatch emission for a saved evidence file whose slug belongs to another page
+- verdict: a sibling evidence overwrite emits slug and hash findings, never a judgment finding | code: KEEP | reason: guards the #800 overwrite regression: a whole foreign evidence file emits slug and hash findings while its foreign judgments never displace the recipient manifest judgments (data-loss detection surface)
+- verdict: criterion-label 4/5: a label-less google_review_count dossier verifies by label, and a raw-key body carries only the kept link refusal | code: KEEP | reason: guards the derived criterion label satisfying the methodology note and the repair brief inheriting the label-led provider_context
+- verdict: a raw-criterion topn body verifies clean; provider_review stays exempt | code: KEEP | reason: guards the raw-criterion methodology wording as advice: a raw-key topn verifies clean and provider_review stays exempt
+- verdict: sentence helpers split on terminal punctuation and normalize to compare | code: KEEP | reason: guards aboutSentences/normalizeSentence splitting on terminal punctuation, decimal and numbered-item handling at millisecond unit cost
+- verdict: sentence helpers drop link targets and keep anchor text | code: KEEP | reason: guards sentence splitting dropping inline, bare, autolink, reference and image link targets while keeping anchor text
+- verdict: supplied author_name passes verification and repair fallback carries identity plus facts | code: KEEP | reason: guards supplied-facts allowlisting of author_name and the brief-less repair fallback carrying editorial_identity plus supplied_facts
+- verdict: supplied_facts {} normalizes to absent in the repair-brief fallback | code: KEEP | reason: guards empty supplied_facts normalizing to absent and the fallback allowlist gaining region plus service-area entries
+- verdict: dilutor-choice fallback repair brief carries identity and supplied_facts | code: KEEP | reason: guards the dilutor_choice fallback repair brief carrying editorial_identity and supplied_facts with the author allowlist
+- verdict: cross-site repeat: identical About sentences on two affected sites flag both pages | code: KEEP | reason: guards the cross_site_sentence_repeat positive control: identical About sentences flag both affected pages naming each other
+- verdict: cross-site repeat: repeated marked disclaimer on a non-About page flags both sites | code: KEEP | reason: guards repeated disclaimer sentences flagging even on non-About pages across both sites
+- verdict: non-About authored repeat: an unmarked sentence repeated on two article pages flags both | code: KEEP | reason: guards unmarked authored sentence repeats flagging on article pages for both sites
+- verdict: cross-site repeat: affected-to-peer match flags only the affected page and writes nothing under the peer | code: KEEP | reason: guards affected-to-peer scoping: only the affected page is flagged and nothing is written under the read-only peer
+- verdict: cross-site repeat: a peer with a missing content dir halts INPUT_FAILURE naming site and file | code: KEEP | reason: guards the missing-peer-content-dir INPUT_FAILURE halt naming site and weave-manifest path with no repairs emitted
+- verdict: cross-site repeat: sentences matching supplied_facts values are skipped | code: KEEP | reason: guards the supplied_facts exemption: sentences matching supplied fact values never flag
+- verdict: cross-site repeat: bare client and provider names in table cells and bullet lead-ins produce no finding (active dossier) | code: KEEP | reason: guards the bare-name exemption with an active dossier: table cells and bullet lead-ins whose whole text is a client or provider name never flag
+- verdict: cross-site repeat: bare client and provider names in table cells and bullet lead-ins produce no finding (inactive dossier) | code: KEEP | reason: guards the bare-name exemption with an inactive dossier: client-name-only rows still never flag
+- verdict: cross-site repeat: a repeated sentence containing the client name among other words still flags | code: KEEP | reason: guards the negative arm of the bare-name exemption: a repeated sentence embedding the client name among other words still flags
+- verdict: cross-site repeat: about bodies sharing only link URLs do not flag | code: KEEP | reason: guards the run-14 regression: bodies sharing only link URL fragments never produce a repeat finding
+- verdict: cross-site repeat: a shared sentence containing different links still flags | code: KEEP | reason: guards anchor-text comparison: one shared sentence carrying different link targets still counts as a repeat
+- verdict: cross-site repeat: list markers, decimals and bare domains compare whole, a true repeat still flags | code: KEEP | reason: guards prose-sentence-split criteria 1-2 integration: numbered items, decimals and bare domains compare as whole sentences while a true repeat flags
+- verdict: cross-site repeat: emphasis splits, headings, code and footer are never sentences | code: KEEP | reason: guards prose-sentence-split criterion 3 integration: emphasis splits two sentences and headings, code fences and footers never become sentences
+- verdict: R1 a stale review entry halts VERIFY_COPY_REVIEW_DUE naming only the due pages | code: KEEP | reason: guards the review-due halt: a stale copy-review entry halts VERIFY_COPY_REVIEW_DUE naming only due pages, with the sealed and no-record paths passing
+- verdict: a sealed page reassembled during an existing copy cycle halts without changing that cycle | code: KEEP | reason: guards that a reassembled sealed page halts review-due without mutating the existing copy cycle state
+- verdict: R2 the review-due halt waits while findings occupy the buckets | code: KEEP | reason: guards findings-first ordering: the review-due halt waits while repairable findings occupy the buckets
+- verdict: R3 routed copy findings land in the repair brief copy_findings field | code: KEEP | reason: guards the structured copy_findings repair-brief field carrying finding, direction, passage and colliding members
+- verdict: F1 a new finding at the round bound halts instead of routing a third wave | code: KEEP | reason: guards the regression pin: a new finding arriving at the round bound halts VERIFY_COPY_BOUND instead of routing a third wave
+- verdict: F2 a judged pass advances the changed-page baseline | code: KEEP | reason: guards baseline advancement on a judged pass, proven by the post-pass new finding on the unchanged page staying invalid
+- verdict: F3 a kept page subset allows current passages and directions, and needs none at the bound | code: KEEP | reason: guards kept-subset rechecks accepting current passages and directions while the bound wave needs no direction
+- verdict: F4 a consumed acceptance expires when a bound page changes later | code: KEEP | reason: guards accept expiry: a consumed acceptance voids when a bound page changes after consumption
+- verdict: F9 acceptance binds the finding pages rather than pages already removed | code: KEEP | reason: guards acceptance binding to the finding pages so peer drift outside the bound pages leaves the accept valid
+- verdict: F5 repeating the same repair decision does not consume another attempt | code: KEEP | reason: (was DUP) kept on objection: catcher replays a reason-less decision and never checks the envelope, so dropping the stored reason fails only F5 (fresh plant obj-o1-1) | original reason: criterion 5: repair again routes the sent-back residual once; a second attempt is refused in the same file exercises the identical choice-agnostic dedupe defect and asserts a superset (no-op replay plus conflicting-reason refusal) | catcher: .claude/skills/write-satellite-content/test/verify-network.test.ts case "criterion 5: repair again routes the sent-back residual once; a second attempt is refused" | plant: check plant-vn1-1-candidate: 1 check-plant-vn1-1-candidate-1796435460132-1097880.log; catcher red check plant-vn1-1-catcher: 1 check-plant-vn1-1-catcher-1796435460947-1098102.log; control green check plant-vn1-1-control: 0 check-plant-vn1-1-control-1796435470889-1101679.log | objection: Read verify-network.test.ts 3263-3279 and catcher 3980-4013, plus verify-network.ts 2174-2181 (consumed replay compares past.reason to decision.reason) and 2211 (pending repair_again stores reason). F5's decision carries a reason ('one final rewrite'). The catcher's decisions carry none on the replay leg, and its 'different reason' leg is refused whether or not the reason was stored. F5 also asserts the repairs envelope is unchanged after replay (readRepairs toEqual), which the catcher never checks. The vn1-1 plant exercised only the shared no-op path. Fresh plant in /home/ivan/.akrogon/scratch-sat-content-audit-o1: line 2211 reason: decision.reason changed to reason: null (drops the persisted reason). | answer: Reversed to KEEP on the fresh plant. check obj-o1-1-candidate: 1 check-obj-o1-1-candidate-1796454259960-3977314.log (F5 red, expected exit 0, received 1: replay seen as a conflicting decision). check obj-o1-1-catcher: 0 check-obj-o1-1-catcher-1796454260681-206024.log (catcher green under the same plant). Plant reverted (git checkout -- .). The superset claim is false: only F5 pins reason persistence on replay and envelope stability.
+- verdict: F6 a consumed repair authorization does not exempt later rechecks | code: KEEP | reason: guards that a consumed repair_again authorization does not exempt later rechecks or new handoffs from the round bound
+- verdict: F8 an accepted snapshot position cannot accept a later unrelated finding | code: KEEP | reason: guards snapshot-position scoping: an accepted position cannot carry a later unrelated finding, and an unreferenced recheck on a closed cycle stays invalid
+- verdict: F7 nested state corruption halts with discard recovery before using the state | code: KEEP | reason: guards nested copy-state corruption halting VERIFY_COPY_STATE_INVALID across five corruption shapes with discard recovery preserving the invalid file
+- verdict: criterion 1: the round count survives a new handoff, rerun and evidence hash; a new entry starts fresh | code: KEEP | reason: guards round-count survival across handoff ids, reruns and evidence hashes plus a fresh cycle starting at zero for a new phase entry
+- verdict: criterion 1: a missing or mismatched phase entry halts naming the condition | code: KEEP | reason: guards the missing and mismatched phase-entry halts naming the VERIFY_PHASE_ENTRY condition
+- verdict: criterion 1: invalid state halts naming discard state; honored while invalid, refused while valid | code: KEEP | reason: guards corrupt-state discard semantics: honored while invalid, refused while valid
+- verdict: criterion 2: a kept finding routes only its named subset; a page outside the subset makes it new | code: KEEP | reason: guards kept-finding subset routing and new-classing of references naming pages outside the recorded subset
+- verdict: criterion 2: a new finding naming only unchanged pages is invalid | code: KEEP | reason: guards the regression pin: a new finding naming only unchanged pages is COPY_VERDICT_INVALID
+- verdict: criterion 2: a new finding routes only to its changed affected pages; body-only edits do not count | code: KEEP | reason: guards changed-page routing for new findings where body-only edits outside judged fields do not count as changed
+- verdict: criterion 2: a page absent from the baseline counts as changed | code: KEEP | reason: guards that a page absent from the cycle baseline counts as changed and routes
+- verdict: criterion 3: the third routed wave halts with no repairs file and records the awaiting set | code: KEEP | reason: guards the round bound: the third routed wave halts COPY_BOUND with no repairs file and the awaiting set recorded as f0
+- verdict: criterion 3: a finding that routes to no affected page is invalid without the judge disposition and completes with it | code: KEEP | reason: guards judge-disposed residuals: invalid without disposition, completing with no operator wait and the consumption recorded when disposed
+- verdict: B F1: a residual after an accepted finding keeps its verdict index and cannot accept the affected finding | code: KEEP | reason: guards verdict-index retention: a residual after an accepted finding keeps its snapshot index and cannot accept the affected finding
+- verdict: a verdict mixing a routed finding and a disposed residual routes and consumes in one run | code: KEEP | reason: guards mixed verdicts: one routed finding and one disposed residual route and consume in a single run
+- verdict: B F2: a persisted residual awaiting entry is consumed by the judge and stays resolved on replay | code: KEEP | reason: guards consumption of a persisted awaiting entry by judge disposition, staying resolved on replay with generation bookkeeping intact
+- verdict: a malformed disposition on a residual is invalid naming the field | code: KEEP | reason: guards malformed judge dispositions across five shapes halting COPY_VERDICT_INVALID
+- verdict: A F1: a bound decision reusing a judge reference emits only the operator disposition | code: KEEP | reason: guards reference collision: a bound decision reusing a judge reference emits only the operator disposition with both consumptions recorded
+- verdict: criterion 4: an accept decision for a bound finding emits dispositions and empty repairs | code: KEEP | reason: guards the accept decision emitting operator dispositions and empty repairs with consumption recorded
+- verdict: criterion 4: a floor finding on an accepted page still routes | code: KEEP | reason: guards floor findings still routing on pages whose copy finding was accepted
+- verdict: criterion 5: an accept voids on a judged-entry change and keeps on a body-only change | code: KEEP | reason: guards accept voiding on a judged-entry change versus acceptance surviving body-only edits, both arms
+- verdict: criterion 5: a decision naming a reference outside the awaiting set halts | code: KEEP | reason: guards unknown-reference decisions halting COPY_DECISION_INVALID naming the reference
+- verdict: criterion 5: an exactly repeated decision is a no-op; a different reason for a consumed ref halts | code: KEEP | reason: guards accept-flavor dedupe: an exactly repeated decision no-ops while a different reason for the consumed ref halts as conflicting
+- verdict: criterion 5: repair again routes the sent-back residual once; a second attempt is refused | code: KEEP | reason: guards repair_again routing the sent-back residual exactly once with the second attempt refused as conflicting
+- verdict: criterion 5: an un-disposed residual gives no reference to repair again | code: KEEP | reason: guards that an un-disposed residual yields no reference a repair_again decision could name
+- verdict: criterion 5: a stop decision halts the gate with no repairs file | code: KEEP | reason: guards the stop decision halting the gate with no repairs file written
+- verdict: replay: verbatim verdict replay after COPY_BOUND accepts the residual | code: KEEP | reason: guards the #535 regression: verbatim verdict replay after COPY_BOUND binds snapshot indexes so the accept closes the residual
+- verdict: replay: verbatim verdict replay after COPY_BOUND repair_again routes the finding once | code: KEEP | reason: guards verbatim replay repair_again routing the halted finding once with the repeated decisions file a no-op
+- verdict: replay: a residual verdict disposition consumes the judgment; un-disposed stays invalid | code: KEEP | reason: guards judge-disposed residual replay consuming the judgment while un-disposed residuals stay invalid
+- verdict: replay: mixed kept and new residuals consume their dispositions while floor items still route | code: KEEP | reason: guards mixed kept and new residuals consuming their own dispositions by index while floor items still route
+- verdict: replay: a changed peer residual recheck rebinds the judge acceptance | code: KEEP | reason: guards judge-accept voiding on a changed peer judged entry with the recheck rebinding the acceptance
+- verdict: replay: a changed verdict is judged by the current rules, not replayed | code: KEEP | reason: guards replay discrimination: changed verdict text or bound hash is re-judged by current rules instead of binding by index, both arms
+- verdict: criteria 1/2: identical normalized headings flag each carrying page; peers and exemptions hold | code: KEEP | reason: guards cross_site_heading_repeat emission per carrying page with peer occurrence contribution, punctuation-only heading dropping and one item per page
+- verdict: criterion 2: a heading equal to a section-root display title of its own site is never a carrier | code: KEEP | reason: guards the own-site section-root display-title exemption with the shared-heading positive control flagging
+- verdict: criterion 3: a heading repair clears through the normal verdict-refresh protocol | code: KEEP | reason: guards a heading repair clearing through the verdict-refresh protocol: stale verdict, fresh pass verdict, clean rerun
+- verdict: criterion 1: three writable pages carrying one heading flag the two non-kept pages, nothing on the base | code: KEEP | reason: guards the within-site floor positive: two non-kept carriers flagged naming the kept page with the remedy recorded, nothing on the base page
+- verdict: criterion 2: a read-only page of a cycle site is the keeper and every writable carrier is flagged | code: KEEP | reason: guards read-only keeper selection: the read-only cycle page keeps the heading and every writable carrier is flagged naming it
+- verdict: criterion 3: one-page repeats, section-root titles and bare business names never emit; the cross-site bare-name heading stays silent too | code: KEEP | reason: guards within-site exemptions: one-page repeats, section-root titles and bare business-name headings never emit in either floor
+- verdict: criterion 1: the #530 heading table across 10 affected sites flags every carrier page naming the other carriers | code: KEEP | reason: guards the #530 network-scale regression: the verbatim ten-site heading table flags every carrier page naming exactly its co-carriers
+- verdict: criterion 2: an all-deployed cycle leaves the affected set empty and the copy gate stands down | code: KEEP | reason: guards the empty-affected-set stand-down: no copy evidence collected and no cycle state written when every cycle site is deployed
+- verdict: criterion 2: an affected carrier whose body file is missing gets page_unreadable, which emit reports unmappable | code: KEEP | reason: guards the missing-body carrier emitting page_unreadable which emit reports unmappable with findings.json content asserted
+- verdict: criterion 2: a peer with missing content halts INPUT_FAILURE and receives no repair | code: KEEP | reason: guards the peer missing-page INPUT_FAILURE halt naming site and file with nothing written under the peer
+- verdict: D10.3 authored-link negatives: extra body link, client citation, link-less home, second rank item | code: KEEP | reason: guards the client_link_extra/missing negatives: extra body link, bare client citation, link-less home and second rank item placements
+- verdict: D6-verify the script never invents a footer client link | code: TEXT | reason: both asserts are text scans of the verify-network.ts source string; no behavior exercised, the D6 footer-invention pin is a pure source-shape check | objection: Read verify-network.test.ts 4834-4841 and verify-network.ts 216. Weakest point for TEXT: the rule 'verify never adds a footer client link' is a real behavior contract, and a pure-source pin that guards it is a deletion risk if no behavior case covers the same rule. | answer: Concur. Both asserts are not.toContain scans of verify-network.ts source. They fail on harmless spellings (the type at 216 already holds position: 'footer' in another shape) and pass on any differently written invention. Behavior covers the rule in KEEP cases in the same file: the page-brief-construction case asserts 'client_link' in p1 is false for a footer placement (8957), and D10.3 (4778, KEEP) asserts footer sites get client_link_extra findings, not invented links. TEXT per D4 holds.
+- verdict: AC7.6 the content-verify route row exists with the six repair kinds | code: TEXT | reason: the single assert is a toContain string scan of the gate-repairs.ts source; no behavior exercised | objection: Read verify-network.test.ts 4843-4846 and .claude/skills/_shared/scripts/gate-repairs.ts 40-42 and mapFindings 155-157. Weakest point: ROUTE_KINDS feeds mapFindings, so a missing kind turns real findings into UnmappableFinding halts. If no behavior case emitted a given kind, this text pin would be its only guard. | answer: Concur. grep over the file finds behavior emissions through the content-verify emit for all six kinds in KEEP cases: paragraphs (808), links (874), chrome (4908), display (6188), cross_site_copy_review (5588), and review through meta_description_repeat (9843, finding-records.ts 74 maps it to review). Dropping any kind from the row fails those cases through mapFindings. The pin itself is an exact-string scan of another skill's source that breaks on reformatting with no behavior change. TEXT per D4 holds.
+- verdict: chrome gate: missing chrome.json halts with VERIFY_CHROME_MISSING naming the file | code: KEEP | reason: guards the missing chrome.json halt logging VERIFY_CHROME_MISSING naming the file with no repairs written
+- verdict: chrome gate: every invalid shape emits one site/chrome repair routed kind chrome with a full brief | code: KEEP | reason: guards nine invalid chrome shapes each emitting one chrome-kind repair item matching its detail plus the full repair brief shape
+- verdict: chrome gate: a nav_routes omission the home body does not link is not refused | code: KEEP | reason: guards rendered-reachability: an unlinked section root omitted from nav_routes is never refused at content verify
+- verdict: chrome gate: four sites sharing only not_found.body flag it, repair rewrites just that field | code: KEEP | reason: guards prose-floor chrome_copy_repeat across four sites with colliding_fields and peer_strings scoping the repair to the one shared field
+- verdict: chrome gate: sites sharing only short prose strings produce no chrome_copy_repeat items | code: KEEP | reason: guards the short-prose exemption: shared sub-four-word prose strings produce no chrome_copy_repeat items
+- verdict: chrome gate: a shared short nav label and return_link flag per affected site naming the label fields | code: KEEP | reason: guards label fields repeating at any word count: nav_labels and return_link flag per affected site with exact item text
+- verdict: chrome gate: a label used twice on one site is not a finding | code: KEEP | reason: guards the self-pair exclusion: a label reused inside one site is never a cross-site repeat finding
+- verdict: chrome gate: a shared label with a read-only peer flags only the affected site | code: KEEP | reason: guards read-only peer chrome strings contributing occurrences while only the affected site receives the item
+- verdict: chrome gate: ten distinct label sets pass; one repeat flags the pair only | code: KEEP | reason: guards pair-only scoping at scale: ten distinct label sets pass and a single repeat flags exactly the pair
+- verdict: D6b a page naming its own title subject verifies clean | code: KEEP | reason: guards the positive control of the title-subject allowlist: a page naming its own title subject verifies clean
+- verdict: D6b a foreign name absent from the page allowlist still fails | code: KEEP | reason: guards the negative control of proper-noun detection: a foreign multi-word name outside the allowlist flags unknown_proper_noun
+- verdict: page-noun-builder: dilutor publisher names pass on their own page only | code: KEEP | reason: guards dilutor title and citation-publisher allowlist entries scoped to their own page, never admitted from a sibling page
+- verdict: page-noun-builder: service-area and region names pass; unrecorded places still fail | code: KEEP | reason: guards service-area and region names passing while unrecorded place names still flag
+- verdict: page-noun-builder: a proper noun inside a heading line is not judged | code: KEEP | reason: guards the shared noun scan never judging proper nouns inside heading lines
+- verdict: page-noun-builder: a repair brief rewrites the stale allowlist with dilutor and region names | code: KEEP | reason: guards the repair brief overwriting the copied prep brief stale allowlist with the rebuilt dilutor, publisher and region names
+- verdict: D6b sibling isolation: a title subject passes on its own page and fails on another | code: KEEP | reason: guards cross-page isolation of the title-subject allowlist: passes on its own page, flags on a sibling
+

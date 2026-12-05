@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: existing satellite content suite and runPrep harness (pre-existing key part of criteria 1 and 5)
+    command: bun run test:satellite-content
+    identity: local operator checkout, no outside call
+    target: framework main 8db219ee4b
+    version: bun 1.4.5
+    date: '2026-12-03'
+    result: 995 pass, 0 fail across 42 files in 32.8 s
+    cleanup: none needed, temp directories only
+    limits: proves the suite and the runPrep harness are green on main; the mid-rank client run is the next entry; does not prove the new rule
+    record: issues/chart/ranked-window-coverage/forks/cover-rule.md
+  - operation: content prep with a mid-rank client (pre-existing key part of criterion 1)
+    command: temporary copy of prepare-briefs.test.ts with one added case (11 providers, Client Co at rank 4, three rank sites in one city, each with one planned topn_list page), run with bun test -t "CHART PROBE", copy deleted after
+    identity: local operator checkout, no outside call
+    target: framework main 8db219ee4b, .claude/skills/write-satellite-content/scripts/prepare-briefs.ts
+    version: bun 1.4.5
+    date: '2026-12-03'
+    result: prep ran ok; briefs carry client_name Client Co and ranked_window site-1 {start 4, length 5}, site-2 {start 7, length 5}, site-3 {start 8, length 4}, reproducing #1008 (only the first planned page covers rank 4)
+    cleanup: probe file deleted, git status clean under .claude/
+    limits: proves prep completes and wires clientName for a client off rank 1 and shows the defect on the base; does not prove the new rule
+    record: issues/chart/ranked-window-coverage/forks/cover-rule.md

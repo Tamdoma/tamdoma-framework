@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: Claude Code PreToolUse hook for the Monitor tool (main session)
+    command: akrogon run-check --name monitor-payload-main --holder issues/chart/research-isolation/direct -- sh -c "cd <scratch project> && claude -p '<call Monitor with echo hi>' --model claude-haiku-5-5 --max-budget-usd 0.30 --allowedTools Monitor ToolSearch"
+    identity: operator's logged-in Claude Code account (standing grant 3b, 2026-11-23)
+    target: scratch project with .claude/settings.json PreToolUse matcher Monitor logging stdin
+    version: Claude Code 2.1.334
+    date: '2026-12-03'
+    result: hook fired with tool_name Monitor and tool_input.command "echo hi"
+    cleanup: monitor exited by itself; scratch project deleted
+    limits: main session only; no agent_id in a main-session payload
+    record: issues/chart/research-isolation/forks/bash-route.md
+  - operation: Claude Code PreToolUse hook for a subagent's Monitor call
+    command: akrogon run-check --name monitor-payload-agent --holder issues/chart/research-isolation/direct -- sh -c "cd <scratch project> && claude -p '<run Agent probe in the foreground>' --model claude-haiku-5-5 --max-budget-usd 0.50 --allowedTools Agent Monitor ToolSearch --agents '<probe with tools Monitor, ToolSearch>'"
+    identity: operator's logged-in Claude Code account (standing grant 3b, 2026-11-23)
+    target: same scratch project and logger
+    version: Claude Code 2.1.334
+    date: '2026-12-03'
+    result: hook fired with agent_id, agent_type probe, tool_name Monitor and tool_input.command "echo hi"
+    cleanup: monitor exited by itself; scratch project deleted
+    limits: a custom agent, not a skill fork; the skill-dispatch binding is not exercised
+    record: issues/chart/research-isolation/forks/bash-route.md

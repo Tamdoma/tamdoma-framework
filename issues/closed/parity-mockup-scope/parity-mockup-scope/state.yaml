@@ -1,0 +1,91 @@
+slug: parity-mockup-scope
+phase: merged
+created: 2026-12-03
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#809"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak7b02b4b904816bb3d453f34c11546e
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4y9
+  B:
+    session: infra
+    address: t4zg
+prompted:
+  B:
+    turn: 2
+    address: t4zg
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-03T23:42:07.943Z
+broadcast:
+  kind: issue
+  name: parity-mockup-scope
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/parity-mockup-scope
+  pushed: a6e1e6048e30561a226eaabed1227ba4f1505b92
+  sources:
+    - "Tamdoma/tamdoma-framework#809"
+frozen:
+  .claude/hooks/tests/blueprint-phase-split.test.ts: 852f2c4629e4637b4343fe67e6b3504944f06752
+  .claude/hooks/tests/gate-input-sources.test.ts: 770419f3e6ea033655c2d0178e332145769cd0b1
+  .claude/hooks/tests/gate-route-binding-live-list.test.ts: 13937a6593ee757064176dfb57adbe469b8f1a72
+  .claude/hooks/tests/gate-route-binding-replay.test.ts: b9b56fa0ef93e1ce007e1aa888155e22806f65f3
+  .claude/hooks/tests/one-gate-path.test.ts: 888e738fb96e720ecace5dbdc7abe10cbea1f97c
+  .claude/hooks/tests/validate-handoff-schema.test.ts: a90df4cb085ab31403481a858adb430a5a8de777
+  .claude/skills/dev-build-astro/scripts/verify-variant-parity.ts: 452ebc3cbb4e18ee45cc126f0096bca1d6d1f6ae
+  .claude/skills/dev-build-astro/test/variant-parity-fixtures/composition-owned-changes/dist/index.html: 2e757cb65de8157800ea7d1e3913b3b79b375b50
+  .claude/skills/dev-build-astro/test/variant-parity-fixtures/composition-owned-changes/manifest.json: 4630171c1eab4f86fcc87e9dbc2ec07b45bd58a8
+  .claude/skills/dev-build-astro/test/variant-parity-fixtures/composition-owned-changes/record.json: d078c8a822457575f5af0da2eb97f6d808228f0f
+  .claude/skills/dev-build-astro/test/variant-parity-fixtures/composition-owned-changes/variant.html: d0b40cb2f8bc897e7a7b6fd5971549ec28a60a16
+  .claude/skills/dev-build-astro/test/variant-parity-fixtures/fail-action-hidden/dist/index.html: fcf3e4ad16922d313d7531743ab58cd660760398
+  .claude/skills/dev-build-astro/test/variant-parity-fixtures/fail-action-hidden/expect.json: 835cfb00d720c7775dbc4dd4a0cf05b84050f9b0
+  .claude/skills/dev-build-astro/test/variant-parity-fixtures/fail-action-hidden/manifest.json: 172e5ddf87a8a580ffb2033bc5a8ab04ef356042
+  .claude/skills/dev-build-astro/test/variant-parity-fixtures/fail-action-hidden/record.json: 7469823c57b49036dbb78efe718c5cb993bd9133
+  .claude/skills/dev-build-astro/test/variant-parity-fixtures/fail-action-hidden/variant.html: fcf3e4ad16922d313d7531743ab58cd660760398
+  .claude/skills/dev-build-astro/test/variant-parity-fixtures/fail-layout-box/dist/index.html: 1785e653d12d8c77e1dcccc94937ff18f2e0b1a3
+  .claude/skills/dev-build-astro/test/variant-parity-fixtures/fail-missing-selector/dist/index.html: 7173f3c54df04764bc7cf9211e2a0a3380ca0cf2
+  .claude/skills/dev-build-astro/test/variant-parity-fixtures/fail-missing-selector/expect.json: 8537344444fe396d1e041df232d66ecf13ce325e
+  .claude/skills/dev-build-astro/test/variant-parity-fixtures/fail-missing-selector/manifest.json: cd769488d669c184cdd080c60a65d27b03e14417
+  .claude/skills/dev-build-astro/test/variant-parity-fixtures/fail-missing-selector/record.json: d078c8a822457575f5af0da2eb97f6d808228f0f
+  .claude/skills/dev-build-astro/test/variant-parity-fixtures/fail-missing-selector/variant.html: d6780f30dc024924206cd327a079b500c87dae60
+  .claude/skills/dev-build-astro/test/variant-parity-fixtures/fail-unknown-action-arg/dist/index.html: 4a2b505d5dda08023a345da86a618f12bbeca012
+  .claude/skills/dev-build-astro/test/variant-parity-fixtures/fail-unknown-action-arg/expect.json: 8c116b1a5e1a2a3804b687e31c97a48fc690352e
+  .claude/skills/dev-build-astro/test/variant-parity-fixtures/fail-unknown-action-arg/manifest.json: 172e5ddf87a8a580ffb2033bc5a8ab04ef356042
+  .claude/skills/dev-build-astro/test/variant-parity-fixtures/fail-unknown-action-arg/record.json: c9ff0a39c7d4c24aaf00fac6151da4b5162549b6
+  .claude/skills/dev-build-astro/test/variant-parity-fixtures/fail-unknown-action-arg/variant.html: 4a2b505d5dda08023a345da86a618f12bbeca012
+  .claude/skills/dev-build-astro/test/variant-parity-fixtures/mobile-viewport-scenario/dist/index.html: fcf3e4ad16922d313d7531743ab58cd660760398
+  .claude/skills/dev-build-astro/test/variant-parity-fixtures/mobile-viewport-scenario/manifest.json: 172e5ddf87a8a580ffb2033bc5a8ab04ef356042
+  .claude/skills/dev-build-astro/test/variant-parity-fixtures/mobile-viewport-scenario/record.json: 4ff13095497384fdf5cfdc5eebc28037faab3878
+  .claude/skills/dev-build-astro/test/variant-parity-fixtures/mobile-viewport-scenario/variant.html: fcf3e4ad16922d313d7531743ab58cd660760398
+  .claude/skills/dev-build-astro/test/variant-parity-fixtures/state-class-unmatched/dist/index.html: f699adae3ba626af430b4108dd56f898d2562d4a
+  .claude/skills/dev-build-astro/test/variant-parity-fixtures/state-class-unmatched/manifest.json: 0e4426a544a265e14e3c99e3c9e56ef27124810e
+  .claude/skills/dev-build-astro/test/variant-parity-fixtures/state-class-unmatched/record.json: 1abf427b2c427cce06a72cd329328c11d3aeb912
+  .claude/skills/dev-build-astro/test/variant-parity-fixtures/state-class-unmatched/variant.html: f699adae3ba626af430b4108dd56f898d2562d4a
+frozen_cited:
+  - ".claude/hooks/tests/blueprint-phase-split.test.ts parity-mockup-scope plan: gains the four-blueprint development-build-verify chosen_variant_path binding test because the parity gate is its binding consumer in this leaf"
+  - ".claude/hooks/tests/gate-input-sources.test.ts parity-mockup-scope plan: build-verify handoffs gain chosen_variant_path because it becomes a required build-verify input in this leaf"
+  - ".claude/hooks/tests/gate-route-binding-live-list.test.ts parity-mockup-scope plan: gains the parity registry-shape and launch tests and the handoff input because parity joins verification-gates.json in this leaf"
+  - ".claude/hooks/tests/gate-route-binding-replay.test.ts parity-mockup-scope plan: deferred set gains scripts/verify-variant-parity.ts because the recorded transcript predates the parity registry entry this leaf adds"
+  - ".claude/hooks/tests/one-gate-path.test.ts parity-mockup-scope plan: drops the parity assertion from criterion 6, corrects its title, and gains the parity-prose absence test because this leaf moves parity into the gate runner"
+  - ".claude/hooks/tests/validate-handoff-schema.test.ts parity-mockup-scope plan: gains the chosen_variant_path refusal test, the LEAF_DECLARED_INPUTS required row, and the input in the forms_path refusal handoff because chosen_variant_path becomes required on build-verify in this leaf"
+  - ".claude/skills/dev-build-astro/test/variant-parity-fixtures/fail-layout-box/dist/index.html parity-mockup-scope plan: byte-verified walk fixture content from Buffalo stash@{0} covering the still-failing layout case under walk semantics"

@@ -1,0 +1,42 @@
+slug: hook-cli-test-audit
+phase: plan.synthesis
+created: 2026-12-04
+repo: framework
+blocked-by:
+  - scripted-class-cut
+  - seo-planning-spine-trim
+  - client-voice-spine-trim
+  - site-build-spine-trim
+sources:
+  - "Tamdoma/tamdoma-framework#1015"
+busy_since:
+  A: 2026-12-05T07:42:23.209Z
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak4c26118b840df185fd344bfe6f89be
+worktree: /home/ivan/.akrogon/worktrees/framework/hook-cli-test-audit
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t56m
+prompted:
+  A:
+    turn: 0
+    address: t56m
+prompted_at: {}
+delivery_error: {}

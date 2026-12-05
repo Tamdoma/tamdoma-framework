@@ -1,0 +1,11 @@
+--- appendix-parser
++++ corrected-parser
+@@ -24,7 +24,7 @@
+             row = {'case': m.group(1).strip(), 'code': m.group(2), 'reason': m.group(3).strip(), 'raw': ln}
+             covered[cur]['rows'].append(row)
+             if row['code'] not in valid_codes: errors.append(cur + ': invalid code ' + row['code'])
+-            if len(row['reason']) < 8: errors.append(cur + ': blank or trivial reason on ' + row['case'])
++            if not row['reason']: errors.append(cur + ': blank reason on ' + row['case'])
+             if row['code'] in ('DUP','CAUGHT') and '| catcher:' not in ln: errors.append(cur + ': ' + row['code'] + ' row without catcher: ' + row['case'])
+             if row['code'] in ('DUP','CAUGHT') and '| plant:' not in ln: errors.append(cur + ': ' + row['code'] + ' row without plant: ' + row['case'])
+ for f in listed:

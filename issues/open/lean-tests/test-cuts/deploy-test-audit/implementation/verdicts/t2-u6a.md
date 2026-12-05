@@ -1,0 +1,446 @@
+# T2-U6a verdict table — integrations formspark family + hyperframes
+
+Worktree head c690412e7d. Scratch: /home/ivan/.akrogon/scratch-deploy-audit-t2-u6a (rsync of the worktree, node_modules symlink, git init + base commit, every run `env -u NODE_ENV AKROGON_BASE=HEAD`). Plants were applied one at a time and reverted with `git checkout -- .`; scratch status clean after each.
+Plant evidence order per row: (a) candidate file red under the plant + (b) catcher red under the same plant (`-t` on the catcher title) + (c) candidate green on the reverted base (`-t` on the candidate title, 1 pass 0 fail).
+Plants: p1 loadReceipt missing-file branch removed; p2 saveReceipt mkdir removed; p3a/p3b (one defect) loadReceipt drops creating and unverified entries; p4 upsertEntry append is a no-op; p5 repoRootFromContext resolves two levels up; p6 POST/PATCH retried like GET; p7 POST sent without body; p8 buildFormName length check removed; p9 loadSpamWords trim removed; p10 createPayload emailThreading false; p11 toApplied hashes the spam words plus a space; p12 diffApplied customHoneypot compare inverted; p13 sameRecipients compares without sorting; p14 ready entries never demoted (protection loop skips every ready entry); p15 form-cap problem never pushed; p16 PATCH 400 rethrown; p17 form count read even with zero missing keys; p18 update PATCH body adds spamProtection; p19 update unrelated-drift report dropped.
+Baseline green on the scratch base, one run per file: /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-base-client-1796454697928-304462.log, /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-base-doctor-1796454698069-304620.log, /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-base-domain-1796454698186-304729.log, /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-base-forms-provision-subroutine-1796454698287-304880.log, /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-base-provision-1796454698414-305039.log, /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-base-receipt-1796454698553-305242.log, /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-base-update-1796454699248-305331.log, /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-base-hyperframes-1796454699397-305641.log.
+Bun prints the `existing %s + 1 missing ...` loop titles unformatted (generic test.each); its variants are named here by the row value. Under p15 that loop ran 3 pass 1 fail, the failing assert at line 485 is the form-cap expectation that only the 100 variant has.
+No runner is assigned to this unit. Catchers all sit in this unit's files and carry KEEP verdicts (D14 b/d).
+
+## file: integrations/tests/formspark-client.test.ts inventory: 13 | resources: none (fetch stubbed) | scriptline: test:integrations
+
+- case: throws when settings.base_url is missing
+- case: throws when apiKey is missing
+- case: returns parsed JSON and sends bearer auth
+- case: retries once on 429 with a warning and returns the 200 body
+- case: raises FormsparkApiError with all fields after three 500 responses
+- case: parses the provider problem code from a 400 body
+- case: keeps code null and raw body when the error payload is not JSON
+- case: post is never retried and raises on the first 500
+- case: post sends a JSON body and returns parsed JSON
+- case: patch is never retried
+- case: delete resolves void on 204 and is never retried
+- case: follows nextCursor across pages and concatenates data
+- case: throws when hasMore is true but nextCursor is absent
+- verdict: throws when settings.base_url is missing | code: KEEP | reason: only guard that a config without settings.base_url fails at client construction instead of fetching a relative URL
+- verdict: throws when apiKey is missing | code: KEEP | reason: only guard that an empty credential fails at construction; doctor and provision check env before createClient, so they never reach this branch | risk: yes
+- verdict: returns parsed JSON and sends bearer auth | code: KEEP | reason: only case asserting the Bearer authorization header and exact request URL; no other stub in the family inspects the header | risk: yes
+- verdict: retries once on 429 with a warning and returns the 200 body | code: KEEP | reason: only case for the 429 retry path and its warning text (doctor/provision stubs exercise 5xx retries only) | risk: yes
+- verdict: raises FormsparkApiError with all fields after three 500 responses | code: KEEP | reason: only case asserting the error fields (method, path, status, code, body) that provision/update copy into their artifacts as debug context; retry count also shown by doctor | risk: yes
+- verdict: parses the provider problem code from a 400 body | code: KEEP | reason: only case for code parsing from a problem body and for a 400 GET not being retried | risk: yes
+- verdict: keeps code null and raw body when the error payload is not JSON | code: KEEP | reason: only case for the non-JSON error body branch (code null, raw text kept) | risk: yes
+- verdict: post is never retried and raises on the first 500 | code: DUP | reason: a retried POST (duplicate form creation) is caught by the provision case asserting exactly one POST under a 500 and the entry left creating | catcher: a POST with unknown outcome leaves the entry creating and the run throws | risk: yes | plant: /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p6-cand-1796454863003-360855.log + /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p6-catch-1796454863111-360937.log + /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p6-ctrl-1796454863268-361060.log
+- verdict: post sends a JSON body and returns parsed JSON | code: DUP | reason: a dropped or wrong POST body is caught by the provision create-loop case, which matches every create field in the sent body and uses the returned id | catcher: a missing key runs creating → POST → unverified → GET → pending → ready | risk: yes | plant: /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p7-cand-1796454863379-361140.log + /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p7-catch-1796454863515-361224.log + /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p7-ctrl-1796454863682-361327.log
+- verdict: patch is never retried | code: KEEP | reason: only case asserting a 5xx PATCH is sent once; the provision non-400 PATCH case asserts the throw but not the call count | risk: yes
+- verdict: delete resolves void on 204 and is never retried | code: KEEP | reason: only case for client.delete; note for A: client.delete has no product caller in integrations/ today (dead API), so the case becomes GONE only if that method is removed | risk: yes
+- verdict: follows nextCursor across pages and concatenates data | code: KEEP | reason: only pagination case: every doctor/provision/update stub returns hasMore false | risk: yes
+- verdict: throws when hasMore is true but nextCursor is absent | code: KEEP | reason: only case for the hasMore-without-cursor guard that stops an endless or truncated listing
+
+## file: integrations/tests/formspark-doctor.test.ts inventory: 17 | resources: none (fetch stubbed) | scriptline: test:integrations
+
+- case: reports ready with structured token, workspace and workspace list on a healthy setup
+- case: flags action-needed with missing-env names when the token env is absent and skips API calls
+- case: names FORMSPARK_WORKSPACE_ID when it is absent and skips the workspace check
+- case: flags a FREE plan on the configured workspace
+- case: names the missing scope when the token lacks forms:write
+- case: flags zero submissions quota on the configured workspace
+- case: reports workspace-not-found when the configured id is not in the list
+- case: reports an expired token
+- case: reports an unavailable count and action-needed after form-list retries fail
+- case: the serialized result never contains the token value
+- case: reads a form count for every non-FREE workspace, never for FREE ones
+- case: info notes every non-FREE workspace below the 5000-submission floor, configured or not
+- case: exactly 5000 remaining, a zero balance and a FREE plan produce no low-quota info
+- case: info notes a non-FREE workspace holding 90 forms or more
+- case: 89 forms produce no near-cap note; more than 100 is still noted
+- case: a failed forms read on a non-configured workspace becomes an info entry with formCount null
+- case: a failed workspaces list read runs no forms reads and leaves info empty
+- verdict: reports ready with structured token, workspace and workspace list on a healthy setup | code: KEEP | reason: guards the ready result shape: step names, token, configured workspace with formCount, workspace list and exactly three API reads | risk: yes
+- verdict: flags action-needed with missing-env names when the token env is absent and skips API calls | code: KEEP | reason: guards that a missing token env names the variable and makes zero API calls | risk: yes
+- verdict: names FORMSPARK_WORKSPACE_ID when it is absent and skips the workspace check | code: KEEP | reason: only case for the missing workspace env branch: named, workspace step skipped, list and per-workspace counts still read | risk: yes
+- verdict: flags a FREE plan on the configured workspace | code: KEEP | reason: only doctor case for workspace-free and for no forms read on a FREE workspace | risk: yes
+- verdict: names the missing scope when the token lacks forms:write | code: KEEP | reason: only doctor case for the missing-scope problem and its scope name | risk: yes
+- verdict: flags zero submissions quota on the configured workspace | code: KEEP | reason: only doctor case for workspace-no-quota | risk: yes
+- verdict: reports workspace-not-found when the configured id is not in the list | code: KEEP | reason: only doctor case for workspace-not-found with workspace null | risk: yes
+- verdict: reports an expired token | code: KEEP | reason: only case for the token-expired branch | risk: yes
+- verdict: reports an unavailable count and action-needed after form-list retries fail | code: KEEP | reason: only case for a failed forms read on the configured workspace becoming forms-check-failed (problem, not info) | risk: yes
+- verdict: the serialized result never contains the token value | code: KEEP | reason: guards that the doctor output never leaks the token | risk: yes
+- verdict: reads a form count for every non-FREE workspace, never for FREE ones | code: KEEP | reason: only case with several non-FREE workspaces: one forms read each, configured one never read twice | risk: yes
+- verdict: info notes every non-FREE workspace below the 5000-submission floor, configured or not | code: KEEP | reason: only doctor case for workspace-low-quota info on configured and other workspaces
+- verdict: exactly 5000 remaining, a zero balance and a FREE plan produce no low-quota info | code: KEEP | reason: boundary case for the low-quota floor and the zero/FREE exclusions
+- verdict: info notes a non-FREE workspace holding 90 forms or more | code: KEEP | reason: only doctor case for the near-form-cap info at the 90 ceiling
+- verdict: 89 forms produce no near-cap note; more than 100 is still noted | code: KEEP | reason: boundary case below the ceiling and above the cap
+- verdict: a failed forms read on a non-configured workspace becomes an info entry with formCount null | code: KEEP | reason: only case for the workspace-forms-unread info branch (other workspace failure stays info) | risk: yes
+- verdict: a failed workspaces list read runs no forms reads and leaves info empty | code: KEEP | reason: only case for workspaces-check-failed and that no forms reads follow | risk: yes
+
+## file: integrations/tests/formspark-domain.test.ts inventory: 53 | resources: none (reads spam-words.txt from the checkout) | scriptline: test:integrations
+
+- case: joins trimmed parts with " - "
+- case: reports an empty part once for a single problem
+- case: reports a joined name longer than 128 chars
+- case: accepts a joined name of exactly 128 chars
+- case: parses a valid input and names every form
+- case: reports a single invalid-input for %s :: not-json
+- case: reports a single invalid-input for %s :: non-object
+- case: reports a single invalid-input for %s :: missing client
+- case: reports a single invalid-input for %s :: non-array forms
+- case: reports a single invalid-input for a non-object form entry
+- case: reports invalid-key for %s :: uppercase
+- case: reports invalid-key for %s :: trailing slash
+- case: reports invalid-key for %s :: empty offer slug
+- case: reports invalid-key for %s :: extra segment
+- case: reports invalid-key for %s :: leading hyphen segment
+- case: reports invalid-key for %s :: uppercase offer segment
+- case: reports invalid-key for %s :: unknown prefix
+- case: reports duplicate-key on the later occurrence only
+- case: reports invalid-owner for %s :: site key with offer owner
+- case: reports invalid-owner for %s :: offer key with site owner
+- case: reports invalid-owner for %s :: offer key with wrong slug
+- case: reports empty-name-part through parse with the form key attached
+- case: reports name-too-long through parse
+- case: reports empty-recipients for a missing or empty list
+- case: reports invalid-recipient for %s :: no at sign
+- case: reports invalid-recipient for %s :: no domain
+- case: reports invalid-recipient for %s :: no tld
+- case: reports invalid-recipient for %s :: spaces
+- case: reports invalid-recipient for %s :: not a string
+- case: collects problems from several forms in one pass
+- case: returns the library content normalized for provider storage
+- case: created receipt hash matches the provider-normalized spam words on rerun
+- case: matches node:crypto sha256
+- case: builds the create body with every agency field
+- case: records the sha of the exact sent spam string
+- case: returns no problems when every field matches
+- case: notification email order does not matter
+- case: customSpamWords compares via sha256 of the string field
+- case: reports settings-drift for %s :: automaticSpamFilter
+- case: reports settings-drift for %s :: emailThreading
+- case: reports settings-drift for %s :: customHoneypot
+- case: a missing form field is ignored
+- case: reports each drifted field
+- case: the same addresses in any order are equal
+- case: equal multiset with duplicates is still equal
+- case: an actual of %s is unequal :: a shorter list
+- case: an actual of %s is unequal :: a longer list
+- case: an actual of %s is unequal :: a changed address
+- case: an actual of %s is unequal :: a different duplicate count
+- case: an actual of %s is unequal :: a non-string element
+- case: an actual of %s is unequal :: a scalar string
+- case: an actual of %s is unequal :: a non-array
+- case: the compare never reorders its input lists
+- verdict: joins trimmed parts with " - " | code: KEEP | reason: only case for trimming each name part before the join; parse and provision inputs carry no padding
+- verdict: reports an empty part once for a single problem | code: KEEP | reason: only case asserting the problem detail names which part is empty
+- verdict: reports a joined name longer than 128 chars | code: DUP | reason: a missing length check is caught by the same file's parse-level name-too-long case; the extra detail-contains-128 assert is message text only | catcher: reports name-too-long through parse | plant: /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p8-cand-1796454857470-357598.log + /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p8-catch-1796454857611-357682.log + /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p8-ctrl-1796454857793-357857.log
+- verdict: accepts a joined name of exactly 128 chars | code: KEEP | reason: boundary case: 128 is allowed (catches an off-by-one to >=)
+- verdict: parses a valid input and names every form | code: KEEP | reason: guards site and offer key naming on a clean input
+- verdict: reports a single invalid-input for %s :: not-json | code: KEEP | reason: parse-level structural branch; note for A: provision-run pre-validates the same shape before calling parseProvisionInput, so this branch is reached only by direct callers
+- verdict: reports a single invalid-input for %s :: non-object | code: KEEP | reason: parse-level structural branch; note for A: provision-run pre-validates the same shape before calling parseProvisionInput, so this branch is reached only by direct callers
+- verdict: reports a single invalid-input for %s :: missing client | code: KEEP | reason: parse-level structural branch; note for A: provision-run pre-validates the same shape before calling parseProvisionInput, so this branch is reached only by direct callers
+- verdict: reports a single invalid-input for %s :: non-array forms | code: KEEP | reason: parse-level structural branch; note for A: provision-run pre-validates the same shape before calling parseProvisionInput, so this branch is reached only by direct callers
+- verdict: reports a single invalid-input for a non-object form entry | code: KEEP | reason: only case for a non-object forms entry, which provision does pass through
+- verdict: reports invalid-key for %s :: uppercase | code: KEEP | reason: each variant exercises a distinct key-shape rule (segment regex, segment count, prefix)
+- verdict: reports invalid-key for %s :: trailing slash | code: KEEP | reason: each variant exercises a distinct key-shape rule (segment regex, segment count, prefix)
+- verdict: reports invalid-key for %s :: empty offer slug | code: KEEP | reason: each variant exercises a distinct key-shape rule (segment regex, segment count, prefix)
+- verdict: reports invalid-key for %s :: extra segment | code: KEEP | reason: each variant exercises a distinct key-shape rule (segment regex, segment count, prefix)
+- verdict: reports invalid-key for %s :: leading hyphen segment | code: KEEP | reason: each variant exercises a distinct key-shape rule (segment regex, segment count, prefix)
+- verdict: reports invalid-key for %s :: uppercase offer segment | code: KEEP | reason: each variant exercises a distinct key-shape rule (segment regex, segment count, prefix)
+- verdict: reports invalid-key for %s :: unknown prefix | code: KEEP | reason: each variant exercises a distinct key-shape rule (segment regex, segment count, prefix)
+- verdict: reports duplicate-key on the later occurrence only | code: KEEP | reason: only case for duplicate-key keeping the first occurrence named
+- verdict: reports invalid-owner for %s :: site key with offer owner | code: KEEP | reason: each variant a distinct owner/key mismatch
+- verdict: reports invalid-owner for %s :: offer key with site owner | code: KEEP | reason: each variant a distinct owner/key mismatch
+- verdict: reports invalid-owner for %s :: offer key with wrong slug | code: KEEP | reason: each variant a distinct owner/key mismatch
+- verdict: reports empty-name-part through parse with the form key attached | code: KEEP | reason: guards the key attached to a name problem
+- verdict: reports name-too-long through parse | code: KEEP | reason: guards that an over-long name blocks the form at parse; catcher for the buildFormName length case
+- verdict: reports empty-recipients for a missing or empty list | code: KEEP | reason: only case for empty and absent recipient lists
+- verdict: reports invalid-recipient for %s :: no at sign | code: KEEP | reason: each variant a distinct email-shape rejection
+- verdict: reports invalid-recipient for %s :: no domain | code: KEEP | reason: each variant a distinct email-shape rejection
+- verdict: reports invalid-recipient for %s :: no tld | code: KEEP | reason: each variant a distinct email-shape rejection
+- verdict: reports invalid-recipient for %s :: spaces | code: KEEP | reason: each variant a distinct email-shape rejection
+- verdict: reports invalid-recipient for %s :: not a string | code: KEEP | reason: each variant a distinct email-shape rejection
+- verdict: collects problems from several forms in one pass | code: KEEP | reason: only case asserting problems from several forms aggregate in order while good forms still get names
+- verdict: returns the library content normalized for provider storage | code: DUP | reason: a missing trim in loadSpamWords is caught by the same file's rerun-hash case (the real spam-words.txt ends in a newline) | catcher: created receipt hash matches the provider-normalized spam words on rerun | plant: /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p9-cand-1796454863819-361432.log + /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p9-catch-1796454863947-361511.log + /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p9-ctrl-1796454864109-361613.log
+- verdict: created receipt hash matches the provider-normalized spam words on rerun | code: KEEP | reason: guards that the recorded spam-words hash matches what the provider stores, so reruns see no false drift
+- verdict: matches node:crypto sha256 | code: KEEP | reason: only guard that the receipt hash format is sha256 hex; every other case computes both sides with the same helper
+- verdict: builds the create body with every agency field | code: DUP | reason: a wrong create field is caught by the provision create-loop case, which matches every field in the sent POST body | catcher: a missing key runs creating → POST → unverified → GET → pending → ready | risk: yes | plant: /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p10-cand-1796454864250-361748.log + /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p10-catch-1796454864362-361886.log + /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p10-ctrl-1796454864506-362081.log
+- verdict: records the sha of the exact sent spam string | code: DUP | reason: a wrong recorded hash is caught by the provision create-loop case, which compares the saved receipt applied block in full | catcher: a missing key runs creating → POST → unverified → GET → pending → ready | risk: yes | plant: /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p11-cand-1796454864622-362222.log + /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p11-catch-1796454864735-362377.log + /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p11-ctrl-1796454864871-362575.log
+- verdict: returns no problems when every field matches | code: DUP | reason: a false drift on a matching form is caught by the provision ready-BOTPOISON case, which needs a clean drift read to finish ok | catcher: a ready entry that reads back BOTPOISON is not PATCHed | plant: /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p12-cand-1796454864980-362718.log + /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p12-catch-1796454865104-362871.log + /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p12-ctrl-1796454865244-363077.log
+- verdict: notification email order does not matter | code: DUP | reason: an order-sensitive recipient compare is caught by the same file's sameRecipients any-order case | catcher: the same addresses in any order are equal | plant: /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p13-cand-1796454865369-363211.log + /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p13-catch-1796454865480-363376.log + /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p13-ctrl-1796454865641-363634.log
+- verdict: customSpamWords compares via sha256 of the string field | code: KEEP | reason: only case asserting a spam-words drift detail never echoes the raw words
+- verdict: reports settings-drift for %s :: automaticSpamFilter | code: KEEP | reason: each variant the only direct case for its field comparison in diffApplied
+- verdict: reports settings-drift for %s :: emailThreading | code: KEEP | reason: each variant the only direct case for its field comparison in diffApplied
+- verdict: reports settings-drift for %s :: customHoneypot | code: KEEP | reason: each variant the only direct case for its field comparison in diffApplied
+- verdict: a missing form field is ignored | code: KEEP | reason: only case for the field-absent branches (partial provider read-backs raise no drift)
+- verdict: reports each drifted field | code: KEEP | reason: only case where several fields drift at once and each is reported
+- verdict: the same addresses in any order are equal | code: KEEP | reason: guards the multiset compare that both provision and update use for recipients
+- verdict: equal multiset with duplicates is still equal | code: KEEP | reason: only case for duplicate addresses compared as a multiset
+- verdict: an actual of %s is unequal :: a shorter list | code: KEEP | reason: each variant a distinct inequality branch of sameRecipients
+- verdict: an actual of %s is unequal :: a longer list | code: KEEP | reason: each variant a distinct inequality branch of sameRecipients
+- verdict: an actual of %s is unequal :: a changed address | code: KEEP | reason: each variant a distinct inequality branch of sameRecipients
+- verdict: an actual of %s is unequal :: a different duplicate count | code: KEEP | reason: each variant a distinct inequality branch of sameRecipients
+- verdict: an actual of %s is unequal :: a non-string element | code: KEEP | reason: each variant a distinct inequality branch of sameRecipients
+- verdict: an actual of %s is unequal :: a scalar string | code: KEEP | reason: each variant a distinct inequality branch of sameRecipients
+- verdict: an actual of %s is unequal :: a non-array | code: KEEP | reason: each variant a distinct inequality branch of sameRecipients
+- verdict: the compare never reorders its input lists | code: KEEP | reason: only guard that the compare sorts copies and never reorders a stored list
+
+## file: integrations/tests/formspark-forms-provision-subroutine.test.ts inventory: 2 | resources: none | scriptline: test:integrations
+
+- case: the ok:true branch of Step 3 prints every info entry with its type and detail
+- case: the action-needed halt still prints problems and actions verbatim and never mentions info
+- verdict: the ok:true branch of Step 3 prints every info entry with its type and detail | code: TEXT | reason: only asserts substrings (info, print, type, detail, log) in the markdown file .claude/skills/dev-build-astro/subroutines/prep/forms-provision.md; no code runs
+- verdict: the action-needed halt still prints problems and actions verbatim and never mentions info | code: TEXT | reason: only asserts substrings in the same markdown subroutine (HALT code, problems, actions, no info); no code runs
+
+## file: integrations/tests/formspark-provision.test.ts inventory: 46 | resources: none (fetch stubbed, mkdtemp repos) | scriptline: test:integrations
+
+- case: missing --input flag throws and makes no API calls
+- case: unreadable input path throws
+- case: throws for %s :: invalid JSON
+- case: throws for %s :: non-object JSON
+- case: throws for %s :: missing client
+- case: throws for %s :: non-array forms
+- case: collects every input problem class and makes zero POSTs
+- case: workspace problems are collected and stop the run before any POST
+- case: missing token scopes are a problem, not a crash
+- case: missing %s throws a config error naming the env var :: FORMSPARK_WORKSPACE_ID
+- case: missing %s throws a config error naming the env var :: BOTPOISON_PUBLIC_KEY
+- case: a creating entry yields unresolved-create-intent naming key and intent_at, zero POSTs
+- case: an unverified entry that matches moves to pending then ready
+- case: an unverified entry that mismatches stays unverified with settings-drift
+- case: a pending entry with drifted read-back gets per-field settings-drift problems
+- case: input recipients differing from applied.notification_emails produce an info entry only
+- case: a ready entry that reads back BOTPOISON is not PATCHed
+- case: a ready entry that reads back non-BOTPOISON goes through the PATCH flow
+- case: zero missing keys skips the form count even when the workspace is full
+- case: count + missing over 100 produces form-cap and zero POSTs
+- case: existing %s + 1 missing vs the near-cap note and form-cap :: 88
+- case: existing %s + 1 missing vs the near-cap note and form-cap :: 89
+- case: existing %s + 1 missing vs the near-cap note and form-cap :: 99
+- case: existing %s + 1 missing vs the near-cap note and form-cap :: 100
+- case: a non-FREE configured workspace below the 5000-submission floor gets a workspace-low-quota info entry
+- case: exactly 5000 remaining and a FREE workspace produce no low-quota info
+- case: a missing key runs creating → POST → unverified → GET → pending → ready
+- case: a read-back workspaceId mismatch on create is settings-drift and stays unverified
+- case: a POST with unknown outcome leaves the entry creating and the run throws
+- case: PATCH 400 produces a botpoison-paste action and keeps the entry pending
+- case: a non-400 PATCH error rethrows and leaves the entry pending
+- case: PATCH 200 without BOTPOISON read-back keeps the entry pending with no action
+- case: full ready result shape, recipients_confirmation_unknown only for transitioned entries
+- case: recipients_confirmation_unknown covers entries still pending at run end
+- case: stdout result never carries token, botpoison key or spam-word text
+- case: ready entry with old key records env key with no POST/PATCH
+- case: pending entry refreshed before PATCH 400 paste action
+- case: pending entry becomes ready with env key
+- case: ready non-BOTPOISON demotion keeps env key
+- case: problem gate blocks key refresh on input problems
+- case: problem gate blocks key refresh on recorded-entry drift
+- case: unnamed entries keep key; named entry fields preserved
+- case: result carries neither old nor env key
+- case: input and remote recipients in another order produce no recipient-diff info and no drift
+- case: input recipients differing only in duplicate count still report recipient-diff
+- case: a remote non-list notificationEmails still reports settings-drift
+- verdict: missing --input flag throws and makes no API calls | code: KEEP | reason: guards that a run without --input stops before any Formspark call | risk: yes
+- verdict: unreadable input path throws | code: KEEP | reason: guards that an unreadable input stops before any Formspark call | risk: yes
+- verdict: throws for %s :: invalid JSON | code: KEEP | reason: each variant a structural input shape that must stop before any Formspark call | risk: yes
+- verdict: throws for %s :: non-object JSON | code: KEEP | reason: each variant a structural input shape that must stop before any Formspark call | risk: yes
+- verdict: throws for %s :: missing client | code: KEEP | reason: each variant a structural input shape that must stop before any Formspark call | risk: yes
+- verdict: throws for %s :: non-array forms | code: KEEP | reason: each variant a structural input shape that must stop before any Formspark call | risk: yes
+- verdict: collects every input problem class and makes zero POSTs | code: KEEP | reason: guards that all field-level input problems are collected and no POST or PATCH is sent | risk: yes
+- verdict: workspace problems are collected and stop the run before any POST | code: KEEP | reason: only provision case for workspace-not-found, FREE and no-quota stopping creation | risk: yes
+- verdict: missing token scopes are a problem, not a crash | code: KEEP | reason: only provision case for missing scopes blocking creation | risk: yes
+- verdict: missing %s throws a config error naming the env var :: FORMSPARK_WORKSPACE_ID | code: KEEP | reason: each variant guards that a missing env stops with its name before any call | risk: yes
+- verdict: missing %s throws a config error naming the env var :: BOTPOISON_PUBLIC_KEY | code: KEEP | reason: each variant guards that a missing env stops with its name before any call | risk: yes
+- verdict: a creating entry yields unresolved-create-intent naming key and intent_at, zero POSTs | code: KEEP | reason: guards that an interrupted create is never re-POSTed (duplicate form protection) | risk: yes
+- verdict: an unverified entry that matches moves to pending then ready | code: KEEP | reason: only case for unverified recovery to pending and ready | risk: yes
+- verdict: an unverified entry that mismatches stays unverified with settings-drift | code: KEEP | reason: only case for unverified recovery refusing a drifted form | risk: yes
+- verdict: a pending entry with drifted read-back gets per-field settings-drift problems | code: KEEP | reason: guards per-field drift including workspaceId on a recorded entry and no writes | risk: yes
+- verdict: input recipients differing from applied.notification_emails produce an info entry only | code: KEEP | reason: guards that recipient differences never trigger a recipients PATCH | risk: yes
+- verdict: a ready entry that reads back BOTPOISON is not PATCHed | code: KEEP | reason: guards that a protected ready form gets no PATCH; catcher for the clean diffApplied case | risk: yes
+- verdict: a ready entry that reads back non-BOTPOISON goes through the PATCH flow | code: DUP | reason: every assert (ok, one PATCH, BOTPOISON body, ready) is repeated by the key-sync demotion case, which runs the same ready-non-BOTPOISON path | catcher: ready non-BOTPOISON demotion keeps env key | risk: yes | plant: /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p14-cand-1796454865813-363807.log + /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p14-catch-1796454865952-364017.log + /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p14-ctrl-1796454866104-364211.log
+- verdict: zero missing keys skips the form count even when the workspace is full | code: DUP | reason: an unneeded form-count read is caught by the low-quota case, which asserts the exact call list for a run with zero missing keys | catcher: a non-FREE configured workspace below the 5000-submission floor gets a workspace-low-quota info entry | risk: yes | plant: /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p17-cand-1796454867077-365450.log + /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p17-catch-1796454867211-365632.log + /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p17-ctrl-1796454867372-365825.log
+- verdict: count + missing over 100 produces form-cap and zero POSTs | code: DUP | reason: a missing form-cap check is caught by the 100-existing variant of the near-cap loop, which expects form-cap and zero POSTs | catcher: existing %s + 1 missing vs the near-cap note and form-cap :: 100 | risk: yes | plant: /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p15-cand-1796454886315-371194.log + /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p15-catch-1796454886470-371278.log + /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p15-ctrl-1796454886649-371383.log
+- verdict: existing %s + 1 missing vs the near-cap note and form-cap :: 88 | code: KEEP | reason: boundary variants of the near-cap info and form-cap; the 100 variant is the form-cap catcher | risk: yes
+- verdict: existing %s + 1 missing vs the near-cap note and form-cap :: 89 | code: KEEP | reason: boundary variants of the near-cap info and form-cap; the 100 variant is the form-cap catcher | risk: yes
+- verdict: existing %s + 1 missing vs the near-cap note and form-cap :: 99 | code: KEEP | reason: boundary variants of the near-cap info and form-cap; the 100 variant is the form-cap catcher | risk: yes
+- verdict: existing %s + 1 missing vs the near-cap note and form-cap :: 100 | code: KEEP | reason: boundary variants of the near-cap info and form-cap; the 100 variant is the form-cap catcher | risk: yes
+- verdict: a non-FREE configured workspace below the 5000-submission floor gets a workspace-low-quota info entry | code: KEEP | reason: only provision case for low-quota info and the exact read-only call list | risk: yes
+- verdict: exactly 5000 remaining and a FREE workspace produce no low-quota info | code: KEEP | reason: boundary case for the low-quota floor and FREE exclusion | risk: yes
+- verdict: a missing key runs creating → POST → unverified → GET → pending → ready | code: KEEP | reason: guards the full create path: count before POST, POST body, receipt entry and applied block | risk: yes
+- verdict: a read-back workspaceId mismatch on create is settings-drift and stays unverified | code: KEEP | reason: guards that a form created in the wrong workspace is not protected or marked ready | risk: yes
+- verdict: a POST with unknown outcome leaves the entry creating and the run throws | code: KEEP | reason: guards the create intent kept as creating after an unknown POST outcome (duplicate form protection) | risk: yes
+- verdict: PATCH 400 produces a botpoison-paste action and keeps the entry pending | code: DUP | reason: a 400 rethrown instead of becoming the paste action is caught by the key-sync PATCH 400 case, which asserts the same action, pending state and one PATCH; only the problems-empty assert is extra | catcher: pending entry refreshed before PATCH 400 paste action | risk: yes | plant: /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p16-cand-1796454866662-364900.log + /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p16-catch-1796454866775-365074.log + /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p16-ctrl-1796454866934-365285.log
+- verdict: a non-400 PATCH error rethrows and leaves the entry pending | code: KEEP | reason: only case for non-400 PATCH failures being fatal with the entry left pending | risk: yes
+- verdict: PATCH 200 without BOTPOISON read-back keeps the entry pending with no action | code: KEEP | reason: only case for a PATCH that succeeds but does not read back BOTPOISON | risk: yes
+- verdict: full ready result shape, recipients_confirmation_unknown only for transitioned entries | code: KEEP | reason: guards the result contract and artifact file, and that ready entries are not re-POSTed | risk: yes
+- verdict: recipients_confirmation_unknown covers entries still pending at run end | code: KEEP | reason: only case for pending entries in recipients_confirmation_unknown | risk: yes
+- verdict: stdout result never carries token, botpoison key or spam-word text | code: KEEP | reason: guards that the provision output never leaks the token, key or spam words | risk: yes
+- verdict: ready entry with old key records env key with no POST/PATCH | code: KEEP | reason: only case for key refresh on a ready BOTPOISON entry and rerun stability | risk: yes
+- verdict: pending entry refreshed before PATCH 400 paste action | code: KEEP | reason: guards key refresh before the paste action; catcher for the PATCH 400 case | risk: yes
+- verdict: pending entry becomes ready with env key | code: KEEP | reason: only case for key refresh on the pending-to-ready path | risk: yes
+- verdict: ready non-BOTPOISON demotion keeps env key | code: KEEP | reason: guards ready non-BOTPOISON demotion through PATCH and key refresh; catcher for the plain demotion case | risk: yes
+- verdict: problem gate blocks key refresh on input problems | code: KEEP | reason: guards that input problems block every receipt write | risk: yes
+- verdict: problem gate blocks key refresh on recorded-entry drift | code: KEEP | reason: guards that drift blocks every receipt write | risk: yes
+- verdict: unnamed entries keep key; named entry fields preserved | code: KEEP | reason: guards that entries not in the input are untouched and named entry fields survive the refresh | risk: yes
+- verdict: result carries neither old nor env key | code: KEEP | reason: guards that the botpoison keys never appear in the result on the paste-action path | risk: yes
+- verdict: input and remote recipients in another order produce no recipient-diff info and no drift | code: KEEP | reason: guards order-insensitive recipient compare at the command level | risk: yes
+- verdict: input recipients differing only in duplicate count still report recipient-diff | code: KEEP | reason: only command-level case for duplicate-count recipient differences | risk: yes
+- verdict: a remote non-list notificationEmails still reports settings-drift | code: KEEP | reason: only command-level case for a malformed remote recipient field | risk: yes
+
+## file: integrations/tests/formspark-receipt.test.ts inventory: 12 | resources: none (mkdtemp dirs) | scriptline: test:integrations
+
+- case: points at .spec/shared/business/integrations/formspark.yaml
+- case: returns an empty receipt when the file does not exist
+- case: throws when the schema marker is wrong
+- case: throws when entries is not an array
+- case: round-trips a receipt and creates the integrations dir
+- case: a second entry survives an unrelated save
+- case: does not leave temp files behind
+- case: appends a new key
+- case: replaces an existing key in place
+- case: a creating entry without form_id or intent_at round-trips
+- case: an unverified entry round-trips
+- case: resolves three levels up from .temp/integrations/<slug>
+- verdict: points at .spec/shared/business/integrations/formspark.yaml | code: KEEP | reason: guards the canonical receipt path that forms-config.md, formspark.md and form-integration.md tell other skills to read; every other case resolves the path through the same helper
+- verdict: returns an empty receipt when the file does not exist | code: DUP | reason: a missing-file throw is caught by the provision create-loop case, which starts with no receipt | catcher: a missing key runs creating → POST → unverified → GET → pending → ready | risk: yes | plant: /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p1-cand-1796454857040-357258.log + /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p1-catch-1796454857179-357389.log + /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p1-ctrl-1796454857342-357498.log
+- verdict: throws when the schema marker is wrong | code: KEEP | reason: data-loss guard: a corrupt receipt must stop the run instead of resetting recorded form ids; no other case writes a bad schema | risk: yes
+- verdict: throws when entries is not an array | code: KEEP | reason: data-loss guard for the second corrupt-receipt clause; no other case covers it | risk: yes
+- verdict: round-trips a receipt and creates the integrations dir | code: DUP | reason: a save that fails to create the directory or loses fields is caught by the provision create-loop case, which saves into a fresh repo and compares the reloaded entry | catcher: a missing key runs creating → POST → unverified → GET → pending → ready | risk: yes | plant: /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p2-cand-1796454860648-358750.log + /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p2-catch-1796454860803-358855.log + /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p2-ctrl-1796454861000-359243.log
+- verdict: a second entry survives an unrelated save | code: KEEP | reason: data-loss guard: only case reloading a receipt after an upsert to show an existing entry survives; provision result cases read the in-memory map, not the saved file | risk: yes
+- verdict: does not leave temp files behind | code: KEEP | reason: only case for the atomic temp-file rename leaving nothing beside the receipt | risk: yes
+- verdict: appends a new key | code: DUP | reason: an append that drops the entry is caught by the provision create-loop case, which reloads the receipt after creating a new key | catcher: a missing key runs creating → POST → unverified → GET → pending → ready | risk: yes | plant: /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p4-cand-1796454862135-360155.log + /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p4-catch-1796454862273-360345.log + /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p4-ctrl-1796454862442-360471.log
+- verdict: replaces an existing key in place | code: KEEP | reason: only case for the replace branch keeping the other entries and order; note for A: no product path calls upsertEntry with an existing key today | risk: yes
+- verdict: a creating entry without form_id or intent_at round-trips | code: DUP | reason: a load that drops creating entries is caught by the provision unknown-POST case, which reloads the creating entry with a null form_id | catcher: a POST with unknown outcome leaves the entry creating and the run throws | risk: yes | plant: /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p3a-cand-1796454861152-359368.log + /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p3a-catch-1796454861313-359459.log + /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p3a-ctrl-1796454861488-359611.log
+- verdict: an unverified entry round-trips | code: DUP | reason: a load that drops unverified entries is caught by the provision wrong-workspace create case, which reloads the unverified entry | catcher: a read-back workspaceId mismatch on create is settings-drift and stays unverified | risk: yes | plant: /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p3b-cand-1796454861649-359691.log + /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p3b-catch-1796454861790-359850.log + /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p3b-ctrl-1796454861976-359988.log
+- verdict: resolves three levels up from .temp/integrations/<slug> | code: DUP | reason: a wrong repo root is caught by every provision command case; the create-loop case is named | catcher: a missing key runs creating → POST → unverified → GET → pending → ready | plant: /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p5-cand-1796454862572-360586.log + /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p5-catch-1796454862707-360667.log + /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p5-ctrl-1796454862869-360768.log
+
+## file: integrations/tests/formspark-update.test.ts inventory: 62 | resources: none (fetch stubbed, mkdtemp repos with copied integrations tree) | scriptline: test:integrations
+
+- case: update without the write acknowledgement is rejected
+- case: %s is the only field PATCHed and lands mapped in the receipt :: emailThreading
+- case: %s is the only field PATCHed and lands mapped in the receipt :: automaticSpamFilter
+- case: %s is the only field PATCHed and lands mapped in the receipt :: notificationEmails
+- case: customSpamWords is trimmed, PATCHed and stored as its sha256
+- case: a change with %s fails before any request :: name
+- case: a change with %s fails before any request :: customHoneypot
+- case: a change with %s fails before any request :: spamProtection
+- case: a change with %s fails before any request :: workspaceId
+- case: a change with %s fails before any request :: an unknown field
+- case: a change with %s fails before any request :: null spam words
+- case: a change with %s fails before any request :: empty spam words
+- case: a change with %s fails before any request :: whitespace spam words
+- case: a change with %s fails before any request :: empty recipient list
+- case: a change with %s fails before any request :: an implausible recipient
+- case: a change with %s fails before any request :: spam words over the provider limit
+- case: a change with %s fails before any request :: over 100 recipients
+- case: an unknown form key fails before any request
+- case: a receipt outside the configured workspace is refused even when both workspaces are visible
+- case: %s stops after the read-only checks with no PATCH and no receipt change :: a missing token scope
+- case: %s stops after the read-only checks with no PATCH and no receipt change :: an invisible workspace
+- case: %s stops after the read-only checks with no PATCH and no receipt change :: a workspace id mismatch
+- case: %s stops after the read-only checks with no PATCH and no receipt change :: a form name mismatch
+- case: %s stops after the read-only checks with no PATCH and no receipt change :: a 404 form
+- case: an incomplete create receipt fails before any PATCH
+- case: receipt-equal fields remain untouched when remote settings drift (other change: %j) :: false
+- case: receipt-equal fields remain untouched when remote settings drift (other change: %j) :: true
+- case: a drifted unrelated field is reported, never adopted, never PATCHed
+- case: drift on a reconciling run is reported and left alone
+- case: spamProtection, name and workspace binding are unchanged after an update
+- case: a pending intent with a different receipt identity is preserved: %j :: { form_id: 'form-original' }
+- case: a pending intent with a different receipt identity is preserved: %j :: { workspace_id: 'ws-original' }
+- case: a pending intent with a different receipt identity is preserved: %j :: { name: 'Original form' }
+- case: a malformed pending intent is rejected without changing local or remote state: %j :: { prior: undefined }
+- case: a malformed pending intent is rejected without changing local or remote state: %j :: { prior: {} }
+- case: a malformed pending intent is rejected without changing local or remote state: %j :: { change: undefined }
+- case: a malformed pending intent is rejected without changing local or remote state: %j :: { change: {} }
+- case: a malformed pending intent is rejected without changing local or remote state: %j :: { change: { email_threading: 'false' } }
+- case: a malformed pending intent is rejected without changing local or remote state: %j :: { change: { custom_honeypot: null } }
+- case: a run stopped after PATCH and before the receipt save reconciles by GET without a second PATCH
+- case: a run stopped after the receipt save and before intent removal retires the intent without a PATCH
+- case: a different change while an intent is pending is refused and the intent is kept
+- case: an unexpected remote state on reconcile stops and is not adopted
+- case: a PATCHed recipient change whose read-back reorders still reports success, saves the requested order and removes the intent
+- case: a pending intent already on the remote in another order reconciles with no PATCH when rerun in %s :: the stored intent order
+- case: a pending intent already on the remote in another order reconciles with no PATCH when rerun in %s :: the remote order
+- case: a run stopped after the receipt save, the receipt holding the intended recipients in another order than the intent, retires the intent with no PATCH and keeps the receipt order
+- case: a change that only reorders the recorded recipients sends no PATCH and writes no intent
+- case: a reordered remote recipient list reports no settings drift beside a real change
+- case: a reconciling run reports no drift for a remote holding the recipients in another order
+- case: a request that changes recipients by %s still sends a PATCH and lands the new list :: an added address
+- case: a request that changes recipients by %s still sends a PATCH and lands the new list :: a removed address
+- case: a request that changes recipients by %s still sends a PATCH and lands the new list :: a changed address
+- case: a request that changes recipients by %s still sends a PATCH and lands the new list :: a changed duplicate count
+- case: a rerun requesting different recipients while an intent pends is refused: %s :: a changed address
+- case: a rerun requesting different recipients while an intent pends is refused: %s :: a changed duplicate count
+- case: a read-back with %s still reports unexpected-remote-state and keeps the intent :: different addresses
+- case: a read-back with %s still reports unexpected-remote-state and keeps the intent :: a different duplicate count
+- case: a remote notificationEmails of %s still reports a read-back mismatch :: a scalar string
+- case: a remote notificationEmails of %s still reports a read-back mismatch :: a numeric element
+- case: a remote notificationEmails of %s still reports a read-back mismatch :: null
+- case: normalizes a valid partial change and rejects the protected fields
+- verdict: update without the write acknowledgement is rejected | code: KEEP | reason: guards the write acknowledgement gate before any update | risk: yes
+- verdict: %s is the only field PATCHed and lands mapped in the receipt :: emailThreading | code: KEEP | reason: each variant guards that only the requested field is PATCHed and mapped into the receipt; emailThreading is the catcher for the binding case | risk: yes
+- verdict: %s is the only field PATCHed and lands mapped in the receipt :: automaticSpamFilter | code: KEEP | reason: each variant guards that only the requested field is PATCHed and mapped into the receipt; emailThreading is the catcher for the binding case | risk: yes
+- verdict: %s is the only field PATCHed and lands mapped in the receipt :: notificationEmails | code: KEEP | reason: each variant guards that only the requested field is PATCHed and mapped into the receipt; emailThreading is the catcher for the binding case | risk: yes
+- verdict: customSpamWords is trimmed, PATCHed and stored as its sha256 | code: KEEP | reason: only case for spam-words trim, PATCH and hash storage on update | risk: yes
+- verdict: a change with %s fails before any request :: name | code: KEEP | reason: each variant a distinct rejection rule that must stop before any Formspark call | risk: yes
+- verdict: a change with %s fails before any request :: customHoneypot | code: KEEP | reason: each variant a distinct rejection rule that must stop before any Formspark call | risk: yes
+- verdict: a change with %s fails before any request :: spamProtection | code: KEEP | reason: each variant a distinct rejection rule that must stop before any Formspark call | risk: yes
+- verdict: a change with %s fails before any request :: workspaceId | code: KEEP | reason: each variant a distinct rejection rule that must stop before any Formspark call | risk: yes
+- verdict: a change with %s fails before any request :: an unknown field | code: KEEP | reason: each variant a distinct rejection rule that must stop before any Formspark call | risk: yes
+- verdict: a change with %s fails before any request :: null spam words | code: KEEP | reason: each variant a distinct rejection rule that must stop before any Formspark call | risk: yes
+- verdict: a change with %s fails before any request :: empty spam words | code: KEEP | reason: each variant a distinct rejection rule that must stop before any Formspark call | risk: yes
+- verdict: a change with %s fails before any request :: whitespace spam words | code: KEEP | reason: each variant a distinct rejection rule that must stop before any Formspark call | risk: yes
+- verdict: a change with %s fails before any request :: empty recipient list | code: KEEP | reason: each variant a distinct rejection rule that must stop before any Formspark call | risk: yes
+- verdict: a change with %s fails before any request :: an implausible recipient | code: KEEP | reason: each variant a distinct rejection rule that must stop before any Formspark call | risk: yes
+- verdict: a change with %s fails before any request :: spam words over the provider limit | code: KEEP | reason: each variant a distinct rejection rule that must stop before any Formspark call | risk: yes
+- verdict: a change with %s fails before any request :: over 100 recipients | code: KEEP | reason: each variant a distinct rejection rule that must stop before any Formspark call | risk: yes
+- verdict: an unknown form key fails before any request | code: KEEP | reason: only case for unknown-key stopping before any call | risk: yes
+- verdict: a receipt outside the configured workspace is refused even when both workspaces are visible | code: KEEP | reason: account-mismatch protection: a receipt from another workspace is refused with no write, receipt and intent untouched | risk: yes
+- verdict: %s stops after the read-only checks with no PATCH and no receipt change :: a missing token scope | code: KEEP | reason: each variant a distinct identity check that must block the PATCH and receipt write | risk: yes
+- verdict: %s stops after the read-only checks with no PATCH and no receipt change :: an invisible workspace | code: KEEP | reason: each variant a distinct identity check that must block the PATCH and receipt write | risk: yes
+- verdict: %s stops after the read-only checks with no PATCH and no receipt change :: a workspace id mismatch | code: KEEP | reason: each variant a distinct identity check that must block the PATCH and receipt write | risk: yes
+- verdict: %s stops after the read-only checks with no PATCH and no receipt change :: a form name mismatch | code: KEEP | reason: each variant a distinct identity check that must block the PATCH and receipt write | risk: yes
+- verdict: %s stops after the read-only checks with no PATCH and no receipt change :: a 404 form | code: KEEP | reason: each variant a distinct identity check that must block the PATCH and receipt write | risk: yes
+- verdict: an incomplete create receipt fails before any PATCH | code: KEEP | reason: only case for a creating entry blocking update | risk: yes
+- verdict: receipt-equal fields remain untouched when remote settings drift (other change: %j) :: false | code: KEEP | reason: guards that drift on a receipt-equal requested field is reported, not PATCHed or adopted; the true variant is the catcher for the unrelated-drift case | risk: yes
+- verdict: receipt-equal fields remain untouched when remote settings drift (other change: %j) :: true | code: KEEP | reason: guards that drift on a receipt-equal requested field is reported, not PATCHed or adopted; the true variant is the catcher for the unrelated-drift case | risk: yes
+- verdict: a drifted unrelated field is reported, never adopted, never PATCHed | code: DUP | reason: dropping the unrelated-drift report (or adopting it) is caught by the true variant of the receipt-equal drift loop, which asserts the same info, single PATCH body and unchanged recipients | catcher: receipt-equal fields remain untouched when remote settings drift (other change: %j) :: true | risk: yes | plant: /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p19-cand-1796454869099-366908.log + /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p19-catch-1796454869267-367393.log + /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p19-ctrl-1796454869480-367625.log
+- verdict: drift on a reconciling run is reported and left alone | code: KEEP | reason: only case for drift reporting on the reconcile path | risk: yes
+- verdict: spamProtection, name and workspace binding are unchanged after an update | code: DUP | reason: any extra PATCH field (spamProtection, name, workspaceId) is caught by the emailThreading variant, whose PATCH keys must equal exactly [emailThreading]; receipt name/protection also checked there | catcher: %s is the only field PATCHed and lands mapped in the receipt :: emailThreading | risk: yes | plant: /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p18-cand-1796454868044-365993.log + /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p18-catch-1796454868218-366435.log + /home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-cuts/deploy-test-audit/implementation/check-t2-u6a-p18-ctrl-1796454868420-366694.log
+- verdict: a pending intent with a different receipt identity is preserved: %j :: { form_id: 'form-original' } | code: KEEP | reason: each variant one identity field of the intent check that blocks reconcile writes | risk: yes
+- verdict: a pending intent with a different receipt identity is preserved: %j :: { workspace_id: 'ws-original' } | code: KEEP | reason: each variant one identity field of the intent check that blocks reconcile writes | risk: yes
+- verdict: a pending intent with a different receipt identity is preserved: %j :: { name: 'Original form' } | code: KEEP | reason: each variant one identity field of the intent check that blocks reconcile writes | risk: yes
+- verdict: a malformed pending intent is rejected without changing local or remote state: %j :: { prior: undefined } | code: KEEP | reason: each variant a distinct malformed-intent shape that must throw with no calls and no file changes (bun prints the undefined-valued variants as {}) | risk: yes
+- verdict: a malformed pending intent is rejected without changing local or remote state: %j :: { prior: {} } | code: KEEP | reason: each variant a distinct malformed-intent shape that must throw with no calls and no file changes (bun prints the undefined-valued variants as {}) | risk: yes
+- verdict: a malformed pending intent is rejected without changing local or remote state: %j :: { change: undefined } | code: KEEP | reason: each variant a distinct malformed-intent shape that must throw with no calls and no file changes (bun prints the undefined-valued variants as {}) | risk: yes
+- verdict: a malformed pending intent is rejected without changing local or remote state: %j :: { change: {} } | code: KEEP | reason: each variant a distinct malformed-intent shape that must throw with no calls and no file changes (bun prints the undefined-valued variants as {}) | risk: yes
+- verdict: a malformed pending intent is rejected without changing local or remote state: %j :: { change: { email_threading: 'false' } } | code: KEEP | reason: each variant a distinct malformed-intent shape that must throw with no calls and no file changes (bun prints the undefined-valued variants as {}) | risk: yes
+- verdict: a malformed pending intent is rejected without changing local or remote state: %j :: { change: { custom_honeypot: null } } | code: KEEP | reason: each variant a distinct malformed-intent shape that must throw with no calls and no file changes (bun prints the undefined-valued variants as {}) | risk: yes
+- verdict: a run stopped after PATCH and before the receipt save reconciles by GET without a second PATCH | code: KEEP | reason: guards crash recovery without a duplicate PATCH | risk: yes
+- verdict: a run stopped after the receipt save and before intent removal retires the intent without a PATCH | code: KEEP | reason: guards the intent-retire recovery branch | risk: yes
+- verdict: a different change while an intent is pending is refused and the intent is kept | code: KEEP | reason: guards intent-conflict refusal with zero calls | risk: yes
+- verdict: an unexpected remote state on reconcile stops and is not adopted | code: KEEP | reason: guards that an unexpected remote state is never adopted into the receipt | risk: yes
+- verdict: a PATCHed recipient change whose read-back reorders still reports success, saves the requested order and removes the intent | code: KEEP | reason: only case for a reordered post-PATCH read-back | risk: yes
+- verdict: a pending intent already on the remote in another order reconciles with no PATCH when rerun in %s :: the stored intent order | code: KEEP | reason: each variant a request order matched against the pending intent as a multiset | risk: yes
+- verdict: a pending intent already on the remote in another order reconciles with no PATCH when rerun in %s :: the remote order | code: KEEP | reason: each variant a request order matched against the pending intent as a multiset | risk: yes
+- verdict: a run stopped after the receipt save, the receipt holding the intended recipients in another order than the intent, retires the intent with no PATCH and keeps the receipt order | code: KEEP | reason: only case for retire with reordered recipients keeping the receipt bytes | risk: yes
+- verdict: a change that only reorders the recorded recipients sends no PATCH and writes no intent | code: KEEP | reason: only case for the already-applied branch | risk: yes
+- verdict: a reordered remote recipient list reports no settings drift beside a real change | code: KEEP | reason: guards no false drift info from recipient order on a normal update | risk: yes
+- verdict: a reconciling run reports no drift for a remote holding the recipients in another order | code: KEEP | reason: guards no false drift info from recipient order on reconcile | risk: yes
+- verdict: a request that changes recipients by %s still sends a PATCH and lands the new list :: an added address | code: KEEP | reason: each variant a distinct real recipient change that must PATCH | risk: yes
+- verdict: a request that changes recipients by %s still sends a PATCH and lands the new list :: a removed address | code: KEEP | reason: each variant a distinct real recipient change that must PATCH | risk: yes
+- verdict: a request that changes recipients by %s still sends a PATCH and lands the new list :: a changed address | code: KEEP | reason: each variant a distinct real recipient change that must PATCH | risk: yes
+- verdict: a request that changes recipients by %s still sends a PATCH and lands the new list :: a changed duplicate count | code: KEEP | reason: each variant a distinct real recipient change that must PATCH | risk: yes
+- verdict: a rerun requesting different recipients while an intent pends is refused: %s :: a changed address | code: KEEP | reason: each variant a recipient difference that must count as intent-conflict | risk: yes
+- verdict: a rerun requesting different recipients while an intent pends is refused: %s :: a changed duplicate count | code: KEEP | reason: each variant a recipient difference that must count as intent-conflict | risk: yes
+- verdict: a read-back with %s still reports unexpected-remote-state and keeps the intent :: different addresses | code: KEEP | reason: each variant a post-PATCH read-back mismatch that must keep the intent | risk: yes
+- verdict: a read-back with %s still reports unexpected-remote-state and keeps the intent :: a different duplicate count | code: KEEP | reason: each variant a post-PATCH read-back mismatch that must keep the intent | risk: yes
+- verdict: a remote notificationEmails of %s still reports a read-back mismatch :: a scalar string | code: KEEP | reason: each variant a malformed remote recipient shape that must not count as applied | risk: yes
+- verdict: a remote notificationEmails of %s still reports a read-back mismatch :: a numeric element | code: KEEP | reason: each variant a malformed remote recipient shape that must not count as applied | risk: yes
+- verdict: a remote notificationEmails of %s still reports a read-back mismatch :: null | code: KEEP | reason: each variant a malformed remote recipient shape that must not count as applied | risk: yes
+- verdict: normalizes a valid partial change and rejects the protected fields | code: KEEP | reason: only direct case for parseUpdateChange returning the normalized change object
+
+## file: integrations/tests/hyperframes.test.ts inventory: 2 | resources: none (spawns a bun child running integrations/verify.ts in a mkdtemp repo) | scriptline: test:integrations
+
+- case: validates config and registers without an index module
+- case: runner rejects config-only integrations before command lookup
+- verdict: validates config and registers without an index module | code: KEEP | reason: only case for a config-only integration: config schema, registry entry with null module, and verify.ts passing on it
+- verdict: runner rejects config-only integrations before command lookup | code: KEEP | reason: only case for the runner refusing commands on a config-only integration

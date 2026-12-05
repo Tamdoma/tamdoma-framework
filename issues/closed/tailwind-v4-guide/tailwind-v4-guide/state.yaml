@@ -1,0 +1,52 @@
+slug: tailwind-v4-guide
+phase: merged
+created: 2026-12-03
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#811"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak797e8337ae56f1e84d6da065ea25d4
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4yc
+  B:
+    session: infra
+    address: t4yr
+prompted:
+  B:
+    turn: 5
+    address: t4yr
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-03T21:31:17.042Z
+broadcast:
+  kind: issue
+  name: tailwind-v4-guide
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/tailwind-v4-guide
+  pushed: c2340677dfa7315656de672843f18b6ce7808846
+  sources:
+    - "Tamdoma/tamdoma-framework#811"
+frozen:
+  .claude/hooks/tests/tailwind-integration-guide.test.ts: 1d6ca2a3743f70dd90fae61e5164e4ddef581c93
+  bun.lock: c1ae4499f4924a85b1d31ca2c32a04438455fa78
+  package.json: c13b9a49c58f51be52fca38a6764c3df22fbf8b6
+frozen_cited: []

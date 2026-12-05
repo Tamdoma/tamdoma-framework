@@ -1,0 +1,40 @@
+slug: deferral-unit-supersede
+phase: merged
+created: 2026-12-03
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1010"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akba172aebf2c7402c13cee68295fbb2
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4vr
+  B:
+    session: infra
+    address: t4w9
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-03T11:11:00.972Z
+frozen:
+  .claude/hooks/tests/phase-advance-replays.test.ts: dfeef0132b79a32a4495da485bc0b5d88960c97d
+frozen_cited: []

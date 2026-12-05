@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="13" assertions="147" failures="0" skipped="0" time="1.042528364">
+  <testsuite name=".claude/hooks/tests/csp-spine.test.ts" file=".claude/hooks/tests/csp-spine.test.ts" tests="13" assertions="147" failures="0" skipped="0" time="1.040464925" hostname="omarchy">
+    <testsuite name="stage table" file=".claude/hooks/tests/csp-spine.test.ts" line="355" tests="1" assertions="41" failures="0" skipped="0" time="0" hostname="omarchy">
+      <testcase name="lists all 8 stages exactly once, every stage real or recorded" classname="stage table" time="0.000325" file=".claude/hooks/tests/csp-spine.test.ts" line="361" assertions="41" />
+    </testsuite>
+    <testsuite name="stage 1: arch-create-analytics-config recording" file=".claude/hooks/tests/csp-spine.test.ts" line="376" tests="1" assertions="13" failures="0" skipped="0" time="0.002" hostname="omarchy">
+      <testcase name="one pinned dispatch whose recording carries only typed csp contributions" classname="stage 1: arch-create-analytics-config recording" time="0.002383" file=".claude/hooks/tests/csp-spine.test.ts" line="383" assertions="13" />
+    </testsuite>
+    <testsuite name="stages 2-3: contributions compile to a production policy" file=".claude/hooks/tests/csp-spine.test.ts" line="412" tests="2" assertions="57" failures="0" skipped="0" time="0.032" hostname="omarchy">
+      <testcase name="analytics-on policy covers formspark, botpoison, fonts, embed, analytics and baseline" classname="stages 2-3: contributions compile to a production policy" time="0.021947" file=".claude/hooks/tests/csp-spine.test.ts" line="413" assertions="30" />
+      <testcase name="analytics-off policy ships the same non-analytics grants (no --analytics input by design)" classname="stages 2-3: contributions compile to a production policy" time="0.011978" file=".claude/hooks/tests/csp-spine.test.ts" line="440" assertions="27" />
+    </testsuite>
+    <testsuite name="stage 4: fixture astro build ships the written policy" file=".claude/hooks/tests/csp-spine.test.ts" line="505" tests="2" assertions="12" failures="0" skipped="0" time="0.571" hostname="omarchy">
+      <testcase name="dist/_headers is byte-equal to the written file, build identity records the csp block, and a changed contribution shifts the sha" classname="stage 4: fixture astro build ships the written policy" time="0.533268" file=".claude/hooks/tests/csp-spine.test.ts" line="506" assertions="8" />
+      <testcase name="csp-freshness accepts the current build and returns CSP_STALE when a contribution input changes post-build" classname="stage 4: fixture astro build ships the written policy" time="0.038063" file=".claude/hooks/tests/csp-spine.test.ts" line="546" assertions="4" />
+    </testsuite>
+    <testsuite name="stage 5: runPrep requires the built _headers byte-equal in public/" file=".claude/hooks/tests/csp-spine.test.ts" line="556" tests="2" assertions="6" failures="0" skipped="0" time="0.14" hostname="omarchy">
+      <testcase name="prep with the analytics-on dist passes the byte-equal headers check" classname="stage 5: runPrep requires the built _headers byte-equal in public/" time="0.124886" file=".claude/hooks/tests/csp-spine.test.ts" line="557" assertions="1" />
+      <testcase name="prep with a baseline-only dist and matching public/_headers passes without writing" classname="stage 5: runPrep requires the built _headers byte-equal in public/" time="0.016507" file=".claude/hooks/tests/csp-spine.test.ts" line="570" assertions="5" />
+    </testsuite>
+    <testsuite name="stage 6: emdash worker responses carry the compiled CSP" file=".claude/hooks/tests/csp-spine.test.ts" line="607" tests="1" assertions="7" failures="0" skipped="0" time="0.017" hostname="omarchy">
+      <testcase name="a redirect response carries Content-Security-Policy equal to the policy header" classname="stage 6: emdash worker responses carry the compiled CSP" time="0.017029" file=".claude/hooks/tests/csp-spine.test.ts" line="608" assertions="7" />
+    </testsuite>
+    <testsuite name="stage 7: effective-policy check on built output" file=".claude/hooks/tests/csp-spine.test.ts" line="713" tests="2" assertions="5" failures="0" skipped="0" time="0.058" hostname="omarchy">
+      <testcase name="the built dist passes --built with no findings" classname="stage 7: effective-policy check on built output" time="0.029502" file=".claude/hooks/tests/csp-spine.test.ts" line="714" assertions="2" />
+      <testcase name="a dist whose _headers drops the youtube frame-src grant fails naming frame-src" classname="stage 7: effective-policy check on built output" time="0.029542" file=".claude/hooks/tests/csp-spine.test.ts" line="726" assertions="3" />
+    </testsuite>
+    <testsuite name="stage 8: served-policy check replays the committed capture" file=".claude/hooks/tests/csp-spine.test.ts" line="758" tests="2" assertions="6" failures="0" skipped="0" time="0.053" hostname="omarchy">
+      <testcase name="the hand-written capture passes --served" classname="stage 8: served-policy check replays the committed capture" time="0.02676" file=".claude/hooks/tests/csp-spine.test.ts" line="759" assertions="3" />
+      <testcase name="a served / policy missing the youtube frame-src token fails the check" classname="stage 8: served-policy check replays the committed capture" time="0.027711" file=".claude/hooks/tests/csp-spine.test.ts" line="770" assertions="3" />
+    </testsuite>
+  </testsuite>
+</testsuites>

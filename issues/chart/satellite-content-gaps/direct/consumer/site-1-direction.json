@@ -1,0 +1,39 @@
+{
+  "_schema_version": "1.0.0",
+  "site_id": "site-1",
+  "reader_purpose": "Readers in Houma who have seen a skin treatment advertised and want the plain version of what it does, what it does not do, and what to ask before booking.",
+  "required_facts": [
+    "The journal writes for readers in Houma, Louisiana who are weighing skin treatments."
+  ],
+  "section_intents": {
+    "home": [
+      "open with the gap between a treatment's marketing label and what its evidence supports",
+      "point the reader to the four treatment guides and the plain-language standard behind them",
+      "close by telling the reader what to check before they book any skin treatment"
+    ],
+    "topic_hub": [
+      "name the treatment family and the one question readers most often get wrong about it",
+      "map the articles below it in the order a first-time reader would need them",
+      "finish with the single check that applies across the whole family"
+    ],
+    "article": [
+      "start from a claim a clinic or product commonly makes about this treatment",
+      "set that claim against what independent sources say it does",
+      "describe what the experience, recovery or result looks like in practice",
+      "end with the questions to put to an injector or technician"
+    ],
+    "about": [
+      "explain why the journal weighs labels against evidence instead of repeating them",
+      "describe how a guide gets from a source to a published page",
+      "say what readers can and cannot expect from the journal"
+    ],
+    "contact": [
+      "invite readers to send corrections or questions about a published guide",
+      "say what kind of message the journal can answer"
+    ],
+    "thank_you": [
+      "confirm the message arrived and what happens to it",
+      "send the reader back to the guides"
+    ]
+  }
+}

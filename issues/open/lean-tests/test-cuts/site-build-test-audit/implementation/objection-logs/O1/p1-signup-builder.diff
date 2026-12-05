@@ -1,0 +1,13 @@
+diff --git i/.claude/skills/arch-create-analytics-config/scripts/open-event-items.ts w/.claude/skills/arch-create-analytics-config/scripts/open-event-items.ts
+index f2ce9a7e..d355d261 100644
+--- i/.claude/skills/arch-create-analytics-config/scripts/open-event-items.ts
++++ w/.claude/skills/arch-create-analytics-config/scripts/open-event-items.ts
+@@ -23,7 +23,7 @@ import path from 'node:path';
+ import yaml from 'js-yaml';
+ 
+ export const GTM_BUILDER_EVENTS: readonly string[] = ['page_view', 'cta_click'];
+-export const GA4_DIRECT_BUILDER_EVENTS: readonly string[] = ['page_view', 'generate_lead'];
++export const GA4_DIRECT_BUILDER_EVENTS: readonly string[] = ['page_view', 'generate_lead', 'sign_up'];
+ 
+ const START = '<!-- open-items-start -->';
+ const END = '<!-- open-items-end -->';

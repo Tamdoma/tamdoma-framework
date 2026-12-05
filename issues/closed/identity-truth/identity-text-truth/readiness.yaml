@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: existing entity identity suite (pre-existing key part of criterion 3)
+    command: bun run test:entity-identity (akrogon run-check, log issues/chart/satellite-content-gaps/direct/check-entity-identity-1796294050092-325384.log)
+    identity: local operator checkout, no outside call
+    target: framework main 8db219ee4b
+    version: bun 1.4.5
+    date: '2026-12-03'
+    result: 52 pass, 0 fail across 6 files in 2.1 s
+    cleanup: none needed
+    limits: proves the selection pin and pool content checks are green on main; does not judge the new texts
+    record: issues/chart/satellite-content-gaps/forks/content-gaps.md
+  - operation: stored direction files of the reported network (evidence for the Why)
+    command: gh api repos/MDConsultingNY/360wellness-v2/contents/seo/satellite-network/360wellness-houma-la-2026-12/site-N/04-content/editorial-direction.json?ref=main for N=1..5 (copies in issues/chart/satellite-content-gaps/direct/consumer/)
+    identity: operator's gh login (read-only GitHub contents API), no write
+    target: MDConsultingNY/360wellness-v2 main, read-only
+    version: bun 1.4.5
+    date: '2026-12-03'
+    result: site-5 question_detail intents carry 'price the answer'; site-4 provider_review intents carry 'documented complaints'
+    cleanup: none needed
+    limits: shows the identity texts reaching prep; does not prove the rewrite
+    record: issues/chart/satellite-content-gaps/forks/content-gaps.md

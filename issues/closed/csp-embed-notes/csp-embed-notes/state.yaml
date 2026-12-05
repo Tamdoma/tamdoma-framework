@@ -1,0 +1,57 @@
+slug: csp-embed-notes
+phase: merged
+created: 2026-12-03
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#810"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: aka7cea1e02fba5dba972e096d23c676
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4yb
+  B:
+    session: infra
+    address: t4z6
+prompted:
+  B:
+    turn: 1
+    address: t4z6
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-03T22:58:34.169Z
+broadcast:
+  kind: issue
+  name: csp-embed-notes
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/csp-embed-notes
+  pushed: 8ca0e66d85d6a1ce37428870992ae106dab40e05
+  sources:
+    - "Tamdoma/tamdoma-framework#810"
+frozen:
+  .claude/hooks/tests/csp-build-materialization.test.ts: 98fc316bbd143ab047e7ba242db3f68946ab72af
+  .claude/hooks/tests/csp-compiler.test.ts: 2ab04e02e94d1c521e34b5857a4d3bcbfbc74c79
+  .claude/hooks/tests/csp-freshness-gate.test.ts: 91e2e07ef14b54f56b835fddfdbe68bf298c9fcf
+  .claude/hooks/tests/csp-headers-freshness.test.ts: 29fd86d721fcbd502349b01a29c4e0000d9e5168
+  .claude/hooks/tests/csp-spine.test.ts: ada504491361d686e45b24bcf6b67f97eb62b7f0
+  .claude/hooks/tests/fixtures/csp-spine/scripts/live-worker-proof.ts: a30f1a0ac92b8ad52859b0e93b76c61045f91018
+  .claude/hooks/tests/gate-route-binding-replay.test.ts: 8fa3e2baf3ceca6fc0ae64e7976330efc5bc1cbd
+  .claude/hooks/tests/one-gate-path.test.ts: bd2186369754add39b1cacbc19afeac3f2b0fce1
+frozen_cited: []

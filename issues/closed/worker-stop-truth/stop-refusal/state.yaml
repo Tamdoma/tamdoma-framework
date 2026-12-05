@@ -1,0 +1,53 @@
+slug: stop-refusal
+phase: merged
+created: 2026-12-03
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#848"
+  - "Tamdoma/tamdoma-framework#858"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: akbbc9fce0d5ce271b435db2b40bc73f
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4zm
+  B:
+    session: infra
+    address: t500
+prompted:
+  B:
+    turn: 3
+    address: t500
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-04T02:14:53.150Z
+broadcast:
+  kind: issue
+  name: worker-stop-truth
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/worker-stop-truth
+  pushed: d37d1f5fc9631ef4458fa2749e695528c2cfee65
+  sources:
+    - "Tamdoma/tamdoma-framework#848"
+    - "Tamdoma/tamdoma-framework#858"
+frozen:
+  .claude/hooks/tests/handback-refusal.test.ts: 3cc7538805657ad903034eae64bd297fc01a8d17
+  .claude/hooks/tests/stop-refusal.test.ts: 8f7c5d6537c0e1c96ba6348bc0078f6fcdf09a76
+frozen_cited: []

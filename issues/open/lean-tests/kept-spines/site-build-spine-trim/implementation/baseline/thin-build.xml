@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="5" assertions="55" failures="0" skipped="0" time="2.915842832">
+  <testsuite name=".claude/skills/dev-build-astro/test/thin-build.test.ts" file=".claude/skills/dev-build-astro/test/thin-build.test.ts" tests="5" assertions="55" failures="0" skipped="0" time="2.914336271" hostname="omarchy">
+    <testsuite name="thin rendering: static dist HTML" file=".claude/skills/dev-build-astro/test/thin-build.test.ts" line="616" tests="4" assertions="39" failures="0" skipped="0" time="2.308" hostname="omarchy">
+      <testcase name="the full member renders no thin root at all" classname="thin rendering: static dist HTML" time="2.303107" file=".claude/skills/dev-build-astro/test/thin-build.test.ts" line="617" assertions="5" />
+      <testcase name="the single member collapses its faq into the note form on the faq root, and its features thin root holds heading, intro and item text" classname="thin rendering: static dist HTML" time="0.005893" file=".claude/skills/dev-build-astro/test/thin-build.test.ts" line="626" assertions="12" />
+      <testcase name="the empty member renders empty thin roots for faq, features and trust, each on its own data-section root" classname="thin rendering: static dist HTML" time="0.000817" file=".claude/skills/dev-build-astro/test/thin-build.test.ts" line="644" assertions="16" />
+      <testcase name="the prose member keeps data-state but drops the note marker on the prose root" classname="thin rendering: static dist HTML" time="0.000405" file=".claude/skills/dev-build-astro/test/thin-build.test.ts" line="669" assertions="6" />
+    </testsuite>
+    <testsuite name="thin rendering: stacked notes share one surface" file=".claude/skills/dev-build-astro/test/thin-build.test.ts" line="686" tests="1" assertions="16" failures="0" skipped="0" time="0.544" hostname="omarchy">
+      <testcase name="adjacent note roots collapse padding and unify onto canvas; own-form trust keeps its surface" classname="thin rendering: stacked notes share one surface" time="0.54495" file=".claude/skills/dev-build-astro/test/thin-build.test.ts" line="687" assertions="16" />
+    </testsuite>
+  </testsuite>
+</testsuites>

@@ -1,0 +1,42 @@
+slug: hook-guard-test-audit
+phase: implement
+created: 2026-12-04
+repo: framework
+blocked-by:
+  - scripted-class-cut
+  - verify-pin-unlock
+sources:
+  - "Tamdoma/tamdoma-framework#1015"
+busy_since:
+  A: 2026-12-05T07:04:59.632Z
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak9990797af762de1fd0104be76b16d0
+worktree: /home/ivan/.akrogon/worktrees/framework/hook-guard-test-audit
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t56b
+prompted:
+  A:
+    turn: 1
+    address: t56b
+prompted_at: {}
+delivery_error: {}
+frozen: {}
+frozen_cited: []

@@ -1,0 +1,61 @@
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { createFixtureRoot } from "/home/ivan/.akrogon/worktrees/framework/emdash-test-audit/.claude/skills/_shared/libraries/fixture-install/index.mjs";
+import { freePort } from "/home/ivan/.akrogon/worktrees/framework/emdash-test-audit/.claude/skills/dev-build-emdash/test/helpers/index.ts";
+import type { LocalEmDash } from "/home/ivan/.akrogon/worktrees/framework/emdash-test-audit/.claude/skills/dev-build-astro/kit/emdash/local-dev.ts";
+
+const version: string = process.argv[2];
+const modulePath: string = path.join(import.meta.dir, `local-dev-${version}.ts`);
+const boot: typeof import("/home/ivan/.akrogon/worktrees/framework/emdash-test-audit/.claude/skills/dev-build-astro/kit/emdash/local-dev.ts") = await import(modulePath);
+const fixture: { fixtureDir: string; dispose: () => void } = createFixtureRoot("/home/ivan/.akrogon/worktrees/framework/emdash-test-audit/.claude/skills/dev-build-astro/test/emdash-kit/site", { installs: ["."] });
+const port: number = await freePort();
+const originalSpawn: typeof Bun.spawn = Bun.spawn;
+let collision: ReturnType<typeof Bun.listen> | null = null;
+let attempts: number = 0;
+let firstExit: number | null = null;
+let server: LocalEmDash | null = null;
+
+Bun.spawn = ((...args: Parameters<typeof Bun.spawn>): ReturnType<typeof Bun.spawn> => {
+  const command: string[] = args[0] as string[];
+  const isWrangler: boolean = command[0] === "bunx" && command[1] === "wrangler";
+  if (isWrangler) {
+    attempts += 1;
+    if (attempts === 1) {
+      collision = Bun.listen({
+        hostname: "127.0.0.1",
+        port,
+        socket: { data(socket: Bun.Socket<undefined>): void { socket.end(); } },
+      });
+      console.log(JSON.stringify({ event: "occupied-before-first-wrangler-spawn", port }));
+    }
+  }
+  const child: ReturnType<typeof Bun.spawn> = originalSpawn(...args);
+  if (isWrangler && attempts === 1) {
+    void child.exited.then((code: number): void => {
+      firstExit = code;
+      collision?.stop(true);
+      collision = null;
+      console.log(JSON.stringify({ event: "first-wrangler-exited-port-released", code, port }));
+    });
+  }
+  return child;
+}) as typeof Bun.spawn;
+
+try {
+  server = await boot.startProductionEmDash({ projectPath: fixture.fixtureDir, port, localId: "repair-b-production", deadlineMs: 120_000 });
+  assert.equal(firstExit, 1);
+  assert.equal(attempts, 2);
+  assert.equal(server.origin, `http://127.0.0.1:${port}`);
+  const response: Response = await fetch(server.origin);
+  console.log(JSON.stringify({ event: "production-recovered", attempts, firstExit, origin: server.origin, status: response.status }));
+} finally {
+  Bun.spawn = originalSpawn;
+  collision?.stop(true);
+  if (server !== null) await server.stop();
+  const log: string = path.join(fixture.fixtureDir, ".emdash/wrangler-dev.log");
+  if (existsSync(log)) console.log(readFileSync(log, "utf8").slice(-5000));
+  fixture.dispose();
+  assert.equal(existsSync(fixture.fixtureDir), false);
+  console.log(JSON.stringify({ event: "fixture-removed", attempts, firstExit }));
+}

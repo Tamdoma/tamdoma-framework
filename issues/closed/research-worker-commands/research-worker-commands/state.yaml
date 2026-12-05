@@ -1,0 +1,53 @@
+slug: research-worker-commands
+phase: merged
+created: 2026-12-03
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#856"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak5c00f7c48acb61b732df398abf2d27
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4yv
+  B:
+    session: infra
+    address: t50d
+prompted:
+  B:
+    turn: 2
+    address: t50d
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-04T07:32:28.632Z
+broadcast:
+  kind: issue
+  name: research-worker-commands
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/research-worker-commands
+  pushed: a68771f027cb807fdd90e9891556d4f9f59483f2
+  sources:
+    - "Tamdoma/tamdoma-framework#856"
+frozen:
+  .claude/hooks/tests/browser-policy-hooks.test.ts: 4c3f00f2cbb79466f87542970d7d04cd8140a389
+  .claude/hooks/tests/worker-command-scope.test.ts: 4a5619ae3b12802bc13b69c6699e72a1e9e491b0
+  .claude/hooks/tests/worker-write-scope.test.ts: 5ac403ef859964073c01d788e2f977866f23d77a
+  .claude/skills/arch-discover-providers/test/path-scope.test.ts: 496cf76f179ead8abe5ed997e15e43ca8ab280dc
+frozen_cited: []

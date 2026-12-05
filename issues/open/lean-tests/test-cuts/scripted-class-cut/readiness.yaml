@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: "typecheck covers hooks and workflow tests"
+    command: "read tsconfig.hooks.json and tsconfig.skills.json"
+    identity: "operator local checkout, akrogon dbd2bc02"
+    target: "framework main checkout, main a68771f027"
+    version: "Bun 1.4.5, main a68771f027"
+    date: "2026-12-04"
+    result: "hooks and workflow trees with tests included; skills tests excluded"
+    cleanup: "none needed (read-only or scratch folder removed)"
+    limits: "a dangling import under .claude/skills/**/test shows only when that test loads"
+    record: "issues/chart/lean-tests/forks/split.md"
+  - operation: "Test-Change trailer demand"
+    command: "read akrogon src/phase.ts (Test-Change for modified or deleted test files)"
+    identity: "operator local checkout, akrogon dbd2bc02"
+    target: "framework main checkout, main a68771f027"
+    version: "Bun 1.4.5, main a68771f027"
+    date: "2026-12-04"
+    result: "one trailer per modified or deleted test file"
+    cleanup: "none needed (read-only or scratch folder removed)"
+    limits: "akrogon #187 may change the rule later"
+    record: "issues/chart/lean-tests/forks/split.md"

@@ -1,0 +1,45 @@
+slug: hook-lane-test-audit
+phase: implement
+created: 2026-12-04
+repo: framework
+blocked-by:
+  - scripted-class-cut
+  - verify-pin-unlock
+  - seo-planning-spine-trim
+  - client-voice-spine-trim
+  - site-build-spine-trim
+sources:
+  - "Tamdoma/tamdoma-framework#1015"
+busy_since:
+  A: 2026-12-05T07:41:28.388Z
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak40fa9ea0e4fc64603eb3e9b0283fa7
+worktree: /home/ivan/.akrogon/worktrees/framework/hook-lane-test-audit
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t56g
+prompted:
+  A:
+    turn: 1
+    address: t56g
+prompted_at: {}
+delivery_error: {}
+frozen: {}
+frozen_cited: []

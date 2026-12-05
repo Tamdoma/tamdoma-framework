@@ -1,0 +1,11 @@
+# Split: A's own view (written before reading B, C or D)
+
+Owner: epic `lean-tests` (several independent issues share the destination).
+
+1. `renderer-sweep-trigger` (issue and leaf). Narrow the `verify-aliases.test.ts` pins so the frozen renderer version sweep leaves default verify; merge verify runs it only when `renderers/` or the Bun version differs from the merge base, and runs it when that cannot be told (fail closed). Newest version stays in the satellite end-to-end test. No blocked-by. Flaky 3a, wiring 1a.
+2. Spine trims, one leaf per kept spine (ia, client-voice, backlink, composition, satellite current, factory update, built-site check), each trimming its own fixtures (fixtures 1a/2a) to the important outcomes and proving the planted defect still caught; plus `technical-seo-spine`, new, shown failing on a broken copy. Step-bench capture scripts keep working (ia, client-voice). No blocked-by.
+3. `script-class-cuts`, alone: the script-decided classes with the approved predicates, counts and samples (cut-rule 1a). No blocked-by on spines (classes are text pins, not covered-by-spine claims).
+4. Area audit leaves, parallel, blocked-by the spine trim of any spine they cite as catcher and by `script-class-cuts` (same files). Each owns its folders, `package.json` lines, custom runners (wiring 2a), rescued tests first (flaky 1a), orphan fixtures (fixtures 2a), and records verdicts per test case with reason codes (cut-rule 1a, 3a). Emdash tests in their own area leaf (flaky 2). Walk-control hook unit tests and N1-pending blueprint tests excluded (cut-rule 2a). Formspark runner in the integrations leaf.
+5. `verify-collapse`, last, blocked-by every leaf above: folder roots, one serial group, custom-runner list, path-triggered sweep, short wiring check replacing `verify-aliases.test.ts`, the 512 KB test-data size check with the 5 listed transcripts, the no-`run-*-proof.ts` check, and the before/after verify time recorded with no gate.
+
+Open for me: whether the area leaves really need the class leaf first (file overlap alone is no dependency; a file the class leaf deletes is one the area leaf would otherwise audit, so the dependency is the class leaf's deletion list). The operator's class approval at handoff needs the counts and samples B and C compute.

@@ -1,0 +1,5 @@
+# Issue: test-wiring
+
+- [verify-pin-unlock](verify-pin-unlock/brief.md): Narrow the cases in `.claude/hooks/tests/verify-aliases.test.ts` that pin lane names, lane members, single-script placement, single named files or a file count, and that refuse a dropped script whose file stays, so that a script can leave `framework:verify` while its runner or test file stays on one on-demand list of file paths, and no case fails because a named test file or script was deleted together with its line.
+- [renderer-sweep-trigger](renderer-sweep-trigger/brief.md): Add one gate script that decides whether the frozen renderer version sweep runs in merge verify, and route verify through it: `test:renderer-expectations` and the earlier-version closure-hash loop of `.claude/skills/dev-render-satellite/test/site-address-binding.test.ts` (its criterion 6) move behind the gate, while the newest-version (`RENDERER_VERSION`) closure and binding cases stay in default verify.
+- [verify-root-collapse](verify-root-collapse/brief.md): Rewire what survived.

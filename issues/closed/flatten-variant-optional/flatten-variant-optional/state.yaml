@@ -1,0 +1,52 @@
+slug: flatten-variant-optional
+phase: merged
+created: 2026-12-02
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#993"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak058164c9b0cfa2ee9685519491ea4c
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 1
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4th
+  B:
+    session: infra
+    address: t4tn
+prompted:
+  B:
+    turn: 2
+    address: t4tn
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-02T15:55:16.992Z
+broadcast:
+  kind: issue
+  name: flatten-variant-optional
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/flatten-variant-optional
+  pushed: f9ecb3e6ba38990ae8cc820eca295789b5089093
+  sources:
+    - "Tamdoma/tamdoma-framework#993"
+frozen:
+  .claude/hooks/tests/handoff-resolver.test.ts: 38a436f50f39f5e45da7b526a20efc46dd1c16ef
+  .claude/hooks/tests/scan-skill-shape.test.ts: 6e5292bc3f68029523cb12c3762477669b1ed1f1
+  .claude/hooks/tests/validate-handoff-schema.test.ts: d3e1592063e30254bd00d9b4e72245235b286e58
+frozen_cited: []

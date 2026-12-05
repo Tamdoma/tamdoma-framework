@@ -1,0 +1,7 @@
+slug: "walk-replay-fixture-trim"
+phase: "plan.synthesis"
+created: "2026-12-04"
+repo: "framework"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1015"

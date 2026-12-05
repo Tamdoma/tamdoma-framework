@@ -1,0 +1,608 @@
+{
+ "x1": [
+  {
+   "unit": "t1-u1",
+   "file": ".claude/skills/design-satellite-homepage/test/design-prep.test.ts",
+   "verdict": "design-prep renderer upgrade intent > a built site with no package is never listed however far its pin trails",
+   "code": "DUP"
+  },
+  {
+   "unit": "t1-u1",
+   "file": ".claude/skills/design-satellite-homepage/test/design-instructions.test.ts",
+   "verdict": "check-design-instructions > a spec file carrying only declared fields passes",
+   "code": "DUP"
+  },
+  {
+   "unit": "t1-u1",
+   "file": ".claude/skills/design-satellite-homepage/test/design-instructions.test.ts",
+   "verdict": "check-design-instructions > the instruction files teach the home hero shape and the rebind scope",
+   "code": "TEXT"
+  },
+  {
+   "unit": "t1-u1",
+   "file": ".claude/skills/design-satellite-homepage/test/design-instructions.test.ts",
+   "verdict": "check-design-instructions > the instructions point the session at the real save check",
+   "code": "TEXT"
+  },
+  {
+   "unit": "t1-u1",
+   "file": ".claude/skills/design-satellite-homepage/test/design-instructions.test.ts",
+   "verdict": "check-design-instructions > create and repair instructions carry the form-silence rule in the contact_profile paragraph",
+   "code": "TEXT"
+  },
+  {
+   "unit": "t1-u1",
+   "file": ".claude/skills/design-satellite-homepage/test/design-instructions.test.ts",
+   "verdict": "check-design-instructions > the site-design unit keeps inline bar labels and the header CTA on one line at 1024 and wider",
+   "code": "TEXT"
+  },
+  {
+   "unit": "t1-u1",
+   "file": ".claude/skills/design-satellite-homepage/test/design-instructions.test.ts",
+   "verdict": "check-design-instructions > the published client-link rule states the own-block contract",
+   "code": "TEXT"
+  },
+  {
+   "unit": "t1-u1",
+   "file": ".claude/skills/design-satellite-homepage/test/design-instructions.test.ts",
+   "verdict": "check-design-instructions > the site-design unit instructions name the spec's client_link_placement",
+   "code": "TEXT"
+  },
+  {
+   "unit": "t1-u1",
+   "file": ".claude/skills/design-satellite-homepage/test/design-instructions.test.ts",
+   "verdict": "check-design-instructions > the network-plan repair clause scopes arrangements-only violations to the named values",
+   "code": "TEXT"
+  },
+  {
+   "unit": "t1-u1",
+   "file": ".claude/skills/design-satellite-homepage/test/design-instructions.test.ts",
+   "verdict": "check-design-instructions > create and repair instructions bind each kind's container arrangement",
+   "code": "TEXT"
+  },
+  {
+   "unit": "t1-u1",
+   "file": ".claude/skills/design-satellite-homepage/test/design-instructions.test.ts",
+   "verdict": "check-design-instructions > the published rule list carries the pinning rule",
+   "code": "TEXT"
+  },
+  {
+   "unit": "t1-u1",
+   "file": ".claude/skills/design-satellite-homepage/test/design-instructions.test.ts",
+   "verdict": "check-design-instructions > the design and writer lanes name the nav-group hooks",
+   "code": "TEXT"
+  },
+  {
+   "unit": "t1-u2",
+   "file": ".claude/skills/test-audit-satellite-network/test/verify-rendered-review.test.ts",
+   "verdict": "the rubric names every field the cross-check judges",
+   "code": "TEXT"
+  },
+  {
+   "unit": "t1-u2",
+   "file": ".claude/skills/test-audit-satellite-network/test/verify-rendered-review.test.ts",
+   "verdict": "the rubric states the design ownership rule and design finding fields",
+   "code": "TEXT"
+  },
+  {
+   "unit": "t1-u2",
+   "file": ".claude/skills/test-audit-satellite-network/test/verify-rendered-review.test.ts",
+   "verdict": "parseVarietyFindings returns the parsed findings for a valid value",
+   "code": "CAUGHT"
+  },
+  {
+   "unit": "t1-u2",
+   "file": ".claude/skills/test-audit-satellite-network/test/verify-rendered-review.test.ts",
+   "verdict": "writeVarietyFindings writes schema-valid JSON a fresh parse accepts",
+   "code": "CAUGHT"
+  },
+  {
+   "unit": "t1-u2",
+   "file": ".claude/skills/test-audit-satellite-network/test/verify-rendered-review.test.ts",
+   "verdict": "the rendered-satellite-variety subroutine names the finding schema keys and artifacts",
+   "code": "TEXT"
+  },
+  {
+   "unit": "t1-u3",
+   "file": ".claude/skills/dev-render-satellite/test/photo-gate.test.ts",
+   "verdict": "photo gate replies > done with empty folders writes empty photos.json",
+   "code": "DUP"
+  },
+  {
+   "unit": "t1-u3",
+   "file": ".claude/skills/dev-render-satellite/test/text-gate.test.ts",
+   "verdict": "build gate refusal > a repaired body repeat builds past the gate",
+   "code": "DUP"
+  },
+  {
+   "unit": "t1-u3",
+   "file": ".claude/skills/dev-render-satellite/test/text-gate.test.ts",
+   "verdict": "build gate refusal > a read-only package with pre-rule CSS copy does not block another site build",
+   "code": "DUP"
+  },
+  {
+   "unit": "t1-u4",
+   "file": ".claude/skills/test-audit-satellite-network/test/all-kind-review.test.ts",
+   "verdict": "a review with no p2 array parses (P2 left site reviews)",
+   "code": "CAUGHT"
+  },
+  {
+   "unit": "t1-u4",
+   "file": ".claude/skills/test-audit-satellite-network/test/all-kind-review.test.ts",
+   "verdict": "a pair carries state and, for state default, page_kind",
+   "code": "CAUGHT"
+  },
+  {
+   "unit": "t1-u4",
+   "file": ".claude/skills/test-audit-satellite-network/test/all-kind-review.test.ts",
+   "verdict": "a same-design pair routes to a design request naming the pair",
+   "code": "CAUGHT"
+  },
+  {
+   "unit": "t1-u4",
+   "file": ".claude/skills/test-audit-satellite-network/test/all-kind-review.test.ts",
+   "verdict": "a capture manifest whose site_package_hash differs from the live package reads stale",
+   "code": "CAUGHT"
+  },
+  {
+   "unit": "t1-u4",
+   "file": ".claude/skills/test-audit-satellite-network/test/all-kind-review.test.ts",
+   "verdict": "prepare and verify never read pooled renderer tables",
+   "code": "TEXT"
+  },
+  {
+   "unit": "t1-u4",
+   "file": ".claude/skills/test-audit-satellite-network/test/all-kind-review.test.ts",
+   "verdict": "deleted halt names and profile machinery are gone from verify",
+   "code": "TEXT"
+  },
+  {
+   "unit": "t1-u4",
+   "file": ".claude/skills/test-audit-satellite-network/test/all-kind-review.test.ts",
+   "verdict": "build-record stops hashing pooled assignment files for package sites",
+   "code": "TEXT"
+  },
+  {
+   "unit": "t1-u4",
+   "file": ".claude/skills/test-audit-satellite-network/test/all-kind-review.test.ts",
+   "verdict": "a peer review written before this change still parses",
+   "code": "CAUGHT"
+  },
+  {
+   "unit": "t1-u4",
+   "file": ".claude/skills/test-audit-satellite-network/test/all-kind-review.test.ts",
+   "verdict": "the checked-in peer fixture review still parses",
+   "code": "CAUGHT"
+  },
+  {
+   "unit": "t1-u5",
+   "file": ".claude/skills/_shared/scripts/check-site-design.test.ts",
+   "verdict": "a comment before a sticky header rule does not hide the pin",
+   "code": "CAUGHT"
+  },
+  {
+   "unit": "t1-u5",
+   "file": ".claude/skills/_shared/libraries/site-design.test.ts",
+   "verdict": "shared key definition > tokens-css hexMap imports the shared key set instead of literals",
+   "code": "TEXT"
+  },
+  {
+   "unit": "t1-u5",
+   "file": ".claude/skills/test-audit-satellite-network/test/dilutor-liveness.test.ts",
+   "verdict": "check-dilutor-liveness > redirect ending in 2xx passes and keeps original and final urls",
+   "code": "CAUGHT"
+  },
+  {
+   "unit": "t1-u5",
+   "file": ".claude/skills/test-audit-satellite-network/test/dilutor-liveness.test.ts",
+   "verdict": "check-dilutor-liveness > cf-mitigated challenge on a 200 halts unverified, not dead",
+   "code": "CAUGHT"
+  },
+  {
+   "unit": "t1-u5",
+   "file": ".claude/skills/test-audit-satellite-network/test/dilutor-liveness.test.ts",
+   "verdict": "check-dilutor-liveness > a host that always answers 500 reads dead after 3 attempts",
+   "code": "CAUGHT"
+  },
+  {
+   "unit": "t1-u5",
+   "file": ".claude/skills/test-audit-satellite-network/test/dilutor-liveness.test.ts",
+   "verdict": "check-dilutor-liveness > a closed port reads unverified after 3 attempts with error_code ECONNREFUSED",
+   "code": "CAUGHT"
+  },
+  {
+   "unit": "t1-u5",
+   "file": ".claude/skills/test-audit-satellite-network/test/dilutor-liveness.test.ts",
+   "verdict": "check-dilutor-liveness > a hanging url reads unverified after 3 attempts with reason timeout",
+   "code": "CAUGHT"
+  },
+  {
+   "unit": "t1-u5",
+   "file": ".claude/skills/test-audit-satellite-network/test/dilutor-liveness.test.ts",
+   "verdict": "check-dilutor-liveness > final 403 and final 404 halt: unverified vs dead",
+   "code": "CAUGHT"
+  },
+  {
+   "unit": "t1-u5",
+   "file": ".claude/skills/test-audit-satellite-network/test/dilutor-liveness.test.ts",
+   "verdict": "check-dilutor-liveness > SKILL description and subroutine name direct HTTP, not a browser",
+   "code": "TEXT"
+  },
+  {
+   "unit": "t1-u5",
+   "file": ".claude/skills/test-audit-satellite-network/test/dilutor-liveness.test.ts",
+   "verdict": "check-dilutor-liveness > check-dilutor-liveness.md documents the error_code field",
+   "code": "TEXT"
+  },
+  {
+   "unit": "t1-u6",
+   "file": ".claude/skills/_shared/scripts/check-site-design-network.test.ts",
+   "verdict": "network check repeats > exits 0 silently when no package repeats exist",
+   "code": "CAUGHT"
+  },
+  {
+   "unit": "t1-u7",
+   "file": ".claude/skills/test-audit-satellite-network/test/photo-relevance-rule.test.ts",
+   "verdict": "photo relevance rule copies > checkPhotoRuleSubroutines accepts the live subroutine copies",
+   "code": "CAUGHT"
+  },
+  {
+   "unit": "t1-u7",
+   "file": ".claude/skills/test-audit-satellite-network/test/photo-relevance-rule.test.ts",
+   "verdict": "photo relevance rule copies > both subroutines carry the rule text and version verbatim",
+   "code": "CAUGHT"
+  },
+  {
+   "unit": "t1-u7",
+   "file": ".claude/skills/test-audit-satellite-network/test/photo-relevance-rule.test.ts",
+   "verdict": "photo relevance rule copies > the rule is version 1.3.0 and fails a real object in a use it cannot have in the scene shown",
+   "code": "TEXT"
+  },
+  {
+   "unit": "t1-u7",
+   "file": ".claude/skills/test-audit-satellite-network/test/photo-relevance-rule.test.ts",
+   "verdict": "photo relevance rule copies > the rendered review subroutine binds the verdict fields, judged inputs and fail mapping",
+   "code": "TEXT"
+  },
+  {
+   "unit": "t1-u7",
+   "file": ".claude/skills/test-audit-satellite-network/test/photo-relevance-rule.test.ts",
+   "verdict": "photo relevance rule copies > the batch reviewer is allowed the assigned site's photo inputs read-only",
+   "code": "TEXT"
+  },
+  {
+   "unit": "t2-u8",
+   "file": ".claude/skills/_shared/scripts/check-site-design-state-contrast.test.ts",
+   "verdict": "SITE_PACKAGE_RULES states the state contrast rule",
+   "code": "TEXT"
+  }
+ ],
+ "x2": [
+  {
+   "unit": "t2-u1",
+   "file": ".claude/skills/dev-render-satellite/test/variant-assignment.test.ts",
+   "verdict": "ensureNetworkAssignments > a recorded (hero, columns) pair is skipped for fresh sites on the same version",
+   "code": "NOFAIL"
+  },
+  {
+   "unit": "t2-u1",
+   "file": ".claude/skills/dev-render-satellite/test/variant-assignment.test.ts",
+   "verdict": "ensureNetworkAssignments > a recorded (header_nav, footer) pair is skipped for fresh sites on the same version",
+   "code": "NOFAIL"
+  },
+  {
+   "unit": "t2-u2",
+   "file": ".claude/skills/dev-render-satellite/test/favicon-marks.test.ts",
+   "verdict": "favicon-marks catalog > FAVICON_SIZE is 96 and the committed font file exists",
+   "code": "CAUGHT"
+  },
+  {
+   "unit": "t2-u2",
+   "file": ".claude/skills/dev-render-satellite/test/favicon-marks.test.ts",
+   "verdict": "drawFaviconPng > same input gives the same bytes; PNG is 96x96",
+   "code": "CAUGHT"
+  },
+  {
+   "unit": "t2-u2",
+   "file": ".claude/skills/dev-render-satellite/test/favicon-marks.test.ts",
+   "verdict": "drawFaviconPng > bytes do not depend on the host fontconfig (FONTCONFIG_FILE with no font dirs)",
+   "code": "CAUGHT"
+  },
+  {
+   "unit": "t2-u2",
+   "file": ".claude/skills/dev-render-satellite/test/favicon-marks.test.ts",
+   "verdict": "drawFaviconPng > drawFaviconSvg returns path-only markup (no <text>)",
+   "code": "CAUGHT"
+  },
+  {
+   "unit": "t2-u2",
+   "file": ".claude/skills/dev-render-satellite/test/favicon-marks.test.ts",
+   "verdict": "drawFaviconPng > the letter is drawn from the character's cmap glyph, not a glyph id",
+   "code": "CAUGHT"
+  },
+  {
+   "unit": "t2-u3",
+   "file": ".claude/skills/dev-render-satellite/test/package-nav-groups.test.ts",
+   "verdict": "grouped site nav > criterion 2: a selected home never holds a group even with selected children",
+   "code": "CAUGHT"
+  },
+  {
+   "unit": "t2-u3",
+   "file": ".claude/skills/dev-render-satellite/test/package-nav-groups.test.ts",
+   "verdict": "grouped site nav > criterion 5: groups open exclusively through the shared name with no script",
+   "code": "DUP"
+  },
+  {
+   "unit": "t2-u3",
+   "file": ".claude/skills/dev-render-satellite/test/package-output-signatures.test.ts",
+   "verdict": "sig-c3 404 built from chrome not_found > sig-c3-literal: markdown characters in chrome copy render as literal text",
+   "code": "DUP"
+  },
+  {
+   "unit": "t2-u3",
+   "file": ".claude/skills/dev-render-satellite/test/package-freeze.test.ts",
+   "verdict": "frozen RENDERER_VERSION bundle > frozen RENDERER_VERSION expands {{{nav_links}}} to nav.site-nav with grouped disclosures",
+   "code": "DUP"
+  },
+  {
+   "unit": "t2-u3",
+   "file": ".claude/skills/dev-render-satellite/test/package-menu.test.ts",
+   "verdict": "package menu chrome > the summary toggle is still clickable with script disabled",
+   "code": "DUP"
+  },
+  {
+   "unit": "t2-u4",
+   "file": ".claude/skills/dev-render-satellite/test/renderer-pair-release.test.ts",
+   "verdict": "criterion 4: freeze artifacts and earlier-version byte identity > 1.11.1 bundle drops SEMANTIC_CONTRAST and keeps the real halts",
+   "code": "TEXT"
+  },
+  {
+   "unit": "t2-u4",
+   "file": ".claude/skills/dev-render-satellite/test/renderer-pair-release.test.ts",
+   "verdict": "criterion 4: freeze artifacts and earlier-version byte identity > closure.json matches the new version's bytes and runtimes.json records this Bun",
+   "code": "CAUGHT"
+  },
+  {
+   "unit": "t2-u4",
+   "file": ".claude/skills/dev-render-satellite/test/renderer-pair-release.test.ts",
+   "verdict": "criterion 4: freeze artifacts and earlier-version byte identity > every earlier frozen renderer directory matches its committed bytes",
+   "code": "CAUGHT"
+  },
+  {
+   "unit": "t2-u4",
+   "file": ".claude/skills/dev-render-satellite/test/fixture-ctx.test.ts",
+   "verdict": "embedRankedClientLink links an item whose text continues past the provider name",
+   "code": "CAUGHT"
+  },
+  {
+   "unit": "t2-u4",
+   "file": ".claude/skills/dev-render-satellite/test/render-page.test.ts",
+   "verdict": "markdown body > paragraphs and headings get text-role classes",
+   "code": "CAUGHT"
+  },
+  {
+   "unit": "t2-u4",
+   "file": ".claude/skills/dev-render-satellite/test/render-page.test.ts",
+   "verdict": "markdown body > markdown links render with text-role-link",
+   "code": "CAUGHT"
+  },
+  {
+   "unit": "t2-u4",
+   "file": ".claude/skills/dev-render-satellite/test/render-page.test.ts",
+   "verdict": "markdown body > tight list items emit no <p> tags and stay balanced",
+   "code": "CAUGHT"
+  },
+  {
+   "unit": "t2-u4",
+   "file": ".claude/skills/dev-render-satellite/test/body-h1.test.ts",
+   "verdict": "module imports only markdown-it and reads no file at import",
+   "code": "TEXT"
+  }
+ ],
+ "x3": [
+  {
+   "unit": "t2-u5",
+   "file": ".claude/skills/dev-render-satellite/test/home-display-render.test.ts",
+   "verdict": "condition cases: violation guards for the plan decisions > non-home pages keep their frontmatter titles (home-only scope)",
+   "code": "DUP"
+  },
+  {
+   "unit": "t2-u5",
+   "file": ".claude/skills/dev-render-satellite/test/local-qa-answer-attribution.test.ts",
+   "verdict": "criterion 4: version resolution and frozen byte identity > a recordless package site resolves the new version; a 1.13.2 pin survives; upgrade overrides",
+   "code": "DUP"
+  },
+  {
+   "unit": "t2-u5",
+   "file": ".claude/skills/dev-render-satellite/test/site-dist-frontmatter.test.ts",
+   "verdict": "criterion 4: typed, blank, non-mapping and malformed front matter halts > required key typed as date halts CONTENT_FRONTMATTER naming file and key",
+   "code": "DUP"
+  },
+  {
+   "unit": "t2-u5",
+   "file": ".claude/skills/dev-render-satellite/test/site-dist-frontmatter.test.ts",
+   "verdict": "criterion 4: typed, blank, non-mapping and malformed front matter halts > required key typed as null halts CONTENT_FRONTMATTER naming file and key",
+   "code": "DUP"
+  },
+  {
+   "unit": "t2-u5",
+   "file": ".claude/skills/dev-render-satellite/test/site-dist-frontmatter.test.ts",
+   "verdict": "criterion 4: typed, blank, non-mapping and malformed front matter halts > required key typed as list halts CONTENT_FRONTMATTER naming file and key",
+   "code": "DUP"
+  },
+  {
+   "unit": "t2-u5",
+   "file": ".claude/skills/dev-render-satellite/test/site-dist-frontmatter.test.ts",
+   "verdict": "criterion 4: typed, blank, non-mapping and malformed front matter halts > required key typed as empty halts CONTENT_FRONTMATTER naming file and key",
+   "code": "DUP"
+  },
+  {
+   "unit": "t2-u5",
+   "file": ".claude/skills/dev-render-satellite/test/site-dist-client-link.test.ts",
+   "verdict": "planned client link in dist > home placement emits no client link in dist",
+   "code": "DUP"
+  },
+  {
+   "unit": "t2-u6",
+   "file": ".claude/skills/design-satellite-homepage/test/homepage-directions.test.ts",
+   "verdict": "accepts a set-exact, distinct, clean widened directions file",
+   "code": "CAUGHT"
+  },
+  {
+   "unit": "t2-u6",
+   "file": ".claude/skills/design-satellite-homepage/test/homepage-directions.test.ts",
+   "verdict": "a 10-site file where every site declares separate passes and prints the axis counts",
+   "code": "DUP"
+  },
+  {
+   "unit": "t2-u6",
+   "file": ".claude/skills/design-satellite-homepage/test/homepage-directions.test.ts",
+   "verdict": "accepts a 10-site file at 5/5 lockup and 6/4 pinning",
+   "code": "CAUGHT"
+  },
+  {
+   "unit": "t2-u6",
+   "file": ".claude/skills/design-satellite-homepage/test/homepage-directions.test.ts",
+   "verdict": "a 2-site network validates and prints its counts",
+   "code": "DUP"
+  },
+  {
+   "unit": "t2-u6",
+   "file": ".claude/skills/design-satellite-homepage/test/homepage-directions.test.ts",
+   "verdict": "a kind with only one arrangement value across its participating sites passes and prints it",
+   "code": "DUP"
+  },
+  {
+   "unit": "t2-u6",
+   "file": ".claude/skills/design-satellite-homepage/test/homepage-directions.test.ts",
+   "verdict": "a kind value covering three quarters of its participating sites passes and prints the count",
+   "code": "DUP"
+  },
+  {
+   "unit": "t2-u6",
+   "file": ".claude/skills/design-satellite-homepage/test/homepage-directions.test.ts",
+   "verdict": "a kind split evenly across its participating sites prints both values",
+   "code": "NOFAIL"
+  },
+  {
+   "unit": "t2-u6",
+   "file": ".claude/skills/design-satellite-homepage/test/homepage-directions.test.ts",
+   "verdict": "a kind used by one or two sites takes any declared value",
+   "code": "CAUGHT"
+  },
+  {
+   "unit": "t2-u6",
+   "file": ".claude/skills/design-satellite-homepage/test/homepage-directions.test.ts",
+   "verdict": "accepts a network whose shared kinds spread across the participating sites",
+   "code": "CAUGHT"
+  },
+  {
+   "unit": "t2-u6",
+   "file": ".claude/skills/_shared/libraries/site-design-constraint.test.ts",
+   "verdict": "both ids enter every axis: network-only and site-only changes move heading, body and accent",
+   "code": "CAUGHT"
+  },
+  {
+   "unit": "t2-u6",
+   "file": ".claude/skills/_shared/libraries/site-design-constraint.test.ts",
+   "verdict": "each axis uses its own hash domain: same ids give three independent values",
+   "code": "CAUGHT"
+  },
+  {
+   "unit": "t2-u6",
+   "file": ".claude/skills/_shared/libraries/site-design-constraint.test.ts",
+   "verdict": "the exported rule and override texts exist for the subroutine agreement",
+   "code": "TEXT"
+  },
+  {
+   "unit": "t2-u6",
+   "file": ".claude/skills/design-satellite-homepage/test/site-package-rules-context.test.ts",
+   "verdict": "a design repair context prints the list once",
+   "code": "DUP"
+  },
+  {
+   "unit": "t2-u6",
+   "file": ".claude/skills/design-satellite-homepage/test/site-package-rules-context.test.ts",
+   "verdict": "no designer subroutine holds a copy of the list",
+   "code": "TEXT"
+  },
+  {
+   "unit": "t2-u6",
+   "file": ".claude/skills/design-satellite-homepage/test/vendored-skill.test.ts",
+   "verdict": "the vendored copy is the official plugin skill, not a rewrite",
+   "code": "TEXT"
+  },
+  {
+   "unit": "t2-u6",
+   "file": ".claude/skills/design-satellite-homepage/test/vendored-skill.test.ts",
+   "verdict": "the site design and repair instructions load the vendored skill",
+   "code": "TEXT"
+  },
+  {
+   "unit": "t2-u7",
+   "file": ".claude/skills/_shared/libraries/satellite-review-records.test.ts",
+   "verdict": "writeSiteReview and parseSiteReview roundtrip",
+   "code": "CAUGHT"
+  },
+  {
+   "unit": "t2-u7",
+   "file": ".claude/skills/_shared/libraries/satellite-review-records.test.ts",
+   "verdict": "reviewFreshness is fresh when record, dist and capture hashes match",
+   "code": "DUP"
+  },
+  {
+   "unit": "t2-u7",
+   "file": ".claude/skills/_shared/libraries/satellite-review-records.test.ts",
+   "verdict": "reviewFreshness is stale when the dist bytes change",
+   "code": "DUP"
+  },
+  {
+   "unit": "t2-u7",
+   "file": ".claude/skills/_shared/libraries/satellite-review-records.test.ts",
+   "verdict": "reviewFreshness is fresh on a packaged site whose capture binds the live package",
+   "code": "CAUGHT"
+  },
+  {
+   "unit": "t2-u7",
+   "file": ".claude/skills/_shared/libraries/satellite-review-records.test.ts",
+   "verdict": "reviewFreshness is stale on a packaged site when the package bytes drift",
+   "code": "CAUGHT"
+  },
+  {
+   "unit": "t2-u7",
+   "file": ".claude/skills/_shared/libraries/satellite-review-records.test.ts",
+   "verdict": "parseVarietyFindings accepts a not-converged block with no groups",
+   "code": "CAUGHT"
+  },
+  {
+   "unit": "t2-u7",
+   "file": ".claude/skills/test-audit-satellite-network/test/chrome-repeat.test.ts",
+   "verdict": "checkChromeRepeat passes silently when all chrome strings differ",
+   "code": "CAUGHT"
+  },
+  {
+   "unit": "t2-u7",
+   "file": ".claude/skills/test-audit-satellite-network/test/chrome-repeat.test.ts",
+   "verdict": "checkChromeRepeat passes when two sites share short conventional prose strings",
+   "code": "CAUGHT"
+  },
+  {
+   "unit": "t2-u7",
+   "file": ".claude/skills/test-audit-satellite-network/test/chrome-repeat.test.ts",
+   "verdict": "checkChromeRepeat passes when two pooled sites differ on every label field",
+   "code": "CAUGHT"
+  },
+  {
+   "unit": "t2-u7",
+   "file": ".claude/skills/test-audit-satellite-network/test/package-audit.test.ts",
+   "verdict": "chrome repeat check > a package site without chrome.json is skipped, not halted",
+   "code": "DUP"
+  },
+  {
+   "unit": "t2-u7",
+   "file": ".claude/skills/test-audit-satellite-network/test/ranked-list.test.ts",
+   "verdict": "rankedListItems > finds the list without any heading at all",
+   "code": "DUP"
+  }
+ ]
+}

@@ -1,0 +1,239 @@
+== composition-spine: before 106 -> after 63; gone 49, added 6
+  KEPT   component loader: state- and root-aware Props reads :: inline entry with no separate file passes (no file read)
+  KEPT   component loader: state- and root-aware Props reads :: matched entries resolve flat and category-relative under the bound root
+  KEPT   component loader: state- and root-aware Props reads :: matched unreadable entries are named findings, never crashes
+  KEPT   component loader: state- and root-aware Props reads :: real producer map: needs-creation entries read no file (Gate 12 reaches verdict)
+  KEPT   finalize recording: receiving-contract run :: drafted handoff binds ia_path, never the removed ia_pages alias
+  KEPT   finalize recording: receiving-contract run :: the recorded run finishes with the gates passing
+  KEPT   landing recording: composition walk on recorded copy :: each stage records one dispatch at the pin it was recorded at
+  KEPT   landing recording: composition walk on recorded copy :: finalize resolved and Gates 0 + 12 passed on the composition
+  KEPT   landing recording: composition walk on recorded copy :: prep resolved and planned the base page CUSTOM on the offer route
+  KEPT   landing recording: composition walk on recorded copy :: the composed page is custom/landing-page.json on the offer route
+  KEPT   stage 10: dev-assemble-batch recording :: handoff names the root rest route file for the service family
+  KEPT   stage 10: dev-assemble-batch recording :: output page reads derived data through normalizePage and renders the scaffold components
+  KEPT   stage 10: dev-assemble-batch recording :: output route file uses getStaticPaths at the project-relative data depth
+  KEPT   stage 11: fixture site build :: dist publishes through the dist-root-binding record contract
+  KEPT   stage 11: fixture site build :: real astro build emits both service pages
+  KEPT   stage 12: rendered typed-payload coverage :: a scalar the page drops turns the spine red
+  KEPT   stage 12: rendered typed-payload coverage :: synthetic: a field outside the copy projection reports unclassified by path
+  KEPT   stage 12: rendered typed-payload coverage :: synthetic: a label-body value rendered as two elements passes
+  KEPT   stage 12: rendered typed-payload coverage :: synthetic: a shown literal CTA target stays a link rather than visible copy
+  KEPT   stage 12: rendered typed-payload coverage :: synthetic: an unknown root object reports its nested unclassified field
+  KEPT   stage 12: rendered typed-payload coverage :: synthetic: canonical image metadata reads as asset, not missing copy
+  KEPT   stage 12: rendered typed-payload coverage :: synthetic: deleted secondary archetype prose fails
+  KEPT   stage 12: rendered typed-payload coverage :: synthetic: deleting the label-body body side still fails
+  KEPT   stage 12: rendered typed-payload coverage :: synthetic: shown props under noncanonical names pass rendered and fail deleted
+  KEPT   stage 12: rendered typed-payload coverage :: typed payloads verify from built HTML through inputs.dist_root
+  KEPT   stage 2: design-create-compositions recording :: every recorded section carries a contract-shaped binding
+  KEPT   stage 2: design-create-compositions recording :: produced composition is template-composition-v1 service
+  KEPT   stage 2: design-create-compositions recording :: recorded vocabulary manifest is keyed by consumer IDs
+  KEPT   stage 3: content-authority normalization :: authority unions match the four declaration forms
+  KEPT   stage 3: content-authority normalization :: conditional combined section carries conditional: true
+  KEPT   stage 3: content-authority normalization :: duplicate consumer across sections is detectable
+  KEPT   stage 3: content-authority normalization :: every section resolves a unique consumer ID
+  KEPT   stage 3: content-authority normalization :: multi-source and props-only sections require an explicit consumer
+  KEPT   stage 3: content-authority normalization :: per-edge consumer counts: writer edges 2+0+2+1, props-only edge zero
+  KEPT   stage 5: candidate-binding function check :: CLI derives shared-source consumers without shared_with metadata
+  KEPT   stage 5: candidate-binding function check :: CLI prints an unmatched writer unit as EVIDENCE and exits clean (criterion 2)
+  KEPT   stage 5: candidate-binding function check :: a ref list consumes multiple sources in order
+  KEPT   stage 5: candidate-binding function check :: crossed service/price claims across props are claimed units (V11 P18)
+  KEPT   stage 5: candidate-binding function check :: literal values are judged by shape, not prop name (#643)
+  KEPT   stage 5: candidate-binding function check :: media values must exist beneath assetRoot after the prefix gate
+  KEPT   stage 5: candidate-binding function check :: negative: a dropped bound unit reports unbound-unit naming page and consumer
+  KEPT   stage 5: candidate-binding function check :: negative: a non-array stats prop reports props-misfit
+  KEPT   stage 5: candidate-binding function check :: negative: a non-route ctaHref literal reports unresolved-ref
+  KEPT   stage 5: candidate-binding function check :: negative: an emptied source reports blank-shown on that member page only
+  KEPT   stage 5: candidate-binding function check :: negative: binding identity, sources and ref membership report binding-invalid
+  KEPT   stage 5: candidate-binding function check :: negative: two bindings sharing a source without unique slices report n1-unresolved
+  KEPT   stage 5: candidate-binding function check :: reversed ordered steps fail broken-relation
+  KEPT   stage 5: candidate-binding function check :: unmodified recording produces zero findings on every member page
+  KEPT   stage 6: extract-template-family derivation :: committed inputs key entries by consumer ID under sections, conditional on plumbing only
+  KEPT   stage 6: extract-template-family derivation :: committed stage-10 composition byte-equals the migrated stage-2 recording
+  KEPT   stage 6: extract-template-family derivation :: derived page data byte-equals the committed stage-10 inputs
+  KEPT   stage 7: extract-template-family --check :: check mode rejects a missing bound writer section
+  KEPT   stage 7: extract-template-family --check :: the derivation re-runs clean in check mode
+  KEPT   stage 9: action-function check :: a conditional cta-role section whose sources are present reports condition-resolved
+  KEPT   stage 9: action-function check :: a cta-role section showing no action prop reports action-missing
+  KEPT   stage 9: action-function check :: flagged Gate 12/13 CLI emits no findings or UNVERIFIED on the recording
+  KEPT   stage 9: action-function check :: unmodified recording produces no action findings and no UNVERIFIED records
+  GONE   finalize recording: receiving-contract run :: Gate 0 read the IA file bound as ia_path and passed its assignment check
+  GONE   finalize recording: receiving-contract run :: records exactly one design-create-compositions dispatch at the pin it was recorded at
+  GONE   finalize recording: receiving-contract run :: resolver draft resolved and wrote the dispatch handoff
+  GONE   landing recording: composition walk on recorded copy :: landing components exist in the recorded producer map
+  GONE   landing recording: composition walk on recorded copy :: the recording names the copy recording it consumed
+  GONE   stage 10: dev-assemble-batch recording :: child transcript matches the pin it was recorded at
+  GONE   stage 10: dev-assemble-batch recording :: recorded inputs carry the derived TEMPLATE envelope for both pages
+  GONE   stage 10: dev-assemble-batch recording :: records exactly one dev-assemble-batch dispatch
+  GONE   stage 10: dev-assemble-batch recording :: staged spec carries per-member writer routes
+  GONE   stage 2: design-create-compositions recording :: child transcript matches the pin it was recorded at
+  GONE   stage 2: design-create-compositions recording :: parent launch used the recorded model/effort with Skill allowlist
+  GONE   stage 2: design-create-compositions recording :: records exactly one design-create-compositions dispatch
+  GONE   stage 2: design-create-compositions recording :: the recorded Stage 2 composition finishes successfully
+  GONE   stage 5: candidate-binding function check :: CLI rejects a numeric literal in the real stats heading string prop
+  GONE   stage 5: candidate-binding function check :: CLI reports binding-invalid when binding identity disagrees with the section
+  GONE   stage 5: candidate-binding function check :: CLI reports props-unavailable for a missing astroComponent file
+  GONE   stage 5: candidate-binding function check :: CLI reports unresolved-ref for media absent beneath the asset root
+  GONE   stage 5: candidate-binding function check :: a link CTA target without its label fails
+  GONE   stage 5: candidate-binding function check :: a literal "Word: text" heading or label is prose, never an unresolved ref
+  GONE   stage 5: candidate-binding function check :: a price ref on an unpriced row fails n1-unresolved when the source is shared
+  GONE   stage 5: candidate-binding function check :: a price ref on an unpriced row fails unresolved-ref
+  GONE   stage 5: candidate-binding function check :: an outside-source declaration covers an empty shown prop (criterion 4)
+  GONE   stage 5: candidate-binding function check :: crossed bindings over code-priced rows are claimed units (V11 P18)
+  GONE   stage 5: candidate-binding function check :: crossed full-row claims across suffixed props are claimed units (V11 P18)
+  GONE   stage 5: candidate-binding function check :: crossed suffixed caption/image props bind nothing to document order (V11 P18)
+  GONE   stage 5: candidate-binding function check :: currency-code and symbol-adjacent rows yield service and price parts
+  GONE   stage 5: candidate-binding function check :: dropping a price row leaves its units unbound
+  GONE   stage 5: candidate-binding function check :: literal primitive types must match Props without coercion
+  GONE   stage 5: candidate-binding function check :: literal wrong shapes still report props-misfit
+  GONE   stage 5: candidate-binding function check :: loadComponentProps parses real stubs and fails closed on unparseable source
+  GONE   stage 5: candidate-binding function check :: matching service/price prop suffixes pass
+  GONE   stage 5: candidate-binding function check :: negative: a bare unresolvable ctaHref literal reports unresolved-ref
+  GONE   stage 5: candidate-binding function check :: negative: a bound link CTA label without its href reports on the href
+  GONE   stage 5: candidate-binding function check :: negative: a form CTA missing submit/action props reports blank-shown
+  GONE   stage 5: candidate-binding function check :: negative: a literal ctaHref on a form-shaped CTA reports the fake-href unresolved-ref
+  GONE   stage 5: candidate-binding function check :: negative: a prop outside the component Props map reports props-misfit
+  GONE   stage 5: candidate-binding function check :: negative: scalar Props types reject mismatched literals and values
+  GONE   stage 5: candidate-binding function check :: prose and bad targets stay apart on the scheme boundary
+  GONE   stage 5: candidate-binding function check :: ref bindings skip literal shape judgment but keep real findings
+  GONE   stage 5: candidate-binding function check :: ref-bound ctaHref resolves through the claimed link or text href
+  GONE   stage 5: candidate-binding function check :: separate step props across props claim their units (V11 P18)
+  GONE   stage 5: candidate-binding function check :: separate unnumbered price destinations claim their units (V11 P18)
+  GONE   stage 5: candidate-binding function check :: shown optional CTA label requires its optional target
+  GONE   stage 5: candidate-binding function check :: unpriced spec-table rows produce no price parts or price findings
+  GONE   stage 5: candidate-binding function check :: unsafe links and external media remain unresolved
+  GONE   stage 5: candidate-binding function check :: writer links and CTA literals accept supported external destinations
+  GONE   stage 9: action-function check :: a placeholder ctaHref literal fails placeholder-target
+  GONE   stage table :: lists all 12 stages exactly once
+  GONE   stage table :: owned stages are real, unowned stages are labelled stand-ins
+  ADDED  finalize recording: receiving-contract run :: Gate 0 read the IA file bound as ia_path
+  ADDED  finalize recording: receiving-contract run :: records one design-create-compositions dispatch at its pin
+  ADDED  stage 10: dev-assemble-batch recording :: records one dev-assemble-batch dispatch at its pin, finishing DONE
+  ADDED  stage 2: design-create-compositions recording :: records one design-create-compositions dispatch at its pin, finishing DONE
+  ADDED  stage 5: candidate-binding function check :: link CTA positives: external destinations accepted and ref-bound href resolves
+  ADDED  stage table :: lists all 12 stages exactly once, owned real and unowned stand-in
+== family-membership-spine: before 24 -> after 15; gone 10, added 1
+  KEPT    :: recordings index lists the writer, planner and composer recordings
+  KEPT    :: stage 1: published batch assignments carry the family unit and fit accounted for it
+  KEPT    :: stage 1: recorded planner manifest carries the complete family members list
+  KEPT    :: stage 2: recorded writer artifacts are a real writer manifest covering the census
+  KEPT    :: stage 4: resolver on the recorded writer census resolves the recorded pages[] set
+  KEPT    :: stage 8: H1-only writer source names its missing display value
+  KEPT    :: stage 8: bound title rendered outside H1 fails; display rendered as H2 fails
+  KEPT    :: stage 8: hero display without a bound H1 is a named missing value
+  KEPT    :: stage 8: hero without display props skips
+  KEPT    :: stage 8: planner emits approved evidence and the composer run reads it
+  KEPT    :: stage 8: recorded about hero carries the mockup eyebrow literal and reports the CTA conflict
+  KEPT    :: stage 8: recorded custom about hero resolves with no findings
+  KEPT    :: stage 8: recorded service hero resolves on every member with no findings
+  KEPT    :: wireframe briefs: recorded prep specs carry the live briefs and H1, and planner wireframe paths name each route stem
+  GONE    :: composer recording: checkChildTier passes on every recorded dispatch
+  GONE    :: stage 10 stand-in: assembly output fixture presence [stand-in; owner: section-content-authority]
+  GONE    :: stage 11 stand-in: fixture Astro build fixture presence [stand-in; owner: agent-content-extraction]
+  GONE    :: stage 12 stand-in: rendered typed-payload coverage fixture presence [stand-in; owner: agent-content-extraction]
+  GONE    :: stage 3 stand-in: authority normalizer fixture presence [stand-in; owner: section-content-authority]
+  GONE    :: stage 5 stand-in: design-time function check fixture presence [stand-in; owner: candidate-binding-check]
+  GONE    :: stage 6 stand-in: extraction output fixture presence [stand-in; owner: agent-content-extraction]
+  GONE    :: stage 7 stand-in: post-extraction function check fixture presence [stand-in; owner: agent-content-extraction (candidate-binding-check contract)]
+  GONE    :: stage 9 stand-in: action function checks fixture presence [stand-in; owner: action-function-checks]
+  GONE    :: writer recording: checkChildTier passes on every recorded dispatch
+  ADDED   :: writer and composer recordings: checkChildTier passes on every recorded dispatch
+== extract-template-family-spine: before 3 -> after 3; gone 0, added 0
+  KEPT    :: a child-links table extracts as child-listing items
+  KEPT    :: by_page members extract their own alt and manifest image
+  KEPT    :: extracted data matches the recorded goldens and passes render coverage
+== schema-spine: before 38 -> after 29; gone 14, added 5
+  KEPT   negative matrix (plan D12) :: a planned noindex route is still checked
+  KEPT   negative matrix (plan D12) :: a required relationship removed from a built page names route and edge
+  KEPT   negative matrix (plan D12) :: a second valid ld+json block degrades to SCHEMA_REVIEW findings, exit 0
+  KEPT   negative matrix (plan D12) :: schema-recommendations.md without the marker fails SCHEMA_PLAN_MISSING
+  KEPT   negative matrix (plan D12) :: the real declared HH:MM token blocks when its fact is missing
+  KEPT   negative matrix (plan D12) :: undeclared bracketed copy stays non-blocking
+  KEPT   office coordinates reach the plan (office-coordinates-reach-schema criteria 3, 4) :: storefront routes carry their office coordinates, the null storefront and the SAB route carry no geo, and the gate passes
+  KEPT   office coordinates reach the plan (office-coordinates-reach-schema criteria 3, 4) :: the recorded producer-local plan binds no geo on any route (office-coordinates criterion 4)
+  KEPT   stage 10: repair dispatch stages schema findings without facts :: a real gate failure on drain-cleaning feeds emit and repair with no facts join
+  KEPT   stage 11: generated status-page schema pass :: a generated 404 carries its injected graph and passes the gate
+  KEPT   stage 11: generated status-page schema pass :: a planned noindex route with no built page fails SCHEMA_PLANNED_ROUTE_MISSING
+  KEPT   stage 4: shared reader over the recorded plans :: local plan binds exactly the fixture planned routes
+  KEPT   stage 4: shared reader over the recorded plans :: producer-ecommerce artifact parses to scope ecommerce
+  KEPT   stage 4: shared reader over the recorded plans :: producer-local artifact parses to scope local
+  KEPT   stage 4: shared reader over the recorded plans :: producer-national artifact parses to scope national
+  KEPT   stage 5: schema-facts injection :: injector resolves every planned route with no residual declared token
+  KEPT   stage 6: batch-lane create carries the family shape into work.items :: the emitted batch handoff carries custom units and one family unit, all without schema_facts
+  KEPT   stage 7: dev-assemble-batch recording :: the recorded rest route file imports the facts file and inlines no graph
+  KEPT   stage 7: dev-assemble-batch recording :: the recorded worker log binds every composition member
+  KEPT   stage 7: dev-assemble-batch recording :: the recorded worker never reads the facts file by any tool
+  KEPT   stages 8-9: real astro build, published record, post-build gate :: built HOME opening hours equal the supplied business hours
+  KEPT   stages 8-9: real astro build, published record, post-build gate :: every built page graph equals its facts file row; the rowless member emits none
+  KEPT   stages 8-9: real astro build, published record, post-build gate :: one facts file edit reaches only its own member page on rebuild
+  KEPT   stages 8-9: real astro build, published record, post-build gate :: the configured schema-conformance gate passes on the built output
+  GONE   negative matrix (plan D12) :: planned route removed from built output names SCHEMA_PLANNED_ROUTE_MISSING
+  GONE   stage 10: repair dispatch stages schema findings without facts :: a failing family unit emits a repair handoff carrying no schema_facts
+  GONE   stage 7: dev-assemble-batch recording :: recorded output holds every custom page plus the family root rest route file
+  GONE   stage 7: dev-assemble-batch recording :: records one dev-assemble-batch dispatch on a custom-plus-family handoff
+  GONE   stage table :: lists all 10 stages exactly once
+  GONE   stage table :: recording stages are 1,2,3,7; the rest run real code
+  GONE   stages 1-3: producer recordings :: producer-ecommerce records one test-audit-technical-seo dispatch with the pinned tier
+  GONE   stages 1-3: producer recordings :: producer-local records one test-audit-technical-seo dispatch with the pinned tier
+  GONE   stages 1-3: producer recordings :: producer-national records one test-audit-technical-seo dispatch with the pinned tier
+  GONE   stages 1-3: producer recordings made from the page plan and wireframes :: producer-ecommerce recorded plan was made from the page plan and wireframes and passes the planning check
+  GONE   stages 1-3: producer recordings made from the page plan and wireframes :: producer-local recorded plan was made from the page plan and wireframes and passes the planning check
+  GONE   stages 1-3: producer recordings made from the page plan and wireframes :: producer-national recorded plan was made from the page plan and wireframes and passes the planning check
+  GONE   stages 8-9: real astro build, published record, post-build gate :: astro build emits every emitted route plus the build records
+  GONE   stages 8-9: real astro build, published record, post-build gate :: the thank-you route ships a noindex robots meta
+  ADDED  stage 7: dev-assemble-batch recording :: records one dev-assemble-batch dispatch at its pin, finishing DONE, on a custom-plus-family handoff whose output holds every page
+  ADDED  stages 1-3: producer recordings :: producer-ecommerce records one test-audit-technical-seo dispatch at its pin, finishing DONE, from the page plan and wireframes
+  ADDED  stages 1-3: producer recordings :: producer-local records one test-audit-technical-seo dispatch at its pin, finishing DONE, from the page plan and wireframes
+  ADDED  stages 1-3: producer recordings :: producer-national records one test-audit-technical-seo dispatch at its pin, finishing DONE, from the page plan and wireframes
+  ADDED  stages 8-9: real astro build, published record, post-build gate :: astro build emits every emitted route plus the build records, the thank-you route noindexed
+== csp-spine: before 20 -> after 13; gone 10, added 3
+  KEPT   stage 4: fixture astro build ships the written policy :: csp-freshness accepts the current build and returns CSP_STALE when a contribution input changes post-build
+  KEPT   stage 5: runPrep requires the built _headers byte-equal in public/ :: prep with a baseline-only dist and matching public/_headers passes without writing
+  KEPT   stage 5: runPrep requires the built _headers byte-equal in public/ :: prep with the analytics-on dist passes the byte-equal headers check
+  KEPT   stage 6: emdash worker responses carry the compiled CSP :: a redirect response carries Content-Security-Policy equal to the policy header
+  KEPT   stage 7: effective-policy check on built output :: a dist whose _headers drops the youtube frame-src grant fails naming frame-src
+  KEPT   stage 7: effective-policy check on built output :: the built dist passes --built with no findings
+  KEPT   stage 8: served-policy check replays the committed capture :: a served / policy missing the youtube frame-src token fails the check
+  KEPT   stage 8: served-policy check replays the committed capture :: the hand-written capture passes --served
+  KEPT   stages 2-3: contributions compile to a production policy :: analytics-off policy ships the same non-analytics grants (no --analytics input by design)
+  KEPT   stages 2-3: contributions compile to a production policy :: analytics-on policy covers formspark, botpoison, fonts, embed, analytics and baseline
+  GONE   red case: missing contribution in shipped headers flags drift :: a _headers missing one compiled contribution fails the shipped-headers check
+  GONE   scratch lifetime :: a throwing freshness step leaves no csp-spine-fresh-forms-* scratch under os.tmpdir()
+  GONE   scratch lifetime :: a throwing spine prep leaves no csp-spine-* scratch under os.tmpdir()
+  GONE   stage 1: arch-create-analytics-config recording :: child transcript matches the pin it was recorded at
+  GONE   stage 1: arch-create-analytics-config recording :: recorded analytics-config carries only typed csp contributions
+  GONE   stage 1: arch-create-analytics-config recording :: records exactly one arch-create-analytics-config dispatch
+  GONE   stage 4: fixture astro build ships the written policy :: a changed contribution produces a different contributions_sha256 than the recorded build
+  GONE   stage 4: fixture astro build ships the written policy :: dist/_headers is byte-equal to the written file and build identity records the csp block
+  GONE   stage table :: every stage is real or recorded (no stand-ins remain)
+  GONE   stage table :: lists all 8 stages exactly once
+  ADDED  stage 1: arch-create-analytics-config recording :: one pinned dispatch whose recording carries only typed csp contributions
+  ADDED  stage 4: fixture astro build ships the written policy :: dist/_headers is byte-equal to the written file, build identity records the csp block, and a changed contribution shifts the sha
+  ADDED  stage table :: lists all 8 stages exactly once, every stage real or recorded
+== media-intake-spine: before 20 -> after 18; gone 2, added 0
+  KEPT    :: recorded template repair passes pre-assembly only with its assigned slot and bytes
+  KEPT    :: two-member template family binds distinct fills through assignment, extraction and re-audit
+  KEPT   media intake spine :: C9 stage 1: photo intake runs real and produces the managed pool and map
+  KEPT   media intake spine :: U5 stage 2: video intake runs a real ffmpeg encode and publishes the map entry
+  KEPT   media intake spine :: by_page family: real assign, extraction and check bind member images with reuse and no shared_identity
+  KEPT   media intake spine :: stage 3a audit: recorded findings replay through the real checker to the same gaps
+  KEPT   media intake spine :: stage 3a provenance: recordings carry model/date/revision/command and child tier replays
+  KEPT   media intake spine :: stage 3a repair: recorded composition holds the manifest-assigned identity
+  KEPT   media intake spine :: stage 3b: assign + check run real on the fixture pack
+  KEPT   stage 4: mockup bundle > media intake spine :: connected replay goes red: a recorded page rewritten to an unstaged photo ref fails the same validation
+  KEPT   stage 4: mockup bundle > media intake spine :: connected replay: recorded sources and assets reproduce the recorded delivery; recorded pages resolve inside it
+  KEPT   stage 4: mockup bundle > media intake spine :: each recorded session parses, dispatched the stage skill, and passes its tier pin
+  KEPT   stage 4: mockup bundle > media intake spine :: recorded walk: every folder stages under assets/ and no mount log escapes its folder prefix
+  KEPT   stage 5: video group > media intake spine :: connected replay: the recorded media tree reproduces the recorded video groups and pages resolve video refs
+  KEPT   stage 5: video group > media intake spine :: each recorded session parses, dispatched the stage skill, and passes its tier pin
+  KEPT   stage 6: site media publish > media intake spine :: check goes red on an unmapped url literal, then green again after restore
+  KEPT   stage 6: site media publish > media intake spine :: map, publish, check and the offer lane run real; astro build proves dist bytes
+  KEPT   stage 6: site media publish > media intake spine :: reviewed custom assignment to a brand-assets screenshot publishes and the page consumes its url
+  GONE   stage 4: mockup bundle > media intake spine :: no Write/Edit in a design-variant-batch transcript targets a binary extension
+  GONE   stage 5: video group > media intake spine :: no Write/Edit in a design-variant-batch transcript targets a binary extension
+== thin-build: before 5 -> after 4; gone 1, added 0
+  KEPT   thin rendering: static dist HTML :: the empty member renders empty thin roots for faq, features and trust, each on its own data-section root
+  KEPT   thin rendering: static dist HTML :: the full member renders no thin root at all
+  KEPT   thin rendering: static dist HTML :: the prose member keeps data-state but drops the note marker on the prose root
+  KEPT   thin rendering: static dist HTML :: the single member collapses its faq into the note form on the faq root, and its features thin root holds heading, intro and item text
+  GONE   thin rendering: stacked notes share one surface :: adjacent note roots collapse padding and unify onto canvas; own-form trust keeps its surface
+

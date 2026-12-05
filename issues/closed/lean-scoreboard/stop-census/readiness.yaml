@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: read consumer transcripts and block ledgers on this machine
+    command: 'transcript envelope count over ~/.claude/projects/-home-ivan-Work-personal-*; jq over <repo>/.git/tamdoma-blocks.jsonl with test_run == null'
+    identity: local user ivan
+    target: this machine
+    version: 'Claude Code transcripts 2026-10-06..2026-12-03; framework hooks on main 7277b65be1'
+    date: '2026-12-03'
+    result: '288 deduped transcript refusals over 21 codes; 3 consumer ledgers, 142 real rows; consumer release commits framework-update-to-release present (4 in one consumer, 2026-11-09..11-28)'
+    cleanup: none, read-only
+    limits: does not show that every consumer has release commits; top-level transcripts older than about 30 days are gone
+    record: issues/chart/lean-scoreboard/forks/false-stop.md

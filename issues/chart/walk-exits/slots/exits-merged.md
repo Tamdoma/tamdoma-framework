@@ -1,0 +1,32 @@
+# Fork notes merged: exits (A, 2026-12-03)
+
+Sources: exits-A.md, exits-B.md, exits-C.md, written blind.
+
+## Q1 (#1010) · When does a deferred progression stop blocking?
+
+- Option 1a: a read-time skip in advance-phase. The deferred loop (`.claude/workflow/scripts/advance-phase.ts:980-991`) does not list an entry once every unit of its handoff is proven complete and current by a later clear same-skill dispatch. It uses the replacement arm of `unitsProvenComplete` (`:639-666`), extracted as one predicate that `unitsProvenComplete` also calls. The stored entry stays as history, as failed windows already are (`:886-899`). It covers units split across several reruns. (A,B)
+- Option 1b: 1a plus an eager retire after a passing verdict in `skill-completion.ts` (after `evaluateAttempt` and `verdict.outcome === 'passed'`), with an injected unit predicate, and the same skip for `effort_failures`. (C) Cost: two places decide one thing, and the write-time one depends on hook event order relative to `batch-lane.ts sync` (B, unverified).
+- Rejected by all: widening `takeDeferredProgressionsForRerun` to one-rerun coverage (misses split reruns; it runs before the verdict, C). `recordSupersededByRerun` (no unit check, so an unrelated sibling batch clears it, C). Re-judging the frozen shell snapshot or a TaskStop marker (a shell may still write files).
+- Evidence: current source read 2026-12-03 (A,B,C). #1010's run: sync showed 243 complete, and advance-phase still refused (B,C).
+- Tests turned false: none found (A,B,C). New cases: covering rewrite, rewrite split over two batches, partial coverage keeps blocking, unrelated sibling keeps blocking (B,C).
+- Pitfalls: the deferred dispatch's own outcome counts as proof. Removed by requiring the attempt id of a later dispatch (B). An empty unit list passes vacuously. Removed by "no units keeps blocking" (A,B). The predicate drifts. Removed by one shared predicate (B).
+- Open questions: the producer, a worker that hands back with a shell running, is out of this fork (B). Should `recheck-completion.ts` `stillWaiting` (`:749-754`) honor the same predicate? (C)
+
+## Q2 (#1003) · Where does a withdrawn dilutor with no fitting replacement leave the plan?
+
+- Option 2a: verify acts on `withdrawnRows` (`.claude/skills/write-satellite-content/scripts/verify-network.ts:1137-1186`). These are the hits on a withdrawn URL that no actionable repair covers in this run: a null choice, an empty or tainted candidate list, or no idea at all after `PREDEPLOY_NO_CANDIDATES`. For an affected site, verify filters the URL out of the page's `dilutors.json` entry and drops its manifest link, using the writer the swap apply already uses (`:1205-1260`). The page row stays even when empty, because finalize falls back to brief dilutors only when the row is absent (`finalize-network.ts:236-238`). The existing allowlist check then raises `outbound_link_unplanned`, and the links repair removes the link. `NO_REPLACEMENT_CHOSEN` stays as the idea's record. (B, plus the empty-row rule from A and C)
+- Option 2b: the drop happens in `applyDilutorResolutions` and `resolveCycleSite`, gated on the URL being in `withdrawn_dilutors`, for a null choice, a candidate list with no non-withdrawn URL, or a stored reject. It records `{status: 'applied', dilutor_url: null}`, and the halt stays as a backstop for unmanaged withdrawn links. (C, close to A)
+- Agreed: a pending swap with usable candidates is untouched. A null choice for a URL that is not withdrawn keeps `NO_REPLACEMENT_CHOSEN` and the live link (A,B,C). The halt's remedy line, which names a rerun that halts again, goes (A,B,C).
+- Differences: 2a covers the no-idea case and needs no new outcome meaning. 2b keeps "applied" with a null URL and covers only cases with an idea. On read-only ledger peers, B would warn with no halt, and C would keep the halt for them.
+- Evidence: source read 2026-12-03 (A,B,C). #1003's hand workaround, deleting the rows, produced `outbound_link_unplanned` repairs and then verify passed. That is the picked path done by hand (B).
+- Tests turned false: `verify-network.test.ts:7253` (A,B,C), `:7281` for its empty-candidates arm (B,C), `:7116` and `:7175` criterion 1 (B). `:7211` stays (B). `finalize-network.test.ts:1111` stays for non-withdrawn URLs (A,C).
+- Pitfalls: brief fallback resurrection (empty row, round-trip test, A,B,C). A per-page dilutor floor after the drop (fixture going from one dilutor to zero, A,B). Finalize's own null branch (`finalize-network.ts:287-310`), and PLAN_DRIFT on update replans if `applyDilutorSwaps` does not handle a removal (C). Deployed sites (B).
+- Open questions: deployed sites take the same removal through their update cycle, if the repair lane reaches them (B). Should a predeploy with zero candidates open a drop directly? (C)
+
+## Q3 (#1005) · Path form and the first refusal of --check
+
+- Agreed (A,B,C): both scripts resolve every path argument once, at flag parsing, through `resolveRepoPathField` (`.claude/skills/_shared/libraries/repo-paths/index.ts:178`), so repo-relative and absolute paths give the same result from any cwd. `runCheck` reads and validates `--network-config` before the observations verdict, so an unreadable config exits 1 with a halt naming the path. The docs (SKILL.md step 2, `build-providers-file.md`, `build-pools-file.md`, kit) run from the repo root, and "Run from the skill directory" goes. Resolving at parse also fixes `defaultRankingPath`, which today joins an unresolved `--output-dir` (`build-providers.ts:595-597`) (C).
+- Option 3a: a missing `--output-dir` is not an error, since a fresh network has none. The config-first read alone turns the reported `/nonexistent/x.json` case into a path error. (A,B)
+- Option 3b: also require `--output-dir` to be a directory or to have an existing parent, and refuse relative paths with leading `..`. (C) Cost: C's own pitfall shows a fresh network's parent may not exist yet, and a `..` path from the skill directory already ends as a path error once the config is read first.
+- Tests turned false: none (A,B,C). `build-providers.test.ts:311` stays (B).
+- Pitfalls: `repoRoot()` caches in a shared test process, so tests use absolute paths or the existing reset (B,C). Stale docs: grep the skill for "skill directory" (A,B,C). Sibling scripts in the skill that take the same flags (`topic-facts.ts`, the dilutor-fit scripts) keep raw paths (B,C).

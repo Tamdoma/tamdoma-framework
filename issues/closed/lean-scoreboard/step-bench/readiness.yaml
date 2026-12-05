@@ -1,0 +1,50 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: standing
+      date: '2026-11-23'
+      answer: '3b: every money or usage limit (paid runs, paid launches, nested runs), no operator approval'
+    principal: the implementing seat
+    account: the default logged-in Claude account on this machine (omarchy-agent-account-home claude prints empty)
+    credential:
+      name: Claude Code login
+      holder: ~/.claude
+    targets: [headless claude -p sessions launched by the bench through akrogon run-check]
+    fixtures: []
+    operations: [akrogon run-check of the bench's three jobs, bun capture scripts launching claude -p skill sessions]
+    effects: paid model sessions on the logged-in account; local writes under scoreboard/ and temp consumers, removed after each trial
+    bounds: per-session --max-budget-usd on every launched session, value set in the plan from recorded totalCostUSD (C 13)
+    stop_line: no session total above 100 bench runs without the operator; no other account, provider or outside write
+retained: []
+proofs:
+  - operation: pinned claude through akrogon run-check
+    command: akrogon run-check --name pin-probe --holder issues/chart/lean-scoreboard/direct -- env PATH=<dispatchers>:<scratch bin>:$PATH sh -c 'command -v claude; claude --version'
+    identity: default logged-in Claude account
+    target: this machine
+    version: Claude Code 2.1.334, akrogon dbd2bc02
+    date: '2026-12-03'
+    result: dispatcher resolved first, bench wrapper ran (marker), copy reported 2.1.334, exit 0
+    cleanup: scratch copy and wrapper removed, checked absent
+    limits: no model call, so no transcript version field; does not show a different pinned version surviving an update
+    record: issues/chart/lean-scoreboard/forks/bench.md
+  - operation: paid capture launches through akrogon run-check
+    command: akrogon run-check -- bun .claude/hooks/tests/fixtures/<spine>/scripts/capture-*.ts --case <case>
+    identity: default logged-in Claude account
+    target: headless claude -p sessions
+    version: Claude Code 2.1.331 and 2.1.332
+    date: '2026-11-29'
+    result: 65 recorded captures, 2026-11-24..29, totalCostUSD recorded per main session (seo-planning-national 1.50-1.98)
+    cleanup: temp consumers removed by the capture scripts
+    limits: older Claude Code version; one skill per session; none dispatches several slot skills from one parent message
+    record: issues/chart/lean-scoreboard/forks/bench.md
+  - operation: several slot skills side by side from one parent session
+    command: real consumer walks on this machine
+    identity: default logged-in Claude account
+    target: Claude Code Skill dispatch
+    version: Claude Code of 2026-11-09..12-01
+    date: '2026-12-01'
+    result: peak 21 subagents at once, 5 meta-batch-slot Skill calls within 3 seconds
+    cleanup: none, read-only
+    limits: real walks, not the bench prompt
+    record: issues/chart/lean-scoreboard/forks/bench.md

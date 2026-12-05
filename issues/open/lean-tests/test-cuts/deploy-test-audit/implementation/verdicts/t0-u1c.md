@@ -1,0 +1,293 @@
+# T0-U1c verdict table — deploy-core.test.ts line range 7709-12553
+
+Case range: source lines 7709-12553 of the live file (the brief's primary definition; the parenthetical token numbering is approximate — every unit's four line ranges are exactly the disjoint line boundaries in all four briefs). Loop-generated cases are written as `<verbatim title template> :: <variant>`. Compare-fixture variants enumerate the 28 mode:compare fixture directories of test/fixtures/unchanged-output/.
+Resources annotation corrected from the brief's pre-populated `build server`: this file also launches a shared Playwright Chromium browser (the capture cluster in this range), so `browser` is added.
+
+## file: .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts inventory: 142 | resources: browser build server | scriptline: test:cf-workers-deploy
+
+- case: emdash go_live failure inside attach names the deployed commit and build
+- case: emdash go_live settings API failure after build verification names the deployed commit and build
+- case: static config_declared go_live failure after attach names the going-live commit and no build
+- case: hub check passes on recorded repo, worker, domains and liveness
+- case: hub check fails the recorded_hub part when the config lacks go-live completion
+- case: hub check fails the github_repo part when the repo id differs
+- case: hub check fails the github_repo part when the repo is absent
+- case: hub check fails the worker_script part when the worker is not listed
+- case: hub check fails worker_domains when a domain hangs on another worker
+- case: hub check fails liveness_routes when a route does not answer 200
+- case: deploy mode selects create without a recorded hub and join on a passing hub
+- case: deploy mode halts HUB_CHECK_FAILED on a failing hub and on a missing receipt
+- case: prep handoff without offer_slug runs create unchanged on a recorded hub config
+- case: extension-phase prep handoff with offer_slug runs join
+- case: extension-phase bring_up handoff with offer_slug runs join bring_up
+- case: join prep keeps wrangler.jsonc and hub fields byte-identical and records the candidate
+- case: emittedOptionalRoutes intersects optional routes with the candidate capture
+- case: join prep reads the branch head as live commit when none is recorded
+- case: join prep records an unbuilt liveness route as notBuilt
+- case: join prep still halts UNCHANGED_OUTPUT_FAILED when a live-built route is dropped
+- case: join prep refuses an emdash hub with uncompared protected routes
+- case: join prep refuses an emdash hub listing only the uncompared protected route
+- case: join prep on an emdash hub passes when every protected route is compared
+- case: join prep refuses an emdash hub on a protected route the dist server answers 404
+- case: join prep refuses an emdash hub when a protected live-built route is dropped
+- case: join prep halts FORM_RECEIPT_MISSING naming the absent receipt
+- case: join prep halts FORM_RECEIPT_NOT_READY naming the pending key
+- case: join prep halts FORM_DELIVERY_FAILED with owning offers and keeps the gate result
+- case: formFindingOwner resolves exact, longest-prefix, folder and hub ownership
+- case: join prep raises UNCHANGED_OUTPUT_FAILED instead of the form halt
+- case: join prep hands the live candidate dist to the check and discards it after failure
+- case: join prep discards the candidate dist after a passing check
+- case: join prep records form_delivery in valid prep evidence and evidence without it still validates
+- case: dry-run join prep never invokes the form-delivery check
+- case: emdash join prep never invokes the form-delivery check
+- case: join prep receipt halts fire before the form check
+- case: join bring_up waits on deployments and forbids deploy, trigger and connection calls
+- case: join bring_up halts JOIN_HEAD_MOVED when the production head moved after prep
+- case: join bring_up halts JOIN_HEAD_MOVED when the production head moves during the deployment poll
+- case: join bring_up times out with the last deployment list when nothing lands
+- case: listDeployments parses the recorded real deployments response
+- case: join go-live checks every offer route on each custom domain with no mutation calls
+- case: join go-live fails a 500 route and leaves completed_at unset
+- case: join phases pass with shared privacy (optional route 404) on real reserved offers
+- case: join phases pass with split privacy (optional route 200) on real reserved offers
+- case: join phases fail when an optional route answers 500
+- case: join bring_up fails an emitted privacy page answering 404
+- case: join go-live fails an emitted privacy page answering 404 without advancing completed_at
+- case: join phases halt on prep evidence without an emission record before any emitted privacy 404 can pass
+- case: join draft bring_up passes with joining routes at 404 and records join_stage
+- case: join draft bring_up fails a joining route answering 200
+- case: join draft bring_up still fails a running route answering 404
+- case: join draft bring_up handoff without offer_slug halts INVALID_HANDOFF before any fetch
+- case: join draft public bring_up rejects a static hub before any fetch
+- case: join draft public bring_up rejects an unrecorded ${runtime ?? "static"} hub :: emdash
+- case: join draft public bring_up rejects an unrecorded ${runtime ?? "static"} hub :: undefined
+- case: join draft public bring_up rejects a missing project config before any fetch
+- case: join draft bring_up halts INVALID_HANDOFF on a non-emdash project before any fetch
+- case: join_stage live fails schema and join bring_up halts INVALID_HANDOFF before any fetch
+- case: join bring_up without join_stage keeps 200-only checks and records no join_stage
+- case: join draft bring_up records socket hangup detail on an unreachable running route
+- case: create go-live with review-on records the review-off sha and the gate builds it
+- case: gate form keys: captured ?form= decodeURIComponent-compares to declared form_key
+- case: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 01-clean-added-offer
+- case: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 02-changed-shared-css
+- case: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 03-changed-shared-layout
+- case: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 04-renamed-asset-same-bytes
+- case: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 05-undeclared-new-route
+- case: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 06-changed-srcset-image
+- case: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 07-changed-js-file
+- case: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 08-undeclared-sitemap-url
+- case: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 09-undeclared-form-entry
+- case: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 10-request-time-routes
+- case: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 13-wrong-sitemap-host
+- case: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 14-relative-asset-rename
+- case: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 15-offer-privacy-route
+- case: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 16-text-equals-resource
+- case: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 17-hidden-content-change
+- case: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 18-support-link-with-form-query
+- case: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 19-parent-relative-rename
+- case: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 20-commented-redirect
+- case: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 21-inline-style-rename
+- case: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 22-script-content-value
+- case: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 23-module-export-value
+- case: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 24-xhr-open-rename
+- case: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 25-import-in-string
+- case: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 26-propfind-rename
+- case: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 27-nested-template
+- case: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 28-regex-in-hole
+- case: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 29-conditional-fetch-rename
+- case: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 30-fetch-blob-unchanged
+- case: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 31-fetch-blob-changed
+- case: gate wiring: fixture sites with identical inputs are captured once
+- case: gate wiring: URL capture equals dist capture
+- case: capture reset asset rejects naming its URL and settles every handler
+- case: capture cancels a fetched response disposed during its own context close
+- case: capture records the sha256 of a zero-byte response
+- case: capture fulfills the page with decoded gzip bytes and digests them
+- case: capture rejects naming a registered service worker and settles every handler
+- case: capture refuses a page-side service worker registration when the event never arrives
+- case: capture's settle bound names a pending service worker registration by its script URL
+- case: capture is not refused for a service worker whose register() rejects
+- case: capture replays redirect statuses for the browser and digests non-redirect bodies
+- case: capture resolves past a request the server never answers
+- case: capture records a load-handler fetch on a dist capture with no service worker API
+- case: capture refuses a dist capture whose built page registers a service worker
+- case: capture issues no page call after close begins when a route handler failure refuses early
+- case: capture refuses a module worker that registers only with its options
+- case: capture's settle bound survives a rejected sibling registration of the same URL
+- case: capture issues no page call after close begins when a route failure lands before polling starts
+- case: capture records and finishes a page that pings past load without a quiet window
+- case: capture waits for a fetch chained off a delayed response at both widths
+- case: capture fails its settle bound naming route, width and a load-blocking request
+- case: capture fails its settle bound naming route, width and a request hung after load
+- case: capture enforces its settle bound while a load handler blocks page tasks
+- case: capture waits for the current document load after a previous document loads during goto
+- case: capture settles a fetch the page starts inside its own load handler
+- case: capture defaults its settle bound to the current 30 s
+- case: capture records requests whose observation stalls past the old quiet window
+- case: capture enforces its settle bound while a page task blocks the order proof
+- case: gate wiring: buildAtCommit builds each recorded commit in its own worktree
+- case: prep halts HEADERS_STALE on divergent header bytes instead of copying (static)
+- case: emdash prep skips the headers check entirely, leaving divergent source bytes
+- case: capture settles a CSP-restricted document without allowing its blocked assets
+- case: disk capture refuses an encoded traversal request that escapes the dist root
+- case: disk capture resolveDistFile returns 404 for traversal pathnames
+- case: disk capture resolves local requests without route.fetch and matches server capture
+- case: captureSite runs on the injected browser and opens a fresh context per route
+- case: captureSite rejects once with the launch error when its browser cannot start
+- case: two contexts on the shared browser cannot see each other's cookies, storage or service workers
+- case: upload HEAD checks use the nested project copy instead of repository-root files
+- case: prep records worker.uploads and copies the kit files byte-identical, then preserves the recorded bucket
+- case: prep halts UPLOAD_DECLARATION_MISSING before any write on a stale record (${variant}) :: field-removed
+- case: prep halts UPLOAD_DECLARATION_MISSING before any write on a stale record (${variant}) :: forms-absent
+- case: prep passes without worker.uploads after the stale record is cleared
+- case: prep repairs a drifted kit file to the framework original
+- case: bring_up halts UPLOAD_KIT_MISMATCH on a changed working kit file before the local deploy
+- case: bring_up halts UPLOAD_KIT_MISMATCH naming an uncommitted kit file before its first deploy
+- case: review_deploy halts UPLOAD_KIT_MISMATCH on a changed working kit file before any write
+- case: review_deploy commit list carries both kit files and halts on committed drift before the push
+- case: go_live halts UPLOAD_KIT_MISMATCH on a changed working kit file before DNS mutation
+- case: review-off commit list carries both kit files and halts on committed drift before the push
+- verdict: emdash go_live failure inside attach names the deployed commit and build | code: KEEP | reason: protected (C): guards the emdash attach-failure record keeps the deployed commit sha and build uuid in workers-deploy-error.json with no live state persisted
+- verdict: emdash go_live settings API failure after build verification names the deployed commit and build | code: KEEP | reason: protected (C): guards a 403 settings read after build verification surfaces BUILDS_CONNECTION_FAILED carrying commit and build identity
+- verdict: static config_declared go_live failure after attach names the going-live commit and no build | code: KEEP | reason: protected (C): guards a static config_declared CSP halt after attach names the going-live commit and records no build uuid
+- verdict: hub check passes on recorded repo, worker, domains and liveness | code: KEEP | reason: protected (C): guards the hub check passing green across recorded repo, worker script, worker domains and liveness parts
+- verdict: hub check fails the recorded_hub part when the config lacks go-live completion | code: KEEP | reason: protected (C): guards the recorded_hub part failing with a completed_at detail when go-live completion is absent
+- verdict: hub check fails the github_repo part when the repo id differs | code: KEEP | reason: protected (C): guards the github_repo part failing on a repo id mismatch while unrelated parts stay green
+- verdict: hub check fails the github_repo part when the repo is absent | code: KEEP | reason: protected (C): guards the github_repo part failing with a not-found detail when the repo is absent
+- verdict: hub check fails the worker_script part when the worker is not listed | code: KEEP | reason: protected (C): guards the worker_script part failing when the worker name is not in the scripts list
+- verdict: hub check fails worker_domains when a domain hangs on another worker | code: KEEP | reason: protected (C): guards worker_domains failing when a custom domain is attached to another account's worker
+- verdict: hub check fails liveness_routes when a route does not answer 200 | code: KEEP | reason: protected (C): guards liveness_routes failing when a probed route answers non-200
+- verdict: deploy mode selects create without a recorded hub and join on a passing hub | code: KEEP | reason: protected (C): guards deploy mode selection: create without a recorded hub, join only on a passing hub with completion
+- verdict: deploy mode halts HUB_CHECK_FAILED on a failing hub and on a missing receipt | code: KEEP | reason: protected (C): guards HUB_CHECK_FAILED raising on a failing hub receipt and on a recorded hub with no receipt
+- verdict: prep handoff without offer_slug runs create unchanged on a recorded hub config | code: KEEP | reason: protected (C): guards the create path unchanged on a recorded hub config when the handoff carries no offer_slug, with no hub-check side effect
+- verdict: extension-phase prep handoff with offer_slug runs join | code: KEEP | reason: protected (C): guards extension-phase prep with offer_slug entering the join lane, proven by the receipt halt landing only there
+- verdict: extension-phase bring_up handoff with offer_slug runs join bring_up | code: KEEP | reason: protected (C): guards extension-phase bring_up with offer_slug running the join lane and yielding deployment evidence for the offer
+- verdict: join prep keeps wrangler.jsonc and hub fields byte-identical and records the candidate | code: KEEP | reason: protected (C): guards join prep keeping wrangler.jsonc and hub config bytes identical while recording the candidate sha and a passing unchanged-output gate
+- verdict: emittedOptionalRoutes intersects optional routes with the candidate capture | code: KEEP | reason: protected (C): guards emittedOptionalRoutes intersecting declared optional routes with the candidate capture
+- verdict: join prep reads the branch head as live commit when none is recorded | code: KEEP | reason: protected (C): guards join prep reading the production branch head as live commit when none is recorded and persisting it
+- verdict: join prep records an unbuilt liveness route as notBuilt | code: KEEP | reason: protected (C): guards join prep listing unbuilt liveness routes as notBuilt instead of failing them
+- verdict: join prep still halts UNCHANGED_OUTPUT_FAILED when a live-built route is dropped | code: KEEP | reason: protected (C): guards join prep halting UNCHANGED_OUTPUT_FAILED when the candidate drops a live-built route
+- verdict: join prep refuses an emdash hub with uncompared protected routes | code: KEEP | reason: protected (C): guards UNCHANGED_OUTPUT_NOT_COMPARED on an emdash hub whose protected routes were never compared, with schema-valid error record and no evidence written
+- verdict: join prep refuses an emdash hub listing only the uncompared protected route | code: KEEP | reason: protected (C): guards the uncompared halt naming only the protected route when other offers were compared
+- verdict: join prep on an emdash hub passes when every protected route is compared | code: KEEP | reason: protected (C): guards the emdash join lane completing green with DONE log facts once every protected route compares
+- verdict: join prep refuses an emdash hub on a protected route the dist server answers 404 | code: KEEP | reason: protected (C): guards a protected route the dist server answers 404 counting as uncompared
+- verdict: join prep refuses an emdash hub when a protected live-built route is dropped | code: KEEP | reason: protected (C): guards both failure shapes together when a protected live-built route is dropped on an emdash hub
+- verdict: join prep halts FORM_RECEIPT_MISSING naming the absent receipt | code: KEEP | reason: protected (C): guards FORM_RECEIPT_MISSING naming the absent formspark receipt before the unchanged-output gate runs
+- verdict: join prep halts FORM_RECEIPT_NOT_READY naming the pending key | code: KEEP | reason: protected (C): guards FORM_RECEIPT_NOT_READY naming the pending form key before the gate runs
+- verdict: join prep halts FORM_DELIVERY_FAILED with owning offers and keeps the gate result | code: KEEP | reason: protected (C): guards FORM_DELIVERY_FAILED attributing findings to owning offers or hub, keeping the gate result and the FAILED log facts
+- verdict: formFindingOwner resolves exact, longest-prefix, folder and hub ownership | code: KEEP | reason: protected (C): guards formFindingOwner's exact, longest-prefix, folder and hub ownership resolution including tie ordering
+- verdict: join prep raises UNCHANGED_OUTPUT_FAILED instead of the form halt | code: KEEP | reason: protected (C): guards UNCHANGED_OUTPUT_FAILED taking precedence over the form-delivery halt when both apply
+- verdict: join prep hands the live candidate dist to the check and discards it after failure | code: KEEP | reason: protected (C): guards the form check receiving the live candidate dist and that tree being discarded after a failure
+- verdict: join prep discards the candidate dist after a passing check | code: KEEP | reason: protected (C): guards the candidate dist being discarded after a passing form check
+- verdict: join prep records form_delivery in valid prep evidence and evidence without it still validates | code: KEEP | reason: protected (C): guards form_delivery recorded in schema-valid prep evidence, with evidence lacking it still validating
+- verdict: dry-run join prep never invokes the form-delivery check | code: KEEP | reason: protected (C): guards the dry-run join path never invoking the form-delivery check
+- verdict: emdash join prep never invokes the form-delivery check | code: KEEP | reason: protected (C): guards the emdash join path never invoking the form-delivery check
+- verdict: join prep receipt halts fire before the form check | code: KEEP | reason: protected (C): guards receipt halts firing before any form-delivery invocation
+- verdict: join bring_up waits on deployments and forbids deploy, trigger and connection calls | code: KEEP | reason: protected (C): guards join bring_up correlating deployments without any deploy, trigger or connection mutation calls, persisting the live commit
+- verdict: join bring_up halts JOIN_HEAD_MOVED when the production head moved after prep | code: KEEP | reason: protected (C): guards JOIN_HEAD_MOVED when the production head moved after prep, before any deployment polling
+- verdict: join bring_up halts JOIN_HEAD_MOVED when the production head moves during the deployment poll | code: KEEP | reason: protected (C): guards JOIN_HEAD_MOVED when the head moves during the deployment poll, naming both shas and leaving config untouched
+- verdict: join bring_up times out with the last deployment list when nothing lands | code: KEEP | reason: protected (C): guards BUILD_POLL_FAILED on a poll timeout carrying the last deployment list
+- verdict: listDeployments parses the recorded real deployments response | code: KEEP | reason: protected (C): guards listDeployments parsing the recorded real Cloudflare deployments response shape
+- verdict: join go-live checks every offer route on each custom domain with no mutation calls | code: KEEP | reason: protected (C): guards join go-live checking every offer route on each custom domain with zero mutation calls and advancing completed_at
+- verdict: join go-live fails a 500 route and leaves completed_at unset | code: KEEP | reason: protected (C): guards a 500 route failing go-live with CUSTOM_DOMAIN_HTTP_FAILED, completed_at untouched, error record written
+- verdict: join phases pass with shared privacy (optional route 404) on real reserved offers | code: KEEP | reason: protected (C): guards join bring_up/go-live accepting shared-privacy 404s on optional routes against real reserved offers
+- verdict: join phases pass with split privacy (optional route 200) on real reserved offers | code: KEEP | reason: protected (C): guards split privacy (optional route 200) accepted through both phases
+- verdict: join phases fail when an optional route answers 500 | code: KEEP | reason: protected (C): guards an optional route answering 500 failing the phases with its status recorded
+- verdict: join bring_up fails an emitted privacy page answering 404 | code: KEEP | reason: protected (C): guards an emitted privacy page answering 404 failing bring_up as a live route
+- verdict: join go-live fails an emitted privacy page answering 404 without advancing completed_at | code: KEEP | reason: protected (C): guards an emitted privacy 404 failing go-live without advancing completed_at
+- verdict: join phases halt on prep evidence without an emission record before any emitted privacy 404 can pass | code: KEEP | reason: protected (C): guards INVALID_CONFIG for prep evidence lacking the emission record and for absent prep evidence, config state untouched
+- verdict: join draft bring_up passes with joining routes at 404 and records join_stage | code: KEEP | reason: protected (C): guards draft-stage bring_up passing when joining routes answer 404 while running routes stay 200, join_stage recorded
+- verdict: join draft bring_up fails a joining route answering 200 | code: KEEP | reason: protected (C): guards draft bring_up failing a joining route answering 200 with the route named in failed_routes
+- verdict: join draft bring_up still fails a running route answering 404 | code: KEEP | reason: protected (C): guards draft bring_up failing a running route answering 404
+- verdict: join draft bring_up handoff without offer_slug halts INVALID_HANDOFF before any fetch | code: KEEP | reason: protected (C): guards INVALID_HANDOFF before any fetch when the draft handoff lacks offer_slug
+- verdict: join draft public bring_up rejects a static hub before any fetch | code: KEEP | reason: protected (C): guards draft public bring_up rejecting a static hub before any fetch
+- verdict: join draft public bring_up rejects an unrecorded ${runtime ?? "static"} hub :: emdash | code: KEEP | reason: protected (C): guards draft public bring_up rejecting an unrecorded hub before any fetch (emdash runtime variant)
+- verdict: join draft public bring_up rejects an unrecorded ${runtime ?? "static"} hub :: undefined | code: KEEP | reason: protected (C): guards draft public bring_up rejecting an unrecorded hub before any fetch (undefined runtime variant)
+- verdict: join draft public bring_up rejects a missing project config before any fetch | code: KEEP | reason: protected (C): guards draft public bring_up rejecting a missing project config before any fetch
+- verdict: join draft bring_up halts INVALID_HANDOFF on a non-emdash project before any fetch | code: KEEP | reason: protected (C): guards draft bring_up halting INVALID_HANDOFF on a non-emdash project before any deployment poll
+- verdict: join_stage live fails schema and join bring_up halts INVALID_HANDOFF before any fetch | code: KEEP | reason: protected (C): guards the join_stage live value failing schema validation and halting INVALID_HANDOFF before any fetch
+- verdict: join bring_up without join_stage keeps 200-only checks and records no join_stage | code: KEEP | reason: protected (C): guards bring_up without join_stage keeping the 200-only regression behavior with no join_stage recorded
+- verdict: join draft bring_up records socket hangup detail on an unreachable running route | code: KEEP | reason: protected (C): guards socket hangup detail recorded in the failed_routes context, the route_statuses evidence and the warning event
+- verdict: create go-live with review-on records the review-off sha and the gate builds it | code: KEEP | reason: protected (C): guards create go-live with review-on recording the review-off sha and the unchanged-output gate building that commit
+- verdict: gate form keys: captured ?form= decodeURIComponent-compares to declared form_key | code: KEEP | reason: protected (C): guards captured ?form= values decodeURIComponent-comparing against declared form_keys
+- verdict: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 01-clean-added-offer | code: KEEP | reason: protected (C): guards the unchanged-output gate passing when only the declared offer is added for fixture 01-clean-added-offer
+- verdict: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 02-changed-shared-css | code: KEEP | reason: protected (C): guards the unchanged-output gate failing on changed shared css bytes for fixture 02-changed-shared-css
+- verdict: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 03-changed-shared-layout | code: KEEP | reason: protected (C): guards the unchanged-output gate failing on a changed shared layout for fixture 03-changed-shared-layout
+- verdict: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 04-renamed-asset-same-bytes | code: KEEP | reason: protected (C): guards the unchanged-output gate passing when a renamed asset keeps identical bytes for fixture 04-renamed-asset-same-bytes
+- verdict: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 05-undeclared-new-route | code: KEEP | reason: protected (C): guards the unchanged-output gate failing on an undeclared new route for fixture 05-undeclared-new-route
+- verdict: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 06-changed-srcset-image | code: KEEP | reason: protected (C): guards the unchanged-output gate failing on a changed srcset image pick for fixture 06-changed-srcset-image
+- verdict: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 07-changed-js-file | code: KEEP | reason: protected (C): guards the unchanged-output gate failing on changed script bytes for fixture 07-changed-js-file
+- verdict: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 08-undeclared-sitemap-url | code: KEEP | reason: protected (C): guards the unchanged-output gate failing on an undeclared sitemap loc for fixture 08-undeclared-sitemap-url
+- verdict: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 09-undeclared-form-entry | code: KEEP | reason: protected (C): guards the unchanged-output gate failing on an undeclared form entry for fixture 09-undeclared-form-entry
+- verdict: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 10-request-time-routes | code: KEEP | reason: protected (C): guards the unchanged-output gate passing with request-time routes listed notBuilt for fixture 10-request-time-routes
+- verdict: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 13-wrong-sitemap-host | code: KEEP | reason: protected (C): guards the unchanged-output gate failing on a sitemap loc of a foreign origin for fixture 13-wrong-sitemap-host
+- verdict: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 14-relative-asset-rename | code: KEEP | reason: protected (C): guards the unchanged-output gate passing on a relative-renamed unchanged asset for fixture 14-relative-asset-rename
+- verdict: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 15-offer-privacy-route | code: KEEP | reason: protected (C): guards the unchanged-output gate passing with the declared privacy route for fixture 15-offer-privacy-route
+- verdict: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 16-text-equals-resource | code: KEEP | reason: protected (C): guards the unchanged-output gate passing when prose equals a resource reference outside substitutable spans for fixture 16-text-equals-resource
+- verdict: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 17-hidden-content-change | code: KEEP | reason: protected (C): guards the unchanged-output gate failing on hidden content changes for fixture 17-hidden-content-change
+- verdict: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 18-support-link-with-form-query | code: KEEP | reason: protected (C): guards the unchanged-output gate passing when a support link carries a form query for fixture 18-support-link-with-form-query
+- verdict: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 19-parent-relative-rename | code: KEEP | reason: protected (C): guards the unchanged-output gate passing on a parent-relative rename for fixture 19-parent-relative-rename
+- verdict: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 20-commented-redirect | code: KEEP | reason: protected (C): guards the unchanged-output gate passing when a redirect survives only in a comment for fixture 20-commented-redirect
+- verdict: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 21-inline-style-rename | code: KEEP | reason: protected (C): guards the unchanged-output gate passing on an inline-style asset rename for fixture 21-inline-style-rename
+- verdict: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 22-script-content-value | code: KEEP | reason: protected (C): guards the unchanged-output gate failing on script content changes for fixture 22-script-content-value
+- verdict: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 23-module-export-value | code: KEEP | reason: protected (C): guards the unchanged-output gate failing on a module export value change for fixture 23-module-export-value
+- verdict: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 24-xhr-open-rename | code: KEEP | reason: protected (C): guards the unchanged-output gate passing on an xhr-opened asset rename for fixture 24-xhr-open-rename
+- verdict: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 25-import-in-string | code: KEEP | reason: protected (C): guards the unchanged-output gate failing on an import string reference change for fixture 25-import-in-string
+- verdict: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 26-propfind-rename | code: KEEP | reason: protected (C): guards the unchanged-output gate passing on a propfind asset rename for fixture 26-propfind-rename
+- verdict: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 27-nested-template | code: KEEP | reason: protected (C): guards the unchanged-output gate failing on a nested template reference change for fixture 27-nested-template
+- verdict: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 28-regex-in-hole | code: KEEP | reason: protected (C): guards the unchanged-output gate failing on a regex-in-template reference change for fixture 28-regex-in-hole
+- verdict: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 29-conditional-fetch-rename | code: KEEP | reason: protected (C): guards the unchanged-output gate passing on a conditional-fetch rename for fixture 29-conditional-fetch-rename
+- verdict: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 30-fetch-blob-unchanged | code: KEEP | reason: protected (C): guards the unchanged-output gate passing on unchanged fetch-blob bytes for fixture 30-fetch-blob-unchanged
+- verdict: gate wiring: ${fixtureCase.name} verdict loads declared additions through the join reader :: 31-fetch-blob-changed | code: KEEP | reason: protected (C): guards the unchanged-output gate failing on changed fetch-blob bytes for fixture 31-fetch-blob-changed
+- verdict: gate wiring: fixture sites with identical inputs are captured once | code: KEEP | reason: protected (C): guards byte-identical fixture sites captured once and shared across gate cases
+- verdict: gate wiring: URL capture equals dist capture | code: KEEP | reason: protected (C): guards the browser-free dist reader producing captures equal to real URL capture
+- verdict: capture reset asset rejects naming its URL and settles every handler | code: KEEP | reason: protected (C): guards a reset asset failing the capture naming the asset URL with every route handler drained and no late rejection
+- verdict: capture cancels a fetched response disposed during its own context close | code: KEEP | reason: protected (C): guards a fetched response disposed during context close being cancelled rather than retained in the capture
+- verdict: capture records the sha256 of a zero-byte response | code: KEEP | reason: protected (C): guards the sha256 of a zero-byte response recorded as the empty digest
+- verdict: capture fulfills the page with decoded gzip bytes and digests them | code: KEEP | reason: protected (C): guards gzip-decoded response bytes digested and the applied-CSS proof fetch recorded
+- verdict: capture rejects naming a registered service worker and settles every handler | code: KEEP | reason: protected (C): guards a service worker registration refusing the capture naming its script URL with held handlers settled cleanly
+- verdict: capture refuses a page-side service worker registration when the event never arrives | code: KEEP | reason: protected (C): guards the page-side registration record deciding the refusal when the browser serviceworker event never arrives
+- verdict: capture's settle bound names a pending service worker registration by its script URL | code: KEEP | reason: protected (C): guards the settle bound message naming a pending registration's script URL at the driven sentinel
+- verdict: capture is not refused for a service worker whose register() rejects | code: KEEP | reason: protected (C): guards a register() rejection excusing the worker and the capture resolving with the rejection-fetch bytes recorded at both widths
+- verdict: capture replays redirect statuses for the browser and digests non-redirect bodies | code: KEEP | reason: protected (C): guards redirect statuses replayed for the browser while non-redirect bodies digest
+- verdict: capture resolves past a request the server never answers | code: KEEP | reason: protected (C): guards navigation-abandoned hung requests not stranding the capture and their sockets closing
+- verdict: capture records a load-handler fetch on a dist capture with no service worker API | code: KEEP | reason: protected (C): guards a load-handler fetch recorded on an insecure dist capture where the service worker API is absent
+- verdict: capture refuses a dist capture whose built page registers a service worker | code: KEEP | reason: protected (C): guards a secure dist capture refusing a page that registers a service worker
+- verdict: capture issues no page call after close begins when a route handler failure refuses early | code: KEEP | reason: protected (C): guards zero page calls after close begins when a route handler failure refuses the capture early
+- verdict: capture refuses a module worker that registers only with its options | code: KEEP | reason: protected (C): guards register() options forwarding so a module worker that really registers is refused
+- verdict: capture's settle bound survives a rejected sibling registration of the same URL | code: KEEP | reason: protected (C): guards the per-poll registration fold surviving a rejected sibling registration of the same URL at the driven sentinel
+- verdict: capture issues no page call after close begins when a route failure lands before polling starts | code: KEEP | reason: protected (C): guards zero page calls after close begins when the failure lands before polling starts (document-read boundary)
+- verdict: capture records and finishes a page that pings past load without a quiet window | code: KEEP | reason: protected (C): guards a page pinging past load without a quiet window settling through request accounting at both widths
+- verdict: capture waits for a fetch chained off a delayed response at both widths | code: KEEP | reason: protected (C): guards a fetch chained off a delayed response waited for and digested at both widths
+- verdict: capture fails its settle bound naming route, width and a load-blocking request | code: KEEP | reason: protected (C): guards the settle bound naming route, width and a load-blocking unfinished request
+- verdict: capture fails its settle bound naming route, width and a request hung after load | code: KEEP | reason: protected (C): guards the settle bound naming route, width and a request hung after load
+- verdict: capture enforces its settle bound while a load handler blocks page tasks | code: KEEP | reason: protected (C): guards the settle bound rejecting while a page task is blocked, independent of the blocked task
+- verdict: capture waits for the current document load after a previous document loads during goto | code: KEEP | reason: protected (C): guards the current document load awaited after a previous document loads during goto
+- verdict: capture settles a fetch the page starts inside its own load handler | code: KEEP | reason: protected (C): guards a fetch started inside the page's own load handler settled and recorded
+- verdict: capture defaults its settle bound to the current 30 s | code: KEEP | reason: protected (C): guards the default settle bound pinned to 30 seconds
+- verdict: capture records requests whose observation stalls past the old quiet window | code: KEEP | reason: protected (C): guards requests whose observation stalls past the old quiet window still recorded at both widths, proof traffic excluded
+- verdict: capture enforces its settle bound while a page task blocks the order proof | code: KEEP | reason: protected (C): guards the settle bound enforced while a page task blocks the order proof, with an empty unfinished list naming no marker
+- verdict: gate wiring: buildAtCommit builds each recorded commit in its own worktree | code: KEEP | reason: protected (C): guards buildAtCommit building each recorded commit in its own discarded worktree
+- verdict: prep halts HEADERS_STALE on divergent header bytes instead of copying (static) | code: KEEP | reason: protected (C): guards HEADERS_STALE halting static prep on divergent header bytes without touching the source
+- verdict: emdash prep skips the headers check entirely, leaving divergent source bytes | code: KEEP | reason: protected (C): guards emdash prep skipping the headers check entirely
+- verdict: capture settles a CSP-restricted document without allowing its blocked assets | code: KEEP | reason: protected (C): guards a CSP-restricted document settling with blocked assets neither allowed nor recorded
+- verdict: disk capture refuses an encoded traversal request that escapes the dist root | code: KEEP | reason: protected (C): guards encoded traversal requests refused at the dist root in both capture and serving paths
+- verdict: disk capture resolveDistFile returns 404 for traversal pathnames | code: KEEP | reason: protected (C): guards resolveDistFile returning 404 for traversal pathnames
+- verdict: disk capture resolves local requests without route.fetch and matches server capture | code: KEEP | reason: protected (C): guards disk capture resolving local requests without route.fetch and matching server capture parity
+- verdict: captureSite runs on the injected browser and opens a fresh context per route | code: KEEP | reason: protected (C): guards captureSite using the injected browser with a fresh context per route
+- verdict: captureSite rejects once with the launch error when its browser cannot start | code: KEEP | reason: protected (C): guards captureSite rejecting once with the launch error on an unlaunchable browser
+- verdict: two contexts on the shared browser cannot see each other's cookies, storage or service workers | code: KEEP | reason: protected (C): guards context isolation of cookies, storage and service workers on the shared browser
+- verdict: upload HEAD checks use the nested project copy instead of repository-root files | code: KEEP | reason: protected (C): guards upload kit HEAD checks reading the nested project copy instead of repository-root files
+- verdict: prep records worker.uploads and copies the kit files byte-identical, then preserves the recorded bucket | code: KEEP | reason: protected (C): guards worker.uploads recorded with kit files copied byte-identical and a custom bucket preserved on rerun
+- verdict: prep halts UPLOAD_DECLARATION_MISSING before any write on a stale record (${variant}) :: field-removed | code: KEEP | reason: protected (C): guards UPLOAD_DECLARATION_MISSING halting before any write on a stale upload record (field-removed variant), files and config untouched
+- verdict: prep halts UPLOAD_DECLARATION_MISSING before any write on a stale record (${variant}) :: forms-absent | code: KEEP | reason: protected (C): guards UPLOAD_DECLARATION_MISSING halting before any write on a stale upload record (forms-absent variant), files and config untouched
+- verdict: prep passes without worker.uploads after the stale record is cleared | code: KEEP | reason: protected (C): guards prep passing clean after the stale upload record is cleared
+- verdict: prep repairs a drifted kit file to the framework original | code: KEEP | reason: protected (C): guards prep repairing a drifted kit file back to the framework original
+- verdict: bring_up halts UPLOAD_KIT_MISMATCH on a changed working kit file before the local deploy | code: KEEP | reason: protected (C): guards bring_up halting UPLOAD_KIT_MISMATCH on working-tree kit drift before any wrangler spawn
+- verdict: bring_up halts UPLOAD_KIT_MISMATCH naming an uncommitted kit file before its first deploy | code: KEEP | reason: protected (C): guards bring_up halting UPLOAD_KIT_MISMATCH naming an uncommitted kit file before its first deploy
+- verdict: review_deploy halts UPLOAD_KIT_MISMATCH on a changed working kit file before any write | code: KEEP | reason: protected (C): guards review_deploy halting UPLOAD_KIT_MISMATCH before any write or event
+- verdict: review_deploy commit list carries both kit files and halts on committed drift before the push | code: KEEP | reason: protected (C): guards the review_deploy commit list carrying both kit files with committed drift halting before the push
+- verdict: go_live halts UPLOAD_KIT_MISMATCH on a changed working kit file before DNS mutation | code: KEEP | reason: protected (C): guards go_live halting UPLOAD_KIT_MISMATCH before any DNS mutation
+- verdict: review-off commit list carries both kit files and halts on committed drift before the push | code: KEEP | reason: protected (C): guards the review-off commit list carrying both kit files with committed drift halting before the push
+- batch-objection: weakest keep is 'capture defaults its settle bound to the current 30 s' (deploy-core.test.ts:11680-11685): it asserts the literal DEFAULT_SETTLE_TIMEOUT_MS === 30_000, so any intended retune fails it with no behavior broken (TEXT shape).
+- batch-answer: KEEP stands: protected (C, plan D9). Content check: scripts/libraries/unchanged-output.ts:116 exports the constant and :619 uses it as the captureRoute default; the comment at :11675-11679 says the timeout path is covered by short-bound tests, so this pin is the only guard on the default value without paying a real 30 s wait.

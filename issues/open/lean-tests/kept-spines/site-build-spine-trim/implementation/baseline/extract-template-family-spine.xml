@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="3" assertions="11" failures="0" skipped="0" time="0.528047794">
+  <testsuite name=".claude/hooks/tests/extract-template-family-spine.test.ts" file=".claude/hooks/tests/extract-template-family-spine.test.ts" tests="3" assertions="11" failures="0" skipped="0" time="0.526118862" hostname="omarchy">
+    <testcase name="extracted data matches the recorded goldens and passes render coverage" classname="" time="0.24127" file=".claude/hooks/tests/extract-template-family-spine.test.ts" line="79" assertions="4" />
+    <testcase name="by_page members extract their own alt and manifest image" classname="" time="0.134421" file=".claude/hooks/tests/extract-template-family-spine.test.ts" line="116" assertions="5" />
+    <testcase name="a child-links table extracts as child-listing items" classname="" time="0.142335" file=".claude/hooks/tests/extract-template-family-spine.test.ts" line="226" assertions="2" />
+  </testsuite>
+</testsuites>

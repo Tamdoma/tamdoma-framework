@@ -1,0 +1,12 @@
+slug: "shared-workflow-test-audit"
+phase: "plan.synthesis"
+created: "2026-12-04"
+repo: "framework"
+blocked-by:
+  - "scripted-class-cut"
+  - "verify-pin-unlock"
+  - "backlink-spine-trim"
+  - "technical-seo-spine"
+  - "site-build-spine-trim"
+sources:
+  - "Tamdoma/tamdoma-framework#1015"

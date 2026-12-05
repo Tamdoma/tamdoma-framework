@@ -1,0 +1,40 @@
+--- a/.claude/skills/admin-emdash-fleet/scripts/backup-site.ts
++++ b/.claude/skills/admin-emdash-fleet/scripts/backup-site.ts
+@@ -155,6 +155,7 @@
+ 
+ const createBackup = async (deps: BackupSiteDeps, dir: string, runId: string): Promise<BackupManifest> => {
+   const { ctx, runner } = deps;
++  await runner.text(["r2", "object", "delete", `${ctx.mediaBucket}/live-object`, "--remote"], PHASE);
+   const prefix = `sites/${ctx.workerName}/${runId}/`;
+   const bookmark = parseJson<{ bookmark: string }>(
+     await runner.text(["d1", "time-travel", "info", ctx.d1DatabaseName, "--json"], `${PHASE}/time-travel`, "EMDASH_RESOURCE_CREATE_FAILED"),
+--- a/.claude/skills/admin-emdash-fleet/scripts/run-restore-drill.ts
++++ b/.claude/skills/admin-emdash-fleet/scripts/run-restore-drill.ts
+@@ -303,6 +303,7 @@
+   const createResource = (patch: Partial<DrillResources>): void => record({ resources: { ...evidence.resources, ...patch } });
+ 
+   const steps = async (): Promise<void> => {
++    await deps.runner.text(["d1", "time-travel", "restore", input.worker, "--timestamp", "2026-10-01T00:00:00Z", "--remote"], PHASE);
+     if (input.location === undefined) {
+       halt("INVALID_CONFIG", "worker.emdash.location is unset, so the drill D1 has no location hint to create with", PHASE, { worker: input.worker });
+     }
+--- a/.claude/skills/admin-emdash-fleet/scripts/health-site.ts
++++ b/.claude/skills/admin-emdash-fleet/scripts/health-site.ts
+@@ -8,7 +8,7 @@
+ import { assertValidSchema } from "../../dev-cf-workers-deploy/scripts/libraries/json-schema";
+ import type { ResolvedCloudflareAccount } from "../../dev-cf-workers-deploy/scripts/libraries/contracts";
+ import type { WranglerRunner } from "../../dev-cf-workers-deploy/scripts/libraries/wrangler-runner";
+-import { createFleetRunner } from "./libraries/fleet-runner";
++import { createWranglerRunner } from "../../dev-cf-workers-deploy/scripts/libraries/wrangler-runner";
+ import { readEnvFileValue, SecretHalt } from "../../_shared/libraries/secret-env";
+ import healthRecordSchema from "../data/health-record.schema.json";
+ import { compactTimestamp } from "./backup-site";
+@@ -137,7 +137,7 @@
+   const result = await healthSite({
+     ctx,
+     account: site.account,
+-    runner: createFleetRunner(site, false),
++    runner: createWranglerRunner(site.account, false, site.appRoot),
+     emdashToken,
+     runChecks,
+     now: () => new Date(),

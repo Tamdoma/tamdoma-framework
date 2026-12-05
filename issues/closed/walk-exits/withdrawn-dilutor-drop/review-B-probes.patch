@@ -1,0 +1,70 @@
+--- a/.claude/skills/write-satellite-content/test/finalize-network.test.ts
++++ b/.claude/skills/write-satellite-content/test/finalize-network.test.ts
+@@ -1167,7 +1167,7 @@
+   // neither the manifest links nor placed_dilutor_urls name the withdrawn
+   // URL. No valid non-withdrawn choice (here: a valid null choice) still
+   // drops instead of rejecting, because the replace_url is withdrawn.
+-  test('criterion 9: finalize applies the drop on a never-deployed site — outcome, rows and manifest lose the withdrawn URL', async () => {
++  test.each(['null-choice', 'stored-reject'])('review B finalize %s: criterion 9 applies the drop on a never-deployed site — outcome, rows and manifest lose the withdrawn URL', async (mode) => {
+     const repo = makeRepo();
+     writeConfig(repo, ['site-1']);
+     const pages = [{ slug: 'page-01', page_kind: 'article' }, { slug: 'page-02', page_kind: 'article' }];
+@@ -1192,7 +1192,7 @@
+         opened_at: '2026-09-02T00:00:00Z',
+         sites: [cycleSite('site-1', [pendingIdea({
+           kind: 'dilutor_refresh', idea_id: 'idea-drop', replace_url: OLD_URL,
+-          candidate_urls: [], slugs: ['page-01', 'page-02']
++          candidate_urls: [NEW_A], slugs: ['page-01', 'page-02']
+         })])],
+         gate_intent: null
+       }
+@@ -1204,6 +1204,21 @@
+       ...(JSON.parse(fs.readFileSync(ledgerFile, 'utf8')) as Record<string, unknown>),
+       withdrawn_dilutors: [{ url: OLD_URL, withdrawn_at: '2026-09-02T12:00:00Z', cycle_id: 'cycle-1' }]
+     });
++    if (mode === 'null-choice') {
++      writeChoice(repo, 'site-1', 'cycle-1', 'idea-drop', {
++        cycle_id: 'cycle-1', idea_id: 'idea-drop', candidate_urls: [NEW_A],
++        judged_sources: ['page-01', 'page-02'].map((slug) => ({
++          slug, body_sha256: pageBodySha256(path.join(contentDir(repo, 'site-1'), 'pages', slug + '.md'))
++        })),
++        dilutor_url: null, session_id: 'session-1', tool_use_id: 'toolu-1'
++      });
++    } else {
++      const stored = JSON.parse(fs.readFileSync(ledgerFile, 'utf8'));
++      stored.update_cycles[0].sites[0].ideas[0].outcome = {
++        status: 'rejected', reason: 'NO_REPLACEMENT_CHOSEN', detail: 'previous choice chose null'
++      };
++      writeJson(ledgerFile, stored);
++    }
+     writeContentManifest(repo, []);
+ 
+     const r = await runFinalize(repo);
+--- a/.claude/skills/write-satellite-content/test/verify-network.test.ts
++++ b/.claude/skills/write-satellite-content/test/verify-network.test.ts
+@@ -7492,7 +7492,7 @@
+   // repair carrying outbound_link_unplanned in the same run; the repaired
+   // page then verifies clean with one dilutor fewer and the applied-null
+   // record is terminal (no new unit, no rewrite, no halt).
+-  test('withdrawn drop end to end: one verify run drops and repairs; the repaired pass verifies clean with one dilutor fewer', async () => {
++  test.each([false, true])('review B finalize then verify deployed=%s: one verify run drops and repairs; the repaired pass verifies clean with one dilutor fewer', async (deployed) => {
+     const repo = makeRepo();
+     writeConfig(repo, ['site-1', 'site-2']);
+     writeProviders(repo);
+@@ -7534,6 +7534,16 @@
+     }], [{ site_id: 'site-1', page_slug: 'page-01', url: W, iso_timestamp: '2026-09-01T00:00:00Z' }]);
+     const handoff = writeGateHandoff(repo);
+ 
++    writeSitemap(repo, 'site-1', 'info_or_blog', [
++      { url_path: '/topics', slug: 'topics', page_kind: 'topic_hub', display_title: 'Topics' },
++      { url_path: '/about', slug: 'about', page_kind: 'about', display_title: 'About' },
++      { url_path: '/page-01', slug: 'page-01', page_kind: 'article', display_title: 'Page 01' }
++    ]);
++    if (deployed) deployedEntry(repo, ['site-1']);
++    writeContentManifest(repo, []);
++    const fin = await runScript(repo, FINALIZE, [NETWORK_ID]);
++    expect(fin.code, 'finalize: ' + fin.stderr + fin.stdout).toBe(0);
++    expect(ledgerOutcome(repo, 'idea-drop')).toMatchObject({ status: 'applied', dilutor_url: null });
+     const v1 = await runVerify(repo, handoff);
+     expect(v1.code, 'run 1: ' + v1.stderr + v1.stdout).toBe(0);
+     expect(v1.stderr).not.toContain('VERIFY_WITHDRAWN_DILUTOR_LINK');

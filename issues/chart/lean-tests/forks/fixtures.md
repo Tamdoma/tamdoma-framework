@@ -1,0 +1,33 @@
+# Fixtures and recordings
+
+## Question
+
+1. How deep to trim. (a, rec) deep (C): delete unread PNGs (940 in unit-outcome, 45 MB, no test reads PNG bytes), identical copies, transcripts no kept test reads, the 20 MB emdash test image (made at run time instead); strip wire dumps and base64 images from kept transcripts to compact tool-event files; trim service answers and crawl CSVs to the rows tests read; walk-control replays and step-bench seeds stay. About 312 MB to 15-25 MB. (b) moderate (B): delete what a deletion run shows unneeded and trim service answers; kept transcripts stay as they are.
+2. Where the trims run. (a, rec) in the leaves that own each folder: spine trims in the kept-set spine leaves, orphans with their tests in the cut-rule leaves, service answers in the integrations area leaf (B). (b) one fixtures leaf after the cut leaves (C).
+3. Single-file size limit for `cheap`, counting only tracked test-data files (`fixtures/`, `recordings/`, `snapshots/`, `test/`, `tests/`); built and deployed assets such as `renderers/`, site images and video are not counted. (a, rec) 512 KB, with the 5 walk-control transcripts listed until lean-walk-control (needs 1a). (b) 4 MB now, 1 MB after lean-walk-control, no list.
+
+### Carries
+
+Signposts Taken and corrections (forks/signposts.md): 3a proofs are records, not new permanent tests; 4a with the deterministic-code rule and the eleventh-message correction (few fast headless end-to-end tests, deterministic tests only for objective things, kept to a minimum); 8a carries. Split 3a: renderer versions out of verify, renderers and pins stay. Twelfth message: digital twins "only when needed so tokens aren't wasted for non-important things". Map: slots/map-merged.md with "After rebuttals".
+
+## Findings
+
+- Measured 2026-12-04 (B script, C walk): 281 to 321 MB in fixture folders (B counts recordings folders); `.jsonl` 128 to 135 MB; DataForSEO and API answers about 50 MB; images about 47 to 49 MB; exact copies 43 to 57 MB. Largest: ia-spine 66-70 MB, unit-outcome 65-68 MB, client-voice-spine 47-49 MB, emdash 20 MB (one 20 MB test image), technical-seo kit 15.6 MB, dataforseo 15 MB. Eight files over 4 MB hold 62 MB, seven are untrimmed service answers (B M5). Kept transcripts are 70-85% wire and base64 (C). Step-bench scripts read about 2.8 MB of seeds and no transcripts or DataForSEO answers (C). Seven test files use skip or todo (B M8). Tests and fixtures ship to consumers (`release-build.ts:16`, B M9).
+- Safe-trim proof (B and C): the tests that name the folder pass after a deletion run in a scratch worktree; passing-test and `expect` counts match before and after unless the ledger names a dropped case (`LESSONS.md:48`); the spine's planted-defect run repeats on the trimmed fixture; a trimmed service answer makes its consuming script write the same output.
+- Recordings (agreed): verify never re-records; re-record only in a leaf that changes what a stage is given; stamp model, date, commit, capture command (standing-design asks for it); a stale replay fails, never skips, and skips become failures; no freshness hash (Mastra cut 52 hash-matched recordings to 2). C adds: each spine checks its committed inputs with today's prep validator at start (`LESSONS.md` 2026-11-20, inputs stranded by a new required stamp).
+- Research: Chawla and Koul, Chronicle (arXiv 2609.20625, 2026-09-17, Microsoft): compact boundary envelopes with live downstream code caught 100% of tool-guard mutants, full-stub replays 0% (C). No dated practitioner fixture size caps found (B, C).
+
+- map-merged F4 and After rebuttals R5.
+
+## Taken
+
+- 2026-12-04, operator: "1a | 2a | 3 - This is only for testing files, but not for the assets that we build and deploy with. Am I correct? So, this doesn't count videos, images, etc." A answered: yes, only test-data folders count; built and deployed assets (`renderers/`, site images, video) do not; the two big images inside test folders (9.9 MB social-limit image, 20 MB emdash image) are made at run time. Operator then: "3a".
+  - 1a: deep trim: unread PNGs, identical copies, transcripts no kept test reads and the 20 MB emdash image go; kept transcripts are stripped to compact tool-event files; service answers and crawl CSVs keep only the rows tests read; walk-control replays and step-bench seeds stay. About 312 MB to 15-25 MB. Each trim proves safe: same passing tests and `expect` counts, the spine's planted defect still caught, consuming scripts write the same output. Recording rules as agreed in Findings. Reason: "focus on removing garbage" (cut-rule reply), Chronicle (compact envelopes caught 100% of mutants, full replays 0%). Foreclosed: 1b (moderate trim).
+  - 2a: each trim runs in the leaf that owns the folder: spine trims in the kept-set spine leaves, orphans with their deleted tests in the cut-rule leaves, service answers in the integrations area leaf. Reason: each folder handled once, no leaf clashes. Foreclosed: 2b (one fixtures leaf).
+  - 3a: `cheap` fails any tracked test-data file (`fixtures/`, `recordings/`, `snapshots/`, `test/`, `tests/`) over 512 KB; the 5 `unit-outcome` walk-control transcripts are listed until lean-walk-control; the check lands in the collapse leaf after the trims; no total cap. Reason: largest kept file after the trims is about 449 KB. Foreclosed: 3b (4 MB then 1 MB).
+
+- 2026-12-04, operator correction after consultant D's review (slots/review-D.md, rebuttals slots/split-rebuttal-B.md, slots/split-rebuttal-D.md): "1a | 2a | 3a"
+  - Correction to 1a (D3): the 470 PNGs named by the four `unit-outcome/rendered-review/*/recording/seeded-files.json` manifests stay until lean-walk-control; the other 470 byte copies go after a deletion run shows no test reads them. The spine criterion reads "no file that no manifest names and no test reads" for that folder (B7, D R2). Reason: the replay hashes each named PNG by path; hiding one `404-1440.png` turns the nav-wrap case red. Effect: `unit-outcome` keeps at least 32.1 MB until lean-walk-control, so the total is reported as measured, not held to 15-25 MB.
+  - Recorded with the correction (B5): each kept recording carries model, date, commit and capture command in whichever stamp file it already has (`meta.json`, `evidence.json` or `PROVENANCE.md`); no single schema and no hand-patching; the prep validator over committed inputs at spine start stays.
+
+- 2026-12-04, operator correction at the leaf review (forks/split.md "## Leaf review", reply "1a | 2a | 3a | 4a"), 3a: the 512 KB check counts tracked test-data files only, not test source code and not `issues/`; the exception list holds the walk-control transcripts and files only walk-control or N1-waiting tests need, each with its reader, until those charts.

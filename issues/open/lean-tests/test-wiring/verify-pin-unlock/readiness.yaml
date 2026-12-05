@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: "verify-aliases pins and staged runner on base"
+    command: "read .claude/hooks/tests/verify-aliases.test.ts (runsOnlyDeletedFiles, allowedOrphans, lane and single-script pins) and .claude/hooks/scripts/run-verify-stages.ts; bun --no-env-file test of the \"dropped base script\" and \"red cheap stage stops\" cases in a read-only mount (D)"
+    identity: "operator local checkout, akrogon dbd2bc02"
+    target: "framework main checkout, main a68771f027"
+    version: "Bun 1.4.5, main a68771f027"
+    date: "2026-12-04"
+    result: "both cases pass; a dropped script is excused only when every file it runs is deleted; allowedOrphans holds file paths (one entry); pins name single files, scripts and a `> 30` count"
+    cleanup: "none needed (read-only or scratch folder removed)"
+    limits: "scratch edits run at implementation"
+    record: "issues/chart/lean-tests/forks/split.md"
+  - operation: "Test-Change trailer demand"
+    command: "read akrogon src/phase.ts (Test-Change for modified or deleted test files)"
+    identity: "operator local checkout, akrogon dbd2bc02"
+    target: "framework main checkout, main a68771f027"
+    version: "Bun 1.4.5, main a68771f027"
+    date: "2026-12-04"
+    result: "one trailer per modified or deleted test file"
+    cleanup: "none needed (read-only or scratch folder removed)"
+    limits: "akrogon #187 may change the rule later"
+    record: "issues/chart/lean-tests/forks/split.md"

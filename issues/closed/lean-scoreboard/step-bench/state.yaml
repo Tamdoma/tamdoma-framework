@@ -1,0 +1,53 @@
+slug: step-bench
+phase: merged
+created: 2026-12-03
+repo: framework
+blocked-by:
+  - stop-census
+  - block-ledger-codes
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: ak5bd0c5ae8d7f5524b75c2a4c4eba84
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t506
+  B:
+    session: infra
+    address: t507
+prompted:
+  B:
+    turn: 6
+    address: t507
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-04T06:20:24.475Z
+broadcast:
+  kind: issue
+  name: lean-scoreboard
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/lean-scoreboard
+  pushed: ce270c16b2cf1228be44c50bf13c49896bd11fe8
+  sources: []
+frozen:
+  .claude/hooks/tests/capture-bench-flags.test.ts: 6fa81779f3a1004009ec39774808a04b89351be8
+  .claude/scoreboard/bench-parallel.test.ts: 82b2d443897d8fb5b6759f995f12253847c95cd4
+  .claude/scoreboard/bench-scan-version.test.ts: 1559620fc9e877b17759a20724861ad21e2f0a15
+  .claude/scoreboard/bench-tally.test.ts: 9aff0ca218bca492745ef2a8b5b6b04957079ab1
+frozen_cited: []

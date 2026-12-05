@@ -1,0 +1,13 @@
+diff --git i/.claude/skills/arch-create-analytics-config/scripts/gtm-import-rules.js w/.claude/skills/arch-create-analytics-config/scripts/gtm-import-rules.js
+index 15876d07..393c515e 100644
+--- i/.claude/skills/arch-create-analytics-config/scripts/gtm-import-rules.js
++++ w/.claude/skills/arch-create-analytics-config/scripts/gtm-import-rules.js
+@@ -59,7 +59,7 @@ function adsImportMismatches(containerVersion, googleAds) {
+   // A null record (no record in the file, or native_tags scoped out by
+   // blueprint) takes this same arm: Ads tags in the import are stale and
+   // rejected, while the native checks below never fire for it.
+-  if (!googleAds || googleAds.method !== 'native_tags') {
++  if (!googleAds || googleAds.method === 'ga4_import') {
+     const target = googleAds ? 'method ' + googleAds.method : 'an absent google_ads record';
+     for (const tag of tags.filter((entry) => entry.type === 'dest_aw' || entry.type === 'awct' || entry.type === 'gclidw')) {
+       mismatches.push('extra tag: ' + tag.type + ' "' + tag.name + '" in an import file for ' + target);

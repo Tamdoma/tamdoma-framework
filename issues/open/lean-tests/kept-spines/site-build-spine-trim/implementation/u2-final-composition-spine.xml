@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="63" assertions="379" failures="0" skipped="0" time="2.428953269">
+  <testsuite name=".claude/hooks/tests/composition-spine.test.ts" file=".claude/hooks/tests/composition-spine.test.ts" tests="63" assertions="379" failures="0" skipped="0" time="2.426205856" hostname="omarchy">
+    <testsuite name="stage table" file=".claude/hooks/tests/composition-spine.test.ts" line="404" tests="1" assertions="61" failures="0" skipped="0" time="0" hostname="omarchy">
+      <testcase name="lists all 12 stages exactly once, owned real and unowned stand-in" classname="stage table" time="0.000174" file=".claude/hooks/tests/composition-spine.test.ts" line="410" assertions="61" />
+    </testsuite>
+    <testsuite name="stage 2: design-create-compositions recording" file=".claude/hooks/tests/composition-spine.test.ts" line="428" tests="4" assertions="62" failures="0" skipped="0" time="0" hostname="omarchy">
+      <testcase name="records one design-create-compositions dispatch at its pin, finishing DONE" classname="stage 2: design-create-compositions recording" time="0.000623" file=".claude/hooks/tests/composition-spine.test.ts" line="431" assertions="4" />
+      <testcase name="produced composition is template-composition-v1 service" classname="stage 2: design-create-compositions recording" time="0.000091" file=".claude/hooks/tests/composition-spine.test.ts" line="444" assertions="3" />
+      <testcase name="every recorded section carries a contract-shaped binding" classname="stage 2: design-create-compositions recording" time="0.000253" file=".claude/hooks/tests/composition-spine.test.ts" line="451" assertions="47" />
+      <testcase name="recorded vocabulary manifest is keyed by consumer IDs" classname="stage 2: design-create-compositions recording" time="0.000192" file=".claude/hooks/tests/composition-spine.test.ts" line="492" assertions="8" />
+    </testsuite>
+    <testsuite name="stage 3: content-authority normalization" file=".claude/hooks/tests/composition-spine.test.ts" line="520" tests="6" assertions="9" failures="0" skipped="0" time="0" hostname="omarchy">
+      <testcase name="authority unions match the four declaration forms" classname="stage 3: content-authority normalization" time="0.000054" file=".claude/hooks/tests/composition-spine.test.ts" line="525" assertions="1" />
+      <testcase name="every section resolves a unique consumer ID" classname="stage 3: content-authority normalization" time="0.000021" file=".claude/hooks/tests/composition-spine.test.ts" line="534" assertions="2" />
+      <testcase name="per-edge consumer counts: writer edges 2+0+2+1, props-only edge zero" classname="stage 3: content-authority normalization" time="0.00003" file=".claude/hooks/tests/composition-spine.test.ts" line="539" assertions="1" />
+      <testcase name="conditional combined section carries conditional: true" classname="stage 3: content-authority normalization" time="0.00005" file=".claude/hooks/tests/composition-spine.test.ts" line="547" assertions="2" />
+      <testcase name="multi-source and props-only sections require an explicit consumer" classname="stage 3: content-authority normalization" time="0.000142" file=".claude/hooks/tests/composition-spine.test.ts" line="553" assertions="2" />
+      <testcase name="duplicate consumer across sections is detectable" classname="stage 3: content-authority normalization" time="0.00003" file=".claude/hooks/tests/composition-spine.test.ts" line="564" assertions="1" />
+    </testsuite>
+    <testsuite name="stage 5: candidate-binding function check" file=".claude/hooks/tests/composition-spine.test.ts" line="580" tests="15" assertions="49" failures="0" skipped="0" time="0.215" hostname="omarchy">
+      <testcase name="unmodified recording produces zero findings on every member page" classname="stage 5: candidate-binding function check" time="0.003419" file=".claude/hooks/tests/composition-spine.test.ts" line="583" assertions="2" />
+      <testcase name="literal values are judged by shape, not prop name (#643)" classname="stage 5: candidate-binding function check" time="0.001155" file=".claude/hooks/tests/composition-spine.test.ts" line="590" assertions="10" />
+      <testcase name="crossed service/price claims across props are claimed units (V11 P18)" classname="stage 5: candidate-binding function check" time="0.000244" file=".claude/hooks/tests/composition-spine.test.ts" line="662" assertions="1" />
+      <testcase name="reversed ordered steps fail broken-relation" classname="stage 5: candidate-binding function check" time="0.000288" file=".claude/hooks/tests/composition-spine.test.ts" line="686" assertions="3" />
+      <testcase name="negative: a dropped bound unit reports unbound-unit naming page and consumer" classname="stage 5: candidate-binding function check" time="0.000613" file=".claude/hooks/tests/composition-spine.test.ts" line="722" assertions="1" />
+      <testcase name="negative: an emptied source reports blank-shown on that member page only" classname="stage 5: candidate-binding function check" time="0.000747" file=".claude/hooks/tests/composition-spine.test.ts" line="743" assertions="3" />
+      <testcase name="CLI derives shared-source consumers without shared_with metadata" classname="stage 5: candidate-binding function check" time="0.069692" file=".claude/hooks/tests/composition-spine.test.ts" line="773" assertions="4" />
+      <testcase name="negative: two bindings sharing a source without unique slices report n1-unresolved" classname="stage 5: candidate-binding function check" time="0.001079" file=".claude/hooks/tests/composition-spine.test.ts" line="805" assertions="1" />
+      <testcase name="negative: a non-array stats prop reports props-misfit" classname="stage 5: candidate-binding function check" time="0.000466" file=".claude/hooks/tests/composition-spine.test.ts" line="836" assertions="1" />
+      <testcase name="negative: a non-route ctaHref literal reports unresolved-ref" classname="stage 5: candidate-binding function check" time="0.000441" file=".claude/hooks/tests/composition-spine.test.ts" line="845" assertions="1" />
+      <testcase name="link CTA positives: external destinations accepted and ref-bound href resolves" classname="stage 5: candidate-binding function check" time="0.000654" file=".claude/hooks/tests/composition-spine.test.ts" line="854" assertions="7" />
+      <testcase name="a ref list consumes multiple sources in order" classname="stage 5: candidate-binding function check" time="0.000116" file=".claude/hooks/tests/composition-spine.test.ts" line="894" assertions="1" />
+      <testcase name="negative: binding identity, sources and ref membership report binding-invalid" classname="stage 5: candidate-binding function check" time="0.000104" file=".claude/hooks/tests/composition-spine.test.ts" line="907" assertions="4" />
+      <testcase name="media values must exist beneath assetRoot after the prefix gate" classname="stage 5: candidate-binding function check" time="0.074264" file=".claude/hooks/tests/composition-spine.test.ts" line="926" assertions="7" />
+      <testcase name="CLI prints an unmatched writer unit as EVIDENCE and exits clean (criterion 2)" classname="stage 5: candidate-binding function check" time="0.067693" file=".claude/hooks/tests/composition-spine.test.ts" line="993" assertions="3" />
+    </testsuite>
+    <testsuite name="stage 6: extract-template-family derivation" file=".claude/hooks/tests/composition-spine.test.ts" line="1102" tests="3" assertions="36" failures="0" skipped="0" time="0.167" hostname="omarchy">
+      <testcase name="committed stage-10 composition byte-equals the migrated stage-2 recording" classname="stage 6: extract-template-family derivation" time="0.000269" file=".claude/hooks/tests/composition-spine.test.ts" line="1103" assertions="1" />
+      <testcase name="derived page data byte-equals the committed stage-10 inputs" classname="stage 6: extract-template-family derivation" time="0.167498" file=".claude/hooks/tests/composition-spine.test.ts" line="1114" assertions="3" />
+      <testcase name="committed inputs key entries by consumer ID under sections, conditional on plumbing only" classname="stage 6: extract-template-family derivation" time="0.000249" file=".claude/hooks/tests/composition-spine.test.ts" line="1138" assertions="32" />
+    </testsuite>
+    <testsuite name="stage 7: extract-template-family --check" file=".claude/hooks/tests/composition-spine.test.ts" line="1163" tests="2" assertions="6" failures="0" skipped="0" time="0.315" hostname="omarchy">
+      <testcase name="the derivation re-runs clean in check mode" classname="stage 7: extract-template-family --check" time="0.160596" file=".claude/hooks/tests/composition-spine.test.ts" line="1164" assertions="3" />
+      <testcase name="check mode rejects a missing bound writer section" classname="stage 7: extract-template-family --check" time="0.15537" file=".claude/hooks/tests/composition-spine.test.ts" line="1176" assertions="3" />
+    </testsuite>
+    <testsuite name="stage 10: dev-assemble-batch recording" file=".claude/hooks/tests/composition-spine.test.ts" line="1198" tests="4" assertions="14" failures="0" skipped="0" time="0.427" hostname="omarchy">
+      <testcase name="records one dev-assemble-batch dispatch at its pin, finishing DONE" classname="stage 10: dev-assemble-batch recording" time="0.000385" file=".claude/hooks/tests/composition-spine.test.ts" line="1204" assertions="4" />
+      <testcase name="output page reads derived data through normalizePage and renders the scaffold components" classname="stage 10: dev-assemble-batch recording" time="0.42786" file=".claude/hooks/tests/composition-spine.test.ts" line="1217" assertions="7" />
+      <testcase name="handoff names the root rest route file for the service family" classname="stage 10: dev-assemble-batch recording" time="0.000153" file=".claude/hooks/tests/composition-spine.test.ts" line="1228" assertions="1" />
+      <testcase name="output route file uses getStaticPaths at the project-relative data depth" classname="stage 10: dev-assemble-batch recording" time="0.000031" file=".claude/hooks/tests/composition-spine.test.ts" line="1233" assertions="2" />
+    </testsuite>
+    <testsuite name="finalize recording: receiving-contract run" file=".claude/hooks/tests/composition-spine.test.ts" line="1250" tests="4" assertions="18" failures="0" skipped="0" time="0.152" hostname="omarchy">
+      <testcase name="drafted handoff binds ia_path, never the removed ia_pages alias" classname="finalize recording: receiving-contract run" time="0.000077" file=".claude/hooks/tests/composition-spine.test.ts" line="1303" assertions="8" />
+      <testcase name="records one design-create-compositions dispatch at its pin" classname="finalize recording: receiving-contract run" time="0.000227" file=".claude/hooks/tests/composition-spine.test.ts" line="1315" assertions="3" />
+      <testcase name="Gate 0 read the IA file bound as ia_path" classname="finalize recording: receiving-contract run" time="0.000436" file=".claude/hooks/tests/composition-spine.test.ts" line="1327" assertions="3" />
+      <testcase name="the recorded run finishes with the gates passing" classname="finalize recording: receiving-contract run" time="0.152746" file=".claude/hooks/tests/composition-spine.test.ts" line="1336" assertions="4" />
+    </testsuite>
+    <testsuite name="landing recording: composition walk on recorded copy" file=".claude/hooks/tests/composition-spine.test.ts" line="1363" tests="4" assertions="26" failures="0" skipped="0" time="0" hostname="omarchy">
+      <testcase name="prep resolved and planned the base page CUSTOM on the offer route" classname="landing recording: composition walk on recorded copy" time="0.000346" file=".claude/hooks/tests/composition-spine.test.ts" line="1366" assertions="5" />
+      <testcase name="the composed page is custom/landing-page.json on the offer route" classname="landing recording: composition walk on recorded copy" time="0.000105" file=".claude/hooks/tests/composition-spine.test.ts" line="1389" assertions="3" />
+      <testcase name="finalize resolved and Gates 0 + 12 passed on the composition" classname="landing recording: composition walk on recorded copy" time="0.000126" file=".claude/hooks/tests/composition-spine.test.ts" line="1396" assertions="9" />
+      <testcase name="each stage records one dispatch at the pin it was recorded at" classname="landing recording: composition walk on recorded copy" time="0.000245" file=".claude/hooks/tests/composition-spine.test.ts" line="1410" assertions="9" />
+    </testsuite>
+    <testsuite name="stage 9: action-function check" file=".claude/hooks/tests/composition-spine.test.ts" line="1432" tests="4" assertions="8" failures="0" skipped="0" time="0.071" hostname="omarchy">
+      <testcase name="unmodified recording produces no action findings and no UNVERIFIED records" classname="stage 9: action-function check" time="0.001284" file=".claude/hooks/tests/composition-spine.test.ts" line="1467" assertions="4" />
+      <testcase name="a cta-role section showing no action prop reports action-missing" classname="stage 9: action-function check" time="0.000384" file=".claude/hooks/tests/composition-spine.test.ts" line="1475" assertions="1" />
+      <testcase name="a conditional cta-role section whose sources are present reports condition-resolved" classname="stage 9: action-function check" time="0.000296" file=".claude/hooks/tests/composition-spine.test.ts" line="1492" assertions="1" />
+      <testcase name="flagged Gate 12/13 CLI emits no findings or UNVERIFIED on the recording" classname="stage 9: action-function check" time="0.070816" file=".claude/hooks/tests/composition-spine.test.ts" line="1511" assertions="2" />
+    </testsuite>
+    <testsuite name="stage 11: fixture site build" file=".claude/hooks/tests/composition-spine.test.ts" line="1707" tests="2" assertions="8" failures="0" skipped="0" time="0" hostname="omarchy">
+      <testcase name="real astro build emits both service pages" classname="stage 11: fixture site build" time="0.000122" file=".claude/hooks/tests/composition-spine.test.ts" line="1708" assertions="4" />
+      <testcase name="dist publishes through the dist-root-binding record contract" classname="stage 11: fixture site build" time="0.000182" file=".claude/hooks/tests/composition-spine.test.ts" line="1717" assertions="4" />
+    </testsuite>
+    <testsuite name="stage 12: rendered typed-payload coverage" file=".claude/hooks/tests/composition-spine.test.ts" line="1732" tests="10" assertions="36" failures="0" skipped="0" time="0.027" hostname="omarchy">
+      <testcase name="typed payloads verify from built HTML through inputs.dist_root" classname="stage 12: rendered typed-payload coverage" time="0.009781" file=".claude/hooks/tests/composition-spine.test.ts" line="1740" assertions="10" />
+      <testcase name="a scalar the page drops turns the spine red" classname="stage 12: rendered typed-payload coverage" time="0.001791" file=".claude/hooks/tests/composition-spine.test.ts" line="1756" assertions="4" />
+      <testcase name="synthetic: canonical image metadata reads as asset, not missing copy" classname="stage 12: rendered typed-payload coverage" time="0.002066" file=".claude/hooks/tests/composition-spine.test.ts" line="1771" assertions="4" />
+      <testcase name="synthetic: a label-body value rendered as two elements passes" classname="stage 12: rendered typed-payload coverage" time="0.00172" file=".claude/hooks/tests/composition-spine.test.ts" line="1797" assertions="2" />
+      <testcase name="synthetic: deleting the label-body body side still fails" classname="stage 12: rendered typed-payload coverage" time="0.001659" file=".claude/hooks/tests/composition-spine.test.ts" line="1811" assertions="2" />
+      <testcase name="synthetic: shown props under noncanonical names pass rendered and fail deleted" classname="stage 12: rendered typed-payload coverage" time="0.006391" file=".claude/hooks/tests/composition-spine.test.ts" line="1830" assertions="4" />
+      <testcase name="synthetic: deleted secondary archetype prose fails" classname="stage 12: rendered typed-payload coverage" time="0.003106" file=".claude/hooks/tests/composition-spine.test.ts" line="1874" assertions="3" />
+      <testcase name="synthetic: a field outside the copy projection reports unclassified by path" classname="stage 12: rendered typed-payload coverage" time="0.002162" file=".claude/hooks/tests/composition-spine.test.ts" line="1924" assertions="2" />
+      <testcase name="synthetic: an unknown root object reports its nested unclassified field" classname="stage 12: rendered typed-payload coverage" time="0.001787" file=".claude/hooks/tests/composition-spine.test.ts" line="1936" assertions="3" />
+      <testcase name="synthetic: a shown literal CTA target stays a link rather than visible copy" classname="stage 12: rendered typed-payload coverage" time="0.001706" file=".claude/hooks/tests/composition-spine.test.ts" line="1948" assertions="2" />
+    </testsuite>
+    <testsuite name="component loader: state- and root-aware Props reads" file=".claude/hooks/tests/composition-spine.test.ts" line="2026" tests="4" assertions="46" failures="0" skipped="0" time="0.725" hostname="omarchy">
+      <testcase name="real producer map: needs-creation entries read no file (Gate 12 reaches verdict)" classname="component loader: state- and root-aware Props reads" time="0.077021" file=".claude/hooks/tests/composition-spine.test.ts" line="2027" assertions="19" />
+      <testcase name="inline entry with no separate file passes (no file read)" classname="component loader: state- and root-aware Props reads" time="0.069872" file=".claude/hooks/tests/composition-spine.test.ts" line="2048" assertions="3" />
+      <testcase name="matched unreadable entries are named findings, never crashes" classname="component loader: state- and root-aware Props reads" time="0.215237" file=".claude/hooks/tests/composition-spine.test.ts" line="2066" assertions="12" />
+      <testcase name="matched entries resolve flat and category-relative under the bound root" classname="component loader: state- and root-aware Props reads" time="0.364375" file=".claude/hooks/tests/composition-spine.test.ts" line="2089" assertions="12" />
+    </testsuite>
+  </testsuite>
+</testsuites>

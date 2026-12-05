@@ -1,0 +1,12 @@
+.claude/hooks/tests/fixtures/composition-spine/recordings/README.md: missing: date,command
+.claude/hooks/tests/fixtures/composition-spine/recordings/stage-10/meta.json: missing: command
+.claude/hooks/tests/fixtures/composition-spine/recordings/stage-2/meta.json: missing: command
+.claude/hooks/tests/fixtures/schema-spine/recordings/README.md: missing: date,command
+.claude/hooks/tests/fixtures/csp-spine/recordings/README.md: missing: command
+.claude/hooks/tests/fixtures/csp-spine/recordings/stage-1/meta.json: missing: command
+.claude/hooks/tests/fixtures/mockup-video/delivery/assets/provenance.recorded.json: missing: model,date,commit,command
+.claude/hooks/tests/fixtures/mockup-video/delivery/media/photos/README.md: missing: model,date,commit,command
+.claude/hooks/tests/fixtures/mockup-bundle/delivery/assets/provenance.recorded.json: missing: model,date,commit,command
+.claude/hooks/tests/fixtures/mockup-bundle/delivery/sources/README.md: missing: model,date,commit,command
+---
+21 stamps audited, 10 incomplete

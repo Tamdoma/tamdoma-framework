@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="29" assertions="244" failures="0" skipped="0" time="3.343137896">
+  <testsuite name=".claude/hooks/tests/schema-spine.test.ts" file=".claude/hooks/tests/schema-spine.test.ts" tests="29" assertions="244" failures="0" skipped="0" time="3.341390754" hostname="omarchy">
+    <testsuite name="stages 1-3: producer recordings" file=".claude/hooks/tests/schema-spine.test.ts" line="443" tests="3" assertions="42" failures="0" skipped="0" time="0.002" hostname="omarchy">
+      <testcase name="producer-local records one test-audit-technical-seo dispatch at its pin, finishing DONE, from the page plan and wireframes" classname="stages 1-3: producer recordings" time="0.002715" file=".claude/hooks/tests/schema-spine.test.ts" line="451" assertions="14" />
+      <testcase name="producer-national records one test-audit-technical-seo dispatch at its pin, finishing DONE, from the page plan and wireframes" classname="stages 1-3: producer recordings" time="0.000527" file=".claude/hooks/tests/schema-spine.test.ts" line="451" assertions="14" />
+      <testcase name="producer-ecommerce records one test-audit-technical-seo dispatch at its pin, finishing DONE, from the page plan and wireframes" classname="stages 1-3: producer recordings" time="0.000356" file=".claude/hooks/tests/schema-spine.test.ts" line="451" assertions="14" />
+    </testsuite>
+    <testsuite name="stage 4: shared reader over the recorded plans" file=".claude/hooks/tests/schema-spine.test.ts" line="472" tests="4" assertions="25" failures="0" skipped="0" time="0" hostname="omarchy">
+      <testcase name="producer-local artifact parses to scope local" classname="stage 4: shared reader over the recorded plans" time="0.000402" file=".claude/hooks/tests/schema-spine.test.ts" line="476" assertions="8" />
+      <testcase name="producer-national artifact parses to scope national" classname="stage 4: shared reader over the recorded plans" time="0.000407" file=".claude/hooks/tests/schema-spine.test.ts" line="476" assertions="8" />
+      <testcase name="producer-ecommerce artifact parses to scope ecommerce" classname="stage 4: shared reader over the recorded plans" time="0.000162" file=".claude/hooks/tests/schema-spine.test.ts" line="476" assertions="8" />
+      <testcase name="local plan binds exactly the fixture planned routes" classname="stage 4: shared reader over the recorded plans" time="0.000039" file=".claude/hooks/tests/schema-spine.test.ts" line="490" assertions="1" />
+    </testsuite>
+    <testsuite name="stage 5: schema-facts injection" file=".claude/hooks/tests/schema-spine.test.ts" line="495" tests="1" assertions="13" failures="0" skipped="0" time="0.011" hostname="omarchy">
+      <testcase name="injector resolves every planned route with no residual declared token" classname="stage 5: schema-facts injection" time="0.011518" file=".claude/hooks/tests/schema-spine.test.ts" line="496" assertions="13" />
+    </testsuite>
+    <testsuite name="stage 6: batch-lane create carries the family shape into work.items" file=".claude/hooks/tests/schema-spine.test.ts" line="512" tests="1" assertions="12" failures="0" skipped="0" time="0.145" hostname="omarchy">
+      <testcase name="the emitted batch handoff carries custom units and one family unit, all without schema_facts" classname="stage 6: batch-lane create carries the family shape into work.items" time="0.145535" file=".claude/hooks/tests/schema-spine.test.ts" line="516" assertions="12" />
+    </testsuite>
+    <testsuite name="stage 7: dev-assemble-batch recording" file=".claude/hooks/tests/schema-spine.test.ts" line="547" tests="4" assertions="31" failures="0" skipped="0" time="0" hostname="omarchy">
+      <testcase name="records one dev-assemble-batch dispatch at its pin, finishing DONE, on a custom-plus-family handoff whose output holds every page" classname="stage 7: dev-assemble-batch recording" time="0.000539" file=".claude/hooks/tests/schema-spine.test.ts" line="550" assertions="15" />
+      <testcase name="the recorded rest route file imports the facts file and inlines no graph" classname="stage 7: dev-assemble-batch recording" time="0.000057" file=".claude/hooks/tests/schema-spine.test.ts" line="577" assertions="3" />
+      <testcase name="the recorded worker never reads the facts file by any tool" classname="stage 7: dev-assemble-batch recording" time="0.000148" file=".claude/hooks/tests/schema-spine.test.ts" line="602" assertions="1" />
+      <testcase name="the recorded worker log binds every composition member" classname="stage 7: dev-assemble-batch recording" time="0.000313" file=".claude/hooks/tests/schema-spine.test.ts" line="639" assertions="12" />
+    </testsuite>
+    <testsuite name="stages 8-9: real astro build, published record, post-build gate" file=".claude/hooks/tests/schema-spine.test.ts" line="660" tests="5" assertions="60" failures="0" skipped="0" time="1.57" hostname="omarchy">
+      <testcase name="astro build emits every emitted route plus the build records, the thank-you route noindexed" classname="stages 8-9: real astro build, published record, post-build gate" time="0.500752" file=".claude/hooks/tests/schema-spine.test.ts" line="661" assertions="8" />
+      <testcase name="the configured schema-conformance gate passes on the built output" classname="stages 8-9: real astro build, published record, post-build gate" time="0.03534" file=".claude/hooks/tests/schema-spine.test.ts" line="674" assertions="2" />
+      <testcase name="every built page graph equals its facts file row; the rowless member emits none" classname="stages 8-9: real astro build, published record, post-build gate" time="0.000503" file=".claude/hooks/tests/schema-spine.test.ts" line="684" assertions="30" />
+      <testcase name="one facts file edit reaches only its own member page on rebuild" classname="stages 8-9: real astro build, published record, post-build gate" time="1.035106" file=".claude/hooks/tests/schema-spine.test.ts" line="718" assertions="15" />
+      <testcase name="built HOME opening hours equal the supplied business hours" classname="stages 8-9: real astro build, published record, post-build gate" time="0.000432" file=".claude/hooks/tests/schema-spine.test.ts" line="761" assertions="5" />
+    </testsuite>
+    <testsuite name="stage 11: generated status-page schema pass" file=".claude/hooks/tests/schema-spine.test.ts" line="787" tests="2" assertions="13" failures="0" skipped="0" time="1.096" hostname="omarchy">
+      <testcase name="a generated 404 carries its injected graph and passes the gate" classname="stage 11: generated status-page schema pass" time="0.553297" file=".claude/hooks/tests/schema-spine.test.ts" line="814" assertions="8" />
+      <testcase name="a planned noindex route with no built page fails SCHEMA_PLANNED_ROUTE_MISSING" classname="stage 11: generated status-page schema pass" time="0.543617" file=".claude/hooks/tests/schema-spine.test.ts" line="828" assertions="5" />
+    </testsuite>
+    <testsuite name="stage 10: repair dispatch stages schema findings without facts" file=".claude/hooks/tests/schema-spine.test.ts" line="841" tests="1" assertions="8" failures="0" skipped="0" time="0.172" hostname="omarchy">
+      <testcase name="a real gate failure on drain-cleaning feeds emit and repair with no facts join" classname="stage 10: repair dispatch stages schema findings without facts" time="0.172651" file=".claude/hooks/tests/schema-spine.test.ts" line="890" assertions="8" />
+    </testsuite>
+    <testsuite name="negative matrix (plan D12)" file=".claude/hooks/tests/schema-spine.test.ts" line="929" tests="6" assertions="18" failures="0" skipped="0" time="0.182" hostname="omarchy">
+      <testcase name="undeclared bracketed copy stays non-blocking" classname="negative matrix (plan D12)" time="0.034093" file=".claude/hooks/tests/schema-spine.test.ts" line="930" assertions="2" />
+      <testcase name="the real declared HH:MM token blocks when its fact is missing" classname="negative matrix (plan D12)" time="0.041581" file=".claude/hooks/tests/schema-spine.test.ts" line="941" assertions="3" />
+      <testcase name="a required relationship removed from a built page names route and edge" classname="negative matrix (plan D12)" time="0.030497" file=".claude/hooks/tests/schema-spine.test.ts" line="962" assertions="4" />
+      <testcase name="a planned noindex route is still checked" classname="negative matrix (plan D12)" time="0.028464" file=".claude/hooks/tests/schema-spine.test.ts" line="987" assertions="4" />
+      <testcase name="schema-recommendations.md without the marker fails SCHEMA_PLAN_MISSING" classname="negative matrix (plan D12)" time="0.021086" file=".claude/hooks/tests/schema-spine.test.ts" line="1016" assertions="2" />
+      <testcase name="a second valid ld+json block degrades to SCHEMA_REVIEW findings, exit 0" classname="negative matrix (plan D12)" time="0.028823" file=".claude/hooks/tests/schema-spine.test.ts" line="1025" assertions="3" />
+    </testsuite>
+    <testsuite name="office coordinates reach the plan (office-coordinates-reach-schema criteria 3, 4)" file=".claude/hooks/tests/schema-spine.test.ts" line="1042" tests="2" assertions="22" failures="0" skipped="0" time="0.04" hostname="omarchy">
+      <testcase name="storefront routes carry their office coordinates, the null storefront and the SAB route carry no geo, and the gate passes" classname="office coordinates reach the plan (office-coordinates-reach-schema criteria 3, 4)" time="0.040791" file=".claude/hooks/tests/schema-spine.test.ts" line="1132" assertions="13" />
+      <testcase name="the recorded producer-local plan binds no geo on any route (office-coordinates criterion 4)" classname="office coordinates reach the plan (office-coordinates-reach-schema criteria 3, 4)" time="0.000254" file=".claude/hooks/tests/schema-spine.test.ts" line="1152" assertions="9" />
+    </testsuite>
+  </testsuite>
+</testsuites>

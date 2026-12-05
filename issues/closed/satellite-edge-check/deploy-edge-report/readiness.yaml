@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: public DoH lookup (type A, cloudflare-dns.com and dns.google) and pinned GET with redirect manual on http and https
+    command: bun <scratch probe> importing queryDns and pinnedFetch from .claude/skills/_shared/libraries/cf-transport/transport.ts
+    identity: anonymous public network from the operator's host, no credential
+    target: public hosts cloudflare.com, www.cloudflare.com, example.com, github.com, www.github.com, ipv6.google.com and two unregistered names
+    version: framework main 7277b65be1, bun 1.4.5
+    date: '2026-12-03'
+    result: http 301 with Location to an https URL; www 301 to the apex; http 200 with no Location; AAAA-only and NXDOMAIN hosts unresolved under type A with each resolver's answer
+    cleanup: none needed, read-only; scratch probe deleted
+    limits: no satellite zone's real answers (the #855 report supplies them); no path keeping; no rejected TLS request; no Workers custom-domain timing right after a deploy; no 308 on the wire
+    record: issues/chart/satellite-edge-check/forks/edge-report.md

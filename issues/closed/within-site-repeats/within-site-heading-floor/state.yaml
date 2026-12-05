@@ -1,0 +1,52 @@
+slug: within-site-heading-floor
+phase: merged
+created: 2026-12-03
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1007"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akc37a8fb61988f0d72c73423a6cf830
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4wr
+  B:
+    session: infra
+    address: t4x5
+prompted:
+  B:
+    turn: 2
+    address: t4x5
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-03T14:00:34.441Z
+broadcast:
+  kind: issue
+  name: within-site-repeats
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/within-site-repeats
+  pushed: 3c6238bc355c0e68153f1c0be52efc609211b5c6
+  sources:
+    - "Tamdoma/tamdoma-framework#1007"
+frozen:
+  .claude/skills/_shared/libraries/network-text/network-text.test.ts: 9dc6c19afb507c9001eb19cc0336d752a5cfa211
+  .claude/skills/write-satellite-content/test/cross-site-copy-rule.test.ts: b4f4526ddba662beee09d110c95f7c94ef95231d
+  .claude/skills/write-satellite-content/test/verify-network.test.ts: a22d8ce743240709e591e481c2eeaa5da2435af0
+frozen_cited: []

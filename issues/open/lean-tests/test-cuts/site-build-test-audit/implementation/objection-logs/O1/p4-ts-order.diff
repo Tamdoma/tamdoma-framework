@@ -1,0 +1,13 @@
+diff --git i/.claude/skills/dev-build-astro/scripts/lib/architecture/typescript-resolve.js w/.claude/skills/dev-build-astro/scripts/lib/architecture/typescript-resolve.js
+index d7bd4519..4b420c4d 100644
+--- i/.claude/skills/dev-build-astro/scripts/lib/architecture/typescript-resolve.js
++++ w/.claude/skills/dev-build-astro/scripts/lib/architecture/typescript-resolve.js
+@@ -18,7 +18,7 @@ function* nodeModuleDirs(startDir) {
+ }
+ 
+ function resolveTypeScriptPath(projectPath) {
+-  for (const startDir of [__dirname, projectPath]) {
++  for (const startDir of [projectPath, __dirname]) {
+     for (const candidate of nodeModuleDirs(startDir)) {
+       if (!fs.existsSync(path.join(candidate, 'package.json'))) continue;
+       try {

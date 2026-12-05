@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: walk parity diff applied on main, self-test
+    command: "scratch worktree of main; git apply of Buffalo stash@{0} parity files and stash@{0}^3 fixtures; bun .claude/skills/dev-build-astro/scripts/verify-variant-parity.ts --self-test"
+    identity: operator shell on this host, no credential
+    target: scratch worktree of framework main; Buffalo repo read only
+    version: framework main 7277b65be1
+    date: '2026-12-03'
+    result: "exit 0 in 118 s"
+    cleanup: worktree removed, checked with git worktree list
+    limits: walk bytes only; not the new CLI, registry entry or item 8 message
+    record: issues/chart/build-gate-port/forks/gate-registration.md
+  - operation: existing gate-binding tests
+    command: "bun test ./.claude/hooks/tests/gate-route-binding-replay.test.ts ./.claude/hooks/tests/gate-route-binding-live-list.test.ts ./.claude/hooks/tests/gate-input-sources.test.ts ./.claude/hooks/tests/one-gate-path.test.ts (with the CSP tests)"
+    identity: operator shell on this host, no credential
+    target: framework main
+    version: framework main 7277b65be1
+    date: '2026-12-03'
+    result: "88 pass, 0 fail across six files"
+    cleanup: none, read only
+    limits: main behaviour only
+    record: issues/chart/build-gate-port/forks/gate-registration.md

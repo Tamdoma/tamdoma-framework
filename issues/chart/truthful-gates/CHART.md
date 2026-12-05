@@ -38,7 +38,7 @@ Route: lifecycle
 
 ## Pending steps
 
-- on N3 recorded (operator verifies the walk's results): hand off csp-embed-notes (#810, blocked by csp-finds-fonts-and-outputs), parity-mockup-scope (#809), tailwind-v4-guide (#811) as standalone issues; drafts in slots/leaves/
+none: the three drafts were re-audited and handed off in build-gate-port on 2026-12-03
 
 ## Mode record
 
@@ -65,5 +65,6 @@ Route: lifecycle
 - handed off: runner-names-unbound-route (#812), one-gate-path (#824), check16-reads-imports (#813), inline-markdown-refuses-blocks (#814, blocked by check16-reads-imports), csp-finds-fonts-and-outputs (#825) in issues/open, 2026-11-22
 - usage: truthful-gates - operator wait 41.2 min, operator turns 5; A=113023, B=145837, C=unmeasured output (outcome partial)
 - wait: N3 pending (operator verification of the Buffalo walk's results) — next: on the operator's words, hand off csp-embed-notes, parity-mockup-scope, tailwind-v4-guide from slots/leaves/
+- moved: N3 supplied 2026-12-03 by the operator's N6 answer; the three drafts are re-audited and handed off in build-gate-port (parked-needs session)
 
 Handed off 2026-11-22

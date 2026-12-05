@@ -1,0 +1,25 @@
+# Final shape: bash-route Q1, A's pick 1a (round 1)
+
+A's pick under Full autopilot, 2026-12-03. Corrections over the merged O1 are marked [new].
+
+Leaf `research-worker-commands` (framework). Sources: Tamdoma/tamdoma-framework#856.
+
+1. Declaration. A fork skill may declare the exact commands its worker runs, in a framework-only frontmatter key the hook reads through `skill-registry.ts` (spelling open for the plan). An entry is a program plus a fixed head: `bun .claude/skills/arch-discover-providers/scripts/<name>.ts` for each of the five scripts, and `blepsis <subcommand>` for each subcommand the skill's text and `connectors/browser-automation.md` control ops actually use (`launch`, `list_tabs`, `navigate`, `stop`, `quit` and the read and interaction ops the Maps read needs). Render ops that take local paths or `file:` URLs are not declared. A skill without the key is unchanged. [new: framework-only key, not `allowed-tools`, so no Claude Code setting changes (C E8: `allowed-tools` grants only)]
+2. Bash and Monitor. Matcher `Bash|Monitor` on `pretool-bash-lease.ts`. For a bound worker whose candidate dispatch skills include a declaring skill, the `command` must: be one simple command (refuse `;`, `&&`, `||`, `|`, `&`, `$`, backtick, `(`, `)`, `<`, `>` and newline outside single quotes; backslash-newline reads as a space); start with a declared entry word for word, with nothing between `bun` and the script path [new, C]; run from a cwd inside the read scope [new, C]; have every other operand, and every `--flag=value` value, pass the shared `scopeAllows` unless it is an `http:`/`https:` URL; any other URL scheme is refused. Monitor gets the same check. [new: Monitor under the declaration, not refused for all workers (1a scope)]
+3. Writes. A Write or Edit by a declaring skill's bound worker must land inside a live declared output window of its dispatch; everything else is refused. This closes overwriting a declared script, a new `bunfig.toml` preload and any other write-then-run route. [new: A, from B X1 and C's confirmation that `validateWritePath` falls through to allowed]
+4. Shared scope. `scopeAllows`, its helpers and the bound-worker test move from `pretool-read.ts` to one shared module both hooks import. `pretool-read.ts` behaviour is unchanged.
+5. Ambiguous candidates. When the caller is unbound and several open fork dispatches are candidates, the command and writes must pass every declaring candidate's rule. A parallel worker of an undeclared skill can be refused during that window; it fails closed and loud. A test covers two candidates, one declaring and one not. How long a worker stays unbound is open for the plan. [new: B R4, C P8; union rejected because it lets the declaring worker escape]
+6. Skill text. `subroutines/finalize/build-providers-file.md` stops using `mktemp` in `/tmp` and writes the operator ranking object inside the declared output window (path open for the plan). [new: C]
+7. Scripts. A script that reads a path out of an input file (for example fields of `--network-config`) refuses that path outside the scope, since the hook never sees it. Which fields carry paths is open for the plan. `path-args.ts` keeps its main-session behaviour. [new: B R3 second reason]
+8. Lookup failure refuses only when `agentId` is set, as the read hook does; main session and unbound-with-no-dispatch callers unchanged (B X3).
+
+Done-criteria (hook tests with crafted stdin, red on main where marked):
+- red: a bound `arch-discover-providers` worker's `cat <sibling>/pool-observations.json`, `bun …/build-pools.ts --observations <sibling path>`, `bun …/probe-source.ts --url file:///…`, `blepsis navigate t file:///…`, a chained command, `bun --preload x.ts …/build-pools.ts`, an undeclared blepsis render op, the same `cat` through Monitor, and a Write to `.claude/skills/arch-discover-providers/scripts/build-pools.ts` and to `<root>/bunfig.toml` are refused naming the command or path.
+- every command line the skill's SKILL.md and subroutines tell the worker to run passes, with its documented arguments.
+- an undeclared fork skill's worker, the main session and an unbound caller with no running dispatch are unchanged; `worker-read-scope.test.ts`, `business-read-guard.test.ts`, `pretool-bash-lease` tests stay green.
+
+Charting proof needed (outside operation): Claude Code fires a PreToolUse hook with matcher `Monitor` for a subagent's Monitor call, with `tool_input.command` and `agent_id` in the payload (B R6). Nested `claude -p` on Haiku under the standing grant.
+
+Rejected: 1b `bwrap` namespace (paid proof of `updatedInput`, layout guesses, Linux only, blepsis browser can sit outside the namespace and still needs the URL rule: B R5); 1c close on the read scope; refusing Monitor for every bound worker (widens past #856 under signpost 1a); B's script-only marker (withdrawn, misses blepsis); operand checks only in scripts (blepsis is not framework code).
+
+Off route: the other fork skills with Bash keep a full shell (no report names them; each can adopt by declaration); network-level scope inside one client repo (C U5); the r1 handoff's citation pressure (B U3).

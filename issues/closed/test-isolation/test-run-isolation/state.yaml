@@ -1,0 +1,61 @@
+slug: test-run-isolation
+phase: merged
+created: 2026-12-02
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#997"
+  - "Tamdoma/tamdoma-framework#974"
+  - "Tamdoma/tamdoma-framework#988"
+  - "Tamdoma/tamdoma-framework#984"
+  - "Tamdoma/tamdoma-framework#987"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: ak59337bde76472390de8396e669577b
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 1
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4s6
+  B:
+    session: infra
+    address: t4tg
+prompted:
+  B:
+    turn: 8
+    address: t4tg
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-02T17:20:21.963Z
+broadcast:
+  kind: issue
+  name: test-isolation
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/test-isolation
+  pushed: 8db219ee4b6b06c4abc6b573b2a798843cde317f
+  sources:
+    - "Tamdoma/tamdoma-framework#997"
+    - "Tamdoma/tamdoma-framework#974"
+    - "Tamdoma/tamdoma-framework#988"
+    - "Tamdoma/tamdoma-framework#984"
+    - "Tamdoma/tamdoma-framework#987"
+frozen:
+  .claude/hooks/tests/harness/test-run-isolation-helpers.ts: e95c91af5656a72af24eb13750a161254644b8eb
+  .claude/hooks/tests/test-run-isolation-fixture-roots.test.ts: 79ea5a6e1dc73e0565822bc6e6795bdd340b9669
+  .claude/hooks/tests/test-run-isolation-git-ceiling.test.ts: 961e40b94c067a966a4b691ab1eb063691cbb763
+  .claude/hooks/tests/test-run-isolation.test.ts: bb6e89dc4d36ac51ad342fcb4e31d18603944b8d
+frozen_cited: []

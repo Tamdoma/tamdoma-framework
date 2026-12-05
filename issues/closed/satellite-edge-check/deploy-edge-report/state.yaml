@@ -1,0 +1,56 @@
+slug: deploy-edge-report
+phase: merged
+created: 2026-12-03
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#855"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: aka070c3a3d3c3acd6a0e3213a9c0a2f
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4zs
+  B:
+    session: infra
+    address: t503
+prompted:
+  B:
+    turn: 1
+    address: t503
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-04T01:44:58.211Z
+broadcast:
+  kind: issue
+  name: satellite-edge-check
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/satellite-edge-check
+  pushed: d95c90b973a29261b486297d3ef6136a25efee9e
+  sources:
+    - "Tamdoma/tamdoma-framework#855"
+frozen:
+  .claude/skills/dev-cf-pages-deploy/test/deploy-core.test.ts: b64e257b442f4787611c8fa2d58a9ca3e4a433da
+  .claude/skills/dev-cf-pages-deploy/test/network-deploy.test.ts: bd60468f526826d83f87872969625decf18b14ba
+  .claude/skills/dev-cf-pages-deploy/test/offline-cloudflare/index.ts: c776096c9c158edb858ba6f10f0e9166b3ebf3b2
+  .claude/skills/dev-cf-pages-deploy/test/redeploy-reconcile.test.ts: 9481cf9aaf8eb16647c2c17a620ea38b59325fba
+  .claude/skills/dev-cf-pages-deploy/test/shutdown-core.test.ts: 94a228d76a604126c2740e8e1af0df46cbcb432c
+  .claude/skills/dev-cf-pages-deploy/test/subroutines/validation/edge-check.test.ts: 0f947f80818af2b483d155fa351c1c638279fe8a
+  package.json: 286efbfab0563883ad1265bd97eced4f31f3b0ad
+frozen_cited: []

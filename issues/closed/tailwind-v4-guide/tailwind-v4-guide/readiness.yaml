@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: npm install of tailwindcss 4.3.3, @tailwindcss/node 4.3.3, @tailwindcss/typography 0.5.20 and compile probe
+    command: "scratch folder: bun add --exact tailwindcss@4.3.3 @tailwindcss/node@4.3.3 @tailwindcss/typography@0.5.20; node probe.mjs (compile @layer vs @utility with typography)"
+    identity: operator shell on this host, public npm registry, no credential
+    target: scratch folder
+    version: tailwindcss 4.3.3, @tailwindcss/node 4.3.3, @tailwindcss/typography 0.5.20
+    date: '2026-12-03'
+    result: "@layer utilities: plain only; @utility: plain, hover, prose-headings; plugin heading rules exclude not-prose"
+    cleanup: scratch folder removed
+    limits: compile output only, not computed style in a browser
+    record: issues/chart/build-gate-port/forks/seed-811.md

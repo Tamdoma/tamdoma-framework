@@ -1,0 +1,25 @@
+# Rebuttal, slot C: bash-route
+
+Disagreements, missing defects, and misattributions in `bash-route-merged.md`:
+
+- **O1 (A and B) / E2 — incomplete command inventory breaks `arch-discover-providers` on real runs.**
+  - B's script-only form (`bun .claude/skills/<skill>/scripts/<name>.ts <args>`) omits `blepsis` completely (required by `.claude/skills/arch-discover-providers/subroutines/discovery/search-providers.md` for every review city) and omits `mktemp` (`.claude/skills/arch-discover-providers/subroutines/finalize/build-providers-file.md`, step 1: "write that object verbatim to a scratch file (for example `mktemp`) so it can be passed by path").
+  - E2 and A's form list only the 5 `blepsis` subcommands named verbatim in `search-providers.md` (`launch --headed`, `list_tabs`, `navigate`, `stop`, `quit`), missing the interactive `connectors/browser-automation.md` control ops (`snapshot`, `click`, `click_xy`, `eval`, `html`, `type`, `scroll`, `wait_for_selector`, `press_key`, `screenshot`) that `search-providers.md` relies on to select the business and read its Google Maps profile panel. Allowing bare `blepsis` instead is unsafe because `blepsis` render ops (`render_html`, `extract_text_style_evidence`, `capture_creative`, `render_pdf`) accept local file paths and `file://` URLs (`.claude/skills/_shared/subroutines/connectors/browser-automation.md`, "Source forms for render ops").
+  - `build-providers-file.md`'s `mktemp` scratch file lands in `/tmp` (outside `repoRoot()` and outside `scratchpad_dir`), so A's rule "every file operand passes `scopeAllows`" would refuse `--operator-ranking <mktemp path>` unless `build-providers-file.md` switches to `<output_path>` or the worker's own scratch folder.
+
+- **E6 / P6 confirmed live — plus missing `bun` flag bypass under O1.**
+  - Verified in `.claude/hooks/validation/validate-orchestrator-work.ts` (`validateWritePath`): any path outside `isOrchestratorOwnedPath`, `resolveBusinessPathAccess`, and `isSkillOutputPath` falls through to `return { allowed: true }`. A bound worker can `Write` under `.claude/skills/arch-discover-providers/scripts/` (or anywhere else inside or outside the repo) today.
+  - Even with P6 blocking `.claude/` writes, `bun` accepts runtime flags before the script path (`bun --preload ./tmp.ts .claude/skills/...`, `bun -r ...`, `bun --cwd /sibling ...`). Any O1 prefix check must require the allowed script strictly at `argv[1]` (zero flags between `bun` and the script) and validate `hookData.cwd` with `scopeAllows`.
+
+- **P8 — A's intersection rule breaks parallel bare-Bash workers.**
+  - When `arch-discover-providers` (allowlisted) and another fork skill with bare `Bash` (e.g., `write-satellite-batch`) run concurrently before `agent_id` binds (`running-dispatches.ts` `runningDispatches` returns both), requiring the command to pass *every* candidate's declaration refuses the bare-Bash worker's legitimate commands; using *union* lets `arch-discover-providers` escape its allowlist. O2 has no per-skill branching (`running.length > 0` only), so parallel dispatches are unambiguous.
+
+- **P5 — misattributed on `Monitor`.**
+  - Slot C proposed refusing `Monitor` outright (`exitBlock`, code `worker-monitor-refused`) for **all** bound forked workers (0 of 91 `context: fork` skills declare `Monitor` in `.claude/skills/*/SKILL.md`), not running `Monitor` through an opt-in allowlist. Under O1, passing `Monitor` through the per-skill allowlist still leaves `Monitor` unguarded on all 78 non-opt-in skills.
+
+- **O5 count — 79 fork skills with `Bash`, not 52.**
+  - Live scan of `.claude/skills/*/SKILL.md` shows 91 `context: fork` skills, 79 with `Bash` in `allowed-tools` (matching O1's own Cost line "Leaves 78 fork skills with a full shell").
+
+- **O2 Cost — Windows objection is overstated; hold O2 pending the `updatedInput` probe, with clear fallback to hardened O1.**
+  - Hook FFI locking in `.claude/hooks/infrastructure/agent-ledger.ts` (`appendLockLibraryName`) already supports only `darwin` (`/usr/lib/libSystem.B.dylib`) and Linux (`libc.so.6`), not Windows; the `C:/Users/ijura/...` lines in `.claude/settings.json` are legacy user paths rather than proof of a live Windows consumer runner.
+  - Hold **O2** (`bwrap` via `PreToolUse` `updatedInput`) as first choice because it solves Q1 for all 79 Bash-holding fork skills at once (Signpost 3a) without shell parsing, command-inventory drift, or P8 parallel-dispatch collisions — gated on Outside Operation 1 (proving Claude Code 2.1.334 applies `updatedInput.command` while keeping `permissions.deny` and `autoMode` intact). If that probe fails (or a non-Linux consumer host is confirmed active), concede to **O1 (A's hook-side form)** with the four fixes above: explicit `blepsis` control-op list (excluding render ops, checking `navigate`/`open_tab` URLs), `build-providers-file.md` scratch path inside scope, strict `argv[1]` + `cwd` check + `.claude/` write block (`validateWritePath`), and unconditional `Monitor` refusal for bound forked workers, plus `http:`/`https:`-only checks in `probe-source.ts` (`main`) and `topic-facts.ts` (`runCapture`).

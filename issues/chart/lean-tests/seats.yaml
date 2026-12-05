@@ -1,0 +1,67 @@
+opened: '2026-12-03T10:03:01Z'
+seats:
+  - seat: A
+    address: t4vv
+    name: null
+    recipe:
+      harness: claude
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/0fac1fdf-458f-4216-85f3-d8dc816ce9bf.jsonl
+  - seat: B
+    address: t4yh
+    name: fw-slot-d
+    recipe:
+      harness: claude
+      model: claude-fable-5-2
+      effort: high
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/90152f1e-112a-44f1-98eb-76dcd113c6d9.jsonl
+  - seat: C
+    address: t4yj
+    name: fw-slot-e
+    recipe:
+      harness: agy
+      model: gemini-4-neon-xhigh
+      effort: xhigh
+    session: /home/ivan/.gemini/antigravity-cli/conversations/45a7d383-54a5-47ee-a16b-b81990deb856.db
+  - seat: D
+    address: t50n
+    name: fw-slot-f
+    recipe:
+      harness: pi
+      model: openai/gpt-6.2-astra
+      effort: high
+    session: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework--/2026-12-04T12-14-15-389Z_d312187a-a3eb-47d1-83e0-0a18211a0cdc.jsonl
+  - seat: A
+    address: t4vv
+    name: null
+    recipe:
+      harness: claude
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/e073a36d-06c7-4da8-a803-938a7dee0f15.jsonl
+  - seat: B
+    address: t50q
+    name: fw-slot-d
+    recipe:
+      harness: claude
+      model: claude-fable-5-2
+      effort: high
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/398b7286-f9a1-40d8-af19-b9e65dab1b46.jsonl
+  - seat: C
+    address: t50r
+    name: fw-slot-e
+    recipe:
+      harness: agy
+      model: gemini-4-neon-xhigh
+      effort: xhigh
+    session: /home/ivan/.gemini/antigravity-cli/conversations/a793d538-f904-4f0d-babd-ff732948bbb9.db
+  - seat: D
+    address: t50s
+    name: fw-slot-f
+    recipe:
+      harness: pi
+      model: openai/gpt-6.2-astra
+      effort: high
+    session: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework--/2026-12-04T13-25-12-734Z_104a2475-1399-408b-b3a1-b6e23784a54b.jsonl
+spans:
+  - from: '2026-12-03T20:44:42Z'
+    to: '2026-12-04T13:22:40Z'
+  - from: '2026-12-05T07:18:25Z'
+    to: '2026-12-05T07:46:46Z'

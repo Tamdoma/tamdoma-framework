@@ -1,0 +1,49 @@
+# Chart: lean-tests
+
+## Destination
+
+Merge verify proves the framework with a short named set of headless end-to-end tests plus a minimal set of objective checks (types, lint, schemas, protection checks); wording, source-shape and one-off proof tests are gone by approved class with a ledger naming what still catches each failure; the frozen renderer versions leave default verify and emdash tests are cut to what is not redundant; fixtures shrink to what tests read; first-run merge red falls beyond the baseline range (48.5% ±6.4, rescued 22.1% ±5.3, issues/chart/lean-scoreboard/baseline/fix-loop.md); akrogon seeds stop regrowth. Full verify at merge stays. Map: slots/map-merged.md.
+
+Route: lifecycle
+
+## Forks taken
+
+- [kept-set](forks/kept-set.md) 2026-12-04 "1a | 2a": existing spines trimmed to their important outcomes plus a new technical-SEO spine; whole-blueprint walk is the first leaf of lean-walk-control; no new twin, Formspark runner and its checks under the cut rule, portal fake waits for N8
+- [regrowth](forks/regrowth.md) 2026-12-04 "1a | 2a", then "1a | 2b | 3a" and "1a": no test stacking is a core akrogon rule (proof order record, kept end-to-end test, step in one, new file last with its gap shown; added file needs a reason; fixed bug gets no new file by default; planner decides under the order; the brake gets a small end-to-end test), filed as Tamdoma/akrogon#187, #188 (counts, never gated), #189 (rescue seeds, flaky --since); framework side: named kept end-to-end list, no run-*-proof.ts and single-fixture size checks in cheap, recorded time target with no gate
+- [flaky](forks/flaky.md) 2026-12-04 "1a | 2 - check them as well, we need a detailed test and removal of all the crap that's redundant | 3a |": each rescued test deleted when a kept end-to-end test covers it, else a cause fix, survivors serial; emdash tests checked test by test the same way and stay in verify; verify-aliases unlock, then the renderer version sweep runs only when renderers/ or Bun changes; corrected 2026-12-04 after consultant D ("1a | 2a | 3a")
+- [cut-rule](forks/cut-rule.md) 2026-12-04 "1a | 2a | 3a - focus on removing garbage.": script-decided classes cut first in one leaf with one approval at handoff; every mixed file audited by area with catchers protected, a second agent and planted-defect proof; walk-control unit tests and N1-pending blueprint tests wait; whole test cases judged; corrected 2026-12-04 after consultant D ("1a | 2a | 3a")
+- [fixtures](forks/fixtures.md) 2026-12-04 "1a | 2a | 3 - ..." then "3a": deep trim (about 312 MB to 15-25 MB) with a proof per trim, each trim in the leaf owning the folder, 512 KB single-file check over test-data folders only (5 walk-control transcripts listed until lean-walk-control); corrected 2026-12-04 after consultant D ("1a | 2a | 3a")
+- [wiring](forks/wiring.md) 2026-12-04 "1a | 2a | 3a": unlock first, cuts remove their own script lines, one collapse leaf last; custom runners judged in area leaves and kept as written; verify-aliases.test.ts replaced by a short wiring check; corrected 2026-12-04 after consultant D ("1a | 2a | 3a")
+- [split](forks/split.md) 2026-12-04 "1a | 2a | 3a": 22 leaves in one epic, data-led-pr-campaign tests wait for N1, class package approved (35 files)
+
+## Open forks
+
+none
+
+## Fog
+
+none (2026-12-04, A, after the last fork: fake model server spike is off route by kept-set 2a; re-record cost belongs to the leaf that records, under the standing paid grant and the fixtures recording rules; consumer callers settled by C's read (no consumer calls `rest-a..d` or single `test:*` aliases, slots/last-C.md); per-script times are measured before and after by the collapse leaf against regrowth's recorded time target; the unit-verdict-blocks flake cause is fixed or deleted in its area leaf under flaky 1a)
+
+## Off route
+
+- Live model runs in verify: 3a keeps paid runs as records (A, B, C).
+- Fake model server (B G1): kept-set 2a, no new twin.
+- Technical-SEO fix-path end-to-end test (approved finding, apply, remediation check): no recorded approved and applied case exists (slots/tseo-probe-D.md); operator 2026-12-04 "1a" sends it to lean-website-blueprint.
+
+## Pending steps
+
+- Commit 9e0b7d8aa7 (the #1015 lesson line and history) reaches `origin/main` before `verify-root-collapse` is dispatched. Owner: door or operator (push). Check: `git merge-base --is-ancestor 9e0b7d8aa7 origin/main`.
+- After the operator says the akrogon change (subagents removed, leaves split smaller) has merged: a new handoff review from this chart for the re-opened cut rule (forks/cut-rule.md Taken 2026-12-05): new leaves superseding the six stopped audits and shared-workflow-test-audit, the merged-area pass (satellite plan, chain, render, emdash), the two-lane split leaf; then `akrogon unpause` by the operator or the watch. Owner: door.
+
+## Mode record
+
+- mode 2026-12-03T20:44:06Z t4vv /home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/22415a3c-a613-4c40-8ea6-0cbcc9126cc6.jsonl: handover 2026-12-03T20:44:06Z /home/ivan/Work/infra/tamdoma/framework/issues/chart/lean-tests/door-reset.log: no autopilot next lean-tests; consultants B t4xd (fw-slot-d, claude claude-fable-5-2 high) and C t4xf (fw-slot-e, agy gemini-4-neon-xhigh xhigh), door-created; signposts issues/chart/framework-lean/forks/signposts.md (verbatim copy in forks/signposts.md); instructions: every operator message of 2026-12-03 verbatim in issues/chart/framework-lean/INTAKE.md (sources first to twelfth: core stays, parallelism and speed count, portal export, as many charts as needed and meticulous, practitioner research from the last 3-4 months for each question, few fast headless end-to-end tests and minimal deterministic tests, digital twins "only when needed so tokens aren't wasted for non-important things"); split reply "1a | 2a | 3a | 4a |" (operator, 2026-12-03, issues/chart/framework-lean/forks/split.md), scope this session; operator reads replies in simple words (eli/elid, user CLAUDE.md; the operator asked elid on every round of lean-scoreboard, so print rounds at that level first), scope all replies; "I don't want to be blowing my Claude subscription on endless testing of this? Make the tests small but meaningful." and "it's okay to run a bit more, you don't need me for that. I already approve" (operator, 2026-12-03, lean-scoreboard bench fork), scope paid test runs this session (bench cap: report against 70, wait for the operator past 100); "you don't have to refix what's already been actually fixed" (operator, 2026-12-03, lean-scoreboard readers fork 2a), scope: plan only problems still present on today's code; constraint from lean-scoreboard Off route: step-bench reuses .claude/workflow/scripts/lib/session-trace.ts, capture-seo-planning.ts and capture-website.ts, so a lean-tests cut keeps those bench jobs running or moves them with it; lean-removals skipped as waiting on pending N1 and N5
+- mode 2026-12-03T20:44:42Z t4vv /home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/0fac1fdf-458f-4216-85f3-d8dc816ce9bf.jsonl: continue no autopilot (handover 2026-12-03T20:44:06Z)
+- mode 2026-12-04 t4vv /home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/0fac1fdf-458f-4216-85f3-d8dc816ce9bf.jsonl: instruction "Always check with consultants when we're charting today" (operator, 2026-12-04, round 4 cut-rule), scope: every fork round charted today goes to B and C before it is presented
+- mode 2026-12-04 t4vv /home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/0fac1fdf-458f-4216-85f3-d8dc816ce9bf.jsonl: instruction "I want you to include the third consultant: pi gpt astra 6.2 high effort. Brief it about everything so far, and then give me the decisions you would change. From now on, we're using that consultant as well." (operator, 2026-12-04, after round 6), scope: consultant D t50n (fw-slot-f, pi openai/gpt-6.2-astra high, door-created) joins every exchange from now; first task review of all taken forks (slots/review-brief-D.md)
+
+## Left open
+
+- none
+
+Handed off 2026-12-04

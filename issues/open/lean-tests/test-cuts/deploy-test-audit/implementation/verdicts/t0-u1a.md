@@ -1,0 +1,229 @@
+# T0-U1a verdict table — deploy-core.test.ts cases in source lines 1102-3729
+
+## file: .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts inventory: 111 | resources: build server | scriptline: test:cf-workers-deploy
+
+- case: writeJsonAtomic preserves formatted JSON output
+- case: writeYamlAtomic validates before replacing YAML
+- case: prep writes preview-safe wrangler config and project deploy config
+- case: prep accepts a no-zone-yet handoff and writes zone_id null with empty custom_domains
+- case: prep maps zone_id placeholders to null and records the replaced value
+- case: go_live halts INVALID_CONFIG naming the field before any DNS read in every mode
+- case: prep rerun preserves current enriched downstream-owned regions
+- case: prep rerun preserves earlier-version enriched downstream-owned regions
+- case: prep rejects malformed existing deploy YAML
+- case: prep rejects malformed existing downstream-owned region
+- case: owned-region manifest matches lifecycle ownership and resolves every schema path
+- case: contracts reject incomplete provisioned builds and provisioned persistence keys
+- case: prep rejects an existing artifact missing required builds
+- case: prep accepts absent optional smoke and review regions
+- case: prep rejects each malformed optional owned region
+- case: prep propagates non-ENOENT project config read failures
+- case: prep keeps artifact-authority precedence over malformed preservation input
+- case: prep full-schema precheck protects target config writes
+- case: prep installs the byte-equal kit review wrapper
+- case: prep review files leave the consumer build output unchanged
+- case: pinned Wrangler bundles the copied review wrapper and CSP contract
+- case: review wrapper bypasses non-HTML and injects both widget scripts exactly once
+- case: review wrapper CSP literals and reconciliation stay in parity with the canonical contract
+- case: review wrapper reconciles every enforced header and meta policy without touching report-only policy
+- case: review config adds only main and the named assets binding to the static shape
+- case: review config assertion accepts the behavior triple and rejects malformed worker-first values
+- case: review config assertion rejects wrong binding and resolved main with diagnostic context
+- case: static review-off assertion accepts only the media worker config and rejects every deviation
+- case: exact-file review commits never stage undeclared paths and reject project escapes
+- case: review remote verification rejects a production branch that does not carry the expected commit
+- case: configured transport preserves non-fast-forward refusal and both helper dry runs
+- case: review widget probe accepts exactly-once scripts in their canonical elements
+- case: review widget probe rejects deceptive URL text and wrong script placement
+- case: review widget probe prioritizes observed CSP refusal over placement failure
+- case: review widget probe refuses an image-blocking enforced policy naming image-element
+- case: review widget probe classifies restrictive CSP only after response eligibility
+- case: review widget probe retries transient observations before succeeding
+- case: review widget probe evaluates every header and meta policy from the shared cases
+- case: review widget probe classifies malformed enforced policy as CSP refusal
+- case: review widget probe discards restrictive review-off policies
+- case: review widget probe skips content-less CSP meta elements
+- case: review_deploy handoff schema requires declared affected files
+- case: review_deploy config-only first enable commits the wrapper config and persists evidence
+- case: review_deploy assertion failure preserves deployment inputs and performs no outward action
+- case: review_deploy dry run records no fabricated CSP observations and performs no probe fetch
+- case: review evidence types and schema reject impossible proof combinations
+- case: review CSP verdict schema binds request kinds to canonical directive chains
+- case: review_deploy build failure leaves conservative review-on state without evidence pointers
+- case: review_deploy widget failure leaves conservative review-on state without evidence pointers
+- case: review_deploy persists REVIEW_CSP_REFUSED as a schema-valid deploy error
+- case: review_deploy uses a configured origin without GitHub credentials
+- case: review_deploy pins its build to the committed review sha
+- case: review_deploy halts BUILD_COMMIT_MISMATCH when the build record carries a different commit
+- case: review_deploy rejects remote production commit divergence
+- case: prep persists optional build poll budget
+- case: prep persists optional liveness routes
+- case: prep anchors the local build root to project_root and derives assets.directory from repo_subdirectory
+- case: bring_up wires both build triggers with worker.repo_subdirectory
+- case: prep halts INVALID_CONFIG when output_dir escapes repo_subdirectory
+- case: prep escape halt offers no suggested output_dir for a non-joinable value
+- case: prep halts INVALID_CONFIG on invalid repo_subdirectory values
+- case: prep defaults an omitted repo_subdirectory to the repo root
+- case: prep with dist_root and a byte-equal public/_headers succeeds without writing it
+- case: prep halts HEADERS_STALE naming both paths when public/_headers diverges from the built file
+- case: prep halts HEADERS_STALE naming both paths when public/_headers is missing but dist_root has one
+- case: prep without dist_root writes no _headers file and runs no headers check
+- case: prep with dist_root but no built _headers halts HEADERS_STALE naming both paths
+- case: liveness defaults to root route for workers.dev and canonical host origins
+- case: liveness passes declared routes when root returns 404
+- case: liveness halts on the first failing route with path context
+- case: sitemap verifier accepts the flat root and records expanded evidence
+- case: prep proves custom build scripts without rewriting them
+- case: prep refuses to stamp artifact authority for a stale finalizer or non-Astro package script
+- case: prep maps missing and malformed package manifests to typed preflight failures
+- case: prep halts INVALID_CONFIG when the deploy registry is missing
+- case: prep halts INVALID_CONFIG when the deploy registry is not valid YAML
+- case: prep halts INVALID_CONFIG when the deploy registry entry is unusable
+- case: prep halts INVALID_CONFIG when workers_dev_url does not match the registry account
+- case: bring_up halts INVALID_CONFIG on a schema-broken registry and replaces the error file
+- case: a successful prep clears the error file a halted run left
+- case: a halted prep rerun replaces the DONE log with a FAILED log beside the new error file
+- case: a non-halt prep error leaves no log and removes an earlier DONE log
+- case: a valid handoff sent to the wrong deploy action removes the earlier DONE log and writes nothing
+- case: a malformed handoff file removes nothing at its declared log_path
+- case: detectAllNoindexDist reports all-noindex only when every built page opts out
+- case: detectAllNoindexDist reports not all-noindex when any built page stays indexable
+- case: detectAllNoindexDist halts INVALID_CONFIG in the passed phase when a built page cannot be read
+- case: prep skips the finalizer pair only for an all-noindex dist and records sitemap_skip
+- case: prep still enforces the finalizer pair for an indexable or empty dist
+- case: noindex scan root: prep records all_noindex for a real astro build in a subfolder and at the root
+- case: noindex scan root: bring_up skips the served sitemap check for a subfolder project's all-noindex build
+- case: noindex scan root: a subfolder project with an indexable page keeps the finalizer pair and the served sitemap check
+- case: noindex scan root: prep records a missing build folder as not scanned and still enforces the finalizer pair
+- case: noindex scan root: bring_up halts FORM_DELIVERY_DIST_MISSING before the sitemap gate when the build folder is absent
+- case: noindex scan root: bring_up reports an existing build folder with zero HTML pages as empty and still verifies the sitemap
+- case: bring_up skips the live sitemap check for an all-noindex dist
+- case: bring_up keeps the live sitemap check when a built page stays indexable
+- case: bring_up dry run records the dry_run skip without reading the dist
+- case: sitemap verifier resolves an index and fetches chunks from the deployed origin
+- case: sitemap verifier classifies root topology and does not retry 404
+- case: sitemap root alias resolves to the other root
+- case: sitemap root alias rejects non-target redirects
+- case: sitemap chunk redirect halts and two 200 roots stay multiple
+- case: sitemap verifier separates malformed, empty, and host mismatch conditions
+- case: sitemap verifier validates index and leaf hosts and chunk retrieval
+- case: sitemap verifier retries transient HTTP and transport failures with distinct halt codes
+- case: bring_up liveness and go_live readiness consume configured liveness routes
+- case: bring_up dry run writes build evidence with redacted wrangler invocation surface
+- case: bring_up records recovery resources when liveness fails after Builds wiring
+- case: project config schema rejects provisioned builds missing every identifier
+- case: bring_up resumes partial builds and stamps provisioned completion
+
+- verdict: writeJsonAtomic preserves formatted JSON output | code: KEEP | reason: protected (C): guards that atomic project-config writes keep the formatted JSON layout every schema-validated reader depends on
+- verdict: writeYamlAtomic validates before replacing YAML | code: KEEP | reason: protected (C): guards that schema-invalid YAML is rejected before the existing config file is replaced
+- verdict: prep writes preview-safe wrangler config and project deploy config | code: KEEP | reason: protected (C): guards that prep emits a routing-key-free preview-safe wrangler config plus a schema-valid project deploy config with canonical artifact authority
+- verdict: prep accepts a no-zone-yet handoff and writes zone_id null with empty custom_domains | code: KEEP | reason: protected (C): guards that pre-zone projects prep cleanly with zone_id null and empty custom domains instead of failing
+- verdict: prep maps zone_id placeholders to null and records the replaced value | code: KEEP | reason: protected (C): guards that empty and placeholder zone ids normalize to null with the replaced value recorded in evidence
+- verdict: go_live halts INVALID_CONFIG naming the field before any DNS read in every mode | code: KEEP | reason: protected (C): guards the destructive-deploy negative that malformed worker config halts go_live before any DNS read or client creation in all three modes
+- verdict: prep rerun preserves current enriched downstream-owned regions | code: KEEP | reason: protected (C): guards that rerunning prep never clobbers enriched builds, smoke and review regions written by downstream actions
+- verdict: prep rerun preserves earlier-version enriched downstream-owned regions | code: KEEP | reason: protected (C): guards that legacy-version configs keep their owned regions while the schema version migrates forward
+- verdict: prep rejects malformed existing deploy YAML | code: KEEP | reason: protected (C): guards that a malformed existing deploy.yaml halts prep without touching wrapper, wrangler config or the broken file
+- verdict: prep rejects malformed existing downstream-owned region | code: KEEP | reason: protected (C): guards that a malformed owned region halts prep naming the region, leaving every existing artifact byte-identical
+- verdict: owned-region manifest matches lifecycle ownership and resolves every schema path | code: KEEP | reason: protected (C): guards the lifecycle ownership manifest that decides which deploy action may write each config region
+- verdict: contracts reject incomplete provisioned builds and provisioned persistence keys | code: KEEP | reason: protected (C): guards the compile-time contract that provisioned builds require every identifier and cannot be persisted piecemeal
+- verdict: prep rejects an existing artifact missing required builds | code: KEEP | reason: protected (C): guards that a pre-existing config missing the required builds region halts before any artifact is written
+- verdict: prep accepts absent optional smoke and review regions | code: KEEP | reason: protected (C): guards that configs without optional regions prep successfully with defaults rather than false rejection
+- verdict: prep rejects each malformed optional owned region | code: KEEP | reason: protected (C): guards that malformed optional regions are rejected with validation detail while existing artifacts stay byte-identical
+- verdict: prep propagates non-ENOENT project config read failures | code: KEEP | reason: protected (C): guards that unexpected config read errors surface instead of being swallowed as a missing file
+- verdict: prep keeps artifact-authority precedence over malformed preservation input | code: KEEP | reason: protected (C): guards that the finalizer staleness halt wins over malformed input so a stale finalizer can never slip through
+- verdict: prep full-schema precheck protects target config writes | code: KEEP | reason: protected (C): guards that schema-invalid generated config is rejected before wrangler.jsonc and deploy.yaml are overwritten
+- verdict: prep installs the byte-equal kit review wrapper | code: KEEP | reason: protected (C): guards that the installed review wrapper and CSP contract match the kit bytes and drift is detected
+- verdict: prep review files leave the consumer build output unchanged | code: KEEP | reason: protected (C): guards that installed review files do not alter the consumer project build output while a broken contract does break it
+- verdict: pinned Wrangler bundles the copied review wrapper and CSP contract | code: KEEP | reason: protected (C): guards that the pinned wrangler version actually bundles the wrapper and contract into a deployable artifact
+- verdict: review wrapper bypasses non-HTML and injects both widget scripts exactly once | code: KEEP | reason: protected (C): guards that the review worker injects runtime and widget exactly once in canonical positions even on re-entry
+- verdict: review wrapper CSP literals and reconciliation stay in parity with the canonical contract | code: KEEP | reason: protected (C): guards that wrapper CSP literals and reconciliation behavior match the canonical contract over every shared case
+- verdict: review wrapper reconciles every enforced header and meta policy without touching report-only policy | code: KEEP | reason: protected (C): guards that enforced header and meta policies are reconciled while report-only policy stays byte-untouched
+- verdict: review config adds only main and the named assets binding to the static shape | code: KEEP | reason: protected (C): guards that review-mode wrangler config differs from the static shape by exactly main and the assets binding
+- verdict: review config assertion accepts the behavior triple and rejects malformed worker-first values | code: KEEP | reason: protected (C): guards that only the true run_worker_first behavior triple is accepted and malformed values halt
+- verdict: review config assertion rejects wrong binding and resolved main with diagnostic context | code: KEEP | reason: protected (C): guards that wrong assets binding or main is rejected with the member and observed value in context
+- verdict: static review-off assertion accepts only the media worker config and rejects every deviation | code: KEEP | reason: protected (C): guards that a review-off deploy cannot carry any review-mode config deviation including media pattern drift
+- verdict: exact-file review commits never stage undeclared paths and reject project escapes | code: KEEP | reason: protected (C): guards that review commits stage exactly the declared files and path escapes are refused
+- verdict: review remote verification rejects a production branch that does not carry the expected commit | code: KEEP | reason: protected (C): guards that a stale remote production head halts the deploy instead of silently deploying an old commit
+- verdict: configured transport preserves non-fast-forward refusal and both helper dry runs | code: KEEP | reason: protected (C): guards that diverged production branches refuse push and dry runs perform no git mutation
+- verdict: review widget probe accepts exactly-once scripts in their canonical elements | code: KEEP | reason: protected (C): guards the positive probe contract that a correctly wired review deployment verifies
+- verdict: review widget probe rejects deceptive URL text and wrong script placement | code: KEEP | reason: protected (C): guards that comment or text mentions of widget URLs cannot fake a deployed widget
+- verdict: review widget probe prioritizes observed CSP refusal over placement failure | code: KEEP | reason: protected (C): guards that CSP refusal evidence is reported ahead of placement noise so operators see the real cause
+- verdict: review widget probe refuses an image-blocking enforced policy naming image-element | code: KEEP | reason: protected (C): guards that image-element CSP refusal is classified precisely rather than as generic probe failure
+- verdict: review widget probe classifies restrictive CSP only after response eligibility | code: KEEP | reason: protected (C): guards that ineligible responses never reach CSP classification, keeping failure codes honest
+- verdict: review widget probe retries transient observations before succeeding | code: KEEP | reason: protected (C): guards that transient widget propagation delays are retried instead of failing the deploy spuriously
+- verdict: review widget probe evaluates every header and meta policy from the shared cases | code: KEEP | reason: protected (C): guards the probe's CSP verdicts against the shared contract case matrix end to end
+- verdict: review widget probe classifies malformed enforced policy as CSP refusal | code: KEEP | reason: protected (C): guards that syntactically malformed enforced policies surface as CSP refusal with the parse error named
+- verdict: review widget probe discards restrictive review-off policies | code: KEEP | reason: protected (C): guards that review-off probes ignore restrictive CSP since no review content is expected
+- verdict: review widget probe skips content-less CSP meta elements | code: KEEP | reason: protected (C): guards that empty CSP meta elements cannot crash or distort the proof
+- verdict: review_deploy handoff schema requires declared affected files | code: KEEP | reason: protected (C): guards that review_deploy handoffs without affected_files are rejected at the schema boundary
+- verdict: review_deploy config-only first enable commits the wrapper config and persists evidence | code: KEEP | reason: protected (C): guards the full first-enable deploy path: exact commit set, push, remote verification, pinned build and schema-valid evidence
+- verdict: review_deploy assertion failure preserves deployment inputs and performs no outward action | code: KEEP | reason: protected (C): guards that a malformed review config halts before any commit, push or API call with inputs byte-preserved
+- verdict: review_deploy dry run records no fabricated CSP observations and performs no probe fetch | code: KEEP | reason: protected (C): guards that dry-run evidence never fabricates probe observations
+- verdict: review evidence types and schema reject impossible proof combinations | code: KEEP | reason: protected (C): guards that the evidence schema stays a closed union where impossible probe combinations cannot validate
+- verdict: review CSP verdict schema binds request kinds to canonical directive chains | code: KEEP | reason: protected (C): guards that verdict evidence can only name directives that actually govern each request kind
+- verdict: review_deploy build failure leaves conservative review-on state without evidence pointers | code: KEEP | reason: protected (C): guards that a failed build leaves review mode conservatively on with the build uuid recorded in the error
+- verdict: review_deploy widget failure leaves conservative review-on state without evidence pointers | code: KEEP | reason: protected (C): guards that a failed widget probe leaves review mode conservatively on and no success evidence
+- verdict: review_deploy persists REVIEW_CSP_REFUSED as a schema-valid deploy error | code: KEEP | reason: protected (C): guards that CSP refusal halts persist full diagnostic context in schema-valid error evidence
+- verdict: review_deploy uses a configured origin without GitHub credentials | code: KEEP | reason: protected (C): guards that deploys over a configured remote never require GitHub tokens
+- verdict: review_deploy pins its build to the committed review sha | code: KEEP | reason: protected (C): guards that the triggered build runs exactly the committed review commit, never a drifting head
+- verdict: review_deploy halts BUILD_COMMIT_MISMATCH when the build record carries a different commit | code: KEEP | reason: protected (C): guards that a build recorded against the wrong commit halts instead of deploying unverified content
+- verdict: review_deploy rejects remote production commit divergence | code: KEEP | reason: protected (C): guards that remote divergence halts review deploy conservatively before any build or probe
+- verdict: prep persists optional build poll budget | code: KEEP | reason: protected (C): guards that operator-declared poll budgets survive prep into the worker config
+- verdict: prep persists optional liveness routes | code: KEEP | reason: protected (C): guards that declared liveness routes survive prep into the worker config
+- verdict: prep anchors the local build root to project_root and derives assets.directory from repo_subdirectory | code: KEEP | reason: protected (C): guards that subfolder projects get correct build root and assets directory rather than root-level paths
+- verdict: bring_up wires both build triggers with worker.repo_subdirectory | code: KEEP | reason: protected (C): guards that Cloudflare Builds triggers receive the subfolder root_directory so monorepo builds run in the right directory
+- verdict: prep halts INVALID_CONFIG when output_dir escapes repo_subdirectory | code: KEEP | reason: protected (C): guards that an escaping output dir halts with the expected value named in context
+- verdict: prep escape halt offers no suggested output_dir for a non-joinable value | code: KEEP | reason: protected (C): guards that unfixable output dirs carry no misleading suggestion
+- verdict: prep halts INVALID_CONFIG on invalid repo_subdirectory values | code: KEEP | reason: protected (C): guards that absolute or escaping subdirectory values are refused at preflight
+- verdict: prep defaults an omitted repo_subdirectory to the repo root | code: KEEP | reason: protected (C): guards the defaulting contract that keeps root-layout projects working without configuration
+- verdict: prep with dist_root and a byte-equal public/_headers succeeds without writing it | code: KEEP | reason: protected (C): guards the headers single-writer rule: prep never writes public/_headers when it already matches the build
+- verdict: prep halts HEADERS_STALE naming both paths when public/_headers diverges from the built file | code: KEEP | reason: protected (C): guards that divergent public/_headers halts prep instead of silently overriding operator headers
+- verdict: prep halts HEADERS_STALE naming both paths when public/_headers is missing but dist_root has one | code: KEEP | reason: protected (C): guards that a missing public/_headers against a built one halts rather than silently creating header state
+- verdict: prep without dist_root writes no _headers file and runs no headers check | code: KEEP | reason: protected (C): guards that no headers machinery or warnings appear when no dist_root is declared
+- verdict: prep with dist_root but no built _headers halts HEADERS_STALE naming both paths | code: KEEP | reason: protected (C): guards that a dist without _headers cannot silently drop the published headers contract
+- verdict: liveness defaults to root route for workers.dev and canonical host origins | code: KEEP | reason: protected (C): guards that default liveness probes exactly the root route on both origins
+- verdict: liveness passes declared routes when root returns 404 | code: KEEP | reason: protected (C): guards that declared routes are probed directly even when the root itself 404s
+- verdict: liveness halts on the first failing route with path context | code: KEEP | reason: protected (C): guards that liveness fails fast on the first dead route naming the path, so dead deploys never pass
+- verdict: sitemap verifier accepts the flat root and records expanded evidence | code: KEEP | reason: protected (C): guards flat sitemap verification with full evidence shape and exact fetch surface
+- verdict: prep proves custom build scripts without rewriting them | code: KEEP | reason: protected (C): guards that custom astro build scripts are accepted verbatim rather than rewritten
+- verdict: prep refuses to stamp artifact authority for a stale finalizer or non-Astro package script | code: KEEP | reason: protected (C): guards that artifact authority is never stamped on a build that cannot honor it
+- verdict: prep maps missing and malformed package manifests to typed preflight failures | code: KEEP | reason: protected (C): guards that missing or broken package.json halts with typed context instead of an opaque crash
+- verdict: prep halts INVALID_CONFIG when the deploy registry is missing | code: KEEP | reason: protected (C): guards the account-mismatch negative that a missing registry halts before any artifact write
+- verdict: prep halts INVALID_CONFIG when the deploy registry is not valid YAML | code: KEEP | reason: protected (C): guards the account-mismatch negative that an unparseable registry halts before any artifact write
+- verdict: prep halts INVALID_CONFIG when the deploy registry entry is unusable | code: KEEP | reason: protected (C): guards the account-mismatch negative that incomplete or wrong-label registry entries halt before deploy state is written
+- verdict: prep halts INVALID_CONFIG when workers_dev_url does not match the registry account | code: KEEP | reason: protected (C): guards the account-mismatch negative that a workers.dev url of another account halts prep with both hosts named
+- verdict: bring_up halts INVALID_CONFIG on a schema-broken registry and replaces the error file | code: KEEP | reason: protected (C): guards the account-mismatch negative that bring_up refuses a broken registry and the error file reflects the newest halt
+- verdict: a successful prep clears the error file a halted run left | code: KEEP | reason: protected (C): guards that stale error evidence cannot survive a successful rerun and confuse operators
+- verdict: a halted prep rerun replaces the DONE log with a FAILED log beside the new error file | code: KEEP | reason: protected (C): guards that log-facts readers resolve the rerun as FAILED, never stale DONE
+- verdict: a non-halt prep error leaves no log and removes an earlier DONE log | code: KEEP | reason: protected (C): guards that unexpected errors cannot leave DONE evidence behind
+- verdict: a valid handoff sent to the wrong deploy action removes the earlier DONE log and writes nothing | code: KEEP | reason: protected (C): guards that misrouted handoffs halt INVALID_HANDOFF without forging evidence
+- verdict: a malformed handoff file removes nothing at its declared log_path | code: KEEP | reason: protected (C): guards that an unparseable handoff cannot destroy existing log evidence
+- verdict: detectAllNoindexDist reports all-noindex only when every built page opts out | code: KEEP | reason: protected (C): guards case-insensitive all-noindex detection including uppercase and multi-meta pages
+- verdict: detectAllNoindexDist reports not all-noindex when any built page stays indexable | code: KEEP | reason: protected (C): guards that one indexable page defeats the all-noindex classification so sitemap duties stay on
+- verdict: detectAllNoindexDist halts INVALID_CONFIG in the passed phase when a built page cannot be read | code: KEEP | reason: protected (C): guards that unreadable dist pages halt in the caller's phase instead of silently passing the scan
+- verdict: prep skips the finalizer pair only for an all-noindex dist and records sitemap_skip | code: KEEP | reason: protected (C): guards that only a genuinely all-noindex dist escapes finalizer enforcement, with the skip recorded in evidence
+- verdict: prep still enforces the finalizer pair for an indexable or empty dist | code: KEEP | reason: protected (C): guards that indexable and empty dists keep finalizer enforcement while a valid pair passes cleanly
+- verdict: noindex scan root: prep records all_noindex for a real astro build in a subfolder and at the root | code: KEEP | reason: protected (C): guards that the noindex scan reads the same root the deploy uses in both layouts, proven on a real astro build
+- verdict: noindex scan root: bring_up skips the served sitemap check for a subfolder project's all-noindex build | code: KEEP | reason: protected (C): guards that subfolder all-noindex deploys never fetch a sitemap they must not have
+- verdict: noindex scan root: a subfolder project with an indexable page keeps the finalizer pair and the served sitemap check | code: KEEP | reason: protected (C): guards that one indexable page in a subfolder project keeps both finalizer enforcement and the live sitemap check
+- verdict: noindex scan root: prep records a missing build folder as not scanned and still enforces the finalizer pair | code: KEEP | reason: protected (C): guards that a missing dist is reported as missing rather than confused with noindex, with enforcement intact
+- verdict: noindex scan root: bring_up halts FORM_DELIVERY_DIST_MISSING before the sitemap gate when the build folder is absent | code: KEEP | reason: protected (C): guards that bring_up refuses a deploy with no build output before any sitemap work
+- verdict: noindex scan root: bring_up reports an existing build folder with zero HTML pages as empty and still verifies the sitemap | code: KEEP | reason: protected (C): guards that an empty dist keeps sitemap verification instead of slipping into the noindex skip
+- verdict: bring_up skips the live sitemap check for an all-noindex dist | code: KEEP | reason: protected (C): guards that all-noindex deploys skip live sitemap verification with zero sitemap fetches
+- verdict: bring_up keeps the live sitemap check when a built page stays indexable | code: KEEP | reason: protected (C): guards that indexable deploys halt SITEMAP_MISSING when the served sitemap is absent
+- verdict: bring_up dry run records the dry_run skip without reading the dist | code: KEEP | reason: protected (C): guards that dry-run bring_up never touches dist content while recording an honest skip
+- verdict: sitemap verifier resolves an index and fetches chunks from the deployed origin | code: KEEP | reason: protected (C): guards index sitemap resolution fetching every chunk from the deployed origin with counted evidence
+- verdict: sitemap verifier classifies root topology and does not retry 404 | code: KEEP | reason: protected (C): guards that missing and doubled sitemap roots halt distinctly without wasteful retries
+- verdict: sitemap root alias resolves to the other root | code: KEEP | reason: protected (C): guards that legitimate redirects between the two sitemap roots resolve across every redirect status in both directions
+- verdict: sitemap root alias rejects non-target redirects | code: KEEP | reason: protected (C): guards that misleading, looping or off-target redirects halt instead of being followed into false verification
+- verdict: sitemap chunk redirect halts and two 200 roots stay multiple | code: KEEP | reason: protected (C): guards that chunk redirects halt with full context and dual-200 roots stay classified as multiple artifacts
+- verdict: sitemap verifier separates malformed, empty, and host mismatch conditions | code: KEEP | reason: protected (C): guards that malformed XML, empty bodies and wrong hosts each halt with their own distinct code
+- verdict: sitemap verifier validates index and leaf hosts and chunk retrieval | code: KEEP | reason: protected (C): guards that wrong chunk hosts, malformed chunks and dead chunk urls halt with distinct codes
+- verdict: sitemap verifier retries transient HTTP and transport failures with distinct halt codes | code: KEEP | reason: protected (C): guards that transient failures get exactly three attempts and HTTP versus transport failures halt under distinct codes
+- verdict: bring_up liveness and go_live readiness consume configured liveness routes | code: KEEP | reason: protected (C): guards the source-level wiring that configured liveness routes reach liveness, sitemap and readiness probes
+- verdict: bring_up dry run writes build evidence with redacted wrangler invocation surface | code: KEEP | reason: protected (C): guards that dry-run evidence carries schema-valid build resource ids with secrets redacted and config edits confined to the builds region
+- verdict: bring_up records recovery resources when liveness fails after Builds wiring | code: KEEP | reason: protected (C): guards that a failed bring_up persists exact recovery resource identifiers with secrets redacted
+- verdict: project config schema rejects provisioned builds missing every identifier | code: KEEP | reason: protected (C): guards that a falsely provisioned build set halts before any spawn or external mutation
+- verdict: bring_up resumes partial builds and stamps provisioned completion | code: KEEP | reason: protected (C): guards that partially provisioned state resumes without recreating existing resources and completes with the provisioned stamp
+- batch-objection: weakest keep is 'prep persists optional liveness routes' (deploy-core.test.ts:2457-2465): it only reads worker.liveness_routes back from the config prep wrote, and 'go_live readiness consumes configured liveness routes without probing omitted root' (:4840) already runs prep through prepareLiveGoLiveFixture (:515-516) with liveness_routes set and asserts the probed routes, so a prep that dropped the field would fail there too (CAUGHT shape, catcher in the same file, t0-u1b range).
+- batch-answer: KEEP stands: deploy-core.test.ts is protected (C, plan D9), which keeps every case whatever its overlap; the case still adds the direct config-file assertion the go_live case only infers through route calls. Recorded as the first candidate if the protection is ever lifted.

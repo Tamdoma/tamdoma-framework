@@ -1,0 +1,39 @@
+{
+  "_schema_version": "1.0.0",
+  "site_id": "site-2",
+  "reader_purpose": "Readers around Terrebonne Parish deciding whether a hormone, vitamin or recovery service is something to pursue, and where the safe boundary sits before a licensed clinician must decide.",
+  "required_facts": [
+    "The notes are written for readers in Houma, Louisiana and the Terrebonne area."
+  ],
+  "section_intents": {
+    "home": [
+      "open with the caution that most wellness services carry a risk their advertising skips",
+      "introduce the two subject areas, hormone therapy and recovery care, as separate sets of decisions",
+      "close by naming the point at which a reader should stop reading and see a clinician"
+    ],
+    "topic_hub": [
+      "frame the subject as a series of decisions, each with a stopping point",
+      "list the notes in the order the decisions arise",
+      "end with the warning sign that sends a reader to a clinician"
+    ],
+    "article": [
+      "state plainly who this service suits and who it does not",
+      "lay out the risks and the evidence behind them before any benefit",
+      "explain what an official body or safety record actually says",
+      "finish with the conditions under which doing nothing or waiting is the safer choice"
+    ],
+    "about": [
+      "say who maintains the notes and how a note is checked against safety data",
+      "explain why the notes lean toward warning over reassurance",
+      "state what the notes will never do, such as diagnose or recommend a dose"
+    ],
+    "contact": [
+      "invite readers to flag an out-of-date safety claim",
+      "say which kinds of questions belong with a clinician instead"
+    ],
+    "thank_you": [
+      "confirm the message was received",
+      "point the reader to the notes while they wait"
+    ]
+  }
+}

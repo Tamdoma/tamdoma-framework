@@ -1,0 +1,276 @@
+## file: .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts inventory: 136 | resources: build server | scriptline: test:cf-workers-deploy
+
+- case: bring_up stamps a complete legacy build set without recreating resources
+- case: bring_up leaves an already-provisioned config byte-identical
+- case: bring_up persists provisioned completion before the first build trigger
+- case: bring_up reuses recorded Builds resources without duplicate trigger POSTs
+- case: bring_up live liveness produces config-sync smoke evidence
+- case: prep bring_up and greenfield go_live complete without hand-authored config-sync fixture
+- case: go_live dry run previews domain actions
+- case: go_live dry run emits occupied plan without mutation or durable snapshot
+- case: go_live unconfirmed live preview emits occupied plan without mutation
+- case: go_live performs no DNS mutation when the review-off widget probe fails
+- case: go_live preserves the review-off build identifier when the build fails
+- case: review-off pins its build to the committed review-off sha and halts BUILD_COMMIT_MISMATCH on a different record
+- case: go_live persists dedicated review-off proof before the first DNS mutation
+- case: go_live config-declared failure after DNS deletion restores exact occupied records
+- case: go_live records the attach halt even when the DNS restore fails
+- case: go_live config-declared success persists durable go-live wrangler config after temp deploy
+- case: go_live config-declared readiness failure retains the deploy invocation
+- case: go_live api-preserved failure after DNS deletion restores exact occupied records
+- case: go_live authoritative DNS detects placeholder web records while ignoring TXT records
+- case: go_live authoritative DNS keeps mixed placeholder and Worker targets on the convergence lane
+- case: go_live cutover preserves placeholders while deleting mixed conflicts
+- case: go_live trims decorated provider records before evidence and snapshot validation
+- case: placeholder records stay informational when quorum is met
+- case: placeholder records stay informational while certificate failure still collects cert-pack evidence
+- case: placeholder records stay informational and quorum is still required
+- case: custom domain readiness classifies dns before certificate remediation
+- case: custom domain readiness reports cert-pack permission only on terminal certificate branch
+- case: custom domain readiness treats empty answers as no observation without error
+- case: custom domain readiness classifies authoritative DNS mismatch
+- case: custom domain public address resolver collects A and AAAA answers with error evidence
+- case: public address resolver reports no error for NXDOMAIN
+- case: go_live readiness halt writes structured failure evidence exactly once
+- case: go_live success records SNI evidence and derives legacy liveness from the canonical route
+- case: go_live readiness consumes configured liveness routes without probing omitted root
+- case: go_live verifies the served CSP of the published build identity on every liveness route
+- case: go_live halts when the served CSP differs from the published build identity
+- case: go_live halts when the published build identity is missing
+- case: go_live dry run records the served-CSP check as skipped without fetching
+- case: go_live verified-address certificate miss halts after cert-pack introspection
+- case: go_live all-empty resolver observations do not unlock cert-pack introspection
+- case: go_live cert-pack scope-limited token halts with permission evidence, not certificate verdict
+- case: go_live http failure uses the canonical route result for liveness and readiness
+- case: public resolution passes with stale local resolver when public quorum is healthy
+- case: public resolution fails dns with one working one unreachable and one error resolver
+- case: public resolution passes with two working resolvers and one failure
+- case: public resolution fails certificate for expired and untrusted certs via real TLS
+- case: public resolution fails http when TLS verifies but a route fails
+- case: public resolution fails authoritative mismatch with valid TLS and HTTP
+- case: public resolution re-resolves cross-host redirects through public addresses
+- case: deploy handoff schema accepts the existing action fixtures
+- case: prep rejects handoff with deploy_action outside inputs
+- case: valid handoff shape with wrong action still halts at action requirement
+- case: go_live live mode halts until config-sync smoke evidence is recorded
+- case: go_live dry run supports api-preserved domain attach
+- case: missing account token halts before external mutation
+- case: REST dry run performs no fetch for mutating methods
+- case: REST attach custom domain uses the PUT workers/domains endpoint
+- case: REST production trigger build environment sends SITE as a non-secret variable
+- case: REST DNS record primitives preserve ttl and use typed mutation endpoints
+- case: REST DNS record mutation failures redact token-bearing response bodies
+- case: REST canonical redirect skips mutation when only the canonical host exists
+- case: REST canonical redirect sends only rules for populated redirect hosts
+- case: REST cert-pack 403 returns terminal diagnostic without changing other REST failures
+- case: REST live mode maps missing GitHub App setup to a prerequisite halt
+- case: REST trigger failures use the Builds trigger halt
+- case: REST build polling normalizes Cloudflare build_outcome
+- case: GitHub REST resolves the REST numeric repo id, not the GraphQL node id
+- case: GitHub REST resolve failures redact token-bearing response bodies
+- case: GitHub REST create returns the verified read-back repo id
+- case: transport resolution prefers a matching live origin without reading a token
+- case: matching configured transport does not register an available override token
+- case: transport resolution uses and redacts the token only after origin liveness fails
+- case: transport resolution rejects a wrong origin and targets the configured repository with the token
+- case: transport resolution reports both unavailable authority routes
+- case: repo provisioning prefers matching ambient transport while REST keeps the API token
+- case: review_deploy transport preflight failure leaves configuration and commit inputs unchanged
+- case: repo provisioning refuses user-owner create when the token user differs
+- case: repo provisioning creates an absent repo and performs the initial production push
+- case: repo provisioning treats an already-current existing repo as an idempotent no-op
+- case: repo provisioning fast-forwards an existing repo when local HEAD is strictly ahead
+- case: repo provisioning refuses diverged remote production branches
+- case: repo provisioning redacts token-bearing spawned git output
+- case: deploy error schema halt enum matches runtime halt codes
+- case: deploy error schema remains closed to unknown top-level properties
+- case: prep resolves marker-rooted handoff paths to repo-rooted absolute paths
+- case: prep rejects native absolute project_root as INVALID_HANDOFF
+- case: halts EMDASH_ENTRY_PROOF_FAILED when src/worker.ts is missing
+- case: passes on a no-finalizer tree writing no _headers and no wrangler.jsonc
+- case: emdash prep turns a preserved review block's mode off keeping other fields, and absent stays absent
+- case: project schema rejects runtime emdash without worker.emdash
+- case: halts INVALID_CONFIG naming a missing emdash_placement and a missing emdash_alert_inbox
+- case: halts INVALID_CONFIG when packageManager bun does not match the running bun
+- case: runtime-absent prep renders wrangler.jsonc and deploy.yaml byte-identical to baseline :: runtime-absent
+- case: runtime-static prep renders wrangler.jsonc and deploy.yaml byte-identical to baseline :: runtime-static
+- case: pattern-package wrangler equals the emdash pin file and both pin files are equal
+- case: creates resources then persists read-back IDs before first render and records emdash evidence
+- case: rerun reuses persisted IDs with no create calls
+- case: upload scope: emdash bring_up halts UPLOAD_SCOPE_UNSUPPORTED on a recorded bucket before any allocation or deploy
+- case: pins its build to the committed wrangler config sha and halts BUILD_COMMIT_MISMATCH on a different record
+- case: halts EMDASH_TOKEN_PERMISSION_MISSING on the recorded kv denial with no later Cloudflare change
+- case: local build child gets SITE from the configured site url over an inherited SITE
+- case: deliberate break: a changed recorded deploy exit code halts WRANGLER_DEPLOY_FAILED before secrets
+- case: criterion 1: allocation passes --location wnam on the d1 create and a listed D1 needs no location
+- case: criterion 2: no stored location and no existing D1 halts INVALID_CONFIG naming worker.emdash.location before any create
+- case: criterion 4: the schema accepts each hint and an absent field, and refuses other values
+- case: criterion 5: a prep rerun keeps the stored location over a different handoff hint
+- case: fresh emdash bring-up provisions one repo connection and one production trigger, and a rerun creates neither
+- case: checkLiveness sends redirect manual and halts on a 302 liveness response
+- case: emdash bring-up setup readiness uses redirect manual with access headers and a 302 halts EMDASH_ENTRY_PROOF_FAILED
+- case: injected deps render canonical config and record emdash_site_url with workers_dev disable_after_config_sync :: disable_after_config_sync
+- case: injected deps render canonical config and record emdash_site_url with workers_dev keep_enabled :: keep_enabled
+- case: restores the deleted occupied record when the production build trigger fails
+- case: restores the deleted occupied record when the production build poll exhausts its budget
+- case: pins its build to the committed canonical config sha and halts BUILD_COMMIT_MISMATCH on a different record
+- case: go_live halts CONFIG_SYNC_SMOKE_REQUIRED at preflight in %s mode for every smoke defect :: dry
+- case: go_live halts CONFIG_SYNC_SMOKE_REQUIRED at preflight in %s mode for every smoke defect :: unconfirmed
+- case: go_live halts CONFIG_SYNC_SMOKE_REQUIRED at preflight in %s mode for every smoke defect :: confirmed
+- case: emdash go_live binds the committed worker CSP policy and records the live commit identity (%s policy tree) :: clean
+- case: emdash go_live binds the committed worker CSP policy and records the live commit identity (%s policy tree) :: dirty
+- case: go_live halts GO_LIVE_CSP_IDENTITY_MISSING at preflight (%s mode, %s) :: dry/emdash-absent
+- case: go_live halts GO_LIVE_CSP_IDENTITY_MISSING at preflight (%s mode, %s) :: unconfirmed/emdash-absent
+- case: go_live halts GO_LIVE_CSP_IDENTITY_MISSING at preflight (%s mode, %s) :: confirmed/emdash-absent
+- case: go_live halts GO_LIVE_CSP_IDENTITY_MISSING at preflight (%s mode, %s) :: dry/emdash-no-header
+- case: go_live halts GO_LIVE_CSP_IDENTITY_MISSING at preflight (%s mode, %s) :: unconfirmed/emdash-no-header
+- case: go_live halts GO_LIVE_CSP_IDENTITY_MISSING at preflight (%s mode, %s) :: confirmed/emdash-no-header
+- case: go_live halts GO_LIVE_CSP_IDENTITY_MISSING at preflight (%s mode, %s) :: dry/static-absent
+- case: go_live halts GO_LIVE_CSP_IDENTITY_MISSING at preflight (%s mode, %s) :: unconfirmed/static-absent
+- case: go_live halts GO_LIVE_CSP_IDENTITY_MISSING at preflight (%s mode, %s) :: confirmed/static-absent
+- case: go_live raises declared-id halts before any external call in %s mode :: dry
+- case: go_live raises declared-id halts before any external call in %s mode :: unconfirmed
+- case: go_live raises declared-id halts before any external call in %s mode :: confirmed
+- case: static config_declared go_live raises the wrangler version halt before any external call in %s mode :: dry
+- case: static config_declared go_live raises the wrangler version halt before any external call in %s mode :: unconfirmed
+- case: static config_declared go_live raises the wrangler version halt before any external call in %s mode :: confirmed
+- case: emdash go_live persists the attach commit after domain readiness and keeps completed_at on late halts (%s go-live) :: prior
+- case: emdash go_live persists the attach commit after domain readiness and keeps completed_at on late halts (%s go-live) :: first
+- verdict: bring_up stamps a complete legacy build set without recreating resources | code: KEEP | reason: protected (C): guards provisioning idempotence — a complete legacy builds block is stamped provisioned with zero repo-connection or trigger POSTs
+- verdict: bring_up leaves an already-provisioned config byte-identical | code: KEEP | reason: protected (C): guards dry-run idempotence — bring_up on an already-provisioned config writes the project config byte-identically
+- verdict: bring_up persists provisioned completion before the first build trigger | code: KEEP | reason: protected (C): guards provisioning durability — the provisioned marker is already persisted at the moment the first build trigger fires
+- verdict: bring_up reuses recorded Builds resources without duplicate trigger POSTs | code: KEEP | reason: protected (C): guards rerun reuse — a second bring_up reuses recorded trigger UUIDs with no duplicate trigger POSTs and no preview-trigger PATCH
+- verdict: bring_up live liveness produces config-sync smoke evidence | code: KEEP | reason: protected (C): guards smoke evidence derivation — a live bring_up writes config-sync smoke evidence matching the liveness target and passes schema validation
+- verdict: prep bring_up and greenfield go_live complete without hand-authored config-sync fixture | code: KEEP | reason: protected (C): guards the greenfield path — prep, bring_up and first go_live complete with no hand-authored smoke fixture and valid deploy-log evidence
+- verdict: go_live dry run previews domain actions | code: KEEP | reason: protected (C): guards dry-run preview — both hostnames are previewed as config_declared with liveness, CSP and readiness skipped and a DONE log
+- verdict: go_live dry run emits occupied plan without mutation or durable snapshot | code: KEEP | reason: protected (C): guards dry-run read-only cutover — occupied deletions are planned, TXT preserved, no snapshot written, no mutation request, secrets absent from evidence
+- verdict: go_live unconfirmed live preview emits occupied plan without mutation | code: KEEP | reason: protected (C): guards the unconfirmed gate — a live unconfirmed cutover stays planned_not_confirmed with no mutation and no durable snapshot
+- verdict: go_live performs no DNS mutation when the review-off widget probe fails | code: KEEP | reason: protected (C): guards review-off ordering — a failing widget probe halts REVIEW_MODE_ACTIVE before any DNS deletion or snapshot
+- verdict: go_live preserves the review-off build identifier when the build fails | code: KEEP | reason: protected (C): guards failure diagnostics — a failed review-off build still records its build_uuid in schema-valid error evidence
+- verdict: review-off pins its build to the committed review-off sha and halts BUILD_COMMIT_MISMATCH on a different record | code: KEEP | reason: protected (C): guards build-commit pinning — the review-off build is pinned to the committed sha and a divergent build record halts before DNS mutation
+- verdict: go_live persists dedicated review-off proof before the first DNS mutation | code: KEEP | reason: protected (C): guards proof ordering — the workers-review-off proof file and the media-static config flip persist before the first DNS mutation
+- verdict: go_live config-declared failure after DNS deletion restores exact occupied records | code: KEEP | reason: protected (C): guards rollback — a deploy failure after DNS deletion restores the exact occupied A record, cleans the temp config and redacts secrets
+- verdict: go_live records the attach halt even when the DNS restore fails | code: KEEP | reason: protected (C): guards halt recording — the original WRANGLER_DEPLOY_FAILED is recorded as schema-valid FAILED facts even when the DNS restore itself throws
+- verdict: go_live config-declared success persists durable go-live wrangler config after temp deploy | code: KEEP | reason: protected (C): guards success shape — a successful cutover leaves durable routes/workers_dev config, deletes no records and cleans the temp deploy config
+- verdict: go_live config-declared readiness failure retains the deploy invocation | code: KEEP | reason: protected (C): guards failure evidence — a readiness failure still records the single deploy invocation and its cleaned temp config path
+- verdict: go_live api-preserved failure after DNS deletion restores exact occupied records | code: KEEP | reason: protected (C): guards api-preserved rollback — an attach failure restores the exact occupied CNAME while leaving the correct worker record untouched
+- verdict: go_live authoritative DNS detects placeholder web records while ignoring TXT records | code: KEEP | reason: protected (C): guards placeholder classification — a parked-IP A record is read as placeholder-backed yet converged while TXT records are ignored
+- verdict: go_live authoritative DNS keeps mixed placeholder and Worker targets on the convergence lane | code: KEEP | reason: protected (C): guards mixed-target convergence — placeholder plus correct worker CNAME stays converged and non-placeholder on the convergence lane
+- verdict: go_live cutover preserves placeholders while deleting mixed conflicts | code: KEEP | reason: protected (C): guards cutover record selection — the parked A record is preserved while the conflicting legacy AAAA is the only deletion
+- verdict: go_live trims decorated provider records before evidence and snapshot validation | code: KEEP | reason: protected (C): guards record normalization — provider meta/created_on decoration is trimmed so evidence and snapshot match the schema exactly
+- verdict: placeholder records stay informational when quorum is met | code: KEEP | reason: protected (C): guards placeholder neutrality — a placeholder-backed observation with healthy quorum still yields a ready verdict
+- verdict: placeholder records stay informational while certificate failure still collects cert-pack evidence | code: KEEP | reason: protected (C): guards cert-branch evidence — a certificate failure on a placeholder-backed host still performs exactly one cert-pack lookup before halting
+- verdict: placeholder records stay informational and quorum is still required | code: KEEP | reason: protected (C): guards quorum enforcement — placeholder backing does not waive the resolver quorum; failing resolvers still halt DNS
+- verdict: custom domain readiness classifies dns before certificate remediation | code: KEEP | reason: protected (C): guards classification priority — simultaneous DNS quorum failure and certificate rejection classify as dns, not certificate
+- verdict: custom domain readiness reports cert-pack permission only on terminal certificate branch | code: KEEP | reason: protected (C): guards cert-pack verdict mapping — a permission-missing cert pack on the terminal certificate branch yields cert_pack_scope_unavailable
+- verdict: custom domain readiness treats empty answers as no observation without error | code: KEEP | reason: protected (C): guards empty-answer treatment — empty resolver answers count as non-working observations without error and quorum can still pass
+- verdict: custom domain readiness classifies authoritative DNS mismatch | code: KEEP | reason: protected (C): guards mismatch classification — a wrong authoritative target classifies as authoritative_dns_mismatch even with healthy quorum and TLS
+- verdict: custom domain public address resolver collects A and AAAA answers with error evidence | code: KEEP | reason: protected (C): guards resolver collection — all four resolvers collect A/AAAA answers with per-resolver error, local and working evidence
+- verdict: public address resolver reports no error for NXDOMAIN | code: KEEP | reason: protected (C): guards NXDOMAIN treatment — NXDOMAIN answers report empty results with no error and no local flag on public resolvers
+- verdict: go_live readiness halt writes structured failure evidence exactly once | code: KEEP | reason: protected (C): guards error evidence shape — a readiness halt writes one schema-valid error payload with verdict dns exactly once
+- verdict: go_live success records SNI evidence and derives legacy liveness from the canonical route | code: KEEP | reason: protected (C): guards success evidence — a ready go-live records SNI, probes, resolvers and derives the liveness URL from the canonical route
+- verdict: go_live readiness consumes configured liveness routes without probing omitted root | code: KEEP | reason: protected (C): guards configured routes — only the declared routes are probed for readiness and liveness; the root is never probed when omitted
+- verdict: go_live verifies the served CSP of the published build identity on every liveness route | code: KEEP | reason: protected (C): guards served-CSP verification — every liveness route is fetched and recorded as matching the published build identity header
+- verdict: go_live halts when the served CSP differs from the published build identity | code: KEEP | reason: protected (C): guards CSP-mismatch halt — a divergent served policy halts GO_LIVE_CSP_MISMATCH naming route, expected and served policy
+- verdict: go_live halts when the published build identity is missing | code: KEEP | reason: protected (C): guards identity gate — a missing .build-published.json halts GO_LIVE_CSP_IDENTITY_MISSING before any CSP fetch
+- verdict: go_live dry run records the served-CSP check as skipped without fetching | code: KEEP | reason: protected (C): guards dry-run CSP skip — the dry run records the CSP check skipped with reason dry_run and performs zero fetches
+- verdict: go_live verified-address certificate miss halts after cert-pack introspection | code: KEEP | reason: protected (C): guards cert-failure ordering — a rejected certificate performs exactly one cert-pack lookup then halts with certificate verdict evidence
+- verdict: go_live all-empty resolver observations do not unlock cert-pack introspection | code: KEEP | reason: protected (C): guards dns-before-cert — all-empty resolver observations halt DNS with zero cert-pack calls and cert_pack not_checked
+- verdict: go_live cert-pack scope-limited token halts with permission evidence, not certificate verdict | code: KEEP | reason: protected (C): guards scope verdict — a permission-missing cert pack halts CUSTOM_DOMAIN_CERT_PACK_SCOPE_UNAVAILABLE instead of a certificate verdict
+- verdict: go_live http failure uses the canonical route result for liveness and readiness | code: KEEP | reason: protected (C): guards http-failure evidence — a 503 route halts CUSTOM_DOMAIN_HTTP_FAILED with the canonical route result in the error payload
+- verdict: public resolution passes with stale local resolver when public quorum is healthy | code: KEEP | reason: protected (C): guards local-resolver exclusion — a failing local resolver does not break readiness when public quorum is healthy
+- verdict: public resolution fails dns with one working one unreachable and one error resolver | code: KEEP | reason: protected (C): guards quorum failure — one working resolver plus unreachable and erroring peers fails DNS with verdict evidence
+- verdict: public resolution passes with two working resolvers and one failure | code: KEEP | reason: protected (C): guards quorum threshold — two working public resolvers pass readiness despite one failing peer and a failing local resolver
+- verdict: public resolution fails certificate for expired and untrusted certs via real TLS | code: KEEP | reason: protected (C): guards real-TLS verification — expired and untrusted fixture certificates both halt CUSTOM_DOMAIN_CERTIFICATE_FAILED through the real probe path
+- verdict: public resolution fails http when TLS verifies but a route fails | code: KEEP | reason: protected (C): guards TLS-then-http ordering — a verified TLS handshake with a failing route halts CUSTOM_DOMAIN_HTTP_FAILED
+- verdict: public resolution fails authoritative mismatch with valid TLS and HTTP | code: KEEP | reason: protected (C): guards authoritative gate — a wrong authoritative target halts CUSTOM_DOMAIN_AUTH_DNS_MISMATCH even with valid TLS and HTTP
+- verdict: public resolution re-resolves cross-host redirects through public addresses | code: KEEP | reason: protected (C): guards redirect re-resolution — a cross-host redirect target is re-resolved through the public resolvers before passing
+- verdict: deploy handoff schema accepts the existing action fixtures | code: KEEP | reason: protected (C): guards handoff contract — the prep, bring_up and go_live fixture handoffs all validate against the deploy handoff schema
+- verdict: prep rejects handoff with deploy_action outside inputs | code: KEEP | reason: protected (C): guards handoff shape enforcement — a top-level deploy_action without inputs.deploy_action is rejected as missing required input
+- verdict: valid handoff shape with wrong action still halts at action requirement | code: KEEP | reason: protected (C): guards action routing — a valid handoff sent to the wrong deploy action halts at the action requirement
+- verdict: go_live live mode halts until config-sync smoke evidence is recorded | code: KEEP | reason: protected (C): guards the smoke gate — live go_live without recorded smoke evidence halts CONFIG_SYNC_SMOKE_REQUIRED
+- verdict: go_live dry run supports api-preserved domain attach | code: KEEP | reason: protected (C): guards api-preserved dry run — the dry run previews every domain as dry_run_api_preserved
+- verdict: missing account token halts before external mutation | code: KEEP | reason: protected (C): guards credential preflight — a missing CF API token halts MISSING_ENV before any external mutation
+- verdict: REST dry run performs no fetch for mutating methods | code: KEEP | reason: protected (C): guards dry-run REST purity — attach, DNS delete/create and trigger-env mutations perform zero fetches in dry-run mode
+- verdict: REST attach custom domain uses the PUT workers/domains endpoint | code: KEEP | reason: protected (C): guards attach endpoint — the attach is a single PUT to workers/domains with exact hostname/service/environment/zone_id body
+- verdict: REST production trigger build environment sends SITE as a non-secret variable | code: KEEP | reason: protected (C): guards build-env wiring — SITE is PATCHed as a non-secret variable then read back exactly once
+- verdict: REST DNS record primitives preserve ttl and use typed mutation endpoints | code: KEEP | reason: protected (C): guards DNS primitives — list/delete/create use typed endpoints, preserve ttl and post the exact record body
+- verdict: REST DNS record mutation failures redact token-bearing response bodies | code: KEEP | reason: protected (C): guards secret redaction — DNS mutation failures redact token-bearing response bodies from thrown errors
+- verdict: REST canonical redirect skips mutation when only the canonical host exists | code: KEEP | reason: protected (C): guards redirect skip — with only the canonical host the redirect is skipped_no_redirect_hosts with zero fetches
+- verdict: REST canonical redirect sends only rules for populated redirect hosts | code: KEEP | reason: protected (C): guards redirect rule shape — the ruleset carries exactly one 301 concat-expression rule per populated redirect host
+- verdict: REST cert-pack 403 returns terminal diagnostic without changing other REST failures | code: KEEP | reason: protected (C): guards cert-pack mapping — a 403 cert-pack list maps to permission_missing while other endpoints still raise their halt
+- verdict: REST live mode maps missing GitHub App setup to a prerequisite halt | code: KEEP | reason: protected (C): guards app-connection mapping — a repository-not-connected failure halts GITHUB_APP_NOT_CONNECTED in live mode
+- verdict: REST trigger failures use the Builds trigger halt | code: KEEP | reason: protected (C): guards trigger failure mapping — a failed trigger POST halts BUILDS_TRIGGER_FAILED
+- verdict: REST build polling normalizes Cloudflare build_outcome | code: KEEP | reason: protected (C): guards outcome normalization — initializing/running poll as pending and success/fail/cancelled normalize to success/failed/canceled
+- verdict: GitHub REST resolves the REST numeric repo id, not the GraphQL node id | code: KEEP | reason: protected (C): guards repo-id resolution — the numeric REST id is returned, not the GraphQL node id, with the pinned API version header
+- verdict: GitHub REST resolve failures redact token-bearing response bodies | code: KEEP | reason: protected (C): guards GitHub redaction — resolve failures redact token-bearing response bodies from thrown errors
+- verdict: GitHub REST create returns the verified read-back repo id | code: KEEP | reason: protected (C): guards create verification — repo creation POSTs to the owner-type endpoint then returns the read-back id, not the create response id
+- verdict: transport resolution prefers a matching live origin without reading a token | code: KEEP | reason: protected (C): guards ambient transport preference — a matching live origin is used with no token read and no token in push arguments
+- verdict: matching configured transport does not register an available override token | code: KEEP | reason: protected (C): guards secret registration discipline — an unused override token is never registered for redaction when the origin matches
+- verdict: transport resolution uses and redacts the token only after origin liveness fails | code: KEEP | reason: protected (C): guards token fallback — the token is used only after origin liveness fails and is redacted from push failure output
+- verdict: transport resolution rejects a wrong origin and targets the configured repository with the token | code: KEEP | reason: protected (C): guards origin correctness — a wrong origin is rejected and the push targets the configured repository URL, never origin
+- verdict: transport resolution reports both unavailable authority routes | code: KEEP | reason: protected (C): guards transport diagnostics — with no token and dead ambient auth the halt names both authority routes and redacts stderr
+- verdict: repo provisioning prefers matching ambient transport while REST keeps the API token | code: KEEP | reason: protected (C): guards provisioning transport split — ambient origin pushes while the REST read carries the API bearer token exactly once
+- verdict: review_deploy transport preflight failure leaves configuration and commit inputs unchanged | code: KEEP | reason: protected (C): guards preflight atomicity — a transport failure leaves project config, wrangler config and the event log untouched
+- verdict: repo provisioning refuses user-owner create when the token user differs | code: KEEP | reason: protected (C): guards create-owner verification — a user-type owner whose token user differs halts GITHUB_REPO_CREATE_FAILED before any git mutation
+- verdict: repo provisioning creates an absent repo and performs the initial production push | code: KEEP | reason: protected (C): guards initial provisioning — an absent repo is created and pushed without force flags in the exact command order
+- verdict: repo provisioning treats an already-current existing repo as an idempotent no-op | code: KEEP | reason: protected (C): guards provisioning idempotence — an already-current remote pushes nothing and reports created false, pushed false
+- verdict: repo provisioning fast-forwards an existing repo when local HEAD is strictly ahead | code: KEEP | reason: protected (C): guards fast-forward push — a strictly-ahead local HEAD pushes without force flags after the merge-base check
+- verdict: repo provisioning refuses diverged remote production branches | code: KEEP | reason: protected (C): guards divergence refusal — a diverged remote production branch halts GITHUB_PUSH_FAILED instead of force-pushing
+- verdict: repo provisioning redacts token-bearing spawned git output | code: KEEP | reason: protected (C): guards git-output redaction — token-bearing stderr from spawned git is redacted in thrown errors
+- verdict: deploy error schema halt enum matches runtime halt codes | code: KEEP | reason: protected (C): guards schema-runtime parity — the error schema enum equals the runtime HALT_CODES and every code is documented in the quickref
+- verdict: deploy error schema remains closed to unknown top-level properties | code: KEEP | reason: protected (C): guards schema closedness — an unknown top-level property fails deploy-error validation
+- verdict: prep resolves marker-rooted handoff paths to repo-rooted absolute paths | code: KEEP | reason: protected (C): guards path resolution — marker-rooted handoff paths resolve to repo-rooted absolute paths with correct assets.directory
+- verdict: prep rejects native absolute project_root as INVALID_HANDOFF | code: KEEP | reason: protected (C): guards path hygiene — native absolute and quoted-absolute project_root values both halt INVALID_HANDOFF
+- verdict: halts EMDASH_ENTRY_PROOF_FAILED when src/worker.ts is missing | code: KEEP | reason: protected (C): guards emdash entry proof — a missing src/worker.ts halts EMDASH_ENTRY_PROOF_FAILED writing no config or wrangler file
+- verdict: passes on a no-finalizer tree writing no _headers and no wrangler.jsonc | code: KEEP | reason: protected (C): guards emdash prep output — a no-finalizer tree passes writing deploy.yaml evidence but no _headers and no wrangler.jsonc
+- verdict: emdash prep turns a preserved review block's mode off keeping other fields, and absent stays absent | code: KEEP | reason: protected (C): guards review-mode flip — emdash prep turns a preserved review block off keeping other fields and leaves an absent block absent
+- verdict: project schema rejects runtime emdash without worker.emdash | code: KEEP | reason: protected (C): guards schema coupling — runtime emdash without a worker.emdash block fails project schema validation
+- verdict: halts INVALID_CONFIG naming a missing emdash_placement and a missing emdash_alert_inbox | code: KEEP | reason: protected (C): guards required-input naming — each missing emdash input halts INVALID_CONFIG naming the exact member
+- verdict: halts INVALID_CONFIG when packageManager bun does not match the running bun | code: KEEP | reason: protected (C): guards bun-version match — a packageManager bun mismatch halts INVALID_CONFIG naming declared and running versions
+- verdict: runtime-absent prep renders wrangler.jsonc and deploy.yaml byte-identical to baseline :: runtime-absent | code: KEEP | reason: protected (C): guards static parity — prep renders wrangler.jsonc and deploy.yaml byte-identical to the committed baseline (runtime absent variant)
+- verdict: runtime-static prep renders wrangler.jsonc and deploy.yaml byte-identical to baseline :: runtime-static | code: KEEP | reason: protected (C): guards static parity — prep renders wrangler.jsonc and deploy.yaml byte-identical to the committed baseline (runtime static variant)
+- verdict: pattern-package wrangler equals the emdash pin file and both pin files are equal | code: KEEP | reason: protected (C): guards pin consistency — the pattern-package wrangler version equals both pin files
+- verdict: creates resources then persists read-back IDs before first render and records emdash evidence | code: KEEP | reason: protected (C): guards create-then-persist ordering — resource IDs persist before the first render, the exact wrangler argv order holds and no secret leaks into evidence
+- verdict: rerun reuses persisted IDs with no create calls | code: KEEP | reason: protected (C): guards emdash rerun idempotence — a rerun reuses persisted resource IDs with zero create calls
+- verdict: upload scope: emdash bring_up halts UPLOAD_SCOPE_UNSUPPORTED on a recorded bucket before any allocation or deploy | code: KEEP | reason: protected (C): guards upload-scope refusal — a recorded uploads bucket halts UPLOAD_SCOPE_UNSUPPORTED before any wrangler call or config write
+- verdict: pins its build to the committed wrangler config sha and halts BUILD_COMMIT_MISMATCH on a different record | code: KEEP | reason: protected (C): guards emdash build pinning — the build pins the committed wrangler sha and a divergent record halts BUILD_COMMIT_MISMATCH with no evidence file
+- verdict: halts EMDASH_TOKEN_PERMISSION_MISSING on the recorded kv denial with no later Cloudflare change | code: KEEP | reason: protected (C): guards permission halt ordering — a kv create denial halts EMDASH_TOKEN_PERMISSION_MISSING before any r2, deploy or secret call
+- verdict: local build child gets SITE from the configured site url over an inherited SITE | code: KEEP | reason: protected (C): guards build env hygiene — the local build child receives SITE from config over an inherited environment value
+- verdict: deliberate break: a changed recorded deploy exit code halts WRANGLER_DEPLOY_FAILED before secrets | code: KEEP | reason: protected (C): guards deploy-failure ordering — a failing deploy halts WRANGLER_DEPLOY_FAILED before any secret put call
+- verdict: criterion 1: allocation passes --location wnam on the d1 create and a listed D1 needs no location | code: KEEP | reason: protected (C): guards d1 location handling — create passes --location wnam while an already-listed database needs no location and no create
+- verdict: criterion 2: no stored location and no existing D1 halts INVALID_CONFIG naming worker.emdash.location before any create | code: KEEP | reason: protected (C): guards location refusal — missing location with no existing D1 halts INVALID_CONFIG naming worker.emdash.location before any create
+- verdict: criterion 4: the schema accepts each hint and an absent field, and refuses other values | code: KEEP | reason: protected (C): guards location schema — every location hint and an absent field validate while invalid values fail
+- verdict: criterion 5: a prep rerun keeps the stored location over a different handoff hint | code: KEEP | reason: protected (C): guards location stickiness — a prep rerun keeps the stored location over a different handoff hint
+- verdict: fresh emdash bring-up provisions one repo connection and one production trigger, and a rerun creates neither | code: KEEP | reason: protected (C): guards fresh wiring minimality — exactly one connection and one production trigger are created in order, and a rerun creates neither
+- verdict: checkLiveness sends redirect manual and halts on a 302 liveness response | code: KEEP | reason: protected (C): guards liveness redirect policy — the liveness probe sends redirect manual and a 302 halts LIVENESS_HTTP_ERROR
+- verdict: emdash bring-up setup readiness uses redirect manual with access headers and a 302 halts EMDASH_ENTRY_PROOF_FAILED | code: KEEP | reason: protected (C): guards setup readiness probe — the setup probe sends redirect manual with access headers and a 302 halts before any build trigger
+- verdict: injected deps render canonical config and record emdash_site_url with workers_dev disable_after_config_sync :: disable_after_config_sync | code: KEEP | reason: protected (C): guards emdash go-live render — canonical config, site url, trigger vars and commit order hold with workers_dev disabled (disable_after_config_sync variant)
+- verdict: injected deps render canonical config and record emdash_site_url with workers_dev keep_enabled :: keep_enabled | code: KEEP | reason: protected (C): guards emdash go-live render — canonical config, site url, trigger vars and commit order hold with workers_dev kept enabled (keep_enabled variant)
+- verdict: restores the deleted occupied record when the production build trigger fails | code: KEEP | reason: protected (C): guards emdash rollback — a failing production build trigger restores the exact deleted occupied record
+- verdict: restores the deleted occupied record when the production build poll exhausts its budget | code: KEEP | reason: protected (C): guards poll-exhaustion rollback — an exhausted build poll budget restores the exact deleted occupied record
+- verdict: pins its build to the committed canonical config sha and halts BUILD_COMMIT_MISMATCH on a different record | code: KEEP | reason: protected (C): guards emdash go-live pinning — the build pins the committed canonical config sha and a divergent record halts BUILD_COMMIT_MISMATCH
+- verdict: go_live halts CONFIG_SYNC_SMOKE_REQUIRED at preflight in %s mode for every smoke defect :: dry | code: KEEP | reason: protected (C): guards smoke preflight gate — missing or mismatched smoke evidence halts at preflight with zero client creation (dry mode)
+- verdict: go_live halts CONFIG_SYNC_SMOKE_REQUIRED at preflight in %s mode for every smoke defect :: unconfirmed | code: KEEP | reason: protected (C): guards smoke preflight gate — missing or mismatched smoke evidence halts at preflight with zero client creation (unconfirmed mode)
+- verdict: go_live halts CONFIG_SYNC_SMOKE_REQUIRED at preflight in %s mode for every smoke defect :: confirmed | code: KEEP | reason: protected (C): guards smoke preflight gate — missing or mismatched smoke evidence halts at preflight with zero client creation (confirmed mode)
+- verdict: emdash go_live binds the committed worker CSP policy and records the live commit identity (%s policy tree) :: clean | code: KEEP | reason: protected (C): guards committed-policy binding — the committed worker CSP policy is verified and live commit identity persists (clean tree)
+- verdict: emdash go_live binds the committed worker CSP policy and records the live commit identity (%s policy tree) :: dirty | code: KEEP | reason: protected (C): guards committed-policy binding — the committed policy at HEAD governs even over a dirty working tree and live commit identity persists (dirty tree)
+- verdict: go_live halts GO_LIVE_CSP_IDENTITY_MISSING at preflight (%s mode, %s) :: dry/emdash-absent | code: KEEP | reason: protected (C): guards CSP-identity preflight — missing or headerless policy identity halts at preflight with zero client creation and the write-policy remedy (dry mode, emdash-absent)
+- verdict: go_live halts GO_LIVE_CSP_IDENTITY_MISSING at preflight (%s mode, %s) :: unconfirmed/emdash-absent | code: KEEP | reason: protected (C): guards CSP-identity preflight — missing or headerless policy identity halts at preflight with zero client creation and the write-policy remedy (unconfirmed mode, emdash-absent)
+- verdict: go_live halts GO_LIVE_CSP_IDENTITY_MISSING at preflight (%s mode, %s) :: confirmed/emdash-absent | code: KEEP | reason: protected (C): guards CSP-identity preflight — missing or headerless policy identity halts at preflight with zero client creation and the write-policy remedy (confirmed mode, emdash-absent)
+- verdict: go_live halts GO_LIVE_CSP_IDENTITY_MISSING at preflight (%s mode, %s) :: dry/emdash-no-header | code: KEEP | reason: protected (C): guards CSP-identity preflight — missing or headerless policy identity halts at preflight with zero client creation and the write-policy remedy (dry mode, emdash-no-header)
+- verdict: go_live halts GO_LIVE_CSP_IDENTITY_MISSING at preflight (%s mode, %s) :: unconfirmed/emdash-no-header | code: KEEP | reason: protected (C): guards CSP-identity preflight — missing or headerless policy identity halts at preflight with zero client creation and the write-policy remedy (unconfirmed mode, emdash-no-header)
+- verdict: go_live halts GO_LIVE_CSP_IDENTITY_MISSING at preflight (%s mode, %s) :: confirmed/emdash-no-header | code: KEEP | reason: protected (C): guards CSP-identity preflight — missing or headerless policy identity halts at preflight with zero client creation and the write-policy remedy (confirmed mode, emdash-no-header)
+- verdict: go_live halts GO_LIVE_CSP_IDENTITY_MISSING at preflight (%s mode, %s) :: dry/static-absent | code: KEEP | reason: protected (C): guards CSP-identity preflight — a static project missing build identity halts at preflight with zero client creation (dry mode, static-absent)
+- verdict: go_live halts GO_LIVE_CSP_IDENTITY_MISSING at preflight (%s mode, %s) :: unconfirmed/static-absent | code: KEEP | reason: protected (C): guards CSP-identity preflight — a static project missing build identity halts at preflight with zero client creation (unconfirmed mode, static-absent)
+- verdict: go_live halts GO_LIVE_CSP_IDENTITY_MISSING at preflight (%s mode, %s) :: confirmed/static-absent | code: KEEP | reason: protected (C): guards CSP-identity preflight — a static project missing build identity halts at preflight with zero client creation (confirmed mode, static-absent)
+- verdict: go_live raises declared-id halts before any external call in %s mode :: dry | code: KEEP | reason: protected (C): guards declared-id preflight — missing d1, kv or trigger IDs halt at preflight before any external call (dry mode)
+- verdict: go_live raises declared-id halts before any external call in %s mode :: unconfirmed | code: KEEP | reason: protected (C): guards declared-id preflight — missing d1, kv or trigger IDs halt at preflight before any external call (unconfirmed mode)
+- verdict: go_live raises declared-id halts before any external call in %s mode :: confirmed | code: KEEP | reason: protected (C): guards declared-id preflight — missing d1, kv or trigger IDs halt at preflight before any external call (confirmed mode)
+- verdict: static config_declared go_live raises the wrangler version halt before any external call in %s mode :: dry | code: KEEP | reason: protected (C): guards wrangler-version preflight — a version-mismatched shim halts with byte-exact pin wording before any external call (dry mode)
+- verdict: static config_declared go_live raises the wrangler version halt before any external call in %s mode :: unconfirmed | code: KEEP | reason: protected (C): guards wrangler-version preflight — a version-mismatched shim halts with byte-exact pin wording before any external call (unconfirmed mode)
+- verdict: static config_declared go_live raises the wrangler version halt before any external call in %s mode :: confirmed | code: KEEP | reason: protected (C): guards wrangler-version preflight — a version-mismatched shim halts with byte-exact pin wording before any external call (confirmed mode)
+- verdict: emdash go_live persists the attach commit after domain readiness and keeps completed_at on late halts (%s go-live) :: prior | code: KEEP | reason: protected (C): guards commit persistence on late halts — the attach commit persists after readiness and a prior completed_at survives the late CSP halt (prior go-live)
+- verdict: emdash go_live persists the attach commit after domain readiness and keeps completed_at on late halts (%s go-live) :: first | code: KEEP | reason: protected (C): guards commit persistence on late halts — the attach commit persists after readiness and completed_at stays unset on the first go-live's late CSP halt (first go-live)
+- batch-objection: weakest keep is 'pattern-package wrangler equals the emdash pin file and both pin files are equal' (deploy-core.test.ts:6650-6659): a pure file-content equality check with no product behavior, close to a TEXT shape.
+- batch-answer: KEEP stands: protected (C, plan D9); and grep over .claude for pattern-package.json finds deploy-core.test.ts as the only test reading it, while emdash-profile.test.ts and wrangler-replay.test.ts read the pin files alone, so this is the only guard against dev-build-astro's kit wrangler drifting from the deploy pins.

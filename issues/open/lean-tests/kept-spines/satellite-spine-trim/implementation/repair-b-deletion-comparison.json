@@ -1,0 +1,1934 @@
+[
+  {
+    "index": 1,
+    "file": ".claude/hooks/tests/check-satellite-live-replay.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 32,
+      "fail": 0,
+      "expect() calls": 96
+    },
+    "after_counts": {
+      "pass": 32,
+      "fail": 0,
+      "expect() calls": 96
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-001-1796401999211-2410994.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-001-1796402171496-2519391.log"
+  },
+  {
+    "index": 2,
+    "file": ".claude/hooks/tests/checkpoint-approval-skill.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 6,
+      "fail": 0,
+      "expect() calls": 79
+    },
+    "after_counts": {
+      "pass": 6,
+      "fail": 0,
+      "expect() calls": 79
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-002-1796401996128-2410996.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-002-1796402168435-2519392.log"
+  },
+  {
+    "index": 3,
+    "file": ".claude/hooks/tests/context-acceptance-consumer-lock.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 10,
+      "fail": 0,
+      "expect() calls": 66
+    },
+    "after_counts": {
+      "pass": 10,
+      "fail": 0,
+      "expect() calls": 66
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-003-1796402000206-2410998.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-003-1796402172812-2519737.log"
+  },
+  {
+    "index": 4,
+    "file": ".claude/hooks/tests/fixture-weave-recorder-repair.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 13,
+      "fail": 0,
+      "expect() calls": 579
+    },
+    "after_counts": {
+      "pass": 13,
+      "fail": 0,
+      "expect() calls": 579
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-004-1796402053941-2410999.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-004-1796402226683-2522141.log"
+  },
+  {
+    "index": 5,
+    "file": ".claude/hooks/tests/fixture-weave-recorder.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 18,
+      "fail": 0,
+      "expect() calls": 60
+    },
+    "after_counts": {
+      "pass": 18,
+      "fail": 0,
+      "expect() calls": 60
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-005-1796402001282-2411527.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-005-1796402177950-2523068.log"
+  },
+  {
+    "index": 6,
+    "file": ".claude/hooks/tests/gate-input-scope.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 8,
+      "fail": 0,
+      "expect() calls": 20
+    },
+    "after_counts": {
+      "pass": 8,
+      "fail": 0,
+      "expect() calls": 20
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-006-1796402000251-2413242.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-006-1796402179004-2526467.log"
+  },
+  {
+    "index": 7,
+    "file": ".claude/hooks/tests/manual-gate-entry.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 5,
+      "fail": 0,
+      "expect() calls": 57
+    },
+    "after_counts": {
+      "pass": 5,
+      "fail": 0,
+      "expect() calls": 57
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-007-1796402000826-2413613.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-007-1796402179582-2527013.log"
+  },
+  {
+    "index": 8,
+    "file": ".claude/hooks/tests/no-design-blocked-surface.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 1,
+      "fail": 0,
+      "expect() calls": 1
+    },
+    "after_counts": {
+      "pass": 1,
+      "fail": 0,
+      "expect() calls": 1
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-008-1796402000724-2413656.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-008-1796402180053-2527507.log"
+  },
+  {
+    "index": 9,
+    "file": ".claude/hooks/tests/resolve-gate.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 42,
+      "fail": 0,
+      "expect() calls": 168
+    },
+    "after_counts": {
+      "pass": 42,
+      "fail": 0,
+      "expect() calls": 168
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-009-1796402004769-2413989.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-009-1796402184269-2528050.log"
+  },
+  {
+    "index": 10,
+    "file": ".claude/hooks/tests/satellite-replay-consumer.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 19,
+      "fail": 0,
+      "expect() calls": 309
+    },
+    "after_counts": {
+      "pass": 19,
+      "fail": 0,
+      "expect() calls": 309
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-010-1796402001232-2414091.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-010-1796402184667-2531015.log"
+  },
+  {
+    "index": 11,
+    "file": ".claude/hooks/tests/satellite-review-spine.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 3,
+      "fail": 0,
+      "expect() calls": 30
+    },
+    "after_counts": {
+      "pass": 3,
+      "fail": 0,
+      "expect() calls": 30
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-011-1796402003557-2414475.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-011-1796402186978-2531657.log"
+  },
+  {
+    "index": 12,
+    "file": ".claude/hooks/tests/satellite-trial-ledger.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 17,
+      "fail": 0,
+      "expect() calls": 55
+    },
+    "after_counts": {
+      "pass": 17,
+      "fail": 0,
+      "expect() calls": 55
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-012-1796402001423-2414543.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-012-1796402187124-2533279.log"
+  },
+  {
+    "index": 13,
+    "file": ".claude/hooks/tests/satellite-trial.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 15,
+      "fail": 0,
+      "expect() calls": 257
+    },
+    "after_counts": {
+      "pass": 15,
+      "fail": 0,
+      "expect() calls": 257
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-013-1796402004594-2414754.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-013-1796402190262-2533386.log"
+  },
+  {
+    "index": 14,
+    "file": ".claude/hooks/tests/scratch-root-inventory.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 8,
+      "fail": 0,
+      "expect() calls": 13
+    },
+    "after_counts": {
+      "pass": 8,
+      "fail": 0,
+      "expect() calls": 13
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-014-1796402008057-2415809.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-014-1796402194573-2534804.log"
+  },
+  {
+    "index": 15,
+    "file": ".claude/skills/_shared/libraries/network-text/network-text.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 20,
+      "fail": 0,
+      "expect() calls": 79
+    },
+    "after_counts": {
+      "pass": 20,
+      "fail": 0,
+      "expect() calls": 79
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-015-1796402004968-2416215.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-015-1796402194949-2537816.log"
+  },
+  {
+    "index": 16,
+    "file": ".claude/skills/_shared/libraries/page-measure.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 56,
+      "fail": 0,
+      "expect() calls": 307
+    },
+    "after_counts": {
+      "pass": 56,
+      "fail": 0,
+      "expect() calls": 307
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-016-1796402110922-2416307.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-016-1796402302219-2537940.log"
+  },
+  {
+    "index": 17,
+    "file": ".claude/skills/_shared/libraries/site-design.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 48,
+      "fail": 0,
+      "expect() calls": 141
+    },
+    "after_counts": {
+      "pass": 48,
+      "fail": 0,
+      "expect() calls": 141
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-017-1796402006464-2416439.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-017-1796402228005-2546971.log"
+  },
+  {
+    "index": 18,
+    "file": ".claude/skills/_shared/scripts/check-site-design-content.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 1,
+      "fail": 0,
+      "expect() calls": 3
+    },
+    "after_counts": {
+      "pass": 1,
+      "fail": 0,
+      "expect() calls": 3
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-018-1796402006952-2418093.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-018-1796402228438-2547275.log"
+  },
+  {
+    "index": 19,
+    "file": ".claude/skills/_shared/scripts/check-site-design-header-fit.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 7,
+      "fail": 0,
+      "expect() calls": 21
+    },
+    "after_counts": {
+      "pass": 7,
+      "fail": 0,
+      "expect() calls": 21
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-019-1796402029157-2418672.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-019-1796402250197-2547408.log"
+  },
+  {
+    "index": 20,
+    "file": ".claude/skills/_shared/scripts/check-site-design-reachability.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 2,
+      "fail": 0,
+      "expect() calls": 6
+    },
+    "after_counts": {
+      "pass": 2,
+      "fail": 0,
+      "expect() calls": 6
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-020-1796402008913-2419706.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-020-1796402251071-2556107.log"
+  },
+  {
+    "index": 21,
+    "file": ".claude/skills/_shared/scripts/check-site-design-state-contrast.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 10,
+      "fail": 0,
+      "expect() calls": 85
+    },
+    "after_counts": {
+      "pass": 10,
+      "fail": 0,
+      "expect() calls": 85
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-021-1796402054572-2420128.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-021-1796402300050-2556774.log"
+  },
+  {
+    "index": 22,
+    "file": ".claude/skills/_shared/scripts/check-site-design.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 55,
+      "fail": 0,
+      "expect() calls": 202
+    },
+    "after_counts": {
+      "pass": 55,
+      "fail": 0,
+      "expect() calls": 202
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-022-1796402053940-2430073.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-022-1796402325065-2586059.log"
+  },
+  {
+    "index": 23,
+    "file": ".claude/skills/arch-differentiate-satellite-anatomy/test/page-records-e2e.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 7,
+      "fail": 0,
+      "expect() calls": 1895
+    },
+    "after_counts": {
+      "pass": 7,
+      "fail": 0,
+      "expect() calls": 1895
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-023-1796402055716-2440775.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-023-1796402304106-2586740.log"
+  },
+  {
+    "index": 24,
+    "file": ".claude/skills/arch-discover-providers/test/build-providers.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 73,
+      "fail": 0,
+      "expect() calls": 173
+    },
+    "after_counts": {
+      "pass": 73,
+      "fail": 0,
+      "expect() calls": 173
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-024-1796402054273-2440776.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-024-1796402304454-2588051.log"
+  },
+  {
+    "index": 25,
+    "file": ".claude/skills/arch-discover-providers/test/dilutor-fit.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 3,
+      "fail": 0,
+      "expect() calls": 21
+    },
+    "after_counts": {
+      "pass": 3,
+      "fail": 0,
+      "expect() calls": 21
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-025-1796402054677-2440985.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-025-1796402304876-2588388.log"
+  },
+  {
+    "index": 26,
+    "file": ".claude/skills/arch-discover-providers/test/pool-parity.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 30,
+      "fail": 0,
+      "expect() calls": 795
+    },
+    "after_counts": {
+      "pass": 30,
+      "fail": 0,
+      "expect() calls": 795
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-026-1796402065692-2441112.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-026-1796402316360-2588744.log"
+  },
+  {
+    "index": 27,
+    "file": ".claude/skills/arch-discover-providers/test/provider-paths-cwd.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 7,
+      "fail": 0,
+      "expect() calls": 26
+    },
+    "after_counts": {
+      "pass": 7,
+      "fail": 0,
+      "expect() calls": 26
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-027-1796402056423-2441217.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-027-1796402318057-2597560.log"
+  },
+  {
+    "index": 28,
+    "file": ".claude/skills/arch-discover-providers/test/topic-facts-snapshot.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 3,
+      "fail": 0,
+      "expect() calls": 139
+    },
+    "after_counts": {
+      "pass": 3,
+      "fail": 0,
+      "expect() calls": 139
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-028-1796402056054-2441568.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-028-1796402318402-2599351.log"
+  },
+  {
+    "index": 29,
+    "file": ".claude/skills/arch-discover-providers/test/topic-facts.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 12,
+      "fail": 0,
+      "expect() calls": 109
+    },
+    "after_counts": {
+      "pass": 12,
+      "fail": 0,
+      "expect() calls": 109
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-029-1796402056918-2441687.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-029-1796402319254-2599663.log"
+  },
+  {
+    "index": 30,
+    "file": ".claude/skills/arch-discover-providers/test/topic-ownership-absent.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 1,
+      "fail": 0,
+      "expect() calls": 4
+    },
+    "after_counts": {
+      "pass": 1,
+      "fail": 0,
+      "expect() calls": 4
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-030-1796402056790-2441905.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-030-1796402319612-2600313.log"
+  },
+  {
+    "index": 31,
+    "file": ".claude/skills/arch-discover-providers/test/topic-ownership-check.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 4,
+      "fail": 0,
+      "expect() calls": 11
+    },
+    "after_counts": {
+      "pass": 4,
+      "fail": 0,
+      "expect() calls": 11
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-031-1796402058198-2442030.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-031-1796402321031-2600723.log"
+  },
+  {
+    "index": 32,
+    "file": ".claude/skills/arch-discover-providers/test/topic-ownership.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 17,
+      "fail": 0,
+      "expect() calls": 125
+    },
+    "after_counts": {
+      "pass": 17,
+      "fail": 0,
+      "expect() calls": 125
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-032-1796402057863-2442119.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-032-1796402321988-2601868.log"
+  },
+  {
+    "index": 33,
+    "file": ".claude/skills/arch-plan-satellite-network/test/appended-page-records-e2e.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 4,
+      "fail": 0,
+      "expect() calls": 51
+    },
+    "after_counts": {
+      "pass": 4,
+      "fail": 0,
+      "expect() calls": 51
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-033-1796402061349-2442382.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-033-1796402325495-2602626.log"
+  },
+  {
+    "index": 34,
+    "file": ".claude/skills/arch-plan-satellite-network/test/dilutor-fit.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 14,
+      "fail": 0,
+      "expect() calls": 800
+    },
+    "after_counts": {
+      "pass": 14,
+      "fail": 0,
+      "expect() calls": 800
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-034-1796402062836-2442520.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-034-1796402329491-2605103.log"
+  },
+  {
+    "index": 35,
+    "file": ".claude/skills/arch-plan-satellite-network/test/dilutor-site-cap.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 8,
+      "fail": 0,
+      "expect() calls": 63
+    },
+    "after_counts": {
+      "pass": 8,
+      "fail": 0,
+      "expect() calls": 63
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-035-1796402061532-2442890.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-035-1796402325690-2605409.log"
+  },
+  {
+    "index": 36,
+    "file": ".claude/skills/arch-plan-satellite-network/test/site-draws-preview.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 22,
+      "fail": 0,
+      "expect() calls": 941
+    },
+    "after_counts": {
+      "pass": 22,
+      "fail": 0,
+      "expect() calls": 941
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-036-1796402066954-2442993.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-036-1796402330689-2605677.log"
+  },
+  {
+    "index": 37,
+    "file": ".claude/skills/arch-plan-satellite-network/test/topic-ownership-plan.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 9,
+      "fail": 0,
+      "expect() calls": 38
+    },
+    "after_counts": {
+      "pass": 9,
+      "fail": 0,
+      "expect() calls": 38
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-037-1796402066791-2443167.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-037-1796402333136-2606923.log"
+  },
+  {
+    "index": 38,
+    "file": ".claude/skills/design-satellite-homepage/test/design-instructions.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 21,
+      "fail": 0,
+      "expect() calls": 90
+    },
+    "after_counts": {
+      "pass": 21,
+      "fail": 0,
+      "expect() calls": 90
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-038-1796402067219-2444122.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-038-1796402332128-2607360.log"
+  },
+  {
+    "index": 39,
+    "file": ".claude/skills/design-satellite-homepage/test/design-prep.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 91,
+      "fail": 0,
+      "expect() calls": 626
+    },
+    "after_counts": {
+      "pass": 91,
+      "fail": 0,
+      "expect() calls": 626
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-039-1796402112339-2444398.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-039-1796402373207-2607819.log"
+  },
+  {
+    "index": 40,
+    "file": ".claude/skills/design-satellite-homepage/test/log-outputs.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 3,
+      "fail": 0,
+      "expect() calls": 31
+    },
+    "after_counts": {
+      "pass": 3,
+      "fail": 0,
+      "expect() calls": 31
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-040-1796402067305-2444543.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-040-1796402333456-2608075.log"
+  },
+  {
+    "index": 41,
+    "file": ".claude/skills/dev-build-emdash/test/write-profile.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 67,
+      "fail": 0,
+      "expect() calls": 451
+    },
+    "after_counts": {
+      "pass": 67,
+      "fail": 0,
+      "expect() calls": 451
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-041-1796402105612-2444764.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-041-1796402365656-2608231.log"
+  },
+  {
+    "index": 42,
+    "file": ".claude/skills/dev-cf-domain-purchase/test/check-domains.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 13,
+      "fail": 0,
+      "expect() calls": 43
+    },
+    "after_counts": {
+      "pass": 13,
+      "fail": 0,
+      "expect() calls": 43
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-042-1796402068532-2444856.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-042-1796402366804-2626864.log"
+  },
+  {
+    "index": 43,
+    "file": ".claude/skills/dev-cf-domain-purchase/test/domain-ready.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 15,
+      "fail": 0,
+      "expect() calls": 146
+    },
+    "after_counts": {
+      "pass": 15,
+      "fail": 0,
+      "expect() calls": 146
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-043-1796402069400-2445637.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-043-1796402367643-2627399.log"
+  },
+  {
+    "index": 44,
+    "file": ".claude/skills/dev-cf-domain-purchase/test/purchase-domains.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 54,
+      "fail": 0,
+      "expect() calls": 395
+    },
+    "after_counts": {
+      "pass": 54,
+      "fail": 0,
+      "expect() calls": 395
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-044-1796402070565-2445971.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-044-1796402368813-2627696.log"
+  },
+  {
+    "index": 45,
+    "file": ".claude/skills/dev-cf-pages-deploy/test/url-smoke.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 16,
+      "fail": 0,
+      "expect() calls": 121
+    },
+    "after_counts": {
+      "pass": 16,
+      "fail": 0,
+      "expect() calls": 121
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-045-1796402070767-2446377.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-045-1796402369005-2628100.log"
+  },
+  {
+    "index": 46,
+    "file": ".claude/skills/dev-render-satellite/test/dilutor-liveness-prepass.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 8,
+      "fail": 0,
+      "expect() calls": 59
+    },
+    "after_counts": {
+      "pass": 8,
+      "fail": 0,
+      "expect() calls": 59
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-046-1796402076086-2446577.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-046-1796402373718-2628215.log"
+  },
+  {
+    "index": 47,
+    "file": ".claude/skills/dev-render-satellite/test/favicon-e2e.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 15,
+      "fail": 0,
+      "expect() calls": 687
+    },
+    "after_counts": {
+      "pass": 15,
+      "fail": 0,
+      "expect() calls": 687
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-047-1796402100836-2448847.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-047-1796402396461-2629118.log"
+  },
+  {
+    "index": 48,
+    "file": ".claude/skills/dev-render-satellite/test/fixture-once.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 3,
+      "fail": 0,
+      "expect() calls": 13
+    },
+    "after_counts": {
+      "pass": 3,
+      "fail": 0,
+      "expect() calls": 13
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-048-1796402102799-2467067.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-048-1796402375425-2629488.log"
+  },
+  {
+    "index": 49,
+    "file": ".claude/skills/dev-render-satellite/test/frozen-contact-package.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 2,
+      "fail": 0,
+      "expect() calls": 4
+    },
+    "after_counts": {
+      "pass": 2,
+      "fail": 0,
+      "expect() calls": 4
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-049-1796402103610-2468966.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-049-1796402376227-2630595.log"
+  },
+  {
+    "index": 50,
+    "file": ".claude/skills/dev-render-satellite/test/home-display-freshness.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 1,
+      "fail": 0,
+      "expect() calls": 8
+    },
+    "after_counts": {
+      "pass": 1,
+      "fail": 0,
+      "expect() calls": 8
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-050-1796402104078-2469768.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-050-1796402376667-2631416.log"
+  },
+  {
+    "index": 51,
+    "file": ".claude/skills/dev-render-satellite/test/home-display-render.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 16,
+      "fail": 0,
+      "expect() calls": 67
+    },
+    "after_counts": {
+      "pass": 16,
+      "fail": 0,
+      "expect() calls": 67
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-051-1796402105599-2470202.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-051-1796402378197-2631697.log"
+  },
+  {
+    "index": 52,
+    "file": ".claude/skills/dev-render-satellite/test/jsonld-slot-fill.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 10,
+      "fail": 0,
+      "expect() calls": 138
+    },
+    "after_counts": {
+      "pass": 10,
+      "fail": 0,
+      "expect() calls": 138
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-052-1796402109769-2471632.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-052-1796402382449-2633034.log"
+  },
+  {
+    "index": 53,
+    "file": ".claude/skills/dev-render-satellite/test/link-states-stylesheet.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 2,
+      "fail": 0,
+      "expect() calls": 10
+    },
+    "after_counts": {
+      "pass": 2,
+      "fail": 0,
+      "expect() calls": 10
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-053-1796402106760-2471661.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-053-1796402383507-2636229.log"
+  },
+  {
+    "index": 54,
+    "file": ".claude/skills/dev-render-satellite/test/local-qa-answer-attribution.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 5,
+      "fail": 0,
+      "expect() calls": 292
+    },
+    "after_counts": {
+      "pass": 5,
+      "fail": 0,
+      "expect() calls": 292
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-054-1796402110674-2472937.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-054-1796402385827-2637353.log"
+  },
+  {
+    "index": 55,
+    "file": ".claude/skills/dev-render-satellite/test/menu-photo-release.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 4,
+      "fail": 0,
+      "expect() calls": 37
+    },
+    "after_counts": {
+      "pass": 4,
+      "fail": 0,
+      "expect() calls": 37
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-055-1796402111241-2475632.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-055-1796402387308-2639380.log"
+  },
+  {
+    "index": 56,
+    "file": ".claude/skills/dev-render-satellite/test/operator-photos-e2e.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 4,
+      "fail": 0,
+      "expect() calls": 404
+    },
+    "after_counts": {
+      "pass": 4,
+      "fail": 0,
+      "expect() calls": 404
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-056-1796402121427-2476512.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-056-1796402396809-2640786.log"
+  },
+  {
+    "index": 57,
+    "file": ".claude/skills/dev-render-satellite/test/package-desktop-nav.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 10,
+      "fail": 0,
+      "expect() calls": 34
+    },
+    "after_counts": {
+      "pass": 10,
+      "fail": 0,
+      "expect() calls": 34
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-057-1796402131133-2476929.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-057-1796402415545-2649077.log"
+  },
+  {
+    "index": 58,
+    "file": ".claude/skills/dev-render-satellite/test/package-freeze.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 5,
+      "fail": 0,
+      "expect() calls": 42
+    },
+    "after_counts": {
+      "pass": 5,
+      "fail": 0,
+      "expect() calls": 42
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-058-1796402112130-2477236.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-058-1796402397567-2649526.log"
+  },
+  {
+    "index": 59,
+    "file": ".claude/skills/dev-render-satellite/test/package-nav-groups.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 7,
+      "fail": 0,
+      "expect() calls": 55
+    },
+    "after_counts": {
+      "pass": 7,
+      "fail": 0,
+      "expect() calls": 55
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-059-1796402113610-2478115.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-059-1796402398870-2650255.log"
+  },
+  {
+    "index": 60,
+    "file": ".claude/skills/dev-render-satellite/test/package-output-signatures.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 15,
+      "fail": 0,
+      "expect() calls": 93
+    },
+    "after_counts": {
+      "pass": 15,
+      "fail": 0,
+      "expect() calls": 93
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-060-1796402115213-2478336.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-060-1796402401323-2650898.log"
+  },
+  {
+    "index": 61,
+    "file": ".claude/skills/dev-render-satellite/test/photo-display-bound.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 1,
+      "fail": 0,
+      "expect() calls": 8
+    },
+    "after_counts": {
+      "pass": 1,
+      "fail": 0,
+      "expect() calls": 8
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-061-1796402115149-2480141.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-061-1796402402612-2651995.log"
+  },
+  {
+    "index": 62,
+    "file": ".claude/skills/dev-render-satellite/test/photo-gate-completion.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 7,
+      "fail": 0,
+      "expect() calls": 36
+    },
+    "after_counts": {
+      "pass": 7,
+      "fail": 0,
+      "expect() calls": 36
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-062-1796402118068-2481442.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-062-1796402405181-2652279.log"
+  },
+  {
+    "index": 63,
+    "file": ".claude/skills/dev-render-satellite/test/photo-gate.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 30,
+      "fail": 0,
+      "expect() calls": 417
+    },
+    "after_counts": {
+      "pass": 30,
+      "fail": 0,
+      "expect() calls": 417
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-063-1796402128313-2481544.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-063-1796402416398-2653425.log"
+  },
+  {
+    "index": 64,
+    "file": ".claude/skills/dev-render-satellite/test/run-render-sites.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 26,
+      "fail": 0,
+      "expect() calls": 406
+    },
+    "after_counts": {
+      "pass": 26,
+      "fail": 0,
+      "expect() calls": 406
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-064-1796402166309-2483927.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-064-1796402458030-2656586.log"
+  },
+  {
+    "index": 65,
+    "file": ".claude/skills/dev-render-satellite/test/site-address-binding.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 11,
+      "fail": 0,
+      "expect() calls": 851
+    },
+    "after_counts": {
+      "pass": 11,
+      "fail": 0,
+      "expect() calls": 851
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-065-1796402124620-2487022.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-065-1796402419166-2656913.log"
+  },
+  {
+    "index": 66,
+    "file": ".claude/skills/dev-render-satellite/test/site-dist-client-link.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 3,
+      "fail": 0,
+      "expect() calls": 6
+    },
+    "after_counts": {
+      "pass": 3,
+      "fail": 0,
+      "expect() calls": 6
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-066-1796402125018-2489400.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-066-1796402419506-2657805.log"
+  },
+  {
+    "index": 67,
+    "file": ".claude/skills/dev-render-satellite/test/site-dist-frontmatter.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 15,
+      "fail": 0,
+      "expect() calls": 60
+    },
+    "after_counts": {
+      "pass": 15,
+      "fail": 0,
+      "expect() calls": 60
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-067-1796402125539-2489896.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-067-1796402419923-2658017.log"
+  },
+  {
+    "index": 68,
+    "file": ".claude/skills/dev-render-satellite/test/site-dist-photos.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 12,
+      "fail": 0,
+      "expect() calls": 86
+    },
+    "after_counts": {
+      "pass": 12,
+      "fail": 0,
+      "expect() calls": 86
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-068-1796402126846-2490556.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-068-1796402421026-2658252.log"
+  },
+  {
+    "index": 69,
+    "file": ".claude/skills/dev-render-satellite/test/site-package-render.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 9,
+      "fail": 0,
+      "expect() calls": 82
+    },
+    "after_counts": {
+      "pass": 9,
+      "fail": 0,
+      "expect() calls": 82
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-069-1796402129580-2491113.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-069-1796402423347-2658737.log"
+  },
+  {
+    "index": 70,
+    "file": ".claude/skills/test-audit-satellite-network/test/all-kind-review.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 35,
+      "fail": 0,
+      "expect() calls": 76
+    },
+    "after_counts": {
+      "pass": 35,
+      "fail": 0,
+      "expect() calls": 76
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-070-1796402128667-2492735.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-070-1796402423658-2659561.log"
+  },
+  {
+    "index": 71,
+    "file": ".claude/skills/test-audit-satellite-network/test/package-audit.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 3,
+      "fail": 0,
+      "expect() calls": 5
+    },
+    "after_counts": {
+      "pass": 3,
+      "fail": 0,
+      "expect() calls": 5
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-071-1796402128916-2493269.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-071-1796402423911-2659828.log"
+  },
+  {
+    "index": 72,
+    "file": ".claude/skills/write-satellite-content/test/chrome-gate.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 18,
+      "fail": 0,
+      "expect() calls": 57
+    },
+    "after_counts": {
+      "pass": 18,
+      "fail": 0,
+      "expect() calls": 57
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-072-1796402135205-2493489.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-072-1796402429329-2660006.log"
+  },
+  {
+    "index": 73,
+    "file": ".claude/skills/write-satellite-content/test/contact-no-reply.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 4,
+      "fail": 0,
+      "expect() calls": 19
+    },
+    "after_counts": {
+      "pass": 4,
+      "fail": 0,
+      "expect() calls": 19
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-073-1796402131921-2493878.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-073-1796402431361-2662304.log"
+  },
+  {
+    "index": 74,
+    "file": ".claude/skills/write-satellite-content/test/content-batch-negative.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 5,
+      "fail": 0,
+      "expect() calls": 30
+    },
+    "after_counts": {
+      "pass": 5,
+      "fail": 0,
+      "expect() calls": 30
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-074-1796402132422-2494922.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-074-1796402432466-2663072.log"
+  },
+  {
+    "index": 75,
+    "file": ".claude/skills/write-satellite-content/test/content-batch-schemas.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 24,
+      "fail": 0,
+      "expect() calls": 215
+    },
+    "after_counts": {
+      "pass": 24,
+      "fail": 0,
+      "expect() calls": 215
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-075-1796402132115-2495600.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-075-1796402432654-2663417.log"
+  },
+  {
+    "index": 76,
+    "file": ".claude/skills/write-satellite-content/test/direction-gate.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 15,
+      "fail": 0,
+      "expect() calls": 81
+    },
+    "after_counts": {
+      "pass": 15,
+      "fail": 0,
+      "expect() calls": 81
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-076-1796402138897-2495828.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-076-1796402438542-2663529.log"
+  },
+  {
+    "index": 77,
+    "file": ".claude/skills/write-satellite-content/test/expected-work.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 7,
+      "fail": 0,
+      "expect() calls": 24
+    },
+    "after_counts": {
+      "pass": 7,
+      "fail": 0,
+      "expect() calls": 24
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-077-1796402133073-2495999.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-077-1796402439102-2665556.log"
+  },
+  {
+    "index": 78,
+    "file": ".claude/skills/write-satellite-content/test/finalize-network.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 23,
+      "fail": 0,
+      "expect() calls": 212
+    },
+    "after_counts": {
+      "pass": 23,
+      "fail": 0,
+      "expect() calls": 212
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-078-1796402134270-2496498.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-078-1796402440123-2665742.log"
+  },
+  {
+    "index": 79,
+    "file": ".claude/skills/write-satellite-content/test/page-kind-brief-fields.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 4,
+      "fail": 0,
+      "expect() calls": 14
+    },
+    "after_counts": {
+      "pass": 4,
+      "fail": 0,
+      "expect() calls": 14
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-079-1796402134899-2497279.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-079-1796402440689-2666115.log"
+  },
+  {
+    "index": 80,
+    "file": ".claude/skills/write-satellite-content/test/predeploy-dilutor-swap.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 51,
+      "fail": 0,
+      "expect() calls": 492
+    },
+    "after_counts": {
+      "pass": 51,
+      "fail": 0,
+      "expect() calls": 492
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-080-1796402135604-2497647.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-080-1796402441339-2666305.log"
+  },
+  {
+    "index": 81,
+    "file": ".claude/skills/write-satellite-content/test/prepare-briefs-live-plan.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 2,
+      "fail": 0,
+      "expect() calls": 1238
+    },
+    "after_counts": {
+      "pass": 2,
+      "fail": 0,
+      "expect() calls": 1238
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-081-1796402137492-2498002.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-081-1796402443252-2666429.log"
+  },
+  {
+    "index": 82,
+    "file": ".claude/skills/write-satellite-content/test/prepare-briefs.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 67,
+      "fail": 0,
+      "expect() calls": 2013
+    },
+    "after_counts": {
+      "pass": 67,
+      "fail": 0,
+      "expect() calls": 2013
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-082-1796402136973-2498482.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-082-1796402444418-2667293.log"
+  },
+  {
+    "index": 83,
+    "file": ".claude/skills/write-satellite-content/test/readable-outbound-links-e2e.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 11,
+      "fail": 0,
+      "expect() calls": 82
+    },
+    "after_counts": {
+      "pass": 11,
+      "fail": 0,
+      "expect() calls": 82
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-083-1796402137734-2499210.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-083-1796402445060-2667583.log"
+  },
+  {
+    "index": 84,
+    "file": ".claude/skills/write-satellite-content/test/rebalance-dilutors.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 25,
+      "fail": 0,
+      "expect() calls": 194
+    },
+    "after_counts": {
+      "pass": 25,
+      "fail": 0,
+      "expect() calls": 194
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-084-1796402137931-2499451.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-084-1796402445438-2667959.log"
+  },
+  {
+    "index": 85,
+    "file": ".claude/skills/write-satellite-content/test/recorded-fit-pages.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 9,
+      "fail": 0,
+      "expect() calls": 173
+    },
+    "after_counts": {
+      "pass": 9,
+      "fail": 0,
+      "expect() calls": 173
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-085-1796402138602-2499671.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-085-1796402446150-2668181.log"
+  },
+  {
+    "index": 86,
+    "file": ".claude/skills/write-satellite-content/test/verify-network.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 212,
+      "fail": 0,
+      "expect() calls": 2013
+    },
+    "after_counts": {
+      "pass": 212,
+      "fail": 0,
+      "expect() calls": 2013
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-086-1796402144585-2499829.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-086-1796402451590-2668405.log"
+  },
+  {
+    "index": 87,
+    "file": ".claude/workflow/scripts/run-satellite-cadence-capture.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 15,
+      "fail": 0,
+      "expect() calls": 74
+    },
+    "after_counts": {
+      "pass": 15,
+      "fail": 0,
+      "expect() calls": 74
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-087-1796402139416-2500097.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-087-1796402452302-2670338.log"
+  },
+  {
+    "index": 88,
+    "file": ".claude/workflow/scripts/test/record-homepage-chain.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 25,
+      "fail": 0,
+      "expect() calls": 67
+    },
+    "after_counts": {
+      "pass": 25,
+      "fail": 0,
+      "expect() calls": 67
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-088-1796402139256-2500293.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-088-1796402452619-2670532.log"
+  },
+  {
+    "index": 89,
+    "file": ".claude/workspaces/seo/satellite-network/test/chain-capture-refresh.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 1,
+      "fail": 0,
+      "expect() calls": 4
+    },
+    "after_counts": {
+      "pass": 1,
+      "fail": 0,
+      "expect() calls": 4
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-089-1796402143580-2500613.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-089-1796402456898-2670641.log"
+  },
+  {
+    "index": 90,
+    "file": ".claude/workspaces/seo/satellite-network/test/chain-design-close.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 1,
+      "fail": 0,
+      "expect() calls": 3
+    },
+    "after_counts": {
+      "pass": 1,
+      "fail": 0,
+      "expect() calls": 3
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-090-1796402139793-2500795.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-090-1796402457238-2671975.log"
+  },
+  {
+    "index": 91,
+    "file": ".claude/workspaces/seo/satellite-network/test/chain-evidence-replay.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 1,
+      "fail": 0
+    },
+    "after_counts": {
+      "pass": 1,
+      "fail": 0
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-091-1796402143532-2501094.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-091-1796402460519-2672125.log"
+  },
+  {
+    "index": 92,
+    "file": ".claude/workspaces/seo/satellite-network/test/chain-evidence.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 6,
+      "fail": 0,
+      "expect() calls": 318
+    },
+    "after_counts": {
+      "pass": 6,
+      "fail": 0,
+      "expect() calls": 318
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-092-1796402148828-2503811.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-092-1796402462623-2672510.log"
+  },
+  {
+    "index": 93,
+    "file": ".claude/workspaces/seo/satellite-network/test/chain-recorded-audit.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 8,
+      "fail": 0,
+      "expect() calls": 27
+    },
+    "after_counts": {
+      "pass": 8,
+      "fail": 0,
+      "expect() calls": 27
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-093-1796402190216-2503897.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-093-1796402502641-2673408.log"
+  },
+  {
+    "index": 94,
+    "file": ".claude/workspaces/seo/satellite-network/test/fixture-network-bookstore.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 2,
+      "fail": 0,
+      "expect() calls": 5
+    },
+    "after_counts": {
+      "pass": 2,
+      "fail": 0,
+      "expect() calls": 5
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-094-1796402144928-2505065.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-094-1796402462920-2674073.log"
+  },
+  {
+    "index": 95,
+    "file": ".claude/workspaces/seo/satellite-network/test/homepage-chain-review.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 15,
+      "fail": 0,
+      "expect() calls": 54
+    },
+    "after_counts": {
+      "pass": 15,
+      "fail": 0,
+      "expect() calls": 54
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-095-1796402145313-2505250.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-095-1796402463253-2674307.log"
+  },
+  {
+    "index": 96,
+    "file": ".claude/workspaces/seo/satellite-network/test/homepage-chain-spine.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 8,
+      "fail": 0,
+      "expect() calls": 59
+    },
+    "after_counts": {
+      "pass": 8,
+      "fail": 0,
+      "expect() calls": 59
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-096-1796402145793-2505507.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-096-1796402463673-2674755.log"
+  },
+  {
+    "index": 97,
+    "file": ".claude/workspaces/seo/satellite-network/test/legacy-config-compat.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 10,
+      "fail": 0,
+      "expect() calls": 17
+    },
+    "after_counts": {
+      "pass": 10,
+      "fail": 0,
+      "expect() calls": 17
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-097-1796402146374-2505819.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-097-1796402464211-2675229.log"
+  },
+  {
+    "index": 98,
+    "file": ".claude/workspaces/seo/satellite-network/test/phases-run-fixture-network.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 1,
+      "fail": 0,
+      "expect() calls": 1
+    },
+    "after_counts": {
+      "pass": 1,
+      "fail": 0,
+      "expect() calls": 1
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-098-1796402146760-2506273.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-098-1796402464544-2675718.log"
+  },
+  {
+    "index": 99,
+    "file": ".claude/workspaces/seo/satellite-network/test/run-fixture-network.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 3,
+      "fail": 0,
+      "expect() calls": 55
+    },
+    "after_counts": {
+      "pass": 3,
+      "fail": 0,
+      "expect() calls": 55
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-099-1796402148368-2506662.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-099-1796402465892-2676125.log"
+  },
+  {
+    "index": 100,
+    "file": ".claude/workspaces/seo/satellite-network/test/site-design-chain.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 4,
+      "fail": 0
+    },
+    "after_counts": {
+      "pass": 4,
+      "fail": 0
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-100-1796402154942-2508008.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-100-1796402471704-2677325.log"
+  },
+  {
+    "index": 101,
+    "file": ".claude/workspaces/seo/satellite-network/test/site-nav-routes.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 1,
+      "fail": 0
+    },
+    "after_counts": {
+      "pass": 1,
+      "fail": 0
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-101-1796402152197-2508355.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-101-1796402474526-2680874.log"
+  },
+  {
+    "index": 102,
+    "file": ".claude/workspaces/seo/satellite-network/test/topic-ownership-fixtures.test.ts",
+    "before_exit": 0,
+    "after_exit": 0,
+    "before_counts": {
+      "pass": 2,
+      "fail": 0,
+      "expect() calls": 11
+    },
+    "after_counts": {
+      "pass": 2,
+      "fail": 0,
+      "expect() calls": 11
+    },
+    "same_cases": true,
+    "before_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-before-102-1796402153421-2511215.log",
+    "after_log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/kept-spines/satellite-spine-trim/implementation/check-repair-b-t3-after-102-1796402475556-2681904.log"
+  }
+]

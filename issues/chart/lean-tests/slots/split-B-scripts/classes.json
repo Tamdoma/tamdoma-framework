@@ -1,0 +1,339 @@
+{
+ "head": "a68771f027cb807fdd90e9891556d4f9f59483f2",
+ "seed": "lean-tests-split-B-2026-12-04",
+ "classes": {
+  "P1": {
+   "d2_moved": {},
+   "members": [
+    ".claude/hooks/tests/architecture-url-depth.test.ts",
+    ".claude/hooks/tests/blueprint-team-record.test.ts",
+    ".claude/hooks/tests/browser-hook-registration.test.ts",
+    ".claude/hooks/tests/gate-route-binding-replay.test.ts",
+    ".claude/hooks/tests/heading-only-instructions.test.ts",
+    ".claude/hooks/tests/hooks-selftest-hermeticity.test.ts",
+    ".claude/hooks/tests/no-design-blocked-surface.test.ts",
+    ".claude/hooks/tests/page-plan-flag-docs.test.ts",
+    ".claude/hooks/tests/photo-intake-resolve.test.ts",
+    ".claude/hooks/tests/spec-root-exit-probe.test.ts",
+    ".claude/hooks/tests/thin-docs.test.ts",
+    ".claude/hooks/tests/variant-handoff-examples.test.ts",
+    ".claude/hooks/tests/verify-fail-blocks.test.ts",
+    ".claude/skills/design-bootstrap-image-slots/test/scaffold.test.js",
+    ".claude/skills/design-create-mockup/test/motion-reference.test.mjs",
+    ".claude/skills/design-satellite-homepage/test/vendored-skill.test.ts",
+    ".claude/skills/dev-build-astro/test/emdash-kit/teardown-timeout.test.ts",
+    ".claude/skills/dev-render-satellite/test/photo-gate-doc.test.ts",
+    ".claude/skills/test-audit-backlink-portfolio/scripts/test/merge-wiring.test.ts",
+    ".claude/skills/test-audit-live-site/test/analysis-instructions.test.ts",
+    ".claude/skills/test-audit-technical-seo/test/ingest-recording.test.ts",
+    ".claude/skills/test-audit-technical-seo/test/schema-guide-types.test.ts",
+    ".claude/skills/write-satellite-content/test/dilutor-page-groups-docs.test.ts",
+    ".claude/skills/write-satellite-content/test/reader-focused-copy.test.ts",
+    ".claude/skills/write-satellite-content/test/topic-fact-docs.test.ts",
+    ".claude/workflow/scripts/residue-close-docs.test.ts"
+   ],
+   "risk_moved": {
+    ".claude/hooks/tests/authoring-quotas.test.ts": [
+     "path"
+    ],
+    ".claude/hooks/tests/removal-pins.test.ts": [
+     "",
+     "formspark"
+    ],
+    ".claude/hooks/tests/repair-rule-text.test.ts": [
+     "",
+     "formspark",
+     "purchase"
+    ],
+    ".claude/hooks/tests/selftest-reruns.test.ts": [
+     "",
+     "cloudflare",
+     "deploy"
+    ],
+    ".claude/hooks/tests/skills-typecheck-switch.test.ts": [
+     "",
+     "ahrefs",
+     "deploy"
+    ],
+    ".claude/workspaces/seo/satellite-network/test/satellite-ledger-instructions.test.ts": [
+     "path",
+     "budget"
+    ],
+    ".claude/workspaces/seo/satellite-network/test/satellite-ledger-write-paths.test.ts": [
+     "path"
+    ],
+    "integrations/tests/formspark-forms-provision-subroutine.test.ts": [
+     "path",
+     "formspark"
+    ]
+   },
+   "held_dependents": {
+    ".claude/hooks/tests/page-data-guidance.test.ts": [
+     ".claude/hooks/tests/removal-pins.test.ts"
+    ]
+   },
+   "files": 26,
+   "lines": 2025,
+   "sample": [
+    ".claude/skills/test-audit-live-site/test/analysis-instructions.test.ts",
+    ".claude/skills/design-create-mockup/test/motion-reference.test.mjs",
+    ".claude/workflow/scripts/residue-close-docs.test.ts",
+    ".claude/skills/design-bootstrap-image-slots/test/scaffold.test.js",
+    ".claude/hooks/tests/photo-intake-resolve.test.ts",
+    ".claude/skills/write-satellite-content/test/topic-fact-docs.test.ts",
+    ".claude/hooks/tests/page-plan-flag-docs.test.ts",
+    ".claude/hooks/tests/blueprint-team-record.test.ts",
+    ".claude/hooks/tests/verify-fail-blocks.test.ts",
+    ".claude/hooks/tests/thin-docs.test.ts"
+   ],
+   "risk_files": 8,
+   "risk_lines": 810
+  },
+  "P2": {
+   "glob_total": 12,
+   "members": [
+    ".claude/workflow/scripts/run-analytics-docs-proof.ts",
+    ".claude/workflow/scripts/run-analytics-preflight-inputs-proof.ts",
+    ".claude/workflow/scripts/run-log-facts-proof.ts",
+    ".claude/workflow/scripts/run-lookup-tools-proof.ts"
+   ],
+   "risk_moved": {},
+   "held_dependents": {
+    ".claude/workflow/scripts/run-apply-change-proof.ts": [
+     ".claude/hooks/tests/apply-change-proof.test.ts (test verify runs)",
+     ".claude/hooks/tests/apply-change-recordings.test.ts (test verify runs)"
+    ],
+    ".claude/workflow/scripts/run-docs-identity-proof.ts": [
+     ".claude/hooks/tests/docs-identity-proof.test.ts (test verify runs)"
+    ],
+    ".claude/workflow/scripts/run-excluded-worker-proof.ts": [
+     ".claude/hooks/tests/fixtures/outcome-spine/stage-7/capture.sh (recording stamp)",
+     ".claude/hooks/tests/fixtures/outcome-spine/stage-7/meta.json (recording stamp)"
+    ],
+    ".claude/workflow/scripts/run-formspark-build-wiring-proof.ts": [
+     ".claude/hooks/tests/removal-pins.test.ts (test verify runs)"
+    ],
+    ".claude/workflow/scripts/run-internal-gate-function-proof.ts": [
+     ".claude/hooks/tests/fixtures/internal-gate-function/recordings/fidelity/meta.json (recording stamp)",
+     ".claude/hooks/tests/fixtures/internal-gate-function/recordings/pre-page/meta.json (recording stamp)",
+     ".claude/hooks/tests/halt-signal.test.ts (test verify runs)",
+     ".claude/hooks/tests/internal-gate-function.test.ts (test verify runs)",
+     ".claude/hooks/tests/internal-gate-proof-resume.test.ts (test verify runs)",
+     "package.json (script)"
+    ],
+    ".claude/workflow/scripts/run-residue-triage-proof.ts": [
+     ".claude/hooks/tests/fixtures/residue-triage-proof/triage/evidence.json (recording stamp)",
+     ".claude/hooks/tests/unit-outcome-spine.test.ts (test verify runs)"
+    ],
+    ".claude/workflow/scripts/run-unit-outcome-proof.ts": [
+     ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/evidence.json (recording stamp)",
+     ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/nav-wrap/recording/evidence.json (recording stamp)",
+     ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/photo-carry/recording/evidence.json (recording stamp)",
+     ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/evidence.json (recording stamp)",
+     ".claude/hooks/tests/fixtures/unit-outcome/satellite-update/evidence.json (recording stamp)",
+     ".claude/hooks/tests/removal-pins.test.ts (test verify runs)"
+    ]
+   },
+   "moved_with_check_test": {
+    ".claude/workflow/scripts/run-offer-reservation-proof.ts": [
+     ".claude/workflow/scripts/check-offer-reservation-proof.test.ts"
+    ]
+   },
+   "files": 4,
+   "lines": 1816,
+   "sample": [
+    ".claude/workflow/scripts/run-analytics-preflight-inputs-proof.ts",
+    ".claude/workflow/scripts/run-lookup-tools-proof.ts",
+    ".claude/workflow/scripts/run-log-facts-proof.ts",
+    ".claude/workflow/scripts/run-analytics-docs-proof.ts"
+   ],
+   "risk_files": 0,
+   "risk_lines": 0
+  },
+  "P3": {
+   "members": [
+    ".claude/skills/_shared/libraries/image-slot-coverage/scripts/collect-all.test.ts",
+    ".claude/skills/_shared/libraries/motion-vocabulary/scripts/collect-all.test.ts",
+    ".claude/skills/_shared/libraries/render-paragraph-coverage/scripts/collect-all.test.ts",
+    ".claude/skills/_shared/libraries/render-paragraph-coverage/scripts/halt-log.test.ts",
+    ".claude/skills/_shared/libraries/repo-paths/scripts/collect-all.test.ts",
+    ".claude/skills/_shared/libraries/sanctions-register/scripts/collect-all.test.ts",
+    ".claude/skills/_shared/libraries/schema-plan/schema-plan.test.ts",
+    ".claude/skills/_shared/scripts/check-site-design-content.test.ts",
+    ".claude/skills/_shared/scripts/pool-smell.test.ts",
+    ".claude/skills/_shared/scripts/retirement-retry.test.ts",
+    ".claude/workflow/scripts/check-context-acceptance.test.ts",
+    ".claude/workflow/scripts/check-residue-acceptance.test.ts",
+    ".claude/workflow/scripts/context-acceptance-font.test.ts",
+    ".claude/workflow/scripts/missing-blepsis-replay.test.ts",
+    ".claude/workflow/scripts/oversize-probe-handoff.test.ts",
+    ".claude/workflow/scripts/test/lib-homepage-lookalike.test.ts"
+   ],
+   "live_smokes_excluded": [
+    ".claude/skills/_shared/libraries/hosting-ledger/live.test.ts",
+    ".claude/skills/dev-cf-pages-deploy/test/smoke/real-cloudflare.test.ts",
+    ".claude/skills/dev-cf-workers-deploy/test/live/media-range-live.test.ts"
+   ],
+   "risk_moved": {
+    ".claude/skills/_shared/libraries/cf-transport/cf-transport.test.ts": [
+     "path",
+     "cloudflare",
+     "deploy",
+     "dns",
+     "secret"
+    ],
+    ".claude/skills/_shared/libraries/hosting-ledger/offline.test.ts": [
+     "path",
+     "cloudflare"
+    ],
+    ".claude/skills/_shared/libraries/secret-env/scripts/collect-all.test.ts": [
+     "path",
+     "secret"
+    ],
+    ".claude/skills/dev-build-astro/test/version-migration/helper-loading.test.mjs": [
+     "path"
+    ],
+    ".claude/workflow/scripts/check-formspark-build-wiring-proof.test.ts": [
+     "path",
+     "formspark"
+    ],
+    ".claude/workflow/scripts/check-formspark-capture-cases.test.ts": [
+     "path",
+     "budget",
+     "formspark"
+    ],
+    ".claude/workflow/scripts/check-formspark-cleanup.test.ts": [
+     "path",
+     "apikey",
+     "authoriz",
+     "credential",
+     "formspark"
+    ],
+    ".claude/workflow/scripts/check-formspark-command.test.ts": [
+     "path",
+     "formspark"
+    ],
+    ".claude/workflow/scripts/check-formspark-fill.test.ts": [
+     "path",
+     "formspark"
+    ],
+    ".claude/workflow/scripts/check-formspark-noform.test.ts": [
+     "path",
+     "formspark"
+    ],
+    ".claude/workflow/scripts/check-log-facts-proof.test.ts": [
+     "",
+     "permission"
+    ],
+    ".claude/workflow/scripts/check-offer-reservation-proof.test.ts": [
+     "",
+     "formspark"
+    ],
+    ".claude/workflow/scripts/check-residue-triage-proof.test.ts": [
+     "",
+     "permission"
+    ],
+    ".claude/workflow/scripts/check-unit-outcome-proof.test.ts": [
+     "",
+     "permission"
+    ],
+    ".claude/workflow/scripts/run-satellite-cadence-capture.test.ts": [
+     "",
+     "cloudflare",
+     "deploy",
+     "purchase"
+    ],
+    ".claude/workflow/scripts/run-satellite-update-replay.test.ts": [
+     "path",
+     "authoriz",
+     "cloudflare",
+     "deploy",
+     "wrangler"
+    ],
+    ".claude/workflow/scripts/session-trace-argv.test.ts": [
+     "",
+     "budget",
+     "permission"
+    ],
+    ".claude/workflow/scripts/test/record-homepage-chain.test.ts": [
+     "",
+     "spend"
+    ]
+   },
+   "held_dependents": {
+    ".claude/workflow/scripts/dispatch-costs-route.test.ts": [
+     ".claude/hooks/tests/scratch-writer-isolation.test.ts"
+    ]
+   },
+   "specs_run_indirectly": [
+    ".claude/skills/_shared/subroutines/validation/fixtures/formspark/formspark.spec.ts",
+    ".claude/skills/_shared/subroutines/validation/fixtures/formspark/upload.spec.ts",
+    ".claude/skills/dev-build-astro/test/action-activation/e2e/actions.spec.ts",
+    ".claude/skills/dev-build-astro/test/declared-surfaces/e2e.spec.ts",
+    ".claude/skills/dev-build-astro/test/ga4-click-binding/e2e/binding.spec.ts",
+    ".claude/skills/dev-build-astro/test/hero-small-h1/e2e/hero.spec.ts",
+    ".claude/skills/dev-build-astro/test/lead-trigger/e2e/distinct-ga4.spec.ts",
+    ".claude/skills/dev-build-astro/test/lead-trigger/e2e/extracted-gtm.spec.ts",
+    ".claude/skills/dev-build-astro/test/lead-trigger/e2e/formspark-wired.spec.ts",
+    ".claude/skills/dev-build-astro/test/lead-trigger/e2e/owned-none.spec.ts",
+    ".claude/skills/dev-build-astro/test/lead-trigger/e2e/shared-gtm-deferred.spec.ts",
+    ".claude/skills/dev-build-astro/test/lead-trigger/e2e/shared-gtm.spec.ts",
+    ".claude/skills/dev-build-astro/test/mpa-navigation/e2e/form-archetype.spec.ts",
+    ".claude/skills/dev-build-astro/test/mpa-navigation/e2e/mobile-nav.spec.ts",
+    ".claude/skills/dev-build-astro/test/mpa-navigation/e2e/mpa.spec.ts",
+    ".claude/skills/dev-build-astro/test/mpa-navigation/run-meta.test.mjs",
+    ".claude/skills/dev-build-emdash/scripts/freeze-check.spec.ts",
+    ".claude/skills/dev-cf-domain-purchase/test/run-fixtures-meta.test.mjs",
+    ".claude/skills/dev-lens-connector/scripts/verify-connector-fixtures-meta.test.mjs",
+    ".claude/workflow/scripts/e2e/mockup-bundle.spec.mjs",
+    ".claude/workflow/scripts/e2e/mockup-video-playback.spec.mjs",
+    ".claude/workflow/scripts/e2e/satellite-live-replay.spec.mjs",
+    ".claude/workflow/scripts/e2e/satellite-update-replay.spec.mjs"
+   ],
+   "files": 16,
+   "lines": 1979,
+   "sample": [
+    ".claude/skills/_shared/scripts/check-site-design-content.test.ts",
+    ".claude/skills/_shared/libraries/render-paragraph-coverage/scripts/collect-all.test.ts",
+    ".claude/workflow/scripts/check-context-acceptance.test.ts",
+    ".claude/skills/_shared/scripts/pool-smell.test.ts",
+    ".claude/skills/_shared/libraries/image-slot-coverage/scripts/collect-all.test.ts",
+    ".claude/workflow/scripts/context-acceptance-font.test.ts",
+    ".claude/skills/_shared/libraries/sanctions-register/scripts/collect-all.test.ts",
+    ".claude/skills/_shared/scripts/retirement-retry.test.ts",
+    ".claude/workflow/scripts/missing-blepsis-replay.test.ts",
+    ".claude/skills/_shared/libraries/motion-vocabulary/scripts/collect-all.test.ts"
+   ],
+   "risk_files": 18,
+   "risk_lines": 4170
+  },
+  "P4": {
+   "members": [],
+   "note": "every unresolved relative import (26 files) sits inside fixture text the test writes to a temp folder; a literal repo path that does not exist (39 files) is a temp-fixture path in all 11 files where every such path is missing. No script predicate separates these. Stays a step 2 reason code.",
+   "unresolved_import_files": 26,
+   "missing_literal_path_files": 39
+  },
+  "P5": {
+   "members": [
+    [
+     ".claude/hooks/tests/scratch-root-inventory.test.ts",
+     ".claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/verify-fixtures.test.ts"
+    ],
+    [
+     ".claude/skills/test-audit-backlink-portfolio/test/disavow-build.test.ts",
+     ".claude/skills/test-audit-backlink-portfolio/test/disavow-build.test.ts"
+    ],
+    [
+     ".claude/skills/test-audit-backlink-portfolio/test/disavow-build.test.ts",
+     ".claude/hooks/tests/backlink-audit-spine.test.ts"
+    ]
+   ],
+   "note": "bun-test-spawn mentions in 25 test files are comments, temp fixtures or the runner tests themselves"
+  },
+  "P6": {
+   "members": [],
+   "script_listed_twice": {},
+   "same_command_twice": {}
+  }
+ }
+}

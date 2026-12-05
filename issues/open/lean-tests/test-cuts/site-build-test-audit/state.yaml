@@ -1,0 +1,46 @@
+slug: site-build-test-audit
+phase: check.repair
+created: 2026-12-04
+repo: framework
+blocked-by:
+  - scripted-class-cut
+  - verify-pin-unlock
+  - site-build-spine-trim
+sources:
+  - "Tamdoma/tamdoma-framework#1015"
+busy_since:
+  B: 2026-12-05T07:41:12.826Z
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak04c8218140aeda71ef4a68112e2c8e
+worktree: /home/ivan/.akrogon/worktrees/framework/site-build-test-audit
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 1
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t569
+  B:
+    session: infra
+    address: t56j
+prompted:
+  B:
+    turn: 1
+    address: t56j
+prompted_at: {}
+delivery_error: {}
+frozen: {}
+frozen_cited: []

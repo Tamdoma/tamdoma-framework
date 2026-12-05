@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="20" assertions="432" failures="0" skipped="0" time="5.221416596">
+  <testsuite name=".claude/hooks/tests/media-intake-spine.test.ts" file=".claude/hooks/tests/media-intake-spine.test.ts" tests="20" assertions="432" failures="0" skipped="0" time="5.218486709" hostname="omarchy">
+    <testsuite name="media intake spine" file=".claude/hooks/tests/media-intake-spine.test.ts" line="93" tests="7" assertions="107" failures="0" skipped="0" time="1.1" hostname="omarchy">
+      <testcase name="C9 stage 1: photo intake runs real and produces the managed pool and map" classname="media intake spine" time="0.105328" file=".claude/hooks/tests/media-intake-spine.test.ts" line="94" assertions="10" />
+      <testcase name="U5 stage 2: video intake runs a real ffmpeg encode and publishes the map entry" classname="media intake spine" time="0.137558" file=".claude/hooks/tests/media-intake-spine.test.ts" line="119" assertions="24" />
+      <testcase name="stage 3a audit: recorded findings replay through the real checker to the same gaps" classname="media intake spine" time="0.113216" file=".claude/hooks/tests/media-intake-spine.test.ts" line="232" assertions="17" />
+      <testcase name="stage 3a repair: recorded composition holds the manifest-assigned identity" classname="media intake spine" time="0.000345" file=".claude/hooks/tests/media-intake-spine.test.ts" line="267" assertions="8" />
+      <testcase name="stage 3a provenance: recordings carry model/date/revision/command and child tier replays" classname="media intake spine" time="0.002775" file=".claude/hooks/tests/media-intake-spine.test.ts" line="303" assertions="16" />
+      <testcase name="stage 3b: assign + check run real on the fixture pack" classname="media intake spine" time="0.321038" file=".claude/hooks/tests/media-intake-spine.test.ts" line="341" assertions="23" />
+      <testcase name="by_page family: real assign, extraction and check bind member images with reuse and no shared_identity" classname="media intake spine" time="0.422015" file=".claude/hooks/tests/media-intake-spine.test.ts" line="441" assertions="9" />
+    </testsuite>
+    <testcase name="recorded template repair passes pre-assembly only with its assigned slot and bytes" classname="" time="0.390466" file=".claude/hooks/tests/media-intake-spine.test.ts" line="607" assertions="5" />
+    <testcase name="two-member template family binds distinct fills through assignment, extraction and re-audit" classname="" time="0.617685" file=".claude/hooks/tests/media-intake-spine.test.ts" line="710" assertions="13" />
+    <testsuite name="media intake spine" file=".claude/hooks/tests/media-intake-spine.test.ts" line="850" tests="11" assertions="307" failures="0" skipped="0" time="0" hostname="omarchy">
+      <testsuite name="stage 4: mockup bundle" file=".claude/hooks/tests/media-intake-spine.test.ts" line="1014" tests="5" assertions="100" failures="0" skipped="0" time="0.228" hostname="omarchy">
+        <testcase name="each recorded session parses, dispatched the stage skill, and passes its tier pin" classname="stage 4: mockup bundle &gt; media intake spine" time="0.003263" file=".claude/hooks/tests/media-intake-spine.test.ts" line="1027" assertions="26" />
+        <testcase name="no Write/Edit in a design-variant-batch transcript targets a binary extension" classname="stage 4: mockup bundle &gt; media intake spine" time="0.000999" file=".claude/hooks/tests/media-intake-spine.test.ts" line="1053" assertions="2" />
+        <testcase name="connected replay: recorded sources and assets reproduce the recorded delivery; recorded pages resolve inside it" classname="stage 4: mockup bundle &gt; media intake spine" time="0.225313" file=".claude/hooks/tests/media-intake-spine.test.ts" line="1060" assertions="27" />
+        <testcase name="connected replay goes red: a recorded page rewritten to an unstaged photo ref fails the same validation" classname="stage 4: mockup bundle &gt; media intake spine" time="0.000432" file=".claude/hooks/tests/media-intake-spine.test.ts" line="1117" assertions="2" />
+        <testcase name="recorded walk: every folder stages under assets/ and no mount log escapes its folder prefix" classname="stage 4: mockup bundle &gt; media intake spine" time="0.000165" file=".claude/hooks/tests/media-intake-spine.test.ts" line="1131" assertions="43" />
+      </testsuite>
+      <testsuite name="stage 5: video group" file=".claude/hooks/tests/media-intake-spine.test.ts" line="1165" tests="3" assertions="92" failures="0" skipped="0" time="0.007" hostname="omarchy">
+        <testcase name="each recorded session parses, dispatched the stage skill, and passes its tier pin" classname="stage 5: video group &gt; media intake spine" time="0.002958" file=".claude/hooks/tests/media-intake-spine.test.ts" line="1176" assertions="31" />
+        <testcase name="no Write/Edit in a design-variant-batch transcript targets a binary extension" classname="stage 5: video group &gt; media intake spine" time="0.000983" file=".claude/hooks/tests/media-intake-spine.test.ts" line="1208" assertions="2" />
+        <testcase name="connected replay: the recorded media tree reproduces the recorded video groups and pages resolve video refs" classname="stage 5: video group &gt; media intake spine" time="0.005943" file=".claude/hooks/tests/media-intake-spine.test.ts" line="1215" assertions="59" />
+      </testsuite>
+      <testsuite name="stage 6: site media publish" file=".claude/hooks/tests/media-intake-spine.test.ts" line="1305" tests="3" assertions="115" failures="0" skipped="0" time="2.719" hostname="omarchy">
+        <testcase name="map, publish, check and the offer lane run real; astro build proves dist bytes" classname="stage 6: site media publish &gt; media intake spine" time="1.534501" file=".claude/hooks/tests/media-intake-spine.test.ts" line="1427" assertions="98" />
+        <testcase name="reviewed custom assignment to a brand-assets screenshot publishes and the page consumes its url" classname="stage 6: site media publish &gt; media intake spine" time="0.864721" file=".claude/hooks/tests/media-intake-spine.test.ts" line="1551" assertions="12" />
+        <testcase name="check goes red on an unmapped url literal, then green again after restore" classname="stage 6: site media publish &gt; media intake spine" time="0.321309" file=".claude/hooks/tests/media-intake-spine.test.ts" line="1608" assertions="5" />
+      </testsuite>
+    </testsuite>
+  </testsuite>
+</testsuites>

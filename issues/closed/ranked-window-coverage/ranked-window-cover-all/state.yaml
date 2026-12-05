@@ -1,0 +1,52 @@
+slug: ranked-window-cover-all
+phase: merged
+created: 2026-12-03
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1008"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak2c70cbc8b806960bfe1922665f127d
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4wd
+  B:
+    session: infra
+    address: t4wn
+prompted:
+  B:
+    turn: 1
+    address: t4wn
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-03T12:08:08.242Z
+broadcast:
+  kind: issue
+  name: ranked-window-coverage
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/ranked-window-coverage
+  pushed: a565da8da13ad2248cb2fedc4c9f981f94279c8b
+  sources:
+    - "Tamdoma/tamdoma-framework#1008"
+frozen:
+  .claude/skills/_shared/libraries/ranked-window.test.ts: 61ec7190849c6ccba23bbbbae413e13b38d40ea2
+  .claude/skills/write-satellite-content/test/prepare-briefs.test.ts: 5c07fa995ee8e5458d1ead584bee65a888e08724
+  .claude/skills/write-satellite-content/test/verify-network.test.ts: 67975ea0c98702daddb16870486e847f9b280c50
+frozen_cited: []

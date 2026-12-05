@@ -1,0 +1,24 @@
+# refusal-cap rebuttal — slot C
+
+Three concrete defects in `refusal-cap-merged.md` (`## A's reshaped proposal`):
+
+## 1. `PreToolUse` never receives `background_tasks`, making `#858` dead code as written
+- **Disagreement:** `## A's reshaped proposal` items 1–3 define the shell obligation as "each own `launched_shells` entry listed running in `background_tasks`", place `#858` exclusively in `PreToolUse:SubagentHandback`, and drop shells from `SubagentStop` ("Shells are not an obligation there ... A handed-back stop is never refused").
+- **Evidence:**
+  - Across all 139 `PreToolUse` fixture payloads under `.claude/hooks/tests/fixtures/`, **0** carry `background_tasks`; only `Stop` and `SubagentStop` carry `background_tasks`.
+  - A's own `handback-deny-probe` record (`forks/refusal-cap.md`, `## Charting proofs`) confirms the `PreToolUse:SubagentHandback` payload carries `agent_id`, `agent_type`, `tool_name`, `tool_input.message`, `permission_mode` — no `background_tasks`.
+  - `entry.launched_shells` (`recordShellLaunch` in `.claude/hooks/infrastructure/hook-state-tracking.ts`, fed by `.claude/hooks/posttool/lifecycle-posttool.ts`) is append-only; shells are never removed when they exit.
+- **Consequence if built as written:** At `PreToolUse:SubagentHandback`, `background_tasks` is always `undefined`, so the shell check matches zero shells on every call. Because `SubagentStop` refuses no shells under item 3, `#858` never triggers for any worker. (Conversely, checking `launched_shells` without a liveness source would falsely deny every handed-back worker whose background shell already exited cleanly, as in `events-p10.jsonl`.) To work at `PreToolUse:SubagentHandback`, shell liveness must come from a `PreToolUse`-available source — e.g., inspecting the worker's derived transcript (`deriveAgentTranscriptPath`) for open background Bash launches without a `<task-notification>` completion or `TaskStop` result, or recording shell stops in the ledger.
+
+## 2. `dispatch.agent_id` is unbound while foreground and `claude -p` forks run, silently bypassing both `#848` and `#858`
+- **Disagreement:** `## A's reshaped proposal` items 1–3 and 5 require a bound dispatch (`resolveDispatchByAgent`) and state "an unbound (held) stop or unbound handback is never refused".
+- **Evidence:**
+  - The only live writer of `dispatch.agent_id` is `.claude/hooks/posttool/posttool-skill.ts` (`persistForkedSkillReceipt` → `bindDispatchAgentInState`), which runs on `PostToolUse:Skill`. (The only other writer, `bindAndClaimDispatchAttempt`, runs post-hoc in `.claude/hooks/scripts/recheck-completion.ts`.)
+  - `.claude/hooks/pretool/pretool-agent.ts` explicitly documents: *"a foreground fork binds only at completion, and under `claude -p` a background fork does too"* — which is why `.claude/hooks/infrastructure/running-dispatches.ts` (`runningDispatches`) exists for `pretool-agent.ts` and `pretool-read.ts`.
+  - Across all 130 forked `PostToolUse:Skill` captures under `.claude/hooks/tests/fixtures/` (including `composition-spine` recorded on Claude Code 2.1.332, `csp-spine`, `client-voice-spine`, and `subagent-stop-completion`), **0** carry `background: true` and all **130** carry the worker's final `result` (`duration_ms` 7 s–264 s), proving `PostToolUse:Skill` fires *after* the worker stops.
+- **Consequence if built as written:** On every foreground fork and every `claude -p` fork, `dispatch.agent_id` is `undefined` at both `PreToolUse:SubagentHandback` and `SubagentStop`. `resolveDispatchByAgent` returns `null`, and item 5 skips refusal on 100% of those runs — disabling both `#848` and `#858`. Note also that a naive fallback to `runningDispatches` fails on two real cases: parallel dispatches in one session (the `#848` report shape, where `runningDispatches` returns >1 record) and a worker's child `Agent` calling `SubagentHandback` (which would falsely match the parent's unbound dispatch unless excluded via `launched_agents` and matched by the worker's own transcript first prompt naming `handoff_path`).
+
+## 3. Cap = 1 at `PreToolUse:SubagentHandback` fails on the only observed probe of that path
+- **Disagreement:** `## A's reshaped proposal` item 4 sets cap = 1 across both exit points, relying on reworded deny text instead of probe evidence.
+- **Evidence:** In `handback-deny-probe` (`forks/refusal-cap.md`, `## Charting proofs`), the only live observation of `PreToolUse:SubagentHandback` deny, the worker immediately re-called `SubagentHandback` unchanged after deny 1 and only wrote `log.md` and stopped `b9ov0d7qf` after deny 2. `## Charting proofs` itself notes: *"It does not prove compliance after a single deny."*
+- **Consequence if built as written:** Under cap = 1, the exact run observed in `handback-deny-probe` would be allowed through on its second unchanged `SubagentHandback` call 5 s later, ending with `NO_LOG` and the `sleep 900` shell still running.

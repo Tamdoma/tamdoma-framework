@@ -1,0 +1,40 @@
+slug: stop-census
+phase: merged
+created: 2026-12-03
+repo: framework
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak4bfe38bbfeb9ce692a4d782137e08c
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4zb
+  B:
+    session: infra
+    address: t4zx
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-04T02:38:34.372Z
+frozen:
+  .claude/scoreboard/release-drop.test.ts: 0434a3a058a26255dd9ea41fad9edcc1984b5252
+  .claude/scoreboard/stop-census.test.ts: 9156190c287be547970b692838dcae5f0fb4272a
+frozen_cited: []
