@@ -12,7 +12,7 @@ diff after the session), `site-input/`/`site-output/` (seeded and
 session-changed files under `seo/<site>/`, relative to the site dir —
 the `target-vocabulary.yaml` the analysis extraction step rewrites),
 `session.json`, `transcript-child.jsonl`,
-`handoff.json`, `captures/`, `meta.json`.
+`handoff.json`, `meta.json`.
 
 `recordings/analysis-second/` (`--case analysis-second`, pull-slice-second
 run 2026-10-14T00-00-00Z) holds the same layout plus `prior-pack/`: before
@@ -22,8 +22,20 @@ snapshots the produced pack; the run-2 `diff-vs-prior-run.ts` then diffs
 against it for real.
 
 `recordings/review-promote/` (captured by `scripts/capture-review.ts`) holds
-the review-route recording: run folder reseeded from analysis-happy,
-`pack/` the promoted nine artifacts, `review-log.md` the written review log.
+the review-route recording: `pack/` the promoted nine artifacts,
+`review-log.md` the written review log. Its reseeded run folder was
+byte-identical to analysis-happy's `input/`+`output/` union
+(leaf backlink-spine-trim, sha256-verified 40/40 files), so the redundant
+copy is deleted and the spine reconstructs that listing from the union.
+
+Transcripts are stripped to compact tool-event JSONL (leaf
+backlink-spine-trim): `agentId`/`sessionId`/`type` per entry, assistant
+entries keep `message.model` and `effort`, Bash `tool_use` blocks keep
+`input.command`, `uuid`/`timestamp` optionally kept; attachments, thinking,
+text bodies, tool results and non-Bash content drop. The capture scripts
+still write `captures/` and `return.txt` plus the seeded tech-pack's
+`tech-pack/findings.json` on re-capture; nothing reads them, so a
+re-capture re-trims them.
 
 Consumer paths are tokenized as
 `<consumer>`; the consumer dir and its `~/.claude.json` trust key are removed

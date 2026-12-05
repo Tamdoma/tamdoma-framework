@@ -7,7 +7,7 @@
  * The recording layout mirrors coverage-unavailable-guard: `input/` is the
  * seeded run tree before the session, `output/` is every run-tree file the
  * session wrote or changed (byte-equal seeds skipped), plus session.json,
- * transcript-child.jsonl, handoff.json, captures/, meta.json.
+ * transcript-child.jsonl, handoff.json, meta.json.
  */
 import * as fs from "node:fs";
 import * as path from "node:path";
