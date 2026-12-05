@@ -183,6 +183,68 @@ Routing before edits, head 01dd8e641c15e924c09feb240a2f379ee0137e09:
 
 - F2: complete the missing image-prop-wiring and satellite-tokens runner audits and reconcile command coverage. Exception: recorded model choice, owned by the writer under check-issue's repair split. See the initial finding for the actual unweighed inputs.
 
-### F1 correction in progress
+### F1 repaired — proof-command correction
 
-Old command: bun test --isolate over consent-ad-signals.test.ts, declined-import.test.ts, motion-probe-visibility.test.ts, playback-launch-failure.test.ts and hooks motion-probe-reasons.test.ts, without a timeout override. New command: the same five files and cases with --timeout=150000, matching package.json's motion-probe invocation. No filter, skip or assertion changes. The correction will retain paired before/after reader runs and a temporary product break, restored in finally.
+Old command: bun test --isolate over consent-ad-signals.test.ts, declined-import.test.ts, motion-probe-visibility.test.ts, playback-launch-failure.test.ts and hooks motion-probe-reasons.test.ts, without a timeout override. New command: the same five files and cases with --timeout=150000, matching package.json:188 and :189. The old command contradicts the configured browser-test timeout and brief A6's required green reader proof. No filter, skip or assertion changed.
+
+Exact corrected invocation:
+
+```sh
+bun test --isolate --timeout=150000 ./.claude/skills/dev-build-astro/test/consent-ad-signals.test.ts ./.claude/skills/arch-create-analytics-config/test/declined-import.test.ts ./.claude/skills/test-audit-design-impeccable/kit/scripts/lib/motion-probe-visibility.test.ts ./.claude/skills/test-audit-design-impeccable/kit/scripts/lib/playback-launch-failure.test.ts ./.claude/hooks/tests/motion-probe-reasons.test.ts
+```
+
+The original before/after runs cited in F1 remain the old-command red evidence: 21 pass, 3 fail, 1 error, first motion case killed by Bun at 5000ms. With the corrected command that case completes in about 15.5 seconds and the hidden-document case in about 12.4 seconds. The earlier conclusion that Chrome could not launch, and that no criterion used this reader, was wrong.
+
+B also traced the shared folder to motion-probe/motion-probe.spec.ts:19 and replayed its existing runner, `bun .claude/skills/test-audit-design-impeccable/test/motion-probe/run.js`. This repairs A6's missing reader recording without changing its tests or runner. The dated implementation note names brief A6 and the shared-fixture design rule requiring it.
+
+Kept evidence, each read back with akrogon log:
+
+- `check repair-b-setup-resume: 0 implementation/check-repair-b-setup-resume-1796499033563-2161075.log` — locked configured setup, no dependency changes.
+- `check repair-b-fixture-after: 0 implementation/check-repair-b-fixture-after-1796499086354-2172144.log` — deleted-fixture state, 24 pass, 0 fail, 95 expect calls.
+- `check repair-b-fixture-before: 0 implementation/check-repair-b-fixture-before-1796499210652-3122899.log` — temporarily restored the 30 deleted orphan files from base 3b481fb0de into their seven directories, leaving current product and test files unchanged. Same 24 pass and 95 expect calls. Existing Playwright runner: 11 passed; probe records match observations on all five pages. Finally removed all seven restored directories and asserted their absence.
+- `check repair-b-fixture-after-spec: 0 implementation/check-repair-b-fixture-after-spec-1796499278859-3155521.log` — fixture deletions restored, same 11 Playwright cases pass and same five-page comparison passes. Case outcomes match before; only timings, ports and scratch paths differ.
+- `check repair-b-fixture-break: 1 implementation/check-repair-b-fixture-break-1796499340023-3169189.log` — temporarily changed runMotionProbe's returned item statuses to not_visible. The exact corrected five-file invocation still ran all 24 cases: 21 pass, 3 assertion failures (visible fade, hidden document, unmapped requirement). No timeout or browser transport failure. Source restored byte-for-byte in finally.
+- `check repair-b-fixture-restored: 0 implementation/check-repair-b-fixture-restored-1796499399283-3191200.log` — same corrected command after product restoration, 24 pass, 0 fail, 95 expect calls.
+
+F1 is closed. implementation/report.md now records the corrected evidence and leaves A6's runner audit open under F2. No branch file changed and no commit was needed for this proof-command correction. Base and reviewed/repaired head remain 3b481fb0de9403dcd8fdd6c78c827f194e9cc7f4 and 01dd8e641c15e924c09feb240a2f379ee0137e09. No paid launch or outside operation occurred. No operator action or new Nit remains. Temporary helpers were removed and the worktree is clean. Final state was verified by `check repair-b-final-state-args: 0 implementation/check-repair-b-final-state-args-1796499811471-3261739.log`, read back with akrogon log: head unchanged, clean worktree, all seven orphan directories absent, helpers removed, artifacts saved. The earlier repair-b-final-state invocation passed Python through stdin that run-check did not forward; its blank log proves nothing and is excluded. No configured checks are rerun for the check.fix handoff, as required by check.repair.
+
+## check.review re-check — 2026-12-05
+
+Prior reviewed base: 3b481fb0de9403dcd8fdd6c78c827f194e9cc7f4. Prior reviewed head: 01dd8e641c15e924c09feb240a2f379ee0137e09. Handed-off base: 731cdf04a876a6430e3aa5c07cfd8aaea2fb4932. Reviewed head: e1c8a3e06b299147223122d159da3fff223eff42. Verdict: ready.
+
+Re-read the skill and references, brief, design, plan including correction notes, report, and the repaired U2/U9 runner records. This re-check reviews the repair and rebase only. B computed the required range-diff itself:
+
+`check review-b-repair-range: 0 implementation/check-review-b-repair-range-1796502241995-1677879.log`
+
+All five commits compare equal. No added or changed commit, conflict resolution, new test, changed assertion or runner configuration was introduced by check.fix. The Test-Change trailers remain exactly those listed and assessed above, mapped to the rebased commits:
+
+| Prior commit and trailer block above | Reviewed commit |
+|---|---|
+| 99fbdb77a9 | c7dbd1e95f |
+| 6c32004b1a | 65d0d7a344 |
+| 98470044fc | 37f2b3313f |
+| 167a6d24d2 | 15e571a33c |
+| 01dd8e641c | e1c8a3e06b |
+
+No additional trailer is owed for verdict/proof records outside the branch. Main's movement changes only issues and learning records, so the product, tests, fixtures, helpers, package configuration and lockfile used by F1's accepted proofs are unchanged. F1 stays closed without another browser run. No documented behavior changed and no AREA.md is in the repair diff. Grounding for the newly audited runner decisions included dev-build-astro/subroutines/phases/image-prop-wiring.md, design-create-design-system/subroutines/finalize/satellite-tokens.md, and the satellite fixture-network token-generation call.
+
+### F2 closed — coverage and independent objections
+
+B independently scanned the current package.json test/hooks command surface against the nine owned skill directories and the verdict headers, rather than accepting the revised token list as proof of its own completeness:
+
+`check review-b-live-runner-coverage: 0 implementation/check-review-b-live-runner-coverage-1796502307417-1705808.log`
+
+The live surface has 63 runner files; all have verdict sections. The tables have 68 sections including recorded removed runners and line-shape entries. No live owned runner is uncovered. The revised parser retains the prior file/case checks and extends the runner reference set with the missing commands. It checks record coverage, not the KEEP choices. The report's live scan and the appended plan correction resolve the original incomplete-inventory claim.
+
+A's self-written objection fields alone do not supply A3's second agent. The following objections are B's independent read, with A's recorded answers assessed against source and kept runs here:
+
+- Image-prop-wiring: B challenges KEEP because composition-page-map.test.ts already invokes the same coverage CLI, so keeping a second fixture runner could duplicate its proof. A's U2 answer distinguishes exercising a path from asserting its output. B checked runCoverage and its callers, the runner's result.status/expectIncludes/runTwice assertions, and the documented wiring halt/alias/idempotency contract. The retained page-map cases assert checks 16-18 and do not assert the image halt reasons or alias rules. The 17 fixture cases and idempotent rerun in the kept log supply those assertions. Answer accepted; KEEP stands, with the fixture tree and script unchanged. No deletion plant is required.
+- Satellite-tokens: B challenges KEEP because satellite-tokens-modes.test.ts already calls generateSatelliteTokens and the CLI pre-write contrast gate checks generated output. A's U9 answer limits that overlap to mode projection. B checked the mode test's three cases, generator selfTestIn's byte equality, loader/stamp verification, boundary negatives, and fixed-hash seed sweep. Those test deterministic generator and contrast contracts rather than model choices. The mode test does not assert repeatability, solver margin or stamp round-trip. The existing recorded 1200-seed run covers all 36 combinations in under a second. Answer accepted; KEEP stands as written, with no fixture disposition or deletion plant needed.
+
+These are the second-agent objections and assessments for the two added all-keep runner batches. B does not substitute a different keep/delete preference for A's recorded choice. The previously unweighed runner inputs, fixture disposition and verification cost are now explicitly weighed, with no contradictory evidence or broken function found.
+
+### Verification evidence
+
+Read back with akrogon log: check-checkfix-f2-image-prop-wiring-1796501938346-1017216.log (17 fixture cases plus completion, green); check-checkfix-f2-satellite-tokens-1796501950283-1049404.log (23 PASS lines, fixed 1200-seed sweep, green); check-checkfix-proofs-canonical-1796502003755-1186720.log (90 files, 68 runner sections, 60 delete rows with objection/answer, protected diff empty, no oversize data, 64 classified paths matching 64 trailer paths); check-setup-1796502058562-1286628.log and check-cheap-1796502098324-1286628.log (configured verify setup/cheap green on e1c8a3e06b). Both B range/inventory logs above were also read back.
+
+No dependency-using proof was launched in this review. A's current recorded runs suffice; no covered, paid or outside operation was launched and no merge suite was run. No new Fix, Nit, operator action or reusable Nit remains. Worktree clean at the reviewed head. Both F1 and F2 are closed. Request merge with verdict ready.

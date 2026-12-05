@@ -1,0 +1,46 @@
+(pass) backlink-audit-spine recording provenance > meta.json records source, revision, date, model, effort and the capture command
+(pass) backlink-audit-spine recording provenance > the recorded session dispatched the audit skill once at the pin it was recorded at
+(pass) backlink-audit-spine recording provenance > the recorded transcript shows the deterministic entries were invoked
+(pass) backlink-audit-spine recording provenance > recorded input covers the seeded run tree and output holds agent artifacts
+(pass) backlink-audit-spine recording provenance > input manifest is the pre-session seed and output holds the session-written manifest
+(pass) backlink-audit-spine known-good replay > deterministic stages rerun identically, agent outputs bind, completion passes
+(pass) backlink-audit-spine known-good replay > prior-list: cumulative carries the fixed-place prior and ignores run folders
+(pass) backlink-audit-spine known-good replay > prior-ask: absent place asks once, records the supplied list, and a later run reuses it
+(pass) backlink-audit-spine known-good replay > coverage stage runs for real on the recorded pack and replayed unclear marks
+(pass) backlink-audit-spine deliberate breaks > completion-check stage: a recorded agent result that no longer matches its report goes red
+(pass) backlink-audit-spine deliberate breaks > completion-check stage: a missing recorded pass-2 note goes red naming the note
+(pass) backlink-audit-spine deliberate breaks > rebuild stage: a corrupted seeded raw CSV refuses and names the file
+(pass) backlink-audit-spine deliberate breaks > disavow-build stage: a malformed agent-written input file goes red naming the file
+(pass) backlink-audit-spine deliberate breaks > service-page-coverage stage: missing cluster.csv refuses with MISSING_CLUSTER_CSV
+(pass) backlink-audit-spine promotion stage > promotion writes exactly the mapped nine artifacts byte-equal, leaving run bytes and ledger unchanged
+(pass) backlink-audit-spine promotion stage > a missing mapped source refuses naming its path before any destination change
+(pass) backlink-audit-spine promotion stage > a failure after a destination change restores the prior pack
+(pass) backlink-audit-spine promotion stage > a destination entry outside the promoted nine refuses and restores the pack
+(pass) backlink-audit-spine promotion stage > the recorded review session dispatched the skill once, invoked the script and produced the mapped pack
+(pass) backlink-audit-spine promotion stage > the promote script reproduces the recorded review session's pack byte-for-byte
+(pass) backlink-audit-spine promotion stage > a manifest whose path disagrees with its recorded identity refuses with the destination unchanged
+(pass) backlink-audit-spine second-audit recording provenance > analysis-second carries meta, session, handoff, transcript, prior pack and diff outputs
+(pass) backlink-audit-spine second-audit recording provenance > the recorded prior pack is the promoted nine artifacts the diff reads
+(pass) backlink-audit-spine second-audit recording provenance > the recorded transcript shows the diff script ran for real on the second audit
+(pass) backlink-audit-spine second-audit diff stage > zero-link clean traces on either side do not abort or become surges
+(pass) backlink-audit-spine second-audit diff stage > the script reproduces the recorded diff byte-for-byte and consolidation embeds it
+(pass) backlink-audit-spine second-audit diff stage > a cluster missing on one side reports null for that side, never a defaulted state
+(pass) backlink-audit-spine second-audit diff stage > a host absent from current flagged_hosts lands in no_longer_flagged, never clean
+(pass) backlink-audit-spine diff refusals > missing or null prior findings collections refuse instead of becoming empty
+(pass) backlink-audit-spine diff refusals > a missing prior pack artifact refuses naming the artifact
+(pass) backlink-audit-spine diff refusals > an unparseable prior findings.json refuses naming the file
+(pass) backlink-audit-spine diff refusals > a prior findings.json without flagged_hosts refuses naming the field
+(pass) backlink-audit-spine diff refusals > a prior pack findings schema_version mismatch refuses
+(pass) backlink-audit-spine diff refusals > a missing current diff input refuses naming the file
+(pass) backlink-audit-spine diff refusals > a prior pack without crawl_date marks the run the coverage baseline
+(pass) backlink-audit-spine diff refusals > a coverage state outside the contract refuses naming the file and cluster
+(pass) backlink-audit-spine competitor brand extraction > the recording carries the site vocabulary before and after the session
+(pass) backlink-audit-spine competitor brand extraction > replayed extraction reaches the manifest and competitor branded matching runs on it
+(pass) backlink-audit-spine competitor brand extraction > an operator-authored competitor_brands entry survives the session verbatim
+(pass) backlink-audit-spine competitor brand extraction > the second audit's seeded manifest reuses saved brands with no re-extraction
+(pass) backlink-audit-spine version-2 brand counting > a version-1 prior pack discloses the counting change rather than refusing
+(pass) backlink-audit-spine version-2 brand counting > the branded-share finding, benchmark diff, and shares.json hold one value
+(pass) backlink-audit-spine version-1 prior disclosure > the recorded prior pack reports schema_version 1 and the session metadata is complete
+(pass) backlink-audit-spine version-1 prior disclosure > the recorded diff carries counting_changed and the real rerun reproduces it
+(pass) backlink-audit-spine version-1 prior disclosure > the recorded reports render the disclosure with both numbers and no gained/lost reading
+(pass) backlink-audit-spine analyst-taxonomy seed gate (recorded) > analyst taxonomy seeds the zero cluster; a non-analyst flag never does

@@ -95,3 +95,31 @@ Test-Change: .claude/skills/write-satellite-content/test/fixtures/bodies/review/
 ## Phase result
 
 `akrogon phase satellite-content-test-audit merge --slot B --verdict ready` exited 0 and printed `moved merge`. The command owns the merge run.
+
+## 2026-12-05 check.repair — red merge exit
+
+Merge exit: `red`; run `3ccf712b-8a08-4f90-99f0-bcdf1d47a1e6`; top and current HEAD `256726030956d81500d7d6ec6182945a081c1904`. The prompt/state supplies no refusal, base_verdict or separate base field. The run receipt in `issues/verify-runs.jsonl` records base `731cdf04a876a6430e3aa5c07cfd8aaea2fb4932`, attempt `1698f34a-1e93-4f8b-a8d5-8e357d9e2cc8`, command `bun run framework:verify`, exit 1.
+
+Read both initial reviews: neither has a Fix. This pass addresses the merge failure only. The merge rebase preserves all six previously reviewed commits: `git range-diff 3b481fb0de9403dcd8fdd6c78c827f194e9cc7f4..48957c50479e6d216f9b6d66d455374e483e42f2 731cdf04a876a6430e3aa5c07cfd8aaea2fb4932..256726030956d81500d7d6ec6182945a081c1904` maps all six with `=` and no additions or removals.
+
+### Rejected run evidence
+
+- Suite output, read with `akrogon log`: `implementation/check-verify-1796499030976-2612058.log`. EmDash `add-offer.test.ts` beforeAll for `resume from a stopped run` fails in `startOfferHub` → `serveProduction` → `startProductionEmDash`: `bunx astro build exited 1`. Its subsequent afterAll fails on uninitialized `hub.stop`. The runner ends normally with 665 pass, 2 fail across 59 files. Both failed entries are `(unnamed)` hooks, not named test cases. The temporary fixture/build log is removed by `serveProduction`'s error cleanup, so this output does not establish the build failure's underlying cause.
+- Automatic retry output, read with `akrogon log`: `implementation/check-verify-1796499031145-2612058.log`, exit 1. `framework:rerun` refuses `resume from a stopped run > (unnamed)` because no file names `(unnamed)`. It never reruns the failing group. This is the already recorded #1015 limitation assigned to `verify-root-collapse`, not a second run of the failed unit.
+- Causal comparison: all 37 leaf changes are content/cadence tests or their orphaned fixture bodies. There is no diff in EmDash, Astro, their helpers/fixtures, the rerun driver, package.json or bun.lock. The failed setup builds a private EmDash fixture and does not read the changed content/cadence paths. No cause in the leaf diff is identified.
+
+### Narrow retry
+
+The retry uses the unchanged failing describe group, including its beforeAll, both cases and afterAll: `akrogon run-check --name b-repair-emdash-resume -- sh -c 'flock "$(git rev-parse --git-path akrogon-install.lock)" sh -c "bun install --frozen-lockfile --backend=copyfile" && bun test --isolate ./.claude/skills/dev-build-emdash/test/add-offer.test.ts -t "resume from a stopped run"'`. This avoids the broken title-to-file retry lookup while retaining the actual failed setup. It runs on rejected top `256726030956d81500d7d6ec6182945a081c1904`. The test uses only its local fixture/server, with no paid launch or external service operation (`grants: []`).
+
+Result: **2 pass, 0 fail, 11 expects**, 45.35 seconds; both hooks complete successfully. Bun reports 26 other-file-group cases filtered by the deliberately narrow describe selection; neither case in the failed group is omitted. Kept evidence, read back with `akrogon log`: `check b-repair-emdash-resume: 0 implementation/check-b-repair-emdash-resume-1796503129758-1879510.log` (run `b08f0ee1-648f-4094-9d9a-d33296f97b51`). The command waited for the other leaf's land hold before starting, then ended normally. No abandoned capture or cleanup blocker remains.
+
+Kept rebase evidence, also read back: `check b-repair-merge-range: 0 implementation/check-b-repair-merge-range-1796503083993-1898941.log` (run `6288b073-88e5-487c-a18f-b2fbdb3498bc`). All six commits are unchanged.
+
+### Disposition
+
+**Inconsistent merge failure.** The failing setup passes its narrow retry on the exact rejected head. The evidence identifies no leaf cause and no traced main defect explaining the underlying Astro build failure. The known unnamed-hook retry limitation explains the automatic retry refusal, not the original build error; this pass's direct group retry supplies the missing result. There is no base_verdict or second named-test red that would establish leaf causation. No new Fix, Nit, operator action or handoff to A. Earlier done-criterion records remain valid because the leaf patches are identical after rebase and this pass changes no branch file.
+
+HEAD remains `256726030956d81500d7d6ec6182945a081c1904`, with a clean worktree. No code change or commit. Under the red-merge rule, return unchanged to merge without another leaf verify receipt; the command owns the full merge checks.
+
+Phase result: `akrogon phase satellite-content-test-audit merge --slot B` exited 0 and printed `moved merge`.

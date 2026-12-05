@@ -32,7 +32,7 @@ none
 ## Pending steps
 
 - At the lean-tests re-handoff review: the fixtures 3a hold on the 470 manifest-named PNGs ends here; their readers are `unit-outcome-spine.test.ts`, `photo-carry.test.ts`, `rendered-review-case-labels.test.ts` (forks/retire.md 3). The hold on the 5 transcripts ends in this chart's L8.
-- Handoff waits for the operator's word that the akrogon change (subagents removed, leaves split smaller) has merged, for leaf sizing; leaf drafts, peer review and the handoff review follow it.
+- Handoff no longer waits: the operator gave the merge word on 2026-12-05 (relayed by the watch t1xw); leaves are cut by function, no size cap (operator 2026-12-05, akrogon merge-speed chart); leaf drafts, peer review and the handoff review follow.
 
 ## Mode record
 - mode 2026-12-05T10:42:03Z t4vv /home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/e073a36d-06c7-4da8-a803-938a7dee0f15.jsonl: on semi-autopilot (operator 2026-12-05, verbatim: "when this is done, let's continue charting everything that I owe you from yesterday and before. This time semi-autopilot mode, I only want to focus on singposts, but make them detailed and precise, so I contribute to the pathway of all forks." and, after the handed list was shown, "ok, conitnue"); handed lean-walk-control, lean-deliverable-record, lean-astro-lane, lean-website-blueprint, lean-batch-context, lean-skill-text, lean-shared-libraries, lean-thin-skills, lean-ship-deletions, lean-removals, blepsis-browser-owner, emdash-start-flakes, local-landing-services, report-owner-sweep; consultants B t50q (fw-slot-d, claude claude-fable-5-2 high), C t50r (fw-slot-e, agy gemini-4-neon-xhigh xhigh), D t50s (fw-slot-f, pi openai/gpt-6.2-astra high); signposts round (semi-autopilot addendum) issues/chart/framework-lean/slots/signposts-semi-*.md, answered by the operator
@@ -48,7 +48,7 @@ none
 - signposts: operator; original issues/chart/framework-lean/forks/signposts.md and forks/semi-signposts.md
 - route: lifecycle
 - main step: none
-- wait: handoff waits for the operator's word that the akrogon change (subagents removed, leaves split smaller) merged (operator 2026-12-05, lean-tests cut-rule 2) — next: draft leaves L1a-L9 at the new leaf size, peer leaf review, handoff review
+- wait: handoff waits for the operator's word that the akrogon change (subagents removed, leaves split smaller) merged (operator 2026-12-05, lean-tests cut-rule 2) — next: draft leaves L1a-L9 cut by function, peer leaf review, handoff review
 - friction: a headless probe with `--permission-mode bypassPermissions` was refused by the harness classifier; rerun with `--allowedTools 'Bash(echo:*)' Agent` passed
 - friction: `akrogon run-check` refuses a cwd outside a registered checkout; probes ran from the repo root with `env -C <scratch>`
 - recorded only: none

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="1" assertions="15" failures="0" skipped="0" time="0.012542427">
+  <testsuite name=".claude/hooks/tests/rendered-review-case-labels.test.ts" file=".claude/hooks/tests/rendered-review-case-labels.test.ts" tests="1" assertions="15" failures="0" skipped="0" time="0.010523776" hostname="omarchy">
+    <testcase name="rendered-review builder reproduces nav labels for every committed site number" classname="" time="0.000663" file=".claude/hooks/tests/rendered-review-case-labels.test.ts" line="7" assertions="15" />
+  </testsuite>
+</testsuites>

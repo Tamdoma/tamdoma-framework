@@ -2,15 +2,33 @@
 
 ## Destination
 
-pending map by fresh A (operator split 2026-12-03, issues/chart/framework-lean/forks/split.md; shared map issues/chart/framework-lean/slots/map-merged.md)
+The website build lane (`dev-build-astro`, and `dev-build-emdash` where it shares astro's gates) stops a build only on protections and objective facts about the built site, each kept gate runs once per walk at the real build boundary, quality and likeness are a model's recorded choice read by the existing review, and the offer-lane extraction checker, shadow thresholds in skill text and dead parts are cut, measured by a `build-verify` bench job before and after. Map: slots/map-merged.md with `## After rebuttals`.
+
+Route: lifecycle
 
 ## Forks taken
 
 ## Open forks
 
+- [stops](forks/stops.md): which gates still stop (Lighthouse, visual proxies, text-match branches, mixed-gate method)
+- [runs](forks/runs.md): where and how often kept gates run (once at build-verify, emdash runner and export, prose-only gate scripts, worker loop)
+- [cleanup](forks/cleanup.md): offer-lane checker, fidelity survivors, default route, shadow thresholds, dead parts
+- leaves (written after the three above): split, bench fixture shape (clean vs planted defect), order against lean-skill-text's 3a migration on the same files
+
 ## Fog
 
+none
+
 ## Off route
+
+- `libraries:` headers, the loader, the ownership table and prose shortening: lean-skill-text and lean-batch-context (semi-signposts 3a).
+- When advance runs gates and cross-attempt gate reuse: lean-walk-control (advance item 3).
+- Test and fixture trim beyond tests of checks cut here: lean-tests.
+- Phase list changes such as merging forms-declaration and build-verify: lean-website-blueprint.
+- Emdash start flakes: emdash-start-flakes. Browser owner: blepsis-browser-owner. Raster output rules: astro-output-gates. Browser gate cost and `route-verdicts`: browser-gate-cost (this chart must not undo their leaves).
+- `finished-site-review` internals: a `test-verify` surface; this chart reuses it as it is.
+- Model extraction on the website lane: the repo moved to scripted derivation on 2026-11-24/25; no evidence yet to reverse it (map After rebuttals X3).
+- A per-gate failure probe over shipped client builds: cannot tell a wrong stop from an old defect (X10).
 
 ## Pending steps
 

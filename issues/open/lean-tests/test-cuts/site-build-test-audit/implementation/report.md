@@ -52,7 +52,8 @@ All proofs on head 01dd8e641c (after the rebase) unless noted.
   - Size scan over leaf test-data files: prints nothing (same log).
   - `test:sitemap-shape` before and after: same output apart from the reported size.
   - `test:remote-image` before and after: exit 0, same 359 PASS lines apart from hashed asset names.
-  - Fixture deletion runs and runner verdicts: covered by the F1 run-check logs `check-f1-*`.
+  - Fixture deletion proof repaired by B: `check-repair-b-fixture-before-1796499210652-3122899.log` restores only the 30 orphan files in seven directories while keeping current reader cases unchanged, then removes them in finally. Before and after (`check-repair-b-fixture-after-1796499086354-2172144.log`) each pass all 24 Bun cases with 95 expect calls using the configured --timeout=150000. The previously omitted motion-probe Playwright reader also passes all 11 cases and its five-page comparison before and after (`check-repair-b-fixture-after-spec-1796499278859-3155521.log`). Deliberately wrong probe statuses produce three assertion failures with the same 24 cases (`check-repair-b-fixture-break-1796499340023-3169189.log`); after restoration all 24 pass again with 95 expect calls (`check-repair-b-fixture-restored-1796499399283-3191200.log`). Full commands and evidence are in review-B.md.
+  - Runner verdict coverage remains incomplete under review F2: image-prop-wiring and satellite-tokens still need recorded audit choices and independent objections. Handed to A.
   - `framework:verify:cheap` green: `check-f1-verify-cheap2-1796455870219-691692.log`.
 - **A7:** `yield.md`, written after X1 landed and before X2/X3 started.
 - **A8:** 64 changed test-classified paths, 64 `Test-Change` trailer paths, zero difference in either direction (same log). Trailers written by `trailers.py`, a python one-off reading `git diff --cached --name-status` and the verdict tables.
@@ -69,7 +70,7 @@ All proofs on head 01dd8e641c (after the rebase) unless noted.
 - Same command on a worktree at base 4445b4bcc4: `check base-motion-visibility: 1 implementation/check-base-motion-visibility-1796455954653-747855.log`, same failure.
 - The leaf diff touches neither this file nor `_shared/libraries/page-measure.mjs`.
 
-My judgment: the local browser fails to launch on this host, not a leaf defect. The file is not in `checks` and no done-criterion proof depends on it. Not filed as a base red, because the cause looks environmental and I have no completed known-red run for it.
+B's check.repair disproved the browser-launch judgment. These runs used Bun's default 5000ms timeout rather than package.json's --timeout=150000. The same cases pass with the configured timeout, including the first motion case at about 15.5 seconds. This reader is required by A6's fixture deletion proof. The corrected before/after, deliberate-break and restored-green evidence is recorded above and in review-B.md. No base red is claimed.
 
 ## Known limitations
 
@@ -82,4 +83,43 @@ My judgment: the local browser fails to launch on this host, not a leaf defect. 
 
 ## Unverified criteria
 
-None.
+None open. A6 runner coverage is repaired in the check.fix section below.
+
+## check.fix 2026-12-05 — review F2 repair (Handed to A: recorded model choice, writer redo)
+
+Refresh at pass start: origin/main had moved. Prior base 3b481fb0de9403dcd8fdd6c78c827f194e9cc7f4 → new base 731cdf04a876a6430e3aa5c07cfd8aaea2fb4932; prior reviewed head 01dd8e641c15e924c09feb240a2f379ee0137e09 → rebased head e1c8a3e06b299147223122d159da3fff223eff42. Clean rebase, no conflicts (no shared paths with the main movement). No branch commit in this pass: the repair is verdict-record and proof-record work only, so the leaf diff is unchanged and no `Test-Change:` trailer is owed.
+
+### The redo
+
+The choice redone: whether the leaf's runner audit was complete. The original choice read the D13 plan inventory as the coverage target; the named harm (review F2): two owned runners carried unjudged verification cost and fixture disposition. Redone with that harm as evidence:
+
+- **Live-surface reconciliation.** Scanning every `test:`/`hooks:` script line in package.json on the rebased head for runner script files inside the nine owned skill directories (excluding bun test files, spec/config files, the design-excluded `verify-script-execution.js` for hook-lane, and emdash-owned files) yields 63 runner files. Mapped against the 66 existing `## runner:` verdict sections (plus the 3 line-shape entries `test:e2e:declared-surfaces`, `test:remote-image:live`, `test:sb-mpa-meta`), exactly the two F2 runners are missing and nothing else: `test:image-prop-wiring` (`dev-build-astro/scripts/verify-image-prop-wiring-fixtures.js`, wired in `framework:verify:rest-b` and `hooks:verify:core`) and `test:satellite-tokens` (`design-create-design-system/scripts/generate-satellite-tokens.ts --self-test`, wired in `framework:verify:rest-a`). The D13 inventory was incomplete; plan note N3 is corrected in plan.md `## Implementation notes` (split-B.md:134,149,245 assigns the 73 count to this leaf).
+- **Audit of the two runners** (product source, fixture dirs, history, overlap): verdict rows written into `verdicts/U2.md` (image-prop-wiring, composition-coverage family) and `verdicts/U9.md` (satellite-tokens, design-system family), each with the required objection/answer pair. Both KEEP, so the only dispositions the cut and plant rules permit are no-ops: no line edit, no fixture trim (the image-prop fixture tree is 21 KB with every file under the 512 KB cap; satellite-tokens has no fixture tree — it writes into a private temp root), no plant (plants are required only for delete verdicts).
+  - image-prop-wiring KEEP evidence: the only assertion surface of the shipped wiring predicate (`scripts/lib/composition/image-prop-wiring.js`, halts strict-mode site builds): 17 fixture cases cover IMAGE_PROP_SOURCE_MISSING/ASSET_MISSING/COMPONENT_NOT_FOUND/SCHEMA_MAJOR_MISMATCH/UNSAFE_PATH, UNVERIFIABLE_IMAGE_PROP_WIRING, the alias rule, slot rechecks and byte-identical idempotent rerun. composition-page-map.test.ts spawns the same verifier but asserts only checks 16-18 findings — verified by reading its spawn sites and case list; no IMAGE_PROP_/IMAGE_SLOT_ token appears in it. Runner green in 2.6 s: `check checkfix-f2-image-prop-wiring: 0 implementation/check-checkfix-f2-image-prop-wiring-1796501938346-1017216.log` (18 PASS lines).
+  - satellite-tokens KEEP evidence: the only seed-space proof of the shipped generator, which imports product contrast-core/contract modules so their regressions turn it red. Repeatability, loader acceptance, stamp/verify round-trip, five boundary-ratio negatives, deterministic 1200-seed sweep over all 36 archetype x temperament pairs. satellite-chain-test-audit's satellite-tokens-modes.test.ts (its u3 table) covers mode projection only. Regression history: 9c4e0f650f (#414 scheme emission), a82502d437 (persona schema drift broke the self-test). Runner green in 0.9 s: `check checkfix-f2-satellite-tokens: 0 implementation/check-checkfix-f2-satellite-tokens-1796501950283-1049404.log` (23 PASS lines, sweep seeds=1200).
+  - Objection independence note for the reviewing seat: in this inline-config repair pass A is both the original writer and the objector (the pass rules permit read-only helpers only, and no edit was delegable). Both objection/answer pairs are written by this seat as adversarial second reads; the genuine second-agent judgment is B's re-review of the tables.
+
+### Proof reruns on the rebased head
+
+The verdict tables changed, so every record proof reran on e1c8a3e06b through one script (canonical copies kept at `implementation/checkfix-proof/`, the parser rebuilt per the corrected RUNNER_TOKENS — proof-command correction recorded in plan.md `## Implementation notes`):
+
+`check checkfix-proofs-canonical: 0 implementation/check-checkfix-proofs-canonical-1796502003755-1186720.log`:
+
+- A1/A2: `A1 COMPLETE: all 90 files verdicted, 68 runner sections` — every reconciled live-surface runner now has a verdict section (67 tokens required, 68 sections counted including the cut lines' recorded verdicts).
+- A3: 60 delete rows, all with non-blank objection+answer; no blank runner-objection/runner-answer/batch fields; 68 runner rows.
+- A4: protected-file diff empty on the rebased range.
+- A5: zero R-flagged design lines; commit order X1 → X1-followup → X2 → X3 → F1 on the rebased hashes (c7dbd1e95f, 65d0d7a344, 37f2b3313f, 15e571a33c, e1c8a3e06b).
+- A6 size scan: no test-data file over 524,288 bytes in any owned skill (the `bc`-dependent aux command of the implement-end proof is replaced by an awk-free python/printf reconstruction — the earlier blank `blank-count` line noted in review-B is superseded by the explicit counts above).
+- A6 fixture trees: image-prop-wiring fixture tree intact (17 case dirs) — nothing deleted, since the runner survives as written.
+- A8: 64 changed test-classified paths, 64 trailer paths, exact set equality with akrogon `test-files.ts` semantics on the rebased range.
+
+Wall times: image-prop-wiring runner 3 s, satellite-tokens runner 1 s, proof script 8 s, akrogon verify 44 s. All seconds-scale; no minutes-scale command ran in this pass.
+
+### Configured check
+
+`akrogon verify` on committed head e1c8a3e06b299147223122d159da3fff223eff42: `verify setup: 0 implementation/check-setup-1796502058562-1286628.log`, `verify cheap: 0 implementation/check-cheap-1796502098324-1286628.log`, leaf green.
+
+### What did not change
+
+No branch file, no package.json line, no fixture, no test and no runner file changed in this pass. F1's recorded dispositions stand. The leaf diff remains exactly the reviewed diff (content-wise) rebased onto 731cdf04a8.
+

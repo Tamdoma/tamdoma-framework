@@ -1,7 +1,42 @@
-slug: "walk-replay-fixture-trim"
-phase: "plan.synthesis"
-created: "2026-12-04"
-repo: "framework"
+slug: walk-replay-fixture-trim
+phase: merged
+created: 2026-12-04
+repo: framework
 blocked-by: []
 sources:
   - "Tamdoma/tamdoma-framework#1015"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak44a7df3579feedec4afaf6776b3a11
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t5f9
+  B:
+    session: infra
+    address: t5g2
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-05T20:28:18.927Z
+frozen: {}
+frozen_cited: []

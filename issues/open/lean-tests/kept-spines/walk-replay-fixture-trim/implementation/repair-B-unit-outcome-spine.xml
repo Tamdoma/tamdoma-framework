@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="39" assertions="113" failures="0" skipped="0" time="0.355673935">
+  <testsuite name=".claude/hooks/tests/unit-outcome-spine.test.ts" file=".claude/hooks/tests/unit-outcome-spine.test.ts" tests="39" assertions="113" failures="0" skipped="0" time="0.353491165" hostname="omarchy">
+    <testsuite name="recorded kind: satellite-update" file=".claude/hooks/tests/unit-outcome-spine.test.ts" line="212" tests="3" assertions="2" failures="0" skipped="0" time="0.003" hostname="omarchy">
+      <testcase name="stage 1: seeded snapshot materializes whole" classname="recorded kind: satellite-update" time="0.003457" file=".claude/hooks/tests/unit-outcome-spine.test.ts" line="216" assertions="1" />
+      <testcase name="stage 2: readLogFacts reproduces the recorded facts" classname="recorded kind: satellite-update" time="0.000028" file=".claude/hooks/tests/unit-outcome-spine.test.ts" line="220" assertions="1" />
+      <testcase name="stage 1: recorded review result matches the case expected result" classname="recorded kind: satellite-update" time="0.000077" file=".claude/hooks/tests/unit-outcome-spine.test.ts" line="224" assertions="0" />
+    </testsuite>
+    <testsuite name="recorded kind: rendered-review/distinct-15" file=".claude/hooks/tests/unit-outcome-spine.test.ts" line="212" tests="3" assertions="2" failures="0" skipped="0" time="0.047" hostname="omarchy">
+      <testcase name="stage 1: seeded snapshot materializes whole" classname="recorded kind: rendered-review/distinct-15" time="0.044997" file=".claude/hooks/tests/unit-outcome-spine.test.ts" line="216" assertions="1" />
+      <testcase name="stage 2: readLogFacts reproduces the recorded facts" classname="recorded kind: rendered-review/distinct-15" time="0.000018" file=".claude/hooks/tests/unit-outcome-spine.test.ts" line="220" assertions="1" />
+      <testcase name="stage 1: recorded review result matches the case expected result" classname="recorded kind: rendered-review/distinct-15" time="0.003276" file=".claude/hooks/tests/unit-outcome-spine.test.ts" line="224" assertions="0" />
+    </testsuite>
+    <testsuite name="recorded kind: rendered-review/nav-wrap" file=".claude/hooks/tests/unit-outcome-spine.test.ts" line="212" tests="3" assertions="2" failures="0" skipped="0" time="0.002" hostname="omarchy">
+      <testcase name="stage 1: seeded snapshot materializes whole" classname="recorded kind: rendered-review/nav-wrap" time="0.002352" file=".claude/hooks/tests/unit-outcome-spine.test.ts" line="216" assertions="1" />
+      <testcase name="stage 2: readLogFacts reproduces the recorded facts" classname="recorded kind: rendered-review/nav-wrap" time="0.000009" file=".claude/hooks/tests/unit-outcome-spine.test.ts" line="220" assertions="1" />
+      <testcase name="stage 1: recorded review result matches the case expected result" classname="recorded kind: rendered-review/nav-wrap" time="0.000537" file=".claude/hooks/tests/unit-outcome-spine.test.ts" line="224" assertions="0" />
+    </testsuite>
+    <testsuite name="recorded kind: rendered-review/photo-carry" file=".claude/hooks/tests/unit-outcome-spine.test.ts" line="212" tests="3" assertions="2" failures="0" skipped="0" time="0.006" hostname="omarchy">
+      <testcase name="stage 1: seeded snapshot materializes whole" classname="recorded kind: rendered-review/photo-carry" time="0.006794" file=".claude/hooks/tests/unit-outcome-spine.test.ts" line="216" assertions="1" />
+      <testcase name="stage 2: readLogFacts reproduces the recorded facts" classname="recorded kind: rendered-review/photo-carry" time="0.000008" file=".claude/hooks/tests/unit-outcome-spine.test.ts" line="220" assertions="1" />
+      <testcase name="stage 1: recorded review result matches the case expected result" classname="recorded kind: rendered-review/photo-carry" time="0.000796" file=".claude/hooks/tests/unit-outcome-spine.test.ts" line="224" assertions="0" />
+    </testsuite>
+    <testsuite name="recorded kind: rendered-review/stub" file=".claude/hooks/tests/unit-outcome-spine.test.ts" line="212" tests="3" assertions="2" failures="0" skipped="0" time="0.001" hostname="omarchy">
+      <testcase name="stage 1: seeded snapshot materializes whole" classname="recorded kind: rendered-review/stub" time="0.001626" file=".claude/hooks/tests/unit-outcome-spine.test.ts" line="216" assertions="1" />
+      <testcase name="stage 2: readLogFacts reproduces the recorded facts" classname="recorded kind: rendered-review/stub" time="0.000008" file=".claude/hooks/tests/unit-outcome-spine.test.ts" line="220" assertions="1" />
+      <testcase name="stage 1: recorded review result matches the case expected result" classname="recorded kind: rendered-review/stub" time="0.000362" file=".claude/hooks/tests/unit-outcome-spine.test.ts" line="224" assertions="0" />
+    </testsuite>
+    <testsuite name="recorded kind stages 3-4: satellite-update" file=".claude/hooks/tests/unit-outcome-spine.test.ts" line="248" tests="2" assertions="5" failures="0" skipped="0" time="0.036" hostname="omarchy">
+      <testcase name="stage 3: evaluateAttempt reproduces recorded dispositions" classname="recorded kind stages 3-4: satellite-update" time="0.035949" file=".claude/hooks/tests/unit-outcome-spine.test.ts" line="253" assertions="2" />
+      <testcase name="stage 4: recorded done units are complete; nothing unfinished" classname="recorded kind stages 3-4: satellite-update" time="0.00193" file=".claude/hooks/tests/unit-outcome-spine.test.ts" line="264" assertions="3" />
+    </testsuite>
+    <testsuite name="recorded kind stages 3-4: rendered-review/distinct-15" file=".claude/hooks/tests/unit-outcome-spine.test.ts" line="248" tests="2" assertions="5" failures="0" skipped="0" time="0.002" hostname="omarchy">
+      <testcase name="stage 3: evaluateAttempt reproduces recorded dispositions" classname="recorded kind stages 3-4: rendered-review/distinct-15" time="0.001172" file=".claude/hooks/tests/unit-outcome-spine.test.ts" line="253" assertions="2" />
+      <testcase name="stage 4: recorded done units are complete; nothing unfinished" classname="recorded kind stages 3-4: rendered-review/distinct-15" time="0.001022" file=".claude/hooks/tests/unit-outcome-spine.test.ts" line="264" assertions="3" />
+    </testsuite>
+    <testsuite name="recorded kind stages 3-4: rendered-review/nav-wrap" file=".claude/hooks/tests/unit-outcome-spine.test.ts" line="248" tests="2" assertions="5" failures="0" skipped="0" time="0" hostname="omarchy">
+      <testcase name="stage 3: evaluateAttempt reproduces recorded dispositions" classname="recorded kind stages 3-4: rendered-review/nav-wrap" time="0.000905" file=".claude/hooks/tests/unit-outcome-spine.test.ts" line="253" assertions="2" />
+      <testcase name="stage 4: recorded done units are complete; nothing unfinished" classname="recorded kind stages 3-4: rendered-review/nav-wrap" time="0.000835" file=".claude/hooks/tests/unit-outcome-spine.test.ts" line="264" assertions="3" />
+    </testsuite>
+    <testsuite name="recorded kind stages 3-4: rendered-review/photo-carry" file=".claude/hooks/tests/unit-outcome-spine.test.ts" line="248" tests="2" assertions="5" failures="0" skipped="0" time="0" hostname="omarchy">
+      <testcase name="stage 3: evaluateAttempt reproduces recorded dispositions" classname="recorded kind stages 3-4: rendered-review/photo-carry" time="0.000912" file=".claude/hooks/tests/unit-outcome-spine.test.ts" line="253" assertions="2" />
+      <testcase name="stage 4: recorded done units are complete; nothing unfinished" classname="recorded kind stages 3-4: rendered-review/photo-carry" time="0.000882" file=".claude/hooks/tests/unit-outcome-spine.test.ts" line="264" assertions="3" />
+    </testsuite>
+    <testsuite name="recorded kind stages 3-4: rendered-review/stub" file=".claude/hooks/tests/unit-outcome-spine.test.ts" line="248" tests="2" assertions="5" failures="0" skipped="0" time="0" hostname="omarchy">
+      <testcase name="stage 3: evaluateAttempt reproduces recorded dispositions" classname="recorded kind stages 3-4: rendered-review/stub" time="0.000731" file=".claude/hooks/tests/unit-outcome-spine.test.ts" line="253" assertions="2" />
+      <testcase name="stage 4: recorded done units are complete; nothing unfinished" classname="recorded kind stages 3-4: rendered-review/stub" time="0.000847" file=".claude/hooks/tests/unit-outcome-spine.test.ts" line="264" assertions="3" />
+    </testsuite>
+    <testsuite name="stage 1-4: ordinary-batch stand-in (hand-written fixture)" file=".claude/hooks/tests/unit-outcome-spine.test.ts" line="288" tests="3" assertions="18" failures="0" skipped="0" time="0.003" hostname="omarchy">
+      <testcase name="stage 1: stand-in snapshot materializes whole (no uncommitted bytes)" classname="stage 1-4: ordinary-batch stand-in (hand-written fixture)" time="0.000793" file=".claude/hooks/tests/unit-outcome-spine.test.ts" line="291" assertions="1" />
+      <testcase name="stage 2: readLogFacts parses both round logs under their handoff contexts" classname="stage 1-4: ordinary-batch stand-in (hand-written fixture)" time="0.000711" file=".claude/hooks/tests/unit-outcome-spine.test.ts" line="295" assertions="4" />
+      <testcase name="stages 3-4: dispositions across two attempts; next round carries only failed and unresolved" classname="stage 1-4: ordinary-batch stand-in (hand-written fixture)" time="0.00327" file=".claude/hooks/tests/unit-outcome-spine.test.ts" line="315" assertions="13" />
+    </testsuite>
+    <testsuite name="stage 5: triage report replay (residue-triage)" file=".claude/hooks/tests/unit-outcome-spine.test.ts" line="362" tests="3" assertions="11" failures="0" skipped="0" time="0" hostname="omarchy">
+      <testcase name="recording carries report, problems, session and capture" classname="stage 5: triage report replay (residue-triage)" time="0.000534" file=".claude/hooks/tests/unit-outcome-spine.test.ts" line="365" assertions="9" />
+      <testcase name="recorded bytes hash to the recorded shas" classname="stage 5: triage report replay (residue-triage)" time="0.000206" file=".claude/hooks/tests/unit-outcome-spine.test.ts" line="378" assertions="1" />
+      <testcase name="report lists every problem with all fields and fix for the unproven" classname="stage 5: triage report replay (residue-triage)" time="0.000334" file=".claude/hooks/tests/unit-outcome-spine.test.ts" line="383" assertions="1" />
+    </testsuite>
+    <testsuite name="stage 6: acceptance + disposition, real (residue-triage)" file=".claude/hooks/tests/unit-outcome-spine.test.ts" line="395" tests="3" assertions="10" failures="0" skipped="0" time="0.021" hostname="omarchy">
+      <testcase name="hand-written answers record one acceptance and route one fix" classname="stage 6: acceptance + disposition, real (residue-triage)" time="0.001337" file=".claude/hooks/tests/unit-outcome-spine.test.ts" line="423" assertions="3" />
+      <testcase name="dispositions agree: accepted, fix, open" classname="stage 6: acceptance + disposition, real (residue-triage)" time="0.000548" file=".claude/hooks/tests/unit-outcome-spine.test.ts" line="434" assertions="3" />
+      <testcase name="hand-written answer drives the real acceptance CLI" classname="stage 6: acceptance + disposition, real (residue-triage)" time="0.020016" file=".claude/hooks/tests/unit-outcome-spine.test.ts" line="448" assertions="4" />
+    </testsuite>
+    <testsuite name="stage 7: selection retirement + confirmed termination" file=".claude/hooks/tests/unit-outcome-spine.test.ts" line="480" tests="3" assertions="32" failures="0" skipped="0" time="0.068" hostname="omarchy">
+      <testcase name="replays the recorded harness termination" classname="stage 7: selection retirement + confirmed termination" time="0.001003" file=".claude/hooks/tests/unit-outcome-spine.test.ts" line="581" assertions="22" />
+      <testcase name="retirement runs real: c refused, b allowed" classname="stage 7: selection retirement + confirmed termination" time="0.024557" file=".claude/hooks/tests/unit-outcome-spine.test.ts" line="618" assertions="5" />
+      <testcase name="termination confirms through the real path on replayed bytes" classname="stage 7: selection retirement + confirmed termination" time="0.043395" file=".claude/hooks/tests/unit-outcome-spine.test.ts" line="638" assertions="5" />
+    </testsuite>
+    <testsuite name="stage 8: close over stage 3, 6, 7 outputs" file=".claude/hooks/tests/unit-outcome-spine.test.ts" line="682" tests="2" assertions="7" failures="0" skipped="0" time="0.006" hostname="omarchy">
+      <testcase name="close passes on complete + accepted + terminated stage outputs" classname="stage 8: close over stage 3, 6, 7 outputs" time="0.004642" file=".claude/hooks/tests/unit-outcome-spine.test.ts" line="769" assertions="5" />
+      <testcase name="close refuses naming the unit without a complete or accepted outcome" classname="stage 8: close over stage 3, 6, 7 outputs" time="0.002029" file=".claude/hooks/tests/unit-outcome-spine.test.ts" line="814" assertions="2" />
+    </testsuite>
+  </testsuite>
+</testsuites>

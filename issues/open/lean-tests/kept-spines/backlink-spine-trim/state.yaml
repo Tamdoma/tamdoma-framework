@@ -1,7 +1,44 @@
-slug: "backlink-spine-trim"
-phase: "plan.synthesis"
-created: "2026-12-04"
-repo: "framework"
+slug: backlink-spine-trim
+phase: implement
+created: 2026-12-04
+repo: framework
 blocked-by: []
 sources:
   - "Tamdoma/tamdoma-framework#1015"
+busy_since:
+  A: 2026-12-05T19:38:39.070Z
+busy_notified:
+  A: shown
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak36f217e349e59dd053bfbdf30730f1
+worktree: /home/ivan/.akrogon/worktrees/framework/backlink-spine-trim
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t5f7
+prompted:
+  A:
+    turn: 1
+    address: t5f7
+prompted_at: {}
+delivery_error: {}
+frozen: {}
+frozen_cited: []

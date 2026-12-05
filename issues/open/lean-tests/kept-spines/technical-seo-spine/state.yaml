@@ -1,7 +1,44 @@
-slug: "technical-seo-spine"
-phase: "plan.synthesis"
-created: "2026-12-04"
-repo: "framework"
+slug: technical-seo-spine
+phase: implement
+created: 2026-12-04
+repo: framework
 blocked-by: []
 sources:
   - "Tamdoma/tamdoma-framework#1015"
+busy_since:
+  A: 2026-12-05T19:35:15.597Z
+busy_notified:
+  A: shown
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akb647db6aa0d452eb987f2004afc711
+worktree: /home/ivan/.akrogon/worktrees/framework/technical-seo-spine
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t5f8
+prompted:
+  A:
+    turn: 1
+    address: t5f8
+prompted_at: {}
+delivery_error: {}
+frozen: {}
+frozen_cited: []

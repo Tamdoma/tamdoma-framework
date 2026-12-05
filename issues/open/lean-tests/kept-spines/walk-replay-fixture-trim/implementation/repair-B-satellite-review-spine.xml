@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="3" assertions="30" failures="0" skipped="0" time="2.039419801">
+  <testsuite name=".claude/hooks/tests/satellite-review-spine.test.ts" file=".claude/hooks/tests/satellite-review-spine.test.ts" tests="3" assertions="30" failures="0" skipped="0" time="2.037782779" hostname="omarchy">
+    <testcase name="spine-capable rendered-review cases exist" classname="" time="0.000087" file=".claude/hooks/tests/satellite-review-spine.test.ts" line="298" assertions="1" />
+    <testsuite name="satellite-review spine: distinct-15" file=".claude/hooks/tests/satellite-review-spine.test.ts" line="303" tests="2" assertions="29" failures="0" skipped="0" time="1.725" hostname="omarchy">
+      <testcase name="stage 4: verify passes the distinct case with an empty envelope and synthesized coverage" classname="satellite-review spine: distinct-15" time="0.93143" file=".claude/hooks/tests/satellite-review-spine.test.ts" line="457" assertions="11" />
+      <testcase name="stage 4: a same-look pair lands the operator design entry and package drift halts stale" classname="satellite-review spine: distinct-15" time="0.794584" file=".claude/hooks/tests/satellite-review-spine.test.ts" line="477" assertions="18" />
+    </testsuite>
+  </testsuite>
+</testsuites>

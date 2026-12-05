@@ -17,6 +17,9 @@ attempts:
 lost:
   A: 0
   B: 0
+errored:
+  A: 0
+  B: 0
 done: []
 fix_rounds: 0
 verdict: {}
@@ -26,7 +29,7 @@ env_names:
   - GOOGLE_OAUTH_REFRESH_TOKEN
   - GOOGLE_OAUTH_CLIENT_ID
   - GOOGLE_OAUTH_CLIENT_SECRET
-env_generation: 1
+env_generation: 2
 pane: {}
 seat:
   A:
@@ -34,24 +37,24 @@ seat:
     address: t567
   B:
     session: infra
-    address: t56k
+    address: t5g6
 prompted: {}
 prompted_at: {}
 delivery_error: {}
 merge_stamp: 2026-12-05T07:41:58.321Z
 batch:
-  attempt: 1698f34a-1e93-4f8b-a8d5-8e357d9e2cc8
-  started: 2026-12-05T07:41:59.159Z
+  attempt: 9f130608-a432-4c26-8039-a5bffc2f7111
+  started: 2026-12-05T20:50:35.970Z
   pressure_start:
-    cpu: 4071360591
-    memory: 383072832
-    io: 160710263
+    cpu: 4719497384
+    memory: 415697519
+    io: 192184621
     boot_id: 6a8427af-a02b-416b-878e-cbb3a3189720
-  built_on: 3b481fb0de9403dcd8fdd6c78c827f194e9cc7f4
+  built_on: 35a9e08195552347567af0df9c9570af04fa9247
   holder:
-    base: 3b481fb0de9403dcd8fdd6c78c827f194e9cc7f4
-    head: 48957c50479e6d216f9b6d66d455374e483e42f2
-  top: 48957c50479e6d216f9b6d66d455374e483e42f2
+    base: 731cdf04a876a6430e3aa5c07cfd8aaea2fb4932
+    head: 256726030956d81500d7d6ec6182945a081c1904
   applied: true
+  top: 119729a78f2955cf5495bf84d6fdcc978e5ab8de
 frozen: {}
 frozen_cited: []

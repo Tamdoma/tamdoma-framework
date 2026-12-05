@@ -104,3 +104,35 @@ Related reports: none found. Searched Tamdoma/tamdoma-framework, all states, own
 - Shared map (issues/chart/framework-lean/slots/map-merged.md): 257 MB fixtures in 8,696 files under `.claude/hooks/tests/fixtures`; 3,760 byte-identical fixture copies (44.8 MB, B); 45 to 104 test files pin doc or source text (A, B, C counts differ by method); 188 `test*` package scripts; X4 settled: leaf runs `cheap`, merge runs `verify`; X5 (recorded transcripts) is a fork of this chart.
 - Fix-loop baseline (issues/chart/lean-scoreboard/baseline/fix-loop.md, 2026-12-03): merge verify first-run red 50.7% non-satellite (k=102, n=201), final red 27.4%, red then green after rerun 23.4%; repair rounds 1.51 per merged non-satellite leaf, 0.46 of them from merge.
 - `akrogon flaky` at session open: font-gate browser tests (7, 5, 3, 3, 2 runs), capture goto wait (10), `(script) test:variant-parity` (7), `(log gone)` 35.
+
+## Source: watch relay, 2026-12-05 (operator's request), /home/ivan/.akrogon/watch/framework/verify-gate-relay.md
+
+# Relay from the watch (t1xw), at the operator's request — 2026-12-05
+
+## Operator's intent (their words, summarized)
+
+The operator would rather not run `framework:verify` at all, if possible. They want the door and its consultants to check, independently, whether the full `framework:verify` is really necessary for the framework. If it is necessary, find how to run it only once per batch of merges **without changing akrogon at all**.
+
+## Facts
+
+- `issues/config.yaml`: `checks: cheap: bun run framework:verify:cheap`; `merge_checks: verify: bun run framework:verify`; `merge_covers: [cheap]`. Every leaf's land runs the full verify.
+- `package.json:202` `framework:verify` = root-state guard + staged run: cheap, then core, then `rest-a`..`rest-d` (sequential slow suites: emdash-kit e2e, factory-update, satellite-network-plan, homepage-design, lighthouse-floor, renderer-sweep-gate and more).
+- At 20:09 UTC today, satellite-content-test-audit's land ran it: load average 65 on 32 cores. `bun test --isolate --max-concurrency=20` with many tests starting `astro build`/`astro dev`, Playwright Chrome and `workerd` in parallel. The 3 planning seats added almost nothing.
+- The open test-trim work lowers total cost (fewer tests), verify-lane-split targets wall time (could raise peak CPU), verify-collapse rewires commands. None caps CPU or changes how often the full suite runs.
+- Value seen so far: the gate catches cross-area breaks before main goes red (e.g. tailwind-v4-guide's red base needed a consult case on 2026-12-04).
+
+## The watch's general idea (not decided)
+
+- O1: merge gate runs cheap + only the tests for the areas the leaf changed; the full suite runs nightly or every N merges. Breaks across areas surface later.
+- O2: one full run per batch of ready leaves (akrogon already has batch merge logic — check whether framework config alone can use it).
+- O3: cheap only at merge; full suite on a schedule. Cheapest, highest red-main risk.
+- O4: keep it; rely on test-trim, verify-lane-split and verify-collapse.
+- Separate: CPU cap during verify — lower `--max-concurrency` in the verify scripts, or a CPU limit on the run scopes.
+
+The watch leaned toward O1 + a nightly full run. The operator's stated preference goes further: drop the full gate if the evidence allows.
+
+## Ask
+
+1. Brief the consultants and check for yourself: is the full `framework:verify` at merge necessary for this framework? What does it catch that `framework:verify:cheap` plus area tests would not? Use evidence (merge bounces, red-main incidents, verify-runs.jsonl, timings).
+2. If it is necessary, find how to run it once per batch of merges using only framework-side config and scripts — no akrogon changes.
+3. Bring the operator a recommendation, including the CPU-cap question.

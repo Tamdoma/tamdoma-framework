@@ -48,6 +48,6 @@ none
 - signposts: operator; original issues/chart/framework-lean/forks/signposts.md and forks/semi-signposts.md
 - route: lifecycle
 - main step: none
-- wait: lean-walk-control's leaves L4 and L5 are not written yet (that chart waits on the operator's word that the akrogon leaf-size change merged); this chart's leaves are blocked by them — next: when lean-walk-control's leaves are written, draft `deliverable-outbox` and `deliverable-note` at the new leaf size, peer leaf review, handoff review
+- wait: lean-walk-control's leaves L4 and L5 are not written yet (that chart waits on the operator's word that the akrogon leaf-size change merged); this chart's leaves are blocked by them — next: when lean-walk-control's leaves are written, draft `deliverable-outbox` and `deliverable-note` cut by function, peer leaf review, handoff review
 - friction: A read child consultants with `hc get` once between waits (rule breach of the wait protocol; no consultant stop was missed)
 - recorded only: none

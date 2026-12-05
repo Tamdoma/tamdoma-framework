@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="31" assertions="84" failures="0" skipped="0" time="0.025790292">
+  <testsuite name=".claude/hooks/tests/removal-pins.test.ts" file=".claude/hooks/tests/removal-pins.test.ts" tests="31" assertions="84" failures="0" skipped="0" time="0.023587875" hostname="omarchy">
+    <testsuite name="criterion 1: the approved mirror tooling is gone" file=".claude/hooks/tests/removal-pins.test.ts" line="38" tests="9" assertions="28" failures="0" skipped="0" time="0.005" hostname="omarchy">
+      <testcase name="approved-page-data script, fixture runner, fixtures and package entries are absent" classname="criterion 1: the approved mirror tooling is gone" time="0.000163" file=".claude/hooks/tests/removal-pins.test.ts" line="39" assertions="5" />
+      <testcase name="no verification-gates.json entry references approved-page-data or _approved" classname="criterion 1: the approved mirror tooling is gone" time="0.000715" file=".claude/hooks/tests/removal-pins.test.ts" line="48" assertions="1" />
+      <testcase name="coverage.md and content-extraction.md carry no mirror write or approved-save step" classname="criterion 1: the approved mirror tooling is gone" time="0.000097" file=".claude/hooks/tests/removal-pins.test.ts" line="60" assertions="4" />
+      <testcase name="page assembly reads the offer privacy file at the working path" classname="criterion 1: the approved mirror tooling is gone" time="0.000051" file=".claude/hooks/tests/removal-pins.test.ts" line="71" assertions="2" />
+      <testcase name="render-paragraph-coverage guidance and pairing carry no mirror dependency" classname="criterion 1: the approved mirror tooling is gone" time="0.000024" file=".claude/hooks/tests/removal-pins.test.ts" line="77" assertions="2" />
+      <testcase name="emdash scripts carry no _approved strip shim and fixtures carry no mirror tree" classname="criterion 1: the approved mirror tooling is gone" time="0.001867" file=".claude/hooks/tests/removal-pins.test.ts" line="82" assertions="5" />
+      <testcase name="fixture and proof writers no longer plant or read the mirror" classname="criterion 1: the approved mirror tooling is gone" time="0.000258" file=".claude/hooks/tests/removal-pins.test.ts" line="94" assertions="4" />
+      <testcase name="no committed fixture site carries a src/data/_approved tree" classname="criterion 1: the approved mirror tooling is gone" time="0.004026" file=".claude/hooks/tests/removal-pins.test.ts" line="101" assertions="4" />
+      <testcase name="page-data-guidance no longer carves out an offer mirror path" classname="criterion 1: the approved mirror tooling is gone" time="0.000054" file=".claude/hooks/tests/removal-pins.test.ts" line="112" assertions="1" />
+    </testsuite>
+    <testsuite name="criterion 2: the selected-page rewrite has no extraction step for website pages" file=".claude/hooks/tests/removal-pins.test.ts" line="118" tests="3" assertions="4" failures="0" skipped="0" time="0" hostname="omarchy">
+      <testcase name="the rewrite lane states the website lane extracts nothing and goes to the build entry" classname="criterion 2: the selected-page rewrite has no extraction step for website pages" time="0.000107" file=".claude/hooks/tests/removal-pins.test.ts" line="126" assertions="1" />
+      <testcase name="no step applies extraction rewrite, sync, finalize or approved-save to website pages" classname="criterion 2: the selected-page rewrite has no extraction step for website pages" time="0.0002" file=".claude/hooks/tests/removal-pins.test.ts" line="131" assertions="2" />
+      <testcase name="the repair-exit text routes derived files to writer or composition corrections" classname="criterion 2: the selected-page rewrite has no extraction step for website pages" time="0.00007" file=".claude/hooks/tests/removal-pins.test.ts" line="143" assertions="1" />
+    </testsuite>
+    <testsuite name="criterion 3: unit outcomes keep landing extraction and drop website-only kinds" file=".claude/hooks/tests/removal-pins.test.ts" line="149" tests="4" assertions="11" failures="0" skipped="0" time="0" hostname="omarchy">
+      <testcase name="extraction-review kind and family evidence machinery are gone from unit-outcomes.ts" classname="criterion 3: unit outcomes keep landing extraction and drop website-only kinds" time="0.000077" file=".claude/hooks/tests/removal-pins.test.ts" line="150" assertions="5" />
+      <testcase name="the kept kinds survive in the UnitKind union" classname="criterion 3: unit outcomes keep landing extraction and drop website-only kinds" time="0.000045" file=".claude/hooks/tests/removal-pins.test.ts" line="159" assertions="4" />
+      <testcase name="batch-lane.ts keeps the dev-extract-batch manifest-join carve-out verbatim" classname="criterion 3: unit outcomes keep landing extraction and drop website-only kinds" time="0.000037" file=".claude/hooks/tests/removal-pins.test.ts" line="167" assertions="1" />
+      <testcase name="the extraction-review outcome fixture is deleted" classname="criterion 3: unit outcomes keep landing extraction and drop website-only kinds" time="0.000015" file=".claude/hooks/tests/removal-pins.test.ts" line="172" assertions="1" />
+    </testsuite>
+    <testsuite name="criterion 4: finished-site-review routes nothing to extraction" file=".claude/hooks/tests/removal-pins.test.ts" line="177" tests="3" assertions="6" failures="0" skipped="0" time="0" hostname="omarchy">
+      <testcase name="finished-site-review.md never names dev-extract-batch" classname="criterion 4: finished-site-review routes nothing to extraction" time="0.000037" file=".claude/hooks/tests/removal-pins.test.ts" line="178" assertions="1" />
+      <testcase name="the write-batch lane carries no extraction rewrite, finalize rerun or approved-save" classname="criterion 4: finished-site-review routes nothing to extraction" time="0.000313" file=".claude/hooks/tests/removal-pins.test.ts" line="182" assertions="3" />
+      <testcase name="the write-batch lane names the writer rewrite and the build entry" classname="criterion 4: finished-site-review routes nothing to extraction" time="0.000099" file=".claude/hooks/tests/removal-pins.test.ts" line="189" assertions="2" />
+    </testsuite>
+    <testsuite name="criterion 5: no website blueprint dispatches dev-extract-batch" file=".claude/hooks/tests/removal-pins.test.ts" line="196" tests="6" assertions="25" failures="0" skipped="0" time="0.003" hostname="omarchy">
+      <testcase name="website blueprints and the template never name dev-extract-batch" classname="criterion 5: no website blueprint dispatches dev-extract-batch" time="0.001062" file=".claude/hooks/tests/removal-pins.test.ts" line="204" assertions="4" />
+      <testcase name="the website extraction phase survives re-skilled as the zero-unit vacuum phase" classname="criterion 5: no website blueprint dispatches dev-extract-batch" time="0.000271" file=".claude/hooks/tests/removal-pins.test.ts" line="210" assertions="9" />
+      <testcase name="the landing blueprint keeps dev-extract-batch dispatch and repairs" classname="criterion 5: no website blueprint dispatches dev-extract-batch" time="0.000099" file=".claude/hooks/tests/removal-pins.test.ts" line="221" assertions="3" />
+      <testcase name="proofs replaying website extraction recordings are deleted" classname="criterion 5: no website blueprint dispatches dev-extract-batch" time="0.000054" file=".claude/hooks/tests/removal-pins.test.ts" line="230" assertions="5" />
+      <testcase name="client-voice-spine website rewrite carries no extraction stage dirs" classname="criterion 5: no website blueprint dispatches dev-extract-batch" time="0.002241" file=".claude/hooks/tests/removal-pins.test.ts" line="244" assertions="3" />
+      <testcase name="the outcome proof keeps no extraction leg" classname="criterion 5: no website blueprint dispatches dev-extract-batch" time="0.000061" file=".claude/hooks/tests/removal-pins.test.ts" line="251" assertions="1" />
+    </testsuite>
+    <testsuite name="criterion 6: check-extracted-entries holds no website-lane input mode" file=".claude/hooks/tests/removal-pins.test.ts" line="256" tests="3" assertions="5" failures="0" skipped="0" time="0" hostname="omarchy">
+      <testcase name="the writer-manifest and secondary input modes are gone; census mode is required" classname="criterion 6: check-extracted-entries holds no website-lane input mode" time="0.000089" file=".claude/hooks/tests/removal-pins.test.ts" line="257" assertions="2" />
+      <testcase name="the landing lane keeps the splitTitleDescription credit" classname="criterion 6: check-extracted-entries holds no website-lane input mode" time="0.000045" file=".claude/hooks/tests/removal-pins.test.ts" line="263" assertions="1" />
+      <testcase name="no fixture dir invokes the deleted mode" classname="criterion 6: check-extracted-entries holds no website-lane input mode" time="0.000397" file=".claude/hooks/tests/removal-pins.test.ts" line="268" assertions="2" />
+    </testsuite>
+    <testsuite name="criterion 7: missing-fields is gone for the website lane" file=".claude/hooks/tests/removal-pins.test.ts" line="285" tests="3" assertions="5" failures="0" skipped="0" time="0" hostname="omarchy">
+      <testcase name="website blueprints carry no repairs_with dev-extract-batch on the data verify" classname="criterion 7: missing-fields is gone for the website lane" time="0.000217" file=".claude/hooks/tests/removal-pins.test.ts" line="286" assertions="2" />
+      <testcase name="the coverage subroutine documents no script-producer repair branch" classname="criterion 7: missing-fields is gone for the website lane" time="0.000027" file=".claude/hooks/tests/removal-pins.test.ts" line="301" assertions="2" />
+      <testcase name="the targeted missing-fields doc stays lane-generic and names no website extraction" classname="criterion 7: missing-fields is gone for the website lane" time="0.000071" file=".claude/hooks/tests/removal-pins.test.ts" line="307" assertions="1" />
+    </testsuite>
+  </testsuite>
+</testsuites>
