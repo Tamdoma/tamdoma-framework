@@ -1,5 +1,7 @@
 # Lessons
 
+- 2026-12-05: `bun test -t` joins describe and test titles with a plain space, not " > ", and a filter matching nothing yields 0 pass 0 fail — mechanism: the reporter concatenates nested names with spaces, so a wrong-joiner filter silently selects no cases and the green proves nothing; copy exact titles from output and confirm nonzero pass counts. History: [bun test filter name joiner](history/2026-12-05-bun-test-filter-name-joiner.md).
+
 - 2026-12-01: a build spawned from inside `bun test` with `env: { ...process.env }` inherits `NODE_ENV=test` and emits dev-shaped bytes — mechanism: vite reads it as development mode and svelte compiles a dev client graph (36 kB runtime vs 26 kB production), so harness-built bytes never match production bytes in compare-style tests; delete or override `NODE_ENV` in the spawn env for any build whose output is compared against production artifacts. History: [NODE_ENV=test leaks into builds](history/2026-12-01-node-env-test-leaks-into-builds.md).
 
 - 2026-12-01: an error that names a log path inside scratch the harness deletes on failure is dead evidence — mechanism: `startLocalEmDash` deadline errors pointed at `.astro/dev.log` inside the scratch root the hub cleanup removed, so two 240 s deadline flakes were uninspectable; errors on paths whose directories are cleaned up must carry the log tail in the message itself. History: [error names log in deleted scratch](history/2026-12-01-error-names-log-in-deleted-scratch.md).
