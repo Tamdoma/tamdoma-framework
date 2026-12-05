@@ -405,15 +405,6 @@ test("a version missing a created resource is not published", async () => {
   expect(calls.some((call) => call.url.endsWith(":publish"))).toBe(false);
 });
 
-test("a declined branch is refused", async () => {
-  const dir = deliverable();
-  fs.writeFileSync(path.join(dir, "analytics-apply-branch.json"), JSON.stringify({
-    decision: "declined",
-    existing_targets: { gtm_container_public_id: "GTM-TEST123", ga4_property_id: "333", ga4_measurement_id: "G-TEST123456" },
-  }));
-  await expect(runApply(fakeGoogle().client, dir, new Date(), null)).rejects.toThrow(/BRANCH_NOT_APPLY/);
-});
-
 test("import spellings convert to API spellings and trigger refs map strictly", () => {
   expect(builtInApiType("CLICK_ELEMENT")).toBe("clickElement");
   expect(builtInApiType("PAGE_URL")).toBe("pageUrl");

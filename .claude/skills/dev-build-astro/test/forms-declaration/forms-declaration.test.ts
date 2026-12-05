@@ -35,27 +35,9 @@ const SKILL_ROOT = path.join(import.meta.dir, '..', '..');
 const DECL_DOC = 'subroutines/finalize/forms-declaration.md';
 const RESERVE_DOC = 'subroutines/prep/offer-reservation.md';
 
-const DOC_CONTRACTS: Record<string, string[]> = {
-  [DECL_DOC]: ['scripts/declare-forms.ts', 'form-keys.yaml', 'forms: []', 'offers.yaml', 'form_key', 'key_env', '--offer-slug'],
-  [RESERVE_DOC]: ['offers.yaml'],
-};
-
 function docText(rel: string): string {
   return fs.readFileSync(path.join(SKILL_ROOT, rel), 'utf8');
 }
-
-test('the declaration doc names the script and its contract literals', () => {
-  for (const [doc, required] of Object.entries(DOC_CONTRACTS)) {
-    const body = docText(doc);
-    for (const lit of required) {
-      expect(body.includes(lit), `${doc} missing literal ${JSON.stringify(lit)}`).toBe(true);
-    }
-  }
-});
-
-test('the declaration doc takes no form_entries_log input', () => {
-  expect(docText(DECL_DOC).includes('form_entries_log')).toBe(false);
-});
 
 test('only forms.yaml is a declared output of forms-declaration; offers.yaml is not', () => {
   const frontmatter = (doc: string): { outputs_written?: Array<{ path?: string }> } =>

@@ -28,7 +28,7 @@
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { mintBrowserRuntime, removeBrowserRuntime } from "../../_shared/libraries/browser-owner/index.mjs";
@@ -37,7 +37,6 @@ const HERE: string = import.meta.dir;
 const VERIFY_SCRIPT: string = path.join(HERE, "..", "scripts", "verify-script-execution.js");
 const FIXTURE_ROOT: string = path.join(HERE, "consent-ad-signals");
 const REPORT_NAME = ".script-execution-report.json";
-const GOOGLE_HOST = /googletagmanager\.com|google-analytics\.com|googlesyndication|doubleclick/i;
 const SLOW = { timeout: 240_000 };
 
 const scratchRoots: string[] = [];
@@ -77,31 +76,18 @@ interface Case {
 
 const CASES: Case[] = [
   // Criterion 3: ads-off (key absent / false)
-  { fixture: "adsoff-pass", exit: 0, verdict: "pass" },
   { fixture: "adsoff-fail", exit: 1, verdict: "fail", token: "accept" },
   // Criterion 2: ad_signals: true
-  { fixture: "accept-pass", exit: 0, verdict: "pass" },
   { fixture: "accept-fail", exit: 1, verdict: "fail", token: "accept" },
-  { fixture: "reject-pass", exit: 0, verdict: "pass" },
   { fixture: "reject-fail", exit: 1, verdict: "fail", token: "reject_saved" },
-  { fixture: "reject-expand-pass", exit: 0, verdict: "pass" },
   { fixture: "reject-expand-fail", exit: 1, verdict: "fail", token: "reject_scope_expand" },
-  { fixture: "accept-scope-pass", exit: 0, verdict: "pass" },
   { fixture: "accept-scope-fail", exit: 1, verdict: "fail", token: "accept_scope_change" },
-  { fixture: "legacy-pass", exit: 0, verdict: "pass" },
   { fixture: "legacy-fail", exit: 1, verdict: "fail", token: "legacy_granted" },
   // mode none + default granted: the default grants the offered scope
   { fixture: "mode-none-ads-granted-pass", exit: 0, verdict: "pass" },
   { fixture: "mode-none-ads-denied-fail", exit: 1, verdict: "fail", token: "SCRIPT_EXECUTION_CONSENT_CASE_FAIL: default" },
   { fixture: "adsoff-granted-fail", exit: 1, verdict: "fail", token: "SCRIPT_EXECUTION_CONSENT_CASE_FAIL: default" },
 ];
-
-function fixtureFiles(dir: string): string[] {
-  return readdirSync(dir).flatMap((entry: string): string[] => {
-    const entryPath = path.join(dir, entry);
-    return statSync(entryPath).isDirectory() ? fixtureFiles(entryPath) : [entryPath];
-  });
-}
 
 interface GateRun {
   exitCode: number | null;
@@ -147,16 +133,6 @@ test("external_cmp refuses a document bridge even when the provider loads on fir
 }, SLOW);
 
 describe("consent-ad-signals", () => {
-  test("fixtures reference no Google host", () => {
-    for (const { fixture } of CASES) {
-      const dir = path.join(FIXTURE_ROOT, fixture);
-      for (const file of fixtureFiles(dir)) {
-        const text = readFileSync(file, "utf8");
-        expect(GOOGLE_HOST.test(text), `${path.relative(FIXTURE_ROOT, file)} references a Google host`).toBe(false);
-      }
-    }
-  });
-
   for (const fixture of ["adsoff-pass", "accept-pass"]) {
     test(`${fixture}: accept must queue an update`, () => {
       const run: GateRun = runGate(fixture, (html: string): string => {

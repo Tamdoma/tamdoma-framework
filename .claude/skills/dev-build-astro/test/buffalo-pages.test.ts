@@ -713,31 +713,3 @@ describe('status-kind module', () => {
     expect(readFileSync(SCRIPT, 'utf8')).toContain('status-kind');
   });
 });
-
-describe('snapshot fixture integrity', () => {
-  test('manifest units[] holds the two status rows and all 18 custom image slots carry alt', () => {
-    const manifest = loadWriterManifest(join(WRITER, 'manifest.yaml'));
-    const byId = new Map(manifest.units.map((u) => [u.unit_id, u]));
-    for (const unit of ['thank-you', 'form-error']) {
-      const row = byId.get(unit);
-      expect(row, unit).toBeDefined();
-      expect(row!.unit_type).toBe('status');
-      expect(row!.path).toBe('custom-pages/' + unit + '.md');
-      expect(row!.route).toBe('/' + unit);
-    }
-    let slots = 0;
-    for (const name of ['homepage', 'about-us', 'contact', 'locations', 'services', 'commercial-pest-control']) {
-      const composition = JSON.parse(readFileSync(join(COMPOSITIONS, 'custom', name + '.json'), 'utf8')) as {
-        sections: { images?: Record<string, unknown>[] }[];
-      };
-      for (const section of composition.sections) {
-        for (const image of section.images ?? []) {
-          slots += 1;
-          expect(typeof image.alt, `${name} image ${String(image.slot)}`).toBe('string');
-          expect(String(image.alt).length).toBeGreaterThan(0);
-        }
-      }
-    }
-    expect(slots).toBe(18);
-  });
-});

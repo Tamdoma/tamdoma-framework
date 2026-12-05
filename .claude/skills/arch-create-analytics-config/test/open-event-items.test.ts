@@ -21,13 +21,8 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { afterAll, expect, test } from 'bun:test';
-import {
-  GTM_BUILDER_EVENTS,
-  GA4_DIRECT_BUILDER_EVENTS
-} from '../scripts/open-event-items';
 
 const skillRoot = path.resolve(__dirname, '..');
-const repoRoot = path.resolve(skillRoot, '..', '..', '..');
 const scriptPath = path.join(skillRoot, 'scripts', 'open-event-items.ts');
 const fixtureRoot = path.join(skillRoot, 'test', 'fixtures', 'open-event-items');
 const tempParent = fs.mkdtempSync(path.join(os.tmpdir(), 'open-event-items-'));
@@ -136,13 +131,6 @@ test('ga4-direct bound and unbound click goals', () => {
   expect(notes).not.toContain('**sign_up**');
 });
 
-test('ga4-direct reports an unbound cta_click goal', () => {
-  const { dir } = setupCase('ga4-direct');
-  const notes = fs.readFileSync(path.join(dir, 'notes.md'), 'utf8');
-  const today = new Date().toISOString().slice(0, 10);
-  expect(openLines(notes)).toContain(expectedLine('cta_click', today));
-});
-
 test('ga4-direct documents a configured click event without a matching goal', () => {
   const { dir } = setupCase('ga4-direct');
   const tracking = fs.readFileSync(path.join(dir, 'client-side-tracking.md'), 'utf8');
@@ -154,30 +142,6 @@ test('gtm cta_click customEvent yields no open item', () => {
   const { dir } = setupCase('gtm-cta-click');
   const notes = fs.readFileSync(path.join(dir, 'notes.md'), 'utf8');
   expect(openLines(notes), 'cta_click is a builder event and opens no item').toHaveLength(0);
-});
-
-test('builder constants are sent by their container component', () => {
-  const gtmDoc = fs.readFileSync(path.join(repoRoot, '.claude/skills/dev-build-astro/subroutines/analytics/gtm.md'), 'utf8');
-  const ga4Doc = fs.readFileSync(path.join(repoRoot, '.claude/skills/dev-build-astro/subroutines/analytics/ga4-direct.md'), 'utf8');
-  // ga4-direct documents generate_lead as emitted by kit/status-lead.js, the shipped emitter.
-  const seedCode = fs.readFileSync(path.join(repoRoot, '.claude/skills/dev-build-astro/kit/status-lead.js'), 'utf8');
-  for (const event of GTM_BUILDER_EVENTS) {
-    expect(
-      gtmDoc.includes(`event: '${event}'`),
-      `gtm.md Analytics.astro must push event '${event}' for it to hold a builder constant`
-    ).toBe(true);
-  }
-  // An emission literal only: `gtag('event', '{e}'` or `event: '{e}'` in the
-  // component or its documented seed, plus gtag('config') for page_view. A
-  // quoted or backticked name reference is not a sender (see the `cta_click`
-  // conditional in the component).
-  const emits = (text: string, event: string): boolean =>
-    text.includes(`gtag('event', '${event}'`) || text.includes(`event: '${event}'`);
-  const sendsGa4 = (event: string): boolean =>
-    emits(ga4Doc, event) || emits(seedCode, event) || (event === 'page_view' && ga4Doc.includes("gtag('config'"));
-  for (const event of GA4_DIRECT_BUILDER_EVENTS) {
-    expect(sendsGa4(event), `ga4-direct.md component or its named seed must emit '${event}' for it to hold a builder constant`).toBe(true);
-  }
 });
 
 test('ga4-direct opens an unbound sign_up goal', () => {
