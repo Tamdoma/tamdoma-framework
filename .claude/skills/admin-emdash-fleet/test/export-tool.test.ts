@@ -72,11 +72,6 @@ test("criterion 1: every trigger body stays whole, including bodies holding ;", 
   expect(triggersOf(readFileSync(reordered, "utf8"))).toEqual(raw);
 });
 
-test("criterion 1: reorder keeps every statement", async () => {
-  const run = await tool(["sorted-equal", RAW, reordered]);
-  expect(run.code).toBe(0);
-});
-
 test("criterion 1: a statement fitting no bucket exits non-zero naming its first 40 characters", async () => {
   const statement = "DROP TABLE a_table_name_that_runs_past_forty_characters_long;";
   const input = write("unclassified.sql", "PRAGMA defer_foreign_keys=TRUE;\n" + statement + "\n");

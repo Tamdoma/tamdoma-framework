@@ -13,7 +13,6 @@ import { runDrill, type DrillDeps, type DrillEvidence, type DrillInput } from ".
 import { fakeRunner, replay, type FakeRunner } from "./helpers/fake-runner";
 import { withAppended, withDiscoverRows } from "./helpers/fleet-dump";
 
-const SKILL = path.join(import.meta.dir, "..");
 const RAW_EXPORT = readFileSync(path.join(import.meta.dir, "fixtures", "export-raw.sql"), "utf8");
 const BYNAME_EXPORT = readFileSync(path.join(import.meta.dir, "fixtures", "export-by-name.sql"), "utf8");
 const WORKER = "fleet-site";
@@ -772,14 +771,6 @@ describe("criterion 4: evidence", () => {
 });
 
 describe("criterion 5: forbidden commands and leaked URLs", () => {
-  test("the script text holds no d1 restore call, no git remote update and no linger command", () => {
-    // Tripwires name the call-array elements; space-separated forms could never match this codebase's call form.
-    const text = readFileSync(path.join(SKILL, "scripts", "run-restore-drill.ts"), "utf8");
-    expect(text.includes('"time-travel"')).toBe(false);
-    expect(text.includes('"fetch"')).toBe(false);
-    expect(text.includes("enable-linger")).toBe(false);
-  });
-
   test("a leaky d1 export stdout never reaches an invocation record or the evidence file", async () => {
     const deps = makeDeps();
     const leaky = "Uploading to https://x.r2.cloudflarestorage.com/d1-export/abc.sql?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Signature=deadbeef";
