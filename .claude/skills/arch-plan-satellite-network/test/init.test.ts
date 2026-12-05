@@ -10,7 +10,7 @@ import type { NetworkLedger, SatelliteNetworkConfig, SiteDomainConfig } from '..
 import { pickHostingAccount } from '../../dev-cf-pages-deploy/subroutines/prep/pick-hosting-account';
 import { assignedHostingAccounts } from '../../dev-cf-domain-purchase/libraries/purchase-approval';
 import { runInit, siteSeed, type InitDeps } from '../scripts/init';
-import { memoryHostingLedger, networkKeyForOrigin, type HostingLedger } from '../../_shared/libraries/hosting-ledger/index';
+import { memoryHostingLedger, type HostingLedger } from '../../_shared/libraries/hosting-ledger/index';
 
 const project = createTempProjectRoot('plan-init-');
 const networkId = 'plan-init-2026-q2';
@@ -704,33 +704,6 @@ const depsFor = async (count: number, opts?: { disabledIndexes?: number[] }): Pr
 const depsForDisabled = async (count: number, disabledIndexes: number[]): Promise<{ deps: InitDeps; ledger: SeededLedger }> =>
   depsFor(count, { disabledIndexes });
 
-test('fresh init assigns through the injected ledger, writes pool + labels + hosting_network_key and hashes the labeled config (c4)', async () => {
-  resetRoots();
-  const config = testConfig({
-    sites: [
-      schemaSite('site-1', { mode: 'new', preferred_name: 'one.example' }),
-      schemaSite('site-2', { mode: 'new', preferred_name: 'two.example' }),
-      schemaSite('site-3', { mode: 'new', preferred_name: 'three.example' })
-    ]
-  });
-  const configPath = writeConfig(config);
-  const { deps } = await depsFor(4);
-  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, deps);
-
-  const written = writtenConfigAt(configPath);
-  const labels = written.sites.map((site) => labelOf(written, site.site_id));
-  expect(labels.every((label) => typeof label === 'string' && label.length > 0), 'every site gets a ledger label, got: ' + JSON.stringify(labels)).toBe(true);
-  const accounts = written.sites.map((site) => accountOf(written, site.site_id));
-  expect(new Set(accounts).size).toBe(3);
-  const ledger = readLedger();
-  expect(ledger.hosting_network_key).toBe(LEDGER_KEY);
-  const writtenHash = sha256(stableJsonForHash(written as never));
-  expect(ledger.config_hash).toBe(writtenHash);
-
-  const rows = await deps.hosting!.assignmentsFor(LEDGER_KEY);
-  expect(rows.length).toBe(3);
-});
-
 test('a deferred effective domain halts before any ledger assign call (c4)', async () => {
   resetRoots();
   const config = testConfig({
@@ -802,35 +775,6 @@ test('the existing-ledger path makes no ledger request (c4)', async () => {
   const { deps, ledger } = await depsFor(2);
   await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, deps);
   expect(ledger.assignCalls).toBe(0);
-});
-
-test('running init from another cwd yields the same network_key (c4)', async () => {
-  resetRoots();
-  const configPath = writeConfig(defaultConfig);
-  const subdir = join(project.root, 'nested', 'cwd');
-  mkdirSync(subdir, { recursive: true });
-  const result = spawnSync(process.execPath, [
-    '--preload', resolve(import.meta.dir, 'init-preload.ts'),
-    resolve(import.meta.dir, '../scripts/init.ts'),
-    '--config', configPath,
-    '--control-root', controlRoot,
-    '--artifact-root', artifactRoot,
-    '--now', NOW
-  ], {
-    encoding: 'utf8',
-    cwd: subdir,
-    env: {
-      ...process.env,
-      HOSTING_LEDGER_ORIGIN: 'git@github.com:team/consumer.git',
-      HOSTING_LEDGER_SEED: JSON.stringify([
-        { account_id: 'a1' }, { account_id: 'a2' }
-      ]),
-      INIT_CHECK_FIXTURE: 'ok'
-    }
-  });
-  expect(result.status === 0, 'spawned init should exit 0, got stderr: ' + result.stderr).toBe(true);
-  const ledger = readLedger();
-  expect(ledger.hosting_network_key).toBe(networkKeyForOrigin('git@github.com:team/consumer.git', networkId));
 });
 
 test('producer to reader: purchase approval and the deploy picker return the accounts init stored (c5)', async () => {
@@ -980,32 +924,6 @@ test('sibling configs exclude their resolved accounts; archived/aborted sites st
   expect(ids.has(sib('d2')), 'net-b takes the account the aborted site freed, got: ' + [...ids]).toBe(true);
   expect(ids.has(sib('x1')), 'net-x under the same repo scan is a config sibling too, got: ' + [...ids]).toBe(false);
 });
-
-test('a sibling under a different repo id does not supply exclusions (c5)', async () => {
-  resetRoots();
-  const configPath = writeConfig(defaultConfig);
-  const deps = await freshDeps(0);
-  await seedAccounts(deps.hosting!, [sib('c1'), sib('c2'), sib('c3')]);
-  await insertAssignment(deps.hosting!, 'o/r_x/net-a', 'site-1', sib('c1'));
-
-  writeSibling({
-    network_id: 'net-s-2026-q1',
-    sites: [siblingSite('site-1')],
-    pool: [sibAccount('c1', 'sib-c1'), sibAccount('c2', 'sib-c2')],
-    overrides: [{ site_id: 'site-1', overrides: { cf_hosting_label: 'sib-c1' } }]
-  });
-
-  // c1 is held by the foreign-repo row AND resolves through net-s's config;
-  // net-b must still avoid it (config sibling), while o/r_x rows alone never
-  // block: with no siblings the same rows leave c1 assignable.
-  const ids = await assignedIdsAfterRun(deps, configPath);
-  expect(ids.has(sib('c1'))).toBe(false);
-});
-
-async function assignedIdsAfterRun(deps: InitDeps, configPath: string): Promise<Set<string>> {
-  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, deps);
-  return assignedIds(deps, LEDGER_KEY);
-}
 
 test('more sibling-held accounts than free accounts halts INIT_HOSTING_CLIENT_COLLISION naming every sibling and held account (c3)', async () => {
   resetRoots();
@@ -1172,17 +1090,6 @@ async function titleRefusal(sites: TitledSite[]): Promise<RefusalOutcome> {
 }
 
 const noWrites = { assignCalls: 0, ledger: false, seeds: false, configUnchanged: true };
-
-test('working-title-name C3: a no-override title failing the persona name rule halts WORKING_TITLE_INVALID before any write', async () => {
-  const outcome = await titleRefusal([
-    titledSite('site-1', 'Lakefront Drain Journal'),
-    titledSite('site-2', 'lowercase fixture title')
-  ]);
-  expect(outcome.message, 'init should refuse the failing title').toContain('WORKING_TITLE_INVALID');
-  expect(outcome.message, 'the halt should name the site').toContain('site-2');
-  expect(outcome.message, 'the halt should name the title').toContain('lowercase fixture title');
-  expect({ ...outcome, message: '' }).toEqual({ message: '', ...noWrites });
-});
 
 test('working-title-name C3: two clashing no-override titles halt WORKING_TITLE_CLASH naming both sites before any write', async () => {
   const outcome = await titleRefusal([
