@@ -1,0 +1,175 @@
+{
+ "_schema_version": "1.0.0",
+ "site_id": "site-2",
+ "placed_dilutor_urls": [],
+ "pages": [
+  {
+   "slug": "index",
+   "kind": "home",
+   "generation": {
+    "source": "session",
+    "session_id": "u6-session",
+    "tool_use_id": "u6-site-2-index",
+    "body_sha256": "e2353455773d9b8e064e5c2a87f2d9108bbd5701176b27cef48c0aa8e00231d6"
+   },
+   "links": [
+    {
+     "kind": "client",
+     "anchor_text": "the Mesa Ocotillo Plumbing trusted plumbing partner",
+     "anchor_type": "branded",
+     "target_url": "https://cottonwood-plumbing.example/",
+     "position": "footer"
+    }
+   ],
+   "anchor_judgments_body_sha256": "e2353455773d9b8e064e5c2a87f2d9108bbd5701176b27cef48c0aa8e00231d6",
+   "anchor_judgments": []
+  },
+  {
+   "slug": "mesa-s2-jobs",
+   "kind": "service",
+   "generation": {
+    "source": "session",
+    "session_id": "u6-session",
+    "tool_use_id": "u6-site-2-mesa-s2-jobs",
+    "body_sha256": "e98db0dc10ed21527f4c996a73f65c974b4d68b7c53d53700646796d395c88f6"
+   },
+   "links": [
+    {
+     "kind": "client",
+     "anchor_text": "the Mesa Ocotillo Plumbing trusted plumbing partner",
+     "anchor_type": "branded",
+     "target_url": "https://cottonwood-plumbing.example/",
+     "position": "footer"
+    }
+   ],
+   "anchor_judgments_body_sha256": "e98db0dc10ed21527f4c996a73f65c974b4d68b7c53d53700646796d395c88f6",
+   "anchor_judgments": []
+  },
+  {
+   "slug": "drain-clear",
+   "kind": "service",
+   "generation": {
+    "source": "session",
+    "session_id": "u6-session",
+    "tool_use_id": "u6-site-2-mesa-s2-jobs/drain-clear",
+    "body_sha256": "39d65a85791f00ddff42c918d9945cfe156ed372c66aad5289dc055c60cac22d"
+   },
+   "links": [
+    {
+     "kind": "client",
+     "anchor_text": "the Mesa Ocotillo Plumbing trusted plumbing partner",
+     "anchor_type": "branded",
+     "target_url": "https://cottonwood-plumbing.example/",
+     "position": "footer"
+    }
+   ],
+   "anchor_judgments_body_sha256": "39d65a85791f00ddff42c918d9945cfe156ed372c66aad5289dc055c60cac22d",
+   "anchor_judgments": []
+  },
+  {
+   "slug": "mesa-s2-areas",
+   "kind": "geo_cluster",
+   "generation": {
+    "source": "session",
+    "session_id": "u6-session",
+    "tool_use_id": "u6-site-2-mesa-s2-areas",
+    "body_sha256": "e98db0dc10ed21527f4c996a73f65c974b4d68b7c53d53700646796d395c88f6"
+   },
+   "links": [
+    {
+     "kind": "client",
+     "anchor_text": "the Mesa Ocotillo Plumbing trusted plumbing partner",
+     "anchor_type": "branded",
+     "target_url": "https://cottonwood-plumbing.example/",
+     "position": "footer"
+    }
+   ],
+   "anchor_judgments_body_sha256": "e98db0dc10ed21527f4c996a73f65c974b4d68b7c53d53700646796d395c88f6",
+   "anchor_judgments": []
+  },
+  {
+   "slug": "downtown",
+   "kind": "service_city",
+   "generation": {
+    "source": "session",
+    "session_id": "u6-session",
+    "tool_use_id": "u6-site-2-mesa-s2-areas/downtown",
+    "body_sha256": "39d65a85791f00ddff42c918d9945cfe156ed372c66aad5289dc055c60cac22d"
+   },
+   "links": [
+    {
+     "kind": "client",
+     "anchor_text": "the Mesa Ocotillo Plumbing trusted plumbing partner",
+     "anchor_type": "branded",
+     "target_url": "https://cottonwood-plumbing.example/",
+     "position": "footer"
+    }
+   ],
+   "anchor_judgments_body_sha256": "39d65a85791f00ddff42c918d9945cfe156ed372c66aad5289dc055c60cac22d",
+   "anchor_judgments": []
+  },
+  {
+   "slug": "mesa-s2-about",
+   "kind": "about",
+   "generation": {
+    "source": "session",
+    "session_id": "u6-session",
+    "tool_use_id": "u6-site-2-mesa-s2-about",
+    "body_sha256": "e98db0dc10ed21527f4c996a73f65c974b4d68b7c53d53700646796d395c88f6"
+   },
+   "links": [
+    {
+     "kind": "client",
+     "anchor_text": "the Mesa Ocotillo Plumbing trusted plumbing partner",
+     "anchor_type": "branded",
+     "target_url": "https://cottonwood-plumbing.example/",
+     "position": "footer"
+    }
+   ],
+   "anchor_judgments_body_sha256": "e98db0dc10ed21527f4c996a73f65c974b4d68b7c53d53700646796d395c88f6",
+   "anchor_judgments": []
+  },
+  {
+   "slug": "contact",
+   "kind": "contact",
+   "generation": {
+    "source": "session",
+    "session_id": "u6-session",
+    "tool_use_id": "u6-site-2-contact",
+    "body_sha256": "e98db0dc10ed21527f4c996a73f65c974b4d68b7c53d53700646796d395c88f6"
+   },
+   "links": [
+    {
+     "kind": "client",
+     "anchor_text": "the Mesa Ocotillo Plumbing trusted plumbing partner",
+     "anchor_type": "branded",
+     "target_url": "https://cottonwood-plumbing.example/",
+     "position": "footer"
+    }
+   ],
+   "anchor_judgments_body_sha256": "e98db0dc10ed21527f4c996a73f65c974b4d68b7c53d53700646796d395c88f6",
+   "anchor_judgments": []
+  },
+  {
+   "slug": "thank-you",
+   "kind": "thank_you",
+   "generation": {
+    "source": "session",
+    "session_id": "u6-session",
+    "tool_use_id": "u6-site-2-contact/thank-you",
+    "body_sha256": "39d65a85791f00ddff42c918d9945cfe156ed372c66aad5289dc055c60cac22d"
+   },
+   "links": [
+    {
+     "kind": "client",
+     "anchor_text": "the Mesa Ocotillo Plumbing trusted plumbing partner",
+     "anchor_type": "branded",
+     "target_url": "https://cottonwood-plumbing.example/",
+     "position": "footer"
+    }
+   ],
+   "anchor_judgments_body_sha256": "39d65a85791f00ddff42c918d9945cfe156ed372c66aad5289dc055c60cac22d",
+   "anchor_judgments": []
+  }
+ ]
+}
