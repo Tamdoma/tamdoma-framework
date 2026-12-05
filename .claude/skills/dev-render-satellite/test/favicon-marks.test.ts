@@ -4,14 +4,22 @@
  */
 
 import { describe, expect, test } from "bun:test";
+import { create as createFont, type Font } from "fontkitten";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import {
 	ACCENTS,
 	drawFaviconPng,
+	drawFaviconSvg,
 	markCandidates,
 	markId,
 	SHAPES,
 	type FaviconDrawInput,
 } from "../../../shared/favicon-marks/draw";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const LIB_DIR = join(HERE, "..", "..", "..", "shared", "favicon-marks");
 
 const recipe = (overrides: Partial<FaviconDrawInput["recipe"]> = {}) => ({
 	catalog_version: "1.0.0",
@@ -71,6 +79,23 @@ describe("drawFaviconPng", () => {
 		for (const variant of variants) {
 			const bytes = await drawFaviconPng(variant);
 			expect(bytes.equals(base)).toBe(false);
+		}
+	});
+
+	test("the letter is drawn from the character's cmap glyph, not a glyph id", () => {
+		const font = createFont(
+			readFileSync(join(LIB_DIR, "fonts", "LiberationSans-Bold.ttf")),
+		) as Font;
+		for (const letter of ["T", "A", "B", "Q", "Z"]) {
+			const expected = font.glyphForCodePoint(
+				letter.codePointAt(0) as number,
+			).path.toSVG();
+			const wrongId = font.getGlyph(
+				letter.codePointAt(0) as number,
+			).path.toSVG();
+			expect(expected).not.toBe(wrongId);
+			const svg = drawFaviconSvg(drawInput("roundel", "ring", letter));
+			expect(svg).toContain(`d="${expected}"`);
 		}
 	});
 });
