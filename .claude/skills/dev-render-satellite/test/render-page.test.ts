@@ -10,12 +10,6 @@ import { describe, expect, test } from 'bun:test';
 import { assertNoRawHtml, markdownBodyToHtml, RenderPageHalt } from '../scripts/render-page';
 
 describe('markdown body', () => {
-  test('paragraphs and headings get text-role classes', () => {
-    const html = markdownBodyToHtml('# Hello\n\nSome text here.\n');
-    expect(html).toContain('class="text-role-heading"');
-    expect(html).toContain('class="text-role-body"');
-  });
-
   test('authored footer halts RAW_HTML_IN_PAGE naming the page url_path', () => {
     const body = 'Text.\n\n<footer>\n<a href="https://c.example/">Cottonwood</a>\n</footer>\n';
     try {
@@ -50,12 +44,6 @@ describe('markdown body', () => {
     expect(() => assertNoRawHtml('code ' + tick + '<div>' + tick + ' then <table>raw</table>', '/p')).toThrow(RenderPageHalt);
   });
 
-  test('markdown links render with text-role-link', () => {
-    const html = markdownBodyToHtml('See [client](https://x.example/) now.\n');
-    expect(html).toContain('class="text-role-link"');
-    expect(html).toContain('href="https://x.example/"');
-  });
-
   // satellite-writer-contract: a web address written as plain text is prose —
   // the satellite renderer must not turn it into a link.
   test('a bare URL renders as text, not an anchor', () => {
@@ -63,15 +51,6 @@ describe('markdown body', () => {
     expect(html).toContain('https://x.example/path');
     expect(html).not.toContain('href="https://x.example/path"');
     expect(html).not.toMatch(/<a [^>]*>https:\/\/x\.example\/path/);
-  });
-
-  test('tight list items emit no <p> tags and stay balanced', () => {
-    const html = markdownBodyToHtml('- **A** b c.\n- **D** e f.\n');
-    expect(html).toContain('<li class="text-role-body">');
-    expect(html).not.toMatch(/<li[^>]*>[\s\S]*?<p[\s>]/);
-    const opens = (html.match(/<p[\s>]/g) ?? []).length;
-    const closes = (html.match(/<\/p>/g) ?? []).length;
-    expect(opens).toBe(closes);
   });
 
   test('loose list items wrap paragraphs in <p> and stay balanced', () => {

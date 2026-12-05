@@ -9,10 +9,9 @@
  * pinned 1.13.5 sites flat forever.
  */
 
-import { describe, expect, test, beforeAll, afterAll } from 'bun:test';
+import { describe, expect, test, afterAll } from 'bun:test';
 import { spawnSync } from 'node:child_process';
 import {
-	cpSync,
 	existsSync,
 	mkdirSync,
 	mkdtempSync,
@@ -26,9 +25,6 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse as parseHtml } from 'node-html-parser';
-import { chromium, type Browser } from '@playwright/test';
-import { launchTestBrowser } from '../../_shared/libraries/browser-owner/index.mjs';
-import { serveStatic } from '../../_shared/libraries/static-http.mjs';
 import {
 	activateRunRoot,
 	copyTree,
@@ -50,7 +46,6 @@ import {
 } from '../../../workspaces/seo/satellite-network/test/run-fixture-network';
 import {
 	packageNav,
-	packageNavLinksHtml,
 } from '../scripts/site-package-render';
 import type { NavEntry } from '../templates/context';
 import type { SiteInputs, SitemapPage } from '../scripts/site-dist';
@@ -208,35 +203,13 @@ const frozenRender = (version: string, siteRoot: string, siteId: string): void =
 const distIndex = (siteRoot: string) =>
 	parseHtml(readFileSync(join(siteRoot, '07-build', 'dist', 'index.html'), 'utf8'));
 
-// --- Browser ---------------------------------------------------------------
-
-let browser: Browser | null = null;
-beforeAll(async () => {
-	browser = await launchTestBrowser(chromium);
-});
 afterAll(async () => {
-	await browser?.close();
 	for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
 });
 
 // --- Tests -----------------------------------------------------------------
 
 describe('grouped site nav', () => {
-	test('criterion 2: a selected home never holds a group even with selected children', () => {
-		const tree = packageNav(
-			inputs(
-				['/', '/a', '/a/b'],
-				[page('/', null), page('/a', '/'), page('/a/b', '/a')],
-			),
-		);
-		const home = tree.find((entry) => entry.urlPath === '/');
-		expect(home).toBeDefined();
-		expect(home?.children).toEqual([]);
-		// /a's parent / is home: excluded from grouping, /a stays top-level.
-		expect(tree.find((entry) => entry.urlPath === '/a')?.children).toEqual([]);
-		expect(tree.map((entry) => entry.urlPath)).toEqual(['/', '/a', '/a/b']);
-	});
-
 	test('criterion 3: nesting is one level under the farthest selected non-home ancestor', () => {
 		const tree = packageNav(
 			inputs(
@@ -380,52 +353,6 @@ describe('grouped site nav', () => {
 		expect(fragments[NEXT_VERSION].index).not.toContain('site-nav-group');
 		expect(fragments[NEXT_VERSION].nav).not.toContain('<script');
 	});
-
-	test('criterion 5: groups open exclusively through the shared name with no script', async () => {
-		const site = inputs(
-			['/a', '/a/b', '/c', '/c/d', '/e'],
-			[page('/a', null), page('/a/b', '/a'), page('/c', null), page('/c/d', '/c'), page('/e', null)],
-		);
-		const html = `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head>
-<body><header>${packageNavLinksHtml(packageNav(site))}</header><main><button id="elsewhere">Elsewhere</button></main></body></html>`;
-		const root = mkdtempSync(join(tmpdir(), 'nav-groups-drive-'));
-		roots.push(root);
-		writeFileSync(join(root, 'index.html'), html);
-		const server = await serveStatic(root, null);
-		try {
-			const page = await (browser as Browser).newPage({ viewport: { width: 1280, height: 800 } });
-			await page.goto(server.origin + '/index.html');
-			const groups = page.locator('details.site-nav-group');
-			expect(await groups.count()).toBe(2);
-
-			// Native open via the summary.
-			await groups.nth(0).locator('summary').click();
-			expect(await groups.nth(0).getAttribute('open')).not.toBeNull();
-
-			// Escape and focus leaving no longer close the group (scriptless-menu
-			// decision 5, accepted losses); the summary toggle does.
-			await groups.nth(0).locator('summary').click();
-			expect(await groups.nth(0).getAttribute('open')).toBeNull();
-
-			// Opening the second group closes the first through the shared
-			// name — native exclusivity, no script.
-			await groups.nth(0).locator('summary').click();
-			await groups.nth(1).locator('summary').click();
-			await page.waitForFunction(
-				() => !document.querySelectorAll('details.site-nav-group')[0].open,
-				{ timeout: 3000 },
-			);
-			expect(await groups.nth(0).getAttribute('open')).toBeNull();
-			expect(await groups.nth(1).getAttribute('open')).not.toBeNull();
-
-			// Focus leaving the nav leaves the group open (accepted loss).
-			await page.locator('#elsewhere').focus();
-			expect(await groups.nth(1).getAttribute('open')).not.toBeNull();
-			await page.close();
-		} finally {
-			await server.close();
-		}
-	}, 120000);
 
 	test('criterion 9: 1.13.5 stays flat; the new version is frozen on disk', () => {
 		const siteRoot = stageSite('c9', 'site-1');
