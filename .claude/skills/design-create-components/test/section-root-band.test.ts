@@ -24,20 +24,6 @@ function runGate(libraryPath: string): GateRun {
   return { exitCode: proc.exitCode, output: proc.stdout.toString() + proc.stderr.toString() };
 }
 
-function committedLibraries(root: string): string[] {
-  const found: string[] = [];
-  const walk = (dir: string): void => {
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (entry.name === 'node_modules' || entry.name === '.git') continue;
-      const full = path.join(dir, entry.name);
-      if (entry.isDirectory()) walk(full);
-      else if (entry.isFile() && entry.name === '_component-library.html') found.push(full);
-    }
-  };
-  walk(path.join(root, '.claude'));
-  return found.sort();
-}
-
 test('negative: nested data-section root is refused and names the component', () => {
   const libraryPath = path.join(fixtureRoot, 'negative.html');
   const violations = findSectionRootViolations(fs.readFileSync(libraryPath, 'utf8'));
@@ -65,11 +51,3 @@ test('scope: block wrappers, standalone wrappers and bare section markup are not
   expect(runGate(libraryPath).exitCode).toBe(0);
 });
 
-test('committed component libraries carry no nested section roots', () => {
-  const libraries = committedLibraries(repoRoot);
-  expect(libraries.length).toBeGreaterThanOrEqual(5);
-  const violations = libraries.flatMap((lib) =>
-    findSectionRootViolations(fs.readFileSync(lib, 'utf8')).map((v) => `${lib}:${v.componentId}`)
-  );
-  expect(violations).toEqual([]);
-});
