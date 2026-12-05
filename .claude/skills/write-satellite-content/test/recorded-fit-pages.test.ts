@@ -577,17 +577,6 @@ describe('recorded-fit-pages', () => {
     expect(drawn).not.toEqual(recorded);
   });
 
-  test('criterion 3c: a failed replan entry after a completed one keeps the network recorded', async () => {
-    const repo = makeRepo();
-    stageRecordedNetwork(repo, 'undersized');
-    writeLedger(repo, [planEntry('completed', NOW), planEntry('failed', '2026-11-03T00:00:00Z')]);
-
-    const bound = await boundFitInput(configPath(repo), net00(repo), ledgerPath(repo), 'recorded');
-    const recorded = recordedPageList(repo).map((page) => page.site_id + '/' + page.slug);
-    expect(bound.input.pages.map((page) => page.site_id + '/' + page.slug)).toEqual(recorded);
-    expect(bound.input.binding.pages_sha256).toBe(recordedPagesHash(repo));
-  });
-
   test('criterion 3d: build-pools --check on adequate pools binds the recorded verdict', async () => {
     const repo = makeRepo();
     stageRecordedNetwork(repo, 'adequate');

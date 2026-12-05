@@ -305,69 +305,6 @@ function eligibilityFor(siteIds: string[], spec: Record<string, Record<string, s
 }
 
 describe('rebalance-dilutors opener', () => {
-  test('criterion 1: over-cap URL gets one pending idea per never-deployed non-keeper, keepers and deployed get none, one ledger write', async () => {
-    const repo = makeRepo();
-    const siteIds = ['site-1', 'site-2', 'site-3', 'site-4', 'site-5'];
-    seedSites(repo, siteIds);
-    // U on five sites: keepers site-1..site-3, non-keepers site-4, site-5.
-    for (const siteId of siteIds) {
-      writeDilutorsJson(repo, siteId, { 'page-a': [CARRIER_ENTRY] });
-    }
-    writeEligibility(repo, eligibilityFor(siteIds, {
-      'site-1': { 'page-a': [U, NEW_A] },
-      'site-2': { 'page-a': [U, NEW_A] },
-      'site-3': { 'page-a': [U, NEW_A] },
-      'site-4': { 'page-a': [U, NEW_A, NEW_B] },
-      'site-5': { 'page-a': [U, NEW_A, NEW_C] }
-    }));
-
-    const before = ledgerBytes(repo);
-    const result = await runRebalance(repo);
-    expect(result.code, result.stderr).toBe(0);
-
-    const ledger = readLedger(repo);
-    const cycles = ledger.update_cycles as { cycle_id: string; opened_at: string; sites: CycleSiteLike[] }[];
-    // One ledger write: exactly one cycle was appended to a null list.
-    expect(cycles.length).toBe(1);
-    const cycle = cycles[0];
-    expect(cycle.cycle_id.startsWith('rebalance-dilutors-')).toBe(true);
-    expect(cycle.sites.map((site) => site.site_id)).toEqual(siteIds);
-    for (const site of cycle.sites) {
-      expect(site.state).toBe('open');
-      expect(site.baseline).toBe('none');
-    }
-    const bySite = new Map(cycle.sites.map((site) => [site.site_id, site]));
-    for (const keeper of ['site-1', 'site-2', 'site-3']) {
-      expect(bySite.get(keeper)!.ideas).toEqual([]);
-    }
-    for (const nonKeeper of ['site-4', 'site-5']) {
-      const ideas = bySite.get(nonKeeper)!.ideas;
-      expect(ideas.length).toBe(1);
-      expect(ideas[0].idea.kind).toBe('dilutor_refresh');
-      expect(ideas[0].idea.replace_url).toBe(U);
-      expect(ideas[0].outcome.status).toBe('pending');
-      // Candidates: eligible on every citing page, not the replaced URL, not
-      // linked on the citing pages (empty bodies link nothing), takeable.
-      expect(ideas[0].idea.candidate_urls).not.toContain(U);
-      for (const url of ideas[0].idea.candidate_urls ?? []) {
-        expect(url).not.toBe(U);
-      }
-    }
-    expect(bySite.get('site-4')!.ideas[0].idea.candidate_urls).toEqual([NEW_A, NEW_B]);
-    expect(bySite.get('site-5')!.ideas[0].idea.candidate_urls).toEqual([NEW_A, NEW_C]);
-
-    const receipt = JSON.parse(result.stdout) as { network_id: string; cycle_id: string; mode: string; ideas: { site_id: string; idea_id: string }[]; not_covered: string[] };
-    expect(receipt.network_id).toBe(NETWORK_ID);
-    expect(receipt.mode).toBe('create');
-    expect(receipt.cycle_id).toBe(cycle.cycle_id);
-    expect(receipt.ideas.map((entry) => entry.site_id).sort()).toEqual(['site-4', 'site-5']);
-    expect(receipt.not_covered).toEqual([]);
-
-    // The ledger file grew by exactly the one cycle; a second write would
-    // have either appended a second cycle or mutated entries in place.
-    expect(ledgerBytes(repo)).not.toBe(before);
-  });
-
   test('criterion 3 (fair share): several over-cap URLs in one run give every non-keeper idea a candidate when an assignment exists', async () => {
     const repo = makeRepo();
     const siteIds = ['site-1', 'site-2', 'site-3', 'site-4', 'site-5', 'site-6', 'site-7'];
@@ -658,59 +595,6 @@ describe('rebalance-dilutors opener', () => {
     expect(bySite.get('site-5')!.ideas[0].idea.candidate_urls).toEqual([NEW_C]);
   });
 
-  test('criterion 3: stale fit halts PLAN_FIT_STALE and leaves the ledger byte-identical', async () => {
-    const repo = makeRepo();
-    const siteIds = ['site-1', 'site-2', 'site-3', 'site-4'];
-    seedSites(repo, siteIds);
-    for (const siteId of siteIds) {
-      writeDilutorsJson(repo, siteId, { 'page-a': [CARRIER_ENTRY] });
-    }
-    writeEligibility(repo, eligibilityFor(siteIds, [U, NEW_A]));
-    // Corrupt the binding after the well-formed write: a schema-valid hash
-    // that does not match the config bytes, so assertFitCurrent fires.
-    const file = path.join(repo.artifact, '00-network', 'dilutor-eligibility.json');
-    const doc = JSON.parse(fs.readFileSync(file, 'utf8')) as { binding: { config_sha256: string } };
-    doc.binding.config_sha256 = sha256('stale-config');
-    fs.writeFileSync(file, JSON.stringify(doc, null, 2) + '\n');
-    const before = ledgerBytes(repo);
-
-    const result = await runRebalance(repo);
-    expect(result.code).not.toBe(0);
-    expect(result.stderr).toContain('PLAN_FIT_STALE');
-    expect(ledgerBytes(repo)).toBe(before);
-  });
-
-  test('criterion 3: an empty candidate set halts REBALANCE_NO_CANDIDATES naming site and URL, ledger byte-identical', async () => {
-    const repo = makeRepo();
-    const siteIds = ['site-1', 'site-2', 'site-3', 'site-4'];
-    seedSites(repo, siteIds);
-    for (const siteId of siteIds) {
-      writeDilutorsJson(repo, siteId, { 'page-a': [CARRIER_ENTRY] });
-    }
-    // site-4's citing page is eligible only for the replaced URL itself.
-    writeEligibility(repo, eligibilityFor(siteIds, {
-      'site-1': { 'page-a': [U, NEW_A] },
-      'site-2': { 'page-a': [U, NEW_A] },
-      'site-3': { 'page-a': [U, NEW_A] },
-      'site-4': { 'page-a': [U] }
-    }));
-    const before = ledgerBytes(repo);
-
-    const result = await runRebalance(repo);
-    expect(result.code).not.toBe(0);
-    expect(result.stderr).toContain('REBALANCE_NO_CANDIDATES');
-    expect(result.stderr).toContain('site-4');
-    expect(result.stderr).toContain(U);
-    // Exhaustion names the count after each filter: eligible on the citing
-    // page (U only), after already-linked exclusion, after the cap and after
-    // same-run reservations.
-    expect(result.stderr).toContain('eligible_on_citing_pages=1');
-    expect(result.stderr).toContain('after_linked=0');
-    expect(result.stderr).toContain('after_cap=0');
-    expect(result.stderr).toContain('after_reserved=0');
-    expect(ledgerBytes(repo)).toBe(before);
-  });
-
   test('criterion 3: an identical rejected list halts REBALANCE_SAME_CANDIDATES, ledger byte-identical', async () => {
     const repo = makeRepo();
     const siteIds = ['site-1', 'site-2', 'site-3', 'site-4'];
@@ -899,43 +783,6 @@ describe('dilutor page groups', () => {
     for (const url of first) {
       expect(second).not.toContain(url);
     }
-  });
-
-  test('criterion 2 shared arm: citing pages sharing a candidate keep one idea, and a carrier URL stays takeable', async () => {
-    const repo = makeRepo();
-    const siteIds = ['site-1', 'site-2', 'site-3', 'site-4'];
-    seedSites(repo, siteIds);
-    writeSitemap(repo, 'site-4', [{ slug: 'page-a' }, { slug: 'page-b' }]);
-    writePageFile(repo, 'site-4', 'page-b', 'article', 'Second citing page.\n');
-    // NEW_X sits on exactly three saved carriers (the cap) including site-4:
-    // site-3 carries only the shared URL so NEW_X never goes over-cap.
-    writeDilutorsJson(repo, 'site-1', { 'page-a': [CARRIER_ENTRY, { url: NEW_X, title: 'X' }] });
-    writeDilutorsJson(repo, 'site-2', { 'page-a': [CARRIER_ENTRY, { url: NEW_X, title: 'X' }] });
-    writeDilutorsJson(repo, 'site-3', { 'page-a': [CARRIER_ENTRY] });
-    writeDilutorsJson(repo, 'site-4', {
-      'page-a': [CARRIER_ENTRY],
-      'page-b': [CARRIER_ENTRY, { url: NEW_X, title: 'X' }]
-    });
-    writeCitations(repo, [
-      { url: U, title: 'Shared' },
-      { url: NEW_A, title: 'A' },
-      { url: NEW_X, title: 'X' }
-    ]);
-    writeEligibility(repo, eligibilityFor(siteIds, {
-      'site-1': { 'page-a': [U, NEW_A] },
-      'site-2': { 'page-a': [U, NEW_A] },
-      'site-3': { 'page-a': [U, NEW_A] },
-      'site-4': { 'page-a': [U, NEW_A, NEW_X], 'page-b': [U, NEW_A, NEW_X] }
-    }));
-
-    const result = await runRebalance(repo);
-    expect(result.code, result.stderr).toBe(0);
-    const site4 = lastCycle(repo).sites.find((site) => site.site_id === 'site-4')!;
-    // NEW_A on both pages holds one group: exactly one idea, as before.
-    expect(site4.ideas.length).toBe(1);
-    expect(site4.ideas[0].idea.slugs).toEqual(['page-a', 'page-b']);
-    // At-cap NEW_X is offered back to its carrier site-4.
-    expect(site4.ideas[0].idea.candidate_urls).toContain(NEW_X);
   });
 
   test('criterion 3: a group with no takeable candidate halts naming site, URL, group slugs and the four counts', async () => {

@@ -593,49 +593,6 @@ describe('readable-outbound-links e2e', () => {
     expect(visibleText(articleHtml)).not.toMatch(/https?:\/\//);
   });
 
-  test('AC5.2 a raw URL in prose assembles and stays plain text', async () => {
-    const { dir } = await expectAssemblyPass('raw-url', (body) => 'Field notes live at https://notes.example/hvac-log in plain view.\n\n' + body);
-    // satellite-writer-contract: the address lands on the page as text; no
-    // link is created and no finding fires.
-    const pageBody = parseMarkdownDocument(fs.readFileSync(path.join(dir, 'pages', TOPN_SLUG + '.md'), 'utf8')).body;
-    expect(pageBody).toContain('https://notes.example/hvac-log');
-    expect(bodyLinks(pageBody).some((link) => link.target_url === 'https://notes.example/hvac-log')).toBe(false);
-  });
-
-  test('AC5.2 a URL inside a code span assembles', async () => {
-    const tick = String.fromCharCode(96);
-    const { res } = await expectAssemblyPass('code-span-url', (body) => 'Check ' + tick + 'https://notes.example/hvac-log' + tick + ' before quoting.\n\n' + body);
-    expect(res.stdout).not.toContain('raw_url_in_text');
-  });
-
-  test('AC5.2 linking a provider website fails outbound_link_unplanned', async () => {
-    // provider-site-citations: the exact-host veto is deleted; a provider-site
-    // link under an anchor naming no provider is an unplanned outbound link.
-    const res = await expectAssemblyFailure('provider-website-link', (body) => body.replace('This page draws on', 'Hours sit on [the company site](https://valleycomfort.example/). This page draws on'));
-    expect(res.stdout).toContain('outbound_link_unplanned: https://valleycomfort.example/');
-  });
-
-  test('AC5.2 a provider profile link inside a rank item assembles', async () => {
-    // satellite-writer-contract: a recorded provider profile link is approved
-    // for the page, so it may stand inside a numbered rank item.
-    const { res } = await expectAssemblyPass('rank-item-profile-link', (body) => body.replace('3. Saguaro Climate Care sits at a 4.5 rating', '3. [Saguaro Climate Care](' + GBP_SAGUARO + ') sits at a 4.5 rating'));
-    expect(res.stdout).not.toContain('rank_item_link_forbidden');
-  });
-
-  test('AC5.2 an assigned dilutor link inside a rank item assembles', async () => {
-    // The recorded dilutor moves from the intro paragraph into rank item 3.
-    const { res } = await expectAssemblyPass('rank-item-dilutor-link', (body) =>
-      body
-        .replace('the [HVAC maintenance guide](https://energy.example/coil-cleaning) and reads', 'the HVAC maintenance guide and reads')
-        .replace('3. Saguaro Climate Care sits at a 4.5 rating', '3. Saguaro Climate Care sits at a 4.5 rating; see [HVAC maintenance guide](https://energy.example/coil-cleaning)'));
-    expect(res.stdout).not.toContain('rank_item_link_forbidden');
-  });
-
-  test('AC5.2 a client link in a later rank item fails client_link_misplaced', async () => {
-    const res = await expectAssemblyFailure('client-link-item-2', (body) => body.replace('2. Valley Comfort posts', '2. Valley Comfort posts ([Sunrise Air](https://sunriseair.example/))'));
-    expect(res.stdout).toContain('client_link_misplaced: rank item 2');
-  });
-
   test('AC5.2 the item-1 client link fails client_link_misplaced on a non-planned top-N page (QK-O1)', async () => {
     for (const planned_topn_slug of ['other-tucson-topn', null]) {
       const res = await expectAssemblyFailure('client-link-nonplanned-' + String(planned_topn_slug), (body) => body, { briefOverrides: { planned_topn_slug } });

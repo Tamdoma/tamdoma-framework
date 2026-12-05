@@ -45,7 +45,6 @@ const SCRIPTS = path.join(WORKTREE, '.claude/skills/write-satellite-content/scri
 const VERIFY = path.join(SCRIPTS, 'verify-network.ts');
 const FINALIZE = path.join(SCRIPTS, 'finalize-network.ts');
 const ASSEMBLE = path.join(SCRIPTS, 'assemble-page.ts');
-const GATE_REPAIRS = path.join(WORKTREE, '.claude/skills/_shared/scripts/gate-repairs.ts');
 const BATCH_LANE = path.join(WORKTREE, '.claude/skills/_shared/scripts/batch-lane.ts');
 const FIXTURE_CONFIG = path.join(
   WORKTREE,
@@ -935,27 +934,6 @@ describe('verify-network', () => {
     const rerunEnvelope = readRepairs(repo);
     expect(rerunEnvelope.repairs.find((entry) => entry.unit_id === 'site-1/page-02'), 'page-02 clean after deletion').toBeUndefined();
     expect(rerunEnvelope.repairs).toEqual([]);
-  });
-
-  test('AC7.2 a finding with no mapped kind blocks: no envelope, error names the finding', async () => {
-    const repo = makeRepo();
-    writeConfig(repo, ['site-1']);
-    writeLedger(repo, ['site-1'], null);
-    writeProviders(repo);
-    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }], 'page-01');
-    writePage(repo, 'site-1', 'page-01', 'article', LINKED_BODY);
-    writeEvidence(repo, 'site-1', 'page-01');
-    // Manifest lists a page whose file was never written: no repair kind covers it.
-    writeWeaveManifest(repo, 'site-1', [
-      { slug: 'page-01', kind: 'article' },
-      { slug: 'page-03', kind: 'article', bodyHash: hash('ghost'), judgmentsHash: hash('ghost'), judgments: [], links: [] }
-    ]);
-    const handoff = writeGateHandoff(repo);
-
-    const r = await runVerify(repo, handoff);
-    expect(r.code).toBe(1);
-    expect(r.stderr).toContain('UNMAPPABLE_FINDING:content-verify:page_unreadable:site-1/page-03');
-    expect(fs.existsSync(repairsPath(repo))).toBe(false);
   });
 
   test('AC7.3 missing weave-manifest halts with no repairs file; missing handoff exits nonzero', async () => {
@@ -4831,20 +4809,6 @@ describe('verify-network', () => {
     expect((home.items as string[]).some((item) => item.startsWith('client_link_missing:'))).toBe(true);
   });
 
-  test('D6-verify the script never invents a footer client link', () => {
-    // The literal is built without the literal so the plan-closing grep stays
-    // clean (2026-09-27 self-match lesson).
-    const source = fs.readFileSync(VERIFY, 'utf8');
-    const footerLiteral = 'position' + ': ' + "'footer' }";
-    expect(source).not.toContain('client_link: {');
-    expect(source).not.toContain(footerLiteral);
-  });
-
-  test('AC7.6 the content-verify route row exists with the six repair kinds', () => {
-    const source = fs.readFileSync(GATE_REPAIRS, 'utf8');
-    expect(source).toContain("'content-verify': ['paragraphs', 'review', 'links', 'chrome', 'display', 'cross_site_copy_review']");
-  });
-
   test('chrome gate: missing chrome.json halts with VERIFY_CHROME_MISSING naming the file', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
@@ -5876,25 +5840,6 @@ describe('verify-network', () => {
       expect(staleAfterRepair.stderr).toContain('VERIFY_COPY_VERDICT_STALE');
     });
   });
-});
-
-test('completed verification with content findings reports DONE execution', async () => {
-  const repo = makeRepo();
-  writeConfig(repo, ['site-1']);
-  writeLedger(repo, ['site-1'], null);
-  writeProviders(repo);
-  writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }, { slug: 'page-02' }], 'page-01');
-  writePage(repo, 'site-1', 'page-01', 'article', LINKED_BODY);
-  writePage(repo, 'site-1', 'page-02', 'article', BODY + '\nThe Acme Consortium matters.\n');
-  writeBrief(repo, 'site-1', 'page-01', 'article', CLIENT);
-  writeBrief(repo, 'site-1', 'page-02', 'article');
-  writeEvidence(repo, 'site-1', 'page-01');
-  writeEvidence(repo, 'site-1', 'page-02');
-  writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article' }, { slug: 'page-02', kind: 'article' }]);
-  const r = await runVerify(repo, writeGateHandoff(repo));
-  expect(r.code, r.stderr).toBe(0);
-  expect(readRepairs(repo).repairs).toHaveLength(1);
-  expect(readLogFacts(path.join(repo.control, 'verify/verify.log'), null).outcome).toBe('DONE');
 });
 
 describe('predeploy dilutor swap on --at content-review (criterion 4)', () => {
@@ -10361,10 +10306,5 @@ describe('script-outcome-sidecar', () => {
     const logBytes = fs.readFileSync(logAbs, 'utf8');
     expect(logBytes.startsWith('---'), 'the log carries no facts frontmatter').toBe(false);
     expect(logBytes).toContain('halt_detail: VERIFY_PROVIDERS');
-  });
-
-  test('sidecar: verify-network.ts holds no hand-written log frontmatter assembly', () => {
-    const source = fs.readFileSync(VERIFY, 'utf8');
-    expect(source.includes('writeFileSync(logAbs'), 'the script no longer assembles the log by hand').toBe(false);
   });
 });

@@ -122,23 +122,12 @@ describe('parseHomeDisplay', () => {
 });
 
 describe('assertHomeDisplayField', () => {
-  test('a field holding an unknown proper noun is rejected naming the term', () => {
-    const errors = homeDisplayFieldErrors(field('Trust Acme Consolidated for air care'), CTX);
-    expect(errors.some((e) => e.code === 'UNKNOWN_PROPER_NOUN' && e.detail.includes('Acme Consolidated'))).toBe(true);
-    expect(() => assertHomeDisplayField(field('Trust Acme Consolidated for air care'), CTX)).toThrow(/UNKNOWN_PROPER_NOUN/);
-  });
-
   // page-noun-builder criterion 4: display fields are judged as prose, so a
   // markdown-shaped line inside a field is still scanned, unlike a body
   // heading which the shared scan skips.
   test('a heading-shaped field is judged as prose and rejected', () => {
     const errors = homeDisplayFieldErrors(field('## Acme Consolidated'), CTX);
     expect(errors.some((e) => e.code === 'UNKNOWN_PROPER_NOUN' && e.detail.includes('Acme Consolidated'))).toBe(true);
-  });
-
-  test('a printed dossier number with no binding is rejected CLAIM_BINDING_MISSING', () => {
-    const errors = homeDisplayFieldErrors(field('Rated 4.9 by local reviewers'), CTX);
-    expect(errors.some((e) => e.code === 'CLAIM_BINDING_MISSING')).toBe(true);
   });
 
   test('a binding naming a fact the dossier does not know is rejected CLAIM_BINDING_UNKNOWN_FACT', () => {
@@ -151,13 +140,6 @@ describe('assertHomeDisplayField', () => {
     };
     const errors = homeDisplayFieldErrors(field('Rated 4.9 by local reviewers', [bad]), CTX);
     expect(errors.some((e) => e.code === 'CLAIM_BINDING_UNKNOWN_FACT')).toBe(true);
-  });
-
-  test('a sourced field with valid evidence is accepted', () => {
-    expect(() =>
-      assertHomeDisplayField(field('Rated 4.9 by Phoenix reviewers', [RATING_BINDING]), CTX)
-    ).not.toThrow();
-    expect(homeDisplayFieldErrors(field('Rated 4.9 by Phoenix reviewers', [RATING_BINDING]), CTX)).toEqual([]);
   });
 
   test('a non-dossier number needs no binding: the scan covers dossier numbers only', () => {

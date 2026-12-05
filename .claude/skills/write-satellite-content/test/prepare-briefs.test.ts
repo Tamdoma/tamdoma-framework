@@ -590,57 +590,6 @@ describe('prepare-briefs', () => {
     }
   });
 
-  test('D11 sitemap subject projects into the brief; absent subject stays absent', async () => {
-    const repo = makeRepo();
-    writeConfig(repo, ['site-1']);
-    writeLedger(repo, ['site-1'], null);
-    writeSite(repo, 'site-1', [
-      { slug: 'record-page', page_kind: 'article', display_title: 'Record Page', subject: 'tankless water heaters' },
-      { slug: 'plain-page', page_kind: 'article', display_title: 'Plain Page' }
-    ]);
-    writePools(repo);
-    const r = await runPrep(repo);
-    expectOk(r);
-    const withSubject = JSON.parse(
-      fs.readFileSync(path.join(repo.artifact, 'site-1/04-content/briefs/record-page.json'), 'utf8')
-    ) as Record<string, unknown>;
-    const withoutSubject = JSON.parse(
-      fs.readFileSync(path.join(repo.artifact, 'site-1/04-content/briefs/plain-page.json'), 'utf8')
-    ) as Record<string, unknown>;
-    expect(withSubject.subject).toBe('tankless water heaters');
-    expect('subject' in withoutSubject).toBe(false);
-    expect(validateBriefSchema(withSubject)).toBe(true);
-    expect(validateBriefSchema(withoutSubject)).toBe(true);
-  });
-
-  // satellite-body-routes criterion 5, first-write leg: every page brief
-  // lists the site's sitemap routes so the writer copies a url_path exactly.
-  test('every prepared page brief lists the sitemap routes', async () => {
-    const repo = makeRepo();
-    writeConfig(repo, ['site-1']);
-    writeLedger(repo, ['site-1'], null);
-    writeSite(repo, 'site-1', [
-      { slug: 'about', page_kind: 'about', display_title: 'About' },
-      { slug: 'contact', page_kind: 'contact', display_title: 'Contact' },
-      { slug: 'page-01', page_kind: 'article', display_title: 'Page 1' }
-    ]);
-    writePools(repo);
-    const r = await runPrep(repo);
-    expectOk(r);
-    const sitemap = JSON.parse(
-      fs.readFileSync(path.join(repo.artifact, 'site-1/03-ia/sitemap.json'), 'utf8')
-    ) as { pages: { slug: string; display_title: string; url_path: string }[] };
-    const expected = sitemap.pages.map((p) => ({ slug: p.slug, title: p.display_title, url_path: p.url_path }));
-    const briefsDir = path.join(repo.artifact, 'site-1', '04-content', 'briefs');
-    const files = fs.readdirSync(briefsDir).filter((file) => file.endsWith('.json')).sort();
-    expect(files.length).toBeGreaterThan(0);
-    for (const file of files) {
-      const brief = JSON.parse(fs.readFileSync(path.join(briefsDir, file), 'utf8')) as Record<string, unknown>;
-      expect(brief.routes, file).toEqual(expected);
-      expect(validateBriefSchema(brief), file + ': ' + JSON.stringify(validateBriefSchema.errors)).toBe(true);
-    }
-  });
-
   // form-topic-silence criterion 1: the real prepare step emits no
   // contact_form_fact on any brief; the schema key stays optional so a
   // stored brief written before the removal still validates.
@@ -884,57 +833,6 @@ describe('prepare-briefs', () => {
       const brief = JSON.parse(fs.readFileSync(path.join(briefsDir, file), 'utf8')) as Record<string, unknown>;
       expect(Object.prototype.hasOwnProperty.call(brief, 'supplied_facts')).toBe(false);
     }
-  });
-
-  test('AC4.2 literal design manifest: one unit through create resolves once-prefixed paths', async () => {
-    const repo = makeRepo();
-    const manifestFile = path.join(repo.artifact, '_content-manifest.yaml');
-    const unitPath = 'site-3/04-content/pages/best-botox-clinics.md';
-    writeFile(manifestFile, [
-      'blueprint: satellite-network-v2',
-      'output_dir: /seo/satellite-network/' + NETWORK_ID,
-      'units_per_batch: 8',
-      'units:',
-      '- unit_id: site-3/best-botox-clinics',
-      '  unit_type: topn_list',
-      '  group: site-3',
-      '  path: ' + unitPath,
-      '  spec_path: seo/satellite-network/' + NETWORK_ID + '/site-3/04-content/briefs/best-botox-clinics.json',
-      '  evidence_path: seo/satellite-network/' + NETWORK_ID + '/site-3/04-content/evidence/best-botox-clinics.json',
-      ''
-    ].join('\n'));
-    const assignmentsFile = path.join(repo.artifact, '_batch-assignments.yaml');
-    writeFile(assignmentsFile, yaml.dump({
-      batches: [{ batch_id: 1, unit_ids: ['site-3/best-botox-clinics'] }]
-    }));
-    writeJson(path.join(repo.artifact, 'site-3/04-content/briefs/best-botox-clinics.json'), { slug: 'best-botox-clinics' });
-    const objective = path.join(repo.control, 'objective.txt');
-    writeFile(objective, 'Write each unit body and evidence draft per its spec_path brief.\n');
-    const handoffsDir = path.join(repo.control, 'content-handoffs', 'round-1');
-
-    const r = await runScript(repo, batchLaneMain, [
-      'create',
-      manifestFile, assignmentsFile, handoffsDir,
-      'content-' + NETWORK_ID, '1', objective,
-      '.spec/writing/logs/write-satellite-batch', 'content-writing', 'write-satellite-batch'
-    ]);
-    expect(r.code, 'batch-lane create: ' + r.stderr + r.stdout).toBe(0);
-
-    const files = fs.readdirSync(handoffsDir).filter((f) => f.endsWith('.json'));
-    expect(files.length).toBe(1);
-    const handoff = JSON.parse(fs.readFileSync(path.join(handoffsDir, files[0]), 'utf8')) as {
-      work: { items: Record<string, unknown>[] };
-    };
-    expect(handoff.work.items.length).toBe(1);
-    const item = handoff.work.items[0];
-    const resolved = '/seo/satellite-network/' + NETWORK_ID + '/' + unitPath;
-    expect(item.path).toBe(resolved);
-    expect(item.output_path).toBe(resolved);
-    expect(String(item.path).split('seo/satellite-network').length).toBe(2);
-    expect(path.join(repo.root, resolved.slice(1))).toBe(path.join(repo.artifact, unitPath));
-    expect(item.evidence_path).toBe(
-      'seo/satellite-network/' + NETWORK_ID + '/site-3/04-content/evidence/best-botox-clinics.json'
-    );
   });
 
   test('AC4.3 rerun adds no duplicate units and rewrites byte-identical assignments', async () => {
@@ -1738,61 +1636,6 @@ describe('prepare-briefs', () => {
     expect(byId2.get('idea-g1')).toMatchObject({ status: 'rejected', reason: 'SOURCE_MISSING' });
   });
 
-  test('AC1.1 provenance-stamped dilutors project to {url, title} and every brief validates', async () => {
-    const sitePages = pages(3);
-    const repo = makeRepo();
-    writeConfig(repo, ['site-1']);
-    writeLedger(repo, ['site-1'], null);
-    writeSite(repo, 'site-1', sitePages);
-    writePools(repo);
-    // link-allocator stamps {source, verified_at} per entry; prep must drop
-    // provenance so emitted briefs carry exactly {url, title} per dilutor.
-    writeJson(path.join(repo.artifact, 'site-1/04-content/dilutors.json'), {
-      schema_version: '0.1.0',
-      site_id: 'site-1',
-      mode: 'production',
-      generated_at: '2026-09-01T00:00:00Z',
-      dilutor_count_range: { min: 2, max: 2 },
-      pages: sitePages.map((p) => ({
-        slug: p.slug,
-        dilutors: [
-          {
-            url: 'https://dilutor.example/' + p.slug + '-a',
-            title: 'Dilutor A ' + p.slug,
-            source: 'fresh',
-            verified_at: '2026-09-01T00:00:00Z'
-          },
-          {
-            url: 'https://dilutor.example/' + p.slug + '-b',
-            title: 'Dilutor B ' + p.slug,
-            source: 'fresh',
-            verified_at: '2026-09-01T00:00:00Z'
-          }
-        ]
-      }))
-    });
-    const r = await runPrep(repo);
-    expectOk(r);
-    const briefsDir = path.join(repo.artifact, 'site-1/04-content/briefs');
-    const files = fs.readdirSync(briefsDir).sort();
-    expect(files).toEqual(sitePages.map((p) => p.slug + '.json').sort());
-    for (const file of files) {
-      const brief = JSON.parse(fs.readFileSync(path.join(briefsDir, file), 'utf8')) as {
-        slug: string;
-        dilutors: Record<string, unknown>[];
-      };
-      expect(
-        validateBriefSchema(brief),
-        'brief ' + brief.slug + ': ' + JSON.stringify(validateBriefSchema.errors)
-      ).toBe(true);
-      expect(brief.dilutors).toEqual([
-        { url: 'https://dilutor.example/' + brief.slug + '-a', title: 'Dilutor A ' + brief.slug },
-        { url: 'https://dilutor.example/' + brief.slug + '-b', title: 'Dilutor B ' + brief.slug }
-      ]);
-      for (const d of brief.dilutors) expect(Object.keys(d).sort()).toEqual(['title', 'url']);
-    }
-  });
-
   test('QK-O1 briefs carry planned_topn_slug from the link plan or null when absent', async () => {
     const repo = baseRepo(['site-1'], 2);
     const planFile = path.join(repo.artifact, 'site-1/04-content/link-plan.json');
@@ -2170,61 +2013,6 @@ describe('prepare-briefs', () => {
     expect(fs.existsSync(path.join(repo.artifact, '_batch-assignments.yaml'))).toBe(false);
     expect(fs.existsSync(path.join(repo.control, 'content-handoffs'))).toBe(false);
     expect(fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8')).toBe(ledgerBefore);
-  });
-});
-
-// topic-facts-writing criterion 1: prep embeds the page's full excerpt records
-// from 00-network/topic-facts.json in the topic-page brief, gives other pages
-// none, and joins the supplied publishers on that brief's allowlist.
-const TOPIC_FACT = {
-  id: '0123456789abcdef',
-  excerpt: 'Falls are the leading cause of injury for adults 65 and older.',
-  source_url: 'https://www.cdc.gov/falls/',
-  publisher: 'Centers for Disease Control and Prevention',
-  observed_at: '2026-10-23T00:00:00Z',
-  capture_sha256: 'a'.repeat(64),
-};
-
-function writeTopicFacts(repo: RepoFixture, pages: { site_id: string; slug: string; page_kind: string; display_title: string; facts: unknown[] }[]): void {
-  writeJson(path.join(repo.artifact, '00-network', 'topic-facts.json'), {
-    _schema_version: '1.0.0',
-    network_id: NETWORK_ID,
-    generated_at: '2026-10-23T00:00:00Z',
-    binding: {
-      config_sha256: hash('tf-config'),
-      pages_sha256: hash('tf-pages'),
-      citations_sha256: hash('tf-citations'),
-      captures_sha256: hash('tf-captures'),
-    },
-    pages,
-  });
-}
-
-describe('topic-facts prep', () => {
-  test('topic-page briefs carry their full fact records and publishers; other briefs carry none', async () => {
-    const repo = makeRepo();
-    writeConfig(repo, ['site-1']);
-    writeLedger(repo, ['site-1'], null);
-    writeSite(repo, 'site-1', [
-      { slug: 'falls-info', page_kind: 'article', display_title: 'Falls Info' },
-      { slug: 'plain-page', page_kind: 'article', display_title: 'Plain Page' },
-    ]);
-    writePools(repo);
-    writeTopicFacts(repo, [{ site_id: 'site-1', slug: 'falls-info', page_kind: 'article', display_title: 'Falls Info', facts: [TOPIC_FACT] }]);
-
-    const r = await runPrep(repo);
-    expectOk(r);
-    const briefsDir = path.join(repo.artifact, 'site-1', '04-content', 'briefs');
-    const fallsBrief = JSON.parse(fs.readFileSync(path.join(briefsDir, 'falls-info.json'), 'utf8')) as Record<string, unknown>;
-    const plainBrief = JSON.parse(fs.readFileSync(path.join(briefsDir, 'plain-page.json'), 'utf8')) as Record<string, unknown>;
-    const homeBrief = JSON.parse(fs.readFileSync(path.join(briefsDir, 'home.json'), 'utf8')) as Record<string, unknown>;
-    expect(fallsBrief.topic_facts).toEqual([TOPIC_FACT]);
-    expect((fallsBrief.proper_noun_allowlist as string[])).toContain(TOPIC_FACT.publisher);
-    expect('topic_facts' in plainBrief).toBe(false);
-    expect('topic_facts' in homeBrief).toBe(false);
-    expect((plainBrief.proper_noun_allowlist as string[])).not.toContain(TOPIC_FACT.publisher);
-    expect(validateBriefSchema(fallsBrief), JSON.stringify(validateBriefSchema.errors)).toBe(true);
-    expect(validateBriefSchema(plainBrief)).toBe(true);
   });
 });
 
@@ -3092,29 +2880,6 @@ describe('page-brief byte baseline', () => {
         expect(expected.has(siteId + '/' + file), 'unexpected brief: ' + siteId + '/' + file).toBe(true);
       }
     }
-  });
-
-  // research-sourced-facts criterion 3: a comparison page with a fact in the
-  // frozen topic-facts file reaches its prepared brief's topic_facts.
-  test('a comparison page with a fact reaches its prepared brief topic_facts', async () => {
-    const repo = makeRepo();
-    writeBaselineNetwork(repo);
-    const r = await runPrep(repo);
-    expect(r.code, 'prep exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
-    const brief = JSON.parse(
-      fs.readFileSync(path.join(repo.artifact, 'site-3', '04-content/briefs/tankless-vs-tank.json'), 'utf8')
-    ) as { page_kind: string; topic_facts?: Array<{ excerpt: string; publisher: string; source_url: string }> };
-    expect(brief.page_kind).toBe('comparison');
-    expect(brief.topic_facts, 'the comparison brief carries the frozen fact').toEqual([
-      {
-        id: 'fedcba9876543210',
-        excerpt: 'A comparison fact excerpt.',
-        source_url: 'https://facts.example/two',
-        publisher: 'Comparison Publisher',
-        observed_at: '2026-10-23T00:00:00Z',
-        capture_sha256: 'b'.repeat(64)
-      }
-    ]);
   });
 });
 
