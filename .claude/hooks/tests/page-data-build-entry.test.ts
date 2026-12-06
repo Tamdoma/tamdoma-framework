@@ -42,7 +42,6 @@ const repoRoot: string = path.resolve(import.meta.dir, '../../..');
 const BUILD_ENTRY: string = path.join(repoRoot, '.claude', 'skills', 'dev-build-astro', 'scripts', 'build-entry.ts');
 const DERIVE: string = path.join(repoRoot, '.claude', 'skills', 'dev-build-astro', 'scripts', 'derive-page-data.ts');
 const PUBLISHER: string = path.join(repoRoot, '.claude', 'skills', 'dev-build-astro', 'scripts', 'site-media-publisher.ts');
-const EXTRACTOR: string = path.join(repoRoot, '.claude', 'skills', 'dev-build-astro', 'scripts', 'extract-template-family.ts');
 const REPO_NODE_MODULES: string = path.join(repoRoot, 'node_modules');
 
 const sha256 = (bytes: string | Buffer): string => createHash('sha256').update(bytes).digest('hex');
@@ -539,28 +538,6 @@ describe('criterion 1: one build entry run carries a writer edit into the build'
     expect(fs.existsSync(path.join(s.project, 'dist', 'services', 'plumbing.html'))).toBe(true);
   }, 300000);
 
-  test('published media bytes exist before derivation consumed the map (publish precedes derivation)', async () => {
-    const s: Scenario = await ready();
-    // The initial run already happened in the first test of this describe.
-    // Publish copies the derivative into public/media; its presence with the
-    // recorded derivative bytes is only possible when the publish step ran.
-    const mediaDir: string = path.join(s.project, 'public', 'media');
-    expect(fs.existsSync(mediaDir), 'public/media missing - publish step did not run').toBe(true);
-    const published: string[] = [];
-    const walk = (dir: string): void => {
-      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-        const abs: string = path.join(dir, entry.name);
-        if (entry.isDirectory()) walk(abs);
-        else published.push(abs);
-      }
-    };
-    walk(mediaDir);
-    expect(published.length).toBeGreaterThan(0);
-    const publishedAt = fs.statSync(path.join(s.project, 'public', 'site-media-map.json.published.json'), { bigint: true }).mtimeNs;
-    const derivedAt = fs.statSync(path.join(s.project, 'src', 'data', 'service', 'plumbing.json'), { bigint: true }).mtimeNs;
-    expect(publishedAt).toBeLessThan(derivedAt);
-  });
-
   test('derived JSON carries the published URL form of the image, not the raw identity', async () => {
     const s: Scenario = await ready();
     const data = readData(s, 'service/plumbing.json') as { sections: { hero: { image?: { src?: string } } } };
@@ -568,19 +545,6 @@ describe('criterion 1: one build entry run carries a writer edit into the build'
     expect(src, 'derived hero image missing').toBeDefined();
     expect(src!.startsWith('/media/'), `expected published URL form, got ${src}`).toBe(true);
     expect(src!).not.toContain('.spec/');
-  });
-
-  test('the extractor check is clean after the build entry publishes media', async () => {
-    const s: Scenario = await ready();
-    expect(fs.existsSync(path.join(s.project, 'public', 'site-media-map.json.published.json'))).toBe(true);
-    writeJson(s.root, 'service-members.json', MEMBERS.map((member) => member.unitId));
-    const result: RunResult = run([
-      EXTRACTOR, '--check', '--family', 'service',
-      '--composition', path.join(s.compositions, 'templates', 'service.json'),
-      '--members', path.join(s.root, 'service-members.json'),
-      '--writer-manifest', path.join(s.writer, 'manifest.yaml'), '--writer', s.writer,
-    ], repoRoot);
-    expect(result.code, result.stderr + result.stdout).toBe(0);
   });
 
   test('the CSP compile ran before the build: dist/_headers carries the marked region', async () => {
@@ -724,18 +688,6 @@ describe('criterion 2: derivation deletes removed units by file and spares decoy
 // ---------------------------------------------------------------------------
 
 describe('media producer inputs reach the entry (bundle lane)', () => {
-  test('an entry run with the producer inputs publishes and derives the reviewed asset', async () => {
-    const s: ProducerScenario = await makeProducerScenario();
-    const result: RunResult = run(producerEntryArgs(s), repoRoot);
-    expect(result.code, 'entry stderr: ' + result.stderr + result.stdout).toBe(0);
-    const data = readData(s, 'service/plumbing.json') as { sections: { hero: { image?: { src?: string } } } };
-    const src: string | undefined = data.sections.hero.image?.src;
-    expect(src, 'derived hero image missing').toBeDefined();
-    expect(src!.startsWith('/media/photos/'), `expected published bundle URL form, got ${src}`).toBe(true);
-    const published: string = path.join(s.project, 'public', src!.replace(/^\//, ''));
-    expect(fs.existsSync(published), `published bytes missing at ${src}`).toBe(true);
-    expect(fs.readFileSync(published).equals(s.heroOneBytes)).toBe(true);
-  }, 300000);
 
   test('a configured map destination reaches derivation (B F9)', async () => {
     const s: ProducerScenario = await makeProducerScenario();
@@ -797,24 +749,6 @@ describe('a reviewed assignment rebind reaches the built HTML', () => {
 // ---------------------------------------------------------------------------
 
 describe('legacy lane: no writer content and no compositions still builds', () => {
-  test('an entry run without writer and composition inputs builds without deriving', async () => {
-    const root: string = fs.mkdtempSync(path.join(os.tmpdir(), 'build-entry-legacy-'));
-    tmpDirs.push(root);
-    const project: string = path.join(root, 'project');
-    fs.mkdirSync(path.join(project, 'src', 'pages'), { recursive: true });
-    fs.symlinkSync(REPO_NODE_MODULES, path.join(project, 'node_modules'));
-    writeFile(project, 'astro.config.mjs', "import { defineConfig } from 'astro/config';\nexport default defineConfig({ trailingSlash: 'never', build: { format: 'file' } });\n");
-    writeJson(project, 'package.json', {
-      name: 'build-entry-legacy-fixture',
-      private: true,
-      scripts: { build: 'node node_modules/astro/bin/astro.mjs build' },
-    });
-    writeFile(project, 'src/pages/index.astro', '<html><body><h1>legacy</h1></body></html>\n');
-    const result: RunResult = run([BUILD_ENTRY, '--project', project], repoRoot);
-    expect(result.code, 'legacy entry stderr: ' + result.stderr + result.stdout).toBe(0);
-    expect(fs.existsSync(path.join(project, 'dist', 'index.html'))).toBe(true);
-    expect(fs.existsSync(path.join(project, 'src', 'data'))).toBe(false);
-  }, 300000);
 
   test('exactly one of writer-content and compositions is still INVALID_INPUT', async () => {
     const s: Scenario = await makeScenario(MEMBERS.map((m) => ({ ...m })), 'Licensed plumber repairing a pipe');

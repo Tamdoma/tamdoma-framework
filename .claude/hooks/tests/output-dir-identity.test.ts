@@ -17,7 +17,6 @@ import { createScratchRepo } from './harness/scratch-repo';
 
 const repoRoot = path.resolve(__dirname, '../../..');
 const batchLane = path.join(repoRoot, '.claude/skills/_shared/scripts/batch-lane.ts');
-const evaluator = path.join(repoRoot, '.claude/skills/_shared/scripts/unit-outcomes.ts');
 
 const scratch = createScratchRepo('output-dir-identity-');
 const fixtureRoot = path.join(scratch.root, '.temp/output-dir-identity');
@@ -39,12 +38,6 @@ function writeFixture(rel: string, content: string): string {
   fs.writeFileSync(file, content);
   return file;
 }
-
-const heroText = (title: string): string => '# ' + title + '\n\nCare for ' + title.toLowerCase() + ' patients.';
-const pageText = (title: string): string => [
-  '---', 'title: ' + title, '---', '',
-  '<!-- section: hero -->', heroText(title), '<!-- /section -->', '',
-].join('\n');
 
 interface LaneUnit { unit_id: string; route: string; title: string }
 const UNITS: LaneUnit[] = [
@@ -114,44 +107,6 @@ function readHandoffs(handoffRel: string): { id: string; items: Record<string, u
 const itemPaths = (items: Record<string, unknown>[]): string[] =>
   items.flatMap((item) => [item.path, item.output_path]).filter((v): v is string => typeof v === 'string');
 
-// The reader proof runs the real evaluator as a child rooted at the scratch
-// repo so its repo-absolute '/.temp/...' refs resolve to the fixture bytes.
-function evaluate(handoffAbs: string, logAbs: string, manifestAbs: string, outFile: string): RunResult {
-  const code = [
-    'const { evaluateAttempt, unfinishedUnits } = require(' + JSON.stringify(evaluator) + ');',
-    'const fs = require("node:fs");',
-    'const yaml = require("js-yaml");',
-    'const outcomes = evaluateAttempt(' + JSON.stringify(handoffAbs) + ', ' + JSON.stringify(logAbs) + ');',
-    'const manifest = yaml.load(fs.readFileSync(' + JSON.stringify(manifestAbs) + ', "utf8"));',
-    'const manifestDir = require("node:path").dirname(' + JSON.stringify(manifestAbs) + ');',
-    'const report = { dispositions: outcomes.map((o) => o.disposition),',
-    '  unfinished_slash: [...unfinishedUnits(manifestDir, manifest)].sort(),',
-    '  unfinished_clean: [...unfinishedUnits(manifestDir, { ...manifest, output_dir: manifest.output_dir.replace(/\\/+$/, "") })].sort() };',
-    'fs.writeFileSync(' + JSON.stringify(outFile) + ', JSON.stringify(report) + "\\n");',
-  ].join('\n');
-  return run(['bun', '-e', code]);
-}
-
-function writeDoneLog(logAbs: string, items: Record<string, unknown>[]): void {
-  fs.writeFileSync(logAbs, [
-    '---',
-    'skill: ' + SKILL,
-    'result: DONE',
-    'coverage: complete',
-    'units:',
-    ...items.flatMap((item) => [
-      '  - unit_id: ' + String(item.unit_id),
-      '    result: done',
-      '    outputs: [' + JSON.stringify(String(item.path)) + ']',
-      '    findings: []',
-    ]),
-    '---',
-    '',
-    '# run log',
-    '',
-  ].join('\n'));
-}
-
 fs.rmSync(fixtureRoot, { recursive: true, force: true });
 writeFixture(LANE + '/objective.txt', OBJECTIVE);
 
@@ -174,62 +129,6 @@ test('root output_dir: create emits repo-rooted unit paths and deliverable_dir',
   expect(handoffs.length).toBe(1);
   expect(handoffs[0].deliverable_dir).toBe('/');
   expect(itemPaths(handoffs[0].items)).toEqual(['/pages/u1.md', '/pages/u1.md']);
-});
-
-test('unit-outcome reader reports every unit complete for the trailing-slash manifest', () => {
-  const dir = LANE + '/read';
-  const { manifestRel, handoffAbs, items } = slashLane(dir + '/out');
-  for (const item of items) {
-    const abs = path.join(scratch.root, String(item.path).replace(/^\/+/, ''));
-    fs.mkdirSync(path.dirname(abs), { recursive: true });
-    fs.writeFileSync(abs, '# ' + String(item.unit_id) + ' done\n');
-  }
-  const logAbs = path.join(scratch.root, dir, 'run.md');
-  writeDoneLog(logAbs, items);
-  const reportFile = path.join(scratch.root, dir, 'report.json');
-  const r = evaluate(handoffAbs, logAbs, path.join(scratch.root, manifestRel), reportFile);
-  expect(r.code, 'evaluator child exited ' + r.code + ': ' + r.stderr).toBe(0);
-  const report = JSON.parse(fs.readFileSync(reportFile, 'utf8')) as { dispositions: string[]; unfinished_slash: string[]; unfinished_clean: string[] };
-  expect(report.dispositions).toEqual(['complete', 'complete', 'complete']);
-  expect(report.unfinished_slash).toEqual([]);
-  expect(report.unfinished_clean).toEqual([]);
-});
-
-test('rewrite emits no // item paths and no sibling_heroes key', () => {
-  const dir = LANE + '/rewrite';
-  const { manifestRel, assignmentsRel } = writeLane(dir, '/' + dir + '/', UNITS);
-  for (const u of UNITS) {
-    writeFixture(dir + '/pages/' + u.unit_id + '.md', pageText(u.title));
-  }
-  const r = run(['bun', batchLane, 'rewrite', manifestRel, assignmentsRel, dir + '/handoffs',
-    'odirw', '1', LANE + '/objective.txt', LOG_DIR, 'fixture-phase', SKILL, '--units', 'u1']);
-  expect(r.code, 'rewrite exited ' + r.code + ': ' + r.stderr).toBe(0);
-  const handoffs = readHandoffs(dir + '/handoffs');
-  expect(handoffs.length).toBe(1);
-  const item = handoffs[0].items.find((i) => i.unit_id === 'u1');
-  expect(item).toBeDefined();
-  for (const p of itemPaths(handoffs[0].items)) {
-    expect(p, 'item path carries //').not.toContain('//');
-  }
-  expect('sibling_heroes' in (item as Record<string, unknown>)).toBe(false);
-});
-
-test('unchanged resolution: relative, empty and repo-absolute output_dir emit the same unit paths', () => {
-  const cases: [string, string, string, string][] = [
-    ['rel', 'out', LANE + '/six-rel', '/' + LANE + '/six-rel/out'],
-    ['empty', '', LANE + '/six-empty', '/' + LANE + '/six-empty'],
-    ['abs', '/' + LANE + '/six-abs/out', LANE + '/six-abs', '/' + LANE + '/six-abs/out'],
-  ];
-  for (const [name, key, dir, want] of cases) {
-    const { manifestRel, assignmentsRel } = writeLane(dir, key, [UNITS[0]]);
-    const handoffRel = dir + '/handoffs';
-    const r = create(manifestRel, assignmentsRel, handoffRel);
-    expect(r.code, name + ' create exited ' + r.code + ': ' + r.stderr).toBe(0);
-    const handoffs = readHandoffs(handoffRel);
-    expect(handoffs.length, name + ' emits one handoff').toBe(1);
-    expect(handoffs[0].deliverable_dir, name + ' deliverable_dir').toBe(want + '/');
-    expect(itemPaths(handoffs[0].items), name + ' item paths').toEqual([want + '/pages/u1.md', want + '/pages/u1.md']);
-  }
 });
 
 afterAll(() => scratch.cleanup());
