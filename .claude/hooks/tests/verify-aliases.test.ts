@@ -387,6 +387,23 @@ function onDemandExcused(currentManifest: PackageManifest, name: string, onDeman
   return targets.length > 0 && targets.every((target) => onDemandList.has(target));
 }
 
+// A script reduced to `true` (heavy-out: a runner whose work all moved onto
+// the on-demand list) is excused when every file target its base body named
+// is on the on-demand list or gone from the tree. A base body that never
+// named a file keeps its ordinary judgment.
+function trueBodyExcused(
+  baseManifest: PackageManifest,
+  currentManifest: PackageManifest,
+  name: string,
+  tree: TreeAccess,
+  onDemandList: Set<string>,
+): boolean {
+  if ((currentManifest.scripts[name] ?? '').trim() !== 'true') return false;
+  if (!(name in baseManifest.scripts)) return false;
+  const targets = scriptFileTargets(baseManifest.scripts[name]);
+  return targets.length > 0 && targets.every((target) => onDemandList.has(target) || !tree.isFile(target));
+}
+
 // The on-demand list holds repo-relative file paths run outside
 // framework:verify, one per line; blank lines and # comment lines are ignored.
 function readOnDemandList(root: string): string[] {
@@ -638,8 +655,8 @@ test('framework:verify closure preserves fast steps, base verify files and base 
         && !retiredUnderSkillsTypecheck(base, name, current, 'framework:verify', tree)
         && !retiredUnderSurvivingTscProject(base, name, current, 'framework:verify', tree, baseTreeAccess, baseFiles)) missingNames.push(name);
     } else if (isCompositionAlias(script(current, name))) {
-      missingNames.push(...[...effectiveSteps(current, name)].filter((step) => !reached.has(step) && !onDemandExcused(current, step, allowedOrphans)));
-    } else if (!reached.has(name) && !onDemandExcused(current, name, allowedOrphans)) {
+      missingNames.push(...[...effectiveSteps(current, name)].filter((step) => !reached.has(step) && !onDemandExcused(current, step, allowedOrphans) && !trueBodyExcused(base, current, step, tree, allowedOrphans)));
+    } else if (!reached.has(name) && !onDemandExcused(current, name, allowedOrphans) && !trueBodyExcused(base, current, name, tree, allowedOrphans)) {
       missingNames.push(name);
     }
   }
@@ -775,6 +792,71 @@ test('the on-demand list holds file paths that exist in the tree', () => {
   const tree = worktreeTree(sourceRoot);
   const missing = readOnDemandList(sourceRoot).filter((entry) => !tree.isFile(entry));
   expect(missing, 'on-demand entries that are not files in the tree').toEqual([]);
+});
+
+test('no framework:verify step names an on-demand file outside an ignore pattern', () => {
+  // heavy-out criterion 2: the on-demand list is files and runners taken out
+  // of the merge run, so no script framework:verify reaches may run one.
+  // --path-ignore-patterns values are exempt: naming the file there is how a
+  // directory run keeps it out. The orphaned/unwired cases cover bun test
+  // files; this covers runner files a script body names directly or inside a
+  // chained or quoted command, which coverage expansion never sees.
+  const onDemandList = new Set(readOnDemandList(sourceRoot));
+  const violations: string[] = [];
+  for (const stepName of effectiveSteps(current, 'framework:verify')) {
+    const body = script(current, stepName);
+    const ignored = bunTestInvocations(body).flatMap((invocation) => invocation.ignorePatterns);
+    for (const target of scriptFileTargets(body)) {
+      if (!onDemandList.has(target)) continue;
+      if (ignoredByPatterns(target, ignored)) continue;
+      violations.push(`${stepName}: ${target}`);
+    }
+  }
+  expect(violations, 'on-demand files named by a framework:verify step outside an ignore pattern').toEqual([]);
+});
+
+test('a script set to true is excused only when every base file it ran is on the on-demand list or gone', () => {
+  // heavy-out criterion 2: a runner whose work all moved onto the on-demand
+  // list keeps an invocable `true` line without tripping missingNames; a
+  // file it ran at base that is neither listed nor deleted denies the
+  // excuse, so dropping a runner silently still fails.
+  const base = {
+    scripts: {
+      'runner-moved': 'bun ./.claude/t/heavy-runner.ts',
+      'runner-partial': 'bun ./.claude/t/heavy-runner.ts && bun test ./.claude/t/kept.test.ts',
+      'runner-shapeless': 'bun run other-step',
+    },
+  } as PackageManifest;
+  const excused = {
+    scripts: {
+      'runner-moved': 'true',
+      'runner-partial': 'true',
+      'runner-shapeless': 'true',
+      'runner-still-running': 'bun ./.claude/t/heavy-runner.ts',
+      'runner-new': 'true',
+    },
+  } as PackageManifest;
+  const tree: TreeAccess = {
+    isFile: (entry) => entry !== '.claude/t/deleted-runner.ts',
+    isDirectory: () => false,
+    listTestFiles: () => [],
+  };
+  const onDemand = new Set(['.claude/t/heavy-runner.ts', '.claude/t/deleted-runner.ts']);
+  expect(trueBodyExcused(base, excused, 'runner-moved', tree, onDemand)).toBe(true);
+  expect(trueBodyExcused(base, excused, 'runner-partial', tree, onDemand)).toBe(false);
+  expect(trueBodyExcused(base, excused, 'runner-shapeless', tree, onDemand)).toBe(false);
+  expect(trueBodyExcused(base, excused, 'runner-still-running', tree, onDemand)).toBe(false);
+  expect(trueBodyExcused(base, excused, 'runner-new', tree, onDemand)).toBe(false);
+  const deleted = {
+    scripts: { 'runner-deleted': 'node ./.claude/t/deleted-runner.js' },
+  } as PackageManifest;
+  const deletedNow = { scripts: { 'runner-deleted': 'true' } } as PackageManifest;
+  const treeGone: TreeAccess = {
+    isFile: () => false,
+    isDirectory: () => false,
+    listTestFiles: () => [],
+  };
+  expect(trueBodyExcused(deleted, deletedNow, 'runner-deleted', treeGone, new Set())).toBe(true);
 });
 
 test('alias conflict detector names the twice-reached script and both referrers', () => {
