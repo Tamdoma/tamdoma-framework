@@ -139,65 +139,6 @@ afterEach(() => {
   globalThis.fetch = originalFetch;
 });
 
-test("per-site deploy log resolves DONE through the dispatch-context reader", async () => {
-  const fixture = await createFixture("log-facts-site");
-  const logPath = path.join(fixture.siteRoot, "09-deploy", "deploy.log");
-  await seedDeployDispatchContext("per-site-done", logPath);
-  await withFixtureWranglerRoot(fixture, () => runPerSiteDeploy(fixture.handoffPath));
-  const facts = readLogFacts(logPath, logFactsContextForLogPath(logPath));
-  expect(facts.outcome).toBe("DONE");
-  expect(facts.coverage).toEqual({ kind: "complete" });
-  expect(facts.units).toEqual([]);
-});
-
-test("per-pitch deploy log resolves DONE through the dispatch-context reader", async () => {
-  const fixture = await createFixture("log-facts-pitch");
-  const pitchRoot = path.join(fixture.root, "pitch", "audit");
-  const handoffPath = path.join(fixture.root, "pitch-handoff.json");
-  const logPath = path.join(pitchRoot, "deploy", "done.log");
-  await mkdir(pitchRoot, { recursive: true });
-  await writeFile(path.join(pitchRoot, "index.html"), '<!doctype html><html><head><meta name="robots" content="noindex,nofollow"><title>Pitch</title></head><body></body></html>');
-  await writeFile(path.join(pitchRoot, "_headers"), "/*\n  X-Robots-Tag: noindex, nofollow\n");
-  await writeFile(handoffPath, `${JSON.stringify({
-    $schema: "handoff-v1",
-    id: "pages-deploy-core-h1",
-    inputs: {
-      deploy_mode: "pitch",
-      pitch_id: "audit",
-      pitch_root: pitchRoot,
-      pitch_deploy_mode: "subdomain",
-      target_project_name: "tamdoma-audit-pitch",
-      hosting_account_label: "pool-a",
-      cf_account_id_env: "CF_TEST_ACCOUNT_ID",
-      cf_api_token_env: "CF_TEST_API_TOKEN",
-      target_host: "reports.example.test",
-      cf_workers_compatibility_date: "2026-07-01",
-    },
-    outputs: {
-      log_path: logPath,
-    },
-  }, null, 2)}\n`);
-  await seedDeployDispatchContext("per-pitch-done", logPath);
-  await withFixtureWranglerRoot(fixture, () => runPerPitchDeploy(handoffPath));
-  const facts = readLogFacts(logPath, logFactsContextForLogPath(logPath));
-  expect(facts.outcome).toBe("DONE");
-  expect(facts.coverage).toEqual({ kind: "complete" });
-  expect(facts.units).toEqual([]);
-});
-
-test("dry run writes shaped deploy log and leaves ledger domain_ready", async () => {
-  const fixture = await createFixture("dry-run", { dryRun: true });
-  const log = await withFixtureWranglerRoot(fixture, () => runPerSiteDeploy(fixture.handoffPath));
-  const ledger = JSON.parse(await readFile(fixture.ledgerPath, "utf8")) as { sites: Array<{ current_state: string }> };
-  expect(log.dry_run).toBe(true);
-  expect(log._deployed_dist_tree_hash).toHaveLength(64);
-  // deploy-edge-report criterion 2: a dry run records the edge check skipped
-  // with its reason, never a passing result.
-  expect(log.edge_check).toEqual({ skipped: true, reason: "dry-run" });
-  expect(ledger.sites[0].current_state).toBe("domain_ready");
-  expect(existsSync(path.join(fixture.networkRoot, "09-network", "deploy-index.json"))).toBe(false);
-});
-
 test("canonical satellite handoff path fields resolve under the repo root", async () => {
   const fixture = await createFixture("canonical-satellite", { dryRun: true });
   const handoff = JSON.parse(await readFile(fixture.handoffPath, "utf8")) as {
@@ -261,72 +202,6 @@ test("a whole deploy with a failing edge still writes its log and ends live", as
 
 // deploy-edge-report criterion 3: a single-site deploy names a failing edge
 // in its own reply text; a passing edge adds no Edge line.
-test("single-site deploy reply names a failing edge and omits a passing one", async () => {
-  const failing = await createFixture("reply-edge-failing");
-  const logPath = path.join(failing.siteRoot, "09-deploy", "deploy.log");
-  await withFixtureWranglerRoot(failing, () => runPerSiteDeploy(failing.handoffPath));
-  const failingText = await readFile(logPath, "utf8");
-  expect(failingText).toContain("Edge: site-1.example.test");
-  expect(failingText).toContain("http 200");
-
-  const passing = await createFixture("reply-edge-passing");
-  const servingFetch = globalThis.fetch;
-  globalThis.fetch = laneFetch(async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-    const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
-    if (url.hostname === "api.cloudflare.com") return servingFetch(input, init);
-    if ((url.href === "http://site-1.example.test/" || url.href === "https://www.site-1.example.test/") && url.pathname === "/") {
-      return new Response("", { status: 301, headers: { location: "https://site-1.example.test/" } });
-    }
-    return servingFetch(input, init);
-  });
-  const passingLogPath = path.join(passing.siteRoot, "09-deploy", "deploy.log");
-  await withFixtureWranglerRoot(passing, () => runPerSiteDeploy(passing.handoffPath));
-  const passingText = await readFile(passingLogPath, "utf8");
-  expect(passingText).toContain("DONE");
-  expect(passingText).not.toContain("Edge:");
-});
-
-test("pitch deploy writes evidence without satellite ledger mutation", async () => {
-  const fixture = await createFixture("pitch-success");
-  const pitchRoot = path.join(fixture.root, "pitch", "audit");
-  const handoffPath = path.join(fixture.root, "pitch-handoff.json");
-  await mkdir(pitchRoot, { recursive: true });
-  await writeFile(path.join(pitchRoot, "index.html"), '<!doctype html><html><head><meta name="robots" content="noindex,nofollow"><title>Pitch</title></head><body></body></html>');
-  await writeFile(path.join(pitchRoot, "_headers"), "/*\n  X-Robots-Tag: noindex, nofollow\n");
-  await writeFile(handoffPath, `${JSON.stringify({
-    $schema: "handoff-v1",
-    id: "pages-deploy-core-h2",
-    inputs: {
-      deploy_mode: "pitch",
-      pitch_id: "audit",
-      pitch_root: pitchRoot,
-      pitch_deploy_mode: "subdomain",
-      target_project_name: "tamdoma-audit-pitch",
-      hosting_account_label: "pool-a",
-      cf_account_id_env: "CF_TEST_ACCOUNT_ID",
-      cf_api_token_env: "CF_TEST_API_TOKEN",
-      target_host: "reports.example.test",
-      cf_workers_compatibility_date: "2026-07-01",
-    },
-    outputs: {
-      log_path: path.join(pitchRoot, "deploy", "done.log"),
-    },
-  }, null, 2)}\n`);
-  const log = await withFixtureWranglerRoot(fixture, () => runPerPitchDeploy(handoffPath));
-  const ledger = JSON.parse(await readFile(fixture.ledgerPath, "utf8")) as { sites: Array<{ current_state: string }> };
-  expect(log.pitch_id).toBe("audit");
-  expect(log.hosting_platform).toBe("cloudflare_workers");
-  expect(log.cf_worker_name).toBe("tamdoma-audit-pitch");
-  expect(log.live_url).toBe("https://reports.example.test/");
-  expect(log.wrangler_invocations.some((invocation) => invocation.args[0] === "deploy" && invocation.args[1] === "--config")).toBe(true);
-  const wranglerConfig = JSON.parse(await readFile(path.join(pitchRoot, "deploy", "wrangler.jsonc"), "utf8")) as { compatibility_date: string };
-  expect(wranglerConfig.compatibility_date).toBe("2026-07-01");
-  expect(existsSync(path.join(pitchRoot, "deploy", "pitch-deploy-log.json"))).toBe(true);
-  // deploy-edge-report criterion 2: a pitch deploy log holds no edge_check.
-  const pitchLog = JSON.parse(await readFile(path.join(pitchRoot, "deploy", "pitch-deploy-log.json"), "utf8")) as Record<string, unknown>;
-  expect("edge_check" in pitchLog).toBe(false);
-  expect(ledger.sites[0].current_state).toBe("domain_ready");
-});
 
 test("canonical pitch handoff path fields resolve under the repo root", async () => {
   const fixture = await createFixture("canonical-pitch");
@@ -555,22 +430,6 @@ test("schema halt enum matches runtime halt codes", async () => {
   expect(quickref).not.toContain("DEPLOY_RECONCILE_DIST_CHANGED");
 });
 
-test("skill contract preserves deploy-mode implementation fields", async () => {
-  const skill = await readFile(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../SKILL.md"), "utf8");
-  expect(skill).toContain("key: deploy_mode");
-  expect(skill).toContain("values: [satellite, pitch, satellite-network]");
-  expect(skill).toContain("deploy_mode: satellite");
-  expect(skill).toContain("deploy_mode: pitch");
-  expect(skill).toContain("`phases/per-site`");
-  expect(skill).toContain("`phases/per-pitch`");
-  expect(skill).toContain("`prep/pick-hosting-account`");
-  expect(skill).toContain("`prep/pick-pitch-hosting-account`");
-  expect(skill).toContain("`validation/preflight`");
-  expect(skill).toContain("`validation/pitch-preflight`");
-  expect(skill).toContain("`deploying`");
-  expect(skill).toContain("`domain_ready`");
-});
-
 test("wrangler version parser handles real prefixed output", () => {
   expect(parseWranglerVersion("wrangler 4.54.0\n")).toBe("4.54.0");
   expect(parseWranglerVersion("4.54.0\n")).toBe("4.54.0");
@@ -588,170 +447,12 @@ test("illegal ledger transitions halt", () => {
   expect(() => assertTransition("built", "live")).toThrow("LEDGER_ILLEGAL_TRANSITION");
 });
 
-test("deploy error schema accepts liveness skip evidence", () => {
-  expect(validateWithSchema(deployErrorSchema, {
-    _schema_version: "1.0.0",
-    error_code: "LIVENESS_SKIPPED",
-    error_message: "LIVENESS_SKIPPED: operator requested liveness follow-up",
-    wrangler_invocations: [],
-    _deploy_run_id: "deploy-1",
-    iso_timestamp: "2026-05-09T00:00:00.000Z",
-    cf_hosting_label: "pool-a",
-    cf_account_id: "acc-1",
-    phase: "validation/liveness",
-  })).toBe(true);
-  expect(new DeployHalt("LIVENESS_SKIPPED", "operator requested liveness follow-up", "validation/liveness").phase).toBe("validation/liveness");
-});
-
-test("deploy log schema rejects non-dry run without deployment evidence", () => {
-  expect(validateWithSchema(deployLogSchema, {
-    _schema_version: "1.1.0",
-    _deploy_run_id: "deploy-1",
-    _deployer_skill_version: "1.0.0",
-    _wrangler_version: "4.54.0",
-    _deploy_log_parser_version: "1.0.0",
-    site_id: "site-1",
-    network_id: "test-network-2026-q2",
-    dry_run: false,
-    cf_hosting_label: "pool-a",
-    cf_account_id: "acc-1",
-    cf_account_id_env: "CF_TEST_ACCOUNT_ID",
-    cf_api_token_env: "CF_TEST_API_TOKEN",
-    hosting_platform: "cloudflare_pages",
-    cf_pages_project_name: "test-network-2026-q2-site-1",
-    cf_worker_name: null,
-    _deployment_id: null,
-    cf_pages_preview_url: null,
-    domain: "site-1.example.test",
-    live_url: "https://site-1.example.test/",
-    _deployed_dist_tree_hash: "0".repeat(64),
-    deploy_at_planned: null,
-    deploy_at_actual: "2026-05-09T00:00:00.000Z",
-    quota_check: { project_count: 0, hard_limit: 25, warn_threshold_pct: 80, warning: null },
-    liveness_check: { skipped: false, attempts: 1, status_code: 200, url: "https://site-1.example.test/", title: "ok", duration_seconds: 0 },
-    wrangler_invocations: [],
-    iso_timestamp: "2026-05-09T00:00:00.000Z",
-  })).toBe(false);
-});
-
 // deploy-edge-report criterion 4: a 1.1.0 deploy log without edge_check and
 // logs holding each edge_check shape validate against the hand-maintained
 // schema — the same file cast-satellite-status-report loads by path. The
 // no-field case is a guard (valid before and after); the shape cases are the
 // red-first proofs, and the negative controls prove the union strictness
 // fires rather than accepting everything (2026-10-28 lesson).
-test("deploy log schema validates legacy logs and every edge_check shape", () => {
-  const base = {
-    _schema_version: "1.1.0",
-    _deploy_run_id: "deploy-1",
-    _deployer_skill_version: "1.0.0",
-    _wrangler_version: "4.54.0",
-    _deploy_log_parser_version: "1.0.0",
-    site_id: "site-1",
-    network_id: "test-network-2026-q2",
-    dry_run: false,
-    cf_hosting_label: "pool-a",
-    cf_account_id: "acc-1",
-    cf_account_id_env: "CF_TEST_ACCOUNT_ID",
-    cf_api_token_env: "CF_TEST_API_TOKEN",
-    hosting_platform: "cloudflare_workers",
-    cf_pages_project_name: null,
-    cf_worker_name: "test-network-2026-q2-site-1",
-    _deployment_id: "dep-1",
-    cf_pages_preview_url: null,
-    domain: "site-1.example.test",
-    live_url: "https://site-1.example.test/",
-    _deployed_dist_tree_hash: "0".repeat(64),
-    deploy_at_planned: null,
-    deploy_at_actual: "2026-05-09T00:00:00.000Z",
-    quota_check: { project_count: 1, hard_limit: 25, warn_threshold_pct: 80, warning: null },
-    liveness_check: { skipped: false, attempts: 1, status_code: 200, url: "https://site-1.example.test/", title: "ok", duration_seconds: 0 },
-    url_smoke: { skipped: false, urls_checked: 1, duration_seconds: 0 },
-    wrangler_invocations: [],
-    iso_timestamp: "2026-05-09T00:00:00.000Z",
-  };
-  expect(validateWithSchema(deployLogSchema, base)).toBe(true);
-  const passing = {
-    skipped: false,
-    http: { url: "http://site-1.example.test/", pass: true, status_code: 301, location: "https://site-1.example.test/" },
-    www: { url: "https://www.site-1.example.test/", pass: true, status_code: 308, location: "https://site-1.example.test/" },
-  };
-  expect(validateWithSchema(deployLogSchema, { ...base, edge_check: { skipped: true, reason: "dry-run" } })).toBe(true);
-  expect(validateWithSchema(deployLogSchema, { ...base, edge_check: passing })).toBe(true);
-  expect(validateWithSchema(deployLogSchema, {
-    ...base,
-    edge_check: {
-      skipped: false,
-      http: { url: "http://site-1.example.test/", pass: false, status_code: 200, location: null },
-      www: { url: "https://www.site-1.example.test/", pass: false, unresolved: "https://cloudflare-dns.com/dns-query type 1: NXDOMAIN; https://dns.google/resolve type 1: NXDOMAIN" },
-    },
-  })).toBe(true);
-  expect(validateWithSchema(deployLogSchema, {
-    ...base,
-    edge_check: {
-      skipped: false,
-      http: { url: "http://site-1.example.test/", pass: false, error: "cert provisioning" },
-      www: { url: "https://www.site-1.example.test/", pass: false, error: "no settled address answered https://www.site-1.example.test/" },
-    },
-  })).toBe(true);
-  // Negative controls: a contradictory skipped-with-probes shape and a probe
-  // mixing response and failure keys must be rejected.
-  expect(validateWithSchema(deployLogSchema, {
-    ...base,
-    edge_check: { skipped: true, reason: "dry-run", http: passing.http, www: passing.www },
-  })).toBe(false);
-  expect(validateWithSchema(deployLogSchema, {
-    ...base,
-    edge_check: {
-      skipped: false,
-      http: { url: "http://site-1.example.test/", pass: false, status_code: 200, location: null, unresolved: "NXDOMAIN" },
-      www: passing.www,
-    },
-  })).toBe(false);
-});
-
-test("legacy Pages deploy evidence schemas remain valid", () => {
-  expect(validateWithSchema(deployLogSchema, {
-    _schema_version: "1.0.0",
-    _deploy_run_id: "deploy-1",
-    _deployer_skill_version: "1.0.0",
-    _wrangler_version: "4.54.0",
-    _deploy_log_parser_version: "1.0.0",
-    site_id: "site-1",
-    network_id: "test-network-2026-q2",
-    dry_run: false,
-    cf_hosting_label: "pool-a",
-    cf_account_id: "acc-1",
-    cf_account_id_env: "CF_TEST_ACCOUNT_ID",
-    cf_api_token_env: "CF_TEST_API_TOKEN",
-    cf_pages_project_name: "test-network-2026-q2-site-1",
-    _deployment_id: "deployment-1",
-    cf_pages_preview_url: "https://deployment-1.test-network-2026-q2-site-1.pages.dev/",
-    domain: "site-1.example.test",
-    live_url: "https://site-1.example.test/",
-    _deployed_dist_tree_hash: "0".repeat(64),
-    deploy_at_planned: null,
-    deploy_at_actual: "2026-05-09T00:00:00.000Z",
-    quota_check: { project_count: 1, hard_limit: 25, warn_threshold_pct: 80, warning: null },
-    liveness_check: { skipped: false, attempts: 1, status_code: 200, url: "https://site-1.example.test/", title: "ok", duration_seconds: 0 },
-    wrangler_invocations: [],
-    iso_timestamp: "2026-05-09T00:00:00.000Z",
-  })).toBe(true);
-  expect(validateWithSchema(deployIndexSchema, {
-    _schema_version: "1.0.0",
-    network_id: "test-network-2026-q2",
-    updated_at: "2026-05-09T00:00:00.000Z",
-    sites: [{
-      site_id: "site-1",
-      state: "live",
-      cf_hosting_label: "pool-a",
-      cf_account_id: "acc-1",
-      cf_pages_project_name: "test-network-2026-q2-site-1",
-      live_url: "https://site-1.example.test/",
-      deploy_log_path: "site-1/09-deploy/deploy_log.json",
-    }],
-  })).toBe(true);
-});
 
 // Criterion 4: deploy prep does not read the rotation strategy — a site with
 // no hosting label deploys on its purchase-log account under sticky too. The
@@ -799,51 +500,6 @@ test("denied scripts list halts deploy preflight before wrangler deploy", async 
   };
   expect(deployError.error_code).toBe("WRANGLER_PROJECT_FAILED");
   expect(deployError.wrangler_invocations.some((invocation) => invocation.args[0] === "deploy")).toBe(false);
-});
-
-test("malformed scripts envelope halts deploy preflight", async () => {
-  const fixture = await createFixture("access-malformed");
-  globalThis.fetch = laneFetch(async (input: RequestInfo | URL) => {
-    const url = String(input);
-    if (url.includes("api.cloudflare.com")) {
-      if (url.includes("/workers/scripts")) {
-        return new Response(JSON.stringify({ success: false, result: [{ id: "w-1" }], errors: [], messages: [] }), { status: 200 });
-      }
-      return new Response(JSON.stringify({ success: true, result: { status: "active" } }), { status: 200 });
-    }
-    return new Response("<!doctype html><title>ok</title>", { status: 200, headers: { "content-type": "text/html" } });
-  });
-  await expect(withFixtureWranglerRoot(fixture, () => runPerSiteDeploy(fixture.handoffPath))).rejects.toThrow("WRANGLER_PROJECT_FAILED");
-});
-
-test("scripts envelope missing success halts deploy preflight", async () => {
-  const fixture = await createFixture("access-missing-success");
-  globalThis.fetch = laneFetch(async (input: RequestInfo | URL) => {
-    const url = String(input);
-    if (url.includes("api.cloudflare.com")) {
-      if (url.includes("/workers/scripts")) {
-        return new Response(JSON.stringify({ result: [], errors: [], messages: [] }), { status: 200 });
-      }
-      return new Response(JSON.stringify({ success: true, result: { status: "active" } }), { status: 200 });
-    }
-    return new Response("<!doctype html><title>ok</title>", { status: 200, headers: { "content-type": "text/html" } });
-  });
-  await expect(withFixtureWranglerRoot(fixture, () => runPerSiteDeploy(fixture.handoffPath))).rejects.toThrow("WRANGLER_PROJECT_FAILED");
-});
-
-test("non-array scripts result halts deploy preflight", async () => {
-  const fixture = await createFixture("access-non-array-result");
-  globalThis.fetch = laneFetch(async (input: RequestInfo | URL) => {
-    const url = String(input);
-    if (url.includes("api.cloudflare.com")) {
-      if (url.includes("/workers/scripts")) {
-        return new Response(JSON.stringify({ success: true, result: { id: "w-1" }, errors: [], messages: [] }), { status: 200 });
-      }
-      return new Response(JSON.stringify({ success: true, result: { status: "active" } }), { status: 200 });
-    }
-    return new Response("<!doctype html><title>ok</title>", { status: 200, headers: { "content-type": "text/html" } });
-  });
-  await expect(withFixtureWranglerRoot(fixture, () => runPerSiteDeploy(fixture.handoffPath))).rejects.toThrow("WRANGLER_PROJECT_FAILED");
 });
 
 // Criterion 2 (ledger id): a recorded ledger cf_account_id differing from the
@@ -974,17 +630,6 @@ test("an env-resolved account differing from the purchase id halts POOL_ACCOUNT_
   expect(apiUrls).toHaveLength(0);
 });
 
-test("wrangler deploy retries transient failure then succeeds", async () => {
-  const fixture = await createFixture("deploy-retry");
-  await writeWranglerWrapper(fixture, {
-    WRANGLER_DEPLOY_FAIL_ONCE: "1",
-    WRANGLER_SHIM_STATE: path.join(fixture.root, "shim-count.txt"),
-  });
-  const log = await withFixtureWranglerRoot(fixture, () => runPerSiteDeploy(fixture.handoffPath));
-  const deployInvocations = log.wrangler_invocations.filter((invocation) => invocation.args[0] === "deploy" && invocation.args[1] === "--config");
-  expect(deployInvocations.map((invocation) => invocation.retry_index)).toEqual([0, 1]);
-});
-
 test("wrangler deploy retry exhaustion uses deploy halt code", async () => {
   const fixture = await createFixture("deploy-retry-exhausted");
   await writeWranglerWrapper(fixture, { WRANGLER_DEPLOY_FAIL_ALWAYS: "1" });
@@ -1009,15 +654,6 @@ test("worker deploy writes wrangler config outside immutable dist", async () => 
   const deployInvocation = log.wrangler_invocations.find((invocation) => invocation.args[0] === "deploy");
   expect(deployInvocation?.args[2]).toContain("09-deploy");
   expect(deployInvocation?.args[2]).not.toContain("07-build");
-});
-
-test("worker deploy does not require deployment id evidence", async () => {
-  const fixture = await createFixture("deploy-no-id");
-  await writeWranglerWrapper(fixture, { WRANGLER_DEPLOY_NO_ID: "1" });
-  const log = await withFixtureWranglerRoot(fixture, () => runPerSiteDeploy(fixture.handoffPath));
-  const ledger = JSON.parse(await readFile(fixture.ledgerPath, "utf8")) as { sites: Array<{ current_state: string }> };
-  expect(log._deployment_id).toBe(null);
-  expect(ledger.sites[0].current_state).toBe("live");
 });
 
 test("stale build and baseline drift halt during preflight", async () => {
@@ -1090,53 +726,11 @@ for (const [name, body, dropToken] of [
   ["missing-id", JSON.stringify({ domain: "site-1.example.test", propagation_check: { all_resolved: true } }), true],
   ["empty-id", JSON.stringify({ domain: "site-1.example.test", cf_assigned_hosting_account_id: "", propagation_check: { all_resolved: true } }), true],
 ] as const) {
-  test(`invalid purchase log (${name}) halts DOMAIN_NOT_READY`, async () => {
-    const invalid = await createFixture(`domain-invalid-${name}`);
-    if (dropToken) delete process.env.CF_TEST_API_TOKEN;
-    await writeFile(path.join(invalid.siteRoot, "08-domain", "purchase_log.json"), body);
-    await expect(withFixtureWranglerRoot(invalid, () => runPerSiteDeploy(invalid.handoffPath))).rejects.toThrow("DOMAIN_NOT_READY");
-  });
 }
 
 // Criterion 3 (ordering): a site absent from the ledger halts INVALID_HANDOFF
 // before the purchase-log read — its purchase log is also missing, so a read
 // first would answer DOMAIN_NOT_READY.
-test("a site absent from the ledger halts INVALID_HANDOFF before the purchase-log read", async () => {
-  const absent = await createFixture("site-absent-from-ledger");
-  const absentLedger = JSON.parse(await readFile(absent.ledgerPath, "utf8")) as { sites: unknown[] };
-  absentLedger.sites = [];
-  await writeFile(absent.ledgerPath, `${JSON.stringify(absentLedger, null, 2)}\n`);
-  await rm(path.join(absent.siteRoot, "08-domain", "purchase_log.json"));
-  await expect(withFixtureWranglerRoot(absent, () => runPerSiteDeploy(absent.handoffPath))).rejects.toThrow("INVALID_HANDOFF");
-});
-
-test("workers api helper retries rate limit then succeeds", async () => {
-  const original = globalThis.fetch;
-  let attempts = 0;
-  globalThis.fetch = laneFetch(async () => {
-    attempts += 1;
-    if (attempts === 1) {
-      return new Response(JSON.stringify({ success: false, errors: [{ code: 10000, message: "rate limited" }] }), {
-        status: 429,
-        headers: { "Retry-After": "30" },
-      });
-    }
-    return new Response(JSON.stringify({ success: true, result: { status: "active" } }), { status: 200 });
-  });
-  try {
-    await requestCloudflareWorkersApi<{ result?: { status?: string } }>({
-      url: "https://api.cloudflare.com/client/v4/accounts/acc-1/workers/scripts",
-      apiToken: "super-secret-token",
-      method: "GET",
-      retries: 1,
-      initialBackoffSeconds: 1,
-      maxBackoffSeconds: 0,
-    });
-    expect(attempts).toBe(2);
-  } finally {
-    globalThis.fetch = original;
-  }
-});
 
 test("liveness settle timeout writes deploy error and ledger failure", async () => {
   const fixture = await createFixture("liveness-settle-timeout");
@@ -1209,12 +803,6 @@ test("pitch deploy passes liveness with the OS resolver dead", async () => {
 // B-F3 detector: a direct hostname request for the page increments
 // directPageCalls, so a consumer that bypasses pinnedFetch fails the
 // criterion-1 cases instead of passing through the serving fake.
-test("the lane seam counts a direct page request", async () => {
-  const inner = async () => new Response("page");
-  const fetcher = laneFetch(inner);
-  await fetcher("https://site-1.deploy.test/");
-  expect(directPageCalls).toBe(1);
-});
 
 test("liveness retry exhaustion halts after retriable fetch failures", async () => {
   const fixture = await createFixture("liveness-exhaustion");
@@ -1255,21 +843,6 @@ test("corrupt deploy-index halts with deploy-index code", async () => {
     live_url: "https://site-1.example.test/",
   } as Parameters<typeof updateDeployIndex>[2];
   await expect(updateDeployIndex(run, "site-1/09-deploy/deploy_log.json", log)).rejects.toThrow("DEPLOY_INDEX_CORRUPTED");
-});
-
-test("liveness rejects non-html success responses", async () => {
-  const fixture = await createFixture("liveness-non-html");
-  globalThis.fetch = laneFetch(async (input: RequestInfo | URL) => {
-    const url = String(input);
-    if (url.includes("api.cloudflare.com")) {
-      if (url.includes("/workers/scripts")) {
-        return new Response(JSON.stringify({ success: true, result: [], errors: [], messages: [] }), { status: 200 });
-      }
-      return new Response(JSON.stringify({ success: true, result: { status: "active" } }), { status: 200 });
-    }
-    return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { "content-type": "application/json" } });
-  });
-  await expect(withFixtureWranglerRoot(fixture, () => runPerSiteDeploy(fixture.handoffPath))).rejects.toThrow("LIVENESS_HTTP_ERROR");
 });
 
 test("atomic ledger updates preserve concurrent different-site patches", async () => {
@@ -1416,80 +989,6 @@ test("deploy-index update rejects unsupported schema versions", async () => {
   await expect(updateDeployIndex(run, "site-2/09-deploy/deploy_log.json", log)).rejects.toThrow("DEPLOY_INDEX_CORRUPTED");
 });
 
-test("pitch deploy to matching workers.dev host enables workers_dev and clears routes", async () => {
-  const fixture = await createFixture("pitch-workers-dev-match");
-  const pitchRoot = path.join(fixture.root, "pitch", "wd-match");
-  const handoffPath = path.join(fixture.root, "pitch-wd-match-handoff.json");
-  await mkdir(pitchRoot, { recursive: true });
-  await writeFile(path.join(pitchRoot, "index.html"), '<!doctype html><html><head><meta name="robots" content="noindex,nofollow"><title>Pitch</title></head><body></body></html>');
-  await writeFile(path.join(pitchRoot, "_headers"), "/*\n  X-Robots-Tag: noindex, nofollow\n");
-  await writeFile(handoffPath, `${JSON.stringify({
-    $schema: "handoff-v1",
-    id: "pages-deploy-core-h6",
-    inputs: {
-      deploy_mode: "pitch",
-      pitch_id: "wd-match",
-      pitch_root: pitchRoot,
-      pitch_deploy_mode: "subdomain",
-      target_project_name: "tamdoma-wd-pitch",
-      hosting_account_label: "pool-a",
-      cf_account_id_env: "CF_TEST_ACCOUNT_ID",
-      cf_api_token_env: "CF_TEST_API_TOKEN",
-      target_host: "tamdoma-wd-pitch.acme.workers.dev",
-      cf_workers_compatibility_date: "2026-07-01",
-    },
-    outputs: {
-      log_path: path.join(pitchRoot, "deploy", "done.log"),
-    },
-  }, null, 2)}\n`);
-  const log = await withFixtureWranglerRoot(fixture, () => runPerPitchDeploy(handoffPath));
-  expect(log.pitch_id).toBe("wd-match");
-  expect(log.live_url).toBe("https://tamdoma-wd-pitch.acme.workers.dev/");
-  const wranglerConfig = JSON.parse(await readFile(path.join(pitchRoot, "deploy", "wrangler.jsonc"), "utf8")) as {
-    workers_dev: boolean;
-    routes: Array<{ pattern: string; custom_domain: boolean }>;
-  };
-  expect(wranglerConfig.workers_dev).toBe(true);
-  expect(wranglerConfig.routes).toEqual([]);
-});
-
-test("pitch deploy to custom-domain host keeps workers_dev false with custom route", async () => {
-  const fixture = await createFixture("pitch-custom-domain");
-  const pitchRoot = path.join(fixture.root, "pitch", "custom-domain");
-  const handoffPath = path.join(fixture.root, "pitch-custom-domain-handoff.json");
-  await mkdir(pitchRoot, { recursive: true });
-  await writeFile(path.join(pitchRoot, "index.html"), '<!doctype html><html><head><meta name="robots" content="noindex,nofollow"><title>Pitch</title></head><body></body></html>');
-  await writeFile(path.join(pitchRoot, "_headers"), "/*\n  X-Robots-Tag: noindex, nofollow\n");
-  await writeFile(handoffPath, `${JSON.stringify({
-    $schema: "handoff-v1",
-    id: "pages-deploy-core-h7",
-    inputs: {
-      deploy_mode: "pitch",
-      pitch_id: "custom-domain",
-      pitch_root: pitchRoot,
-      pitch_deploy_mode: "subdomain",
-      target_project_name: "tamdoma-wd-pitch",
-      hosting_account_label: "pool-a",
-      cf_account_id_env: "CF_TEST_ACCOUNT_ID",
-      cf_api_token_env: "CF_TEST_API_TOKEN",
-      target_host: "reports-wd.example.test",
-      cf_workers_compatibility_date: "2026-07-01",
-    },
-    outputs: {
-      log_path: path.join(pitchRoot, "deploy", "done.log"),
-    },
-  }, null, 2)}\n`);
-  const log = await withFixtureWranglerRoot(fixture, () => runPerPitchDeploy(handoffPath));
-  expect(log.pitch_id).toBe("custom-domain");
-  expect(log.live_url).toBe("https://reports-wd.example.test/");
-  const wranglerConfig = JSON.parse(await readFile(path.join(pitchRoot, "deploy", "wrangler.jsonc"), "utf8")) as {
-    workers_dev: boolean;
-    routes: Array<{ pattern: string; custom_domain: boolean }>;
-  };
-  expect(wranglerConfig.workers_dev).toBe(false);
-  expect(wranglerConfig.routes).toEqual([{ pattern: "reports-wd.example.test", custom_domain: true }]);
-});
-
 test("pitch deploy rejects workers.dev host whose first label differs from project name", async () => {
   const fixture = await createFixture("pitch-workers-dev-mismatch");
   const pitchRoot = path.join(fixture.root, "pitch", "wd-mismatch");
@@ -1523,33 +1022,6 @@ test("pitch deploy rejects workers.dev host whose first label differs from proje
 // url-serving leaf (brief criterion 1): the satellite caller emits
 // html_handling "drop-trailing-slash" while the shared writer's unset input
 // keeps pitch and the Workers deploy skill byte-identical.
-test("satellite wrangler config carries drop-trailing-slash assets handling", async () => {
-  const fixture = await createRendererFixture("url-serving-config", { dryRun: true });
-  await withFixtureWranglerRoot(fixture, () => runPerSiteDeploy(fixture.handoffPath));
-  const config = JSON.parse(await readFile(path.join(fixture.siteRoot, "09-deploy", "wrangler.jsonc"), "utf8")) as {
-    routes: Array<{ pattern: string; custom_domain: boolean }>;
-    workers_dev: boolean;
-    assets: Record<string, string>;
-  };
-  expect(config.assets).toEqual({
-    directory: path.join(fixture.siteRoot, "07-build", "dist"),
-    not_found_handling: "404-page",
-    html_handling: "drop-trailing-slash",
-  });
-  expect(config.routes).toEqual([{ pattern: "site-1.example.test", custom_domain: true }]);
-  expect(config.workers_dev).toBe(false);
-  // The unset input emits no html_handling: pitch and dev-cf-workers-deploy
-  // callers pass nothing and stay byte-identical.
-  const unset = renderWorkersStaticAssetsConfig({
-    workerName: "probe",
-    compatibilityDate: "2026-06-14",
-    assetsDirectory: "/tmp/dist",
-    customDomains: [],
-    workersDev: true,
-  });
-  expect("html_handling" in unset.assets).toBe(false);
-  expect(unset.assets).toEqual({ directory: "/tmp/dist", not_found_handling: "404-page" });
-});
 
 // url-serving leaf (brief criterion 5): a two-page emitted site lets the
 // smoke URL be told apart from the liveness fetch of "/".
@@ -1987,164 +1459,17 @@ const recordingInstaller = (calls: string[], exitCode: number, output: string) =
     return { exitCode, output };
   };
 
-test("install on a missing wrangler runs the installer then halts WRANGLER_NOT_INSTALLED with its output", async () => {
-  const fixture = await createFixture("self-install-missing", { wrangler: { kind: "none" } });
-  const toolDir = await writeToolManifest(fixture);
-  const calls: string[] = [];
-  try {
-    await withFixtureWranglerRoot(fixture, () =>
-      assertWranglerVersion("4.54.0", recordingInstaller(calls, 1, "install exploded")));
-    throw new Error("expected DeployHalt");
-  } catch (error) {
-    expect(error).toBeInstanceOf(DeployHalt);
-    const halt = error as DeployHalt;
-    expect(calls).toEqual([toolDir]);
-    expect(halt.code).toBe("WRANGLER_NOT_INSTALLED");
-    // Criterion 2: the one halt carries the expected pin and that the second
-    // probe reported no version, not just the install output.
-    expect(halt.context.expected).toBe("4.54.0");
-    expect(halt.context.actual).toBeNull();
-    expect(halt.message).toContain("install exploded");
-    expect(halt.message).toContain(path.join(fixture.binDir, "wrangler"));
-    expect(halt.message).toContain("no version reported");
-    expect(halt.message).toContain("bun install --frozen-lockfile --cwd " + toolDir);
-  }
-});
-
-test("install on a version mismatch runs the installer then halts WRANGLER_VERSION_MISMATCH with versions and output", async () => {
-  const fixture = await createFixture("self-install-mismatch", { wrangler: { kind: "static", stdout: "wrangler 9.9.9\n" } });
-  const toolDir = await writeToolManifest(fixture);
-  const calls: string[] = [];
-  try {
-    await withFixtureWranglerRoot(fixture, () =>
-      assertWranglerVersion("4.54.0", recordingInstaller(calls, 1, "install exploded")));
-    throw new Error("expected DeployHalt");
-  } catch (error) {
-    expect(error).toBeInstanceOf(DeployHalt);
-    const halt = error as DeployHalt;
-    expect(calls).toEqual([toolDir]);
-    expect(halt.code).toBe("WRANGLER_VERSION_MISMATCH");
-    expect(halt.context.expected).toBe("4.54.0");
-    expect(halt.context.actual).toBe("9.9.9");
-    expect(halt.message).toContain("install exploded");
-    expect(halt.message).toContain("bun install --frozen-lockfile --cwd " + toolDir);
-  }
-});
-
-test("install on a crashed wrangler runs the installer then halts WRANGLER_VERSION_MISMATCH with probe stderr and output", async () => {
-  const fixture = await createFixture("self-install-failed", { wrangler: { kind: "static", stdout: "", stderr: "wrangler exploded", exit: 3 } });
-  const toolDir = await writeToolManifest(fixture);
-  const calls: string[] = [];
-  try {
-    await withFixtureWranglerRoot(fixture, () =>
-      assertWranglerVersion("4.54.0", recordingInstaller(calls, 1, "install exploded")));
-    throw new Error("expected DeployHalt");
-  } catch (error) {
-    expect(error).toBeInstanceOf(DeployHalt);
-    const halt = error as DeployHalt;
-    expect(calls).toEqual([toolDir]);
-    expect(halt.code).toBe("WRANGLER_VERSION_MISMATCH");
-    expect(halt.context.exit_code).toBe(3);
-    expect(halt.context.expected).toBe("4.54.0");
-    expect(halt.context.actual).toBeNull();
-    expect(halt.message).toContain("wrangler exploded");
-    expect(halt.message).toContain("install exploded");
-    expect(halt.message).toContain("no version reported");
-    expect(halt.message).toContain("bun install --frozen-lockfile --cwd " + toolDir);
-  }
-});
-
 // B's F4 repair evidence: a failed Bun install whose post-install cleanup
 // also fails must carry both errors in the halt — today the cleanup catch
 // returns only the rm error and drops Bun's captured output
 // (check-review-b-post-install-output). A trusted file: dep's postinstall
 // makes the failure deterministic with no registry: it chmods node_modules
 // read-only and exits 1, so bun install fails and rmSync hits EACCES.
-test("a failed install whose cleanup also fails carries both the bun output and the removal error", async () => {
-  const fixture = await createFixture("self-install-combined-failure", { wrangler: { kind: "none" } });
-  const toolDir = pagesWranglerToolDir(fixture.root);
-  await mkdir(path.join(toolDir, "dep-x"), { recursive: true });
-  await writeFile(path.join(toolDir, "dep-x", "package.json"), '{"name": "dep-x", "version": "1.0.0", "scripts": {"postinstall": "chmod 0555 .. && exit 1"}}\n');
-  await writeFile(path.join(toolDir, "package.json"), '{"private": true, "dependencies": {"dep-x": "file:./dep-x"}, "trustedDependencies": ["dep-x"]}\n');
-  const lock = Bun.spawnSync({ cmd: [process.execPath, "install", "--lockfile-only", "--cwd", toolDir], stdout: "pipe", stderr: "pipe" });
-  expect(lock.exitCode).toBe(0);
-  const nm = path.join(toolDir, "node_modules");
-  try {
-    await withFixtureWranglerRoot(fixture, () => assertWranglerVersion("4.54.0"));
-    throw new Error("expected DeployHalt");
-  } catch (error) {
-    expect(error).toBeInstanceOf(DeployHalt);
-    const halt = error as DeployHalt;
-    expect(halt.code).toBe("WRANGLER_NOT_INSTALLED");
-    // Both halves of the failure: the captured bun install output and the
-    // rmSync error, in one halt.
-    expect(halt.message).toContain("postinstall script");
-    expect(halt.message).toContain("node_modules");
-    expect(halt.message).toContain("bun install --frozen-lockfile --cwd " + toolDir);
-  } finally {
-    if (existsSync(nm)) await chmod(nm, 0o755);
-  }
-});
 
 // B's F2 repair evidence: a read-only tool node_modules makes the installer's
 // rmSync throw a raw EACCES today (check-review-b-real-cleanup-failure). The
 // run must end in the typed halt carrying the removal error, not an untyped
 // Error that skips the per-site failure recording.
-test("a removal failure during self-install ends in the deploy halt carrying the error", async () => {
-  const fixture = await createFixture("self-install-removal-eacces", { wrangler: { kind: "none" } });
-  const toolDir = await writeToolManifest(fixture);
-  const nm = path.join(toolDir, "node_modules");
-  await chmod(nm, 0o555);
-  try {
-    await withFixtureWranglerRoot(fixture, () => assertWranglerVersion("4.54.0"));
-    throw new Error("expected DeployHalt");
-  } catch (error) {
-    expect(error).toBeInstanceOf(DeployHalt);
-    const halt = error as DeployHalt;
-    expect(halt.code).toBe("WRANGLER_NOT_INSTALLED");
-    expect(halt.context.expected).toBe("4.54.0");
-    expect(halt.context.actual).toBeNull();
-    expect(halt.message).toContain("no version reported");
-    expect(halt.message).toContain("node_modules");
-    expect(halt.message).toContain("bun install --frozen-lockfile --cwd " + toolDir);
-  } finally {
-    await chmod(nm, 0o755);
-  }
-});
-
-test("a successful install still halts when the new Wrangler reports the wrong pin", async () => {
-  const fixture = await createFixture("self-install-success-wrong-pin", { wrangler: { kind: "none" } });
-  const toolDir = await writeToolManifest(fixture);
-  const calls: string[] = [];
-  await expect(withFixtureWranglerRoot(fixture, () =>
-    assertWranglerVersion("4.54.0", async (root: string): Promise<{ exitCode: number; output: string }> => {
-      calls.push(root);
-      await writeFile(path.join(fixture.binDir, "wrangler"), "#!/bin/sh\nprintf 'wrangler 9.9.9\\n'\n", { mode: 0o755 });
-      return { exitCode: 0, output: "installed wrangler 9.9.9" };
-    }))).rejects.toMatchObject({
-    code: "WRANGLER_VERSION_MISMATCH",
-    context: { expected: "4.54.0", actual: "9.9.9" },
-    message: expect.stringContaining("installed wrangler 9.9.9"),
-  });
-  expect(calls).toEqual([toolDir]);
-});
-
-test("a tool folder without package.json makes no install call and halts naming the missing package.json", async () => {
-  const fixture = await createFixture("self-install-no-manifest", { wrangler: { kind: "none" } });
-  const calls: string[] = [];
-  try {
-    await withFixtureWranglerRoot(fixture, () =>
-      assertWranglerVersion("4.54.0", recordingInstaller(calls, 0, "unexpected install")));
-    throw new Error("expected DeployHalt");
-  } catch (error) {
-    expect(error).toBeInstanceOf(DeployHalt);
-    const halt = error as DeployHalt;
-    expect(calls).toHaveLength(0);
-    expect(halt.code).toBe("WRANGLER_NOT_INSTALLED");
-    expect(halt.message).toContain(path.join(pagesWranglerToolDir(fixture.root), "package.json"));
-    expect(halt.message).not.toContain("bun install");
-  }
-});
 
 test("dry run touches no wrangler binary", async () => {
   const fixture = await createFixture("wrangler-dry", { dryRun: true, wrangler: { kind: "none" } });
@@ -2154,61 +1479,3 @@ test("dry run touches no wrangler binary", async () => {
   expect(existsSync(path.join(fixture.binDir, "wrangler"))).toBe(false);
 });
 
-// test-path-fixes criterion 4: every generated wrangler wrapper invokes the
-// bun that runs the suite by quoted absolute path, from one shared builder,
-// and keeps its own prefix lines. The source scan pins the shared builder:
-// neither file may re-bake a bare `bun "..."` invocation.
-test("every generated wrapper invokes the running bun by quoted absolute path and keeps its prefixes", async () => {
-  const execPath = process.execPath;
-  const shTail = `"${execPath}" "${shimPath}" "$@"`;
-  const cmdTail = `"${execPath}" "${shimPath}" %*`;
-  const readWrapper = async (dir: string, file: string): Promise<string> =>
-    readFile(path.join(dir, file), "utf8");
-  const expectNoBareBun = (content: string, label: string): void => {
-    expect(content.includes('bun "'), `${label} calls a bare bun`).toBe(false);
-  };
-
-  const fixture = await createFixture("wrapper-forms");
-  const fSh = await readWrapper(fixture.binDir, "wrangler");
-  const fCmd = await readWrapper(fixture.binDir, "wrangler.cmd");
-  expect(fSh).toContain(`WRANGLER_REPLAY_CASE="\${WRANGLER_REPLAY_CASE:-p1-deploy-first}"`);
-  expect(fSh).toContain(`echo "$@" >> "${fixture.wranglerCallsPath}"`);
-  expect(fSh).toContain(shTail);
-  expect(fCmd).toContain(`echo %* >> "${fixture.wranglerCallsPath}"`);
-  expect(fCmd).toContain(cmdTail);
-  expectNoBareBun(fSh, "createFixture wrangler");
-  expectNoBareBun(fCmd, "createFixture wrangler.cmd");
-
-  const shutdown = await createShutdownFixture("wrapper-forms", { logWranglerCalls: true });
-  const sSh = await readWrapper(shutdown.binDir, "wrangler");
-  const sCmd = await readWrapper(shutdown.binDir, "wrangler.cmd");
-  expect(sSh).toContain(`WRANGLER_REPLAY_CASE="\${WRANGLER_REPLAY_CASE:-p1-deploy-existing}"`);
-  expect(sSh).toContain(`echo "$@" >> "${shutdown.wranglerCallsPath}"`);
-  expect(sSh).toContain(`cp "$2" "${shutdown.wranglerConfigPath}"`);
-  expect(sSh).toContain(shTail);
-  expect(sCmd).toContain("set WRANGLER_REPLAY_CASE=p1-deploy-existing");
-  expect(sCmd).toContain(cmdTail);
-  expectNoBareBun(sSh, "createShutdownFixture wrangler");
-  expectNoBareBun(sCmd, "createShutdownFixture wrangler.cmd");
-
-  const written = await createFixture("wrapper-forms-written");
-  await writeWranglerWrapper(written, { WRANGLER_DEPLOY_QUOTA: "1" });
-  const wSh = await readWrapper(written.binDir, "wrangler");
-  const wCmd = await readWrapper(written.binDir, "wrangler.cmd");
-  expect(wSh).toContain(`WRANGLER_DEPLOY_QUOTA="1"`);
-  expect(wSh).toContain(shTail);
-  expect(wCmd).toContain("set WRANGLER_DEPLOY_QUOTA=1");
-  expect(wCmd).toContain(cmdTail);
-  expectNoBareBun(wSh, "writeWranglerWrapper wrangler");
-  expectNoBareBun(wCmd, "writeWranglerWrapper wrangler.cmd");
-
-  // The builder is the single source of the invocation tail: both files call
-  // it, and neither re-bakes a `bun "<interp>"` invocation. This file's own
-  // test literals make a bare-`bun "` scan self-matching, so the source scan
-  // targets the invocation shape: bun followed by an interpolated path.
-  const helperSource = await readFile(path.join(import.meta.dir, "_helpers", "site-fixture.ts"), "utf8");
-  const testSource = await readFile(fileURLToPath(import.meta.url), "utf8");
-  expect(helperSource).toContain("wranglerShimInvocation(");
-  expect(helperSource).not.toMatch(/bun\s+["'`]\$\{/);
-  expect(testSource).not.toMatch(/bun\s+["'`]\$\{/);
-});

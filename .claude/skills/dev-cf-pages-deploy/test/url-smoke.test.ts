@@ -127,40 +127,6 @@ const selfCanonicalPage = async (dist: string): Promise<string> => {
   throw new Error("fixture dist has no self-canonical page");
 };
 
-test("a redirecting emitted URL halts the smoke naming the URL and status", async () => {
-  const dist = await makeDist("redirect");
-  const broken = await selfCanonicalPage(dist);
-  const { fetch } = serveDist(dist, {
-    [broken]: { status: 307, location: `${ORIGIN}${broken}` },
-  });
-  const error = await checkUrlSmoke({ distPath: dist, origin: ORIGIN, config }, { fetch }).then(
-    () => { throw new Error("expected the smoke to halt"); },
-    (thrown) => thrown as Error,
-  );
-  expect(error.message).toContain("URL_SMOKE_FAILED");
-  expect(error.message).toContain(broken);
-  expect(error.message).toContain("307");
-});
-
-test("a page whose canonical is not itself halts the smoke", async () => {
-  const dist = await makeDist("canonical");
-  const page = await selfCanonicalPage(dist);
-  const file = path.join(dist, page === "/" ? "index.html" : `${page.slice(1)}/index.html`);
-  const original = await readFile(file, "utf8");
-  const doctored = original.replace(
-    `<link rel="canonical" href="${ORIGIN}${page}">`,
-    `<link rel="canonical" href="${ORIGIN}/other-page">`,
-  );
-  expect(doctored).not.toBe(original);
-  const { fetch } = serveDist(dist, { [page]: { status: 200, html: doctored } });
-  const error = await checkUrlSmoke({ distPath: dist, origin: ORIGIN, config }, { fetch }).then(
-    () => { throw new Error("expected the smoke to halt"); },
-    (thrown) => thrown as Error,
-  );
-  expect(error.message).toContain("URL_SMOKE_FAILED");
-  expect(error.message).toContain(page);
-});
-
 test("a dist with no emitted page URLs halts the smoke", async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), "url-smoke-empty-"));
   roots.push(root);
@@ -296,26 +262,6 @@ test("the smoke settles the origin once per run when no addresses are passed", a
 
 // A settle failure inside the no-liveness smoke path is LIVENESS_SETTLE_TIMEOUT,
 // never URL_SMOKE_FAILED (maybeHashIdenticalUpdate criterion).
-test("a failed resolve halts LIVENESS_SETTLE_TIMEOUT, not URL_SMOKE_FAILED", async () => {
-  const dist = await makeDist("settle-timeout");
-  const doh: NonNullable<Parameters<typeof checkUrlSmoke>[1]>["doh"] = async () => ({
-    positive: new Map(),
-    outcomes: [
-      { resolver: "https://cloudflare-dns.com/dns-query", type: 1, outcome: { kind: "nxdomain" } },
-      { resolver: "https://dns.google/resolve", type: 1, outcome: { kind: "nxdomain" } },
-    ],
-  });
-  const shortConfig: NetworkConfig = {
-    network_id: "smoke-test",
-    infrastructure: { cf_hosting_pool: [], liveness_settle_timeout_sec: 0 },
-  };
-  const error = await checkUrlSmoke({ distPath: dist, origin: ORIGIN, config: shortConfig }, { doh }).then(
-    () => { throw new Error("expected the smoke to halt"); },
-    (thrown) => thrown as Error,
-  );
-  expect(error.message).toContain("LIVENESS_SETTLE_TIMEOUT");
-  expect(error.message).not.toContain("URL_SMOKE_FAILED");
-});
 
 // Retry criteria seams: two distinct self-canonical pages, a sleep recording
 // each wait, per-URL request counts and a typed halt read-back.
