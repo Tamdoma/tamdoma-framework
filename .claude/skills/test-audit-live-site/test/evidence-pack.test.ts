@@ -254,4 +254,11 @@ describe('criterion 6: charges rows equal their own manifest totals', () => {
 		expect(serp.unanswered_attempts).toBe(1);
 		expect(serp.cost_state).toBe('lower_bound');
 	});
+
+	test('a planned command with no manifest reports zeros', async () => {
+		const run = writeRun({ packTasks: [] });
+		const doc = build(run);
+		const serp = doc.rows.find((row) => row.kind === 'charges' && row.command === 'serp')!;
+		expect(serp).toMatchObject({ spent_usd: 0, skipped_tasks: 0, unanswered_attempts: 0, cost_state: 'exact' });
+	});
 });

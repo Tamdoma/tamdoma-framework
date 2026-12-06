@@ -37,6 +37,7 @@ const PHRASES_FIXTURE = join(REPO, '.claude/hooks/tests/fixtures/ia-spine/phrase
 const IA_FIXTURE = join(REPO, '.claude/hooks/tests/fixtures/ia-spine/ia/buffalo/run');
 const BUSINESS_FIXTURE = join(REPO, '.claude/hooks/tests/fixtures/ia-spine/buffalo/business');
 const LOCATIONS_FILE = join(REPO, 'integrations/tests/fixtures/dataforseo/locations-us.json');
+const SETTINGS_FILE = join(REPO, '.claude/skills/test-audit-live-site/data/settings.yaml');
 const SITE = 'https://buffaloexterminators.test';
 
 const tempDirs: string[] = [];
@@ -120,6 +121,10 @@ function locationCode(readPlace: string): number {
 	const codes = new Set(rows.filter((row) => row.location_name === readPlace).map((row) => row.location_code));
 	expect(codes.size).toBe(1);
 	return [...codes][0]!;
+}
+
+function settings(): Record<string, { value: number; source: string }> {
+	return loadYaml(readFileSync(SETTINGS_FILE, 'utf8')) as Record<string, { value: number; source: string }>;
 }
 
 // ---- stub fetch ----
@@ -413,6 +418,25 @@ describe('criterion 5: printed plan mirrors plan.json and answers/ is empty', ()
 		expect(fetchIndex).toBeGreaterThan(0);
 		const printed = lines.slice(fetchIndex + 1).map((l) => l.trim());
 		expect(printed).toEqual(plan.fetch_list);
+	});
+
+	test('plan.json holds the same command values and answers/ exists empty', async () => {
+		const run = (await runPlan()) as Run;
+		const s = settings();
+		const plan = readJson(join(run.runDir, 'plan.json')) as {
+			commands: Record<string, { task_count: number; expected_spend_usd: number; cap_usd: number; source: string }>;
+		};
+		expect(plan.commands['serp']!.task_count).toBe(39);
+		expect(plan.commands['serp']!.expected_spend_usd).toBeCloseTo(0.078, 6);
+		expect(plan.commands['serp']!.cap_usd).toBe(s['serp_max_cost_usd']!.value);
+		expect(plan.commands['serp']!.source).toBe(s['serp_max_cost_usd']!.source);
+		expect(plan.commands['business-info']!.task_count).toBe(3);
+		expect(plan.commands['business-info']!.expected_spend_usd).toBeCloseTo(0.0162, 6);
+		expect(plan.commands['business-info']!.cap_usd).toBe(s['business_info_max_cost_usd']!.value);
+		expect(plan.commands['business-info']!.source).toBe(s['business_info_max_cost_usd']!.source);
+		const answers = join(run.runDir, 'answers');
+		expect(existsSync(answers)).toBe(true);
+		expect(readdirSync(answers)).toEqual([]);
 	});
 });
 
