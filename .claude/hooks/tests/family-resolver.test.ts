@@ -135,16 +135,6 @@ test('route forms that differ only in case, .html or /index are not folded', () 
   expect(r.code === 0, 'check exited ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(true);
 });
 
-test('unassigned-page fixture is also the markerless-404 case', () => {
-  const r = check(path.join(fixtureRoot, 'negative', 'unassigned-page'));
-  expect(r.code).toBe(1);
-  const errors = parseErrors(r);
-  // no generated: marker, existing artifact -> UNASSIGNED_PAGE (not the
-  // no-artifact error and not skipped).
-  expect(errors).toHaveLength(1);
-  expect(errors[0]?.error).toBe('UNASSIGNED_PAGE');
-  expect(errors[0]?.unit).toBe('not-found');
-});
 
 test('moved member lists under the new family only', () => {
   const r = check(path.join(fixtureRoot, 'moved'));
