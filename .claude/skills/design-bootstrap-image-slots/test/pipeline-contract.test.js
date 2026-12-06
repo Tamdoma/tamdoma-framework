@@ -233,6 +233,22 @@ test('unknown page kind halts before output writes', async () => {
   );
 });
 
+test('legacy bootstrap without slot-plan.json is byte-identical to the slot-plan-fed path', async () => {
+  await withFixtureInputs(async ({ root, outputPath, personaPath, pageSchemaPath, designTokensPath, geography }) => {
+    const legacyOutput = path.join(root, 'legacy');
+    await mkdir(legacyOutput);
+
+    await runBootstrap(imageInputs({ personaPath, pageSchemaPath, designTokensPath, geography, outputPath }));
+    await runBootstrap(imageInputs({ personaPath, pageSchemaPath, designTokensPath, geography, outputPath: legacyOutput }));
+
+    const fedSnapshot = await snapshotFiles(outputPath);
+    const legacySnapshot = await snapshotFiles(legacyOutput);
+    delete fedSnapshot['06-images/slot-plan.json'];
+    assert.ok(!Object.hasOwn(legacySnapshot, '06-images/slot-plan.json'));
+    assert.deepEqual(legacySnapshot, fedSnapshot);
+  });
+});
+
 test('slot-plan site and persona drift halt with a named error', async () => {
   await withFixtureInputs(async ({ outputPath, personaPath, pageSchemaPath, designTokensPath, geography }) => {
     const slotPlanPath = path.join(outputPath, '06-images', 'slot-plan.json');
