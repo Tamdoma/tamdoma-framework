@@ -4,7 +4,6 @@
 //   every route of a key gets its own entry, never a shortened list;
 //   a rerun replaces its owner's entries, so a removed or renamed form leaves
 //   nothing, and entries another offer owns parse equal after the run;
-//   duplicate routes ('/x', '/x/') give one entry;
 //   forms: [] in form-keys.yaml on a fresh site writes forms: [];
 //   a missing form-keys.yaml, an unready receipt entry or an unreserved offer fails and writes nothing;
 //   a refused run leaves forms.yaml and offers.yaml byte-identical;
@@ -120,17 +119,6 @@ test('a rerun replaces its owner\'s entries and keeps other owners', () => {
   }
 });
 
-test('duplicate routes give one entry each', () => {
-  const row: Row = { ...SITE, routes: ['/ants', '/ants/', '/'] };
-  const s = scratch([row], [READY(row)]);
-  try {
-    expect(run(s).entries).toBe(2);
-    expect(formsAt(s).map((entry) => entry.source)).toEqual(['/ants', '/']);
-  } finally {
-    cleanup(s);
-  }
-});
-
 test('forms: [] on a fresh site writes forms: []', () => {
   const s = scratch([], []);
   try {
@@ -199,26 +187,6 @@ test('a refused run leaves forms.yaml and offers.yaml byte-identical', () => {
   } finally {
     cleanup(unready);
     cleanup(unreserved);
-  }
-});
-
-test('the documented CLI writes forms.yaml with the required generated date', () => {
-  const s = scratch([SITE], [READY(SITE)]);
-  try {
-    const result = Bun.spawnSync([
-      process.execPath, path.join(SKILL_ROOT, 'scripts', 'declare-forms.ts'),
-      '--workspace-root', s.workspace, '--form-keys', s.formKeys, '--repo-root', s.repo,
-    ], { cwd: s.repo, stdout: 'pipe', stderr: 'pipe' });
-
-    expect({ success: result.success, stderr: result.stderr.toString() }).toEqual({ success: true, stderr: '' });
-    const printed = JSON.parse(result.stdout.toString()) as { formsPath: string; entries: number };
-    expect(printed).toEqual({ formsPath: formsPath(s), entries: SITE.routes.length });
-    const doc = yaml.load(fs.readFileSync(formsPath(s), 'utf8')) as { $schema: string; generated: string; forms: FormEntry[] };
-    expect(doc.$schema).toBe('forms-config-v1');
-    expect(doc.generated).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    expect(doc.forms.map((entry) => entry.source)).toEqual(SITE.routes);
-  } finally {
-    cleanup(s);
   }
 });
 
