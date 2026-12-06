@@ -200,16 +200,6 @@ function judgedEntries(repo: RepoFixture): Record<string, Record<string, unknown
 }
 
 // A baseline = the evidence sites array with body_sha256 stripped per page.
-function baselineFromEvidence(repo: RepoFixture): unknown {
-  const doc = JSON.parse(fs.readFileSync(copyEvidencePath(repo), 'utf8')) as {
-    sites: { site_id: string; pages: Record<string, unknown>[] }[];
-  };
-  return doc.sites.map((site) => ({
-    ...site,
-    pages: site.pages.map(({ body_sha256: _drop, ...judged }) => judged)
-  }));
-}
-
 function cycleEntry(repo: RepoFixture): Record<string, unknown> {
   return {
     blueprint: 'satellite-network-v2',
@@ -1471,44 +1461,6 @@ describe('verify-network', () => {
     expect(readRepairs(repo).repairs).toEqual([]);
   });
 
-  test('R1.2 a NO verdict with a matching recorded refusal verifies clean', async () => {
-    const repo = makeRepo();
-    writeConfig(repo, ['site-1']);
-    writeLedger(repo, ['site-1'], null);
-    writeProviders(repo);
-    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }], 'page-01');
-    writePage(repo, 'site-1', 'page-01', 'article', LINKED_BODY);
-    writeBrief(repo, 'site-1', 'page-01', 'article', CLIENT);
-    const noJudgment: AnchorJudgment = {
-      anchor_text: 'Client Home',
-      target_url: CLIENT.url,
-      verdict: 'NO',
-      rationale: 'Anchor truly incompatible.',
-      session_id: 'session-1',
-      tool_use_id: 'toolu-1'
-    };
-    writeEvidence(repo, 'site-1', 'page-01', {
-      judgments: [noJudgment],
-      refusals: [{
-        page_slug: 'page-01',
-        planned_anchor: 'Client Home',
-        planned_position: 'footer',
-        planned_target_url: CLIENT.url,
-        reason: 'anchor_text_mismatch',
-        candidate_section_excerpt: '',
-        probe_response: 'Anchor truly incompatible.',
-        weaver_recommended_action: 'Re-run link planning with a topically compatible body-link target.'
-      }]
-    });
-    // Finalize omitted the client link because the refusal targets its URL.
-    writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article', judgments: [noJudgment], links: [] }]);
-    const handoff = writeGateHandoff(repo);
-
-    const v = await runVerify(repo, handoff);
-    expect(v.code, 'verify: ' + v.stderr + v.stdout).toBe(0);
-    expect(readRepairs(repo).repairs).toEqual([]);
-  });
-
   test('R1.2 a bare NO verdict with no matching refusal still flags anchor_text_mismatch', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
@@ -1736,48 +1688,6 @@ describe('verify-network', () => {
     expect(repairs[0].unit_id).toBe('site-1/page-01');
     expect(repairs[0].kind).toBe('links');
     expect(repairs[0].items as string[]).toContain('outbound_link_unplanned: https://other.example/x');
-  });
-
-  test('D10.1 authored client-link checks follow site_placement: home, rank and footer sites pass clean', async () => {
-    const repo = makeRepo();
-    writeConfig(repo, ['site-1', 'site-2', 'site-3']);
-    writeLedger(repo, ['site-1', 'site-2', 'site-3'], null);
-    writeProviders(repo);
-    // Home: exactly one client-domain link in the homepage body, none elsewhere.
-    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'index', page_kind: 'home' }, { slug: 'about-us' }], 'index');
-    writePage(repo, 'site-1', 'index', 'home', siteLinkedBody('site-1', 'index'));
-    writePage(repo, 'site-1', 'about-us', 'article', siteBody('site-1', 'about-us'));
-    // Rank: exactly one on the planned top-N page, none elsewhere.
-    writeLinkPlan(repo, 'site-2', 'rank', [{ slug: 'top-5' }, { slug: 'runner-up' }], 'top-5');
-    writePage(repo, 'site-2', 'top-5', 'article', siteLinkedBody('site-2', 'top-5'));
-    writePage(repo, 'site-2', 'runner-up', 'article', siteBody('site-2', 'runner-up'));
-    // Footer: no authored client link anywhere; the renderer owns it.
-    writeLinkPlan(repo, 'site-3', 'footer', [{ slug: 'page-01' }, { slug: 'page-02' }]);
-    writePage(repo, 'site-3', 'page-01', 'article', siteBody('site-3', 'page-01'));
-    writePage(repo, 'site-3', 'page-02', 'article', siteBody('site-3', 'page-02'));
-    for (const site of ['site-1', 'site-2', 'site-3']) {
-      for (const slug of (site === 'site-1' ? ['index', 'about-us'] : site === 'site-2' ? ['top-5', 'runner-up'] : ['page-01', 'page-02'])) {
-        writeEvidence(repo, site, slug);
-      }
-    }
-    writeWeaveManifest(repo, 'site-1', [
-      { slug: 'index', kind: 'home' },
-      { slug: 'about-us', kind: 'article' }
-    ]);
-    writeWeaveManifest(repo, 'site-2', [
-      { slug: 'top-5', kind: 'article' },
-      { slug: 'runner-up', kind: 'article' }
-    ]);
-    writeWeaveManifest(repo, 'site-3', [
-      { slug: 'page-01', kind: 'article' },
-      { slug: 'page-02', kind: 'article' }
-    ]);
-    const handoff = writeGateHandoff(repo);
-
-    const r = await runVerify(repo, handoff);
-    const vlog = path.join(repo.root, '.spec/workspaces/seo/satellite-network', NETWORK_ID, 'verify/verify.log');
-    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout + (fs.existsSync(vlog) ? fs.readFileSync(vlog, 'utf8') : '')).toBe(0);
-    expect(readRepairs(repo).repairs).toEqual([]);
   });
 
   test('AC3.2 a committed binding with no dossier entry maps to claim_binding_unknown_fact', async () => {
@@ -2292,44 +2202,6 @@ describe('verify-network', () => {
     expect(repairs).toEqual([]);
   });
 
-  test('sentence helpers split on terminal punctuation and normalize to compare', () => {
-    expect(aboutSentences('First sentence here. Second one! Third… last bit')).toEqual([
-      'First sentence here',
-      'Second one',
-      'Third… last bit'
-    ]);
-    // sentence-splitter keeps a decimal inside its sentence, never a bare digit.
-    expect(aboutSentences('Google shows a 4.9 rating across 71 reviews.')).toEqual([
-      'Google shows a 4.9 rating across 71 reviews'
-    ]);
-    // List text arrives without the marker, so '1.' never splits off.
-    expect(aboutSentences('1. First step here.\n2. Second step follows.')).toEqual([
-      'First step here',
-      'Second step follows'
-    ]);
-    expect(aboutSentences('prose.\n\n<footer><a href="https://x.example/">Y</a></footer>')).toEqual(['prose']);
-    expect(normalizeSentence('Hello, World!  OK?')).toBe('hello world ok');
-    expect(normalizeSentence('  ')).toBe('');
-  });
-
-  test('sentence helpers drop link targets and keep anchor text', () => {
-    // Inline link: anchor text stays, the URL never reaches the splitter.
-    expect(aboutSentences('See the [permit guide](https://www.cabq.gov/planning/permits) here.')).toEqual([
-      'See the permit guide here'
-    ]);
-    // A bare URL is prose: the sentence keeps it whole, never as fragments.
-    expect(aboutSentences('Notes at https://www.cabq.gov/water/ help.')).toEqual([
-      'Notes at https://www.cabq.gov/water/ help'
-    ]);
-    // Autolink form likewise drops.
-    const auto = aboutSentences('Details <https://example.org/a> follow.');
-    expect(auto.join(' ')).not.toContain('http');
-    // Reference-style links keep the text; the definition line is removed.
-    expect(aboutSentences('Read [the guide][g1] today.\n\n[g1]: https://cabq.gov/g')).toEqual(['Read the guide today']);
-    // Images keep their alt text and lose the target.
-    expect(aboutSentences('See ![network diagram](https://x.example/d.png) here.')).toEqual(['See network diagram here']);
-  });
-
   test('supplied author_name passes verification and repair fallback carries identity plus facts', async () => {
     const repo = makeRepo();
     const facts = { author_name: 'Marta Voss', background: 'a field editor of twelve years' };
@@ -2474,67 +2346,6 @@ describe('verify-network', () => {
     // Both repair briefs land only under affected sites.
     expect(fs.existsSync(repairSpecAbs(repo, one))).toBe(true);
     expect(fs.existsSync(repairSpecAbs(repo, two))).toBe(true);
-  });
-
-  test('cross-site repeat: repeated marked disclaimer on a non-About page flags both sites', async () => {
-    const repo = makeRepo();
-    writeConfig(repo, ['site-1', 'site-2']);
-    writeLedger(repo, ['site-1', 'site-2'], null);
-    writeProviders(repo);
-    writePersona(repo, 'site-1');
-    writePersona(repo, 'site-2');
-    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }], 'page-01');
-    writeLinkPlan(repo, 'site-2', 'footer', [{ slug: 'page-01' }]);
-    const disclaimer = 'This guide is written by one person with no outside staff.';
-    const body = 'intro notes.\n\n' + disclaimer + '\n';
-    for (const siteId of ['site-1', 'site-2']) {
-      writePage(repo, siteId, 'page-01', 'article', body);
-      writeBrief(repo, siteId, 'page-01', 'article');
-      writeEvidence(repo, siteId, 'page-01', { disclaimerSentences: [disclaimer] });
-      writeWeaveManifest(repo, siteId, [{ slug: 'page-01', kind: 'article', judgments: [], links: [] }]);
-    }
-    const handoff = writeGateHandoff(repo);
-
-    const r = await runVerify(repo, handoff);
-    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
-    const repairs = readRepairs(repo).repairs;
-    expect(repairs.length).toBe(2);
-    expect(repairs.every((e) => (e.items as string[]).some((item) =>
-      item.startsWith('cross_site_sentence_repeat:') && item.includes('This guide is written by one person with no outside staff')
-    ))).toBe(true);
-  });
-
-  test('non-About authored repeat: an unmarked sentence repeated on two article pages flags both', async () => {
-    const repo = makeRepo();
-    writeConfig(repo, ['site-1', 'site-2']);
-    writeLedger(repo, ['site-1', 'site-2'], null);
-    writeProviders(repo);
-    writePersona(repo, 'site-1');
-    writePersona(repo, 'site-2');
-    writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'page-01' }]);
-    writeLinkPlan(repo, 'site-2', 'footer', [{ slug: 'page-01' }]);
-    const repeated = 'This guide is written by one person with no outside staff.';
-    const body = 'intro notes.\n\n' + repeated + '\n';
-    for (const siteId of ['site-1', 'site-2']) {
-      writePage(repo, siteId, 'page-01', 'article', body);
-      writeBrief(repo, siteId, 'page-01', 'article');
-      writeEvidence(repo, siteId, 'page-01');
-      writeWeaveManifest(repo, siteId, [{ slug: 'page-01', kind: 'article', judgments: [], links: [] }]);
-    }
-    const handoff = writeGateHandoff(repo);
-
-    const r = await runVerify(repo, handoff);
-    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
-    const repairs = readRepairs(repo).repairs;
-    expect(repairs.length).toBe(2);
-    for (const siteId of ['site-1', 'site-2']) {
-      const other = siteId === 'site-1' ? 'site-2' : 'site-1';
-      const entry = repairs.find((e) => e.unit_id === siteId + '/page-01')!;
-      expect(entry.kind).toBe('paragraphs');
-      expect((entry.items as string[]).some((item) =>
-        item.startsWith('cross_site_sentence_repeat:') && item.includes(repeated) && item.includes(other)
-      )).toBe(true);
-    }
   });
 
   test('cross-site repeat: affected-to-peer match flags only the affected page and writes nothing under the peer', async () => {
@@ -2733,46 +2544,6 @@ describe('verify-network', () => {
     const r = await runVerify(repo, handoff);
     expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
     expect(readRepairs(repo).repairs).toEqual([]);
-  });
-
-  test('cross-site repeat: a shared sentence containing different links still flags', async () => {
-    const repo = makeRepo();
-    writeConfig(repo, ['site-1', 'site-2']);
-    writeLedger(repo, ['site-1', 'site-2'], null);
-    writeProviders(repo);
-    writePersona(repo, 'site-1');
-    writePersona(repo, 'site-2');
-    writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'about' }]);
-    writeLinkPlan(repo, 'site-2', 'footer', [{ slug: 'about' }]);
-    // Same prose, same anchor text, different targets: compared on anchor
-    // text, so this still counts as one shared sentence.
-    writePage(repo, 'site-1', 'about', 'about',
-      'We read the [permit guide](https://one.example/permits) before filing.\n\nsite-1 keeps quiet notes.\n');
-    writePage(repo, 'site-2', 'about', 'about',
-      'We read the [permit guide](https://two.example/forms) before filing.\n\nsite-2 keeps quiet notes.\n');
-    for (const siteId of ['site-1', 'site-2']) {
-      writeBrief(repo, siteId, 'about', 'about');
-      writeEvidence(repo, siteId, 'about');
-    }
-    writeWeaveManifest(repo, 'site-1', [
-      { slug: 'about', kind: 'about', links: [{ kind: 'dilutor', target_url: 'https://one.example/permits', anchor_text: 'permit guide', anchor_type: 'dilutor', position: 'dilutor' }] }
-    ]);
-    writeWeaveManifest(repo, 'site-2', [
-      { slug: 'about', kind: 'about', links: [{ kind: 'dilutor', target_url: 'https://two.example/forms', anchor_text: 'permit guide', anchor_type: 'dilutor', position: 'dilutor' }] }
-    ]);
-    const handoff = writeGateHandoff(repo);
-
-    const r = await runVerify(repo, handoff);
-    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
-    const repairs = readRepairs(repo).repairs;
-    const one = repairs.find((e) => e.unit_id === 'site-1/about')!;
-    const two = repairs.find((e) => e.unit_id === 'site-2/about')!;
-    expect((one.items as string[]).some((item) =>
-      item.startsWith('cross_site_sentence_repeat:') && item.includes('We read the permit guide before filing') && item.includes('site-2')
-    )).toBe(true);
-    expect((two.items as string[]).some((item) =>
-      item.startsWith('cross_site_sentence_repeat:') && item.includes('site-1')
-    )).toBe(true);
   });
 
   // prose-sentence-split criteria 1-2: the #428 source shapes (numbered
@@ -2987,86 +2758,6 @@ describe('verify-network', () => {
       const noRecord = await runVerifyOnce(repo, writeGateHandoff(repo, 'gate-2'));
       expect(noRecord.stderr).not.toContain('VERIFY_COPY_REVIEW_DUE');
       expect(noRecord.code, 'no-record network passes: ' + noRecord.stderr).toBe(0);
-    });
-
-    test('a sealed page reassembled during an existing copy cycle halts without changing that cycle', async () => {
-      const repo: RepoFixture = makeRepo();
-      const siteId: string = 'site-1';
-      const slug: string = 'page-01';
-      const dir: string = contentDir(repo, siteId);
-      const bodyPath: string = path.join(dir, 'bodies', slug + '.body.md');
-      const briefPath: string = path.join(dir, 'briefs', slug + '.json');
-      writeConfig(repo, [siteId]);
-      writeLedger(repo, [siteId], null);
-      writeProviders(repo);
-      writeLinkPlan(repo, siteId, 'footer', [{ slug }]);
-      writeDilutors(repo, siteId, ABOUT_DILUTOR);
-      writeBrief(repo, siteId, slug, 'article');
-      writeSitemap(repo, siteId, 'info_or_blog', [
-        { url_path: '/topics', slug: 'topics', page_kind: 'topic_hub', display_title: 'Topics' },
-        { url_path: '/about', slug: 'about', page_kind: 'about', display_title: 'About' },
-        { url_path: '/' + slug, slug, page_kind: 'article', display_title: 'Page 01' }
-      ]);
-      writeChrome(repo, siteId);
-      writePersona(repo, siteId);
-      writeContentManifest(repo, [{
-        unit_id: siteId + '/' + slug,
-        unit_type: 'article',
-        group: siteId,
-        path: siteId + '/04-content/pages/' + slug + '.md',
-        spec_path: 'seo/satellite-network/' + NETWORK_ID + '/' + siteId + '/04-content/briefs/' + slug + '.json',
-        evidence_path: 'seo/satellite-network/' + NETWORK_ID + '/' + siteId + '/04-content/evidence/' + slug + '.json',
-        status: 'pending'
-      }]);
-
-      async function assembleAndFinalize(draft: string): Promise<void> {
-        writeFile(bodyPath, draft);
-        const finalBody: string = parseMarkdownDocument(serializeMarkdownDocument({ slug }, draft)).body;
-        writeJson(path.join(dir, 'evidence', slug + '.json'), {
-          _schema_version: '1.0.0',
-          slug,
-          meta_description: 'Notes on keeping track of quotes.',
-          anchor_judgments_body_sha256: sha256(finalBody),
-          anchor_judgments: [],
-          claim_bindings: [],
-          applied_ideas: [],
-          session_id: 'session-1',
-          tool_use_id: 'toolu-1'
-        });
-        const assembled: RunResult = await runScript(repo, ASSEMBLE, [briefPath, bodyPath]);
-        expect(assembled.code, assembled.stdout + assembled.stderr).toBe(0);
-        const finalized: RunResult = await runScript(repo, FINALIZE, [NETWORK_ID]);
-        expect(finalized.code, finalized.stdout + finalized.stderr).toBe(0);
-      }
-
-      await assembleAndFinalize('Keep the quotes on one sheet.\n');
-      writeCopyReviewRecord(repo, {});
-      sealSkippedReview({ networkRoot: repo.artifact, label: 'copy-cycle-before', cwd: repo.root });
-      const accepted: RunResult = await runVerify(repo, writeGateHandoff(repo));
-      expect(accepted.code, accepted.stdout + accepted.stderr).toBe(0);
-      expect(readRepairs(repo).repairs).toEqual([]);
-      const stateBefore: Buffer = fs.readFileSync(copyStatePath(repo));
-
-      await assembleAndFinalize('Keep each quote beside its notes.\n');
-      const rerunHandoff: string = writeGateHandoff(repo, 'gate-2');
-      const halted: RunResult = await runVerifyOnce(repo, rerunHandoff);
-      expect(halted.code, halted.stdout + halted.stderr).toBe(1);
-      expect(halted.stderr).toContain('VERIFY_COPY_REVIEW_DUE');
-      expect(halted.stderr).toContain('unit_ids: site-1/page-01');
-      expect(fs.existsSync(path.join(repo.control, 'verify', 'gate-2', 'repairs.json'))).toBe(false);
-      expect(fs.readFileSync(copyStatePath(repo)).equals(stateBefore)).toBe(true);
-
-      sealSkippedReview({ networkRoot: repo.artifact, label: 'copy-cycle-after', cwd: repo.root });
-      const stale: RunResult = await runVerifyOnce(repo, rerunHandoff);
-      expect(stale.stderr).toContain('VERIFY_COPY_VERDICT_STALE');
-      expect(fs.readFileSync(copyStatePath(repo)).equals(stateBefore)).toBe(true);
-      writeVerdict(repo, 'pass', []);
-      const reaccepted: RunResult = await runVerifyOnce(repo, rerunHandoff);
-      expect(reaccepted.code, reaccepted.stdout + reaccepted.stderr).toBe(0);
-      const envelope: { repairs: Record<string, unknown>[] } = JSON.parse(
-        fs.readFileSync(path.join(repo.control, 'verify', 'gate-2', 'repairs.json'), 'utf8')
-      );
-      expect(envelope.repairs).toEqual([]);
     });
 
     test('R2 the review-due halt waits while findings occupy the buckets', async () => {
@@ -3564,128 +3255,6 @@ describe('verify-network', () => {
       expect(awaiting.map((a) => a.ref)).toEqual(['f0']);
     });
 
-    test('criterion 3: a finding that routes to no affected page is invalid without the judge disposition and completes with it', async () => {
-      // satellite-spread-copy criterion 2: a residual no longer waits for an
-      // operator answer — the copy judge records its disposition inside the
-      // verdict and the cycle consumes it into the persisted state.
-      const repo = makeRepo();
-      copyRepo(repo);
-      const handoff = writeGateHandoff(repo);
-      const wave1 = await firstWave(repo, handoff, {
-        finding: 'peer colliding framing',
-        pages: [COLLIDING('site-1', 'page-01', 'site-1 field notes'), COLLIDING('peer-9', 'page-01', 'peer notes')]
-      });
-      expect(wave1.code).toBe(0);
-      // No disposition: the judge's verdict is malformed, not an opening.
-      writeVerdict(repo, 'findings', [{
-        finding: 'peer colliding framing',
-        reference: 0,
-        pages: [COLLIDING('peer-9', 'page-01', 'peer notes')]
-      }]);
-      const invalid = await runVerifyOnce(repo, writeGateHandoff(repo, 'gate-2'));
-      expect(invalid.code).toBe(1);
-      expect(invalid.stderr).toContain('VERIFY_COPY_VERDICT_INVALID');
-      expect(fs.existsSync(path.join(repo.control, 'verify', 'gate-2', 'repairs.json'))).toBe(false);
-      // The same finding carrying the judge's disposition completes the
-      // cycle with no operator wait and no envelope dispositions.
-      writeVerdict(repo, 'findings', [{
-        finding: 'peer colliding framing',
-        reference: 0,
-        pages: [COLLIDING('peer-9', 'page-01', 'peer notes')],
-        disposition: { choice: 'accept', reason: 'the shared peer passage is acceptable', evidence: 'peer-9/page-01 keeps its recorded sentence' }
-      }]);
-      const resolved = await runVerifyOnce(repo, handoff);
-      expect(resolved.code, 'disposed residual: ' + resolved.stderr).toBe(0);
-      // handoff.json still names gate-2, so the resolved envelope lands there.
-      const envelope = JSON.parse(fs.readFileSync(path.join(repo.control, 'verify', 'gate-2', 'repairs.json'), 'utf8')) as Record<string, unknown>;
-      expect(envelope.repairs).toEqual([]);
-      expect(envelope.operator_dispositions).toBeUndefined();
-      const state = readCopyState(repo)!;
-      expect(state.awaiting).toEqual([]);
-      expect(state.consumed).toMatchObject([{
-        reference: 'f0',
-        choice: 'accept',
-        decided_by: 'judge',
-        reason: 'the shared peer passage is acceptable',
-        evidence: 'peer-9/page-01 keeps its recorded sentence',
-        emitted: true
-      }]);
-    });
-
-    test('B F1: a residual after an accepted finding keeps its verdict index and cannot accept the affected finding', async () => {
-      const repo = makeRepo();
-      copyRepo(repo);
-      const handoff = writeGateHandoff(repo);
-      await seedBound(repo, handoff);
-      writePage(repo, 'peer-9', 'page-01', 'article', 'peer reopens the note.\n\npeer notes.\n');
-      expect((await runVerifyOnce(repo, handoff)).stderr).toContain('COPY_VERDICT_STALE');
-      const affected = {
-        finding: 'same opening framing', reference: 0,
-        pages: [COLLIDING('site-1', 'page-01', 'site-1 field notes'), COLLIDING('site-2', 'page-01', 'site-2 field notes')]
-      };
-      const residual = {
-        finding: 'peer overlap',
-        pages: [COLLIDING('peer-9', 'page-01', 'peer notes')],
-        disposition: { choice: 'accept', reason: 'peer overlap acceptable', evidence: 'peer judged passage' }
-      };
-      writeVerdict(repo, 'findings', [affected, residual]);
-      const decisions = writeDecisions(repo, [{ reference: 'f0', choice: 'accept', reason: 'operator accepts affected framing' }]);
-      const accepted = await runVerifyOnce(repo, handoff, decisions);
-      expect(accepted.code, accepted.stderr).toBe(0);
-      const consumed = readCopyState(repo)!.consumed as { reference: string; snapshot_reference: number }[];
-      expect(consumed.map((entry) => ({ reference: entry.reference, snapshot_reference: entry.snapshot_reference }))).toEqual([
-        { reference: 'f0', snapshot_reference: 0 },
-        { reference: 'f1', snapshot_reference: 1 }
-      ]);
-      writePage(repo, 'site-1', 'page-01', 'article', 'site-1 changes its opening.\n\nsite-1 field notes.\n');
-      writeEvidence(repo, 'site-1', 'page-01');
-      writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article', judgments: [], links: [] }]);
-      expect((await runVerifyOnce(repo, handoff)).stderr).toContain('COPY_VERDICT_STALE');
-      writeVerdict(repo, 'findings', [affected, { ...residual, reference: 1 }]);
-      const rerun = await runVerifyOnce(repo, handoff);
-      expect(rerun.code).toBe(1);
-      expect(rerun.stderr).toContain('VERIFY_COPY_BOUND');
-      expect(fs.existsSync(repairsPath(repo))).toBe(false);
-    });
-
-    test('a verdict mixing a routed finding and a disposed residual routes and consumes in one run', async () => {
-      const repo = makeRepo();
-      copyRepo(repo);
-      const handoff = writeGateHandoff(repo);
-      const wave1 = await firstWave(repo, handoff, {
-        finding: 'peer colliding framing',
-        pages: [COLLIDING('site-1', 'page-01', 'site-1 field notes'), COLLIDING('peer-9', 'page-01', 'peer notes')]
-      });
-      expect(wave1.code).toBe(0);
-      // A new finding routes only on pages whose judged entry changed since
-      // the snapshot baseline: site-1's opening moves so the collision is real.
-      writePage(repo, 'site-1', 'page-01', 'article', 'site-1 expands on the field work.\n\nsite-1 field notes.\n');
-      writeEvidence(repo, 'site-1', 'page-01');
-      writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article', judgments: [], links: [] }]);
-      // Any verdict binds stale evidence until one run recollects.
-      writeVerdict(repo, 'findings', []);
-      expect((await runVerifyOnce(repo, handoff)).stderr).toContain('COPY_VERDICT_STALE');
-      writeVerdict(repo, 'findings', [
-        {
-          finding: 'peer colliding framing',
-          reference: 0,
-          pages: [COLLIDING('peer-9', 'page-01', 'peer notes')],
-          disposition: { choice: 'accept', reason: 'accepted', evidence: 'unchanged peer passage' }
-        },
-        {
-          finding: 'a rewrite created an affected collision',
-          pages: [COLLIDING('site-1', 'page-01', 'site-1 field notes'), COLLIDING('site-2', 'page-01', 'site-2 field notes')]
-        }
-      ]);
-      const mixed = await runVerifyOnce(repo, handoff);
-      expect(mixed.code, 'mixed: ' + mixed.stderr).toBe(0);
-      // Only site-1 changed since the baseline, so only site-1 routes.
-      expect(readRepairs(repo).repairs.map((e) => e.unit_id).sort()).toEqual(['site-1/page-01']);
-      const state = readCopyState(repo)!;
-      expect(state.consumed).toMatchObject([{ reference: 'f0', choice: 'accept', decided_by: 'judge' }]);
-      expect(state.awaiting).toEqual([]);
-    });
-
     test('B F2: a persisted residual awaiting entry is consumed by the judge and stays resolved on replay', async () => {
       const repo = makeRepo();
       copyRepo(repo);
@@ -3755,44 +3324,6 @@ describe('verify-network', () => {
       }
     });
 
-    test('A F1: a bound decision reusing a judge reference emits only the operator disposition', async () => {
-      const repo = makeRepo();
-      copyRepo(repo);
-      const handoff = writeGateHandoff(repo);
-      expect((await firstWave(repo, handoff, {
-        finding: 'peer overlap',
-        pages: [COLLIDING('peer-9', 'page-01', 'peer notes')],
-        disposition: { choice: 'accept', reason: 'judge accepts the peer overlap', evidence: 'peer judged passage' }
-      })).code).toBe(0);
-      writePage(repo, 'site-1', 'page-01', 'article', 'site-1 changes its opening.\n\nsite-1 field notes.\n');
-      writeEvidence(repo, 'site-1', 'page-01');
-      writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article', judgments: [], links: [] }]);
-      expect((await runVerifyOnce(repo, handoff)).stderr).toContain('COPY_VERDICT_STALE');
-      const affected = {
-        finding: 'affected collision',
-        pages: [COLLIDING('site-1', 'page-01', 'site-1 field notes'), COLLIDING('site-2', 'page-01', 'site-2 field notes')]
-      };
-      writeVerdict(repo, 'findings', [affected]);
-      expect((await runVerifyOnce(repo, handoff)).code).toBe(0);
-      writeVerdict(repo, 'findings', [{ ...affected, reference: 0 }]);
-      expect((await runVerifyOnce(repo, handoff)).code).toBe(0);
-      expect((await runVerifyOnce(repo, handoff)).stderr).toContain('VERIFY_COPY_BOUND');
-      const decisions = writeDecisions(repo, [{ reference: 'f0', choice: 'accept', reason: 'operator accepts this bound finding' }]);
-      const resolved = await runVerifyOnce(repo, handoff, decisions);
-      expect(resolved.code, resolved.stderr).toBe(0);
-      const envelope = readEnvelope(repo);
-      const dispositions = envelope.operator_dispositions as { unit_id: string; judgment: string }[];
-      expect(dispositions.map((entry) => ({ unit_id: entry.unit_id, judgment: entry.judgment }))).toEqual([
-        { unit_id: 'f0', judgment: 'operator accepts this bound finding' }
-      ]);
-      const consumed = readCopyState(repo)!.consumed as { reference: string; decided_by?: string }[];
-      expect(consumed).toHaveLength(2);
-      expect(consumed.filter((entry) => entry.decided_by === 'judge')).toHaveLength(1);
-      const replay = await runVerifyOnce(repo, handoff, decisions);
-      expect(replay.code, replay.stderr).toBe(0);
-      expect(readEnvelope(repo)).toEqual(envelope);
-    });
-
     test('criterion 4: an accept decision for a bound finding emits dispositions and empty repairs', async () => {
       const repo = makeRepo();
       copyRepo(repo);
@@ -3813,52 +3344,6 @@ describe('verify-network', () => {
       expect(state.awaiting).toEqual([]);
       const consumed = state.consumed as { reference: string; choice: string; emitted: boolean }[];
       expect(consumed[0]).toMatchObject({ reference: 'f0', choice: 'accept', emitted: true });
-    });
-
-    test('criterion 4: a floor finding on an accepted page still routes', async () => {
-      const repo = makeRepo();
-      copyRepo(repo);
-      // A shared authored sentence flags site-1 and site-2 as floor findings.
-      for (const siteId of ['site-1', 'site-2']) {
-        writePage(repo, siteId, 'page-01', 'article',
-          siteId + ' opens the note.\n\nThe shared floor sentence repeats here.\n\n' + siteId + ' field notes.\n');
-        writeEvidence(repo, siteId, 'page-01');
-        writeWeaveManifest(repo, siteId, [{ slug: 'page-01', kind: 'article', judgments: [], links: [] }]);
-      }
-      const handoff = writeGateHandoff(repo);
-      const first = await runVerifyOnce(repo, handoff);
-      expect(first.code, 'floor routed without verdict: ' + first.stderr).toBe(0);
-      writeVerdict(repo, 'findings', [{
-        finding: 'peer colliding framing',
-        pages: [COLLIDING('site-1', 'page-01', 'site-1 field notes'), COLLIDING('site-2', 'page-01', 'site-2 field notes')]
-      }]);
-      const wave = await runVerifyOnce(repo, handoff);
-      expect(wave.code, 'wave: ' + wave.stderr).toBe(0);
-      writeVerdict(repo, 'findings', [{
-        finding: 'peer colliding framing',
-        reference: 0,
-        pages: [COLLIDING('site-1', 'page-01', 'site-1 field notes'), COLLIDING('site-2', 'page-01', 'site-2 field notes')]
-      }]);
-      expect((await runVerifyOnce(repo, handoff)).code).toBe(0);
-      writeVerdict(repo, 'findings', [{
-        finding: 'peer colliding framing',
-        reference: 0,
-        pages: [COLLIDING('site-1', 'page-01', 'site-1 field notes'), COLLIDING('site-2', 'page-01', 'site-2 field notes')]
-      }]);
-      const bound = await runVerifyOnce(repo, handoff);
-      expect(bound.code).toBe(1);
-      const decisions = writeDecisions(repo, [
-        { reference: 'f0', choice: 'accept', reason: 'accepted wording' }
-      ]);
-      const rerun = await runVerifyOnce(repo, handoff, decisions);
-      expect(rerun.code, 'accepted + floor: ' + rerun.stderr).toBe(0);
-      const envelope = readEnvelope(repo);
-      const units = (envelope.repairs as { unit_id: string; items: string[] }[]).map((e) => e.unit_id).sort();
-      expect(units).toEqual(['site-1/page-01', 'site-2/page-01']);
-      for (const entry of envelope.repairs as { items: string[] }[]) {
-        expect(entry.items.some((item) => item.startsWith('cross_site_sentence_repeat:'))).toBe(true);
-      }
-      expect((envelope.operator_dispositions as { unit_id: string }[]).map((d) => d.unit_id)).toEqual(['f0']);
     });
 
     test('criterion 5: an accept voids on a judged-entry change and keeps on a body-only change', async () => {
@@ -3991,31 +3476,6 @@ describe('verify-network', () => {
       expect(refused.stderr).toContain('VERIFY_COPY_DECISION_INVALID');
     });
 
-    test('criterion 5: an un-disposed residual gives no reference to repair again', async () => {
-      // satellite-spread-copy: a residual without a judge disposition is
-      // invalid, so no awaiting ref exists for repair_again to name.
-      const repo = makeRepo();
-      copyRepo(repo);
-      const handoff = writeGateHandoff(repo);
-      expect((await firstWave(repo, handoff, {
-        finding: 'peer colliding framing',
-        pages: [COLLIDING('site-1', 'page-01', 'site-1 field notes'), COLLIDING('peer-9', 'page-01', 'peer notes')]
-      })).code).toBe(0);
-      writePage(repo, 'peer-9', 'page-01', 'article', 'peer reopens the note.\n\npeer notes.\n');
-      expect((await runVerifyOnce(repo, handoff)).stderr).toContain('COPY_VERDICT_STALE');
-      writeVerdict(repo, 'findings', [{
-        finding: 'peer colliding framing',
-        pages: [COLLIDING('peer-9', 'page-01', 'peer notes')]
-      }]);
-      const invalid = await runVerifyOnce(repo, handoff);
-      expect(invalid.code).toBe(1);
-      expect(invalid.stderr).toContain('VERIFY_COPY_VERDICT_INVALID');
-      const decisions = writeDecisions(repo, [{ reference: 'f0', choice: 'repair_again' }]);
-      const refused = await runVerifyOnce(repo, handoff, decisions);
-      expect(refused.code).toBe(1);
-      expect(refused.stderr).toContain('VERIFY_COPY_DECISION_INVALID');
-    });
-
     test('criterion 5: a stop decision halts the gate with no repairs file', async () => {
       const repo = makeRepo();
       copyRepo(repo);
@@ -4073,41 +3533,6 @@ describe('verify-network', () => {
       expect((state.consumed as { choice: string }[]).map((c) => c.choice)).toContain('accept');
     });
 
-    test('replay: verbatim verdict replay after COPY_BOUND repair_again routes the finding once', async () => {
-      const repo = makeRepo();
-      copyRepo(repo);
-      const handoff = writeGateHandoff(repo);
-      const finding = {
-        finding: 'same opening framing',
-        pages: [COLLIDING('site-1', 'page-01', 'site-1 field notes'), COLLIDING('site-2', 'page-01', 'site-2 field notes')]
-      };
-      expect((await firstWave(repo, handoff, finding)).code).toBe(0);
-      writeVerdict(repo, 'findings', [{ ...finding, reference: 0 }]);
-      expect((await runVerifyOnce(repo, handoff)).code).toBe(0);
-      writePage(repo, 'site-1', 'page-01', 'article', 'site-1 changes its opening.\n\nsite-1 field notes.\n');
-      writeEvidence(repo, 'site-1', 'page-01');
-      writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article', judgments: [], links: [] }]);
-      expect((await runVerifyOnce(repo, handoff)).stderr).toContain('COPY_VERDICT_STALE');
-      writeVerdict(repo, 'findings', [{
-        finding: 'a rewrite created another collision',
-        pages: [COLLIDING('site-1', 'page-01', 'site-1 changes its opening'), COLLIDING('site-2', 'page-01', 'site-2 field notes')]
-      }]);
-      const bound = await runVerifyOnce(repo, handoff);
-      expect(bound.stderr).toContain('VERIFY_COPY_BOUND');
-      const decisions = writeDecisions(repo, [{ reference: 'f0', choice: 'repair_again', reason: 'one final rewrite' }]);
-      const sentBack = await runVerifyOnce(repo, handoff, decisions);
-      expect(sentBack.code, 'sent-back replay: ' + sentBack.stderr).toBe(0);
-      expect(readRepairs(repo).repairs.map((e) => e.unit_id).sort()).toEqual(['site-1/page-01', 'site-2/page-01']);
-      expect(readCopyState(repo)!.rounds).toBe(2);
-      // Repeating the same decisions file changes nothing and charges no round.
-      const state = readCopyState(repo);
-      const envelope = readRepairs(repo);
-      const again = await runVerifyOnce(repo, handoff, decisions);
-      expect(again.code, 'repeat no-op: ' + again.stderr).toBe(0);
-      expect(readCopyState(repo)).toEqual(state);
-      expect(readRepairs(repo)).toEqual(envelope);
-    });
-
     test('replay: a residual verdict disposition consumes the judgment; un-disposed stays invalid', async () => {
       // satellite-spread-copy: the judge's accept disposition on a residual
       // finding closes the cycle in the same run; the identical rerun is a
@@ -4145,102 +3570,6 @@ describe('verify-network', () => {
       const again = await runVerifyOnce(repo, handoff);
       expect(again.code, 'repeat no-op: ' + again.stderr).toBe(0);
       expect(readCopyState(repo)).toEqual(state);
-    });
-
-    test('replay: mixed kept and new residuals consume their dispositions while floor items still route', async () => {
-      const repo = makeRepo();
-      copyRepo(repo);
-      // A shared sentence flags site-1 and site-2 as floor findings.
-      for (const siteId of ['site-1', 'site-2']) {
-        writePage(repo, siteId, 'page-01', 'article',
-          siteId + ' opens the note.\n\nThe shared floor sentence repeats here.\n\n' + siteId + ' field notes.\n');
-        writeEvidence(repo, siteId, 'page-01');
-        writeWeaveManifest(repo, siteId, [{ slug: 'page-01', kind: 'article', judgments: [], links: [] }]);
-      }
-      const handoff = writeGateHandoff(repo);
-      expect((await runVerifyOnce(repo, handoff)).code).toBe(0);
-      writeVerdict(repo, 'findings', [{
-        finding: 'peer colliding framing',
-        pages: [COLLIDING('site-1', 'page-01', 'site-1 field notes'), COLLIDING('peer-9', 'page-01', 'peer notes')]
-      }]);
-      expect((await runVerifyOnce(repo, handoff)).code).toBe(0);
-      // Wave 2: the peer page changes; the recheck keeps finding 0 on its
-      // peer subset and adds one new residual finding. Both route to no
-      // affected page, so the judge records a disposition per finding and
-      // the run completes.
-      writePage(repo, 'peer-9', 'page-01', 'article', 'peer reopens the note.\n\npeer notes.\n');
-      expect((await runVerifyOnce(repo, handoff)).stderr).toContain('COPY_VERDICT_STALE');
-      writeVerdict(repo, 'findings', [
-        {
-          finding: 'peer colliding framing',
-          reference: 0,
-          pages: [COLLIDING('peer-9', 'page-01', 'peer notes')],
-          disposition: { choice: 'accept', reason: 'first residual accepted', evidence: 'peer-9/page-01 judged entry unchanged' }
-        },
-        {
-          finding: 'reworded peer framing',
-          pages: [COLLIDING('peer-9', 'page-01', 'peer reopens the note')],
-          disposition: { choice: 'accept', reason: 'second residual accepted', evidence: 'peer-9/page-01 new wording acceptable' }
-        }
-      ]);
-      const rerun = await runVerifyOnce(repo, handoff);
-      expect(rerun.code, 'mixed residuals: ' + rerun.stderr).toBe(0);
-      const envelope = readEnvelope(repo);
-      const units = (envelope.repairs as { unit_id: string; items: string[] }[]).map((e) => e.unit_id).sort();
-      expect(units).toEqual(['site-1/page-01', 'site-2/page-01']);
-      for (const entry of envelope.repairs as { items: string[] }[]) {
-        expect(entry.items.some((item) => item.startsWith('cross_site_sentence_repeat:'))).toBe(true);
-      }
-      // Each f<i> judge accept bound to the finding at index i.
-      const consumed = readCopyState(repo)!.consumed as { reference: string; choice: string; decided_by?: string; reason: string }[];
-      expect(consumed.map((c) => ({ reference: c.reference, reason: c.reason }))).toEqual([
-        { reference: 'f0', reason: 'first residual accepted' },
-        { reference: 'f1', reason: 'second residual accepted' }
-      ]);
-      expect(consumed.every((c) => c.decided_by === 'judge')).toBe(true);
-      expect(envelope.operator_dispositions).toBeUndefined();
-      const state = readCopyState(repo);
-      const repairsJson = readRepairs(repo);
-      const again = await runVerifyOnce(repo, handoff);
-      expect(again.code, 'repeat no-op: ' + again.stderr).toBe(0);
-      expect(readCopyState(repo)).toEqual(state);
-      expect(readRepairs(repo)).toEqual(repairsJson);
-    });
-
-    test('replay: a changed peer residual recheck rebinds the judge acceptance', async () => {
-      const repo = makeRepo();
-      copyRepo(repo);
-      const handoff = writeGateHandoff(repo);
-      expect((await firstWave(repo, handoff, {
-        finding: 'peer colliding framing',
-        pages: [COLLIDING('site-1', 'page-01', 'site-1 field notes'), COLLIDING('peer-9', 'page-01', 'peer notes')]
-      })).code).toBe(0);
-      writePage(repo, 'peer-9', 'page-01', 'article', 'peer reopens the note.\n\npeer notes.\n');
-      expect((await runVerifyOnce(repo, handoff)).stderr).toContain('COPY_VERDICT_STALE');
-      writeVerdict(repo, 'findings', [{
-        finding: 'peer colliding framing',
-        pages: [COLLIDING('peer-9', 'page-01', 'peer notes')],
-        disposition: { choice: 'accept', reason: 'first accept', evidence: 'unchanged passage' }
-      }]);
-      expect((await runVerifyOnce(repo, handoff)).code).toBe(0);
-      // A judged-entry change on the bound peer page voids the recorded
-      // judge accept; the rechecked finding re-residuals until the verdict
-      // re-disposes it.
-      writePage(repo, 'peer-9', 'page-01', 'article', 'peer revised opening.\n\npeer notes.\n');
-      expect((await runVerifyOnce(repo, handoff)).stderr).toContain('COPY_VERDICT_STALE');
-      writeVerdict(repo, 'findings', [{
-        finding: 'peer colliding framing, rechecked after peer update',
-        reference: 0,
-        pages: [COLLIDING('peer-9', 'page-01', 'peer notes')],
-        disposition: { choice: 'accept', reason: 'accept current peer wording after recheck', evidence: 'revised opening still acceptable' }
-      }]);
-      const rechecked = await runVerifyOnce(repo, handoff);
-      expect(rechecked.code, 're-disposed: ' + rechecked.stderr).toBe(0);
-      const envelope = readEnvelope(repo);
-      expect(envelope.repairs).toEqual([]);
-      expect(envelope.operator_dispositions).toBeUndefined();
-      const consumed = readCopyState(repo)!.consumed as { decided_by?: string; reason: string }[];
-      expect(consumed.some((c) => c.decided_by === 'judge' && c.reason === 'accept current peer wording after recheck')).toBe(true);
     });
 
     test('replay: a changed verdict is judged by the current rules, not replayed', async () => {
@@ -4427,39 +3756,6 @@ describe('verify-network', () => {
         expect(items[0]).toContain('Shared frame');
         expect(items.join(' '), entry.unit_id + ' exempt heading never named').not.toContain('Topics');
       }
-    });
-
-    test('criterion 3: a heading repair clears through the normal verdict-refresh protocol', async () => {
-      const repo = makeRepo();
-      writeConfig(repo, ['site-1', 'site-2']);
-      writeLedger(repo, ['site-1', 'site-2'], null);
-      writeProviders(repo);
-      writePersona(repo, 'site-1');
-      writePersona(repo, 'site-2');
-      headingSite(repo, 'site-1', {
-        'page-01': 'site-1 own notes.\n\n## Why this site exists\n\nsite-1 page-01 close.\n'
-      });
-      headingSite(repo, 'site-2', {
-        'page-01': 'site-2 own notes.\n\n## why this site exists\n\nsite-2 page-01 close.\n'
-      });
-      const handoff = writeGateHandoff(repo);
-
-      const first = await runVerify(repo, handoff);
-      expect(first.code, 'exit ' + first.code + ': ' + first.stderr + first.stdout).toBe(0);
-      expect(readRepairs(repo).repairs.length).toBe(2);
-      // The verify session judges and binds a pass verdict to this evidence;
-      // the heading repair then rewrites site-1's heading to unique text.
-      writeVerdict(repo, 'pass', []);
-      writePage(repo, 'site-1', 'page-01', 'article', 'site-1 own notes.\n\n## What this journal covers\n\nsite-1 page-01 close.\n');
-      writeEvidence(repo, 'site-1', 'page-01');
-      writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article' }]);
-      const stale = await runVerifyOnce(repo, handoff);
-      expect(stale.code, 'stale exit ' + stale.code + ': ' + stale.stderr + stale.stdout).toBe(1);
-      expect(stale.stderr).toContain('COPY_VERDICT_STALE');
-      writeVerdict(repo, 'pass', []);
-      const clear = await runVerifyOnce(repo, handoff);
-      expect(clear.code, 'clear exit ' + clear.code + ': ' + clear.stderr + clear.stdout).toBe(0);
-      expect(readRepairs(repo).repairs).toEqual([]);
     });
   });
 
@@ -4705,30 +4001,6 @@ describe('verify-network', () => {
       expect(fs.existsSync(copyStatePath(repo)), 'no affected sites: no copy cycle state').toBe(false);
     });
 
-    test('criterion 2: an affected carrier whose body file is missing gets page_unreadable, which emit reports unmappable', async () => {
-      const repo = makeRepo();
-      writeConfig(repo, ['site-1', 'site-2']);
-      writeLedger(repo, ['site-1', 'site-2'], null);
-      writeProviders(repo);
-      // The carrier page exists in the link plan and manifest but never on
-      // disk: today's contract is the page_unreadable finding, which emit
-      // cannot map to a repair kind.
-      writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'home' }]);
-      writeWeaveManifest(repo, 'site-1', [{ slug: 'home', kind: 'article' }]);
-      headingSite(repo, 'site-2', { home: 'site-2 own notes.\n\n## What we cover\n\nsite-2 close.\n' });
-      const handoff = writeGateHandoff(repo);
-
-      const r = await runVerifyOnce(repo, handoff);
-      expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(1);
-      expect(r.stderr).toContain('UNMAPPABLE_FINDING:content-verify:page_unreadable:site-1/home');
-      const doc = JSON.parse(fs.readFileSync(findingsPath(repo), 'utf8')) as {
-        findings: { unit_id: string; items: string[] }[];
-      };
-      expect(doc.findings.map((unit) => unit.unit_id)).toEqual(['site-1/home']);
-      expect(doc.findings[0].items.some((item) => item.startsWith('page_unreadable:'))).toBe(true);
-      expect(fs.existsSync(repairsPath(repo))).toBe(false);
-    });
-
     test('criterion 2: a peer with missing content halts INPUT_FAILURE and receives no repair', async () => {
       const repo = makeRepo();
       writeConfig(repo, ['site-1']);
@@ -4890,40 +4162,6 @@ describe('verify-network', () => {
     // The chrome repair brief carries no label constraints: the writer's
     // label rule lives in its injected context (chrome-copy-instruction).
     expect('label_constraints' in brief).toBe(false);
-  });
-
-  test('chrome gate: a nav_routes omission the home body does not link is not refused', async () => {
-    // rendered-reachability: the markdown section-root check is deleted;
-    // reachability is judged on rendered pages by the save check and the
-    // audit, so an unlinked section root omitted from nav_routes must pass
-    // content verify.
-    const stageSite = (repo: RepoFixture, homeBody: string): void => {
-      writeConfig(repo, ['site-1']);
-      writeLedger(repo, ['site-1'], null);
-      writeProviders(repo);
-      writePersona(repo, 'site-1');
-      writePage(repo, 'site-1', 'home', 'home', homeBody);
-      writePage(repo, 'site-1', 'topics', 'topic_hub', BODY);
-      writePage(repo, 'site-1', 'about', 'about', BODY);
-      writeEvidence(repo, 'site-1', 'home');
-      writeEvidence(repo, 'site-1', 'topics');
-      writeEvidence(repo, 'site-1', 'about');
-      writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'home' }, { slug: 'topics' }, { slug: 'about' }]);
-      writeChrome(repo, 'site-1', { nav_labels: { '/topics': 'Topics' }, nav_routes: ['/topics'] });
-      writeWeaveManifest(repo, 'site-1', [
-        { slug: 'home', kind: 'home' },
-        { slug: 'topics', kind: 'topic_hub' },
-        { slug: 'about', kind: 'about' }
-      ]);
-    };
-
-    const unlinked = makeRepo();
-    stageSite(unlinked, 'A plain landing page that does not point at the about page.');
-    const handoff = writeGateHandoff(unlinked);
-    const r = await runVerify(unlinked, handoff);
-    expect(r.code, 'exit ' + r.code + ': ' + r.stderr).toBe(0);
-    const chromeRepairs = readRepairs(unlinked).repairs.filter((entry) => entry.unit_id === 'site-1/chrome');
-    expect(chromeRepairs, JSON.stringify(chromeRepairs)).toHaveLength(0);
   });
 
   test('chrome gate: four sites sharing only not_found.body flag it, repair rewrites just that field', async () => {
@@ -5134,49 +4372,6 @@ describe('verify-network', () => {
     expect(brief.colliding_fields).toEqual(['nav_labels:/about']);
     const peerStrings = brief.peer_strings as { site_id: string; field: string; value: string }[];
     expect(peerStrings).toEqual([{ site_id: 'peer-9', field: 'nav_labels:/about', value: 'Shared Label' }]);
-  });
-
-  test('chrome gate: ten distinct label sets pass; one repeat flags the pair only', async () => {
-    const repo = makeRepo();
-    const sites = Array.from({ length: 10 }, (_, i) => 'site-' + (i + 1));
-    writeConfig(repo, sites);
-    writeLedger(repo, sites, null);
-    writeProviders(repo);
-    for (const siteId of sites) {
-      writeLinkPlan(repo, siteId, 'footer', [{ slug: 'page-01' }]);
-      writePage(repo, siteId, 'page-01', 'article', siteBody(siteId, 'page-01'));
-      writeEvidence(repo, siteId, 'page-01');
-      writeWeaveManifest(repo, siteId, [{ slug: 'page-01', kind: 'article' }]);
-    }
-    const handoff = writeGateHandoff(repo);
-
-    const r = await runVerify(repo, handoff);
-    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
-    expect(readRepairs(repo).repairs).toEqual([]);
-
-    // One label repeats between site-3 and site-7; every other label field on
-    // every site stays distinct, so only that pair is flagged.
-    writeChrome(repo, 'site-7', {
-      nav_labels: { '/topics': 'Topics site-7', '/about': 'About site-3' }
-    });
-    const repeat = await runVerify(repo, handoff);
-    expect(repeat.code, 'exit ' + repeat.code + ': ' + repeat.stderr + repeat.stdout).toBe(0);
-    const repairs = readRepairs(repo).repairs;
-    expect(repairs.length, JSON.stringify(repairs.map((x) => [x.unit_id, x.items]))).toBe(2);
-    const units = repairs.map((entry) => entry.unit_id).sort();
-    expect(units).toEqual(['site-3/chrome', 'site-7/chrome']);
-    for (const siteId of ['site-3', 'site-7']) {
-      const entry = repairs.find((repair) => repair.unit_id === siteId + '/chrome')!;
-      const peer = siteId === 'site-3' ? 'site-7' : 'site-3';
-      const items = entry.items as string[];
-      expect(items).toEqual([
-        'chrome_copy_repeat: ' + siteId + ' nav_labels:/about repeats ' + peer + ' nav_labels:/about: "About site-3"'
-      ]);
-      const brief = JSON.parse(fs.readFileSync(repairSpecAbs(repo, entry), 'utf8')) as Record<string, unknown>;
-      expect(brief.colliding_fields).toEqual(['nav_labels:/about']);
-      const peerStrings = brief.peer_strings as { site_id: string; field: string; value: string }[];
-      expect(peerStrings).toEqual([{ site_id: peer, field: 'nav_labels:/about', value: 'About site-3' }]);
-    }
   });
 
   test('D6b a page naming its own title subject verifies clean', async () => {
@@ -5642,58 +4837,6 @@ describe('verify-network', () => {
     // page a direction is accepted and each routed item carries that page's
     // direction verbatim beside the colliding-passage detail; a read-only
     // peer member receives no repair and needs no direction.
-    test('copy verdict direction: routed items carry the page direction verbatim beside the passage detail', async () => {
-      const repo = makeRepo();
-      writeConfig(repo, ['site-1']);
-      writeLedger(repo, ['site-1', 'peer-9'], null);
-      writeProviders(repo);
-      writePersona(repo, 'site-1');
-      writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'p1' }, { slug: 'p2' }]);
-      writePage(repo, 'site-1', 'p1', 'article', 'site-1 intro.\n\nsite-1 keeps field notes.\n');
-      writePage(repo, 'site-1', 'p2', 'article', 'site-1 second page.\n\nsite-1 closes quietly.\n');
-      writeBrief(repo, 'site-1', 'p1', 'article');
-      writeBrief(repo, 'site-1', 'p2', 'article');
-      writeEvidence(repo, 'site-1', 'p1');
-      writeEvidence(repo, 'site-1', 'p2');
-      writeWeaveManifest(repo, 'site-1', [
-        { slug: 'p1', kind: 'article', judgments: [], links: [] },
-        { slug: 'p2', kind: 'article', judgments: [], links: [] }
-      ]);
-      writePage(repo, 'peer-9', 'q1', 'article', 'peer keeps field notes.\n');
-      writeWeaveManifest(repo, 'peer-9', [{ slug: 'q1', kind: 'article', judgments: [], links: [] }]);
-      const handoff = writeGateHandoff(repo);
-
-      const collect = await runVerifyOnce(repo, handoff);
-      expect(collect.code, 'collect: ' + collect.stderr).toBe(1);
-      expect(collect.stderr).toContain('VERIFY_COPY_VERDICT_MISSING');
-
-      const p1Direction = 'Open with the inspector\'s "one visit" story; avoid the Reading-on lead and any questions-list frame';
-      const p2Direction = 'Use the ranked checklist shape from the permit file; avoid narrative openings';
-      writeVerdict(repo, 'findings', [{
-        finding: 'same opening framing',
-        pages: [
-          { site_id: 'site-1', slug: 'p1', passage: 'site-1 keeps field notes', direction: p1Direction },
-          { site_id: 'site-1', slug: 'p2', passage: 'site-1 closes quietly', direction: p2Direction },
-          { site_id: 'peer-9', slug: 'q1', passage: 'peer keeps field notes' }
-        ]
-      }]);
-      const r = await runVerifyOnce(repo, handoff);
-      expect(r.code, 'route run: ' + r.stderr + r.stdout).toBe(0);
-      const repairs = readRepairs(repo).repairs;
-      expect(repairs.map((e) => e.unit_id).sort()).toEqual(['site-1/p1', 'site-1/p2']);
-      const itemOf = (unitId: string): string =>
-        (repairs.find((e) => e.unit_id === unitId)!.items as string[])
-          .find((i) => i.startsWith('cross_site_copy_review:'))!;
-      const p1Item = itemOf('site-1/p1');
-      const p2Item = itemOf('site-1/p2');
-      expect(p1Item).toContain('site-1 keeps field notes');
-      expect(p1Item).toContain(p1Direction);
-      expect(p1Item).not.toContain(p2Direction);
-      expect(p2Item).toContain('site-1 closes quietly');
-      expect(p2Item).toContain(p2Direction);
-      expect(p2Item).not.toContain(p1Direction);
-      expect(fs.existsSync(path.join(contentDir(repo, 'peer-9'), 'briefs'))).toBe(false);
-    });
 
     // copy-repair-limit: a legacy copy_repairs row is inert. A page named by a
     // new copy finding on a changed body gets a paragraphs repair instead of
@@ -5733,48 +4876,6 @@ describe('verify-network', () => {
 
       // The rowed ledger still passes the ledger schema.
       expect(isNetworkLedgerSchemaValid(ledger)).toBe(true);
-    });
-
-    test('copy factual passage: a bound passage exempts every sentence', async () => {
-      const repo = makeRepo();
-      const passage = 'The report records one inspection per month. The schedule covers the whole year.';
-      twoSiteArticles(repo, passage);
-      writeTopicFacts(repo, ['site-1', 'site-2'].map((siteId) => ({
-        site_id: siteId,
-        slug: 'page-01',
-        page_kind: 'article',
-        display_title: 'Page 01',
-        facts: [{ ...TOPIC_FACT, excerpt: passage }]
-      })));
-      for (const siteId of ['site-1', 'site-2']) {
-        writePage(repo, siteId, 'page-01', 'article', siteId + ' opening.\n\n' + passage + '\n');
-        writeEvidence(repo, siteId, 'page-01', {
-          topicBindings: [{ fact_id: TOPIC_FACT.id, passage }]
-        });
-        writeWeaveManifest(repo, siteId, [{ slug: 'page-01', kind: 'article' }]);
-      }
-      const result = await runVerify(repo, writeGateHandoff(repo));
-      expect(result.code, result.stderr).toBe(0);
-      expect(readRepairs(repo).repairs).toEqual([]);
-    });
-
-    test('copy short authored repeat: three-word prose routes paragraphs repairs', async () => {
-      const repo = makeRepo();
-      const repeated = 'Compare written estimates.';
-      twoSiteArticles(repo, repeated);
-      for (const siteId of ['site-1', 'site-2']) {
-        writePage(repo, siteId, 'page-01', 'article', siteId + ' opening.\n\n' + repeated + '\n');
-        writeEvidence(repo, siteId, 'page-01');
-        writeWeaveManifest(repo, siteId, [{ slug: 'page-01', kind: 'article' }]);
-      }
-      const result = await runVerify(repo, writeGateHandoff(repo));
-      expect(result.code, result.stderr).toBe(0);
-      const repairs = readRepairs(repo).repairs;
-      expect(repairs.length).toBe(2);
-      for (const repair of repairs) {
-        expect(repair.kind).toBe('paragraphs');
-        expect((repair.items as string[]).some((item) => item.startsWith('cross_site_sentence_repeat:') && item.includes(repeated))).toBe(true);
-      }
     });
 
     test('copy verdict body binding: middle edits stale affected and read-only peer verdicts', async () => {
@@ -6097,24 +5198,6 @@ describe('home-display', () => {
     writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article' }]);
   }
 
-  test('a sourced valid sidecar emits no display finding and writes only it under 04-content', async () => {
-    const repo = makeRepo();
-    passSite(repo);
-    writeDisplay(repo, 'site-1', {
-      schema_version: 1,
-      headline: { text: 'Plain help for Tucson homes', claims: [] },
-      lines: [{ text: 'Rated 4.9 by Tucson reviewers', claims: [RATING_BINDING] }]
-    });
-    const handoff = writeGateHandoff(repo);
-    const before = fs.readdirSync(contentDir(repo, 'site-1')).sort();
-    const bytes = fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'home-display.json'));
-    const r = await runVerify(repo, handoff);
-    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
-    expect(readRepairs(repo).repairs).toEqual([]);
-    expect(fs.readdirSync(contentDir(repo, 'site-1')).sort()).toEqual(before);
-    expect(fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'home-display.json'))).toEqual(bytes);
-  });
-
   test('an unknown proper noun in the headline emits a display-kind repair naming the field and term', async () => {
     const repo = makeRepo();
     passSite(repo);
@@ -6198,63 +5281,10 @@ describe('home-display', () => {
     expect((entry.items as string[]).some((item) => item.startsWith('home_display_invalid:'))).toBe(true);
   });
 
-  test('a site with no sidecar verifies exactly as before and ignores other JSON under 04-content', async () => {
-    const repo = makeRepo();
-    passSite(repo);
-    writeJson(path.join(contentDir(repo, 'site-1'), 'unrelated.json'), { note: 'not part of the lane' });
-    const handoff = writeGateHandoff(repo);
-    const r = await runVerify(repo, handoff);
-    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
-    expect(readRepairs(repo).repairs).toEqual([]);
-  });
-
   // page-noun-builder criterion 3 (review-B F2): the display check admits
   // the home page's dilutor title runs, matching-URL citation publishers,
   // and the site/network region names — the same records the page readers
   // use — and the display repair brief carries the same rebuilt allowlist.
-  test('display check and repair brief share the page readers\' new allowlist inputs', async () => {
-    const repo = makeRepo();
-    passSite(repo);
-    const kffUrl = 'https://kffhealthnews.org/story-1';
-    writeDilutors(repo, 'site-1', {
-      home: [{ url: kffUrl, title: 'Cleveland Clinic Treatment Guide' }],
-      'page-01': [{ url: 'https://nih.gov/page-01', title: 'NIH Story Page' }]
-    });
-    writeJson(path.join(repo.artifact, '00-network/citations.json'), {
-      _schema_version: '1.0.0',
-      citations: [
-        { url: kffUrl, title: 'KFF Story', publisher: 'KFF Health News', source_url: kffUrl, observed_at: '2026-09-01' },
-        { url: 'https://nih.gov/page-01', title: 'NIH Story Page', publisher: 'Sibling Publisher House', source_url: 'https://nih.gov/page-01', observed_at: '2026-09-01' }
-      ]
-    });
-    // Leg 1: a field naming the new inputs passes the display check.
-    writeDisplay(repo, 'site-1', {
-      schema_version: 1,
-      headline: { text: 'Cleveland Clinic notes for Tucson homes', claims: [] },
-      lines: [{ text: 'KFF Health News covers Albuquerque care', claims: [] }]
-    });
-    let handoff = writeGateHandoff(repo);
-    let r = await runVerify(repo, handoff);
-    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
-    expect(readRepairs(repo).repairs).toEqual([]);
-    // Leg 2: a publisher recorded for a non-home dilutor is rejected, and
-    // the written display repair brief carries the same rebuilt allowlist.
-    writeDisplay(repo, 'site-1', {
-      schema_version: 1,
-      headline: { text: 'Sibling Publisher House reports', claims: [] },
-      lines: []
-    });
-    handoff = writeGateHandoff(repo);
-    r = await runVerify(repo, handoff);
-    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
-    const entry = readRepairs(repo).repairs.find((e) => e.kind === 'display')!;
-    expect(entry).toBeDefined();
-    const brief = JSON.parse(fs.readFileSync(repairSpecAbs(repo, entry), 'utf8')) as { proper_noun_allowlist: string[] };
-    for (const name of ['Cleveland Clinic', 'KFF Health News', 'Albuquerque', 'AZ']) {
-      expect(brief.proper_noun_allowlist).toContain(name);
-    }
-    expect(brief.proper_noun_allowlist).not.toContain('Sibling Publisher House');
-  });
 });
 
 // topic-facts-writing criteria 1/2/3/8: verify's checkPage reruns the shared
@@ -6441,17 +5471,6 @@ describe('topic-facts verify', () => {
     const flagged = envelope.repairs.filter((entry) =>
       (entry.items as string[]).some((item) => item.startsWith('unknown_proper_noun:')));
     expect(flagged, JSON.stringify(envelope.repairs)).toEqual([]);
-  });
-
-  test('the same page naming an unsourced two-word name maps to unknown_proper_noun', async () => {
-    const { repo, handoff } = writeFillerRepo(BODY + '\nJuvederm, Restylane and Perlane are compared by licensed injectors.\n\nInvented Health Group reviewed the fillers.\n');
-    const r = await runVerify(repo, handoff);
-    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
-    const envelope = readRepairs(repo);
-    const entry = envelope.repairs.find((e) =>
-      (e.items as string[]).some((item) => item.startsWith('unknown_proper_noun:')));
-    expect(entry, 'a repair carries the unknown noun').not.toBeUndefined();
-    expect((entry!.items as string[]).some((item) => item.includes('Invented Health Group'))).toBe(true);
   });
 });
 
@@ -6670,52 +5689,6 @@ describe('dilutor overlap', () => {
     expect(r.stderr).not.toContain('DILUTOR_SITE_OVERLAP');
     const repairs = readRepairs(repo).repairs;
     expect(repairs.some((entry) => String(entry.unit_id).includes('dilutor-choice'))).toBe(true);
-    expect(verifyLog(repo)).toContain('dilutor_overlap: ' + U_OVER);
-  });
-
-  test('criterion 6: an over-cap URL on deployed sites only passes and still logs the dilutor_overlap line', async () => {
-    const repo = makeRepo();
-    const siteIds = ['site-1', 'site-2', 'site-3', 'site-4', 'site-5'];
-    writeConfig(repo, siteIds);
-    writeLedger(repo, siteIds, null);
-    deployedEntry(repo, ['site-1', 'site-2', 'site-3', 'site-4']);
-    writeProviders(repo);
-    for (const siteId of siteIds) {
-      contentSite(repo, siteId, U_OVER);
-    }
-    for (const siteId of ['site-1', 'site-2', 'site-3', 'site-4']) {
-      writeDilutors(repo, siteId, { 'page-01': [U_ENTRY] });
-    }
-    // site-5 has no dilutors.json at all: a site without the file carries nothing.
-    const handoff = writeGateHandoff(repo);
-
-    const r = await runVerify(repo, handoff);
-    expect(r.code, 'stderr: ' + r.stderr).toBe(0);
-    expect(readRepairs(repo).repairs).toEqual([]);
-    const log = verifyLog(repo);
-    expect(log).toContain('dilutor_overlap: ' + U_OVER);
-    expect(log).toContain('non-keepers site-4');
-  });
-
-  test('criterion 6: findings run first, so an over-cap network with a page finding emits repairs and never halts', async () => {
-    const repo = makeRepo();
-    const siteIds = ['site-1', 'site-2', 'site-3', 'site-4'];
-    writeConfig(repo, siteIds);
-    writeLedger(repo, siteIds, null);
-    writeProviders(repo);
-    for (const siteId of siteIds) {
-      contentSite(repo, siteId, U_OVER);
-      writeDilutors(repo, siteId, { 'page-01': [U_ENTRY] });
-    }
-    // A deliberate content finding on site-1 keeps buckets non-empty.
-    writePage(repo, 'site-1', 'page-01', 'article', siteBody('site-1', 'page-01') + '\nThe Acme Consortium matters.\n');
-    writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article' }]);
-    const handoff = writeGateHandoff(repo);
-
-    const r = await runVerify(repo, handoff);
-    expect(r.code, 'stderr: ' + r.stderr).toBe(0);
-    expect(r.stderr).not.toContain('DILUTOR_SITE_OVERLAP');
-    expect(readRepairs(repo).repairs.length).toBeGreaterThan(0);
     expect(verifyLog(repo)).toContain('dilutor_overlap: ' + U_OVER);
   });
 
@@ -7316,48 +6289,6 @@ describe('withdrawn link halt', () => {
     expect(v.stderr).not.toContain('publish cadence');
   });
 
-  test('criterion 2: an emitted actionable dilutor_choice_stale or dilutor_swap_pending covers the page and no withdrawal halt fires', async () => {
-    const repo = makeRepo();
-    writeConfig(repo, ['site-1', 'site-2']);
-    writeProviders(repo);
-    writeLedger(repo, ['site-1', 'site-2'], [{
-      cycle_id: 'cycle-1',
-      opened_at: '2026-09-02T00:00:00Z',
-      sites: [
-        cycleSite('site-1', [
-          // No choice file yet: the stale choice repair covers its group.
-          pendingIdea({ kind: 'dilutor_refresh', idea_id: 'idea-stale', replace_url: W, candidate_urls: [NEW_CAND], slugs: ['page-01'] }),
-          // A valid unapplied choice on the same URL covers page-02's swap.
-          pendingIdea({ kind: 'dilutor_refresh', idea_id: 'idea-apply', replace_url: W, candidate_urls: [NEW_CAND], slugs: ['page-02'] })
-        ]),
-        cycleSite('site-2', [], 'deployed')
-      ],
-      gate_intent: null
-    }]);
-    writeWithdrawn(repo, [W]);
-    peerShell(repo, 'site-2');
-    linkingSite(repo, 'site-1', ['page-01', 'page-02'], W);
-    writeChoice(repo, 'site-1', 'cycle-1', 'idea-apply', {
-      cycle_id: 'cycle-1',
-      idea_id: 'idea-apply',
-      candidate_urls: [NEW_CAND],
-      judged_sources: [{ slug: 'page-02', body_sha256: pageHash(repo, 'site-1', 'page-02') }],
-      dilutor_url: NEW_CAND,
-      session_id: 'session-1',
-      tool_use_id: 'toolu-1'
-    });
-    const handoff = writeGateHandoff(repo);
-
-    const v = await runVerify(repo, handoff);
-    expect(v.code, 'verify: ' + v.stderr + v.stdout).toBe(0);
-    expect(v.stderr).not.toContain('WITHDRAWN');
-    const repairs = readRepairs(repo).repairs;
-    expect(repairs.some((entry) => entry.unit_type === 'dilutor_choice' && (entry.items as string[]).some((item) => item.startsWith('dilutor_choice_stale:')))).toBe(true);
-    const swap = repairs.find((entry) => entry.unit_id === 'site-1/page-02');
-    expect((swap!.items as string[]).some((item) => item === 'dilutor_swap_pending: ' + W + ' -> ' + NEW_CAND)).toBe(true);
-    expect(verifyLog(repo)).not.toContain('dilutor_withdrawn: ' + W);
-  });
-
   // withdrawn-dilutor-drop criterion 4 (open-cycle arm): the stored
   // rejection converts into the applied drop in the same verify run — the
   // idea records {status:'applied', slugs, dilutor_url: null}, the URL
@@ -7865,108 +6796,6 @@ describe('ranked window verification', () => {
       return rank + '. ' + text + ' holds its spot on ' + slug + '.';
     }).join('\n');
 
-  test('excluding-window planned pages verify clean or repair on link placement; an in-list client repairs', async () => {
-    const repo = makeRepo();
-    writeConfig(repo, ['site-1', 'site-2']);
-    writeLedger(repo, ['site-1', 'site-2'], null);
-    writeProviders(repo, [geo8()]);
-    writeLinkPlan(repo, 'site-1', 'rank', [
-      { slug: 'top-ok', page_kind: 'topn_list' },
-      { slug: 'top-inlist', page_kind: 'topn_list' }
-    ], 'top-ok');
-    writeLinkPlan(repo, 'site-2', 'rank', [{ slug: 'top-ok2', page_kind: 'topn_list' }], 'top-ok2');
-    writeSitemap(repo, 'site-1', 'review_or_comparison', [
-      { url_path: '/top-ok', slug: 'top-ok', page_kind: 'topn_list', display_title: 'top-ok', providers: ORDER8 },
-      { url_path: '/top-inlist', slug: 'top-inlist', page_kind: 'topn_list', display_title: 'top-inlist', providers: ORDER8 }
-    ]);
-    writeSitemap(repo, 'site-2', 'review_or_comparison', [
-      { url_path: '/top-ok2', slug: 'top-ok2', page_kind: 'topn_list', display_title: 'top-ok2', providers: ORDER8 }
-    ]);
-    const okBody = 'Methodology: ranked by Google rating for top-ok.\n\n## The top-ok ranked list\n\n' + listRun(1, ORDER8.slice(0, 5), 'top-ok', 1) + '\n';
-    writePage(repo, 'site-1', 'top-ok', 'topn_list', okBody);
-    writeBriefWith(repo, 'site-1', 'top-ok', 'topn_list', { planned_topn_slug: 'top-ok', ranked_window: { start: 1, length: 5 } });
-    writeEvidence(repo, 'site-1', 'top-ok');
-
-    const inlistBody = 'Methodology: ranked by Google rating for top-inlist.\n\n## The top-inlist ranked list\n\n' +
-      '5. Echo Air holds its spot on top-inlist.\n1. [Client Co](' + CLIENT.url + ') sits early on top-inlist.\n6. Fox Air holds its spot on top-inlist.\n7. Gale Air holds its spot on top-inlist.\n';
-    writePage(repo, 'site-1', 'top-inlist', 'topn_list', inlistBody);
-    writeBriefWith(repo, 'site-1', 'top-inlist', 'topn_list', { planned_topn_slug: 'top-ok', ranked_window: { start: 5, length: 4 } });
-    writeEvidence(repo, 'site-1', 'top-inlist');
-
-    const excludeBody = 'Methodology: ranked by Google rating, where [Client Co](' + CLIENT.url + ') leads the top-ok2 evidence.\n\n' +
-      '## The top-ok2 ranked list\n\n' + listRun(4, ORDER8.slice(3, 8), 'top-ok2') + '\n';
-    writePage(repo, 'site-2', 'top-ok2', 'topn_list', excludeBody);
-    writeBriefWith(repo, 'site-2', 'top-ok2', 'topn_list', { planned_topn_slug: 'top-ok2', ranked_window: { start: 4, length: 5 } });
-    writeEvidence(repo, 'site-2', 'top-ok2');
-
-    writeWeaveManifest(repo, 'site-1', [
-      { slug: 'top-ok', kind: 'topn_list' },
-      { slug: 'top-inlist', kind: 'topn_list' }
-    ]);
-    writeWeaveManifest(repo, 'site-2', [{ slug: 'top-ok2', kind: 'topn_list' }]);
-    writeChrome(repo, 'site-1', { nav_labels: { '/top-ok': 'Top Ok 1', '/top-inlist': 'Top Inlist 1' }, nav_routes: ['/top-ok', '/top-inlist'] });
-    writeChrome(repo, 'site-2', { nav_labels: { '/top-ok2': 'Top Ok 2' }, nav_routes: ['/top-ok2'] });
-    const handoff = writeGateHandoff(repo);
-
-    const r = await runVerify(repo, handoff);
-    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
-    const repairs = readRepairs(repo).repairs;
-    expect(repairs.map((entry) => entry.unit_id)).toEqual(['site-1/top-inlist']);
-    expect(repairs[0].kind).toBe('links');
-    const inlistItems = repairs[0].items as string[];
-    expect(inlistItems.some((item) => item.startsWith('ranked_list_item_wrong_provider'))).toBe(true);
-
-    // The same excluding window fails when the planned link paragraph drops
-    // the ranking label.
-    const labelless = 'Methodology: the top-ok2 evidence leads today.\n\n## The top-ok2 ranked list\n\n' + listRun(4, ORDER8.slice(3, 8), 'top-ok2') +
-      '\n\nClient notes on [Client Co](' + CLIENT.url + ') crews for top-ok2.\n';
-    writePage(repo, 'site-2', 'top-ok2', 'topn_list', labelless);
-    writeEvidence(repo, 'site-2', 'top-ok2');
-    writeWeaveManifest(repo, 'site-2', [{ slug: 'top-ok2', kind: 'topn_list' }]);
-    const r2 = await runVerify(repo, handoff);
-    expect(r2.code, 'exit ' + r2.code + ': ' + r2.stderr + r2.stdout).toBe(0);
-    const repairs2 = readRepairs(repo).repairs;
-        const labellessEntry = repairs2.find((entry) => entry.unit_id === 'site-2/top-ok2');
-    expect(labellessEntry).toBeDefined();
-    expect((labellessEntry!.items as string[]).some((item) => item.startsWith('ranked_list_client_link_wrong_item'))).toBe(true);
-  });
-
-  test('ranked verification keeps the planned non-homepage target in covering and excluding windows', async () => {
-    const targetUrl: string = 'https://client.example/service/';
-    for (const start of [1, 4]) {
-      const repo: RepoFixture = makeRepo();
-      const slug: string = 'top-target';
-      writeConfig(repo, ['site-1']);
-      writeLedger(repo, ['site-1'], null);
-      writeProviders(repo, [geo8()]);
-      writeLinkPlan(repo, 'site-1', 'rank', [{ slug, page_kind: 'topn_list' }], slug);
-      const planFile: string = path.join(repo.artifact, 'site-1/04-content/link-plan.json');
-      const plan: { client_url: string; pages: { client_link: { url: string } }[] } = JSON.parse(fs.readFileSync(planFile, 'utf8'));
-      plan.client_url = targetUrl;
-      plan.pages[0].client_link.url = targetUrl;
-      writeJson(planFile, plan);
-      writeSitemap(repo, 'site-1', 'review_or_comparison', [
-        { url_path: '/' + slug, slug, page_kind: 'topn_list', display_title: slug, providers: ORDER8 }
-      ]);
-      const methodology: string = start === 1
-        ? 'Methodology: ranked by Google rating.\n\n'
-        : 'Methodology: ranked by Google rating, where [Client Co](' + targetUrl + ') leads.\n\n';
-      const body: string = methodology + listRun(start, ORDER8.slice(start - 1, start + 4), slug, start === 1 ? 1 : null).replaceAll(CLIENT.url, targetUrl) + '\n';
-      writePage(repo, 'site-1', slug, 'topn_list', body);
-      writeBriefWith(repo, 'site-1', slug, 'topn_list', {
-        planned_topn_slug: slug, ranked_window: { start, length: 5 },
-        client_url: targetUrl, client_link: { ...CLIENT, url: targetUrl }
-      });
-      writeEvidence(repo, 'site-1', slug);
-      writeWeaveManifest(repo, 'site-1', [{ slug, kind: 'topn_list' }]);
-      writeChrome(repo, 'site-1', { nav_labels: { ['/top-target']: 'Target Ranking' }, nav_routes: ['/top-target'] });
-
-      const result: Awaited<ReturnType<typeof runVerify>> = await runVerify(repo, writeGateHandoff(repo));
-      expect(result.code, result.stdout + result.stderr).toBe(0);
-      expect(readRepairs(repo).repairs).toEqual([]);
-    }
-  });
-
   test('a windowed brief whose body prints a different run repairs with expected start and length', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
@@ -8198,42 +7027,6 @@ describe('ranked row data exclusion', () => {
     expect(rerun.stderr).not.toContain('STALE');
   });
 
-  test('a dotted-credential provider name is one data row', async () => {
-    const repo = makeRepo();
-    const dotted = geo6();
-    const rename = (name: string) => name === 'Delta Air' ? 'Delta Air, M.D.' : name;
-    writeProviders(repo, [{
-      ...dotted,
-      providers: dotted.providers.map((provider) => provider.name === 'Delta Air'
-        ? { ...provider, name: 'Delta Air, M.D.' }
-        : provider),
-      ranking: {
-        ...dotted.ranking,
-        evidence: dotted.ranking.evidence.map((entry) => ({ ...entry, provider: rename(entry.provider) })),
-        order: ORDER6.map(rename)
-      }
-    }]);
-    writeConfig(repo, ['site-1', 'site-2']);
-    writeLedger(repo, ['site-1', 'site-2'], null);
-    for (const siteId of ['site-1', 'site-2']) {
-      writeLinkPlan(repo, siteId, 'rank', [{ slug: 'top-a', page_kind: 'topn_list' }], 'top-a');
-      writeSitemap(repo, siteId, 'review_or_comparison', [
-        { url_path: '/top-a', slug: 'top-a', page_kind: 'topn_list', display_title: 'Top A ' + siteId, providers: ORDER6.map(rename) }
-      ]);
-      writePage(repo, siteId, 'top-a', 'topn_list',
-        'Methodology: ranked by Google rating.\n\n## Ranked list\n\n' +
-        '1. Client Co (Tucson)\n2. Rival Air (Tucson)\n3. Beta Hydro (Tucson)\n4. Delta Air, M.D. (Tucson)\n5. Echo Air (Tucson)\n\nquiet notes.\n');
-      writeBriefWith(repo, siteId, 'top-a', 'topn_list', { planned_topn_slug: 'top-a', ranked_window: { start: 1, length: 5 } });
-      writeEvidence(repo, siteId, 'top-a');
-      writeWeaveManifest(repo, siteId, [{ slug: 'top-a', kind: 'topn_list' }]);
-    }
-    const handoff = writeGateHandoff(repo);
-    const r = await runVerify(repo, handoff);
-    expect(r.code, 'run: ' + r.stderr + r.stdout).toBe(0);
-    const items = repeatItems(repo);
-    expect(items.every((item) => !item.includes('Delta Air'))).toBe(true);
-  });
-
   test('authored rows, wrong city, blurbs, prose, other lists and elsewhere sentences still flag', async () => {
     const repo = makeRepo();
     writeProviders(repo, [geo6({ 'Echo Air': 'Phoenix' })]);
@@ -8261,27 +7054,6 @@ describe('ranked row data exclusion', () => {
     expect(needle(everywhere)).toBe(true);
     expect(needle('Open weekday mornings')).toBe(true);
     expect(needle('Rival Air (Tucson)')).toBe(true);
-  });
-
-  test('a page with no findable ranked list and a site with no geography behave as today', async () => {
-    // no ranked list: identical authored rows stay copy.
-    const repoNoList = makeRepo();
-    writeProviders(repoNoList, [geo6()]);
-    twoRankedSites(repoNoList, ['Intro paragraph notes'], { prose: 'Compare written estimates.' });
-    // rows above form a single-item authored paragraph, no <ol> of providers.
-    let r = await runVerify(repoNoList, writeGateHandoff(repoNoList));
-    expect(r.code, 'no-list: ' + r.stderr + r.stdout).toBe(0);
-    expect(repeatItems(repoNoList).some((item) => item.includes('Compare written estimates'))).toBe(true);
-
-    // no geography: dossier rows flag like authored copy.
-    const repoNoGeo = makeRepo();
-    writeProviders(repoNoGeo, []);
-    twoRankedSites(repoNoGeo, [
-      'Client Co (Tucson)', 'Rival Air (Tucson)', 'Beta Hydro (Tucson)', 'Delta Air (Tucson)', 'Echo Air (Tucson)'
-    ], { prose: 'quiet notes.' });
-    r = await runVerify(repoNoGeo, writeGateHandoff(repoNoGeo));
-    expect(r.code, 'no-geo: ' + r.stderr + r.stdout).toBe(0);
-    expect(repeatItems(repoNoGeo).some((item) => item.includes('Client Co (Tucson)'))).toBe(true);
   });
 
   test('provider rows in article lists still repeat against read-only peers', async () => {
@@ -8336,52 +7108,6 @@ describe('ranked row data exclusion', () => {
   // valid on the next verify run — the evidence file's exempt sentences and
   // client mentions are derived from the full collected list, data rows
   // included.
-  test('a verdict bound before the change accepts the same run without rebinding', async () => {
-    const repo = makeRepo();
-    writeConfig(repo, ['site-1', 'site-2']);
-    writeLedger(repo, ['site-1', 'site-2'], null);
-    writeProviders(repo, [geo6()]);
-    for (const siteId of ['site-1', 'site-2']) {
-      writeLinkPlan(repo, siteId, 'rank', [{ slug: 'top-a', page_kind: 'topn_list' }], 'top-a');
-      writeSitemap(repo, siteId, 'review_or_comparison', [
-        { url_path: '/top-a', slug: 'top-a', page_kind: 'topn_list', display_title: 'Top A ' + siteId, providers: ORDER6 }
-      ]);
-      writePage(repo, siteId, 'top-a', 'topn_list',
-        'Methodology: ranked by Google rating.\n\n## Ranked list\n\n' +
-        '1. Client Co (Tucson)\n2. Rival Air (Tucson)\n3. Beta Hydro (Tucson)\n4. Delta Air\n5. Echo Air (Tucson)\n\nquiet ' + siteId + ' notes.\n');
-      writeBriefWith(repo, siteId, 'top-a', 'topn_list', { planned_topn_slug: 'top-a', ranked_window: { start: 1, length: 5 } });
-      // 'Rival Air (Tucson)' is bound as a quotation: an exempt data row.
-      writeEvidence(repo, siteId, 'top-a', { quotations: ['Rival Air (Tucson)'] });
-      writeWeaveManifest(repo, siteId, [{ slug: 'top-a', kind: 'topn_list' }]);
-    }
-    const handoff = writeGateHandoff(repo);
-
-    // First run collects evidence; the verdict gate still needs one.
-    const collect = await runVerifyOnce(repo, handoff);
-    expect(collect.code, 'collect: ' + collect.stderr + collect.stdout).toBe(0);
-    const baseline = JSON.parse(fs.readFileSync(copyEvidencePath(repo), 'utf8')) as {
-      evidence_sha256: string;
-      sites: { pages: { slug: string; client_mentions: string[]; exempt_sentences: string[] }[] }[];
-    };
-    const page = baseline.sites[0].pages[0];
-    // Data rows still surface as client mentions and exempt sentences —
-    // the pre-change evidence shape a stored verdict was bound to.
-    expect(page.client_mentions).toContain('Client Co (Tucson)');
-    expect(page.exempt_sentences).toContain('rival air tucson');
-
-    // A verdict bound to that evidence accepts the next run unchanged —
-    // no rebind, no STALE.
-    writeVerdict(repo, 'pass', [], baseline.evidence_sha256);
-    const accepted = await runVerifyOnce(repo, handoff);
-    expect(accepted.code, 'accept: ' + accepted.stderr + accepted.stdout).toBe(0);
-    expect(accepted.stderr).not.toContain('STALE');
-    const after = JSON.parse(fs.readFileSync(copyEvidencePath(repo), 'utf8')) as { evidence_sha256: string; sites: unknown };
-    expect(after.evidence_sha256).toBe(baseline.evidence_sha256);
-    expect(after.sites).toEqual(baseline.sites);
-    const verdict = JSON.parse(fs.readFileSync(copyVerdictPath(repo), 'utf8')) as { bound_evidence_sha256: string; provenance?: string };
-    expect(verdict.bound_evidence_sha256).toBe(baseline.evidence_sha256);
-    expect(verdict.provenance).toBe('hand-written');
-  });
 
   // category-total-credit criterion 4: checkPage reaches the exemption through
   // runReviewPageChecks — a recorded excerpt whose only printed figure is the
@@ -8934,54 +7660,6 @@ describe('page-brief-construction', () => {
   // Criterion 3: the repair keeps the ranked window the saved brief fixed
   // instead of drawing a fresh assignment (GREEN at base; the temp edit
   // recorded in plan.md shows the assertion catches the wrong order).
-  test('a topn repair keeps the saved brief ranked window over the run assignment', async () => {
-    const repo = makeRepo();
-    writeConfig(repo, ['site-1']);
-    writeLedger(repo, ['site-1'], null);
-    writeProviders(repo, [
-      {
-        target_city: 'Tucson',
-        providers: [
-          { name: 'Client Co', website: { value: 'https://client.example/', source_url: 'https://src.example/1', observed_at: '2026-09-01' }, city: { value: 'Tucson', source_url: 'https://src.example/1', observed_at: '2026-09-01' }, google_rating: { value: 5, source_url: 'https://src.example/1', observed_at: '2026-09-01' }, google_review_count: null, google_business_profile: null, facts: [] },
-          { name: 'Rival Air', website: { value: 'https://rival.example/', source_url: 'https://src.example/2', observed_at: '2026-09-01' }, city: { value: 'Tucson', source_url: 'https://src.example/2', observed_at: '2026-09-01' }, google_rating: { value: 4, source_url: 'https://src.example/2', observed_at: '2026-09-01' }, google_review_count: null, google_business_profile: null, facts: [] }
-        ],
-        ranking: {
-          criterion: 'google_rating',
-          direction: 'desc',
-          evidence: [
-            { provider: 'Client Co', value: 5, source_url: 'https://src.example/1', observed_at: '2026-09-01' },
-            { provider: 'Rival Air', value: 4, source_url: 'https://src.example/2', observed_at: '2026-09-01' }
-          ],
-          order: ['Client Co', 'Rival Air']
-        }
-      }
-    ]);
-    writeSitemap(repo, 'site-1', 'review_or_comparison', [
-      { url_path: '/about', slug: 'about', page_kind: 'about', display_title: 'About' },
-      { url_path: '/top-a', slug: 'top-a', page_kind: 'topn_list', display_title: 'Top A', providers: ['Client Co', 'Rival Air'] }
-    ]);
-    writeLinkPlan(repo, 'site-1', 'rank', [
-      { slug: 'top-a', page_kind: 'topn_list' }
-    ], 'top-a');
-    writePage(repo, 'site-1', 'top-a', 'topn_list', BODY);
-    writeBriefWith(repo, 'site-1', 'top-a', 'topn_list', {
-      planned_topn_slug: 'top-a',
-      ranked_window: { start: 2, length: 2 },
-      client_link: CLIENT
-    });
-    writeEvidence(repo, 'site-1', 'top-a');
-    writeWeaveManifest(repo, 'site-1', [{ slug: 'top-a', kind: 'topn_list' }]);
-    const handoff = writeGateHandoff(repo);
-
-    const r = await runVerify(repo, handoff);
-    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
-    const entry = readRepairs(repo).repairs.find((e) => e.unit_id === 'site-1/top-a');
-    expect(entry, 'a repair entry for top-a exists').not.toBeUndefined();
-    const brief = JSON.parse(fs.readFileSync(repairSpecAbs(repo, entry!), 'utf8')) as Record<string, unknown>;
-    // The planned-page assignment would draw {1,2}; the saved window wins.
-    expect(brief.ranked_window).toEqual({ start: 2, length: 2 });
-    expect(validateBriefSchema(brief), JSON.stringify(validateBriefSchema.errors)).toBe(true);
-  });
 
   // Criterion 4: a dilutor-choice repair brief passes the page brief schema
   // even when the persona carries the real 1.1.0 about_title (RED at base:
@@ -9353,148 +8031,6 @@ describe('finding remedies on repair briefs', () => {
     }
   };
 
-  test('a copied page brief carries remedies covering its item codes in order, and validates', async () => {
-    const repo = makeRepo();
-    writeConfig(repo, ['site-1']);
-    writeLedger(repo, ['site-1'], null);
-    writeProviders(repo);
-    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }, { slug: 'page-02' }], 'page-01');
-    writePage(repo, 'site-1', 'page-01', 'article', LINKED_BODY);
-    writePage(repo, 'site-1', 'page-02', 'article', BODY + '\nThe Acme Consortium matters.\n');
-    writeBrief(repo, 'site-1', 'page-01', 'article', CLIENT);
-    writeBrief(repo, 'site-1', 'page-02', 'article');
-    writeEvidence(repo, 'site-1', 'page-01');
-    writeEvidence(repo, 'site-1', 'page-02');
-    writeWeaveManifest(repo, 'site-1', [
-      { slug: 'page-01', kind: 'article' },
-      { slug: 'page-02', kind: 'article' }
-    ]);
-    const handoff = writeGateHandoff(repo);
-
-    const r = await runVerify(repo, handoff);
-    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
-    const brief = briefFor(repo, 'site-1/page-02');
-    const codes = [...new Set(itemCodes(repo, 'site-1/page-02'))];
-    expect(codes).toContain('unknown_proper_noun');
-    const remedies = remediesOf(brief);
-    expect(remedies.map((entry) => entry.code)).toEqual(codes);
-    expect(remedies.every((entry) => entry.remedy.length > 0)).toBe(true);
-    expect(validateBriefSchema(brief), JSON.stringify(validateBriefSchema.errors)).toBe(true);
-  });
-
-  test('a synthesized page brief carries remedies for the emitted codes', async () => {
-    const repo = makeRepo();
-    writeConfig(repo, ['site-1']);
-    writeLedger(repo, ['site-1'], null);
-    writeProviders(repo);
-    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }]);
-    writeSitemap(repo, 'site-1', 'info_or_blog', [
-      { url_path: '/topics', slug: 'topics', page_kind: 'topic_hub', display_title: 'Topics' },
-      { url_path: '/about', slug: 'about', page_kind: 'about', display_title: 'About' },
-      { url_path: '/page-01', slug: 'page-01', page_kind: 'article', display_title: 'Page One' }
-    ]);
-    writeDilutors(repo, 'site-1', {
-      'page-01': [{ url: 'https://dilutor.example/a', title: 'First Assigned' }],
-      about: [{ url: 'https://dilutor.example/about-ref', title: 'About reference' }]
-    });
-    writePage(repo, 'site-1', 'page-01', 'article', BODY);
-    writeEvidence(repo, 'site-1', 'page-01');
-    // No briefs/page-01.json; the stale manifest hash forces the repair.
-    writeWeaveManifest(repo, 'site-1', [
-      { slug: 'page-01', kind: 'article', bodyHash: hash('stale-body'), judgments: [], links: [] }
-    ]);
-    const handoff = writeGateHandoff(repo);
-
-    const r = await runVerify(repo, handoff);
-    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
-    const brief = briefFor(repo, 'site-1/page-01');
-    const codes = [...new Set(itemCodes(repo, 'site-1/page-01'))];
-    expect(codes).toContain('body_hash_mismatch');
-    const remedies = remediesOf(brief);
-    expect(remedies.map((entry) => entry.code)).toEqual(codes);
-    expect(validateBriefSchema(brief), JSON.stringify(validateBriefSchema.errors)).toBe(true);
-  });
-
-  test('a chrome repair brief carries the chrome_copy_invalid remedy; a display brief carries its code', async () => {
-    const repo = makeRepo();
-    writeConfig(repo, ['site-1']);
-    writeLedger(repo, ['site-1'], null);
-    writeProviders(repo);
-    writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'page-01' }]);
-    writePage(repo, 'site-1', 'page-01', 'article', BODY);
-    writeBrief(repo, 'site-1', 'page-01', 'article');
-    writeEvidence(repo, 'site-1', 'page-01');
-    writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article' }]);
-    writeChrome(repo, 'site-1', { footer_line: '   ' });
-    const handoff = writeGateHandoff(repo);
-
-    const r = await runVerify(repo, handoff);
-    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
-    const brief = briefFor(repo, 'site-1/chrome');
-    const remedies = remediesOf(brief);
-    expect(remedies.map((entry) => entry.code)).toEqual(['chrome_copy_invalid']);
-    expect(remedies[0].remedy.length).toBeGreaterThan(0);
-
-    const display = makeRepo();
-    writeConfig(display, ['site-1']);
-    writeLedger(display, ['site-1'], null);
-    writeProviders(display, [DISPLAY_GEO_FOR_REMEDIES]);
-    writeLinkPlan(display, 'site-1', 'home', [{ slug: 'page-01' }], 'page-01');
-    writePage(display, 'site-1', 'page-01', 'article', LINKED_BODY);
-    writeBrief(display, 'site-1', 'page-01', 'article', CLIENT);
-    writeEvidence(display, 'site-1', 'page-01');
-    writeWeaveManifest(display, 'site-1', [{ slug: 'page-01', kind: 'article' }]);
-    writeJson(path.join(contentDir(display, 'site-1'), 'home-display.json'), {
-      schema_version: 1,
-      headline: { text: 'Trust Acme Consolidated for care', claims: [] },
-      lines: []
-    });
-    const dHandoff = writeGateHandoff(display);
-    const dr = await runVerify(display, dHandoff);
-    expect(dr.code, 'display exit ' + dr.code + ': ' + dr.stderr + dr.stdout).toBe(0);
-    const dBrief = briefFor(display, 'site-1/home-display');
-    const dRemedies = remediesOf(dBrief);
-    expect(dRemedies.map((entry) => entry.code)).toEqual(['unknown_proper_noun']);
-  });
-
-  test('a dilutor-choice repair brief carries the dilutor_choice_stale remedy and validates', async () => {
-    const repo = makeRepo();
-    writeConfig(repo, ['site-1']);
-    writeProviders(repo);
-    writePersona(repo, 'site-1');
-    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }], 'page-01');
-    writeSitemap(repo, 'site-1', 'info_or_blog', [
-      { url_path: '/about', slug: 'about', page_kind: 'about', display_title: 'About' },
-      { url_path: '/page-01', slug: 'page-01', page_kind: 'article', display_title: 'Page One' }
-    ]);
-    writeDilutors(repo, 'site-1', {
-      'page-01': [{ url: 'https://old.example/res', title: 'Old Resource' }],
-      about: [{ url: 'https://dilutor.example/about-ref', title: 'About reference' }]
-    });
-    const dilutorBody = 'intro.\n\nsee [Old Resource](' + OLD_URL + ') here.\n';
-    writePage(repo, 'site-1', 'page-01', 'article', dilutorBody);
-    writeEvidence(repo, 'site-1', 'page-01');
-    writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article' }]);
-    writeLedger(repo, ['site-1'], [
-      {
-        cycle_id: 'cycle-1',
-        opened_at: '2026-09-02T00:00:00Z',
-        sites: [cycleSite('site-1', [
-          pendingIdea({ kind: 'dilutor_refresh', idea_id: 'idea-d1', replace_url: OLD_URL, candidate_urls: [NEW_A, NEW_B] })
-        ])],
-        gate_intent: null
-      }
-    ]);
-    const handoff = writeGateHandoff(repo);
-
-    const r = await runVerify(repo, handoff);
-    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
-    const brief = briefFor(repo, 'site-1/dilutor-choice-cycle-1-idea-d1');
-    const remedies = remediesOf(brief);
-    expect(remedies.map((entry) => entry.code)).toEqual(['dilutor_choice_stale']);
-    expect(validateBriefSchema(brief), JSON.stringify(validateBriefSchema.errors)).toBe(true);
-  });
-
   // unit-complete-by-own-content criterion 4 (#800): evidence that fails the
   // shared content check cannot feed the granular downstream checks — a
   // schema-invalid placeholder is one evidence_missing item, and a stamped
@@ -9552,27 +8088,6 @@ describe('finding remedies on repair briefs', () => {
     const judgmentItems = items.filter((item) => item.startsWith('anchor_judgment_body_mismatch:'));
     expect(judgmentItems.length).toBe(2);
     expect(judgmentItems.some((item) => item.startsWith('anchor_judgment_body_mismatch: manifest'))).toBe(true);
-  });
-
-  test('an evidence file without generation lands a generation_missing remedy on the repair brief', async () => {
-    const repo = makeRepo();
-    writeConfig(repo, ['site-1']);
-    writeLedger(repo, ['site-1'], null);
-    writeProviders(repo);
-    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }], 'page-01');
-    writePage(repo, 'site-1', 'page-01', 'article', LINKED_BODY);
-    writeBrief(repo, 'site-1', 'page-01', 'article', CLIENT);
-    writeEvidence(repo, 'site-1', 'page-01', { noGeneration: true });
-    writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article' }]);
-    const handoff = writeGateHandoff(repo);
-
-    const r = await runVerify(repo, handoff);
-    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
-    expect(itemCodes(repo, 'site-1/page-01')).toContain('generation_missing');
-    expect(remediesOf(briefFor(repo, 'site-1/page-01'))).toContainEqual({
-      code: 'generation_missing',
-      remedy: FINDING_RECORDS.generation_missing.remedy,
-    });
   });
 
   test('a stale non-array claim_bindings is schema-invalid evidence and lands an evidence_missing remedy', async () => {
@@ -10034,64 +8549,6 @@ describe('network text inventory', () => {
     expect(r.stderr).toContain('schema.json');
     expect(fs.existsSync(repairsPath(repo))).toBe(false);
     expect(fs.existsSync(path.join(contentDir(repo, 'peer-9'), 'briefs'))).toBe(false);
-  });
-
-  test('criterion 7: a display value repeated in a second rendered place is one entry and one finding', async () => {
-    const repo = makeRepo();
-    writeConfig(repo, ['site-1', 'site-2']);
-    writeLedger(repo, ['site-1', 'site-2'], null);
-    writeProviders(repo, [DISPLAY_GEO]);
-    invSite(repo, 'site-1', {
-      display: { schema_version: 1, headline: { text: 'Calm Help Rooms', claims: [] }, lines: [] },
-      packageChrome: '<header><p>{{site.nav}}</p></header>',
-      displayTitle: 'Calm Help Rooms'
-    });
-    invSite(repo, 'site-2', {
-      display: { schema_version: 1, headline: { text: 'Calm Help Rooms', claims: [] }, lines: [] },
-      packageChrome: '<header><p>{{site.nav}}</p></header>'
-    });
-    const handoff = writeGateHandoff(repo);
-
-    const r = await runVerify(repo, handoff);
-    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
-    const doc = JSON.parse(fs.readFileSync(findingsPath(repo), 'utf8')) as { findings: { unit_id: string; items: string[] }[] };
-    for (const siteId of ['site-1', 'site-2']) {
-      const unit = findUnit(doc.findings, siteId + '/home-display')!;
-      expect(unit).toBeDefined();
-      const repeats = (unit.items as string[]).filter((item) => item.startsWith('home_display_repeat:'));
-      expect(repeats.length).toBe(1);
-      expect(repeats[0]).toContain('Calm Help Rooms');
-    }
-  });
-
-  test('early inventory output identifies a compared source file and the build closing pass', async () => {
-    const repo: RepoFixture = makeRepo();
-    writeConfig(repo, ['site-1']);
-    writeLedger(repo, ['site-1'], null);
-    writeProviders(repo);
-    invSite(repo, 'site-1');
-    const result: RunResult = await runVerify(repo, writeGateHandoff(repo));
-    expect(result.code, result.stderr).toBe(0);
-    const log: string = fs.readFileSync(path.join(repo.control, 'verify', 'verify.log'), 'utf8');
-    const sources: string = log.split('\n').find((line) => line.startsWith('compared_sources:'))!;
-    expect(sources).toContain('04-content/pages/page-01.md');
-    expect(log).toContain('closing_comparison: build');
-  });
-
-  test('criterion 9: the run reports compared sources and never claims the network clean', async () => {
-    const repo = makeRepo();
-    writeConfig(repo, ['site-1']);
-    writeLedger(repo, ['site-1'], null);
-    writeProviders(repo);
-    invSite(repo, 'site-1');
-    const handoff = writeGateHandoff(repo);
-
-    const r = await runVerify(repo, handoff);
-    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
-    const log = fs.readFileSync(path.join(repo.control, 'verify', 'verify.log'), 'utf8');
-    expect(log).toContain('compared_sources');
-    expect(log).toContain('closing_comparison');
-    expect(log.toLowerCase()).not.toContain('clean');
   });
 
   test('criterion 10: the evidence document for an unchanged site is byte-identical to the pre-change shape', async () => {

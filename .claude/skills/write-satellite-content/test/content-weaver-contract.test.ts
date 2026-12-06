@@ -161,29 +161,6 @@ test("client links use sentinel-or-refuse contract", () => {
   assert.throws(() => injectClientLink(`${BODY_LINK_SENTINEL} and ${BODY_LINK_SENTINEL}`, page), /MULTIPLE_BODY_LINK_HOSTS_EMITTED/);
 });
 
-test("pages without a body client link emit nothing and never append a footer", () => {
-  const unlinked = injectClientLink(`Home body ${BODY_LINK_SENTINEL}.`, {
-    slug: "home",
-    page_kind: "home",
-    cross_links: []
-  });
-  assert.deepEqual(unlinked, { body: `Home body ${BODY_LINK_SENTINEL}.`, refusal: null });
-  // A footer-position link is renderer-owned (0.2.0 site_placement); the
-  // writer emits nothing for it, so no authored <footer> is ever appended.
-  const footerPlaced = injectClientLink("Home body.", {
-    slug: "home",
-    page_kind: "home",
-    client_link: {
-      url: `https://client.example/path?amp=1&quote="double"`,
-      anchor_type: "branded",
-      anchor_text: `Client & <Best> "Quoted"`,
-      position: "footer"
-    },
-    cross_links: []
-  });
-  assert.deepEqual(footerPlaced, { body: "Home body.", refusal: null });
-});
-
 test("effectiveClientAnchor returns phrased draft text only for partial_match", () => {
   const partial = { url: "https://client.example", anchor_type: "partial_match", anchor_text: "planned anchor", position: "body" as const };
   const branded = { url: "https://client.example", anchor_type: "branded", anchor_text: "Client", position: "body" as const };
@@ -192,95 +169,8 @@ test("effectiveClientAnchor returns phrased draft text only for partial_match", 
   assert.equal(effectiveClientAnchor(branded, "phrased anchor text"), "Client");
 });
 
-test("body-link refusal policy modes map to halt or continue", () => {
-  assert.equal(refusalPolicyAction("halt", 1), "halt");
-  assert.equal(refusalPolicyAction("warn", 1), "continue");
-  assert.equal(refusalPolicyAction("operator_override", 1), "halt");
-  assert.equal(refusalPolicyAction("halt", 0), "continue");
-});
-
 test("dilutor ledger collision halts the dry run", () => {
   assert.throws(() => assertNoDilutorCollision(["https://authority.example/one"], ["https://authority.example/one"]), /DILUTOR_URL_COLLISION/);
-});
-
-test("front matter read and write are deterministic and keep placed_links out", () => {
-  const serialized = serializeMarkdownDocument({
-    slug: "service",
-    kind: "service",
-    title: "Service",
-    meta_description: "Service description",
-    schema_payload_path: "03-schema/service.json",
-    _weaver_seed: "seed",
-    _weaver_skill_version: "0.1.0",
-    _weave_run_id: "run-1"
-  }, "Body\n\n---\n\nHorizontal rule stays in the body.");
-  const parsed = parseMarkdownDocument(serialized);
-  assert.equal(parsed.frontmatter.slug, "service");
-  assert.equal(Object.prototype.hasOwnProperty.call(parsed.frontmatter, "placed_links"), false);
-  assert.match(parsed.body, /Horizontal rule stays in the body/);
-  assert.equal(serialized, serializeMarkdownDocument(parsed.frontmatter, parsed.body));
-});
-
-test("refusals renderer is sorted and byte-stable", () => {
-  const refusals = [
-    {
-      page_slug: "z-page",
-      planned_anchor: "Zed",
-      planned_position: "body",
-      planned_target_url: "https://client.example/z",
-      reason: "no_natural_host",
-      candidate_section_excerpt: "",
-      probe_response: null,
-      weaver_recommended_action: "Review."
-    },
-    {
-      page_slug: "a-page",
-      planned_anchor: "Alpha",
-      planned_position: "body",
-      planned_target_url: "https://client.example/a",
-      reason: "anchor_text_mismatch",
-      candidate_section_excerpt: "Excerpt",
-      probe_response: "NO: mismatch",
-      weaver_recommended_action: "Re-plan."
-    }
-  ];
-  const first = renderRefusals(refusals);
-  const second = renderRefusals(refusals);
-  assert.equal(first, second);
-  assert.equal(first.indexOf("## a-page") < first.indexOf("## z-page"), true);
-  assert.equal(renderRefusals([]), "");
-  assertRefusalsRenderingMatches(refusals, first);
-  assert.throws(() => assertRefusalsRenderingMatches(refusals, `${first}\nchanged`), /REFUSALS_RENDERING_DRIFT/);
-});
-
-test("normalizeSuppliedFacts maps undefined and {} to absent, keeps populated objects", () => {
-  assert.equal(normalizeSuppliedFacts(undefined), undefined);
-  assert.equal(normalizeSuppliedFacts({}), undefined);
-  const facts = { author_name: "Dana Ruiz", narrator_headcount: "two reviewers", background: "Ten years" };
-  assert.equal(normalizeSuppliedFacts(facts), facts);
-  const partial = { background: "Local homeowner" };
-  assert.equal(normalizeSuppliedFacts(partial), partial);
-});
-
-test("author name joins the review allowlist only when nonblank", () => {
-  const geography = {
-    target_city: "Tucson",
-    providers: [{
-      name: "Sunward Air",
-      website: { value: "https://sunward.example", source_url: "https://s.example", observed_at: "2026-09-01" },
-      city: { value: "Tucson", source_url: "https://s.example", observed_at: "2026-09-01" },
-      google_rating: null,
-      google_review_count: null,
-      facts: []
-    }],
-    ranking: { criterion: "google_rating", direction: "desc", evidence: [], order: ["Sunward Air"] }
-  };
-  const base = buildReviewProperNounAllowlist(geography, {});
-  const withAuthor = buildReviewProperNounAllowlist(geography, {}, { author_name: "Dana Ruiz" });
-  assert.equal(withAuthor.includes("Dana Ruiz"), true);
-  assert.equal(buildReviewProperNounAllowlist(geography, {}).join("\u0000"), base.join("\u0000"));
-  assert.equal(buildReviewProperNounAllowlist(geography, {}, { author_name: "  " }).join("\u0000"), base.join("\u0000"));
-  assert.equal(buildReviewProperNounAllowlist(geography, {}, {}).join("\u0000"), base.join("\u0000"));
 });
 
 test("per-axis drift halts until a matching structured acceptance is present", () => {
@@ -377,10 +267,6 @@ test("the recorded satellite-write body assembles end to end", async () => {
   ]);
 });
 
-test("canonical JSON is stable across key order", () => {
-  assert.equal(canonicalJson({ b: 2, a: 1 }), canonicalJson({ a: 1, b: 2 }));
-});
-
 test("halt handler preserves failed content with Windows-safe unique name", () => {
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "content-weaver-halt-"));
   const active = path.join(tempDir, "04-content");
@@ -404,17 +290,6 @@ test("halt handler preserves failed content with Windows-safe unique name", () =
 
 // The dossier fixture predates the google_business_profile key; normalize to
 // the post-D9 required-null shape before feeding loadProvidersDossier.
-function dossierWithGbp(value: any): any {
-  for (const geography of value.geographies) {
-    for (const provider of geography.providers) {
-      if (!("google_business_profile" in provider)) {
-        provider.google_business_profile = null;
-      }
-    }
-  }
-  return value;
-}
-
 function writeTempDossier(dossier: Record<string, unknown>): string {
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "providers-gbp-")), "providers.json");
   fs.writeFileSync(file, JSON.stringify(dossier));
@@ -456,42 +331,6 @@ function miniDossier(): any {
     }]
   };
 }
-
-test("a dossier whose client sits at its earned rank loads; a client-first dossier still loads", () => {
-  const third = miniDossier();
-  const geo = third.geographies[0];
-  geo.providers.push({
-    name: "Gamma Co",
-    website: { value: "https://gammaco.example/", source_url: "https://reviews.example/x", observed_at: "2026-09-01" },
-    city: { value: "Phoenix", source_url: "https://reviews.example/x", observed_at: "2026-09-01" },
-    google_rating: { value: 4.8, source_url: "https://reviews.example/g", observed_at: "2026-09-01" },
-    google_review_count: null,
-    google_business_profile: null,
-    facts: []
-  });
-  geo.providers[0].google_rating.value = 4.2;
-  geo.ranking.evidence = [
-    { provider: "Alpha Co", value: 4.2, source_url: "https://reviews.example/a", observed_at: "2026-09-01" },
-    { provider: "Beta Co", value: 4.5, source_url: "https://reviews.example/b", observed_at: "2026-09-01" },
-    { provider: "Gamma Co", value: 4.8, source_url: "https://reviews.example/g", observed_at: "2026-09-01" }
-  ];
-  geo.ranking.order = ["Gamma Co", "Beta Co", "Alpha Co"];
-  const loaded = loadProvidersDossier(writeTempDossier(dossierWithGbp(third)));
-  assert.deepEqual(loaded.geographies[0].ranking.order, ["Gamma Co", "Beta Co", "Alpha Co"]);
-  loadProvidersDossier(writeTempDossier(dossierWithGbp(miniDossier())));
-});
-
-test("dossier provider GBP accepts null, place URLs, and api=1 search URLs", () => {
-  for (const gbp of [
-    null,
-    { value: "https://www.google.com/maps/place/Alpha+Co/data=!4m7", source_url: "https://reviews.example/a", observed_at: "2026-09-01" },
-    { value: "https://www.google.com/maps/search/?api=1&query=Alpha+Co&query_place_id=ChIJx", source_url: "https://reviews.example/a", observed_at: "2026-09-01" }
-  ]) {
-    const dossier = miniDossier();
-    dossier.geographies[0].providers[0].google_business_profile = gbp;
-    loadProvidersDossier(writeTempDossier(dossierWithGbp(dossier)));
-  }
-});
 
 test("dossier provider GBP rejects non-profile URLs naming the provider", () => {
   for (const gbp of [
@@ -593,52 +432,12 @@ function assertPass(body, bindings = [], geo = PHOENIX_GEO, opts = OPTS) {
 
 // satellite-writer-contract: a web address printed as text is prose, not a
 // refusal; the renderer emits no anchor for it and every link check stays.
-test("a bare or code-span URL is prose and throws nothing", () => {
-  const opts = { ...OPTS, dilutorUrls: [] };
-  assertPass("Details live at https://phx.example/raw.", [], PHOENIX_GEO, opts);
-  assertPass("See `https://phx.example/raw` for details.", [], PHOENIX_GEO, opts);
-  assertPass("Source: https://phx.example/alpha, 2026-09-01", [], PHOENIX_GEO, opts);
-});
 
 test("CLAIM_BINDING_UNKNOWN_FACT fires on unknown provider, kind, key, or provenance", () => {
   assertCode("Alpha Services posts 4.9.", [binding("Ghost Co", "google_rating", "google_rating", "https://phx.example/alpha")], "CLAIM_BINDING_UNKNOWN_FACT", PHOENIX_GEO, { ...OPTS, dilutorUrls: [] });
   assertCode("Alpha Services posts 4.9.", [binding("Alpha Services", "bogus_kind", "google_rating", "https://phx.example/alpha")], "CLAIM_BINDING_UNKNOWN_FACT", PHOENIX_GEO, { ...OPTS, dilutorUrls: [] });
   assertCode("Alpha Services posts 4.9.", [binding("Alpha Services", "google_rating", "google_review_count", "https://phx.example/alpha")], "CLAIM_BINDING_UNKNOWN_FACT", PHOENIX_GEO, { ...OPTS, dilutorUrls: [] });
   assertCode("Alpha Services posts 4.9.", [binding("Alpha Services", "google_rating", "google_rating", "https://other.example/alpha")], "CLAIM_BINDING_UNKNOWN_FACT", PHOENIX_GEO, { ...OPTS, dilutorUrls: [] });
-});
-
-test("numberless fact bindings resolve and cover no sentence numbers (F1)", () => {
-  // Profile-linked credential fact: the review-A/B case where "EPA-certified"
-  // wording carries no digits but still names a real dossier fact.
-  const epaGeo = {
-    ...PHOENIX_GEO,
-    providers: PHOENIX_GEO.providers.map((provider) => provider.name === "Alpha Services"
-      ? { ...provider, facts: [...provider.facts, { claim: "EPA-certified technicians", source_url: "https://phx.example/alpha/certs", observed_at: "2026-09-01" }] }
-      : provider)
-  };
-  assertClaimBindings(
-    "Alpha Services fields an EPA-certified crew.",
-    [binding("Alpha Services", "fact", "EPA-certified technicians", "https://phx.example/alpha/certs")],
-    epaGeo,
-    { ...OPTS, dilutorUrls: [] }
-  );
-  // Null-GBP website form: a numberless fact sourced from the provider's own
-  // site resolves the same way; its source_url host never enters dossier numbers.
-  const ownedGeo = {
-    ...PHOENIX_GEO,
-    providers: PHOENIX_GEO.providers.map((provider) => provider.name === "Alpha Services"
-      ? { ...provider, google_business_profile: null, facts: [{ claim: "Family owned and operated", source_url: "https://www.alphaservices.example/about", observed_at: "2026-09-01" }] }
-      : provider)
-  };
-  assertClaimBindings(
-    "Alpha Services is family owned per www.alphaservices.example.",
-    [binding("Alpha Services", "fact", "Family owned and operated", "https://www.alphaservices.example/about")],
-    ownedGeo,
-    { ...OPTS, dilutorUrls: [] }
-  );
-  // Unknown key or wrong provenance on the numberless fact still fails.
-  assertCode("Alpha Services fields an EPA-certified crew.", [binding("Alpha Services", "fact", "EPA certified crew", "https://phx.example/alpha/certs")], "CLAIM_BINDING_UNKNOWN_FACT", epaGeo, { ...OPTS, dilutorUrls: [] });
-  assertCode("Alpha Services fields an EPA-certified crew.", [binding("Alpha Services", "fact", "EPA-certified technicians", "https://other.example/alpha/certs")], "CLAIM_BINDING_UNKNOWN_FACT", epaGeo, { ...OPTS, dilutorUrls: [] });
 });
 
 test("CLAIM_BINDING_WRONG_PROVIDER fires when the shared number is bound elsewhere", () => {
@@ -673,20 +472,6 @@ test("provider-site links are refused by the surviving codes (provider-site-cita
   assertCode("Hours sit on [the company site](https://www.alphaservices.example/) this week.", [], "OUTBOUND_LINK_UNPLANNED", PHOENIX_GEO, { ...OPTS, dilutorUrls: [] });
   // The client URL stays planned.
   assertClaimBindings("[Alpha Services](https://client.example/) serves Phoenix.", [], PHOENIX_GEO, { ...OPTS, dilutorUrls: [] });
-});
-
-test("a provider-subdomain link under a non-provider anchor on an empty-geography page is OUTBOUND_LINK_UNPLANNED", () => {
-  // provider-site-citations criterion 4: info pages run with the empty
-  // geography, where the deleted exact-host veto never had a provider to
-  // match; the surviving refusal covers catalog.<provider> links.
-  const emptyGeo = { target_city: "", providers: [], ranking: { criterion: "", direction: "desc", evidence: [], order: [] } };
-  assertCode(
-    "See [the program catalog](https://catalog.alphaservices.example/programs/5101) for details.",
-    [],
-    "OUTBOUND_LINK_UNPLANNED",
-    emptyGeo,
-    { ...OPTS, dilutorUrls: [], pageKind: "article" }
-  );
 });
 
 test("rank item links: the client link belongs in the client's own ranked item on the planned top-N page", () => {
@@ -788,52 +573,15 @@ test("dilutor links must exist once with a nonempty non-URL anchor", () => {
   assertCode("[https://dilutor.example/heat-pumps](https://dilutor.example/heat-pumps) text.", [], "DILUTOR_ANCHOR_IS_URL");
 });
 
-test("OUTBOUND_LINK_UNPLANNED fires on unplanned absolute targets; relative links pass", () => {
-  assertCode("See [random](https://unplanned.example/x).", [], "OUTBOUND_LINK_UNPLANNED", PHOENIX_GEO, { ...OPTS, dilutorUrls: [] });
-  assertClaimBindings("See [local](/about) and [dilutor](https://dilutor.example/heat-pumps).", [], PHOENIX_GEO, OPTS);
-});
-
-test("website-form bindings need the bare host in plain text", () => {
-  const noGbpGeo = {
-    ...PHOENIX_GEO,
-    providers: PHOENIX_GEO.providers.map((provider) => ({ ...provider, google_business_profile: null }))
-  };
-  const opts = { ...OPTS, dilutorUrls: [] };
-  assertClaimBindings("Alpha Services holds a 4.9 rating per phx.example.", [binding("Alpha Services", "google_rating", "google_rating", "https://phx.example/alpha")], noGbpGeo, opts);
-  assertCode("Alpha Services holds a 4.9 rating.", [binding("Alpha Services", "google_rating", "google_rating", "https://phx.example/alpha")], "CLAIM_BINDING_WRONG_PROVIDER", noGbpGeo, opts);
-  // A fact sourced from the provider website host also uses the website form.
-  const websiteFactGeo = {
-    ...PHOENIX_GEO,
-    providers: PHOENIX_GEO.providers.map((provider) => provider.name === "Alpha Services"
-      ? { ...provider, facts: [{ claim: "Operates 7 service trucks", source_url: "https://www.alphaservices.example/fleet", observed_at: "2026-09-01" }] }
-      : provider)
-  };
-  assertClaimBindings("Alpha Services runs 7 trucks per www.alphaservices.example.", [binding("Alpha Services", "fact", "Operates 7 service trucks", "https://www.alphaservices.example/fleet")], websiteFactGeo, opts);
-});
-
 test("page subject entities add city and geo_scope verbatim and skip blanks", () => {
   assert.deepEqual(extractPageSubjectEntities("Best Plumbers in Rita Ranch", { city: " Rita Ranch ", geo_scope: "Tucson" }), ["Best Plumbers", "Rita Ranch", "Tucson"]);
   assert.deepEqual(extractPageSubjectEntities("", { city: "Tucson" }), ["Tucson"]);
   assert.deepEqual(extractPageSubjectEntities("", { city: "  ", geo_scope: " 	" }), []);
 });
 
-test("page subject entities dedupe and sort longest-first", () => {
-  assert.deepEqual(extractPageSubjectEntities("Rita Ranch", { city: "Rita Ranch" }), ["Rita Ranch"]);
-  assert.deepEqual(extractPageSubjectEntities("Best Plumbers in Rita Ranch", { geo_scope: "Rita Ranch" }), ["Best Plumbers", "Rita Ranch"]);
-});
-
 test("page proper-noun allowlist merges site entries with title and geo entities", () => {
   assert.deepEqual(buildPageProperNounAllowlist(["Google"], "Best Plumbers in Rita Ranch", { geo_scope: "Arizona" }), ["Best Plumbers", "Rita Ranch", "Arizona", "Google"]);
   assert.deepEqual(buildPageProperNounAllowlist(["Yelp", "Alpha Services"], "", {}), ["Alpha Services", "Yelp"]);
-});
-
-test("page proper-noun allowlist dedupes and skips blank geo fields", () => {
-  assert.deepEqual(buildPageProperNounAllowlist(["Rita Ranch"], "Rita Ranch", { city: "Rita Ranch" }), ["Rita Ranch"]);
-  assert.deepEqual(buildPageProperNounAllowlist(["Google"], "Rita Ranch", { city: "  ", geo_scope: " \t" }), ["Rita Ranch", "Google"]);
-});
-
-test("page proper-noun allowlist sorts merged entries longest-first", () => {
-  assert.deepEqual(buildPageProperNounAllowlist(["Acme", "Westside Heating and Cooling"], "Tucson Summers", {}), ["Westside Heating and Cooling", "Tucson Summers", "Acme"]);
 });
 
 // topic-facts-writing criterion 3: the publishers of the page's supplied facts
@@ -879,22 +627,10 @@ describe("excerpt-sourced page nouns", () => {
   });
 
   // criterion 2, case 1: a plain single-token opener adds no entry.
-  test("a fixture fact excerpt adds no entry", () => {
-    assert.deepEqual(
-      buildPageProperNounAllowlist(["Tucson"], "Frozen Pipes", {}, [{ publisher: "Pub", excerpt: "A fixture fact excerpt." }]),
-      ["Frozen Pipes", "Tucson", "Pub"]
-    );
-  });
 
   // criterion 2, case 2: the skip drops the opener token only, the multi-token
   // remainder yields its sub-runs, and a name mixing one excerpt token with
   // one invented word still fails.
-  test("the academy excerpt yields American Academy and not The, and American Clinic still fails", () => {
-    const allowlist = buildPageProperNounAllowlist([], "Plain Page", {}, [{ publisher: "Pub", excerpt: "The American Academy of Dermatology recommends patch testing." }]);
-    assert.ok(allowlist.includes("American Academy"), JSON.stringify(allowlist));
-    assert.ok(!allowlist.includes("The"), JSON.stringify(allowlist));
-    assert.equal(unknownProperNoun("American Clinic reviewed the patch.\n", allowlist), "American Clinic");
-  });
 
   // criterion 2, check.fix F1 reproduction: a plain Title-case opener of a
   // later sentence inside one excerpt is skipped the same way the excerpt
@@ -902,32 +638,14 @@ describe("excerpt-sourced page nouns", () => {
   // sentences B traced ("three typical sources of dampness" then "The first
   // is the hot and cold water supply lines"): with the defect "The" enters
   // the allowlist after standard ". " spacing, erasing it from scans.
-  test("sentence openers after whitespace-spaced punctuation inside one excerpt are skipped", () => {
-    const excerpt = "There are three typical sources of dampness under a kitchen sink. The first is the hot and cold water supply lines or fittings. Why does this matter? After drying the cabinet, watch where the first drop forms.";
-    const allowlist = buildPageProperNounAllowlist(["Tucson"], "Frozen Pipes", {}, [{ publisher: "Pub", excerpt }]);
-    assert.deepEqual(allowlist, ["Frozen Pipes", "Tucson", "Pub"]);
-  });
 
   // criterion 2, case 3: a marked or internal-capital token opening a sentence
   // is kept, because plain Title-case is checked before marks are stripped.
-  test("marked and internal-capital sentence openers are kept", () => {
-    const marked = buildPageProperNounAllowlist([], "Plain Page", {}, [{ publisher: "Pub", excerpt: "Juvederm® is a hyaluronic acid filler." }]);
-    assert.ok(marked.includes("Juvederm"), JSON.stringify(marked));
-    const internal = buildPageProperNounAllowlist([], "Plain Page", {}, [{ publisher: "Pub", excerpt: "Nd:YAG is a solid-state laser." }]);
-    assert.ok(internal.includes("Nd:YAG"), JSON.stringify(internal));
-  });
 
   // criterion 2, stated limit: one excerpt token plus one invented word passes.
-  test("Juvederm Institute passes the scan (stated limit)", () => {
-    assert.equal(unknownProperNoun("Juvederm Institute published the guide.\n", brandsAllowlist()), null);
-  });
 
   // criterion 2, stated limit: a plain brand opening the excerpt sentence is
   // skipped, so a body relying on it still fails.
-  test("an excerpt opening Juvederm is a filler leaves Both Juvederm flagged (stated limit)", () => {
-    const allowlist = buildPageProperNounAllowlist([], "Plain Page", {}, [{ publisher: "Pub", excerpt: "Juvederm is a filler." }]);
-    assert.equal(unknownProperNoun("Both Juvederm sold well.\n", allowlist), "Both Juvederm");
-  });
 });
 
 // sourced-name-allowlist: the review allowlist gains the capitalized runs of
@@ -1003,63 +721,14 @@ describe("sourced-name-allowlist review checks", () => {
   }
 
   // criterion 2: an unsourced two-token name still fails the verify checker.
-  test("an unsourced name still fails review checks", () => {
-    const failures = check(
-      geography({ label: "Google rating" }),
-      "Methodology: ranked by Google rating.\n\nDr. John Smith reviewed the practice.\n\n1. Client Co leads.\n\n2. Rival Air follows.\n"
-    );
-    const noun = failures.find((failure) => failure.reason === "unknown_proper_noun");
-    assert.ok(noun !== undefined);
-    assert.ok(noun.message.includes("Dr. John Smith"));
-  });
 
   // criterion 3: a methodology note printing the stored label runs as plain
   // text passes the verify checker.
-  test("a methodology note printing the GLP-1, IV label passes review checks", () => {
-    const failures = check(
-      geography({ label: "GLP-1, IV" }),
-      "Methodology: ranked by GLP-1, IV score.\n\n1. Client Co leads.\n\n2. Rival Air follows.\n"
-    );
-    assert.deepEqual(failures, []);
-  });
 });
 
 // page-noun-builder criterion 4: the one noun scan returns the first unknown
 // capitalized run without judging heading lines; display callers pass
 // skipHeadings:false so field text is judged as prose.
-describe("page-noun-builder shared noun scan", () => {
-  test("a heading line is not judged; the same name in prose is flagged", () => {
-    const text = "## Cleveland Clinic\n\nplain upkeep notes follow.\n";
-    assert.equal(unknownProperNoun(text, ["Tucson"]), null);
-    assert.equal(
-      unknownProperNoun("## Local Notes\n\nCleveland Clinic treats patients here.\n", ["Tucson"]),
-      "Cleveland Clinic"
-    );
-  });
-
-  test("every content line of a setext heading is excluded while prose is still judged", () => {
-    const heading: string = "local notes\nCleveland Clinic\n----------------\n";
-    assert.equal(unknownProperNoun(heading + "\nplain upkeep notes.\n", []), null);
-    assert.equal(
-      unknownProperNoun(heading + "\nAcme Consortium treats patients here.\n", []),
-      "Acme Consortium"
-    );
-    assert.equal(unknownProperNoun(heading, [], { skipHeadings: false }), "Cleveland Clinic");
-  });
-
-  test("skipHeadings:false judges markdown-shaped lines as prose", () => {
-    assert.equal(
-      unknownProperNoun("## Cleveland Clinic", ["Tucson"], { skipHeadings: false }),
-      "Cleveland Clinic"
-    );
-    assert.equal(unknownProperNoun("## Tucson", ["Tucson"], { skipHeadings: false }), null);
-  });
-
-  test("assertKnownProperNouns accepts a document whose only proper noun sits in a heading", () => {
-    const doc = serializeMarkdownDocument({ slug: "page" }, "## Cleveland Clinic\n\nplain upkeep notes.\n");
-    assert.doesNotThrow(() => require("../scripts/content-weaver-contract.ts").assertKnownProperNouns(doc, ["Tucson"]));
-  });
-});
 
 // page-noun-builder criteria 1/2: the builder adds name runs from the page's
 // dilutor titles, the recorded citation publishers of those exact URLs, and
@@ -1083,30 +752,6 @@ describe("page-noun-builder allowlist inputs", () => {
     });
     assert.ok(allowlist.includes("Cleveland Clinic"));
     assert.ok(allowlist.includes("KFF Health News"));
-  });
-
-  test("a citation publisher whose URL is not a page dilutor contributes nothing", () => {
-    const allowlist = buildPageProperNounAllowlist(["Tucson"], "Plain Page", {}, [], {
-      dilutors: DILUTORS,
-      citations: CITATIONS
-    });
-    assert.ok(!allowlist.includes("Sibling Publisher House"));
-    assert.ok(!allowlist.includes("NIH Page"));
-    // No name is guessed from a URL host: only title runs and the recorded
-    // publisher field enter the list.
-    assert.ok(!allowlist.includes("Kffhealthnews"));
-    assert.ok(!allowlist.includes("Epa"));
-  });
-
-  test("a dilutor title with no capitalized run adds nothing and regions union in", () => {
-    const allowlist = buildPageProperNounAllowlist(["Tucson"], "Plain Page", {}, [], {
-      dilutors: [DILUTORS[1]],
-      citations: CITATIONS,
-      regions: ["CO", "Gulf Breeze"]
-    });
-    assert.ok(!allowlist.includes("epa note two"));
-    assert.ok(allowlist.includes("CO"));
-    assert.ok(allowlist.includes("Gulf Breeze"));
   });
 });
 

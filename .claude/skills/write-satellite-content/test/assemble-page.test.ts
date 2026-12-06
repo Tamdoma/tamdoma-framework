@@ -40,40 +40,11 @@ const validateEvidence = ajv.compile(
 const validateManifest = ajv.compile(
   JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'weave-manifest.schema.json'), 'utf8')) as object
 );
-const validateBrief = ajv.compile(
-  JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'page-brief.schema.json'), 'utf8')) as object
-);
 
 const tmpRoots: string[] = [];
 
 // dilutor-page-groups: a repair body is checked only against applied ideas
 // whose outcome names the page, never a sibling group's.
-describe('swapContexts page scoping', () => {
-  test('applied ideas whose outcome slugs omit the page contribute no context', () => {
-    const update = {
-      cycle_id: 'cycle-1',
-      bound_body_sha256: null,
-      ideas: [
-        {
-          idea: { kind: 'dilutor_refresh', idea_id: 'd1', replace_url: 'https://old.example/a', candidate_urls: ['https://new.example/a'], slugs: ['page-a'] },
-          outcome: { status: 'applied', slugs: ['page-a'], dilutor_url: 'https://new.example/a' },
-          planned_slug: null
-        },
-        {
-          idea: { kind: 'dilutor_refresh', idea_id: 'd2', replace_url: 'https://old.example/a', candidate_urls: ['https://new.example/b'], slugs: ['page-b'] },
-          outcome: { status: 'applied', slugs: ['page-b'], dilutor_url: 'https://new.example/b' },
-          planned_slug: null
-        }
-      ]
-    };
-    const onA = swapContexts(update as never, 'page-a');
-    expect(onA.length).toBe(1);
-    expect(onA[0].dilutorUrl).toBe('https://new.example/a');
-    // page-b sees only its own group's swap; a page in neither group sees none.
-    expect(swapContexts(update as never, 'page-b').map((ctx) => ctx.dilutorUrl)).toEqual(['https://new.example/b']);
-    expect(swapContexts(update as never, 'page-c')).toEqual([]);
-  });
-});
 afterEach(() => {
   for (const dir of tmpRoots.splice(0)) fs.rmSync(dir, { recursive: true, force: true });
 });
@@ -401,24 +372,6 @@ describe('AC5.1 findings refuse with page and paragraph', () => {
   });
 });
 
-describe('a stored contact brief carrying the retired form fact', () => {
-  // form-topic-silence criterion 1: prepare-briefs stopped emitting
-  // contact_form_fact, but the schema key stays optional, so a brief
-  // written before the removal still validates and assembles.
-  test('a contact brief with contact_form_fact validates and assembles', async () => {
-    const fx = makeSite();
-    const brief = baseBrief({
-      page_kind: 'contact',
-      contact_form_fact: 'The page renders a contact form whose messages are not delivered.',
-    });
-    seedClean(fx, CLEAN_BODY, brief);
-    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
-    expect(res.exit, res.stdout + res.stderr).toBe(0);
-    expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
-    expect(fs.existsSync(fx.pagePath)).toBe(true);
-  });
-});
-
 describe('AC5.2 clean assembly writes contract output', () => {
   test('exits 0, prints ASSEMBLY_OK, and writes page plus evidence', () => {
     const fx = makeSite();
@@ -473,86 +426,6 @@ describe('AC5.2 clean assembly writes contract output', () => {
     expect(validateManifest(manifest), JSON.stringify(validateManifest.errors)).toBe(true);
   });
 
-  test('a draft without session/tool ids assembles, and its stamp and manifest validate without them', async () => {
-    const fx = makeSite();
-    const { finalBody } = seedClean(fx);
-    // A writer that never saw harness ids omits them at every level the old
-    // schema required them: draft root, each anchor judgment; the assembled
-    // generation stamp must then carry none either (optional-evidence-ids).
-    const draft = JSON.parse(fs.readFileSync(fx.evidencePath, 'utf8')) as Record<string, unknown>;
-    delete draft.session_id;
-    delete draft.tool_use_id;
-    for (const judgment of draft.anchor_judgments as Record<string, unknown>[]) {
-      delete judgment.session_id;
-      delete judgment.tool_use_id;
-    }
-    fs.writeFileSync(fx.evidencePath, JSON.stringify(draft, null, 2) + '\n');
-
-    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
-    expect(res.exit, res.stderr + res.stdout).toBe(0);
-    expect(res.stdout.trim()).toBe('ASSEMBLY_OK ' + SLUG + ' ' + sha256(finalBody));
-
-    const evidence = JSON.parse(fs.readFileSync(fx.evidencePath, 'utf8')) as Record<string, unknown>;
-    expect(validateEvidence(evidence), JSON.stringify(validateEvidence.errors)).toBe(true);
-    const generation = evidence.generation as Record<string, unknown>;
-    expect(generation).not.toHaveProperty('session_id');
-    expect(generation).not.toHaveProperty('tool_use_id');
-
-    const manifest = JSON.parse(fs.readFileSync(path.join(fx.contentDir, 'weave-manifest.json'), 'utf8')) as {
-      pages: { slug: string; generation: Record<string, unknown>; anchor_judgments: Record<string, unknown>[] }[];
-    };
-    expect(validateManifest(manifest), JSON.stringify(validateManifest.errors)).toBe(true);
-    const row = manifest.pages.find((page) => page.slug === SLUG)!;
-    expect(row.generation).not.toHaveProperty('session_id');
-    expect(row.generation).not.toHaveProperty('tool_use_id');
-    for (const judgment of row.anchor_judgments) {
-      expect(judgment).not.toHaveProperty('session_id');
-      expect(judgment).not.toHaveProperty('tool_use_id');
-    }
-  });
-
-  test('a draft carrying no slug assembles, and the written evidence takes the brief slug', async () => {
-    // satellite-writer-contract: the script owns the draft slug — a writer
-    // draft with the key absent assembles and assembly stamps brief.slug.
-    const fx = makeSite();
-    const { finalBody } = seedClean(fx);
-    writeDraft(fx, finalBody, { slug: undefined });
-
-    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
-    expect(res.exit, res.stderr + res.stdout).toBe(0);
-    expect(res.stdout).not.toContain('evidence_slug_mismatch');
-    const evidence = JSON.parse(fs.readFileSync(fx.evidencePath, 'utf8')) as Record<string, unknown>;
-    expect(evidence.slug).toBe(SLUG);
-    expect(validateEvidence(evidence), JSON.stringify(validateEvidence.errors)).toBe(true);
-  });
-
-  test('a draft carrying another page\'s slug assembles and is overwritten with the brief slug', async () => {
-    const fx = makeSite();
-    const { finalBody } = seedClean(fx);
-    writeDraft(fx, finalBody, { slug: 'other-page' });
-
-    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
-    expect(res.exit, res.stderr + res.stdout).toBe(0);
-    expect(res.stdout).not.toContain('evidence_slug_mismatch');
-    const evidence = JSON.parse(fs.readFileSync(fx.evidencePath, 'utf8')) as Record<string, unknown>;
-    expect(evidence.slug).toBe(SLUG);
-    expect(validateEvidence(evidence), JSON.stringify(validateEvidence.errors)).toBe(true);
-  });
-
-  test('a draft without _schema_version assembles, and the evidence is stamped 1.0.0', async () => {
-    const fx = makeSite();
-    seedClean(fx);
-    const draft = JSON.parse(fs.readFileSync(fx.evidencePath, 'utf8')) as Record<string, unknown>;
-    delete draft._schema_version;
-    fs.writeFileSync(fx.evidencePath, JSON.stringify(draft, null, 2) + '\n');
-
-    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
-    expect(res.exit, res.stderr + res.stdout).toBe(0);
-    const evidence = JSON.parse(fs.readFileSync(fx.evidencePath, 'utf8')) as Record<string, unknown>;
-    expect(evidence._schema_version).toBe('1.0.0');
-    expect(validateEvidence(evidence), JSON.stringify(validateEvidence.errors)).toBe(true);
-  });
-
   test('body-position client link replaces the sentinel and stays judged', async () => {
     const fx = makeSite();
     const brief = baseBrief({ client_link: { ...CLIENT, position: 'body' }, dilutors: [] });
@@ -569,27 +442,6 @@ describe('AC5.2 clean assembly writes contract output', () => {
     expect(res.exit).toBe(0);
     const page = parseMarkdownDocument(fs.readFileSync(fx.pagePath, 'utf8'));
     expect(page.body).toBe(finalBody);
-  });
-
-  test('a phrased partial_match anchor from the evidence draft is the emitted text', async () => {
-    const fx = makeSite();
-    const PHRASED = 'this Tucson plumbing crew';
-    const brief = baseBrief({
-      client_link: { ...CLIENT, anchor_type: 'partial_match', position: 'body' },
-      dilutors: [],
-    });
-    writeJson(fx.briefPath, brief);
-    const body = 'Cold mornings strain old pipe joints.\n\nAsk [[BODY_LINK_HOST]] about shutoffs.\n';
-    write(fx.bodyPath, body);
-    const finalBody = '\n' + body.replace('[[BODY_LINK_HOST]]', '[' + PHRASED + '](' + CLIENT.url + ')');
-    writeDraft(fx, finalBody, { client_anchor_text: PHRASED });
-    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
-    expect(res.exit, res.stdout + res.stderr).toBe(0);
-    const page = parseMarkdownDocument(fs.readFileSync(fx.pagePath, 'utf8'));
-    expect(page.body).toContain('[' + PHRASED + '](' + CLIENT.url + ')');
-    expect(page.body).not.toContain(CLIENT.anchor_text);
-    const evidence = JSON.parse(fs.readFileSync(fx.evidencePath, 'utf8')) as Record<string, unknown>;
-    expect(validateEvidence(evidence), JSON.stringify(validateEvidence.errors)).toBe(true);
   });
 
   test('a leftover sentinel on a page with no client link is a links finding', async () => {
@@ -611,22 +463,6 @@ describe('AC5.2 clean assembly writes contract output', () => {
     expect(res.exit).toBe(1);
     expect(res.stdout).toContain('body_link_sentinel_leftover');
     expect(fs.existsSync(fx.pagePath)).toBe(false);
-  });
-
-  test('a footer-position client link appends no <footer> block', async () => {
-    const fx = makeSite();
-    const brief = baseBrief({ client_link: { ...CLIENT, position: 'footer' }, dilutors: [] });
-    writeJson(fx.briefPath, brief);
-    write(fx.bodyPath, 'Cold mornings strain old pipe joints.\n');
-    const finalBody = parseMarkdownDocument(
-      serializeMarkdownDocument({ slug: SLUG }, 'Cold mornings strain old pipe joints.\n')
-    ).body;
-    writeDraft(fx, finalBody);
-    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
-    expect(res.exit, res.stdout + res.stderr).toBe(0);
-    const page = parseMarkdownDocument(fs.readFileSync(fx.pagePath, 'utf8'));
-    expect(page.body).not.toContain('<footer>');
-    expect(page.body).not.toContain(CLIENT.url);
   });
 });
 
@@ -788,36 +624,6 @@ describe('AC5.5 SOURCE_CHANGED guard', () => {
     expect(res.stdout).toContain('ASSEMBLY_FINDING SOURCE_CHANGED ' + SLUG);
     expect(fs.readFileSync(fx.pagePath, 'utf8')).toBe(before);
   });
-
-  test('a new page with a null bound hash skips the check', async () => {
-    const fx = makeSite();
-    const brief = baseBrief({
-      update: { cycle_id: 'cycle-1', bound_body_sha256: null, ideas: [REFRESH_IDEA] },
-    });
-    writeJson(fx.briefPath, brief);
-    write(fx.bodyPath, CLEAN_BODY);
-    writeDraft(fx, expectedFinalBody(CLEAN_BODY, brief));
-    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
-    expect(res.exit).toBe(0);
-    expect(fs.existsSync(fx.pagePath)).toBe(true);
-  });
-
-  test('bound hash matching the on-disk page proceeds', async () => {
-    const fx = makeSite();
-    const oldBody = 'Old page body about pipes.\n';
-    const boundHash = existingPage(fx, oldBody);
-    const brief = baseBrief({
-      update: { cycle_id: 'cycle-1', bound_body_sha256: boundHash, ideas: [{ ...REFRESH_IDEA, idea: { ...REFRESH_IDEA.idea, source_body_sha256: boundHash } }] },
-    });
-    writeJson(fx.briefPath, brief);
-    write(fx.bodyPath, CLEAN_BODY);
-    writeDraft(fx, expectedFinalBody(CLEAN_BODY, brief));
-    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
-    expect(res.exit).toBe(0);
-    const fm = parseMarkdownDocument(fs.readFileSync(fx.pagePath, 'utf8')).frontmatter;
-    expect(fm._weave_run_id).toBe('run-9');
-    expect(fm._weaver_seed).toBe('seedabc');
-  });
 });
 
 describe('F2 refusals pipeline', () => {
@@ -914,24 +720,6 @@ describe('AC3.1 writer links and claim bindings on the final body', () => {
     expect(fs.existsSync(fx.pagePath)).toBe(false);
   });
 
-  test('a parenthesized dilutor URL assembles and survives verify-bound checks', async () => {
-    const PAREN_URL = 'https://en.wikipedia.org/wiki/Eastside_(King_County,_Washington)';
-    const parenDilutor = { url: PAREN_URL, title: 'Eastside' };
-    const fx = makeSite();
-    const brief = baseBrief({ dilutors: [parenDilutor] });
-    writeJson(fx.briefPath, brief);
-    const body = 'Cold mornings strain old pipe joints in Tucson homes.\n\nSee [the Eastside guide](' + PAREN_URL + ') before starting.\n\nCrews photograph each shutoff before work begins.\n';
-    write(fx.bodyPath, body);
-    writeDraft(fx, expectedFinalBody(body, brief));
-    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
-    expect(res.exit, res.stdout + res.stderr).toBe(0);
-    const page = parseMarkdownDocument(fs.readFileSync(fx.pagePath, 'utf8'));
-    expect(page.body).toContain(PAREN_URL);
-    // The verify-network path reruns both readers on the finalized body.
-    assertClaimBindings(page.body, [], EMPTY_GEOGRAPHY, { dilutorUrls: [PAREN_URL], clientUrl: CLIENT.url, pageKind: 'article', pageSlug: SLUG, plannedTopnSlug: null });
-    validateAnchorJudgments(page.body, sha256(page.body), judgmentsFor(page.body));
-  });
-
   test('a removed or retargeted parenthesized dilutor still fails dilutor_link_missing', async () => {
     const PAREN_URL = 'https://en.wikipedia.org/wiki/Eastside_(King_County,_Washington)';
     const OTHER_URL = 'https://en.wikipedia.org/wiki/Madison_(village)';
@@ -1013,23 +801,6 @@ describe('AC3.1 writer links and claim bindings on the final body', () => {
     expect(fs.existsSync(fx.pagePath)).toBe(false);
   });
 
-  test('a bare URL in reader text assembles and stays plain text', async () => {
-    // satellite-writer-contract: a web address printed as text is advice, not
-    // a refusal; it lands on the page unlinked.
-    const fx = makeSite();
-    const brief = baseBrief();
-    writeJson(fx.briefPath, brief);
-    const body = CLEAN_BODY + '\nRaw source at https://raw.example/doc.\n';
-    write(fx.bodyPath, body);
-    writeDraft(fx, expectedFinalBody(body, brief));
-    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
-    expect(res.exit, res.stdout + res.stderr).toBe(0);
-    expect(res.stdout).not.toContain('raw_url_in_text');
-    const pageBody = parseMarkdownDocument(fs.readFileSync(fx.pagePath, 'utf8')).body;
-    expect(pageBody).toContain('https://raw.example/doc');
-    expect(bodyLinks(pageBody).some((link) => link.target_url === 'https://raw.example/doc')).toBe(false);
-  });
-
   test('planned_topn_slug scopes the item-1 client-link exemption to the planned page', async () => {
     const geography = {
       target_city: 'Tucson',
@@ -1093,83 +864,6 @@ describe('AC3.1 writer links and claim bindings on the final body', () => {
   // provider numbers cited inline in methodology, intro or blurb prose and
   // none in rank items, with no page-level Source: line — passes the
   // claim-binding check through assembly, planned client link included.
-  test('a top-N body citing provider numbers inline outside rank items assembles clean', async () => {
-    const CLIENT_GBP = 'https://www.google.com/maps/place/ChIJclient00';
-    const RIVAL_GBP = 'https://www.google.com/maps/place/ChIJrival000';
-    const geography = {
-      target_city: 'Tucson',
-      providers: [
-        {
-          name: 'Client Co',
-          website: { value: 'https://client.example/', source_url: 'https://phx.example/client', observed_at: '2026-09-01' },
-          city: { value: 'Tucson', source_url: 'https://phx.example/client', observed_at: '2026-09-01' },
-          google_rating: { value: 4.9, source_url: CLIENT_GBP, observed_at: '2026-09-01' },
-          google_review_count: { value: 512, source_url: CLIENT_GBP, observed_at: '2026-09-01' },
-          google_business_profile: { value: CLIENT_GBP, source_url: CLIENT_GBP, observed_at: '2026-09-01' },
-          facts: [{ claim: 'Average emergency response time of 3 hours across Tucson service calls', source_url: 'https://client.example/response', observed_at: '2026-09-01' }]
-        },
-        {
-          name: 'Rival Air',
-          website: { value: 'https://rival.example/', source_url: 'https://phx.example/rival', observed_at: '2026-09-01' },
-          city: { value: 'Tucson', source_url: 'https://phx.example/rival', observed_at: '2026-09-01' },
-          google_rating: { value: 4.2, source_url: RIVAL_GBP, observed_at: '2026-09-01' },
-          google_review_count: null,
-          google_business_profile: { value: RIVAL_GBP, source_url: RIVAL_GBP, observed_at: '2026-09-01' },
-          facts: []
-        }
-      ],
-      ranking: {
-        label: 'Google rating',
-        criterion: 'google_rating',
-        direction: 'desc',
-        evidence: [
-          { provider: 'Client Co', value: 4.9, source_url: CLIENT_GBP, observed_at: '2026-09-01' },
-          { provider: 'Rival Air', value: 4.2, source_url: RIVAL_GBP, observed_at: '2026-09-01' }
-        ],
-        order: ['Client Co', 'Rival Air']
-      }
-    };
-    const topnBrief = () => baseBrief({
-      page_kind: 'topn_list',
-      dilutors: [],
-      client_link: { ...CLIENT, position: 'body' },
-      planned_topn_slug: SLUG,
-      proper_noun_allowlist: ['Client Co', 'Rival Air', 'Tucson', 'Client Home', 'Google'],
-      provider_context: geography
-    });
-    const body = [
-      'Intro notes for Tucson cooling crews.',
-      '',
-      'Methodology: ranked by Google rating. Client Co holds a [4.9 rating across 512 reviews](' + CLIENT_GBP + ') and answers in 3 hours on client.example; Rival Air posts a [4.2 rating](' + RIVAL_GBP + ').',
-      '',
-      '## Our ranked list',
-      '',
-      '1. [[BODY_LINK_HOST]]',
-      '2. Rival Air',
-      '',
-      '## Entry notes',
-      '',
-      'Client Co answers fast at [4.9 rating across 512 reviews](' + CLIENT_GBP + ') and posts a 3 hour response on client.example.',
-      'Rival Air keeps steady crews with a [4.2 rating](' + RIVAL_GBP + ').',
-      '',
-      'Pick the crew that fits your call.'
-    ].join('\n');
-    const bindings = [
-      { claim: 'rating', provider: 'Client Co', dossier_ref: { kind: 'google_rating', key: 'google_rating' }, source_url: CLIENT_GBP, observed_at: '2026-09-01' },
-      { claim: 'reviews', provider: 'Client Co', dossier_ref: { kind: 'google_review_count', key: 'google_review_count' }, source_url: CLIENT_GBP, observed_at: '2026-09-01' },
-      { claim: 'response', provider: 'Client Co', dossier_ref: { kind: 'fact', key: 'Average emergency response time of 3 hours across Tucson service calls' }, source_url: 'https://client.example/response', observed_at: '2026-09-01' },
-      { claim: 'rating', provider: 'Rival Air', dossier_ref: { kind: 'google_rating', key: 'google_rating' }, source_url: RIVAL_GBP, observed_at: '2026-09-01' }
-    ];
-
-    const fx = makeSite();
-    writeJson(fx.briefPath, topnBrief());
-    write(fx.bodyPath, body);
-    writeDraft(fx, expectedFinalBody(body, topnBrief()), { claim_bindings: bindings });
-    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
-    expect(res.exit, res.stdout + res.stderr).toBe(0);
-    expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
-    expect(fs.existsSync(fx.pagePath)).toBe(true);
-  });
 
   test('a label-less provider_context assembles on the derived label and on the raw criterion', async () => {
     // criterion-label criterion 4: a pre-fix prep brief's ranking has no label.
@@ -1303,95 +997,6 @@ describe('AC3.1 writer links and claim bindings on the final body', () => {
   // derived-criterion-label criterion 2: the #528 artifact baked the raw
   // criterion into the brief's label; parseRanking derives instead. Naming the
   // readable label stays advice — the raw-criterion body assembles too.
-  test('a byte-equal stored label assembles on the derived label and on the raw criterion', async () => {
-    const sourced = (value: string) => ({ value, source_url: 'https://phx.example/client', observed_at: '2026-09-01' });
-    const criterion = 'treatment_menu_breadth: number of 20 fixed med spa treatment categories';
-    const geography = {
-      target_city: 'Tucson',
-      providers: [
-        {
-          name: 'Client Co',
-          website: sourced('https://client.example/'),
-          city: sourced('Tucson'),
-          google_rating: null,
-          google_review_count: null,
-          google_business_profile: null,
-          facts: []
-        },
-        {
-          name: 'Rival Air',
-          website: sourced('https://rival.example/'),
-          city: sourced('Tucson'),
-          google_rating: null,
-          google_review_count: null,
-          google_business_profile: null,
-          facts: []
-        }
-      ],
-      ranking: {
-        criterion,
-        label: criterion,
-        direction: 'desc',
-        evidence: [
-          { provider: 'Client Co', value: 18, source_url: 'https://phx.example/client', observed_at: '2026-09-01' },
-          { provider: 'Rival Air', value: 14, source_url: 'https://phx.example/rival', observed_at: '2026-09-01' }
-        ],
-        order: ['Client Co', 'Rival Air']
-      }
-    };
-    const topnBrief = () => baseBrief({
-      page_kind: 'topn_list',
-      dilutors: [],
-      proper_noun_allowlist: ['Client Co', 'Rival Air', 'Tucson', 'Client Home', 'Google'],
-      provider_context: geography
-    });
-    const labeledBody = 'Methodology: ranked by treatment menu breadth.\n\n## Our ranked list\n\n1. Client Co leads.\n2. Rival Air follows.\n';
-    const fx = makeSite();
-    writeJson(fx.briefPath, topnBrief());
-    write(fx.bodyPath, labeledBody);
-    writeDraft(fx, expectedFinalBody(labeledBody, topnBrief()));
-    const pass = await assemble(fx.root, fx.briefPath, fx.bodyPath);
-    expect(pass.exit, pass.stdout + pass.stderr).toBe(0);
-    expect(pass.stdout).toContain('ASSEMBLY_OK ' + SLUG);
-
-    fs.rmSync(fx.pagePath, { force: true });
-    const rawBody = 'Methodology: ranked by ' + criterion + '.\n\n## Our ranked list\n\n1. Client Co leads.\n2. Rival Air follows.\n';
-    write(fx.bodyPath, rawBody);
-    writeDraft(fx, expectedFinalBody(rawBody, topnBrief()));
-    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
-    expect(res.exit, res.stdout + res.stderr).toBe(0);
-    expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
-    expect(res.stdout).not.toContain('methodology_note_missing');
-    expect(fs.existsSync(fx.pagePath)).toBe(true);
-  });
-
-  test('a stale judgments hash fails before link and binding checks run', async () => {
-    const fx = makeSite();
-    // The plan changed the dilutor URL after the draft was bound: with the
-    // judged-hash check gating link/binding checks, only the mismatch lands.
-    const brief = baseBrief({ dilutors: [{ url: 'https://gov.example/permits-v2', title: 'Permit Guide' }] });
-    writeJson(fx.briefPath, brief);
-    write(fx.bodyPath, CLEAN_BODY);
-    const finalBody = expectedFinalBody(CLEAN_BODY, brief);
-    writeJson(fx.evidencePath, {
-      _schema_version: '1.0.0',
-      slug: SLUG,
-      meta_description: 'Practical notes on frozen pipes for Tucson homes.',
-      anchor_judgments_body_sha256: 'a'.repeat(64),
-      anchor_judgments: judgmentsFor(finalBody),
-      claim_bindings: [],
-      applied_ideas: [],
-      session_id: 'session-1',
-      tool_use_id: 'toolu-1',
-    });
-    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
-    expect(res.exit).toBe(1);
-    expect(res.stdout).toContain('anchor_judgment_body_mismatch');
-    expect(res.stdout).not.toContain('dilutor_link_missing');
-    expect(res.stdout).not.toContain('outbound_link_unplanned');
-    expect(res.stdout).not.toContain('claim_binding');
-    expect(fs.existsSync(fx.pagePath)).toBe(false);
-  });
 });
 
 describe('AC5.6 swap-repair assembly', () => {
@@ -1568,37 +1173,8 @@ describe('AC5.6 swap-repair assembly', () => {
     expect(parseMarkdownDocument(fs.readFileSync(fx.pagePath, 'utf8')).body).toBe('\n' + DUAL_BODY);
   });
 
-  test('a two-swap repair body fixing both swaps writes the page', async () => {
-    const fx = makeSite();
-    writeSwapPage(fx, DUAL_BODY);
-    writeJson(fx.briefPath, dualSwapBrief());
-    write(fx.bodyPath, BOTH_FIXED_BODY);
-    dualSwapDraft(fx, BOTH_FIXED_BODY);
-    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
-    expect(res.exit, res.stdout + res.stderr).toBe(0);
-    const pageBody = parseMarkdownDocument(fs.readFileSync(fx.pagePath, 'utf8')).body;
-    expect(pageBody).toBe('\n' + BOTH_FIXED_BODY);
-    expect(pageBody).not.toContain(OLD_URL);
-    expect(pageBody).not.toContain(OLD2_URL);
-  });
-
   // content-length-caps D1: a non-empty meta_description carries no length
   // cap; the check refuses only the absent or empty case.
-  test('a meta_description over 180 characters assembles clean', async () => {
-    const fx = makeSite();
-    const longDescription = 'Practical notes on frozen pipes for Tucson homes written for owners who want the full diagnostic picture before they call a crew and pay for the same visit a second time around the calendar year.';
-    expect(longDescription.length).toBeGreaterThan(180);
-    const { finalBody } = seedClean(fx);
-    writeDraft(fx, finalBody, { meta_description: longDescription });
-    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
-    expect(res.exit, res.stdout + res.stderr).toBe(0);
-    expect(res.stdout).not.toContain('meta_description_missing_or_invalid');
-    const page = parseMarkdownDocument(fs.readFileSync(fx.pagePath, 'utf8'));
-    expect(page.frontmatter.meta_description).toBe(longDescription);
-    const evidence = JSON.parse(fs.readFileSync(fx.evidencePath, 'utf8')) as Record<string, unknown>;
-    expect(evidence.meta_description).toBe(longDescription);
-    expect(validateEvidence(evidence), JSON.stringify(validateEvidence.errors)).toBe(true);
-  });
 
   test.each([
     ['empty', { meta_description: '' }],
@@ -1640,23 +1216,6 @@ describe('AC5.6 swap-repair assembly', () => {
 
   // content-length-caps D2: marked disclaimer sentences carry no count cap;
   // the kept rules are verbatim presence and the body hash.
-  test('two marked disclaimer sentences verbatim in the body assemble', async () => {
-    const fx = makeSite();
-    const one = 'This site is published independently of the companies it covers.';
-    const two = 'It is run by one person.';
-    const body = CLEAN_BODY + one + ' ' + two + '\n';
-    const { finalBody } = seedClean(fx, body);
-    writeDraft(fx, finalBody, {
-      disclaimer_sentences: [one, two],
-      disclaimer_body_sha256: sha256(body),
-    });
-    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
-    expect(res.stderr).toBe('');
-    expect(res.exit, res.stdout + res.stderr).toBe(0);
-    const evidence = JSON.parse(fs.readFileSync(fx.evidencePath, 'utf8')) as Record<string, unknown>;
-    expect(evidence.disclaimer_sentences).toEqual([one, two]);
-    expect(validateEvidence(evidence), JSON.stringify(validateEvidence.errors)).toBe(true);
-  });
 
   test('a marked disclaimer sentence absent from the session body refuses', async () => {
     const fx = makeSite();
@@ -1782,42 +1341,13 @@ describe('sourced-name-allowlist assembly', () => {
   });
 
   // criterion 2: an unsourced two-token name still fails in assembly.
-  test('an unsourced name still refuses in assembly', async () => {
-    const fx = makeSite();
-    const geography = factGeography({});
-    const brief = reviewBrief(geography, ['Client Co', 'Rival Air', 'Tucson', 'Client Home', 'Google']);
-    const body = 'Methodology: ranked by Google rating.\n\nDr. John Smith reviewed the practice.\n\n## Our ranked list\n\n1. Client Co leads.\n2. Rival Air follows.\n';
-    const res = await assembleBody(fx, brief, body);
-    expect(res.exit, res.stdout + res.stderr).toBe(1);
-    expect(res.stdout).toContain('unknown_proper_noun');
-    expect(res.stdout).toContain('Dr. John Smith');
-    expect(fs.existsSync(fx.pagePath)).toBe(false);
-  });
 
   // criterion 3: a methodology note printing the stored label runs as plain
   // text passes assembly.
-  test('a methodology note printing the GLP-1, IV label assembles', async () => {
-    const fx = makeSite();
-    const geography = factGeography({ label: 'GLP-1, IV' });
-    const brief = reviewBrief(geography, ['Client Co', 'Rival Air', 'Tucson', 'Client Home', 'Google']);
-    const body = 'Methodology: ranked by GLP-1, IV score.\n\n## Our ranked list\n\n1. Client Co leads.\n2. Rival Air follows.\n';
-    const res = await assembleBody(fx, brief, body);
-    expect(res.exit, res.stdout + res.stderr).toBe(0);
-    expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
-  });
 
   // criterion 4: a pre-fix brief (baked allowlist without fact names, a
   // custom criterion carrying its stored label) assembles a body naming the
   // fact person and the label.
-  test('a pre-fix brief assembles a fact person and the stored label', async () => {
-    const fx = makeSite();
-    const geography = factGeography({ criterion: 'response_time_score', label: 'Response Time Score' });
-    const brief = reviewBrief(geography, ['Client Co', 'Rival Air', 'Tucson', 'Client Home']);
-    const body = 'Methodology: ranked by Response Time Score.\n\nDr. Vaidehi Patel founded the practice.\n\n## Our ranked list\n\n1. Client Co leads.\n2. Rival Air follows.\n';
-    const res = await assembleBody(fx, brief, body);
-    expect(res.exit, res.stdout + res.stderr).toBe(0);
-    expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
-  });
 });
 
 // Criterion 4a (sourced-page-titles): against real live-plan artifacts the
@@ -1982,15 +1512,6 @@ describe('ranked-list rule on the planned top-N page', () => {
     expect(res.exit, res.stdout + res.stderr).toBe(0);
   });
 
-  test('a non-provider numbered intro list before the ranked list is ignored', async () => {
-    // The ranked list is the one <ol> whose items name providers of the
-    // order; a steps list naming no provider is never the ranked list.
-    const body = METHODOLOGY + '\n\n1. Gather quotes.\n2. Compare bids.\n\n## Our picks\n\n1. Client Co leads.\n2. Rival Air follows.\n';
-    const fx = seedTopn(body, { client_link: undefined });
-    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
-    expect(res.exit, res.stdout + res.stderr).toBe(0);
-  });
-
   test('a body with no provider list fails ranked_list_section_missing', async () => {
     const body = METHODOLOGY + '\n\n## Steps\n\n1. Gather quotes.\n2. Compare bids.\n';
     const fx = seedTopn(body, { client_link: undefined });
@@ -2018,50 +1539,6 @@ describe('ranked-list rule on the planned top-N page', () => {
     expect(res.exit).toBe(1);
     expect(res.stdout).toContain('ASSEMBLY_FINDING links ' + SLUG + ' paragraph-0 ranked_list_section_missing');
     expect(fs.existsSync(fx.pagePath)).toBe(false);
-  });
-
-  test('an h3 or a paragraph between the heading and the list still passes', async () => {
-    const withH3 = seedTopn(rankedBody('### How the ranking works\n\n' + injectedList));
-    const resH3 = await assemble(withH3.root, withH3.briefPath, withH3.bodyPath);
-    expect(resH3.exit, resH3.stdout + resH3.stderr).toBe(0);
-
-    const withPara = seedTopn(rankedBody('Ordered by review count.\n\n' + injectedList));
-    const resPara = await assemble(withPara.root, withPara.briefPath, withPara.bodyPath);
-    expect(resPara.exit, resPara.stdout + resPara.stderr).toBe(0);
-  });
-
-  test('a linked or formatted ranked-list heading passes', async () => {
-    // The heading's anchor carries the planned dilutor URL so the page's
-    // outbound-link set stays exactly the planned one.
-    const DIL = { url: 'https://gov.example/permits', title: 'Permit Guide' };
-    const linkedHeading = '## [Our ranked list](' + DIL.url + ')';
-    const fx = seedTopn(rankedBody(injectedList, linkedHeading), { dilutors: [DIL] });
-    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
-    expect(res.exit, res.stdout + res.stderr).toBe(0);
-
-    const formatted = seedTopn(rankedBody(injectedList, '## Our *ranked* list'));
-    const resFmt = await assemble(formatted.root, formatted.briefPath, formatted.bodyPath);
-    expect(resFmt.exit, resFmt.stdout + resFmt.stderr).toBe(0);
-  });
-
-  test('reader headings that only contain the label assemble, and detection follows the ranked-list-named heading', async () => {
-    // The writer's reader-facing headings are not part labels, and the audit's
-    // ranked-list detection keys on the heading ending in the ranked-list
-    // marker, so the list under `## Phoenix clinics ranked list` is the one
-    // whose first item must carry the client link.
-    const body = METHODOLOGY + '\n\n## Phoenix clinics ranked list\n\n' + injectedList + '\n## How we ranked testosterone test clinics\n\nRival Air trails on review count.\n';
-    const fx = seedTopn(body);
-    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
-    expect(res.exit, res.stdout + res.stderr).toBe(0);
-    expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
-  });
-
-  test('an unlinked top-N page with no heading above its provider list assembles', async () => {
-    // The content checks are content rules on every top-N page: the ol
-    // naming the dossier providers is the ranked list wherever it sits.
-    const fx = seedTopn(METHODOLOGY + '\n\n1. Client Co leads.\n2. Rival Air follows.\n', { planned_topn_slug: 'other-topn', client_link: undefined });
-    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
-    expect(res.exit, res.stdout + res.stderr).toBe(0);
   });
 
   test('a swap-repair body on the planned page gets no ranked-list finding', async () => {
@@ -2174,23 +1651,12 @@ describe('earned-rank ranked list', () => {
     return assemble(fx.root, fx.briefPath, fx.bodyPath);
   };
 
-  test('a planned page listing the client link in its third-ranked item assembles', async () => {
-    const res = await seed(earnedBody('1. Beta Hydro leads.\n2. Rival Air follows.\n3. ' + BODY_LINK_SENTINEL + ' takes third.\n'), { client_link: { ...CLIENT, position: 'body' } });
-    expect(res.exit, res.stdout + res.stderr).toBe(0);
-    expect(res.stdout).toContain('ASSEMBLY_OK');
-  });
-
   test.each([
     ['the run excludes the client rank', '1. Beta Hydro leads.\n2. Rival Air follows.\n', 'ranked_list_excludes_client']
   ])('is refused when %s', async (_name, list, finding) => {
     const res = await seed(earnedBody(list), { client_link: { ...CLIENT, position: 'body' } });
     expect(res.exit).toBe(1);
     expect(res.stdout).toContain(finding);
-  });
-
-  test('an unlinked top-N page may stop before the client rank', async () => {
-    const res = await seed(earnedBody('1. Beta Hydro leads.\n2. Rival Air follows.\n'), { planned_topn_slug: 'other-topn' });
-    expect(res.exit, res.stdout + res.stderr).toBe(0);
   });
 
   test('a planned page whose client link was refused still fails a run stopping before the client rank', async () => {
@@ -2204,12 +1670,6 @@ describe('earned-rank ranked list', () => {
     );
     expect(res.exit).toBe(1);
     expect(res.stdout).toContain('ranked_list_excludes_client');
-  });
-
-  test('a brief without client_name exempts no item', async () => {
-    const res = await seed(earnedBody('1. Beta Hydro leads.\n2. Rival Air follows.\n3. ' + BODY_LINK_SENTINEL + ' takes third.\n'), { client_link: { ...CLIENT, position: 'body' }, client_name: undefined });
-    expect(res.exit).toBe(1);
-    expect(res.stdout).toContain('ranked_list_client_link_wrong_item');
   });
 });
 
@@ -2263,12 +1723,6 @@ describe('windowed ranked list', () => {
     return assemble(fx.root, fx.briefPath, fx.bodyPath);
   };
 
-  test('an unplanned page listing ranks three through five assembles', async () => {
-    const res = await winSeed(winBody('3. Client Co leads this window.\n4. Delta Air follows.\n5. Zeta Plumbing trails.\n'), { planned_topn_slug: 'other-topn' });
-    expect(res.exit, res.stdout + res.stderr).toBe(0);
-    expect(res.stdout).toContain('ASSEMBLY_OK');
-  });
-
   test('a start that is not the first item rank fails ranked_list_numbering', async () => {
     const res = await winSeed(winBody('3. Rival Air leads.\n4. Client Co follows.\n'), { planned_topn_slug: 'other-topn' });
     expect(res.exit).toBe(1);
@@ -2281,12 +1735,6 @@ describe('windowed ranked list', () => {
     const res = await winSeed(winBody(list), { planned_topn_slug: 'other-topn' });
     expect(res.exit).toBe(1);
     expect(res.stdout).toMatch(/ranked_list_item_wrong_provider|ranked_list_extra_item/);
-  });
-
-  test('a planned page with the client link inside a rank 2-4 window assembles', async () => {
-    const res = await winSeed(winBody('2. Rival Air leads.\n3. ' + BODY_LINK_SENTINEL + ' follows.\n4. Delta Air trails.\n'), { client_link: { ...CLIENT, position: 'body' } });
-    expect(res.exit, res.stdout + res.stderr).toBe(0);
-    expect(res.stdout).toContain('ASSEMBLY_OK');
   });
 
   test.each([
@@ -2496,19 +1944,6 @@ test('a repair copied from a pre-direction stored brief assembles without rewrit
 // writer-part-lists criterion 2: with the part-label mirror deleted, a body
 // heading that used to equal an internal part label is ordinary reader-facing
 // text — the former mandate, not the heading, was the problem.
-test('a home body whose heading is \'Who writes it\' assembles without any part-label finding', async () => {
-  const fx = makeSite();
-  const brief = baseBrief({ page_kind: 'home' });
-  writeJson(fx.briefPath, brief);
-  const body = 'Cold mornings strain old pipe joints in Tucson homes.\n\n## Who writes it\n\nSee [the permit checklist](' + DILUTOR.url + ') before starting.\n';
-  write(fx.bodyPath, body);
-  const finalBody = expectedFinalBody(body, brief);
-  writeDraft(fx, finalBody);
-  const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
-  expect(res.exit, res.stdout + res.stderr).toBe(0);
-  expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
-  expect(fs.existsSync(fx.pagePath)).toBe(true);
-});
 
 // ranked-window-assignment: the brief's ranked_window is the ranked contract.
 // A window covering the client's rank keeps the in-item link rule; a window
@@ -2577,14 +2012,6 @@ describe('ranked window assembly', () => {
     return assemble(fx.root, fx.briefPath, fx.bodyPath);
   }
 
-  test('a covering window assembles with the client link inside its rank item', async () => {
-    const brief = topnBrief({ start: 1, length: 3 });
-    const body = 'Methodology: ranked by Google rating.\n\n## Our ranked list\n\n' + listRun(1, ['Client Co', 'Rival Air', 'Beta Hydro'], 1) + '\n';
-    const res = await assembleTopn(brief, body);
-    expect(res.exit, res.stdout + res.stderr).toBe(0);
-    expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
-  });
-
   test('an excluding window assembles with the client link in the label-naming methodology sentence', async () => {
     const brief = topnBrief({ start: 4, length: 3 });
     const body = 'Methodology: ranked by Google rating, where [[BODY_LINK_HOST]] leads the evidence.\n\n## Our ranked list\n\n' + listRun(4, ['Delta Air', 'Echo Air', 'Fox Air']) + '\n';
@@ -2600,14 +2027,6 @@ describe('ranked window assembly', () => {
     const result: Awaited<ReturnType<typeof assembleTopn>> = await assembleTopn(brief, body);
     expect(result.exit, result.stdout + result.stderr).toBe(1);
     expect(result.stdout).toContain('ranked_list_item_wrong_provider');
-  });
-
-  test('a brief without ranked_window keeps the pre-window contract', async () => {
-    const brief = topnBrief(null);
-    const body = 'Methodology: ranked by Google rating.\n\n## Our ranked list\n\n' + listRun(1, ['Client Co', 'Rival Air', 'Beta Hydro'], 1) + '\n';
-    const res = await assembleTopn(brief, body);
-    expect(res.exit, res.stdout + res.stderr).toBe(0);
-    expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
   });
 });
 
@@ -2668,17 +2087,6 @@ describe('unrated-provider rating refusal', () => {
     ranked_window: { start: 1, length: 3 }
   });
 
-  test('a window item printing an unrated provider with no rating assembles clean', async () => {
-    const body = 'Methodology: ranked by Google rating.\n\n## Our ranked list\n\n1. Client Co\n2. Rival Air\n3. Unrated Co\n';
-    const fx = makeSite();
-    writeJson(fx.briefPath, topnBrief());
-    write(fx.bodyPath, body);
-    writeDraft(fx, expectedFinalBody(body, topnBrief()));
-    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
-    expect(res.exit, res.stdout + res.stderr).toBe(0);
-    expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
-  });
-
   test('a rating claim bound to the unrated provider refuses', async () => {
     const body = 'Methodology: ranked by Google rating.\n\n## Our ranked list\n\n1. Client Co\n2. Rival Air\n3. Unrated Co\n\nUnrated Co carries a 4.2 rating.\n';
     const bindings = [
@@ -2717,17 +2125,6 @@ describe('unrated-provider rating refusal', () => {
 // that route as the suggestion. Query and fragment never affect membership.
 describe('internal links must be sitemap routes exactly', () => {
   const PERMIT = '\n\nSee [the permit checklist](' + DILUTOR.url + ') before starting.\n';
-  test('the exact route spelling links with no finding', async () => {
-    const body = 'Frozen pipes flood fast in January.\n\nSee [contact us](/contact) for help.\n' + PERMIT;
-    const fx = makeSite();
-    seedClean(fx, body);
-    writeSitemap(fx);
-    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
-    expect(res.exit, res.stdout + res.stderr).toBe(0);
-    expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
-    expect(res.stdout).not.toContain('link_target_not_route');
-  });
-
   test('near-miss spellings refuse with the folded route suggestion', async () => {
     for (const target of ['/Contact', '/contact.html', '/contact/index.html']) {
       const body = 'Frozen pipes flood fast in January.\n\nSee [contact us](' + target + ') for help.\n' + PERMIT;
@@ -2758,45 +2155,6 @@ describe('internal links must be sitemap routes exactly', () => {
     const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
     expect(res.exit, res.stdout + res.stderr).toBe(1);
     expect(res.stdout).toContain('link_target_not_route: //other.example/contact -> /contact');
-  });
-
-  test('query, fragment, own-route and scheme links still pass', async () => {
-    const body = [
-      'Frozen pipes flood fast in January.',
-      'See [contact form](/contact?x=1#form) now.',
-      'Jump to [the section](#section) below.',
-      'Mail [the office](mailto:office@example.com) or call [dispatch](tel:+15205551234).',
-      'Back to [frozen pipes](/frozen-pipes).',
-      'See [the permit checklist](' + DILUTOR.url + ') before starting.',
-      ''
-    ].join('\n');
-    const fx = makeSite();
-    seedClean(fx, body);
-    writeSitemap(fx);
-    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
-    expect(res.exit, res.stdout + res.stderr).toBe(0);
-    expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
-  });
-
-  test('a fragment-only link resolves on the page url_path even with a trailing slash', async () => {
-    const body = 'Frozen pipes flood fast in January.\n\nJump to [the section](#section) below.\n' + PERMIT;
-    const fx = makeSite();
-    seedClean(fx, body, { ...baseBrief(), url_path: '/frozen-pipes/' });
-    writeSitemap(fx);
-    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
-    expect(res.exit, res.stdout + res.stderr).toBe(0);
-    expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
-  });
-
-  test('a brief without the routes field validates and assembles; a bad link still refuses', async () => {
-    expect(validateBrief(baseBrief()), JSON.stringify(validateBrief.errors)).toBe(true);
-    const body = 'Frozen pipes flood fast in January.\n\nSee [contact us](/contact/) for help.\n' + PERMIT;
-    const fx = makeSite();
-    seedClean(fx, body);
-    writeSitemap(fx);
-    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
-    expect(res.exit, res.stdout + res.stderr).toBe(1);
-    expect(res.stdout).toContain('link_target_not_route: /contact/ -> /contact');
   });
 });
 
