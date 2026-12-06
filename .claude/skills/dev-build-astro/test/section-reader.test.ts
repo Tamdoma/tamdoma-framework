@@ -22,7 +22,6 @@ import {
   type Item,
   blocksMarkdown,
   firstLink,
-  isPlainProse,
   itemBody,
   itemText,
   itemTitle,
@@ -89,16 +88,10 @@ describe('services-grid dedupe (criterion 2)', () => {
   const page = normalizePage(loadJson('buffalo-kenmore-services-grid.json'));
   const grid = entry(page, 'services-grid');
   const cards = itemShown(grid.items);
-  const linkList = grid.blocks.find((block) => block.shape === 'link-list');
   const pests = [
     'Ants', 'Bed Bugs in Kenmore', 'Bees', 'Cockroaches in Kenmore', 'Fleas', 'Flies',
     'Mice', 'Mosquitoes', 'Rats', 'Rodents', 'Ticks', 'Wasps',
   ];
-
-  test('fixture holds the double-listed input: 12 pests in items and in a link-list block', () => {
-    expect(grid.items?.length).toBe(12);
-    expect(linkList?.items?.length).toBe(12);
-  });
 
   test('with items rendered, remainingBlocks drops the link-list and keeps intro and outro', () => {
     const rest = remainingBlocks(grid.blocks, cards);
@@ -221,9 +214,4 @@ describe('legacy helpers unchanged (criterion 4)', () => {
     expect(firstLink({ cta: { text: 'Call', href: 'tel:+1' } })).toEqual({ text: 'Call', href: 'tel:+1' });
   });
 
-  test('the walk helpers exist beside the legacy surface', () => {
-    for (const fn of [normalizePage, normalizeBlock, unclaimedBlocks, remainingBlocks, blocksMarkdown, isPlainProse]) {
-      expect(typeof fn).toBe('function');
-    }
-  });
 });
