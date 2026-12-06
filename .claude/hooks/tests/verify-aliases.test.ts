@@ -387,6 +387,23 @@ function onDemandExcused(currentManifest: PackageManifest, name: string, onDeman
   return targets.length > 0 && targets.every((target) => onDemandList.has(target));
 }
 
+// A script reduced to `true` (heavy-out: a runner whose work all moved onto
+// the on-demand list) is excused when every file target its base body named
+// is on the on-demand list or gone from the tree. A base body that never
+// named a file keeps its ordinary judgment.
+function trueBodyExcused(
+  baseManifest: PackageManifest,
+  currentManifest: PackageManifest,
+  name: string,
+  tree: TreeAccess,
+  onDemandList: Set<string>,
+): boolean {
+  if ((currentManifest.scripts[name] ?? '').trim() !== 'true') return false;
+  if (!(name in baseManifest.scripts)) return false;
+  const targets = scriptFileTargets(baseManifest.scripts[name]);
+  return targets.length > 0 && targets.every((target) => onDemandList.has(target) || !tree.isFile(target));
+}
+
 // The on-demand list holds repo-relative file paths run outside
 // framework:verify, one per line; blank lines and # comment lines are ignored.
 function readOnDemandList(root: string): string[] {
@@ -638,9 +655,25 @@ test('framework:verify closure preserves fast steps, base verify files and base 
         && !retiredUnderSkillsTypecheck(base, name, current, 'framework:verify', tree)
         && !retiredUnderSurvivingTscProject(base, name, current, 'framework:verify', tree, baseTreeAccess, baseFiles)) missingNames.push(name);
     } else if (isCompositionAlias(script(current, name))) {
-      missingNames.push(...[...effectiveSteps(current, name)].filter((step) => !reached.has(step) && !onDemandExcused(current, step, allowedOrphans)));
-    } else if (!reached.has(name) && !onDemandExcused(current, name, allowedOrphans)) {
+      missingNames.push(...[...effectiveSteps(current, name)].filter((step) => !reached.has(step) && !onDemandExcused(current, step, allowedOrphans) && !trueBodyExcused(base, current, step, tree, allowedOrphans)));
+    } else if (!reached.has(name) && !onDemandExcused(current, name, allowedOrphans) && !trueBodyExcused(base, current, name, tree, allowedOrphans)) {
       missingNames.push(name);
+    }
+  }
+  // heavy-out review F5: the loop above skips every script that covered
+  // files at base, so a `true` line whose base files are neither listed nor
+  // deleted never reaches its branches. Judge every verify step whose body
+  // collapsed to `true` directly: without the excuse the line is a silent
+  // drop of the work the base body ran.
+  for (const stepName of effectiveSteps(base, 'framework:verify')) {
+    if (!reached.has(stepName)) continue;
+    // a step already true at base was judged when it was introduced; on a
+    // release consumer base is the release commit itself, where every
+    // heavy-out true line reads as unchanged rather than as a regression.
+    if (script(base, stepName).trim() === 'true') continue;
+    if (script(current, stepName).trim() === 'true'
+      && !trueBodyExcused(base, current, stepName, tree, allowedOrphans)) {
+      missingNames.push(`${stepName} (true while reached)`);
     }
   }
 
@@ -669,9 +702,13 @@ test('each top-level shared-libraries test file is run by exactly one package sc
       counts.set(file, [...(counts.get(file) ?? []), name]);
     }
   }
+  // heavy-out: files on the on-demand list deliberately run in no package
+  // script; they are exempt here because the closure case already requires
+  // them off every framework:verify step.
+  const onDemand = new Set(readOnDemandList(sourceRoot));
   const wrong = topLevel
     .map((file) => `${file}: ${(counts.get(file) ?? []).join(', ') || 'none'}`)
-    .filter((line) => (counts.get(line.split(':')[0]) ?? []).length !== 1);
+    .filter((line) => !onDemand.has(line.split(':')[0]) && (counts.get(line.split(':')[0]) ?? []).length !== 1);
   expect(wrong, 'library test files not run by exactly one script').toEqual([]);
 });
 
@@ -727,6 +764,7 @@ test('framework:verify attributes the registered Formspark browser spec to lead-
   // while a wired script that loses the spec still does.
   const spec: string = '.claude/skills/dev-build-astro/test/lead-trigger/e2e/formspark-wired.spec.ts';
   if (!worktreeTree(sourceRoot).isFile(spec)) return;
+  if (new Set(readOnDemandList(sourceRoot)).has(spec)) return;
   if (!reachableScriptNames(current.scripts, 'framework:verify').has('test:lead-trigger')) return;
   const coverage: Map<string, string[]> = coreCoverage(current, 'framework:verify', worktreeTree(sourceRoot));
   expect(coverage.get(spec)).toEqual(['test:lead-trigger']);
@@ -775,6 +813,79 @@ test('the on-demand list holds file paths that exist in the tree', () => {
   const tree = worktreeTree(sourceRoot);
   const missing = readOnDemandList(sourceRoot).filter((entry) => !tree.isFile(entry));
   expect(missing, 'on-demand entries that are not files in the tree').toEqual([]);
+});
+
+test('no framework:verify step names an on-demand file outside an ignore pattern', () => {
+  // heavy-out criterion 2: the on-demand list is files and runners taken out
+  // of the merge run, so no script framework:verify reaches may run one.
+  // --path-ignore-patterns values are exempt: naming the file there is how a
+  // directory run keeps it out. The orphaned/unwired cases cover bun test
+  // files; this covers runner files a script body names directly or inside a
+  // chained or quoted command, which coverage expansion never sees.
+  const onDemandList = new Set(readOnDemandList(sourceRoot));
+  const violations: string[] = [];
+  const tree = worktreeTree(sourceRoot);
+  for (const stepName of effectiveSteps(current, 'framework:verify')) {
+    const body = script(current, stepName);
+    const ignored = bunTestInvocations(body).flatMap((invocation) => invocation.ignorePatterns);
+    for (const target of scriptFileTargets(body)) {
+      if (!onDemandList.has(target)) continue;
+      if (ignoredByPatterns(target, ignored)) continue;
+      violations.push(`${stepName}: ${target}`);
+    }
+    // Directory coverage: an on-demand test file a bun test directory arg
+    // expands to runs unless an ignore pattern names it; the scriptFileTargets
+    // scan above never sees it because the body only carries the flag.
+    for (const file of expandScriptFiles(current.scripts, stepName, tree)) {
+      if (!onDemandList.has(file)) continue;
+      violations.push(`${stepName}: ${file} (directory run)`);
+    }
+  }
+  expect(violations, 'on-demand files named by a framework:verify step outside an ignore pattern').toEqual([]);
+});
+
+test('a script set to true is excused only when every base file it ran is on the on-demand list or gone', () => {
+  // heavy-out criterion 2: a runner whose work all moved onto the on-demand
+  // list keeps an invocable `true` line without tripping missingNames; a
+  // file it ran at base that is neither listed nor deleted denies the
+  // excuse, so dropping a runner silently still fails.
+  const base = {
+    scripts: {
+      'runner-moved': 'bun ./.claude/t/heavy-runner.ts',
+      'runner-partial': 'bun ./.claude/t/heavy-runner.ts && bun test ./.claude/t/kept.test.ts',
+      'runner-shapeless': 'bun run other-step',
+    },
+  } as PackageManifest;
+  const excused = {
+    scripts: {
+      'runner-moved': 'true',
+      'runner-partial': 'true',
+      'runner-shapeless': 'true',
+      'runner-still-running': 'bun ./.claude/t/heavy-runner.ts',
+      'runner-new': 'true',
+    },
+  } as PackageManifest;
+  const tree: TreeAccess = {
+    isFile: (entry) => entry !== '.claude/t/deleted-runner.ts',
+    isDirectory: () => false,
+    listTestFiles: () => [],
+  };
+  const onDemand = new Set(['.claude/t/heavy-runner.ts', '.claude/t/deleted-runner.ts']);
+  expect(trueBodyExcused(base, excused, 'runner-moved', tree, onDemand)).toBe(true);
+  expect(trueBodyExcused(base, excused, 'runner-partial', tree, onDemand)).toBe(false);
+  expect(trueBodyExcused(base, excused, 'runner-shapeless', tree, onDemand)).toBe(false);
+  expect(trueBodyExcused(base, excused, 'runner-still-running', tree, onDemand)).toBe(false);
+  expect(trueBodyExcused(base, excused, 'runner-new', tree, onDemand)).toBe(false);
+  const deleted = {
+    scripts: { 'runner-deleted': 'node ./.claude/t/deleted-runner.js' },
+  } as PackageManifest;
+  const deletedNow = { scripts: { 'runner-deleted': 'true' } } as PackageManifest;
+  const treeGone: TreeAccess = {
+    isFile: () => false,
+    isDirectory: () => false,
+    listTestFiles: () => [],
+  };
+  expect(trueBodyExcused(deleted, deletedNow, 'runner-deleted', treeGone, new Set())).toBe(true);
 });
 
 test('alias conflict detector names the twice-reached script and both referrers', () => {
@@ -1298,8 +1409,11 @@ test('every test file under the two area roots is owned by exactly one of the ar
   // of the pair — never both and never none. Reading the tree live, a new
   // file in the light set is covered by the root; a file meant for the
   // serial script needs its path in that script and the root's ignore list.
+  // heavy-out: a file on the on-demand list must be owned by NO script at
+  // all (zero owners); live files keep the exactly-one-owner rule.
   const tree = worktreeTree(sourceRoot);
   const coverage = coreCoverage(current, 'framework:verify', tree);
+  const onDemand = new Set(readOnDemandList(sourceRoot));
   const wrong: string[] = [];
   for (const [dir, light, serial] of [
     ['.claude/skills/dev-build-emdash/test', 'test:emdash-conversion', 'test:emdash-conversion:serial'],
@@ -1308,6 +1422,10 @@ test('every test file under the two area roots is owned by exactly one of the ar
     const files = (tree.isDirectory(dir) ? tree.listTestFiles(dir) : []).sort();
     for (const file of files) {
       const owners = coverage.get(file) ?? [];
+      if (onDemand.has(file)) {
+        if (owners.length > 0) wrong.push(`${file}: on-demand but reached by ${owners.join(', ')}`);
+        continue;
+      }
       const own = owners.filter((name) => name === light || name === serial).length;
       const others = owners.filter((name) => name !== light && name !== serial);
       if (own !== 1 || others.length > 0) {
@@ -1353,37 +1471,62 @@ test('area lanes: light roots are one directory bun test run, serial scripts one
     expect(directTokens(script(current, 'framework:verify:core')), `${light} direct core member`).toContain(light);
 
     const serialBody = script(current, serial);
-    expect(serialBody.includes('&&'), `no && chain in ${serial}`).toBe(false);
-    const serialInvocations = bunTestInvocations(serialBody);
-    expect(serialInvocations.length, `${serial} is one bun test invocation`).toBe(1);
-    const serialRun = serialInvocations[0];
-    expect(serialRun?.isolated, `${serial} files run isolated`).toBe(true);
-    const serialParallel = serialBody.split(/\s+/)
-      .find((token) => token === '--parallel' || token.startsWith('--parallel=')) ?? null;
-    expect(serialParallel, `${serial} runs at its area's approved worker count`).toBe(serialWorkers);
-    const serialFiles = (serialRun?.paths ?? []).map(normalizeTestArg);
-    expect(serialFiles.length, `${serial} names literal file paths`).toBeGreaterThan(0);
-    expect(serialFiles.every((file) => file.startsWith(`${dir}/`) && isTestFileName(file.split('/').pop() ?? '')),
-      `${serial} paths are test files inside the area directory`).toBe(true);
-    expect(serialFiles, `${serial} does not name the directory`).not.toContain(dir);
-    expect(serialRun?.ignorePatterns ?? [], `${serial} carries no ignore list`).toEqual([]);
-    expect([...serialFiles].sort(), `${light} ignores exactly the serial set`)
-      .toEqual([...lightRun!.ignorePatterns].sort());
-    expect(directTokens(script(current, 'framework:verify:core')), `${serial} is not a direct core member`).not.toContain(serial);
+    const tree = worktreeTree(sourceRoot);
+    const onDemand = new Set(readOnDemandList(sourceRoot));
+    const onDemandHere = (tree.isDirectory(dir) ? tree.listTestFiles(dir) : [])
+      .filter((file) => onDemand.has(file));
+    let serialFiles: string[] = [];
+    if (serialBody !== 'true') {
+      // heavy-out end state tolerates a reduced serial body; the landed lanes
+      // shape assertions apply while the script is a live bun test run.
+      expect(serialBody.includes('&&'), `no && chain in ${serial}`).toBe(false);
+      const serialInvocations = bunTestInvocations(serialBody);
+      expect(serialInvocations.length, `${serial} is one bun test invocation`).toBe(1);
+      const serialRun = serialInvocations[0];
+      expect(serialRun?.isolated, `${serial} files run isolated`).toBe(true);
+      const serialParallel = serialBody.split(/\s+/)
+        .find((token) => token === '--parallel' || token.startsWith('--parallel=')) ?? null;
+      expect(serialParallel, `${serial} runs at its area's approved worker count`).toBe(serialWorkers);
+      serialFiles = (serialRun?.paths ?? []).map(normalizeTestArg);
+      expect(serialFiles.length, `${serial} names literal file paths`).toBeGreaterThan(0);
+      expect(serialFiles.every((file) => file.startsWith(`${dir}/`) && isTestFileName(file.split('/').pop() ?? '')),
+        `${serial} paths are test files inside the area directory`).toBe(true);
+      expect(serialFiles, `${serial} does not name the directory`).not.toContain(dir);
+      expect(serialRun?.ignorePatterns ?? [], `${serial} carries no ignore list`).toEqual([]);
+    }
+    // heavy-out: the light root ignores the serial set plus every on-demand
+    // file under the area directory — those files run in no lane but must
+    // stay out of the light directory run.
+    const expectedIgnores = [...new Set([...serialFiles, ...onDemandHere])].sort();
+    expect([...lightRun!.ignorePatterns].sort(), `${light} ignores the serial set plus on-demand files`)
+      .toEqual(expectedIgnores);
   }
 
-  expect(script(current, 'framework:core-heavy'))
-    .toBe('bun run --sequential --no-exit-on-error test:emdash-conversion:serial test:satellite-network:serial');
+  // heavy-out: core-heavy reduces to true when both serial scripts left it;
+  // a surviving emdash serial then sits in core as a direct member. The
+  // original lanes shape (chain member, no direct serial) holds only while
+  // both serial scripts are live children of the chain.
   const coreTokens = directTokens(script(current, 'framework:verify:core'));
-  // verify-area-lanes correction: the planned "exactly one --sequential
-  // member" assertion contradicted the brief criterion 2 lock "the other
-  // existing core members stay as they are" — lane-a/b/c and rest-a..d are
-  // pre-existing sequential core members this leaf never rewires (the
-  // single-chain shape belongs to verify-area-collapse). What criterion 2
-  // requires of this leaf is pinned instead: the chain's exact body above
-  // and its direct core membership here.
-  expect(coreTokens, 'framework:core-heavy is a direct framework:verify:core member')
-    .toContain('framework:core-heavy');
+  const coreHeavyBody = script(current, 'framework:core-heavy');
+  if (coreHeavyBody === 'true') {
+    expect(coreTokens, 'framework:core-heavy reduced to true leaves core').not.toContain('framework:core-heavy');
+    expect(script(current, 'test:satellite-network:serial'), 'satellite serial reduced').toBe('true');
+    expect(coreTokens, 'emdash serial carries the only-catchers as a direct core member')
+      .toContain('test:emdash-conversion:serial');
+  } else {
+    expect(script(current, 'framework:core-heavy'))
+      .toBe('bun run --sequential --no-exit-on-error test:emdash-conversion:serial test:satellite-network:serial');
+    // verify-area-lanes correction: the planned "exactly one --sequential
+    // member" assertion contradicted the brief criterion 2 lock "the other
+    // existing core members stay as they are" — lane-a/b/c and rest-a..d are
+    // pre-existing sequential core members this leaf never rewires (the
+    // single-chain shape belongs to verify-area-collapse). What criterion 2
+    // requires of this leaf is pinned instead: the chain's exact body above
+    // and its direct core membership here.
+    expect(coreTokens, 'framework:core-heavy is a direct framework:verify:core member')
+      .toContain('framework:core-heavy');
+    expect(coreTokens, 'serial scripts are not direct core members').not.toContain('test:emdash-conversion:serial');
+  }
   expect(directTokens(script(current, 'framework:core-lane-b')))
     .toEqual(['test:form-delivery', 'test:port-parallel', 'test:recording-replay']);
 });
