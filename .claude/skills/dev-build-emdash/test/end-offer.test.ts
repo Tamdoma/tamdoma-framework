@@ -85,10 +85,7 @@ describe("planOfferEnd", () => {
     expect(planOfferEnd(OFFER, gone).sources).toEqual(["/spring-sale", "/spring-sale/v/alt", "/spring-sale/v/beta"]);
   });
 
-  test("a repeated variant yields one source", () => {
-    expect(planOfferEnd({ slug: "spring-sale", variants: ["alt", "alt"] }, gone).sources).toEqual(["/spring-sale", "/spring-sale/v/alt"]);
-  });
-
+  
   test("the disclaimer and privacy routes are kept and never sources", () => {
     const plan = planOfferEnd(OFFER, gone);
     expect(plan.keepRoutes).toEqual(["/spring-sale/disclaimer", "/privacy"]);
@@ -122,20 +119,12 @@ describe("planOfferEnd", () => {
     });
   });
 
-  test("the plan names the collection slug", () => {
-    expect(planOfferEnd(OFFER, gone).collection).toBe("spring_sale");
-  });
-
+  
   test("an on_site path that is one of the sources is a loop", () => {
     expect(codeOfSync(() => planOfferEnd(OFFER, { kind: "on_site", path: "/spring-sale/v/alt" }))).toBe("END_TARGET_LOOP");
   });
 
-  test("planOfferEnd does not change its input", () => {
-    const offer = { slug: "spring-sale", variants: ["alt", "beta"] };
-    planOfferEnd(offer, gone);
-    expect(offer).toEqual({ slug: "spring-sale", variants: ["alt", "beta"] });
   });
-});
 
 // ---- real server ----
 

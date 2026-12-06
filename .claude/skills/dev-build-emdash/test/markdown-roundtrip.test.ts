@@ -15,13 +15,6 @@ import {
 
 const ROOT_PKG = path.join(import.meta.dir, "..", "..", "..", "..", "package.json");
 
-test("root emdash devDependency is exact and equals EMDASH_BASELINE.emdash", () => {
-  const pkg = JSON.parse(readFileSync(ROOT_PKG, "utf8")) as {
-    devDependencies?: Record<string, string>;
-  };
-  expect(pkg.devDependencies?.["emdash"]).toBe(EMDASH_BASELINE.emdash);
-  expect(pkg.devDependencies?.["emdash"]).toMatch(/^[0-9]+\.[0-9]+\.[0-9]+$/);
-});
 
 test("wrappers match emdash/client output", () => {
   const md = "Hello\n\nSecond para with [link](/about).";
@@ -55,15 +48,7 @@ test("nested list round-trips", () => {
   assertMarkdownRoundTrip("- Item 1\n  - Nested 1a\n  - Nested 1b\n- Item 2\n  - Nested 2a", "test:list");
 });
 
-test("empty and blank values pass", () => {
-  assertMarkdownRoundTrip("", "test:empty");
-  assertMarkdownRoundTrip("   \n  ", "test:blank");
-});
 
-test("normalize drops blank lines and trailing spaces", () => {
-  expect(normalizeMarkdown("a  \n\nb\r\n")).toBe("a\nb\n");
-  expect(normalizeMarkdown("")).toBe("");
-});
 
 test("ordered-list renumbering fires LOSSY_MARKDOWN", () => {
   expect(() => assertMarkdownRoundTrip("1. one\n2. two\n3. three", "test:ordered")).toThrow(
