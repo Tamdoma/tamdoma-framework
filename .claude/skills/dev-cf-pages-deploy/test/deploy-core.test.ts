@@ -1799,3 +1799,17 @@ test("per-pitch deploy log resolves DONE through the dispatch-context reader", a
   expect(facts.units).toEqual([]);
 });
 
+
+test("dry run writes shaped deploy log and leaves ledger domain_ready", async () => {
+  const fixture = await createFixture("dry-run", { dryRun: true });
+  const log = await withFixtureWranglerRoot(fixture, () => runPerSiteDeploy(fixture.handoffPath));
+  const ledger = JSON.parse(await readFile(fixture.ledgerPath, "utf8")) as { sites: Array<{ current_state: string }> };
+  expect(log.dry_run).toBe(true);
+  expect(log._deployed_dist_tree_hash).toHaveLength(64);
+  // deploy-edge-report criterion 2: a dry run records the edge check skipped
+  // with its reason, never a passing result.
+  expect(log.edge_check).toEqual({ skipped: true, reason: "dry-run" });
+  expect(ledger.sites[0].current_state).toBe("domain_ready");
+  expect(existsSync(path.join(fixture.networkRoot, "09-network", "deploy-index.json"))).toBe(false);
+})
+
