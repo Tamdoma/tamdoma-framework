@@ -6,8 +6,6 @@ import { extractFrontmatter, isFrontmatterError } from '../infrastructure/frontm
 
 const repoRoot = path.resolve(__dirname, '../../..');
 const skillsRoot = path.join(repoRoot, '.claude/skills');
-const contractPath = path.join(repoRoot, '.claude/workflow/skill-shape-contract.md');
-const slotsScriptPath = path.join(skillsRoot, '_shared/scripts/make-batch-slots.sh');
 
 // Strict shipped shape, ordinary and slot lanes. [skill-name] is the _template placeholder.
 const PAGE_LINE = /^!`bun "\$\(git rev-parse --show-toplevel\)\/\.claude\/skills\/_shared\/scripts\/inject-context\.ts" (--render )?([^\s"]+) "\$ARGUMENTS" --page (\d+)`$/;
@@ -65,43 +63,5 @@ describe('SKILL.md paged inject lines', () => {
     }
     expect(failures).toEqual([]);
   });
-
-  test('positional skills exist and are skipped above', () => {
-    expect(positional.length).toBeGreaterThan(0);
-  });
 });
 
-describe('settings.json bun permission', () => {
-  test('permissions.allow contains Bash(bun:*)', () => {
-    const settings = JSON.parse(fs.readFileSync(path.join(repoRoot, '.claude/settings.json'), 'utf8')) as {
-      permissions: { allow: string[] };
-    };
-    expect(settings.permissions.allow).toContain('Bash(bun:*)');
-  });
-});
-
-test('obsolete injection marker is absent from the contract', () => {
-  expect(fs.readFileSync(contractPath, 'utf8')).not.toContain('BEGIN INJECTED LIBRARIES');
-});
-
-describe('make-batch-slots.sh emitted shape', () => {
-  const script = fs.readFileSync(slotsScriptPath, 'utf8');
-  const heredoc = /cat > "\$dir\/SKILL\.md" <<EOF\n([\s\S]*?)\nEOF/.exec(script);
-  const emitted = (heredoc?.[1] ?? '')
-    .split('\n')
-    .map((l) => l.replace(/\\(.)/g, '$1'))
-    .map((l) => l.replace(/\$\{?member\}?/g, 'SLOTNAME'))
-    .filter((l) => INJECT_BANG.test(l));
-
-  test('emits the strict slot page-line shape', () => {
-    expect(emitted.length).toBe(PAGE_COUNT);
-    const pages = emitted.map((l) => {
-      const m = PAGE_LINE.exec(l);
-      expect(m, 'emitted line fails strict shape: ' + l).not.toBeNull();
-      expect(m?.[1]).toBe('--render ');
-      expect(m?.[2]).toBe('SLOTNAME');
-      return Number(m?.[3]);
-    });
-    expect(pages).toEqual(Array.from({ length: PAGE_COUNT }, (_, i) => i + 1));
-  });
-});

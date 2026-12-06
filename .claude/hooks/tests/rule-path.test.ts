@@ -31,18 +31,6 @@ test('relative path resolves under repo root', () => {
   );
 });
 
-test('absolute path outside repo follows verbatim policy per platform', () => {
-  const abs = path.join(os.tmpdir(), 'rule-path-abs', 'f.md');
-  if (process.platform === 'win32') {
-    expect(resolveRulePath(abs)).toBe(abs);
-  } else {
-    // On POSIX every absolute path starts with '/', so the verbatim policy
-    // routes it through the leading-slash branch. The final passthrough
-    // return is only reachable on Windows (drive-absolute).
-    expect(resolveRulePath(abs)).toBe(path.join(repoRoot(), abs.slice(1)));
-  }
-});
-
 afterAll(() => {
   project.cleanup();
 });

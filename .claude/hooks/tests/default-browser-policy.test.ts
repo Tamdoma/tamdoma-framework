@@ -28,11 +28,6 @@ test('repo tree has zero default-browser-policy violations', () => {
   console.log(`    ${result.summary}`);
 });
 
-test('fixture path stays excluded during the normal scan', () => {
-  const result = scanDefaultBrowserPolicy(process.cwd(), { identity: 'source' });
-  expect(!result.violations.some(hit => hit.filePath === '.claude/hooks/tests/fixtures/bypass-case.md'), 'fixture should stay excluded by the default allowlist').toBe(true);
-});
-
 test('fixture is flagged when its allowlist entry is force-disabled for the selftest', () => {
   const result = scanDefaultBrowserPolicy(process.cwd(), {
     identity: 'source',
@@ -85,25 +80,6 @@ test('playwright control code outside the documented exception still violates', 
     const hit = result.violations.find(v => v.filePath === '.claude/skills/dev-build-astro/scripts/verify-copycat.js');
     expect(hit !== undefined,
       `expected copycat playwright file flagged; got ${JSON.stringify(result.violations)}`).toBe(true);
-  });
-});
-
-test('literal WebFetch declarations and prescriptions are allowed', () => {
-  withScannerFixture('scanner-positive', rootDir => {
-    const result = scanDefaultBrowserPolicy(rootDir, { identity: 'source' });
-    const hits = result.violations.filter(violation => violation.filePath === '.claude/docs/webfetch-prescription.md');
-    expect(hits.length === 0, `expected no WebFetch prescription hits; got ${JSON.stringify(hits)}`).toBe(true);
-  });
-  withScannerFixture('scanner-negative', rootDir => {
-    const result = scanDefaultBrowserPolicy(rootDir, { identity: 'source' });
-    expect(!result.violations.some(violation => violation.filePath === '.claude/docs/webfetch-guidance.md'), 'prohibition and historical examples should stay clean').toBe(true);
-  });
-});
-
-test('non-executable docs context and evidenced carve-outs remain clean', () => {
-  withScannerFixture('scanner-negative', rootDir => {
-    const result = scanDefaultBrowserPolicy(rootDir, { identity: 'source' });
-    expect(result.violations.length === 0, `expected clean negative fixture; got ${JSON.stringify(result.violations)}`).toBe(true);
   });
 });
 

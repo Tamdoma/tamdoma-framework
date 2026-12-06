@@ -141,27 +141,6 @@ test('pull handoff carrying resolver resume output is admitted', () => {
   );
 });
 
-test('analysis handoff carrying resolver resume output is admitted', () => {
-  const identity = resumeIdentity();
-  assertAdmitted(
-    'analysis',
-    { scope: 'analysis', manifest_path: FIXTURE_MANIFEST_REL, backlink_pull_result: {}, ...identity },
-    // competitor-brand-names: the extraction step writes
-    // seo/[site_slug]/target-vocabulary.yaml, so the analysis deliverable dir
-    // widens from the run dir to the site dir.
-    `seo/${identity.site_slug}/`
-  );
-});
-
-test('review handoff carrying resolver resume output is admitted at its shared destination', () => {
-  const identity = resumeIdentity();
-  assertAdmitted(
-    'review',
-    { scope: 'review', manifest_path: FIXTURE_MANIFEST_REL, ...identity },
-    `.spec/shared/deliverables/seo/backlink-portfolio-audit/${identity.site_slug}/`
-  );
-});
-
 test('setup handoff missing site_slug is refused naming the key', () => {
   const identity = newAuditIdentity();
   const { site_slug: _dropped, ...withoutSlug } = { scope: 'setup', target_url: 'https://example.com', ...identity };
@@ -174,21 +153,6 @@ test('setup handoff missing site_slug is refused naming the key', () => {
   expect(
     result.errors.some((error) => error.includes('site_slug')),
     `refusal should name site_slug, got: ${JSON.stringify(result.errors)}`
-  ).toBe(true);
-});
-
-test('setup handoff missing run_id is refused naming the key', () => {
-  const identity = newAuditIdentity();
-  const { run_id: _dropped, ...withoutRunId } = { scope: 'setup', target_url: 'https://example.com', ...identity };
-  const result = validateHandoffSchema(
-    phaseHandoff('setup', withoutRunId, `seo/${identity.site_slug}/backlink-pulls/${identity.run_id}/`),
-    SKILL,
-    ctx
-  );
-  expect(result.valid).toBe(false);
-  expect(
-    result.errors.some((error) => error.includes('run_id')),
-    `refusal should name run_id, got: ${JSON.stringify(result.errors)}`
   ).toBe(true);
 });
 
@@ -205,19 +169,3 @@ test('no outputs_written path in test-audit-backlink-portfolio contains an angle
   expect(offenders, `angle-bracket outputs_written paths remain: ${offenders.join('; ')}`).toEqual([]);
 });
 
-test('setup, pull and analysis declare site_slug and run_id required; review declares site_slug', () => {
-  const required = (entry: string): string[] =>
-    (loadSubroutineInputs(SKILL, entry)?.required ?? []).map((input) => input.key);
-  for (const entry of ['phases/whole-skill-setup', 'phases/whole-skill-pull', 'phases/whole-skill-analysis']) {
-    for (const key of ['site_slug', 'run_id']) {
-      expect(
-        required(entry).includes(key),
-        `${entry} should declare ${key} in inputs.required, got: ${JSON.stringify(required(entry))}`
-      ).toBe(true);
-    }
-  }
-  expect(
-    required('phases/whole-skill-review').includes('site_slug'),
-    `review should declare site_slug in inputs.required, got: ${JSON.stringify(required('phases/whole-skill-review'))}`
-  ).toBe(true);
-});

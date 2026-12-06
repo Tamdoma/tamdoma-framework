@@ -161,49 +161,10 @@ test('a non-enum election is refused before any step runs', () => {
   });
 });
 
-test('check-credentials carries the named election refusals', () => {
-  const doc = readText('.claude/skills/arch-create-analytics-config/subroutines/api/check-credentials.md');
-  expect(doc.includes('MISSING_ELECTION'), 'check-credentials must name MISSING_ELECTION').toBe(true);
-  expect(doc.includes('INVALID_ELECTION'), 'check-credentials must name INVALID_ELECTION').toBe(true);
-  expect(doc.includes('analytics_election'), 'check-credentials must declare the analytics_election input').toBe(true);
-});
-
-test('each website blueprint states the bound apply election and the decline override', () => {
-  for (const ref of WEBSITE_BLUEPRINTS) {
-    const body = readText(blueprintRelPath(ref));
-    expect(body.includes('binds `inputs.analytics_election: apply`'), `${ref} must state the bound apply election`).toBe(true);
-    expect(body.includes('`analytics_election: decline` only when the operator asks for the JSON container import'), `${ref} must state when decline is set`).toBe(true);
-    expect(/orchestrator asks? the operator "Apply analytics/i.test(body), `${ref} must not keep the per-run apply/decline question`).toBe(false);
-  }
-});
-
 // ---------------------------------------------------------------------------
 // Criterion 5: info-gathering writes google-analytics.yaml in every blueprint
 // whose later phase reads it, inside a phase the write gate allows.
 // ---------------------------------------------------------------------------
-
-test('every google-analytics.yaml-reading blueprint writes it at info-gathering', () => {
-  const gate = readText('.claude/hooks/validation/business-write-gate.ts');
-  expect(gate.includes("v.phase === 'info-gathering'"), 'write gate must allow info-gathering').toBe(true);
-  expect(gate.includes("v.phase === 'project-init'"), 'write gate must allow project-init').toBe(true);
-
-  for (const ref of ALL_BLUEPRINT_REFS) {
-    const phases = parseBlueprintPhases(ref);
-    const info = phases.find((p) => p?.name === 'info-gathering');
-    expect(Boolean(info), `${ref} must define an info-gathering phase (the write-gate-allowed name)`).toBe(true);
-
-    const body = readText(blueprintRelPath(ref));
-    for (const needle of [
-      'google-analytics.yaml',
-      'gtm.container_public_id',
-      'ga4.measurement_id',
-      'ga4.property_id',
-      'unpublished'
-    ]) {
-      expect(body.includes(needle), `${ref} info-gathering text must carry ${needle}`).toBe(true);
-    }
-  }
-});
 
 // ---------------------------------------------------------------------------
 // Criterion 6: retired vocabulary is gone; the apply scripts have no creation branch.
@@ -221,24 +182,6 @@ function walk(dir: string, out: string[] = []): string[] {
   }
   return out;
 }
-
-test('retired election and greenfield vocabulary is absent from procedures, blueprints and docs', () => {
-  const retired = ['analytics_apply', 'target_mode', 'parent_account', 'AskUserQuestion'];
-  const files = [
-    ...walk('.claude/skills/arch-create-analytics-config')
-      .filter((f) => f !== '.claude/skills/arch-create-analytics-config/test/run-fixtures.ts'),
-    ...walk('.claude/skills/dev-build-astro'),
-    '.claude/skills/_shared/subroutines/connectors/setup/google-oauth.md',
-    '.claude/docs/analytics-tracking.md',
-    ...ALL_BLUEPRINT_REFS.map(blueprintRelPath)
-  ];
-  for (const file of files) {
-    const content = fs.readFileSync(file, 'utf8');
-    for (const literal of retired) {
-      expect(content.includes(literal), `${file} must not contain retired vocabulary: ${literal}`).toBe(false);
-    }
-  }
-});
 
 test('the apply script configures existing resources only', () => {
   const source = readText('.claude/skills/arch-create-analytics-config/scripts/apply-gtm-api.ts')

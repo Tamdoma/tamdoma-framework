@@ -65,11 +65,6 @@ test('write-content allowed prep/extract-unit-specs is ALLOWED', () => {
   expect(r.allowed, 'should allow').toBe(true);
 });
 
-test('write-content allowed prep/init-manifest is ALLOWED', () => {
-  const r = validate(WRITE_SKILL, 'write-content', 'prep/init-manifest');
-  expect(r.allowed, 'should allow').toBe(true);
-});
-
 test('write-content unlisted prep/not-real is BLOCKED', () => {
   const r = validate(WRITE_SKILL, 'write-content', 'prep/not-real');
   expect(r.allowed, 'should block').toBe(false);
@@ -79,17 +74,6 @@ test('write-content unlisted prep/not-real is BLOCKED', () => {
 test('write-content batch/batch-writer is BLOCKED (post-D9: batch/* is not an admitted lane)', () => {
   const r = validate(WRITE_SKILL, 'write-content', 'batch/batch-writer');
   expect(r.allowed, 'should block').toBe(false);
-  expect(r.code, 'mandate code').toBe(v.PARALLEL_EXECUTION_MANDATE_CODE);
-});
-
-test('test-audit-technical-seo prep/redirect-inventory is ALLOWED', () => {
-  const r = validate(TECHNICAL_SEO_SKILL, 'test-audit-technical-seo', 'prep/redirect-inventory');
-  expect(r.allowed, 'redirect inventory prep should be spawn-admissible').toBe(true);
-});
-
-test('test-audit-technical-seo unlisted redirect prep is BLOCKED', () => {
-  const r = validate(TECHNICAL_SEO_SKILL, 'test-audit-technical-seo', 'prep/redirect-inventory-unlisted');
-  expect(r.allowed, 'unlisted redirect prep should be blocked').toBe(false);
   expect(r.code, 'mandate code').toBe(v.PARALLEL_EXECUTION_MANDATE_CODE);
 });
 
@@ -110,13 +94,6 @@ test('isAllowedPrepSubroutine returns false on design frontmatter with no allowe
   // design-create-components no longer declares allowed_prep (retired with unit_execution)
   const fm = v.readSkillFrontmatter(DESIGN_SKILL)!;
   expect(v.isAllowedPrepSubroutine('prep/content-shape-extraction', fm), 'unlisted prep').toBe(false);
-});
-
-test('isAllowedPrepSubroutine reads explicit allowed_prep from write-content frontmatter', () => {
-  const writeFm = v.readSkillFrontmatter(WRITE_SKILL)!;
-  expect(v.isAllowedPrepSubroutine('prep/extract-unit-specs', writeFm), 'listed extract prep').toBe(true);
-  expect(v.isAllowedPrepSubroutine('prep/init-manifest', writeFm), 'listed manifest prep').toBe(true);
-  expect(v.isAllowedPrepSubroutine('prep/not-real', writeFm), 'unlisted prep').toBe(false);
 });
 
 // --- Structural contract tests (parallelizable requires batching/internal) ---

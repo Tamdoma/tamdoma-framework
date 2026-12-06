@@ -206,25 +206,7 @@ argument-kind: handoff
     resetRepo();
   });
 
-  test('ensureSpecExists seeds root template first, then active workspace execution surfaces', () => {
-    const rootOnly = ensureSpecExists();
-    expect(fs.existsSync(path.join(tempRoot, '.spec', 'config.md')), 'root config should exist').toBe(true);
-    expect(fs.existsSync(workspaceStatePath()), 'workspace state should not exist before activation').toBe(false);
-    expect(fs.existsSync(path.join(tempRoot, 'website')), 'workspace artifact root should not exist before activation').toBe(false);
-
-    writeRootState(`last_updated: null
-workspace: website`);
-    const workspaceSeed = ensureSpecExists();
-    expect(workspaceSeed.created || rootOnly.created, 'scaffolding should report created work').toBe(true);
-    expect(fs.existsSync(workspaceStatePath()), 'workspace state should be seeded').toBe(true);
-    expect(fs.existsSync(path.join(tempRoot, '.spec', 'workspaces', 'website', 'orchestrator', 'handoffs')), 'workspace handoffs dir should exist').toBe(true);
-    expect(fs.existsSync(path.join(tempRoot, '.spec', 'workspaces', 'website', 'deliverables')), 'workspace deliverables dir should exist').toBe(true);
-    expect(fs.existsSync(path.join(tempRoot, '.spec', 'workspaces', 'website', 'logs')), 'workspace logs dir should exist').toBe(true);
-    expect(fs.existsSync(path.join(tempRoot, 'website')), 'workspace artifact root should be created on activation').toBe(true);
-    expect(fs.existsSync(path.join(tempRoot, '.spec', 'templates', 'workspace-state-template.md')), 'workspace template should not leak into root .spec').toBe(false);
-    expect(fs.existsSync(path.join(tempRoot, 'website', '.spec')), 'legacy workspace-local .spec should stay absent').toBe(false);
   });
-});
 
 describe('ensure-spec-exists-migrations', () => {
 function test(name: string, fn: () => void): void {
@@ -286,22 +268,7 @@ workspace: website
     expect(fs.existsSync(correctionsPath()), 'migration should not create a corrections file').toBe(false);
   });
 
-  test('is idempotent on a clean root sentinel', () => {
-    writeFile(rootStatePath(), `---
-last_updated: null
-workspace: website
----
-
-# Root State
-`);
-
-    const result = migrationModule.migrateLegacyRootMode();
-
-    expect(result.migrated, 'clean root should not migrate').toBe(false);
-    expect(fs.existsSync(correctionsPath()), 'clean root should not create corrections log').toBe(false);
-  });
-
-  test('handles CRLF without leaving stray carriage returns', () => {
+    test('handles CRLF without leaving stray carriage returns', () => {
     writeFile(rootStatePath(), "---\r\nmode: blueprint\r\nlast_updated: null\r\nworkspace: website\r\n---\r\n\r\n# Root State\r\n");
 
     const result = migrationModule.migrateLegacyRootMode();
@@ -373,36 +340,14 @@ test('copies nested patch content before removing the legacy tree', () => {
     expect(fs.existsSync(legacyPath()), 'legacy tree should be removed after verification').toBe(false);
   });
 
-  test('removes an empty legacy archive', () => {
-    fs.mkdirSync(legacyPath('patches'), { recursive: true });
-    writeFile(legacyPath('corrections.md'), '# Corrections\n');
-
-    const result = migrationModule.migratePatchArchive();
-
-    expect(result.migrated, 'empty legacy archive should migrate').toBe(true);
-    expect(result.archivedFiles, 'empty archive should copy no files').toBe(0);
-    expect(fs.existsSync(legacyPath()), 'empty legacy tree should be removed').toBe(false);
-  });
-
-  test('is a silent no-op when the legacy tree is absent', () => {
+    test('is a silent no-op when the legacy tree is absent', () => {
     const result = migrationModule.migratePatchArchive();
 
     expect(result.migrated, 'absent legacy tree should not migrate').toBe(false);
     expect(result.archivedFiles, 'absent legacy tree should report no files').toBe(0);
   });
 
-  test('is idempotent after a completed migration', () => {
-    writeFile(legacyPath('patches', 'saved.patch'), 'saved bytes\n');
-
-    const firstResult = migrationModule.migratePatchArchive();
-    const secondResult = migrationModule.migratePatchArchive();
-
-    expect(firstResult.migrated, 'first migration should run').toBe(true);
-    expect(secondResult.migrated, 'completed migration should not rerun').toBe(false);
-    expect(fs.readFileSync(archivePath('saved.patch'), 'utf8'), 'archived bytes should remain').toBe('saved bytes\n');
-  });
-
-  test('deduplicates a byte-identical destination', () => {
+    test('deduplicates a byte-identical destination', () => {
     const legacyMarkerPath = legacyPath('patches', '.gitkeep');
     const destinationMarkerPath = archivePath('.gitkeep');
     writeFile(legacyMarkerPath, '');

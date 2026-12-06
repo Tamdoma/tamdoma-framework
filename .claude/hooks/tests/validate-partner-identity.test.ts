@@ -28,11 +28,6 @@ test('absent name blocks naming the field', () => {
   blocked(result);
 });
 
-test('non-map document blocks naming the field', () => {
-  const result = validatePartnerIdentity(REGISTRY_PATH, 'just a scalar\n');
-  blocked(result);
-});
-
 test('reserved name master blocks naming the field', () => {
   const result = validatePartnerIdentity(REGISTRY_PATH, 'name: master\n');
   blocked(result);

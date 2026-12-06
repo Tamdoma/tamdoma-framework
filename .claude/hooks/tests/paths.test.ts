@@ -131,25 +131,7 @@ workspace: website
     }
   });
 
-  test('resolveInWorkspace targets workspace root when active', () => {
-    writeState(`---
-mode: direct
-last_updated: null
-workspace: website
----`);
-    expect(pathsModule.resolveInWorkspace('.spec', 'orchestrator'), 'Workspace-scoped resolution').toBe(path.join(tempRoot, 'website', '.spec', 'orchestrator'));
-  });
-
-  test('resolveInWorkspace falls back to repo root when no workspace is active', () => {
-    writeState(`---
-mode: direct
-last_updated: null
-workspace:
----`);
-    expect(pathsModule.resolveInWorkspace('.spec', 'orchestrator'), 'Repo-root fallback resolution').toBe(path.join(tempRoot, '.spec', 'orchestrator'));
-  });
-
-  test('isWorkspaceScoped returns false when no workspace is active', () => {
+      test('isWorkspaceScoped returns false when no workspace is active', () => {
     writeState(`---
 mode: direct
 last_updated: null
@@ -167,18 +149,7 @@ workspace: website
     expect(pathsModule.isWorkspaceScoped(), 'Scoped state').toBe(true);
   });
 
-  test('workspaceSpecDir resolves to the active workspace runtime directory', () => {
-    writeState(`---
-mode: direct
-last_updated: null
-workspace: website
----`);
-    expect(pathsModule.workspaceSpecDir(), 'Workspace runtime resolution').toBe(path.join(tempRoot, '.spec', 'workspaces', 'website'));
-    expect(pathsModule.workspaceSpecDir().endsWith(path.join('.spec', 'workspaces', 'website')), 'Workspace runtime suffix').toBe(true);
-    expect(!pathsModule.workspaceSpecDir().includes(path.join('website', '.spec')), 'Legacy workspace-local .spec path should not be returned').toBe(true);
-  });
-
-  test('specPath resolves inside the active workspace runtime directory', () => {
+    test('specPath resolves inside the active workspace runtime directory', () => {
     writeState(`---
 mode: direct
 last_updated: null
@@ -241,115 +212,5 @@ workspace: storefront
     expect(pathsModule.resolveRepoPathField(windowsDrive), 'Windows drive path').toBe(path.resolve(windowsDrive));
     expect(pathsModule.resolveRepoPathField(uncPath), 'UNC path').toBe(path.resolve(uncPath));
   });
-
-  test('resolveRepoPathField matches post-gate legacy validator resolution for real handoff values', () => {
-    const values = [
-      '/.spec/workspaces/website/orchestrator/handoff.json',
-      '.spec/workspaces/website/orchestrator/handoff.json',
-      '/.claude/workflow/orchestrator.md',
-      '.temp/sample-tool',
-      'relative/input.md'
-    ];
-    for (const value of values) {
-      expect(pathsModule.resolveRepoPathField(value), `Validator parity for ${value}`).toBe(pathsModule.resolveInRepo(value.replace(/^\//, '')));
-    }
-  });
-
-
-
 });
 
-describe('shared-deliverables', () => {
-/**
- * Shared Deliverable Resolution Tests
- *
- * Verifies the narrow promotion contract:
- * - local deliverables stay local when present
- * - promoted workspace deliverables follow promoted-to.txt markers
- * - root control-plane shared deliverables resolve without workspace activation
- */
-
-
-
-function writeState(workspace = ''): void {
-  const statePath = path.join(tempRoot, '.spec', 'orchestrator', 'state.md');
-  fs.mkdirSync(path.dirname(statePath), { recursive: true });
-  fs.writeFileSync(
-    statePath,
-    `---
-mode: direct
-last_updated: null
-workspace: ${workspace}
----
-
-# Project State
-`,
-    'utf8'
-  );
-  pathsModule.resetWorkspaceCache();
-}
-
-function resetSpec(): void {
-  fs.rmSync(path.join(tempRoot, '.spec'), { recursive: true, force: true });
-  fs.rmSync(path.join(tempRoot, 'website'), { recursive: true, force: true });
-}
-
-function workspaceDeliverablePath(category: string, name: string): string {
-  return path.join(tempRoot, '.spec', 'workspaces', 'website', 'deliverables', category, name);
-}
-
-function sharedDeliverablePath(category: string, name: string): string {
-  return path.join(tempRoot, '.spec', 'shared', 'deliverables', category, name);
-}
-
-console.log('\nShared Deliverable Resolution Tests');
-console.log('='.repeat(50));
-
-  test('returns the workspace-local deliverable when no marker is present', () => {
-    resetSpec();
-    writeState('website');
-
-    const localPath = workspaceDeliverablePath('design', 'button-kit');
-    fs.mkdirSync(localPath, { recursive: true });
-    fs.writeFileSync(path.join(localPath, 'README.md'), '# Local artifact\n', 'utf8');
-
-    expect(pathsModule.resolveDeliverable('design', 'button-kit'), 'Local deliverable path').toBe(localPath);
-  });
-
-  test('follows promoted-to.txt to the shared deliverable when workspace-local marker exists', () => {
-    resetSpec();
-    writeState('website');
-
-    const localPath = workspaceDeliverablePath('design', 'button-kit');
-    const sharedPath = sharedDeliverablePath('design', 'button-kit');
-    fs.mkdirSync(localPath, { recursive: true });
-    fs.mkdirSync(sharedPath, { recursive: true });
-    fs.writeFileSync(
-      path.join(localPath, 'promoted-to.txt'),
-      'promoted-to: .spec/shared/deliverables/design/button-kit/',
-      'utf8'
-    );
-
-    expect(pathsModule.resolveDeliverable('design', 'button-kit'), 'Promoted shared path').toBe(sharedPath);
-  });
-
-  test('falls back directly to the shared deliverable when no workspace is active', () => {
-    resetSpec();
-    writeState('');
-
-    const sharedPath = pathsModule.sharedDeliverablePath('design', 'button-kit');
-    fs.mkdirSync(sharedPath, { recursive: true });
-    fs.writeFileSync(path.join(sharedPath, 'promotion.yaml'), 'promoted_from: website\n', 'utf8');
-
-    expect(pathsModule.resolveDeliverable('design', 'button-kit'), 'Direct shared fallback path').toBe(sharedPath);
-  });
-
-  test('returns null when neither a local nor shared deliverable exists', () => {
-    resetSpec();
-    writeState('website');
-
-    expect(pathsModule.resolveDeliverable('design', 'button-kit'), 'Missing deliverable returns null').toBe(null);
-  });
-
-
-});

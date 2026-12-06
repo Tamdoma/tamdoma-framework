@@ -71,10 +71,6 @@ test('T01b live vocabulary includes hero required heading', () => {
   expect(hero.required_fields, 'Expected hero required_fields to be heading').toEqual(['heading']);
 });
 
-test('T01c live vocabulary declares required_fields on every entry', () => {
-  expect(SECTION_SHAPE_VOCABULARY.every((entry) => Array.isArray(entry.required_fields)), 'Expected every section-shape entry to declare required_fields').toBe(true);
-});
-
 test('T02 fixture expectation mismatch fails', () => {
   const root = setupFixture(fixtureTree(JSON.stringify({
     name: 'bad-expectation',

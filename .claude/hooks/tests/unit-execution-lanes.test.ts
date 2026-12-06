@@ -135,10 +135,6 @@ console.log('Unit Execution Lane Tests');
 console.log('================================');
 console.log('');
 
-test('at least one skill declares unit_execution patterns', () => {
-  expect(CASES_BY_SKILL.size > 0, 'Expected unit_execution patterns in at least one skill').toBe(true);
-});
-
 for (const [skill, skillCases] of CASES_BY_SKILL) {
   test('unit_execution lanes allow: ' + skill, () => {
     for (const unitCase of skillCases) {

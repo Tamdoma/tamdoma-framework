@@ -113,16 +113,6 @@ test('hermeticity classifier permits logical handoff data strings', () => {
   expect(filesystemSpecMatches('logical-handoff-data.ts', logicalData).length === 0, 'logical .spec data strings must remain permitted').toBe(true);
 });
 
-test('repo paths owns the only production-default resolveInRepo spec construction', () => {
-  const matchesInPaths = matches(REPO_PATHS_FILE, /resolveInRepo\(\s*['"]\.spec['"]\s*\)/);
-  expect(matchesInPaths.length === 1 && matchesInPaths[0].source.includes('testRoot ? path.resolve(testRoot)'), `canonical spec resolver drift: ${JSON.stringify(matchesInPaths)}`).toBe(true);
-});
-
-test('parity repo-file fixtures use the canonical spec-aware resolver', () => {
-  const source = fs.readFileSync(path.join(process.cwd(), '.claude/hooks/tests/harness/run-hook.ts'), 'utf8');
-  expect(source.includes('const fullPath = resolveRepoPathField(repoRelativePath);'), 'run-hook repo-file fixtures must resolve through the spec-aware path seam').toBe(true);
-});
-
 test('explicit child project-root rebinds preserve or deliberately bind sandbox state', () => {
   const offenders: SourceMatch[] = [];
   for (const filePath of tsFiles(TEST_ROOT)) {

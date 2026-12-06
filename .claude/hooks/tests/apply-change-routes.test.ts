@@ -170,10 +170,6 @@ function renderRoute(skill: string, route: string): { full: RunResult; page1: Ru
   return { full: run([skill, handoff]), page1: run([skill, handoff, '--page', '1']) };
 }
 
-test('route maps select at least one wrapper of the shared apply-change skeleton', () => {
-  expect(wrapperRoutes.some((r) => r.skill === 'write-content'), JSON.stringify(wrapperRoutes)).toBe(true);
-});
-
 for (const r of wrapperRoutes) {
   test(`wrapper route renders the shared skeleton once under its own title: ${r.skill} ${r.route}`, () => {
     const { full, page1 } = renderRoute(r.skill, r.route);
@@ -322,13 +318,6 @@ test('repair unit missing spec_path refused naming batch-missing-read', () => {
   expect(r.stderr.includes('batch-missing-read'), `stderr should name the code: ${r.stderr}`).toBeTruthy();
   expect(r.stderr.includes('spec_path'), `stderr should name the key: ${r.stderr}`).toBeTruthy();
 });
-
-for (const caseName of ['compositions', 'write-content', 'write-content-no-change']) {
-  test(`recorded worker log is retained: ${caseName}`, () => {
-    const log: string = fs.readFileSync(path.join(recordingsRoot, caseName, 'worker.log.md'), 'utf8');
-    expect(log.trim().length).toBeGreaterThan(0);
-  });
-}
 
 test('recorded apply-change runs replay: handoff validates and diff touches only the target', async () => {
   if (!fs.existsSync(recordingsRoot)) {

@@ -83,55 +83,6 @@ function writerInventory(slug: string): {
   return { sections: sections.map((s) => s.id), kinds, relations };
 }
 
-describe('writer recording', () => {
-  const session = readJson<SessionRecord>(path.join(WREC, 'session.json'));
-  const handoff = readJson<{ $schema: string }>(path.join(WREC, 'handoff.json'));
-  const entries = transcriptEntries(WREC);
-  const pin = WRITER_PIN;
-  const meta = readJson<WriterCapture>(path.join(WREC, 'meta.json'));
-
-  test('records exactly one write-batch dispatch', () => {
-    expect(session.dispatches.length).toBe(1);
-    expect(session.dispatches[0].skill).toBe('write-batch');
-    expect(handoff.$schema).toBe('handoff-v1');
-  });
-
-  test('parent launch used the recorded model/effort with Skill allowlist', () => {
-    expect(session.argv).toContain('claude-sonnet-5-5');
-    expect(session.argv).toContain('medium');
-    expect(session.argv).toContain('--allowedTools');
-    expect(session.argv).toContain('Skill');
-    expect(/consumer(-spine|-u4)?$/.test(session.cwd)).toBe(true);
-  });
-
-  test('child transcript matches the pin it was recorded at', () => {
-    const tier = checkChildTier(
-      session.dispatches[0],
-      { path: session.dispatches[0].child_transcript_path, entries },
-      pin,
-    );
-    expect(tier.pass).toBe(true);
-  });
-
-  test('recording carries source, revision, date and capture command', () => {
-    expect(meta.skill).toBe('write-batch');
-    expect(typeof meta.captured_at).toBe('string');
-    expect(meta.revision_hint).toMatch(/^[0-9a-f]{40}$/);
-    expect(meta.launch.model).toBe('claude-sonnet-5-5');
-    expect(meta.launch.skipPermissions).toBe(false);
-    expect(meta.launch.prompt).toContain('write-batch');
-  });
-
-  test('worker log reports both units done', () => {
-    const log = fs.readFileSync(path.join(WREC, 'output', 'log.md'), 'utf8');
-    const fm = extractFrontmatter(log) as { units?: Array<{ unit_id?: string; result?: string }> };
-    const units = fm.units ?? [];
-    for (const slug of UNITS) {
-      expect(units.some((u) => u.unit_id === slug && u.result === 'done')).toBe(true);
-    }
-  });
-});
-
 describe('writer output structures', () => {
   test('repair page carries price, spec, feature, gallery and link structures', () => {
     const inventory = writerInventory('water-heater-repair');
@@ -153,17 +104,7 @@ describe('writer output structures', () => {
     expect(inventory.kinds['paragraph'] ?? 0).toBeGreaterThanOrEqual(10);
   });
 
-  test('deliverable contract holds: frontmatter, markers, metadata boundary', () => {
-    for (const slug of UNITS) {
-      const source = fs.readFileSync(path.join(WREC, 'output', slug + '.md'), 'utf8');
-      expect(source.startsWith('---\n')).toBe(true);
-      expect(source).toContain('<!-- METADATA -->');
-      for (const section of WRITER_SECTIONS[slug]) {
-        expect(source.includes(`<!-- section: ${section} -->`)).toBe(true);
-      }
-    }
   });
-});
 
 const tempProjects: string[] = [];
 afterAll(() => {

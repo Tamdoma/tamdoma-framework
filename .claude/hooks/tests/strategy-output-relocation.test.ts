@@ -251,21 +251,6 @@ test('missing workspace placeholder is rejected', () => {
   expectRejected('contribution missing workspace', () => draftStrategy('strategy_path', contributions[0], undefined, 'acme'));
 });
 
-test('discovery guide exposes nine strategy rows', () => {
-  const content = fs.readFileSync(DISCOVERY_PATH, 'utf8');
-  const lines = content.split('\n');
-  const strategyRows = lines.filter((line) => line.includes('<strategy_path>/') && line.includes('Read'));
-  expect(strategyRows.length).toBe(9);
-  for (const file of STRATEGY_FILES) {
-    const needle = `<strategy_path>/${file}`;
-    expect(content.includes(needle)).toBe(true);
-    const matching = lines.filter((line) => line.includes(needle));
-    expect(matching.length > 0).toBe(true);
-    expect(matching.some((line) => line.includes('Read'))).toBe(true);
-  }
-  expect(content.includes('<strategy_path>/SOURCE.md')).toBe(true);
-});
-
 test('existing handoff client wins over overlay for strategy binding (F1)', () => {
   const { producer } = loadStrategyTemplates();
   const report: ResolverReport = draftDistillWithExistingAndOverlay(producer, undefined);

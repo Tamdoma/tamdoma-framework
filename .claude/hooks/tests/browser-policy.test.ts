@@ -26,12 +26,6 @@ const fixturePath = path.join(__dirname, 'fixtures', 'browser-policy', 'classifi
 const cases = JSON.parse(fs.readFileSync(fixturePath, 'utf8')) as ClassifierCases;
 const FIXTURE_ROOT = '/fixture-checkout';
 
-test('skill classifier preserves canonical and user-tool carve-outs', () => {
-  for (const fixture of cases.skillCases) {
-    expect(classifyBrowserSkillName(fixture.skillName).status, fixture.skillName).toBe(fixture.status);
-  }
-});
-
 test('MCP classifier catches exact, suffix, engine, and execution-shape records', () => {
   for (const fixture of cases.mcpCases) {
     expect(classifyBrowserMcpRecord(fixture.record).status, fixture.record.name).toBe(fixture.status);

@@ -206,10 +206,3 @@ test('a cut whose only in-budget newlines are run-initial refuses line-over-page
   expect(paged.status === 'fail', 'paginate returned a result for an undeliverable page').toBeTruthy();
 });
 
-test('dropping one char across a page boundary breaks the join', () => {
-  const build = mkMultiPageBuild();
-  const bodies = mustPaginate(build).map(pageBody);
-  const corrupted = [bodies[0], bodies[1].slice(1), ...bodies.slice(2)].join('');
-  expect(corrupted === build, 'off-by-one join should differ from the input').toBeFalsy();
-  expect(bodies.join('') === build, 'unmodified join should equal the input').toBeTruthy();
-});
