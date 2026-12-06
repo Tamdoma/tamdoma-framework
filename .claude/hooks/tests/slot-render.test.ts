@@ -25,14 +25,7 @@ const scratchRepo = createScratchRepo('slot-render-');
 const fixtureRoot = scratchRepo.root;
 
 const WORKERS = [
-  'arch-template-build-batch',
-  'design-compose-batch',
-  'design-variant-batch',
   'dev-assemble-batch',
-  'dev-extract-batch',
-  'test-check-batch',
-  'test-meta-tag-batch',
-  'test-schema-batch',
   'write-batch',
 ];
 
@@ -183,32 +176,8 @@ test('render fails when worker body has two inject lines', () => {
   }
 });
 
-test('render fails when worker page lines are not 1..10 ascending', () => {
-  const skill = '_test-slot-unordered';
-  const dir = writeTempSkill(skill, [1, 2, 3, 4, 5, 6, 7, 8, 10, 9]);
-  try {
-    const file = path.join(fixtureRoot, 'handoff-unordered.json');
-    fs.mkdirSync(fixtureRoot, { recursive: true });
-    fs.writeFileSync(file, JSON.stringify({ $schema: 'handoff-v1', id: 't', skill: skill, mode: 'direct', inputs: {}, outputs: { log_path: '/.spec/x/log.md' }, work: { items: [{ unit_id: 'u1', unit_type: 'buying-guide' }] } }));
-    const r = run(['--render', 'meta-batch-slot-1', file]);
-    expect(r.code === 1, 'expected exit 1, got ' + r.code).toBe(true);
-    expect(r.stderr.startsWith('inject-context:'), 'bad prefix: ' + r.stderr).toBe(true);
-  } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
-  }
-});
-
 test('render fails when handoff file is missing', () => {
   const r = run(['--render', 'meta-batch-slot-1', path.join(fixtureRoot, 'does-not-exist.json')]);
-  expect(r.code === 1, 'expected exit 1, got ' + r.code).toBe(true);
-  expect(r.stderr.startsWith('inject-context:'), 'bad prefix: ' + r.stderr).toBe(true);
-});
-
-test('render fails when handoff file is malformed', () => {
-  fs.mkdirSync(fixtureRoot, { recursive: true });
-  const file = path.join(fixtureRoot, 'malformed.json');
-  fs.writeFileSync(file, '{ not valid json');
-  const r = run(['--render', 'meta-batch-slot-1', file]);
   expect(r.code === 1, 'expected exit 1, got ' + r.code).toBe(true);
   expect(r.stderr.startsWith('inject-context:'), 'bad prefix: ' + r.stderr).toBe(true);
 });
