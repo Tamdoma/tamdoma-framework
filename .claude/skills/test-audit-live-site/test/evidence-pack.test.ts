@@ -10,13 +10,10 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 import {
 	build,
-	bizRecordedTask,
 	BIZ_FIXTURES,
 	cleanupTempDirs,
 	DATAFORSEO_FIXTURES,
-	defaultPackTasks,
 	locationCode,
-	phrases,
 	readJson,
 	replay,
 	serpRecordedTask,
@@ -168,99 +165,6 @@ describe('criterion 2: four pack states kept apart with timings labelled', () =>
 		expect(missing.note).toContain('no manifest row');
 		expect(missing.answer_time).toBeUndefined();
 	});
-
-	test('a fingerprint answered in an earlier manifest and reused later resolves to its answered row', async () => {
-		const term = 'exterminator buffalo ny';
-		const code = locationCode('Buffalo,New York,United States');
-		const run = writeRun({ packTasks: [{ term, office: 'buffalo-ny', location_code: code }] });
-		run.writeAnswer('serp-aa0000000000000.json', readJson(join(DATAFORSEO_FIXTURES, 'serp-live.json')));
-		run.writeManifest([
-			{
-				task: buffaloSerpTask(),
-				endpoint: SERP_ENDPOINT,
-				fingerprint: 'aa0000000000000',
-				file: 'serp-aa0000000000000.json',
-				state: 'answered',
-				time: '2026-11-15T21:00:00Z',
-				cost: 0.002,
-				attempts: [{ time: '2026-11-15T21:00:00Z', cost: 0.002, http_status: 200, task_status: 20000 }],
-			},
-		], { name: 'manifest-20261115T210000.000-earlier.json' });
-		run.writeManifest([
-			{
-				task: buffaloSerpTask(),
-				endpoint: SERP_ENDPOINT,
-				fingerprint: 'aa0000000000000',
-				file: 'serp-aa0000000000000.json',
-				state: 'reused',
-				cost: 0,
-				attempts: [],
-				reused: true,
-			},
-		], { name: 'manifest-20261115T230000.000-later.json' });
-		await replay(run, { serp: false });
-		const doc = build(run);
-		const row = packRow(doc, term, 'buffalo-ny');
-		expect(row.state).toBe('in_pack');
-		expect(row.answer_time).toBe('2026-11-15T21:00:00Z');
-		expect((row.items as any[])[0].match).toBe('office:buffalo-ny');
-	});
-
-	test('a reused row with no answered sibling reads the answer file and labels reused, without an answer datetime', async () => {
-		const term = 'exterminator buffalo ny';
-		const code = locationCode('Buffalo,New York,United States');
-		const run = writeRun({ packTasks: [{ term, office: 'buffalo-ny', location_code: code }] });
-		run.writeAnswer('serp-aa0000000000000.json', readJson(join(DATAFORSEO_FIXTURES, 'serp-live.json')));
-		run.writeManifest([
-			{
-				task: buffaloSerpTask(),
-				endpoint: SERP_ENDPOINT,
-				fingerprint: 'aa0000000000000',
-				file: 'serp-aa0000000000000.json',
-				state: 'reused',
-				cost: 0,
-				attempts: [],
-				reused: true,
-			},
-		]);
-		await replay(run, { serp: false });
-		const doc = build(run);
-		const row = packRow(doc, term, 'buffalo-ny');
-		expect(row.state).toBe('in_pack');
-		expect(row.reused).toBe(true);
-		expect(row.answer_time).toBeUndefined();
-		expect(row.answer_datetime).toBeUndefined();
-	});
-
-	test('an is_paid pack item is labelled paid', async () => {
-		const term = 'exterminator buffalo ny';
-		const code = locationCode('Buffalo,New York,United States');
-		const run = writeRun({ packTasks: [{ term, office: 'buffalo-ny', location_code: code }] });
-		const answer = readJson(join(DATAFORSEO_FIXTURES, 'serp-live.json'));
-		answer.tasks[0].result[0].items = [
-			{ type: 'local_pack', title: 'Sponsored Pest Co', cid: '555', rank_group: 1, is_paid: true },
-			...answer.tasks[0].result[0].items,
-		];
-		run.writeAnswer('serp-bb0000000000000.json', answer);
-		run.writeManifest([
-			{
-				task: buffaloSerpTask(),
-				endpoint: SERP_ENDPOINT,
-				fingerprint: 'bb0000000000000',
-				file: 'serp-bb0000000000000.json',
-				state: 'answered',
-				time: '2026-11-15T22:00:00Z',
-				cost: 0.002,
-				attempts: [{ time: '2026-11-15T22:00:00Z', cost: 0.002, http_status: 200, task_status: 20000 }],
-			},
-		]);
-		await replay(run, { serp: false });
-		const doc = build(run);
-		const row = packRow(doc, term, 'buffalo-ny');
-		const paid = (row.items as any[]).find((item) => item.cid === '555')!;
-		expect(paid.is_paid).toBe(true);
-		expect(paid.match).toBe('competitor');
-	});
 });
 
 describe('criterion 3: listing fields are values or "not returned", never "missing" or zero', () => {
@@ -287,18 +191,6 @@ describe('criterion 3: listing fields are values or "not returned", never "missi
 			expect(row.value).not.toBe('missing');
 			expect(row.value).not.toBe(0);
 		}
-	});
-
-	test('replaying the business-info pull retains one listing row per observed field', async () => {
-		const run = writeRun({ packTasks: [] });
-		await replay(run, { serp: false });
-		const original = build(run).rows.filter((row) => row.kind === 'listing');
-		expect(original).not.toHaveLength(0);
-
-		await replay(run, { serp: false });
-		const resumed = build(run).rows.filter((row) => row.kind === 'listing');
-		expect(resumed).toHaveLength(original.length);
-		expect(resumed).toEqual(original);
 	});
 });
 

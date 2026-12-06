@@ -20,13 +20,10 @@ The contract ships these artifacts:
 | `templates/print/press-release.html` | Print-first HTML shell for press release PDF rendering. |
 | `scripts/press-release-draft.mjs` | Press-release drafting gate: composes the ChatGPT prompt through `connectors/browser-automation`, imports one raw markdown block, and verifies selected-angle/evidence continuity before writing runtime `press-release.md`. |
 | `scripts/press-release-deliverables.mjs` | Press-release render gate: strips runtime frontmatter for hard markdown, resolves styling provenance, renders PDF through `blepsis render_pdf`, and records checkpoint/handoff notes. |
-| `tests/press-release-scripts.test.mjs` | Regression coverage for the press-release draft boundary, PHASE 16 structure, supported-claim checks, QA alignment, and draft-time deliverable date reuse. |
 | `scripts/research-article-draft.mjs` | Research-article drafting gate: composes the ChatGPT prompt through `connectors/browser-automation`, imports one raw markdown block, verifies approved-QA evidence, press-release continuity, source coverage, and article shape, then writes runtime `research-article.md`. |
 | `scripts/research-article-deliverables.mjs` | Research-article delivery gate: strips runtime frontmatter into the hard markdown deliverable, verifies source-marker bijection and QA approval, and records checkpoint/handoff notes. |
-| `tests/research-article-scripts.test.mjs` | Regression coverage for the research-article draft boundary, PHASE 17 structure, citation/source checks, QA alignment, and hard-deliverable date reuse. |
 | `scripts/journalist-pitch-draft.mjs` | Journalist-pitch drafting gate: composes the PHASE 20 prompt, imports one raw markdown block, verifies approved-QA evidence, personalization tokens, and pitch shape, then writes runtime `journalist-pitch.md`. |
 | `scripts/journalist-pitch-deliverables.mjs` | Journalist-pitch delivery gate: strips runtime frontmatter into the hard markdown deliverable, reuses the draft-time run date, and records checkpoint-6 handoff notes. |
-| `tests/journalist-pitch-scripts.test.mjs` | Regression coverage for the journalist-pitch draft boundary, PHASE 20 structure, evidence and token checks, and hard-deliverable date reuse. |
 | `README.md` | Canonical prose contract for paths, required artifacts, field ownership, and cross-leaf boundaries. |
 
 ## Schema Version
