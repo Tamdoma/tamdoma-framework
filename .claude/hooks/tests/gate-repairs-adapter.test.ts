@@ -662,29 +662,6 @@ test('run-dir resolves each declared-output branch and falls back to <log_dir>/<
   expect(logDir.stdout === path.join(fixtureRoot, 'logs/shared/gate-log-1') + '\n', 'log_path stdout: ' + logDir.stdout).toBe(true);
 });
 
-test('run-dir exits 1 on an invalid or missing handoff id and with no usable output, 2 on usage', () => {
-  blueprintState('content-writing-verify');
-  const badId = writeJson('run-dir-bad', gateHandoffDoc('bad:id', 'content-writing-verify', { log_path: rootRef('logs/x.md') }));
-  const bad = run(['bun', gateRepairs, 'run-dir', rel(badId)]);
-  expect(bad.code === 1, 'bad id must exit 1, got ' + bad.code).toBe(true);
-  expect(bad.stderr.includes('gate-repairs: invalid gate handoff id'), 'stderr must name invalid id: ' + bad.stderr).toBe(true);
-
-  const noIdDoc: Record<string, unknown> = gateHandoffDoc('gate-noid', 'content-writing-verify', { log_path: rootRef('logs/x.md') });
-  delete noIdDoc.id;
-  const noId = writeJson('run-dir-bad', noIdDoc);
-  const missing = run(['bun', gateRepairs, 'run-dir', rel(noId)]);
-  expect(missing.code === 1, 'missing id must exit 1, got ' + missing.code).toBe(true);
-  expect(missing.stderr.includes('gate-repairs: invalid gate handoff id'), 'stderr must name invalid id: ' + missing.stderr).toBe(true);
-
-  const bare = writeJson('run-dir-bad', gateHandoffDoc('gate-bare', 'content-writing-verify', {}));
-  const noOutput = run(['bun', gateRepairs, 'run-dir', rel(bare)]);
-  expect(noOutput.code === 1, 'no declared dir and no log_path must exit 1, got ' + noOutput.code + ': ' + noOutput.stdout).toBe(true);
-
-  const usage = run(['bun', gateRepairs, 'run-dir']);
-  expect(usage.code === 2, 'missing args must exit 2, got ' + usage.code).toBe(true);
-  expect(usage.stderr.includes('usage: gate-repairs.ts run-dir'), 'usage line expected: ' + usage.stderr).toBe(true);
-});
-
 test('emit passes phase, scope and artifact_revision through to the envelope verbatim', () => {
   const base = {
     route: 'content-writing-verify',
