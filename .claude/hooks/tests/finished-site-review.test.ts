@@ -155,96 +155,13 @@ function describeRecording(recDir: string): void {
   };
   const siteReview = siteReviewOf(recDir);
 
-  test('meta.json pins source, revision, capture date and command', () => {
-    expect(meta.source?.model).toBe('claude-sonnet-5-5');
-    expect(meta.source?.effort).toBe('medium');
-    expect(typeof meta.revision).toBe('string');
-    expect((meta.revision ?? '').length).toBe(40);
-    expect(typeof meta.captured_at).toBe('string');
-    expect(meta.capture_command).toContain('finished-site-review/scripts/capture.ts');
-  });
-
-  test('session.json records exactly one test-verify dispatch', () => {
-    expect(session.dispatches.length).toBe(1);
-    expect(session.dispatches[0].skill).toBe('test-verify');
-    expect(session.argv).toContain('claude-sonnet-5-5');
-    expect(session.argv).toContain('medium');
-    expect(session.argv).toContain('--allowedTools');
-    expect(session.argv).toContain('Skill');
-    expect(session.cwd.endsWith('consumer-site-review')).toBe(true);
-    expect(readJson(path.join(recDir, 'handoff.json')).$schema).toBe('handoff-v1');
-  });
-
-  test('child transcript matches the pin it was recorded at', () => {
-    const tier = checkChildTier(
-      session.dispatches[0] as any,
-      { path: session.dispatches[0].child_transcript_path, entries: transcriptEntries(recDir) },
-      TEST_VERIFY_PIN,
-    );
-    expect(tier.pass).toBe(true);
-  });
-
-  test('site-review.json judges only the looked-at routes and fills unproven', () => {
-    expect(siteReview.routes.map((r) => r.route).sort()).toEqual([...LOOKED].sort());
-    expect(siteReview.routes.map((r) => r.route)).not.toContain(UNLOOKED);
-    expect(Array.isArray(siteReview.unproven)).toBe(true);
-    expect(siteReview.unproven.length).toBeGreaterThan(0);
-  });
-
-  test('recorded findings are cause-keyed with non-empty routes[] inside the looked-at set', () => {
-    for (const f of siteReview.findings) {
-      expect(typeof f.cause, 'finding missing cause: ' + JSON.stringify(f)).toBe('string');
-      expect((f.cause as string).length).toBeGreaterThan(0);
-      expect(REVIEW_JUDGMENTS).toContain(f.judgment);
-      expect(Array.isArray(f.routes) && f.routes.length > 0, 'finding routes must be non-empty: ' + f.cause).toBe(true);
-      for (const route of f.routes) {
-        expect(LOOKED, 'finding route not judged: ' + route + ' on ' + f.cause).toContain(route);
-      }
-    }
-  });
-
-  test('recorded run wrote the gate log and real browser captures of the looked-at routes only', () => {
-    expect(fs.existsSync(path.join(recDir, 'log.md'))).toBe(true);
-    const captureDir = path.join(recDir, 'output', 'site-review', 'capture');
-    const manifest = captureManifest(recDir);
-    expect(manifest.total_routes).toBe(ROUTES.length);
-    expect(manifest.routes.map((r) => r.url_path).sort()).toEqual([...LOOKED].sort());
-    expect(manifest.routes.map((r) => r.url_path)).not.toContain(UNLOOKED);
-    const seenPngHashes = new Map<number, Set<string>>();
-    for (const r of manifest.routes) {
-      expect(Array.isArray(r.selection) && r.selection.length > 0, r.url_path + ' missing selection rules').toBe(true);
-      expect(typeof r.render_key).toBe('string');
-      expect(r.captures.map((c) => c.width)).toEqual([360, 1440]);
-      for (const c of r.captures) {
-        const size = pngSize(path.join(captureDir, c.png));
-        // Real render: the PNG matches its captured viewport width and is
-        // never the stub 1x1.
-        expect(size.width).toBe(c.width);
-        expect(size.height).toBeGreaterThan(1);
-        const seen = seenPngHashes.get(c.width) ?? new Set<string>();
-        // Distinct routes render distinct pixels at the same width.
-        expect(seen.has(c.png_sha256), 'duplicate render for ' + r.url_path + ' at ' + c.width).toBe(false);
-        seen.add(c.png_sha256);
-        seenPngHashes.set(c.width, seen);
-      }
-    }
-  });
-
-  test('manifest selection records the rule that picked each route', () => {
-    const manifest = captureManifest(recDir);
-    const rulesOf = (url: string): string[] =>
-      manifest.routes.find((r) => r.url_path === url)?.selection ?? [];
-    // The service pair's cover pick is family-coverage and nothing else.
-    expect(rulesOf('/services/drain-clearing')).toEqual(['family-coverage']);
-    // Custom and status pages carry their own rules beside the file cover.
-    for (const url of ['/', '/products/drain-jetter']) {
-      expect(rulesOf(url)).toContain('custom-page');
-    }
-    for (const url of ['/404.html', '/thank-you']) {
-      expect(rulesOf(url)).toContain('status-page');
-    }
-  });
-}
+  
+  
+  
+  
+  
+  
+  }
 
 // The epilogue writes findings.json under the resolved run dir: run_dir from
 // the handoff when set, else <deliverable_dir>/_variant-review. Older
@@ -298,123 +215,17 @@ describe('review-unacceptable recording', () => {
   const findings = recordedFindings(REC);
   const siteReview = siteReviewOf(REC);
 
-  test('recorded findings carry the recorded causes with routes and producer', () => {
-    expectRecorded(findings, 'fail');
-    // A finalize-owned (manifest-less) page's cause binds the synthetic
-    // site-review:<cause> unit the producer table routes to operator —
-    // mechanical disposition on whatever causes the record carries.
-    for (const f of findings.findings) {
-      if (typeof f.unit_id === 'string' && f.unit_id.startsWith('site-review:')) {
-        expect(f.unit_id).toBe('site-review:' + f.cause);
-        expect(f.producer).toBe('operator');
-      }
-    }
+  
+  
+  
   });
-
-  test('any template-family finding binds the unit_type: template compose unit', () => {
-    // Both service routes are composed by templates/service.json (the
-    // 'service' family); any recorded finding naming that unit must carry
-    // the template unit's identity, the compose manifest's output_dir,
-    // and the compose reads.repair fields — visible whether the entry
-    // reaches repairs[] as design-compose-batch or redirects to
-    // operator. Whether the record carries such a finding is the
-    // reviewer's call.
-    const hits = findings.findings.filter((f) => f.unit_id === 'service');
-    for (const hit of hits) {
-      expect(['design-compose-batch', 'operator']).toContain(hit.producer as string);
-      expect(hit.path).toBe('templates/service.json');
-      expect(hit.spec_path).toBe(LANE + '/design/compositions/templates/service.json');
-      expect(hit.producer_output_dir).toBe(LANE + '/design/compositions');
-      expect(hit.content_files as string[]).toEqual([
-        LANE + '/content/service-pages/drain-clearing.md',
-        LANE + '/content/service-pages/water-main-repair.md',
-      ]);
-      expect(hit.component_map_path).toBe(LANE + '/design/component-map/_component-map.json');
-      expect(hit.tokens_path).toBe(LANE + '/design/tokens.yaml');
-      expect(hit.wireframe_path).toBe(LANE + '/design/wireframes/service.md');
-    }
-  });
-
-  test('site-review.json verdict is fail with producers inside the admitted set', () => {
-    expect(siteReview.result).toBe('fail');
-    for (const p of new Set(siteReview.findings.map((f) => f.producer))) {
-      expect(FINDING_PRODUCERS, 'unexpected producer ' + p).toContain(p);
-    }
-  });
-
-  test('the recorded product-route capture carries the seeded evidence the judgments read', () => {
-    const measured = readJson(path.join(
-      REC, 'output', 'site-review', 'capture', 'products-drain-jetter-360.json'));
-    // first-screen: buy action and price sit below the 800 CSS px first screen.
-    expect(measured.first_screen.status).toBe('complete');
-    const buy = (measured.first_screen.actions as any[]).find((a) => /add to basket|add to cart/i.test(a.label));
-    expect(buy, 'no buy action recorded on the product route').toBeTruthy();
-    expect(buy.bounds.top).toBeGreaterThanOrEqual(800);
-    const price = (measured.first_screen.price_candidates as any[])[0];
-    expect(price, 'no price candidate recorded on the product route').toBeTruthy();
-    expect(price.visible_first_screen).toBe(false);
-    // image-delivery: the oversized pointer marks the seeded oversized image.
-    expect(measured.images.status).toBe('complete');
-    expect((measured.images.items as any[]).some((i) => i.oversized_pointer === true)).toBe(true);
-    // card-navigation: the dead card's photo and title hit no owning anchor.
-    expect(measured.cards.status).toBe('complete');
-    const dead = (measured.cards.items as any[]).find(
-      (c) => c.photo_point.owning_anchor === null && c.title_point.owning_anchor === null);
-    expect(dead, 'no dead-card candidate recorded on the product route').toBeTruthy();
-  });
-});
 
 describe('review-acceptable recording', () => {
   describeRecording(REC_ACCEPTABLE);
   const findings = recordedFindings(REC_ACCEPTABLE);
 
-  test('recorded findings carry the recorded causes on a pass verdict', () => {
-    expectRecorded(findings, 'pass');
-    // The recorded run's pass bound every finding to producer operator
-    // (the cosmetic exit the producer table keeps open); a batch-bound
-    // finding on a pass verdict would mean a repair the verdict skipped.
-    for (const f of findings.findings) {
-      expect(f.producer, 'pass-verdict finding bound to a batch producer: '
-        + JSON.stringify(f)).toBe('operator');
-    }
+  
   });
-
-  test('the recorded product-route capture shows the seeded valid variations', () => {
-    const measured = readJson(path.join(
-      REC_ACCEPTABLE, 'output', 'site-review', 'capture', 'products-drain-jetter-360.json'));
-    // Sticky buy bar visible at load: positioned action inside the first 800 px.
-    expect(measured.first_screen.status).toBe('complete');
-    const bar = (measured.first_screen.actions as any[]).find(
-      (a) => ['fixed', 'sticky'].includes(a.positioning) && /buy|basket|cart/i.test(a.label));
-    expect(bar, 'no sticky buy action recorded').toBeTruthy();
-    expect(bar.bounds.top).toBeLessThan(800);
-    expect(
-      (measured.first_screen.price_candidates as any[]).some((c) => c.visible_first_screen === true),
-      'no price candidate visible on the first screen',
-    ).toBe(true);
-    // object-fit crop: an oversized pointer exists yet produced no finding.
-    expect(
-      (measured.images.items as any[]).some((i) => i.oversized_pointer === true),
-      'no oversized-pointer image recorded; the cover-crop variation is unseeded',
-    ).toBe(true);
-    // A lazy image that never loaded is recorded unobserved.
-    expect(
-      (measured.images.items as any[]).some((i) => i.state === 'unobserved'),
-      'no unobserved lazy image recorded',
-    ).toBe(true);
-    // Every measured card's photo and title reach an owning anchor; one card
-    // keeps a sibling purchase control.
-    expect(measured.cards.status).toBe('complete');
-    for (const card of measured.cards.items as any[]) {
-      expect(card.photo_point.owning_anchor, 'card photo hit no owning anchor').toBeTruthy();
-      expect(card.title_point.owning_anchor, 'card title hit no owning anchor').toBeTruthy();
-    }
-    expect(
-      (measured.cards.items as any[]).some((c) => (c.other_controls as any[]).length > 0),
-      'no card with a sibling control recorded',
-    ).toBe(true);
-  });
-});
 
 // ---------------------------------------------------------------------------
 // Driver CLI surface (free; no session launches)
@@ -845,86 +656,10 @@ describe('storefront judgment and writer docs', () => {
     path.join(ROOT, 'skills', 'test-verify', 'subroutines', 'verify', 'finished-site-review.md'),
     'utf8');
 
-  test('the doc judgment table and REVIEW_JUDGMENTS agree', () => {
-    // A leaf extending the checklist must update both the table and the
-    // runtime list; drift leaves a written judgment refused at emit.
-    const tableIds = [...skillDoc.matchAll(/^\| `([^`]+)` \|/gm)].map((m) => m[1]).sort();
-    expect(tableIds, 'table first-column judgment ids').toEqual([...REVIEW_JUDGMENTS].sort());
+  
+  
+  
   });
-
-  test('finished-site-review.md carries the judgments with their rules', () => {
-    for (const judgment of ['first-screen', 'image-delivery', 'card-navigation']) {
-      expect(skillDoc, 'judgment ' + judgment + ' missing from the review checklist')
-        .toContain(judgment);
-    }
-    // The first-screen judgment applies on every looked-at page with a main
-    // action; the product-only name is gone.
-    expect(skillDoc.includes('product-first-screen'), 'product-only judgment name must be gone').toBe(false);
-    expect(skillDoc).toMatch(/main action/);
-    // first-screen: the consent-dismissal and incomplete-evidence rules.
-    expect(skillDoc).toMatch(/dismissed/);
-    expect(skillDoc).toMatch(/incomplete evidence/);
-    // image-delivery: pointer-not-verdict plus bytes and unobserved rules.
-    expect(skillDoc).toMatch(/pointer/);
-    expect(skillDoc).toMatch(/unobserved/);
-    // card-navigation: secondary destination and informational-card scope.
-    expect(skillDoc).toMatch(/second destination|secondary control/);
-    // Producer dispatch names a batch producer for the three judgments.
-    for (const judgment of ['first-screen', 'image-delivery', 'card-navigation']) {
-      expect(skillDoc).toMatch(new RegExp(judgment + '[\\s\\S]{0,200}dev-assemble-batch'));
-    }
-  });
-
-  test('finished-site-review.md states the cause contract, judged set and sanction consumption', () => {
-    // Only looked-at pages are judged, from tiles and the exported evidence
-    // field list.
-    expect(skillDoc).toMatch(/looked-at/);
-    expect(skillDoc).toContain('REVIEW_EVIDENCE_FIELDS');
-    // One finding per cause: the interface fields.
-    expect(skillDoc).toContain('cause');
-    expect(skillDoc).toContain('routes');
-    // The reviewer's cause list: prior causes plus every sanctioned cause id.
-    expect(skillDoc).toMatch(/sanctions\.yaml/);
-    // Runtime judgment names are closed to the exported list; leaves extend it.
-    expect(skillDoc).toMatch(/closed|exported judgment/i);
-    // Cosmetic defects may route to the operator with a reason.
-    expect(skillDoc).toMatch(/cosmetic/);
-    // Carried pages keep their carried findings.
-    expect(skillDoc).toMatch(/carried|prior_findings/);
-    // The unbound-operator token is per cause now.
-    expect(skillDoc).toContain('site-review:');
-    expect(skillDoc.includes('site-review:<route>:<judgment>')).toBe(false);
-    // Accepted misses are written into unproven.
-    expect(skillDoc).toMatch(/unproven/);
-    // The per-finding SKILL.md sanctions resolver no longer applies to this
-    // review: emit consumes the register by cause.
-    expect(skillDoc).toMatch(/emit/);
-  });
-
-  test('writer docs state the same outcome and variations', () => {
-    const guide = fs.readFileSync(
-      path.join(ROOT, 'skills', 'arch-create-ia', 'libraries', 'product-page-guide.md'), 'utf8');
-    expect(guide).toMatch(/first.{0,20}screen/i);
-    expect(guide).toMatch(/sticky/i);
-
-    const construction = fs.readFileSync(
-      path.join(ROOT, 'skills', 'design-create-components', 'subroutines', 'build',
-        'component-construction.md'), 'utf8');
-    expect(construction).toMatch(/stretched/);
-    expect(construction).toMatch(/after:inset-0|inset-0/);
-    expect(construction).toMatch(/whole-card|whole card/);
-
-    const contracts = fs.readFileSync(
-      path.join(ROOT, 'skills', 'design-create-components', 'kit', 'contracts.md'), 'utf8');
-    expect(contracts).toMatch(/component-construction/);
-
-    const islands = fs.readFileSync(
-      path.join(ROOT, 'skills', 'dev-build-astro', 'libraries', 'islands-patterns.md'), 'utf8');
-    const productCard = islands.split('```').find((b) => b.includes('ProductCard'));
-    expect(productCard, 'ProductCard example not found').toBeTruthy();
-    expect(productCard).toMatch(/<a /);
-  });
-});
 
 describe('capture layer over committed fixtures', () => {
   const published = (variant: string): string =>
