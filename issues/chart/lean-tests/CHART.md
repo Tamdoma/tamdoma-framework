@@ -2,7 +2,7 @@
 
 ## Destination
 
-Merge verify proves the framework with a short named set of headless end-to-end tests plus a minimal set of objective checks (types, lint, schemas, protection checks); wording, source-shape and one-off proof tests are gone by approved class with a ledger naming what still catches each failure; the frozen renderer versions leave default verify and emdash tests are cut to what is not redundant; fixtures shrink to what tests read; first-run merge red falls beyond the baseline range (48.5% ±6.4, rescued 22.1% ±5.3, issues/chart/lean-scoreboard/baseline/fix-loop.md); akrogon seeds stop regrowth. Full verify at merge stays. Map: slots/map-merged.md.
+Merge verify proves the framework with a short named set of headless end-to-end tests plus a minimal set of objective checks (types, lint, schemas, protection checks); wording, source-shape and one-off proof tests are gone by approved class with a ledger naming what still catches each failure; the frozen renderer versions leave default verify and emdash tests are cut to what is not redundant; fixtures shrink to what tests read; first-run merge red falls beyond the baseline range (48.5% ±6.4, rescued 22.1% ±5.3, issues/chart/lean-scoreboard/baseline/fix-loop.md); akrogon seeds stop regrowth. Merge verify runs cheap plus small tests, never a site build, boot or browser run (scoped-verify 2026-12-06, which replaced "Full verify at merge stays"). Map: slots/map-merged.md.
 
 Route: lifecycle
 
@@ -23,10 +23,12 @@ Route: lifecycle
 - [hook-guard-successor](forks/hook-guard-successor.md) 2026-12-06 A (operator via t1xw: "hook guard test audit needs to pass"): hook-guard-trim-area handed off now with 69 files, eight left to lean-check-classes, hook-guard-test-audit retired (tag retired/hook-guard-test-audit)
 - [slow-tests](forks/slow-tests.md) 2026-12-06 A, carrying the operator ("These dumb tests shouldn't even exist!", "We need to get rid of these idiotic pointless tests"): every case and runner of 5 s or more is deleted except kept spines, the renderer sweep and walk-control replays; fast replacement for only-catchers; three slow-case-cut leaves
 - [seat-full-verify](forks/seat-full-verify.md) 2026-12-06 A (operator via t1xw): no seat runs a full framework:verify; full-run criteria read as land runs read by the door; akrogon seeds S1-S3, then a framework guard
+- [scoped-verify](forks/scoped-verify.md) 2026-12-06 A, carrying the operator ("the test should DEFINITELY not be a full rebuild of anything", "we shouldn't be testing the entire framework at all", "The tests should be small and nimble"): no recurring test builds, boots or drives a browser, spines included; 5 s net; cut first, then a log-only scope gate; one-time end-to-end proofs; K1 tool refusal, K2 10 s ceiling, K3 size ceiling; corrects merge-gate Q2 and the Destination's "Full verify at merge stays"
 
 ## Open forks
 
 none
+
 
 ## Fog
 
