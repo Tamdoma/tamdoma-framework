@@ -628,3 +628,18 @@ test.serial('the site_annotations repair unit carries the inputs and executes th
   expect(verdict).toEqual({ ok: true });
 }, 300000);
 
+test('local-business-website binds the producer inputs on site-client-review (B F5)', () => {
+  const blueprint: string = fs.readFileSync(
+    path.join(LANE_ROOT, '.claude', 'workspaces', 'website', 'blueprints', 'local-business-website.md'), 'utf8');
+  const phaseIndex: number = blueprint.indexOf('site-client-review');
+  expect(phaseIndex).toBeGreaterThan(-1);
+  const phaseBlock: string = blueprint.slice(phaseIndex, phaseIndex + 2500);
+  for (const key of ['component_library_path', 'bundle_path', 'design_system_path', 'meta_mapping_path']) {
+    expect(phaseBlock).toContain(key);
+  }
+  const config = yaml.load(blueprint.split('---', 3)[1]) as {
+    phases: { name: string; inputs?: { page_plan_path?: string } }[];
+  };
+  const plan = config.phases.find(({ name }) => name === 'site-client-review')?.inputs?.page_plan_path;
+  expect(plan?.replace('[workspace]', 'website')).toBe(anchored(PAGE_PLAN_REL));
+});
