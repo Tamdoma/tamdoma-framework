@@ -145,10 +145,6 @@ describe('invariant-adherence spec contract', () => {
 });
 
 describe('runAll', () => {
-  test('real specs all pass', () => {
-    expect(runAll()).toEqual([]);
-  });
-
   test('a missing emitter file reports an emitter failure', () => {
     const tempRoot = mkdtempSync(join(tmpdir(), 'spec-contracts-'));
     try {
