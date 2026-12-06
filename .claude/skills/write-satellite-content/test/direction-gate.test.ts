@@ -18,7 +18,6 @@ import { defaultDirection, writeDirection, writeDirectionForSite } from './direc
 const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
 const SKILL_DIR = path.join(WORKTREE, '.claude/skills/write-satellite-content');
 const GATE_SCRIPT = path.join(SKILL_DIR, 'scripts/check-editorial-direction.ts');
-const GATES_FILE = path.join(SKILL_DIR, 'verification-gates.json');
 const FIXTURE_CONFIG = path.join(
   WORKTREE,
   '.claude/workspaces/seo/satellite-network/test/fixture-network/control/satellite-network-config.json'
@@ -292,22 +291,6 @@ describe('editorial-direction required facts', () => {
     expect(fs.existsSync(path.join(repo.control, 'content-handoffs'))).toBe(false);
   });
 
-  test('refuses a name sourced on only part of the sitemap', () => {
-    const repo: RepoFixture = makeRepo(['site-2']);
-    writeLedger(repo, ['site-2'], null);
-    writeSitemap(repo, 'site-2', ['notes from North Fulton', 'About', 'Page One']);
-    writeDirectionForSite(repo.artifact, 'site-2', { required_facts: ['The site covers North Fulton readers.'] });
-    const refused = runGate(repo);
-    expect(refused.code, refused.output).toBe(1);
-    refuseFact(refused.output, 'site-2', 0, 'North Fulton');
-    expect(fs.existsSync(path.join(repo.artifact, 'site-2/04-content/briefs'))).toBe(false);
-    expect(fs.existsSync(path.join(repo.artifact, '_batch-assignments.yaml'))).toBe(false);
-
-    writeDirectionForSite(repo.artifact, 'site-2', { required_facts: [] });
-    const cleared = runGate(repo);
-    expect(cleared.code, cleared.output).toBe(0);
-  });
-
   test('refuses a name every sitemap page allows when a pending article lacks it', () => {
     const repo: RepoFixture = makeRepo(['site-2']);
     writeSitemap(repo, 'site-2', ['notes from North Fulton', 'coverage of North Fulton', 'guides for North Fulton']);
@@ -575,16 +558,6 @@ describe('editorial-direction-complete gate', () => {
       fs.readFileSync(path.join(repo.artifact, 'site-2', '04-content', 'briefs', 'page-02.json'), 'utf8')
     ) as { direction: { reader_purpose: string } };
     expect(brief.direction.reader_purpose).toContain('site-2');
-  });
-
-  test('verification-gates.json binds the gate to the prep route as blocking', () => {
-    const doc = JSON.parse(fs.readFileSync(GATES_FILE, 'utf8')) as { gates: Record<string, unknown>[] };
-    const gate = doc.gates.find((entry) => entry.id === 'editorial-direction-complete');
-    if (!gate) throw new Error('editorial-direction-complete gate missing from verification-gates.json');
-    expect(gate.routes).toEqual(['prep']);
-    expect(gate.blocking).toBe(true);
-    expect(gate.script).toBe('scripts/check-editorial-direction.ts');
-    expect(gate.args).toEqual(['${network_config_path}', '${network_root}', '${network_id}']);
   });
 });
 

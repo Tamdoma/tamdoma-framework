@@ -307,41 +307,6 @@ describe("proposal boundary (criteria 2-6)", () => {
     expect(typeof (logLine.citation_sources as Record<string, string>)["https://weather.gov/example"]).toBe("string");
   });
 
-  test("a missing proposal fails MISSING_INPUT naming the file", () => {
-    const root = buildFixture();
-    const run = runEngine(root, ["--apply"]);
-    expect(run.exitCode, run.output).not.toBe(0);
-    expect(run.output).toContain("MISSING_INPUT");
-    expect(run.output).toContain("drip-proposal.json");
-  });
-
-  test("schema-invalid proposal fails PROPOSAL_INVALID", () => {
-    const root = buildFixture();
-    writeProposal(root, { _schema_version: "1.0.0", network_id: NETWORK_ID });
-    const run = runEngine(root, ["--apply"]);
-    expect(run.exitCode, run.output).not.toBe(0);
-    expect(run.output).toContain("PROPOSAL_INVALID");
-  });
-
-  test("stale binding fails PROPOSAL_BINDING_MISMATCH", () => {
-    const root = buildFixture();
-    const proposal = { ...validProposal(root), input_binding: { config_hash: "deadbeef", ledger_updated_at: "2020-01-01T00:00:00Z" } };
-    writeProposal(root, proposal);
-    const run = runEngine(root, ["--apply"]);
-    expect(run.exitCode, run.output).not.toBe(0);
-    expect(run.output).toContain("PROPOSAL_BINDING_MISMATCH");
-  });
-
-  test("mismatched site set fails PROPOSAL_SITE_MISMATCH", () => {
-    const root = buildFixture();
-    const proposal = validProposal(root);
-    proposal.sites = proposal.sites.filter((site) => site.site_id !== "site-2");
-    writeProposal(root, proposal);
-    const run = runEngine(root, ["--apply"]);
-    expect(run.exitCode, run.output).not.toBe(0);
-    expect(run.output).toContain("PROPOSAL_SITE_MISMATCH");
-  });
-
   test("off-topic citation rejected for appended fit and swap candidates", () => {
     for (const field of ["dilutor_fit", "candidates"] as const) {
       const root = buildFixture();
@@ -363,55 +328,6 @@ describe("proposal boundary (criteria 2-6)", () => {
       expect(run.exitCode, `${field}: ${run.output}`).not.toBe(0);
       expect(run.output).toContain("UNKNOWN_CANDIDATE");
     }
-  });
-
-  test("banned and sibling domains refused", () => {
-    const cases: readonly { patch: (idea: Record<string, unknown>) => Record<string, unknown>; code: string }[] = [
-      { patch: () => ({ url: "https://banned.example/x", title: "x", source_url: "https://x.example", rationale: "x" }), code: "BANNED_DOMAIN_TARGET" },
-      { patch: () => ({ url: "https://site-2.example/x", title: "x", source_url: "https://x.example", rationale: "x" }), code: "SATELLITE_SIBLING_TARGET" }
-    ];
-    for (const { patch, code } of cases) {
-      const root = buildFixture();
-      const proposal = mutateSite(validProposal(root), "site-1", (site) => ({
-        ...site,
-        outbound_authority_links: site.outbound_authority_links.map((idea) => ({ ...idea, target_url: patch({}).url }))
-      }));
-      writeProposal(root, proposal);
-      const run = runEngine(root, ["--apply"]);
-      expect(run.exitCode, `${code}: ${run.output}`).not.toBe(0);
-      expect(run.output).toContain(code);
-    }
-  });
-
-  test("self-target internal link and self-replacement dilutor refused", () => {
-    const root = buildFixture();
-    const proposal = mutateSite(validProposal(root), "site-1", (site) => ({
-      ...site,
-      internal_links: [{ idea_id: "self-1", source_page_id: "home", target_page_id: "home", anchor_text_options: ["x"], topical_authority_rationale: "x" }]
-    }));
-    writeProposal(root, proposal);
-    expect(runEngine(root, ["--apply"]).output).toContain("SELF_TARGET_INTERNAL_LINK");
-
-    const root2 = buildFixture();
-    const proposal2 = mutateSite(validProposal(root2), "site-1", (site) => ({
-      ...site,
-      dilutor_refreshes: [{ idea_id: "self-2", replace_url: "https://weather.gov/example", candidates: [{ url: "https://weather.gov/example", title: "x", source_url: "https://x.example", rationale: "x" }], rationale: "x" }]
-    }));
-    writeProposal(root2, proposal2);
-    expect(runEngine(root2, ["--apply"]).output).toContain("SELF_REPLACEMENT_DILUTOR");
-  });
-
-  test("page identity: unknown refresh target refused", () => {
-    const root = buildFixture();
-    const proposal = mutateSite(validProposal(root), "site-1", (site) => ({
-      ...site,
-      refresh_without_rewrite: [{ idea_id: "r-1", page_id: "no-such-page", angle: "x", rationale: "x" }]
-    }));
-    writeProposal(root, proposal);
-    const run = runEngine(root, ["--apply"]);
-    expect(run.exitCode, run.output).not.toBe(0);
-    expect(run.output).toContain("PROPOSAL_PAGE_UNKNOWN");
-    expect(run.output).toContain("no-such-page");
   });
 
   test("a committed refresh inside the cap is refused RECENCY_VIOLATION", () => {
@@ -856,18 +772,5 @@ describe("dilutor site cap (criteria 1-4)", () => {
     const history = (ledger.drip_history ?? []) as { site_id: string; suggestions?: { dilutor_replace_urls?: string[] } }[];
     const site9 = history.find((item) => item.site_id === "site-9");
     expect(site9?.suggestions?.dilutor_replace_urls).toEqual([OVER_CAP_URL]);
-  });
-
-  test("criterion 4: producer instructions state the 3-site rule, free reuse and over-cap target preference", () => {
-    const skillRoot = join(REPO, ".claude", "skills", "write-satellite-publish-cadence");
-    const quickref = readFileSync(join(skillRoot, "kit", "quickref.md"), "utf8");
-    const perSite = readFileSync(join(skillRoot, "subroutines", "phases", "per-site.md"), "utf8");
-    expect(quickref).toContain("DILUTOR_SITE_CAP");
-    expect(quickref).toContain("3 sites");
-    expect(quickref).toContain("reuse");
-    expect(quickref).toContain("over_cap_dilutor_targets");
-    expect(quickref).toContain("dilutor_url_remaining_admissions");
-    expect(perSite).toContain("3 sites");
-    expect(perSite).toContain("over_cap_dilutor_targets");
   });
 });

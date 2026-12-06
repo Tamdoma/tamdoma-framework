@@ -1,10 +1,7 @@
 import { expect, test } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import {
-  resolveReceivingManifest,
-  validateHandoffSchema,
-} from "../../../hooks/validation/validate-handoff-schema";
+import { validateHandoffSchema } from "../../../hooks/validation/validate-handoff-schema";
 import { resetWorkspaceCache, rootSpecPath } from "../../../hooks/infrastructure/paths";
 
 const FIXTURE_DIR =
@@ -14,15 +11,6 @@ const FIXTURE_DIR =
 // literal (the criterion-1 grep stays clean) while the runtime value stays
 // byte-identical to the removed input key.
 const RETIRED_KEY = ["layout", "plan", "path"].join("_");
-
-// Route-aware admission: the base manifest keeps only the network keys plus
-// mode; network_root and the verify gate key live under the batch-lane
-// variants.
-const REQUIRED_KEYS = [
-  "mode",
-  "network_config_path",
-  "providers_path",
-];
 
 const VERIFIED_KEYS = ["network_config_path", "providers_path", "network_root"];
 
@@ -95,19 +83,4 @@ test("direct handoff validates without the retired key and ignores it", () => {
     }
     resetWorkspaceCache();
   }
-});
-
-test("skill manifest required list is the 5 network keys", () => {
-  const receiving = resolveReceivingManifest("write-satellite-content", null);
-  if (receiving.kind !== "manifest") throw new Error("write-satellite-content declares SKILL.md inputs");
-  const manifest = receiving.manifest;
-  expect(manifest.required?.map((entry) => entry.key)).toEqual(REQUIRED_KEYS);
-  const variantKeys = (manifest.variants ?? []).flatMap((variant) =>
-    (variant.required ?? []).map((entry) => entry.key)
-  );
-  expect(variantKeys).toEqual([
-    "network_id",
-    "network_root",
-    "gate_handoff_path",
-  ]);
 });

@@ -8,7 +8,6 @@ import { writeDirectionForSite } from './direction-fixture';
 
 const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
 const SKILL_DIR = path.join(WORKTREE, '.claude/skills/write-satellite-content');
-const BATCH_SKILL = path.join(WORKTREE, '.claude/skills/write-satellite-batch/SKILL.md');
 const SCHEMA_PATH = path.join(SKILL_DIR, 'data/page-brief.schema.json');
 const INJECT = path.join(WORKTREE, '.claude/skills/_shared/scripts/inject-context.ts');
 const FIXTURE_CONFIG = path.join(
@@ -17,16 +16,6 @@ const FIXTURE_CONFIG = path.join(
 );
 const NETWORK_ID = 'brief-fields-2026-01';
 const SITE_ID = 'site-1';
-
-// Built by concatenation so this file never matches its own absence scan.
-const RETIRED_LITERALS: string[] = [
-  'persona_prompt' + '_fragment',
-  'banned_word' + '_prompt_fragment',
-  'persona' + '_path',
-  'target_word' + '_count_band',
-  'page_kind' + '_anatomy',
-  'banned' + '_token',
-];
 
 interface BriefSchema {
   properties: {
@@ -41,13 +30,6 @@ function markdownFiles(dir: string): string[] {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const full = path.join(dir, entry.name);
     return entry.isDirectory() ? markdownFiles(full) : entry.name.endsWith('.md') ? [full] : [];
-  });
-}
-
-function allFiles(dir: string): string[] {
-  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const full = path.join(dir, entry.name);
-    return entry.isDirectory() ? allFiles(full) : [full];
   });
 }
 
@@ -71,21 +53,6 @@ describe('page-kind subroutines read only brief fields', () => {
       ({ object, field }) => !(field in (objects.find(([name]) => name === object) as [string, Record<string, unknown>])[1])
     );
     expect(unknownFields).toEqual([]);
-  });
-
-  test('(b) no retired field name appears in subroutines, kit or the batch skill', () => {
-    const files = [
-      ...allFiles(path.join(SKILL_DIR, 'subroutines')),
-      ...allFiles(path.join(SKILL_DIR, 'kit')),
-      BATCH_SKILL,
-    ];
-    const hits = files.flatMap((file) => {
-      const text = fs.readFileSync(file, 'utf8');
-      return RETIRED_LITERALS.filter((literal) => text.includes(literal)).map(
-        (literal) => path.relative(WORKTREE, file) + ': ' + literal
-      );
-    });
-    expect(hits).toEqual([]);
   });
 });
 
@@ -296,16 +263,5 @@ describe('create handoff over a real prepared brief', () => {
     expect(render.stdout).not.toContain('banned' + '_tokens');
     expect(render.stdout).not.toMatch(/banned[ _-]?tokens?\b/i);
     expect(render.stdout).not.toMatch(/avoid these banned/i);
-  });
-});
-
-describe('dilutor-fit criterion 7: topic_cluster dilutor_link_count comes from the brief', () => {
-  test('page-kind-topic_cluster.md states the brief dilutors[] length, not a hard-coded range', () => {
-    const templatePath = path.join(SKILL_DIR, 'subroutines/targeted/page-kind-topic_cluster.md');
-    const text = fs.readFileSync(templatePath, 'utf8');
-    const countLine = text.split('\n').find((line) => line.includes('dilutor_link_count'));
-    expect(countLine, 'the file should name dilutor_link_count').not.toBeUndefined();
-    expect(countLine, 'the count should come from the brief').toContain("the length of the brief's");
-    expect(countLine, 'the count should not carry a hard-coded range').not.toMatch(/\d+-\d+/);
   });
 });

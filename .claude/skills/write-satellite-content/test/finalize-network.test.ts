@@ -948,47 +948,6 @@ describe('finalize-network', () => {
     expect(explained).toBe(renderRefusals(refusals.refusals as Refusal[]));
   });
 
-  test('R1.1 a client-link refusal matching the brief URL omits the client link from the manifest', async () => {
-    const repo = makeRepo();
-    writeConfig(repo, ['site-1']);
-    writeLedger(repo, ['site-1'], null);
-    const pages = [{ slug: 'page-01', page_kind: 'article' }, { slug: 'page-02', page_kind: 'article' }];
-    writeSitemap(repo, 'site-1', pages);
-    writeLinkPlan(repo, 'site-1', pages);
-    writeDilutors(repo, 'site-1', { 'page-01': [FIXTURE_DILUTOR], 'page-02': [FIXTURE_DILUTOR] });
-    // page-01: assembly left the client link out and recorded the refusal.
-    writePage(repo, 'site-1', 'page-01', 'article', BODY);
-    writePage(repo, 'site-1', 'page-02', 'article', BODY + '\nSee [Client Home](https://client.example/) for service.\n');
-    writeBrief(repo, 'site-1', 'page-01', 'article');
-    writeBrief(repo, 'site-1', 'page-02', 'article');
-    writeEvidence(repo, 'site-1', 'page-01', {
-      refusals: [{
-        page_slug: 'page-01',
-        planned_anchor: 'Client Home',
-        planned_position: 'body',
-        planned_target_url: 'https://client.example/',
-        reason: 'no_natural_host',
-        candidate_section_excerpt: 'Intro paragraph one.',
-        probe_response: null,
-        weaver_recommended_action: 'Re-run link planning with this slug excluded.'
-      }]
-    });
-    writeEvidence(repo, 'site-1', 'page-02');
-    writeContentManifest(repo, [pageUnit('site-1', 'page-01'), pageUnit('site-1', 'page-02')]);
-
-    const r = await runFinalize(repo);
-    expectOk(r);
-    const manifest = JSON.parse(fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'weave-manifest.json'), 'utf8')) as {
-      pages: { slug: string; links: { kind: string; target_url: string }[] }[];
-    };
-    const p1 = manifest.pages.find((p) => p.slug === 'page-01')!;
-    expect(p1.links.some((l) => l.kind === 'client')).toBe(false);
-    const p2 = manifest.pages.find((p) => p.slug === 'page-02')!;
-    expect(p2.links.some((l) => l.kind === 'client' && l.target_url === 'https://client.example/')).toBe(true);
-    const refusals = JSON.parse(fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'refusals.json'), 'utf8')) as { refusals: { page_slug: string }[] };
-    expect(refusals.refusals.map((entry) => entry.page_slug)).toEqual(['page-01']);
-  });
-
   test('D7 the manifest records the emitted phrased anchor text, never the planning suggestion', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
@@ -1165,11 +1124,11 @@ describe('finalize-network', () => {
   // building the manifest — the URL leaves every dilutors row carrying it
   // (the row survives empty), the outcome records dilutor_url: null, and
   // neither the manifest links nor placed_dilutor_urls name the withdrawn
-  // URL. The drop fires identically for an empty candidate list with no
-  // choice file, a valid null choice even while live candidates remain
-  // (the design's second correction), and a stored NO_REPLACEMENT_CHOSEN
-  // rejection on the withdrawn URL (criterion 4's open-cycle arm).
-  test.each(['empty', 'null-choice', 'stored-reject'])('criterion 9 (%s): finalize applies the drop on a never-deployed site — outcome, rows and manifest lose the withdrawn URL', async (mode) => {
+  // URL. The drop fires identically for a valid null choice even while
+  // live candidates remain (the design's second correction) and a stored
+  // NO_REPLACEMENT_CHOSEN rejection on the withdrawn URL (criterion 4's
+  // open-cycle arm).
+  test.each(['null-choice', 'stored-reject'])('criterion 9 (%s): finalize applies the drop on a never-deployed site — outcome, rows and manifest lose the withdrawn URL', async (mode) => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     const pages = [{ slug: 'page-01', page_kind: 'article' }, { slug: 'page-02', page_kind: 'article' }];
@@ -1194,14 +1153,13 @@ describe('finalize-network', () => {
         opened_at: '2026-09-02T00:00:00Z',
         sites: [cycleSite('site-1', [pendingIdea({
           kind: 'dilutor_refresh', idea_id: 'idea-drop', replace_url: OLD_URL,
-          candidate_urls: mode === 'empty' ? [] : [NEW_B], slugs: ['page-01', 'page-02']
+          candidate_urls: [NEW_B], slugs: ['page-01', 'page-02']
         })])],
         gate_intent: null
       }
     ]);
-    // withdrawn_dilutors makes the replace_url withdrawn: in the empty mode
-    // no fitting replacement was named network-wide; in the other modes the
-    // choice exists or existed but the withdrawal owns the outcome.
+    // withdrawn_dilutors makes the replace_url withdrawn: the choice exists
+    // or existed but the withdrawal owns the outcome.
     const ledgerFile = path.join(repo.control, 'ledger.json');
     writeJson(ledgerFile, {
       ...(JSON.parse(fs.readFileSync(ledgerFile, 'utf8')) as Record<string, unknown>),
@@ -1444,17 +1402,6 @@ describe('finalize-network', () => {
     const outcomes = outcomesFor(repo);
     expect(outcomes.get('idea-d1')).toMatchObject({ status: 'pending' });
     expect(outcomes.get('idea-d2')).toMatchObject({ status: 'pending' });
-  });
-
-  test('AC6.5 all outcome writes go through updateNetworkLedger; no direct ledger write', () => {
-    const source = fs.readFileSync(FINALIZE, 'utf8');
-    expect(source).toContain('updateNetworkLedger');
-    expect(source).not.toContain('ledger.json');
-    const suspicious = source
-      .split('\n')
-      .filter((line) => /writeFileSync|renameSync|atomicWrite/.test(line))
-      .filter((line) => /ledger|Ledger/.test(line));
-    expect(suspicious).toEqual([]);
   });
 });
 

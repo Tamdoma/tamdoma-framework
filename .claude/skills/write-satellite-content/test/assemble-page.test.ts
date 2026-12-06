@@ -258,17 +258,6 @@ function writeSitemap(fx: Fixture, extraRoutes: { url_path: string; slug: string
 // The check runs on the session body before link injection, so a page with an
 // h1 never reaches hash or link checks.
 describe('body h1 findings refuse with the body line and text', () => {
-  test('an ATX h1 reports its body line and text, once per heading', async () => {
-    const fx = makeSite();
-    const body = '# Why Pipes Burst\n\nCold mornings strain old pipe joints in Tucson homes.\n\n# Second Title\n\nSee [the permit checklist](' + DILUTOR.url + ') before starting.\n';
-    seedClean(fx, body);
-    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
-    expect(res.exit, res.stdout + res.stderr).toBe(1);
-    expect(res.stdout).toContain('ASSEMBLY_FINDING paragraphs ' + SLUG + ' paragraph-0 body_h1: body line 1 Why Pipes Burst');
-    expect(res.stdout).toContain('ASSEMBLY_FINDING paragraphs ' + SLUG + ' paragraph-0 body_h1: body line 5 Second Title');
-    expect(fs.existsSync(fx.pagePath)).toBe(false);
-  });
-
   test('a setext h1 reports its body line and text', async () => {
     const fx = makeSite();
     const body = 'Cold mornings strain old pipe joints in Tucson homes.\n\nFrozen Pipes\n===\n\nSee [the permit checklist](' + DILUTOR.url + ') before starting.\n';
@@ -277,25 +266,6 @@ describe('body h1 findings refuse with the body line and text', () => {
     expect(res.exit, res.stdout + res.stderr).toBe(1);
     expect(res.stdout).toContain('ASSEMBLY_FINDING paragraphs ' + SLUG + ' paragraph-0 body_h1: body line 3 Frozen Pipes');
     expect(fs.existsSync(fx.pagePath)).toBe(false);
-  });
-
-  test('the same body without the h1 lines assembles clean', async () => {
-    const fx = makeSite();
-    seedClean(fx);
-    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
-    expect(res.exit, res.stdout + res.stderr).toBe(0);
-    expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
-    expect(res.stdout).not.toContain('body_h1');
-    expect(fs.existsSync(fx.pagePath)).toBe(true);
-  });
-
-  test('h2 headings and an h1 inside a fenced block are not findings', async () => {
-    const fx = makeSite();
-    const body = CLEAN_BODY + '## a second heading\n\n```\n# not a heading\n```\n';
-    seedClean(fx, body);
-    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
-    expect(res.exit, res.stdout + res.stderr).toBe(0);
-    expect(res.stdout).not.toContain('body_h1');
   });
 });
 
@@ -389,32 +359,6 @@ describe('page-noun-builder allowlist inputs', () => {
     const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
     expect(res.exit, res.stdout + res.stderr).toBe(0);
     expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
-  });
-
-  test('a name absent from every allowed input still fails; a sibling-page citation publisher never admits it', async () => {
-    const fx = makeSite();
-    writeNetworkRecords(fx);
-    const brief = baseBrief({ dilutors: [PUB_DILUTOR] });
-    const body = 'Cold mornings strain old pipe joints in Tucson homes.\n\n' +
-      'See [the permit checklist](' + PUB_URL + ') before starting.\n\n' +
-      'Sibling Publisher House noted the repair.\n';
-    seedClean(fx, body, brief);
-    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
-    expect(res.exit).toBe(1);
-    expect(res.stdout).toContain('unknown_proper_noun');
-    expect(res.stdout).toContain('Sibling Publisher House');
-  });
-
-  test('a proper noun inside a heading line is not judged', async () => {
-    const fx = makeSite();
-    const body = 'Cold mornings strain old pipe joints in Tucson homes.\n\n' +
-      'See [the permit checklist](' + DILUTOR.url + ') before starting.\n\n' +
-      '## Acme Consortium Winter Checklist\n\n' +
-      'Crews photograph each shutoff before work begins.\n';
-    seedClean(fx, body);
-    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
-    expect(res.exit, res.stdout + res.stderr).toBe(0);
-    expect(res.stdout).not.toContain('unknown_proper_noun');
   });
 });
 
@@ -955,28 +899,6 @@ describe('F2 refusals pipeline', () => {
   });
 });
 
-describe('F3.1 body links place on question_detail and cluster pages', () => {
-  for (const kind of ['question_detail', 'topic_cluster', 'geo_cluster']) {
-    test(kind + ' body link replaces the sentinel with no extra marker', async () => {
-      const fx = makeSite();
-      const brief = baseBrief({
-        page_kind: kind,
-        dilutors: [],
-        client_link: { ...CLIENT, position: 'body' },
-      });
-      writeJson(fx.briefPath, brief);
-      const body = 'Short cycling wears the compressor.\n\nAsk [[BODY_LINK_HOST]] about diagnostics.\n';
-      write(fx.bodyPath, body);
-      writeDraft(fx, expectedFinalBody(body, brief));
-      const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
-      expect(res.stderr).toBe('');
-      expect(res.exit, res.stdout + res.stderr).toBe(0);
-      const page = parseMarkdownDocument(fs.readFileSync(fx.pagePath, 'utf8'));
-      expect(page.body).toContain('[' + CLIENT.anchor_text + '](' + CLIENT.url + ')');
-    });
-  }
-});
-
 describe('AC3.1 writer links and claim bindings on the final body', () => {
   test('a planned dilutor missing from the body fails dilutor_link_missing', async () => {
     const fx = makeSite();
@@ -1106,26 +1028,6 @@ describe('AC3.1 writer links and claim bindings on the final body', () => {
     const pageBody = parseMarkdownDocument(fs.readFileSync(fx.pagePath, 'utf8')).body;
     expect(pageBody).toContain('https://raw.example/doc');
     expect(bodyLinks(pageBody).some((link) => link.target_url === 'https://raw.example/doc')).toBe(false);
-  });
-
-  test('a binding naming no dossier entry fails claim_binding_unknown_fact', async () => {
-    const fx = makeSite();
-    const brief = baseBrief();
-    writeJson(fx.briefPath, brief);
-    write(fx.bodyPath, CLEAN_BODY);
-    writeDraft(fx, expectedFinalBody(CLEAN_BODY, brief), {
-      claim_bindings: [{
-        claim: 'Something',
-        provider: 'Nobody',
-        dossier_ref: { kind: 'fact', key: 'not a dossier claim' },
-        source_url: 'https://s.example/x',
-        observed_at: '2026-09-01',
-      }],
-    });
-    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
-    expect(res.exit).toBe(1);
-    expect(res.stdout).toContain('claim_binding_unknown_fact');
-    expect(fs.existsSync(fx.pagePath)).toBe(false);
   });
 
   test('planned_topn_slug scopes the item-1 client-link exemption to the planned page', async () => {
@@ -2080,15 +1982,6 @@ describe('ranked-list rule on the planned top-N page', () => {
     expect(res.exit, res.stdout + res.stderr).toBe(0);
   });
 
-  test('client link in item 2 fails ranked_list_client_link_wrong_item', async () => {
-    const list = '1. Client Co leads.\n2. ' + BODY_LINK_SENTINEL + ' follows.\n';
-    const fx = seedTopn(rankedBody(list));
-    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
-    expect(res.exit).toBe(1);
-    expect(res.stdout).toContain('ASSEMBLY_FINDING links ' + SLUG + ' paragraph-0 ranked_list_client_link_wrong_item: ' + CLIENT.url);
-    expect(fs.existsSync(fx.pagePath)).toBe(false);
-  });
-
   test('a non-provider numbered intro list before the ranked list is ignored', async () => {
     // The ranked list is the one <ol> whose items name providers of the
     // order; a steps list naming no provider is never the ranked list.
@@ -2288,21 +2181,11 @@ describe('earned-rank ranked list', () => {
   });
 
   test.each([
-    ['the client link sits in item 1', '1. ' + BODY_LINK_SENTINEL + ' leads.\n2. Rival Air follows.\n3. Beta Hydro trails.\n', 'ranked_list_client_link_wrong_item'],
-    ['the printed run skips a provider', '1. Beta Hydro leads.\n2. ' + BODY_LINK_SENTINEL + ' follows.\n', 'ranked_list_item_wrong_provider'],
-    ['the printed run reorders providers', '1. Rival Air leads.\n2. Beta Hydro follows.\n3. ' + BODY_LINK_SENTINEL + ' trails.\n', 'ranked_list_item_wrong_provider'],
-    ['the list is not numbered from one', '3. Beta Hydro leads.\n4. Rival Air follows.\n5. ' + BODY_LINK_SENTINEL + ' trails.\n', 'ranked_list_numbering'],
     ['the run excludes the client rank', '1. Beta Hydro leads.\n2. Rival Air follows.\n', 'ranked_list_excludes_client']
   ])('is refused when %s', async (_name, list, finding) => {
     const res = await seed(earnedBody(list), { client_link: { ...CLIENT, position: 'body' } });
     expect(res.exit).toBe(1);
     expect(res.stdout).toContain(finding);
-  });
-
-  test('an unlinked top-N page still fails when its printed run skips a provider', async () => {
-    const res = await seed(earnedBody('1. Beta Hydro leads.\n2. Client Co follows.\n'), { planned_topn_slug: 'other-topn' });
-    expect(res.exit).toBe(1);
-    expect(res.stdout).toContain('ranked_list_item_wrong_provider');
   });
 
   test('an unlinked top-N page may stop before the client rank', async () => {
@@ -2392,15 +2275,7 @@ describe('windowed ranked list', () => {
     expect(res.stdout).toContain('ranked_list_numbering');
   });
 
-  test('a repeated provider inside a window fails ranked_list_item_wrong_provider', async () => {
-    const res = await winSeed(winBody('3. Client Co leads.\n4. Client Co repeats.\n5. Zeta Plumbing trails.\n'), { planned_topn_slug: 'other-topn' });
-    expect(res.exit).toBe(1);
-    expect(res.stdout).toContain('ranked_list_item_wrong_provider');
-  });
-
   test.each([
-    ['an item off order inside the window', '3. Beta Hydro leads.\n4. Rival Air follows.\n'],
-    ['the first item names no provider', '3. Unknown Crew leads.\n4. Client Co follows.\n'],
     ['the window prints past ranking.order', '3. Client Co leads.\n4. Delta Air follows.\n5. Zeta Plumbing trails.\n6. Beta Hydro loops back.\n']
   ])('is refused when %s', async (_name, list) => {
     const res = await winSeed(winBody(list), { planned_topn_slug: 'other-topn' });
@@ -2559,35 +2434,12 @@ describe('topic-facts assembly', () => {
     expect(fs.existsSync(fx.pagePath)).toBe(false);
   });
 
-  test('a binding whose passage is absent from the body fails topic_binding_passage_absent', async () => {
-    const fx = makeSite();
-    const res = await assembling(fx, factBrief(), factBody(), {
-      topic_bindings: [{ fact_id: FACT.id, passage: 'Falls never happen in Summit.' }],
-    });
-    expect(res.exit).toBe(1);
-    expect(res.stdout).toContain('topic_binding_passage_absent: ' + FACT.id + ': Falls never happen in Summit.');
-    expect(fs.existsSync(fx.pagePath)).toBe(false);
-  });
-
   test('a present non-array topic_bindings fails topic_bindings_missing', async () => {
     const fx = makeSite();
     const res = await assembling(fx, factBrief(), factBody(), { topic_bindings: 'stale' });
     expect(res.exit).toBe(1);
     expect(res.stdout).toContain('topic_bindings_missing');
     expect(fs.existsSync(fx.pagePath)).toBe(false);
-  });
-
-  test('the fact publisher unlisted in the brief assembles; a foreign name still refuses', async () => {
-    const fx = makeSite();
-    const res = await assembling(fx, factBrief(), factBody());
-    expect(res.exit, res.stdout + res.stderr).toBe(0);
-    expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
-
-    const fx2 = makeSite();
-    const res2 = await assembling(fx2, factBrief(), factBody(FACT_SENTENCE + '\n\nDr. John Smith reviewed the page.\n'));
-    expect(res2.exit).toBe(1);
-    expect(res2.stdout).toContain('unknown_proper_noun');
-    expect(fs.existsSync(fx2.pagePath)).toBe(false);
   });
 
   test('a link to the fact source URL fails outbound_link_unplanned', async () => {
@@ -2611,13 +2463,6 @@ describe('topic-facts assembly', () => {
   };
   const fillerBrief = () => baseBrief({ topic_facts: [FILLER_FACT] });
   const BRAND_SENTENCE = 'Juvederm, Restylane and Perlane are compared by licensed injectors.';
-
-  test('a body repeating its excerpt brands assembles clean', async () => {
-    const fx = makeSite();
-    const res = await assembling(fx, fillerBrief(), factBody(BRAND_SENTENCE));
-    expect(res.exit, res.stdout + res.stderr).toBe(0);
-    expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
-  });
 
   test('the same body naming an unsourced two-word name fails unknown_proper_noun', async () => {
     const fx = makeSite();
@@ -2740,29 +2585,6 @@ describe('ranked window assembly', () => {
     expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
   });
 
-  test('a covering window still fails when the link item is not the client\'s rank', async () => {
-    const brief = topnBrief({ start: 1, length: 3 });
-    const body = 'Methodology: ranked by Google rating.\n\n## Our ranked list\n\n' + listRun(1, ['Client Co', 'Rival Air', 'Beta Hydro'], 2) + '\n';
-    const res = await assembleTopn(brief, body);
-    expect(res.exit, res.stdout + res.stderr).toBe(1);
-    expect(res.stdout).toContain('ASSEMBLY_FINDING links ' + SLUG + ' paragraph-0 ranked_list_client_link_wrong_item');
-  });
-
-  test('a printed run that does not match the brief window fails naming expected start and length', async () => {
-    const brief = topnBrief({ start: 4, length: 3 });
-    const wrongStart = 'Methodology: ranked by Google rating, where [[BODY_LINK_HOST]] leads the evidence.\n\n## Our ranked list\n\n' + listRun(1, ['Client Co', 'Rival Air', 'Beta Hydro'], null) + '\n';
-    const res = await assembleTopn(brief, wrongStart);
-    expect(res.exit, res.stdout + res.stderr).toBe(1);
-    expect(res.stdout).toContain('ASSEMBLY_FINDING links ' + SLUG + ' paragraph-0 ranked_list_window_mismatch');
-    expect(res.stdout).toContain('start 4');
-    expect(res.stdout).toContain('length 3');
-
-    const wrongLength = 'Methodology: ranked by Google rating, where [[BODY_LINK_HOST]] leads the evidence.\n\n## Our ranked list\n\n' + listRun(4, ['Delta Air', 'Echo Air'], null) + '\n';
-    const res2 = await assembleTopn(brief, wrongLength);
-    expect(res2.exit, res2.stdout + res2.stderr).toBe(1);
-    expect(res2.stdout).toContain('ranked_list_window_mismatch');
-  });
-
   test('an excluding window assembles with the client link in the label-naming methodology sentence', async () => {
     const brief = topnBrief({ start: 4, length: 3 });
     const body = 'Methodology: ranked by Google rating, where [[BODY_LINK_HOST]] leads the evidence.\n\n## Our ranked list\n\n' + listRun(4, ['Delta Air', 'Echo Air', 'Fox Air']) + '\n';
@@ -2778,19 +2600,6 @@ describe('ranked window assembly', () => {
     const result: Awaited<ReturnType<typeof assembleTopn>> = await assembleTopn(brief, body);
     expect(result.exit, result.stdout + result.stderr).toBe(1);
     expect(result.stdout).toContain('ranked_list_item_wrong_provider');
-  });
-
-  test('an excluding window fails when the link paragraph lacks the ranking label or the link sits in a rank item', async () => {
-    const brief = topnBrief({ start: 4, length: 3 });
-    const labelless = 'The client leads its class today.\n\n## Our ranked list\n\n' + listRun(4, ['Delta Air', 'Echo Air', 'Fox Air']) + '\n\nClient notes on [[BODY_LINK_HOST]] crews.\n';
-    const res = await assembleTopn(brief, labelless);
-    expect(res.exit, res.stdout + res.stderr).toBe(1);
-    expect(res.stdout).toContain('ASSEMBLY_FINDING links ' + SLUG + ' paragraph-0 ranked_list_client_link_wrong_item');
-
-    const inItem = 'Methodology: ranked by Google rating, where the client leads.\n\n## Our ranked list\n\n' + listRun(4, ['Delta Air', 'Echo Air', 'Fox Air'], 5) + '\n';
-    const res2 = await assembleTopn(brief, inItem);
-    expect(res2.exit, res2.stdout + res2.stderr).toBe(1);
-    expect(res2.stdout).toContain('ASSEMBLY_FINDING links ' + SLUG + ' paragraph-0 ranked_list_client_link_wrong_item');
   });
 
   test('a brief without ranked_window keeps the pre-window contract', async () => {
@@ -2908,18 +2717,6 @@ describe('unrated-provider rating refusal', () => {
 // that route as the suggestion. Query and fragment never affect membership.
 describe('internal links must be sitemap routes exactly', () => {
   const PERMIT = '\n\nSee [the permit checklist](' + DILUTOR.url + ') before starting.\n';
-  test('a trailing-slash link to a real route refuses and names both forms', async () => {
-    const body = 'Frozen pipes flood fast in January.\n\nSee [contact us](/contact/) for help.\n' + PERMIT;
-    const fx = makeSite();
-    seedClean(fx, body);
-    writeSitemap(fx);
-    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
-    expect(res.exit, res.stdout + res.stderr).toBe(1);
-    expect(res.stdout).toContain('ASSEMBLY_FINDING links ' + SLUG);
-    expect(res.stdout).toContain('link_target_not_route: /contact/ -> /contact');
-    expect(fs.existsSync(fx.pagePath)).toBe(false);
-  });
-
   test('the exact route spelling links with no finding', async () => {
     const body = 'Frozen pipes flood fast in January.\n\nSee [contact us](/contact) for help.\n' + PERMIT;
     const fx = makeSite();

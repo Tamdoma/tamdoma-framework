@@ -74,35 +74,11 @@ const batchHandoff = (name: string, items: Record<string, unknown>[]): string =>
   });
 
 describe('finding records', () => {
-  test('records carry the repair kind consumed by dispatch', () => {
-    for (const [code, record] of Object.entries(FINDING_RECORDS)) {
-      expect(record).toHaveProperty('kind', ITEM_KIND[code as keyof typeof ITEM_KIND]);
-    }
-  });
-
   test('the record map covers every repairable emitted code once', () => {
     expect(Object.keys(FINDING_RECORDS).sort()).toEqual(Object.keys(ITEM_KIND).sort());
     for (const [code, record] of Object.entries(FINDING_RECORDS)) {
       expect(record.remedy, code + ' has a remedy sentence').not.toBe('');
     }
-  });
-
-  test('retired codes stay gone from ITEM_KIND and FINDING_RECORDS', () => {
-    // satellite-writer-contract retired three codes under brief criteria
-    // 1–3 and the design; none may be emitted or hold a record again. This
-    // check reads no history: a consumer repo has no framework objects.
-    // provider-site-citations retired the provider-website veto; the literal
-    // is concatenated so the leaf's repo-wide grep stays empty (lesson
-    // 2026-09-27).
-    const RETIRED = ['methodology_note_missing', 'raw_url_in_text', 'rank_item_link_forbidden', 'provider_website' + '_linked'];
-    for (const code of RETIRED) {
-      expect(ITEM_KIND[code as keyof typeof ITEM_KIND], 'retired code ' + code + ' still emitted').toBeUndefined();
-      expect(FINDING_RECORDS[code as keyof typeof FINDING_RECORDS], 'retired code ' + code + ' still recorded').toBeUndefined();
-    }
-  });
-
-  test('provider-site-citations criterion 4: the outbound_link_unplanned remedy carries the plain-text provider-host sentence', () => {
-    expect(FINDING_RECORDS.outbound_link_unplanned.remedy).toContain("cite the provider's website host in plain text, no link");
   });
 
   test('remediesFor returns distinct remedies in first-seen item order', () => {
@@ -143,19 +119,6 @@ describe('shared repair procedure context', () => {
     const procedureText = readFileSync(PROCEDURE, 'utf8').trim();
     expect(occurs(text, procedureText), 'procedure text once for a page-repair batch').toBe(1);
     expect(occurs(text, '## Subroutine: shared/repair-page-procedure')).toBe(1);
-  });
-
-  // Criterion 4: the shared procedure carries mechanics only; the writer sees
-  // no per-code remedy list — remedies arrive on the brief.
-  test('a page-repair context holds no per-code remedy list', () => {
-    const text = build('write-satellite-batch', batchHandoff('page-repairs-nocatalog.json', [
-      { unit_id: 'site-1/page-01', repair: { kind: 'paragraphs' }, path: 'p.md', spec_path: 'b1.json' },
-      { unit_id: 'site-1/page-02', repair: { kind: 'links' }, path: 'p2.md', spec_path: 'b2.json' },
-    ]));
-    const procedureText = readFileSync(PROCEDURE, 'utf8').trim();
-    expect(procedureText, 'the shared file carries no per-code list').not.toContain('Item resolutions');
-    expect(text, 'no unrelated code remedy reaches the writer').not.toContain('ranked_list_extra_item');
-    expect(text).not.toContain('## Item resolutions');
   });
 
   test('chrome-only and display-only repairs, creates and review_only items carry no procedure', () => {

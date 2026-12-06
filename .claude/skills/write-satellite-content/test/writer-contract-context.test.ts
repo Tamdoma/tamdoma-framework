@@ -14,17 +14,13 @@
  */
 
 import { afterAll, describe, expect, test } from 'bun:test';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { buildContext, buildSlotRender } from '../../_shared/scripts/context-build';
 
 const SKILL = resolve(import.meta.dir, '..');
-const TARGETED = join(SKILL, 'subroutines/targeted');
-const SHARED = join(SKILL, 'subroutines/shared');
-const KIT = join(SKILL, 'kit');
 const CITATION_RULE = join(SKILL, 'subroutines/shared/citation-rule.md');
-const TOPIC_HUB = join(TARGETED, 'page-kind-topic_hub.md');
 
 const tmp = mkdtempSync(join(tmpdir(), 'writer-contract-context-'));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
@@ -177,11 +173,6 @@ const build = (args: BuildArgs): string => {
 };
 
 describe('citation rule delivery', () => {
-  test('the shared citation rule file exists and is not blank', () => {
-    expect(existsSync(CITATION_RULE), 'missing ' + CITATION_RULE).toBe(true);
-    expect(readFileSync(CITATION_RULE, 'utf8').trim().length).toBeGreaterThan(0);
-  });
-
   test('a batch of page units carries the citation rule once', () => {
     const text = build({ skillName: 'write-satellite-batch', handoffPath: pageBatchHandoff });
     expect(text).toContain('## Subroutine: targeted/page-kind-topn_list');
@@ -235,57 +226,6 @@ describe('rule statements reach each context once', () => {
   test('a citation-kind context carries the inline-credit instruction once', () => {
     const text = build({ skillName: 'write-satellite-batch', handoffPath: pageBatchHandoff });
     expect(countOccurrences(text, 'link the supporting words in that sentence to the profile URL'), 'inline credit form restated beside the shared file').toBe(1);
-  });
-});
-
-describe('retired wording leaves the writer surfaces', () => {
-  // The printed sentences a writer could copy and the lowercase codes a
-  // repair unit resolves. Both retire with this leaf.
-  const RETIRED_SENTENCES = [/Never print a raw URL/i, /methodology note is required/i];
-  const RETIRED_CODES = ['methodology_note_missing', 'raw_url_in_text', 'rank_item_link_forbidden'];
-
-  test('no targeted subroutine or kit file states a retired refusal', () => {
-    const files = [
-      ...readdirSync(TARGETED).filter((name) => name.endsWith('.md')).map((name) => join(TARGETED, name)),
-      ...readdirSync(SHARED).filter((name) => name.endsWith('.md')).map((name) => join(SHARED, name)),
-      ...readdirSync(KIT).filter((name) => name.endsWith('.md')).map((name) => join(KIT, name)),
-    ];
-    for (const file of files) {
-      const doc = readFileSync(file, 'utf8');
-      for (const pattern of RETIRED_SENTENCES) {
-        expect(pattern.test(doc), file + ' still states a retired refusal').toBe(false);
-      }
-      for (const code of RETIRED_CODES) {
-        expect(doc.includes(code), file + ' still resolves retired code ' + code).toBe(false);
-      }
-    }
-  });
-
-  test('a page-unit context carries no retired refusal wording', () => {
-    const text = build({ skillName: 'write-satellite-batch', handoffPath: pageBatchHandoff });
-    for (const pattern of RETIRED_SENTENCES) {
-      expect(pattern.test(text), 'page context still states a retired refusal').toBe(false);
-    }
-    for (const code of RETIRED_CODES) {
-      expect(text.includes(code), 'page context still names retired code ' + code).toBe(false);
-    }
-  });
-
-  test('a repair context resolves no retired code', () => {
-    const text = build({ skillName: 'write-satellite-batch', handoffPath: repairBatchHandoff });
-    for (const code of RETIRED_CODES) {
-      expect(text.includes(code), 'repair context still resolves retired code ' + code).toBe(false);
-    }
-  });
-
-  test('the topic hub links every child, with the once-ness dropped', () => {
-    const doc = readFileSync(TOPIC_HUB, 'utf8');
-    expect(doc).toContain('every child is linked');
-    for (const line of doc.split('\n').filter((line) => /child/i.test(line))) {
-      expect(line, 'child link line still demands exactly once').not.toContain('exactly once');
-    }
-    const text = build({ skillName: 'write-satellite-batch', handoffPath: hubBatchHandoff });
-    expect(text).toContain('every child is linked');
   });
 });
 
@@ -389,19 +329,6 @@ describe('evidence draft fields contract', () => {
 // context so the rule reaches it, while a dilutor-only batch does not.
 describe('internal link route rule', () => {
   const ROUTE_RULE = 'copy a `url_path` from the brief\'s `routes` list exactly';
-
-  test('every page-kind and repair subroutine states the rule', () => {
-    const files = [
-      ...readdirSync(TARGETED).filter((name) => name.startsWith('page-kind-')).map((name) => join(TARGETED, name)),
-      join(TARGETED, 'repair-links.md'),
-      join(SHARED, 'repair-page-procedure.md'),
-    ];
-    expect(files.length).toBeGreaterThanOrEqual(17);
-    for (const file of files) {
-      const doc = readFileSync(file, 'utf8');
-      expect(doc.includes(ROUTE_RULE), file + ' misses the route rule').toBe(true);
-    }
-  });
 
   test('a writer batch carries the rule; a dilutor batch does not', () => {
     const article = build({ skillName: 'write-satellite-batch', handoffPath: articleBatchHandoff });

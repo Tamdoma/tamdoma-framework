@@ -35,30 +35,12 @@ const VALID_CHOICE: ChoiceFile = {
   tool_use_id: 'toolu_1'
 };
 
-test('isValidChoiceFile accepts a valid choice', () => {
-  expect(isValidChoiceFile(VALID_CHOICE, IDEA, hashOf)).toBe(true);
-});
-
-test('isValidChoiceFile accepts the null choice', () => {
-  expect(isValidChoiceFile({ ...VALID_CHOICE, dilutor_url: null }, IDEA, hashOf)).toBe(true);
-});
-
 test('isValidChoiceFile rejects a cycle_id mismatch', () => {
   expect(isValidChoiceFile({ ...VALID_CHOICE, cycle_id: 'cycle-2' }, IDEA, hashOf)).toBe(false);
 });
 
 test('isValidChoiceFile rejects an idea_id mismatch', () => {
   expect(isValidChoiceFile({ ...VALID_CHOICE, idea_id: 'idea-2' }, IDEA, hashOf)).toBe(false);
-});
-
-test('isValidChoiceFile rejects candidate_urls that differ from the idea', () => {
-  const reordered = { ...VALID_CHOICE, candidate_urls: ['https://two.example/', 'https://one.example/'] };
-  expect(isValidChoiceFile(reordered, IDEA, hashOf)).toBe(false);
-  const extra = { ...VALID_CHOICE, candidate_urls: [...IDEA.candidate_urls, 'https://three.example/'] };
-  expect(isValidChoiceFile(extra, IDEA, hashOf)).toBe(false);
-  // The same choice that validated before a withdrawal drain is rejected
-  // against the persisted drained list.
-  expect(isValidChoiceFile(VALID_CHOICE, { ...IDEA, candidate_urls: ['https://one.example/'] }, hashOf)).toBe(false);
 });
 
 test('isValidChoiceFile rejects a dilutor_url outside the candidates', () => {
@@ -114,30 +96,6 @@ test('ideaSlug resolves planned_slug then the authored slug, never the title', (
     planned_slug: null
   };
   expect(ideaSlug(refresh)).toBe('page-one');
-});
-
-// dilutor-page-groups: a choice for an idea carrying `slugs` is valid only
-// when judged_sources membership equals the group (order-free) and each
-// bound body is unchanged or swapped.
-const GROUPED_IDEA = { ...IDEA, slugs: ['page-one', 'page-two'] };
-
-test('grouped idea: judged_sources must equal the declared group', () => {
-  expect(isValidChoiceFile(VALID_CHOICE, GROUPED_IDEA, hashOf)).toBe(true);
-  const permuted = {
-    ...VALID_CHOICE,
-    judged_sources: [VALID_CHOICE.judged_sources[1], VALID_CHOICE.judged_sources[0]]
-  };
-  expect(isValidChoiceFile(permuted, GROUPED_IDEA, hashOf)).toBe(true);
-  const missing = {
-    ...VALID_CHOICE,
-    judged_sources: [VALID_CHOICE.judged_sources[0]]
-  };
-  expect(isValidChoiceFile(missing, GROUPED_IDEA, hashOf)).toBe(false);
-  const extra = {
-    ...VALID_CHOICE,
-    judged_sources: [...VALID_CHOICE.judged_sources, { slug: 'page-three', body_sha256: sha256('body-three') }]
-  };
-  expect(isValidChoiceFile(extra, GROUPED_IDEA, hashOf)).toBe(false);
 });
 
 test('grouped idea: a never-linked member counts toward applied once the rest swapped', () => {

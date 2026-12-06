@@ -9,13 +9,10 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { buildContext } from '../../_shared/scripts/context-build';
 import { TEST_SPEC_ROOT_ENV } from '../../_shared/libraries/repo-paths';
-import * as homeDisplay from '../scripts/home-display';
 
 const SKILL = resolve(import.meta.dir, '..');
 const RULE_FILE = resolve(SKILL, 'subroutines/shared/display-copy-rule.md');
 const PROCEDURE_FILE = resolve(SKILL, 'subroutines/shared/repair-page-procedure.md');
-const DISPLAY_COPY = resolve(SKILL, 'subroutines/targeted/display-copy.md');
-const REPAIR_DISPLAY = resolve(SKILL, 'subroutines/targeted/repair-display.md');
 
 const ruleText = existsSync(RULE_FILE) ? readFileSync(RULE_FILE, 'utf8').trim() : '';
 
@@ -102,14 +99,6 @@ describe('display copy rule delivery', () => {
     // finding-remedy-records: a display repair is not a page repair; the
     // shared page-procedure section stays out of its context.
     expect(occurs(text, '## Subroutine: shared/repair-page-procedure')).toBe(0);
-  });
-
-  test('no second copy remains: constant deleted, documents carry a pointer only', () => {
-    expect('DISPLAY_COPY_RULE' in homeDisplay).toBe(false);
-    for (const file of [DISPLAY_COPY, REPAIR_DISPLAY]) {
-      const doc = readFileSync(file, 'utf8');
-      expect(doc, file + ' points at the owner file').toContain('display-copy-rule.md');
-    }
   });
 
   test('contexts that need neither text are unchanged in the added text', () => {

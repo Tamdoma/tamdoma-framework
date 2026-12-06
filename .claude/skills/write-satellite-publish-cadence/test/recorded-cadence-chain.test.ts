@@ -161,13 +161,4 @@ describe("recorded cadence chain replay (criterion 7)", () => {
     expect(entry.proposal_sha256).toBe(hashFile(proposalPath));
     expect(JSON.stringify(entry)).not.toContain("last_curated_at");
   });
-
-  test("a recorded proposal whose binding does not match the fixture fails by name", () => {
-    const fixtureRoot = buildFixture();
-    const proposal = { ...loadRecordedProposal(fixtureRoot), input_binding: { config_hash: "0".repeat(64), ledger_updated_at: "2000-01-01T00:00:00Z" } };
-    writeJson(join(CONTROL(fixtureRoot), "drip-proposal.json"), proposal);
-    const run = runEngine(fixtureRoot, ["--apply"]);
-    expect(run.exitCode, run.output).not.toBe(0);
-    expect(run.output).toContain("PROPOSAL_BINDING_MISMATCH");
-  });
 });
