@@ -18,6 +18,7 @@ Route: lifecycle
 - [merge-gate](forks/merge-gate.md) 2026-12-05 "go" to 1d, then "q1 o2 | q2 - drop the plan, go with the plan that's coming from the akrogon charting agent.": full verify stays at every merge, made cheaper by the akrogon door's verify-fixture-builds (V2) and verify-input-cache (V3); releases still publish on every push to main; the CPU cap is the akrogon door's V1 machine setting; no leaves
 - [lane-shape](forks/lane-shape.md) 2026-12-05 A under semi-autopilot after the operator chose V3: `verify-lane-split` and `verify-collapse` superseded by `verify-area-lanes` and `verify-area-collapse` (area light roots, one heavy chain of per-area serial scripts inside core, runners per area); `hooks:selftest` stays whole; wiring correction recorded; handed off 2026-12-05 after leaf review (slots/lane-shape-leaf-review-B.md, -C.md, -D.md, fixes applied)
 - [technical-seo-cap](forks/technical-seo-cap.md)
+- [emdash-c3-dependency](forks/emdash-c3-dependency.md)
 
 ## Open forks
 

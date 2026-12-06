@@ -1,0 +1,7 @@
+**Pick (c) if the fix depends on cross-area wiring.** Supersede the locked trim contract, preserve the reviewed commits and keep F6/F7 open. Let collapse consume the trims first. Assign the forced-contention red/green proof to a successor that can run after collapse without blocking it. If the team can instead fix and prove the cause inside the owning test, helper or product source, the existing C3 already permits that (`emdash-trim-area/brief.md:15`).
+
+**Reject (a).** The ownership error cuts both ways. B assigns the entire serial group to collapse (`emdash-trim-area/review-B.md:404`), but lanes creates the first two scripts. A treats all emdash tests as conversion tests, but `verify-area-lanes/brief.md:5` covers only the conversion and satellite roots. On the lanes branch (`b53328a41e`), `package.json:67` serializes static-parity, route-fidelity, client-acceptance and crawl-compare. Local-dev-deadline and local-dev remain under the Astro kit root (`emdash-trim-area/design.md:240–242`), run by unchanged `test:emdash-kit` outside the heavy chain (`package.json:65,196,200`).
+
+**Reject (b).** Landing without C3 waives a handed-off criterion. Collapse extends wiring, not the trim leaf’s cause-proof contract (`verify-area-collapse/brief.md:7,20`).
+
+**No:** merging lanes alone serializes four of six files, not all six. Even complete wiring would not prove contention caused the failures. C3 still needs the forced failure before and its absence afterward.
