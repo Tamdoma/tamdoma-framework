@@ -290,6 +290,27 @@ All other files in the two roots are light.
   (29 emdash, 4 satellite). The frozen classification output above and the
   package.json lane sets are updated; D2's rule text is corrected here, not
   in place, the same locked outcome with the wrong means removed.
+- 2026-12-06: check.fix F3 (review-B.md): design lane-shape Q1 (a) locks
+  the before/after timing record "under the V1 quota" (merge-gate Q3:
+  `CPUQuota=1600%` on akrogon-land.slice). The criterion-3 pair is measured
+  as follows: the slice cap is applied transiently per run day
+  (`systemctl --user set-property akrogon-land.slice CPUQuota=1600%` —
+  runtime property only, no persistent host file written, matching the
+  operator's V1 setting that was deleted from the drop-in at 08:36 UTC);
+  the before run measures the merge-base tree of the after head in a
+  scratch worktree under $TMPDIR with the configured setup, because no
+  completed full-verify merge run exists at the final base; both runs go
+  through `akrogon run-check` under plan D5's recorded command form, which
+  is the required kept-output path for an ad-hoc measurement the brief
+  itself mandates — it records no merge decision and runs no configured
+  merge_checks argv. The uncapped implement-era measurements stay as
+  history.
+- 2026-12-06: load constraint from the operator-approved watch instruction:
+  the capped after-verify run started 2026-12-06 ~14:47 UTC was stopped by
+  the watch at ~15:55 UTC at machine load >130 (recovery record
+  `implementation/cleared-21afcb6d-c3d8-4dda-b265-44e36140e55d.md`); the
+  timing runs start only when 1-minute load is under 32, with the load at
+  run start recorded beside the numbers.
 - 2026-12-06: check.fix refresh moved the base from 2f647d651c to
   240260609f (main advanced by site-build-trim-area). B's F2 baseline run
   (merge receipt on 2f647d651c) no longer matches the after head's base;
@@ -330,3 +351,5 @@ All other files in the two roots are light.
   `docs/reference-index.md` and `.claude/hooks/AREA.md` name neither the
   two scripts nor the lane wiring; no doc update was needed.
 - 2026-12-06, door (A, t4vv), issues/chart/lean-tests/forks/lanes-timing.md Taken: Q1, the criterion 3 pair stands as a record with both quota values; F3's 1600% cap no longer exists (forks/merge-gate.md correction). Q2, operator "o2": flaky 1a now reads one heavy area at a time. Change `test:emdash-conversion:serial` from `--parallel=1` to `--parallel=4` (main's worker count for emdash); `test:satellite-network:serial` stays one at a time. Update the `--parallel=1` shape pin in `.claude/hooks/tests/verify-aliases.test.ts` under the wrong-expectation exception with a Test-Change trailer. Add a run-check of the changed emdash serial script to the criterion 3 table. Correct report.md:140,:285 (the cap removal was 07:36Z by the operator and the akrogon door, not unexplained) and :267 (after-verify-f1 took 2973.9 s).
+- 2026-12-06, door (A, t4vv), clarifying issues/chart/lean-tests/forks/lanes-timing.md Q1 Taken after a seat full verify overlapped a land (load 157 on 32 cores): no new before or after `framework:verify` run in the seat. The criterion 3 pair stands as recorded. The only new timing is one `akrogon run-check` of `test:emdash-conversion:serial` alone, after the `--parallel=4` change. The door reads the new core time from this leaf's own land verify log (`issues/merge-attempts.jsonl`) after it lands, as a door step, not a gate.
+
