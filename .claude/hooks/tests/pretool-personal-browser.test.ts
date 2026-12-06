@@ -151,6 +151,29 @@ test('payload that does not parse never yields an allow', () => {
   assertNeverAllows(result, 'unparseable stdin', /json|parse/i);
 });
 
+test('payload lacking tool_name never yields an allow', () => {
+  const payload = JSON.stringify({ hook_event_name: 'PreToolUse', tool_input: {} });
+  const result = runHandler(payload);
+  assertNeverAllows(result, 'missing tool_name', /tool_name/);
+});
+
+test('payload lacking tool_input never yields an allow', () => {
+  const payload = JSON.stringify({ hook_event_name: 'PreToolUse', tool_name: TOOL_NAME });
+  const result = runHandler(payload);
+  assertNeverAllows(result, 'missing tool_input', /tool_input/);
+});
+
+test('a payload naming an event other than PreToolUse never yields an allow', () => {
+  const payload = JSON.stringify({
+    hook_event_name: 'PostToolUse',
+    tool_name: TOOL_NAME,
+    tool_input: {},
+    agent_id: AGENT_ID,
+  });
+  const result = runHandler(payload);
+  assertNeverAllows(result, 'wrong event', /PreToolUse/);
+});
+
 // competition-read-skill criterion 1: the arch-competition-reader agent is the
 // one subagent type that passes; every other caller stays denied.
 const READER = 'arch-competition-reader';

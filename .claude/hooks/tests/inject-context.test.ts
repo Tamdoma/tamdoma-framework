@@ -300,6 +300,21 @@ test('missing handoff file exits non-zero with the path', () => {
   expect(r.stderr.includes('does-not-exist.json'), `stderr should name the path: ${r.stderr}`).toBeTruthy();
 });
 
+test('batch subject identity preserves unavailable version and API revision without inventing values', () => {
+  const subjects = [
+    { name: 'astro', resolution: 'installed', links: ['https://docs.astro.build'], unavailable: ['version'] },
+    { name: 'google-analytics ga4', resolution: 'planned', links: ['https://developers.google.com/analytics'], unavailable: ['api_revision'] },
+  ];
+  const handoff: string = writeHandoff({
+    subject_identity: subjects,
+    work: { items: [{ unit_id: 'p1', unit_type: 'page', path: '/a.md', spec_path: '/s.yaml', output_path: '/o.md' }] },
+  });
+  const result: RunResult = run(['dev-assemble-batch', handoff]);
+  expect(result.code, result.stderr).toBe(0);
+  const section: string = result.stdout.split('## Subject identity\n\n')[1].split('\n---')[0];
+  expect(load(section)).toEqual(subjects);
+});
+
 test('batch mode emits parent kit, libraries, and only present unit types', () => {
   const handoff = writeHandoff({
     blueprint: 'nonexistent-blueprint',
