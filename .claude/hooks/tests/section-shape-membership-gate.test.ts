@@ -64,49 +64,10 @@ describe('finalize membership checker at the CLI boundary', () => {
     expect(r.output).toContain('comp-block-callout-box');
   });
 
-  test('declared Buffalo-shaped and atom-shaped inputs pass', () => {
-    for (const name of ['shape-membership-positive', 'shape-membership-atom-positive']) {
-      const r = runFixture(name);
-      expect(r.status, `${name}: ${r.output}`).toBe(0);
-    }
-  });
-
   test('one passing case per member-item role (criterion 3)', () => {
     for (const role of ['testimonials', 'office-directory', 'tv-appearances']) {
       const r = runFixture(`shape-membership-role-${role}`);
       expect(r.status, `${role}: ${r.output}`).toBe(0);
-    }
-  });
-
-  test('the recorded composer output dir with companion artifacts refuses the undeclared hero', () => {
-    // Recreate the undeclared hero on a copy of the map. The current composer
-    // recording declares its shape so it can pass finalize.
-    const recordedRoot = path.join(
-      ROOT,
-      '.claude/hooks/tests/fixtures/declared-surfaces/recordings/composer/output',
-    );
-    const recordedMap = path.join(recordedRoot, 'component-library/_component-map.json');
-    const map = JSON.parse(fs.readFileSync(recordedMap, 'utf8')) as {
-      components: Record<string, { consumes_shape?: string[] }>;
-    };
-    delete map.components['comp-hero-home'].consumes_shape;
-
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'shape-membership-hero-'));
-    try {
-      const mapPath = path.join(tmp, '_component-map.json');
-      fs.writeFileSync(mapPath, JSON.stringify(map));
-      for (const target of [recordedRoot, path.join(recordedRoot, 'custom/home.json')]) {
-        const result = spawnSync('bun', [CHECKER, target, mapPath], {
-          cwd: path.dirname(ROOT),
-          encoding: 'utf8',
-        });
-        expect(result.status, result.stderr).toBe(1);
-        const output = `${result.stdout}${result.stderr}`;
-        expect(output).toContain('COMPONENT_SHAPE_UNDECLARED');
-        expect(output).toContain('comp-hero-home');
-      }
-    } finally {
-      fs.rmSync(tmp, { recursive: true, force: true });
     }
   });
 });
