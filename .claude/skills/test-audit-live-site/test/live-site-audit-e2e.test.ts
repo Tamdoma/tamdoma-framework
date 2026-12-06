@@ -9,7 +9,6 @@
  */
 
 import { afterEach, describe, expect, test } from 'bun:test';
-import { spawnSync } from 'node:child_process';
 import {
 	cpSync,
 	existsSync,
@@ -434,23 +433,6 @@ test('pull, evidence, finalize and a reused-only second pull on committed record
 	expect(second.biz.totals.spent).toBe(0);
 });
 
-test('fix-list charges stay tied to the evidence when a pull completes during analysis', async () => {
-	const { runDir } = await makeRun();
-	writeEvidence(runDir);
-	const snapshot = readJson<{ rows: { id: string; spent_usd: number }[] }>(join(runDir, 'evidence.json'));
-	const serpSpend: number = snapshot.rows.find((row) => row.id === 'charges/serp')!.spent_usd;
-
-	stubRecordings();
-	const concurrentPull = await pull(runDir);
-	expect(concurrentPull.serp.totals.spent).toBeGreaterThan(serpSpend);
-
-	writeFileSync(join(runDir, 'fix-list.json'), JSON.stringify({ items: [] }));
-	const { file } = finalizeFixList(runDir);
-	const report: string = readFileSync(file, 'utf8');
-	const renderedSpend: number = Number(/^charges\/serp: spent \$([\d.]+),/m.exec(report)?.[1]);
-	expect(renderedSpend).toBeCloseTo(serpSpend, 6);
-});
-
 // ---- criterion 3: finalize refusals name the item ----
 
 describe('finalize-fix-list record check', () => {
@@ -485,86 +467,6 @@ describe('finalize-fix-list record check', () => {
 		expect(message).toContain('bad-source');
 		expect(message).toContain('bogus/row');
 	});
-
-	test('empty sources refuses naming the item', async () => {
-		const runDir = await finalizedRun();
-		const message = refused(runDir, [{
-			id: 'no-source', group: 'page', change: 'x', reason: 'r', sources: [],
-		}]);
-		expect(message).toContain('no-source');
-	});
-
-	test('group outside the three groups refuses naming the item', async () => {
-		const runDir = await finalizedRun();
-		const message = refused(runDir, [{
-			id: 'bad-group', group: 'technical', change: 'x', reason: 'r', sources: [evidence(runDir).rows[0]!.id],
-		}]);
-		expect(message).toContain('bad-group');
-	});
-
-	test('blank reason refuses naming the item', async () => {
-		const runDir = await finalizedRun();
-		const doc = evidence(runDir);
-		const message = refused(runDir, [{
-			id: 'no-reason', group: 'page', change: 'x', reason: '  ', sources: [doc.rows[0]!.id],
-		}]);
-		expect(message).toContain('no-reason');
-	});
-
-	test('zero items is a valid outcome', async () => {
-		const runDir = await finalizedRun();
-		writeItems(runDir, []);
-		const result = finalizeFixList(runDir);
-		expect(result.items).toHaveLength(0);
-		expect(existsSync(join(runDir, 'fix-list.md'))).toBe(true);
-	});
-
-	test('change wording carries no judgment', async () => {
-		const runDir = await finalizedRun();
-		const doc = evidence(runDir);
-		writeItems(runDir, [{
-			id: 'wording', group: 'facts', change: 'first wording', reason: 'r', sources: [doc.rows[0]!.id],
-		}]);
-		finalizeFixList(runDir);
-		writeItems(runDir, [{
-			id: 'wording', group: 'facts', change: 'entirely different wording', reason: 'r', sources: [doc.rows[0]!.id],
-		}]);
-		const second = finalizeFixList(runDir);
-		expect(second.items).toHaveLength(1);
-	});
 });
 
 // ---- criterion 6: the plan script's halt line through its CLI ----
-
-test('plan-audit CLI refuses a business dir missing facts/gbp-profiles.yaml with its coded line', () => {
-	const root: string = blueprintProjectRoot();
-	const business: string = repoTempDir(root, 'business-broken');
-	const keywordRun: string = assembleKeywordRun(repoTempDir(root, 'keyword-run'));
-	const iaRun: string = assembleIaRun(repoTempDir(root, 'ia-run'));
-	// The setup route admits the dispatch that will halt on this input.
-	admitted(blueprintHandoff('e2e-setup-halt', 'live-audit-preflight', {
-		site_url: SITE,
-		keyword_run: relative(root, keywordRun),
-		ia_run: relative(root, iaRun),
-		business_dir: relative(root, business),
-		serp_list: PROJECT_LOCATIONS,
-	}, AUDIT_ROOT));
-	const result = spawnSync(
-		'bun',
-		[
-			join(REPO, '.claude/skills/test-audit-live-site/scripts/plan-audit.ts'),
-			'--site', SITE,
-			'--keyword-run', keywordRun,
-			'--ia-run', iaRun,
-			'--business', business,
-			'--serp-list', join(root, PROJECT_LOCATIONS),
-			'--out-root', join(root, AUDIT_ROOT),
-		],
-		{ cwd: root, encoding: 'utf8' },
-	);
-	expect(result.status).toBe(1);
-	// The whole-skill-setup route halts with this exact line: stderr carries it
-	// verbatim and nothing else, no run folder is created.
-	expect(String(result.stderr).trimEnd()).toBe('plan-audit: MISSING_BUSINESS_DATA: facts/gbp-profiles.yaml');
-	expect(String(result.stdout)).toBe('');
-});

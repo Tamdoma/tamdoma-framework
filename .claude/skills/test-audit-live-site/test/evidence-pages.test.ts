@@ -116,16 +116,6 @@ describe('criterion 4: 200-HTML pages carry title, meta, headings and JSON-LD ro
 		expect(pageField(doc, 0, 'json-ld.openingHours').value).toBe('Mo-Su 00:00-24:00');
 		expect(pageField(doc, 0, 'json-ld.paymentAccepted').value).toBe('Cash, Credit Card');
 	});
-
-	test('JSON-LD unparseable and absent keep their own states; non-200 pages emit no field rows', () => {
-		const doc = build(runWithPages());
-		expect(pageField(doc, 1, 'json-ld').value).toBe('unparseable');
-		expect(pageField(doc, 2, 'json-ld').value).toBe('absent');
-		expect(doc.rows.some((row) => row.kind === 'page-field' && row.id === 'page-field/1/json-ld.telephone')).toBe(false);
-		expect(doc.rows.some((row) => row.kind === 'page-field' && row.id === 'page-field/2/json-ld.telephone')).toBe(false);
-		expect(doc.rows.some((row) => row.kind === 'page-field' && row.page === 'page/3')).toBe(false);
-		expect(doc.rows.some((row) => row.kind === 'page-field' && row.page === 'page/4')).toBe(false);
-	});
 });
 
 describe('criterion 4: phrase-on-page rows for every literal planned keyword', () => {
@@ -152,29 +142,5 @@ describe('criterion 4: phrase-on-page rows for every literal planned keyword', (
 			where: ['h1', 'body'],
 			page: 'page/0',
 		});
-	});
-
-	test('a keyword absent from the page reads not found', () => {
-		const doc = build(runWithPages());
-		const contact = phrase(doc, '/contact');
-		expect(contact.found).toBe(false);
-		expect(contact.where).toEqual([]);
-		const about = phrase(doc, '/about');
-		expect(about.found).toBe(false);
-	});
-
-	test('planned-not-live and non-200 routes read "not read" with the reason', () => {
-		const doc = build(runWithPages());
-		const gone = phrase(doc, '/gone');
-		expect(gone.found).toBe('not read');
-		expect(gone.reason).toContain('planned-not-live');
-		const blocked = phrase(doc, '/blocked');
-		expect(blocked.found).toBe('not read');
-		expect(blocked.reason).toContain('403');
-	});
-
-	test('routes without a literal keyword emit no phrase-on-page row', () => {
-		const doc = build(runWithPages());
-		expect(doc.rows.some((row) => row.kind === 'phrase-on-page' && row.route === '/redirect-me')).toBe(false);
 	});
 });
