@@ -18,7 +18,7 @@ Route: lifecycle
 - [merge-gate](forks/merge-gate.md) 2026-12-05 "go" to 1d, then "q1 o2 | q2 - drop the plan, go with the plan that's coming from the akrogon charting agent.": full verify stays at every merge, made cheaper by the akrogon door's verify-fixture-builds (V2) and verify-input-cache (V3); releases still publish on every push to main; the CPU cap is the akrogon door's V1 machine setting; no leaves
 - [lane-shape](forks/lane-shape.md) 2026-12-05 A under semi-autopilot after the operator chose V3: `verify-lane-split` and `verify-collapse` superseded by `verify-area-lanes` and `verify-area-collapse` (area light roots, one heavy chain of per-area serial scripts inside core, runners per area); `hooks:selftest` stays whole; wiring correction recorded; handed off 2026-12-05 after leaf review (slots/lane-shape-leaf-review-B.md, -C.md, -D.md, fixes applied)
 - [lanes-timing](forks/lanes-timing.md) 2026-12-06 Q1 A (a), Q2 operator "o2": the timing pair stands as a record with both quota values; flaky 1a corrected to one heavy area at a time, files inside at the area's worker count on main (emdash 4); verify-area-lanes back to check.fix
-- [technical-seo-cap](forks/technical-seo-cap.md)
+- [technical-seo-cap](forks/technical-seo-cap.md); corrected 2026-12-06 by the operator via t57w ("d3 - tell it what to do there"): permanent exception for the four link CSVs, technical-seo-fixture-gzip retired
 - [emdash-c3-dependency](forks/emdash-c3-dependency.md)
 
 ## Open forks
@@ -44,7 +44,7 @@ none (2026-12-04, A, after the last fork: fake model server spike is off route b
 - Re-cut by function 2026-12-05: the `*-trim-rest` leaves are retired, so no empty follow-up can occur. If an area leaf reports work it could not finish, this chart hands off a further leaf. Owner: door.
 
 - Before `site-build-trim-area`'s plan is accepted: the plan names the 14 files of retired `site-build-trim-2` (retired/site-build-trim-2/implementation/report.md `## Required scope for site-build-trim-rest`) and the files `site-build-trim-1` hands on, if any. Owner: door (trim2-recovery, slots/trim2-recovery-B.md D1).
-- Exception 2026-12-06 (technical-seo-cap Q1 (a)): `technical-seo-spine` lands with criterion 3 unmet for its four link CSVs only. The exception ends when `technical-seo-fixture-gzip` lands. Owner: the watch, through `akrogon next`.
+- verify-area-collapse (technical-seo-cap correction 2026-12-06, operator via t57w): criterion 5's size-check exception list carries `.claude/skills/test-audit-technical-seo/kit/fixtures/modernmedicalfl-g2b-full/raw/all_inlinks.csv` and `all_outlinks.csv`, and `.claude/hooks/tests/fixtures/technical-seo-crawl/mdconsultingny-com/crawls/2026.08.11.04.53.58/raw/all_inlinks.csv` and `all_outlinks.csv` permanently, each with its readers from forks/technical-seo-cap.md Carries. When it reaches plan, the door adds this as a dated note under its plan.md `## Implementation notes`, beside the lanes-timing note. Owner: door.
 
 ## Mode record
 

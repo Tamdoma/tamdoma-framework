@@ -31,3 +31,4 @@ Signposts Taken and corrections (forks/signposts.md): 3a proofs are records, not
   - Recorded with the correction (B5): each kept recording carries model, date, commit and capture command in whichever stamp file it already has (`meta.json`, `evidence.json` or `PROVENANCE.md`); no single schema and no hand-patching; the prep validator over committed inputs at spine start stays.
 
 - 2026-12-04, operator correction at the leaf review (forks/split.md "## Leaf review", reply "1a | 2a | 3a | 4a"), 3a: the 512 KB check counts tracked test-data files only, not test source code and not `issues/`; the exception list holds the walk-control transcripts and files only walk-control or N1-waiting tests need, each with its reader, until those charts.
+- Correction to 3a 2026-12-06 (operator via t57w, forks/technical-seo-cap.md correction): the four technical-SEO link CSVs restored by `technical-seo-spine` are a permanent exception to the 512 KB check, each listed with its readers.
