@@ -365,6 +365,24 @@ describe('doctor (criterion 1)', () => {
     await expectInputError(serp(makeCtx(paidArgs([SERP_TASK, reversed]))), /same task twice|duplicate|fingerprint/i);
     expect(fingerprintTask(SERP_TASK)).toBe(fingerprintTask(reversed));
   });
+
+
+  test('a missing or non-existent --out is refused', async () => {
+    guardRuntime();
+    const fileAsOut = writeInput([SERP_TASK]);
+    const businessTask = { keyword: 'cid:1' };
+    for (const [command, task, extra, pattern] of [
+      [serp, SERP_TASK, { out: path.join(makeOut(), 'never-made') }, /--out/i],
+      [contentParsing, CONTENT_TASK, { out: fileAsOut }, /--out/i],
+      [businessInfo, businessTask, { out: undefined }, /--out/],
+      [locations, SERP_TASK, {}, /--out|country/]
+    ] as const) {
+      await expectInputError(
+        command(makeCtx(paidArgs([task], extra as PaidArgs))),
+        pattern
+      );
+    }
+  })
 });
 
 describe('paid command refusals before any network call (criterion 3)', () => {

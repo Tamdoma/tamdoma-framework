@@ -1372,6 +1372,36 @@ test("static review-off assertion accepts only the media worker config and rejec
   })).toThrow("REVIEW_MODE_ACTIVE");
 });
 
+
+test("exact-file review commits never stage undeclared paths and reject project escapes", async () => {
+  const calls: string[][] = [];
+  const git = async (args: string[]) => {
+    calls.push(args);
+    if (args[0] === "status") return { exit_code: 0, stdout: " M wrangler.jsonc\n", stderr: "" };
+    if (args[0] === "rev-parse") return { exit_code: 0, stdout: "commit-123\n", stderr: "" };
+    return { exit_code: 0, stdout: "", stderr: "" };
+  };
+  const commit = await commitExactFiles({
+    project_root: "website",
+    files: ["wrangler.jsonc", "src/pages/index.astro"],
+    message: "review refresh",
+    dry_run: false,
+    git,
+  });
+  expect(commit).toBe("commit-123");
+  expect(calls.find((args) => args[0] === "add")).toEqual([
+    "add", "--", "wrangler.jsonc", "src/pages/index.astro",
+  ]);
+  expect(calls.some((args) => args.includes("-A"))).toBe(false);
+  await expect(commitExactFiles({
+    project_root: "website",
+    files: ["../outside.txt"],
+    message: "invalid",
+    dry_run: false,
+    git,
+  })).rejects.toThrow("SOURCE_COMMIT_FAILED");
+})
+
 test("configured transport preserves non-fast-forward refusal and both helper dry runs", async () => {
   const calls: string[][] = [];
   const git = async (args: string[]) => {
@@ -1482,6 +1512,32 @@ test("review_deploy assertion failure preserves deployment inputs and performs n
   expect(validateWithSchema(deployErrorSchema, deployError)).toBe(true);
 });
 
+
+test("review_deploy dry run records no fabricated CSP observations and performs no probe fetch", async () => {
+  const fixture = await createFixture("review-deploy-dry-run-csp");
+  await prepareReviewDeployFixture(fixture);
+  const handoff = JSON.parse(await readFile(fixture.reviewDeployHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
+  handoff.inputs.dry_run = true;
+  await writeJson(fixture.reviewDeployHandoffPath, handoff);
+  const evidence = await runReviewDeploy(repoRelativePath(fixture.reviewDeployHandoffPath), {
+    ...successfulReviewDependencies(),
+    probeReviewWidget: async () => { throw new Error("dry run invoked the review probe"); },
+  });
+  expect(evidence.widget_probe.csp_proof).toEqual({ status: "not-required", reason: "dry_run" });
+  expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
+})
+
+
+test("review_deploy uses a configured origin without GitHub credentials", async () => {
+  const fixture = await createFixture("review-deploy-configured-origin");
+  await prepareReviewDeployFixture(fixture);
+  delete process.env.GITHUB_REPO_TOKEN;
+  const events: string[] = [];
+  const evidence = await runReviewDeploy(repoRelativePath(fixture.reviewDeployHandoffPath), successfulReviewDependencies(events));
+  expect(evidence.build_status).toBe("success");
+  expect(events).toContain("trigger-build");
+})
+
 test("review_deploy pins its build to the committed review sha", async () => {
   const fixture = await createFixture("review-deploy-pinned-build");
   await prepareReviewDeployFixture(fixture);
@@ -1563,6 +1619,37 @@ test("bring_up wires both build triggers with worker.repo_subdirectory", async (
   }
 });
 
+
+test("prep halts INVALID_CONFIG when output_dir escapes repo_subdirectory", async () => {
+  const fixture = await createFixture("prep-subfolder-escape");
+  const handoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: { repo_subdirectory?: string; output_dir: string } };
+  handoff.inputs.repo_subdirectory = "website";
+  handoff.inputs.output_dir = "dist";
+  await writeJson(fixture.prepHandoffPath, handoff);
+
+  const escapeError = await runPrep(repoRelativePath(fixture.prepHandoffPath)).then(
+    () => Promise.reject(new Error("expected INVALID_CONFIG")),
+    (error: unknown) => error as DeployHalt,
+  );
+  expect(escapeError.code).toBe("INVALID_CONFIG");
+  expect(escapeError.phase).toBe("validation/preflight");
+  expect(escapeError.message).toContain("repo clone root");
+  expect(escapeError.context).toMatchObject({
+    output_dir: "dist",
+    repo_subdirectory: "website",
+    expected_output_dir: "website/dist",
+  });
+  const deployError = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8")) as {
+    error_code: string;
+    error_message: string;
+    context?: { expected_output_dir?: string };
+  };
+  expect(deployError.error_code).toBe("INVALID_CONFIG");
+  expect(deployError.error_message).toContain("repo clone root");
+  expect(deployError.context?.expected_output_dir).toBe("website/dist");
+  expect(validateWithSchema(deployErrorSchema, deployError)).toBe(true);
+})
+
 // headers-single-writer criterion 4: prep never writes public/_headers. It
 // checks <dist_root>/_headers equals <project_root>/public/_headers byte for
 // byte and halts HEADERS_STALE naming both paths on a miss; equal files pass.
@@ -1612,6 +1699,26 @@ test("prep halts HEADERS_STALE naming both paths when public/_headers diverges f
   const deployError = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8")) as { error_code: string };
   expect(deployError.error_code).toBe("HEADERS_STALE");
 });
+
+
+test("prep halts HEADERS_STALE naming both paths when public/_headers is missing but dist_root has one", async () => {
+  const fixture = await createFixture("prep-headers-missing-source");
+  const distRoot = path.join(fixture.root, "published-dist");
+  await cp(path.join(checkoutRoot, ".claude", "skills", "dev-cf-workers-deploy", "test", "fixtures", "published-dist"), distRoot, { recursive: true });
+  const handoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: { dist_root?: string } };
+  handoff.inputs.dist_root = repoRelativePath(distRoot);
+  await writeJson(fixture.prepHandoffPath, handoff);
+
+  const error = await runPrep(repoRelativePath(fixture.prepHandoffPath)).then(
+    () => { throw new Error("expected HEADERS_STALE halt"); },
+    (reason) => reason as DeployHalt,
+  );
+  expect(error.code).toBe("HEADERS_STALE");
+  expect(error.phase).toBe("prep/emit-deploy-config");
+  expect(JSON.stringify(error.context)).toContain("published-dist");
+  expect(JSON.stringify(error.context)).toContain("_headers");
+  expect(existsSync(path.join(fixture.projectRoot, "public", "_headers"))).toBe(false);
+})
 
 const setPrepDistRoot = async (fixture: Fixture): Promise<void> => {
   await writeDistPages(fixture.projectRoot, { "_headers": "/\n  X-Frame-Options: DENY\n" });
@@ -1829,6 +1936,23 @@ test("bring_up skips the live sitemap check for an all-noindex dist", async () =
   expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
 });
 
+
+test("bring_up dry run records the dry_run skip without reading the dist", async () => {
+  const fixture = await createFixture("bring-up-dry-noindex");
+  await writeDistPages(fixture.projectRoot, {
+    "index.html": '<html><head><meta name="robots" content="noindex"></head></html>',
+  });
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
+  await chmod(path.join(fixture.projectRoot, "dist", "index.html"), 0o000);
+
+  seedDeployDispatchContext("bring-up-dry-noindex", fixture.bringUpHandoffPath, path.join(fixture.logsDir, "bring-up.log"));
+  const evidence = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath));
+
+  expect(evidence.sitemap_verification).toEqual({ skipped: true, reason: "dry_run" });
+  expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
+  await expectDoneFacts(path.join(fixture.logsDir, "bring-up.log"), "workers-bring-up.json");
+})
+
 test("bring_up liveness and go_live readiness consume configured liveness routes", async () => {
   const source = await readFile(path.join(".claude", "skills", "dev-cf-workers-deploy", "scripts", "deploy-core.ts"), "utf8");
   expect(source).toContain('await checkLiveness(config.worker.workers_dev_url, config.worker.liveness_routes ?? ["/"], "validation/workers-dev-liveness")');
@@ -1836,6 +1960,38 @@ test("bring_up liveness and go_live readiness consume configured liveness routes
   expect(source).toContain('await verifyDeployedSitemap(config.worker.workers_dev_url, config.worker.canonical_host, "validation/sitemap-host")');
   expect(source).toContain('route_paths: config.worker.liveness_routes ?? ["/"]');
 });
+
+
+test("bring_up dry run writes build evidence with redacted wrangler invocation surface", async () => {
+  const fixture = await createFixture("bring-up");
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
+  const prepDeployYaml = await readFile(fixture.projectConfigPath, "utf8");
+  const evidence = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath));
+  const bringUpDeployYaml = await readFile(fixture.projectConfigPath, "utf8");
+  const config = load(await readFile(fixture.projectConfigPath, "utf8")) as { builds: ProjectDeployConfig["builds"] };
+  const topLevelGoLiveMarker = "\ngo_live:\n";
+  const prepBuildsIndex = prepDeployYaml.indexOf("builds:");
+  const prepGoLiveIndex = prepDeployYaml.lastIndexOf(topLevelGoLiveMarker) + 1;
+  const bringUpGoLiveIndex = bringUpDeployYaml.lastIndexOf(topLevelGoLiveMarker) + 1;
+  expect(evidence.deploy_action).toBe("bring_up");
+  expect(evidence.dry_run).toBe(true);
+  expect(evidence.production_trigger_uuid).toBe("dry-run-deploy-production");
+  expect(evidence.preview_trigger_uuid).toBe("dry-run-deploy-preview-branches");
+  expect(evidence.sitemap_verification).toEqual({ skipped: true, reason: "dry_run" });
+  expect(bringUpDeployYaml.slice(0, prepBuildsIndex)).toBe(prepDeployYaml.slice(0, prepBuildsIndex));
+  expect(bringUpDeployYaml.slice(bringUpGoLiveIndex)).toBe(prepDeployYaml.slice(prepGoLiveIndex));
+  expect(config.builds).toEqual({
+    repo_connection_uuid: "dry-run-repo-connection",
+    build_token_uuid: "build-token-1",
+    production_trigger_uuid: "dry-run-deploy-production",
+    preview_trigger_uuid: "dry-run-deploy-preview-branches",
+    provisioned: true,
+  });
+  expect(validateWithSchema(projectDeploySchema, config)).toBe(true);
+  expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
+  expect(evidence.wrangler_invocations[0].args).toEqual(["deploy", "--config", path.resolve(fixture.projectRoot, "wrangler.jsonc")]);
+  expect(JSON.stringify(evidence)).not.toContain("super-secret-workers-token");
+})
 
 test("bring_up records recovery resources when liveness fails after Builds wiring", async () => {
   const fixture = await createFixture("bring-up-liveness-failure");
@@ -1972,6 +2128,26 @@ test("bring_up reuses recorded Builds resources without duplicate trigger POSTs"
   expect(requests.filter((request) => request.method === "PATCH" && request.url.includes("preview-trigger-1"))).toHaveLength(0);
 });
 
+
+test("go_live dry run previews domain actions", async () => {
+  const fixture = await createFixture("go-live-dry-run");
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
+  await seedGoLiveSmoke(fixture);
+  await writePublishedBuildIdentity(fixture);
+  installDnsRecordsFetch({ "www.example.test": [], "example.test": [] });
+  seedDeployDispatchContext("go-live-dry-run", fixture.goLiveHandoffPath, path.join(fixture.logsDir, "go-live.log"));
+  const evidence = await runGoLive(repoRelativePath(fixture.goLiveHandoffPath));
+  expect(evidence.deploy_action).toBe("go_live");
+  expect(evidence.durability_model).toBe("config_declared");
+  expect(evidence.dns_preview.map((entry) => entry.hostname)).toEqual(["www.example.test", "example.test"]);
+  expect(evidence.cutover_summary.deleted_records).toEqual([]);
+  expect(evidence.custom_domain_results.every((entry) => entry.status === "dry_run_config_declared")).toBe(true);
+  expect(evidence.liveness_check.skipped).toBe(true);
+  expect(evidence.csp_served_policy).toEqual({ skipped: true, reason: "dry_run" });
+  expect(evidence.custom_domain_readiness?.skipped).toBe(true);
+  await expectDoneFacts(path.join(fixture.logsDir, "go-live.log"), "workers-go-live.json");
+})
+
 test("go_live dry run emits occupied plan without mutation or durable snapshot", async () => {
   const fixture = await createFixture("go-live-dry-run-occupied");
   await runPrep(repoRelativePath(fixture.prepHandoffPath));
@@ -2006,6 +2182,31 @@ test("go_live dry run emits occupied plan without mutation or durable snapshot",
   expect(JSON.stringify(evidence)).not.toContain("super-secret-workers-token");
   expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
 });
+
+
+test("go_live unconfirmed live preview emits occupied plan without mutation", async () => {
+  const fixture = await createFixture("go-live-unconfirmed-preview");
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
+  await seedGoLiveSmoke(fixture);
+  await writePublishedBuildIdentity(fixture);
+  const handoff = JSON.parse(await readFile(fixture.goLiveHandoffPath, "utf8")) as { inputs: { confirm_cutover: boolean; dry_run?: boolean } };
+  handoff.inputs.confirm_cutover = false;
+  delete handoff.inputs.dry_run;
+  await writeJson(fixture.goLiveHandoffPath, handoff);
+  const requests = installDnsRecordsFetch({
+    "www.example.test": [{ id: "old-a", name: "www.example.test", type: "A", content: "203.0.113.10", proxied: true, ttl: 300 }],
+    "example.test": [],
+  });
+
+  const evidence = await runGoLive(repoRelativePath(fixture.goLiveHandoffPath));
+
+  expect(evidence.cutover_summary.deleted_records.map((record) => record.id)).toEqual(["old-a"]);
+  expect(evidence.custom_domain_results.every((entry) => entry.status === "planned_cutover_not_confirmed")).toBe(true);
+  expect(evidence.csp_served_policy).toEqual({ skipped: true, reason: "cutover_not_confirmed" });
+  expect(existsSync(path.join(fixture.logsDir, "workers-go-live-precutover-snapshot.json"))).toBe(false);
+  expect(requests.every((request) => request.method === "GET" && request.url.includes("/dns_records?"))).toBe(true);
+  expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
+})
 
 test("go_live performs no DNS mutation when the review-off widget probe fails", async () => {
   const fixture = await createFixture("go-live-review-off-before-dns");
@@ -2286,6 +2487,95 @@ test("placeholder records stay informational and quorum is still required", asyn
   }))).rejects.toThrow("CUSTOM_DOMAIN_DNS_FAILED");
 });
 
+
+test("custom domain public address resolver collects A and AAAA answers with error evidence", async () => {
+  const fetcher = async (input: FetchInput): Promise<Response> => {
+    const url = new URL(String(input));
+    const host = url.hostname;
+    const type = url.searchParams.get("type") ?? "";
+    const isA = type === "1" || type.toUpperCase() === "A";
+    const isAaaa = type === "28" || type.toUpperCase() === "AAAA";
+    if (host.includes("cloudflare-dns")) {
+      if (isA) return new Response(JSON.stringify({ Status: 0, Answer: [{ type: 1, data: "203.0.113.10" }] }), { status: 200 });
+      if (isAaaa) return new Response(JSON.stringify({ Status: 0, Answer: [{ type: 28, data: "2001:db8::1" }] }), { status: 200 });
+      return new Response(JSON.stringify({ Status: 0, Answer: [] }), { status: 200 });
+    }
+    if (host.includes("dns.google")) {
+      return new Response(JSON.stringify({ Status: 0, Answer: [] }), { status: 200 });
+    }
+    if (host.includes("quad9")) {
+      throw new Error("DoH fetch failed");
+    }
+    return new Response(JSON.stringify({ Status: 0, Answer: [] }), { status: 200 });
+  };
+  const systemResolve4 = async (hostname: string): Promise<string[]> => {
+    expect(hostname).toBe("www.example.test");
+    return ["198.51.100.1"];
+  };
+  const systemResolve6 = async (hostname: string): Promise<string[]> => {
+    expect(hostname).toBe("www.example.test");
+    return [];
+  };
+  const systemResolver = Object.assign(
+    async (hostname: string): Promise<{ a: string[]; aaaa: string[] }> => ({
+      a: await systemResolve4(hostname),
+      aaaa: await systemResolve6(hostname),
+    }),
+    { resolve4: systemResolve4, resolve6: systemResolve6 },
+  );
+  const resolvePublicAddresses = createPublicAddressResolver(fetcher, systemResolver);
+  const resolvers = await resolvePublicAddresses({
+    hostname: "www.example.test",
+    expected_target: "fixture-site.tamdoma.workers.dev",
+    zone_id: "zone-1",
+    route_paths: ["/"],
+    dry_run: false,
+  });
+  expect(resolvers.map((entry) => entry.resolver_id)).toEqual(["cloudflare", "google", "quad9", "system"]);
+  const byId = Object.fromEntries(resolvers.map((entry) => [entry.resolver_id, entry]));
+  expect(byId["cloudflare"].a).toEqual(["203.0.113.10"]);
+  expect(byId["cloudflare"].aaaa).toEqual(["2001:db8::1"]);
+  expect(byId["cloudflare"].error).toBeUndefined();
+  expect(byId["google"].a).toEqual([]);
+  expect(byId["google"].aaaa).toEqual([]);
+  expect(byId["google"].error).toBeUndefined();
+  expect(byId["quad9"].error).toMatch(/fetch failed/i);
+  expect(byId["quad9"].a).toEqual([]);
+  expect(byId["quad9"].aaaa).toEqual([]);
+  expect(byId["system"].a).toEqual(["198.51.100.1"]);
+  expect(byId["system"].aaaa).toEqual([]);
+  expect(byId["system"].local).toBe(true);
+  for (const entry of resolvers) expect(typeof entry.working).toBe("boolean");
+})
+
+
+test("public address resolver reports no error for NXDOMAIN", async () => {
+  const fetcher = async (input: FetchInput): Promise<Response> => {
+    const url = new URL(String(input));
+    const host = url.hostname;
+    if (host.includes("cloudflare-dns") || host.includes("dns.google") || host.includes("quad9")) {
+      return new Response(JSON.stringify({ Status: 3 }), { status: 200 });
+    }
+    return new Response(JSON.stringify({ Status: 0, Answer: [] }), { status: 200 });
+  };
+  const systemResolver = async (): Promise<{ a: string[]; aaaa: string[] }> => ({ a: [], aaaa: [] });
+  const resolvePublicAddresses = createPublicAddressResolver(fetcher, systemResolver);
+  const resolvers = await resolvePublicAddresses({
+    hostname: "www.example.test",
+    expected_target: "fixture-site.tamdoma.workers.dev",
+    zone_id: "zone-1",
+    route_paths: ["/"],
+    dry_run: false,
+  });
+  for (const entry of resolvers) {
+    if (entry.resolver_id === "system") continue;
+    expect(entry.a).toEqual([]);
+    expect(entry.aaaa).toEqual([]);
+    expect(entry.error).toBeUndefined();
+    expect(entry.local).toBeUndefined();
+  }
+})
+
 test("go_live verifies the served CSP of the published build identity on every liveness route", async () => {
   const fixture = await createFixture("go-live-csp-served-match");
   const handoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: { liveness_routes?: string[] } };
@@ -2354,6 +2644,26 @@ test("go_live halts when the published build identity is missing", async () => {
   expect(fetches).toBe(0);
 });
 
+
+test("go_live dry run records the served-CSP check as skipped without fetching", async () => {
+  const fixture = await createFixture("go-live-csp-dry-run-skip");
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
+  await seedGoLiveSmoke(fixture);
+  await writePublishedBuildIdentity(fixture);
+  installDnsRecordsFetch({ "www.example.test": [], "example.test": [] });
+  let fetches = 0;
+  const evidence = await runGoLive(repoRelativePath(fixture.goLiveHandoffPath), undefined, {
+    createCfRestClient: (account, dryRun) => createCfRestClient(account, dryRun),
+    fetchServedCsp: async () => {
+      fetches += 1;
+      return new Response("", { status: 200 });
+    },
+  });
+  expect(evidence.csp_served_policy).toEqual({ skipped: true, reason: "dry_run" });
+  expect(fetches).toBe(0);
+  expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
+})
+
 test("go_live all-empty resolver observations do not unlock cert-pack introspection", async () => {
   const fixture = await createFixture("go-live-empty-resolver-pending");
   const certPackCalls = { count: 0 };
@@ -2406,6 +2716,25 @@ test("go_live cert-pack scope-limited token halts with permission evidence, not 
   expect(validateWithSchema(deployErrorSchema, errorPayload)).toBe(true);
 });
 
+
+test("public resolution passes with stale local resolver when public quorum is healthy", async () => {
+  const fixture = await createFixture("go-live-stale-local-passes");
+  await prepareLiveGoLiveFixture(fixture);
+  const evidence = await runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies({
+    resolver_entries: [
+      { resolver_id: "cloudflare", a: ["203.0.113.10"], aaaa: [], working: true },
+      { resolver_id: "google", a: ["203.0.113.10"], aaaa: [], working: true },
+      { resolver_id: "quad9", a: ["203.0.113.10"], aaaa: [], working: true },
+      { resolver_id: "system", a: [], aaaa: [], error: "stale local resolver", local: true, working: false },
+    ],
+  }));
+  expect(evidence.custom_domain_readiness?.skipped).toBe(false);
+  if (evidence.custom_domain_readiness?.skipped === false) {
+    expect(evidence.custom_domain_readiness.verdict).toBe("ready");
+  }
+  expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
+})
+
 test("public resolution fails dns with one working one unreachable and one error resolver", async () => {
   const fixture = await createFixture("go-live-one-working-dns-failed");
   await prepareLiveGoLiveFixture(fixture);
@@ -2425,6 +2754,25 @@ test("public resolution fails dns with one working one unreachable and one error
   expect(errorPayload.custom_domain_readiness.verdict).toBe("dns");
   expect(validateWithSchema(deployErrorSchema, errorPayload)).toBe(true);
 });
+
+
+test("public resolution passes with two working resolvers and one failure", async () => {
+  const fixture = await createFixture("go-live-two-working-passes");
+  await prepareLiveGoLiveFixture(fixture);
+  const evidence = await runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies({
+    resolver_entries: [
+      { resolver_id: "cloudflare", a: ["203.0.113.10"], aaaa: [], working: true },
+      { resolver_id: "google", a: ["203.0.113.10"], aaaa: [], working: true },
+      { resolver_id: "quad9", a: [], aaaa: [], error: "DoH timeout", working: false },
+      { resolver_id: "system", a: [], aaaa: [], local: true, working: false },
+    ],
+  }));
+  expect(evidence.custom_domain_readiness?.skipped).toBe(false);
+  if (evidence.custom_domain_readiness?.skipped === false) {
+    expect(evidence.custom_domain_readiness.verdict).toBe("ready");
+  }
+  expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
+})
 
 test("public resolution fails certificate for expired and untrusted certs via real TLS", async () => {
   const localEntries: ResolverAddressObservation[] = [
@@ -2558,6 +2906,22 @@ test("go_live live mode halts until config-sync smoke evidence is recorded", asy
   await expect(runGoLive(repoRelativePath(fixture.goLiveHandoffPath))).rejects.toThrow("CONFIG_SYNC_SMOKE_REQUIRED");
 });
 
+
+test("go_live dry run supports api-preserved domain attach", async () => {
+  const fixture = await createFixture("go-live-api-preserved");
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
+  const config = load(await readFile(fixture.projectConfigPath, "utf8")) as { go_live: { durability_model: string } };
+  config.go_live.durability_model = "api_preserved";
+  await writeYaml(fixture.projectConfigPath, config);
+  await seedGoLiveSmoke(fixture);
+  await writePublishedBuildIdentity(fixture);
+  installDnsRecordsFetch({ "www.example.test": [], "example.test": [] });
+  const evidence = await runGoLive(repoRelativePath(fixture.goLiveHandoffPath));
+  expect(evidence.deploy_action).toBe("go_live");
+  expect(evidence.durability_model).toBe("api_preserved");
+  expect(evidence.custom_domain_results.every((entry) => entry.status === "dry_run_api_preserved")).toBe(true);
+})
+
 test("missing account token halts before external mutation", async () => {
   const fixture = await createFixture("missing-env");
   await runPrep(repoRelativePath(fixture.prepHandoffPath));
@@ -2625,6 +2989,41 @@ test("REST dry run performs no fetch for mutating methods", async () => {
   expect(fetches).toBe(0);
 });
 
+
+test("REST production trigger build environment sends SITE as a non-secret variable", async () => {
+  const requests: Array<{ method: string; url: string; body: string | null }> = [];
+  globalThis.fetch = fixtureFetch(async (url: FetchInput, init?: FetchInit) => {
+    requests.push({ method: init?.method ?? "GET", url: String(url), body: init?.body === undefined ? null : String(init.body) });
+    return new Response(JSON.stringify({ success: true, result: {} }), { status: 200 });
+  });
+  const client = createCfRestClient({
+    label: "primary",
+    cf_account_id_env: "CF_WORKERS_ACCOUNT_ID",
+    cf_api_token_env: "CF_WORKERS_API_TOKEN",
+    github_owner: "tamdoma",
+    github_provider_account_id: "123456",
+    workers_dev_subdomain: "tamdoma",
+    resolved_account_id: "account-1",
+    resolved_api_token: "super-secret-workers-token",
+    resolved_build_token_uuid: "build-token-1",
+  }, false);
+
+  await client.setTriggerBuildEnvironment("production-trigger-1", "https://www.example.test");
+
+  expect(requests).toEqual([
+    {
+      method: "PATCH",
+      url: "https://api.cloudflare.com/client/v4/accounts/account-1/builds/triggers/production-trigger-1/environment_variables",
+      body: JSON.stringify({ SITE: { value: "https://www.example.test", is_secret: false } }),
+    },
+    {
+      method: "GET",
+      url: "https://api.cloudflare.com/client/v4/accounts/account-1/builds/triggers/production-trigger-1/environment_variables",
+      body: null,
+    },
+  ]);
+})
+
 test("REST DNS record mutation failures redact token-bearing response bodies", async () => {
   globalThis.fetch = fixtureFetch(async () =>
     new Response(JSON.stringify({
@@ -2672,6 +3071,42 @@ test("GitHub REST resolve failures redact token-bearing response bodies", async 
   await expect(client.resolveRepoId("tamdoma", "fixture-site")).rejects.toThrow("<redacted>");
   await expect(client.resolveRepoId("tamdoma", "fixture-site")).rejects.not.toThrow("super-secret-github-token");
 });
+
+
+test("transport resolution prefers a matching live origin without reading a token", async () => {
+  process.env.GITHUB_REPO_TOKEN = "";
+  const calls: string[][] = [];
+  const remote = await resolveTransportRemote({
+    account: { github_token_env: "GITHUB_REPO_TOKEN" },
+    owner: "tamdoma",
+    name: "fixture-site",
+    project_root: ".",
+    production_branch: "main",
+    git: async (args) => {
+      calls.push(args);
+      if (args[0] === "remote") return { exit_code: 0, stdout: "git@github.com:tamdoma/fixture-site.git\n", stderr: "" };
+      return { exit_code: 0, stdout: "head\trefs/heads/main\n", stderr: "" };
+    },
+  });
+  expect(remote).toEqual({ mode: "configured", name: "origin" });
+  expect(calls).toEqual([
+    ["remote", "get-url", "origin"],
+    ["ls-remote", "--heads", "origin", "main"],
+  ]);
+  const pushCalls: string[][] = [];
+  await pushProductionBranch({
+    project_root: ".",
+    production_branch: "main",
+    remote,
+    dry_run: false,
+    git: async (args) => {
+      pushCalls.push(args);
+      if (args[0] === "rev-parse") return { exit_code: 0, stdout: "head\n", stderr: "" };
+      return { exit_code: 0, stdout: "head\trefs/heads/main\n", stderr: "" };
+    },
+  });
+  expect(JSON.stringify(pushCalls)).not.toContain("x-access-token");
+})
 
 test("matching configured transport does not register an available override token", async () => {
   process.env.GITHUB_REPO_TOKEN = "configured-unused-override";
@@ -2737,6 +3172,38 @@ test("transport resolution rejects a wrong origin and targets the configured rep
   expect(push?.[1]).toContain("github.com/tamdoma/fixture-site.git");
   expect(push?.[1]).not.toBe("origin");
 });
+
+
+test("repo provisioning prefers matching ambient transport while REST keeps the API token", async () => {
+  const requests: Array<{ authorization: string | null; url: string }> = [];
+  globalThis.fetch = fixtureFetch(async (url: FetchInput, init?: FetchInit) => {
+    requests.push({ authorization: new Headers(init?.headers).get("authorization"), url: String(url) });
+    return new Response(JSON.stringify({ id: 987654, full_name: "tamdoma/fixture-site" }), { status: 200 });
+  });
+  const gitCalls: string[][] = [];
+  let remoteReads = 0;
+  const result = await provisionRepository({
+    owner: "tamdoma",
+    name: "fixture-site",
+    project_root: ".",
+    production_branch: "main",
+    github_token: "rest-api-token",
+    dry_run: false,
+    git: async (args) => {
+      gitCalls.push(args);
+      if (args[0] === "remote") return { exit_code: 0, stdout: "https://github.com/tamdoma/fixture-site.git\n", stderr: "" };
+      if (args[0] === "rev-parse") return { exit_code: 0, stdout: "local-head\n", stderr: "" };
+      if (args[0] === "ls-remote") {
+        remoteReads += 1;
+        return { exit_code: 0, stdout: remoteReads === 1 ? "probe-head\trefs/heads/main\n" : "", stderr: "" };
+      }
+      return { exit_code: 0, stdout: "pushed", stderr: "" };
+    },
+  });
+  expect(result).toEqual({ repo_id: "987654", created: false, pushed: true });
+  expect(requests).toEqual([{ authorization: "Bearer rest-api-token", url: "https://api.github.com/repos/tamdoma/fixture-site" }]);
+  expect(gitCalls.find((args) => args[0] === "push")?.[1]).toBe("origin");
+})
 
 test("repo provisioning refuses user-owner create when the token user differs", async () => {
   const requests: Array<{ method: string; url: string }> = [];
@@ -3699,6 +4166,29 @@ describe("emdash go-live", () => {
     expect(restoredRecords).toEqual([emdashOccupiedRecord]);
   });
 
+
+  test("restores the deleted occupied record when the production build poll exhausts its budget", async () => {
+    const fixture = await createFixture("emdash-go-live-poll-restore");
+    await prepareEmdashGoLiveFixture(fixture, "disable_after_config_sync");
+    const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+    config.worker.build_poll_budget_seconds = 15;
+    await writeYaml(fixture.projectConfigPath, config);
+    const deletedRecordIds: string[] = [];
+    const restoredRecords: DnsRecord[] = [];
+    const client = emdashGoLiveOccupiedClient(emdashOccupiedRecord, deletedRecordIds, restoredRecords, {
+      buildStatus: async () => "pending",
+    });
+    Bun.sleep = (async (): Promise<void> => {}) as typeof Bun.sleep;
+
+    await expect(runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
+      createCfRestClient: () => client,
+      ...emdashGoLiveGitFakes(),
+    })).rejects.toMatchObject({ code: "BUILD_POLL_FAILED" });
+
+    expect(deletedRecordIds).toEqual(["old-a"]);
+    expect(restoredRecords).toEqual([emdashOccupiedRecord]);
+  })
+
   test("pins its build to the committed canonical config sha and halts BUILD_COMMIT_MISMATCH on a different record", async () => {
     for (const recorded of ["pin", "0000000000000000000000000000000000000000"] as const) {
       const fixture = await createFixture(`emdash-go-live-${recorded === "pin" ? "pinned-build" : "commit-mismatch"}`);
@@ -3804,7 +4294,7 @@ describe("go-live preflight gates", () => {
     expect(persisted.go_live.completed_at).toBeUndefined();
   });
 
-  test.each(["confirmed"] as const)(
+  test.each(["dry", "unconfirmed", "confirmed"] as const)(
     "go_live halts CONFIG_SYNC_SMOKE_REQUIRED at preflight in %s mode for every smoke defect",
     async (mode) => {
       for (const defect of ["missing", "durability", "workers_dev"] as const) {
@@ -3862,7 +4352,9 @@ describe("go-live preflight gates", () => {
   );
 
   test.each([
-    ["confirmed", "emdash-absent"], ["confirmed", "emdash-no-header"], ["confirmed", "static-absent"],
+    ["dry", "emdash-absent"], ["unconfirmed", "emdash-absent"], ["confirmed", "emdash-absent"],
+    ["dry", "emdash-no-header"], ["unconfirmed", "emdash-no-header"], ["confirmed", "emdash-no-header"],
+    ["dry", "static-absent"], ["unconfirmed", "static-absent"], ["confirmed", "static-absent"],
   ] as Array<[GoLiveMode, string]>)(
     "go_live halts GO_LIVE_CSP_IDENTITY_MISSING at preflight (%s mode, %s)",
     async (mode, defect) => {
@@ -3911,7 +4403,7 @@ describe("go-live preflight gates", () => {
     },
   );
 
-  test.each(["confirmed"] as const)(
+  test.each(["dry", "unconfirmed", "confirmed"] as const)(
     "go_live raises declared-id halts before any external call in %s mode",
     async (mode) => {
       for (const missing of ["d1_database_id", "session_kv_id", "production_trigger_uuid"] as const) {
@@ -3942,7 +4434,7 @@ describe("go-live preflight gates", () => {
     },
   );
 
-  test.each(["confirmed"] as const)(
+  test.each(["dry", "unconfirmed", "confirmed"] as const)(
     "static config_declared go_live raises the wrangler version halt before any external call in %s mode",
     async (mode) => {
       const fixture = await createFixture(`preflight-wrangler-${mode}`);
@@ -5067,6 +5559,45 @@ describe("join draft stage", () => {
     expect(typeof failedRoutes).toBe("string");
     expect(String(failedRoutes)).toContain("https://www.example.test/offer-b -> 200");
   });
+
+
+  test("join draft public bring_up rejects a static hub before any fetch", async () => {
+    const fixture: Fixture = await createFixture("join-draft-public-static");
+    await writeJoinFixture(fixture, { live_commit_sha: "a".repeat(40) });
+    await writeJson(fixture.bringUpHandoffPath, await readBringUpHandoffMutable(fixture.bringUpHandoffPath));
+    const requests: CloudflareRequest[] = installJoinFetch({ routeStatuses: { "/": 404 } });
+
+    await expect(runBringUp(repoRelativePath(fixture.bringUpHandoffPath))).rejects.toMatchObject({ code: "INVALID_HANDOFF" });
+    expect(requests).toEqual([]);
+  })
+
+  for (const runtime of ["emdash", undefined] as const) {
+    test(`join draft public bring_up rejects an unrecorded ${runtime ?? "static"} hub`, async () => {
+      const fixture: Fixture = await createFixture(`join-draft-public-unrecorded-${runtime ?? "static"}`);
+      await writeJoinFixture(fixture, { runtime });
+      const config: ProjectDeployConfig = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+      const { completed_at, ...goLive }: ProjectDeployConfig["go_live"] = config.go_live;
+      await writeYaml(fixture.projectConfigPath, { ...config, go_live: goLive });
+      const handoff: Parameters<typeof runJoinBringUp>[1] = await readBringUpHandoffMutable(fixture.bringUpHandoffPath);
+      await writeJson(fixture.bringUpHandoffPath, { ...handoff, inputs: { ...handoff.inputs, dry_run: true } });
+      const requests: CloudflareRequest[] = installJoinFetch();
+
+      await expect(runBringUp(repoRelativePath(fixture.bringUpHandoffPath))).rejects.toMatchObject({ code: "INVALID_HANDOFF" });
+      expect(requests).toEqual([]);
+    });
+  }
+
+
+  test("join draft public bring_up rejects a missing project config before any fetch", async () => {
+    const fixture: Fixture = await createFixture("join-draft-public-missing-config");
+    await writeJoinFixture(fixture, { runtime: "emdash" });
+    await rm(fixture.projectConfigPath);
+    await writeJson(fixture.bringUpHandoffPath, await readBringUpHandoffMutable(fixture.bringUpHandoffPath));
+    const requests: CloudflareRequest[] = installJoinFetch();
+
+    await expect(runBringUp(repoRelativePath(fixture.bringUpHandoffPath))).rejects.toMatchObject({ code: "INVALID_HANDOFF" });
+    expect(requests).toEqual([]);
+  })
 
   
   
@@ -6364,6 +6895,22 @@ test("disk capture refuses an encoded traversal request that escapes the dist ro
   }
 }, 300000);
 
+
+test("disk capture resolveDistFile returns 404 for traversal pathnames", async () => {
+  const parent = await mkdtemp(path.join(tmpdir(), "disk-capture-resolve-"));
+  const distDir = path.join(parent, "dist");
+  try {
+    await mkdir(distDir, { recursive: true });
+    await writeFile(path.join(parent, "secret.txt"), "outside-the-dist-root");
+    await writeFile(path.join(distDir, "index.html"), "<!doctype html><h1>ok</h1>");
+    expect(resolveDistFile(distDir, "/../secret.txt")).toEqual({ status: 404 });
+    expect(resolveDistFile(distDir, decodeURIComponent("/%2e%2e%2fsecret.txt"))).toEqual({ status: 404 });
+    expect(resolveDistFile(distDir, "/index.html").status).toBe(200);
+  } finally {
+    await rm(parent, { recursive: true, force: true });
+  }
+}, 300000)
+
 // The page's only non-local requests are fetches to a second origin with a
 // per-width query so each navigation records a distinct external URL and
 // every route.fetch lands exactly once in responses.
@@ -6540,6 +7087,21 @@ describe("uploads record and kit", () => {
     expect(spawnedCmds.every((cmd) => !cmd.includes("wrangler"))).toBe(true);
     expect(existsSync(path.join(fixture.logsDir, "workers-bring-up.json"))).toBe(false);
   });
+
+
+  test("review_deploy halts UPLOAD_KIT_MISMATCH on a changed working kit file before any write", async () => {
+    const fixture = await createFixture("upload-review-working-drift");
+    await prepareUploadReviewFixture(fixture);
+    await writeFile(path.join(fixture.projectRoot, "upload-worker.mjs"), "// drifted\n");
+    const events: string[] = [];
+
+    await expect(runReviewDeploy(repoRelativePath(fixture.reviewDeployHandoffPath), successfulReviewDependencies(events))).rejects.toMatchObject({
+      code: "UPLOAD_KIT_MISMATCH",
+    });
+
+    expect(events).toEqual([]);
+    expect(existsSync(path.join(fixture.logsDir, "workers-review-deploy.json"))).toBe(false);
+  })
 
   
   
@@ -6767,6 +7329,22 @@ describe("upload deploy config", () => {
     expect(addArgs.join(" ")).toContain("--expire-days 30");
     expect(addArgs.join(" ")).toContain("--force");
   });
+
+
+  test("dry-run bring_up records the bucket and lifecycle invocations and does not halt", async () => {
+    const fixture = await createFixture("upload-bring-up-dry-run");
+    await seedUploadedProject(fixture);
+    await commitFixtureProject(fixture, "upload site");
+    const spawnedCmds: string[][] = [];
+    await installUploadSpawnStub(spawnedCmds);
+
+    const evidence = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath));
+
+    expect(evidence.dry_run).toBe(true);
+    const invocations = evidence.wrangler_invocations.map((invocation) => invocation.args.join(" "));
+    expect(invocations.some((args) => args.includes("r2 bucket create"))).toBe(true);
+    expect(invocations.some((args) => args.includes("r2 bucket lifecycle add") && args.includes("expire-30d"))).toBe(true);
+  })
 
   
   for (const reviewState of ["never", "off"] as const) {
@@ -7121,6 +7699,82 @@ describe("bring-up source proof", () => {
       expect(spawnedGit(spawnedCmds, "ls-remote")).toHaveLength(0);
     }
   });
+
+
+  test("bring_up dry run runs no git command on a non-git project root and claims no proof", async () => {
+    const fixture = await createFixture("source-proof-dry-non-git");
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
+    const spawnedCmds: string[][] = [];
+    await installUploadSpawnStub(spawnedCmds);
+
+    const evidence = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath));
+
+    expect(evidence.dry_run).toBe(true);
+    expect("commit_sha" in evidence).toBe(false);
+    expect("remote_commit_verified" in evidence).toBe(false);
+    expect(spawnedCmds.filter((cmd) => cmd.includes("git"))).toHaveLength(0);
+    expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
+  })
+
+
+  test("REST dry run sends no commit pin and reads no build record", async () => {
+    let fetches = 0;
+    globalThis.fetch = fixtureFetch(async () => {
+      fetches += 1;
+      return new Response("{}", { status: 500 });
+    });
+    const client = createCfRestClient({
+      label: "primary",
+      cf_account_id_env: "CF_WORKERS_ACCOUNT_ID",
+      cf_api_token_env: "CF_WORKERS_API_TOKEN",
+      github_owner: "tamdoma",
+      github_provider_account_id: "123456",
+      workers_dev_subdomain: "tamdoma",
+      resolved_account_id: "account-1",
+      resolved_api_token: "super-secret-workers-token",
+      resolved_build_token_uuid: "build-token-1",
+    }, true);
+
+    await expect(client.triggerBuild("trigger-1", "main", "0123456789abcdef0123456789abcdef01234567")).resolves.toBe("dry-run-build");
+    await expect(client.buildCommit("build-1")).resolves.toBe("");
+    expect(fetches).toBe(0);
+  })
+
+
+  test("review_deploy dry run records media not-checked", async () => {
+    const fixture = await createFixture("media-review-deploy-dry");
+    await prepareReviewDeployFixture(fixture);
+    const handoff = JSON.parse(await readFile(fixture.reviewDeployHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
+    handoff.inputs.dry_run = true;
+    await writeJson(fixture.reviewDeployHandoffPath, handoff);
+    const evidence = await runReviewDeploy(repoRelativePath(fixture.reviewDeployHandoffPath), {
+      ...successfulReviewDependencies(),
+      probeReviewWidget: async () => { throw new Error("dry run invoked the review probe"); },
+    });
+    expect(evidence.media).toEqual({ status: "not-checked", reason: "dry_run" });
+    expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
+  })
+
+
+  test("bring_up dry run records media not-checked", async () => {
+    const fixture = await createFixture("media-bring-up-dry");
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
+    const evidence = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath));
+    expect(evidence.media).toEqual({ status: "not-checked", reason: "dry_run" });
+    expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
+  })
+
+
+  test("go_live dry run records media not-checked", async () => {
+    const fixture = await createFixture("media-go-live-dry");
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
+    await seedGoLiveSmoke(fixture);
+    await writePublishedBuildIdentity(fixture);
+    installDnsRecordsFetch({ "www.example.test": [], "example.test": [] });
+    const evidence = await runGoLive(repoRelativePath(fixture.goLiveHandoffPath));
+    expect(evidence.media).toEqual({ status: "not-checked", reason: "dry_run" });
+    expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
+  })
 
   
   
@@ -7545,6 +8199,66 @@ describe("form delivery gate", () => {
     expect(spawnedCmds.filter((cmd) => cmd.some((arg) => arg.includes("wrangler")))).toEqual([]);
   });
 
+
+  test("bring_up dry run never invokes the form-delivery check", async () => {
+    const fixture = await createFixture("form-delivery-bring-up-dry");
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
+    const calls: string[] = [];
+
+    const evidence = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), {
+      verifyFormDelivery: async () => { calls.push("verify"); return passingFormDelivery; },
+    });
+
+    expect(evidence.dry_run).toBe(true);
+    expect(calls).toEqual([]);
+  })
+
+
+  test("bring_up outside the website workspace halts FORM_DELIVERY_FAILED before wrangler or GitHub access", async () => {
+    const fixture = await createFixture("form-delivery-bring-up-landing-failed");
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
+    await formDeliveryDist(fixture);
+    await commitFixtureProject(fixture, "site");
+    const landingConfigPath = path.join(fixture.root, ".spec", "workspaces", "landing-pages", "infrastructure", "deploy.yaml");
+    await mkdir(path.dirname(landingConfigPath), { recursive: true });
+    await cp(fixture.projectConfigPath, landingConfigPath);
+    const handoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: { project_config_path: string; dry_run?: boolean } };
+    handoff.inputs.project_config_path = repoRelativePath(landingConfigPath);
+    delete handoff.inputs.dry_run;
+    await writeJson(fixture.bringUpHandoffPath, handoff);
+    const spawnedCmds: string[][] = [];
+    await installUploadSpawnStub(spawnedCmds);
+    const calls: string[] = [];
+
+    await expect(runBringUp(repoRelativePath(fixture.bringUpHandoffPath), {
+      resolveTransportRemote: async () => { calls.push("remote"); return { mode: "configured", name: "origin" }; },
+      verifyFormDelivery: async () => failingFormDelivery,
+    })).rejects.toMatchObject({ code: "FORM_DELIVERY_FAILED" });
+
+    expect(calls).toEqual([]);
+    expect(spawnedCmds.filter((cmd) => cmd.some((arg) => arg.includes("wrangler")))).toEqual([]);
+  })
+
+
+  test("bring_up outside the website workspace dry run never invokes the form-delivery check", async () => {
+    const fixture = await createFixture("form-delivery-bring-up-landing-dry");
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
+    const landingConfigPath = path.join(fixture.root, ".spec", "workspaces", "landing-pages", "infrastructure", "deploy.yaml");
+    await mkdir(path.dirname(landingConfigPath), { recursive: true });
+    await cp(fixture.projectConfigPath, landingConfigPath);
+    const handoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: { project_config_path: string } };
+    handoff.inputs.project_config_path = repoRelativePath(landingConfigPath);
+    await writeJson(fixture.bringUpHandoffPath, handoff);
+    const calls: string[] = [];
+
+    const evidence = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), {
+      verifyFormDelivery: async () => { calls.push("verify"); return passingFormDelivery; },
+    });
+
+    expect(evidence.dry_run).toBe(true);
+    expect(calls).toEqual([]);
+  })
+
   
   
   
@@ -7578,6 +8292,75 @@ describe("form delivery gate", () => {
     }
   });
 
+
+  test("review_deploy dry run never invokes the form-delivery check", async () => {
+    const fixture = await createFixture("form-delivery-review-dry");
+    await prepareReviewDeployFixture(fixture);
+    const handoff = JSON.parse(await readFile(fixture.reviewDeployHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
+    handoff.inputs.dry_run = true;
+    await writeJson(fixture.reviewDeployHandoffPath, handoff);
+    const calls: string[] = [];
+
+    await runReviewDeploy(repoRelativePath(fixture.reviewDeployHandoffPath), {
+      ...successfulReviewDependencies(),
+      verifyFormDelivery: async () => { calls.push("verify"); return passingFormDelivery; },
+    });
+
+    expect(calls).toEqual([]);
+  })
+
+
+  test("review_deploy outside the website workspace halts FORM_DELIVERY_FAILED before the remote read and config writes", async () => {
+    const fixture = await createFixture("form-delivery-review-landing");
+    await prepareReviewDeployFixture(fixture);
+    await formDeliveryDist(fixture);
+    const landingConfigPath = path.join(fixture.root, ".spec", "workspaces", "landing-pages", "infrastructure", "deploy.yaml");
+    await mkdir(path.dirname(landingConfigPath), { recursive: true });
+    await cp(fixture.projectConfigPath, landingConfigPath);
+    const handoff = JSON.parse(await readFile(fixture.reviewDeployHandoffPath, "utf8")) as { inputs: { project_config_path: string } };
+    handoff.inputs.project_config_path = repoRelativePath(landingConfigPath);
+    await writeJson(fixture.reviewDeployHandoffPath, handoff);
+    const events: string[] = [];
+    const configBefore = load(await readFile(landingConfigPath, "utf8")) as ProjectDeployConfig;
+    const wranglerPath = path.join(fixture.projectRoot, "wrangler.jsonc");
+    const wranglerBefore = existsSync(wranglerPath) ? await readFile(wranglerPath, "utf8") : null;
+    const calls: string[] = [];
+
+    await expect(runReviewDeploy(repoRelativePath(fixture.reviewDeployHandoffPath), {
+      ...successfulReviewDependencies(events),
+      resolveTransportRemote: async () => { events.push("remote"); return { mode: "configured", name: "origin" }; },
+      verifyFormDelivery: async () => { calls.push("verify"); return failingFormDelivery; },
+    })).rejects.toMatchObject({ code: "FORM_DELIVERY_FAILED" });
+
+    expect(calls).toEqual(["verify"]);
+    expect(events).toEqual([]);
+    const config = load(await readFile(landingConfigPath, "utf8")) as ProjectDeployConfig;
+    expect(config).toEqual(configBefore);
+    const wranglerAfter = existsSync(wranglerPath) ? await readFile(wranglerPath, "utf8") : null;
+    expect(wranglerAfter).toEqual(wranglerBefore);
+  })
+
+
+  test("review_deploy outside the website workspace dry run never invokes the form-delivery check", async () => {
+    const fixture = await createFixture("form-delivery-review-landing-dry");
+    await prepareReviewDeployFixture(fixture);
+    const landingConfigPath = path.join(fixture.root, ".spec", "workspaces", "landing-pages", "infrastructure", "deploy.yaml");
+    await mkdir(path.dirname(landingConfigPath), { recursive: true });
+    await cp(fixture.projectConfigPath, landingConfigPath);
+    const handoff = JSON.parse(await readFile(fixture.reviewDeployHandoffPath, "utf8")) as { inputs: { project_config_path: string; dry_run?: boolean } };
+    handoff.inputs.project_config_path = repoRelativePath(landingConfigPath);
+    handoff.inputs.dry_run = true;
+    await writeJson(fixture.reviewDeployHandoffPath, handoff);
+    const calls: string[] = [];
+
+    await runReviewDeploy(repoRelativePath(fixture.reviewDeployHandoffPath), {
+      ...successfulReviewDependencies(),
+      verifyFormDelivery: async () => { calls.push("verify"); return passingFormDelivery; },
+    });
+
+    expect(calls).toEqual([]);
+  })
+
   
   
   
@@ -7601,6 +8384,21 @@ describe("form delivery gate", () => {
     expect(calls).toEqual([]);
   });
 
+
+  test("go_live confirmed halts FORM_DELIVERY_DIST_MISSING when the build root is absent", async () => {
+    const fixture = await createFixture("form-delivery-go-live-missing");
+    await prepareConfirmedGoLiveConfig(fixture, "config_declared");
+    await rm(path.join(fixture.projectRoot, "dist"), { recursive: true, force: true });
+    const deletedIds: string[] = [];
+
+    await expect(runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
+      createCfRestClient: () => createRollbackClient([], deletedIds, [], "active"),
+      verifyFormDelivery: async () => passingFormDelivery,
+    })).rejects.toMatchObject({ code: "FORM_DELIVERY_DIST_MISSING" });
+
+    expect(deletedIds).toEqual([]);
+  })
+
   
   test.each(["dry", "unconfirmed"] as const)("go_live %s never invokes the form-delivery check", async (mode) => {
     const fixture = await createFixture(`form-delivery-go-live-${mode}`);
@@ -7621,6 +8419,38 @@ describe("form delivery gate", () => {
 
     expect(calls).toEqual([]);
   });
+
+
+  test("go_live outside the website workspace halts FORM_DELIVERY_FAILED before review-off and DNS mutation, after the DNS preview", async () => {
+    const fixture = await createFixture("form-delivery-go-live-landing");
+    await prepareConfirmedGoLiveConfig(fixture, "config_declared");
+    await commitFixtureProject(fixture, "site");
+    await formDeliveryDist(fixture);
+    const landingConfigPath = path.join(fixture.root, ".spec", "workspaces", "landing-pages", "infrastructure", "deploy.yaml");
+    await mkdir(path.dirname(landingConfigPath), { recursive: true });
+    await cp(fixture.projectConfigPath, landingConfigPath);
+    const handoff = JSON.parse(await readFile(fixture.goLiveHandoffPath, "utf8")) as { inputs: { project_config_path: string } };
+    handoff.inputs.project_config_path = repoRelativePath(landingConfigPath);
+    await writeJson(fixture.goLiveHandoffPath, handoff);
+    const deletedIds: string[] = [];
+    const calls: string[] = [];
+    const staleRecord = { id: "stale-a", name: "www.example.test", type: "A", content: "203.0.113.9", proxied: true, ttl: 1 };
+    const baseClient = createRollbackClient([staleRecord], deletedIds, [], "active");
+    const baseDnsRecords = baseClient.dnsRecords;
+
+    await expect(runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
+      createCfRestClient: () => ({
+        ...baseClient,
+        dnsRecords: async (...args: Parameters<CfRestClient["dnsRecords"]>) => { calls.push("dnsPreview"); return await baseDnsRecords(...args); },
+      }),
+      fetchServedCsp: servedCspFetch(),
+      verifyFormDelivery: async () => { calls.push("verify"); return failingFormDelivery; },
+    })).rejects.toMatchObject({ code: "FORM_DELIVERY_FAILED" });
+
+    expect(calls.filter((call) => call === "dnsPreview").length > 0).toBe(true);
+    expect(calls.indexOf("verify") > calls.indexOf("dnsPreview")).toBe(true);
+    expect(deletedIds).toEqual([]);
+  })
 
   
   
@@ -7968,6 +8798,34 @@ describe("trigger build variables", () => {
     expect(spawnedCmds).toHaveLength(0);
   });
 
+
+  test("dry-run bring_up with declared names absent completes as today", async () => {
+    const fixture = await createFixture("build-env-dry-run");
+    await setBuildEnvInputs(fixture.prepHandoffPath, ["MISSING_BUILD_VAR"]);
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
+
+    const evidence = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath)) as { dry_run: boolean; first_build_status: string };
+
+    expect(evidence.dry_run).toBe(true);
+    expect(evidence.first_build_status).toBe("success");
+  })
+
+
+  test("unconfirmed emdash go-live with declared names absent completes as today", async () => {
+    const fixture = await createFixture("build-env-unconfirmed-golive");
+    await prepareEmdashBuildEnvGoLiveFixture(fixture, ["MISSING_BUILD_VAR"]);
+    const handoff = JSON.parse(await readFile(fixture.goLiveHandoffPath, "utf8")) as { inputs: { confirm_cutover?: boolean } };
+    handoff.inputs.confirm_cutover = false;
+    await writeJson(fixture.goLiveHandoffPath, handoff);
+    const requests: CloudflareRequest[] = [];
+    installEmdashCfChain(requests);
+
+    const evidence = await runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), emdashGoLiveRealTransportDeps()) as GoLiveEvidence;
+
+    expect(evidence.liveness_check).toMatchObject({ skipped: true });
+    expect(evidence.custom_domain_results.every((entry) => entry.status === "planned_cutover_not_confirmed")).toBe(true);
+  })
+
   
   
   test("an echoed declared value appears in no deploy artifact raw or JSON-escaped", async () => {
@@ -8053,6 +8911,32 @@ describe("trigger build variables", () => {
     expect(requests.indexOf(productionPatch!)).toBeLessThan(firstBuildIndex);
   });
 
+
+  test("confirmed emdash go-live sends declared names secret in the production PATCH before the build", async () => {
+    const fixture = await createFixture("build-env-emdash-golive-patch");
+    await prepareEmdashBuildEnvGoLiveFixture(fixture, BUILD_ENV_NAMES);
+    process.env.SHOPIFY_STOREFRONT_TOKEN = "shpat-fixture";
+    process.env.PUBLIC_STOREFRONT_DOMAIN = "store.example.test";
+    const requests: CloudflareRequest[] = [];
+    installEmdashCfChain(requests, { siteUrl: "https://www.example.test" });
+    Bun.sleep = (async () => {}) as typeof Bun.sleep;
+
+    await runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), emdashGoLiveRealTransportDeps());
+
+    const patches = envPatches(requests);
+    expect(patches).toHaveLength(1);
+    const productionPatch = patches[0];
+    expect(productionPatch.url).toContain("/builds/triggers/production-trigger-1/");
+    const body = parsedBody(productionPatch);
+    expect(body.SITE).toEqual({ value: "https://www.example.test", is_secret: false });
+    expect(body.BUN_VERSION?.is_secret).toBe(false);
+    expect(body.SHOPIFY_STOREFRONT_TOKEN).toEqual({ value: "shpat-fixture", is_secret: true });
+    expect(body.PUBLIC_STOREFRONT_DOMAIN).toEqual({ value: "store.example.test", is_secret: true });
+    const firstBuildIndex = requests.findIndex((request) => request.method === "POST" && /\/builds\/triggers\/[^/]+\/builds$/.test(request.url));
+    expect(firstBuildIndex).toBeGreaterThan(-1);
+    expect(requests.indexOf(productionPatch)).toBeLessThan(firstBuildIndex);
+  })
+
   test.each(["SITE", "BUN_VERSION"] as const)("confirmed emdash go-live halts before the build when %s reads back incorrectly", async (variable: "SITE" | "BUN_VERSION"): Promise<void> => {
     const fixture = await createFixture("build-env-emdash-golive-readback");
     await prepareEmdashBuildEnvGoLiveFixture(fixture, BUILD_ENV_NAMES);
@@ -8096,6 +8980,73 @@ describe("trigger build variables", () => {
     expect(requests.filter((request) => request.method === "POST" && /\/builds\/triggers\/[^/]+\/builds$/.test(request.url))).toHaveLength(0);
   });
 
+  test("confirmed emdash go-live restores deleted DNS records and starts no build when the variables PATCH exhausts 429 retries", async () => {
+    const fixture = await createFixture("build-env-emdash-golive-patch-429");
+    await prepareEmdashBuildEnvGoLiveFixture(fixture, BUILD_ENV_NAMES);
+    process.env.SHOPIFY_STOREFRONT_TOKEN = "shpat-fixture";
+    process.env.PUBLIC_STOREFRONT_DOMAIN = "store.example.test";
+    const staleRecord: DnsRecord = { id: "dns-stale-1", name: "www.example.test", type: "A", content: "203.0.113.99", proxied: true, ttl: 300 };
+    const requests: CloudflareRequest[] = [];
+    installEmdashCfChain(requests, {
+      patchFailureBody: "rate limited",
+      patchFailureStatus: 429,
+      dnsRows: [staleRecord],
+      siteUrl: "https://www.example.test",
+    });
+    Bun.sleep = (async () => {}) as typeof Bun.sleep;
+
+    const error = await captureHaltError(() => runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), emdashGoLiveRealTransportDeps()));
+
+    expect(error).toMatchObject({ code: "BUILDS_TRIGGER_FAILED" });
+    const patchAttempts = requests.filter((request) => request.method === "PATCH" && request.url.includes("/environment_variables"));
+    expect(patchAttempts.length).toBeGreaterThan(1);
+    const deletes = requests.filter((request) => request.method === "DELETE" && request.url.includes("/dns_records"));
+    const recreates = requests.filter((request) => request.method === "POST" && request.url.includes("/dns_records"));
+    expect(deletes).toHaveLength(1);
+    expect(recreates).toHaveLength(1);
+    expect(requests.indexOf(deletes[0])).toBeLessThan(requests.indexOf(recreates[0]));
+    expect(JSON.parse(recreates[0].body ?? "{}")).toMatchObject({ type: "A", content: "203.0.113.99", name: "www.example.test" });
+    expect(requests.filter((request) => request.method === "POST" && /\/builds\/triggers\/[^/]+\/builds$/.test(request.url))).toHaveLength(0);
+  })
+
+  test("bring_up sends the schema-accepted __proto__ build_env name as a secret on both triggers", async () => {
+    const fixture = await createFixture("build-env-proto-key");
+    const requests = await prepareStaticBuildEnvFixture(fixture, ["__proto__"]);
+    const envCopy = Object.assign(Object.create(null) as Record<string, string | undefined>, process.env);
+    Object.defineProperty(envCopy, "__proto__", { value: "proto-build-value", enumerable: true, configurable: true, writable: true });
+    process.env = envCopy;
+    await installUploadSpawnStub();
+    const remote = await bareRemoteFor(fixture);
+
+    await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), bringUpRemoteDeps(remote));
+
+    const productionPatch = envPatches(requests).find((request) => request.url.includes("/builds/triggers/production-trigger-1/"));
+    const previewPatch = envPatches(requests).find((request) => request.url.includes("/builds/triggers/preview-trigger-1/"));
+    expect(productionPatch, "expected the production environment PATCH").toBeDefined();
+    expect(previewPatch, "expected the preview environment PATCH").toBeDefined();
+    for (const patch of [productionPatch!, previewPatch!]) {
+      const body = parsedBody(patch);
+      expect(Object.prototype.hasOwnProperty.call(body, "__proto__"), `${patch.url} must carry the __proto__ key`).toBe(true);
+      expect(body["__proto__" as keyof typeof body]).toEqual({ value: "proto-build-value", is_secret: true });
+    }
+  })
+
+
+test("emdash dry-run bring_up with declared names absent keeps today's calls", async () => {
+  const fixture = await createFixture("build-env-emdash-dry-run");
+  await writeEmdashPrepHandoff(fixture);
+  const prepHandoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: Record<string, unknown> };
+  prepHandoff.inputs.build_env = ["MISSING_BUILD_VAR"];
+  await writeJson(fixture.prepHandoffPath, prepHandoff);
+  await writeEmdashWorkerEntry(fixture.projectRoot);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
+
+  const evidence = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath)) as { dry_run: boolean; first_build_status: string };
+
+  expect(evidence.dry_run).toBe(true);
+  expect(evidence.first_build_status).toBe("success");
+})
+
   // F1 reproduction: the PATCH exhausted its 429 retries; criterion 4's
   // rejected-PATCH contract still holds — BUILDS_TRIGGER_FAILED, restored DNS,
   // no build. Red on the unfixed head as CF_API_RATE_LIMIT_EXCEEDED with no restore.
@@ -8138,6 +9089,38 @@ test("join prep hands the live candidate dist to the check and discards it after
   expect(candidatePageDuringCall).toBe(true);
   expect(existsSync(captured)).toBe(false);
 });
+
+
+test("dry-run join prep never invokes the form-delivery check", async () => {
+  const fixture = await createFixture("join-prep-form-delivery-dry-run");
+  const { liveSha } = await materializeJoinRepo(fixture.projectRoot);
+  await writeJoinFixture(fixture, { live_commit_sha: liveSha });
+  const handoff = await readHandoff(fixture.prepHandoffPath) as Parameters<typeof runJoinPrep>[1];
+  handoff.inputs.dry_run = true;
+  const join: Parameters<typeof runJoinPrep>[3] = {
+    config: joinProjectConfig({ live_commit_sha: liveSha }),
+    account: {
+      ...hubFixtureAccount,
+      resolved_account_id: "account-1",
+      resolved_api_token: "test-token",
+      resolved_build_token_uuid: "build-token-1",
+    },
+    cfClient: joinCfClient(),
+    githubClient: joinGithubClient(),
+    hubCheck: passingHubCheck(),
+  };
+  const calls: string[] = [];
+  const verifyFormDelivery = async (distRoot: string) => {
+    calls.push(distRoot);
+    return joinFormReport({ findings: [joinFormFinding("/")] });
+  };
+
+  const evidence = await runJoinPrep("t8-dry-run", handoff, "offer-b", join, { verifyFormDelivery });
+
+  expect(calls.length).toBe(0);
+  expect(evidence.form_delivery).toBeUndefined();
+  expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
+}, 300000)
 
 test("capture's settle bound survives a rejected sibling registration of the same URL", async () => {
   globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => await originalFetch(input, init));

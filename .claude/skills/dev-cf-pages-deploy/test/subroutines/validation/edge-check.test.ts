@@ -198,5 +198,21 @@ test("the http probe reuses the apex addresses and never resolves the apex again
   expect(httpCall?.address).toBe("203.0.113.99");
 });
 
+
+test("dry run records skipped with the dry-run reason, never a passing result", async () => {
+  const { doh, calls } = positiveDoh();
+  const edge = await checkEdge(input({ dryRun: true }), { doh });
+  expect(edge).toEqual({ skipped: true, reason: "dry-run" });
+  expect(calls.length).toBe(0);
+})
+
+
+test("skip_liveness records skipped with the operator reason and takes precedence over dry run", async () => {
+  const { doh, calls } = positiveDoh();
+  const edge = await checkEdge(input({ skipLiveness: true, dryRun: true }), { doh });
+  expect(edge).toEqual({ skipped: true, reason: "operator requested liveness follow-up" });
+  expect(calls.length).toBe(0);
+})
+
 // edgeFailureSummary owns the reply-line rendering rule: failing probes are
 // named with their failing answers; passing or skipped edges render nothing.

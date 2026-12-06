@@ -318,7 +318,107 @@ describe('Lens closure proof parser', () => {
       replacements: [{ replaced_text: 'Original', applied_text: 'Updated' }],
       edit_evidence: { paths: ['final.html', 'copy/home.md'], present: ['Something else'], absent: ['Original'] }
     })), 'replacements[0].applied_text'],
-  ])('rejects %s', (_label, text, expectedDetail) => {
+    ['malformed JSON', '{', 'malformed JSON'],
+    ['wrong schema', manifestText({ ...manifestValue(), $schema: 'wrong' }), '$schema must equal'],
+    ['empty rounds', manifestText({ $schema: 'applied-annotations-v1', rounds: [] }), 'rounds must be a non-empty array'],
+    ['invalid entry', manifestText({
+      $schema: 'applied-annotations-v1',
+      rounds: [{
+        round: 1,
+        base_file: 'variant.html',
+        snapshot_pulled_at: 'now',
+        page_scope: 'home',
+        entries: [{ id: '', fingerprint: FINGERPRINT_X, disposition: 'applied_design' }],
+        touched_files: []
+      }]
+    }), 'id must be a non-empty string'],
+    ['duplicate ids', manifestText({
+      $schema: 'applied-annotations-v1',
+      rounds: [{
+        round: 1,
+        base_file: 'variant.html',
+        snapshot_pulled_at: 'now',
+        page_scope: 'home',
+        entries: [
+          { id: 'ann_1', fingerprint: FINGERPRINT_X, disposition: 'applied_design' },
+          { id: 'ann_1', fingerprint: FINGERPRINT_Y, disposition: 'applied_design' }
+        ],
+        touched_files: []
+      }]
+    }), 'contains duplicate id'],
+    ['a non-hex fingerprint', manifestText(singleEntryManifest({
+      id: 'ann_1',
+      fingerprint: 'aa11',
+      disposition: 'applied_design'
+    })), 'fingerprint must be a 64-character lowercase hex SHA-256 digest'],
+    ['a non-hex previous_fingerprint', manifestText(singleEntryManifest({
+      id: 'ann_1',
+      fingerprint: FINGERPRINT_X,
+      previous_fingerprint: 'aa11',
+      disposition: 'needs_operator',
+      reason: 'changed'
+    })), 'previous_fingerprint must be a 64-character lowercase hex SHA-256 digest'],
+    ['an empty present array', manifestText(singleEntryManifest({
+      id: 'ann_1',
+      fingerprint: FINGERPRINT_X,
+      disposition: 'applied_design',
+      edit_evidence: { paths: ['final.html'], present: [], absent: ['old'] }
+    })), 'edit_evidence.present must not be empty'],
+    ['a backslash evidence path', manifestText(singleEntryManifest({
+      id: 'ann_1',
+      fingerprint: FINGERPRINT_X,
+      disposition: 'applied_design',
+      edit_evidence: { paths: ['a\\b'], present: ['new'], absent: ['old'] }
+    }, ['a\\b'])), 'must use forward slashes'],
+    ['an evidence path outside touched_files', manifestText(singleEntryManifest({
+      id: 'ann_1',
+      fingerprint: FINGERPRINT_X,
+      disposition: 'applied_design',
+      edit_evidence: { paths: ['stray.html'], present: ['new'], absent: ['old'] }
+    }, ['final.html'])), 'is not a member of the round\'s touched_files'],
+    ['an applied entry with an empty absent array', manifestText(singleEntryManifest({
+      id: 'ann_1',
+      fingerprint: FINGERPRINT_X,
+      disposition: 'applied_design',
+      edit_evidence: { paths: ['final.html'], present: ['new'], absent: [] }
+    }, ['final.html'])), 'edit_evidence.absent must be a non-empty array'],
+    ['an applied entry omitting absent entirely', manifestText(singleEntryManifest({
+      id: 'ann_1',
+      fingerprint: FINGERPRINT_X,
+      disposition: 'applied_design',
+      edit_evidence: { paths: ['final.html'], present: ['new'] }
+    }, ['final.html'])), 'edit_evidence.absent must be a non-empty array'],
+    ['an empty present literal that would match every file', manifestText(singleEntryManifest({
+      id: 'ann_1',
+      fingerprint: FINGERPRINT_X,
+      disposition: 'applied_design',
+      edit_evidence: { paths: ['final.html'], present: [''], absent: ['old'] }
+    }, ['final.html'])), 'edit_evidence.present must not contain empty or whitespace-only members'],
+    ['an empty absent literal that would fail every file', manifestText(singleEntryManifest({
+      id: 'ann_1',
+      fingerprint: FINGERPRINT_X,
+      disposition: 'applied_design',
+      edit_evidence: { paths: ['final.html'], present: ['new'], absent: [''] }
+    }, ['final.html'])), 'edit_evidence.absent must not contain empty or whitespace-only members'],
+    ['a whitespace-only present literal', manifestText(singleEntryManifest({
+      id: 'ann_1',
+      fingerprint: FINGERPRINT_X,
+      disposition: 'applied_design',
+      edit_evidence: { paths: ['final.html'], present: ['   '], absent: ['old'] }
+    }, ['final.html'])), 'edit_evidence.present must not contain empty or whitespace-only members'],
+    ['an empty evidence path', manifestText(singleEntryManifest({
+      id: 'ann_1',
+      fingerprint: FINGERPRINT_X,
+      disposition: 'applied_design',
+      edit_evidence: { paths: [''], present: ['new'], absent: ['old'] }
+    }, [''])), 'edit_evidence.paths must not contain empty or whitespace-only members'],
+    ['an absent literal subsumed by a present literal', manifestText(singleEntryManifest({
+      id: 'ann_1',
+      fingerprint: FINGERPRINT_X,
+      disposition: 'applied_design',
+      edit_evidence: { paths: ['final.html'], present: ['Ship faster and further'], absent: ['Ship faster'] }
+    }, ['final.html'])), 'absent literal "Ship faster" is a substring of rounds[0].entries[0].edit_evidence.present literal "Ship faster and further"']
+    ])('rejects %s', (_label, text, expectedDetail) => {
     let thrown: LensClosureProofError | null = null;
     try {
       parseAppliedAnnotationsManifest(text as string, '/proof.json');
