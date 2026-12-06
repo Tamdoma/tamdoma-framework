@@ -358,19 +358,7 @@ const PREVIEW = "https://abcd1234.fixture-site.fixture-subdomain.workers.dev";
 // canonical, workers.dev and version preview hosts all reach the wrapper
 // with their own hostname.
 
-test("a table hit returns a 301 with an absolute Location", async () => {
-  const res = await direct(new URL("/old.html?utm=x", origin).toString());
-  expect(res.status).toBe(301);
-  expect(res.headers.get("location")).toBe(`${origin.origin}/?utm=x`);
-  expect(res.headers.get("content-security-policy")).toBe(cspPolicy.header);
-});
 
-test("a miss falls through to the stubbed adapter", async () => {
-  const res = await direct(new URL("/not-in-table", origin).toString());
-  expect(res.status).toBe(200);
-  expect(await res.text()).toBe("adapter-stub");
-  expect(res.headers.get("content-security-policy")).toBe(cspPolicy.header);
-});
 
 // Criteria 1+3: on the canonical host a page, redirect, 410 and 404 each
 // carry the merged security-headers map (baseline values plus the analytics

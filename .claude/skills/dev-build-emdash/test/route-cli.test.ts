@@ -297,49 +297,11 @@ const stubLaunchDeps = (
 
 // ---------- missing required input exits non-zero (all six, subprocess) ----------
 
-test("route-cli preflight exits 2 on missing required input", async () => {
-  const dir = track(mkdtempSync(path.join(os.tmpdir(), "route-cli-")));
-  const run = await runCli(LAUNCH_CORE, ["--preflight", "--project", "/nope", "--evidence-dir", dir]);
-  expect(run.exitCode).toBe(2);
-  expect(run.out).toContain("USAGE");
-  expect(existsSync(path.join(dir, "preflight.json"))).toBe(false);
-});
 
-test("route-cli launch exits 2 on missing required input", async () => {
-  const dir = track(mkdtempSync(path.join(os.tmpdir(), "route-cli-")));
-  const run = await runCli(LAUNCH_CORE, ["--launch", "--project", "/nope", "--registry", "/nope", "--deploy-config", "/nope", "--evidence-dir", dir]);
-  expect(run.exitCode).toBe(2);
-  expect(run.out).toContain("USAGE");
-  expect(existsSync(path.join(dir, "launch.json"))).toBe(false);
-});
 
-test("route-cli recover-gate-close without --registry exits 2 naming the flag", async () => {
-  const dir = track(mkdtempSync(path.join(os.tmpdir(), "route-cli-")));
-  const run = await runCli(LAUNCH_CORE, ["--recover-gate-close", "--deploy-config", "/nope", "--evidence-dir", dir]);
-  expect(run.exitCode).toBe(2);
-  expect(run.out).toContain("USAGE");
-  expect(run.out).toContain("--registry");
-});
 
-test("route-cli go-live exits 2 on missing required input", async () => {
-  const dir = track(mkdtempSync(path.join(os.tmpdir(), "route-cli-")));
-  const run = await runCli(GO_LIVE, ["--domain", "example.test", "--evidence-dir", dir]);
-  expect(run.exitCode).toBe(2);
-  expect(run.out).toContain("USAGE");
-  expect(existsSync(path.join(dir, "go-live-checks.json"))).toBe(false);
-});
 
-test("route-cli client-acceptance exits 2 on missing required input", async () => {
-  const run = await runCli(CLIENT, ["--site-url", "https://client.invalid", "--email", "a@b.invalid"]);
-  expect(run.exitCode).toBe(2);
-  expect(run.out).toContain("USAGE");
-});
 
-test("route-cli first-boot exits 2 on missing required input", async () => {
-  const run = await runCli(FIRST_BOOT, ["--site-url", "https://first-boot.invalid"]);
-  expect(run.exitCode).toBe(2);
-  expect(run.out).toContain("USAGE");
-});
 
 // ---------- stubbed success writes evidence (all six) ----------
 

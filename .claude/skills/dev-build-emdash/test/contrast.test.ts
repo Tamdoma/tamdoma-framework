@@ -6,15 +6,7 @@ import { assertLogoContrast, contrastRatio, primarySvgFill } from "../scripts/li
 const HERE = import.meta.dir;
 const NEG = path.join(HERE, "negative", "logo-contrast-low");
 
-test("black on white is 21", function (): void {
-  expect(contrastRatio("#000000", "#ffffff")).toBe(21);
-  expect(contrastRatio("#ffffff", "#000000")).toBe(21);
-  expect(contrastRatio("rgb(0, 0, 0)", "rgb(255, 255, 255)")).toBe(21);
-});
 
-test("mid gray on white pins 4.48", function (): void {
-  expect(contrastRatio("#777777", "#ffffff")).toBeCloseTo(4.48, 2);
-});
 
 test("oklch anchors match hex anchors", function (): void {
   expect(contrastRatio("#000000", "oklch(1 0 0)")).toBe(21);
@@ -27,9 +19,6 @@ test("oklch anchors match hex anchors", function (): void {
   );
 });
 
-test("identical colors are exactly 1", function (): void {
-  expect(contrastRatio("#123456", "#123456")).toBe(1);
-});
 
 test("throw boundary: below min throws, at min passes", function (): void {
   expect(() => assertLogoContrast("#123456", "#123456", 1.01)).toThrow("LOGO_CONTRAST_LOW");

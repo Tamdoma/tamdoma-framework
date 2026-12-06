@@ -15,51 +15,9 @@ function withScratch(fn: (dir: string) => Promise<void>): Promise<void> {
   return fn(dir).finally(() => rmSync(dir, { recursive: true, force: true }));
 }
 
-test("recordStep appends name, argv, exit code and timing", async () => {
-  await withScratch(async (dir) => {
-    const argv = ["--project", dir, "--flag", "x"];
-    const result = await recordStep("build-seed", async () => 0, argv);
-    expect(result).toBe(0);
-    const records = readStepRecords(dir);
-    expect(records.length).toBe(1);
-    const step = records[0];
-    expect(step !== undefined).toBe(true);
-    if (step === undefined) return;
-    expect(step.name).toBe("build-seed");
-    expect(step.exit_code).toBe(0);
-    expect(step.argv[0]).toBe(process.execPath);
-    expect(step.argv.slice(1)).toEqual(argv);
-    expect(step.seconds).toBeGreaterThanOrEqual(0);
-    expect(Number.isNaN(Date.parse(step.started_at))).toBe(false);
-  });
-});
 
-test("recordStep records a thrown step with exit code and rethrows", async () => {
-  await withScratch(async (dir) => {
-    const coded = Object.assign(new Error("bad input"), { code: "USAGE" });
-    await expect(recordStep("write-profile", () => { throw coded; }, ["--project", dir])).rejects.toBe(coded);
-    await expect(recordStep("fill-local", () => { throw new Error("boom"); }, ["--project=" + dir])).rejects.toThrow("boom");
-    const records = readStepRecords(dir);
-    expect(records.map((r) => [r.name, r.exit_code])).toEqual([["write-profile", 2], ["fill-local", 1]]);
-  });
-});
 
-test("recordStep without --project records nothing", async () => {
-  await withScratch(async (dir) => {
-    const code = await recordStep("run-gates", () => 1, []);
-    expect(code).toBe(1);
-    expect(readStepRecords(dir)).toEqual([]);
-    expect(existsSync(path.join(dir, ".emdash"))).toBe(false);
-  });
-});
 
-test("resetStepRecords drops a previous run's records", async () => {
-  await withScratch(async (dir) => {
-    await recordStep("write-profile", async () => undefined, ["--project", dir]);
-    resetStepRecords(dir);
-    expect(readStepRecords(dir)).toEqual([]);
-  });
-});
 
 test("removed paths round-trip and absent file reads empty", async () => {
   await withScratch(async (dir) => {

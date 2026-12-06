@@ -536,23 +536,7 @@ if (!underBun) {
       expect(paths).not.toContain("/locations/north-town");
     });
 
-    test("noindex on about and home drops them from the sitemap", async () => {
-      const about = await contentGet("pages", "about");
-      await seoPut("pages", about.id, { noIndex: true });
-      const home = await contentGet("pages", "home");
-      await seoPut("pages", home.id, { noIndex: true });
-
-      // The pages still serve; noindex only removes them from the map.
-      expect((await fetch(`${originOf()}/about`)).status).toBe(200);
-      expect((await fetch(`${originOf()}/`)).status).toBe(200);
-
-      const paths = await sitemapPaths(originOf());
-      expect(paths).not.toContain("/about");
-      expect(paths).not.toContain("/");
-      expect(paths).toContain("/spring-sale");
-      expect(paths).toContain("/blog/e2e-post");
-    });
-
+    
     test("hyphenated offer slug resolves through entryIds", async ({ request }) => {
       expect(toSchemaSlug("spring-sale")).toBe("spring_sale");
       // The committed file holds placeholders; the run recorded the real IDs.

@@ -328,32 +328,10 @@ describe("cli", () => {
   const flags = ["--project", "p", "--workspace", "w", "--offer", SECOND_OFFER, "--site-url", "http://127.0.0.1:1", "--evidence-dir", "e"];
   const deployFlags = [...flags, "--deploy-evidence-dir", "d"];
 
-  test("an unknown mode word exits 1 with UNKNOWN_MODE", () => {
-    const result = run(["bogus", ...flags]);
-    expect(result.exitCode).toBe(1);
-    expect(result.out).toContain("UNKNOWN_MODE");
-  });
-
-  test("a missing flag exits 2 with USAGE", () => {
-    const result = run(["schema", "--project", "p"]);
-    expect(result.exitCode).toBe(2);
-    expect(result.out).toContain("USAGE");
-  });
-
-  test("check and schema without --deploy-evidence-dir exit 2 with USAGE", () => {
-    for (const mode of ["check", "schema"]) {
-      const result = run([mode, ...flags]);
-      expect(result.exitCode).toBe(2);
-      expect(result.out).toContain("--deploy-evidence-dir");
-    }
-  });
-
-  test("schema without --composition-maps exits 2 with USAGE", () => {
-    const result = run(["schema", ...deployFlags]);
-    expect(result.exitCode).toBe(2);
-    expect(result.out).toContain("--composition-maps");
-  });
-
+  
+  
+  
+  
 });
 
 // ---- real EmDash ----

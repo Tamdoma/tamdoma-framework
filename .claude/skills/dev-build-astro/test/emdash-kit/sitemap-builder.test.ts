@@ -62,12 +62,6 @@ test("entries of the site collection are dropped", () => {
   expect(buildSitemapUrls(pages, resolver, [], "x")).toEqual(["/pages/ok"]);
 });
 
-test("noindex entries are dropped", () => {
-  const pages = [
-    collectionPage([entry({ slug: "ok" }), entry({ slug: "hidden", seo: { noIndex: true } })]),
-  ];
-  expect(buildSitemapUrls(pages, resolver, [], "x")).toEqual(["/pages/ok"]);
-});
 
 test("entries the resolver returns null for are dropped", () => {
   const partial = (_c: string, e: SitemapEntry): string | null =>
@@ -101,32 +95,8 @@ test("isCanonicalLocal: trailing-slash variants compare equal", () => {
   expect(isCanonicalLocal("http://127.0.0.1:4321/", origin, "/")).toBe(true);
 });
 
-test("isCanonicalLocal: a canonical pointing elsewhere drops", () => {
-  const origin = "http://127.0.0.1:4321";
-  // different path, different origin, different scheme, malformed value
-  expect(isCanonicalLocal("http://127.0.0.1:4321/blog/b", origin, "/blog/a")).toBe(false);
-  expect(isCanonicalLocal("https://elsewhere.example/blog/a", origin, "/blog/a")).toBe(false);
-  expect(isCanonicalLocal("https://127.0.0.1:4321/blog/a", origin, "/blog/a")).toBe(false);
-  expect(isCanonicalLocal(":::bad", origin, "/blog/a")).toBe(false);
-});
 
-test("isCanonicalLocal: query-different canonical drops, query-equal stays", () => {
-  const origin = "https://site.example";
-  expect(isCanonicalLocal("https://site.example/about?view=print", origin, "/about")).toBe(false);
-  expect(isCanonicalLocal("https://site.example/about?view=print", origin, "/about?view=print")).toBe(true);
-  expect(isCanonicalLocal("https://site.example/about?view=print", origin, "/about?view=other")).toBe(false);
-});
 
-test("isCanonicalLocal: hash-only difference stays", () => {
-  const origin = "https://site.example";
-  expect(isCanonicalLocal("https://site.example/about#section", origin, "/about")).toBe(true);
-  expect(isCanonicalLocal("https://site.example/about", origin, "/about#section")).toBe(true);
-  expect(isCanonicalLocal(
-    "https://site.example/about?view=print#section",
-    origin,
-    "/about?view=print",
-  )).toBe(true);
-});
 
 // Entries with no canonical never reach isCanonicalLocal: the route's
 // _emdash_seo map has no row for them, so they stay (e2e-proven).

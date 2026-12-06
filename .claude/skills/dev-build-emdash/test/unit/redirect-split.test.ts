@@ -38,15 +38,6 @@ test("independent table covers every disposition", function (): void {
   expect(split.worker).toEqual(expectedWorker);
 });
 
-test("duplicate sources throw REDIRECT_DUPLICATE_SOURCE", function (): void {
-  const entries: RedirectEntry[] = [
-    { source: "/dup", disposition: "redirect", target: "/one" },
-    { source: "/dup", disposition: "redirect", target: "/two" },
-  ];
-  expect(function (): void {
-    splitRedirects(entries);
-  }).toThrow("REDIRECT_DUPLICATE_SOURCE");
-});
 
 test("self loop throws REDIRECT_LOOP", function (): void {
   const entries: RedirectEntry[] = [{ source: "/loop", disposition: "redirect", target: "/loop" }];

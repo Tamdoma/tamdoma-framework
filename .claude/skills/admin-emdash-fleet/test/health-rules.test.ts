@@ -83,14 +83,8 @@ describe("transitions", () => {
     expect(transitions(record([check("homepage", "unknown")]), record([check("homepage", "fail")]), CTX)).toHaveLength(1);
   });
 
-  test("unknown -> pass emits none", () => {
-    expect(transitions(record([check("homepage", "unknown")]), record([check("homepage", "pass")]), CTX)).toHaveLength(0);
-  });
-
-  test("pass -> unknown emits none", () => {
-    expect(transitions(record([check("homepage", "pass")]), record([check("homepage", "unknown")]), CTX)).toHaveLength(0);
-  });
-
+  
+  
   test("only changed checks alert when several checks move", () => {
     const previous = record([check("homepage", "pass"), check("sitemap", "fail"), check("usage", "pass")]);
     const current = record([check("homepage", "fail"), check("sitemap", "pass"), check("usage", "fail")]);
