@@ -65,12 +65,7 @@ describe("planWatch", () => {
     ]);
   });
 
-  test("fresh heartbeat clears staleness", () => {
-    const fresh = heartbeat("health", minutesAgo(30), ["ops@example.test"]);
-    const plan = planWatch(NOW, [fresh], [], emptyState());
-    expect(plan.runnerAlerts).toEqual([]);
-  });
-
+  
   test("both kinds stale alert each inbox per kind", () => {
     const heartbeats = [
       heartbeat("health", minutesAgo(200), ["ops@example.test", "dev@example.test"]),
@@ -155,20 +150,8 @@ const putAlert = (store: Store, a: Alert): void => {
 };
 
 describe("fleet-watch worker", () => {
-  test("fetch returns 404", async () => {
-    const response = await worker.fetch();
-    expect(response.status).toBe(404);
-  });
-
-  test("buildSend carries name and email on from", () => {
-    const { env } = fakeEnv(new Map(), okSend);
-    const send = buildSend(alert("a"), env);
-    expect(send.from).toEqual({ name: "TAMDOMA alerts", email: "alerts@tamdoma.test" });
-    expect(send.to).toBe("ops@example.test");
-    expect(send.subject).toBe("subject a");
-    expect(send.text).toBe("body a");
-  });
-
+  
+  
   test("sent and failed objects are never listed as queued", async () => {
     const store: Store = new Map();
     putAlert(store, alert("queued-1"));

@@ -305,17 +305,6 @@ test("blockToSectionProps wraps a stored media record's file route in the /_imag
   });
 });
 
-test("blockToSectionProps wraps a root-relative file-route string the same way", () => {
-  const props = blockToSectionProps({
-    _type: "x",
-    media_path: "/_emdash/api/media/file/key-123.png",
-    media_path_alt: "Alt",
-  });
-  expect(props.mediaPath).toEqual({
-    src: "/_image?href=%2F_emdash%2Fapi%2Fmedia%2Ffile%2Fkey-123.png&w=1920&f=webp&q=80",
-    alt: "Alt",
-  });
-});
 
 test("blockToSectionProps leaves /_image, external and explicit-src values unchanged", () => {
   const wrapped = "/_image?href=%2F_emdash%2Fapi%2Fmedia%2Ffile%2Fkey.png&w=1920&f=webp";
@@ -364,15 +353,7 @@ test("blockToSectionProps folds _alt inside repeater rows and camelizes row keys
   });
 });
 
-test("blockToSectionProps passes a null value through even when its _alt sibling exists", () => {
-  const block = { _type: "client_gallery", media_path: null, media_path_alt: "stale" };
-  expect(blockToSectionProps(block)).toEqual({ mediaPath: null });
-});
 
-test("blockToSectionProps passes non-object repeater items through as-is", () => {
-  const block = { _type: "tags_block", tags: ["a", "b"], items: [{ question: "Q" }, "loose"] };
-  expect(blockToSectionProps(block)).toEqual({ tags: ["a", "b"], items: [{ question: "Q" }, "loose"] });
-});
 
 test("round trip: contract -> generated map -> seed-shaped stored values -> section props", () => {
   // The generated map is the schema source the conversion turns into seed

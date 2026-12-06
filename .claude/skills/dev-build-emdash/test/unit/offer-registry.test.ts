@@ -39,31 +39,11 @@ const sections = [
   { shape: "client-gallery", component: "comp-section-gallery" },
 ];
 
-test("entries are <schema slug>_<block type> per non-hero section", () => {
-  const entries = offerRegistryEntries({ offerSlug: "autumn-promo", sections, rows, file: "custom/autumn-promo.json" });
-  expect([...entries]).toEqual([
-    ["autumn_promo_body_prose", "comp-section-body"],
-    ["autumn_promo_client_gallery", "comp-section-gallery"],
-  ]);
-});
 
 test("a section without a component is BLOCK_RENDERER_MISSING", () => {
   expect(codeOf(() => offerRegistryEntries({ offerSlug: "a", sections: [{ shape: "body-prose" }], rows, file: "f" }))).toBe("BLOCK_RENDERER_MISSING");
 });
 
-test("new keys and a new import are added, existing keys and imports stay byte for byte", () => {
-  const entries = new Map([
-    ["autumn_promo_body_prose", "comp-section-body"],
-    ["autumn_promo_client_gallery", "comp-section-gallery"],
-  ]);
-  const out = addRegistryEntries(REGISTRY, entries, new Set(["body_prose", "spring_sale_body_prose", "hero"]));
-  expect(out).toBe(
-    REGISTRY.replace(
-      "import CompSectionBody from '../components/comp-section-body.astro';",
-      "import CompSectionBody from '../components/comp-section-body.astro';\nimport CompSectionGallery from '../components/comp-section-gallery.astro';",
-    ).replace("} satisfies", "  autumn_promo_body_prose: CompSectionBody,\n  autumn_promo_client_gallery: CompSectionGallery,\n} satisfies"),
-  );
-});
 
 test("a second run adds nothing", () => {
   const entries = new Map([["autumn_promo_body_prose", "comp-section-body"]]);

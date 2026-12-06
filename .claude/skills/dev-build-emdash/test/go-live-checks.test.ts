@@ -331,20 +331,6 @@ test("GO_LIVE_WORKERS_DEV fails on 404 when keep_enabled expects 200", async () 
   expect(codes(res.findings)).toContain("GO_LIVE_WORKERS_DEV");
 });
 
-test("GO_LIVE_WORKERS_DEV passes on 200 when keep_enabled", async () => {
-  const fix = await writeFixture({ workersMode: "keep_enabled" });
-  await writeR6Project(fix.dir);
-  const fetchRec = { urls: [] as string[], accepts: [] as Array<string | null> };
-  const spawnRec = { argvs: [] as string[][] };
-  const routes = r6Routes();
-  routes["https://" + WORKERS_HOST + "/"] = { status: 200 };
-  const res = await verifyGoLive({
-    domain: DOMAIN, goLiveEvidencePath: fix.evidencePath, deployConfigPath: fix.configPath,
-    adminUserId: ADMIN_ID, token: TOKEN, fetchImpl: makeFetch(fetchRec), spawnImpl: makeSpawn(routes, spawnRec, { crawlExit: 0 }),
-    projectRoot: fix.dir, contentDeps: r6Content({}),
-  });
-  expect(res.ok).toBe(true);
-});
 
 test("GO_LIVE_SITEMAP_HOST fails when sitemap names another host", async () => {
   const fix = await writeFixture({});

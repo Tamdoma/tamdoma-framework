@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from "bun:test";
+import { afterAll, afterEach, expect, test } from "bun:test";
 import { chmod, mkdir, rm, writeFile } from "node:fs/promises";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import os from "node:os";
@@ -31,6 +31,7 @@ process.env["TEST_EMDASH_FOOTER_LABEL"] = "U6 Crawl Footer";
 process.env["TEST_EMDASH_SENDER_DOMAIN"] = "mail.u6-crawl.invalid";
 
 const scratchParents: string[] = [];
+const baselineScratchParents: string[] = [];
 
 function trackScratch(dest: string): string {
   scratchParents.push(path.dirname(dest));
@@ -40,6 +41,13 @@ function trackScratch(dest: string): string {
 afterEach(async () => {
   while (scratchParents.length > 0) {
     const parent = scratchParents.pop() as string;
+    detachRm(parent);
+  }
+});
+
+afterAll(async () => {
+  while (baselineScratchParents.length > 0) {
+    const parent = baselineScratchParents.pop() as string;
     detachRm(parent);
   }
 });
@@ -71,9 +79,36 @@ function runSocialCard(projectDir: string): void {
   expect(card.exitCode).toBe(0);
 }
 
-async function setupFilledProject(opts?: { beforeConvert?: (projectDir: string) => void }): Promise<string> {
+// The conversion baseline is byte-identical for every case that passes no
+// beforeConvert hook: same fixture inputs, same scripts, same env. Converting
+// it once per test process and copying per case removes most of the repeated
+// write-profile/build-seed/fill-local work that multiplies CPU under lane
+// contention — the measured boot-deadline flake family in verify. Cases with
+// a hook still convert their own copy, since their inputs differ.
+let baselineFilledProject: string | undefined;
+
+async function baselineFilled(): Promise<string> {
+  if (baselineFilledProject === undefined) {
+    baselineFilledProject = await convertFresh();
+  }
+  return baselineFilledProject;
+}
+
+async function convertFresh(): Promise<string> {
+  // The baseline is not per-case scratch: it must survive until afterAll so
+  // every case can copy it. Its parent is registered for exit-time cleanup.
+  const projectDir = await copyFixture("fixture", os.tmpdir());
+  baselineScratchParents.push(path.dirname(projectDir));
+  return convertProjectIn(projectDir, undefined);
+}
+
+async function convertProject(hook: ((projectDir: string) => void) | undefined): Promise<string> {
   const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
-  opts?.beforeConvert?.(projectDir);
+  return convertProjectIn(projectDir, hook);
+}
+
+async function convertProjectIn(projectDir: string, hook: ((projectDir: string) => void) | undefined): Promise<string> {
+  hook?.(projectDir);
   const profile = run(WRITE_PROFILE, [
     "--project", projectDir,
     "--deploy-config", path.join(projectDir, "inputs", "deploy.yaml"),
@@ -90,12 +125,27 @@ async function setupFilledProject(opts?: { beforeConvert?: (projectDir: string) 
   expect(seed.exitCode).toBe(0);
   const fill = run(FILL_LOCAL, ["--project", projectDir]);
   expect(fill.exitCode).toBe(0);
-  // The converted layout tags every page with /og-image.jpg; crawl-compare
-  // fetches same-site social images and fails the crawl on an unserved one,
-  // so every conversion pipeline the tests exercise must produce the card.
   runSocialCard(projectDir);
   return projectDir;
 }
+
+async function copyTree(source: string, destParentPrefix: string): Promise<string> {
+  const parent = await mkdir(destParentPrefix, { recursive: true }).then(() => destParentPrefix + "-" + process.pid + "-" + Math.random().toString(36).slice(2, 10));
+  await mkdir(parent, { recursive: true });
+  const dest = path.join(parent, path.basename(source));
+  const copied = Bun.spawnSync(["cp", "-a", source, dest], { stdout: "pipe", stderr: "pipe" });
+  if ((copied.exitCode ?? 1) !== 0) throw new Error("cp -a baseline failed: " + copied.stderr.toString().slice(-300));
+  trackScratch(dest);
+  return dest;
+}
+
+async function setupFilledProject(opts?: { beforeConvert?: (projectDir: string) => void }): Promise<string> {
+  if (opts?.beforeConvert !== undefined) {
+    return convertProject(opts.beforeConvert);
+  }
+  return copyTree(await baselineFilled(), path.join(os.tmpdir(), "crawl-baseline-copy"));
+}
+
 
 test("remote pinned crawl keeps the HTTPS hostname through curl", async () => {
   const projectDir: string = await setupFilledProject();

@@ -327,8 +327,14 @@ export async function startProductionEmDash(input: {
   await Bun.write(logPath, Buffer.concat([build.stdout, build.stderr]));
   if (!build.success) {
     await rm(configPath, { force: true });
+    // The fixture's scratch root is deleted right after this throw, so the
+    // log path alone is a dead reference in the flake record — embed the
+    // tail like startLocalEmDash does for .astro/dev.log.
+    const tail: string = Buffer.concat([build.stdout, build.stderr]).toString("utf8").slice(-3000).trim();
     throw new Error(
-      `${buildCommand.join(" ")} exited ${build.exitCode} in ${projectPath} for ${origin}; see ${logPath}`,
+      `${buildCommand.join(" ")} exited ${build.exitCode} in ${projectPath} for ${origin}; see ${logPath}${tail === "" ? "" : `
+build log tail:
+${tail}`}`,
     );
   }
   const command = [

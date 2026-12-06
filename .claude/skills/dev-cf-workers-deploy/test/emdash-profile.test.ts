@@ -966,29 +966,6 @@ test("cf-rest account read methods hit their exact paths and map results", async
   ]);
 });
 
-test("cf-rest listR2Buckets follows result_info.cursor across pages and stops on the cursorless last page", async () => {
-  const cursorValue = "cursor-2/plus+slash";
-  const calls: FetchCall[] = [];
-  globalThis.fetch = Object.assign(async (input: FetchInput, init?: FetchInit): Promise<Response> => {
-    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
-    calls.push({ method: init?.method ?? "GET", url, body: init?.body === undefined ? null : String(init.body) });
-    const cursor = new URL(url).searchParams.get("cursor");
-    const page =
-      cursor === null
-        ? { buckets: [{ name: "emdash-fixture-emdash-media" }], resultInfo: { total_count: 2, cursor: cursorValue } }
-        : cursor === cursorValue
-          ? { buckets: [{ name: "emdash-fixture-page-two" }], resultInfo: { total_count: 2 } }
-          : null;
-    if (page === null) throw new Error(`unexpected cursor ${JSON.stringify(cursor)} in ${url}`);
-    return new Response(JSON.stringify({ success: true, result: { buckets: page.buckets }, errors: [], result_info: page.resultInfo }), { status: 200 });
-  }, { preconnect: originalFetch.preconnect });
-  expect(await restClient().listR2Buckets()).toEqual([{ name: "emdash-fixture-emdash-media" }, { name: "emdash-fixture-page-two" }]);
-  expect(calls).toEqual([
-    { method: "GET", url: "https://api.cloudflare.com/client/v4/accounts/acct-1/r2/buckets", body: null },
-    { method: "GET", url: "https://api.cloudflare.com/client/v4/accounts/acct-1/r2/buckets?cursor=cursor-2%2Fplus%2Bslash", body: null },
-  ]);
-});
-
 test("cf-rest paginated lists return a target on a later page", async () => {
   const pageOne = Array.from({ length: 50 }, (_, index) => ({ filler: index }));
   const cases: Array<{
@@ -1077,6 +1054,31 @@ test("cf-rest paginated lists return a target past the fiftieth page", async () 
     expect(result[result.length - 1]).toEqual(entry.target);
   }
 });
+
+test("cf-rest listR2Buckets follows result_info.cursor across pages and stops on the cursorless last page", async () => {
+  const cursorValue = "cursor-2/plus+slash";
+  const calls: FetchCall[] = [];
+  globalThis.fetch = Object.assign(async (input: FetchInput, init?: FetchInit): Promise<Response> => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    calls.push({ method: init?.method ?? "GET", url, body: init?.body === undefined ? null : String(init.body) });
+    const cursor = new URL(url).searchParams.get("cursor");
+    const page =
+      cursor === null
+        ? { buckets: [{ name: "emdash-fixture-emdash-media" }], resultInfo: { total_count: 2, cursor: cursorValue } }
+        : cursor === cursorValue
+          ? { buckets: [{ name: "emdash-fixture-page-two" }], resultInfo: { total_count: 2 } }
+          : null;
+    if (page === null) throw new Error(`unexpected cursor ${JSON.stringify(cursor)} in ${url}`);
+    return new Response(JSON.stringify({ success: true, result: { buckets: page.buckets }, errors: [], result_info: page.resultInfo }), { status: 200 });
+  }, { preconnect: originalFetch.preconnect });
+  expect(await restClient().listR2Buckets()).toEqual([{ name: "emdash-fixture-emdash-media" }, { name: "emdash-fixture-page-two" }]);
+  expect(calls).toEqual([
+    { method: "GET", url: "https://api.cloudflare.com/client/v4/accounts/acct-1/r2/buckets", body: null },
+    { method: "GET", url: "https://api.cloudflare.com/client/v4/accounts/acct-1/r2/buckets?cursor=cursor-2%2Fplus%2Bslash", body: null },
+  ]);
+});
+
+
 
 const ACCESS_APP_INPUT: AccessAppInput = {
   name: "emdash-gate-app",

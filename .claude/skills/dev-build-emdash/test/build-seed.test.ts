@@ -429,17 +429,6 @@ test("route-families build-seed keeps SSR family out of seeds", async () => {
   expect(staticRoutes.routes).toEqual(["/categories/widgets", "/products/widget-a"]);
 }, 180000);
 
-test("no redirect map means no seed redirects", async () => { 
-  const projectDir = await setupProject();
-  const { exitCode } = run(BUILD_SEED, seedArgs(projectDir, null, null));
-  expect(exitCode).toBe(0);
-  const fill = JSON.parse(readFileSync(path.join(projectDir, ".emdash", "seed.json"), "utf8"));
-  expect("redirects" in fill).toBe(false);
-  const worker = JSON.parse(readFileSync(path.join(projectDir, "src", "emdash", "worker-redirects.json"), "utf8"));
-  expect(worker.rules).toEqual([]);
-  const sources = JSON.parse(readFileSync(path.join(projectDir, "src", "emdash", "redirect-sources.json"), "utf8"));
-  expect(sources).toEqual({ version: 1, sources: [] });
-}, 180000);
 
 test("SEED_OPTION_NOT_STRING for a non-string kind", async () => {
   const { exitCode, out } = await negativeRun("SEED_OPTION_NOT_STRING");

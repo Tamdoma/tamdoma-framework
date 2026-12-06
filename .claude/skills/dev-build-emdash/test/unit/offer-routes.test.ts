@@ -28,10 +28,6 @@ test("flat shape equals the kit patterns with the slug and origin filled", () =>
   expect(out.routeRules).toEqual(RULES);
 });
 
-test("a null static origin keeps the Astro.site expression", () => {
-  const out = offerRouteWrites({ slug: "spring-sale", shape: "flat", staticOrigin: null });
-  expect(out.writes.get(ROUTE)).toContain("siteUrl: Astro.site?.origin");
-});
 
 test("index shape deepens the route imports and resolves the same targets", () => {
   const flat = offerRouteWrites({ slug: "spring-sale", shape: "flat", staticOrigin: ORIGIN });

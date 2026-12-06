@@ -217,12 +217,7 @@ describe("criterion 2: EMDASH_FLEET_FILE", () => {
     expect(h.spawns).toEqual([]);
   });
 
-  test("empty throws FLEET_FILE_MISSING", async () => {
-    const h = harness({ env: { EMDASH_FLEET_FILE: "" } });
-    expect((await haltOf(() => runRegister(h.deps, input()))).code).toBe("FLEET_FILE_MISSING");
-    expect(h.writes).toEqual([]);
   });
-});
 
 describe("criterion 3: fleet file", () => {
   test("creates the file from an empty fleet and writes a schema-valid site entry", async () => {

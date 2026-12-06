@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { copyFixture, freePort } from "./index";
 import { startLocalEmDash, type LocalEmDash } from "../../../dev-build-astro/kit/emdash/local-dev";
-import { DEV_BOOT_DEADLINE_MS } from "./dev-boot";
+import { DEV_BOOT_DEADLINE_MS, detachRm } from "./dev-boot";
 
 process.env["TEST_EMDASH_FOOTER_LABEL"] = "U1 Content Footer";
 process.env["TEST_EMDASH_SENDER_DOMAIN"] = "mail.u1-content.invalid";
@@ -102,7 +102,12 @@ export async function setupContentFixture(opts?: { seedPatch?: (seed: Record<str
     const entryMapPath: string = path.join(projectDir, "page-entry-map.json");
     const stop = async (): Promise<void> => {
       await server.stop();
-      await rm(scratchRoot, { recursive: true, force: true });
+      // The fixture tree carries a 429 MB copyfile node_modules: an awaited
+      // recursive delete cannot fit bun's fixed 5 s hook budget under IO
+      // contention (the unnamed hook-timeout flake captured in emdash-trim-area's
+      // parallel-lane repro), so the deletion detaches from the verdict like
+      // every other scratch cleanup in this suite.
+      detachRm(scratchRoot);
     };
     return { origin: server.origin, token, entryMapPath, stop };
   } catch (error: unknown) {

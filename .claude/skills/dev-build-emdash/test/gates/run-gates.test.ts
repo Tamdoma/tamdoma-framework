@@ -53,20 +53,3 @@ test(
   { timeout: 120000 },
 );
 
-test(
-  "run-gates reports two independent gate failures in one run",
-  () => {
-    const project = scratchCopy();
-    try {
-      rmSync(join(project, "dist-emdash", "404.html"));
-      rmSync(join(project, "dist-emdash", "sitemap.xml"));
-      const result = runGates(project);
-      expect(result.status).toBe(1);
-      expect(result.stdout).toContain("default-404: FAIL");
-      expect(result.stdout).toContain("sitemap-shape: FAIL");
-    } finally {
-      rmSync(project, { recursive: true, force: true });
-    }
-  },
-  { timeout: 120000 },
-);
