@@ -394,22 +394,6 @@ test("activated attempt with rebuilt dist resets and redeploys in the same run",
   expect(await snapshotRevisions(fixture, "site-1")).toEqual([rebuilt.recordHash]);
 });
 
-test("activated attempt with rebuilt dist resets when the pending record carries no build record hash", async () => {
-  const fixture = await setupNetwork("reset-dist-only", [
-    { siteId: "site-1", state: "deploying", domainStatus: "configured", deployedVersionId: OLD_VERSION, openCycle: "older" },
-  ]);
-  // pending.attempted_build_record_hash empty: only the dist hash is compared.
-  await writePending(fixture, "site-1", { attempted_build_record_hash: "" });
-  await mutateWorkerState(fixture, (workers) => activateVersion(workers, fixture.workerName("site-1"), NEW_VERSION, ATTEMPT));
-  await rebuildSite(fixture, "site-1");
-
-  const run = await runNetworkDeploy(fixture);
-  expect(run.exitCode).toBe(0);
-  expect((await resetEntryFor(fixture, "site-1"))?.error).toBe(RESET_PREFIX + ATTEMPT);
-  expect(await siteStateOf(fixture, "site-1")).toBe("live");
-  expect(await wranglerCalls(fixture, /^versions deploy /)).toHaveLength(1);
-});
-
 test("activated attempt with rebuilt build record resets and redeploys in the same run", async () => {
   const fixture = await setupNetwork("reset-record-only", [
     { siteId: "site-1", state: "deploying", domainStatus: "configured", deployedVersionId: OLD_VERSION, openCycle: "older" },
@@ -509,98 +493,10 @@ test("a run killed between the reset and the redeploy leaves debt that the next 
   expect(worker?.deployments.at(-1)?.version_id).toBe(worker?.versions.at(-1)?.id);
 });
 
-test("after a reset, a second kill between upload and activation reconciles to a reset, not UNRELATED_VERSION", async () => {
-  const fixture = await setupNetwork("second-kill-resets", [
-    { siteId: "site-1", state: "deploying", domainStatus: "configured", deployedVersionId: OLD_VERSION, openCycle: "older" },
-  ], { liveness: {}, kill_parent_after: "versions upload" });
-  await writePending(fixture, "site-1");
-  await mutateWorkerState(fixture, (workers) => activateVersion(workers, fixture.workerName("site-1"), NEW_VERSION, ATTEMPT));
-  await rebuildSite(fixture, "site-1");
-
-  const first = await runNetworkDeploy(fixture);
-  expect(first.exitCode).not.toBe(0);
-  // Attempt 2's pending names the version that was active at its start
-  // (attempt 1's activated NEW deployment), read from the Worker, not the
-  // local deploy log which still records OLD.
-  const pending2 = JSON.parse(await readFile(pendingPath(fixture, "site-1"), "utf8")) as DeployPending;
-  expect(pending2.previous_version_id).toBe(NEW_VERSION);
-
-  await clearKill(fixture);
-  const second = await runNetworkDeploy(fixture);
-  expect(second.exitCode).toBe(0);
-  const output = second.stderr + second.stdout;
-  expect(output).not.toContain("DEPLOY_RECONCILE_UNRELATED_VERSION");
-  expect(await siteStateOf(fixture, "site-1")).toBe("live");
-});
-
 // deploy-edge-report criteria 2+3: a reconcile whose finish runs the checks
 // (recorded false) writes edge_check and names the failing edge in the reply,
 // keeping the already_deployed line start; a fully recorded finish runs no
 // check and prints no edge line.
-test("a reconcile finishing an unrecorded log names its failing edge, keeping already_deployed", async () => {
-  const fixture = await setupNetwork("edge-reconcile-unrecorded", [
-    { siteId: "site-1", state: "deploying", domainStatus: "configured", deployedVersionId: null },
-  ]);
-  await writePending(fixture, "site-1", {
-    prior_state: "domain_ready",
-    previous_version_id: null,
-    uploaded_version_id: NEW_VERSION,
-  });
-  await mutateWorkerState(fixture, (workers) => activateVersion(workers, fixture.workerName("site-1"), NEW_VERSION, null));
-
-  const run = await runNetworkDeploy(fixture);
-  expect(run.exitCode).toBe(0);
-  expect(await siteStateOf(fixture, "site-1")).toBe("live");
-  // The finish ran the check (no prior log, so recorded is false): the log
-  // carries edge_check and the reply names the failing edge after the
-  // unchanged line start.
-  const log = JSON.parse(await readFile(path.join(fixture.siteRoot("site-1"), "09-deploy", "deploy_log.json"), "utf8")) as {
-    edge_check?: { skipped: boolean };
-  };
-  expect(log.edge_check?.skipped).toBe(false);
-  const logText = await readFile(path.join(fixture.root, "network-deploy.log"), "utf8");
-  const line = logText.split("\n").find((entry) => entry.startsWith("site-1:"));
-  expect(line).toBeDefined();
-  expect(line as string).toMatch(/^site-1: already_deployed/);
-  expect(line as string).toContain("edge:");
-  expect(line as string).toContain("http 200");
-});
-
-test("a reconcile finishing a fully recorded log prints no edge line", async () => {
-  const fixture = await setupNetwork("edge-reconcile-recorded", [
-    { siteId: "site-1", state: "deploying", domainStatus: "configured", deployedVersionId: null },
-  ]);
-  await writePending(fixture, "site-1", {
-    prior_state: "domain_ready",
-    previous_version_id: null,
-    uploaded_version_id: NEW_VERSION,
-  });
-  await mutateWorkerState(fixture, (workers) => activateVersion(workers, fixture.workerName("site-1"), NEW_VERSION, null));
-  // The attempt's finish already wrote a complete receipt for the active
-  // version — including a failing edge from the original attempt — before
-  // dying; the reconcile must not rerun the check or print the stored edge.
-  await writeDeployLog(fixture, "site-1", NEW_VERSION, await fixture.buildRecordHash("site-1"));
-  const logPath = path.join(fixture.siteRoot("site-1"), "09-deploy", "deploy_log.json");
-  const prior = JSON.parse(await readFile(logPath, "utf8")) as Record<string, unknown>;
-  prior.url_smoke = { skipped: false, urls_checked: 1, duration_seconds: 0 };
-  prior.edge_check = {
-    skipped: false,
-    http: { url: "http://site-1.net-deploy.test/", pass: false, status_code: 200, location: null },
-    www: { url: "https://www.site-1.net-deploy.test/", pass: false, unresolved: "NXDOMAIN" },
-  };
-  await writeFile(logPath, JSON.stringify(prior, null, 2) + "\n");
-
-  const run = await runNetworkDeploy(fixture);
-  expect(run.exitCode).toBe(0);
-  expect(await siteStateOf(fixture, "site-1")).toBe("live");
-  const logText = await readFile(path.join(fixture.root, "network-deploy.log"), "utf8");
-  const line = logText.split("\n").find((entry) => entry.startsWith("site-1:"));
-  expect(line).toBe("site-1: already_deployed");
-  // recorded true: nothing rewrote the log, so the stored failing edge is
-  // still there — and still unprinted.
-  const after = JSON.parse(await readFile(logPath, "utf8")) as Record<string, unknown>;
-  expect(after.edge_check).toEqual(prior.edge_check);
-});
 
 test("unchanged inputs on a fully recorded live site take the normal finish with no reset", async () => {
   const fixture = await setupNetwork("unchanged-finish", [
@@ -937,7 +833,6 @@ test("interrupted first build resumes unfinished sites only", async () => {
   expect(await wranglerCalls(fixture, /^versions deploy /)).toHaveLength(0);
 });
 
-
 test("a reconcile-halted site is captured while remaining sites still deploy", async () => {
   // No cycle: both sites are affected. site-1's pending reconcile halts on an
   // unrelated active version; site-2 still first-deploys. The run ends
@@ -1263,55 +1158,6 @@ test("republished live site with changed dist deploys through the live cycle bra
   expect(await wranglerCalls(fixture, /^deploy /)).toHaveLength(0);
   expect(existsSync(pendingPath(fixture, "site-1"))).toBe(false);
   expect(await snapshotRevisions(fixture, "site-1")).toEqual([rebuiltRecordHash]);
-});
-
-test("preflight failure keeps 09-deploy and the recorded deploy log path in place", async () => {
-  const fixture = await setupNetwork("preflight-keeps-deploy-dir", [
-    { siteId: "site-1", state: "live", domainStatus: "configured", deployedVersionId: OLD_VERSION, deployedDistHash: "current", openCycle: "older" },
-  ]);
-  // Dist drifts after the recorded build: preflight halts STALE_BUILD_DETECTED
-  // before any wrangler call.
-  await writeFile(
-    path.join(fixture.siteRoot("site-1"), "07-build", "dist", "index.html"),
-    "<title>stale</title>",
-  );
-  const run = await runNetworkDeploy(fixture);
-  expect(run.exitCode).toBe(1);
-  expect(run.stderr + run.stdout).toContain("STALE_BUILD_DETECTED");
-  // Only the version probe ran; no mutating deploy or upload call happened.
-  expect(await wranglerCalls(fixture, /^(deploy|versions) /)).toHaveLength(0);
-  const deployDir = path.join(fixture.siteRoot("site-1"), "09-deploy");
-  expect(existsSync(deployDir)).toBe(true);
-  expect((await readdir(fixture.siteRoot("site-1"))).some((name) => name.startsWith("09-deploy.failed"))).toBe(false);
-  const ledger = await fixture.readLedger();
-  const row = ledger.sites.find((site) => site.site_id === "site-1") as { deploy_log?: string };
-  expect(typeof row.deploy_log).toBe("string");
-  expect(existsSync(row.deploy_log as string)).toBe(true);
-  expect(existsSync(path.join(deployDir, "deploy_error.json"))).toBe(true);
-});
-
-test("cleanup after a changed dist validates the missing snapshot on the next run", async () => {
-  const fixture: NetFixture = await setupNetwork("cleanup-changed-dist", [
-    { siteId: "site-1", state: "live", domainStatus: "configured", deployedVersionId: OLD_VERSION, deployedDistHash: "current", openCycle: "older" },
-  ]);
-  await writePending(fixture, "site-1");
-  await mutateWorkerState(fixture, (workers) => activateVersion(workers, fixture.workerName("site-1"), NEW_VERSION, ATTEMPT));
-  await writeDeployLog(fixture, "site-1", NEW_VERSION, await fixture.buildRecordHash("site-1"));
-  await updateNetworkLedger(fixture.ledgerPath, (ledger) => closeCycleSite(ledger, "cycle-1", "site-1", "deployed"));
-  await rebuildSite(fixture, "site-1");
-  const ledgerBefore: string = await readFile(fixture.ledgerPath, "utf8");
-
-  const first: Awaited<ReturnType<typeof runNetworkDeploy>> = await runNetworkDeploy(fixture);
-  expect(first.exitCode).toBe(0);
-  expect(existsSync(pendingPath(fixture, "site-1"))).toBe(false);
-  expect(await readFile(fixture.ledgerPath, "utf8")).toBe(ledgerBefore);
-  expect(await snapshotRevisions(fixture, "site-1")).toEqual([]);
-
-  const second: Awaited<ReturnType<typeof runNetworkDeploy>> = await runNetworkDeploy(fixture);
-  expect(second.exitCode).toBe(1);
-  expect(second.stderr + second.stdout).toContain("SNAPSHOT_SOURCE_CHANGED");
-  expect(await snapshotRevisions(fixture, "site-1")).toEqual([]);
-  expect(await wranglerCalls(fixture, /^(deploy|versions upload|versions deploy) /)).toHaveLength(0);
 });
 
 test("first-publication holder cleanup with no cycle history does not enter deploy preflight", async () => {

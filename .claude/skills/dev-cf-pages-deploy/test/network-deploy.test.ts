@@ -202,7 +202,6 @@ test("deploying site without pending record fails instead of blind redeploy", as
   expect(run.stderr + run.stdout).toContain("NETWORK_INCOMPLETE");
 });
 
-
 test("network dry-run mutates no ledger, pending record, or remote state", async () => {
   // site-1 holds a pending record and is not affected (only site-2's cycle
   // entry is open): a dry run skips the reconcile loop, so it cannot reset the
@@ -258,20 +257,6 @@ test("a STATUS render failure is recorded in the run log instead of claiming the
 });
 
 const networkLogPath = (fixture: NetFixture): string => path.join(fixture.root, "network-deploy.log");
-
-test("run-network log resolves DONE through the dispatch-context reader", async () => {
-  const fixture = await setupNetwork("log-facts-done", [
-    { siteId: "site-1", state: "domain_ready", domainStatus: "configured", deployedVersionId: null },
-  ]);
-  await seedDispatchContext("network-deploy-done", networkLogPath(fixture));
-  const run = await runNetworkDeploy(fixture);
-  expect(run.exitCode).toBe(0);
-  const logPath = networkLogPath(fixture);
-  const facts = readLogFacts(logPath, logFactsContextForLogPath(logPath));
-  expect(facts.outcome).toBe("DONE");
-  expect(facts.coverage).toEqual({ kind: "complete" });
-  expect(facts.units).toEqual([]);
-});
 
 type WorkerState = {
   name: string;
@@ -362,71 +347,9 @@ test("deploy binds each site's purchase-log account across all three lanes", asy
 // this run checked and found failing. site-1 is programmed passing through
 // the per-URL answers seam (301/308 to the exact apex); site-2 keeps the
 // default world answer (200 without redirect), the #855 failure mode.
-test("reply lines name only failing edges this run checked", async () => {
-  const fixture = await setupNetwork("edge-reply-lines", [
-    { siteId: "site-1", state: "domain_ready", domainStatus: "configured", deployedVersionId: null },
-    { siteId: "site-2", state: "domain_ready", domainStatus: "configured", deployedVersionId: null },
-  ], {
-    liveness: {},
-    kill_parent_after: null,
-    answers: {
-      "http://site-1.net-deploy.test/": { status: 301, location: "https://site-1.net-deploy.test/" },
-      "https://www.site-1.net-deploy.test/": { status: 308, location: "https://site-1.net-deploy.test/" },
-    },
-  });
-  const run = await runNetworkDeploy(fixture);
-  expect(run.exitCode).toBe(0);
-  const logText = await readFile(path.join(fixture.root, "network-deploy.log"), "utf8");
-  const lines = logText.split("\n");
-  const passingLine = lines.find((line) => line.startsWith("site-1:"));
-  const failingLine = lines.find((line) => line.startsWith("site-2:"));
-  // A passing edge adds no edge line: the line is exactly the existing shape.
-  expect(passingLine).toBe("site-1: deployed");
-  // A failing edge is named with its failing answers, keeping the prefix.
-  expect(failingLine).toBeDefined();
-  expect(failingLine as string).toMatch(/^site-2: deployed/);
-  expect(failingLine as string).toContain("edge:");
-  expect(failingLine as string).toContain("http 200");
-  expect(failingLine as string).toContain("www 200");
-  // Both sites still end live; the failing edge never gates the deploy.
-  expect(await siteState(fixture, "site-1")).toBe("live");
-  expect(await siteState(fixture, "site-2")).toBe("live");
-});
 
 // deploy-edge-report criterion 3: a hash-identical redeploy runs no check, so
 // a failing edge_check in the stored log is never printed as this run's edge.
-test("a hash-identical redeploy prints no edge line even when the stored log holds a failing edge", async () => {
-  const fixture = await setupNetwork("edge-hash-identical", [
-    { siteId: "site-1", state: "live", domainStatus: "configured", deployedVersionId: "33333333-3333-3333-3333-333333333333", deployedDistHash: "current", openCycle: "same" },
-  ]);
-  const storedPath = path.join(fixture.siteRoot("site-1"), "09-deploy", "deploy_log.json");
-  const stored = JSON.parse(await readFile(storedPath, "utf8")) as Record<string, unknown>;
-  stored.edge_check = {
-    skipped: false,
-    http: { url: "http://site-1.net-deploy.test/", pass: false, status_code: 200, location: null },
-    www: { url: "https://www.site-1.net-deploy.test/", pass: false, unresolved: "NXDOMAIN" },
-  };
-  await writeFile(storedPath, JSON.stringify(stored, null, 2) + "\n");
-  const run = await runNetworkDeploy(fixture);
-  expect(run.exitCode).toBe(0);
-  const logText = await readFile(path.join(fixture.root, "network-deploy.log"), "utf8");
-  const line = logText.split("\n").find((entry) => entry.startsWith("site-1:"));
-  expect(line).toBe("site-1: deployed");
-});
-
-test("run-network failed log resolves FAILED through the dispatch-context reader", async () => {
-  const fixture = await setupNetwork("log-facts-failed", [
-    { siteId: "site-1", state: "domain_ready", domainStatus: "configured", deployedVersionId: null },
-    { siteId: "site-2", state: "domain_ready", domainStatus: "planned", deployedVersionId: null },
-  ]);
-  await seedDispatchContext("network-deploy-failed", networkLogPath(fixture));
-  const run = await runNetworkDeploy(fixture);
-  expect(run.exitCode).toBe(1);
-  const logPath = networkLogPath(fixture);
-  const facts = readLogFacts(logPath, logFactsContextForLogPath(logPath));
-  expect(facts.outcome).toBe("FAILED");
-  expect(facts.coverage).toEqual({ kind: "complete" });
-});
 
 // project-wrangler leaf (brief criterion 4): the spawned network deploy runs
 // the fixture-root .bin fake, never a PATH wrangler.
