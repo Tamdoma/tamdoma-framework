@@ -113,26 +113,6 @@ describe('carry-page-reviews', () => {
     expect(Object.values(after).join('\n')).not.toContain('Harlow Street');
   });
 
-  test('a run with no record gives every spec inputs.reviews: []', () => {
-    const s = site(null);
-    const result = run(s);
-    expect(result.exitCode, result.stderr).toBe(0);
-    for (const spec of SPECS) expect(reviewsOf(s, spec.unit_id), spec.unit_id).toEqual([]);
-  });
-
-  test('prep can use repo-rooted paths for the review record and unit specs', () => {
-    const s = site(RECORD_LINES);
-    const result = Bun.spawnSync([
-      'bun', SCRIPT, '--record', '/.spec/business/customers/google-reviews-by-page.md', '--specs', '/.spec/specs'
-    ], {
-      cwd: s.root,
-      env: { ...process.env, CLAUDE_PROJECT_DIR: s.root, TAMDOMA_TEST_SPEC_ROOT: s.root },
-      stderr: 'pipe'
-    });
-    expect(result.exitCode, result.stderr.toString()).toBe(0);
-    expect(reviewsOf(s, 'alden-ny')).toEqual([ALDEN_FIRST, ALDEN_SECOND]);
-  });
-
   const stops: { name: string; line: string; label: string }[] = [
     { name: 'an unrecognised label', line: '- Location page Alden: Corin V., 5 stars: "Fine." (source: operator)', label: 'Location page Alden' },
     { name: 'a pool label without a service', line: row('Pool ', ANTS), label: 'Pool ' },

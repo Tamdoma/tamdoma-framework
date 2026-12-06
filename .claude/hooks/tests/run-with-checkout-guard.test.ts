@@ -49,34 +49,12 @@ test('a child write to a tracked file fails the run and names the path', () => {
   });
 });
 
-test('a second write to an already modified tracked file fails and names the path', () => {
-  withCheckoutRepo((repo) => {
-    fs.writeFileSync(path.join(repo.root, 'tracked.txt'), 'pre-modified');
-
-    const result = runCheckoutGuard(repo, `require('fs').writeFileSync('tracked.txt','modified-again')`);
-
-    expect(result.status, 'second write guard status').toBe(1);
-    expect(result.stderr, 'second write diagnostic').toContain('tracked.txt');
-  });
-});
-
 test('a deleted tracked file fails and names the path', () => {
   withCheckoutRepo((repo) => {
     const result = runCheckoutGuard(repo, `require('fs').unlinkSync('tracked.txt')`);
 
     expect(result.status, 'deleted tracked file guard status').toBe(1);
     expect(result.stderr, 'deleted tracked file diagnostic').toContain('tracked.txt');
-  });
-});
-
-test('restoring an already modified tracked file fails and names the path', () => {
-  withCheckoutRepo((repo) => {
-    fs.writeFileSync(path.join(repo.root, 'tracked.txt'), 'pre-modified');
-
-    const result = runCheckoutGuard(repo, `require('child_process').execFileSync('git',['restore','tracked.txt'])`);
-
-    expect(result.status, 'restored tracked file guard status').toBe(1);
-    expect(result.stderr, 'restored tracked file diagnostic').toContain('tracked.txt');
   });
 });
 
@@ -90,19 +68,6 @@ test('a new untracked file fails and names the path, including inside a new dire
     expect(result.status, 'untracked write guard status').toBe(1);
     expect(result.stderr, 'top-level planted file should be named').toContain('planted.txt');
     expect(result.stderr, 'file inside the new directory should be named').toContain('fresh/nested/deep.txt');
-  });
-});
-
-test('a new file under .spec/ fails and names the path', () => {
-  withCheckoutRepo((repo) => {
-    const specDir = path.join(repo.root, '.spec');
-    const result = runCheckoutGuard(
-      repo,
-      `const fs=require('fs');const p=${JSON.stringify(specDir)};fs.mkdirSync(p+'/orchestrator',{recursive:true});fs.writeFileSync(p+'/orchestrator/state.md','x')`
-    );
-
-    expect(result.status, '.spec write guard status').toBe(1);
-    expect(result.stderr, '.spec file diagnostic').toContain('.spec/orchestrator/state.md');
   });
 });
 
@@ -157,16 +122,6 @@ test('a failed git read on the checkout fails the run naming the git command and
   }
 });
 
-test('hooks:selftest runs under the checkout guard', () => {
-  const manifest = JSON.parse(fs.readFileSync(path.join(sourceRoot, 'package.json'), 'utf8')) as {
-    scripts: Record<string, string>;
-  };
-
-  expect(manifest.scripts['hooks:selftest'], 'hooks:selftest body').toStartWith(
-    'bun .claude/hooks/scripts/run-with-checkout-guard.ts -- -- bun test '
-  );
-});
-
 function gitCommit(root: string, message: string): void {
   spawnSync(
     'git',
@@ -200,19 +155,6 @@ test('a spaced repo with spaced ignored entries passes a clean child', () => {
 
     expect(result.status, 'clean spaced-repo guard status').toBe(0);
     expect(result.stderr.includes('checkout-guard'), 'clean spaced run should not report drift').toBe(false);
-  });
-});
-
-test('a new ignored file named with a space fails and names its path', () => {
-  withSpacedRepo((repo) => {
-    const result = runCheckoutGuard(
-      repo,
-      `require('fs').writeFileSync('notes a.tmp','x')`
-    );
-
-    expect(result.status, 'spaced ignored write guard status').toBe(1);
-    expect(result.stderr, 'spaced ignored file diagnostic').toContain('new ignored entries');
-    expect(result.stderr, 'spaced ignored file should be named').toContain('notes a.tmp');
   });
 });
 

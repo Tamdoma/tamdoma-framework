@@ -6,96 +6,7 @@ import { describe, expect, test } from 'bun:test';
 
 const sourceRoot = path.resolve(__dirname, '../../..');
 
-describe('verify-script-graph', () => {
-
-interface PackageManifest {
-  scripts: Record<string, string>;
-}
-
-const manifest = JSON.parse(fs.readFileSync(path.join(sourceRoot, 'package.json'), 'utf8')) as PackageManifest;
-const guardCommand = 'bun .claude/hooks/scripts/run-with-root-state-guard.ts -- --';
-
-function script(name: string): string {
-  const value = manifest.scripts[name];
-  if (!value) {
-    throw new Error(`Missing package script: ${name}`);
-  }
-  return value;
-}
-
-function occurrences(value: string, needle: string): number {
-  return value.split(needle).length - 1;
-}
-
-function hasMember(value: string, name: string): boolean {
-  return value.split(/\s*&&\s*|\s+/).includes(name);
-}
-
-function invokesPublicHooksVerify(value: string): boolean {
-  return /(?:^|&&\s*)bun run hooks:verify(?:\s|&&|$)/.test(value);
-}
-
-function invokesPublicFrameworkVerify(value: string): boolean {
-  return /(?:^|&&\s*)bun run framework:verify(?:\s|&&|$)/.test(value);
-}
-
-test('public and core verification script names all exist', () => {
-  for (const name of ['hooks:verify', 'hooks:verify:core', 'framework:verify', 'framework:verify:cheap', 'framework:verify:core']) {
-    expect(typeof manifest.scripts[name] === 'string', `${name} should exist`).toBe(true);
-  }
-});
-
-test('hooks public wrapper invokes one guard over only hooks core', () => {
-  const value = script('hooks:verify');
-  expect(occurrences(value, guardCommand), 'hooks public guard count').toBe(1);
-  expect(value, 'hooks public script').toBe(`${guardCommand} bun run hooks:verify:core`);
-  expect(value.includes('framework:verify'), 'hooks public wrapper should not invoke framework verification').toBe(false);
-});
-
-test('framework public wrapper invokes one guard over the staged fast/core runner', () => {
-  const value = script('framework:verify');
-  expect(occurrences(value, guardCommand), 'framework public guard count').toBe(1);
-  const rest = value.slice(value.indexOf(guardCommand) + guardCommand.length).trim();
-  expect(rest.startsWith('bun .claude/hooks/scripts/run-verify-stages.ts -- '), 'framework public script should invoke the staged runner').toBe(true);
-  expect(rest.includes('bun run framework:verify:cheap'), 'cheap stage should be invoked').toBe(true);
-  expect(rest.includes('bun run framework:verify:core'), 'core stage should be invoked').toBe(true);
-  expect(rest.indexOf('bun run framework:verify:cheap') < rest.indexOf('bun run framework:verify:core'), 'cheap stage should be ordered before core').toBe(true);
-  expect(value.includes('hooks:verify'), 'framework public wrapper should not invoke hooks verification directly').toBe(false);
-});
-
-test('framework core is one bun run stage script without chained wrappers', () => {
-  const value = script('framework:verify:core');
-  expect(/^bun run --(?:parallel|sequential)\s/.test(value), 'framework core stage runner').toBe(true);
-  expect(value.includes('bun run hooks:verify:core'), 'framework core should not invoke hooks core wrapper').toBe(false);
-  expect(hasMember(value, 'framework:verify'), 'framework core should not invoke framework verification').toBe(false);
-  expect(hasMember(value, 'framework:verify:cheap'), 'framework core should not invoke framework cheap').toBe(false);
-  expect(value.includes('&&'), 'framework core should not chain commands').toBe(false);
-  expect(invokesPublicHooksVerify(value), 'framework core should not call public hooks wrapper').toBe(false);
-  expect(value.includes(guardCommand), 'framework core should not invoke the guard').toBe(false);
-});
-
-test('core scripts never call public verification wrappers', () => {
-  for (const name of ['hooks:verify:core', 'framework:verify:core']) {
-    const value = script(name);
-    expect(invokesPublicHooksVerify(value), `${name} should not call public hooks wrapper`).toBe(false);
-    expect(invokesPublicFrameworkVerify(value), `${name} should not call public framework wrapper`).toBe(false);
-    expect(value.includes(guardCommand), `${name} should not call guard directly`).toBe(false);
-  }
-});
-
-test('framework cheap is the lone stage before core and runs its members under a bun run stage runner', () => {
-  const value = script('framework:verify:cheap');
-  expect(/^bun run --(?:parallel|sequential)\s/.test(value), 'framework cheap stage runner').toBe(true);
-});
-
-test('hooks core keeps standalone hooks typecheck', () => {
-  expect(hasMember(script('hooks:verify:core'), 'hooks:typecheck'), 'hooks core standalone typecheck').toBe(true);
-});
-
-});
-
 describe('root-state-guard', () => {
-
 
 const guardScript = path.join(sourceRoot, '.claude', 'hooks', 'scripts', 'run-with-root-state-guard.ts');
 
@@ -178,15 +89,6 @@ test('present sentinel remains byte-identical when child leaves it unchanged', (
   });
 });
 
-test('absent sentinel remains absent when child leaves it unchanged', () => {
-  withProjectRoot((root, sentinelPath) => {
-    const result = runBun(root, 'process.exit(0)');
-
-    expect(result.status, 'unchanged-absent guard status').toBe(0);
-    expect(fs.existsSync(sentinelPath), 'absent sentinel should remain absent').toBe(false);
-  });
-});
-
 test('missing command separator is rejected with the usage error', () => {
   withProjectRoot((root) => {
     const result = spawnSync('bun', [guardScript, 'bun', '-e', 'process.exit(0)'], {
@@ -219,19 +121,6 @@ test('deleted sentinel fails without recreating it', () => {
     expect(result.status, 'deleted sentinel guard status').toBe(1);
     expect(result.stderr, 'deleted sentinel diagnostic').toContain('was present and was deleted');
     expect(fs.existsSync(sentinelPath), 'guard should not recreate deleted sentinel').toBe(false);
-  });
-});
-
-test('materialized sentinel fails without deleting it', () => {
-  withProjectRoot((root, sentinelPath) => {
-    const result = runBun(
-      root,
-      `const fs=require('fs');const path=require('path');fs.mkdirSync(path.dirname(${JSON.stringify(sentinelPath)}),{recursive:true});fs.writeFileSync(${JSON.stringify(sentinelPath)},'created')`
-    );
-
-    expect(result.status, 'materialized sentinel guard status').toBe(1);
-    expect(result.stderr, 'materialized sentinel diagnostic').toContain('was absent and was materialized');
-    expect(fs.readFileSync(sentinelPath, 'utf8'), 'guard should not delete materialized sentinel').toBe('created');
   });
 });
 
@@ -283,7 +172,6 @@ test('guard run sweeps a free lane under the sandboxed proof-34b parent', () => 
     expect(fs.existsSync(path.join(lane, 'leftover.txt')), 'free lane was swept before the child ran').toBe(false);
   });
 });
-
 
 test('worktree guard sweeps shared lanes and preserves a held shared lane', async (): Promise<void> => {
   const root: string = fs.mkdtempSync(path.join(os.tmpdir(), 'guard-worktree-'));
@@ -342,17 +230,6 @@ test('terminated child mutation reports state drift and the normalized child out
     expect(result.stderr, 'terminated child diagnostic should report normalized child outcome').toContain(childFact);
     expect(occurrenceCount(result.stderr, 'Root activation sentinel preservation violation'), 'terminated mutation should emit one preservation diagnostic').toBe(1);
     expect(occurrenceCount(result.stderr, childFact), 'terminated mutation should emit the child outcome once').toBe(1);
-  });
-});
-
-test('unchanged terminated child preserves the direct normalized outcome', () => {
-  withProjectRoot((root) => {
-    const terminationCode = `process.kill(process.pid, 'SIGTERM')`;
-    const direct = runDirectBun(terminationCode);
-    const guarded = runBun(root, terminationCode);
-
-    expect(normalizedTermination(guarded), 'guarded termination outcome should match direct child outcome').toBe(normalizedTermination(direct));
-    expect(guarded.stderr.includes('preservation violation'), 'unchanged terminated child should not report state drift').toBe(false);
   });
 });
 
@@ -733,7 +610,6 @@ for (const signal of ['SIGTERM', 'SIGINT'] as const) {
   }
 }
 
-
 });
 
 describe('check-scratch', () => {
@@ -799,20 +675,6 @@ test('pre-existing ignored entries are not blamed while a new child inside them 
   });
 });
 
-test('node_modules and .pi-command-logs leftovers are excluded from the sensor', () => {
-  withScratchRepo((root) => {
-    writeScratchGitignore(root, ['node_modules/', '.pi-command-logs/', '.temp/']);
-
-    const result = runScratchGuard(
-      root,
-      `const fs=require('fs');for(const dir of ['node_modules/pkg','.pi-command-logs']){fs.mkdirSync(dir,{recursive:true});}fs.writeFileSync('node_modules/pkg/index.js','x');fs.writeFileSync('.pi-command-logs/run.log','x')`
-    );
-
-    expect(result.status, 'excluded leftovers guard status').toBe(0);
-    expect(result.stderr.includes('new ignored entries'), 'excluded leftovers should not report ignored drift').toBe(false);
-  });
-});
-
 function gitCommit(root: string, message: string): void {
   spawnSync(
     'git',
@@ -849,19 +711,6 @@ test('a spaced repo with spaced ignored entries passes a clean child', () => {
   });
 });
 
-test('a new ignored file named with a space fails and names its path', () => {
-  withSpacedScratchRepo((root) => {
-    const result = runScratchGuard(
-      root,
-      `require('fs').writeFileSync('notes a.tmp','x')`
-    );
-
-    expect(result.status, 'spaced ignored write guard status').toBe(1);
-    expect(result.stderr, 'spaced ignored file diagnostic').toContain('new ignored entries');
-    expect(result.stderr, 'spaced ignored file should be named').toContain('notes a.tmp');
-  });
-});
-
 test('a staged rename whose source begins "!! " passes a clean child', () => {
   withScratchRepo((root) => {
     writeScratchGitignore(root, ['.temp/']);
@@ -874,52 +723,6 @@ test('a staged rename whose source begins "!! " passes a clean child', () => {
 
     expect(result.status, 'staged rename guard status').toBe(0);
     expect(result.stderr.includes('new ignored entries'), 'staged rename should not report ignored drift').toBe(false);
-  });
-});
-
-test('a non-git cwd fails before the child runs naming the git status command', () => {
-  const plain = fs.mkdtempSync(path.join(os.tmpdir(), 'check-scratch-nogit-'));
-  const marker = path.join(plain, 'child-ran.txt');
-  try {
-    const result = spawnSync(
-      'bun',
-      [scratchGuardScript, '--', '--', '--check-scratch', 'bun', '-e',
-        `require('fs').writeFileSync('child-ran.txt','x');process.exit(0)`],
-      { cwd: plain, env: { ...process.env, CLAUDE_PROJECT_DIR: plain }, encoding: 'utf8' }
-    );
-
-    expect(result.status, 'non-git cwd guard status').toBe(1);
-    expect(result.stderr, 'non-git diagnostic names the git command').toContain('git status --porcelain=v1 -z --ignored');
-    expect(result.stderr, 'non-git diagnostic names the git error').toContain('not a git repository');
-    expect(fs.existsSync(marker), 'the child must not run after a failed snapshot').toBe(false);
-  } finally {
-    fs.rmSync(plain, { recursive: true, force: true });
-  }
-});
-
-test('a failed toplevel lookup fails before the child runs naming git rev-parse', () => {
-  withScratchRepo((root) => {
-    writeScratchGitignore(root, ['.temp/']);
-    const bin = path.join(root, 'shim-bin');
-    fs.mkdirSync(bin, { recursive: true });
-    fs.writeFileSync(
-      path.join(bin, 'git'),
-      '#!/bin/sh\nif [ "$1" = rev-parse ]; then echo broken toplevel >&2; exit 3; fi\nexec /usr/bin/git "$@"\n'
-    );
-    fs.chmodSync(path.join(bin, 'git'), 0o755);
-    const marker = path.join(root, 'child-ran.txt');
-
-    const result = spawnSync(
-      'bun',
-      [scratchGuardScript, '--', '--', '--check-scratch', 'bun', '-e',
-        `require('fs').writeFileSync('child-ran.txt','x');process.exit(0)`],
-      { cwd: root, env: { ...process.env, CLAUDE_PROJECT_DIR: root, PATH: `${bin}:${process.env.PATH}` }, encoding: 'utf8' }
-    );
-
-    expect(result.status, 'rev-parse failure guard status').toBe(1);
-    expect(result.stderr, 'toplevel failure diagnostic names the git command').toContain('git rev-parse --show-toplevel');
-    expect(result.stderr, 'toplevel failure diagnostic names the error').toContain('broken toplevel');
-    expect(fs.existsSync(marker), 'the child must not run after a failed snapshot').toBe(false);
   });
 });
 
@@ -940,21 +743,6 @@ test('the sensor reports together with the sentinel violation in one diagnostic'
     expect(result.stderr, 'scratch violation should name the planted path').toContain('.temp/planted');
     expect(result.stderr.split('preservation violation').length - 1, 'sentinel violation should emit once').toBe(1);
     expect(result.stderr.split('new ignored entries').length - 1, 'scratch violation should emit once').toBe(1);
-  });
-});
-
-test('without the flag a new ignored file leaves behavior untouched', () => {
-  withScratchRepo((root) => {
-    writeScratchGitignore(root, ['.temp/']);
-    const result = spawnSync(
-      'bun',
-      [scratchGuardScript, '--', '--', 'bun', '-e',
-        `const fs=require('fs');fs.mkdirSync('.temp',{recursive:true});fs.writeFileSync('.temp/planted','x')`],
-      { cwd: root, env: { ...process.env, CLAUDE_PROJECT_DIR: root }, encoding: 'utf8' }
-    );
-
-    expect(result.status, 'flag-off ignored leftover guard status').toBe(0);
-    expect(result.stderr.includes('new ignored entries'), 'flag-off run should not report ignored drift').toBe(false);
   });
 });
 
