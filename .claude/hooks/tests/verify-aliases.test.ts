@@ -1321,7 +1321,13 @@ test('every test file under the two area roots is owned by exactly one of the ar
 test('area lanes: light roots are one directory bun test run, serial scripts one literal-file run chained in one core member', () => {
   // verify-area-lanes criterion 2: the light root is a direct
   // framework:verify:core member over the directory ignoring exactly the
-  // serial set; the serial script runs its literal file paths at the
+  // serial set and runs at its area's main worker count (lanes-timing Q2
+  // keeps each area at its main worker count: emdash --parallel=4,
+  // satellite no --parallel flag — the 2026-12-06 second red merge, run
+  // 23e6ea35, showed satellite's light files hitting their unchanged case
+  // timeouts when the light root ran four files at once, while the same
+  // titles passed on the main base without the flag); the serial script
+  // runs its literal file paths at the
   // area's operator-approved worker count (lanes-timing Taken Q2 2026-12-06:
   // emdash --parallel=4, satellite --parallel=1); both serial scripts are
   // the direct children of one
@@ -1330,9 +1336,9 @@ test('area lanes: light roots are one directory bun test run, serial scripts one
   // and no serial script is a direct core member itself. rerun-named-failures
   // only accepts the bunTestScript shape — no && chain and one bun test
   // tail — so every test-owning body pins that shape.
-  for (const [dir, light, serial, workers] of [
-    ['.claude/skills/dev-build-emdash/test', 'test:emdash-conversion', 'test:emdash-conversion:serial', '--parallel=4'],
-    ['.claude/workspaces/seo/satellite-network/test', 'test:satellite-network', 'test:satellite-network:serial', '--parallel=1'],
+  for (const [dir, light, serial, lightWorkers, serialWorkers] of [
+    ['.claude/skills/dev-build-emdash/test', 'test:emdash-conversion', 'test:emdash-conversion:serial', '--parallel=4', '--parallel=4'],
+    ['.claude/workspaces/seo/satellite-network/test', 'test:satellite-network', 'test:satellite-network:serial', null, '--parallel=1'],
   ] as const) {
     const lightBody = script(current, light);
     expect(lightBody.includes('&&'), `no && chain in ${light}`).toBe(false);
@@ -1341,7 +1347,9 @@ test('area lanes: light roots are one directory bun test run, serial scripts one
     const lightRun = lightInvocations[0];
     expect(lightRun?.isolated, `${light} files run isolated`).toBe(true);
     expect(lightRun?.paths.map(normalizeTestArg), `${light} covers the area directory`).toEqual([dir]);
-    expect(/^bun test --isolate --parallel=[2-9]\d* /.test(lightBody), `${light} keeps a parallel directory run`).toBe(true);
+    const lightParallel = lightBody.split(/\s+/)
+      .find((token) => token === '--parallel' || token.startsWith('--parallel=')) ?? null;
+    expect(lightParallel, `${light} runs at its area's main worker count`).toBe(lightWorkers);
     expect(directTokens(script(current, 'framework:verify:core')), `${light} direct core member`).toContain(light);
 
     const serialBody = script(current, serial);
@@ -1350,7 +1358,9 @@ test('area lanes: light roots are one directory bun test run, serial scripts one
     expect(serialInvocations.length, `${serial} is one bun test invocation`).toBe(1);
     const serialRun = serialInvocations[0];
     expect(serialRun?.isolated, `${serial} files run isolated`).toBe(true);
-    expect(serialBody, `${serial} runs at its area's approved worker count`).toContain(workers);
+    const serialParallel = serialBody.split(/\s+/)
+      .find((token) => token === '--parallel' || token.startsWith('--parallel=')) ?? null;
+    expect(serialParallel, `${serial} runs at its area's approved worker count`).toBe(serialWorkers);
     const serialFiles = (serialRun?.paths ?? []).map(normalizeTestArg);
     expect(serialFiles.length, `${serial} names literal file paths`).toBeGreaterThan(0);
     expect(serialFiles.every((file) => file.startsWith(`${dir}/`) && isTestFileName(file.split('/').pop() ?? '')),
