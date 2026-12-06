@@ -101,19 +101,32 @@ describe("live-tree fixture harness", () => {
   });
 
   // small-truth-fixes done-criterion 3: publishRelease on a clone whose
-  // checkout is detached away from main builds a release whose parent is
-  // the checkout's commit. Before ref:"HEAD" the builder read refs/heads/main
+  // checkout is detached away from main builds a release from the
+  // checkout's commit. Before ref:"HEAD" the builder read refs/heads/main
   // and the git rm of the drop list threw on the mismatched checkout.
-  test("a release published from a detached checkout carries the checkout commit as a parent", () => {
+  // release-only-history: the parent shape moved to release-only — the
+  // first publish pins the chain root, and the detached publish carries
+  // exactly that root as its one parent with the detached content.
+  test("a release published from a detached checkout builds from the detached commit with the previous release as its one parent", () => {
     const root = scratch();
     const dir = path.join(root, "framework");
     cloneSharedFramework(dir, "HEAD");
     const target: string = git(dir, ["rev-parse", "HEAD"]);
-    git(dir, ["commit", "--allow-empty", "-qm", "advance main past the detached release target"]);
+    const first = publishRelease(dir);
+    expect(git(dir, ["rev-list", "--parents", "-n", "1", first]).trim().split(/\s+/).slice(1)).toEqual([]);
+    writeFileSync(path.join(dir, "main-only-advance.txt"), "main moved on\n");
+    git(dir, ["add", "-A"]);
+    git(dir, ["commit", "-qm", "advance main past the detached release target"]);
     git(dir, ["checkout", "-q", "--detach", target]);
+    writeFileSync(path.join(dir, "detached-content.txt"), "detached only\n");
+    git(dir, ["add", "-A"]);
+    git(dir, ["commit", "-qm", "detached release content"]);
     const release = publishRelease(dir);
     const parents = git(dir, ["rev-list", "--parents", "-n", "1", release]).trim().split(/\s+/).slice(1);
-    expect(parents).toContain(target);
+    expect(parents).toEqual([first]);
+    const names = git(dir, ["ls-tree", "-r", "--name-only", release]).split(NL);
+    expect(names).toContain("detached-content.txt");
+    expect(names).not.toContain("main-only-advance.txt");
     const topLevel = git(dir, ["ls-tree", "--name-only", release]).split(NL);
     expect(topLevel).not.toContain("issues");
   });

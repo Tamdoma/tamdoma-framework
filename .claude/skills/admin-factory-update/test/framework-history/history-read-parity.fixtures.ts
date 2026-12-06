@@ -46,8 +46,10 @@ const tmpRoot = mkdtempSync(path.join(tmpdir(), "history-read-parity-"));
 }
 
 // Criterion 2, two published releases: the real fixture publisher builds
-// two-parent release commits, so R2 and R3 are the two releases the
-// criterion names on the first-parent range genesis..incoming.
+// the chain, so R2 and R3 are the two releases the criterion names on the
+// first-parent range genesis..incoming. release-only-history: release
+// commits no longer carry main parents, so the premise counts published
+// releases on the range instead of two-parent commits.
 {
   const frameworkDir = path.join(tmpRoot, "framework");
   cloneSharedFramework(frameworkDir, "HEAD");
@@ -61,8 +63,8 @@ const tmpRoot = mkdtempSync(path.join(tmpdir(), "history-read-parity-"));
   git(frameworkDir, ["add", "-A", "--", markerPath]);
   git(frameworkDir, ["commit", "-qm", "two-release: change marker"]);
   const r3 = publishFixtureRelease(frameworkDir);
-  const merges = git(frameworkDir, ["rev-list", "--first-parent", "--min-parents=2", "--count", r1 + ".." + r3]);
-  assert(Number(merges) >= 2, "fixture premise wrong: range holds " + merges + " two-parent commits, need two published releases");
+  const count = git(frameworkDir, ["rev-list", "--first-parent", "--count", r1 + ".." + r3]);
+  assert(Number(count) >= 2 && r2 !== r1 && r3 !== r2, "fixture premise wrong: range holds " + count + " published releases, need two");
   const wanted = [markerPath, "package.json", "bun.lock", "CLAUDE.md", ".gitignore", "README.md", ".mcp.json"];
   const oldOut = spawnProbe(tmpRoot, baseModule(tmpRoot), frameworkDir, r3, r1, wanted);
   const newOut = spawnProbe(tmpRoot, newModule(), frameworkDir, r3, r1, wanted);
