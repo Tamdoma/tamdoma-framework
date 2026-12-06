@@ -222,7 +222,10 @@ for (const [label, reason] of [["empty", ""], ["whitespace", "   "]] as const) {
       [B]: "# Docs" + NL + NL + "Consumer edit." + NL,
     },
   });
-  const merge = gitTry(pair.consumerDir, ["merge", "--no-commit", "--no-ff", pair.releaseSha as string]);
+  // release-only-history: release commits no longer share main ancestry,
+  // so the merge needs --allow-unrelated-histories to reach the paused
+  // conflicting state at all.
+  const merge = gitTry(pair.consumerDir, ["merge", "--no-commit", "--no-ff", "--allow-unrelated-histories", pair.releaseSha as string]);
   if (merge.ok) {
     throw new Error("paused-merge setup wrong: the merge committed cleanly, MERGE_HEAD never pauses");
   }
@@ -260,7 +263,7 @@ for (const [label, reason] of [["empty", ""], ["whitespace", "   "]] as const) {
   });
   const dirtyMarker: string = "locally repaired, not a sha" + NL;
   writeFile(pair.consumerDir, ".claude/installed-release", dirtyMarker);
-  gitTry(pair.consumerDir, ["merge", "--autostash", "--no-ff", "--no-commit", pair.releaseSha as string]);
+  gitTry(pair.consumerDir, ["merge", "--autostash", "--no-ff", "--no-commit", "--allow-unrelated-histories", pair.releaseSha as string]);
   if (mergeHeadOf(pair.consumerDir) === null) {
     throw new Error("autostash setup wrong: MERGE_HEAD absent after the paused merge");
   }

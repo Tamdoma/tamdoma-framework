@@ -21,7 +21,7 @@ import {
   git,
   mergeHeadOf,
   ownedFiles,
-  publishFixtureRelease,
+  publishOldStyleFixtureRelease,
   requirePinned,
   snapshotInventory,
 } from "../fixture-harness";
@@ -71,7 +71,7 @@ const giHead = giOld.endsWith(NL) ? giOld : giOld + NL;
 writeFileSync(path.join(frameworkDir, giRel), "# >>> tamdoma-framework >>>" + NL + giHead + "# <<< tamdoma-framework <<<" + NL);
 git(frameworkDir, ["add", "-A"]);
 git(frameworkDir, ["commit", "-qm", "framework transition release"]);
-const releaseSha = publishFixtureRelease(frameworkDir);
+const releaseSha = publishOldStyleFixtureRelease(frameworkDir);
 
 // Consumer from the old base with old dependencies installed for the old run.
 mkdirSync(path.dirname(consumerDir), { recursive: true });

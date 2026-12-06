@@ -27,7 +27,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { CANONICAL_URL, DUMMY_ORIGIN, SPAWN_TIMEOUT_MS, WORKTREE_ROOT, cloneSharedFramework, git, publishFixtureRelease, requirePinned } from "../fixture-harness";
+import { CANONICAL_URL, DUMMY_ORIGIN, SPAWN_TIMEOUT_MS, WORKTREE_ROOT, cloneSharedFramework, git, publishOldStyleFixtureRelease, requirePinned } from "../fixture-harness";
 
 const NL = String.fromCharCode(10);
 const GENESIS_RUNNER = path.join(WORKTREE_ROOT, ".claude/skills/admin-factory-update/test/run-with-genesis.ts");
@@ -66,7 +66,7 @@ const wranglerlessPath = ["/usr/bin", path.dirname(process.execPath), path.dirna
 // lockfile and the new .claude/tools/pages-wrangler package.
 cloneSharedFramework(frameworkDir, "HEAD");
 requirePinned(frameworkDir, [OLD_BASE]);
-const releaseSha = publishFixtureRelease(frameworkDir);
+const releaseSha = publishOldStyleFixtureRelease(frameworkDir);
 
 // Consumer at the old base (no wrangler in the installed tree), then the
 // workaround state: the site declares its own wrangler range, installs it

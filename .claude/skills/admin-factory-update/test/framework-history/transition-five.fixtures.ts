@@ -21,7 +21,7 @@ import {
   cloneSharedFramework,
   git,
   ownedFiles,
-  publishFixtureRelease,
+  publishOldStyleFixtureRelease,
   requirePinned,
   snapshotInventory,
 } from "../fixture-harness";
@@ -80,7 +80,7 @@ const giHead = giOld.endsWith(NL) ? giOld : giOld + NL;
 writeFileSync(giPath, "# >>> tamdoma-framework >>>" + NL + giHead + "# <<< tamdoma-framework <<<" + NL);
 git(frameworkDir, ["add", "-A"]);
 git(frameworkDir, ["commit", "-qm", "framework transition release"]);
-const releaseSha = publishFixtureRelease(frameworkDir);
+const releaseSha = publishOldStyleFixtureRelease(frameworkDir);
 
 // Scratch consumer from the old base: no node_modules anywhere below.
 mkdirSync(path.dirname(consumerDir), { recursive: true });
