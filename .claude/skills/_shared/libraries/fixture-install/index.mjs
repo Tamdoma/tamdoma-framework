@@ -44,8 +44,21 @@ export function createFixtureRoot(sourceDir, { installs = ['.'] } = {}) {
       fs.writeFileSync(path.join(dir, 'bunfig.toml'), '[install]\nauto = "disable"\n');
       const args = ['install', '--backend=copyfile'];
       if (hasLockfile(dir)) args.push('--frozen-lockfile');
-      const res = spawnSync('bun', args, { cwd: dir, encoding: 'utf8' });
+      // Transient registry/network failures (ETIMEDOUT and friends) dominate
+      // this install's flake history: the spine forced-cause diagnosis
+      // (emdash-trim-area) showed spawn-level ETIMEDOUT killing conversions
+      // under load. One retry per install absorbs the transient class without
+      // hiding a persistent failure — the second failure throws identically.
+      let res = spawnSync('bun', args, { cwd: dir, encoding: 'utf8' });
       if (res.error) throw res.error;
+      const transient = (r) => {
+        const text = String(r.stderr ?? '') + String(r.stdout ?? '');
+        return r.status !== 0 && /ETIMEDOUT|ECONNRESET|ECONNREFUSED|EAI_AGAIN|network timeout/i.test(text);
+      };
+      if (transient(res)) {
+        res = spawnSync('bun', args, { cwd: dir, encoding: 'utf8' });
+        if (res.error) throw res.error;
+      }
       if (res.status !== 0) {
         const stderrTail = String(res.stderr ?? '').slice(-2048);
         throw new Error(
