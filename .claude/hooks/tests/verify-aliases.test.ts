@@ -1321,17 +1321,18 @@ test('every test file under the two area roots is owned by exactly one of the ar
 test('area lanes: light roots are one directory bun test run, serial scripts one literal-file run chained in one core member', () => {
   // verify-area-lanes criterion 2: the light root is a direct
   // framework:verify:core member over the directory ignoring exactly the
-  // serial set; the serial script runs its literal file paths four at a time
-  // (--parallel=4, operator-directed change 2026-12-06 superseding the
-  // one-at-a-time shape); both serial scripts are the direct children of one
+  // serial set; the serial script runs its literal file paths at the
+  // area's operator-approved worker count (lanes-timing Taken Q2 2026-12-06:
+  // emdash --parallel=4, satellite --parallel=1); both serial scripts are
+  // the direct children of one
   // --sequential --no-exit-on-error chain member, the new member core gains
   // (the pre-existing sequential lanes stay as they are, per the criterion),
   // and no serial script is a direct core member itself. rerun-named-failures
   // only accepts the bunTestScript shape — no && chain and one bun test
   // tail — so every test-owning body pins that shape.
-  for (const [dir, light, serial] of [
-    ['.claude/skills/dev-build-emdash/test', 'test:emdash-conversion', 'test:emdash-conversion:serial'],
-    ['.claude/workspaces/seo/satellite-network/test', 'test:satellite-network', 'test:satellite-network:serial'],
+  for (const [dir, light, serial, workers] of [
+    ['.claude/skills/dev-build-emdash/test', 'test:emdash-conversion', 'test:emdash-conversion:serial', '--parallel=4'],
+    ['.claude/workspaces/seo/satellite-network/test', 'test:satellite-network', 'test:satellite-network:serial', '--parallel=1'],
   ] as const) {
     const lightBody = script(current, light);
     expect(lightBody.includes('&&'), `no && chain in ${light}`).toBe(false);
@@ -1349,7 +1350,7 @@ test('area lanes: light roots are one directory bun test run, serial scripts one
     expect(serialInvocations.length, `${serial} is one bun test invocation`).toBe(1);
     const serialRun = serialInvocations[0];
     expect(serialRun?.isolated, `${serial} files run isolated`).toBe(true);
-    expect(serialBody, `${serial} runs its files four at a time`).toContain('--parallel=4');
+    expect(serialBody, `${serial} runs at its area's approved worker count`).toContain(workers);
     const serialFiles = (serialRun?.paths ?? []).map(normalizeTestArg);
     expect(serialFiles.length, `${serial} names literal file paths`).toBeGreaterThan(0);
     expect(serialFiles.every((file) => file.startsWith(`${dir}/`) && isTestFileName(file.split('/').pop() ?? '')),
