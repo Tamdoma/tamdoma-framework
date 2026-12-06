@@ -260,6 +260,27 @@ test("the smoke settles the origin once per run when no addresses are passed", a
   expect(pinnedCalls.every((call) => call.address === "203.0.113.10")).toBe(true);
 });
 
+test("a failed resolve halts LIVENESS_SETTLE_TIMEOUT, not URL_SMOKE_FAILED", async () => {
+  const dist = await makeDist("settle-timeout");
+  const doh: NonNullable<Parameters<typeof checkUrlSmoke>[1]>["doh"] = async () => ({
+    positive: new Map(),
+    outcomes: [
+      { resolver: "https://cloudflare-dns.com/dns-query", type: 1, outcome: { kind: "nxdomain" } },
+      { resolver: "https://dns.google/resolve", type: 1, outcome: { kind: "nxdomain" } },
+    ],
+  });
+  const shortConfig: NetworkConfig = {
+    network_id: "smoke-test",
+    infrastructure: { cf_hosting_pool: [], liveness_settle_timeout_sec: 0 },
+  };
+  const error = await checkUrlSmoke({ distPath: dist, origin: ORIGIN, config: shortConfig }, { doh }).then(
+    () => { throw new Error("expected the smoke to halt"); },
+    (thrown) => thrown as Error,
+  );
+  expect(error.message).toContain("LIVENESS_SETTLE_TIMEOUT");
+  expect(error.message).not.toContain("URL_SMOKE_FAILED");
+});
+
 // A settle failure inside the no-liveness smoke path is LIVENESS_SETTLE_TIMEOUT,
 // never URL_SMOKE_FAILED (maybeHashIdenticalUpdate criterion).
 

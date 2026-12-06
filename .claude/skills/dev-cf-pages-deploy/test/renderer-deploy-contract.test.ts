@@ -55,6 +55,13 @@ test("legacy site with a build record and no summary is refused", async () => {
   throw new Error("deploy accepted a legacy site with no anonymizer summary");
 });
 
+
+test("dist byte changed after build is refused STALE_BUILD_DETECTED", async () => {
+  const fixture = await createRendererFixture("renderer-dist-byte", { dryRun: true });
+  await appendBytes(path.join(fixture.siteRoot, "07-build", "dist", "index.html"));
+  await expectDeployHalt(fixture, "STALE_BUILD_DETECTED");
+});
+
 test("tampered build-record dist hash is refused STALE_BUILD_DETECTED", async () => {
   const fixture = await createRendererFixture("renderer-record-hash", { dryRun: true });
   const record = JSON.parse(await readFile(buildRecordPath(fixture.siteRoot), "utf8")) as Record<string, unknown>;
@@ -106,6 +113,19 @@ test("content page changed after build is refused naming content", async () => {
 test("one image byte changed after build is refused naming images", async () => {
   await staleInputCase("renderer-stale-image", (siteRoot) =>
     appendBytes(path.join(siteRoot, "06-images", "image-manifest.json")), "images");
+});
+
+
+test("ledger domain changed after build is refused naming site_url", async () => {
+  const fixture = await createRendererFixture("renderer-stale-domain", { dryRun: true });
+  await updateNetworkLedger(fixture.ledgerPath, (ledger) => ({
+    ...ledger,
+    sites: ledger.sites.map((site) =>
+      site.site_id === "site-1" && site.domain !== null
+        ? { ...site, domain: { ...site.domain, name: "renamed-domain.example" } }
+        : site),
+  }));
+  await expectDeployHalt(fixture, "STALE_BUILD_DETECTED", "site_url");
 });
 
 

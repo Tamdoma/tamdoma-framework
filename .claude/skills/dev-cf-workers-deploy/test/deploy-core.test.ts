@@ -8138,3 +8138,80 @@ test("join prep hands the live candidate dist to the check and discards it after
   expect(candidatePageDuringCall).toBe(true);
   expect(existsSync(captured)).toBe(false);
 });
+
+test("capture's settle bound survives a rejected sibling registration of the same URL", async () => {
+  globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => await originalFetch(input, init));
+  const sentinel = 1534567891;
+  const driver = driveSettleBound(sentinel);
+  let swSeenFlag = false;
+  let rejectionSeen = false;
+  let swRes: http.ServerResponse | undefined;
+  const served = await serveHttp((req, res) => {
+    const pathname = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
+    if (pathname === "/") {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(
+        '<!doctype html><script>navigator.serviceWorker.register("/sw.js");</script><iframe src="/frame"></iframe>',
+      );
+      return;
+    }
+    if (pathname === "/frame") {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8", "content-security-policy": "worker-src 'none'" }).end(
+        '<!doctype html><script>navigator.serviceWorker.register("/sw.js").then(undefined, () => fetch("/rejected-beacon"));</script>',
+      );
+      return;
+    }
+    if (pathname === "/rejected-beacon") {
+      rejectionSeen = true;
+      res.writeHead(200, { "content-type": "text/plain" }).end("ok");
+      return;
+    }
+    if (pathname === "/sw.js") {
+      swSeenFlag = true;
+      res.writeHead(200, { "content-type": "text/javascript" });
+      res.flushHeaders();
+      swRes = res;
+      return;
+    }
+    res.writeHead(404).end();
+  });
+  let pollsAfterRejection = 0;
+  const originalNewContext: typeof sharedCaptureBrowser.newContext = sharedCaptureBrowser.newContext.bind(sharedCaptureBrowser);
+  const contextSpy = spyOn(sharedCaptureBrowser, "newContext").mockImplementation(async (options): Promise<BrowserContext> => {
+    const context: BrowserContext = await originalNewContext(options);
+    context.on("page", (page: Page) => {
+      const originalEvaluate = page.evaluate.bind(page);
+      page.evaluate = function (this: Page, ...args: unknown[]): unknown {
+        return Promise.resolve((originalEvaluate as (...inner: unknown[]) => unknown)(...args)).then((value) => {
+          // The beacon fetch starts in the entry-flip microtask, so one
+          // completed poll after the beacon means the flip is already
+          // merged on a broken head: the bound can only fire once quiet
+          // really is open there, keeping both colours deterministic.
+          if (swSeenFlag && rejectionSeen) {
+            pollsAfterRejection += 1;
+            if (pollsAfterRejection === 1) driver.fire();
+          }
+          return value;
+        });
+      } as typeof page.evaluate;
+    });
+    return context;
+  });
+  try {
+    const failure = await captureSite({ baseUrl: served.url, routes: ["/"], browser: sharedCaptureBrowser, settleTimeout: sentinel }).then(
+      () => {
+        throw new Error("captureSite resolved while a registration was still pending");
+      },
+      (err: unknown) => err,
+    );
+    const message = String(failure instanceof Error ? failure.message : failure);
+    expect(message).toContain("did not settle");
+    expect(message).toContain(served.url + "/sw.js");
+    expect(driver.count()).toBe(1);
+    await expectNoUnhandledRejection();
+  } finally {
+    driver.restore();
+    contextSpy.mockRestore();
+    swRes?.end("self.addEventListener('fetch', () => undefined);");
+    await served.close();
+  }
+}, 300000);
