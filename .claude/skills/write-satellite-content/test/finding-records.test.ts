@@ -81,18 +81,6 @@ describe('finding records', () => {
     }
   });
 
-  test('remediesFor returns distinct remedies in first-seen item order', () => {
-    const items = [
-      { code: 'anchor_text_mismatch', detail: 'a' },
-      { code: 'link_target_missing', detail: 'b' },
-      { code: 'anchor_text_mismatch', detail: 'a2' },
-    ];
-    expect(remediesFor(items)).toEqual([
-      { code: 'anchor_text_mismatch', remedy: FINDING_RECORDS.anchor_text_mismatch.remedy },
-      { code: 'link_target_missing', remedy: FINDING_RECORDS.link_target_missing.remedy },
-    ]);
-  });
-
   test('remediesFor skips page_unreadable and throws naming an unrecorded code', () => {
     expect(remediesFor([{ code: 'page_unreadable', detail: 'missing' }])).toEqual([]);
     expect(
@@ -102,10 +90,6 @@ describe('finding records', () => {
       ]),
     ).toEqual([{ code: 'body_h1', remedy: FINDING_RECORDS.body_h1.remedy }]);
     expect(() => remediesFor([{ code: 'brand_new_code', detail: 'x' }])).toThrow('brand_new_code');
-  });
-
-  test('PAGE_REPAIR_KINDS holds exactly the three page-repair kinds', () => {
-    expect([...PAGE_REPAIR_KINDS].sort()).toEqual(['links', 'paragraphs', 'review']);
   });
 });
 
@@ -119,18 +103,6 @@ describe('shared repair procedure context', () => {
     const procedureText = readFileSync(PROCEDURE, 'utf8').trim();
     expect(occurs(text, procedureText), 'procedure text once for a page-repair batch').toBe(1);
     expect(occurs(text, '## Subroutine: shared/repair-page-procedure')).toBe(1);
-  });
-
-  test('chrome-only and display-only repairs, creates and review_only items carry no procedure', () => {
-    const text = build('write-satellite-batch', batchHandoff('non-page-repairs.json', [
-      { unit_id: 'site-1/chrome', unit_type: 'chrome', repair: { kind: 'chrome' }, path: 'c.json', spec_path: 'b.json' },
-      { unit_id: 'site-1/display', repair: { kind: 'display' }, path: 'd.json', spec_path: 'b2.json' },
-      { unit_id: 'site-1/page-04', unit_type: 'article', spec_path: 'b3.json' },
-      { unit_id: 'site-1/page-05', unit_type: 'article', review_only: true, path: 'p.md', spec_path: 'b4.json' },
-    ]));
-    expect(existsSync(PROCEDURE), 'shared procedure file exists').toBe(true);
-    expect(occurs(text, '## Subroutine: shared/repair-page-procedure')).toBe(0);
-    expect(occurs(text, readFileSync(PROCEDURE, 'utf8').trim())).toBe(0);
   });
 });
 

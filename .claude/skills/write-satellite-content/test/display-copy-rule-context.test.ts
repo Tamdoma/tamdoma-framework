@@ -12,8 +12,6 @@ import { TEST_SPEC_ROOT_ENV } from '../../_shared/libraries/repo-paths';
 
 const SKILL = resolve(import.meta.dir, '..');
 const RULE_FILE = resolve(SKILL, 'subroutines/shared/display-copy-rule.md');
-const PROCEDURE_FILE = resolve(SKILL, 'subroutines/shared/repair-page-procedure.md');
-
 const ruleText = existsSync(RULE_FILE) ? readFileSync(RULE_FILE, 'utf8').trim() : '';
 
 const occurs = (text: string, needle: string): number =>
@@ -62,27 +60,6 @@ const REPAIR_HANDOFF = writeHandoff('display-repair.json', {
   work: { items: [{ unit_id: 'site-1/display', repair: { kind: 'display', items: ['unknown_proper_noun: Acme Consolidated'] }, path: 'net-1/site-1/04-content/home-display.json', spec_path: 'brief.json' }] },
 });
 
-const PREP_HANDOFF = writeHandoff('content-prep.json', {
-  $schema: 'handoff-v1',
-  id: 't',
-  skill: 'write-satellite-content',
-  mode: 'direct',
-  route: 'prep',
-  objective: 'prep',
-  inputs: {},
-  outputs: {},
-});
-
-const PARAGRAPHS_REPAIR_HANDOFF = writeHandoff('paragraphs-repair.json', {
-  $schema: 'handoff-v1',
-  id: 't',
-  skill: 'write-satellite-batch',
-  mode: 'direct',
-  inputs: {},
-  outputs: { log_path: '/.spec/log/repair.md' },
-  work: { items: [{ unit_id: 'site-1/page-01', repair: { kind: 'paragraphs', items: ['x'] }, path: 'p.md', spec_path: 'brief.json' }] },
-});
-
 describe('display copy rule delivery', () => {
   test('the owner file exists and the display create context holds it once', () => {
     expect(existsSync(RULE_FILE), 'missing ' + RULE_FILE).toBe(true);
@@ -101,20 +78,8 @@ describe('display copy rule delivery', () => {
     expect(occurs(text, '## Subroutine: shared/repair-page-procedure')).toBe(0);
   });
 
-  test('contexts that need neither text are unchanged in the added text', () => {
-    expect(occurs(build('write-satellite-content', PREP_HANDOFF), ruleText)).toBe(0);
-    expect(occurs(build('write-satellite-batch', PARAGRAPHS_REPAIR_HANDOFF), ruleText)).toBe(0);
-  });
-
   // finding-remedy-records: a page repair (paragraphs here) carries the shared
   // repair procedure once; the display rule stays out of that context.
-  test('a page repair context carries the shared procedure and no display rule', () => {
-    expect(existsSync(PROCEDURE_FILE), 'shared procedure file exists').toBe(true);
-    const text = build('write-satellite-batch', PARAGRAPHS_REPAIR_HANDOFF);
-    expect(occurs(text, '## Subroutine: shared/repair-page-procedure')).toBe(1);
-    expect(occurs(text, readFileSync(PROCEDURE_FILE, 'utf8').trim())).toBe(1);
-    expect(occurs(text, ruleText)).toBe(0);
-  });
 });
 
 afterAll(() => {

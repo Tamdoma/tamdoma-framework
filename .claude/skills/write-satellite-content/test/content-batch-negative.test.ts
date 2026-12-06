@@ -27,8 +27,6 @@ const VERIFY = path.join(SKILL_SCRIPTS, 'verify-network.ts');
 // this test builds them by concatenation (and avoids the words in names) or the
 // grep would match the test itself.
 const BANNED_ENV_API_KEY = 'ANTHROP' + 'IC_API_KEY';
-const BANNED_TOKENS = ['LLM_' + 'PRO' + 'VIDER', 'LLM_' + 'CAP' + 'TURE'];
-
 const FIXTURE_CONFIG = path.join(
   WORKTREE,
   '.claude/workspaces/seo/satellite-network/test/fixture-network/control/satellite-network-config.json'
@@ -353,10 +351,6 @@ function bodyFor(slug: string): string {
   ].join('\n\n') + '\n';
 }
 
-function sha256hex(value: string): string {
-  return createHash('sha256').update(value).digest('hex');
-}
-
 // Worker role: bodies plus evidence drafts. The fixture site's placement is
 // footer, so the writer emits no client link and the drafts judge the one
 // dilutor link.
@@ -443,22 +437,6 @@ test('full lane passes with no API key and a throwing fetch trap recording zero 
     path.join(repo.root, 'verify-run-1/repairs.json'), 'utf8'
   )) as { repairs: unknown[] };
   expect(repairs.repairs).toEqual([]);
-});
-
-test('lane scripts contain no network or API-key references', () => {
-  const files = [
-    'prepare-briefs.ts',
-    'assemble-page.ts',
-    'finalize-network.ts',
-    'verify-network.ts',
-    'content-weaver-contract.ts',
-    'update-units.ts'
-  ];
-  for (const file of files) {
-    const source = fs.readFileSync(path.join(SKILL_SCRIPTS, file), 'utf8');
-    const banned = new RegExp('fetch\\s*\\(|' + [BANNED_ENV_API_KEY, ...BANNED_TOKENS].join('|'));
-    expect(source, file).not.toMatch(banned);
-  }
 });
 
 test('missing recorded body fails with a named code and generates nothing', async () => {

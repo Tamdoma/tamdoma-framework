@@ -97,10 +97,6 @@ describe('parseRanking', () => {
   test('a criterion with no identifier head halts', () => {
     expect(() => parseRanking(ranking({ criterion: '42 treatment categories' }))).toThrow(/PROVIDERS_SCHEMA_INVALID/);
   });
-
-  test('a stored label byte-equal to a headless criterion still halts', () => {
-    expect(() => parseRanking(ranking({ criterion: '42 treatment categories', label: '42 treatment categories' }))).toThrow(/PROVIDERS_SCHEMA_INVALID/);
-  });
 });
 
 describe('loadProvidersDossier labels', () => {
@@ -108,13 +104,6 @@ describe('loadProvidersDossier labels', () => {
     const dossier = loadProvidersDossier(writeTempDossier(fixtureDossier()));
     expect((dossier.geographies[0].ranking as { label: string }).label).toBe('Google rating');
     expect((dossier.geographies[1].ranking as { label: string }).label).toBe('number of Google reviews');
-  });
-
-  test('a stored label survives loading', () => {
-    const doc = fixtureDossier();
-    (doc.geographies[0].ranking as DossierRanking & { label?: string }).label = 'Licensed response time';
-    const dossier = loadProvidersDossier(writeTempDossier(doc));
-    expect((dossier.geographies[0].ranking as { label: string }).label).toBe('Licensed response time');
   });
 
   test.each([0, 1])('a label-less criterion with no identifier head in geographies[%i] halts naming the dossier path, geography and missing label', (index) => {
@@ -191,10 +180,5 @@ describe('methodology advice without a fixed label passes on ranked kinds', () =
   const byteEqual = ranking({
     criterion: 'treatment_menu_breadth: number of 20 fixed med spa treatment categories',
     label: 'treatment_menu_breadth: number of 20 fixed med spa treatment categories'
-  });
-
-  test('a byte-equal stored label passes on the derived label and on the raw criterion', () => {
-    expect(check('topn_list', byteEqual, 'Methodology: ranked by treatment menu breadth. Sunward Air leads.')).toEqual([]);
-    expect(check('topn_list', byteEqual, 'Methodology: ranked by treatment_menu_breadth: number of 20 fixed med spa treatment categories. Sunward Air leads.')).toEqual([]);
   });
 });

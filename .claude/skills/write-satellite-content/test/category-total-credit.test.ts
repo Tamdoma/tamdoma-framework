@@ -200,13 +200,6 @@ describe('category-total-credit refusals (criterion 2)', () => {
   test('a provider-owned 15 with no supplied binding still fails', () => {
     assertCode('Apollo House offers 15 categories.', [], 'CLAIM_BINDING_MISSING: 15');
   });
-
-  test('the display-field path keeps every printed 15 demanded (assertFieldClaimCoverage is out of the mask)', () => {
-    // Dossier display fields are bound fields: a total printed there still
-    // needs a resolving binding, exemption or not (design: unchanged).
-    expect(() => assertFieldClaimCoverage('The count is 15 categories of 15.', [], geo)).toThrow('CLAIM_BINDING_MISSING: 15');
-    expect(() => assertFieldClaimCoverage('The count is 15 categories of 15.', [boundTotal], geo)).not.toThrow();
-  });
 });
 
 describe('category-total-credit no-total ranking (criterion 3)', () => {

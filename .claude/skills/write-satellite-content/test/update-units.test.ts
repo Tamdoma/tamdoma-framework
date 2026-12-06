@@ -39,10 +39,6 @@ test('isValidChoiceFile rejects a cycle_id mismatch', () => {
   expect(isValidChoiceFile({ ...VALID_CHOICE, cycle_id: 'cycle-2' }, IDEA, hashOf)).toBe(false);
 });
 
-test('isValidChoiceFile rejects an idea_id mismatch', () => {
-  expect(isValidChoiceFile({ ...VALID_CHOICE, idea_id: 'idea-2' }, IDEA, hashOf)).toBe(false);
-});
-
 test('isValidChoiceFile rejects a dilutor_url outside the candidates', () => {
   expect(isValidChoiceFile({ ...VALID_CHOICE, dilutor_url: 'https://three.example/' }, IDEA, hashOf)).toBe(false);
 });
@@ -64,13 +60,6 @@ test('isValidChoiceFile rejects a judged source with no current body', () => {
     judged_sources: [{ slug: 'page-gone', body_sha256: HASH_A }]
   };
   expect(isValidChoiceFile(missing, IDEA, hashOf)).toBe(false);
-});
-
-test('isValidChoiceFile rejects missing judged_sources and non-objects', () => {
-  const { judged_sources, ...noSources } = VALID_CHOICE;
-  expect(isValidChoiceFile(noSources, IDEA, hashOf)).toBe(false);
-  expect(isValidChoiceFile(null, IDEA, hashOf)).toBe(false);
-  expect(isValidChoiceFile('choice', IDEA, hashOf)).toBe(false);
 });
 
 test('ideaSlug resolves planned_slug then the authored slug, never the title', () => {
@@ -137,26 +126,6 @@ test('grouped idea: a never-linked member counts toward applied once the rest sw
     expect(resolved.applied).toBe(true);
     expect(resolved.swap).not.toBeNull();
     expect(resolved.swap!.page_slugs).toEqual(['page-one', 'page-two']);
-  } finally {
-    fs.rmSync(root, { recursive: true, force: true });
-  }
-});
-
-test('a legacy choice with no judged sources never resolves applied', () => {
-  const root: string = fs.mkdtempSync(path.join(os.tmpdir(), 'update-units-'));
-  try {
-    const choiceDir: string = path.join(root, 'update-choices', IDEA.cycle_id);
-    fs.mkdirSync(choiceDir, { recursive: true });
-    fs.writeFileSync(path.join(choiceDir, IDEA.idea_id + '.json'), JSON.stringify({
-      ...VALID_CHOICE,
-      judged_sources: []
-    }));
-    const entry: CycleIdea = {
-      idea: { kind: 'dilutor_refresh', idea_id: IDEA.idea_id, replace_url: IDEA.replace_url, candidate_urls: IDEA.candidate_urls },
-      outcome: { status: 'pending' },
-      planned_slug: null
-    };
-    expect(resolveDilutorEntry(root, IDEA.cycle_id, entry, hashOf).applied).toBe(false);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

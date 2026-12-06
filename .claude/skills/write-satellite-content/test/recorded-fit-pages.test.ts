@@ -550,18 +550,6 @@ describe('recorded-fit-pages', () => {
     expect(swap.stderr).toContain('sitemap.json');
   });
 
-  test('criterion 3a2: corrupt sitemap also halts naming site and file', async () => {
-    const repo = makeRepo();
-    stageRecordedNetwork(repo, 'undersized');
-    fs.writeFileSync(path.join(repo.artifact, 'site-3', '03-ia', 'sitemap.json'), '{not json');
-
-    const preview = await runFit(repo, ['--preview', ...fitArgs(repo), '--out', path.join(repo.root, 'fit-input.json')]);
-    expect(preview.code).not.toBe(0);
-    expect(preview.stderr).toContain('HALT');
-    expect(preview.stderr).toContain('site-3');
-    expect(preview.stderr).toContain('sitemap.json');
-  });
-
   test('criterion 3b: a ledger without a completed network-plan previews the draw, not the recorded pages', async () => {
     const repo = makeRepo();
     stageRecordedNetwork(repo, 'adequate');

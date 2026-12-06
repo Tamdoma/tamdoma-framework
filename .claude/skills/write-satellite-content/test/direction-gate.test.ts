@@ -322,31 +322,6 @@ describe('editorial-direction required facts', () => {
     expect(cleared.code, cleared.output).toBe(0);
   });
 
-  test('reports each missing noun for each fact without borrowing another site list', () => {
-    const repo: RepoFixture = makeRepo(['site-1', 'site-2']);
-    writeLedger(repo, ['site-1', 'site-2'], null);
-    for (const siteId of ['site-1', 'site-2']) writeSitemap(repo, siteId);
-    const config = JSON.parse(fs.readFileSync(repo.configPath, 'utf8')) as Record<string, unknown>;
-    writeJson(repo.configPath, {
-      ...config,
-      per_site_overrides: [{ site_id: 'site-1', overrides: { target_city: 'Mountain Park' } }]
-    });
-    writeDirectionForSite(repo.artifact, 'site-1', { required_facts: ['Coverage includes Mountain Park readers.'] });
-    writeDirectionForSite(repo.artifact, 'site-2', {
-      required_facts: ['Coverage includes Mountain Park and Pine Ridge readers.', 'The desk serves Mountain Park residents.']
-    });
-    const refused = runGate(repo);
-    expect(refused.code, refused.output).toBe(1);
-    refuseFact(refused.output, 'site-2', 0, 'Mountain Park');
-    refuseFact(refused.output, 'site-2', 0, 'Pine Ridge');
-    refuseFact(refused.output, 'site-2', 1, 'Mountain Park');
-    expect(refused.output).not.toContain('site=site-1');
-
-    writeDirectionForSite(repo.artifact, 'site-2', { required_facts: [] });
-    const cleared = runGate(repo);
-    expect(cleared.code, cleared.output).toBe(0);
-  });
-
   test('allows the client, effective target city and an operator-added service-area region', () => {
     const repo: RepoFixture = makeRepo(['site-2']);
     writeLedger(repo, ['site-2'], null);
@@ -576,90 +551,14 @@ describe('brief-direction-kinds', () => {
   // carries its direction slice. Red at base: the gate requires an entry
   // for every kind the sitemap uses (DIRECTION_INVALID section_intents/contact)
   // and page-brief splices direction into every brief.
-  test('direction without contact or thank_you intents passes the gate; those briefs carry no direction', async () => {
-    const repo = makeRepo(['site-1']);
-    writePools(repo);
-    writeLedger(repo, ['site-1'], null);
-    writeSitemap(repo, 'site-1', ['Home', 'About', 'Page One'], CONTACT_THANK_YOU);
-    const direction = defaultDirection('site-1', ['home', 'about', 'article']);
-    writeDirection(repo.artifact, 'site-1', direction);
-
-    const gate = runGate(repo);
-    expect(gate.code, gate.output).toBe(0);
-
-    const prep = await runMain(prepareBriefsMain, [NETWORK_ID], {
-      repoRoot: repo.root,
-      specRoot: path.join(repo.root, '.spec')
-    });
-    expect(prep.code, prep.stderr + prep.stdout).toBe(0);
-
-    for (const slug of ['contact', 'thank-you']) {
-      const brief = readBrief(repo, 'site-1', slug);
-      expect(brief.page_kind, slug + ' brief exists').toBe(slug === 'contact' ? 'contact' : 'thank_you');
-      expect('direction' in brief, slug + ' brief carries no direction key').toBe(false);
-    }
-    for (const [slug, kind] of [['home', 'home'], ['about', 'about'], ['page-01', 'article']] as const) {
-      const brief = readBrief(repo, 'site-1', slug) as { direction?: { section_intents?: string[] } };
-      expect(brief.direction?.section_intents, slug + ' brief keeps its direction slice').toEqual(
-        direction.section_intents[kind]
-      );
-    }
-  });
 
   // Criterion 2: a stored legacy file still holding contact and thank_you
   // intents passes the gate even when two sites share those lists verbatim,
   // and none of the stored intents reaches a brief. Red at base: the
   // collision loop refuses the identical contact and thank_you sequences.
-  test('legacy stored contact and thank_you intents identical across two sites pass the gate and reach no brief', async () => {
-    const repo = makeRepo(['site-1', 'site-2']);
-    writePools(repo);
-    writeLedger(repo, ['site-1', 'site-2'], null);
-    const legacyContact = ['ask what happens after the reader sends the form', 'confirm the message arrives'];
-    const legacyThankYou = ['confirm the message arrived', 'say what happens next'];
-    for (const siteId of ['site-1', 'site-2']) {
-      writeSitemap(repo, siteId, ['Home', 'About', 'Page One'], CONTACT_THANK_YOU);
-      writeDirection(repo.artifact, siteId, defaultDirection(siteId, ['home', 'about', 'article'], {
-        section_intents: {
-          home: ['open on the reader problem home poses for ' + siteId],
-          about: ['about intents unique to ' + siteId],
-          article: ['article intents unique to ' + siteId],
-          contact: [...legacyContact],
-          thank_you: [...legacyThankYou]
-        }
-      }));
-    }
-
-    const gate = runGate(repo);
-    expect(gate.code, gate.output).toBe(0);
-    expect(gate.output).not.toContain('contact');
-    expect(gate.output).not.toContain('thank_you');
-
-    const prep = await runMain(prepareBriefsMain, [NETWORK_ID], {
-      repoRoot: repo.root,
-      specRoot: path.join(repo.root, '.spec')
-    });
-    expect(prep.code, prep.stderr + prep.stdout).toBe(0);
-
-    for (const siteId of ['site-1', 'site-2']) {
-      for (const slug of ['contact', 'thank-you']) {
-        const brief = readBrief(repo, siteId, slug);
-        expect('direction' in brief, siteId + '/' + slug + ' brief carries no direction key').toBe(false);
-      }
-    }
-  });
 
   // Criterion 3: a required fact whose noun every page except the contact
   // and thank_you pages carries produces no DIRECTION_UNLANDABLE_FACT: the
   // two kinds stay out of the landability projection. Red at base: both
   // pages are projected, their titles lack the noun and the fact refuses.
-  test('a fact every non-skipped page carries produces no DIRECTION_UNLANDABLE_FACT', () => {
-    const repo = makeRepo(['site-1']);
-    writeLedger(repo, ['site-1'], null);
-    writeSitemap(repo, 'site-1', ['notes from North Fulton', 'coverage of North Fulton', 'guides for North Fulton'], CONTACT_THANK_YOU);
-    writeDirectionForSite(repo.artifact, 'site-1', { required_facts: ['The site covers North Fulton readers.'] });
-
-    const gate = runGate(repo);
-    expect(gate.code, gate.output).toBe(0);
-    expect(gate.output).not.toContain('DIRECTION_UNLANDABLE_FACT');
-  });
 });

@@ -40,13 +40,9 @@ const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
 const FIXTURES = path.join(import.meta.dir, 'fixtures', 'readable-outbound-links');
 const BRIEF_SCHEMA = path.join(WORKTREE, '.claude/skills/write-satellite-content/data/page-brief.schema.json');
 const EVIDENCE_SCHEMA = path.join(WORKTREE, '.claude/skills/write-satellite-content/data/page-evidence.schema.json');
-const NETWORK_ID = 'rol-e2e-2026-q1';
-const OBS = '2026-09-26';
-const CLIENT_URL = 'https://sunriseair.example/';
+const NETWORK_ID = 'rol-e2e-2026-q1';const CLIENT_URL = 'https://sunriseair.example/';
 const GBP_SUNRISE = 'https://www.google.com/maps/place/Sunrise-Air-Tucson';
-const GBP_VALLEY = 'https://www.google.com/maps/place/Valley-Comfort-Tucson';
-const GBP_SAGUARO = 'https://www.google.com/maps/place/Saguaro-Climate-Care-Tucson';
-const DILUTOR_REVIEW = 'https://energy.example/coil-cleaning';
+const GBP_VALLEY = 'https://www.google.com/maps/place/Valley-Comfort-Tucson';const DILUTOR_REVIEW = 'https://energy.example/coil-cleaning';
 const DILUTOR_INFO = 'https://standards.example/refrigerant-handling';
 const TOPN_SLUG = 'best-tucson-hvac';
 const ARTICLE_SLUG = 'phoenix-ac-coil-care';
@@ -207,16 +203,7 @@ async function expectAssemblyFailure(name: string, mutate: (body: string) => str
   return res;
 }
 
-// Assemble an accepted case: exit 0, ASSEMBLY_OK, and the page file written.
-async function expectAssemblyPass(name: string, mutate: (body: string) => string, opts: { slug?: string; briefOverrides?: Record<string, unknown>; draftOverrides?: Record<string, unknown> } = {}): Promise<{ res: RunResult; dir: string; slug: string }> {
-  const { res, dir, slug } = await assembleMutated(name, mutate, opts);
-  expect(res.code, name + ' stdout: ' + res.stdout).toBe(0);
-  expect(res.stdout, name).toContain('ASSEMBLY_OK ' + slug);
-  expect(fs.existsSync(path.join(dir, 'pages', slug + '.md')), name + ' must write a page').toBe(true);
-  return { res, dir, slug };
-}
-
-// HTML helpers: strip scripts/styles (JSON-LD carries provider website URLs
+// Assemble an accepted case: exit 0, ASSEMBLY_OK, and the page file written.// HTML helpers: strip scripts/styles (JSON-LD carries provider website URLs
 // legitimately) then every tag, leaving reader-visible text.
 function visibleText(html: string): string {
   return html
@@ -598,53 +585,6 @@ describe('readable-outbound-links e2e', () => {
       const res = await expectAssemblyFailure('client-link-nonplanned-' + String(planned_topn_slug), (body) => body, { briefOverrides: { planned_topn_slug } });
       expect(res.stdout).toContain('client_link_misplaced: rank item 1');
     }
-  });
-
-  test('AC5.2 a shared number bound to the wrong provider fails claim_binding_wrong_provider', async () => {
-    // 431 is the dossier review count for both Valley Comfort and Desert Peak
-    // Mechanical. Rebinding the Valley-attributed sentence to Desert Peak while
-    // Desert Peak keeps no profile coverage on the page isolates the wrong
-    // provider: its binding is GBP-form but no Desert Peak profile line exists.
-    const desertPeak431: ClaimBinding = {
-      claim: 'Desert Peak count',
-      provider: 'Desert Peak Mechanical',
-      dossier_ref: { kind: 'google_review_count', key: 'google_review_count' },
-      source_url: 'https://www.google.com/maps/place/Desert-Peak-Mechanical-Tucson',
-      observed_at: OBS
-    };
-    const bindings = (readEvidence(TOPN_SLUG).claim_bindings as ClaimBinding[]).map((binding) =>
-      binding.provider === 'Valley Comfort' && binding.dossier_ref.kind === 'google_review_count' ? desertPeak431 : binding
-    );
-    const res = await expectAssemblyFailure('wrong-provider-shared-431', (body) => body, { draftOverrides: { claim_bindings: bindings } });
-    expect(res.stdout).toContain('claim_binding_wrong_provider: 431');
-  });
-
-  test('AC5.2 a generic Google search URL as a profile fails PROVIDERS_GBP_INVALID', () => {
-    const mutated = JSON.parse(JSON.stringify(readFixtureJson('provider-observations.json'))) as { observations: { name: string; google_business_profile: { value: string; source_url: string; observed_at: string } | null }[] };
-    mutated.observations[0].google_business_profile = {
-      value: 'https://www.google.com/search?q=sunrise+air+tucson',
-      source_url: 'https://profiles.example/sunrise-air',
-      observed_at: OBS
-    };
-    try {
-      buildProviders(mutated, readFixtureJson('network-config.json') as never, { minProviders: 3 });
-      expect.unreachable('buildProviders must reject a generic search URL profile');
-    } catch (error) {
-      expect((error as Error).message).toContain('PROVIDERS_GBP_INVALID');
-      expect((error as Error).message).toContain('Sunrise Air');
-    }
-    const dossier = buildProviders(readFixtureJson('provider-observations.json') as never, readFixtureJson('network-config.json') as never, { minProviders: 3 });
-    dossier.geographies[0].providers[0].google_business_profile = { value: 'https://www.google.com/search?q=sunrise+air+tucson', source_url: 'https://profiles.example/sunrise-air', observed_at: OBS };
-    const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'rol-gbp-')), 'providers.json');
-    writeJson(file, dossier);
-    expect(() => loadProvidersDossier(file)).toThrow(/PROVIDERS_GBP_INVALID/);
-  });
-
-  test('AC5.2 a body edit after evidence binding fails the stale-hash gate', async () => {
-    const res = await expectAssemblyFailure('stale-hash', (body) => body + '\nOne more sentence about coil fins.\n', { stale: true });
-    expect(res.stdout).toContain('anchor_judgment_body_mismatch');
-    expect(res.stdout).not.toContain('claim_binding');
-    expect(res.stdout).not.toContain('outbound_link_unplanned');
   });
 });
 

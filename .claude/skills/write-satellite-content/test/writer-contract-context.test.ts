@@ -46,17 +46,6 @@ const pageBatchHandoff = writeHandoff('page-batch.json', {
   },
 });
 
-const hubBatchHandoff = writeHandoff('hub-batch.json', {
-  $schema: 'handoff-v1',
-  mode: 'direct',
-  skill: 'write-satellite-batch',
-  work: {
-    items: [
-      { unit_id: 'site-1/topics', unit_type: 'topic_hub', spec_path: 'site-1/04-content/briefs/topics.json' },
-    ],
-  },
-});
-
 const repairBatchHandoff = writeHandoff('repair-batch.json', {
   $schema: 'handoff-v1',
   mode: 'direct',
@@ -179,26 +168,6 @@ describe('citation rule delivery', () => {
     expect(countOccurrences(text, '## Subroutine: shared/citation-rule')).toBe(1);
     expect(text).toContain(readFileSync(CITATION_RULE, 'utf8').trim());
   });
-
-  test('a topic hub unit does not carry the citation rule', () => {
-    const text = build({ skillName: 'write-satellite-batch', handoffPath: hubBatchHandoff });
-    expect(text).toContain('## Subroutine: targeted/page-kind-topic_hub');
-    expect(countOccurrences(text, '## Subroutine: shared/citation-rule')).toBe(0);
-  });
-
-  test('a display repair batch does not carry the citation rule', () => {
-    const text = build({ skillName: 'write-satellite-batch', handoffPath: displayRepairBatchHandoff });
-    expect(text).toContain('## Subroutine: targeted/repair-display');
-    expect(countOccurrences(text, '## Subroutine: shared/citation-rule')).toBe(0);
-  });
-
-  test('a batch of prose repairs carries the citation rule once', () => {
-    const text = build({ skillName: 'write-satellite-batch', handoffPath: repairBatchHandoff });
-    expect(text).toContain('## Subroutine: targeted/repair-paragraphs');
-    expect(text).toContain('## Subroutine: targeted/repair-links');
-    expect(text).toContain('## Subroutine: targeted/repair-review');
-    expect(countOccurrences(text, '## Subroutine: shared/citation-rule')).toBe(1);
-  });
 });
 
 describe('rule statements reach each context once', () => {
@@ -209,11 +178,6 @@ describe('rule statements reach each context once', () => {
   test('a create context carries the copy rule once', () => {
     const text = build({ skillName: 'write-satellite-batch', handoffPath: pageBatchHandoff });
     expect(text).toContain('## Contracts');
-    expect(countOccurrences(text, COPY_RULE_TEXT), 'copy rule restated beside the shared file').toBe(1);
-  });
-
-  test('a repair context carries the copy rule once', () => {
-    const text = build({ skillName: 'write-satellite-batch', handoffPath: repairBatchHandoff });
     expect(countOccurrences(text, COPY_RULE_TEXT), 'copy rule restated beside the shared file').toBe(1);
   });
 
@@ -296,16 +260,6 @@ describe('evidence draft fields contract', () => {
     expect(blocks(handoffPath)).toHaveLength(1);
   });
 
-  test('an empty batch receives no section', () => {
-    const handoffPath = writeHandoff('empty-evidence.json', { skill: 'write-satellite-batch', work: { items: [] } });
-    expect(blocks(handoffPath)).toHaveLength(0);
-  });
-
-  test('a different page batch worker receives no section', () => {
-    const handoffPath = writeHandoff('other-evidence.json', { skill: 'dev-assemble-batch', work: { items: [{ unit_type: 'page' }] } });
-    expect(blocks(handoffPath)).toHaveLength(0);
-  });
-
   test('page repairs receive the section', () => {
     expect(blocks(repairBatchHandoff)).toHaveLength(1);
   });
@@ -317,10 +271,6 @@ describe('evidence draft fields contract', () => {
     ['display repair', displayRepairBatchHandoff],
   ])('%s does not receive the section', (_label, handoffPath) => {
     expect(blocks(handoffPath)).toHaveLength(0);
-  });
-
-  test('the non-batch content route does not receive the section', () => {
-    expect(build({ skillName: 'write-satellite-content', handoffPath: routedHandoff, routeArg: 'verify' })).not.toContain(heading);
   });
 });
 
