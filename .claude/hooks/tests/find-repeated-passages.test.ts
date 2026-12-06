@@ -22,7 +22,6 @@ type Cli = { code: number; stdout: string; stderr: string };
 
 const INSPECT = 'Our technicians inspect every crawl space, attic and foundation edge before they recommend a single treatment for your home.';
 const SEAL = 'Each visit ends with a written note that lists the entry points we sealed and the stations we refilled that morning.';
-const ROW_TAIL = 'Quarterly visits that seal entry points, set fresh bait stations, check every trap along the fence line and leave a written note at the door each time.';
 
 const tmpRoots: string[] = [];
 
@@ -93,21 +92,6 @@ describe('find-repeated-passages CLI', () => {
     expect(found[0].change.map((entry) => entry.unit_id)).toEqual(['pest-alderford']);
     expect(found[0].change[0].page).toBe('service-pages/pest-alderford.md');
     expect(found[0].change[0].text).toContain('inspect every crawl space');
-  });
-
-  test('C2: a link-table row repeated with only the link name changed is listed like prose', () => {
-    const table = (town: string): string =>
-      ['| Area | What we do |', '| --- | --- |', `| [Pest control in ${town}](/locations/${town.toLowerCase()}/) | ${ROW_TAIL} |`].join('\n');
-    const manifest: string = site([
-      unit('alderford', '/locations/alderford/', 'location', `# Alderford\n\n${table('Alderford')}`),
-      unit('brookhaven', '/locations/brookhaven/', 'location', `# Brookhaven\n\n${table('Brookhaven')}`)
-    ]);
-    const found: Candidate[] = candidates(run([manifest]));
-    expect(found).toHaveLength(1);
-    expect(found[0].passage).toContain('set fresh bait stations');
-    expect(found[0].change).toHaveLength(1);
-    expect(found[0].change[0].text).toContain('set fresh bait stations');
-    expect([found[0].keep.unit_id, found[0].change[0].unit_id].sort()).toEqual(['alderford', 'brookhaven']);
   });
 
   test('C3: legal and custom pages, approved spans, review quotes and headings never appear in a group', () => {

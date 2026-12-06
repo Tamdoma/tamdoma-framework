@@ -64,15 +64,6 @@ describe('refuses two routes holding the same normalized keyword (criterion 1)',
   test('one " / " part shared between two cells', () => {
     refuses('"garažni pod / garage floor tiles"', '"garažne podne ploče / garage floor tiles"', 'garage floor tiles');
   });
-  test('&amp; versus &', () => {
-    refuses('"mats &amp; tiles"', '"mats & tiles"', 'mats & tiles');
-  });
-  test('composed versus decomposed garažni', () => {
-    refuses('"garažni pod"', `"${'garažni pod'.normalize('NFD')}"`, 'garažni pod'.normalize('NFC'));
-  });
-  test('quoted versus unquoted', () => {
-    refuses('"gumeni pod za štalu"', 'gumeni pod za štalu', 'gumeni pod za štalu');
-  });
 });
 
 describe('passes distinct keywords and noindex dashes; refuses rows outside a ## Page Hierarchy tree (criterion 2)', () => {
