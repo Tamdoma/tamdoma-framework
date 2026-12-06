@@ -1,0 +1,12 @@
+{
+  "$schema": "video-intake-prompt-v1",
+  "skill": "proof-video-role",
+  "args": "video-intake.lane/role/fixture-brief.md video-intake.lane/role/role-record.json",
+  "prompt": "Invoke the Skill tool with skill \"proof-video-role\" and args \"video-intake.lane/role/fixture-brief.md video-intake.lane/role/role-record.json\". Then stop.",
+  "case": "role-run",
+  "expected_roles": {
+    "use-hero-loop": "background",
+    "use-owner-interview": "content",
+    "use-promo": "uncertain"
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "case": "combined",
+  "kind": "transcript",
+  "capture_command": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-sonnet-5-5",
+    "--effort",
+    "medium",
+    "In this one session invoke the Skill tool twice in order:\n1) skill \"dev-build-astro\" args \".temp/context-acceptance/handoffs/hand-route.json\"\n2) skill \"meta-batch-slot-1\" args \".temp/context-acceptance/handoffs/hand-slot.json\"\nRun them sequentially under the shipped settings and report one line per Skill result.",
+    "--allowedTools",
+    "Skill"
+  ],
+  "claude_version": "2.1.289 (Claude Code)",
+  "captured_at": "2026-10-05T11:23:55.349Z",
+  "recorded_at_utc": "2026-10-05T11:23:55.349Z",
+  "agent_id": "ac70108f985fada48",
+  "expected_verdict": "ok",
+  "dispatches": [
+    {
+      "skill": "dev-build-astro",
+      "agent_id": "ac70108f985fada48",
+      "transcript_path": "child-ac70108f985fada48.jsonl"
+    },
+    {
+      "skill": "meta-batch-slot-1",
+      "agent_id": "ab543ea9c4d26e805",
+      "transcript_path": "child-ab543ea9c4d26e805.jsonl"
+    }
+  ]
+}
