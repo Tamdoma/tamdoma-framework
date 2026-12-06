@@ -561,4 +561,42 @@ describe('brief-direction-kinds', () => {
   // and thank_you pages carries produces no DIRECTION_UNLANDABLE_FACT: the
   // two kinds stay out of the landability projection. Red at base: both
   // pages are projected, their titles lack the noun and the fact refuses.
+
+  test('legacy stored contact and thank_you intents identical across two sites pass the gate and reach no brief', async () => {
+      const repo = makeRepo(['site-1', 'site-2']);
+      writePools(repo);
+      writeLedger(repo, ['site-1', 'site-2'], null);
+      const legacyContact = ['ask what happens after the reader sends the form', 'confirm the message arrives'];
+      const legacyThankYou = ['confirm the message arrived', 'say what happens next'];
+      for (const siteId of ['site-1', 'site-2']) {
+        writeSitemap(repo, siteId, ['Home', 'About', 'Page One'], CONTACT_THANK_YOU);
+        writeDirection(repo.artifact, siteId, defaultDirection(siteId, ['home', 'about', 'article'], {
+          section_intents: {
+            home: ['open on the reader problem home poses for ' + siteId],
+            about: ['about intents unique to ' + siteId],
+            article: ['article intents unique to ' + siteId],
+            contact: [...legacyContact],
+            thank_you: [...legacyThankYou]
+          }
+        }));
+      }
+
+      const gate = runGate(repo);
+      expect(gate.code, gate.output).toBe(0);
+      expect(gate.output).not.toContain('contact');
+      expect(gate.output).not.toContain('thank_you');
+
+      const prep = await runMain(prepareBriefsMain, [NETWORK_ID], {
+        repoRoot: repo.root,
+        specRoot: path.join(repo.root, '.spec')
+      });
+      expect(prep.code, prep.stderr + prep.stdout).toBe(0);
+
+      for (const siteId of ['site-1', 'site-2']) {
+        for (const slug of ['contact', 'thank-you']) {
+          const brief = readBrief(repo, siteId, slug);
+          expect('direction' in brief, siteId + '/' + slug + ' brief carries no direction key').toBe(false);
+        }
+      }
+    })
 });
