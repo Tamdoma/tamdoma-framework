@@ -1321,8 +1321,9 @@ test('every test file under the two area roots is owned by exactly one of the ar
 test('area lanes: light roots are one directory bun test run, serial scripts one literal-file run chained in one core member', () => {
   // verify-area-lanes criterion 2: the light root is a direct
   // framework:verify:core member over the directory ignoring exactly the
-  // serial set; the serial script runs its literal file paths one at a time
-  // (--parallel=1); both serial scripts are the direct children of one
+  // serial set; the serial script runs its literal file paths four at a time
+  // (--parallel=4, operator-directed change 2026-12-06 superseding the
+  // one-at-a-time shape); both serial scripts are the direct children of one
   // --sequential --no-exit-on-error chain member, the new member core gains
   // (the pre-existing sequential lanes stay as they are, per the criterion),
   // and no serial script is a direct core member itself. rerun-named-failures
@@ -1348,7 +1349,7 @@ test('area lanes: light roots are one directory bun test run, serial scripts one
     expect(serialInvocations.length, `${serial} is one bun test invocation`).toBe(1);
     const serialRun = serialInvocations[0];
     expect(serialRun?.isolated, `${serial} files run isolated`).toBe(true);
-    expect(serialBody, `${serial} runs one file at a time`).toContain('--parallel=1');
+    expect(serialBody, `${serial} runs its files four at a time`).toContain('--parallel=4');
     const serialFiles = (serialRun?.paths ?? []).map(normalizeTestArg);
     expect(serialFiles.length, `${serial} names literal file paths`).toBeGreaterThan(0);
     expect(serialFiles.every((file) => file.startsWith(`${dir}/`) && isTestFileName(file.split('/').pop() ?? '')),
