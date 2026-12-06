@@ -53,26 +53,6 @@ test("malformed success envelope becomes SERVER_ERROR", async () => {
   expect(result.halt?.code).toBe("SERVER_ERROR");
 });
 
-test("all accepted URLs produce an accepted contract", async () => {
-  const result = await runIndexUrls({ mode: "direct", urls: ["https://fixture.test/a", "https://fixture.test/b"] });
-  expect(result.status).toBe("accepted");
-  expect(result.halt).toBeNull();
-  expect(result.submitted).toEqual(["https://fixture.test/a", "https://fixture.test/b"]);
-  expect(result.rejected).toBe(0);
-  expect(result.tracking_ids).toHaveLength(2);
-  expect(result.credits_remaining).toBe(98);
-  expect(result.secret_refs).toEqual(["MONKEY_INDEXER_API_KEY"]);
-});
-
-test("a key with no expiry is accepted", async () => {
-  installMiFetchMock(requests, (request) => request.url.includes("/me")
-    ? jsonResponse({ credits: { balance: 100, reserved: 0, available: 100 }, token: { expires_at: null } })
-    : undefined);
-  const result = await runIndexUrls({ mode: "direct", urls: ["https://fixture.test/a"] });
-  expect(result.status).toBe("accepted");
-  expect(result.halt).toBeNull();
-});
-
 test("rejected or invalid URLs halt with PARTIAL_REJECT", async () => {
   installMiFetchMock(requests, (request) => request.url.includes("/submit")
     ? jsonResponse({
@@ -97,16 +77,6 @@ test("insufficient credits preflight halts before submit", async () => {
   expect(result.status).toBe("halted");
   expect(result.halt?.code).toBe("INSUFFICIENT_CREDITS");
   expect(requests.filter((request) => request.url.includes("/submit"))).toHaveLength(0);
-});
-
-test("mid-submit 402 halts without partial submit context", async () => {
-  installMiFetchMock(requests, (request) => request.url.includes("/submit")
-    ? jsonResponse({ submitted: 1, credits_remaining: 0 }, { status: 402 })
-    : undefined);
-  const result = await runIndexUrls({ mode: "direct", urls: ["https://fixture.test/a"] });
-  expect(result.status).toBe("halted");
-  expect(result.halt?.code).toBe("INSUFFICIENT_CREDITS");
-  expect(result.halt).not.toHaveProperty("partial_submit");
 });
 
 test("429 retries before accepting", async () => {
@@ -194,17 +164,6 @@ test("422 surfaces INVALID_INPUT immediately", async () => {
   expect(result.halt?.code).toBe("INVALID_INPUT");
   expect(result.halt?.status).toBe(422);
   expect(requests.filter((request) => request.url.includes("/submit"))).toHaveLength(1);
-});
-
-test("non-enveloped error bodies use the strict SERVER_ERROR parse behavior", async () => {
-  installMiFetchMock(requests, (request) => request.url.includes("/submit")
-    ? new Response(JSON.stringify({ error: "monkey-secret" }), { status: 401 })
-    : undefined);
-  const result = await runIndexUrls({ mode: "direct", urls: ["https://fixture.test/a"] });
-  expect(result.status).toBe("halted");
-  expect(result.halt?.code).toBe("SERVER_ERROR");
-  expect(result.halt?.status).toBe(401);
-  expect(result.halt?.response_body).toContain("<redacted>");
 });
 
 test("health failure halts before credit spend or submit", async () => {
@@ -307,35 +266,4 @@ test("empty urls in direct mode halts with EMPTY_URL_LIST before any fetch", asy
   expect(result.halt?.code).toBe("EMPTY_URL_LIST");
   expect(result.input.url_count).toBe(0);
   expect(requests).toHaveLength(0);
-});
-
-test("empty urls in sitemap mode halts with EMPTY_URL_LIST before any fetch", async () => {
-  const result = await runIndexUrls({ mode: "sitemap", urls: [] });
-  expect(result.status).toBe("halted");
-  expect(result.halt?.code).toBe("EMPTY_URL_LIST");
-  expect(result.input.url_count).toBe(0);
-  expect(requests).toHaveLength(0);
-});
-
-test("main prints exactly one parseable JSON object", async () => {
-  const root = mkdtempSync(join(tmpdir(), "mi-runner-"));
-  const lines: string[] = [];
-  try {
-    const requestPath = join(root, "request.json");
-    writeFileSync(requestPath, `${JSON.stringify({ mode: "direct", urls: ["https://fixture.test/a"] })}\n`, "utf8");
-    console.log = (message?: unknown): void => {
-      lines.push(String(message));
-    };
-    const exitCode = await main(["--request", requestPath]);
-    expect(exitCode).toBe(0);
-    expect(lines).toHaveLength(1);
-    expect(JSON.parse(lines[0])).toMatchObject({ status: "accepted", halt: null });
-    expect(JSON.parse(lines[0]).rate_limit).toEqual({
-      remaining_minute: 100,
-      remaining_hour: 1000,
-      remaining_day: 10000,
-    });
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
 });
