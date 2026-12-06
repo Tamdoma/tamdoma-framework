@@ -127,7 +127,27 @@ test("criterion 2: existing sites/ key is refused with BACKUP_KEY_EXISTS and not
   expect(second.calls.some((c) => c[2] === "put")).toBe(false);
 });
 
+test("criterion 3: _runner/ and _alerts/ keys may be overwritten", async () => {
+  const store: Bucket = new Map();
+  const runner = bucketRunner(store);
+  for (const key of ["_runner/x.json", "_alerts/y.json"]) {
+    await uploadBackupObject(runner, BUCKET, key, source);
+    const next = path.join(dir, "next.txt");
+    writeFileSync(next, "second");
+    expect(await uploadBackupObject(runner, BUCKET, key, next)).toBe(sha256("second"));
+    expect(store.get(key)?.toString()).toBe("second");
+  }
+});
 
+test("criterion 4: readBackupObject returns text via --file and removes the temp file", async () => {
+  const store: Bucket = new Map([["_runner/x.json", Buffer.from("hello")]]);
+  const runner = bucketRunner(store);
+  expect(await readBackupObject(runner, BUCKET, "_runner/x.json")).toBe("hello");
+  expect(runner.calls).toHaveLength(1);
+  expect(runner.calls[0]).toContain("--file");
+  expect(runner.calls[0]).not.toContain("--pipe");
+  expect(existsSync(fileArg(runner.calls[0]))).toBe(false);
+});
 
 test("criterion 5: objectExists true on success, false on DeployHalt, rethrows other errors", async () => {
   const store: Bucket = new Map([["_runner/x.json", Buffer.from("hello")]]);
