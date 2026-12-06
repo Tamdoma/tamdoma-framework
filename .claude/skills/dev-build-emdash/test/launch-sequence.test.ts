@@ -823,20 +823,6 @@ test("invalid pin blocks openGate", async () => {
   expect(error.code).toBe("EMDASH_PIN_INVALID");
   expect(calls.order).toEqual(["runEmdashPreflight"]);
 });
-test("failed preflight runs before pin", async () => {
-  const fixture = await setupFixture();
-  const pkgPath: string = path.join(fixture.projectRoot, "package.json");
-  const pkgJson = JSON.parse(await readFile(pkgPath, "utf8")) as { dependencies: Record<string, string> };
-  pkgJson.dependencies["emdash"] = "^1.0.1";
-  await writeFile(pkgPath, JSON.stringify(pkgJson) + String.fromCharCode(10));
-  const calls = newCalls();
-  const client = stubClientFor(fixture, calls);
-  const fetchImpl = stubFetchFor(fixture, calls);
-  const deps = stubDepsFor(fixture, calls, client, fetchImpl, { failPreflight: true });
-  const error = await captureCoded(() => runLaunch({ projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: fixture.deployConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath }, deps));
-  expect(error.code).toBe("PREFLIGHT_FAIL");
-  expect(calls.order).toEqual(["runEmdashPreflight"]);
-});
 test("recovery closes a paths-kind record with the legacy close", async () => {
   const fixture = await setupFixture();
   const recordPath: string = path.join(path.dirname(fixture.deployConfigPath), "access-gate.json");

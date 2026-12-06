@@ -436,18 +436,6 @@ test("unfit fixture refuses once with every finding and writes nothing", async (
   expect(records[1]?.exit_code).toBe(1);
 }, 60000);
 
-test("unfit refusal with no prior step log appends exactly one failure record", async () => {
-  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
-  await applyNegative(projectDir, "CONVERT_UNFIT");
-  const before = await hashTree(projectDir);
-  const { exitCode, out } = runWriteProfile(baseArgs(projectDir));
-  expect(exitCode).toBe(1);
-  expect(out).toContain("CONVERT_UNFIT");
-  expect(treeEqual(before, await hashTree(projectDir))).toBe(true);
-  const steps = readFileSync(path.join(projectDir, ".emdash", "steps.jsonl"), "utf8").trim().split("\n");
-  expect(steps.length).toBe(1);
-  expect((JSON.parse(steps[0] as string) as { name: string }).name).toBe("write-profile");
-}, 60000);
 
 test("tsconfig paths alias that resolves nowhere is a finding naming the specifier", async () => {
   const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));

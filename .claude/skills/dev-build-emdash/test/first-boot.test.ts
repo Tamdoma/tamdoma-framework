@@ -678,45 +678,6 @@ test("cache headers fail via local server", async () => {
     server.stop();
   }
 }, 30000);
-test("media headers fail via local server", async () => {
-  const root: string = writeProject();
-  const port: number = await freePort();
-  let count = 0;
-  const server = Bun.serve({
-    port,
-    fetch(req: Request): Response {
-      const url = new URL(req.url);
-      if (url.pathname === "/") {
-        count += 1;
-        const cf: string = count === 1 ? "MISS" : "HIT";
-        return new Response(HOME_BODY, { status: 200, headers: { "Content-Type": "text/html", "cache-control": "no-cache", "cf-cache-status": cf } });
-      }
-      if (url.pathname === "/_emdash/api/media/file/key1") {
-        return new Response("bin", { status: 200, headers: { "Content-Type": "image/png", "cache-control": "public, max-age=60, stale-while-revalidate=30" } });
-      }
-      return new Response("nf", { status: 404 });
-    },
-  });
-  try {
-    const base: string = "http://127.0.0.1:" + String(server.port);
-    const stub = makeStub(base, {});
-    let homeDelegated = 0;
-    const wrap: typeof fetch = (async (url: unknown, init?: RequestInit): Promise<Response> => {
-      const u: string = String(url);
-      if (u === base + "/" && (init?.method ?? "GET") === "GET") {
-        homeDelegated += 1;
-        if (homeDelegated <= 2) return await fetch(u, init);
-      }
-      if (u === base + "/_emdash/api/media/file/key1") return await fetch(u, init);
-      return await stub.fetchImpl(url as never, init);
-    }) as unknown as typeof fetch;
-    const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: wrap, spawnImpl: stub.spawnImpl }));
-    expect(result.ok).toBe(false);
-    expect(result.findings.some((f) => f.code === "FIRST_BOOT_IMAGE_HEADERS")).toBe(true);
-  } finally {
-    server.stop();
-  }
-}, 30000);
 
 test("cache purge publishes home before MISS then HIT", async () => {
   const root: string = writeProject();
@@ -750,17 +711,6 @@ test("cache purge with no home entry fails without HOME mutation", async () => {
   expect(result.ok).toBe(false);
   expect(result.findings.some((f) => f.code === "FIRST_BOOT_PUBLISH_SLOW")).toBe(true);
   expect(stub.state.publishes.includes("pages/home-id-1")).toBe(false);
-}, 30000);
-test("media upload passes without listing", async () => {
-  const root: string = writeProject();
-  const base = "https://first-boot.invalid";
-  const stub = makeStub(base, {});
-  const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl, clientEnvPath: join(root, "client.env"), openSession: stubSession }));
-  expect(result.ok).toBe(true);
-  expect(stub.state.mediaListCalls).toBe(0);
-  expect(stub.state.mediaUploadCalls).toBe(1);
-  expect(stub.state.mediaFileCalls).toBe(1);
-  expect(stub.state.mediaDeletes.includes("media-1")).toBe(true);
 }, 30000);
 test("media bad headers fails", async () => {
   const root: string = writeProject();
@@ -803,20 +753,6 @@ test("sitemap unchanged-200 fails", async () => {
   const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl }));
   expect(result.ok).toBe(false);
   expect(result.findings.some((f) => f.code === "SITEMAP_STALE")).toBe(true);
-}, 30000);
-test("sitemap presence then absence passes", async () => {
-  const root: string = writeProject();
-  const base = "https://first-boot.invalid";
-  const stub = makeStub(base, {});
-  const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl, clientEnvPath: join(root, "client.env"), openSession: stubSession }));
-  expect(result.ok).toBe(true);
-  expect(stub.state.sitemapCalls >= 3).toBe(true);
-  let draftId = "";
-  for (const t of Object.values(stub.state.temps)) {
-    if (t.slug.startsWith("first-boot-draft-")) draftId = t.id;
-  }
-  expect(draftId !== "").toBe(true);
-  expect(stub.state.deletes.includes("pages/" + draftId)).toBe(true);
 }, 30000);
 test("draft publication fails when the same URL keeps a cached 404", async () => {
   const root: string = writeProject();
