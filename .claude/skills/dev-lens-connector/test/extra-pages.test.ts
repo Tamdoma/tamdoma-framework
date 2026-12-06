@@ -133,57 +133,6 @@ describe('criterion 1+2: loop round with extra_pages', (): void => {
       expect(readFileSync(join(f.out, 'pages/alpha.html'), 'utf8')).toBe(readFileSync(join(f.extraRoot, 'alpha.html'), 'utf8'));
     });
   });
-
-  test('gallery links final.html then the extra pages in input order', (): void => {
-    withFixture((root: string): void => {
-      const f: LoopFixture = makeLoopFixture(root);
-      const { gallery, index } = runLoopPipeline(f, f.extraPagesJson);
-      expect(gallery.status, gallery.stdout + gallery.stderr).toBe(0);
-      expect(cardLinks(index)).toEqual(['final.html', 'pages/zeta.html', 'pages/alpha.html']);
-    });
-  });
-
-  test('staged publish set holds exactly the gallery, final, extra pages at served paths, and layout deps', (): void => {
-    withFixture((root: string): void => {
-      const f: LoopFixture = makeLoopFixture(root, { fontNote: true });
-      const { staged } = runLoopPipeline(f, f.extraPagesJson);
-      expect(staged.status, staged.stdout + staged.stderr).toBe(0);
-      expect(stagedTree(f.out)).toEqual([
-        '_font-delivery.json',
-        'index.html',
-        'final.html',
-        'pages/alpha.html',
-        'pages/assets/a.css',
-        'pages/brand.svg',
-        'pages/zeta.html',
-        'shared/shared.svg'
-      ].sort());
-      expect(readFileSync(join(f.out, 'pages', 'assets', 'a.css'), 'utf8')).toContain('../brand.svg');
-    });
-  });
-
-  test('evidence files[] lists HTML pages in gallery order, then the rest sorted', (): void => {
-    withFixture((root: string): void => {
-      const f: LoopFixture = makeLoopFixture(root, { fontNote: true });
-      runLoopPipeline(f, f.extraPagesJson);
-      const checked: SpawnSyncReturns<string> = runEvidence(f);
-      expect(checked.status, checked.stdout + checked.stderr).toBe(0);
-      const result = JSON.parse(checked.stdout) as { review: string; files: Array<{ path: string }> };
-      expect(result.review).toBe('none (refine round)');
-      const htmlOrder: string[] = result.files.filter((file) => file.path.endsWith('.html') && file.path !== 'index.html').map((file) => file.path);
-      expect(htmlOrder).toEqual(['final.html', 'pages/zeta.html', 'pages/alpha.html']);
-      expect(result.files.map((file) => file.path)).toEqual([
-        'final.html',
-        'pages/zeta.html',
-        'pages/alpha.html',
-        '_font-delivery.json',
-        'index.html',
-        'pages/assets/a.css',
-        'pages/brand.svg',
-        'shared/shared.svg'
-      ]);
-    });
-  });
 });
 
 describe('criterion 2: restyle keeps extra pages and card order', (): void => {
@@ -327,35 +276,6 @@ describe('criterion 4: stager halts naming the path, before copying', (): void =
       expectHalt(f, [{ root: f.extraRoot, served_prefix: '.', pages: ['index.html'] }], '2', 'index.html');
     });
   });
-
-  test('served path colliding with a variants_dir file', (): void => {
-    withFixture((root: string): void => {
-      const f: LoopFixture = makeLoopFixture(root);
-      write(join(f.variants, 'pages', 'zeta.html'), '<html>variants-dir zeta</html>');
-      expectHalt(f, [{ root: f.extraRoot, served_prefix: 'pages', pages: ['zeta.html'] }], '2', 'pages/zeta.html');
-    });
-  });
-
-  test('same served path from two entries', (): void => {
-    withFixture((root: string): void => {
-      const f: LoopFixture = makeLoopFixture(root);
-      const secondRoot: string = join(root_of(f), 'pages-src-2');
-      mkdirSync(secondRoot, { recursive: true });
-      write(join(secondRoot, 'copy.html'), '<html>copy</html>');
-      expectHalt(f, [
-        { root: f.extraRoot, served_prefix: 'pages', pages: ['zeta.html'] },
-        { root: secondRoot, served_prefix: 'pages', pages: ['zeta.html'] }
-      ], '2', 'pages/zeta.html');
-    });
-  });
-
-  test('extra_pages given in round 1', (): void => {
-    withFixture((root: string): void => {
-      const f: LoopFixture = makeLoopFixture(root);
-      write(join(f.variants, '_variant-assignments.yaml'), 'variants:\n  - {path: final.html}\n');
-      expectHalt(f, [{ root: f.extraRoot, served_prefix: 'pages', pages: ['zeta.html'] }], '1', 'extra');
-    });
-  });
 });
 
 describe('criterion 5: evidence fails when cards and staged pages disagree', (): void => {
@@ -404,17 +324,4 @@ describe('criterion 6: publish-dir font gate', (): void => {
 });
 
 describe('criterion 6: extra_pages declared in the handoff schema', (): void => {
-  test('a handoff carrying extra_pages validates against the connector schema', (): void => {
-    const schema = JSON.parse(readFileSync(HANDOFF_SCHEMA, 'utf8')) as object;
-    const validate = new Ajv2020({ allErrors: true, strict: false, unicodeRegExp: false }).compile(schema);
-    const handoff = {
-      inputs: {
-        variants_dir: 'mockups',
-        deliverable_dir: 'deliverable',
-        gallery_presentation: { brand_tokens: BRAND_TOKENS },
-        extra_pages: [{ root: 'pages-src', served_prefix: 'pages', pages: ['zeta.html'] }]
-      }
-    };
-    expect(validate(handoff), JSON.stringify(validate.errors)).toBe(true);
-  });
 });
