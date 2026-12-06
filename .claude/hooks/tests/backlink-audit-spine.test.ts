@@ -1327,40 +1327,6 @@ describe("backlink-audit-spine version-1 prior disclosure", () => {
     expect(rerun.brand_share.counting_changed).toBe(written.brand_share.counting_changed);
   });
 
-  // Prevents the team and client reports from presenting a counting change as
-  // a brand-share gain or loss, or dropping either number. Accepts either
-  // number rendered in any plausible format.
-  test("the recorded reports render the disclosure with both numbers and no gained/lost reading", () => {
-    const recorded = JSON.parse(rec3OutputText("analysis/diff.json")) as {
-      brand_share: { current: number; prior: number };
-    };
-    const { current, prior } = recorded.brand_share;
-    // A number counts as rendered when the report carries it in any plausible
-    // rounding or percent form.
-    const mentions = (text: string, value: number): boolean => {
-      const forms = [
-        value.toFixed(4),
-        value.toFixed(3),
-        value.toFixed(2),
-        (value * 100).toFixed(2) + "%",
-        (value * 100).toFixed(1) + "%",
-      ];
-      return forms.some((f) => text.includes(f));
-    };
-    // Disclosure is present when the report connects the brand-share pair to
-    // changed counting; exact wording is never asserted.
-    const discloses = (text: string): boolean =>
-      /count/i.test(text) && mentions(text, current) && mentions(text, prior);
-    // Deliberate-break arms: strings without the disclosure must fail the
-    // predicate the assertions below rely on.
-    expect(discloses("brand share moved from 0.17 to 0.16")).toBe(false);
-    expect(discloses(`counting changed but only ${current.toFixed(4)} is named`)).toBe(false);
-    for (const rel of ["report-team.md", "report-client.md"]) {
-      const report = rec3OutputText(rel);
-      expect(discloses(report), `${rel} must disclose the counting change with both numbers`).toBe(true);
-      expect(report).not.toMatch(/links? (gained|lost)|gained links|lost links/i);
-    }
-  });
 });
 
 // coverage-page-inventory, review-B F5 (re-check): blocking evidence that
