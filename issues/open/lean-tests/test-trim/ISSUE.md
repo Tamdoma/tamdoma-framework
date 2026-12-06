@@ -22,3 +22,5 @@
 - [verify-area-collapse](verify-area-collapse/brief.md): The final verify collapse into area lanes, consuming the trim leaves and the area lanes (supersedes verify-collapse).
 
 Superseded 2026-12-05 (lean-tests lane-shape Q1 (a)): `verify-lane-split` and `verify-collapse` named in the briefs above read as `verify-area-lanes` and `verify-area-collapse`; a leaf that deletes a test file named in a serial script removes that path in the same diff.
+
+Read as (lean-tests forks/seat-full-verify.md Taken, 2026-12-06): a seat never runs a full `framework:verify` or `framework:verify:core`. A criterion asking for a full run, core or whole-verify wall time, or a before/after full pair is met by land runs (the latest green land matching the leaf's base, and the leaf's own land), read by the door after the land. In the seat, run each needed script alone, one at a time.

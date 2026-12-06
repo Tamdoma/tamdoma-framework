@@ -22,6 +22,7 @@ Route: lifecycle
 - [emdash-c3-dependency](forks/emdash-c3-dependency.md)
 - [hook-guard-successor](forks/hook-guard-successor.md) 2026-12-06 A (operator via t1xw: "hook guard test audit needs to pass"): hook-guard-trim-area handed off now with 69 files, eight left to lean-check-classes, hook-guard-test-audit retired (tag retired/hook-guard-test-audit)
 - [slow-tests](forks/slow-tests.md) 2026-12-06 A, carrying the operator ("These dumb tests shouldn't even exist!", "We need to get rid of these idiotic pointless tests"): every case and runner of 5 s or more is deleted except kept spines, the renderer sweep and walk-control replays; fast replacement for only-catchers; three slow-case-cut leaves
+- [seat-full-verify](forks/seat-full-verify.md) 2026-12-06 A (operator via t1xw): no seat runs a full framework:verify; full-run criteria read as land runs read by the door; akrogon seeds S1-S3, then a framework guard
 
 ## Open forks
 
@@ -39,6 +40,8 @@ none (2026-12-04, A, after the last fork: fake model server spike is off route b
 
 ## Pending steps
 
+- After akrogon lands seed S3 (run-check exports its scope; forks/seat-full-verify.md Taken): this chart hands off one small leaf that makes `.claude/hooks/scripts/run-verify-stages.ts` refuse `framework:verify:core` when the scope is leaf. Owner: door.
+- After `verify-area-lanes`, `verify-area-collapse` and `rejects-swap-rest` land: the door reads their before/after stage times from land logs (forks/seat-full-verify.md Taken). Owner: door.
 - verify-area-collapse (lanes-timing Q2, flaky 1a correction 2026-12-06): its "one test at a time" and "no `--parallel` above 1" lines (brief.md:7, :48) read as one heavy area at a time, with files at the area's worker count on main. When it reaches plan, the door adds that as a dated note under its plan.md `## Implementation notes`. Owner: door.
 - Done 2026-12-05: the #1015 lesson line and history reached `origin/main` as 9906e063dd (9e0b7d8aa7 rebased); checked by `git show origin/main:learnings/LESSONS.md` and the history file on origin/main.
 - Watch: start `satellite-content-test-audit` (reconcile its stale `batch` holder against main first, C 4) and `site-build-test-audit`, then unpause and run `akrogon next` for `test-trim`. Owner: the watch t1xw.
