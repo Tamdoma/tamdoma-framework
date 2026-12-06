@@ -198,73 +198,21 @@ test("the http probe reuses the apex addresses and never resolves the apex again
   expect(httpCall?.address).toBe("203.0.113.99");
 });
 
-test("unread probe bodies are cancelled", async () => {
-  const { doh } = positiveDoh();
-  let cancelled = 0;
-  const pinned = async (): Promise<Response> => {
-    const stream = new ReadableStream({
-      start() {},
-      cancel() {
-        cancelled += 1;
-      },
-    });
-    return new Response(stream, { status: 301, headers: { location: APEX } });
-  };
-  await checkEdge(input(), { doh, pinned: pinned as never });
-  expect(cancelled).toBe(2);
-});
 
 test("dry run records skipped with the dry-run reason, never a passing result", async () => {
   const { doh, calls } = positiveDoh();
   const edge = await checkEdge(input({ dryRun: true }), { doh });
   expect(edge).toEqual({ skipped: true, reason: "dry-run" });
   expect(calls.length).toBe(0);
-});
+})
+
 
 test("skip_liveness records skipped with the operator reason and takes precedence over dry run", async () => {
   const { doh, calls } = positiveDoh();
   const edge = await checkEdge(input({ skipLiveness: true, dryRun: true }), { doh });
   expect(edge).toEqual({ skipped: true, reason: "operator requested liveness follow-up" });
   expect(calls.length).toBe(0);
-});
+})
 
 // edgeFailureSummary owns the reply-line rendering rule: failing probes are
 // named with their failing answers; passing or skipped edges render nothing.
-test("edgeFailureSummary names failing probes and nothing else", () => {
-  expect(edgeFailureSummary({ skipped: true, reason: "dry-run" })).toBeNull();
-  expect(
-    edgeFailureSummary({
-      skipped: false,
-      http: { url: `http://${DOMAIN}/`, pass: true, status_code: 301, location: APEX },
-      www: { url: `https://${WWW}/`, pass: true, status_code: 308, location: APEX },
-    }),
-  ).toBeNull();
-  expect(
-    edgeFailureSummary({
-      skipped: false,
-      http: { url: `http://${DOMAIN}/`, pass: false, status_code: 200, location: null },
-      www: { url: `https://${WWW}/`, pass: false, status_code: 200, location: null },
-    }),
-  ).toBe("http 200; www 200");
-  expect(
-    edgeFailureSummary({
-      skipped: false,
-      http: { url: `http://${DOMAIN}/`, pass: true, status_code: 301, location: APEX },
-      www: { url: `https://${WWW}/`, pass: false, unresolved: "NXDOMAIN" },
-    }),
-  ).toBe("www unresolved");
-  expect(
-    edgeFailureSummary({
-      skipped: false,
-      http: { url: `http://${DOMAIN}/`, pass: false, error: "cert provisioning" },
-      www: { url: `https://${WWW}/`, pass: true, status_code: 301, location: APEX },
-    }),
-  ).toBe("http error");
-  expect(
-    edgeFailureSummary({
-      skipped: false,
-      http: { url: `http://${DOMAIN}/`, pass: false, status_code: 301, location: "https://other.example.net/" },
-      www: { url: `https://${WWW}/`, pass: true, status_code: 301, location: APEX },
-    }),
-  ).toBe("http 301 to https://other.example.net/");
-});

@@ -49,6 +49,7 @@ test("existing sticky assignment wins over rotation", () => {
   expect(pickHostingAccount(config(), ledger("pool-a"), "site-1").cf_hosting_label).toBe("pool-a");
 });
 
+
 test("ten-site round-robin assignment uses at least two accounts", () => {
   const network = config();
   const state: Ledger = {

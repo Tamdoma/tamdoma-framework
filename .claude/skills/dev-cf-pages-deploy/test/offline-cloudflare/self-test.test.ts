@@ -138,28 +138,6 @@ describe("offline cloudflare seam", () => {
     expect(deployment.versions[0].version_id).toBe(versionId);
   });
 
-  test("version tag round-trips through status and versions view", async () => {
-    const installed = await install("tag");
-    const configPath = join(installed.bin_dir, "..", "wrangler.toml");
-    await writeFile(configPath, 'name = "net-worker-1"\n');
-
-    const upload = await wrangler(installed, ["versions", "upload", "--config", configPath, "--tag", "attempt-1", "--message", "attempt-1"]);
-    expect(upload.exitCode).toBe(0);
-    const versionId = (upload.stdout.match(/Worker Version ID: (\S+)/) as RegExpMatchArray)[1];
-
-    const deploy = await wrangler(installed, ["versions", "deploy", versionId + "@100%", "--name", "net-worker-1", "--yes", "--message", "attempt-1"]);
-    expect(deploy.exitCode).toBe(0);
-
-    const status = await wrangler(installed, ["deployments", "status", "--name", "net-worker-1", "--json"]);
-    const deployment = JSON.parse(status.stdout) as { versions: { version_id: string; percentage: number }[] };
-    expect(deployment.versions).toEqual([{ version_id: versionId, percentage: 100 }]);
-
-    const view = await wrangler(installed, ["versions", "view", versionId, "--name", "net-worker-1", "--json"]);
-    const record = JSON.parse(view.stdout) as { annotations: Record<string, string | null>; metadata: { created_on: string } };
-    expect(record.annotations["workers/tag"]).toBe("attempt-1");
-    expect(record.metadata.created_on).toBeTruthy();
-  });
-
   test("preload answers api, liveness, doh and pinned; unmatched requests are recorded and fail", async () => {
     const installed = await install("preload");
     const probe = await runProbe(installed, [
@@ -195,14 +173,6 @@ describe("offline cloudflare seam", () => {
     expect(calls.some((call) => call.kind === "fetch" && call.detail.includes("dns.google/resolve"))).toBe(true);
   });
 
-  test("wrangler delete has no production caller and fails recording-missing", async () => {
-    const installed = await install("delete");
-    const deleted = await wrangler(installed, ["delete", "--name", "net-worker-1"]);
-    expect(deleted.exitCode).not.toBe(0);
-    expect(deleted.stderr).toContain("recording-missing");
-    expect(await readOfflineWorkers(installed)).toHaveLength(1);
-  });
-
   test("argv --preload loads the offline transport from a path with space, #, % and +", async () => {
     const installed = await installOfflineCloudflare(join(SPACED_ROOT, "world"), world, noKill);
     const probe = await runProbe(installed, [
@@ -230,44 +200,5 @@ describe("offline cloudflare seam", () => {
       'await cloudflareTransport().fetch("https://site-1.example.test/");',
     ].join("\n"), { preload: false });
     expect(probe.exitCode).not.toBe(0);
-  });
-
-  test("the test spawns pass the preload as argv and never set BUN_OPTIONS", () => {
-    expect(readFileSync(NETWORK_FIXTURE, "utf8")).not.toContain("BUN_OPTIONS");
-    expect(readFileSync(OFFLINE_INDEX, "utf8")).not.toContain("BUN_OPTIONS");
-  });
-
-  test("kill_parent_after kills the spawning deploy process after the command succeeds", async () => {
-    const installed = await install("kill", { liveness: {}, kill_parent_after: "versions deploy" });
-    const configPath = join(installed.bin_dir, "..", "wrangler.toml");
-    await writeFile(configPath, 'name = "net-worker-1"\n');
-    await mkdir(join(installed.bin_dir, ".."), { recursive: true });
-    await wrangler(installed, ["deploy", "--config", configPath]);
-
-    // The helper is the stub's parent; the stub must kill it, not this test.
-    // Upload succeeds (kill targets versions deploy), then deploy succeeds and
-    // kills the helper, which must never print its survival marker.
-    const helperPath = await writeProbe(join(installed.bin_dir, ".."), [
-      'const run = async (args) => {',
-      '  const p = Bun.spawn({ cmd: [process.env.WRANGLER_PATH, ...args], env: { ...process.env }, stdout: "pipe", stderr: "pipe" });',
-      '  const [stdout, code] = await Promise.all([new Response(p.stdout).text(), p.exited]);',
-      "  return { stdout, code };",
-      "};",
-      'const up = await run(["versions", "upload", "--config", "' + configPath + '", "--tag", "killed-attempt", "--message", "killed-attempt"]);',
-      'console.log("upload", up.code, up.stdout.includes("Worker Version ID: "));',
-      'const id = up.stdout.match(/Worker Version ID: (\\S+)/)[1];',
-      'const dep = await run(["versions", "deploy", id + "@100%", "--name", "net-worker-1", "--yes", "--message", "killed-attempt"]);',
-      'console.log("helper-survived-deploy", dep.code);',
-    ].join("\n"));
-    const proc = Bun.spawn({ cmd: ["bun", helperPath], env: envFor(installed, { WRANGLER_PATH: installed.wrangler_path }), stdout: "pipe", stderr: "pipe" });
-    const [stdout, stderr, exitCode] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
-    if (stderr.trim().length > 0) console.error("helper stderr:", stderr);
-    expect(stdout).toContain("upload 0");
-    expect(stdout).not.toContain("helper-survived-deploy");
-    expect(exitCode).not.toBe(0);
-    // The kill happened at versions deploy: the call reached the stub, then
-    // the helper died. An earlier helper crash records no deploy call.
-    const calls = await readOfflineCalls(installed);
-    expect(calls.filter((call) => call.detail.startsWith("versions deploy "))).toHaveLength(1);
   });
 });

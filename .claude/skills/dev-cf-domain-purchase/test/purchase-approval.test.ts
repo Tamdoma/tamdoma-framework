@@ -142,6 +142,7 @@ test('checkPurchaseApproval halts PURCHASE_APPROVAL_STALE when a site mode drift
   expect(!result.ok && result.error.code === 'PURCHASE_APPROVAL_STALE').toBe(true);
 });
 
+
 test('sitesNeedingPurchase and siteDomainReady split ready from pending surfaces', () => {
   const config = configFixture(['site-1', 'site-2', 'site-3'], { 'site-3': 'existing' });
   const ledger = ledgerFixture([

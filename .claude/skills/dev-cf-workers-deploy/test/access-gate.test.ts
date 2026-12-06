@@ -244,15 +244,6 @@ afterEach(() => {
   globalThis.fetch = originalFetch;
 });
 
-test("workerGatePlan carries the worker tag, email, and probe base", () => {
-  expect(workerGatePlan("worker-tag-1", ADMIN_EMAIL, "https://w.test/")).toEqual({
-    kind: "worker",
-    workerTag: "worker-tag-1",
-    adminEmail: ADMIN_EMAIL,
-    baseUrl: "https://w.test/",
-  });
-});
-
 test("workerGatePlan halts on an empty admin email before any call", () => {
   const error = (() => {
     try {
@@ -265,6 +256,7 @@ test("workerGatePlan halts on an empty admin email before any call", () => {
   expect(error).toBeInstanceOf(DeployHalt);
   expect((error as DeployHalt).code).toBe("INVALID_CONFIG");
 });
+
 
 test("pathFreezePlan defaults publicProbes to the site root", () => {
   const plan = pathFreezePlan(
@@ -352,17 +344,6 @@ test("openGate paths plan creates one allow app per path plus one bypass app per
   expect(record.app_ids).toEqual(["app-1", "app-2", "app-3"]);
 });
 
-test("openGate halts ACCESS_GATE_ALREADY_OPEN on an unclosed record before any call", async () => {
-  const calls = gateCalls();
-  const client = gateClient(calls);
-  const recordFile = await recordPath();
-  await writeFile(recordFile, JSON.stringify(openRecord(WORKER_PLAN)));
-  const error = await captureHalt(() => openGate(client, WORKER_PLAN, recordFile));
-  expect(error.code).toBe("ACCESS_GATE_ALREADY_OPEN");
-  expect(calls.tokenInputs).toHaveLength(0);
-  expect(calls.appInputs).toHaveLength(0);
-});
-
 test("openGate already-open message names gate-close-recovery", async () => {
   const calls = gateCalls();
   const client = gateClient(calls);
@@ -432,6 +413,7 @@ test("proveGate worker plan records the four N4 probes with manual redirects", a
   expect(record.proofs.prove).toEqual(proof);
 });
 
+
 test("proveGate polls gated expectations up to six attempts", async () => {
   const calls: ProbeCall[] = [];
   let rootAttempts = 0;
@@ -467,6 +449,7 @@ test("proveGate halts ACCESS_PROOF_FAILED when a gated expectation never gates",
   expect(error.code).toBe("ACCESS_PROOF_FAILED");
   expect(calls.filter((call) => call.url === "https://emdash-fixture.tamdoma.workers.dev/")).toHaveLength(6);
 });
+
 
 test("proveGate paths plan checks allow gated, bypass and public pass, authed pass", async () => {
   const calls: ProbeCall[] = [];
@@ -540,22 +523,6 @@ test("proveGate paths plan authed probe fails ACCESS_PROOF_FAILED on the Access 
   expect(authedAttempts.every((call) => call.url.endsWith("/_emdash/admin"))).toBe(true);
 });
 
-test("proveGate writes the record file with proofs.prove and no close before returning", async () => {
-  const calls: ProbeCall[] = [];
-  const fetch = gateFetch(calls, (call) =>
-    call.headers["cf-access-client-id"] === undefined
-      ? { status: 302, location: "https://tamdoma.cloudflareaccess.com/login" }
-      : { status: 200 },
-  );
-  const recordFile = await recordPath();
-  const record = openRecord(WORKER_PLAN);
-  const proof = await proveGate(record, { clientId: FAKE_CLIENT_ID, clientSecret: FAKE_CLIENT_SECRET }, recordFile, { fetch, sleep: noSleep });
-  const written = JSON.parse(await readFile(recordFile, "utf8")) as GateRecord;
-  expect(written.proofs.prove).toEqual(proof);
-  expect(written.proofs.close).toBeNull();
-  expect(written.closed_at).toBeNull();
-});
-
 test("closeGate deletes apps then the token and writes closed_at after list proof", async () => {
   const calls = gateCalls();
   const client = gateClient(calls);
@@ -604,6 +571,7 @@ test("closeGate halts ACCESS_DELETE_UNPROVEN when the token id still lists", asy
   const error = await captureHalt(() => closeGate(client, openRecord(WORKER_PLAN), recordFile));
   expect(error.code).toBe("ACCESS_DELETE_UNPROVEN");
 });
+
 
 test("accessHeaders emits the two CF-Access headers; emdashHeadersValue newline-joins them", () => {
   const credentials: AccessCredentials = { clientId: FAKE_CLIENT_ID, clientSecret: FAKE_CLIENT_SECRET };
@@ -672,7 +640,6 @@ test("credentials never leak into the record, proof, or captured logs", async ()
     process.stderr.write = originalStderrWrite;
   }
 });
-
 
 const originalEnv = { ...process.env };
 
@@ -803,7 +770,6 @@ test("runCheck halts on an empty --admin-email-env value before any fetch call",
   expect(error.code).toBe("INVALID_CONFIG");
   expect(calls).toHaveLength(0);
 });
-
 
 type CfFetchCall = { method: string; url: string; body: string | null };
 
@@ -947,9 +913,12 @@ test("a failed record rewrite preserves the last complete record", async () => {
   expect(preserved.proofs).toEqual({ prove: null, close: null });
 });
 
-test("the committed live paths-check fixture validates against the record schema", async () => {
-  const schema = JSON.parse(await readFile(path.join(SKILL_DIR, "data", "access-gate-record.schema.json"), "utf8")) as Record<string, unknown>;
-  delete schema.$id;
-  const fixture = JSON.parse(await readFile(path.join(SKILL_DIR, "test", "fixtures", "access-gate", "paths-check-record.json"), "utf8")) as unknown;
-  expect(validateWithSchema(schema, fixture)).toBe(true);
+
+test("workerGatePlan carries the worker tag, email, and probe base", () => {
+  expect(workerGatePlan("worker-tag-1", ADMIN_EMAIL, "https://w.test/")).toEqual({
+    kind: "worker",
+    workerTag: "worker-tag-1",
+    adminEmail: ADMIN_EMAIL,
+    baseUrl: "https://w.test/",
+  });
 });

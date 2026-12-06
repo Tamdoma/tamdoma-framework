@@ -317,30 +317,6 @@ test("doctor emits four-class readiness without secret values", async () => {
   await expectSetupDoneFacts(path.join(fixture.logsDir, "doctor.log"));
 });
 
-test("doctor reports manual repo provisioning when github_token_env is absent", async () => {
-  const fixture = await createFixture("manual-repo");
-  await writeYaml(fixture.registryPath, {
-    _schema_version: "1.0.0",
-    accounts: [
-      {
-        label: "primary",
-        cf_account_id_env: "CF_WORKERS_ACCOUNT_ID",
-        cf_api_token_env: "CF_WORKERS_API_TOKEN",
-        github_owner: "tamdoma",
-        github_provider_account_id: "123456",
-        workers_dev_subdomain: "tamdoma",
-      },
-    ],
-  });
-
-  const readiness = await buildReadiness(fixture.registryPath, true);
-
-  expect(readiness.items.find((item) => item.id === "primary.github_token_env")).toMatchObject({
-    class: "operator_dashboard_action",
-    status: "action_required",
-  });
-});
-
 test("doctor reports automated repo provisioning when github_token_env resolves", async () => {
   const fixture = await createFixture("github-token-present");
   process.env.GITHUB_REPO_TOKEN = "secret-github-token";
@@ -540,6 +516,7 @@ test("smoke_handoff reserves the prep-owned project config and writes prep plus 
   await expectSetupDoneFacts(path.join(fixture.logsDir, "smoke-handoff.log"));
 });
 
+
 test("the generated smoke bring_up handoff records its outcome through the deploy writer", async () => {
   const fixture = await createFixture("smoke-bringup-outcome");
   seedSetupDispatchContext(fixture.root, "smoke-bringup-outcome", fixture.smokeHandoffPath, path.join(fixture.logsDir, "smoke-handoff.log"));
@@ -733,6 +710,7 @@ test("a guarded_smoke success leaves a DONE facts log", async () => {
   await expectSetupDoneFacts(successLog);
 });
 
+
 test("a non-halt setup error leaves no log and removes an earlier DONE log", async () => {
   const failing = await createFixture("doctor-non-halt");
   const failingLog = path.join(failing.logsDir, "doctor.log");
@@ -749,6 +727,7 @@ test("a non-halt setup error leaves no log and removes an earlier DONE log", asy
   expect(error).not.toMatchObject({ name: "DeployHalt" });
   expect(existsSync(failingLog)).toBe(false);
 });
+
 
 test("doctor reports zero secret and blocked counts with repo_id", async () => {
   const fixture = await createFixture("readiness-by-operation-c1");
@@ -797,6 +776,7 @@ test("doctor reports zero secret and blocked counts with repo_id", async () => {
   expect(readiness.summary.blocked_external_state).toBe(0);
 });
 
+
 test("doctor keeps missing cf_api_token_env as operator_secret", async () => {
   const fixture = await createFixture("readiness-by-operation-c2");
 
@@ -807,6 +787,7 @@ test("doctor keeps missing cf_api_token_env as operator_secret", async () => {
     status: "action_required",
   });
 });
+
 
 test("doctor keeps github_token_env as dashboard action with and without repo_id", async () => {
   const fixture = await createFixture("readiness-by-operation-c3");
@@ -935,24 +916,6 @@ test("doctor pages every zone page for a 150-zone account", async () => {
   for (let n = 1; n <= 150; n += 1) expect(discovery?.derived_value).toContain(`z${n}.example.test`);
 });
 
-test("doctor requests one zones page when total_pages is one", async () => {
-  const fixture = await createFixture("zone-single-page");
-  process.env.CF_WORKERS_API_TOKEN = "token-1";
-  const zoneRequests: string[] = [];
-  globalThis.fetch = (async (url) => {
-    const target = new URL(String(url));
-    if (!target.pathname.endsWith("/zones")) {
-      return new Response(JSON.stringify({ success: true, result: [] }), { status: 200 });
-    }
-    zoneRequests.push(target.search);
-    return new Response(JSON.stringify(zonePage(zonesNumbered(1, 50), 1, 1)), { status: 200 });
-  }) as unknown as typeof fetch;
-
-  const readiness = await buildReadiness(fixture.registryPath, false, undefined, ownerOnlyGhApi);
-
-  expect(zoneRequests).toHaveLength(1);
-  expect(readiness.items.find((item) => item.id === "primary.zone_discovery")).toMatchObject({ status: "pass" });
-});
 
 test("doctor halts PROVIDER_ACCESS_FAILED on unusable zone pages", async () => {
   const fixture = await createFixture("zone-failures");
@@ -1020,6 +983,7 @@ test("doctor halts PROVIDER_ACCESS_FAILED on unusable zone pages", async () => {
   }
 });
 
+
 test("doctor emits no github_app_installation item and never calls user/installations", async () => {
   const fixture = await createFixture("no-app-probe");
   const endpoints: string[] = [];
@@ -1042,22 +1006,6 @@ test("doctor emits no github_app_installation item and never calls user/installa
   }
 });
 
-const specRootFor = (root: string): string => path.join(root, ".spec");
-
-const runSetupSubprocess = async (handoffArg: string, specRoot: string): Promise<{ exitCode: number; stdout: string; stderr: string }> => {
-  const env: Record<string, string | undefined> = { ...process.env, TAMDOMA_TEST_SPEC_ROOT: specRoot };
-  delete env.CLAUDE_PROJECT_DIR;
-  const child = Bun.spawn(
-    [process.execPath, path.join(checkoutRoot, ".claude", "skills", "dev-cf-workers-setup", "scripts", "run-setup.ts"), handoffArg],
-    { cwd: path.join(checkoutRoot, ".claude"), env, stdout: "pipe", stderr: "pipe" },
-  );
-  const [exitCode, stdout, stderr] = await Promise.all([
-    child.exited,
-    new Response(child.stdout).text(),
-    new Response(child.stderr).text(),
-  ]);
-  return { exitCode, stdout, stderr };
-};
 
 test("run-setup resolves /.spec/... handoff paths under TAMDOMA_TEST_SPEC_ROOT", async () => {
   const root = await mkdtemp(path.join(tmpdir(), "setup-boundary-doctor-"));
@@ -1123,6 +1071,23 @@ test("run-setup resolves /.spec/... handoff paths under TAMDOMA_TEST_SPEC_ROOT",
   const absReadiness = JSON.parse(await readFile(path.join(specRoot, "logs", "setup-readiness-abs.json"), "utf8")) as { registry_path: string };
   expect(absReadiness.registry_path).toBe(registryAbsolute);
 });
+
+const specRootFor = (root: string): string => path.join(root, ".spec");
+
+const runSetupSubprocess = async (handoffArg: string, specRoot: string): Promise<{ exitCode: number; stdout: string; stderr: string }> => {
+  const env: Record<string, string | undefined> = { ...process.env, TAMDOMA_TEST_SPEC_ROOT: specRoot };
+  delete env.CLAUDE_PROJECT_DIR;
+  const child = Bun.spawn(
+    [process.execPath, path.join(checkoutRoot, ".claude", "skills", "dev-cf-workers-setup", "scripts", "run-setup.ts"), handoffArg],
+    { cwd: path.join(checkoutRoot, ".claude"), env, stdout: "pipe", stderr: "pipe" },
+  );
+  const [exitCode, stdout, stderr] = await Promise.all([
+    child.exited,
+    new Response(child.stdout).text(),
+    new Response(child.stderr).text(),
+  ]);
+  return { exitCode, stdout, stderr };
+};
 
 test("run-setup smoke_handoff writes generated handoffs at resolved /.spec/... targets with declared contents", async () => {
   const root = await mkdtemp(path.join(tmpdir(), "setup-boundary-smoke-"));

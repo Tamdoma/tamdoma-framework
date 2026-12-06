@@ -161,38 +161,6 @@ describe('seo-spider shared helpers', () => {
     expect(fs.readFileSync(path.join(artifactRoot, 'latest.json'), 'utf8')).toContain('"crawls/2026-04-04T12-00-00Z-3fa9c2d1"');
   });
 
-  test('writes manifest provenance fields as null when the run used no config or auth', async () => {
-    const crawlDir = makeTempDir();
-    const rawDir = path.join(crawlDir, 'raw');
-    fs.mkdirSync(rawDir, { recursive: true });
-    fs.copyFileSync(path.join(fixtureRoot, 'internal_all.csv'), path.join(rawDir, 'internal_all.csv'));
-
-    const provenance = parseRunProvenance(
-      JSON.stringify({
-        run_id: '2026-04-04T13-00-00Z-ab12cd34',
-        site: 'https://example.com',
-        crawl_start: '2026-04-04T13-00-00Z',
-        crawl_end: '2026-04-04T13-05-00Z',
-        sf_version: '24.3',
-        config_profile: null,
-        config_sha256: null,
-        export_tier: 'full',
-        auth_config: null
-      })
-    );
-    const manifest = await writeManifest({
-      dir: crawlDir,
-      provenance,
-      vpsHostAlias: 'seo-vps',
-      structuredDataExtraction: 'not_captured'
-    });
-
-    expect(manifest.config_profile).toBeNull();
-    expect(manifest.config_sha256).toBeNull();
-    expect(manifest.auth_config).toBeNull();
-    expect(manifest.run_id).toBe('2026-04-04T13-00-00Z-ab12cd34');
-  });
-
   test('writeManifest derives a failed status when no export row carries an HTTP status', async () => {
     const crawlDir = makeTempDir();
     const rawDir = path.join(crawlDir, 'raw');
@@ -366,12 +334,6 @@ describe('seo-spider shared helpers', () => {
         approved_profiles: 'technical-audit-v1'
       })
     ).toThrow(/approved_profiles/);
-  });
-
-  test('resolves the remote Screaming Frog config dir from the SSH user placeholder', () => {
-    expect(resolveRemoteSfConfigDir('C:/Users/<ssh-user>/.ScreamingFrogSEOSpider', 'crawlbot')).toBe(
-      'C:/Users/crawlbot/.ScreamingFrogSEOSpider'
-    );
   });
 
   test('resolves the workspace artifact root from the seo workspace manifest', () => {

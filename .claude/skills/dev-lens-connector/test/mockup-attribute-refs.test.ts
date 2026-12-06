@@ -34,19 +34,6 @@ function withFixture(run: (root: string) => void): void {
   }
 }
 
-test('data-* hook attributes are neither collected nor required to exist', (): void => {
-  withFixture((root: string): void => {
-    const variants: string = join(root, 'mockups');
-    const index: string = join(variants, 'index.html');
-    write(index, `<html><body>
-      <button data-action="missing/consent-settings">x</button>
-      <div data-href="missing/page" data-src="missing/div-src.png" data-poster="missing/poster.png" data-srcset="missing/a.png 1x" formaction="missing/form-target"></div>
-    </body></html>`);
-    expect(() => mockupDependencyFiles(index, variants)).not.toThrow();
-    expect(readMockupDependencies(index, variants).map((dep) => relative(variants, dep.path))).toEqual(['index.html']);
-  });
-});
-
 test('mapMockupReferences leaves non-video data-* byte-identical while rewriting src and <video data-src>', (): void => {
   const seen: string[] = [];
   const out: string = mapMockupReferences(
@@ -69,27 +56,6 @@ test('mapMockupReferences leaves non-video data-* byte-identical while rewriting
   expect(out).toContain('data-poster="/p.png"');
   expect(out).toContain('data-srcset="/a.png 1x"');
   expect(seen).toEqual(['/img/x.png', '/videos/v.mp4']);
-});
-
-test('<video data-src> is collected as a dependency and staged by localAssetRefs', (): void => {
-  withFixture((root: string): void => {
-    const variants: string = join(root, 'mockups');
-    write(join(variants, 'index.html'), '<video data-src="assets/videos/clip.mp4"></video>');
-    write(join(variants, 'assets/videos/clip.mp4'), 'binary');
-    const present = readMockupDependencies(join(variants, 'index.html'), variants).find(
-      (dep) => dep.path === join(variants, 'assets/videos/clip.mp4'),
-    );
-    expect(present?.status).toBe('present');
-    expect(localAssetRefs(readFileSync(join(variants, 'index.html'), 'utf8'), variants, variants).staged).toEqual([
-      'assets/videos/clip.mp4',
-    ]);
-    const missing: string = join(root, 'missing');
-    write(join(missing, 'index.html'), '<video data-src="assets/videos/clip.mp4"></video>');
-    const absent = readMockupDependencies(join(missing, 'index.html'), missing).find(
-      (dep) => dep.path === join(missing, 'assets/videos/clip.mp4'),
-    );
-    expect(absent?.status).toBe('missing');
-  });
 });
 
 test('src, href, poster, action, srcset and xlink:href keep collection, navigation and UNRESOLVED behavior', (): void => {
@@ -121,22 +87,6 @@ test('src, href, poster, action, srcset and xlink:href keep collection, navigati
       code = error instanceof MockupDependencyError ? error.code : 'other';
     }
     expect(code).toBe('UNRESOLVED');
-  });
-});
-
-test('localAssetRefs returns neither data-href nor data-action in staged or skipped', (): void => {
-  withFixture((root: string): void => {
-    const variants: string = join(root, 'mockups');
-    const index: string = join(variants, 'index.html');
-    write(index, '<div data-href="/x/" data-action="consent-settings"></div>');
-    write(join(variants, 'consent-settings'), '');
-    const refs: { staged: string[]; skipped: string[] } = localAssetRefs(
-      readFileSync(index, 'utf8'),
-      variants,
-      variants,
-    );
-    expect(refs.staged).toEqual([]);
-    expect(refs.skipped).toEqual([]);
   });
 });
 

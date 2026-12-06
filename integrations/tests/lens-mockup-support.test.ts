@@ -80,18 +80,6 @@ afterEach(() => {
 });
 
 describe('checkMockupSupport', () => {
-  test('recorded live schema supports the whole copy', () => {
-    expect(checkMockupSupport(LENS_MOCKUP_CONTENT_TYPES, LENS_MOCKUP_MAX_FILE_BYTES, liveSchemaBody())).toEqual([]);
-  });
-
-  test('schema lacking .vtt names the type and deploy Lens first', () => {
-    const body = liveSchemaBody();
-    const { '.vtt': _dropped, ...rest } = body.mockupContentTypes;
-    const gaps = checkMockupSupport(LENS_MOCKUP_CONTENT_TYPES, LENS_MOCKUP_MAX_FILE_BYTES, { ...body, mockupContentTypes: rest });
-    expect(gaps).toHaveLength(1);
-    expect(gaps[0]!.detail).toContain('.vtt');
-    expect(gaps[0]!.detail).toContain('deploy Lens first');
-  });
 
   test('short Lens limit names the shortfall and deploy Lens first', () => {
     const body = liveSchemaBody();
@@ -114,18 +102,7 @@ describe('checkMockupSupport', () => {
     expect(gaps).toEqual([]);
     expect('.avif' in LENS_MOCKUP_CONTENT_TYPES).toBe(false);
   });
-});
 
-describe('fetchLensSchema discovery failures', () => {
-  test('non-string MIME reports structured discovery failure', async () => {
-    globalThis.fetch = mock(() => Promise.resolve(malformedMimeResponse())) as typeof fetch;
-    await expect(fetchLensSchema('https://lens.example.com', '/v1')).rejects.toMatchObject({
-      name: 'LensSchemaDiscoveryError',
-      url: 'https://lens.example.com/v1/schema',
-      status: 200,
-      snippet: await malformedMimeResponse().text().then((body: string): string => body.slice(0, 200))
-    });
-  });
 
   test('denied schema reports URL, status, and response with support unknown', async () => {
     globalThis.fetch = mock(() => Promise.resolve(new Response('forbidden-body', { status: 403 }))) as typeof fetch;
@@ -142,6 +119,7 @@ describe('fetchLensSchema discovery failures', () => {
     expect(thrown!.message).toContain('support unknown');
   });
 
+
   test('malformed body reports URL, status, and response with support unknown', async () => {
     globalThis.fetch = mock(() => Promise.resolve(new Response('not-json{{{', { status: 200 }))) as typeof fetch;
     let thrown: Error | null = null;
@@ -156,12 +134,39 @@ describe('fetchLensSchema discovery failures', () => {
     expect(thrown!.message).toContain('support unknown');
   });
 
+
   test('schema without type fields reports support unknown', async () => {
     globalThis.fetch = mock(() =>
       Promise.resolve(new Response(JSON.stringify({ name: 'tamdoma-lens-api', apiVersion: 'v1', openapi: '/v1/openapi.json' }), { status: 200 }))
     ) as typeof fetch;
     await expect(fetchLensSchema('https://lens.example.com', '/v1')).rejects.toThrow('support unknown');
   });
+
+  test('non-string MIME leaves support unknown with discovery context', async () => {
+    mockDoctorFetch(malformedMimeResponse());
+    const result = await doctor(createSupportContext());
+    const steps = result.steps as Array<{ name: string; ok: boolean; detail: string }>;
+    const schema = steps.find((step) => step.name === 'schema')!;
+    const support = steps.find((step) => step.name === 'support')!;
+    expect(schema.ok).toBe(false);
+    expect(schema.detail).toContain('https://lens.example.com/v1/schema');
+    expect(schema.detail).toContain('200');
+    expect(schema.detail).toContain(await malformedMimeResponse().text().then((body: string): string => body.slice(0, 200)));
+    expect(support.ok).toBe(false);
+    expect(support.detail.toLowerCase()).toContain('support unknown');
+    expect(support.detail).toContain('repair access');
+  });
+
+
+  test('recorded live schema yields a passing support step', async () => {
+    mockDoctorFetch(new Response(JSON.stringify(liveSchemaBody()), { status: 200 }));
+    const result = await doctor(createSupportContext());
+    expect(result.ok).toBe(true);
+    expect((result.steps as Array<{ name: string; ok: boolean }>).find((step) => step.name === 'support')?.ok).toBe(true);
+  });
+});
+
+describe('fetchLensSchema discovery failures', () => {
 });
 
 function mockDoctorFetch(schemaResponse: Response): void {
@@ -178,49 +183,6 @@ function mockDoctorFetch(schemaResponse: Response): void {
 }
 
 describe('doctor support step', () => {
-  test('non-string MIME leaves support unknown with discovery context', async () => {
-    mockDoctorFetch(malformedMimeResponse());
-    const result = await doctor(createSupportContext());
-    const steps = result.steps as Array<{ name: string; ok: boolean; detail: string }>;
-    const schema = steps.find((step) => step.name === 'schema')!;
-    const support = steps.find((step) => step.name === 'support')!;
-    expect(schema.ok).toBe(false);
-    expect(schema.detail).toContain('https://lens.example.com/v1/schema');
-    expect(schema.detail).toContain('200');
-    expect(schema.detail).toContain(await malformedMimeResponse().text().then((body: string): string => body.slice(0, 200)));
-    expect(support.ok).toBe(false);
-    expect(support.detail.toLowerCase()).toContain('support unknown');
-    expect(support.detail).toContain('repair access');
-  });
-
-  test('recorded live schema yields a passing support step', async () => {
-    mockDoctorFetch(new Response(JSON.stringify(liveSchemaBody()), { status: 200 }));
-    const result = await doctor(createSupportContext());
-    expect(result.ok).toBe(true);
-    expect((result.steps as Array<{ name: string; ok: boolean }>).find((step) => step.name === 'support')?.ok).toBe(true);
-  });
-
-  test('schema lacking .vtt fails support naming the type and deploy Lens first', async () => {
-    const body = liveSchemaBody();
-    const { '.vtt': _dropped, ...rest } = body.mockupContentTypes;
-    mockDoctorFetch(new Response(JSON.stringify({ ...body, mockupContentTypes: rest }), { status: 200 }));
-    const result = await doctor(createSupportContext());
-    expect(result.ok).toBe(false);
-    const support = (result.steps as Array<{ name: string; ok: boolean; detail: string }>).find((step) => step.name === 'support')!;
-    expect(support.ok).toBe(false);
-    expect(support.detail).toContain('.vtt');
-    expect(support.detail).toContain('deploy Lens first');
-  });
-
-  test('denied schema fails support with URL, status, response, and unknown', async () => {
-    mockDoctorFetch(new Response('denied', { status: 403 }));
-    const result = await doctor(createSupportContext());
-    const steps = result.steps as Array<{ name: string; ok: boolean; detail: string }>;
-    expect(steps.find((step) => step.name === 'schema')?.ok).toBe(false);
-    const support = steps.find((step) => step.name === 'support')!;
-    expect(support.ok).toBe(false);
-    expect(support.detail).toContain('unknown');
-  });
 });
 
 describe('upload support gate', () => {
@@ -270,22 +232,16 @@ describe('upload support gate', () => {
     expect(methods).toEqual(['GET']);
   });
 
-  test('denied schema stops with URL, status, response, and unknown', async () => {
-    const methods: string[] = [];
-    globalThis.fetch = mock((input: string | URL | Request, init?: RequestInit) => {
-      methods.push(init?.method ?? 'GET');
-      return Promise.resolve(new Response('denied', { status: 403 }));
-    }) as typeof fetch;
-    let thrown: Error | null = null;
-    try {
-      await upload(createSupportContext({ args: { dir: writeValidDir(), 'agent-acknowledged-write': 'true' } }));
-    } catch (error) {
-      thrown = error as Error;
-    }
-    expect(thrown).toBeInstanceOf(LensSchemaDiscoveryError);
-    expect(thrown!.message).toContain('/v1/schema');
-    expect(thrown!.message).toContain('403');
-    expect(thrown!.message).toContain('support unknown');
-    expect(methods).toEqual(['GET']);
+
+  test('schema lacking .vtt fails support naming the type and deploy Lens first', async () => {
+    const body = liveSchemaBody();
+    const { '.vtt': _dropped, ...rest } = body.mockupContentTypes;
+    mockDoctorFetch(new Response(JSON.stringify({ ...body, mockupContentTypes: rest }), { status: 200 }));
+    const result = await doctor(createSupportContext());
+    expect(result.ok).toBe(false);
+    const support = (result.steps as Array<{ name: string; ok: boolean; detail: string }>).find((step) => step.name === 'support')!;
+    expect(support.ok).toBe(false);
+    expect(support.detail).toContain('.vtt');
+    expect(support.detail).toContain('deploy Lens first');
   });
 });

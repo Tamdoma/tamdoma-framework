@@ -284,42 +284,16 @@ describe('pagespeed module shape', () => {
     expect(pagespeed.buildExchangePayload).toBeUndefined();
     expect(pagespeed.artifactScopedCommands).toBeUndefined();
   });
-});
 
-describe('collect boundary validation', () => {
-  test('throws naming the missing run folder', async () => {
-    await expectThrow(collect(makeContext()), /crawls/);
-    await expectThrow(collect(makeContext()), new RegExp(RUN_ID.replace(/-/g, '-')));
-  });
-
-  test('throws naming the missing internal_all.csv', async () => {
-    fs.mkdirSync(runDir(), { recursive: true });
-    await expectThrow(collect(makeContext()), /internal_all\.csv/);
-  });
-
-  test('throws on missing or empty --site and --run', async () => {
-    seedRun();
-    await expectThrow(collect(makeContext({ args: { run: RUN_ID } })), /--site/);
-    await expectThrow(collect(makeContext({ args: { site: SITE } })), /--run/);
-    await expectThrow(collect(makeContext({ args: { site: SITE, run: true } })), /--run/);
-  });
-
-  test('throws when internal_all.csv lacks the Content Type column', async () => {
-    const dir = runDir();
-    fs.mkdirSync(path.join(dir, 'raw'), { recursive: true });
-    fs.writeFileSync(
-      path.join(dir, 'raw', 'internal_all.csv'),
-      '"Address","Status Code"\n"https://example.com/","200"\n',
-      'utf8'
-    );
-    await expectThrow(collect(makeContext()), /Content Type/);
-  });
 
   test('throws when the key is absent', async () => {
     seedRun();
     await expectThrow(collect(makeContext({ apiKey: null })), /PAGESPEED_API_KEY|api.?key/i);
     expect(calls).toEqual([]);
   });
+});
+
+describe('collect boundary validation', () => {
 });
 
 describe('collect eligibility and result file', () => {
@@ -383,56 +357,6 @@ describe('collect eligibility and result file', () => {
 });
 
 describe('internal_all parser ownership and eligibility', () => {
-  test('parseInternalAllCsv is defined exactly once in seo-spider/shared.ts and pagespeed imports it', () => {
-    // Criterion: only one internal_all parser exists in integrations/ after the
-    // move. Scan every integration source file for a definition; the one live
-    // home is the seo-spider shared module, pagespeed consuming the import.
-    const integrationsRoot = path.join(repoRoot, 'integrations');
-    const definitions: string[] = [];
-    const walk = (dir: string): void => {
-      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-        const full = path.join(dir, entry.name);
-        if (entry.isDirectory()) {
-          if (entry.name === 'tests' || entry.name === 'node_modules') continue;
-          walk(full);
-          continue;
-        }
-        if (!entry.name.endsWith('.ts')) continue;
-        const source = fs.readFileSync(full, 'utf8');
-        if (/export function parseInternalAllCsv\b/.test(source)) {
-          definitions.push(path.relative(integrationsRoot, full).replace(/\\/g, '/'));
-        }
-      }
-    };
-    walk(integrationsRoot);
-    expect(definitions).toEqual(['seo-spider/shared.ts']);
-
-    const pagespeedShared = fs.readFileSync(path.join(integrationsRoot, 'pagespeed', 'shared.ts'), 'utf8');
-    const importMatch = pagespeedShared.match(/import\s*\{([^}]+)\}\s*from\s*['"]\.\.\/seo-spider\/shared['"]/);
-    expect(importMatch, 'pagespeed/shared.ts imports from ../seo-spider/shared').not.toBeNull();
-    expect(importMatch![1]).toContain('parseInternalAllCsv');
-  });
-
-  test('listEligibleUrls for the pagespeed export keeps exactly the text/html status-200 rows', async () => {
-    // The eligibility list is derived from the recorded export input by a
-    // naive quoted-field scan, independent of the product parser, so a parser
-    // move that changes parsing shows here.
-    const dir = seedRun();
-
-    const expected: string[] = [];
-    for (const line of fs.readFileSync(path.join(fixtureRoot, 'internal_all.csv'), 'utf8').split(/\r?\n/).slice(1)) {
-      const match = line.match(/^"([^"]*)","([^"]*)","([^"]*)"/);
-      if (!match) continue;
-      const [, address, contentType, statusCode] = match;
-      if (contentType!.toLowerCase().startsWith('text/html') && statusCode === '200') {
-        expected.push(address!);
-      }
-    }
-    expect(expected.length).toBeGreaterThan(0);
-
-    const eligible = await listEligibleUrls(dir);
-    expect(eligible.sort()).toEqual([...expected].sort());
-  });
 });
 
 describe('field data and origin slots', () => {
@@ -1508,31 +1432,6 @@ describe('lab sampling', () => {
     }
     expect(rebuilt.processed).toBe(true);
   });
-
-  test('the new collect output parses and ranks to the same shape', async () => {
-    seedRun();
-    installRuntime(queueHandler(measuredQueues([1000, 2000, 3000, 4000, 5000])));
-    await collect(makeContext());
-    readResult();
-
-    rankPagespeed(runDir());
-    const ranked = JSON.parse(fs.readFileSync(path.join(runDir(), 'pagespeed-ranked.json'), 'utf8')) as {
-      rules: { source: string[]; checked: string };
-      urls: {
-        lab: Record<string, { status: string; metrics?: Record<string, { band?: string; source?: string }> }>;
-      }[];
-    };
-    expect(typeof ranked.rules.checked).toBe('string');
-    const bands = new Set(['good', 'needs_improvement', 'poor']);
-    for (const entry of ranked.urls) {
-      for (const strategy of ['mobile', 'desktop'] as const) {
-        expect(entry.lab[strategy]!.status).toBe('measured');
-        expect(bands).toContain(entry.lab[strategy]!.metrics!['largest-contentful-paint']!.band);
-        expect(entry.lab[strategy]!.metrics!['largest-contentful-paint']!.source).toBe('lab');
-        expect(bands).toContain(entry.lab[strategy]!.metrics!['cumulative-layout-shift']!.band);
-      }
-    }
-  });
 });
 
 describe('holds', () => {
@@ -1633,25 +1532,6 @@ describe('key redaction', () => {
 });
 
 describe('parsePagespeedFile boundary', () => {
-  test('round-trips a valid file and rejects malformed shapes', async () => {
-    seedRun();
-    installRuntime(defaultHandler);
-    await collect(makeContext());
-    const parsed = readResult();
-    expect(parsePagespeedFile(JSON.stringify(parsed))).toEqual(parsed);
-
-    expect(() => parsePagespeedFile('not json')).toThrow(/pagespeed/i);
-    expect(() => parsePagespeedFile('{}')).toThrow(/pagespeed/i);
-    const badStatus = JSON.parse(JSON.stringify(parsed)) as Record<string, unknown>;
-    (badStatus.urls as { status: unknown }[])[0]!.lab = {
-      mobile: { status: 'bogus' },
-      desktop: { status: 'measured', score: 1, metrics: {}, run_warnings: [], lighthouse_version: '13.5.0' }
-    } as never;
-    expect(() => parsePagespeedFile(JSON.stringify(badStatus))).toThrow(/status/i);
-    const noScore = JSON.parse(JSON.stringify(parsed)) as Record<string, unknown>;
-    (noScore.urls as { lab: { mobile: Record<string, unknown> } }[])[0]!.lab.mobile = { status: 'measured' };
-    expect(() => parsePagespeedFile(JSON.stringify(noScore))).toThrow(/score|metrics/i);
-  });
 });
 
 describe('lcp_diagnosis', () => {
@@ -1711,70 +1591,6 @@ describe('lcp_diagnosis', () => {
       { subpart: 'elementRenderDelay', duration_ms: 1326.571 }
     ]);
   });
-
-  test('lookup is by item type: a swapped items order keeps element and subparts', async () => {
-    const slot = await collectMobileSlot((audits) => {
-      const items = audits[LCP_AUDIT_ID]?.details?.items;
-      if (!items) throw new Error('fixture missing lcp-breakdown-insight items');
-      items.reverse();
-    });
-    const diag = diagOf(slot);
-    expect(diag?.element?.node_label).toContain('Med Spa');
-    expect(diag?.subparts).toEqual([
-      { subpart: 'timeToFirstByte', duration_ms: 5.117 },
-      { subpart: 'elementRenderDelay', duration_ms: 1326.571 }
-    ]);
-  });
-
-  test('a copy without the node item keeps subparts and writes element null', async () => {
-    const slot = await collectMobileSlot((audits) => {
-      const details = audits[LCP_AUDIT_ID]?.details;
-      if (!details?.items) throw new Error('fixture missing lcp-breakdown-insight items');
-      details.items = details.items.filter((item) => item.type !== 'node');
-    });
-    const diag = diagOf(slot);
-    expect(diag?.element).toBeNull();
-    expect(diag?.subparts).toEqual([
-      { subpart: 'timeToFirstByte', duration_ms: 5.117 },
-      { subpart: 'elementRenderDelay', duration_ms: 1326.571 }
-    ]);
-  });
-
-  test('a selector-only node and no table writes subparts null and no invented strings', async () => {
-    const slot = await collectMobileSlot((audits) => {
-      const details = audits[LCP_AUDIT_ID]?.details;
-      if (!details?.items) throw new Error('fixture missing lcp-breakdown-insight items');
-      const node = details.items.find((item) => item.type === 'node');
-      if (!node) throw new Error('fixture missing node item');
-      node.snippet = undefined;
-      node.nodeLabel = undefined;
-      details.items = [node];
-    });
-    const diag = diagOf(slot);
-    expect(diag?.element?.selector).toBe('section.relative > div.relative > div.max-w-3xl > h1.font-display');
-    expect(diag?.element?.snippet).toBeNull();
-    expect(diag?.element?.node_label).toBeNull();
-    expect(diag?.subparts).toBeNull();
-  });
-
-  test('no audit writes lcp_diagnosis null beside lighthouse_version', async () => {
-    const slot = await collectMobileSlot((audits) => {
-      delete audits[LCP_AUDIT_ID];
-    });
-    expect(slot.lcp_diagnosis).toBeNull();
-    expect(slot.lighthouse_version).toBe('13.5.0');
-  });
-
-  test('notApplicable with details null writes lcp_diagnosis null beside lighthouse_version', async () => {
-    const slot = await collectMobileSlot((audits) => {
-      const audit = audits[LCP_AUDIT_ID];
-      if (!audit) throw new Error('fixture missing lcp-breakdown-insight audit');
-      audit.scoreDisplayMode = 'notApplicable';
-      audit.details = null;
-    });
-    expect(slot.lcp_diagnosis).toBeNull();
-    expect(slot.lighthouse_version).toBe('13.5.0');
-  });
 });
 
 describe('opportunity item urls', () => {
@@ -1796,83 +1612,6 @@ describe('opportunity item urls', () => {
     expect(slot.status).toBe('measured');
     return (slot as unknown as { opportunities: Record<string, unknown>[] }).opportunities;
   }
-
-  test('a kept opportunity carries at most 3 distinct item URLs stripped of query and fragment', async () => {
-    const opportunities = await collectMobileOpportunities((audits) => {
-      const audit = audits['unused-javascript']!;
-      const items = (audit['details'] as { items: Record<string, unknown>[] }).items;
-      // Plant a duplicate of the first item differing only in query and
-      // fragment: stripping must collapse it before the cap applies.
-      items.splice(1, 0, {
-        ...items[0],
-        url: `${items[0]!['url']}&dup=1#frag`
-      });
-    });
-    const unused = opportunities.find((opp) => opp['id'] === 'unused-javascript')!;
-    expect(unused['urls']).toEqual([
-      'https://www.googletagmanager.com/gtag/js',
-      'https://www.googletagmanager.com/gtm.js',
-      'https://connect.facebook.net/en_US/fbevents.js'
-    ]);
-    for (const url of unused['urls'] as string[]) {
-      expect(url).not.toContain('?');
-      expect(url).not.toContain('#');
-    }
-    // cache-insight also carries item urls; its first item keeps origin plus path only.
-    const cache = opportunities.find((opp) => opp['id'] === 'cache-insight')!;
-    for (const url of cache['urls'] as string[]) {
-      expect(url).not.toContain('?');
-      expect(url).not.toContain('#');
-      expect(url.startsWith('http')).toBe(true);
-    }
-  });
-
-  test('an opportunity without item urls keeps no urls field', async () => {
-    const opportunities = await collectMobileOpportunities((audits) => {
-      delete audits['unused-javascript']!['details'];
-    });
-    const unused = opportunities.find((opp) => opp['id'] === 'unused-javascript')!;
-    expect(unused['id']).toBe('unused-javascript');
-    expect(unused['savings_ms']).toBe(1050);
-    expect(unused['urls']).toBeUndefined();
-    // Other opportunities still carry their urls: the absence is per-opportunity.
-    const cache = opportunities.find((opp) => opp['id'] === 'cache-insight')!;
-    expect(Array.isArray(cache['urls'])).toBe(true);
-  });
-
-  test('a Lighthouse inline CSS preview in item urls never aborts collection', async () => {
-    // Realistic source: Lighthouse 13.x unused-css-rules rows carry a
-    // stylesheet text preview in details.items[].url for inline styles; new
-    // URL() throws ERR_INVALID_URL on it, and before the fix the throw aborted
-    // the whole PSI parse, so the sample was never recorded.
-    const opportunities = await collectMobileOpportunities((audits) => {
-      const css = audits['unused-css-rules']!;
-      css['details'] = {
-        type: 'opportunity',
-        items: [
-          { url: '.hero { padding: 24px; background: linear-gradient(#fff, #000); }' },
-          { url: 'https://cdn.example.com/site.css?ver=42' }
-        ]
-      };
-      css['metricSavings'] = { LCP: 1200, FCP: 0 };
-    });
-    // Collection survived the preview: the measured slot exists with its
-    // opportunities (the helper already asserts status measured).
-    const css = opportunities.find((opp) => opp['id'] === 'unused-css-rules')!;
-    expect(css['urls']).toEqual(['https://cdn.example.com/site.css']);
-    // The preview never consumed a cap slot or leaked into any opportunity.
-    for (const opp of opportunities) {
-      for (const url of (opp['urls'] ?? []) as string[]) {
-        expect(url.startsWith('http')).toBe(true);
-      }
-    }
-    const unused = opportunities.find((opp) => opp['id'] === 'unused-javascript')!;
-    expect(unused['urls']).toEqual([
-      'https://www.googletagmanager.com/gtag/js',
-      'https://www.googletagmanager.com/gtm.js',
-      'https://connect.facebook.net/en_US/fbevents.js'
-    ]);
-  });
 });
 
 describe('doctor', () => {

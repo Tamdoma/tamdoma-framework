@@ -183,6 +183,7 @@ test('verify-closures reports the served surface without moving an annotation be
   }]);
 });
 
+
 test('verify-closures reports every partition meaning string with its Resolved-in-Lens semantics', async () => {
   const root = makeTempDir();
   globalThis.fetch = mock(() => Promise.resolve(new Response(JSON.stringify({ annotations: [] }), { status: 200 }))) as typeof fetch;
@@ -235,6 +236,7 @@ test('verify-closures evaluates the newest round per id on multi-round work', as
   expect((result.resolvedWithUnsubstantiatedProof as Array<{ proofReference: { round: number } }>)[0]!.proofReference.round).toBe(2);
 });
 
+
 test('verify-closures persists a deterministic audit under the scoped project artifact directory', async () => {
   const root = makeTempDir();
   globalThis.fetch = mock(() => Promise.resolve(new Response(JSON.stringify({
@@ -262,6 +264,7 @@ test('verify-closures persists a deterministic audit under the scoped project ar
   await verifyClosures(verifyContextFor(root));
   expect(fs.readFileSync(expectedPath, 'utf8')).toBe(persisted);
 });
+
 
 test('verify-closures required and invalid errors route callers to the read-only audit subroutine', async () => {
   const root = makeTempDir();
@@ -372,6 +375,7 @@ test('verify-closures reports a writer file that lacks the applied text as unsub
   expect(partitionIds(result.resolvedWithUnsubstantiatedProof)).toEqual(['ann_m']);
   expect((result.resolvedWithUnsubstantiatedProof as Array<{ code: string }>)[0]!.code).toBe('LENS_CLOSURE_EVIDENCE_PRESENT_ABSENT');
 });
+
 
 test('verify-closures reads one relative path under each root for the entry that routes there', async () => {
   const root = makeTempDir();

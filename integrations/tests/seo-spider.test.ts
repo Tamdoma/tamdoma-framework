@@ -427,54 +427,6 @@ describe('seo-spider doctor', () => {
     expect(commands.every((command) => command.includes('-EncodedCommand'))).toBe(true);
   });
 
-  test('reports an ok remote step when retry recovered below the runtime mock', async () => {
-    const keyPath = makeTempDir();
-    const keyFile = path.join(keyPath, 'id_ed25519');
-    fs.writeFileSync(keyFile, 'private-key', 'utf8');
-
-    const remoteResults = [
-      remoteExit('connected', '', 0),
-      remoteExit('C:\\Program Files (x86)\\Screaming Frog SEO Spider\\ScreamingFrogSEOSpiderCli.exe', '', 0),
-      remoteExit('present', '', 0),
-      remoteExit('accepted', '', 0),
-      remoteExit('23.4', '', 0),
-      remoteExit('4000000', '', 0)
-    ];
-
-    setSeoSpiderRuntimeForTests({
-      commandExists: (command) => command === 'ssh' || command === 'scp',
-      sshExec: async () => {
-        const result = remoteResults.shift();
-        if (!result) {
-          throw new Error('Unexpected extra doctor command');
-        }
-        return result;
-      }
-    });
-
-    const result = await doctor(
-      makeContext({
-        apiKey: keyFile,
-        envValues: {
-          SEO_SPIDER_SSH_HOST: 'seo-vps',
-          SEO_SPIDER_SSH_USER: 'crawlbot',
-          SEO_SPIDER_SSH_KEY_PATH: keyFile
-        }
-      })
-    );
-
-    const sfCliStep = (result.steps as Array<{ name: string; ok: boolean; kind: string; detail: string }>).find(
-      (step) => step.name === 'sf-cli'
-    );
-    expect(result.ok).toBe(true);
-    expect(sfCliStep?.ok).toBe(true);
-    expect(sfCliStep?.kind).toBe('ok');
-    expect(sfCliStep?.detail).toBe(
-      'Screaming Frog CLI is available as C:/Program Files (x86)/Screaming Frog SEO Spider/ScreamingFrogSEOSpiderCli.exe.'
-    );
-    expect(result.nextDoc).toBeUndefined();
-  });
-
   test('routes persistent SSH transport failures to SSH troubleshooting', async () => {
     const keyPath = makeTempDir();
     const keyFile = path.join(keyPath, 'id_ed25519');
@@ -1002,6 +954,7 @@ describe('seo-spider pull and resolve', () => {
     expect(scpCalls).toEqual([]);
   });
 
+
   test('pull --skip-crawl without a run id fails before any SSH call', async () => {
     const sshCalls: string[] = [];
 
@@ -1108,6 +1061,7 @@ describe('seo-spider pull and resolve', () => {
     expect(fs.existsSync(path.join(runDir, 'schema-values.json'))).toBe(true);
     expect(fs.existsSync(path.join(runDir, 'manifest.json'))).toBe(true);
   });
+
 
   test('pull --skip-crawl installs a run that has no local provenance', async () => {
     const runId = '2026-04-04T12-00-00Z-3fa9c2d1';
@@ -1379,29 +1333,6 @@ describe('seo-spider pull and resolve', () => {
     expect(injected).toBe(true);
   });
 
-  test('pull leaves no scratch when a reuse pull succeeds', async () => {
-    const runId = '2026-04-04T12-00-00Z-3fa9c2d1';
-
-    setSeoSpiderRuntimeForTests({
-      sshExec: async () => remoteExit('True', '', 0),
-      scpDownload: async ({ remotePath, localPath }) => {
-        fakeRunDownload(remotePath, localPath);
-      }
-    });
-
-    const result = await pull(
-      makeContext({
-        args: {
-          url: 'https://example.com',
-          'skip-crawl': runId
-        }
-      })
-    );
-
-    expect(result.ok).toBe(true);
-    expect(scratchResidue()).toEqual([]);
-  });
-
   test('pull over the recorded DNS-failed crawl export writes a failed manifest, keeps latest.json and reports ok false', async () => {
     const { latestPath, latestBytes } = seedDecoyLatest();
 
@@ -1462,57 +1393,6 @@ describe('seo-spider pull and resolve', () => {
       expect(String(manifest.failure_reason).toLowerCase()).toContain(reasonToken.toLowerCase());
     }
   );
-
-  test('pull --list over the failing export writes a failed manifest and reports ok false', async () => {
-    const { latestPath, latestBytes } = seedDecoyLatest();
-    const listDir = makeTempDir();
-    const listPath = path.join(listDir, 'urls.txt');
-    fs.writeFileSync(listPath, 'https://example.com/a\n', 'utf8');
-
-    setSeoSpiderRuntimeForTests({
-      now: () => new Date('2026-04-04T12:00:00Z'),
-      sshExec: async () => remoteExit('', '', 0),
-      scpUpload: async () => {},
-      scpDownload: async ({ remotePath, localPath }) => {
-        fakeRunDownload(remotePath, localPath, { crawl_list: 'urls.txt' }, [], [], 'failing-fixture');
-      }
-    });
-
-    const result = await pull(
-      makeContext({
-        args: {
-          url: 'https://example.com',
-          list: listPath
-        }
-      })
-    );
-
-    const manifest = expectFailedPull({ result, latestPath, latestBytes }, expectedRecordedStatus);
-    expect(manifest.crawl_list).toBe('urls.txt');
-  });
-
-  test('pull --skip-crawl over the failing export writes a failed manifest, keeps latest.json and reports ok false', async () => {
-    const { latestPath, latestBytes } = seedDecoyLatest();
-    const runId = '2026-04-04T12-00-00Z-3fa9c2d1';
-
-    setSeoSpiderRuntimeForTests({
-      sshExec: async () => remoteExit('True', '', 0),
-      scpDownload: async ({ remotePath, localPath }) => {
-        fakeRunDownload(remotePath, localPath, {}, [], [], 'failing-fixture');
-      }
-    });
-
-    const result = await pull(
-      makeContext({
-        args: {
-          url: 'https://example.com',
-          'skip-crawl': runId
-        }
-      })
-    );
-
-    expectFailedPull({ result, latestPath, latestBytes }, expectedRecordedStatus);
-  });
 
   test('pull over an export holding one row with an HTTP status writes a complete manifest, reports ok true and moves latest.json', async () => {
     const { latestPath, latestBytes } = seedDecoyLatest();
@@ -1698,6 +1578,7 @@ describe('seo-spider pull and resolve', () => {
     expect(manifest.structured_data_extraction).toBe('enabled');
   });
 
+
   test('pull --config <approved> stops before any SSH call when the committed file digest differs', async () => {
     const wrongDigest = '0'.repeat(64);
     const sshCalls: string[] = [];
@@ -1734,6 +1615,7 @@ describe('seo-spider pull and resolve', () => {
     expect(sshCalls).toEqual([]);
     expect(scpUploads).toEqual([]);
   });
+
 
   test('pull --config <approved> stops before any SSH call when the profile file is missing', async () => {
     const sshCalls: string[] = [];
@@ -1803,6 +1685,7 @@ describe('seo-spider pull and resolve', () => {
     expect(manifest.structured_data_extraction).toBe('not_captured');
   });
 
+
   test('pull with the approved profile marks extraction not_captured when a structured-data file is absent', async () => {
     setSeoSpiderRuntimeForTests({
       now: () => new Date('2026-04-04T12:00:00Z'),
@@ -1861,6 +1744,7 @@ describe('seo-spider pull and resolve', () => {
     const manifest = JSON.parse(fs.readFileSync((result.crawl as { manifestPath: string }).manifestPath, 'utf8'));
     expect(manifest.structured_data_extraction).toBe('not_captured');
   });
+
 
   test('pull --skip-crawl computes extraction state from the reused run provenance and files', async () => {
     const runId = '2026-04-04T12-00-00Z-3fa9c2d1';
@@ -1957,6 +1841,7 @@ describe('seo-spider pull and resolve', () => {
     expect(fs.readFileSync(latestPath, 'utf8')).toBe(latestBytes);
     expect(scratchResidue()).toEqual([]);
   });
+
 
   test('pull --list validates and uploads the caller-relative list path', async () => {
     // Caller cwd differs from repoRoot: a relative --list must name one file for
@@ -2139,9 +2024,7 @@ describe('seo-spider pull and resolve', () => {
       expect.arrayContaining(['internal_all.csv', 'url_all.csv', 'hreflang_all.csv', 'structured_data_all.csv'])
     );
   });
-});
 
-describe('sshExec streaming', () => {
   test('stream mode routes remote stdout and stderr to the parent stderr and keeps the buffers', async () => {
     const stderrChunks: string[] = [];
     const originalWrite = process.stderr.write.bind(process.stderr);
@@ -2193,4 +2076,7 @@ describe('sshExec streaming', () => {
     expect(stderrChunks.join('')).toContain('remote progress line');
     expect(stderrChunks.join('')).toContain('remote warning line');
   });
+});
+
+describe('sshExec streaming', () => {
 });

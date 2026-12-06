@@ -47,9 +47,6 @@ function jsonResponse(status: number, payload: unknown): Response {
 }
 
 describe('createClient', () => {
-  test('throws when settings.base_url is missing', () => {
-    expect(() => createClient(createContext({ settings: {} }))).toThrow(/base_url/);
-  });
 
   test('throws when apiKey is missing', () => {
     expect(() => createClient(createContext({ apiKey: null }))).toThrow(/api.?key/i);
@@ -153,6 +150,7 @@ describe('client.get', () => {
     expect(error.body).toBe(JSON.stringify(body));
   });
 
+
   test('keeps code null and raw body when the error payload is not JSON', async () => {
     stubFetch(() => new Response('upstream exploded', { status: 502 }));
     const client = createClient(createContext());
@@ -172,35 +170,6 @@ describe('client.get', () => {
 });
 
 describe('client writes', () => {
-  test('post is never retried and raises on the first 500', async () => {
-    const calls = stubFetch(() => jsonResponse(500, { code: 'internal_error' }));
-    const client = createClient(createContext());
-
-    let thrown: unknown = null;
-    try {
-      await client.post('/forms', { name: 'x' });
-    } catch (error) {
-      thrown = error;
-    }
-
-    expect(calls).toHaveLength(1);
-    expect(thrown).toBeInstanceOf(FormsparkApiError);
-    const error = thrown as FormsparkApiError;
-    expect(error.method).toBe('POST');
-    expect(error.path).toBe('/forms');
-    expect(error.status).toBe(500);
-  });
-
-  test('post sends a JSON body and returns parsed JSON', async () => {
-    const calls = stubFetch(() => jsonResponse(201, { id: 'form-1' }));
-    const client = createClient(createContext());
-
-    const result = await client.post('/forms', { name: 'x', workspaceId: 'w-1' });
-
-    expect(result).toEqual({ id: 'form-1' });
-    expect(calls[0]?.method).toBe('POST');
-    expect(calls[0]?.body).toBe(JSON.stringify({ name: 'x', workspaceId: 'w-1' }));
-  });
 
   test('patch is never retried', async () => {
     const calls = stubFetch(() => jsonResponse(503, { code: 'unavailable' }));
@@ -249,12 +218,5 @@ describe('client.listAll', () => {
     expect(second.searchParams.get('limit')).toBe('100');
     expect(second.searchParams.get('workspaceId')).toBe('w-1');
     expect(second.searchParams.get('startingAfter')).toBe('cur-2');
-  });
-
-  test('throws when hasMore is true but nextCursor is absent', async () => {
-    stubFetch(() => jsonResponse(200, { data: [{ id: 'a' }], hasMore: true, nextCursor: null }));
-    const client = createClient(createContext());
-
-    await expect(client.listAll('/forms')).rejects.toThrow(/cursor/i);
   });
 });

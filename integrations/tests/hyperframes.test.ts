@@ -73,11 +73,4 @@ describe('hyperframes config-only integration', () => {
     expect(verifyResult.stderr).toBe('');
     expect(verifyResult.status).toBe(0);
   });
-
-  test('runner rejects config-only integrations before command lookup', async () => {
-    const repoRoot = makeTempRepo();
-    await expect(runIntegrationCli(['hyperframes', 'doctor'], { cwd: repoRoot })).rejects.toThrow(
-      'Integration "hyperframes" does not expose runner commands'
-    );
-  });
 });

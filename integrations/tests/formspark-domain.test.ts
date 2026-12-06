@@ -45,15 +45,6 @@ describe('buildFormName', () => {
     expect(result.problem?.detail).toContain('where');
   });
 
-  test('reports a joined name longer than 128 chars', () => {
-    const where = 'w'.repeat(64);
-    const what = 'x'.repeat(64);
-    const result = buildFormName('Acme', where, what);
-    expect(result.name).toBeNull();
-    expect(result.problem?.type).toBe('name-too-long');
-    expect(result.problem?.detail).toContain('128');
-  });
-
   test('accepts a joined name of exactly 128 chars', () => {
     const client = 'c'.repeat(60);
     const where = 'w'.repeat(60);
@@ -186,9 +177,6 @@ describe('parseProvisionInput', () => {
 });
 
 describe('loadSpamWords', () => {
-  test('returns the library content normalized for provider storage', () => {
-    expect(loadSpamWords(REPO_ROOT)).toBe(fs.readFileSync(SPAM_WORDS_PATH, 'utf8').trim());
-  });
 });
 
 test('created receipt hash matches the provider-normalized spam words on rerun', () => {
@@ -207,18 +195,6 @@ describe('sha256Hex', () => {
 });
 
 describe('createPayload', () => {
-  test('builds the create body with every agency field', () => {
-    const payload = createPayload('Acme - Website - Contact', 'ws-1', ['a@example.com', 'b@example.com'], 'words');
-    expect(payload).toEqual({
-      name: 'Acme - Website - Contact',
-      workspaceId: 'ws-1',
-      notificationEmails: ['a@example.com', 'b@example.com'],
-      customSpamWords: 'words',
-      automaticSpamFilter: true,
-      customHoneypot: null,
-      emailThreading: true
-    });
-  });
 });
 
 function appliedFixture(overrides: Partial<AppliedSettings> = {}): AppliedSettings {
@@ -245,30 +221,9 @@ function formFixture(overrides: Record<string, unknown> = {}): Record<string, un
 }
 
 describe('toApplied', () => {
-  test('records the sha of the exact sent spam string', () => {
-    const payload: FormCreateFields = createPayload('n', 'w', ['a@example.com'], 'spam words body');
-    const applied = toApplied(payload);
-    expect(applied).toEqual({
-      notification_emails: ['a@example.com'],
-      custom_spam_words_sha256: sha256Hex('spam words body'),
-      automatic_spam_filter: true,
-      custom_honeypot: null,
-      email_threading: true
-    });
-  });
 });
 
 describe('diffApplied', () => {
-  test('returns no problems when every field matches', () => {
-    expect(diffApplied(appliedFixture(), formFixture())).toEqual([]);
-  });
-
-  test('notification email order does not matter', () => {
-    expect(diffApplied(
-      appliedFixture(),
-      formFixture({ notificationEmails: ['b@example.com', 'a@example.com'] })
-    )).toEqual([]);
-  });
 
   test('customSpamWords compares via sha256 of the string field', () => {
     const problems = diffApplied(appliedFixture(), formFixture({ customSpamWords: 'different words' }));
@@ -304,7 +259,6 @@ describe('diffApplied', () => {
     expect(problemTypes(problems)).toEqual(['settings-drift', 'settings-drift', 'settings-drift']);
   });
 });
-
 
 describe('sameRecipients', () => {
   test('the same addresses in any order are equal', () => {

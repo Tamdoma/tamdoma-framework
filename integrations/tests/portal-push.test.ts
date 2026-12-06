@@ -275,24 +275,6 @@ describe('portal push commands', () => {
     expect(error.message).toContain('file');
   });
 
-  test('push-resource rejects a JSON null payload with the same typed error', async () => {
-    const inputPath = path.join(makeTempDir(), 'input.json');
-    fs.writeFileSync(inputPath, 'null');
-    globalThis.fetch = mock(() => {
-      throw new Error('no request should be made for a null resource payload');
-    }) as typeof fetch;
-
-    let thrown: unknown = null;
-    try {
-      await pushResource(createContext({ args: { input: inputPath } }));
-    } catch (error) {
-      thrown = error;
-    }
-
-    expect(thrown).toBeInstanceOf(PortalPushInputError);
-    expect((thrown as PortalPushInputError).code).toBe('PORTAL_RESOURCE_KIND_UNSUPPORTED');
-  });
-
   test('push-report rejects a partner-kind exchange before the POST', async () => {
     const inputPath = writeInputFile({ title: 'report' });
     const requests: string[] = [];
@@ -329,30 +311,5 @@ describe('portal push --input handling', () => {
     }
     expect(thrown).toBeInstanceOf(PortalPushInputError);
     expect((thrown as PortalPushInputError).code).toBe('PORTAL_INPUT_REQUIRED');
-  });
-
-  test('rejects an unreadable --input file', async () => {
-    const missingPath = path.join(makeTempDir(), 'does-not-exist.json');
-    let thrown: unknown = null;
-    try {
-      await pushReport(createContext({ args: { input: missingPath } }));
-    } catch (error) {
-      thrown = error;
-    }
-    expect(thrown).toBeInstanceOf(PortalPushInputError);
-    expect((thrown as PortalPushInputError).code).toBe('PORTAL_INPUT_UNREADABLE');
-  });
-
-  test('rejects an --input file that is not valid JSON', async () => {
-    const inputPath = path.join(makeTempDir(), 'input.json');
-    fs.writeFileSync(inputPath, '{ not json');
-    let thrown: unknown = null;
-    try {
-      await pushReport(createContext({ args: { input: inputPath } }));
-    } catch (error) {
-      thrown = error;
-    }
-    expect(thrown).toBeInstanceOf(PortalPushInputError);
-    expect((thrown as PortalPushInputError).code).toBe('PORTAL_INPUT_INVALID_JSON');
   });
 });

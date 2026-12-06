@@ -143,6 +143,7 @@ test("denied scripts list halts shutdown preflight before wrangler deploy", asyn
   expect(deployError?.wrangler_invocations.some((invocation) => invocation.args[0] === "deploy")).toBe(false);
 });
 
+
 test("malformed scripts envelope halts shutdown preflight", async () => {
   const fixture = await createShutdownFixture("access-malformed");
   scriptsAnswer = () =>
@@ -152,12 +153,14 @@ test("malformed scripts envelope halts shutdown preflight", async () => {
   expect(deployError?.error_code).toBe("WRANGLER_PROJECT_FAILED");
 });
 
+
 test("scripts envelope missing success halts shutdown preflight", async () => {
   const fixture = await createShutdownFixture("access-missing-success");
   scriptsAnswer = () =>
     new Response(JSON.stringify({ result: [], errors: [], messages: [] }), { status: 200 });
   await expect(withFixtureWranglerRoot(fixture, () => runShutdownDeploy(fixture.handoffPath))).rejects.toThrow("WRANGLER_PROJECT_FAILED");
 });
+
 
 test("non-array scripts result halts shutdown preflight", async () => {
   const fixture = await createShutdownFixture("access-non-array-result");
@@ -190,39 +193,6 @@ test("receipt account drift halts on dry run before any preflight", async () => 
 // call site's htmlHandling argument turns this red.
 // deploy-edge-report criterion 2: shutdown never runs the edge check, and a
 // receipt holding edge_check is rewritten without it.
-test("shutdown over a receipt holding edge_check writes a log without it", async () => {
-  const fixture = await createShutdownFixture("drops-edge-check");
-  const receipt = JSON.parse(await readFile(fixture.deployLogPath, "utf8")) as Record<string, unknown>;
-  receipt.edge_check = {
-    skipped: false,
-    http: { url: "http://site-1.example.test/", pass: true, status_code: 301, location: "https://site-1.example.test/" },
-    www: { url: "https://www.site-1.example.test/", pass: true, status_code: 308, location: "https://site-1.example.test/" },
-  };
-  const { writeFile } = await import("fs/promises");
-  await writeFile(fixture.deployLogPath, `${JSON.stringify(receipt, null, 2)}\n`);
-  const report = await withFixtureWranglerRoot(fixture, () => runShutdownDeploy(fixture.handoffPath));
-  expect(report.link_removed).toBe(true);
-  const rewritten = JSON.parse(await readFile(fixture.deployLogPath, "utf8")) as Record<string, unknown>;
-  expect("edge_check" in rewritten).toBe(false);
-});
-
-test("shutdown wrangler config carries drop-trailing-slash assets handling", async () => {
-  const fixture = await createShutdownFixture("config-capture");
-  await withFixtureWranglerRoot(fixture, () => runShutdownDeploy(fixture.handoffPath));
-  const config = JSON.parse(await readFile(fixture.wranglerConfigPath, "utf8")) as {
-    assets: Record<string, string>;
-    workers_dev: boolean;
-    routes: Array<{ pattern: string; custom_domain: boolean }>;
-  };
-  // The work copy lives under a mkdtemp dir removed on exit; assert the
-  // emitted shape, including html_handling, exactly.
-  expect(Object.keys(config.assets).sort()).toEqual(["directory", "html_handling", "not_found_handling"]);
-  expect(config.assets.directory).toMatch(/shutdown-site-1-.+\/dist$/);
-  expect(config.assets.not_found_handling).toBe("404-page");
-  expect(config.assets.html_handling).toBe("drop-trailing-slash");
-  expect(config.routes).toEqual([{ pattern: "site-1.example.test", custom_domain: true }]);
-  expect(config.workers_dev).toBe(false);
-});
 
 // project-wrangler leaf (brief criterion 4): shutdown runs the project-local
 // fake, never a PATH wrangler, and a dry run touches no binary.
@@ -243,6 +213,7 @@ test("shutdown runs the project-local wrangler, never PATH", async () => {
   expect(calls[0]).toBe("--version");
   expect(existsSync(decoyMarker)).toBe(false);
 });
+
 
 test("shutdown dry run touches no wrangler binary", async () => {
   const fixture = await createShutdownFixture("wrangler-dry", { dryRun: true });

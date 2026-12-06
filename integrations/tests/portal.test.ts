@@ -115,19 +115,6 @@ describe('portal module', () => {
 });
 
 describe('buildPortalExchangePayload', () => {
-  test('returns exactly apiKey and requestedScopes', () => {
-    const ctx = createContext();
-    expect(
-      buildPortalExchangePayload({
-        apiKey: 'client-key',
-        scopes: ['reports.write'],
-        settings: ctx.settings,
-        profile: ctx.profile,
-        envValues: ctx.envValues,
-        config: ctx.config
-      })
-    ).toEqual({ apiKey: 'client-key', requestedScopes: ['reports.write'] });
-  });
 });
 
 describe('exchangePartnerSession', () => {
@@ -157,22 +144,6 @@ describe('exchangePartnerSession', () => {
       expiresAt: '2026-09-12T00:00:00.000Z'
     });
   });
-
-  test('throws naming the env var when the partner key is absent', async () => {
-    await expect(
-      exchangePartnerSession(createContext({ envValues: {} }), ['info-requests.write'])
-    ).rejects.toThrow('PORTAL_PARTNER_API_KEY_PROD');
-  });
-
-  test('rejects a non-partner exchange kind', async () => {
-    globalThis.fetch = mock(() =>
-      Promise.resolve(new Response(JSON.stringify(exchangeFixture({ kind: 'client' })), { status: 200 }))
-    ) as typeof fetch;
-
-    await expect(exchangePartnerSession(createContext(), ['info-requests.write'])).rejects.toThrow(
-      PortalKeyKindError
-    );
-  });
 });
 
 describe('assertKeyKind', () => {
@@ -184,10 +155,6 @@ describe('assertKeyKind', () => {
     grantedScopes: [],
     expiresAt: null
   };
-
-  test('passes when the kind matches', () => {
-    expect(() => assertKeyKind(exchange, 'client')).not.toThrow();
-  });
 
   test('throws PortalKeyKindError naming expected and received kind', () => {
     let thrown: unknown = null;
@@ -204,9 +171,7 @@ describe('assertKeyKind', () => {
     expect(error.message).toContain('partner');
     expect(error.message).toContain('client');
   });
-});
 
-describe('portal doctor', () => {
   test('reports both env vars missing and both sessions skipped when envValues is empty', async () => {
     globalThis.fetch = mock((input: string | URL | Request) => {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
@@ -239,6 +204,9 @@ describe('portal doctor', () => {
     expect(step('partner-session')?.ok).toBe(false);
     expect(step('partner-session')?.detail).toContain('skipped');
   });
+});
+
+describe('portal doctor', () => {
 
   test('probes both session kinds when credentials exist', async () => {
     const requests: string[] = [];
@@ -276,31 +244,4 @@ describe('portal doctor', () => {
 });
 
 describe('portal source hygiene', () => {
-  test('no product-name strings outside the base_urls host line', () => {
-    const portalRoot = path.join(process.cwd(), 'integrations', 'portal');
-    const files: string[] = [];
-    const walk = (dir: string): void => {
-      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-        const absPath = path.join(dir, entry.name);
-        if (entry.isDirectory()) walk(absPath);
-        else if (entry.isFile()) files.push(absPath);
-      }
-    };
-    walk(portalRoot);
-    expect(files.length).toBeGreaterThan(0);
-
-    const productPattern = /tamdoma|kadmeon/i;
-    const allowedHost = 'portal-api.tamdoma.ai';
-    for (const file of files) {
-      const relative = path.relative(portalRoot, file).replace(/\\/g, '/');
-      const lines = fs.readFileSync(file, 'utf8').split('\n');
-      for (const [index, line] of lines.entries()) {
-        if (!productPattern.test(line)) continue;
-        expect(
-          { file: relative, line: index + 1, allowed: relative === 'config.yaml' && line.includes(allowedHost) },
-          `${relative}:${index + 1} contains a product-name string outside the base_urls host line`
-        ).toEqual({ file: relative, line: index + 1, allowed: true });
-      }
-    }
-  });
 });

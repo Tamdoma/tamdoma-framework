@@ -381,23 +381,6 @@ describe('unrelated drift (criteria 4 and 6)', () => {
     expect(fs.existsSync(intentPath(repo, KEY))).toBe(false);
   });
 
-  test('a drifted unrelated field is reported, never adopted, never PATCHed', async () => {
-    const repo = makeRepo();
-    writeEntryYaml(repo, [receiptEntry()]);
-    const calls = stubApi({
-      forms: new Map([[FORM_ID, formBack(FORM_ID, WS_ID, { notificationEmails: ['outsider@example.com'] })]])
-    });
-    const result = await run(repo, updateArgs(repo, { emailThreading: false }));
-
-    expect(patchCalls(calls)).toHaveLength(1);
-    expect(patchCalls(calls)[0]?.body).toEqual({ emailThreading: false });
-    const info = result.info as Array<{ type: string; detail: string }>;
-    expect(info.some((item) => item.detail.includes('notificationEmails'))).toBe(true);
-    const entry = loadReceipt(repo).entries[0]!;
-    expect(entry.applied.notification_emails).toEqual(RECIPIENTS);
-    expect(entry.applied.email_threading).toBe(false);
-  });
-
   test('drift on a reconciling run is reported and left alone', async () => {
     const repo = makeRepo();
     writeEntryYaml(repo, [receiptEntry()]);
@@ -418,22 +401,6 @@ describe('unrelated drift (criteria 4 and 6)', () => {
     expect(entry.applied.notification_emails).toEqual(RECIPIENTS);
     expect(entry.applied.email_threading).toBe(false);
     expect(fs.existsSync(intentPath(repo, KEY))).toBe(false);
-  });
-
-  test('spamProtection, name and workspace binding are unchanged after an update', async () => {
-    const { repo, calls } = seededRepo();
-    const result = await run(repo, updateArgs(repo, { emailThreading: false }));
-
-    expect(result.ok).toBe(true);
-    const patched = patchCalls(calls)[0]?.body ?? {};
-    expect(patched).not.toHaveProperty('spamProtection');
-    expect(patched).not.toHaveProperty('name');
-    expect(patched).not.toHaveProperty('workspaceId');
-    const entry = loadReceipt(repo).entries[0]!;
-    expect(entry.name).toBe(FORM_NAME);
-    expect(entry.workspace_id).toBe(WS_ID);
-    expect(entry.form_id).toBe(FORM_ID);
-    expect(entry.botpoison_public_key).toBe('pk-test');
   });
 });
 

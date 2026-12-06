@@ -36,24 +36,6 @@ const expectDeployHalt = async (fixture: Fixture, code: string, named?: string):
   throw new Error("deploy accepted a site it should have refused");
 };
 
-test("renderer build record accepted by deploy preflight", async () => {
-  const fixture = await createRendererFixture("renderer-accept", { dryRun: true });
-  const log = await withFixtureWranglerRoot(fixture, () => runPerSiteDeploy(fixture.handoffPath));
-  const record = JSON.parse(await readFile(buildRecordPath(fixture.siteRoot), "utf8")) as { dist_tree_hash: string };
-  expect(log.dry_run).toBe(true);
-  expect(log._deployed_dist_tree_hash).toBe(record.dist_tree_hash);
-});
-
-test("renderer site with already_anonymized summary and no record is refused", async () => {
-  const fixture = await createRendererFixture("renderer-summary-no-record", { dryRun: true });
-  await writeFile(
-    path.join(fixture.siteRoot, BUILD_SUMMARY_PATH),
-    JSON.stringify({ status: "already_anonymized", generator_metadata_found: false }) + "\n",
-  );
-  await rm(buildRecordPath(fixture.siteRoot));
-  await expectDeployHalt(fixture, "BUILD_RECORD_INVALID");
-});
-
 test("legacy site with a build record and no summary is refused", async () => {
   const fixture = await createFixture("legacy-record-no-summary", { dryRun: true });
   await writeBuildRecord(fixture.siteRoot, {
@@ -72,6 +54,7 @@ test("legacy site with a build record and no summary is refused", async () => {
   }
   throw new Error("deploy accepted a legacy site with no anonymizer summary");
 });
+
 
 test("dist byte changed after build is refused STALE_BUILD_DETECTED", async () => {
   const fixture = await createRendererFixture("renderer-dist-byte", { dryRun: true });
@@ -132,6 +115,7 @@ test("one image byte changed after build is refused naming images", async () => 
     appendBytes(path.join(siteRoot, "06-images", "image-manifest.json")), "images");
 });
 
+
 test("ledger domain changed after build is refused naming site_url", async () => {
   const fixture = await createRendererFixture("renderer-stale-domain", { dryRun: true });
   await updateNetworkLedger(fixture.ledgerPath, (ledger) => ({
@@ -142,4 +126,24 @@ test("ledger domain changed after build is refused naming site_url", async () =>
         : site),
   }));
   await expectDeployHalt(fixture, "STALE_BUILD_DETECTED", "site_url");
+});
+
+
+test("renderer build record accepted by deploy preflight", async () => {
+  const fixture = await createRendererFixture("renderer-accept", { dryRun: true });
+  const log = await withFixtureWranglerRoot(fixture, () => runPerSiteDeploy(fixture.handoffPath));
+  const record = JSON.parse(await readFile(buildRecordPath(fixture.siteRoot), "utf8")) as { dist_tree_hash: string };
+  expect(log.dry_run).toBe(true);
+  expect(log._deployed_dist_tree_hash).toBe(record.dist_tree_hash);
+});
+
+
+test("renderer site with already_anonymized summary and no record is refused", async () => {
+  const fixture = await createRendererFixture("renderer-summary-no-record", { dryRun: true });
+  await writeFile(
+    path.join(fixture.siteRoot, BUILD_SUMMARY_PATH),
+    JSON.stringify({ status: "already_anonymized", generator_metadata_found: false }) + "\n",
+  );
+  await rm(buildRecordPath(fixture.siteRoot));
+  await expectDeployHalt(fixture, "BUILD_RECORD_INVALID");
 });

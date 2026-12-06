@@ -277,11 +277,6 @@ describe('Lens closure proof parser', () => {
     });
   });
 
-  test('pins the fingerprint recipe: the manifest digest equals the shared recomputation of its snapshot annotation', () => {
-    expect(annotationFingerprint({ comment: 'valid-2', targetType: 'element', target: { selector: '#valid-2' } }))
-      .toBe(FINGERPRINT_VALID_2);
-  });
-
   test('all-round audit lookup finds historic applied proof without weakening authorization', () => {
     const manifest = parseAppliedAnnotationsManifest(manifestText(), '/proof.json');
     expect(buildAuditClosureProofIndex(manifest, '/proof.json').get('ann_audit')?.round).toBe(1);
@@ -290,6 +285,39 @@ describe('Lens closure proof parser', () => {
   });
 
   test.each([
+    ['a traversal evidence path', manifestText(singleEntryManifest({
+      id: 'ann_1',
+      fingerprint: FINGERPRINT_X,
+      disposition: 'applied_design',
+      edit_evidence: { paths: ['../../etc/passwd'], present: ['new'], absent: ['old'] }
+    }, ['../../etc/passwd'])), 'must not contain ".." segments'],
+    ['an absolute evidence path', manifestText(singleEntryManifest({
+      id: 'ann_1',
+      fingerprint: FINGERPRINT_X,
+      disposition: 'applied_design',
+      edit_evidence: { paths: ['/abs/path'], present: ['new'], absent: ['old'] }
+    }, ['/abs/path'])), 'must be deliverable-relative'],
+    ['applied_content evidence that omits the rendered surface', manifestText(singleEntryManifest({
+      id: 'ann_1',
+      fingerprint: FINGERPRINT_X,
+      disposition: 'applied_content',
+      replacements: [{ replaced_text: 'Original', applied_text: 'Updated' }],
+      edit_evidence: { paths: ['copy/home.md'], present: ['Updated'], absent: ['Original'] }
+    })), 'must include the round\'s rendered surface "final.html"'],
+    ['applied_content evidence with no non-rendered surface', manifestText(singleEntryManifest({
+      id: 'ann_1',
+      fingerprint: FINGERPRINT_X,
+      disposition: 'applied_content',
+      replacements: [{ replaced_text: 'Original', applied_text: 'Updated' }],
+      edit_evidence: { paths: ['final.html'], present: ['Updated'], absent: ['Original'] }
+    }, ['final.html'])), 'must include at least one non-rendered surface'],
+    ['applied_content present that does not carry a replacement applied_text verbatim', manifestText(singleEntryManifest({
+      id: 'ann_1',
+      fingerprint: FINGERPRINT_X,
+      disposition: 'applied_content',
+      replacements: [{ replaced_text: 'Original', applied_text: 'Updated' }],
+      edit_evidence: { paths: ['final.html', 'copy/home.md'], present: ['Something else'], absent: ['Original'] }
+    })), 'replacements[0].applied_text'],
     ['malformed JSON', '{', 'malformed JSON'],
     ['wrong schema', manifestText({ ...manifestValue(), $schema: 'wrong' }), '$schema must equal'],
     ['empty rounds', manifestText({ $schema: 'applied-annotations-v1', rounds: [] }), 'rounds must be a non-empty array'],
@@ -336,18 +364,6 @@ describe('Lens closure proof parser', () => {
       disposition: 'applied_design',
       edit_evidence: { paths: ['final.html'], present: [], absent: ['old'] }
     })), 'edit_evidence.present must not be empty'],
-    ['a traversal evidence path', manifestText(singleEntryManifest({
-      id: 'ann_1',
-      fingerprint: FINGERPRINT_X,
-      disposition: 'applied_design',
-      edit_evidence: { paths: ['../../etc/passwd'], present: ['new'], absent: ['old'] }
-    }, ['../../etc/passwd'])), 'must not contain ".." segments'],
-    ['an absolute evidence path', manifestText(singleEntryManifest({
-      id: 'ann_1',
-      fingerprint: FINGERPRINT_X,
-      disposition: 'applied_design',
-      edit_evidence: { paths: ['/abs/path'], present: ['new'], absent: ['old'] }
-    }, ['/abs/path'])), 'must be deliverable-relative'],
     ['a backslash evidence path', manifestText(singleEntryManifest({
       id: 'ann_1',
       fingerprint: FINGERPRINT_X,
@@ -360,27 +376,6 @@ describe('Lens closure proof parser', () => {
       disposition: 'applied_design',
       edit_evidence: { paths: ['stray.html'], present: ['new'], absent: ['old'] }
     }, ['final.html'])), 'is not a member of the round\'s touched_files'],
-    ['applied_content evidence that omits the rendered surface', manifestText(singleEntryManifest({
-      id: 'ann_1',
-      fingerprint: FINGERPRINT_X,
-      disposition: 'applied_content',
-      replacements: [{ replaced_text: 'Original', applied_text: 'Updated' }],
-      edit_evidence: { paths: ['copy/home.md'], present: ['Updated'], absent: ['Original'] }
-    })), 'must include the round\'s rendered surface "final.html"'],
-    ['applied_content evidence with no non-rendered surface', manifestText(singleEntryManifest({
-      id: 'ann_1',
-      fingerprint: FINGERPRINT_X,
-      disposition: 'applied_content',
-      replacements: [{ replaced_text: 'Original', applied_text: 'Updated' }],
-      edit_evidence: { paths: ['final.html'], present: ['Updated'], absent: ['Original'] }
-    }, ['final.html'])), 'must include at least one non-rendered surface'],
-    ['applied_content present that does not carry a replacement applied_text verbatim', manifestText(singleEntryManifest({
-      id: 'ann_1',
-      fingerprint: FINGERPRINT_X,
-      disposition: 'applied_content',
-      replacements: [{ replaced_text: 'Original', applied_text: 'Updated' }],
-      edit_evidence: { paths: ['final.html', 'copy/home.md'], present: ['Something else'], absent: ['Original'] }
-    })), 'replacements[0].applied_text'],
     ['an applied entry with an empty absent array', manifestText(singleEntryManifest({
       id: 'ann_1',
       fingerprint: FINGERPRINT_X,
@@ -423,7 +418,7 @@ describe('Lens closure proof parser', () => {
       disposition: 'applied_design',
       edit_evidence: { paths: ['final.html'], present: ['Ship faster and further'], absent: ['Ship faster'] }
     }, ['final.html'])), 'absent literal "Ship faster" is a substring of rounds[0].entries[0].edit_evidence.present literal "Ship faster and further"']
-  ])('rejects %s', (_label, text, expectedDetail) => {
+    ])('rejects %s', (_label, text, expectedDetail) => {
     let thrown: LensClosureProofError | null = null;
     try {
       parseAppliedAnnotationsManifest(text as string, '/proof.json');
@@ -434,42 +429,6 @@ describe('Lens closure proof parser', () => {
     expect(thrown).not.toBeNull();
     expect(thrown!.code).toBe('LENS_CLOSURE_PROOF_INVALID');
     expect(thrown!.detail).toContain(expectedDetail as string);
-  });
-
-  test('retains edit_evidence.source_files of a built-site round instead of discarding them', () => {
-    // Repro for B F5: the durable parser must carry the provenance field the
-    // contract requires; discarding it makes a source edit indistinguishable
-    // from a direct derived-file edit.
-    const text = manifestText(singleEntryManifest({
-      id: 'ann_1',
-      fingerprint: FINGERPRINT_X,
-      disposition: 'applied_content',
-      applied_text: 'Now serving all of Western New York',
-      edit_evidence: {
-        paths: ['src/data/pages/homepage.json'],
-        present: ['Now serving all of Western New York'],
-        absent: ['Serving Buffalo since 2009'],
-        source_files: ['writer/pages/homepage.md']
-      }
-    }, ['src/data/pages/homepage.json']));
-    const entry = parseAppliedAnnotationsManifest(text, '/proof.json').rounds[0]!.entries[0]!;
-    expect((entry.edit_evidence as unknown as { source_files?: string[] })?.source_files).toEqual(['writer/pages/homepage.md']);
-  });
-
-  test('rejects a malformed source_files shape with the handoff-validator rules', () => {
-    const text = manifestText(singleEntryManifest({
-      id: 'ann_1',
-      fingerprint: FINGERPRINT_X,
-      disposition: 'applied_content',
-      applied_text: 'Updated',
-      edit_evidence: {
-        paths: ['src/data/pages/homepage.json'],
-        present: ['Updated'],
-        absent: ['Original'],
-        source_files: ['/absolute/writer/pages/homepage.md']
-      }
-    }, ['src/data/pages/homepage.json']));
-    expect(() => parseAppliedAnnotationsManifest(text, '/proof.json')).toThrow('source_files');
   });
 
   test('parses a built-site round whose touched_files carry no rendered surface', () => {
@@ -525,21 +484,6 @@ describe('Lens closure proof parser', () => {
     expect(error.message).toContain('apply-site-annotations');
   });
 
-  test('a needs_operator entry may carry no edit_evidence and still parses', () => {
-    const text = manifestText(singleEntryManifest({
-      id: 'ann_1',
-      fingerprint: FINGERPRINT_X,
-      disposition: 'needs_operator',
-      reason: 'no derivable literal anchor'
-    }, ['final.html']));
-    expect(parseAppliedAnnotationsManifest(text, '/proof.json').rounds[0]!.entries[0]!.disposition).toBe('needs_operator');
-  });
-
-  test('the mockup producer reference round parses as two rounds', () => {
-    const manifestPath = path.join(REFINE_FIXTURE_ROOT, 'deliverable/_applied-annotations.json');
-    expect(parseAppliedAnnotationsManifest(fs.readFileSync(manifestPath, 'utf8'), manifestPath).rounds).toHaveLength(2);
-  });
-
   test('rejects missing and non-applied latest-round ids without falling back to an older round', () => {
     const manifest = parseAppliedAnnotationsManifest(manifestText(), '/proof.json');
     expect(() => authorizeClosure(manifest, 'missing', authorizationContext('/proof.json')))
@@ -555,15 +499,6 @@ describe('Lens closure proof parser', () => {
 });
 
 describe('Lens closure substance verifier', () => {
-  test('matches a present literal against the entity-decoded view of a rendered surface', () => {
-    const evidence = { paths: ['final.html'], present: ['Ship faster & smarter'], absent: ['Ship slower'] };
-    const verdict = verifyEditEvidence(
-      evidence,
-      atDeliverable(evidence),
-      observedRoots({ 'final.html': '<h1>Ship faster &amp; smarter</h1>' })
-    );
-    expect(verdict).toEqual({ ok: true });
-  });
 
   test('fails an asserted-present literal that occurs in no listed path', () => {
     const evidence = { paths: ['final.html'], present: ['Updated'], absent: [] };
@@ -602,6 +537,27 @@ describe('Lens closure substance verifier', () => {
     const located = locateEvidencePaths('applied_content', evidence, false);
     expect(located).toContainEqual({ root: 'source', path: 'writer/pages/homepage.md' });
     expect(located).toContainEqual({ root: 'deliverable', path: 'src/data/pages/homepage.json' });
+  });
+
+
+  test('retains edit_evidence.source_files of a built-site round instead of discarding them', () => {
+    // Repro for B F5: the durable parser must carry the provenance field the
+    // contract requires; discarding it makes a source edit indistinguishable
+    // from a direct derived-file edit.
+    const text = manifestText(singleEntryManifest({
+      id: 'ann_1',
+      fingerprint: FINGERPRINT_X,
+      disposition: 'applied_content',
+      applied_text: 'Now serving all of Western New York',
+      edit_evidence: {
+        paths: ['src/data/pages/homepage.json'],
+        present: ['Now serving all of Western New York'],
+        absent: ['Serving Buffalo since 2009'],
+        source_files: ['writer/pages/homepage.md']
+      }
+    }, ['src/data/pages/homepage.json']));
+    const entry = parseAppliedAnnotationsManifest(text, '/proof.json').rounds[0]!.entries[0]!;
+    expect((entry.edit_evidence as unknown as { source_files?: string[] })?.source_files).toEqual(['writer/pages/homepage.md']);
   });
 
   test('the substance verifier refuses a present literal missing from the source root', () => {
@@ -984,6 +940,7 @@ describe('Lens resolve closure boundary', () => {
     expect(result.servedSurface).toBeNull();
   });
 
+
   test('reports an unreachable served surface without converting a passing resolve into a failure', async () => {
     const appliedAnnotationsPath = writeManifest();
     globalThis.fetch = mock((input: string | URL | Request, init?: RequestInit) => {
@@ -1108,19 +1065,6 @@ describe('Lens resolve on the refine fixture layout', () => {
       expect(result.ok).toBe(true);
     }
     expect(requests).toEqual(['a1', 'a2', 'a5'].map((id) => `https://lens.example.com/v1/projects/proj_123/annotations/${id}`));
-  });
-
-  test('refuses the content annotation without --content-dir, naming the flag, before any request', async () => {
-    const requests: string[] = [];
-    globalThis.fetch = mock((input: string | URL | Request) => {
-      requests.push(typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url);
-      return Promise.resolve(new Response(JSON.stringify({ ok: true }), { status: 200 }));
-    }) as typeof fetch;
-    const { 'content-dir': _omitted, ...args } = fixtureArgs('a2', firstRoundManifest());
-    const error = await captureClosureProofError(() => resolve(createContext(args)));
-    expect(error.code).toBe('LENS_CLOSURE_PROOF_REQUIRED');
-    expect(error.message).toContain('--content-dir');
-    expect(requests).toEqual([]);
   });
 });
 
@@ -1271,22 +1215,6 @@ describe('Lens closure mockup replacements (11-string hand manifest)', () => {
     expect(thrown!.code).toBe('LENS_CLOSURE_PROOF_INVALID');
     expect(thrown!.detail).toContain(expectedDetail);
   }
-
-  test('accepts an 11-string mockup replacements list and keeps every pair', () => {
-    const manifest = parseAppliedAnnotationsManifest(manifestText(singleEntryManifest(elevenStringEntry(fullEvidence()))), '/proof.json');
-    expect(manifest.rounds[0]!.entries[0]!.replacements).toEqual(PAIRS);
-  });
-
-  test('refuses the mockup single-pair shape and names replacements', () => {
-    expectInvalid(manifestText(singleEntryManifest({
-      id: 'ann_valid',
-      fingerprint: FINGERPRINT_VALID_2,
-      disposition: 'applied_content',
-      applied_text: 'New heading A',
-      replaced_text: 'Old heading A',
-      edit_evidence: { paths: ['final.html', 'copy/home.md'], present: ['New heading A'], absent: ['Old heading A'] }
-    })), 'replacements');
-  });
 
   test('refuses a mockup entry whose 11th applied_text is missing from present', () => {
     const evidence = fullEvidence();

@@ -169,6 +169,7 @@ describe('sshExec', () => {
     expect(stderrChunks.join('')).toContain('kex_exchange_identification');
   });
 
+
   test('clears each attempt timer independently', async () => {
     const harness = scriptedDeps([
       { stdout: '', stderr: 'kex_exchange_identification: read: Connection reset by peer', exitCode: 255 },

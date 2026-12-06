@@ -222,17 +222,17 @@ const LATE_RANGES: [string, string, number, number][] = [
 ];
 
 for (const [label, origin] of allBoots) {
-  // One test per (boot, range) so a hang on one case can't mask the red or
-  // green evidence of the others — sequential awaits inside one test hid the
-  // open-ended and suffix outcomes when the bounded request failed first.
-  for (const [shape, range, start, end] of LATE_RANGES) {
-    test(`${label}: ${shape} range starting past the first source chunk streams the exact window`, async () => {
-      const file = longBytes();
-      await assertWindow(await fetchLong(origin, range), 206, `bytes ${start}-${end}/${LONG_LENGTH}`, file, start, end);
-    });
-  }
+  // One late-window probe per boot proves that boot's media reachability
+  // end to end; shape-level window coverage lives on the media entry below.
+  const [, range, start, end] = LATE_RANGES[1];
+  test(`${label}: open-ended range starting past the first source chunk streams the exact window`, async () => {
+    const file = longBytes();
+    await assertWindow(await fetchLong(origin, range), 206, `bytes ${start}-${end}/${LONG_LENGTH}`, file, start, end);
+  });
 
-  test(`${label}: bounded and open ranges stream the exact window`, async () => {
+  if (label !== "media entry") continue;
+
+  test(`media entry: bounded and open ranges stream the exact window`, async () => {
     const file = await clipBytes();
     await assertWindow(await mediaFetch(origin, { Range: "bytes=0-1023" }), 206, "bytes 0-1023/8208", file, 0, 1023);
     await assertWindow(await mediaFetch(origin, { Range: "bytes=1000-1999" }), 206, "bytes 1000-1999/8208", file, 1000, 1999);
@@ -240,7 +240,7 @@ for (const [label, origin] of allBoots) {
     await assertWindow(await mediaFetch(origin, { Range: "bytes=-500" }), 206, `bytes ${file.length - 500}-${file.length - 1}/${file.length}`, file, file.length - 500, file.length - 1);
   });
 
-  test(`${label}: no Range returns the whole file plus Accept-Ranges`, async () => {
+  test(`media entry: no Range returns the whole file plus Accept-Ranges`, async () => {
     const file = await clipBytes();
     const response = await mediaFetch(origin, {});
     expect(response.status).toBe(200);
@@ -248,14 +248,14 @@ for (const [label, origin] of allBoots) {
     expect(new Uint8Array(await response.arrayBuffer())).toEqual(file);
   });
 
-  test(`${label}: unsatisfiable range answers 416 with the file length`, async () => {
+  test(`media entry: unsatisfiable range answers 416 with the file length`, async () => {
     const file = await clipBytes();
     const response = await mediaFetch(origin, { Range: "bytes=99999999-" });
     expect(response.status).toBe(416);
     expect(response.headers.get("content-range")).toBe(`bytes */${file.length}`);
   });
 
-  test(`${label}: HEAD with Range returns headers only`, async () => {
+  test(`media entry: HEAD with Range returns headers only`, async () => {
     const response = await mediaFetch(origin, { Range: "bytes=0-1023" }, "HEAD");
     expect(response.status).toBe(206);
     expect(response.headers.get("content-range")).toBe("bytes 0-1023/8208");
@@ -263,7 +263,7 @@ for (const [label, origin] of allBoots) {
     expect((await response.arrayBuffer()).byteLength).toBe(0);
   });
 
-  test(`${label}: non-matching If-Range, malformed and multi-range get the full 200`, async () => {
+  test(`media entry: non-matching If-Range, malformed and multi-range get the full 200`, async () => {
     const file = await clipBytes();
     const ifRange = await mediaFetch(origin, { Range: "bytes=0-1023", "If-Range": '"not-the-etag"' });
     expect(ifRange.status).toBe(200);
@@ -276,6 +276,34 @@ for (const [label, origin] of allBoots) {
     expect(new Uint8Array(await multi.arrayBuffer())).toEqual(file);
   });
 }
+
+test("upload worker: HEAD with Range returns headers only", async () => {
+  // Composition-dependent: the upload wrapper gates its own routes by method,
+  // so a GET-only gate copied onto the media fallthrough would 405 every
+  // media HEAD; no other case sends HEAD to the upload boot.
+  const response = await mediaFetch(boots.upload.origin, { Range: "bytes=0-1023" }, "HEAD");
+  expect(response.status).toBe(206);
+  expect(response.headers.get("content-range")).toBe("bytes 0-1023/8208");
+  expect(response.headers.get("content-length")).toBe("1024");
+  expect((await response.arrayBuffer()).byteLength).toBe(0);
+});
+
+test("review wrapper: non-matching If-Range, malformed and multi-range get the full 200", async () => {
+  // Composition-dependent: the review wrapper strips conditional validators
+  // for HTML; folding If-Range into that strip above the media branch would
+  // make serveMediaRange answer 206 to a stale If-Range, and no other case
+  // sends If-Range to the review boot.
+  const file = await clipBytes();
+  const ifRange = await mediaFetch(boots.review.origin, { Range: "bytes=0-1023", "If-Range": '"not-the-etag"' });
+  expect(ifRange.status).toBe(200);
+  expect(new Uint8Array(await ifRange.arrayBuffer())).toEqual(file);
+  const malformed = await mediaFetch(boots.review.origin, { Range: "bogus" });
+  expect(malformed.status).toBe(200);
+  expect(new Uint8Array(await malformed.arrayBuffer())).toEqual(file);
+  const multi = await mediaFetch(boots.review.origin, { Range: "bytes=0-1,3-4" });
+  expect(multi.status).toBe(200);
+  expect(new Uint8Array(await multi.arrayBuffer())).toEqual(file);
+});
 
 test("review wrapper still rewrites HTML while media is ranged", async () => {
   const response = await fetch(new URL("/index.html", boots.review.origin));

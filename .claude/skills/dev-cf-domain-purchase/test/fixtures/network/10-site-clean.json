@@ -1,7 +1,0 @@
-{
-  "network_id": "fixture-clean",
-  "sites": [
-    { "site_id": "site-1", "account_id": "acct-1" },
-    { "site_id": "site-2", "account_id": "acct-2" }
-  ]
-}
