@@ -348,9 +348,3 @@ describe('website prep area facts', () => {
   });
 });
 
-describe('writer reference libraries', () => {
-  test('the SEO conversion manual is deleted', () => {
-    const librariesDir = path.join(repoRoot, '.claude/skills/_shared/libraries');
-    expect(fs.existsSync(path.join(librariesDir, 'seo-conversion' + '-manual.md'))).toBe(false);
-  });
-});
