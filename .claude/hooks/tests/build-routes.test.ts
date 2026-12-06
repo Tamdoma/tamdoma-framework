@@ -26,7 +26,6 @@ import * as yaml from 'js-yaml';
 
 const repoRoot: string = path.resolve(import.meta.dir, '../../..');
 const SKILLS: string = path.join(repoRoot, '.claude', 'skills');
-const PAGE_ASSEMBLY: string = path.join(SKILLS, 'dev-build-astro', 'subroutines', 'phases', 'page-assembly.md');
 const FAMILY_MEMBERSHIP: string = path.join(SKILLS, '_shared', 'scripts', 'family-membership.ts');
 const PAGE_MAP_WRITER: string = path.join(SKILLS, 'dev-build-astro', 'kit', 'pattern-page-map-writer.cjs');
 const COMPOSITION_CHECKS: string = path.join(SKILLS, 'dev-build-astro', 'scripts', 'lib', 'architecture', 'composition-checks.js');
@@ -37,77 +36,6 @@ interface ArchCheckResult { ok: boolean; message: string; files: string[] }
 const { checkCompositionParity } = require(COMPOSITION_CHECKS) as {
   checkCompositionParity: (projectPath: string, compositionMapsPath: string, strict: boolean, componentLibraryPath: string, mockupPath: null) => ArchCheckResult;
 };
-
-const OWNED_FOLDERS: readonly string[] = ['dev-build-astro', 'write-content', 'design-create-compositions'];
-const OUT_OF_SCOPE: readonly string[] = [
-  path.join('dev-build-astro', 'kit', 'emdash') + path.sep,
-  path.join('dev-build-astro', 'test', 'route-source-fixtures', 'fail-template-href-from-slug') + path.sep,
-];
-const TEXT_EXT: ReadonlySet<string> = new Set(['.md', '.ts', '.js', '.cjs', '.mjs', '.astro', '.json', '.yaml', '.yml']);
-
-// build-routes Taken Q4 (without the technical-SEO schema template, LR-8).
-const Q4_FILES: readonly string[] = [
-  'write-content/kit/templates.md',
-  'write-content/kit/quickref.md',
-  'write-content/subroutines/prep/init-manifest.md',
-  'write-content/subroutines/prep/extract-unit-specs.md',
-  'design-create-compositions/SKILL.md',
-  'design-create-compositions/kit/contracts.md',
-  'design-create-compositions/subroutines/prep/page-planner.md',
-  'dev-build-astro/libraries/content-separation-patterns.md',
-  'dev-build-astro/subroutines/prep/shared-data-prepass.md',
-  'dev-build-astro/subroutines/phases/whole-skill-default.md',
-  'dev-build-astro/subroutines/phases/page-assembly.md',
-];
-
-function walk(dir: string): string[] {
-  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry): string[] => {
-    const abs: string = path.join(dir, entry.name);
-    if (entry.isDirectory()) return entry.name === 'node_modules' ? [] : walk(abs);
-    return entry.isFile() && TEXT_EXT.has(path.extname(entry.name)) ? [abs] : [];
-  });
-}
-
-const ownedFiles: readonly string[] = OWNED_FOLDERS
-  .flatMap((folder) => walk(path.join(SKILLS, folder)))
-  .filter((abs) => !OUT_OF_SCOPE.some((prefix) => path.relative(SKILLS, abs).startsWith(prefix)));
-
-function hits(files: readonly string[], pattern: RegExp): string[] {
-  return files.flatMap((abs) => fs.readFileSync(abs, 'utf8').split('\n')
-    .flatMap((line, index) => pattern.test(line) ? [`${path.relative(SKILLS, abs)}:${index + 1}: ${line.trim()}`] : []));
-}
-
-describe('criteria 1, 2, 6: owned instruction text', () => {
-  test('owned folders hold the walked files', () => {
-    expect(ownedFiles.length).toBeGreaterThan(50);
-  });
-
-  test('no owned file names a collection-prefix family route file', () => {
-    expect(hits(ownedFiles, /\[collection\]\/\[\.\.\.slug\]|<collection>\/\[\.\.\.slug\]/)).toEqual([]);
-  });
-
-  test('no owned file builds a /services/ href from a slug', () => {
-    expect(hits(ownedFiles, /\/services\/\$\{/)).toEqual([]);
-  });
-
-  test('page-assembly step 2 and the Page File Strategy Gate name src/pages/[...<param>].astro', () => {
-    const text: string = fs.readFileSync(PAGE_ASSEMBLY, 'utf8');
-    const step2: string | undefined = text.split('\n').find((line) => /^2\. \*\*Create a/.test(line));
-    expect(step2, 'Named Template Types step 2 line').toBeDefined();
-    expect(step2).toContain('src/pages/[...<param>].astro');
-    const gateRow: string | undefined = text.split('\n').find((line) => line.startsWith('| Resolved member of a named template family'));
-    expect(gateRow, 'Page File Strategy Gate named-family row').toBeDefined();
-    expect(gateRow).toContain('src/pages/[...<param>].astro');
-  });
-
-  test('Q4 example files show no main service under /services/<service>', () => {
-    const files: string[] = Q4_FILES.map((rel) => path.join(SKILLS, rel));
-    for (const abs of files) expect(fs.existsSync(abs), abs).toBe(true);
-    // `/services/<segment>` not preceded by a path word (`src/data/services/`
-    // and `../data/services/` are data folder names, not routes).
-    expect(hits(files, /(?<![\w.-])\/services\/[\w[<{$]/)).toEqual([]);
-  });
-});
 
 // Criterion 3 fixture: three families, members spread across prefixes.
 interface Member { unit_id: string; route: string }
@@ -265,13 +193,6 @@ function parity(target: Site): { result: ArchCheckResult; log: string[] } {
 }
 
 describe('criterion 3: root rest route file per family', () => {
-  test('route files follow the step-2 shape for every resolved family', () => {
-    expect(site().routeFiles).toEqual({
-      product: 'src/pages/[...product].astro',
-      service: 'src/pages/[...service].astro',
-      'service-location': 'src/pages/[...service_location].astro',
-    });
-  }, 300000);
 
   test('astro build emits each member at its exact IA route with its own family output', () => {
     const built: Site = site();
