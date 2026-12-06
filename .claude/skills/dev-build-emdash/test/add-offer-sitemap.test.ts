@@ -25,9 +25,20 @@ test("a later published offer is committed to the served-route record and listed
 
     const offer: Response = await fetch(hub.origin + "/" + SECOND_OFFER);
     expect(offer.status).toBe(200);
-    const sitemap: Response = await fetch(hub.origin + "/sitemap.xml");
-    expect(sitemap.status).toBe(200);
-    const xml: string = await sitemap.text();
+    // Convergence wait: the publish invalidation propagates through the
+    // worker's cache layers after publishEntry resolves, so an immediate
+    // fetch can legitimately read the pre-publish sitemap. The assertion
+    // stays the same; only the read becomes convergence-based. A wrong
+    // publish still fails the deadline.
+    let xml = "";
+    const deadline: number = Date.now() + 30000;
+    while (Date.now() < deadline) {
+      const sitemap: Response = await fetch(hub.origin + "/sitemap.xml");
+      expect(sitemap.status).toBe(200);
+      xml = await sitemap.text();
+      if (xml.includes("/" + SECOND_OFFER + "</loc>")) break;
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
     expect(xml).toContain("/" + SECOND_OFFER + "</loc>");
     expect(xml).toContain("/spring-sale</loc>");
     const committed: string = git(hub.projectDir, "show", "HEAD:src/emdash/route-collections.json");

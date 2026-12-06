@@ -101,8 +101,11 @@ test("spine exits 1 naming the conversion stage on a broken fill seed", async ()
   expect(report.stages[0]?.mode).toBe("real");
   expect(report.stages[0]?.error).toContain("MANIFEST_COLLECTION_MISSING");
   console.log("broken spine wall seconds: " + String(Math.round((Date.now() - wallStart) / 1000)));
-}, 600000);
+}, 1800000);
 
+// The 1800 s budget is the measured-floor rule applied: the four-stage run
+// exceeds 600 s under CPUQuota=15% at rest (floor-15pct.log), so the old 600 s
+// budget was tighter than the work before any merge-load contention.
 test("spine runs four stages with real and recorded modes and leaves the committed fixture identical", async () => {
   const wallStart = Date.now();
   const fixtureHashBefore = hashTree(FIXTURE_DIR);
@@ -236,4 +239,4 @@ test("spine runs four stages with real and recorded modes and leaves the committ
   expect(readFileSync(reportPath, "utf8")).not.toContain("Bearer ");
   expect(result.out).not.toContain("Bearer ");
   console.log("full spine wall seconds: " + String(Math.round((Date.now() - wallStart) / 1000)));
-}, 600000);
+}, 1800000);
