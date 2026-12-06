@@ -18,7 +18,9 @@
     ".claude/hooks/tests/scratch-writer-isolation.test.ts": 5259,
     ".claude/hooks/tests/site-media-publisher.test.ts": 4834,
     ".claude/hooks/tests/batch-size-fit.test.ts": 4447,
+    ".claude/hooks/tests/context-acceptance-consumer-lock.test.ts": 4359,
     ".claude/hooks/tests/video-intake-optimizer.test.ts": 4008,
+    ".claude/hooks/tests/satellite-trial.test.ts": 3972,
     ".claude/hooks/tests/csp-spine.test.ts": 3918,
     ".claude/hooks/tests/satellite-review-spine.test.ts": 3834,
     ".claude/hooks/tests/satellite-live-replay-batch-phase.test.ts": 3694,
@@ -59,6 +61,7 @@
     ".claude/hooks/tests/review-phase-placement.test.ts": 1324,
     ".claude/hooks/tests/validate-deploy-accounts.test.ts": 1324,
     ".claude/hooks/tests/block-ledger.test.ts": 1322,
+    ".claude/hooks/tests/satellite-trial-cases.test.ts": 1301,
     ".claude/hooks/tests/parallel-execution-mandate.test.ts": 1250,
     ".claude/hooks/tests/foundation-split-acceptance.test.ts": 1132,
     ".claude/hooks/tests/repair-skill-admission.test.ts": 1111,
@@ -79,6 +82,7 @@
     ".claude/hooks/tests/producer-consumer-bindings.test.ts": 827,
     ".claude/hooks/tests/session-lease-replay.test.ts": 808,
     ".claude/hooks/tests/gate-route-binding-live-list.test.ts": 801,
+    ".claude/hooks/tests/satellite-trial-ledger.test.ts": 788,
     ".claude/hooks/tests/phase-close-obligations.test.ts": 777,
     ".claude/hooks/tests/manual-phase-close.test.ts": 678,
     ".claude/hooks/tests/effort-evidence-reconcile.test.ts": 650,
@@ -131,6 +135,7 @@
     ".claude/hooks/tests/validation-profile.test.ts": 254,
     ".claude/hooks/tests/contracts-verify.test.ts": 246,
     ".claude/hooks/tests/hooks-verify-chain.test.ts": 242,
+    ".claude/hooks/tests/satellite-replay-consumer.test.ts": 242,
     ".claude/hooks/tests/republish.test.ts": 241,
     ".claude/hooks/tests/manual-gate-entry.test.ts": 229,
     ".claude/hooks/tests/validate-video-intake.test.ts": 226,
@@ -151,6 +156,7 @@
     ".claude/hooks/tests/parallel-with-phase-flow.test.ts": 177,
     ".claude/hooks/tests/backlink-run-identity.test.ts": 158,
     ".claude/hooks/tests/unit-outcomes.test.ts": 146,
+    ".claude/hooks/tests/apply-change-proof.test.ts": 144,
     ".claude/hooks/tests/failure-path-close.test.ts": 142,
     ".claude/hooks/tests/analytics-preflight-election.test.ts": 140,
     ".claude/hooks/tests/csp-headers-freshness.test.ts": 140,
@@ -276,6 +282,7 @@
     ".claude/hooks/tests/path-security.test.ts": 5,
     ".claude/hooks/tests/secret-field-registry.test.ts": 5,
     ".claude/hooks/tests/handoff.test.ts": 4,
-    ".claude/hooks/tests/temp-project-root.test.ts": 4
+    ".claude/hooks/tests/temp-project-root.test.ts": 4,
+    ".claude/hooks/tests/capture-local-staging.test.ts": 1000
   }
 }

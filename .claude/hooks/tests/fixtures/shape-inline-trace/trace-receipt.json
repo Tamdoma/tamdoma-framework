@@ -87,7 +87,7 @@
       "source": "frontmatter-pin"
     },
     "artifact_sha256": {
-      "child-transcript.jsonl": "6d8b59ed631e4aa410af075638a1c4e7da5d12d0d8b69b6d3635da06b71a12e7",
+      "child-transcript.jsonl": "d2bbfb979d55e0681a9f7a475fd50759697dc39a9cb7df2411a05376810ca22b",
       "artifacts/_sample-list.yaml": "a35693ee2c652df6647d53ad970946b5bcb7321d44d12ed29d84f5b3ed087a0e",
       "artifacts/_section-inventory.yaml": "f98110c8d231641c72482b5e9716951575af4b9fc6cf84476780a2f16f2ede05",
       "artifacts/content/manifest.yaml": "da132541025812c3e47ad4e74e00c95d6776277075043ad2f324e9ec2162c296",
