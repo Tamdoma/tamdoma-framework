@@ -1,0 +1,11 @@
+reveal: data-animate below the fold becomes visible after scroll
+accordion: panel hidden until its button toggles it open
+drawer: panel hidden by display:none ancestor until control opens it
+fade: opacity-transition panel records visible after its toggle runs
+disconnected: button with no handler leaves the panel hidden
+recorded real case: details menu reports its effect under smooth scrolling
+[synthetic] root-smooth FAQ reports its effect from either starting position
+[synthetic] nested smooth scroller FAQ reports its effect from either container offset
+[synthetic] inert button still reports no effect
+[synthetic] js-off sync path positions instantly
+[synthetic] async reach path positions instantly

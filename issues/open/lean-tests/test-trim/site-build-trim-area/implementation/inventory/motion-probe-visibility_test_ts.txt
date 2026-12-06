@@ -1,0 +1,3 @@
+fade fixture: opacity-transition toggle records visible; hidden target records not_visible
+a covered (hidden) tab is re-activated and measured visible
+a document still hidden after activation records unknown/document_hidden

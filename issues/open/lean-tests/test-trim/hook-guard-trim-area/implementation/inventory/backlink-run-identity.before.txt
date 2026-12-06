@@ -1,0 +1,19 @@
+# cmd: bun test --isolate ./.claude/hooks/tests/backlink-run-identity.test.ts
+# exit: 0
+# wall: 0.3s
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/backlink-run-identity.test.ts:
+(pass) setup handoff built from resolver new-audit output is admitted [46.99ms]
+(pass) pull handoff carrying resolver resume output is admitted [14.23ms]
+(pass) analysis handoff carrying resolver resume output is admitted [13.46ms]
+(pass) review handoff carrying resolver resume output is admitted at its shared destination [13.55ms]
+(pass) setup handoff missing site_slug is refused naming the key [15.96ms]
+(pass) setup handoff missing run_id is refused naming the key [16.99ms]
+(pass) no outputs_written path in test-audit-backlink-portfolio contains an angle-bracket placeholder [5.38ms]
+(pass) setup, pull and analysis declare site_slug and run_id required; review declares site_slug [0.60ms]
+
+ 8 pass
+ 0 fail
+ 26 expect() calls
+Ran 8 tests across 1 file. [259.00ms]

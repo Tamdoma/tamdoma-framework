@@ -1,0 +1,16 @@
+# cmd: bun test --isolate ./.claude/hooks/tests/rule-path.test.ts
+# exit: 0
+# wall: 0.2s
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/rule-path.test.ts:
+(pass) dot-spec path resolves under spec root [12.67ms]
+(pass) backslash dot-spec path normalizes to spec root [0.13ms]
+(pass) leading-slash path resolves under repo root [0.03ms]
+(pass) relative path resolves under repo root [0.02ms]
+(pass) absolute path outside repo follows verbatim policy per platform [0.07ms]
+
+ 5 pass
+ 0 fail
+ 5 expect() calls
+Ran 5 tests across 1 file. [166.00ms]

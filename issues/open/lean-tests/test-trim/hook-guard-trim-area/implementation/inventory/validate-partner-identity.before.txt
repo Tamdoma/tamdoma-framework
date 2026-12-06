@@ -1,0 +1,22 @@
+# cmd: bun test --isolate ./.claude/hooks/tests/validate-partner-identity.test.ts
+# exit: 0
+# wall: 0.0s
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/validate-partner-identity.test.ts:
+(pass) non-registry path is allowed [0.38ms]
+(pass) framework-style path is normalized to the registry path [1.54ms]
+(pass) invalid YAML is blocked [0.87ms]
+(pass) absent name blocks naming the field [0.10ms]
+(pass) non-map document blocks naming the field [0.06ms]
+(pass) reserved name master blocks naming the field [0.06ms]
+(pass) bracket token name blocks naming the field [0.03ms]
+(pass) uppercase name blocks naming the field [0.13ms]
+(pass) one-character name blocks naming the field [0.09ms]
+(pass) valid slug name is allowed [0.08ms]
+(pass) quoted placeholder wording outside name is allowed [0.41ms]
+
+ 11 pass
+ 0 fail
+ 18 expect() calls
+Ran 11 tests across 1 file. [25.00ms]

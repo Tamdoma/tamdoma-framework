@@ -1,8 +1,43 @@
-slug: "satellite-content-trim-area"
-phase: "plan.synthesis"
-created: "2026-12-05"
-repo: "framework"
+slug: satellite-content-trim-area
+phase: merged
+created: 2026-12-05
+repo: framework
 blocked-by:
-  - "satellite-content-test-audit"
+  - satellite-content-test-audit
 sources:
   - "Tamdoma/tamdoma-framework#1015"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak0811f5df545bc8aed0aec420cac6e6
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t5gs
+  B:
+    session: infra
+    address: t5h0
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-06T04:47:35.114Z
+frozen: {}
+frozen_cited: []

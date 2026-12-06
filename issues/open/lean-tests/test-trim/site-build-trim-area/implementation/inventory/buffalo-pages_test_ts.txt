@@ -1,0 +1,20 @@
+custom pages: check mode > contact
+custom pages: check mode > homepage
+custom pages: write mode > about-us
+custom pages: write mode > commercial-pest-control
+custom pages: write mode > locations
+custom pages: write mode > services
+custom pages: write mode > about-us client-gallery merges H3 text with folded images by position
+custom N:1 slicing > one shared source slices into two consumer sections
+custom N:1 slicing > a shared source no heading matches halts N1_SOURCE_UNRESOLVED
+custom image fold > a custom image with no alt halts IMAGE_ALT_MISSING naming page, section and slot
+custom image fold > singular image rule: image alias iff exactly one folded image
+custom image fold > a gallery photos/images count mismatch halts GALLERY_IMAGE_COUNT
+secondary units > privacy yields {meta, content} with every writer line once
+status units > thank-you and form-error write the fixed binding
+status units > a status writer page with one section omits block
+status units > a status writer page change appears in the next run
+status units > a status unit with no meta row misfits STATUS_META_MISSING naming the route
+status units > a member whose route the kind map does not cover halts STATUS_ROUTE_UNMAPPED
+status units > flag validation: --kind status requires --meta-mapping; --kind + --composition refused
+status-kind module > maps /thank-you and /form-error only, with no side effects

@@ -1,0 +1,26 @@
+# Map rebuttal, slot B
+
+Paths: `fw/` = /home/ivan/Work/infra/tamdoma/framework, `ak/` = /home/ivan/Work/infra/akrogon, `LOG` = fw/issues/open/lean-tests/kept-spines/walk-replay-fixture-trim/implementation/check-verify-1796503828136-2717368.log. Tiers as in map-B.md. Disagreements only.
+
+## Wrong lines
+
+- **B1 K1 cost share (my error).** "emdash 49%, hooks:selftest 40%" is wrong. My first count dropped every lane nested in a bundle, because their log lines carry two prefixes. Recount over LOG: 79 scripts, 13,559 tests, 6,799 test-seconds. `test:emdash-conversion` 2,016 s (30%), `hooks:selftest` 1,655 s (24%), `rest-c` 713 (10%), `core-lane-a` 614 (9%), `core-lane-b` 494 (7%) [measured]. Scripts with no bun timing lines are still not counted. Fix: replace the line. `hooks:selftest` is a quarter of the measured time, not 40%.
+- **B2 K2 "emdash skips on about 85% with per-library inputs" (C).** That is above the ceiling. With every folder the emdash tests import from, no `_shared` at all and no `package.json`, the lane skips on 68% of 398 lands. With whole `_shared` it is 51%. 85% is reached only if the list is `dev-build-emdash` plus the astro kit, which drops `dev-build-astro/scripts`, `dev-cf-workers-deploy` and `_shared`, all imported by the tests (map-B K2, Explore Q7) [measured]. Emdash sources name 35 distinct `_shared` paths directly, before transitive imports [measured, grep]. Fix: state per-library as 51 to 68%. Let the ledger log both keys (whole `_shared`, per library) for each lane, since log-only costs nothing, and pick from that.
+- **B3 K4 "a would-hit red before retry blocks promotion too" (D).** 49 of 78 merge verify runs since 12-01 had a first-leg failure [measured, fw/issues/verify-runs.jsonl]. Sample names sit in the emdash and satellite lanes, which are the lanes V3 targets. Under D's rule those lanes never turn on. Fix: block on a red that survives the rerun step, and report the first-leg red rate per lane beside it.
+- **B4 Differ 3 "count chosen by the door (A,C,D)".** `chart-issues/assets/autopilot.md` says the door never answers a fork with a count unless the operator's words or an outside standard supply it, and its own pick is not a source [process text]. The offered counts also bound little: zero misses in n gives a 95% bound of 3/n, so 3 hits per lane bounds nothing and 30 hits bounds the miss rate at 10%. Fix: cite the standard with a stated miss bound, or ask the operator. The ledger leaf does not need the number. Only the skip leaf's turn-on does.
+
+## Positions that changed
+
+- **B5 Differ 1, `package.json`.** I now take a narrower key, but not C's. 49 of the 55 lands that changed `package.json` changed only its `scripts` field [measured, `git show` of both ends per land]. Key on `package.json` with `scripts` removed, plus the lane's own script bodies. That lifts the all-lanes ceiling from 84% to 95%. A list of dependency fields would miss `overrides`, `trustedDependencies` and `type`. On `_shared` I stay with whole until the ledger prices per-library (B2).
+- **B6 Differ 6, store path.** C is right: `${XDG_CACHE_HOME:-~/.cache}`. Losing the store is always safe, which is what a cache dir means.
+
+## Misstated or missing
+
+- **B7 Differ 2 leaves out why the two removers differ.**
+  - C and D's rule rests on an akrogon detail no document promises: the base pass hands the same sha as both head and base (ak/src/verify.ts:1354 ✓). `ak/docs/reference/checks.md:50` names `AKROGON_BASE` and promises nothing about it [code, doc]. Akrogon can change that and no framework test would notice.
+  - It also does not cover main-red. A lane red at key K, with an older green record for K, is skipped on the next landed run. That run exits 0, and `resolvedOnMain` clears the unit while the lane is still red (ak/src/verify.ts:396 ✓).
+  - Deleting a lane's records on a red first leg covers both and reads nothing from akrogon.
+  - Its cost is one real run of that lane after each red. With 49 of 78 runs red on the first leg, that cost needs the ledger's per-lane count before it is called small.
+- **B8 K3 writer trust misses the accident.** The likely bad write is a test of the record code running inside a candidate's verify and writing to the real store. Fix: the record code takes its store path from the caller with no default. Only the runner passes the real path. Tests pass `$TMPDIR`. The deliberate case is not new: a candidate can already edit the runner to print green.
+- **B9 Differ 7, C's install cache for `emdash-kit`.** `test:emdash-kit` is 269 test-seconds in LOG. 264 of them sit in three files that test the boot code itself: `local-dev.test.ts` 118 s (9 tests), `local-dev-deadline.test.ts` 87 s (3), `local-dev-replace.test.ts` 59 s (1) [measured]. Nobody has measured the install share inside those 13 tests. My "not copy, install or convert" line covers `test:emdash-conversion` only. Fix: keep one V2 leaf, measure first, and put `emdash-kit` in its measurement.
+- **B10 Differ 8 misstates me.** Q4 was a question, not a side. My position: the split belongs to `verify-lane-split`, which is not started. Send that door the fact now (a quarter of measured test time, never skips as one lane) before its plan is written. No new leaf here.

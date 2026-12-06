@@ -1,0 +1,21 @@
+# cmd: bun test --isolate ./.claude/hooks/tests/git-ops.test.ts
+# exit: 0
+# wall: 0.1s
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/git-ops.test.ts:
+(pass) sanitizeCommitMessage: strips control chars [0.13ms]
+(pass) sanitizeCommitMessage: length limited to 4096 [0.02ms]
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [4.27ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [1.05ms]
+(pass) gitStageFiles: stages listed files [2.39ms]
+(pass) gitStageFiles: empty list is a no-op [0.03ms]
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.77ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [9.40ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [7.28ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.71ms]
+
+ 10 pass
+ 0 fail
+ 26 expect() calls
+Ran 10 tests across 1 file. [54.00ms]

@@ -1,0 +1,13 @@
+# cmd: bun test --isolate ./.claude/hooks/tests/posttool-read.test.ts
+# exit: 0
+# wall: 0.1s
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/posttool-read.test.ts:
+(pass) batch-log fixtures carry the contract shape [6.20ms]
+(pass) skill log template frontmatter carries the result block [1.12ms]
+
+ 2 pass
+ 0 fail
+ 51 expect() calls
+Ran 2 tests across 1 file. [43.00ms]

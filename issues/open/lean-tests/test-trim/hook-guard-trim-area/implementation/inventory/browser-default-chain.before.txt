@@ -1,0 +1,18 @@
+# cmd: bun test --isolate ./.claude/hooks/tests/browser-default-chain.test.ts
+# exit: 0
+# wall: 0.0s
+bun test v1.4.5 (a7733435c)
+
+Browser Default Chain Tests
+==================================================
+
+.claude/hooks/tests/browser-default-chain.test.ts:
+(pass) landing-pages flow resolves to the canonical browser entrypoint [0.43ms]
+(pass) development-check flow resolves to the canonical browser entrypoint [0.12ms]
+(pass) both resolved flows share the same adapter path [0.11ms]
+(pass) a browser-core script entrypoint is rejected with the mismatch error [0.35ms]
+
+ 4 pass
+ 0 fail
+ 6 expect() calls
+Ran 4 tests across 1 file. [12.00ms]

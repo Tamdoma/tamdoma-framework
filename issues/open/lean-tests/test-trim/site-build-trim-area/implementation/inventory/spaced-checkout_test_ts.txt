@@ -1,0 +1,2 @@
+reader loaded from a spaced temp directory > fixture-harness chain loads green under a space, #, % and + path
+reader loaded from a spaced temp directory > deliberate break: planting raw .pathname in the copy makes the load fail

@@ -1,0 +1,4 @@
+(fail) write-policy unmarked adoption (criterion 2) > a noncolliding foreign global security rule survives unmarked adoption [10.69ms]
+(fail) write-policy refusals (criterion 3) > a foreign /* rule setting a region header is refused before either output [9.75ms]
+ 19 pass
+ 2 fail

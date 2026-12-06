@@ -47,7 +47,7 @@ seats:
       effort: xhigh
     session: /home/ivan/.gemini/antigravity-cli/conversations/b64d9a1d-27a2-409e-8e73-b1fa44ba81ae.db
   - seat: D
-    address: t5fd
+    address: t5m3
     name: fw-slot-d-t4vv
     recipe:
       harness: pi
@@ -61,3 +61,4 @@ spans:
     to: '2026-12-05T19:29:19Z'
   - from: '2026-12-05T22:24:54Z'
     to: '2026-12-05T22:42:06Z'
+  - from: '2026-12-06T16:22:30Z'

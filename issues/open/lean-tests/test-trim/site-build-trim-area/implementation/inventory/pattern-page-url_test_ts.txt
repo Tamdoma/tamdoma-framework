@@ -1,0 +1,12 @@
+pageUrl > root index.html with base / becomes site root
+pageUrl > about.html strips .html at root base
+pageUrl > matching non-root base index.html becomes base root
+pageUrl > site carrying base path still strips .html
+pageUrl > percent-encoded path keeps encoding
+pageUrl > uppercase path is kept verbatim
+pageUrl > query and hash are stripped before transform
+pageUrl > extensionless path is unchanged
+pageUrl > collision pair: /docs/index.html with base / is not base root
+pageUrl > collision pair: /guide.html kept when isBuild is false
+pageUrl > empty base normalizes to /
+pageUrl > empty site throws PAGE_URL_SITE_MISSING

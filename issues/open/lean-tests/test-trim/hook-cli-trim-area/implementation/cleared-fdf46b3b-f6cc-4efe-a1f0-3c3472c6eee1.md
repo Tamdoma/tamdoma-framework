@@ -1,0 +1,7 @@
+# Optional recovery capture cancelled before start — 2026-12-06
+
+Own run identity `fdf46b3b-f6cc-4efe-a1f0-3c3472c6eee1`, check `repair-prelaunch-recovery`, leaf hook-cli-trim-area, local UID 1000. The official admission record identified this run as waiting behind the deploy-trim-area land hold. It never emitted a run-start or capture line and did not invoke its Python command.
+
+The optional capture was cancelled through `akrogon stop-run fdf46b3b-f6cc-4efe-a1f0-3c3472c6eee1`, never by a process pattern. The waiting caller exited with the explicit cancellation diagnostic. No capture pair or pending capture exists in this implementation folder, no admission record containing that run remains, and the temporary Python helper was deleted with absence checked. No covered live operation, outside fixture or paid launch ran. There is no cleanup target or authenticated external absence check applicable to this unstarted local read-only command.
+
+This cancellation is incomplete evidence and is not reported as a passing check. The original implementation attempt's separate recovery disposition rests on direct local filesystem, timing, admission and exact-process read-backs recorded in `cleared-command-711125c5-ff49-4124-b391-d50780ead8e2.md`. Those reads were repeated after cancellation, confirming a zero-byte original log and zero matching captures, timing rows, admission records, evidence directories or live exact run-check callers.

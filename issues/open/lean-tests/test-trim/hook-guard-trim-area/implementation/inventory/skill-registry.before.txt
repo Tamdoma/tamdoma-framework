@@ -1,0 +1,19 @@
+# cmd: bun test --isolate ./.claude/hooks/tests/skill-registry.test.ts
+# exit: 0
+# wall: 0.6s
+bun test v1.4.5 (a7733435c)
+Skill Registry Tests
+==================================================
+
+.claude/hooks/tests/skill-registry.test.ts:
+(pass) duplicate names return first registered, aliases return copies, and invalidation rebuilds nameMap [45.79ms]
+(pass) argument-kind parses valid values and nulls missing or invalid values [53.53ms]
+(pass) docs parses valid entries and nulls malformed entries [56.49ms]
+(pass) batch.reads rejects non-object reads and non-list mode values [33.10ms]
+(pass) batch.reads real batch skills declare non-empty mode lists [40.83ms]
+(pass) selftest over folders missing argument-kind fails argument_kind_coverage naming both folders [270.52ms]
+
+ 6 pass
+ 0 fail
+ 75 expect() calls
+Ran 6 tests across 1 file. [586.00ms]

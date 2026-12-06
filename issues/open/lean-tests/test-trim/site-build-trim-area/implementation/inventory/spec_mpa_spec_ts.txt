@@ -1,0 +1,1 @@
+native loads, back/forward reload and bfcache, menus/forms, single measurement

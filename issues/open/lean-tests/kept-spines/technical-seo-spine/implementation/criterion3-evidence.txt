@@ -1,27 +1,124 @@
-# criterion 3 trim evidence (2026-12-05T22:29:56Z)
+# criterion 3 evidence (revised at check.fix 2026-12-06, answering review-B F1/F2)
 
-## size audit
-.claude/skills/test-audit-technical-seo/kit/fixtures: 111 files, 2565423 bytes, files over 512 KiB: 0
-.claude/hooks/tests/fixtures/technical-seo-crawl: 36 files, 421445 bytes, files over 512 KiB: 0
+## Disposition principle (corrected plan.md D7)
 
-## unread-file audit (git grep over .claude, integrations, hooks.json; fixture-internal readers excluded)
-unread files: 0
+Every trim is bounded by consuming-script output preservation. ingest-spider-findings.ts
+emits one finding per data row of each per-row export (perRow -> file.csv.rows.flatMap(build),
+scripts/ingest-spider-findings.ts:125-132; links-inlinks/outlinks emitters :450-461), and the
+sitemap membership walk reads the Hyperlink row census. Dropping rows from a file those
+consumers read changes their output, so such files are restored verbatim even when the restore
+breaches the 512 KiB cap; the breach is recorded as a conflict rather than narrowed away.
 
-## transcript needle survival (every string tracked tests assert)
-modernmedicalfl-core-partial: check-ingest-input-completeness.ts images_all.csv Dimensions pagination_all.csv
-modernmedicalfl-g2b-full: check-ingest-input-completeness.ts images_all.csv Dimensions pagination_all.csv
-modernmedicalfl-g2b-full-missing-dimensions: check-ingest-input-completeness.ts images_all.csv Dimensions pagination_all.csv
-modernmedicalfl-g2b-full-missing-images: check-ingest-input-completeness.ts images_all.csv Dimensions pagination_all.csv
-technical-pack-selection: Dimensions
-technical-page-inventory: Dimensions
-triage-rule-edges: check-ingest-input-completeness.ts images_all.csv Dimensions pagination_all.csv
-required needles missing: NONE
-valid jsonl: .claude/skills/test-audit-technical-seo/kit/fixtures/recordings/modernmedicalfl-core-partial/01-ingest/transcript-child.jsonl
-valid jsonl: .claude/skills/test-audit-technical-seo/kit/fixtures/recordings/modernmedicalfl-g2b-full-missing-dimensions/01-ingest/transcript-child.jsonl
-valid jsonl: .claude/skills/test-audit-technical-seo/kit/fixtures/recordings/modernmedicalfl-g2b-full-missing-images/01-ingest/transcript-child.jsonl
-valid jsonl: .claude/skills/test-audit-technical-seo/kit/fixtures/recordings/modernmedicalfl-g2b-full/01-ingest/transcript-child.jsonl
-valid jsonl: .claude/skills/test-audit-technical-seo/kit/fixtures/recordings/technical-pack-selection/transcript-child.jsonl
-valid jsonl: .claude/skills/test-audit-technical-seo/kit/fixtures/recordings/technical-page-inventory/01-ingest/transcript-child.jsonl
-valid jsonl: .claude/skills/test-audit-technical-seo/kit/fixtures/recordings/triage-rule-edges/01-ingest/transcript-child.jsonl
+## Conflict record (review-B accepted repair: "record the conflict")
 
-## byte-compare: see byte-compare-evidence.txt (scratch was cleaned from /tmp before this file was written)
+Four files cannot satisfy both the 512 KiB cap and criterion 3 output preservation:
+
+- `.claude/skills/test-audit-technical-seo/kit/fixtures/modernmedicalfl-g2b-full/raw/all_inlinks.csv` (2783983 bytes, over cap):
+  ingest links-inlinks emitter emits one internal-link finding per row in tracked tests (ingest-spider-findings.test.ts BUNDLES replay; pack-selection.test.ts select/verify leg); sitemap membership reads the Hyperlink census: trimming to 498 rows produced 57 false link_export_incomplete entries and dropped total findings 21,888 -> 2,273 (review-B evidence).
+- `.claude/skills/test-audit-technical-seo/kit/fixtures/modernmedicalfl-g2b-full/raw/all_outlinks.csv` (3348165 bytes, over cap):
+  ingest links-outlinks emitter emits one external-link finding per row in the same tracked legs; trimming dropped external-link findings 11,683 -> 708 (review-B evidence).
+- `.claude/hooks/tests/fixtures/technical-seo-crawl/mdconsultingny-com/crawls/2026.08.11.04.53.58/raw/all_inlinks.csv` (556097 bytes, over cap):
+  rows feed the technical-pack-selection recapture workflow: capture.ts stages this crawl verbatim (copyDir CRAWL_SOURCE) as the input of the paid recorded session; a trimmed crawl recaptures a different, thinner recording. INDEX "honest crawl" semantics in validate-handoff-schema require the complete crawl the manifest describes.
+- `.claude/hooks/tests/fixtures/technical-seo-crawl/mdconsultingny-com/crawls/2026.08.11.04.53.58/raw/all_outlinks.csv` (561063 bytes, over cap):
+  same recapture-workflow consumer as all_inlinks.csv.
+
+All four are restored byte-identical to base (git checkout of the base blob; diff vs base empty).
+The cap breach is confined to exactly these four files; every other file in both trees is under
+512 KiB. Byte cost of the restore vs the original trim: kit/fixtures 2.45 MiB -> ~9 MiB,
+technical-seo-crawl 412 KiB -> ~2 MiB.
+
+## Byte audit (final head, files over 512 KiB = 512*1024 bytes)
+
+### .claude/skills/test-audit-technical-seo/kit/fixtures
+- 2783983 .claude/skills/test-audit-technical-seo/kit/fixtures/modernmedicalfl-g2b-full/raw/all_inlinks.csv (conflict-recorded above)
+- 3348165 .claude/skills/test-audit-technical-seo/kit/fixtures/modernmedicalfl-g2b-full/raw/all_outlinks.csv (conflict-recorded above)
+
+### .claude/hooks/tests/fixtures/technical-seo-crawl
+- 556097 .claude/hooks/tests/fixtures/technical-seo-crawl/mdconsultingny-com/crawls/2026.08.11.04.53.58/raw/all_inlinks.csv (conflict-recorded above)
+- 561063 .claude/hooks/tests/fixtures/technical-seo-crawl/mdconsultingny-com/crawls/2026.08.11.04.53.58/raw/all_outlinks.csv (conflict-recorded above)
+
+## Kept trims with output-preservation evidence
+
+### trimmed: modernmedicalfl-g2b-full/raw/contains_structured_data_detailed_report.csv (11,928 -> 30 rows)
+
+Consumers and why output is preserved:
+- ingest registers the export as `schema-values-input`, a NOOP_ROWS entry
+  (ingest-spider-findings.ts:21; subroutine registry validation/spider-findings-ingest.md:
+  "`schema-values-input` ... none" row): ingest emits nothing from its rows.
+- extract-schema-values.ts consumes rows of this export, but no tracked test or runner executes it
+  on the G2B fixture: schema-values.test.ts runs it on the controlled recording, seeded hand-written
+  inputs, and committed rule fixtures only; the G2B bundle carries no schema-values.json.
+- Before/after proof on the changed input itself: base bundle extracted from git, real ingest CLI
+  run, then the trimmed CSV swapped in at the same path and the identical CLI rerun:
+  implementation/check-fix-input-comparison-base-*.log and
+  implementation/check-fix-input-comparison-trimmed-*.log — findings.json byte-identical,
+  sha256 742ee1d7328f2291616888ad89f49d305682064566f80e81b75243fbd4aafed8 both runs.
+- INDEX.md updated to record the trim (byte-identical claim now carries the exception).
+
+### compacted: seven recording transcript-child.jsonl files
+
+Consumers grep for needles; no script parses full transcript structure. Evidence:
+- Every needle (check-ingest-input-completeness.ts, images_all.csv, Dimensions, pagination_all.csv)
+  survives in each compacted transcript — counts:
+```
+.claude/skills/test-audit-technical-seo/kit/fixtures/recordings/technical-pack-selection/transcript-child.jsonl
+  check-ingest-input-completeness.ts=0  images_all.csv=0  Dimensions=2  pagination_all.csv=0 lines=63
+.claude/skills/test-audit-technical-seo/kit/fixtures/recordings/modernmedicalfl-core-partial/01-ingest/transcript-child.jsonl
+  check-ingest-input-completeness.ts=9  images_all.csv=5  Dimensions=2  pagination_all.csv=4 lines=61
+.claude/skills/test-audit-technical-seo/kit/fixtures/recordings/modernmedicalfl-g2b-full/01-ingest/transcript-child.jsonl
+  check-ingest-input-completeness.ts=5  images_all.csv=5  Dimensions=5  pagination_all.csv=4 lines=88
+.claude/skills/test-audit-technical-seo/kit/fixtures/recordings/modernmedicalfl-g2b-full-missing-dimensions/01-ingest/transcript-child.jsonl
+  check-ingest-input-completeness.ts=3  images_all.csv=5  Dimensions=4  pagination_all.csv=2 lines=21
+.claude/skills/test-audit-technical-seo/kit/fixtures/recordings/modernmedicalfl-g2b-full-missing-images/01-ingest/transcript-child.jsonl
+  check-ingest-input-completeness.ts=4  images_all.csv=5  Dimensions=3  pagination_all.csv=2 lines=24
+.claude/skills/test-audit-technical-seo/kit/fixtures/recordings/technical-page-inventory/01-ingest/transcript-child.jsonl
+  check-ingest-input-completeness.ts=0  images_all.csv=0  Dimensions=1  pagination_all.csv=0 lines=46
+.claude/skills/test-audit-technical-seo/kit/fixtures/recordings/triage-rule-edges/01-ingest/transcript-child.jsonl
+  check-ingest-input-completeness.ts=4  images_all.csv=6  Dimensions=2  pagination_all.csv=5 lines=52
+```
+- All transcripts remain valid JSONL; kept entries are user/assistant content-bearing rows plus
+  pinned windows around needle hits. Full-suite green run with restored per-row counts:
+  implementation/check-fix-suite-*.log — 143 pass, 0 fail, 384,607 expect() calls (the expect-count
+  drop review-B flagged is reversed by the link-file restore).
+
+## Restorations beyond the conflict set
+
+- technical-seo-crawl/2026-10-14 contains_structured_data_detailed_report.csv (346 KiB, under cap):
+  its rows are the input whose extraction product is the committed schema-values.json beside it;
+  trimming the input leaves the committed artifact pair incoherent. Restored verbatim — trimming
+  bought nothing against the cap.
+
+## Deletions (unchanged from implement pass, with evidence-of-use)
+
+- recording captures/*.json (pretool/posttool/subagentstop) and log.md files: git grep shows no
+  tracked reader (only file-listing references). Both are regenerated fresh by the recording capture
+  workflow on re-capture: capture.ts copyCaptures copies hook captures out of the consumer after each
+  run and cleanRecordingArtifacts deletes the old ones before recording; nothing reads the committed
+  copies back.
+- scripts/capture.ts: RESTORED at check.fix (review-B F2). git grep .claude .spec issues shows no
+  tracked reader, but the file is the capture workflow documented in the recording READMEs and named
+  by the recording stamp capture command — deletion broke recapture. Restoration proven below.
+
+## capture.ts proof (review-B F2 repair)
+
+- Restoration is byte-identical to the pre-deletion base blob (git checkout; diff empty).
+- README command consistency: the README the script itself writes (writeMetaAndReadme) instructs
+  `bun .claude/skills/test-audit-technical-seo/kit/fixtures/recordings/technical-pack-selection/scripts/capture.ts`
+  for recapture and that path is the script — consistent.
+- Pre-launch behavior proof without a paid capture: implementation/check-fix-capture-prelaunch4-*.log —
+  harness replaying capture.ts's exact pre-launch sequence (createReplayConsumer from this worktree HEAD,
+  lease clear, workspace sentinel, crawl fixture staging incl. full link exports, purge, skillPin,
+  capture.ts present at the README recapture command path) on the committed clean tree: all steps PASS,
+  exit 0. Harness iteration notes: prelaunch log 1 hit the script's designed dirty-tree refusal mid-repair
+  (uncommitted restorations); logs 2-3 were harness-ordering defects (checked capture.ts inside the
+  consumer after the purge step that intentionally deletes it; the consumer archive excludes recordings
+  by design via CONSUMER_EXCLUDED_DIRS, so the correct invariant is the worktree command path). None of
+  the failures implicate capture.ts itself.
+
+## Unread audit (final head)
+
+git grep over .claude/ and .spec/ for each remaining fixture file basename: every file is either
+explicitly referenced (tests, INDEX/README docs, replay callers) or matched by recursive directory
+copy in a tracked test/consumer (copyBundle/cpSync of the parent fixture directory). No file is
+unread by any tracked test, capture script, or runner. The captures/log.md deletions removed the
+only files no consumer read.

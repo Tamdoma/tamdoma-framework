@@ -1,0 +1,3 @@
+reports unsupported extensions under assets while admitting the Lens copy
+matches uppercase extensions and ignores allowed ones
+ignores font files outside assets and a missing assets dir

@@ -1,0 +1,14 @@
+buffalo snapshot: check mode > home
+buffalo snapshot: check mode > location
+buffalo snapshot: check mode > location-sanborn
+buffalo snapshot: check mode > service-location
+buffalo snapshot: write mode > home
+buffalo snapshot: write mode > industry
+buffalo snapshot: write mode > location
+buffalo snapshot: write mode > location-sanborn
+buffalo snapshot: write mode > service-location-bed-bugs
+buffalo snapshot: write mode > service-location-bed-bugs-niagara-falls
+buffalo snapshot: write mode > service-location-bed-bugs-sanborn
+buffalo snapshot: write mode > service-location-niagara-falls
+buffalo snapshot: write mode > service-location-sanborn
+members files equal resolveFamilies membership restricted to copied pages

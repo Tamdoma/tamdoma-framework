@@ -1,0 +1,7 @@
+menu button opens a slide-in drawer over a backdrop and locks body scroll
+Escape closes the drawer and returns focus to the menu button
+backdrop click and the close button close the drawer and return focus
+Tab and Shift+Tab stay inside the open drawer
+body does not scroll while the drawer is open
+reduced motion drops the slide transition
+dropdown and mega-menu panels keep data-nav-panel markers and nested items

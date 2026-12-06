@@ -1,0 +1,4 @@
+file-url-pathname grit plugin > lint fails on raw pathname with the plugin message
+file-url-pathname grit plugin > lint fails on decoded pathname with the plugin message
+file-url-pathname grit plugin > lint passes fileURLToPath conversion
+file-url-pathname grit plugin > lint passes HTTP URL pathname

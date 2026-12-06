@@ -1,0 +1,1630 @@
+{
+  "lab": {
+    "https://example.com/": {
+      "mobile": {
+        "open": false,
+        "attempts": [
+          {
+            "slot": {
+              "status": "measured",
+              "score": 0.84,
+              "metrics": {
+                "largest-contentful-paint": {
+                  "value": 2858.397011492773,
+                  "unit": "millisecond"
+                },
+                "cumulative-layout-shift": {
+                  "value": 0.0014801832949647,
+                  "unit": "unitless"
+                },
+                "total-blocking-time": {
+                  "value": 312.9999999999991,
+                  "unit": "millisecond"
+                },
+                "first-contentful-paint": {
+                  "value": 2708.397011492773,
+                  "unit": "millisecond"
+                },
+                "speed-index": {
+                  "value": 2708.397011492773,
+                  "unit": "millisecond"
+                }
+              },
+              "opportunities": [
+                {
+                  "id": "render-blocking-insight",
+                  "savings_ms": 1650,
+                  "urls": [
+                    "https://mdconsultingny.com/_assets/branding-guidelines-form.BWXDSSFY.css",
+                    "https://fonts.googleapis.com/css2"
+                  ]
+                },
+                {
+                  "id": "network-dependency-tree-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "lcp-breakdown-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "document-latency-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "server-response-time",
+                  "savings_ms": 0,
+                  "urls": [
+                    "https://mdconsultingny.com/no-such-page-20261013"
+                  ]
+                }
+              ],
+              "run_warnings": [
+                "Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 404)"
+              ],
+              "lighthouse_version": "13.5.0",
+              "lcp_diagnosis": {
+                "element": {
+                  "selector": "main#main-content > section.py-24 > div.max-w-3xl > p.text-navy/70",
+                  "snippet": "<p class=\"text-navy/70 text-lg md:text-xl mb-10 max-w-xl mx-auto\">",
+                  "node_label": "The page you are looking for may have been moved, removed, or never existed. Le…"
+                },
+                "subparts": [
+                  {
+                    "subpart": "timeToFirstByte",
+                    "duration_ms": 2.16
+                  },
+                  {
+                    "subpart": "elementRenderDelay",
+                    "duration_ms": 271.372
+                  }
+                ]
+              },
+              "fetch_time": "2026-10-14T01:14:46.701Z"
+            },
+            "fetch_time": "2026-10-14T01:14:46.701Z",
+            "counted": true
+          },
+          {
+            "slot": {
+              "status": "measured",
+              "score": 0.84,
+              "metrics": {
+                "largest-contentful-paint": {
+                  "value": 2858.397011492773,
+                  "unit": "millisecond"
+                },
+                "cumulative-layout-shift": {
+                  "value": 0.0014801832949647,
+                  "unit": "unitless"
+                },
+                "total-blocking-time": {
+                  "value": 312.9999999999991,
+                  "unit": "millisecond"
+                },
+                "first-contentful-paint": {
+                  "value": 2708.397011492773,
+                  "unit": "millisecond"
+                },
+                "speed-index": {
+                  "value": 2708.397011492773,
+                  "unit": "millisecond"
+                }
+              },
+              "opportunities": [
+                {
+                  "id": "render-blocking-insight",
+                  "savings_ms": 1650,
+                  "urls": [
+                    "https://mdconsultingny.com/_assets/branding-guidelines-form.BWXDSSFY.css",
+                    "https://fonts.googleapis.com/css2"
+                  ]
+                },
+                {
+                  "id": "network-dependency-tree-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "lcp-breakdown-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "document-latency-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "server-response-time",
+                  "savings_ms": 0,
+                  "urls": [
+                    "https://mdconsultingny.com/no-such-page-20261013"
+                  ]
+                }
+              ],
+              "run_warnings": [
+                "Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 404)"
+              ],
+              "lighthouse_version": "13.5.0",
+              "lcp_diagnosis": {
+                "element": {
+                  "selector": "main#main-content > section.py-24 > div.max-w-3xl > p.text-navy/70",
+                  "snippet": "<p class=\"text-navy/70 text-lg md:text-xl mb-10 max-w-xl mx-auto\">",
+                  "node_label": "The page you are looking for may have been moved, removed, or never existed. Le…"
+                },
+                "subparts": [
+                  {
+                    "subpart": "timeToFirstByte",
+                    "duration_ms": 2.16
+                  },
+                  {
+                    "subpart": "elementRenderDelay",
+                    "duration_ms": 271.372
+                  }
+                ]
+              },
+              "fetch_time": "2026-10-14T01:14:46.701Z"
+            },
+            "fetch_time": "2026-10-14T01:14:46.701Z",
+            "counted": false
+          },
+          {
+            "slot": {
+              "status": "measured",
+              "score": 0.84,
+              "metrics": {
+                "largest-contentful-paint": {
+                  "value": 2858.397011492773,
+                  "unit": "millisecond"
+                },
+                "cumulative-layout-shift": {
+                  "value": 0.0014801832949647,
+                  "unit": "unitless"
+                },
+                "total-blocking-time": {
+                  "value": 312.9999999999991,
+                  "unit": "millisecond"
+                },
+                "first-contentful-paint": {
+                  "value": 2708.397011492773,
+                  "unit": "millisecond"
+                },
+                "speed-index": {
+                  "value": 2708.397011492773,
+                  "unit": "millisecond"
+                }
+              },
+              "opportunities": [
+                {
+                  "id": "render-blocking-insight",
+                  "savings_ms": 1650,
+                  "urls": [
+                    "https://mdconsultingny.com/_assets/branding-guidelines-form.BWXDSSFY.css",
+                    "https://fonts.googleapis.com/css2"
+                  ]
+                },
+                {
+                  "id": "network-dependency-tree-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "lcp-breakdown-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "document-latency-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "server-response-time",
+                  "savings_ms": 0,
+                  "urls": [
+                    "https://mdconsultingny.com/no-such-page-20261013"
+                  ]
+                }
+              ],
+              "run_warnings": [
+                "Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 404)"
+              ],
+              "lighthouse_version": "13.5.0",
+              "lcp_diagnosis": {
+                "element": {
+                  "selector": "main#main-content > section.py-24 > div.max-w-3xl > p.text-navy/70",
+                  "snippet": "<p class=\"text-navy/70 text-lg md:text-xl mb-10 max-w-xl mx-auto\">",
+                  "node_label": "The page you are looking for may have been moved, removed, or never existed. Le…"
+                },
+                "subparts": [
+                  {
+                    "subpart": "timeToFirstByte",
+                    "duration_ms": 2.16
+                  },
+                  {
+                    "subpart": "elementRenderDelay",
+                    "duration_ms": 271.372
+                  }
+                ]
+              },
+              "fetch_time": "2026-10-14T01:14:46.701Z"
+            },
+            "fetch_time": "2026-10-14T01:14:46.701Z",
+            "counted": false
+          }
+        ],
+        "spread": {
+          "largest-contentful-paint": {
+            "low": 2858.397011492773,
+            "high": 2858.397011492773
+          },
+          "cumulative-layout-shift": {
+            "low": 0.0014801832949647,
+            "high": 0.0014801832949647
+          },
+          "total-blocking-time": {
+            "low": 312.9999999999991,
+            "high": 312.9999999999991
+          },
+          "first-contentful-paint": {
+            "low": 2708.397011492773,
+            "high": 2708.397011492773
+          },
+          "speed-index": {
+            "low": 2708.397011492773,
+            "high": 2708.397011492773
+          }
+        }
+      },
+      "desktop": {
+        "open": false,
+        "attempts": [
+          {
+            "slot": {
+              "status": "measured",
+              "score": 0.84,
+              "metrics": {
+                "largest-contentful-paint": {
+                  "value": 2858.397011492773,
+                  "unit": "millisecond"
+                },
+                "cumulative-layout-shift": {
+                  "value": 0.0014801832949647,
+                  "unit": "unitless"
+                },
+                "total-blocking-time": {
+                  "value": 312.9999999999991,
+                  "unit": "millisecond"
+                },
+                "first-contentful-paint": {
+                  "value": 2708.397011492773,
+                  "unit": "millisecond"
+                },
+                "speed-index": {
+                  "value": 2708.397011492773,
+                  "unit": "millisecond"
+                }
+              },
+              "opportunities": [
+                {
+                  "id": "render-blocking-insight",
+                  "savings_ms": 1650,
+                  "urls": [
+                    "https://mdconsultingny.com/_assets/branding-guidelines-form.BWXDSSFY.css",
+                    "https://fonts.googleapis.com/css2"
+                  ]
+                },
+                {
+                  "id": "network-dependency-tree-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "lcp-breakdown-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "document-latency-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "server-response-time",
+                  "savings_ms": 0,
+                  "urls": [
+                    "https://mdconsultingny.com/no-such-page-20261013"
+                  ]
+                }
+              ],
+              "run_warnings": [
+                "Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 404)"
+              ],
+              "lighthouse_version": "13.5.0",
+              "lcp_diagnosis": {
+                "element": {
+                  "selector": "main#main-content > section.py-24 > div.max-w-3xl > p.text-navy/70",
+                  "snippet": "<p class=\"text-navy/70 text-lg md:text-xl mb-10 max-w-xl mx-auto\">",
+                  "node_label": "The page you are looking for may have been moved, removed, or never existed. Le…"
+                },
+                "subparts": [
+                  {
+                    "subpart": "timeToFirstByte",
+                    "duration_ms": 2.16
+                  },
+                  {
+                    "subpart": "elementRenderDelay",
+                    "duration_ms": 271.372
+                  }
+                ]
+              },
+              "fetch_time": "2026-10-14T01:14:46.701Z"
+            },
+            "fetch_time": "2026-10-14T01:14:46.701Z",
+            "counted": true
+          },
+          {
+            "slot": {
+              "status": "measured",
+              "score": 0.84,
+              "metrics": {
+                "largest-contentful-paint": {
+                  "value": 2858.397011492773,
+                  "unit": "millisecond"
+                },
+                "cumulative-layout-shift": {
+                  "value": 0.0014801832949647,
+                  "unit": "unitless"
+                },
+                "total-blocking-time": {
+                  "value": 312.9999999999991,
+                  "unit": "millisecond"
+                },
+                "first-contentful-paint": {
+                  "value": 2708.397011492773,
+                  "unit": "millisecond"
+                },
+                "speed-index": {
+                  "value": 2708.397011492773,
+                  "unit": "millisecond"
+                }
+              },
+              "opportunities": [
+                {
+                  "id": "render-blocking-insight",
+                  "savings_ms": 1650,
+                  "urls": [
+                    "https://mdconsultingny.com/_assets/branding-guidelines-form.BWXDSSFY.css",
+                    "https://fonts.googleapis.com/css2"
+                  ]
+                },
+                {
+                  "id": "network-dependency-tree-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "lcp-breakdown-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "document-latency-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "server-response-time",
+                  "savings_ms": 0,
+                  "urls": [
+                    "https://mdconsultingny.com/no-such-page-20261013"
+                  ]
+                }
+              ],
+              "run_warnings": [
+                "Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 404)"
+              ],
+              "lighthouse_version": "13.5.0",
+              "lcp_diagnosis": {
+                "element": {
+                  "selector": "main#main-content > section.py-24 > div.max-w-3xl > p.text-navy/70",
+                  "snippet": "<p class=\"text-navy/70 text-lg md:text-xl mb-10 max-w-xl mx-auto\">",
+                  "node_label": "The page you are looking for may have been moved, removed, or never existed. Le…"
+                },
+                "subparts": [
+                  {
+                    "subpart": "timeToFirstByte",
+                    "duration_ms": 2.16
+                  },
+                  {
+                    "subpart": "elementRenderDelay",
+                    "duration_ms": 271.372
+                  }
+                ]
+              },
+              "fetch_time": "2026-10-14T01:14:46.701Z"
+            },
+            "fetch_time": "2026-10-14T01:14:46.701Z",
+            "counted": false
+          },
+          {
+            "slot": {
+              "status": "measured",
+              "score": 0.84,
+              "metrics": {
+                "largest-contentful-paint": {
+                  "value": 2858.397011492773,
+                  "unit": "millisecond"
+                },
+                "cumulative-layout-shift": {
+                  "value": 0.0014801832949647,
+                  "unit": "unitless"
+                },
+                "total-blocking-time": {
+                  "value": 312.9999999999991,
+                  "unit": "millisecond"
+                },
+                "first-contentful-paint": {
+                  "value": 2708.397011492773,
+                  "unit": "millisecond"
+                },
+                "speed-index": {
+                  "value": 2708.397011492773,
+                  "unit": "millisecond"
+                }
+              },
+              "opportunities": [
+                {
+                  "id": "render-blocking-insight",
+                  "savings_ms": 1650,
+                  "urls": [
+                    "https://mdconsultingny.com/_assets/branding-guidelines-form.BWXDSSFY.css",
+                    "https://fonts.googleapis.com/css2"
+                  ]
+                },
+                {
+                  "id": "network-dependency-tree-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "lcp-breakdown-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "document-latency-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "server-response-time",
+                  "savings_ms": 0,
+                  "urls": [
+                    "https://mdconsultingny.com/no-such-page-20261013"
+                  ]
+                }
+              ],
+              "run_warnings": [
+                "Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 404)"
+              ],
+              "lighthouse_version": "13.5.0",
+              "lcp_diagnosis": {
+                "element": {
+                  "selector": "main#main-content > section.py-24 > div.max-w-3xl > p.text-navy/70",
+                  "snippet": "<p class=\"text-navy/70 text-lg md:text-xl mb-10 max-w-xl mx-auto\">",
+                  "node_label": "The page you are looking for may have been moved, removed, or never existed. Le…"
+                },
+                "subparts": [
+                  {
+                    "subpart": "timeToFirstByte",
+                    "duration_ms": 2.16
+                  },
+                  {
+                    "subpart": "elementRenderDelay",
+                    "duration_ms": 271.372
+                  }
+                ]
+              },
+              "fetch_time": "2026-10-14T01:14:46.701Z"
+            },
+            "fetch_time": "2026-10-14T01:14:46.701Z",
+            "counted": false
+          }
+        ],
+        "spread": {
+          "largest-contentful-paint": {
+            "low": 2858.397011492773,
+            "high": 2858.397011492773
+          },
+          "cumulative-layout-shift": {
+            "low": 0.0014801832949647,
+            "high": 0.0014801832949647
+          },
+          "total-blocking-time": {
+            "low": 312.9999999999991,
+            "high": 312.9999999999991
+          },
+          "first-contentful-paint": {
+            "low": 2708.397011492773,
+            "high": 2708.397011492773
+          },
+          "speed-index": {
+            "low": 2708.397011492773,
+            "high": 2708.397011492773
+          }
+        }
+      }
+    },
+    "https://example.com/about": {
+      "mobile": {
+        "open": false,
+        "attempts": [
+          {
+            "slot": {
+              "status": "measured",
+              "score": 0.84,
+              "metrics": {
+                "largest-contentful-paint": {
+                  "value": 2858.397011492773,
+                  "unit": "millisecond"
+                },
+                "cumulative-layout-shift": {
+                  "value": 0.0014801832949647,
+                  "unit": "unitless"
+                },
+                "total-blocking-time": {
+                  "value": 312.9999999999991,
+                  "unit": "millisecond"
+                },
+                "first-contentful-paint": {
+                  "value": 2708.397011492773,
+                  "unit": "millisecond"
+                },
+                "speed-index": {
+                  "value": 2708.397011492773,
+                  "unit": "millisecond"
+                }
+              },
+              "opportunities": [
+                {
+                  "id": "render-blocking-insight",
+                  "savings_ms": 1650,
+                  "urls": [
+                    "https://mdconsultingny.com/_assets/branding-guidelines-form.BWXDSSFY.css",
+                    "https://fonts.googleapis.com/css2"
+                  ]
+                },
+                {
+                  "id": "network-dependency-tree-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "lcp-breakdown-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "document-latency-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "server-response-time",
+                  "savings_ms": 0,
+                  "urls": [
+                    "https://mdconsultingny.com/no-such-page-20261013"
+                  ]
+                }
+              ],
+              "run_warnings": [
+                "Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 404)"
+              ],
+              "lighthouse_version": "13.5.0",
+              "lcp_diagnosis": {
+                "element": {
+                  "selector": "main#main-content > section.py-24 > div.max-w-3xl > p.text-navy/70",
+                  "snippet": "<p class=\"text-navy/70 text-lg md:text-xl mb-10 max-w-xl mx-auto\">",
+                  "node_label": "The page you are looking for may have been moved, removed, or never existed. Le…"
+                },
+                "subparts": [
+                  {
+                    "subpart": "timeToFirstByte",
+                    "duration_ms": 2.16
+                  },
+                  {
+                    "subpart": "elementRenderDelay",
+                    "duration_ms": 271.372
+                  }
+                ]
+              },
+              "fetch_time": "2026-10-14T01:14:46.701Z"
+            },
+            "fetch_time": "2026-10-14T01:14:46.701Z",
+            "counted": true
+          },
+          {
+            "slot": {
+              "status": "measured",
+              "score": 0.84,
+              "metrics": {
+                "largest-contentful-paint": {
+                  "value": 2858.397011492773,
+                  "unit": "millisecond"
+                },
+                "cumulative-layout-shift": {
+                  "value": 0.0014801832949647,
+                  "unit": "unitless"
+                },
+                "total-blocking-time": {
+                  "value": 312.9999999999991,
+                  "unit": "millisecond"
+                },
+                "first-contentful-paint": {
+                  "value": 2708.397011492773,
+                  "unit": "millisecond"
+                },
+                "speed-index": {
+                  "value": 2708.397011492773,
+                  "unit": "millisecond"
+                }
+              },
+              "opportunities": [
+                {
+                  "id": "render-blocking-insight",
+                  "savings_ms": 1650,
+                  "urls": [
+                    "https://mdconsultingny.com/_assets/branding-guidelines-form.BWXDSSFY.css",
+                    "https://fonts.googleapis.com/css2"
+                  ]
+                },
+                {
+                  "id": "network-dependency-tree-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "lcp-breakdown-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "document-latency-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "server-response-time",
+                  "savings_ms": 0,
+                  "urls": [
+                    "https://mdconsultingny.com/no-such-page-20261013"
+                  ]
+                }
+              ],
+              "run_warnings": [
+                "Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 404)"
+              ],
+              "lighthouse_version": "13.5.0",
+              "lcp_diagnosis": {
+                "element": {
+                  "selector": "main#main-content > section.py-24 > div.max-w-3xl > p.text-navy/70",
+                  "snippet": "<p class=\"text-navy/70 text-lg md:text-xl mb-10 max-w-xl mx-auto\">",
+                  "node_label": "The page you are looking for may have been moved, removed, or never existed. Le…"
+                },
+                "subparts": [
+                  {
+                    "subpart": "timeToFirstByte",
+                    "duration_ms": 2.16
+                  },
+                  {
+                    "subpart": "elementRenderDelay",
+                    "duration_ms": 271.372
+                  }
+                ]
+              },
+              "fetch_time": "2026-10-14T01:14:46.701Z"
+            },
+            "fetch_time": "2026-10-14T01:14:46.701Z",
+            "counted": false
+          },
+          {
+            "slot": {
+              "status": "measured",
+              "score": 0.84,
+              "metrics": {
+                "largest-contentful-paint": {
+                  "value": 2858.397011492773,
+                  "unit": "millisecond"
+                },
+                "cumulative-layout-shift": {
+                  "value": 0.0014801832949647,
+                  "unit": "unitless"
+                },
+                "total-blocking-time": {
+                  "value": 312.9999999999991,
+                  "unit": "millisecond"
+                },
+                "first-contentful-paint": {
+                  "value": 2708.397011492773,
+                  "unit": "millisecond"
+                },
+                "speed-index": {
+                  "value": 2708.397011492773,
+                  "unit": "millisecond"
+                }
+              },
+              "opportunities": [
+                {
+                  "id": "render-blocking-insight",
+                  "savings_ms": 1650,
+                  "urls": [
+                    "https://mdconsultingny.com/_assets/branding-guidelines-form.BWXDSSFY.css",
+                    "https://fonts.googleapis.com/css2"
+                  ]
+                },
+                {
+                  "id": "network-dependency-tree-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "lcp-breakdown-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "document-latency-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "server-response-time",
+                  "savings_ms": 0,
+                  "urls": [
+                    "https://mdconsultingny.com/no-such-page-20261013"
+                  ]
+                }
+              ],
+              "run_warnings": [
+                "Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 404)"
+              ],
+              "lighthouse_version": "13.5.0",
+              "lcp_diagnosis": {
+                "element": {
+                  "selector": "main#main-content > section.py-24 > div.max-w-3xl > p.text-navy/70",
+                  "snippet": "<p class=\"text-navy/70 text-lg md:text-xl mb-10 max-w-xl mx-auto\">",
+                  "node_label": "The page you are looking for may have been moved, removed, or never existed. Le…"
+                },
+                "subparts": [
+                  {
+                    "subpart": "timeToFirstByte",
+                    "duration_ms": 2.16
+                  },
+                  {
+                    "subpart": "elementRenderDelay",
+                    "duration_ms": 271.372
+                  }
+                ]
+              },
+              "fetch_time": "2026-10-14T01:14:46.701Z"
+            },
+            "fetch_time": "2026-10-14T01:14:46.701Z",
+            "counted": false
+          }
+        ],
+        "spread": {
+          "largest-contentful-paint": {
+            "low": 2858.397011492773,
+            "high": 2858.397011492773
+          },
+          "cumulative-layout-shift": {
+            "low": 0.0014801832949647,
+            "high": 0.0014801832949647
+          },
+          "total-blocking-time": {
+            "low": 312.9999999999991,
+            "high": 312.9999999999991
+          },
+          "first-contentful-paint": {
+            "low": 2708.397011492773,
+            "high": 2708.397011492773
+          },
+          "speed-index": {
+            "low": 2708.397011492773,
+            "high": 2708.397011492773
+          }
+        }
+      },
+      "desktop": {
+        "open": false,
+        "attempts": [
+          {
+            "slot": {
+              "status": "measured",
+              "score": 0.84,
+              "metrics": {
+                "largest-contentful-paint": {
+                  "value": 2858.397011492773,
+                  "unit": "millisecond"
+                },
+                "cumulative-layout-shift": {
+                  "value": 0.0014801832949647,
+                  "unit": "unitless"
+                },
+                "total-blocking-time": {
+                  "value": 312.9999999999991,
+                  "unit": "millisecond"
+                },
+                "first-contentful-paint": {
+                  "value": 2708.397011492773,
+                  "unit": "millisecond"
+                },
+                "speed-index": {
+                  "value": 2708.397011492773,
+                  "unit": "millisecond"
+                }
+              },
+              "opportunities": [
+                {
+                  "id": "render-blocking-insight",
+                  "savings_ms": 1650,
+                  "urls": [
+                    "https://mdconsultingny.com/_assets/branding-guidelines-form.BWXDSSFY.css",
+                    "https://fonts.googleapis.com/css2"
+                  ]
+                },
+                {
+                  "id": "network-dependency-tree-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "lcp-breakdown-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "document-latency-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "server-response-time",
+                  "savings_ms": 0,
+                  "urls": [
+                    "https://mdconsultingny.com/no-such-page-20261013"
+                  ]
+                }
+              ],
+              "run_warnings": [
+                "Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 404)"
+              ],
+              "lighthouse_version": "13.5.0",
+              "lcp_diagnosis": {
+                "element": {
+                  "selector": "main#main-content > section.py-24 > div.max-w-3xl > p.text-navy/70",
+                  "snippet": "<p class=\"text-navy/70 text-lg md:text-xl mb-10 max-w-xl mx-auto\">",
+                  "node_label": "The page you are looking for may have been moved, removed, or never existed. Le…"
+                },
+                "subparts": [
+                  {
+                    "subpart": "timeToFirstByte",
+                    "duration_ms": 2.16
+                  },
+                  {
+                    "subpart": "elementRenderDelay",
+                    "duration_ms": 271.372
+                  }
+                ]
+              },
+              "fetch_time": "2026-10-14T01:14:46.701Z"
+            },
+            "fetch_time": "2026-10-14T01:14:46.701Z",
+            "counted": true
+          },
+          {
+            "slot": {
+              "status": "measured",
+              "score": 0.84,
+              "metrics": {
+                "largest-contentful-paint": {
+                  "value": 2858.397011492773,
+                  "unit": "millisecond"
+                },
+                "cumulative-layout-shift": {
+                  "value": 0.0014801832949647,
+                  "unit": "unitless"
+                },
+                "total-blocking-time": {
+                  "value": 312.9999999999991,
+                  "unit": "millisecond"
+                },
+                "first-contentful-paint": {
+                  "value": 2708.397011492773,
+                  "unit": "millisecond"
+                },
+                "speed-index": {
+                  "value": 2708.397011492773,
+                  "unit": "millisecond"
+                }
+              },
+              "opportunities": [
+                {
+                  "id": "render-blocking-insight",
+                  "savings_ms": 1650,
+                  "urls": [
+                    "https://mdconsultingny.com/_assets/branding-guidelines-form.BWXDSSFY.css",
+                    "https://fonts.googleapis.com/css2"
+                  ]
+                },
+                {
+                  "id": "network-dependency-tree-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "lcp-breakdown-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "document-latency-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "server-response-time",
+                  "savings_ms": 0,
+                  "urls": [
+                    "https://mdconsultingny.com/no-such-page-20261013"
+                  ]
+                }
+              ],
+              "run_warnings": [
+                "Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 404)"
+              ],
+              "lighthouse_version": "13.5.0",
+              "lcp_diagnosis": {
+                "element": {
+                  "selector": "main#main-content > section.py-24 > div.max-w-3xl > p.text-navy/70",
+                  "snippet": "<p class=\"text-navy/70 text-lg md:text-xl mb-10 max-w-xl mx-auto\">",
+                  "node_label": "The page you are looking for may have been moved, removed, or never existed. Le…"
+                },
+                "subparts": [
+                  {
+                    "subpart": "timeToFirstByte",
+                    "duration_ms": 2.16
+                  },
+                  {
+                    "subpart": "elementRenderDelay",
+                    "duration_ms": 271.372
+                  }
+                ]
+              },
+              "fetch_time": "2026-10-14T01:14:46.701Z"
+            },
+            "fetch_time": "2026-10-14T01:14:46.701Z",
+            "counted": false
+          },
+          {
+            "slot": {
+              "status": "measured",
+              "score": 0.84,
+              "metrics": {
+                "largest-contentful-paint": {
+                  "value": 2858.397011492773,
+                  "unit": "millisecond"
+                },
+                "cumulative-layout-shift": {
+                  "value": 0.0014801832949647,
+                  "unit": "unitless"
+                },
+                "total-blocking-time": {
+                  "value": 312.9999999999991,
+                  "unit": "millisecond"
+                },
+                "first-contentful-paint": {
+                  "value": 2708.397011492773,
+                  "unit": "millisecond"
+                },
+                "speed-index": {
+                  "value": 2708.397011492773,
+                  "unit": "millisecond"
+                }
+              },
+              "opportunities": [
+                {
+                  "id": "render-blocking-insight",
+                  "savings_ms": 1650,
+                  "urls": [
+                    "https://mdconsultingny.com/_assets/branding-guidelines-form.BWXDSSFY.css",
+                    "https://fonts.googleapis.com/css2"
+                  ]
+                },
+                {
+                  "id": "network-dependency-tree-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "lcp-breakdown-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "document-latency-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "server-response-time",
+                  "savings_ms": 0,
+                  "urls": [
+                    "https://mdconsultingny.com/no-such-page-20261013"
+                  ]
+                }
+              ],
+              "run_warnings": [
+                "Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 404)"
+              ],
+              "lighthouse_version": "13.5.0",
+              "lcp_diagnosis": {
+                "element": {
+                  "selector": "main#main-content > section.py-24 > div.max-w-3xl > p.text-navy/70",
+                  "snippet": "<p class=\"text-navy/70 text-lg md:text-xl mb-10 max-w-xl mx-auto\">",
+                  "node_label": "The page you are looking for may have been moved, removed, or never existed. Le…"
+                },
+                "subparts": [
+                  {
+                    "subpart": "timeToFirstByte",
+                    "duration_ms": 2.16
+                  },
+                  {
+                    "subpart": "elementRenderDelay",
+                    "duration_ms": 271.372
+                  }
+                ]
+              },
+              "fetch_time": "2026-10-14T01:14:46.701Z"
+            },
+            "fetch_time": "2026-10-14T01:14:46.701Z",
+            "counted": false
+          }
+        ],
+        "spread": {
+          "largest-contentful-paint": {
+            "low": 2858.397011492773,
+            "high": 2858.397011492773
+          },
+          "cumulative-layout-shift": {
+            "low": 0.0014801832949647,
+            "high": 0.0014801832949647
+          },
+          "total-blocking-time": {
+            "low": 312.9999999999991,
+            "high": 312.9999999999991
+          },
+          "first-contentful-paint": {
+            "low": 2708.397011492773,
+            "high": 2708.397011492773
+          },
+          "speed-index": {
+            "low": 2708.397011492773,
+            "high": 2708.397011492773
+          }
+        }
+      }
+    },
+    "https://sub.other.org/": {
+      "mobile": {
+        "open": false,
+        "attempts": [
+          {
+            "slot": {
+              "status": "measured",
+              "score": 0.84,
+              "metrics": {
+                "largest-contentful-paint": {
+                  "value": 2858.397011492773,
+                  "unit": "millisecond"
+                },
+                "cumulative-layout-shift": {
+                  "value": 0.0014801832949647,
+                  "unit": "unitless"
+                },
+                "total-blocking-time": {
+                  "value": 312.9999999999991,
+                  "unit": "millisecond"
+                },
+                "first-contentful-paint": {
+                  "value": 2708.397011492773,
+                  "unit": "millisecond"
+                },
+                "speed-index": {
+                  "value": 2708.397011492773,
+                  "unit": "millisecond"
+                }
+              },
+              "opportunities": [
+                {
+                  "id": "render-blocking-insight",
+                  "savings_ms": 1650,
+                  "urls": [
+                    "https://mdconsultingny.com/_assets/branding-guidelines-form.BWXDSSFY.css",
+                    "https://fonts.googleapis.com/css2"
+                  ]
+                },
+                {
+                  "id": "network-dependency-tree-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "lcp-breakdown-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "document-latency-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "server-response-time",
+                  "savings_ms": 0,
+                  "urls": [
+                    "https://mdconsultingny.com/no-such-page-20261013"
+                  ]
+                }
+              ],
+              "run_warnings": [
+                "Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 404)"
+              ],
+              "lighthouse_version": "13.5.0",
+              "lcp_diagnosis": {
+                "element": {
+                  "selector": "main#main-content > section.py-24 > div.max-w-3xl > p.text-navy/70",
+                  "snippet": "<p class=\"text-navy/70 text-lg md:text-xl mb-10 max-w-xl mx-auto\">",
+                  "node_label": "The page you are looking for may have been moved, removed, or never existed. Le…"
+                },
+                "subparts": [
+                  {
+                    "subpart": "timeToFirstByte",
+                    "duration_ms": 2.16
+                  },
+                  {
+                    "subpart": "elementRenderDelay",
+                    "duration_ms": 271.372
+                  }
+                ]
+              },
+              "fetch_time": "2026-10-14T01:14:46.701Z"
+            },
+            "fetch_time": "2026-10-14T01:14:46.701Z",
+            "counted": true
+          },
+          {
+            "slot": {
+              "status": "measured",
+              "score": 0.84,
+              "metrics": {
+                "largest-contentful-paint": {
+                  "value": 2858.397011492773,
+                  "unit": "millisecond"
+                },
+                "cumulative-layout-shift": {
+                  "value": 0.0014801832949647,
+                  "unit": "unitless"
+                },
+                "total-blocking-time": {
+                  "value": 312.9999999999991,
+                  "unit": "millisecond"
+                },
+                "first-contentful-paint": {
+                  "value": 2708.397011492773,
+                  "unit": "millisecond"
+                },
+                "speed-index": {
+                  "value": 2708.397011492773,
+                  "unit": "millisecond"
+                }
+              },
+              "opportunities": [
+                {
+                  "id": "render-blocking-insight",
+                  "savings_ms": 1650,
+                  "urls": [
+                    "https://mdconsultingny.com/_assets/branding-guidelines-form.BWXDSSFY.css",
+                    "https://fonts.googleapis.com/css2"
+                  ]
+                },
+                {
+                  "id": "network-dependency-tree-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "lcp-breakdown-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "document-latency-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "server-response-time",
+                  "savings_ms": 0,
+                  "urls": [
+                    "https://mdconsultingny.com/no-such-page-20261013"
+                  ]
+                }
+              ],
+              "run_warnings": [
+                "Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 404)"
+              ],
+              "lighthouse_version": "13.5.0",
+              "lcp_diagnosis": {
+                "element": {
+                  "selector": "main#main-content > section.py-24 > div.max-w-3xl > p.text-navy/70",
+                  "snippet": "<p class=\"text-navy/70 text-lg md:text-xl mb-10 max-w-xl mx-auto\">",
+                  "node_label": "The page you are looking for may have been moved, removed, or never existed. Le…"
+                },
+                "subparts": [
+                  {
+                    "subpart": "timeToFirstByte",
+                    "duration_ms": 2.16
+                  },
+                  {
+                    "subpart": "elementRenderDelay",
+                    "duration_ms": 271.372
+                  }
+                ]
+              },
+              "fetch_time": "2026-10-14T01:14:46.701Z"
+            },
+            "fetch_time": "2026-10-14T01:14:46.701Z",
+            "counted": false
+          },
+          {
+            "slot": {
+              "status": "measured",
+              "score": 0.84,
+              "metrics": {
+                "largest-contentful-paint": {
+                  "value": 2858.397011492773,
+                  "unit": "millisecond"
+                },
+                "cumulative-layout-shift": {
+                  "value": 0.0014801832949647,
+                  "unit": "unitless"
+                },
+                "total-blocking-time": {
+                  "value": 312.9999999999991,
+                  "unit": "millisecond"
+                },
+                "first-contentful-paint": {
+                  "value": 2708.397011492773,
+                  "unit": "millisecond"
+                },
+                "speed-index": {
+                  "value": 2708.397011492773,
+                  "unit": "millisecond"
+                }
+              },
+              "opportunities": [
+                {
+                  "id": "render-blocking-insight",
+                  "savings_ms": 1650,
+                  "urls": [
+                    "https://mdconsultingny.com/_assets/branding-guidelines-form.BWXDSSFY.css",
+                    "https://fonts.googleapis.com/css2"
+                  ]
+                },
+                {
+                  "id": "network-dependency-tree-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "lcp-breakdown-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "document-latency-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "server-response-time",
+                  "savings_ms": 0,
+                  "urls": [
+                    "https://mdconsultingny.com/no-such-page-20261013"
+                  ]
+                }
+              ],
+              "run_warnings": [
+                "Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 404)"
+              ],
+              "lighthouse_version": "13.5.0",
+              "lcp_diagnosis": {
+                "element": {
+                  "selector": "main#main-content > section.py-24 > div.max-w-3xl > p.text-navy/70",
+                  "snippet": "<p class=\"text-navy/70 text-lg md:text-xl mb-10 max-w-xl mx-auto\">",
+                  "node_label": "The page you are looking for may have been moved, removed, or never existed. Le…"
+                },
+                "subparts": [
+                  {
+                    "subpart": "timeToFirstByte",
+                    "duration_ms": 2.16
+                  },
+                  {
+                    "subpart": "elementRenderDelay",
+                    "duration_ms": 271.372
+                  }
+                ]
+              },
+              "fetch_time": "2026-10-14T01:14:46.701Z"
+            },
+            "fetch_time": "2026-10-14T01:14:46.701Z",
+            "counted": false
+          }
+        ],
+        "spread": {
+          "largest-contentful-paint": {
+            "low": 2858.397011492773,
+            "high": 2858.397011492773
+          },
+          "cumulative-layout-shift": {
+            "low": 0.0014801832949647,
+            "high": 0.0014801832949647
+          },
+          "total-blocking-time": {
+            "low": 312.9999999999991,
+            "high": 312.9999999999991
+          },
+          "first-contentful-paint": {
+            "low": 2708.397011492773,
+            "high": 2708.397011492773
+          },
+          "speed-index": {
+            "low": 2708.397011492773,
+            "high": 2708.397011492773
+          }
+        }
+      },
+      "desktop": {
+        "open": false,
+        "attempts": [
+          {
+            "slot": {
+              "status": "measured",
+              "score": 0.84,
+              "metrics": {
+                "largest-contentful-paint": {
+                  "value": 2858.397011492773,
+                  "unit": "millisecond"
+                },
+                "cumulative-layout-shift": {
+                  "value": 0.0014801832949647,
+                  "unit": "unitless"
+                },
+                "total-blocking-time": {
+                  "value": 312.9999999999991,
+                  "unit": "millisecond"
+                },
+                "first-contentful-paint": {
+                  "value": 2708.397011492773,
+                  "unit": "millisecond"
+                },
+                "speed-index": {
+                  "value": 2708.397011492773,
+                  "unit": "millisecond"
+                }
+              },
+              "opportunities": [
+                {
+                  "id": "render-blocking-insight",
+                  "savings_ms": 1650,
+                  "urls": [
+                    "https://mdconsultingny.com/_assets/branding-guidelines-form.BWXDSSFY.css",
+                    "https://fonts.googleapis.com/css2"
+                  ]
+                },
+                {
+                  "id": "network-dependency-tree-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "lcp-breakdown-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "document-latency-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "server-response-time",
+                  "savings_ms": 0,
+                  "urls": [
+                    "https://mdconsultingny.com/no-such-page-20261013"
+                  ]
+                }
+              ],
+              "run_warnings": [
+                "Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 404)"
+              ],
+              "lighthouse_version": "13.5.0",
+              "lcp_diagnosis": {
+                "element": {
+                  "selector": "main#main-content > section.py-24 > div.max-w-3xl > p.text-navy/70",
+                  "snippet": "<p class=\"text-navy/70 text-lg md:text-xl mb-10 max-w-xl mx-auto\">",
+                  "node_label": "The page you are looking for may have been moved, removed, or never existed. Le…"
+                },
+                "subparts": [
+                  {
+                    "subpart": "timeToFirstByte",
+                    "duration_ms": 2.16
+                  },
+                  {
+                    "subpart": "elementRenderDelay",
+                    "duration_ms": 271.372
+                  }
+                ]
+              },
+              "fetch_time": "2026-10-14T01:14:46.701Z"
+            },
+            "fetch_time": "2026-10-14T01:14:46.701Z",
+            "counted": true
+          },
+          {
+            "slot": {
+              "status": "measured",
+              "score": 0.84,
+              "metrics": {
+                "largest-contentful-paint": {
+                  "value": 2858.397011492773,
+                  "unit": "millisecond"
+                },
+                "cumulative-layout-shift": {
+                  "value": 0.0014801832949647,
+                  "unit": "unitless"
+                },
+                "total-blocking-time": {
+                  "value": 312.9999999999991,
+                  "unit": "millisecond"
+                },
+                "first-contentful-paint": {
+                  "value": 2708.397011492773,
+                  "unit": "millisecond"
+                },
+                "speed-index": {
+                  "value": 2708.397011492773,
+                  "unit": "millisecond"
+                }
+              },
+              "opportunities": [
+                {
+                  "id": "render-blocking-insight",
+                  "savings_ms": 1650,
+                  "urls": [
+                    "https://mdconsultingny.com/_assets/branding-guidelines-form.BWXDSSFY.css",
+                    "https://fonts.googleapis.com/css2"
+                  ]
+                },
+                {
+                  "id": "network-dependency-tree-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "lcp-breakdown-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "document-latency-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "server-response-time",
+                  "savings_ms": 0,
+                  "urls": [
+                    "https://mdconsultingny.com/no-such-page-20261013"
+                  ]
+                }
+              ],
+              "run_warnings": [
+                "Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 404)"
+              ],
+              "lighthouse_version": "13.5.0",
+              "lcp_diagnosis": {
+                "element": {
+                  "selector": "main#main-content > section.py-24 > div.max-w-3xl > p.text-navy/70",
+                  "snippet": "<p class=\"text-navy/70 text-lg md:text-xl mb-10 max-w-xl mx-auto\">",
+                  "node_label": "The page you are looking for may have been moved, removed, or never existed. Le…"
+                },
+                "subparts": [
+                  {
+                    "subpart": "timeToFirstByte",
+                    "duration_ms": 2.16
+                  },
+                  {
+                    "subpart": "elementRenderDelay",
+                    "duration_ms": 271.372
+                  }
+                ]
+              },
+              "fetch_time": "2026-10-14T01:14:46.701Z"
+            },
+            "fetch_time": "2026-10-14T01:14:46.701Z",
+            "counted": false
+          },
+          {
+            "slot": {
+              "status": "measured",
+              "score": 0.84,
+              "metrics": {
+                "largest-contentful-paint": {
+                  "value": 2858.397011492773,
+                  "unit": "millisecond"
+                },
+                "cumulative-layout-shift": {
+                  "value": 0.0014801832949647,
+                  "unit": "unitless"
+                },
+                "total-blocking-time": {
+                  "value": 312.9999999999991,
+                  "unit": "millisecond"
+                },
+                "first-contentful-paint": {
+                  "value": 2708.397011492773,
+                  "unit": "millisecond"
+                },
+                "speed-index": {
+                  "value": 2708.397011492773,
+                  "unit": "millisecond"
+                }
+              },
+              "opportunities": [
+                {
+                  "id": "render-blocking-insight",
+                  "savings_ms": 1650,
+                  "urls": [
+                    "https://mdconsultingny.com/_assets/branding-guidelines-form.BWXDSSFY.css",
+                    "https://fonts.googleapis.com/css2"
+                  ]
+                },
+                {
+                  "id": "network-dependency-tree-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "lcp-breakdown-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "document-latency-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "server-response-time",
+                  "savings_ms": 0,
+                  "urls": [
+                    "https://mdconsultingny.com/no-such-page-20261013"
+                  ]
+                }
+              ],
+              "run_warnings": [
+                "Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 404)"
+              ],
+              "lighthouse_version": "13.5.0",
+              "lcp_diagnosis": {
+                "element": {
+                  "selector": "main#main-content > section.py-24 > div.max-w-3xl > p.text-navy/70",
+                  "snippet": "<p class=\"text-navy/70 text-lg md:text-xl mb-10 max-w-xl mx-auto\">",
+                  "node_label": "The page you are looking for may have been moved, removed, or never existed. Le…"
+                },
+                "subparts": [
+                  {
+                    "subpart": "timeToFirstByte",
+                    "duration_ms": 2.16
+                  },
+                  {
+                    "subpart": "elementRenderDelay",
+                    "duration_ms": 271.372
+                  }
+                ]
+              },
+              "fetch_time": "2026-10-14T01:14:46.701Z"
+            },
+            "fetch_time": "2026-10-14T01:14:46.701Z",
+            "counted": false
+          }
+        ],
+        "spread": {
+          "largest-contentful-paint": {
+            "low": 2858.397011492773,
+            "high": 2858.397011492773
+          },
+          "cumulative-layout-shift": {
+            "low": 0.0014801832949647,
+            "high": 0.0014801832949647
+          },
+          "total-blocking-time": {
+            "low": 312.9999999999991,
+            "high": 312.9999999999991
+          },
+          "first-contentful-paint": {
+            "low": 2708.397011492773,
+            "high": 2708.397011492773
+          },
+          "speed-index": {
+            "low": 2708.397011492773,
+            "high": 2708.397011492773
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,3 @@
+missing browser binary fails the proof with a named reason and cleans up
+playback-probe CLI fails naming real Chrome when no Chrome-family binary exists
+playback-probe CLI records on a configured CHROME_PATH when PATH has no Chrome

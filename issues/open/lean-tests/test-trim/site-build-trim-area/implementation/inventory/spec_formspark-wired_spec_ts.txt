@@ -1,0 +1,3 @@
+lead form renders every Step 3 field from the formspark prop
+page-level scripts render once per page, including pages with no form
+wrapper section forwards the prop and renders the upload carrier

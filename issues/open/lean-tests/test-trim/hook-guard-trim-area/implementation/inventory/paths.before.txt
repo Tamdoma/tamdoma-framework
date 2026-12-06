@@ -1,0 +1,39 @@
+# cmd: bun test --isolate ./.claude/hooks/tests/paths.test.ts
+# exit: 0
+# wall: 0.0s
+bun test v1.4.5 (a7733435c)
+
+Workspace Path Helper Tests
+==================================================
+
+Shared Deliverable Resolution Tests
+==================================================
+
+.claude/hooks/tests/paths.test.ts:
+(pass) workspace-paths > activeWorkspace returns null for empty workspace field [1.72ms]
+(pass) workspace-paths > activeWorkspace returns null when workspace field is missing [0.09ms]
+(pass) workspace-paths > activeWorkspace returns null when state.md is missing [0.05ms]
+(pass) workspace-paths > activeWorkspace returns workspace name when set [0.36ms]
+(pass) workspace-paths > activeWorkspace warns once per cached malformed state read [0.29ms]
+(pass) workspace-paths > resolveInWorkspace targets workspace root when active [2.23ms]
+(pass) workspace-paths > resolveInWorkspace falls back to repo root when no workspace is active [0.57ms]
+(pass) workspace-paths > isWorkspaceScoped returns false when no workspace is active [0.22ms]
+(pass) workspace-paths > isWorkspaceScoped returns true when workspace is active [0.23ms]
+(pass) workspace-paths > workspaceSpecDir resolves to the active workspace runtime directory [0.27ms]
+(pass) workspace-paths > specPath resolves inside the active workspace runtime directory [0.14ms]
+(pass) workspace-paths > specPath falls back to root .spec when no workspace is active [0.09ms]
+(pass) workspace-paths > rootSpecPath always stays rooted at the repo control plane [0.03ms]
+(pass) workspace-paths > activeWorkspace reads only the root bootstrap sentinel [0.12ms]
+(pass) workspace-paths > resolveRepoPathField resolves marker-root canonical paths under repo root [0.23ms]
+(pass) workspace-paths > resolveRepoPathField resolves bare repo-relative paths under repo root [0.04ms]
+(pass) workspace-paths > resolveRepoPathField preserves genuine absolute paths [0.12ms]
+(pass) workspace-paths > resolveRepoPathField matches post-gate legacy validator resolution for real handoff values [0.13ms]
+(pass) shared-deliverables > returns the workspace-local deliverable when no marker is present [0.42ms]
+(pass) shared-deliverables > follows promoted-to.txt to the shared deliverable when workspace-local marker exists [0.30ms]
+(pass) shared-deliverables > falls back directly to the shared deliverable when no workspace is active [0.26ms]
+(pass) shared-deliverables > returns null when neither a local nor shared deliverable exists [0.18ms]
+
+ 22 pass
+ 0 fail
+ 38 expect() calls
+Ran 22 tests across 1 file. [20.00ms]

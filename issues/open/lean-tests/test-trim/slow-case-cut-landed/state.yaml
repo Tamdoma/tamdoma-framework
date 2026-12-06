@@ -3,6 +3,40 @@ phase: plan.synthesis
 created: 2026-12-06
 repo: framework
 blocked-by:
-  - "rejects-swap-landed"
+  - rejects-swap-landed
 sources:
   - "Tamdoma/tamdoma-framework#1015"
+busy_since:
+  A: 2026-12-06T16:20:19.508Z
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak714a1e2d94c1d91c9a39215e4fe532
+worktree: /home/ivan/.akrogon/worktrees/framework/slow-case-cut-landed
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t5m0
+prompted:
+  A:
+    turn: 0
+    address: t5m0
+prompted_at: {}
+delivery_error: {}

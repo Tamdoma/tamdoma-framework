@@ -1,0 +1,20 @@
+# cmd: bun test --isolate ./.claude/hooks/tests/block-ledger.test.ts
+# exit: 0
+# wall: 3.9s
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/block-ledger.test.ts:
+(pass) hook blocks append to the common-dir ledger > C1/C2: a PreToolUse refusal in a linked worktree and in the registered checkout lands in one file [102.78ms]
+(pass) hook blocks append to the common-dir ledger > C1: an allowed call appends nothing [50.96ms]
+(pass) hook blocks append to the common-dir ledger > C2: a bash-lease refusal outside the engine appends its rule and code [38.23ms]
+(pass) hook blocks append to the common-dir ledger > C4: an unwritable ledger still refuses and names the path and error [34.48ms]
+(pass) hook blocks append to the common-dir ledger > C5: lines carry the test-run marker, from the env or the test preload [74.41ms]
+(pass) hook blocks append to the common-dir ledger > C6: an effort-guard refusal points to its unchanged decision record [49.07ms]
+(pass) contracts-verify findings append to the common-dir ledger > C3: one line per finding with kind, file and sha [46.80ms]
+(pass) contracts-verify findings append to the common-dir ledger > C3: singular-reference findings retain their file paths [62.46ms]
+(pass) contracts-verify findings append to the common-dir ledger > C3: a clean run appends nothing [3383.11ms]
+
+ 9 pass
+ 0 fail
+ 206 expect() calls
+Ran 9 tests across 1 file. [3.86s]

@@ -1,0 +1,3742 @@
+{
+  "area-facts-allocation": {
+    "entries": [
+      [
+        "pass",
+        "[af-c1] allocate-area-facts create run on page briefs > exits 0"
+      ],
+      [
+        "pass",
+        "[af-c1] allocate-area-facts create run on page briefs > every single-place unit holds research rows from its own area only, and no id appears on two specs"
+      ],
+      [
+        "pass",
+        "[af-c1] allocate-area-facts create run on page briefs > a single-place unit has no quota: it keeps drawing until its place has no eligible entry left"
+      ],
+      [
+        "pass",
+        "[af-c1] allocate-area-facts create run on page briefs > an entry tagged for one service reaches only that service's unit or a unit with no service"
+      ],
+      [
+        "pass",
+        "[af-c1] allocate-area-facts create run on page briefs > the request's service_entries print verbatim as SERVICE_ENTRY lines"
+      ],
+      [
+        "pass",
+        "[af-c1] allocate-area-facts create run on page briefs > a town's only entry goes to its own page before a multi-place unit"
+      ],
+      [
+        "pass",
+        "[af-c1] allocate-area-facts create run on page briefs > a landing gets one row per place and an office service page two"
+      ],
+      [
+        "pass",
+        "[af-c1] allocate-area-facts create run on page briefs > a place's folder row reaches at most one unit across requested and held specs"
+      ],
+      [
+        "pass",
+        "[af-c1] allocate-area-facts create run on page briefs > a single-place unit left without research rows prints EXHAUSTED <unit> <place> exactly once"
+      ],
+      [
+        "pass",
+        "[af-c1] allocate-area-facts create run on page briefs > prints one ALLOCATED line per requested unit with its research count and UNRESEARCHED once per unknown place"
+      ],
+      [
+        "pass",
+        "[af-c1] allocate-area-facts create run on page briefs > specs outside the request stay byte-identical"
+      ],
+      [
+        "pass",
+        "[af-c1] allocate-area-facts rewrite run > a key held only by an unrequested unit's page brief is accepted, and every other spec stays byte-identical"
+      ],
+      [
+        "pass",
+        "[af-c1] allocate-area-facts rewrite run > never assigns an id another spec holds"
+      ],
+      [
+        "pass",
+        "[af-c1] allocate-area-facts unit with no page brief > has no services, so a tagged entry may reach it"
+      ],
+      [
+        "pass",
+        "[af-c1] allocate-area-facts request errors > a service_entries id absent from facts/local.md exits 1 and writes no spec"
+      ],
+      [
+        "pass",
+        "[af-c1] allocate-area-facts request errors > a service_entries key in no page brief exits 1 and writes no spec"
+      ],
+      [
+        "pass",
+        "[af-c1] allocate-area-facts request errors > an unknown unit id exits 1 with UNIT_UNKNOWN"
+      ]
+    ]
+  },
+  "batch-lane-fixtures": {
+    "entries": [
+      [
+        "pass",
+        "write-batch create handoffs cover create and review_only units and validate"
+      ],
+      [
+        "pass",
+        "write-batch repair handoff validates"
+      ],
+      [
+        "pass",
+        "writer repair carries manifest sources from a non-batch phase handoff"
+      ],
+      [
+        "pass",
+        "dev-extract-batch create handoffs cover every page unit and validate"
+      ],
+      [
+        "pass",
+        "dev-extract-batch repair handoff validates"
+      ],
+      [
+        "pass",
+        "dev-extract-batch create refuses a unit missing the context_paths key"
+      ],
+      [
+        "pass",
+        "dev-extract-batch create refuses a review_only unit: the review lane is retired"
+      ],
+      [
+        "pass",
+        "dev-extract-batch repair refuses an entry missing the context_paths key"
+      ],
+      [
+        "pass",
+        "write-satellite-batch repair dispatches a dilutor_choice unit whose path does not exist yet"
+      ],
+      [
+        "pass",
+        "write-satellite-batch repair still blocks a page unit whose path is missing"
+      ],
+      [
+        "pass",
+        "design-variant-batch create handoff validates"
+      ],
+      [
+        "pass",
+        "design-variant-batch repair handoff validates"
+      ],
+      [
+        "pass",
+        "dev-assemble-batch repair stages the filtered envelope and keeps the producerless row"
+      ],
+      [
+        "pass",
+        "sync binds units indented under a top-level key and rewrites their status lines"
+      ],
+      [
+        "pass",
+        "sync keeps binding column-0 manifest units"
+      ],
+      [
+        "pass",
+        "sync uses the direct unit path with fidelity_source at item indent 0"
+      ],
+      [
+        "pass",
+        "sync uses the direct unit path with fidelity_source at item indent 2"
+      ],
+      [
+        "pass",
+        "sync binds a template unit status by node path past nested member unit_ids"
+      ],
+      [
+        "pass",
+        "sync refuses a manifest that fails to parse and leaves the file unchanged"
+      ],
+      [
+        "pass",
+        "dev-assemble-batch create and fit accept a 150-member family unit beside a custom hub of the same key"
+      ],
+      [
+        "pass",
+        "fit sizes the binding create emits: bound manifest measures larger than unbound"
+      ],
+      [
+        "pass",
+        "create and repair carry the manifest schema_recommendations_path into handoff inputs"
+      ],
+      [
+        "pass",
+        "dev-assemble-batch create accepts a manifest with neither schema_unit_ids nor schema_facts"
+      ],
+      [
+        "pass",
+        "dev-assemble-batch repair stages a SCHEMA_ finding unit that carries no schema_facts"
+      ],
+      [
+        "pass",
+        "extraction create emits the project output_path from plain and offer manifests beside the context assignments"
+      ],
+      [
+        "pass",
+        "extraction repair after page assembly joins the lane manifest, not the output_path assembly manifest"
+      ]
+    ]
+  },
+  "batch-lane-rewrite": {
+    "entries": [
+      [
+        "pass",
+        "1: rewrite emits exactly the selected units and leaves other pages byte-identical"
+      ],
+      [
+        "pass",
+        "2: rewrite refuses dangling, duplicate, empty and missing --units without emitting"
+      ],
+      [
+        "pass",
+        "3: create emits nothing until 2 records are removed, then exactly those 2"
+      ],
+      [
+        "pass",
+        "4: siblings opening with product-title: rewrite exits 0 and its item deep-equals the create item"
+      ],
+      [
+        "pass",
+        "selected rewrite replaces stale record paths and preserves the other five current outcomes"
+      ],
+      [
+        "pass",
+        "restoring a selected rewrite record preserves the intervening sibling completion"
+      ],
+      [
+        "pass",
+        "5: the rewrite item size stays the same when more unselected siblings share the route parent"
+      ],
+      [
+        "pass",
+        "6: a top-level rewrite key leaves requestIdFor unchanged and create emits nothing"
+      ],
+      [
+        "pass",
+        "7: sync --units on the finalized writer state re-evaluates only the selected rows"
+      ],
+      [
+        "pass",
+        "8: sync --units refuses dangling, duplicate and empty ids without writing the manifest"
+      ]
+    ]
+  },
+  "batch-library-map": {
+    "entries": [
+      [
+        "pass",
+        "create batches render always then the parent map libraries (criteria 1, 3)"
+      ],
+      [
+        "pass",
+        "a batch with no work items prints the always set only (criterion 2)"
+      ],
+      [
+        "pass",
+        "repairs take the parent map entry; typed repairs select both subroutines (criteria 1, 5)"
+      ],
+      [
+        "pass",
+        "check batches take libraries from the parent map entries (criterion 4)"
+      ],
+      [
+        "pass",
+        "no batch.libraries declaration or reader remains (criterion 6)"
+      ],
+      [
+        "pass",
+        "replay-injection matches and leaves no temp file (criterion 7)"
+      ]
+    ]
+  },
+  "batch-scratch-context": {
+    "entries": [
+      [
+        "pass",
+        "the rendered batch worker context names the scratch folder as the only temp place and forbids outside deletion"
+      ]
+    ]
+  },
+  "batch-scripts": {
+    "entries": [
+      [
+        "pass",
+        "create emits one VALID handoff per non-empty batch"
+      ],
+      [
+        "pass",
+        "create normalizes a manifest blueprint path to the qualified handoff name"
+      ],
+      [
+        "pass",
+        "create fails on an unknown batch worker naming the skill"
+      ],
+      [
+        "pass",
+        "create fails when the worker pin matches no pool group"
+      ],
+      [
+        "pass",
+        "repair fails on an unknown batch worker naming the skill"
+      ],
+      [
+        "pass",
+        "create fails loudly when assignments lack a batches array"
+      ],
+      [
+        "pass",
+        "create fails on a batch unit_id with no manifest match"
+      ],
+      [
+        "pass",
+        "create fails fatally on manifest units assigned to no batch"
+      ],
+      [
+        "pass",
+        "batch handoff units carry pass-through keys, output_path, and include file-present units"
+      ],
+      [
+        "pass",
+        "emitted handoff log basename equals the shared logBasename output and its date is UTC"
+      ],
+      [
+        "pass",
+        "objective with newline and quote survives intact"
+      ],
+      [
+        "pass",
+        "every doc log-path example the write lane would touch is spec-path allowed"
+      ],
+      [
+        "pass",
+        "repair emits repair units with extra keys passed through"
+      ],
+      [
+        "pass",
+        "subject_identity rides manifest (create) and repairs envelope (repair) into emitted handoffs"
+      ],
+      [
+        "pass",
+        "uppercase/underscore id-prefix produces a lane-valid dated basename (batch)"
+      ],
+      [
+        "pass",
+        "uppercase/underscore id-prefix produces a lane-valid dated basename (repair)"
+      ],
+      [
+        "pass",
+        "invalid log dir exits 1 before any handoff file exists (batch)"
+      ],
+      [
+        "pass",
+        "invalid log dir exits 1 before any handoff file exists (repair)"
+      ],
+      [
+        "pass",
+        "colliding normalized ids exit 1 naming both"
+      ],
+      [
+        "pass",
+        "duplicate batch ids exit 1 naming both"
+      ],
+      [
+        "pass",
+        "failure on the last batch leaves no earlier handoff file (batch)"
+      ],
+      [
+        "pass",
+        "repair entries require unit_id and last-batch failure leaves nothing"
+      ],
+      [
+        "pass",
+        "each emitted outputs.log_path passes the logs lane"
+      ],
+      [
+        "pass",
+        "review_only and missing-path selection unchanged"
+      ],
+      [
+        "pass",
+        "sync rejects a wrong arg count"
+      ],
+      [
+        "pass",
+        "sync marks units from the outcome store and never emits in_progress"
+      ],
+      [
+        "pass",
+        "spawned validator honors TAMDOMA_TEST_SPEC_ROOT sandbox"
+      ],
+      [
+        "pass",
+        "batch spec_path pass-through and repo-rooted path (create)"
+      ],
+      [
+        "pass",
+        "create unit missing spec_path fails in preflight naming unit/mode/key"
+      ],
+      [
+        "pass",
+        "declared spec_path absent on disk fails in preflight"
+      ],
+      [
+        "pass",
+        "review_only unit with missing artifact fails in preflight"
+      ],
+      [
+        "pass",
+        "review_only unit with existing artifact passes with repo-rooted path"
+      ],
+      [
+        "pass",
+        "repair unit missing spec_path fails in preflight"
+      ],
+      [
+        "pass",
+        "repair entry missing path is rejected at the envelope boundary"
+      ],
+      [
+        "pass",
+        "repair rejects a kind-less entry at the envelope boundary"
+      ],
+      [
+        "pass",
+        "repair entry preserves spec_path and extra fields with repo-rooted path"
+      ],
+      [
+        "pass",
+        "create exits 1 naming the unit assigned to two batches"
+      ],
+      [
+        "pass",
+        "create exits 1 naming units when a batch exceeds units_per_batch"
+      ],
+      [
+        "pass",
+        "create exits 1 naming units that share an output path"
+      ],
+      [
+        "pass",
+        "create exits 1 naming units when a batch holds two group values"
+      ],
+      [
+        "pass",
+        "create emits exact coverage for a valid grouped partition"
+      ],
+      [
+        "pass",
+        "create trusts the supplied partition and never recomputes it"
+      ],
+      [
+        "pass",
+        "repair chunks entries in file order within each group and never mixes groups"
+      ],
+      [
+        "pass",
+        "repair still emits a unit whose output file exists on disk"
+      ],
+      [
+        "pass",
+        "sync rewrites only status and updated lines"
+      ],
+      [
+        "pass",
+        "sync binds status to the enclosing - unit_id: item, not parsed order"
+      ],
+      [
+        "pass",
+        "spaced root: batch-lane stdout is one bare absolute handoff path per line"
+      ]
+    ]
+  },
+  "batch-size-fit": {
+    "entries": [
+      [
+        "pass",
+        "fit pages equal the emitted handoff slot-render page count (size-fit-batch)"
+      ],
+      [
+        "pass",
+        "fit accepts a sized unit pool for arch-template-build-batch"
+      ],
+      [
+        "pass",
+        "fit accepts a sized unit pool for design-compose-batch"
+      ],
+      [
+        "pass",
+        "fit accepts a sized unit pool for design-variant-batch"
+      ],
+      [
+        "pass",
+        "fit accepts a sized unit pool for dev-assemble-batch"
+      ],
+      [
+        "pass",
+        "fit accepts a sized unit pool for dev-extract-batch"
+      ],
+      [
+        "pass",
+        "fit accepts a sized unit pool for test-check-batch"
+      ],
+      [
+        "pass",
+        "fit accepts a sized unit pool for test-meta-tag-batch"
+      ],
+      [
+        "pass",
+        "fit accepts a sized unit pool for test-schema-batch"
+      ],
+      [
+        "pass",
+        "fit accepts a sized unit pool for write-batch"
+      ],
+      [
+        "pass",
+        "fit accepts a sized unit pool for test-rendered-satellite-batch"
+      ],
+      [
+        "pass",
+        "fit accepts a sized unit pool for write-satellite-batch"
+      ],
+      [
+        "pass",
+        "oversize unit pool refuses context-over-limit then passes or refuses unit-over-limit when split (design-variant-batch)"
+      ],
+      [
+        "pass",
+        "fit prints no success output when a later batch refuses"
+      ],
+      [
+        "pass",
+        "create refuses a batch whose render exceeds the page budget and writes nothing"
+      ],
+      [
+        "pass",
+        "repair cuts batches at the size boundary in stable unit order"
+      ],
+      [
+        "pass",
+        "repair refuses a singleton oversize unit naming its unit_id"
+      ],
+      [
+        "pass",
+        "create refuses a singleton oversize unit with unit-over-limit naming the unit"
+      ],
+      [
+        "pass",
+        "shared overhead alone refuses create with handoff-over-limit batch=shared"
+      ],
+      [
+        "pass",
+        "an oversized subroutine-entry library refuses the unit batch with unit-over-limit"
+      ],
+      [
+        "pass",
+        "a single over-page line in an injected spec passes through as line-over-page"
+      ],
+      [
+        "pass",
+        "batch briefs are runtime data: fit re-reads live unit briefs"
+      ],
+      [
+        "pass",
+        "--batch-type scopes fit and create to one worker subset of a mixed file"
+      ]
+    ]
+  },
+  "binding-checks": {
+    "entries": [
+      [
+        "pass",
+        "single scheme rule > candidate-binding exports one case-insensitive scheme test"
+      ],
+      [
+        "pass",
+        "single scheme rule > check-extracted-entries uses the export and holds no scheme regex"
+      ]
+    ]
+  },
+  "business-facts-check": {
+    "entries": [
+      [
+        "pass",
+        "gbp-profiles.yaml (criterion 2) > a valid two-office record passes"
+      ],
+      [
+        "pass",
+        "gbp-profiles.yaml (criterion 2) > a missing place_id on the second office is refused naming office and field"
+      ],
+      [
+        "pass",
+        "gbp-profiles.yaml (criterion 2) > a blank place_id is refused naming office and field"
+      ],
+      [
+        "pass",
+        "gbp-profiles.yaml (criterion 2) > a missing primary_category on the second office is refused naming office and field"
+      ],
+      [
+        "pass",
+        "gbp-profiles.yaml (criterion 2) > a blank primary_category is refused naming office and field"
+      ],
+      [
+        "pass",
+        "gbp-profiles.yaml (criterion 2) > an office_type outside plb/sab is refused naming office and field"
+      ],
+      [
+        "pass",
+        "gbp-profiles.yaml (criterion 2) > a read_place absent from the Ads list is refused naming office, field and list"
+      ],
+      [
+        "pass",
+        "gbp-profiles.yaml (criterion 2) > a read_place absent from the SERP list is refused naming office, field and list"
+      ],
+      [
+        "pass",
+        "gbp-profiles.yaml (criterion 2) > a read_place absent from both lists is refused"
+      ],
+      [
+        "pass",
+        "services.yaml (criterion 5) > a missing services file gives no exceptions and no aliases"
+      ],
+      [
+        "pass",
+        "services.yaml (criterion 5) > a valid services file is read with its exceptions and aliases"
+      ],
+      [
+        "pass",
+        "services.yaml (criterion 5) > a services file with only aliases reads empty exception lists"
+      ],
+      [
+        "pass",
+        "services.yaml (criterion 5) > always_page not a list is refused naming the field"
+      ],
+      [
+        "pass",
+        "services.yaml (criterion 5) > never_page holding a blank entry is refused naming the field"
+      ],
+      [
+        "pass",
+        "services.yaml (criterion 5) > an alias value not a list is refused naming the field"
+      ],
+      [
+        "pass",
+        "services.yaml (criterion 5) > an unknown key is refused naming the field"
+      ],
+      [
+        "pass",
+        "market.yaml (criterion 6) > a valid market file with every key passes"
+      ],
+      [
+        "pass",
+        "market.yaml (criterion 6) > business_model B2B passes"
+      ],
+      [
+        "pass",
+        "market.yaml (criterion 6) > business_model B2C passes"
+      ],
+      [
+        "pass",
+        "market.yaml (criterion 6) > business_model B2B2C passes"
+      ],
+      [
+        "pass",
+        "market.yaml (criterion 6) > business_model D2C passes"
+      ],
+      [
+        "pass",
+        "market.yaml (criterion 6) > ecommerce_model B2C passes"
+      ],
+      [
+        "pass",
+        "market.yaml (criterion 6) > ecommerce_model DTC passes"
+      ],
+      [
+        "pass",
+        "market.yaml (criterion 6) > ecommerce_model MARKETPLACE passes"
+      ],
+      [
+        "pass",
+        "market.yaml (criterion 6) > ecommerce_model B2B passes"
+      ],
+      [
+        "pass",
+        "market.yaml (criterion 6) > a read_place absent from the Ads list is refused naming field and list"
+      ],
+      [
+        "pass",
+        "market.yaml (criterion 6) > a read_place absent from the SERP list is refused naming field and list"
+      ],
+      [
+        "pass",
+        "market.yaml (criterion 6) > a business_model outside the allowed set is refused naming the field"
+      ],
+      [
+        "pass",
+        "market.yaml (criterion 6) > an ecommerce_model outside the allowed set is refused naming the field"
+      ],
+      [
+        "pass",
+        "market.yaml regions (market-region-pick criterion 2) [mr-c2] > a bare region name and a {name, offices} region both pass"
+      ],
+      [
+        "pass",
+        "market.yaml regions (market-region-pick criterion 2) [mr-c2] > an offices name that is no gbp-profiles office is refused naming it"
+      ],
+      [
+        "pass",
+        "market.yaml regions (market-region-pick criterion 2) [mr-c2] > an empty offices list is refused naming the region form"
+      ],
+      [
+        "pass",
+        "market.yaml regions (market-region-pick criterion 2) [mr-c2] > a {name, offices} entry under a scope with no gbp-profiles is refused naming the office"
+      ],
+      [
+        "pass",
+        "office-coordinates.yaml (office-coordinates-reach-schema criterion 2) > a record matching gbp-profiles.yaml passes and is listed as checked"
+      ],
+      [
+        "pass",
+        "office-coordinates.yaml (office-coordinates-reach-schema criterion 2) > a storefront without coordinates is null and passes"
+      ],
+      [
+        "pass",
+        "office-coordinates.yaml (office-coordinates-reach-schema criterion 2) > coordinates on the range edges pass"
+      ],
+      [
+        "pass",
+        "office-coordinates.yaml (office-coordinates-reach-schema criterion 2) > a missing file on the local route is refused naming the file and its rebuild"
+      ],
+      [
+        "pass",
+        "office-coordinates.yaml (office-coordinates-reach-schema criterion 2) > an office name not in gbp-profiles.yaml is refused naming the file and its rebuild"
+      ],
+      [
+        "pass",
+        "office-coordinates.yaml (office-coordinates-reach-schema criterion 2) > offices out of gbp-profiles.yaml order is refused naming the file and its rebuild"
+      ],
+      [
+        "pass",
+        "office-coordinates.yaml (office-coordinates-reach-schema criterion 2) > a gbp-profiles.yaml office left out is refused naming the file and its rebuild"
+      ],
+      [
+        "pass",
+        "office-coordinates.yaml (office-coordinates-reach-schema criterion 2) > one row whose name joins every gbp-profiles.yaml office is refused naming the file and its rebuild"
+      ],
+      [
+        "pass",
+        "office-coordinates.yaml (office-coordinates-reach-schema criterion 2) > coordinates on a SAB office are refused naming the office"
+      ],
+      [
+        "pass",
+        "office-coordinates.yaml (office-coordinates-reach-schema criterion 2) > a latitude above 90 is refused naming the office and field"
+      ],
+      [
+        "pass",
+        "office-coordinates.yaml (office-coordinates-reach-schema criterion 2) > a latitude below -90 is refused naming the office and field"
+      ],
+      [
+        "pass",
+        "office-coordinates.yaml (office-coordinates-reach-schema criterion 2) > a longitude above 180 is refused naming the office and field"
+      ],
+      [
+        "pass",
+        "office-coordinates.yaml (office-coordinates-reach-schema criterion 2) > a longitude below -180 is refused naming the office and field"
+      ],
+      [
+        "pass",
+        "office-coordinates.yaml (office-coordinates-reach-schema criterion 2) > a NaN latitude is refused naming the office and field"
+      ],
+      [
+        "pass",
+        "office-coordinates.yaml (office-coordinates-reach-schema criterion 2) > an infinite longitude is refused naming the office and field"
+      ],
+      [
+        "pass",
+        "office-coordinates.yaml (office-coordinates-reach-schema criterion 2) > a latitude written as text is refused naming the office and field"
+      ],
+      [
+        "pass",
+        "build-office-coordinates.ts stops with the profiles build (office-coordinates-reach-schema criterion 2) > the confirmed Buffalo build prints a row for every office"
+      ],
+      [
+        "pass",
+        "build-office-coordinates.ts stops with the profiles build (office-coordinates-reach-schema criterion 2) > a storefront listing without coordinates gives null (design decision 4)"
+      ],
+      [
+        "pass",
+        "build-office-coordinates.ts stops with the profiles build (office-coordinates-reach-schema criterion 2) > without the confirmation the shared phone stops two offices and nothing is printed for any office"
+      ],
+      [
+        "pass",
+        "build-office-coordinates.ts stops with the profiles build (office-coordinates-reach-schema criterion 2) > a confirmed read_place outside the Ads list stops the build and nothing is printed"
+      ]
+    ]
+  },
+  "check-writing-pages": {
+    "entries": [
+      [
+        "pass",
+        "passing fixtures > lbw returns no findings"
+      ],
+      [
+        "pass",
+        "passing fixtures > nbw returns no findings"
+      ],
+      [
+        "pass",
+        "passing fixtures > ecom returns no findings"
+      ],
+      [
+        "pass",
+        "authoring-label-leak > lbw: \"Local anchor:\" in a heading is one violation"
+      ],
+      [
+        "pass",
+        "authoring-label-leak > lbw: \"Internal anchor:\" in a heading is one violation"
+      ],
+      [
+        "pass",
+        "authoring-label-leak > lbw: \"Anchor:\" in a heading is one violation"
+      ],
+      [
+        "pass",
+        "authoring-label-leak > lbw: \"TODO:\" in a heading is one violation"
+      ],
+      [
+        "pass",
+        "authoring-label-leak > lbw: \"Note to editor:\" in a heading is one violation"
+      ],
+      [
+        "pass",
+        "authoring-label-leak > nbw: \"Local anchor:\" in a heading is one violation"
+      ],
+      [
+        "pass",
+        "authoring-label-leak > nbw: \"Internal anchor:\" in a heading is one violation"
+      ],
+      [
+        "pass",
+        "authoring-label-leak > nbw: \"Anchor:\" in a heading is one violation"
+      ],
+      [
+        "pass",
+        "authoring-label-leak > nbw: \"TODO:\" in a heading is one violation"
+      ],
+      [
+        "pass",
+        "authoring-label-leak > nbw: \"Note to editor:\" in a heading is one violation"
+      ],
+      [
+        "pass",
+        "authoring-label-leak > ecom: \"Local anchor:\" in a heading is one violation"
+      ],
+      [
+        "pass",
+        "authoring-label-leak > ecom: \"Internal anchor:\" in a heading is one violation"
+      ],
+      [
+        "pass",
+        "authoring-label-leak > ecom: \"Anchor:\" in a heading is one violation"
+      ],
+      [
+        "pass",
+        "authoring-label-leak > ecom: \"TODO:\" in a heading is one violation"
+      ],
+      [
+        "pass",
+        "authoring-label-leak > ecom: \"Note to editor:\" in a heading is one violation"
+      ],
+      [
+        "pass",
+        "authoring-label-leak > lbw: a prefix in markdown anchor text is one violation"
+      ],
+      [
+        "pass",
+        "no H1 rule > the passing fixtures carry no # H1 line and pass"
+      ],
+      [
+        "pass",
+        "no H1 rule > a stray # line inside the hero is no structure finding"
+      ],
+      [
+        "pass",
+        "no H1 rule > a spec with no seo block is structurally clean"
+      ],
+      [
+        "pass",
+        "no H1 rule > a hero-centered first section passes with no H1 logic applied"
+      ],
+      [
+        "pass",
+        "no H1 rule > a hero-minimal first section passes with no H1 logic applied"
+      ],
+      [
+        "pass",
+        "structure and section coverage > missing METADATA delimiter is a structure violation"
+      ],
+      [
+        "pass",
+        "structure and section coverage > a spec section with no marker is section-missing"
+      ],
+      [
+        "pass",
+        "structure and section coverage > markers out of spec order are a structure violation"
+      ],
+      [
+        "pass",
+        "structure and section coverage > inputs.sections: null on a service-page unit throws MISSING_INPUT"
+      ],
+      [
+        "pass",
+        "structure and section coverage > inputs.sections: null on a custom-page unit throws MISSING_INPUT"
+      ],
+      [
+        "pass",
+        "structure and section coverage > inputs.sections: null on a core-homepage unit throws MISSING_INPUT"
+      ],
+      [
+        "pass",
+        "structure and section coverage > a frontmatter route that differs from the manifest is a structure violation"
+      ],
+      [
+        "pass",
+        "structure and section coverage > a section with only blank lines is section-missing"
+      ],
+      [
+        "pass",
+        "structure and section coverage > a section holding only its heading is blank and section-missing"
+      ],
+      [
+        "pass",
+        "structure and section coverage > a heading-only section stays blank with --- lines, end markers and comments inside"
+      ],
+      [
+        "pass",
+        "structure and section coverage > body text after the heading keeps the section non-blank"
+      ],
+      [
+        "pass",
+        "proper-noun-source > an authored page naming a person with no evidence record fails, then passes once the record exists"
+      ],
+      [
+        "pass",
+        "proper-noun-source > a first-person possessive own-business affiliation is not an unsourced candidate"
+      ],
+      [
+        "pass",
+        "landing copy-verify input > the recorded happy landing deliverable returns no findings"
+      ],
+      [
+        "pass",
+        "landing copy-verify input > missing prep/section-sequence.md is a finding naming the file, never an input error or manifest fallback"
+      ],
+      [
+        "pass",
+        "landing copy-verify input > a blank section body is section-missing naming page and section"
+      ],
+      [
+        "pass",
+        "landing copy-verify input > landing sections out of the census sequence order fail with a page and section finding"
+      ],
+      [
+        "pass",
+        "landing copy-verify input > a missing required legal page is a finding naming the file"
+      ],
+      [
+        "pass",
+        "landing copy-verify input > every landing finding names page, section and producer write-draft-landing-copy, with no unit_id"
+      ],
+      [
+        "pass",
+        "landing copy-verify input > an authored landing page naming a person with no evidence record fails"
+      ],
+      [
+        "pass",
+        "landing copy-verify input > missing native evidence on a page with named proof is a proper-noun finding, not an input error"
+      ],
+      [
+        "pass",
+        "CLI > prints findings and exits 0, 1 or 2 against a temp project root"
+      ],
+      [
+        "pass",
+        "carried page reviews > names only inside the carried quote and reviewer pass with no evidence records and no MISSING_INPUT stop"
+      ],
+      [
+        "pass",
+        "carried page reviews > the same surfaces outside the carried text get proper-noun-source findings when the evidence lacks them"
+      ],
+      [
+        "pass",
+        "carried page reviews > a spec with no inputs.reviews key is scanned whole"
+      ],
+      [
+        "pass",
+        "carried page reviews > a spec with older review rows is scanned without halting on their shape"
+      ]
+    ]
+  },
+  "content-authority-normalizer": {
+    "entries": [
+      [
+        "pass",
+        "scalar content_source normalizes to a one-source writer"
+      ],
+      [
+        "pass",
+        "list content_source normalizes to a writer preserving declared order"
+      ],
+      [
+        "pass",
+        "content_mapping follows the same scalar and list rules"
+      ],
+      [
+        "pass",
+        "scalar \"props\" content_source normalizes to props-only"
+      ],
+      [
+        "pass",
+        "scalar \"props\" content_mapping normalizes to props-only"
+      ],
+      [
+        "pass",
+        "dataSource normalizes to canonical with the dataset object passed through"
+      ],
+      [
+        "pass",
+        "invalid dataSource fails canonical validation with a named error"
+      ],
+      [
+        "pass",
+        "no authority branch throws CONTENT_AUTHORITY_MISSING"
+      ],
+      [
+        "pass",
+        "writer key plus dataSource throws CONTENT_AUTHORITY_AMBIGUOUS"
+      ],
+      [
+        "pass",
+        "\"props\" scalar plus dataSource throws CONTENT_AUTHORITY_AMBIGUOUS"
+      ],
+      [
+        "pass",
+        "\"props\" inside a writer list throws CONTENT_AUTHORITY_AMBIGUOUS"
+      ],
+      [
+        "pass",
+        "both writer keys declared throws CONTENT_AUTHORITY_AMBIGUOUS"
+      ],
+      [
+        "pass",
+        "empty writer list throws CONTENT_SOURCE_EMPTY_LIST"
+      ],
+      [
+        "pass",
+        "repeated ID in one list throws CONTENT_SOURCE_DUPLICATE"
+      ],
+      [
+        "pass",
+        "non-string or non-kebab IDs throw CONTENT_SOURCE_INVALID_ID"
+      ],
+      [
+        "pass",
+        "non-empty consumer field wins over every derived rule"
+      ],
+      [
+        "pass",
+        "writer with exactly one source derives the bare source ID"
+      ],
+      [
+        "pass",
+        "writer multi-source without consumer throws CONSUMER_ID_REQUIRED naming the position"
+      ],
+      [
+        "pass",
+        "props-only without consumer throws CONSUMER_ID_REQUIRED"
+      ],
+      [
+        "pass",
+        "canonical derives the canonicalDatasetStem for default and named variants"
+      ],
+      [
+        "pass",
+        "invalid consumer field throws CONSUMER_ID_INVALID"
+      ]
+    ]
+  },
+  "context-page-cli": {
+    "entries": [
+      [
+        "pass",
+        "ten CLI pages join the real dev-build-astro delivery build"
+      ],
+      [
+        "pass",
+        "ten CLI pages join the real write-batch delivery build"
+      ]
+    ]
+  },
+  "csp-compiler": {
+    "entries": [
+      [
+        "pass",
+        "directive-model > requestKindToDirective maps every request kind"
+      ],
+      [
+        "pass",
+        "directive-model > fetch directives fall back to default-src"
+      ],
+      [
+        "pass",
+        "directive-model > CSP_DIRECTIVES orders emitted directives"
+      ],
+      [
+        "pass",
+        "compileCsp > orders directives per CSP_DIRECTIVES and dedupes sources"
+      ],
+      [
+        "pass",
+        "compileCsp > renders bare self and none as quoted keywords"
+      ],
+      [
+        "pass",
+        "compileCsp > appends unsafe-inline per posture flags"
+      ],
+      [
+        "pass",
+        "compileCsp > drops review-applicability contributions"
+      ],
+      [
+        "pass",
+        "compileCsp > meta omits frame-ancestors"
+      ],
+      [
+        "pass",
+        "write-policy CLI > formspark + botpoison forms.yaml compiles form-action and botpoison grants"
+      ],
+      [
+        "pass",
+        "write-policy CLI > formspark + botpoison forms.yaml compiles form-action 'self' and the botpoison API grant"
+      ],
+      [
+        "pass",
+        "write-policy CLI > analytics-on contributions yield GA4/GTM/Clarity sources"
+      ],
+      [
+        "pass",
+        "write-policy CLI > analytics-off still compiles forms, fonts and embeds"
+      ],
+      [
+        "pass",
+        "write-policy CLI > review contribution never appears in output"
+      ],
+      [
+        "pass",
+        "write-policy CLI > byte-equal output across differently ordered inputs"
+      ],
+      [
+        "pass",
+        "write-policy CLI > malformed YAML exits 1 naming the file"
+      ],
+      [
+        "pass",
+        "write-policy CLI > forms entry with a csp field exits 1 as schema violation"
+      ],
+      [
+        "pass",
+        "write-policy CLI > forms entry carrying file_upload_field contributes connect-src self"
+      ],
+      [
+        "pass",
+        "write-policy CLI > forms entry with an unknown field still exits 1 as schema violation"
+      ],
+      [
+        "pass",
+        "write-policy CLI > zero inputs compiles the baseline only"
+      ],
+      [
+        "pass",
+        "write-policy CLI > writes the marked _headers region: baseline headers under /*, a workers.dev noindex rule and immutable /_assets caching"
+      ],
+      [
+        "pass",
+        "write-policy CLI > a run with no contribution inputs writes the same region with the baseline CSP"
+      ],
+      [
+        "pass",
+        "write-policy CLI > security.headers overrides a baseline header by name, case-insensitive"
+      ],
+      [
+        "pass",
+        "write-policy CLI > security.headers overrides strict-transport-security case-insensitively"
+      ],
+      [
+        "pass",
+        "write-policy CLI > security.headers key content-security-policy is refused naming the file and key, writing no file"
+      ],
+      [
+        "pass",
+        "write-policy CLI > security.headers key Content-Security-Policy-Report-Only is refused naming the file and key, writing no file"
+      ],
+      [
+        "pass",
+        "write-policy CLI > security.headers key x-robots-tag is refused naming the file and key, writing no file"
+      ],
+      [
+        "pass",
+        "font delivery preserves local Fontsource and mixed local/provider font requests"
+      ],
+      [
+        "pass",
+        "write-policy font-delivery discovery > discovers font-delivery.json at the project root and under src/offers/<slug>/"
+      ],
+      [
+        "pass",
+        "write-policy font-delivery discovery > a malformed discovered font-delivery.json exits 1 naming the file"
+      ],
+      [
+        "pass",
+        "write-policy font-delivery discovery > a _font-delivery.json design note or a note outside root/src/offers/* contributes nothing"
+      ],
+      [
+        "pass",
+        "write-policy embed-note discovery > csp-embed-*.json in the project root contributes without a flag; another name does not"
+      ],
+      [
+        "pass",
+        "write-policy embed-note discovery > a note outside the project root level contributes nothing"
+      ],
+      [
+        "pass",
+        "write-policy embed-note discovery > two malformed notes fail in sorted filename order"
+      ],
+      [
+        "pass",
+        "write-policy data: embed sources > a data: note of kind font compiles to font-src data:"
+      ],
+      [
+        "pass",
+        "write-policy data: embed sources > a data: note of kind image fails naming the file"
+      ],
+      [
+        "pass",
+        "write-policy data: embed sources > a malformed embed note fails naming the file"
+      ],
+      [
+        "pass",
+        "write-policy fixed outputs and removed flags > writes public/_headers and csp-policy.json under --project whatever the cwd"
+      ],
+      [
+        "pass",
+        "write-policy fixed outputs and removed flags > writes src/emdash/csp-policy.json only when src/emdash/ exists"
+      ],
+      [
+        "pass",
+        "write-policy fixed outputs and removed flags > removed flag --font-delivery exits 2 naming it"
+      ],
+      [
+        "pass",
+        "write-policy fixed outputs and removed flags > removed flag --out-headers exits 2 naming it"
+      ],
+      [
+        "pass",
+        "write-policy fixed outputs and removed flags > removed flag --out-policy exits 2 naming it"
+      ],
+      [
+        "pass",
+        "write-policy fixed outputs and removed flags > removed flag --embed exits 2 naming it"
+      ],
+      [
+        "pass",
+        "write-policy fixed outputs and removed flags > a removed flag with no value still exits 2 naming it"
+      ],
+      [
+        "pass",
+        "--embed refusal across the three entry points > verify-csp-freshness.ts exits 2 naming the removed --embed flag"
+      ],
+      [
+        "pass",
+        "--embed refusal across the three entry points > build-entry.ts halts INVALID_INPUT naming --embed before any step"
+      ],
+      [
+        "pass",
+        "--embed refusal across the three entry points > no caller passes --embed outside the refusal code, these tests and recordings"
+      ]
+    ]
+  },
+  "csp-effective-policy": {
+    "entries": [
+      [
+        "pass",
+        "directiveChain > maps every evaluation kind to its CSP3 chain"
+      ],
+      [
+        "pass",
+        "effectivePolicy > restrictive specific directive overrides an allowing fallback"
+      ],
+      [
+        "pass",
+        "effectivePolicy > falls back to default-src when no specific directive is present"
+      ],
+      [
+        "pass",
+        "effectivePolicy > no governing directive yields null and an empty source list"
+      ],
+      [
+        "pass",
+        "effectivePolicy > returns one entry per occurrence"
+      ],
+      [
+        "pass",
+        "checkPoliciesForRequests > default-src * + script-src 'self' blocks an external script"
+      ],
+      [
+        "pass",
+        "checkPoliciesForRequests > script-src 'self' allows a same-origin script"
+      ],
+      [
+        "pass",
+        "checkPoliciesForRequests > a granting directive allows the external script"
+      ],
+      [
+        "pass",
+        "checkPoliciesForRequests > every enforced occurrence applies: a blocking second header policy yields a finding"
+      ],
+      [
+        "pass",
+        "checkPoliciesForRequests > a blocking meta occurrence yields a finding naming policy_source meta"
+      ],
+      [
+        "pass",
+        "checkPoliciesForRequests > form-action does not fall back to default-src"
+      ],
+      [
+        "pass",
+        "checkPoliciesForRequests > form-action 'self' blocks an external form target"
+      ],
+      [
+        "pass",
+        "checkPoliciesForRequests > inline script needs 'unsafe-inline' on the inline-script chain"
+      ],
+      [
+        "pass",
+        "checkPoliciesForRequests > host wildcard and scheme sources match"
+      ],
+      [
+        "pass",
+        "reviewGrantFindings > a header policy granting the Lens script origin yields a review_grant finding"
+      ],
+      [
+        "pass",
+        "reviewGrantFindings > the Lens api origin granted via connect-src is caught"
+      ],
+      [
+        "pass",
+        "reviewGrantFindings > a clean policy yields no review_grant findings"
+      ],
+      [
+        "pass",
+        "collectRequests + readHeaderPolicies > collects element requests and meta policies from built html"
+      ],
+      [
+        "pass",
+        "check-effective-policy CLI --built > child-src blocks the fixture YouTube iframe despite an allowing default-src"
+      ],
+      [
+        "pass",
+        "check-effective-policy CLI --built > a restrictive style-src-elem blocks a style element despite an allowing fallback"
+      ],
+      [
+        "pass",
+        "check-effective-policy CLI --built > style-src-elem allows a style element while style-src-attr blocks an attribute"
+      ],
+      [
+        "pass",
+        "check-effective-policy CLI --built > exits 0 when the header policy covers the collected requests"
+      ],
+      [
+        "pass",
+        "check-effective-policy CLI --built > exits 1 naming script-src when the grant is removed"
+      ],
+      [
+        "pass",
+        "check-effective-policy CLI --built > a meta CSP blocking a request the header allows yields a finding"
+      ],
+      [
+        "pass",
+        "check-effective-policy CLI --built > a Lens review origin in the shipped header fails with review_grant"
+      ],
+      [
+        "pass",
+        "check-effective-policy CLI --built > a botpoison-keyed form fails --built when connect-src lacks the API origin and passes with it"
+      ],
+      [
+        "pass",
+        "check-effective-policy CLI --built > a _redirect/_error target outside form-action fails --built and self covers same-origin targets"
+      ],
+      [
+        "pass",
+        "check-effective-policy CLI --built > missing or non-directory --dist-root is a named exit-2 error"
+      ],
+      [
+        "pass",
+        "check-effective-policy CLI --built > empty --dist-root is a named DIST_ROOT_EMPTY exit-2 error"
+      ],
+      [
+        "pass",
+        "check-effective-policy CLI --built > dist root without a build record is a named DIST_ROOT_FOREIGN_BUILD exit-2 error"
+      ],
+      [
+        "pass",
+        "check-effective-policy CLI --built > dist root whose build differs from the published build is DIST_ROOT_FOREIGN_BUILD"
+      ],
+      [
+        "pass",
+        "check-effective-policy CLI --built > missing --project-root with --dist-root is a named exit-2 error"
+      ],
+      [
+        "pass",
+        "check-effective-policy CLI --built > usage errors exit 2"
+      ],
+      [
+        "pass",
+        "check-effective-policy CLI --served > --project-root without --dist-root is a usage error"
+      ],
+      [
+        "pass",
+        "check-effective-policy CLI --served > a served meta CSP blocking a request the header allowed exits 1"
+      ],
+      [
+        "pass",
+        "check-effective-policy CLI --served > expected_csp mismatch produces a blocked finding naming both policies"
+      ],
+      [
+        "pass",
+        "check-effective-policy CLI --served > a review origin in the served header fails as review_grant"
+      ],
+      [
+        "pass",
+        "check-effective-policy CLI --served > served mode can pull requests from --dist-root when no body exists"
+      ],
+      [
+        "pass",
+        "check-effective-policy CLI --served > a clean served route exits 0"
+      ],
+      [
+        "pass",
+        "check-effective-policy CLI --served > missing or malformed capture exits 2"
+      ]
+    ]
+  },
+  "family-resolver": {
+    "entries": [
+      [
+        "pass",
+        "happy spine resolves the service family, one custom and one secondary unit"
+      ],
+      [
+        "pass",
+        "stopsol decoy: page_type matching the family type does not make a custom page a member"
+      ],
+      [
+        "pass",
+        "generated 404 census entry is excluded from assignment checks and output sets"
+      ],
+      [
+        "pass",
+        "negative family-member-no-writer-page fails with only the expected error objects"
+      ],
+      [
+        "pass",
+        "negative unassigned-page fails with only the expected error objects"
+      ],
+      [
+        "pass",
+        "negative unit-no-artifact-no-assignment fails with only the expected error objects"
+      ],
+      [
+        "pass",
+        "negative status-unit-no-artifact fails with only the expected error objects"
+      ],
+      [
+        "pass",
+        "negative page-in-two-families fails with only the expected error objects"
+      ],
+      [
+        "pass",
+        "negative custom-and-family fails with only the expected error objects"
+      ],
+      [
+        "pass",
+        "negative duplicate-unit-id fails with only the expected error objects"
+      ],
+      [
+        "pass",
+        "negative duplicate-route fails with only the expected error objects"
+      ],
+      [
+        "pass",
+        "negative duplicate-route-trailing fails with only the expected error objects"
+      ],
+      [
+        "pass",
+        "negative empty-family fails with only the expected error objects"
+      ],
+      [
+        "pass",
+        "duplicate-route-trailing detail names both raw routes"
+      ],
+      [
+        "pass",
+        "route forms that differ only in case, .html or /index are not folded"
+      ],
+      [
+        "pass",
+        "unassigned-page fixture is also the markerless-404 case"
+      ],
+      [
+        "pass",
+        "moved member lists under the new family only"
+      ],
+      [
+        "pass",
+        "two template files sharing one templateType resolve to two families keyed by file basename"
+      ],
+      [
+        "pass",
+        "a page in two files sharing one templateType fails PAGE_IN_TWO_FAMILIES naming both file keys"
+      ],
+      [
+        "pass",
+        "oversized template members[] refuses batch-lane fit with a reason= line"
+      ],
+      [
+        "pass",
+        "stem gate: manifest + one file per stem prints the same output as the manifest-less dir"
+      ],
+      [
+        "pass",
+        "stem gate: accepts a stem-named template without a planner claim"
+      ],
+      [
+        "pass",
+        "stem gate: buffalo split into two files fails naming both files and the stem"
+      ],
+      [
+        "pass",
+        "stem gate: one service-location-7.json holding the family fails naming its key and stem"
+      ],
+      [
+        "pass",
+        "stem gate: an unclaimed renamed file fails even when templateType names it"
+      ],
+      [
+        "pass",
+        "stem gate: template whose members span two stems fails naming the template and both stems"
+      ],
+      [
+        "pass",
+        "stem gate: member with null route fails naming the member and route"
+      ],
+      [
+        "pass",
+        "stem gate: member route with no stem brief fails naming the member and route"
+      ],
+      [
+        "pass",
+        "stem gate: two wireframe roots fails naming both"
+      ],
+      [
+        "pass",
+        "stem gate: wireframe_path not of the wireframes/<name>.md form fails naming the path"
+      ],
+      [
+        "pass",
+        "stem gate: reports malformed non-null wireframe declarations"
+      ],
+      [
+        "pass",
+        "stem gate: wireframe root holding no readable set fails naming the path"
+      ],
+      [
+        "pass",
+        "stem gate: empty wireframe directory fails naming the declared path"
+      ],
+      [
+        "pass",
+        "stem gate: manifest whose every wireframe_path is null prints the manifest-less output"
+      ],
+      [
+        "pass",
+        "stem gate: census mode never opens manifest.yaml"
+      ]
+    ]
+  },
+  "finished-site-review": {
+    "entries": [
+      [
+        "pass",
+        "review-unacceptable recording > meta.json pins source, revision, capture date and command"
+      ],
+      [
+        "pass",
+        "review-unacceptable recording > session.json records exactly one test-verify dispatch"
+      ],
+      [
+        "pass",
+        "review-unacceptable recording > child transcript matches the pin it was recorded at"
+      ],
+      [
+        "pass",
+        "review-unacceptable recording > site-review.json judges only the looked-at routes and fills unproven"
+      ],
+      [
+        "pass",
+        "review-unacceptable recording > recorded findings are cause-keyed with non-empty routes[] inside the looked-at set"
+      ],
+      [
+        "pass",
+        "review-unacceptable recording > recorded run wrote the gate log and real browser captures of the looked-at routes only"
+      ],
+      [
+        "pass",
+        "review-unacceptable recording > manifest selection records the rule that picked each route"
+      ],
+      [
+        "pass",
+        "review-unacceptable recording > recorded findings carry the recorded causes with routes and producer"
+      ],
+      [
+        "pass",
+        "review-unacceptable recording > any template-family finding binds the unit_type: template compose unit"
+      ],
+      [
+        "pass",
+        "review-unacceptable recording > site-review.json verdict is fail with producers inside the admitted set"
+      ],
+      [
+        "pass",
+        "review-unacceptable recording > the recorded product-route capture carries the seeded evidence the judgments read"
+      ],
+      [
+        "pass",
+        "review-acceptable recording > meta.json pins source, revision, capture date and command"
+      ],
+      [
+        "pass",
+        "review-acceptable recording > session.json records exactly one test-verify dispatch"
+      ],
+      [
+        "pass",
+        "review-acceptable recording > child transcript matches the pin it was recorded at"
+      ],
+      [
+        "pass",
+        "review-acceptable recording > site-review.json judges only the looked-at routes and fills unproven"
+      ],
+      [
+        "pass",
+        "review-acceptable recording > recorded findings are cause-keyed with non-empty routes[] inside the looked-at set"
+      ],
+      [
+        "pass",
+        "review-acceptable recording > recorded run wrote the gate log and real browser captures of the looked-at routes only"
+      ],
+      [
+        "pass",
+        "review-acceptable recording > manifest selection records the rule that picked each route"
+      ],
+      [
+        "pass",
+        "review-acceptable recording > recorded findings carry the recorded causes on a pass verdict"
+      ],
+      [
+        "pass",
+        "review-acceptable recording > the recorded product-route capture shows the seeded valid variations"
+      ],
+      [
+        "pass",
+        "capture.ts driver CLI > a bogus SITE_REVIEW_CASE exits before any launch"
+      ],
+      [
+        "pass",
+        "capture.ts driver CLI > SITE_REVIEW_CASE=carry refuses without a complete base recording"
+      ],
+      [
+        "pass",
+        "replay: unacceptable findings -> emit -> batch-lane repair > cause-keyed findings replay into staged assembly units plus operator dispositions"
+      ],
+      [
+        "pass",
+        "replay: acceptable findings -> emit -> batch-lane repair > the emitted operator-only envelope consumes through batch-lane repair"
+      ],
+      [
+        "pass",
+        "cause fan-out: emit -> batch-lane repair > two bound units stage two units; two causes on one unit stage one merged unit"
+      ],
+      [
+        "pass",
+        "storefront judgment and writer docs > the doc judgment table and REVIEW_JUDGMENTS agree"
+      ],
+      [
+        "pass",
+        "storefront judgment and writer docs > finished-site-review.md carries the judgments with their rules"
+      ],
+      [
+        "pass",
+        "storefront judgment and writer docs > finished-site-review.md states the cause contract, judged set and sanction consumption"
+      ],
+      [
+        "pass",
+        "storefront judgment and writer docs > writer docs state the same outcome and variations"
+      ],
+      [
+        "pass",
+        "capture layer over committed fixtures > readBuildOriginRoutes enumerates every published route on both fixtures"
+      ],
+      [
+        "pass",
+        "capture layer over committed fixtures > assertSiteDistRoot accepts both bound fixture roots"
+      ],
+      [
+        "pass",
+        "capture layer over committed fixtures > every DIST_ROOT_* negative returns its code"
+      ],
+      [
+        "pass",
+        "capture layer over committed fixtures > stub capture writes 6 routes x 2 widths on acceptable"
+      ]
+    ]
+  },
+  "fixture-install": {
+    "entries": [
+      [
+        "pass",
+        "createFixtureRoot > copies the source to a fresh root outside the repo, installs, and disposes idempotently"
+      ],
+      [
+        "pass",
+        "createFixtureRoot > a copied bun.lock installs under --frozen-lockfile"
+      ],
+      [
+        "pass",
+        "createFixtureRoot > a lockfile that disagrees with package.json fails, naming argv and cwd"
+      ],
+      [
+        "pass",
+        "createFixtureRoot > a module-scope throw in a caller still disposes the root at process exit"
+      ],
+      [
+        "pass",
+        "createFixtureRoot > an unresolvable dependency throws with the command argv and cwd"
+      ]
+    ]
+  },
+  "fixture-weave-recorder-repair": {
+    "entries": [
+      [
+        "pass",
+        "F1: baseline precedes writing and a new outside finding refuses without fixture changes"
+      ],
+      [
+        "pass",
+        "gate-after-repair: a named repair clears co-attributed outside findings and records"
+      ],
+      [
+        "pass",
+        "gate-after-repair: surviving novel outside findings refuse without fixture changes"
+      ],
+      [
+        "pass",
+        "D14: carry recorded unrelated copy findings and repair only named members of a mixed finding"
+      ],
+      [
+        "pass",
+        "F3: chrome-only recording reaches the real chrome repair handoff without page sessions"
+      ],
+      [
+        "pass",
+        "B-F3: a three-handoff copy repair launches within the shared batch pool and records nothing"
+      ],
+      [
+        "pass",
+        "F2: baseline residue still requires copy judgment and a verifying rerun before recording"
+      ],
+      [
+        "pass",
+        "session limit trips on a create batch over the limit"
+      ],
+      [
+        "pass",
+        "session limit trips on a repair batch over the limit"
+      ],
+      [
+        "pass",
+        "session limit trips on a copy judgment over the limit"
+      ],
+      [
+        "pass",
+        "judgment ceiling stops a third copy judgment above the session limit"
+      ],
+      [
+        "pass",
+        "recorder with real verify-network leaves a sealed copy-review record"
+      ],
+      [
+        "pass",
+        "review-B F2: a body-changing repair reseals the copy review before the real verify rerun"
+      ]
+    ]
+  },
+  "gate-repairs-adapter": {
+    "entries": [
+      [
+        "pass",
+        "adapter: content-writing-verify"
+      ],
+      [
+        "pass",
+        "adapter: development-foundation-verify"
+      ],
+      [
+        "pass",
+        "adapter: development-foundation-data-verify"
+      ],
+      [
+        "pass",
+        "adapter: development-foundation-component-verify"
+      ],
+      [
+        "pass",
+        "adapter: development-render-verify"
+      ],
+      [
+        "pass",
+        "adapter: mockups-impeccable-audit"
+      ],
+      [
+        "pass",
+        "adapter: composition-maps-impeccable-audit"
+      ],
+      [
+        "pass",
+        "emit routes a producer: operator rendered_review finding to operator_dispositions, never repairs"
+      ],
+      [
+        "pass",
+        "unmappable finding exits 1 naming route, code and unit, and writes no file"
+      ],
+      [
+        "pass",
+        "split foundation checks refuse each other's kind with no file"
+      ],
+      [
+        "pass",
+        "data check emits a script-producer finding that names its producer, not unmappable"
+      ],
+      [
+        "pass",
+        "repair refuses a stale envelope against a newer gate handoff even though the old log is valid"
+      ],
+      [
+        "pass",
+        "repair refuses when the gate log is missing"
+      ],
+      [
+        "pass",
+        "repair refuses when the gate log is halted"
+      ],
+      [
+        "pass",
+        "repair refuses a gate log whose last line is status: failed (halt-line-signal criterion 3)"
+      ],
+      [
+        "pass",
+        "repair proceeds past the gate-log rule for a DONE, complete log whose only halt text is prose (halt-line-signal criterion 3)"
+      ],
+      [
+        "pass",
+        "repair refuses an envelope without gate_handoff_id"
+      ],
+      [
+        "pass",
+        "repair accepts a matching empty-repairs envelope and emits zero handoffs"
+      ],
+      [
+        "pass",
+        "repair refuses a receipt outside its gate run dir even when the id matches"
+      ],
+      [
+        "pass",
+        "an extra top-level envelope key survives repair with raw byte-identical (failed envelope)"
+      ],
+      [
+        "pass",
+        "an extra top-level envelope key survives repair with raw byte-identical (empty repairs)"
+      ],
+      [
+        "pass",
+        "the envelope boundary rejects non-array repairs, missing gate_handoff_id and kind-less entries"
+      ],
+      [
+        "pass",
+        "repair refuses FAILED outcome in facts gate log"
+      ],
+      [
+        "pass",
+        "repair refuses FAILED outcome in json gate log"
+      ],
+      [
+        "pass",
+        "run-dir resolves each declared-output branch and falls back to <log_dir>/<id>"
+      ],
+      [
+        "pass",
+        "run-dir exits 1 on an invalid or missing handoff id and with no usable output, 2 on usage"
+      ],
+      [
+        "pass",
+        "emit passes phase, scope and artifact_revision through to the envelope verbatim"
+      ],
+      [
+        "pass",
+        "emit refuses a phase that differs from route and a non-string scope"
+      ],
+      [
+        "pass",
+        "two gate runs sharing one logs dir keep both findings.json and repairs.json"
+      ],
+      [
+        "pass",
+        "run-dir prints NOT_REPAIRS_GATE for a non-repairs phase, and the run dir for a repairs_with gate (verify-fail-blocks criterion 1)"
+      ],
+      [
+        "pass",
+        "run-dir refuses loudly when the phase cannot be resolved, never NOT_REPAIRS_GATE (verify-fail-blocks criterion 1)"
+      ],
+      [
+        "pass",
+        "gateReceiptDirs puts the canonical 08-review dir first for a bound network-review-verify handoff"
+      ],
+      [
+        "pass",
+        "gateReceiptDirs adds no candidate and never throws on an unbound network_id"
+      ],
+      [
+        "pass",
+        "gateReceiptDirs leaves other gates identical before and after the verify rule"
+      ],
+      [
+        "pass",
+        "emit excludes its own receipt when the CLI paths start with ./"
+      ],
+      [
+        "pass",
+        "emit halts the third consecutive same-gate run staging one unit for one kind"
+      ],
+      [
+        "pass",
+        "emit prints all findings for an exhausted unit and kind on one halt line"
+      ],
+      [
+        "pass",
+        "emit reports operator dispositions on a halted mixed review"
+      ],
+      [
+        "pass",
+        "emit does not halt across kinds or operator-produced stagings"
+      ],
+      [
+        "pass",
+        "an envelope that did not stage the unit ends the consecutive chain"
+      ],
+      [
+        "pass",
+        "envelopes of another route or blueprint are not counted"
+      ],
+      [
+        "pass",
+        "a reused run dir whose envelope names another gate handoff is refused"
+      ],
+      [
+        "pass",
+        "a run dir not named by the gate handoff id is never counted or refused"
+      ],
+      [
+        "pass",
+        "repair stages each call from a frozen per-call envelope copy"
+      ],
+      [
+        "pass",
+        "a repair unit staged from a frozen copy reads complete at close"
+      ],
+      [
+        "pass",
+        "a rendered_review finding carrying cause, a listed judgment and routes is accepted"
+      ],
+      [
+        "pass",
+        "emit refuses rendered_review findings missing cause, empty routes or an unlisted judgment, naming the entry"
+      ],
+      [
+        "pass",
+        "a passing review reports its sanctioned batch cause once"
+      ],
+      [
+        "pass",
+        "a sanctioned cause prints one WARN line and enters no envelope list; unsanctioned causes print a commented register entry"
+      ],
+      [
+        "pass",
+        "an open operator cause counts distinct routes across assembly and operator entries"
+      ],
+      [
+        "pass",
+        "a malformed register fails the rendered-review emit with no envelope; other routes never load it"
+      ],
+      [
+        "pass",
+        "sidecar: a DONE sidecar lets repair dispatch although the log body carries residue text and a HALT line"
+      ],
+      [
+        "pass",
+        "sidecar: deleting the sidecar re-blocks the same edit with GATE_LOG_HALTED"
+      ],
+      [
+        "pass",
+        "sidecar: a FAILED sidecar refuses repair with GATE_LOG_HALTED even though the body is clean prose"
+      ],
+      [
+        "pass",
+        "sidecar: a residue sidecar refuses repair with GATE_LOG_HALTED"
+      ],
+      [
+        "pass",
+        "sidecar: a handoff-id-mismatched sidecar refuses the read naming both ids"
+      ]
+    ]
+  },
+  "heading-only-extraction": {
+    "entries": [
+      [
+        "pass",
+        "process-steps extraction with a heading-only heading prop > extracts the heading alone and ordered steps, then coverage passes"
+      ],
+      [
+        "pass",
+        "process-steps extraction with a heading-only heading prop > extracted page data fails coverage when the composition drops binding.props.steps"
+      ],
+      [
+        "pass",
+        "list and prose members of one writer source > a blank shown list fails when the same source renders prose and no thin form is declared"
+      ],
+      [
+        "pass",
+        "list and prose members of one writer source > a blank shown list fails when the source renders only its heading"
+      ],
+      [
+        "pass",
+        "writer evidence for one writer source > a prose member passes with writer evidence"
+      ],
+      [
+        "pass",
+        "writer evidence for one writer source > a blank shown heading fails with writer evidence"
+      ],
+      [
+        "pass",
+        "writer evidence for one writer source > a wrong heading fails with writer evidence"
+      ],
+      [
+        "pass",
+        "writer evidence for one writer source > body from another source fails with writer evidence"
+      ],
+      [
+        "pass",
+        "writer evidence for one writer source > an intro repeating the heading fails with writer evidence"
+      ],
+      [
+        "pass",
+        "writer evidence for one writer source > an all-blank entry fails with writer evidence"
+      ],
+      [
+        "pass",
+        "entry inventory boundary > an extracted heading field satisfies the heading-only shown prop"
+      ],
+      [
+        "pass",
+        "entry inventory boundary > a populated typed steps array satisfies its shown prop without block units"
+      ],
+      [
+        "pass",
+        "entry inventory boundary > a populated typed steps array still reports shown:steps when the prop is unbound"
+      ],
+      [
+        "pass",
+        "entry inventory boundary > an empty typed steps array still reports shown:steps"
+      ],
+      [
+        "pass",
+        "entry inventory boundary > a non-heading field never satisfies a heading-only ref"
+      ]
+    ]
+  },
+  "heading-only-ref": {
+    "entries": [
+      [
+        "pass",
+        "heading-only ref form > parseRef strips one trailing @heading and keeps every other frag byte"
+      ],
+      [
+        "pass",
+        "heading-only ref form > a heading-only heading prop plus a steps prop over the same section passes with heading text alone"
+      ],
+      [
+        "pass",
+        "heading-only ref form > heading-only ref inside an ordered ref list claims only the heading"
+      ],
+      [
+        "pass",
+        "heading-only ref form > Gate 12/13 CLI accepts the heading-only binding and reports no findings"
+      ],
+      [
+        "pass",
+        "plain refs keep their slice meaning > plain heading ref still expands to the section slice and joins heading + steps"
+      ],
+      [
+        "pass",
+        "plain refs keep their slice meaning > label-role headings still parse, claim and resolve through a plain ref"
+      ],
+      [
+        "pass",
+        "plain refs keep their slice meaning > a bare source ref still claims every unit of the source"
+      ],
+      [
+        "pass",
+        "heading-only ref guards > a heading-only ref to a non-heading fails as an unresolved ref"
+      ],
+      [
+        "pass",
+        "heading-only ref guards > a heading-only ref matching more than one heading fails as an unresolved ref"
+      ],
+      [
+        "pass",
+        "heading-only ref guards > a heading-only ref to a unique H2 on a shared source passes the N:1 check"
+      ]
+    ]
+  },
+  "image-slot-assignment": {
+    "entries": [
+      [
+        "pass",
+        "assign writes a manifest slot per reviewed fill and nothing else"
+      ],
+      [
+        "pass",
+        "an unfilled slot writes no manifest fill and check reports it"
+      ],
+      [
+        "pass",
+        "reviewed media_path entries hash real bytes and carry pool_revision reviewed"
+      ],
+      [
+        "pass",
+        "two template files sharing one templateType bind members to their own file slots"
+      ],
+      [
+        "pass",
+        "assign normalizes singular image with media_path to images[] in place"
+      ],
+      [
+        "pass",
+        "check reports suggestion_only, empty_plural and missing on a pre-assign composition tree"
+      ],
+      [
+        "pass",
+        "check reports empty_pool when a required pick cannot be made from an empty pool"
+      ],
+      [
+        "pass",
+        "check runs the same predicate on wired src/data entries"
+      ],
+      [
+        "pass",
+        "assign expands a template composition to its members with SECONDARY census inputs"
+      ],
+      [
+        "pass",
+        "assign refuses UNASSIGNED_PAGE for a written page with no composition or secondary listing"
+      ],
+      [
+        "pass",
+        "assign exits 1 naming the missing census input and writes nothing"
+      ],
+      [
+        "pass",
+        "assign on a custom-only tree runs with no census inputs"
+      ],
+      [
+        "pass",
+        "CLI assign prints manifest_path, assigned and gaps and exits 0 even with gaps"
+      ],
+      [
+        "pass",
+        "CLI check exits 0 on a clean tree and 1 when gaps exist"
+      ],
+      [
+        "pass",
+        "CLI usage errors exit 2 and unreadable inputs exit 1 with the path on stderr"
+      ],
+      [
+        "pass",
+        "assign leaves composition media_path values verbatim"
+      ],
+      [
+        "pass",
+        "manifest exists on disk at compositions_dir/assignment-manifest.json"
+      ],
+      [
+        "pass",
+        "a nonempty reviewed CUSTOM fill with missing bytes fails SITE_MEDIA_DERIVATIVE_MISSING by name"
+      ],
+      [
+        "pass",
+        "a shared template media_path is inert: no entry, never a fan-out"
+      ],
+      [
+        "pass",
+        "template composition media_path cannot replace a missing entity assignment"
+      ],
+      [
+        "pass",
+        "unfilled custom and template slots stay gaps after assign (F5)"
+      ],
+      [
+        "pass",
+        "wired template data joins the by_page assignment by writer entity identity"
+      ],
+      [
+        "pass",
+        "a missing photo map is an empty pool for slot checking"
+      ],
+      [
+        "pass",
+        "by_page members get reviewed assignments and never pool picks"
+      ],
+      [
+        "pass",
+        "a member without a by_page entry reports missing and takes no pool image"
+      ],
+      [
+        "pass",
+        "a by_page entry with missing bytes fails SITE_MEDIA_DERIVATIVE_MISSING by name"
+      ],
+      [
+        "pass",
+        "reviewed template members may reuse an image in both domains"
+      ],
+      [
+        "pass",
+        "reviewed custom pages may reuse a photo in compositions and wired data"
+      ]
+    ]
+  },
+  "local-area-facts": {
+    "entries": [
+      [
+        "pass",
+        "local area facts review (replayed S6 write-review-copy) > checkChildTier passes on the review dispatch at the pin it was recorded at"
+      ],
+      [
+        "pass",
+        "local area facts review (replayed S6 write-review-copy) > the review child read the area plant spec, whose area_facts holds the planted entry"
+      ],
+      [
+        "pass",
+        "local area facts review (replayed S6 write-review-copy) > the planted area-fact year is gone, and any sentence left on that subject carries the record year"
+      ],
+      [
+        "pass",
+        "local area facts review (replayed S6 write-review-copy) > the planted self-pay price is gone, and its ## Edits row cites a business record other than facts/local.md"
+      ],
+      [
+        "pass",
+        "local area facts review (replayed S6 write-review-copy) > the real compareLane finds no invariant change between records the real record made over the recorded trees"
+      ]
+    ]
+  },
+  "map-unit-types": {
+    "entries": [
+      [
+        "pass",
+        "every page row of the real architecture templates gets exactly one outcome > architecture-template-service-area-business.md (LOCAL)"
+      ],
+      [
+        "pass",
+        "every page row of the real architecture templates gets exactly one outcome > architecture-template-physical-location-business.md (LOCAL)"
+      ],
+      [
+        "pass",
+        "every page row of the real architecture templates gets exactly one outcome > architecture-template-b2b.md (NATIONAL)"
+      ],
+      [
+        "pass",
+        "every page row of the real architecture templates gets exactly one outcome > architecture-template-b2c.md (NATIONAL)"
+      ],
+      [
+        "pass",
+        "every page row of the real architecture templates gets exactly one outcome > architecture-template-ecommerce.md (ECOMMERCE)"
+      ],
+      [
+        "pass",
+        "LOCAL templates exit 0: every template row resolves"
+      ],
+      [
+        "pass",
+        "an IA row no mapping claims exits non-zero naming each unmatched row; the reported hub resolves at head"
+      ],
+      [
+        "pass",
+        "SECONDARY rows map to custom-page in every scope (status-pages-get-a-writer criterion 1) > LOCAL: /thank-you, /form-error and an unlisted status route map to custom-page; /privacy, /terms, /contact keep their URL rules"
+      ],
+      [
+        "pass",
+        "SECONDARY rows map to custom-page in every scope (status-pages-get-a-writer criterion 1) > NATIONAL: /careers maps to custom-page; /pricing and /privacy keep their URL rules"
+      ],
+      [
+        "pass",
+        "SECONDARY rows map to custom-page in every scope (status-pages-get-a-writer criterion 1) > ECOMMERCE: /returns and /shipping map to custom-page; /terms keeps its URL rule"
+      ],
+      [
+        "pass",
+        "PAGE_TYPES keeps the same pageType set (status-pages-get-a-writer criterion 2)"
+      ],
+      [
+        "pass",
+        "has_ecommerce unions ecommerce TYPE rows onto the primary scope"
+      ],
+      [
+        "pass",
+        "missing arguments exit 2 with usage"
+      ],
+      [
+        "pass",
+        "editorial Page Names containing format or legend remain mapped"
+      ],
+      [
+        "pass",
+        "documented location and combo routes keep distinct spec and output paths"
+      ],
+      [
+        "pass",
+        "tree IA: has_child_pages follows tree nesting (build-routes criterion 5) > Page Hierarchy tree: the hub over root services is true, a root service beside its town row is false"
+      ],
+      [
+        "pass",
+        "tree IA: has_child_pages follows tree nesting (build-routes criterion 5) > depth compares prefix lengths, never a fixed width"
+      ],
+      [
+        "pass",
+        "tree IA: has_child_pages follows tree nesting (build-routes criterion 5) > a tree under any other heading, or under none, is refused"
+      ],
+      [
+        "pass",
+        "tree IA: has_child_pages follows tree nesting (build-routes criterion 5) > classify is unchanged on a tree IA"
+      ]
+    ]
+  },
+  "mockup-bundle": {
+    "entries": [
+      [
+        "pass",
+        "mockup bundle > AC1/AC4 (+AC2 map-missing rerun): stages every map entry under assets/photos, writes provenance, logo byte-identical"
+      ],
+      [
+        "pass",
+        "mockup bundle > AC2: each staleness trigger reruns the optimizer once; a failed run propagates"
+      ],
+      [
+        "pass",
+        "mockup bundle > AC1/AC2 (F3): files already under assets/ at staging join provenance as kind asset; the adapter verifies them"
+      ],
+      [
+        "pass",
+        "mockup bundle > AC1 (F3): re-staging an already-staged bundle produces identical provenance"
+      ],
+      [
+        "pass",
+        "mockup bundle > AC3: ignored sources never stale the pool and are never staged"
+      ],
+      [
+        "pass",
+        "mockup bundle > AC5/AC6: bundle bytes survive a pool rerun; the adapter reads bundle bytes only"
+      ],
+      [
+        "pass",
+        "mockup bundle > AC6: missing/corrupt derivative or bad provenance raises MOCKUP_BUNDLE_DERIVATIVE_MISSING naming the path"
+      ],
+      [
+        "pass",
+        "mockup bundle > AC7: CLI stage prints a one-line JSON summary; failure exits non-zero with stderr"
+      ],
+      [
+        "pass",
+        "mockup bundle > AC8: one flipped staged byte breaks hash equality and the adapter catches it"
+      ],
+      [
+        "pass",
+        "mockup bundle > AC9/criterion 7: no design-create-mockup file states photos resolve under media_path"
+      ],
+      [
+        "pass",
+        "mockup bundle video groups > video AC1-AC3: every map use stages under assets/videos with provenance video_groups and file kinds"
+      ],
+      [
+        "pass",
+        "mockup bundle video groups > video AC4: the adapter returns video_groups byte-verified; one flipped member byte raises MOCKUP_BUNDLE_DERIVATIVE_MISSING"
+      ],
+      [
+        "pass",
+        "mockup bundle video groups > video AC5/AC7: a stale map triggers the optimizer rerun; held uses stage nothing and optimizer failure propagates"
+      ],
+      [
+        "pass",
+        "mockup bundle video groups > video AC6: absent video-map.json stages video_groups: [] and never runs the video optimizer"
+      ]
+    ]
+  },
+  "motion-probe-reasons": {
+    "entries": [
+      [
+        "pass",
+        "unmapped motion requirements explain every unknown load state"
+      ]
+    ]
+  },
+  "network-paths": {
+    "entries": [
+      [
+        "pass",
+        "satellite network paths follow the declared two-root layout"
+      ]
+    ]
+  },
+  "orchestrator-wrapper": {
+    "entries": [
+      [
+        "pass",
+        "image bootstrap handoff inputs compose, dispatch, and deliver the exact five fields"
+      ],
+      [
+        "pass",
+        "ia handoff inputs compose, dispatch, and deliver the exact six fields"
+      ],
+      [
+        "pass",
+        "the network README names one satellite token home and rules out the scratch folder"
+      ],
+      [
+        "pass",
+        "the satellite finalize subroutine declares workspace ownership of the site token folder"
+      ],
+      [
+        "pass",
+        "the shared producer input keeps no workspace-artifact-root path class"
+      ],
+      [
+        "pass",
+        "the producer output_path boundary anchors reject moved, missing, or injected mutations"
+      ],
+      [
+        "pass",
+        "the producer documents the satellite token home beside the client-brand home"
+      ],
+      [
+        "pass",
+        "content weave handoff inputs carry the network providers path"
+      ]
+    ]
+  },
+  "page-map-bindings": {
+    "entries": [
+      [
+        "pass",
+        "criterion 5: one trailing-slash rule > the shared routeKey and the writer inline key agree on every case"
+      ],
+      [
+        "pass",
+        "criterion 4: different owners sharing a route throw > a static page and a rest member on one route throw naming routes, sources and data files"
+      ],
+      [
+        "pass",
+        "criterion 4: different owners sharing a route throw > two family members served by one route file on one route throw"
+      ],
+      [
+        "pass",
+        "criterion 4: different owners sharing a route throw > one owner: same src/pages file and at most one non-null unit_id passes"
+      ],
+      [
+        "pass",
+        "criterion 4: astro build exits non-zero on a colliding pair > a real astro build of a fixture with a colliding pair exits non-zero"
+      ]
+    ]
+  },
+  "page-map-data-pairing": {
+    "entries": [
+      [
+        "pass",
+        "a mapped data_file that does not exist halts PAIRING_UNMATCHED_FILE naming the file"
+      ],
+      [
+        "pass",
+        "a mapped data_file whose route has no built page halts PAIRING_UNMATCHED_FILE"
+      ],
+      [
+        "pass",
+        "claims resolve verbatim: a custom page and a finalize status page pair side by side"
+      ],
+      [
+        "pass",
+        "one data file claimed by two routes halts PAIRING_AMBIGUOUS_ROUTE"
+      ],
+      [
+        "pass",
+        "a data_file null entry stays skipped and a mapped .ts file stays in skippedFiles"
+      ],
+      [
+        "pass",
+        "a mapped .ts data_file that does not exist still skips"
+      ],
+      [
+        "pass",
+        "a JSON file under src/data that no page-map entry names is never read"
+      ]
+    ]
+  },
+  "photo-intake-optimizer": {
+    "entries": [
+      [
+        "pass",
+        "photo intake optimizer > C1: recipe fidelity across EXIF, transparency, CMYK, 16-bit, webp and avif"
+      ],
+      [
+        "pass",
+        "photo intake optimizer > C2: same-stem sources get distinct stable output names"
+      ],
+      [
+        "pass",
+        "photo intake optimizer > C3: rerun holds exactly the current set; stale staging and prev recover"
+      ],
+      [
+        "pass",
+        "photo intake optimizer > C5-detect: HEIC, animated GIF and multipage TIFF are excluded untouched"
+      ],
+      [
+        "pass",
+        "photo intake optimizer > C5: APNG uploads are excluded even when sharp reports no pages"
+      ],
+      [
+        "pass",
+        "photo intake optimizer > C6: logos are byte-identical copies with matching hashes"
+      ],
+      [
+        "pass",
+        "photo intake optimizer > B-F2: supplied README mapping stays readable and resolves to the derivative"
+      ],
+      [
+        "pass",
+        "photo intake optimizer > non-image files are ignored, not triaged"
+      ],
+      [
+        "pass",
+        "photo intake optimizer > map hashes detect post-run tampering"
+      ],
+      [
+        "pass",
+        "photo intake publication boundaries (B-F1) > K1: kill mid-prepare leaves the previous revision fully readable"
+      ],
+      [
+        "pass",
+        "photo intake publication boundaries (B-F1) > K2: kill after prepare, before the switch, leaves the previous revision fully readable"
+      ],
+      [
+        "pass",
+        "photo intake publication boundaries (B-F1) > K4: changed bytes land under a new name; old bytes stay readable until the switch"
+      ],
+      [
+        "pass",
+        "photo intake publication boundaries (B-F1) > K5: updated logo keeps old bytes readable until after the switch"
+      ],
+      [
+        "pass",
+        "photo intake publication boundaries (B-F1) > K6: kill after the switch leaves the complete new revision including new logo bytes"
+      ],
+      [
+        "pass",
+        "photo intake publication boundaries (B-F1) > K3: kill after the switch leaves the complete new revision; rerun restores the exact set"
+      ]
+    ]
+  },
+  "projection-builder": {
+    "entries": [
+      [
+        "pass",
+        "criterion 1: buffalo plan geo_area town lists > each geo_area route builds the other geo_area routes of its office in plan order"
+      ],
+      [
+        "pass",
+        "criterion 1: buffalo plan geo_area town lists > a route outside the geo entries builds no list"
+      ],
+      [
+        "pass",
+        "criterion 1: buffalo plan geo_area town lists > pages match plan entries by normalized route"
+      ],
+      [
+        "pass",
+        "criterion 2: a geo_service page lists its office towns without its own town area entry > the geo_service page drops the geo_area entry of the same office and area"
+      ],
+      [
+        "pass",
+        "criterion 2: a geo_service page lists its office towns without its own town area entry > the geo_area page of that same town builds the identical list"
+      ],
+      [
+        "pass",
+        "criterion 2: a geo_service page lists its office towns without its own town area entry > geo_service entries never appear as list members"
+      ]
+    ]
+  },
+  "recording-driver-inputs": {
+    "entries": [
+      [
+        "pass",
+        "stage10Inputs resolves every staged input under the worktree recordings dir and keeps committed page-data"
+      ],
+      [
+        "pass",
+        "seedStage10Consumer copies the staged inputs to consumer REC_REL/stage-10/inputs"
+      ],
+      [
+        "pass",
+        "seedFamilyConsumer lands the family tree under the consumer fixture path"
+      ],
+      [
+        "pass",
+        "composition capture inputs supply stamped plans for the live and family seeds"
+      ],
+      [
+        "pass",
+        "website rewrite seeds the voc research, makes the spec directory and clears the saved-source overlay"
+      ],
+      [
+        "pass",
+        "website capture inputs pass the scripted prep steps for every capture-website prep case"
+      ],
+      [
+        "pass",
+        "prep declares just the linked product records for buying guides and comparisons"
+      ],
+      [
+        "pass",
+        "local capture inputs pass the scripted prep steps for the S4 create and S7 rewrite handoffs"
+      ]
+    ]
+  },
+  "rendered-review-case-labels": {
+    "entries": [
+      [
+        "pass",
+        "rendered-review builder reproduces nav labels for every committed site number"
+      ]
+    ]
+  },
+  "republish": {
+    "entries": [
+      [
+        "pass",
+        "republishSite keeps a live site live and opens a cycle entry at the deployed baseline"
+      ],
+      [
+        "pass",
+        "republishSite joins the open cycle and reports already-open for a held entry"
+      ],
+      [
+        "pass",
+        "republishSite halts REPUBLISH_CYCLE_BUSY when the open cycle holds a closed entry for the site"
+      ],
+      [
+        "pass",
+        "republishSite records the deployed snapshot baseline even after a rebuild, and halts when it is absent or disagrees"
+      ],
+      [
+        "pass",
+        "republishSite opens a new cycle when the last cycle is fully closed"
+      ],
+      [
+        "pass",
+        "republishSite refuses non-live sites and leaves the ledger unchanged"
+      ],
+      [
+        "pass",
+        "republishSite refuses a handoff completed while it waits for the ledger lock"
+      ],
+      [
+        "pass",
+        "republishSite refuses a frozen 0.3.0 ledger and leaves it unchanged"
+      ],
+      [
+        "pass",
+        "republish CLI refuses a frozen 0.3.0 ledger"
+      ],
+      [
+        "pass",
+        "republish CLI opens the update cycle on a live 0.4.0 site"
+      ],
+      [
+        "pass",
+        "republish CLI prints already-open when the site entry is open"
+      ],
+      [
+        "pass",
+        "republishSite throws on an unknown site"
+      ],
+      [
+        "pass",
+        "republish CLI without --confirm exits nonzero with MISSING_CONFIRM"
+      ],
+      [
+        "pass",
+        "republished site deploys back to live through the live cycle branch and deploy appendPhaseLog keeps event_type"
+      ],
+      [
+        "pass",
+        "deployedEntryPlacement: append needs no snapshot and keeps the entry; non-append needs it"
+      ],
+      [
+        "pass",
+        "deployedEntryPlacement: a snapshot-only site with a closed entry hits MISMATCH before BUSY"
+      ],
+      [
+        "pass",
+        "deployedEntryPlacement: add to an open cycle and new on a closed one return the deployed baseline"
+      ],
+      [
+        "pass",
+        "republishSite with refresh pairs opens an entry holding one pending refresh idea per pair"
+      ],
+      [
+        "pass",
+        "republishSite with refresh pairs appends ideas to the entry already open, in pair order"
+      ],
+      [
+        "pass",
+        "republishSite halts REPUBLISH_REFRESH_SLUG_UNKNOWN for a slug with no page or absent from the weave manifest, ledger bytes unchanged"
+      ],
+      [
+        "pass",
+        "republishSite halts REPUBLISH_REFRESH_ANGLE_BLANK for a blank angle, ledger bytes unchanged"
+      ],
+      [
+        "pass",
+        "republishSite halts REPUBLISH_REFRESH_PENDING for a slug already holding a pending refresh in the entry, ledger bytes unchanged"
+      ],
+      [
+        "pass",
+        "republishSite halts REPUBLISH_REFRESH_DUPLICATE for the same slug twice in one invocation, ledger bytes unchanged"
+      ],
+      [
+        "pass",
+        "republish CLI with refresh pairs appends refresh ideas and reports them"
+      ],
+      [
+        "pass",
+        "republish CLI with a blank angle exits nonzero naming REPUBLISH_REFRESH_ANGLE_BLANK, ledger bytes unchanged"
+      ]
+    ]
+  },
+  "review-copy-edit": {
+    "entries": [
+      [
+        "pass",
+        "satellite link-target set compare > a second inline link to a target already on the page passes; a dropped target fails"
+      ],
+      [
+        "pass",
+        "satellite link-target set compare > removing a page-level Source line while its link moves inline passes"
+      ],
+      [
+        "pass",
+        "satellite link-target set compare > removing a target's last link fails with link_targets_changed"
+      ],
+      [
+        "pass",
+        "satellite link-target set compare > a before-record written with multiset link_targets is read correctly"
+      ],
+      [
+        "pass",
+        "website metadata suffix > an edit that changes only a writer note after the delimiter is clean"
+      ],
+      [
+        "pass",
+        "website metadata suffix > a website page without its delimiter line is refused"
+      ],
+      [
+        "pass",
+        "check-review-edit > website > unchanged copy and a prose-only edit are clean"
+      ],
+      [
+        "pass",
+        "check-review-edit > website > a structural break yields a finding"
+      ],
+      [
+        "pass",
+        "check-review-edit > landing > unchanged copy and a prose-only edit are clean"
+      ],
+      [
+        "pass",
+        "check-review-edit > landing > a structural break yields a finding"
+      ],
+      [
+        "pass",
+        "check-review-edit > pitch > unchanged copy and a prose-only edit are clean"
+      ],
+      [
+        "pass",
+        "check-review-edit > pitch > a structural break yields a finding"
+      ],
+      [
+        "pass",
+        "check-review-edit > satellite > unchanged copy and a prose-only edit are clean"
+      ],
+      [
+        "pass",
+        "check-review-edit > satellite > a structural break yields a finding"
+      ],
+      [
+        "pass",
+        "copy review seal > a review run seals in-scope pages at their assembled hashes and leaves outside entries unchanged"
+      ],
+      [
+        "pass",
+        "copy review seal > a handoff without unit_ids seals the whole lane"
+      ],
+      [
+        "pass",
+        "copy review seal handoff paths > canonical marker-rooted paths seal exactly like native paths"
+      ],
+      [
+        "pass",
+        "copy review seal refusals > a failing check refuses and writes nothing"
+      ],
+      [
+        "pass",
+        "copy review seal refusals > a review log that is not DONE refuses and writes nothing"
+      ],
+      [
+        "pass",
+        "copy review seal refusals > a review log without complete coverage refuses and writes nothing"
+      ],
+      [
+        "pass",
+        "copy review seal refusals > a page failing checkPageEvidence refuses and writes nothing"
+      ],
+      [
+        "pass",
+        "copy review seal refusals > a scope differing from the handoff unit_ids refuses and writes nothing"
+      ],
+      [
+        "pass",
+        "copy review seal refusals > scope equality is by set: repeated handoff ids never write out-of-scope entries"
+      ],
+      [
+        "pass",
+        "copy review seal refusals > with no record file the seal writes nothing, prints the no-record line and exits 0"
+      ],
+      [
+        "pass",
+        "copy review reader > returns exactly the reassembled page, not a meta-only change, a missing entry as due, no record without the file"
+      ]
+    ]
+  },
+  "satellite-page-currency": {
+    "entries": [
+      [
+        "pass",
+        "satellite page currency (K7) > rewritten pages stay current; brief-changed and hand-edited read pending"
+      ],
+      [
+        "pass",
+        "satellite page currency deliberate breaks > not-current cases each break the derived check exactly once"
+      ],
+      [
+        "pass",
+        "satellite page currency deliberate breaks > non-page and non-satellite records and records with no manifest unit keep byte equality"
+      ],
+      [
+        "pass",
+        "satellite page currency deliberate breaks > a non-satellite outcome keeps byte equality when the worker reports the evidence path"
+      ]
+    ]
+  },
+  "scratch-root-inventory": {
+    "entries": [
+      [
+        "pass",
+        "scratch-root inventory > no scratch root reachable from framework:verify:core or hooks:selftest is anchored inside the checkout"
+      ],
+      [
+        "pass",
+        "scratch-root inventory > a source-dir root bound before further statements still fails its write"
+      ],
+      [
+        "pass",
+        "scratch-root inventory > a file-defined env-pinned repoRoot is not judged a checkout anchor"
+      ],
+      [
+        "pass",
+        "scratch-root inventory > a same-name const in a sibling function does not judge a parameter write"
+      ],
+      [
+        "pass",
+        "scratch-root inventory > an inner block shadow resolves locally instead of the outer binding"
+      ],
+      [
+        "pass",
+        "scratch-root inventory > run-fixtures.ts does not expose a symlinked .claude escape into the checkout"
+      ],
+      [
+        "pass",
+        "scratch-root inventory > coverage fixture drivers leave no .tmp or generated files inside the committed fixture trees"
+      ],
+      [
+        "pass",
+        "scratch-root inventory > script-execution gate self-test writes no report files under the committed fixture tree"
+      ]
+    ]
+  },
+  "scratch-writer-isolation": {
+    "entries": [
+      [
+        "pass",
+        "run-slot-scratch.ts defaults --receipt to a kept mkdtemp holder under os.tmpdir()"
+      ],
+      [
+        "pass",
+        "cast-draft-changelog/test/run-fixtures.ts routes scratch through os.tmpdir()"
+      ],
+      [
+        "pass",
+        "dev-cf-domain-purchase/test/run-fixtures.ts routes scratch through os.tmpdir()"
+      ],
+      [
+        "pass",
+        "test-satellite-network-blueprint.ts routes scratch through os.tmpdir()"
+      ],
+      [
+        "pass",
+        "dev-lens-connector/scripts/verify-connector-fixtures.ts routes scratch through os.tmpdir()"
+      ],
+      [
+        "pass",
+        "check-apply-change-proof.ts re-verifies cases while its scratch repo root is removed routes scratch through os.tmpdir() [exit 1 on the empty fabricated evidence is expected]"
+      ],
+      [
+        "pass",
+        "check-slot-scratch-run.ts defaults --artifact to a kept mkdtemp holder routes scratch through os.tmpdir() [kept evidence: the default artifact holder stays by design; the fabricated transcript fails the check]"
+      ],
+      [
+        "pass",
+        "check-effort-guard-live.ts defaults --artifact to a kept mkdtemp holder routes scratch through os.tmpdir() [kept evidence: the default artifact holder stays by design; the empty evidence fails the run check]"
+      ]
+    ]
+  },
+  "section-field-roles": {
+    "entries": [
+      [
+        "pass",
+        "section vocabulary field roles > every vocabulary entry declares field_roles keyed exactly by fields"
+      ],
+      [
+        "pass",
+        "section vocabulary field roles > entries omit extractor_projection and only body-prose carries the conversion block paths"
+      ],
+      [
+        "pass",
+        "section vocabulary field roles > component_props keys match the D3 role table per role"
+      ],
+      [
+        "pass",
+        "section vocabulary field roles > every field path carries exactly one valid role"
+      ],
+      [
+        "pass",
+        "section vocabulary field roles > link, asset and copy paths are classed as declared"
+      ],
+      [
+        "pass",
+        "section vocabulary field roles > the shared loader exposes the same roles for extracted-entries"
+      ],
+      [
+        "pass",
+        "section vocabulary field roles > every narrative path is classed copy through FIELD_ROLES_BY_ROLE"
+      ]
+    ]
+  },
+  "shape-membership-contract": {
+    "entries": [
+      [
+        "pass",
+        "one shared declaration rule > both consumers call componentRequiresShape and keep no copy"
+      ],
+      [
+        "pass",
+        "one shared declaration rule > rule is the union of the retired copies: prefix, content_rendering, or map signals"
+      ],
+      [
+        "pass",
+        "one shared declaration rule > optional categories exempt only the signal-driven requirement"
+      ],
+      [
+        "pass",
+        "components-step declaration contract > coverage contract declares hero on hero components"
+      ],
+      [
+        "pass",
+        "components-step declaration contract > canonical sections exist for the verified Buffalo components"
+      ],
+      [
+        "pass",
+        "components-step declaration contract > whole-skill-default records stem block-shape labels as evidence"
+      ]
+    ]
+  },
+  "shared-cause-repair-rule": {
+    "entries": [
+      [
+        "pass",
+        "each repair kind selects its mapped subroutine in the injected context (criterion 1 dispatch)"
+      ]
+    ]
+  },
+  "site-media-publisher": {
+    "entries": [
+      [
+        "pass",
+        "map writes public/site-media-map.json and exits 0 via the CLI"
+      ],
+      [
+        "pass",
+        "design-system-declared logo enters the brand lane without a chrome basename"
+      ],
+      [
+        "pass",
+        "filled design-system template preserves the commented logo declaration in a fresh build"
+      ],
+      [
+        "pass",
+        "design-system \"text logo\" declares no brand bytes; map keeps the name-filter baseline"
+      ],
+      [
+        "pass",
+        "design-system logo declared but missing on disk warns instead of planning phantom bytes"
+      ],
+      [
+        "pass",
+        "map is deterministic: identical inputs give byte-identical JSON"
+      ],
+      [
+        "pass",
+        "two identities with equal bytes share one url and one file"
+      ],
+      [
+        "pass",
+        "same-basename brand collisions get -<hash8> destinations; photo subdirs stay disjoint"
+      ],
+      [
+        "pass",
+        "brand-raster-webp: encodable brand rasters plan media/brand/<stem>.webp from both lanes"
+      ],
+      [
+        "pass",
+        "brand-raster-webp: publish writes WebP at source dimensions smaller than the PNG source"
+      ],
+      [
+        "pass",
+        "brand-raster-webp: chrome, declared, non-raster and animated or multipage keep original bytes"
+      ],
+      [
+        "pass",
+        "brand-raster-webp: a declared bundle logo keeps its original bytes and extension"
+      ],
+      [
+        "pass",
+        "brand-raster-webp: check proves the planned .webp URL and fails the source .png URL"
+      ],
+      [
+        "pass",
+        "brand-raster-webp: tampered brand source fails SITE_MEDIA_DERIVATIVE_MISSING and nothing is written"
+      ],
+      [
+        "pass",
+        "brand-raster-webp: two brand sources colliding on one .webp URL fail naming both"
+      ],
+      [
+        "pass",
+        "video group members publish under media/videos/<use>-<hash8>/ with member basenames"
+      ],
+      [
+        "pass",
+        "offer slug scopes every destination and url under /offers/<slug>/media/"
+      ],
+      [
+        "pass",
+        "a reviewed assignment written by image-slot-assign keeps its bundle file in closure, publishes and rewrites data"
+      ],
+      [
+        "pass",
+        "repo-relative reviewed identities fail SITE_MEDIA_DERIVATIVE_MISSING by name"
+      ],
+      [
+        "pass",
+        "two repo-relative reviewed paths sharing a basename each publish their exact asset"
+      ],
+      [
+        "pass",
+        "reviewed brand-assets assignment resolves through the brand lane and pins the recorded source hash"
+      ],
+      [
+        "pass",
+        "reviewed WebP assignment joins the brand lane without publishing unreferenced files"
+      ],
+      [
+        "pass",
+        "reviewed assignment outside bundle and brand lane fails by name"
+      ],
+      [
+        "pass",
+        "bundle wins over brand lane for a verbatim identity resolving into the bundle"
+      ],
+      [
+        "pass",
+        "a reviewed fill naming the photo-map output_path publishes the recorded derivative"
+      ],
+      [
+        "pass",
+        "a reviewed fill naming the photo-map source_path publishes the recorded derivative"
+      ],
+      [
+        "pass",
+        "both recorded logo paths publish the original ICO bytes with the bundle bound"
+      ],
+      [
+        "pass",
+        "photo-record fills fail SITE_MEDIA_DERIVATIVE_MISSING on hash mismatch, drift and unrecorded paths"
+      ],
+      [
+        "pass",
+        "bundle copy and re-encoded managed path reaching one .webp destination halt SITE_MEDIA_NAME_COLLISION"
+      ],
+      [
+        "pass",
+        "a repair fill and a pool pick sharing one source_path publish one canonical entry in both orders"
+      ],
+      [
+        "pass",
+        "publish copies each destination once, rewrites data files and sweeps only owned media"
+      ],
+      [
+        "pass",
+        "publish rerun is a byte-identical no-op and matching destinations are never recopied"
+      ],
+      [
+        "pass",
+        "publish halts SITE_MEDIA_MAP_STALE when the committed map differs"
+      ],
+      [
+        "pass",
+        "publish and check halt SITE_MEDIA_MAP_MISSING without a committed map"
+      ],
+      [
+        "pass",
+        "reviewed assignment resolves bundle bytes by delivered_path; missing or mismatched fails"
+      ],
+      [
+        "pass",
+        "pool pick with recorded bytes that no longer verify fails SITE_MEDIA_DERIVATIVE_MISSING"
+      ],
+      [
+        "pass",
+        "older pool revision still publishes the recorded bytes with a WARN"
+      ],
+      [
+        "pass",
+        "raw uploads under the source media trees are never opened or published"
+      ],
+      [
+        "pass",
+        "unreferenced pool originals stay out of the map and public/"
+      ],
+      [
+        "pass",
+        "check exits 0 when every local URL literal is map-proven"
+      ],
+      [
+        "pass",
+        "check fails SITE_MEDIA_URL_UNPROVEN:<file>:<url> for an unmapped local url"
+      ],
+      [
+        "pass",
+        "check permits font and SEO roots while rejecting unmapped media"
+      ],
+      [
+        "pass",
+        "two offer maps remain isolated with the default map path"
+      ],
+      [
+        "pass",
+        "offer check verifies its own components and ignores other offer and shared sources"
+      ],
+      [
+        "pass",
+        "publish retains unowned files and removes only retired published destinations"
+      ],
+      [
+        "pass",
+        "publish rejects an ownership record that escapes its media root before copying"
+      ],
+      [
+        "pass",
+        "a pool photo wider than 1024 publishes 640w and 1024w candidates beside the largest file"
+      ],
+      [
+        "pass",
+        "candidate derivation is strictly below the photo width: 1024 gets 640 only, <=640 gets none"
+      ],
+      [
+        "pass",
+        "a reviewed-bundle photo and an offer-scoped photo get candidates under their own media root"
+      ],
+      [
+        "pass",
+        "a tampered pool output fails SITE_MEDIA_DERIVATIVE_MISSING before any candidate is written"
+      ],
+      [
+        "pass",
+        "a pool photo whose verified bytes cannot be decoded fails the publish naming its identity"
+      ]
+    ]
+  },
+  "site-state": {
+    "entries": [
+      [
+        "pass",
+        "transition table covers exactly the schema site_state enum"
+      ],
+      [
+        "pass",
+        "canTransitionSiteState allows declared edges and refuses undeclared ones"
+      ],
+      [
+        "pass",
+        "writeSiteState advances a site along a declared edge and stamps timestamps"
+      ],
+      [
+        "pass",
+        "writeSiteState refuses an undeclared edge with the halt error"
+      ],
+      [
+        "pass",
+        "writeSiteState no-ops on self-write"
+      ],
+      [
+        "pass",
+        "writeSiteState throws on an unknown site"
+      ],
+      [
+        "pass",
+        "writeHaltReasons validates each site against the halted edge"
+      ],
+      [
+        "pass",
+        "writeHandoffState validates the live to handed_off edge"
+      ],
+      [
+        "pass",
+        "writeSiteDomain records the domain block and stamps timestamps"
+      ],
+      [
+        "pass",
+        "writeSiteDomain throws on an unknown site"
+      ]
+    ]
+  },
+  "trust-facts": {
+    "entries": [
+      [
+        "pass",
+        "facts/trust.yaml check (criterion 1) > a valid record with every key passes and is listed as checked"
+      ],
+      [
+        "pass",
+        "facts/trust.yaml check (criterion 1) > disclosures naming CUSTOM, SECONDARY and named template pageTypes pass"
+      ],
+      [
+        "pass",
+        "facts/trust.yaml check (criterion 1) > an unknown top-level key is refused naming file and field"
+      ],
+      [
+        "pass",
+        "facts/trust.yaml check (criterion 1) > an unknown key on a disclosure is refused naming file and field"
+      ],
+      [
+        "pass",
+        "facts/trust.yaml check (criterion 1) > a licence given as a mapping is refused naming file and field"
+      ],
+      [
+        "pass",
+        "facts/trust.yaml check (criterion 1) > a blank licence is refused naming file and field"
+      ],
+      [
+        "pass",
+        "facts/trust.yaml check (criterion 1) > an empty guarantees list is refused naming file and field"
+      ],
+      [
+        "pass",
+        "facts/trust.yaml check (criterion 1) > a null insurance value is refused naming file and field"
+      ],
+      [
+        "pass",
+        "facts/trust.yaml check (criterion 1) > a blank pricing_stance is refused naming file and field"
+      ],
+      [
+        "pass",
+        "facts/trust.yaml check (criterion 1) > a disclosure with blank text is refused naming file and field"
+      ],
+      [
+        "pass",
+        "facts/trust.yaml check (criterion 1) > a disclosure with no page_types is refused naming file and field"
+      ],
+      [
+        "pass",
+        "facts/trust.yaml check (criterion 1) > a disclosure with an empty page_types list is refused naming file and field"
+      ],
+      [
+        "pass",
+        "facts/trust.yaml check (criterion 1) > a disclosure page type that is not a pageType is refused naming file and field"
+      ],
+      [
+        "pass",
+        "facts/trust.yaml check (criterion 1) > a lowercase disclosure page type is refused naming file and field"
+      ],
+      [
+        "pass",
+        "facts/trust.yaml check (criterion 1) > an empty file is refused naming file and field"
+      ],
+      [
+        "pass",
+        "facts/trust.yaml check (criterion 1) > a disclosure page type refusal names the disclosure and its page_types field"
+      ],
+      [
+        "pass",
+        "missing facts/trust.yaml (criterion 2) > readers get no trust facts and the check passes without listing the file"
+      ],
+      [
+        "pass",
+        "missing facts/trust.yaml (criterion 2) > a present record is read with its facts"
+      ],
+      [
+        "pass",
+        "build-trust-facts.ts (criterion 3) > only confirmed candidates are written"
+      ],
+      [
+        "pass",
+        "build-trust-facts.ts (criterion 3) > the built record passes the check"
+      ],
+      [
+        "pass",
+        "build-trust-facts.ts (criterion 3) > a candidate with no confirmed mark is refused and nothing is printed"
+      ],
+      [
+        "pass",
+        "build-trust-facts.ts (criterion 3) > a candidate marked \"yes\" is refused and nothing is printed"
+      ],
+      [
+        "pass",
+        "build-trust-facts.ts (criterion 3) > an existing facts/trust.yaml is kept: the build refuses and prints nothing"
+      ],
+      [
+        "pass",
+        "build-trust-facts.ts (criterion 3) > no confirmed candidate writes no record"
+      ],
+      [
+        "pass",
+        "build-trust-facts.ts (criterion 3) > two confirmed pricing stances are refused"
+      ],
+      [
+        "pass",
+        "build-trust-facts.ts (criterion 3) > a confirmed disclosure naming an unknown pageType is refused before anything is printed"
+      ]
+    ]
+  },
+  "url-rule": {
+    "entries": [
+      [
+        "pass",
+        "criterion 1: one URL Rule section in kit/contracts.md > criterion 1: contracts.md holds one URL Rule heading, no URL Depth Rules heading and no N-level URL note"
+      ],
+      [
+        "pass",
+        "criterion 1: one URL Rule section in kit/contracts.md > criterion 1: the URL Rule names the kept prefixes and the out-of-scope routes"
+      ],
+      [
+        "pass",
+        "criterion 1: one URL Rule section in kit/contracts.md > criterion 1: the local worked example nests root service rows under the /services hub row"
+      ],
+      [
+        "pass",
+        "criterion 2: owned files outside contracts.md keep no old URL depth or pattern form > criterion 2: no max_depth"
+      ],
+      [
+        "pass",
+        "criterion 2: owned files outside contracts.md keep no old URL depth or pattern form > criterion 2: no N-level URL note"
+      ],
+      [
+        "pass",
+        "criterion 2: owned files outside contracts.md keep no old URL depth or pattern form > criterion 2: no URL depth cap"
+      ],
+      [
+        "pass",
+        "criterion 2: owned files outside contracts.md keep no old URL depth or pattern form > criterion 2: no route with a level count"
+      ],
+      [
+        "pass",
+        "criterion 2: owned files outside contracts.md keep no old URL depth or pattern form > criterion 2: no combo depth exception"
+      ],
+      [
+        "pass",
+        "criterion 2: owned files outside contracts.md keep no old URL depth or pattern form > criterion 2: no main service route under /services/"
+      ],
+      [
+        "pass",
+        "criterion 2: owned files outside contracts.md keep no old URL depth or pattern form > criterion 2: no nested shop or products product URL"
+      ],
+      [
+        "pass",
+        "criterion 2: owned files outside contracts.md keep no old URL depth or pattern form > criterion 2: no Hybrid or Hierarchical product URL strategy row"
+      ],
+      [
+        "pass",
+        "criterion 2: owned files outside contracts.md keep no old URL depth or pattern form > criterion 2: no flat or hierarchical product URL choice"
+      ],
+      [
+        "pass",
+        "criterion 2: owned files outside contracts.md keep no old URL depth or pattern form > criterion 2: no IA Depth or URL hierarchy level count"
+      ],
+      [
+        "pass",
+        "criterion 2: owned files outside contracts.md keep no old URL depth or pattern form > criterion 2: no route with 3 or more segments"
+      ],
+      [
+        "pass",
+        "criterion 3: site-architecture-guide example URLs > criterion 3: the guide points to the URL Rule and keeps its Site Depth rows and click-depth list labels"
+      ],
+      [
+        "pass",
+        "criterion 4: uniqueness text says what the agent does > criterion 4: quickref drops the uniqueness check line and url-design drops its JS block"
+      ],
+      [
+        "skip",
+        "criterion 5: recorded arch-create-ia default-route session over a local business with live URLs > criterion 5: the recording holds records, handoff, revision, launch command, transcript and IA, and ran on the URL Rule"
+      ],
+      [
+        "skip",
+        "criterion 5: recorded arch-create-ia default-route session over a local business with live URLs > criterion 5: every live URL appears unchanged and is named in the decisions section"
+      ],
+      [
+        "skip",
+        "criterion 5: recorded arch-create-ia default-route session over a local business with live URLs > criterion 5: routes not listed live have at most 2 segments and none sits under /services/"
+      ],
+      [
+        "skip",
+        "criterion 5: recorded arch-create-ia default-route session over a local business with live URLs > criterion 5: new services sit at root and the /services hub nests them"
+      ],
+      [
+        "skip",
+        "criterion 5: recorded arch-create-ia default-route session over a local business with live URLs > criterion 5: at least one /<service>/<town> page exists"
+      ],
+      [
+        "pass",
+        "criterion 6: recorded arch-create-ia national-brand session > criterion 6: the recording holds records, handoff, revision, launch command, transcript and IA, and ran on the URL Rule"
+      ],
+      [
+        "pass",
+        "criterion 6: recorded arch-create-ia national-brand session > criterion 6: every route has at most 2 segments"
+      ],
+      [
+        "pass",
+        "criterion 6: recorded arch-create-ia national-brand session > criterion 6: solutions sit at /solutions/<s> and feature pages at /solutions/<s>-<feature>"
+      ],
+      [
+        "pass",
+        "criterion 6: recorded arch-create-ia national-brand session > criterion 6: articles sit at /resources/<slug> or /blog/<slug>"
+      ]
+    ]
+  },
+  "video-intake-optimizer": {
+    "entries": [
+      [
+        "pass",
+        "video intake optimizer > C1: 4K60 HEVC+AAC content becomes faststart 1920-wide H.264 with copied aac; 50fps background goes silent at 30fps"
+      ],
+      [
+        "pass",
+        "video intake optimizer > C2: uncertain role keeps the audio track under the content recipe"
+      ],
+      [
+        "pass",
+        "video intake optimizer > C3: a use with no poster gets a photo-recipe WebP; a declared poster resolves through photo-map.json"
+      ],
+      [
+        "pass",
+        "video intake optimizer > C4: embedded mov_text converts to a matching companion .vtt; image subtitles hold via classifyProbe"
+      ],
+      [
+        "pass",
+        "video intake optimizer > C5: HDR, high bit depth, alpha and 6-channel audio hold with remedies and no output; oversized output holds without re-encoding"
+      ],
+      [
+        "pass",
+        "video intake optimizer > A-F1: 16-bit RGB and RGBA video exports hold before conversion"
+      ],
+      [
+        "pass",
+        "video intake optimizer > C6: bound review is copied; stale or missing review holds with the named remedy"
+      ],
+      [
+        "pass",
+        "video intake optimizer > B-F1: incomplete, unknown or unnamed listening assessments remain held"
+      ],
+      [
+        "pass",
+        "video intake optimizer > B-F3: a source replacement cannot overwrite the published revision before the map switch"
+      ],
+      [
+        "pass",
+        "video intake optimizer > B-F3: rejecting an unchanged output does not delete it before map publication"
+      ],
+      [
+        "pass",
+        "video intake optimizer > C7: adding a caption produces a new revision with a staged .vtt; a cue past duration refuses the file"
+      ],
+      [
+        "pass",
+        "video intake optimizer > C9: judge verdict, reasons and recording are recorded per entry; non-acceptable holds the use"
+      ],
+      [
+        "pass",
+        "video intake optimizer > B-F4: reviewable holds retain the produced bytes with bound hashes; a rerun then binds the review"
+      ],
+      [
+        "pass",
+        "video intake optimizer > B-F4: an unacceptable judgment still holds with a retained reviewable candidate"
+      ],
+      [
+        "pass",
+        "video intake optimizer > undeclared sources hold; caption files referenced by uses do not"
+      ],
+      [
+        "pass",
+        "video intake optimizer > F2: a second intake whose content-addressed output exists runs no encode and keeps the output byte-identical"
+      ],
+      [
+        "pass",
+        "video intake CLI and binary resolution > C8: PATH marker executables record execution"
+      ],
+      [
+        "pass",
+        "video intake CLI and binary resolution > C8: a missing binary package fails naming it; ancestor node_modules and NODE_PATH never satisfy it and PATH is never spawned"
+      ],
+      [
+        "pass",
+        "video intake CLI and binary resolution > C8: an env-override binary path outside the package is refused naming the resolved path"
+      ],
+      [
+        "pass",
+        "video intake CLI and binary resolution > C8: a package symlink resolving outside the checkout node_modules is refused naming the resolved path"
+      ],
+      [
+        "pass",
+        "video intake CLI and binary resolution > C8: a package symlink into the checkout node_modules .bun store is accepted"
+      ],
+      [
+        "pass",
+        "video intake CLI and binary resolution > C8: the CLI succeeds with cwd and spec-root outside the checkout"
+      ],
+      [
+        "pass",
+        "video intake CLI and binary resolution > B-F5: a CLI judgment cannot approve a replacement source"
+      ],
+      [
+        "pass",
+        "video intake CLI and binary resolution > F7: the CLI consumes a bound verdict from the conventional judgments directory"
+      ],
+      [
+        "pass",
+        "video intake CLI and binary resolution > C9 CLI: --judgments dir supplies verdicts; absent judgment holds the use"
+      ]
+    ]
+  },
+  "website-writer-context": {
+    "entries": [
+      [
+        "pass",
+        "website writer injector context > write-content prep: injector exits 0"
+      ],
+      [
+        "pass",
+        "website writer injector context > write-content prep: carries the writer brief library and no Principles section"
+      ],
+      [
+        "pass",
+        "website writer injector context > write-content default: injector exits 0"
+      ],
+      [
+        "pass",
+        "website writer injector context > write-content default: carries the writer brief library and no Principles section"
+      ],
+      [
+        "pass",
+        "website writer injector context > write-content finalize: injector exits 0"
+      ],
+      [
+        "pass",
+        "website writer injector context > write-content finalize: carries the writer brief library and no Principles section"
+      ],
+      [
+        "pass",
+        "website writer injector context > write-content apply-change: injector exits 0"
+      ],
+      [
+        "pass",
+        "website writer injector context > write-content apply-change: carries the writer brief library and no Principles section"
+      ],
+      [
+        "pass",
+        "website writer injector context > write-batch render: injector exits 0"
+      ],
+      [
+        "pass",
+        "website writer injector context > write-batch render: carries the writer brief library and no Principles section"
+      ],
+      [
+        "pass",
+        "meta-tag planning context > test-audit-technical-seo planning-local: injector exits 0"
+      ],
+      [
+        "pass",
+        "meta-tag planning context > test-audit-technical-seo planning-national: injector exits 0"
+      ],
+      [
+        "pass",
+        "meta-tag planning context > test-audit-technical-seo planning-ecommerce: injector exits 0"
+      ],
+      [
+        "pass",
+        "approved marker leaves extraction unchanged > extract-template-family.ts output is identical"
+      ],
+      [
+        "pass",
+        "approved marker leaves extraction unchanged > candidate-binding.js inventory is identical"
+      ],
+      [
+        "pass",
+        "approved marker leaves extraction unchanged > an inline approved span leaves extract-template-family.ts output identical"
+      ],
+      [
+        "pass",
+        "approved marker leaves extraction unchanged > an inline approved span leaves the candidate-binding.js inventory identical"
+      ],
+      [
+        "pass",
+        "website prep customer words > extract-unit-specs Step 0b runs the research check and stops with NO_CUSTOMER_WORDS"
+      ],
+      [
+        "pass",
+        "website prep customer words > extract-unit-specs spec templates carry the voc block"
+      ],
+      [
+        "pass",
+        "website prep customer words > Step 2.6b leaves both voc fields unflagged"
+      ],
+      [
+        "pass",
+        "website prep customer words > init-manifest appends voc.research_path then record_paths to source_paths"
+      ],
+      [
+        "pass",
+        "website prep customer words > SKILL.md declares the optional no_customer_words_approval string input"
+      ],
+      [
+        "pass",
+        "website prep area facts > extract-unit-specs Step 5b runs allocate-area-facts.ts right after Step 5"
+      ],
+      [
+        "pass",
+        "website prep area facts > the local spec template carries area_facts and no neighborhoods or landmarks"
+      ],
+      [
+        "pass",
+        "website prep area facts > Step 2.6b leaves area_facts unflagged"
+      ],
+      [
+        "pass",
+        "website prep area facts > kit/contracts.md drops location_details copies and keeps script-carried area_facts"
+      ],
+      [
+        "pass",
+        "writer reference libraries > the SEO conversion manual is deleted"
+      ]
+    ]
+  },
+  "wireframe-readers-move": {
+    "entries": [
+      [
+        "pass",
+        "criterion 3: lock fragments resolve to rendered section ids > [c3-accept] a child link to the parent lock section resolves when the parent hosts it single-source"
+      ],
+      [
+        "pass",
+        "criterion 3: lock fragments resolve to rendered section ids > [c3-heading-overlap] a writer heading matching the lock id cannot replace its rendered host"
+      ],
+      [
+        "pass",
+        "criterion 3: lock fragments resolve to rendered section ids > [c3-refuse-sliced] a child link to a sliced parent section fails unresolved-ref naming the fragment"
+      ],
+      [
+        "pass",
+        "criterion 3: lock fragments resolve to rendered section ids > [c3-refuse-multi] a child link to a multi parent section fails unresolved-ref naming the fragment"
+      ],
+      [
+        "pass",
+        "criterion 3: lock fragments resolve to rendered section ids > [c3-refuse-renamed] a child link to a renamed parent section fails unresolved-ref naming the fragment"
+      ],
+      [
+        "pass",
+        "criterion 3: lock fragments resolve to rendered section ids > [c3-collision] a section id repeated by another id on the bound mockup fails id-collision; the section root id does not"
+      ],
+      [
+        "pass",
+        "criterion 4: section root ids in a dev build > [c4-build] the section container pattern renders each single-source section root of a fixture page with id = sectionId"
+      ],
+      [
+        "pass",
+        "criterion 4: section root ids in a dev build > [c4-fidelity] the mockup fidelity check accepts a component root that renders id={sectionId} for the mockup root id"
+      ],
+      [
+        "pass",
+        "criterion 5: one wireframe section-list parser > [c5-search] repo code names `## Sections` only in the shared reader, the section-contract hook and the IA trace writer, and no skill prose parses it"
+      ]
+    ]
+  }
+}

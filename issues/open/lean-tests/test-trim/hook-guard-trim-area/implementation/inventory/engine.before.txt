@@ -1,0 +1,28 @@
+# cmd: bun test --isolate ./.claude/hooks/tests/engine.test.ts
+# exit: 0
+# wall: 0.7s
+bun test v1.4.5 (a7733435c)
+
+V2 Engine Smoke Tests
+==================================================
+
+.claude/hooks/tests/engine.test.ts:
+(pass) loads all 9 registered rules [0.08ms]
+(pass) every loaded rule has required fields [0.05ms]
+(pass) all RULE_PRIORITIES entries are present in loaded rules [0.05ms]
+(pass) rules are returned in registered priority order [0.58ms]
+(pass) no duplicate rule IDs [0.02ms]
+(pass) a stray .ts file is never loaded and its top level never runs [137.47ms]
+(pass) throws when the rules directory does not exist [0.24ms]
+(pass) throws naming the file and id when a registered rule file is missing [0.19ms]
+(pass) throws naming the file and id when a registered rule throws on load [54.79ms]
+(pass) throws naming the file and id when a registered rule exports a different id [88.83ms]
+(pass) throws naming the file and id when a registered rule has no run function [174.90ms]
+(pass) pretool-skill exits 2 naming the missing registered rule file on stderr [133.06ms]
+(pass) every shipped rules file is a registered rule [0.26ms]
+(pass) the shipped-folder check fails on a planted rules/stray.ts in a copy [7.61ms]
+
+ 14 pass
+ 0 fail
+ 61 expect() calls
+Ran 14 tests across 1 file. [712.00ms]

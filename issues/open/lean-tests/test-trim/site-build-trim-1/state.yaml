@@ -1,13 +1,12 @@
 slug: site-build-trim-1
-phase: implement
+phase: merged
 created: 2026-12-05
 repo: framework
 blocked-by:
   - site-build-test-audit
 sources:
   - "Tamdoma/tamdoma-framework#1015"
-busy_since:
-  A: 2026-12-05T20:53:34.683Z
+busy_since: {}
 busy_notified: {}
 blocked_notified: {}
 attempts:
@@ -20,10 +19,9 @@ errored:
   A: 0
   B: 0
 done: []
-fix_rounds: 0
+fix_rounds: 1
 verdict: {}
 tab: ak3c4778b490ca079457b135dbf751cc
-worktree: /home/ivan/.akrogon/worktrees/framework/site-build-trim-1
 env_names:
   - GOOGLE_OAUTH_REFRESH_TOKEN
   - GOOGLE_OAUTH_CLIENT_ID
@@ -34,11 +32,12 @@ seat:
   A:
     session: infra
     address: t5g9
-prompted:
-  A:
-    turn: 1
-    address: t5g9
+  B:
+    session: infra
+    address: t5gq
+prompted: {}
 prompted_at: {}
 delivery_error: {}
+merge_stamp: 2026-12-06T02:42:28.950Z
 frozen: {}
 frozen_cited: []

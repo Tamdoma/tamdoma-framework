@@ -1,0 +1,6 @@
+link activation navigates to /contact/
+fragment activation scrolls to the details anchor
+form structure and focus order follow the document
+form submit with valid fields is intercepted and never reaches the provider
+rendered form action matches the fixture forms.yaml declaration
+tel and mailto actions carry the business contact values

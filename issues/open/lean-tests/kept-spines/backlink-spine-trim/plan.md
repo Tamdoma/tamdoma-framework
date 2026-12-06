@@ -73,3 +73,7 @@ Red run: none — no new test files and no new steps in kept tests are planned. 
 - `issues/chart/lean-tests/forks/fixtures.md`, `cut-rule.md`, `flaky.md` — binding trim, cut and flaky decisions.
 - `.claude/scoreboard/bench.ts` — the step-bench consumer list for T4.
 - `learnings/LESSONS.md` — bun test title joiner and `./` prefix rules for the implementation's filtered runs.
+## Implementation notes
+
+- 2026-12-06 · Review-B F1 (check.fix): the case `the recorded reports render the disclosure with both numbers and no gained/lost reading` was misclassified under D7. Its assertions grade rendered report meaning through `/count/i` plus number-format matches and a gained/lost regex — keyword proxies for a model's prose with no literal report-marker contract. That is cut rule 3a (a whole case whose asserts are text checks goes), not the text-inside-a-behavior-case exception. The case is deleted and ledgered; the reading of the recorded reports is recorded in implementation/report.md; the mechanical `counting_changed` rerun proof stays in the preceding case.
+- 2026-12-06 · Review-B F2 correction to the 2026-12-05 T3 note: `analysis-prior-ask/reuse/session.json` was never read by any reader — the reuse input/output replay does not bind it — and is deleted in B's commit `23cf015d2b` (912 bytes). Final fixture inventory: 217 files, 4,425,103 bytes, none over 512 KiB.

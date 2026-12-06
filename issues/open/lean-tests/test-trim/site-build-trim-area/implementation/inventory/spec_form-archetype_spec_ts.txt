@@ -1,0 +1,8 @@
+thank-you and form-error serve noindex
+contact page carries static Formspark wiring
+stubbed submit 302s to _redirect with form key on main
+landing params are stored once and submitted from a later page
+later page views keep first landing values; a new tab restarts
+a parameter-free landing records that URL and empty utm fields
+without JavaScript the form submits page_url from the build-time URL
+storage-unavailable falls back to the current page URL

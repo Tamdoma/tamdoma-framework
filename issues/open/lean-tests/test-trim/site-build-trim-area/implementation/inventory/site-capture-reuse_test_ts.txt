@@ -1,0 +1,9 @@
+carry by render key at the captureFinishedSite boundary > unchanged rebuild carries every route with prior_review and prior findings
+carry by render key at the captureFinishedSite boundary > a measured-evidence change on one looked-at page re-captures only that page
+carry by render key at the captureFinishedSite boundary > a data-state-only signature change on one looked-at page re-captures only that page (thin-state-in-capture criterion 3)
+carry by render key at the captureFinishedSite boundary > a shared dist asset change carries every looked-at page whose render is unchanged
+carry by render key at the captureFinishedSite boundary > a route is not carried when the prior review lacks it, the prior manifest lacks it, or lacks a render key
+carry by render key at the captureFinishedSite boundary > a dependsOn change with byte-identical captures mints a new capture_id and no earlier review binds
+a changed browser at the same override path recaptures reviewed routes
+carry through the mirrored capture CLI > a checker-code, MIME-map, checklist or design-input change re-runs every route
+judging inputs and settings wiring > the render key covers capture code, browser owner, MIME map and launched browser

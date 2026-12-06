@@ -1,0 +1,13 @@
+# cmd: bun test --isolate ./.claude/hooks/tests/page-data-annotations-dispatch.test.ts
+# exit: 0
+# wall: 4.2s
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/page-data-annotations-dispatch.test.ts:
+(pass) the site_annotations repair unit carries the inputs and executes the derived-file round end to end (B F5) [4080.31ms]
+(pass) local-business-website binds the producer inputs on site-client-review (B F5) [3.85ms]
+
+ 2 pass
+ 0 fail
+ 39 expect() calls
+Ran 2 tests across 1 file. [4.18s]

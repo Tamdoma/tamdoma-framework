@@ -1,0 +1,17 @@
+# cmd: bun test --isolate ./.claude/hooks/tests/satellite-config-gate.test.ts
+# exit: 0
+# wall: 0.7s
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/satellite-config-gate.test.ts:
+(pass) a schema-valid config loads and returns network_id and network_concurrency_cap [244.65ms]
+(pass) a config with package.size outside the enum halts naming the stamped version and first failing path [3.36ms]
+(pass) a config stamped with an older schema version halts naming that version and the version path [4.02ms]
+(pass) a null config halts with the schema-mismatch error instead of a TypeError [1.10ms]
+(pass) the image-bootstrap-handoff-inputs command halts on a schema-invalid config [276.87ms]
+(pass) the schema description no longer promises a migration step [0.37ms]
+
+ 6 pass
+ 0 fail
+ 15 expect() calls
+Ran 6 tests across 1 file. [613.00ms]

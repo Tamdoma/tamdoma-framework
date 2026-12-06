@@ -1,0 +1,18 @@
+# cmd: bun test --isolate ./.claude/hooks/tests/analytics-preflight-election.test.ts
+# exit: 0
+# wall: 0.3s
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/analytics-preflight-election.test.ts:
+(pass) preflight route requires analytics_election and each website blueprint binds apply [42.11ms]
+(pass) a non-enum election is refused before any step runs [1.34ms]
+(pass) check-credentials carries the named election refusals [0.03ms]
+(pass) each website blueprint states the bound apply election and the decline override [0.36ms]
+(pass) every google-analytics.yaml-reading blueprint writes it at info-gathering [4.75ms]
+(pass) retired election and greenfield vocabulary is absent from procedures, blueprints and docs [81.48ms]
+(pass) the apply script configures existing resources only [0.23ms]
+
+ 7 pass
+ 0 fail
+ 9458 expect() calls
+Ran 7 tests across 1 file. [264.00ms]

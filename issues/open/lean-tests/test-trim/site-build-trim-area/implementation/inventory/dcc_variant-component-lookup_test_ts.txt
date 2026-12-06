@@ -1,0 +1,4 @@
+an image-variant section binds a prop only the variant has
+a prop neither the base nor the variant has fails props-misfit
+a variant whose file is missing yields props-unavailable with no base fallback
+an unreadable image variant yields props-unavailable

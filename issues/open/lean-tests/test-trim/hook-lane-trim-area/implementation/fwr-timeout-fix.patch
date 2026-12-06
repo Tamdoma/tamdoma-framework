@@ -1,0 +1,94 @@
+diff --git i/.claude/hooks/tests/fixture-weave-recorder-repair.test.ts w/.claude/hooks/tests/fixture-weave-recorder-repair.test.ts
+index 516e4d72fb..28e051aa10 100644
+--- i/.claude/hooks/tests/fixture-weave-recorder-repair.test.ts
++++ w/.claude/hooks/tests/fixture-weave-recorder-repair.test.ts
+@@ -200,7 +200,7 @@ mock.module(replayPath, () => ({ ...replay,
+   expect(fs.readFileSync(path.join(root, 'events.jsonl'), 'utf8').trim().split('\n').map((line: string): string => JSON.parse(line) as string))
+     .toEqual(['verify-untouched', 'batch', 'verify-written']);
+   expect(fixtureBytes(root)).toEqual(before);
+-}, 30_000);
++}, 120_000);
+ 
+ // Gate after repair (plan amendment 2026-11-04): a cross-site finding
+ // attributed to the named unit plus unnamed units clears when the named
+@@ -276,7 +276,7 @@ mock.module(replayPath, () => ({ ...replay,
+   const meta: { capture_command: string[] } = JSON.parse(fs.readFileSync(path.join(root, fixtureRel, 'sites/site-3/04-content/recording-meta.json'), 'utf8'));
+   expect(meta.capture_command).toContain('--max-sessions');
+   expect(meta.capture_command).toContain('4');
+-}, 30_000);
++}, 120_000);
+ 
+ // Residue variant: the post-repair round still flags an unnamed unit, so the
+ // gate refuses after the named repair ran — fixture bytes unchanged.
+@@ -335,7 +335,7 @@ mock.module(replayPath, () => ({ ...replay,
+   const events: string[] = fs.readFileSync(path.join(root, 'events.jsonl'), 'utf8').trim().split('\n').map((line: string): string => JSON.parse(line) as string);
+   expect(events).toEqual(['verify-untouched', 'batch', 'verify-written', 'repair', 'verify-repaired']);
+   expect(fixtureBytes(root)).toEqual(before);
+-}, 30_000);
++}, 120_000);
+ 
+ test('D14: carry recorded unrelated copy findings and repair only named members of a mixed finding', async (): Promise<void> => {
+   const { scopeCopyReview } = await import('../../workflow/scripts/record-fixture-weave');
+@@ -381,7 +381,7 @@ mock.module(replayPath, () => ({ ...replay,
+   expect(fs.readFileSync(path.join(root, 'events.jsonl'), 'utf8').trim().split('\n').map((line: string): string => JSON.parse(line) as string))
+     .toEqual(['["site-3/chrome"]']);
+   expect(fixtureBytes(root)).toEqual(before);
+-}, 30_000);
++}, 120_000);
+ 
+ test('B-F3: a three-handoff copy repair launches within the shared batch pool and records nothing', (): void => {
+   const root: string = recordingFixture(`
+@@ -426,7 +426,7 @@ mock.module(replayPath, () => ({ ...replay,
+   const events: string[] = fs.readFileSync(path.join(root, 'events.jsonl'), 'utf8').trim().split('\n').map((line: string): string => JSON.parse(line) as string);
+   expect(events).toEqual(['batch', 'judgment', 'repair-launched']);
+   expect(fixtureBytes(root)).toEqual(before);
+-}, 30_000);
++}, 120_000);
+ 
+ test('F2: baseline residue still requires copy judgment and a verifying rerun before recording', (): void => {
+   const root: string = recordingFixture(`
+@@ -501,7 +501,7 @@ mock.module(replayPath, () => ({ ...replay,
+     const writeBack = /\/(briefs|pages|evidence)\/our-story\.(json|md)$/.test(file);
+     if (!file.endsWith('/weave-manifest.json') && !file.endsWith('/recording-meta.json') && !writeBack) expect(after.get(file)).toBe(hash);
+   }
+-}, 30_000);
++}, 120_000);
+ 
+ // weave-recorder-session-limit: helpers and criterion-3 deliberate breaks.
+ // Each case runs the real recorder under the mock seams and proves the run
+@@ -566,7 +566,7 @@ mock.module(replayPath, () => ({ ...replay,
+   expect(events(root)).toEqual(['verify', 'batch']);
+   expect(fs.existsSync(scratchRoot(result.stdout))).toBe(false);
+   expect(fixtureBytes(root)).toEqual(before);
+-}, 30_000);
++}, 120_000);
+ 
+ test('session limit trips on a repair batch over the limit', (): void => {
+   const root: string = recordingFixture(`
+@@ -620,7 +620,7 @@ mock.module(replayPath, () => ({ ...replay,
+   expect(events(root)).toEqual(['verify', 'batch', 'verify']);
+   expect(fs.existsSync(scratchRoot(result.stdout))).toBe(false);
+   expect(fixtureBytes(root)).toEqual(before);
+-}, 30_000);
++}, 120_000);
+ 
+ test('session limit trips on a copy judgment over the limit', (): void => {
+   const root: string = recordingFixture(`
+@@ -673,7 +673,7 @@ mock.module(replayPath, () => ({ ...replay,
+   expect(events(root)).toEqual(['verify', 'batch', 'verify', 'judgment', 'verify']);
+   expect(fs.existsSync(scratchRoot(result.stdout))).toBe(false);
+   expect(fixtureBytes(root)).toEqual(before);
+-}, 30_000);
++}, 120_000);
+ 
+ // Criterion 5: the copy-judgment ceiling still stops a run at 2 judgments
+ // when --max-sessions is set higher (24). Two judgments launch; the third
+@@ -729,7 +729,7 @@ mock.module(replayPath, () => ({ ...replay,
+   expect(events(root)).toEqual(['verify', 'batch', 'verify', 'judgment', 'verify', 'judgment', 'verify']);
+   expect(fs.existsSync(scratchRoot(result.stdout))).toBe(false);
+   expect(fixtureBytes(root)).toEqual(before);
+-}, 30_000);
++}, 120_000);
+ 
+ // verify-reviews-repairs criterion 6 second half: the recorder end to end
+ // with verify-network.ts unmocked — a real gate over the recorded network.

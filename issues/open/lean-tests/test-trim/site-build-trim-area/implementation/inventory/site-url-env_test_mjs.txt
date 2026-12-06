@@ -1,0 +1,3 @@
+criterion 4: committed .env.production may hold only SITE > env-foreign-key -> ok=%s
+criterion 4: committed .env.production may hold only SITE > env-bare-line -> ok=%s
+criterion 4: committed .env.production may hold only SITE > env-site-only -> ok=%s

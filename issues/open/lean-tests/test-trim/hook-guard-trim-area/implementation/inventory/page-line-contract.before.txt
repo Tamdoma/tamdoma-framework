@@ -1,0 +1,16 @@
+# cmd: bun test --isolate ./.claude/hooks/tests/page-line-contract.test.ts
+# exit: 0
+# wall: 0.1s
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/page-line-contract.test.ts:
+(pass) SKILL.md paged inject lines > every skill declaring handoff arguments ships the strict ten-page shape [0.48ms]
+(pass) SKILL.md paged inject lines > positional skills exist and are skipped above [0.01ms]
+(pass) settings.json bun permission > permissions.allow contains Bash(bun:*) [0.11ms]
+(pass) obsolete injection marker is absent from the contract [0.04ms]
+(pass) make-batch-slots.sh emitted shape > emits the strict slot page-line shape [0.14ms]
+
+ 5 pass
+ 0 fail
+ 37 expect() calls
+Ran 5 tests across 1 file. [65.00ms]

@@ -1,0 +1,8 @@
+slug: verify-lane-ledger
+phase: plan.synthesis
+created: '2026-12-05'
+repo: framework
+blocked-by:
+  - verify-area-collapse
+  - hook-cli-trim-area
+sources: []

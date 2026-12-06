@@ -1,0 +1,4 @@
+secondary card controls record their actual point and hit
+bounded remote renditions and width-srcset fallbacks are not flagged
+a single sale-price text node records both price candidates
+a consent control detached before clicking records incomplete evidence

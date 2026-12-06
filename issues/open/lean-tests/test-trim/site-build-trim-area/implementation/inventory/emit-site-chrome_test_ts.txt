@@ -1,0 +1,5 @@
+emit-site-chrome > writes contact.offices from locations records with office_type joined from gbp
+emit-site-chrome > omits office_type when facts/gbp-profiles.yaml is absent
+emit-site-chrome > writes an empty offices list when no locations exist
+emit-site-chrome > resolves the repo-root /.spec/... business root the handoff binds
+emit-site-chrome > refuses to invent site-chrome.json when the file is absent

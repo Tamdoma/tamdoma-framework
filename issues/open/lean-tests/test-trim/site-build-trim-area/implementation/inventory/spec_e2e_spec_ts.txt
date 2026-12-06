@@ -1,0 +1,5 @@
+seed wrote provenance for every seeded file
+build emitted origin record, dist tree, and surface css
+decoy dist-root fails with named errors, real root accepted
+measurement: fail names template route+producer, unresolved on gradient, coverage census
+fix seeded token, rebuild, zero fail findings

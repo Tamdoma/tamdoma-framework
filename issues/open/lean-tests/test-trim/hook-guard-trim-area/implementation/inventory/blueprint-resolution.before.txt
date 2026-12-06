@@ -1,0 +1,20 @@
+# cmd: bun test --isolate ./.claude/hooks/tests/blueprint-resolution.test.ts
+# exit: 0
+# wall: 0.4s
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/blueprint-resolution.test.ts:
+(pass) blueprint-output-declarations > shipped global blueprints remain the reviewed exclusion set [7.01ms]
+(pass) blueprint-output-declarations > every named blueprint root agrees across public placement, sentinel policy, and deliverable validation [20.59ms]
+(pass) workspace-pathing-migration > blueprint resolver prefers workspace package, falls back to global package, and keeps _template global-only [0.54ms]
+(pass) workspace-pathing-migration > package-qualified resolution returns placement metadata even without an active workspace [0.23ms]
+(pass) workspace-pathing-migration > resolution rejects invalid placement metadata for named and global packages [0.29ms]
+(pass) workspace-pathing-migration > listAvailableBlueprints flags duplicate visible names and surfaces qualified names [2.92ms]
+(pass) workspace-pathing-migration > no active workspace resolves only global package blueprints for bare lookup [3.84ms]
+(pass) workspace-pathing-migration > bare-name resolution scans the packages directory once and reads each manifest once [0.49ms]
+(pass) workspace-pathing-migration > invalid blueprint reference performs no directory scan [0.07ms]
+
+ 9 pass
+ 0 fail
+ 83 expect() calls
+Ran 9 tests across 1 file. [360.00ms]

@@ -1,0 +1,12 @@
+diff --git i/.claude/skills/_shared/libraries/csp/scripts/write-policy.ts w/.claude/skills/_shared/libraries/csp/scripts/write-policy.ts
+index 9b2e153..8a2cf47 100644
+--- i/.claude/skills/_shared/libraries/csp/scripts/write-policy.ts
++++ w/.claude/skills/_shared/libraries/csp/scripts/write-policy.ts
+@@ -680,6 +680,7 @@ function starBlockIsSignature(
+ // No signature block: the region goes to the file head.
+ // Returns the full file so collision checks retain rule context and line numbers.
+ function mergeHeaders(existing: string, regionText: string, filePath: string, securityNames: ReadonlySet<string>): string {
++  existing = existing.replace(/^[ \t]+(?=\S)/gm, '    ');
+   const marked = readHeadersRegion(existing, filePath);
+   if (marked !== null) {
+     return marked.before + regionText + marked.after;

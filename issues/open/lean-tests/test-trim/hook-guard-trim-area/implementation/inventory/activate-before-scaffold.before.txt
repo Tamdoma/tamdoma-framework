@@ -1,0 +1,15 @@
+# cmd: bun test --isolate ./.claude/hooks/tests/activate-before-scaffold.test.ts
+# exit: 0
+# wall: 0.0s
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/activate-before-scaffold.test.ts:
+(pass) activate-before-scaffold > ordered sequence passes on a fresh project: sentinel write, then workspace writes [1.11ms]
+(pass) activate-before-scaffold > ordered sequence passes when switching from another active workspace [0.38ms]
+(pass) activate-before-scaffold > old order is blocked on a fresh project: first workspace write before the sentinel [0.30ms]
+(pass) activate-before-scaffold > old order is blocked while another workspace is active [0.13ms]
+
+ 4 pass
+ 0 fail
+ 12 expect() calls
+Ran 4 tests across 1 file. [17.00ms]

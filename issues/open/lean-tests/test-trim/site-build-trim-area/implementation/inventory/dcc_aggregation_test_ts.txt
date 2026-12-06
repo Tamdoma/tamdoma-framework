@@ -1,0 +1,1 @@
+composition-rules names two failing fixtures and exits non-zero

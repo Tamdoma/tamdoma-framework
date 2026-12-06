@@ -1,0 +1,4 @@
+real recorded background controls must be reachable to prove visitor pause
+pause persistence observes the page re-entry callback inside the window
+autoplay rejection records the reason instead of passing the toggle proof
+a page with no matching video records unknown with a reason and wait time

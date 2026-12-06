@@ -1,0 +1,9 @@
+click on a child icon records one call on the child-icon event with attr params
+click on the target itself records one cta_click with element params
+keyboard activation of a link target records one cta_click
+a label inside the target forwarding to a control inside counts once
+a label outside the target forwarding to a control inside counts once
+a repeated click records two calls
+a neighbouring element records no calls
+a click inside two overlapping targets records one call per goal
+a configured event with on other than click records no calls from a click

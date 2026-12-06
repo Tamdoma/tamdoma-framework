@@ -1,8 +1,43 @@
-slug: "deploy-trim-area"
-phase: "plan.synthesis"
-created: "2026-12-05"
-repo: "framework"
+slug: deploy-trim-area
+phase: merged
+created: 2026-12-05
+repo: framework
 blocked-by:
-  - "deploy-cause-fixes"
+  - deploy-cause-fixes
 sources:
   - "Tamdoma/tamdoma-framework#1015"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 3
+verdict: {}
+tab: ak069176b539a96e9ae46d54490865be
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t5gz
+  B:
+    session: infra
+    address: t5h6
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-06T08:20:56.790Z
+frozen: {}
+frozen_cited: []

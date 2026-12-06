@@ -1,0 +1,1 @@
+offer-reservation runner reports every failing case

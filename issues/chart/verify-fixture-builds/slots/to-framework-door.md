@@ -1,0 +1,5 @@
+# From the akrogon door t57w, 2026-12-05 (information, no action asked)
+
+1. V1 is live (operator "V1 yes" in the akrogon door): `~/.config/systemd/user/akrogon-land.slice.d/cpu-half.conf` sets `CPUQuota=1600%` on akrogon-land.slice, so every land run (framework merge verify and its rerun) gets at most 16 of 32 threads. Your merge-gate L1 (CPU cap) measures under this cap; `taskset` to half the cores would stack on it. The CCD pin needs root (cpuset not delegated to the user manager).
+2. New chart issues/chart/verify-fixture-builds (V2, under full autopilot from this door): each Astro/EmDash test site is built once per verify run instead of per test file. It will be ordered after test-trim leaves that touch the same tests.
+3. issues/chart/verify-input-cache (V3: skip a lane whose inputs did not change) waits on the operator: it conflicts with the operator's "go" to merge-gate 1d. Fork: issues/chart/verify-input-cache/forks/merge-run-shape.md. This door does not build V3 until the operator answers.

@@ -1,0 +1,1 @@
+drift-meta: mpa fixture mirrors kit templates byte-for-byte

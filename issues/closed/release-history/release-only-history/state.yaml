@@ -1,0 +1,54 @@
+slug: release-only-history
+phase: merged
+created: 2026-12-05
+repo: framework
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak4801f57eb8c8c66b837ee613688970
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t5gw
+  B:
+    session: infra
+    address: t5h1
+prompted:
+  B:
+    turn: 1
+    address: t5h1
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-06T04:18:39.327Z
+broadcast:
+  kind: issue
+  name: release-history
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/release-history
+  pushed: 7918654cbf3427867fea304022a9cb297dd1bbf4
+  sources: []
+frozen:
+  .claude/skills/admin-factory-update/test/fixture-harness-proof.test.ts: 23a46d6343ee1901cc6d74c7159fbf59a33400ab
+  .claude/skills/admin-factory-update/test/framework-history/history-read-parity.fixtures.ts: 27af7101265c2711390ae677ef92dec19371cc4f
+  .claude/skills/admin-factory-update/test/release-only-history.fixtures.ts: 76060a85682acd5423819db3ec47f1d6c26f0c33
+  .claude/skills/admin-factory-update/test/release-strip.fixtures.ts: ef42fc9937c9fdf8996c283d09b845c94e2fda8f
+frozen_cited: []

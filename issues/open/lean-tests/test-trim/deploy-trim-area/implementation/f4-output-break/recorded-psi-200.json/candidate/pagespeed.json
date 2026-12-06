@@ -1,0 +1,1003 @@
+{
+  "run_id": "2026-10-13T12-00-00Z-deadbeef",
+  "site": "fixture-output-proof",
+  "collected": [
+    {
+      "started": "2026-10-13T12:00:00.000Z",
+      "ended": "2026-10-13T12:00:00.000Z"
+    }
+  ],
+  "counts": {
+    "lab": {
+      "mobile": {
+        "expected": 3,
+        "measured": 3
+      },
+      "desktop": {
+        "expected": 3,
+        "measured": 3
+      }
+    },
+    "field": {
+      "PHONE": {
+        "expected": 3,
+        "measured": 3,
+        "no_data": 0
+      },
+      "DESKTOP": {
+        "expected": 3,
+        "measured": 3,
+        "no_data": 0
+      }
+    },
+    "origin_field": {
+      "PHONE": {
+        "expected": 2,
+        "measured": 2,
+        "no_data": 0
+      },
+      "DESKTOP": {
+        "expected": 2,
+        "measured": 2,
+        "no_data": 0
+      }
+    }
+  },
+  "processed": true,
+  "full_lab_coverage": true,
+  "urls": [
+    {
+      "url": "https://example.com/",
+      "lab": {
+        "mobile": {
+          "status": "measured",
+          "score": 0.63,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 11815.975369221584,
+              "unit": "millisecond"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.001290196738762008,
+              "unit": "unitless"
+            },
+            "total-blocking-time": {
+              "value": 223,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 3605.7039123050226,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 3605.7039123050226,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "unused-javascript",
+              "savings_ms": 1050,
+              "urls": [
+                "https://www.googletagmanager.com/gtag/js",
+                "https://www.googletagmanager.com/gtm.js",
+                "https://connect.facebook.net/en_US/fbevents.js"
+              ]
+            },
+            {
+              "id": "cache-insight",
+              "savings_ms": 1050,
+              "urls": [
+                "https://connect.facebook.net/en_US/fbevents.js",
+                "https://img.youtube.com/vi/p2uoGpHg18E/maxresdefault.jpg",
+                "https://connect.facebook.net/signals/config/1127564602608472"
+              ]
+            },
+            {
+              "id": "image-delivery-insight",
+              "savings_ms": 300,
+              "urls": [
+                "https://img.youtube.com/vi/p2uoGpHg18E/maxresdefault.jpg",
+                "https://mdconsultingny.com/_assets/hp-hero-1234.CRJI66h4_Z12lHcY.webp",
+                "https://img.youtube.com/vi/xhx6RRU_IUg/maxresdefault.jpg"
+              ]
+            },
+            {
+              "id": "unminified-javascript",
+              "savings_ms": 150,
+              "urls": [
+                "https://lens.tamdoma.ai/widget-runtime.js"
+              ]
+            },
+            {
+              "id": "unused-css-rules",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "lcp_diagnosis": {
+            "element": {
+              "selector": "section.relative > div.relative > div.max-w-3xl > h1.font-display",
+              "snippet": "<h1 class=\"font-display text-4xl md:text-5xl lg:text-[3.75rem] font-bold text-navy le…\" style=\"font-optical-sizing: auto;\">",
+              "node_label": "The Med Spa Marketing Agency Built by a Med Spa and Plastic Surgery Center Owner"
+            },
+            "subparts": [
+              {
+                "subpart": "timeToFirstByte",
+                "duration_ms": 5.117
+              },
+              {
+                "subpart": "elementRenderDelay",
+                "duration_ms": 1326.571
+              }
+            ]
+          },
+          "fetch_time": "2026-10-14T01:14:01.244Z"
+        },
+        "desktop": {
+          "status": "measured",
+          "score": 0.63,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 11815.975369221584,
+              "unit": "millisecond"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.001290196738762008,
+              "unit": "unitless"
+            },
+            "total-blocking-time": {
+              "value": 223,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 3605.7039123050226,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 3605.7039123050226,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "unused-javascript",
+              "savings_ms": 1050,
+              "urls": [
+                "https://www.googletagmanager.com/gtag/js",
+                "https://www.googletagmanager.com/gtm.js",
+                "https://connect.facebook.net/en_US/fbevents.js"
+              ]
+            },
+            {
+              "id": "cache-insight",
+              "savings_ms": 1050,
+              "urls": [
+                "https://connect.facebook.net/en_US/fbevents.js",
+                "https://img.youtube.com/vi/p2uoGpHg18E/maxresdefault.jpg",
+                "https://connect.facebook.net/signals/config/1127564602608472"
+              ]
+            },
+            {
+              "id": "image-delivery-insight",
+              "savings_ms": 300,
+              "urls": [
+                "https://img.youtube.com/vi/p2uoGpHg18E/maxresdefault.jpg",
+                "https://mdconsultingny.com/_assets/hp-hero-1234.CRJI66h4_Z12lHcY.webp",
+                "https://img.youtube.com/vi/xhx6RRU_IUg/maxresdefault.jpg"
+              ]
+            },
+            {
+              "id": "unminified-javascript",
+              "savings_ms": 150,
+              "urls": [
+                "https://lens.tamdoma.ai/widget-runtime.js"
+              ]
+            },
+            {
+              "id": "unused-css-rules",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "lcp_diagnosis": {
+            "element": {
+              "selector": "section.relative > div.relative > div.max-w-3xl > h1.font-display",
+              "snippet": "<h1 class=\"font-display text-4xl md:text-5xl lg:text-[3.75rem] font-bold text-navy le…\" style=\"font-optical-sizing: auto;\">",
+              "node_label": "The Med Spa Marketing Agency Built by a Med Spa and Plastic Surgery Center Owner"
+            },
+            "subparts": [
+              {
+                "subpart": "timeToFirstByte",
+                "duration_ms": 5.117
+              },
+              {
+                "subpart": "elementRenderDelay",
+                "duration_ms": 1326.571
+              }
+            ]
+          },
+          "fetch_time": "2026-10-14T01:14:01.244Z"
+        }
+      },
+      "field": {
+        "PHONE": {
+          "status": "measured",
+          "metrics": {
+            "largest_contentful_paint": {
+              "p75": 1266,
+              "histogram": {
+                "good": 0.9067,
+                "needs_improvement": 0.048,
+                "poor": 0.0453
+              }
+            },
+            "interaction_to_next_paint": {
+              "p75": 126,
+              "histogram": {
+                "good": 0.8468,
+                "needs_improvement": 0.097,
+                "poor": 0.0562
+              }
+            },
+            "cumulative_layout_shift": {
+              "p75": 0,
+              "histogram": {
+                "good": 0.9876,
+                "needs_improvement": 0.0108,
+                "poor": 0.0016
+              }
+            }
+          },
+          "collection_period": {
+            "firstDate": {
+              "year": 2026,
+              "month": 9,
+              "day": 14
+            },
+            "lastDate": {
+              "year": 2026,
+              "month": 10,
+              "day": 11
+            }
+          }
+        },
+        "DESKTOP": {
+          "status": "measured",
+          "metrics": {
+            "largest_contentful_paint": {
+              "p75": 1266,
+              "histogram": {
+                "good": 0.9067,
+                "needs_improvement": 0.048,
+                "poor": 0.0453
+              }
+            },
+            "interaction_to_next_paint": {
+              "p75": 126,
+              "histogram": {
+                "good": 0.8468,
+                "needs_improvement": 0.097,
+                "poor": 0.0562
+              }
+            },
+            "cumulative_layout_shift": {
+              "p75": 0,
+              "histogram": {
+                "good": 0.9876,
+                "needs_improvement": 0.0108,
+                "poor": 0.0016
+              }
+            }
+          },
+          "collection_period": {
+            "firstDate": {
+              "year": 2026,
+              "month": 9,
+              "day": 14
+            },
+            "lastDate": {
+              "year": 2026,
+              "month": 10,
+              "day": 11
+            }
+          }
+        }
+      }
+    },
+    {
+      "url": "https://example.com/about",
+      "lab": {
+        "mobile": {
+          "status": "measured",
+          "score": 0.63,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 11815.975369221584,
+              "unit": "millisecond"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.001290196738762008,
+              "unit": "unitless"
+            },
+            "total-blocking-time": {
+              "value": 223,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 3605.7039123050226,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 3605.7039123050226,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "unused-javascript",
+              "savings_ms": 1050,
+              "urls": [
+                "https://www.googletagmanager.com/gtag/js",
+                "https://www.googletagmanager.com/gtm.js",
+                "https://connect.facebook.net/en_US/fbevents.js"
+              ]
+            },
+            {
+              "id": "cache-insight",
+              "savings_ms": 1050,
+              "urls": [
+                "https://connect.facebook.net/en_US/fbevents.js",
+                "https://img.youtube.com/vi/p2uoGpHg18E/maxresdefault.jpg",
+                "https://connect.facebook.net/signals/config/1127564602608472"
+              ]
+            },
+            {
+              "id": "image-delivery-insight",
+              "savings_ms": 300,
+              "urls": [
+                "https://img.youtube.com/vi/p2uoGpHg18E/maxresdefault.jpg",
+                "https://mdconsultingny.com/_assets/hp-hero-1234.CRJI66h4_Z12lHcY.webp",
+                "https://img.youtube.com/vi/xhx6RRU_IUg/maxresdefault.jpg"
+              ]
+            },
+            {
+              "id": "unminified-javascript",
+              "savings_ms": 150,
+              "urls": [
+                "https://lens.tamdoma.ai/widget-runtime.js"
+              ]
+            },
+            {
+              "id": "unused-css-rules",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "lcp_diagnosis": {
+            "element": {
+              "selector": "section.relative > div.relative > div.max-w-3xl > h1.font-display",
+              "snippet": "<h1 class=\"font-display text-4xl md:text-5xl lg:text-[3.75rem] font-bold text-navy le…\" style=\"font-optical-sizing: auto;\">",
+              "node_label": "The Med Spa Marketing Agency Built by a Med Spa and Plastic Surgery Center Owner"
+            },
+            "subparts": [
+              {
+                "subpart": "timeToFirstByte",
+                "duration_ms": 5.117
+              },
+              {
+                "subpart": "elementRenderDelay",
+                "duration_ms": 1326.571
+              }
+            ]
+          },
+          "fetch_time": "2026-10-14T01:14:01.244Z"
+        },
+        "desktop": {
+          "status": "measured",
+          "score": 0.63,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 11815.975369221584,
+              "unit": "millisecond"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.001290196738762008,
+              "unit": "unitless"
+            },
+            "total-blocking-time": {
+              "value": 223,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 3605.7039123050226,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 3605.7039123050226,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "unused-javascript",
+              "savings_ms": 1050,
+              "urls": [
+                "https://www.googletagmanager.com/gtag/js",
+                "https://www.googletagmanager.com/gtm.js",
+                "https://connect.facebook.net/en_US/fbevents.js"
+              ]
+            },
+            {
+              "id": "cache-insight",
+              "savings_ms": 1050,
+              "urls": [
+                "https://connect.facebook.net/en_US/fbevents.js",
+                "https://img.youtube.com/vi/p2uoGpHg18E/maxresdefault.jpg",
+                "https://connect.facebook.net/signals/config/1127564602608472"
+              ]
+            },
+            {
+              "id": "image-delivery-insight",
+              "savings_ms": 300,
+              "urls": [
+                "https://img.youtube.com/vi/p2uoGpHg18E/maxresdefault.jpg",
+                "https://mdconsultingny.com/_assets/hp-hero-1234.CRJI66h4_Z12lHcY.webp",
+                "https://img.youtube.com/vi/xhx6RRU_IUg/maxresdefault.jpg"
+              ]
+            },
+            {
+              "id": "unminified-javascript",
+              "savings_ms": 150,
+              "urls": [
+                "https://lens.tamdoma.ai/widget-runtime.js"
+              ]
+            },
+            {
+              "id": "unused-css-rules",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "lcp_diagnosis": {
+            "element": {
+              "selector": "section.relative > div.relative > div.max-w-3xl > h1.font-display",
+              "snippet": "<h1 class=\"font-display text-4xl md:text-5xl lg:text-[3.75rem] font-bold text-navy le…\" style=\"font-optical-sizing: auto;\">",
+              "node_label": "The Med Spa Marketing Agency Built by a Med Spa and Plastic Surgery Center Owner"
+            },
+            "subparts": [
+              {
+                "subpart": "timeToFirstByte",
+                "duration_ms": 5.117
+              },
+              {
+                "subpart": "elementRenderDelay",
+                "duration_ms": 1326.571
+              }
+            ]
+          },
+          "fetch_time": "2026-10-14T01:14:01.244Z"
+        }
+      },
+      "field": {
+        "PHONE": {
+          "status": "measured",
+          "metrics": {
+            "largest_contentful_paint": {
+              "p75": 1266,
+              "histogram": {
+                "good": 0.9067,
+                "needs_improvement": 0.048,
+                "poor": 0.0453
+              }
+            },
+            "interaction_to_next_paint": {
+              "p75": 126,
+              "histogram": {
+                "good": 0.8468,
+                "needs_improvement": 0.097,
+                "poor": 0.0562
+              }
+            },
+            "cumulative_layout_shift": {
+              "p75": 0,
+              "histogram": {
+                "good": 0.9876,
+                "needs_improvement": 0.0108,
+                "poor": 0.0016
+              }
+            }
+          },
+          "collection_period": {
+            "firstDate": {
+              "year": 2026,
+              "month": 9,
+              "day": 14
+            },
+            "lastDate": {
+              "year": 2026,
+              "month": 10,
+              "day": 11
+            }
+          }
+        },
+        "DESKTOP": {
+          "status": "measured",
+          "metrics": {
+            "largest_contentful_paint": {
+              "p75": 1266,
+              "histogram": {
+                "good": 0.9067,
+                "needs_improvement": 0.048,
+                "poor": 0.0453
+              }
+            },
+            "interaction_to_next_paint": {
+              "p75": 126,
+              "histogram": {
+                "good": 0.8468,
+                "needs_improvement": 0.097,
+                "poor": 0.0562
+              }
+            },
+            "cumulative_layout_shift": {
+              "p75": 0,
+              "histogram": {
+                "good": 0.9876,
+                "needs_improvement": 0.0108,
+                "poor": 0.0016
+              }
+            }
+          },
+          "collection_period": {
+            "firstDate": {
+              "year": 2026,
+              "month": 9,
+              "day": 14
+            },
+            "lastDate": {
+              "year": 2026,
+              "month": 10,
+              "day": 11
+            }
+          }
+        }
+      }
+    },
+    {
+      "url": "https://sub.other.org/",
+      "lab": {
+        "mobile": {
+          "status": "measured",
+          "score": 0.63,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 11815.975369221584,
+              "unit": "millisecond"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.001290196738762008,
+              "unit": "unitless"
+            },
+            "total-blocking-time": {
+              "value": 223,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 3605.7039123050226,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 3605.7039123050226,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "unused-javascript",
+              "savings_ms": 1050,
+              "urls": [
+                "https://www.googletagmanager.com/gtag/js",
+                "https://www.googletagmanager.com/gtm.js",
+                "https://connect.facebook.net/en_US/fbevents.js"
+              ]
+            },
+            {
+              "id": "cache-insight",
+              "savings_ms": 1050,
+              "urls": [
+                "https://connect.facebook.net/en_US/fbevents.js",
+                "https://img.youtube.com/vi/p2uoGpHg18E/maxresdefault.jpg",
+                "https://connect.facebook.net/signals/config/1127564602608472"
+              ]
+            },
+            {
+              "id": "image-delivery-insight",
+              "savings_ms": 300,
+              "urls": [
+                "https://img.youtube.com/vi/p2uoGpHg18E/maxresdefault.jpg",
+                "https://mdconsultingny.com/_assets/hp-hero-1234.CRJI66h4_Z12lHcY.webp",
+                "https://img.youtube.com/vi/xhx6RRU_IUg/maxresdefault.jpg"
+              ]
+            },
+            {
+              "id": "unminified-javascript",
+              "savings_ms": 150,
+              "urls": [
+                "https://lens.tamdoma.ai/widget-runtime.js"
+              ]
+            },
+            {
+              "id": "unused-css-rules",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "lcp_diagnosis": {
+            "element": {
+              "selector": "section.relative > div.relative > div.max-w-3xl > h1.font-display",
+              "snippet": "<h1 class=\"font-display text-4xl md:text-5xl lg:text-[3.75rem] font-bold text-navy le…\" style=\"font-optical-sizing: auto;\">",
+              "node_label": "The Med Spa Marketing Agency Built by a Med Spa and Plastic Surgery Center Owner"
+            },
+            "subparts": [
+              {
+                "subpart": "timeToFirstByte",
+                "duration_ms": 5.117
+              },
+              {
+                "subpart": "elementRenderDelay",
+                "duration_ms": 1326.571
+              }
+            ]
+          },
+          "fetch_time": "2026-10-14T01:14:01.244Z"
+        },
+        "desktop": {
+          "status": "measured",
+          "score": 0.63,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 11815.975369221584,
+              "unit": "millisecond"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.001290196738762008,
+              "unit": "unitless"
+            },
+            "total-blocking-time": {
+              "value": 223,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 3605.7039123050226,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 3605.7039123050226,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "unused-javascript",
+              "savings_ms": 1050,
+              "urls": [
+                "https://www.googletagmanager.com/gtag/js",
+                "https://www.googletagmanager.com/gtm.js",
+                "https://connect.facebook.net/en_US/fbevents.js"
+              ]
+            },
+            {
+              "id": "cache-insight",
+              "savings_ms": 1050,
+              "urls": [
+                "https://connect.facebook.net/en_US/fbevents.js",
+                "https://img.youtube.com/vi/p2uoGpHg18E/maxresdefault.jpg",
+                "https://connect.facebook.net/signals/config/1127564602608472"
+              ]
+            },
+            {
+              "id": "image-delivery-insight",
+              "savings_ms": 300,
+              "urls": [
+                "https://img.youtube.com/vi/p2uoGpHg18E/maxresdefault.jpg",
+                "https://mdconsultingny.com/_assets/hp-hero-1234.CRJI66h4_Z12lHcY.webp",
+                "https://img.youtube.com/vi/xhx6RRU_IUg/maxresdefault.jpg"
+              ]
+            },
+            {
+              "id": "unminified-javascript",
+              "savings_ms": 150,
+              "urls": [
+                "https://lens.tamdoma.ai/widget-runtime.js"
+              ]
+            },
+            {
+              "id": "unused-css-rules",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "lcp_diagnosis": {
+            "element": {
+              "selector": "section.relative > div.relative > div.max-w-3xl > h1.font-display",
+              "snippet": "<h1 class=\"font-display text-4xl md:text-5xl lg:text-[3.75rem] font-bold text-navy le…\" style=\"font-optical-sizing: auto;\">",
+              "node_label": "The Med Spa Marketing Agency Built by a Med Spa and Plastic Surgery Center Owner"
+            },
+            "subparts": [
+              {
+                "subpart": "timeToFirstByte",
+                "duration_ms": 5.117
+              },
+              {
+                "subpart": "elementRenderDelay",
+                "duration_ms": 1326.571
+              }
+            ]
+          },
+          "fetch_time": "2026-10-14T01:14:01.244Z"
+        }
+      },
+      "field": {
+        "PHONE": {
+          "status": "measured",
+          "metrics": {
+            "largest_contentful_paint": {
+              "p75": 1266,
+              "histogram": {
+                "good": 0.9067,
+                "needs_improvement": 0.048,
+                "poor": 0.0453
+              }
+            },
+            "interaction_to_next_paint": {
+              "p75": 126,
+              "histogram": {
+                "good": 0.8468,
+                "needs_improvement": 0.097,
+                "poor": 0.0562
+              }
+            },
+            "cumulative_layout_shift": {
+              "p75": 0,
+              "histogram": {
+                "good": 0.9876,
+                "needs_improvement": 0.0108,
+                "poor": 0.0016
+              }
+            }
+          },
+          "collection_period": {
+            "firstDate": {
+              "year": 2026,
+              "month": 9,
+              "day": 14
+            },
+            "lastDate": {
+              "year": 2026,
+              "month": 10,
+              "day": 11
+            }
+          }
+        },
+        "DESKTOP": {
+          "status": "measured",
+          "metrics": {
+            "largest_contentful_paint": {
+              "p75": 1266,
+              "histogram": {
+                "good": 0.9067,
+                "needs_improvement": 0.048,
+                "poor": 0.0453
+              }
+            },
+            "interaction_to_next_paint": {
+              "p75": 126,
+              "histogram": {
+                "good": 0.8468,
+                "needs_improvement": 0.097,
+                "poor": 0.0562
+              }
+            },
+            "cumulative_layout_shift": {
+              "p75": 0,
+              "histogram": {
+                "good": 0.9876,
+                "needs_improvement": 0.0108,
+                "poor": 0.0016
+              }
+            }
+          },
+          "collection_period": {
+            "firstDate": {
+              "year": 2026,
+              "month": 9,
+              "day": 14
+            },
+            "lastDate": {
+              "year": 2026,
+              "month": 10,
+              "day": 11
+            }
+          }
+        }
+      }
+    }
+  ],
+  "origin_field": {
+    "https://example.com": {
+      "PHONE": {
+        "status": "measured",
+        "metrics": {
+          "largest_contentful_paint": {
+            "p75": 1266,
+            "histogram": {
+              "good": 0.9067,
+              "needs_improvement": 0.048,
+              "poor": 0.0453
+            }
+          },
+          "interaction_to_next_paint": {
+            "p75": 126,
+            "histogram": {
+              "good": 0.8468,
+              "needs_improvement": 0.097,
+              "poor": 0.0562
+            }
+          },
+          "cumulative_layout_shift": {
+            "p75": 0,
+            "histogram": {
+              "good": 0.9876,
+              "needs_improvement": 0.0108,
+              "poor": 0.0016
+            }
+          }
+        },
+        "collection_period": {
+          "firstDate": {
+            "year": 2026,
+            "month": 9,
+            "day": 14
+          },
+          "lastDate": {
+            "year": 2026,
+            "month": 10,
+            "day": 11
+          }
+        }
+      },
+      "DESKTOP": {
+        "status": "measured",
+        "metrics": {
+          "largest_contentful_paint": {
+            "p75": 1266,
+            "histogram": {
+              "good": 0.9067,
+              "needs_improvement": 0.048,
+              "poor": 0.0453
+            }
+          },
+          "interaction_to_next_paint": {
+            "p75": 126,
+            "histogram": {
+              "good": 0.8468,
+              "needs_improvement": 0.097,
+              "poor": 0.0562
+            }
+          },
+          "cumulative_layout_shift": {
+            "p75": 0,
+            "histogram": {
+              "good": 0.9876,
+              "needs_improvement": 0.0108,
+              "poor": 0.0016
+            }
+          }
+        },
+        "collection_period": {
+          "firstDate": {
+            "year": 2026,
+            "month": 9,
+            "day": 14
+          },
+          "lastDate": {
+            "year": 2026,
+            "month": 10,
+            "day": 11
+          }
+        }
+      }
+    },
+    "https://sub.other.org": {
+      "PHONE": {
+        "status": "measured",
+        "metrics": {
+          "largest_contentful_paint": {
+            "p75": 1266,
+            "histogram": {
+              "good": 0.9067,
+              "needs_improvement": 0.048,
+              "poor": 0.0453
+            }
+          },
+          "interaction_to_next_paint": {
+            "p75": 126,
+            "histogram": {
+              "good": 0.8468,
+              "needs_improvement": 0.097,
+              "poor": 0.0562
+            }
+          },
+          "cumulative_layout_shift": {
+            "p75": 0,
+            "histogram": {
+              "good": 0.9876,
+              "needs_improvement": 0.0108,
+              "poor": 0.0016
+            }
+          }
+        },
+        "collection_period": {
+          "firstDate": {
+            "year": 2026,
+            "month": 9,
+            "day": 14
+          },
+          "lastDate": {
+            "year": 2026,
+            "month": 10,
+            "day": 11
+          }
+        }
+      },
+      "DESKTOP": {
+        "status": "measured",
+        "metrics": {
+          "largest_contentful_paint": {
+            "p75": 1266,
+            "histogram": {
+              "good": 0.9067,
+              "needs_improvement": 0.048,
+              "poor": 0.0453
+            }
+          },
+          "interaction_to_next_paint": {
+            "p75": 126,
+            "histogram": {
+              "good": 0.8468,
+              "needs_improvement": 0.097,
+              "poor": 0.0562
+            }
+          },
+          "cumulative_layout_shift": {
+            "p75": 0,
+            "histogram": {
+              "good": 0.9876,
+              "needs_improvement": 0.0108,
+              "poor": 0.0016
+            }
+          }
+        },
+        "collection_period": {
+          "firstDate": {
+            "year": 2026,
+            "month": 9,
+            "day": 14
+          },
+          "lastDate": {
+            "year": 2026,
+            "month": 10,
+            "day": 11
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,3 @@
+fresh canonical, repo-relative, absolute and variants-relative paths admit nested imported artifacts
+canonical path still refuses changed transitive assets
+filesystem path outside variants root produces the admission refusal

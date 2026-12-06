@@ -1,0 +1,64 @@
+{
+  "script_name": "probe-20261206-mediarange-1",
+  "kit_revision": "99a361a4704437f8a094c211a619e1a392d1f029",
+  "grant": "G3b (tamdoma-primary, probe-<YYYYMMDD>-mediarange-<n>, 5 deploys, delete+absence)",
+  "absence": {
+    "status": 404,
+    "codes": [
+      10007
+    ]
+  },
+  "criteria": {
+    "c1": {
+      "verdict": "pass",
+      "detail": "all baseline cases answered 200 with no Content-Range"
+    },
+    "c2": {
+      "verdict": "pass",
+      "detail": "every worker config served the expected range windows, bytes and statuses"
+    },
+    "c3": {
+      "verdict": "pass",
+      "detail": "marker routing matched expectations on media and HTML"
+    },
+    "c4": {
+      "verdict": "fail",
+      "detail": "cold coverage unproven: no first ASSETS fetch recorded MISS"
+    },
+    "c5": {
+      "verdict": "pass",
+      "detail": "review-off=checked assets-only=MEDIA_RANGE_FAILED planted=MEDIA_RANGE_FAILED"
+    },
+    "c6": {
+      "verdict": "pass",
+      "detail": "delete exit 0; absence read status 404 codes 10007"
+    }
+  },
+  "fatal": [],
+  "checker": {
+    "assets_only": "MEDIA_RANGE_FAILED",
+    "review_off": "checked",
+    "planted": "MEDIA_RANGE_FAILED"
+  },
+  "deployment_configs": [
+    "assets-only",
+    "review-on",
+    "review-off",
+    "upload",
+    "planted"
+  ],
+  "cleanup_log": [
+    {
+      "step": "delete",
+      "code": 0
+    },
+    {
+      "step": "absence",
+      "status": 404,
+      "codes": [
+        10007
+      ]
+    }
+  ],
+  "source": ".claude/skills/dev-cf-workers-deploy/test/live/out/report-1796542646906.json"
+}

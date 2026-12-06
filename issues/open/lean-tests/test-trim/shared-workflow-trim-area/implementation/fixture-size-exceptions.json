@@ -1,0 +1,16 @@
+{
+  "source_leaf": "shared-workflow-trim-area",
+  "consumer": "verify-area-collapse",
+  "supersedes_consumer": "verify-collapse",
+  "limit_bytes": 524288,
+  "until": "lean-walk-control or an authorized re-record replaces the stale shape-inline capture",
+  "files": [
+    {
+      "path": ".claude/hooks/tests/fixtures/shape-inline-trace/child-transcript.jsonl",
+      "bytes": 917820,
+      "sha256": "6d8b59ed631e4aa410af075638a1c4e7da5d12d0d8b69b6d3635da06b71a12e7",
+      "waiting_reader": ".claude/workflow/scripts/check-shape-inline-trace.ts",
+      "reason": "The source-tree check rejects this original recording before transcript validation. Preserve the recording and its original receipt hash unchanged; a size-only compaction has no passing full-reader comparison. Operator decision 2026-11-13 (74ce2e7c72) defers paid re-recording."
+    }
+  ]
+}

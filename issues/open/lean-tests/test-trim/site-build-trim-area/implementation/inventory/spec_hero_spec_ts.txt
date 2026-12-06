@@ -1,0 +1,2 @@
+small-H1 hero renders the canonical title as a small H1 with a paragraph display line
+approved design without the small-H1 hero builds and renders one plain H1

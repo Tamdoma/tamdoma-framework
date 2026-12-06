@@ -1,0 +1,2 @@
+type Props components pass a correct binding and fail a binding to an absent prop
+Props forms the loader cannot read surface props-unavailable

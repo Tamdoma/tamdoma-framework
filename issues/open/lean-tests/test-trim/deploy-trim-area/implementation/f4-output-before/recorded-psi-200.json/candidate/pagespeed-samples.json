@@ -1,0 +1,1306 @@
+{
+  "lab": {
+    "https://example.com/": {
+      "mobile": {
+        "open": false,
+        "attempts": [
+          {
+            "slot": {
+              "status": "measured",
+              "score": 0.63,
+              "metrics": {
+                "largest-contentful-paint": {
+                  "value": 11815.975369221584,
+                  "unit": "millisecond"
+                },
+                "cumulative-layout-shift": {
+                  "value": 0.001290196738762008,
+                  "unit": "unitless"
+                },
+                "total-blocking-time": {
+                  "value": 223,
+                  "unit": "millisecond"
+                },
+                "first-contentful-paint": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                },
+                "speed-index": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                }
+              },
+              "opportunities": [
+                {
+                  "id": "lcp-breakdown-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "server-response-time",
+                  "savings_ms": 0,
+                  "urls": [
+                    "https://mdconsultingny.com/"
+                  ]
+                }
+              ],
+              "run_warnings": [],
+              "lighthouse_version": "13.5.0",
+              "lcp_diagnosis": {
+                "element": {
+                  "selector": "section.relative > div.relative > div.max-w-3xl > h1.font-display",
+                  "snippet": "<h1 class=\"font-display text-4xl md:text-5xl lg:text-[3.75rem] font-bold text-navy le…\" style=\"font-optical-sizing: auto;\">",
+                  "node_label": "The Med Spa Marketing Agency Built by a Med Spa and Plastic Surgery Center Owner"
+                },
+                "subparts": [
+                  {
+                    "subpart": "timeToFirstByte",
+                    "duration_ms": 5.117
+                  },
+                  {
+                    "subpart": "elementRenderDelay",
+                    "duration_ms": 1326.571
+                  }
+                ]
+              },
+              "fetch_time": "2026-10-14T01:14:01.244Z"
+            },
+            "fetch_time": "2026-10-14T01:14:01.244Z",
+            "counted": true
+          },
+          {
+            "slot": {
+              "status": "measured",
+              "score": 0.63,
+              "metrics": {
+                "largest-contentful-paint": {
+                  "value": 11815.975369221584,
+                  "unit": "millisecond"
+                },
+                "cumulative-layout-shift": {
+                  "value": 0.001290196738762008,
+                  "unit": "unitless"
+                },
+                "total-blocking-time": {
+                  "value": 223,
+                  "unit": "millisecond"
+                },
+                "first-contentful-paint": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                },
+                "speed-index": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                }
+              },
+              "opportunities": [
+                {
+                  "id": "lcp-breakdown-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "server-response-time",
+                  "savings_ms": 0,
+                  "urls": [
+                    "https://mdconsultingny.com/"
+                  ]
+                }
+              ],
+              "run_warnings": [],
+              "lighthouse_version": "13.5.0",
+              "lcp_diagnosis": {
+                "element": {
+                  "selector": "section.relative > div.relative > div.max-w-3xl > h1.font-display",
+                  "snippet": "<h1 class=\"font-display text-4xl md:text-5xl lg:text-[3.75rem] font-bold text-navy le…\" style=\"font-optical-sizing: auto;\">",
+                  "node_label": "The Med Spa Marketing Agency Built by a Med Spa and Plastic Surgery Center Owner"
+                },
+                "subparts": [
+                  {
+                    "subpart": "timeToFirstByte",
+                    "duration_ms": 5.117
+                  },
+                  {
+                    "subpart": "elementRenderDelay",
+                    "duration_ms": 1326.571
+                  }
+                ]
+              },
+              "fetch_time": "2026-10-14T01:14:01.244Z"
+            },
+            "fetch_time": "2026-10-14T01:14:01.244Z",
+            "counted": false
+          },
+          {
+            "slot": {
+              "status": "measured",
+              "score": 0.63,
+              "metrics": {
+                "largest-contentful-paint": {
+                  "value": 11815.975369221584,
+                  "unit": "millisecond"
+                },
+                "cumulative-layout-shift": {
+                  "value": 0.001290196738762008,
+                  "unit": "unitless"
+                },
+                "total-blocking-time": {
+                  "value": 223,
+                  "unit": "millisecond"
+                },
+                "first-contentful-paint": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                },
+                "speed-index": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                }
+              },
+              "opportunities": [
+                {
+                  "id": "lcp-breakdown-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "server-response-time",
+                  "savings_ms": 0,
+                  "urls": [
+                    "https://mdconsultingny.com/"
+                  ]
+                }
+              ],
+              "run_warnings": [],
+              "lighthouse_version": "13.5.0",
+              "lcp_diagnosis": {
+                "element": {
+                  "selector": "section.relative > div.relative > div.max-w-3xl > h1.font-display",
+                  "snippet": "<h1 class=\"font-display text-4xl md:text-5xl lg:text-[3.75rem] font-bold text-navy le…\" style=\"font-optical-sizing: auto;\">",
+                  "node_label": "The Med Spa Marketing Agency Built by a Med Spa and Plastic Surgery Center Owner"
+                },
+                "subparts": [
+                  {
+                    "subpart": "timeToFirstByte",
+                    "duration_ms": 5.117
+                  },
+                  {
+                    "subpart": "elementRenderDelay",
+                    "duration_ms": 1326.571
+                  }
+                ]
+              },
+              "fetch_time": "2026-10-14T01:14:01.244Z"
+            },
+            "fetch_time": "2026-10-14T01:14:01.244Z",
+            "counted": false
+          }
+        ],
+        "spread": {
+          "largest-contentful-paint": {
+            "low": 11815.975369221584,
+            "high": 11815.975369221584
+          },
+          "cumulative-layout-shift": {
+            "low": 0.001290196738762008,
+            "high": 0.001290196738762008
+          },
+          "total-blocking-time": {
+            "low": 223,
+            "high": 223
+          },
+          "first-contentful-paint": {
+            "low": 3605.7039123050226,
+            "high": 3605.7039123050226
+          },
+          "speed-index": {
+            "low": 3605.7039123050226,
+            "high": 3605.7039123050226
+          }
+        }
+      },
+      "desktop": {
+        "open": false,
+        "attempts": [
+          {
+            "slot": {
+              "status": "measured",
+              "score": 0.63,
+              "metrics": {
+                "largest-contentful-paint": {
+                  "value": 11815.975369221584,
+                  "unit": "millisecond"
+                },
+                "cumulative-layout-shift": {
+                  "value": 0.001290196738762008,
+                  "unit": "unitless"
+                },
+                "total-blocking-time": {
+                  "value": 223,
+                  "unit": "millisecond"
+                },
+                "first-contentful-paint": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                },
+                "speed-index": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                }
+              },
+              "opportunities": [
+                {
+                  "id": "lcp-breakdown-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "server-response-time",
+                  "savings_ms": 0,
+                  "urls": [
+                    "https://mdconsultingny.com/"
+                  ]
+                }
+              ],
+              "run_warnings": [],
+              "lighthouse_version": "13.5.0",
+              "lcp_diagnosis": {
+                "element": {
+                  "selector": "section.relative > div.relative > div.max-w-3xl > h1.font-display",
+                  "snippet": "<h1 class=\"font-display text-4xl md:text-5xl lg:text-[3.75rem] font-bold text-navy le…\" style=\"font-optical-sizing: auto;\">",
+                  "node_label": "The Med Spa Marketing Agency Built by a Med Spa and Plastic Surgery Center Owner"
+                },
+                "subparts": [
+                  {
+                    "subpart": "timeToFirstByte",
+                    "duration_ms": 5.117
+                  },
+                  {
+                    "subpart": "elementRenderDelay",
+                    "duration_ms": 1326.571
+                  }
+                ]
+              },
+              "fetch_time": "2026-10-14T01:14:01.244Z"
+            },
+            "fetch_time": "2026-10-14T01:14:01.244Z",
+            "counted": true
+          },
+          {
+            "slot": {
+              "status": "measured",
+              "score": 0.63,
+              "metrics": {
+                "largest-contentful-paint": {
+                  "value": 11815.975369221584,
+                  "unit": "millisecond"
+                },
+                "cumulative-layout-shift": {
+                  "value": 0.001290196738762008,
+                  "unit": "unitless"
+                },
+                "total-blocking-time": {
+                  "value": 223,
+                  "unit": "millisecond"
+                },
+                "first-contentful-paint": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                },
+                "speed-index": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                }
+              },
+              "opportunities": [
+                {
+                  "id": "lcp-breakdown-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "server-response-time",
+                  "savings_ms": 0,
+                  "urls": [
+                    "https://mdconsultingny.com/"
+                  ]
+                }
+              ],
+              "run_warnings": [],
+              "lighthouse_version": "13.5.0",
+              "lcp_diagnosis": {
+                "element": {
+                  "selector": "section.relative > div.relative > div.max-w-3xl > h1.font-display",
+                  "snippet": "<h1 class=\"font-display text-4xl md:text-5xl lg:text-[3.75rem] font-bold text-navy le…\" style=\"font-optical-sizing: auto;\">",
+                  "node_label": "The Med Spa Marketing Agency Built by a Med Spa and Plastic Surgery Center Owner"
+                },
+                "subparts": [
+                  {
+                    "subpart": "timeToFirstByte",
+                    "duration_ms": 5.117
+                  },
+                  {
+                    "subpart": "elementRenderDelay",
+                    "duration_ms": 1326.571
+                  }
+                ]
+              },
+              "fetch_time": "2026-10-14T01:14:01.244Z"
+            },
+            "fetch_time": "2026-10-14T01:14:01.244Z",
+            "counted": false
+          },
+          {
+            "slot": {
+              "status": "measured",
+              "score": 0.63,
+              "metrics": {
+                "largest-contentful-paint": {
+                  "value": 11815.975369221584,
+                  "unit": "millisecond"
+                },
+                "cumulative-layout-shift": {
+                  "value": 0.001290196738762008,
+                  "unit": "unitless"
+                },
+                "total-blocking-time": {
+                  "value": 223,
+                  "unit": "millisecond"
+                },
+                "first-contentful-paint": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                },
+                "speed-index": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                }
+              },
+              "opportunities": [
+                {
+                  "id": "lcp-breakdown-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "server-response-time",
+                  "savings_ms": 0,
+                  "urls": [
+                    "https://mdconsultingny.com/"
+                  ]
+                }
+              ],
+              "run_warnings": [],
+              "lighthouse_version": "13.5.0",
+              "lcp_diagnosis": {
+                "element": {
+                  "selector": "section.relative > div.relative > div.max-w-3xl > h1.font-display",
+                  "snippet": "<h1 class=\"font-display text-4xl md:text-5xl lg:text-[3.75rem] font-bold text-navy le…\" style=\"font-optical-sizing: auto;\">",
+                  "node_label": "The Med Spa Marketing Agency Built by a Med Spa and Plastic Surgery Center Owner"
+                },
+                "subparts": [
+                  {
+                    "subpart": "timeToFirstByte",
+                    "duration_ms": 5.117
+                  },
+                  {
+                    "subpart": "elementRenderDelay",
+                    "duration_ms": 1326.571
+                  }
+                ]
+              },
+              "fetch_time": "2026-10-14T01:14:01.244Z"
+            },
+            "fetch_time": "2026-10-14T01:14:01.244Z",
+            "counted": false
+          }
+        ],
+        "spread": {
+          "largest-contentful-paint": {
+            "low": 11815.975369221584,
+            "high": 11815.975369221584
+          },
+          "cumulative-layout-shift": {
+            "low": 0.001290196738762008,
+            "high": 0.001290196738762008
+          },
+          "total-blocking-time": {
+            "low": 223,
+            "high": 223
+          },
+          "first-contentful-paint": {
+            "low": 3605.7039123050226,
+            "high": 3605.7039123050226
+          },
+          "speed-index": {
+            "low": 3605.7039123050226,
+            "high": 3605.7039123050226
+          }
+        }
+      }
+    },
+    "https://example.com/about": {
+      "mobile": {
+        "open": false,
+        "attempts": [
+          {
+            "slot": {
+              "status": "measured",
+              "score": 0.63,
+              "metrics": {
+                "largest-contentful-paint": {
+                  "value": 11815.975369221584,
+                  "unit": "millisecond"
+                },
+                "cumulative-layout-shift": {
+                  "value": 0.001290196738762008,
+                  "unit": "unitless"
+                },
+                "total-blocking-time": {
+                  "value": 223,
+                  "unit": "millisecond"
+                },
+                "first-contentful-paint": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                },
+                "speed-index": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                }
+              },
+              "opportunities": [
+                {
+                  "id": "lcp-breakdown-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "server-response-time",
+                  "savings_ms": 0,
+                  "urls": [
+                    "https://mdconsultingny.com/"
+                  ]
+                }
+              ],
+              "run_warnings": [],
+              "lighthouse_version": "13.5.0",
+              "lcp_diagnosis": {
+                "element": {
+                  "selector": "section.relative > div.relative > div.max-w-3xl > h1.font-display",
+                  "snippet": "<h1 class=\"font-display text-4xl md:text-5xl lg:text-[3.75rem] font-bold text-navy le…\" style=\"font-optical-sizing: auto;\">",
+                  "node_label": "The Med Spa Marketing Agency Built by a Med Spa and Plastic Surgery Center Owner"
+                },
+                "subparts": [
+                  {
+                    "subpart": "timeToFirstByte",
+                    "duration_ms": 5.117
+                  },
+                  {
+                    "subpart": "elementRenderDelay",
+                    "duration_ms": 1326.571
+                  }
+                ]
+              },
+              "fetch_time": "2026-10-14T01:14:01.244Z"
+            },
+            "fetch_time": "2026-10-14T01:14:01.244Z",
+            "counted": true
+          },
+          {
+            "slot": {
+              "status": "measured",
+              "score": 0.63,
+              "metrics": {
+                "largest-contentful-paint": {
+                  "value": 11815.975369221584,
+                  "unit": "millisecond"
+                },
+                "cumulative-layout-shift": {
+                  "value": 0.001290196738762008,
+                  "unit": "unitless"
+                },
+                "total-blocking-time": {
+                  "value": 223,
+                  "unit": "millisecond"
+                },
+                "first-contentful-paint": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                },
+                "speed-index": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                }
+              },
+              "opportunities": [
+                {
+                  "id": "lcp-breakdown-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "server-response-time",
+                  "savings_ms": 0,
+                  "urls": [
+                    "https://mdconsultingny.com/"
+                  ]
+                }
+              ],
+              "run_warnings": [],
+              "lighthouse_version": "13.5.0",
+              "lcp_diagnosis": {
+                "element": {
+                  "selector": "section.relative > div.relative > div.max-w-3xl > h1.font-display",
+                  "snippet": "<h1 class=\"font-display text-4xl md:text-5xl lg:text-[3.75rem] font-bold text-navy le…\" style=\"font-optical-sizing: auto;\">",
+                  "node_label": "The Med Spa Marketing Agency Built by a Med Spa and Plastic Surgery Center Owner"
+                },
+                "subparts": [
+                  {
+                    "subpart": "timeToFirstByte",
+                    "duration_ms": 5.117
+                  },
+                  {
+                    "subpart": "elementRenderDelay",
+                    "duration_ms": 1326.571
+                  }
+                ]
+              },
+              "fetch_time": "2026-10-14T01:14:01.244Z"
+            },
+            "fetch_time": "2026-10-14T01:14:01.244Z",
+            "counted": false
+          },
+          {
+            "slot": {
+              "status": "measured",
+              "score": 0.63,
+              "metrics": {
+                "largest-contentful-paint": {
+                  "value": 11815.975369221584,
+                  "unit": "millisecond"
+                },
+                "cumulative-layout-shift": {
+                  "value": 0.001290196738762008,
+                  "unit": "unitless"
+                },
+                "total-blocking-time": {
+                  "value": 223,
+                  "unit": "millisecond"
+                },
+                "first-contentful-paint": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                },
+                "speed-index": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                }
+              },
+              "opportunities": [
+                {
+                  "id": "lcp-breakdown-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "server-response-time",
+                  "savings_ms": 0,
+                  "urls": [
+                    "https://mdconsultingny.com/"
+                  ]
+                }
+              ],
+              "run_warnings": [],
+              "lighthouse_version": "13.5.0",
+              "lcp_diagnosis": {
+                "element": {
+                  "selector": "section.relative > div.relative > div.max-w-3xl > h1.font-display",
+                  "snippet": "<h1 class=\"font-display text-4xl md:text-5xl lg:text-[3.75rem] font-bold text-navy le…\" style=\"font-optical-sizing: auto;\">",
+                  "node_label": "The Med Spa Marketing Agency Built by a Med Spa and Plastic Surgery Center Owner"
+                },
+                "subparts": [
+                  {
+                    "subpart": "timeToFirstByte",
+                    "duration_ms": 5.117
+                  },
+                  {
+                    "subpart": "elementRenderDelay",
+                    "duration_ms": 1326.571
+                  }
+                ]
+              },
+              "fetch_time": "2026-10-14T01:14:01.244Z"
+            },
+            "fetch_time": "2026-10-14T01:14:01.244Z",
+            "counted": false
+          }
+        ],
+        "spread": {
+          "largest-contentful-paint": {
+            "low": 11815.975369221584,
+            "high": 11815.975369221584
+          },
+          "cumulative-layout-shift": {
+            "low": 0.001290196738762008,
+            "high": 0.001290196738762008
+          },
+          "total-blocking-time": {
+            "low": 223,
+            "high": 223
+          },
+          "first-contentful-paint": {
+            "low": 3605.7039123050226,
+            "high": 3605.7039123050226
+          },
+          "speed-index": {
+            "low": 3605.7039123050226,
+            "high": 3605.7039123050226
+          }
+        }
+      },
+      "desktop": {
+        "open": false,
+        "attempts": [
+          {
+            "slot": {
+              "status": "measured",
+              "score": 0.63,
+              "metrics": {
+                "largest-contentful-paint": {
+                  "value": 11815.975369221584,
+                  "unit": "millisecond"
+                },
+                "cumulative-layout-shift": {
+                  "value": 0.001290196738762008,
+                  "unit": "unitless"
+                },
+                "total-blocking-time": {
+                  "value": 223,
+                  "unit": "millisecond"
+                },
+                "first-contentful-paint": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                },
+                "speed-index": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                }
+              },
+              "opportunities": [
+                {
+                  "id": "lcp-breakdown-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "server-response-time",
+                  "savings_ms": 0,
+                  "urls": [
+                    "https://mdconsultingny.com/"
+                  ]
+                }
+              ],
+              "run_warnings": [],
+              "lighthouse_version": "13.5.0",
+              "lcp_diagnosis": {
+                "element": {
+                  "selector": "section.relative > div.relative > div.max-w-3xl > h1.font-display",
+                  "snippet": "<h1 class=\"font-display text-4xl md:text-5xl lg:text-[3.75rem] font-bold text-navy le…\" style=\"font-optical-sizing: auto;\">",
+                  "node_label": "The Med Spa Marketing Agency Built by a Med Spa and Plastic Surgery Center Owner"
+                },
+                "subparts": [
+                  {
+                    "subpart": "timeToFirstByte",
+                    "duration_ms": 5.117
+                  },
+                  {
+                    "subpart": "elementRenderDelay",
+                    "duration_ms": 1326.571
+                  }
+                ]
+              },
+              "fetch_time": "2026-10-14T01:14:01.244Z"
+            },
+            "fetch_time": "2026-10-14T01:14:01.244Z",
+            "counted": true
+          },
+          {
+            "slot": {
+              "status": "measured",
+              "score": 0.63,
+              "metrics": {
+                "largest-contentful-paint": {
+                  "value": 11815.975369221584,
+                  "unit": "millisecond"
+                },
+                "cumulative-layout-shift": {
+                  "value": 0.001290196738762008,
+                  "unit": "unitless"
+                },
+                "total-blocking-time": {
+                  "value": 223,
+                  "unit": "millisecond"
+                },
+                "first-contentful-paint": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                },
+                "speed-index": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                }
+              },
+              "opportunities": [
+                {
+                  "id": "lcp-breakdown-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "server-response-time",
+                  "savings_ms": 0,
+                  "urls": [
+                    "https://mdconsultingny.com/"
+                  ]
+                }
+              ],
+              "run_warnings": [],
+              "lighthouse_version": "13.5.0",
+              "lcp_diagnosis": {
+                "element": {
+                  "selector": "section.relative > div.relative > div.max-w-3xl > h1.font-display",
+                  "snippet": "<h1 class=\"font-display text-4xl md:text-5xl lg:text-[3.75rem] font-bold text-navy le…\" style=\"font-optical-sizing: auto;\">",
+                  "node_label": "The Med Spa Marketing Agency Built by a Med Spa and Plastic Surgery Center Owner"
+                },
+                "subparts": [
+                  {
+                    "subpart": "timeToFirstByte",
+                    "duration_ms": 5.117
+                  },
+                  {
+                    "subpart": "elementRenderDelay",
+                    "duration_ms": 1326.571
+                  }
+                ]
+              },
+              "fetch_time": "2026-10-14T01:14:01.244Z"
+            },
+            "fetch_time": "2026-10-14T01:14:01.244Z",
+            "counted": false
+          },
+          {
+            "slot": {
+              "status": "measured",
+              "score": 0.63,
+              "metrics": {
+                "largest-contentful-paint": {
+                  "value": 11815.975369221584,
+                  "unit": "millisecond"
+                },
+                "cumulative-layout-shift": {
+                  "value": 0.001290196738762008,
+                  "unit": "unitless"
+                },
+                "total-blocking-time": {
+                  "value": 223,
+                  "unit": "millisecond"
+                },
+                "first-contentful-paint": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                },
+                "speed-index": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                }
+              },
+              "opportunities": [
+                {
+                  "id": "lcp-breakdown-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "server-response-time",
+                  "savings_ms": 0,
+                  "urls": [
+                    "https://mdconsultingny.com/"
+                  ]
+                }
+              ],
+              "run_warnings": [],
+              "lighthouse_version": "13.5.0",
+              "lcp_diagnosis": {
+                "element": {
+                  "selector": "section.relative > div.relative > div.max-w-3xl > h1.font-display",
+                  "snippet": "<h1 class=\"font-display text-4xl md:text-5xl lg:text-[3.75rem] font-bold text-navy le…\" style=\"font-optical-sizing: auto;\">",
+                  "node_label": "The Med Spa Marketing Agency Built by a Med Spa and Plastic Surgery Center Owner"
+                },
+                "subparts": [
+                  {
+                    "subpart": "timeToFirstByte",
+                    "duration_ms": 5.117
+                  },
+                  {
+                    "subpart": "elementRenderDelay",
+                    "duration_ms": 1326.571
+                  }
+                ]
+              },
+              "fetch_time": "2026-10-14T01:14:01.244Z"
+            },
+            "fetch_time": "2026-10-14T01:14:01.244Z",
+            "counted": false
+          }
+        ],
+        "spread": {
+          "largest-contentful-paint": {
+            "low": 11815.975369221584,
+            "high": 11815.975369221584
+          },
+          "cumulative-layout-shift": {
+            "low": 0.001290196738762008,
+            "high": 0.001290196738762008
+          },
+          "total-blocking-time": {
+            "low": 223,
+            "high": 223
+          },
+          "first-contentful-paint": {
+            "low": 3605.7039123050226,
+            "high": 3605.7039123050226
+          },
+          "speed-index": {
+            "low": 3605.7039123050226,
+            "high": 3605.7039123050226
+          }
+        }
+      }
+    },
+    "https://sub.other.org/": {
+      "mobile": {
+        "open": false,
+        "attempts": [
+          {
+            "slot": {
+              "status": "measured",
+              "score": 0.63,
+              "metrics": {
+                "largest-contentful-paint": {
+                  "value": 11815.975369221584,
+                  "unit": "millisecond"
+                },
+                "cumulative-layout-shift": {
+                  "value": 0.001290196738762008,
+                  "unit": "unitless"
+                },
+                "total-blocking-time": {
+                  "value": 223,
+                  "unit": "millisecond"
+                },
+                "first-contentful-paint": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                },
+                "speed-index": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                }
+              },
+              "opportunities": [
+                {
+                  "id": "lcp-breakdown-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "server-response-time",
+                  "savings_ms": 0,
+                  "urls": [
+                    "https://mdconsultingny.com/"
+                  ]
+                }
+              ],
+              "run_warnings": [],
+              "lighthouse_version": "13.5.0",
+              "lcp_diagnosis": {
+                "element": {
+                  "selector": "section.relative > div.relative > div.max-w-3xl > h1.font-display",
+                  "snippet": "<h1 class=\"font-display text-4xl md:text-5xl lg:text-[3.75rem] font-bold text-navy le…\" style=\"font-optical-sizing: auto;\">",
+                  "node_label": "The Med Spa Marketing Agency Built by a Med Spa and Plastic Surgery Center Owner"
+                },
+                "subparts": [
+                  {
+                    "subpart": "timeToFirstByte",
+                    "duration_ms": 5.117
+                  },
+                  {
+                    "subpart": "elementRenderDelay",
+                    "duration_ms": 1326.571
+                  }
+                ]
+              },
+              "fetch_time": "2026-10-14T01:14:01.244Z"
+            },
+            "fetch_time": "2026-10-14T01:14:01.244Z",
+            "counted": true
+          },
+          {
+            "slot": {
+              "status": "measured",
+              "score": 0.63,
+              "metrics": {
+                "largest-contentful-paint": {
+                  "value": 11815.975369221584,
+                  "unit": "millisecond"
+                },
+                "cumulative-layout-shift": {
+                  "value": 0.001290196738762008,
+                  "unit": "unitless"
+                },
+                "total-blocking-time": {
+                  "value": 223,
+                  "unit": "millisecond"
+                },
+                "first-contentful-paint": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                },
+                "speed-index": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                }
+              },
+              "opportunities": [
+                {
+                  "id": "lcp-breakdown-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "server-response-time",
+                  "savings_ms": 0,
+                  "urls": [
+                    "https://mdconsultingny.com/"
+                  ]
+                }
+              ],
+              "run_warnings": [],
+              "lighthouse_version": "13.5.0",
+              "lcp_diagnosis": {
+                "element": {
+                  "selector": "section.relative > div.relative > div.max-w-3xl > h1.font-display",
+                  "snippet": "<h1 class=\"font-display text-4xl md:text-5xl lg:text-[3.75rem] font-bold text-navy le…\" style=\"font-optical-sizing: auto;\">",
+                  "node_label": "The Med Spa Marketing Agency Built by a Med Spa and Plastic Surgery Center Owner"
+                },
+                "subparts": [
+                  {
+                    "subpart": "timeToFirstByte",
+                    "duration_ms": 5.117
+                  },
+                  {
+                    "subpart": "elementRenderDelay",
+                    "duration_ms": 1326.571
+                  }
+                ]
+              },
+              "fetch_time": "2026-10-14T01:14:01.244Z"
+            },
+            "fetch_time": "2026-10-14T01:14:01.244Z",
+            "counted": false
+          },
+          {
+            "slot": {
+              "status": "measured",
+              "score": 0.63,
+              "metrics": {
+                "largest-contentful-paint": {
+                  "value": 11815.975369221584,
+                  "unit": "millisecond"
+                },
+                "cumulative-layout-shift": {
+                  "value": 0.001290196738762008,
+                  "unit": "unitless"
+                },
+                "total-blocking-time": {
+                  "value": 223,
+                  "unit": "millisecond"
+                },
+                "first-contentful-paint": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                },
+                "speed-index": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                }
+              },
+              "opportunities": [
+                {
+                  "id": "lcp-breakdown-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "server-response-time",
+                  "savings_ms": 0,
+                  "urls": [
+                    "https://mdconsultingny.com/"
+                  ]
+                }
+              ],
+              "run_warnings": [],
+              "lighthouse_version": "13.5.0",
+              "lcp_diagnosis": {
+                "element": {
+                  "selector": "section.relative > div.relative > div.max-w-3xl > h1.font-display",
+                  "snippet": "<h1 class=\"font-display text-4xl md:text-5xl lg:text-[3.75rem] font-bold text-navy le…\" style=\"font-optical-sizing: auto;\">",
+                  "node_label": "The Med Spa Marketing Agency Built by a Med Spa and Plastic Surgery Center Owner"
+                },
+                "subparts": [
+                  {
+                    "subpart": "timeToFirstByte",
+                    "duration_ms": 5.117
+                  },
+                  {
+                    "subpart": "elementRenderDelay",
+                    "duration_ms": 1326.571
+                  }
+                ]
+              },
+              "fetch_time": "2026-10-14T01:14:01.244Z"
+            },
+            "fetch_time": "2026-10-14T01:14:01.244Z",
+            "counted": false
+          }
+        ],
+        "spread": {
+          "largest-contentful-paint": {
+            "low": 11815.975369221584,
+            "high": 11815.975369221584
+          },
+          "cumulative-layout-shift": {
+            "low": 0.001290196738762008,
+            "high": 0.001290196738762008
+          },
+          "total-blocking-time": {
+            "low": 223,
+            "high": 223
+          },
+          "first-contentful-paint": {
+            "low": 3605.7039123050226,
+            "high": 3605.7039123050226
+          },
+          "speed-index": {
+            "low": 3605.7039123050226,
+            "high": 3605.7039123050226
+          }
+        }
+      },
+      "desktop": {
+        "open": false,
+        "attempts": [
+          {
+            "slot": {
+              "status": "measured",
+              "score": 0.63,
+              "metrics": {
+                "largest-contentful-paint": {
+                  "value": 11815.975369221584,
+                  "unit": "millisecond"
+                },
+                "cumulative-layout-shift": {
+                  "value": 0.001290196738762008,
+                  "unit": "unitless"
+                },
+                "total-blocking-time": {
+                  "value": 223,
+                  "unit": "millisecond"
+                },
+                "first-contentful-paint": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                },
+                "speed-index": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                }
+              },
+              "opportunities": [
+                {
+                  "id": "lcp-breakdown-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "server-response-time",
+                  "savings_ms": 0,
+                  "urls": [
+                    "https://mdconsultingny.com/"
+                  ]
+                }
+              ],
+              "run_warnings": [],
+              "lighthouse_version": "13.5.0",
+              "lcp_diagnosis": {
+                "element": {
+                  "selector": "section.relative > div.relative > div.max-w-3xl > h1.font-display",
+                  "snippet": "<h1 class=\"font-display text-4xl md:text-5xl lg:text-[3.75rem] font-bold text-navy le…\" style=\"font-optical-sizing: auto;\">",
+                  "node_label": "The Med Spa Marketing Agency Built by a Med Spa and Plastic Surgery Center Owner"
+                },
+                "subparts": [
+                  {
+                    "subpart": "timeToFirstByte",
+                    "duration_ms": 5.117
+                  },
+                  {
+                    "subpart": "elementRenderDelay",
+                    "duration_ms": 1326.571
+                  }
+                ]
+              },
+              "fetch_time": "2026-10-14T01:14:01.244Z"
+            },
+            "fetch_time": "2026-10-14T01:14:01.244Z",
+            "counted": true
+          },
+          {
+            "slot": {
+              "status": "measured",
+              "score": 0.63,
+              "metrics": {
+                "largest-contentful-paint": {
+                  "value": 11815.975369221584,
+                  "unit": "millisecond"
+                },
+                "cumulative-layout-shift": {
+                  "value": 0.001290196738762008,
+                  "unit": "unitless"
+                },
+                "total-blocking-time": {
+                  "value": 223,
+                  "unit": "millisecond"
+                },
+                "first-contentful-paint": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                },
+                "speed-index": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                }
+              },
+              "opportunities": [
+                {
+                  "id": "lcp-breakdown-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "server-response-time",
+                  "savings_ms": 0,
+                  "urls": [
+                    "https://mdconsultingny.com/"
+                  ]
+                }
+              ],
+              "run_warnings": [],
+              "lighthouse_version": "13.5.0",
+              "lcp_diagnosis": {
+                "element": {
+                  "selector": "section.relative > div.relative > div.max-w-3xl > h1.font-display",
+                  "snippet": "<h1 class=\"font-display text-4xl md:text-5xl lg:text-[3.75rem] font-bold text-navy le…\" style=\"font-optical-sizing: auto;\">",
+                  "node_label": "The Med Spa Marketing Agency Built by a Med Spa and Plastic Surgery Center Owner"
+                },
+                "subparts": [
+                  {
+                    "subpart": "timeToFirstByte",
+                    "duration_ms": 5.117
+                  },
+                  {
+                    "subpart": "elementRenderDelay",
+                    "duration_ms": 1326.571
+                  }
+                ]
+              },
+              "fetch_time": "2026-10-14T01:14:01.244Z"
+            },
+            "fetch_time": "2026-10-14T01:14:01.244Z",
+            "counted": false
+          },
+          {
+            "slot": {
+              "status": "measured",
+              "score": 0.63,
+              "metrics": {
+                "largest-contentful-paint": {
+                  "value": 11815.975369221584,
+                  "unit": "millisecond"
+                },
+                "cumulative-layout-shift": {
+                  "value": 0.001290196738762008,
+                  "unit": "unitless"
+                },
+                "total-blocking-time": {
+                  "value": 223,
+                  "unit": "millisecond"
+                },
+                "first-contentful-paint": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                },
+                "speed-index": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                }
+              },
+              "opportunities": [
+                {
+                  "id": "lcp-breakdown-insight",
+                  "savings_ms": 0
+                },
+                {
+                  "id": "server-response-time",
+                  "savings_ms": 0,
+                  "urls": [
+                    "https://mdconsultingny.com/"
+                  ]
+                }
+              ],
+              "run_warnings": [],
+              "lighthouse_version": "13.5.0",
+              "lcp_diagnosis": {
+                "element": {
+                  "selector": "section.relative > div.relative > div.max-w-3xl > h1.font-display",
+                  "snippet": "<h1 class=\"font-display text-4xl md:text-5xl lg:text-[3.75rem] font-bold text-navy le…\" style=\"font-optical-sizing: auto;\">",
+                  "node_label": "The Med Spa Marketing Agency Built by a Med Spa and Plastic Surgery Center Owner"
+                },
+                "subparts": [
+                  {
+                    "subpart": "timeToFirstByte",
+                    "duration_ms": 5.117
+                  },
+                  {
+                    "subpart": "elementRenderDelay",
+                    "duration_ms": 1326.571
+                  }
+                ]
+              },
+              "fetch_time": "2026-10-14T01:14:01.244Z"
+            },
+            "fetch_time": "2026-10-14T01:14:01.244Z",
+            "counted": false
+          }
+        ],
+        "spread": {
+          "largest-contentful-paint": {
+            "low": 11815.975369221584,
+            "high": 11815.975369221584
+          },
+          "cumulative-layout-shift": {
+            "low": 0.001290196738762008,
+            "high": 0.001290196738762008
+          },
+          "total-blocking-time": {
+            "low": 223,
+            "high": 223
+          },
+          "first-contentful-paint": {
+            "low": 3605.7039123050226,
+            "high": 3605.7039123050226
+          },
+          "speed-index": {
+            "low": 3605.7039123050226,
+            "high": 3605.7039123050226
+          }
+        }
+      }
+    }
+  }
+}

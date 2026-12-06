@@ -1,0 +1,19 @@
+# cmd: bun test --isolate ./.claude/hooks/tests/landing-writer-contract.test.ts
+# exit: 0
+# wall: 0.2s
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/landing-writer-contract.test.ts:
+(pass) write-draft-landing-copy receiving contract > route prep requires the campaign and business files, no wireframe and no free-text offer fields [17.80ms]
+(pass) write-draft-landing-copy receiving contract > route execution requires section_sequence_path on top of the prep packet [0.17ms]
+(pass) write-draft-landing-copy receiving contract > route wireframe keeps the explicit wireframe contract [0.14ms]
+(pass) write-draft-landing-copy receiving contract > route apply-change resolves targeted/apply-change and its inputs; targeted resolves to no entries [0.12ms]
+(pass) write-draft-landing-copy handoff admission > a prep handoff with the campaign and business files passes with no wireframe and no overlay fields [4.76ms]
+(pass) write-draft-landing-copy handoff admission > an execution handoff carrying the section sequence passes with no wireframe [1.04ms]
+(pass) write-draft-landing-copy handoff admission > a wireframe handoff carrying the legacy fields passes [0.51ms]
+(pass) write-draft-landing-copy handoff admission > a wireframe handoff missing wireframe_path fails naming the input [0.68ms]
+
+ 8 pass
+ 0 fail
+ 39 expect() calls
+Ran 8 tests across 1 file. [228.00ms]

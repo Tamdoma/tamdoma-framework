@@ -1,0 +1,8 @@
+tag scan ignores script bodies > denied tag inside a script body is not reported
+tag scan ignores script bodies > denied tag inside an HTML comment is not reported
+tag scan still reports markup > a commented script opener does not consume later markup
+tag scan still reports markup > the same denied tag in markup is reported with its line
+tag scan still reports markup > denied tag before a script body is reported
+tag scan still reports markup > suspicious tag inside a script body is not flagged
+tag scan still reports markup > suspicious tag inside a comment is not flagged
+tag scan still reports markup > suspicious tag in markup is still flagged

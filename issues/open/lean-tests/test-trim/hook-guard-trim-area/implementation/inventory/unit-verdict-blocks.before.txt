@@ -1,0 +1,30 @@
+# cmd: bun test --isolate ./.claude/hooks/tests/unit-verdict-blocks.test.ts
+# exit: 0
+# wall: 1.6s
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/unit-verdict-blocks.test.ts:
+(pass) criterion 1: a directory output blocks the completion and names itself > T-A: blocked verdict names the unit and the directory with the fix instruction; no hard break, no commit, no progression [22.56ms]
+(pass) criterion 3: a missing declared output blocks the completion > T-B: blocked verdict names the unit and the missing path; no step commit, no progression [8.34ms]
+(pass) criterion 4: an evaluator throw for another reason blocks with the thrown message > T-C: an output path through a regular file blocks UNIT_OUTCOMES with the eval error, no hard break, nothing recorded [5.90ms]
+[tamdoma][WARN][verification-gate-fail] Gate "always-fail" FAILED for test-uvb-gated. Fix issues before proceeding. gateId=always-fail skill=test-uvb-gated output=uvb gate failed
+[tamdoma][WARN][verification-gate-fail] Gate "always-fail" FAILED for test-uvb-gated. Fix issues before proceeding. gateId=always-fail skill=test-uvb-gated output=uvb gate failed
+[tamdoma][INFO][deliverable-verification-passed] Deliverable verification passed (7 checks)
+[tamdoma][WARN][verification-gate-fail] Gate "always-fail" FAILED for test-uvb-gated. Fix issues before proceeding. gateId=always-fail skill=test-uvb-gated output=uvb gate failed
+(pass) criterion 2 gateExcused arm: an excused gate finding cannot clear a unit outcome block > T-H: an excused gate arm passes without a unit defect; the same completion with a unit defect blocks UNIT_OUTCOMES [80.09ms]
+(pass) criterion 6: a delivered missing output under an unchanged log closes through recheck > T-E: recheck on the blocked record prints completed and the store reads the unit complete [149.49ms]
+(pass) criterion 2: the corrected same-attempt recheck commits every unit output and the phase closes > T-I1: corrected log recheck prints completed, step commit holds the outputs, advance-phase closes the phase [538.91ms]
+(pass) criterion 2: the corrected same-attempt recheck commits every unit output and the phase closes > T-J1: an edited sibling output under an unchanged log blocks the recheck instead of committing the drifted bytes [357.25ms]
+[tamdoma][INFO][deliverable-verification-passed] Deliverable verification passed (5 checks)
+[step-commit] committed 610539e: test-uvb-bp: units done (1/2)
+[tamdoma][INFO][parallel-worker-done] Parallel worker completed for phase units; orchestrator closes it via advance-phase --from units --manifest
+[tamdoma][INFO][deliverable-verification-passed] Deliverable verification passed (5 checks)
+[step-commit] committed 41504a5: test-uvb-bp: units done (1/2)
+[tamdoma][INFO][parallel-worker-done] Parallel worker completed for phase units; orchestrator closes it via advance-phase --from units --manifest
+(pass) criterion 2: the corrected same-attempt recheck commits every unit output and the phase closes > T-K2: two concurrent batches sharing a nested parent commit only their own pages [84.66ms]
+(pass) criterion 2: the corrected same-attempt recheck commits every unit output and the phase closes > T-J2: a primary failure keeps the unit evidence in the dispatch record [8.71ms]
+
+ 9 pass
+ 0 fail
+ 113 expect() calls
+Ran 9 tests across 1 file. [1461.00ms]

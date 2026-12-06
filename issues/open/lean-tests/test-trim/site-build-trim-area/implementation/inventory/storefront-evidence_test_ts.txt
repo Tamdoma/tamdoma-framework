@@ -1,0 +1,9 @@
+storefront stub capture emits the new evidence fields
+first screen records price candidates, action bounds and fixed/sticky
+consent overlay dismissal and unidentified overlay are recorded
+image evidence records size, srcset choice, lazy state, bytes and remote flags
+card measurement records hit-test ownership with no clicks or navigation
+scroll-0 evidence is identical with and without card measurement
+a throwing measurement records incomplete with its error
+one page visit per route and width, extras folded into scroll-0 evidence
+per-route timings record core and evidence milliseconds

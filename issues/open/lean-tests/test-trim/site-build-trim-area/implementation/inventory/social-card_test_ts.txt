@@ -1,0 +1,3 @@
+card is a 1200x630 JPEG under 300KB on the accent color
+missing site name, accent or onAccent halts naming the input and writes no card
+rerun after a token color change replaces the card and leaves other public files

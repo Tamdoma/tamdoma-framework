@@ -1,0 +1,5 @@
+footer offices in built HTML > recorded office addresses inside <footer> pass
+footer offices in built HTML > a recorded address missing from every footer fails and names the office
+footer offices in built HTML > a corrected address bullet alongside the stale one checks the corrected address
+footer offices in built HTML > a resolved business lane with no locations passes with zero recorded addresses
+footer offices in built HTML > no business lane resolves to a counted skip

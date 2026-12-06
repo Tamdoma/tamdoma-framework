@@ -1,0 +1,8 @@
+assertItemStable > stable item passes: {"title":"T","content":"c"}
+assertItemStable > stable item passes: {"label":"Phone","value":"555"}
+assertItemStable > stable item passes: {"title":"T","href":"/x"}
+assertItemStable > stable item passes: "plain text"
+assertItemStable > a link-led content item throws ITEM_NOT_NORMALIZED
+assertItemStable > a link-led string item throws ITEM_NOT_NORMALIZED
+deriveBoundEntry item gate > a link-only H3 body writes content + href, not a lone-link content
+deriveBoundEntry item gate > an unstable produced item surfaces ITEM_NOT_NORMALIZED

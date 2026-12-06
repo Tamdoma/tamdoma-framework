@@ -1,0 +1,18 @@
+# cmd: bun test --isolate ./.claude/hooks/tests/thin-admission.test.ts
+# exit: 0
+# wall: 0.6s
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/thin-admission.test.ts:
+(pass) write-satellite-content prep handoff with every declared input and no verified_inputs is valid on non-existent paths [44.44ms]
+(pass) write-satellite-content prep handoff missing network_id is invalid and names it [0.61ms]
+(pass) write-satellite-content prep handoff with mode bogus is invalid [1.06ms]
+(pass) write-content prep route does not require inputs only its second entry declares [1.50ms]
+(pass) route whose receiving subroutine file is missing is refused with RECEIVING_CONTRACT_UNLOADABLE [0.51ms]
+(pass) route whose receiving subroutine frontmatter does not parse is refused with RECEIVING_CONTRACT_UNLOADABLE [0.82ms]
+(pass) a skill that declares no inputs is admitted on the envelope checks [0.19ms]
+
+ 7 pass
+ 0 fail
+ 23 expect() calls
+Ran 7 tests across 1 file. [622.00ms]

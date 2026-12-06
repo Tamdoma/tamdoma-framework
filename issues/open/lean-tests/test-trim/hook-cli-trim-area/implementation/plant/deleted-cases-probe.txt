@@ -1,0 +1,8 @@
+(fail) write-policy unmarked adoption (criterion 2) > a noncolliding foreign global security rule survives unmarked adoption [10.44ms]
+(fail) write-policy refusals (criterion 3) > a foreign /* rule setting a region header is refused before either output [9.02ms]
+(fail) a foreign-only file gets the region inserted at its head with every byte kept [0.13ms]
+(fail) repeated foreign image rules survive unmarked adoption byte-exact [9.59ms]
+(fail) a foreign /* rule detaching a region header is refused by both CLIs, outputs preserved [0.18ms]
+(fail) noncolliding foreign rules in a marked file are kept and verified [0.07ms]
+ 20 pass
+ 6 fail

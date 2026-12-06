@@ -1,0 +1,15 @@
+# cmd: bun test --isolate ./.claude/hooks/tests/validate-handoff-schema-landing.test.ts
+# exit: 0
+# wall: 0.3s
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/validate-handoff-schema-landing.test.ts:
+(pass) effective manifest for route variant-planner declares landing as an optional boolean [2.20ms]
+(pass) landing: true is valid [60.76ms]
+(pass) absent landing is valid [3.04ms]
+(pass) landing: "yes" is invalid with a boolean type error [0.53ms]
+
+ 4 pass
+ 0 fail
+ 8 expect() calls
+Ran 4 tests across 1 file. [289.00ms]

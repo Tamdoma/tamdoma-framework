@@ -1,0 +1,2 @@
+criterion 1: pattern-gitignore whitelists .env.production > .env.production is unignored while .env/.env.local/.env.production.local stay ignored
+criterion 2 + 3: fresh-clone build and precedence > a clone holding .env.production builds with the canonical URL; process SITE and CF_PAGES_URL win over the file

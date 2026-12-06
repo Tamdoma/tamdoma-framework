@@ -1,0 +1,2 @@
+operator dispositions survive operator-only pass without batch staging
+operator dispositions survive mixed fail without batch staging

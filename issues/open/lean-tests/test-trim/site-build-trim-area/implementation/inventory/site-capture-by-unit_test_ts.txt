@@ -1,0 +1,12 @@
+criterion 1+4: Buffalo-cut selection and per-route rules > capture selects per the unit rules and records the rule per route
+criterion 1+4: Buffalo-cut selection and per-route rules > unselected routes write no captures; selected routes get tile and JSON files
+criterion 2: one page file serving two composition templates > selects a member of each template
+criterion 3: prior looked-at member wins an unchanged-light tie > unchanged prior member is re-selected; changed prior member loses the tie
+thin-state-in-capture: data-state in the signature and the cover union > the measured signature records data-state; absent or empty records no state key (criteria 1+2)
+thin-state-in-capture: data-state in the signature and the cover union > the union keys on section plus state; with no attribute the cover is the same as before
+thin-state-in-capture: data-state in the signature and the cover union > a data-state value change since the prior look demotes the prior member (criterion 3)
+scrolled tiles cover a smooth-scrolling page at both widths
+criterion 5: looping animation held at the stated time > two captures from one build give equal tile and evidence hashes, origin-relative URLs
+action inventory keeps the search and fragment of a same-origin link
+criterion 6: carry by render key > a shared CSS change on one looked-at page carries the other; a judging-input change carries nothing
+criterion 7: no route-verdicts store for site-capture > the capture library opens no route-verdicts store and none is written

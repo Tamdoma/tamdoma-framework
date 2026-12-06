@@ -1,0 +1,18 @@
+# cmd: bun test --isolate ./.claude/hooks/tests/strategy-output-relocation.test.ts
+# exit: 0
+# wall: 0.4s
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/strategy-output-relocation.test.ts:
+(pass) 2x2 matrix resolves real producer plus five contributions to one concrete path [31.00ms]
+(pass) missing client slug placeholder is rejected [11.55ms]
+(pass) angle client slug placeholder is rejected [1.75ms]
+(pass) missing workspace placeholder is rejected [28.76ms]
+(pass) discovery guide exposes nine strategy rows [0.83ms]
+(pass) existing handoff client wins over overlay for strategy binding (F1) [7.88ms]
+(pass) concrete overlay overrides contribution template without client (F2) [1.68ms]
+
+ 7 pass
+ 0 fail
+ 257 expect() calls
+Ran 7 tests across 1 file. [335.00ms]

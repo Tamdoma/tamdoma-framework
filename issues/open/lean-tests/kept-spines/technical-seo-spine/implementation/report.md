@@ -1,7 +1,7 @@
 # technical-seo-spine — implementation report
 
 Base: `30ff235c7da83608d2114d64bb33572bc5631618` (origin/main at final refresh, 2026-12-05)
-Head: `d2f36d3c7f` — `test(technical-seo-spine): audit-side spine and fixture trim` (one commit)
+Head: `fadb21f889` — the spine+trim commit `d2f36d3c7f` plus one trailer-only citation-correction commit (empty, no content change; verify receipt at `d2f36d3c7f`)
 Refreshes: base moved 731cdf04 → 06a2ec0a → 30ff235c during the pass; two clean rebases, no conflicts. Proofs on the final head are the ones cited below.
 
 ## What changed and why
@@ -39,16 +39,70 @@ One commit, one added test file, the criterion-3 fixture trim:
 | suite, post-trim pre-rebase | ac154ce735 | 143 pass 0 fail, 2.9s | check-spine-suite-posttrim-2-1796503837256-3775113.log |
 | `bun test ./.claude/skills/test-audit-backlink-portfolio/test/pack-selection.test.ts` | ac154ce735 | 20 pass 0 fail | check-consumer-pack-selection-1796503834726-3775114.log |
 | `bun test ./.claude/hooks/tests/validate-handoff-schema.test.ts` | ac154ce735 | 323 pass 0 fail | check-consumer-validate-handoff-schema-1796503835853-3775117.log |
-| `bun test satellite-replay-consumer + context-acceptance-consumer-lock` | d2f36d3c7f | 19+20 pass 0 fail | (terminal; see final run row) |
+| `bun test satellite-replay-consumer + context-acceptance-consumer-lock` | d2f36d3c7f | 19+20 pass 0 fail | terminal output |
 | `bun run hooks:typecheck` | d2f36d3c7f | tsc exit 0 | terminal |
-| **final-head full-suite green** | d2f36d3c7f | pending — run-check queued behind satellite-content-test-audit land | check-spine-suite-head-final-*.log |
-| **final-head deliberate break, full suite** | d2f36d3c7f | pending — same lane | check-spine-break-final-*.log |
-| **`akrogon verify`** | d2f36d3c7f | pending — queued behind the same land (setup step) | verify receipt |
+| `bun test --isolate --timeout=45000 ./.claude/skills/test-audit-technical-seo/test/` | d2f36d3c7f | 143 pass 0 fail, 2.9 s | check-spine-suite-clean2-1796524148051-3780468.log |
+| `sh implementation/break-proof.sh` (atomic deliberate break, full suite, revert) | d2f36d3c7f | PROOF PASS: suite red under the break — spine fails naming `/desc161/ length fact is the raw 161` plus the ingest-oracle byte-identical test; 141 tests stay green | check-spine-break-final-1796522068430-2154188.log |
+| `akrogon verify` | d2f36d3c7f | green: setup 0, cheap 0, `verify leaf d2f36d3c7f7db5f830367deaf21c9a2bddbcc105: green` | check-setup-1796522068835-1878881.log, check-cheap-1796522129459-1878881.log |
+
+Notes on two run artifacts: `check-spine-suite-final-1796522068368-1878764.log` (exit 1) raced with the atomic break run — both started together when the merge lane freed, so the mutation was in place during its tests; the clean rerun above supersedes it. The break run itself proves criterion 2a in the required form: spine red with the extraction failure named, all 141 other tests green (the ingest-oracle byte-identical test also goes red because its independently derived expectations diverge from the broken extraction — that is the oracle working, not a pre-existing red).
+
+Wall times: suite ~3 s, verify setup+cheap ~2 min each; the verify run and the proof runs spent hours queued behind the `satellite-content-test-audit` then `backlink-spine-trim` merge lands — queue time, not run time (lifecycle-rules: `waiting for <leaf> land` is a wait, not a failure).
 
 Wall times: all commands are seconds-scale; no minutes-or-unknown sized command ran. The spine itself (including real ingest) completes in well under one second per run.
 
 ## Known limitations and unverified criteria
 
 - The spine replays the plan; it does not exercise fresh model judgment (by design, D1) and the website fix path does not exist (brief: no recorded approved-and-applied case).
-- `run-check` and `verify` serialize behind the repo-wide merge lane; at report time the `satellite-content-test-audit` land holds it (check.repair in progress). Queued runs print `waiting for framework/satellite-content-test-audit land` — per lifecycle-rules this is a wait, not a failure; final rows above fill in when the lane frees.
 - ingest-derived expect() counts dropped post-trim (384k → 40k) because G2B-row-derived expectations shrink with the trimmed inputs; every hard assertion (57 members, security counts, recording replays) is unchanged and green.
+
+
+
+## check.fix round (2026-12-06, review-B verdict fix)
+
+### Findings and repairs
+
+- F1 (G2B link-file trims broke criterion 3 output preservation): repaired by restoring all four
+  row-coupled link exports byte-identical to base and recording the cap conflict.
+  - Verified B's mechanism independently before repairing: ingest-spider-findings.ts:125-132 `perRow`
+    flatMaps one finding per CSV data row; links-inlinks/outlinks emitters (:450-461) emit per row with
+    no skip condition; the sitemap membership walk consumes the Hyperlink census.
+  - Restored verbatim (diff vs base empty): g2b-full raw/all_inlinks.csv (2,783,983 B) and
+    all_outlinks.csv (3,348,165 B); technical-seo-crawl 2026.08.11 raw/all_inlinks.csv (556,097 B) and
+    all_outlinks.csv (561,063 B) — the hook-crawl pair feeds the pack-selection recapture workflow input
+    (capture.ts copyDir staging), same conflict class.
+  - Also restored technical-seo-crawl 2026-10-14 contains_structured_data_detailed_report.csv (346 KiB,
+    under cap): its rows are the input of the committed schema-values.json extraction pair; trimming
+    bought nothing against the cap.
+  - Conflict recorded in implementation/criterion3-evidence.txt: exactly four files exceed 512 KiB,
+    each with its consuming output named. plan.md D7 corrected at check.fix per the repair rule, with
+    the before/after ingest comparison as its executable check.
+  - Kept trim with changed-input preservation evidence: g2b-full contains_structured_data_detailed_report.csv
+    (11,928 -> 30 rows) — ingest byte-identical before/after on the changed input itself, sha256
+    742ee1d7328f2291616888ad89f49d305682064566f80e81b75243fbd4aafed8 both runs
+    (check-fix-input-comparison-base / check-fix-input-comparison-trimmed logs); INDEX.md updated.
+  - Expect-count regression reversed: fix-suite log shows 384,607 expect() calls (vs ~40k in the
+    trimmed state), 143 pass / 0 fail.
+- F2 (capture.ts deletion broke the capture workflow): repaired by byte-identical restore plus proof.
+  - README command consistency confirmed: the README capture.ts itself writes documents the recapture
+    command at its own path.
+  - Pre-launch proof without a paid capture: check-fix-capture-prelaunch4 log — harness
+    (implementation/capture-prelaunch-proof.ts) replays capture.ts's exact pre-launch sequence on the
+    committed clean tree: consumer build from HEAD, sentinel, crawl staging incl. full link exports,
+    purge, skillPin, recapture command path present; all steps PASS, exit 0.
+  - Harness iteration failures (logs 1-3) are documented in criterion3-evidence.txt: dirty-tree refusal
+    by design, then two harness-ordering defects; none implicate capture.ts.
+
+### Evidence
+
+| Command | Exit | Log |
+| --- | --- | --- |
+| bun ingest (base bundle) | 0 | implementation/check-fix-input-comparison-base-*.log |
+| bun ingest (trimmed swap, same path) | 0 | implementation/check-fix-input-comparison-trimmed-*.log — byte-identical findings |
+| bun test skills/test-audit-technical-seo/test | 0 | implementation/check-fix-suite-*.log — 143 pass, 0 fail, 384,607 expects |
+| bun capture-prelaunch-proof.ts | 0 | implementation/check-fix-capture-prelaunch4-*.log — PROOF PASS |
+| bun run hooks:typecheck | 0 | implementation/check-fix-typecheck-*.log |
+| akrogon verify | green | verify leaf 39d03031a1c6027cb87d3926f8969711e62edc2b green, implementation/check-cheap-1796526234164-419460.log |
+
+Repair commit: 39d03031a1 (restorations + INDEX.md). Base/head after repair: base 30ff235c (rebased,
+main advanced during the round), head 39d03031a1c6027cb87d3926f8969711e62edc2b.

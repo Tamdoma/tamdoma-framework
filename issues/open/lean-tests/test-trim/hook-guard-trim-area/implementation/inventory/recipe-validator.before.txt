@@ -1,0 +1,20 @@
+# cmd: bun test --isolate ./.claude/hooks/tests/recipe-validator.test.ts
+# exit: 0
+# wall: 0.1s
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/recipe-validator.test.ts:
+(pass) valid recipe fixture passes shape validation and fork rule [15.28ms]
+(pass) recipe with forbidden id fails [0.71ms]
+(pass) recipe with forbidden version fails [0.39ms]
+(pass) recipe with invalid forked_from shape fails [0.24ms]
+(pass) recipe with unknown fork target fails reference validation [0.24ms]
+(pass) recipe missing ops fails [0.23ms]
+(pass) recipe with DSL key in ops fails [0.23ms]
+(pass) unannotated fork emits a warning when ops match a registered pack [0.25ms]
+(pass) collision helper fails when recipe id matches a registered pack id [0.05ms]
+
+ 9 pass
+ 0 fail
+ 22 expect() calls
+Ran 9 tests across 1 file. [48.00ms]

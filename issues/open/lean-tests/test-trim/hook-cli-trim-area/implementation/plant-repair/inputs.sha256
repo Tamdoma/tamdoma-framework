@@ -1,0 +1,9 @@
+a5bf47c5d5be44af8e032fe9eadd76d0b2088ca61836915f6dd2cbdb3bd2c108  .claude/hooks/tests/csp-headers-region.test.ts
+2c4f6b251ece3580a7e71cc0e0444c0c4ee40c4d6225878de3c002d7b52c05e1  .claude/skills/_shared/libraries/csp/compile.ts
+3172109d542747b3dabaf25a0749aa8ec151be81bdcd63bc9ec99ba8dc7f9144  .claude/skills/_shared/libraries/csp/directive-model.ts
+2208eeb4edb5155ed000b5a53cfcbc265da9209a7b4049e89ae64e2478539bf1  .claude/skills/_shared/libraries/csp/discovery.ts
+8b0f9f47db9f52a1fbac624d0f2afb9f0842e4a97c5dbf03af11702af2555317  .claude/skills/_shared/libraries/csp/effective-policy.ts
+6783ce45b9dd433615ed4d21e14ab7c9250c58aab7817e884d3350ff3cba1abe  .claude/skills/_shared/libraries/csp/scripts/check-effective-policy.ts
+e03bdc0be6b25d62b4aa6464e700b7bcc062ad09030871470783da35fe9b12f5  .claude/skills/_shared/libraries/csp/scripts/write-policy.ts
+2badee0eeda2bd8ef5a268791e15b4881efd3ce2dc1f2bde51725aec6cf6e0cd  .claude/skills/_shared/libraries/csp/security-headers.ts
+01fca1939a5b3d04b2be917def106878886d1ae9680269d2fb2ea56b83de7428  .claude/skills/dev-build-astro/scripts/verify-csp-freshness.ts

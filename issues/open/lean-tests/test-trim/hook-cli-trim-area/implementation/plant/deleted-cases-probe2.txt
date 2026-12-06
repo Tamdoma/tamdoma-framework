@@ -1,0 +1,6 @@
+(fail) write-policy region write (criterion 1) > a second write keeps foreign lines byte-exact and replaces only the region [18.42ms]
+(fail) a foreign-only file gets the region inserted at its head with every byte kept [0.14ms]
+(fail) repeated foreign image rules survive unmarked adoption byte-exact [10.49ms]
+(fail) a disjoint foreign Cache-Control rule is kept [22.65ms]
+(fail) a foreign /* rule detaching a region header is refused by both CLIs, outputs preserved [0.18ms]
+(fail) noncolliding foreign rules in a marked file are kept and verified [0.09ms]

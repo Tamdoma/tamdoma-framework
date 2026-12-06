@@ -1,0 +1,2 @@
+literal starting with "..." is not a reference
+bad relative target still fails as unresolved-ref

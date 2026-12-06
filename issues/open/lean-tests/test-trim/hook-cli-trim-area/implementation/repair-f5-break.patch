@@ -1,0 +1,12 @@
+diff --git i/.claude/skills/write-research-voc/scripts/check-voc-research.ts w/.claude/skills/write-research-voc/scripts/check-voc-research.ts
+index 7564f06..d4e717c 100644
+--- i/.claude/skills/write-research-voc/scripts/check-voc-research.ts
++++ w/.claude/skills/write-research-voc/scripts/check-voc-research.ts
+@@ -106,7 +106,6 @@ function parseEntry(value: Yaml, index: number): Entry {
+   const where = `entries[${index}]`;
+   const entry = recordAt(value, 'ENTRY_FIELD_MISSING', where);
+   const [quote, source_url, context, retrieved, source_tag, bucket] = ENTRY_FIELDS.map((field) => textAt(entry, field, 'ENTRY_FIELD_MISSING', where));
+-  if (!oneOf(SOURCE_TAGS, source_tag)) throw new CheckError('UNKNOWN_SOURCE_TAG', `${where}.source_tag "${source_tag}" is not one of ${SOURCE_TAGS.join('|')}`);
+   if (!oneOf(BUCKETS, bucket)) throw new CheckError('UNKNOWN_BUCKET', `${where}.bucket "${bucket}" is not one of ${BUCKETS.join('|')}`);
+   if (!source_url.startsWith('https://')) throw new CheckError('SOURCE_URL_NOT_HTTPS', `${where}.source_url "${source_url}" is not https`);
+   return { quote, source_url, context, retrieved, source_tag, bucket };

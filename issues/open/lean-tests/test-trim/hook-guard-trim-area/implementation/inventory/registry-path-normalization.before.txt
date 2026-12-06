@@ -1,0 +1,33 @@
+# cmd: bun test --isolate ./.claude/hooks/tests/registry-path-normalization.test.ts
+# exit: 0
+# wall: 0.6s
+bun test v1.4.5 (a7733435c)
+
+Registry Path Normalization Tests
+==================================================
+  - Windows separator matrix skipped (non-Windows host)
+
+.claude/hooks/tests/registry-path-normalization.test.ts:
+(pass) strict repo-relative conversion accepts contained Windows, POSIX, UNC, and drive-case paths [158.17ms]
+(pass) strict repo-relative conversion rejects root, sibling, drive, POSIX, and UNC escapes [126.99ms]
+(pass) native fixture stores exact registry paths and resolves only SKILL.md files [63.43ms]
+(pass) registries warn once each and skip entries whose strict conversion fails [103.51ms]
+(pass) resolver returns a regular registered SKILL.md file and null for an unknown skill [70.26ms]
+(pass) frontmatter reader adapter preserves null and parse-error compatibility [1.55ms]
+[tamdoma][BLOCK][skill-not-found] SKILL.md not found at /tmp/akr-run/run-YSx5Qv/registry-path-diagnostics-eCCm82/missing-SKILL.md skill=test-verify path=/tmp/akr-run/run-YSx5Qv/registry-path-diagnostics-eCCm82/missing-SKILL.md
+(pass) skill-not-found stays fail-closed and propagates through the rule envelope [0.63ms]
+[tamdoma][BLOCK][skill-path-unreadable] Could not read directory-SKILL.md: EISDIR: illegal operation on a directory, read skill=test-verify path=/tmp/akr-run/run-YSx5Qv/registry-path-diagnostics-eCCm82/directory-SKILL.md
+(pass) skill-path-unreadable stays fail-closed and propagates through the rule envelope [0.08ms]
+[tamdoma][BLOCK][skill-frontmatter-missing] Frontmatter missing from no-frontmatter-SKILL.md skill=test-verify path=/tmp/akr-run/run-YSx5Qv/registry-path-diagnostics-eCCm82/no-frontmatter-SKILL.md
+(pass) skill-frontmatter-missing stays fail-closed and propagates through the rule envelope [0.04ms]
+[tamdoma][BLOCK][frontmatter-parse-error] YAML parse error in parse-error-SKILL.md: unexpected end of the stream within a flow collection (2:1)
+
+ 1 | name: [
+ 2 | 
+-----^ skill=test-verify path=/tmp/akr-run/run-YSx5Qv/registry-path-diagnostics-eCCm82/parse-er…
+(pass) frontmatter-parse-error stays fail-closed and propagates through the rule envelope [0.19ms]
+
+ 10 pass
+ 0 fail
+ 85 expect() calls
+Ran 10 tests across 1 file. [562.00ms]

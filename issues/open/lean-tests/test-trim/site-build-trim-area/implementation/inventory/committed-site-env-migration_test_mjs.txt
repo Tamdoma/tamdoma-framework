@@ -1,0 +1,4 @@
+criterion 5: --site-url writes a committed .env.production, or nothing without it > stepEnvProduction writes SITE=<url>, is a no-op on rerun, and refuses other shapes at preflight
+criterion 5: --site-url writes a committed .env.production, or nothing without it > --site-url validation rejects non-https and path-bearing values
+criterion 5: --site-url writes a committed .env.production, or nothing without it > preflight halts PREFLIGHT_UNRECOGNIZED_SHAPE on an existing foreign .env.production
+criterion 5: --site-url writes a committed .env.production, or nothing without it > an applied migration writes .env.production holding exactly the canonical SITE and no localhost anywhere

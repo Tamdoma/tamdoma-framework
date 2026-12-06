@@ -1,0 +1,8 @@
+inlineMarkdown > throws naming the text on blockquote input
+inlineMarkdown > throws naming the text on list input
+inlineMarkdown > throws naming the text on heading input
+inlineMarkdown > throws naming the text on code input
+inlineMarkdown > throws naming the text on table input
+inlineMarkdown > throws naming the text on hr input
+inlineMarkdown > returns parseInline output for one-line inline markdown
+inlineMarkdown > plain text containing > without a quote returns parseInline output

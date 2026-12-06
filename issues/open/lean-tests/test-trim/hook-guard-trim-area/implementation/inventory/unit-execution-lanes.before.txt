@@ -1,0 +1,21 @@
+# cmd: bun test --isolate ./.claude/hooks/tests/unit-execution-lanes.test.ts
+# exit: 0
+# wall: 0.3s
+bun test v1.4.5 (a7733435c)
+Unit Execution Lane Tests
+================================
+
+
+.claude/hooks/tests/unit-execution-lanes.test.ts:
+(pass) at least one skill declares unit_execution patterns [0.15ms]
+(pass) unit_execution lanes allow: arch-create-wireframe [0.09ms]
+(pass) unit_execution lanes allow: design-create-compositions [0.01ms]
+(pass) unit_execution lanes allow: design-create-mockup
+(pass) unit_execution lanes allow: test-audit-deliverable [0.01ms]
+(pass) unit_execution lanes allow: test-audit-technical-seo
+(pass) unit_execution lanes allow: write-content
+
+ 7 pass
+ 0 fail
+ 18 expect() calls
+Ran 7 tests across 1 file. [241.00ms]

@@ -1,0 +1,17 @@
+# cmd: bun test --isolate ./.claude/hooks/tests/direct-variant-route.test.ts
+# exit: 0
+# wall: 0.4s
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/direct-variant-route.test.ts:
+(pass) validateParallelExecution accepts the planner prep lane [24.81ms]
+(pass) validateParallelExecution accepts slot and worker batch dispatches [0.38ms]
+(pass) planner stage renders prep/variant-planner [57.44ms]
+(pass) each slot stage renders its own unit brief and variant-builder [190.29ms]
+(pass) finalize stage renders finalize/variant-assembler [54.24ms]
+(pass) rendered-variants stage renders the route that exists today [57.24ms]
+
+ 6 pass
+ 0 fail
+ 32 expect() calls
+Ran 6 tests across 1 file. [401.00ms]

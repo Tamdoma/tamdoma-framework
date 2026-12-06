@@ -1,0 +1,5 @@
+findLiteralTextContent copy scan > ignores prose inside script bodies
+findLiteralTextContent copy scan > ignores prose inside style bodies
+findLiteralTextContent copy scan > ignores sentences inside HTML comments
+findLiteralTextContent copy scan > still flags literal paragraph text
+checkLiteralTextInPages strict handling > returns ok:true with isWarning under strict

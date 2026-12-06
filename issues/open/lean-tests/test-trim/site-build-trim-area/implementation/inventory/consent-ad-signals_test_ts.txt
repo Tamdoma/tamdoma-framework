@@ -1,0 +1,15 @@
+external_cmp refuses a document bridge even when the provider loads on first paint
+consent-ad-signals > adsoff-pass: accept must queue an update
+consent-ad-signals > accept-pass: accept must queue an update
+consent-ad-signals > accept-pass: no reject-marker advisory on stderr
+consent-ad-signals > adsoff-pass: no reject-marker advisory on stderr
+consent-ad-signals > accept-pass: saved accept keeps the banner visible
+consent-ad-signals > adsoff-fail: fail
+consent-ad-signals > accept-fail: fail
+consent-ad-signals > reject-fail: fail
+consent-ad-signals > reject-expand-fail: fail
+consent-ad-signals > accept-scope-fail: fail
+consent-ad-signals > legacy-fail: fail
+consent-ad-signals > mode-none-ads-granted-pass: pass
+consent-ad-signals > mode-none-ads-denied-fail: fail
+consent-ad-signals > adsoff-granted-fail: fail

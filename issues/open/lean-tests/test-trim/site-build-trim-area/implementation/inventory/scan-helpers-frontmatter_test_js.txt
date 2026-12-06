@@ -1,0 +1,5 @@
+splitFrontmatter closing fence > accepts a closing fence at end of file
+splitFrontmatter closing fence > accepts an empty block and returns the real body
+splitFrontmatter unchanged results > a file with no fence returns the whole source as body
+splitFrontmatter unchanged results > an unclosed fence returns the whole source as body without throwing
+splitFrontmatter unchanged results > a --- inside a string never splits, but a fence line still closes

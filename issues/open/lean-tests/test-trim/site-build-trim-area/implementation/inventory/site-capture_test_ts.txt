@@ -1,0 +1,14 @@
+stub capture writes the manifest and one PNG plus JSON per route per width
+stub capture is deterministic across runs
+DIST_ROOT_MISSING when inputs.dist_root is absent
+DIST_ROOT_NOT_FOUND when inputs.dist_root does not exist
+DIST_ROOT_NOT_DIRECTORY when inputs.dist_root is a file
+DIST_ROOT_EMPTY when inputs.dist_root has no files
+DIST_ROOT_FOREIGN_BUILD when build_id differs from the published build
+DIST_ROOT_LEGACY_FLAG when --dist-dir is passed
+project_path falls back to the producer handoff
+readBuildOriginRoutes reads routes[] including /404.html
+readBuildOriginRoutes normalizes slashes and rejects non-string routes
+readBuildOriginRoutes maps "" to "/" and dedupes
+readBuildOriginRoutes accepts the kit-emitted record whose root pathname is ""
+readBuildOriginRoutes still refuses non-string entries and missing or non-array routes

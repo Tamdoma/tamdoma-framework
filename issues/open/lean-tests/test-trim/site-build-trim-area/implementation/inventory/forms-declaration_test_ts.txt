@@ -1,0 +1,26 @@
+only forms.yaml is a declared output of forms-declaration; offers.yaml is not
+every route of a key gets its own entry
+a rerun replaces its owner's entries and keeps other owners
+forms: [] on a fresh site writes forms: []
+a missing form-keys.yaml, an unready receipt entry or an unreserved offer fails and writes nothing
+a receipt entry lacking the row's form_id, owner or workspace_id fails RECEIPT_ENTRY_NOT_READY
+a refused run leaves forms.yaml and offers.yaml byte-identical
+the CLI refuses --offer-slug without a value before writing either manifest
+gate fixture pass reports no findings
+gate fixture undeclared reports FORM_UNDECLARED:/a
+gate fixture not-rendered reports FORM_DECLARED_NOT_RENDERED:/a
+gate fixture get-method reports FORM_NOT_POST:/
+gate fixture stale-route reports FORM_ROUTE_NOT_BUILT:/gone
+gate fixture duplicate reports FORM_DUPLICATE_ENTRY:/
+gate fixture invalid-doc reports FORMS_YAML_INVALID
+gate fixture unwired reports FORM_ACTION_UNWIRED:/a
+gate fixture target-not-built reports FORM_TARGET_NOT_BUILT:/a:https://submit-form.com/AbCd:https://example.com/nowhere/?form=site%2Fquote
+gate fixture target-error-not-built reports FORM_TARGET_NOT_BUILT:/:https://submit-form.com/AbCd:https://example.com/oops/
+gate fixture target-ok reports no findings
+gate fixture target-foreign reports no findings
+gate fixture target-relative reports FORM_TARGET_NOT_BUILT:/:https://submit-form.com/AbCd:/gone/?form=k
+the gate reports a same-origin target outside the configured base
+a forms.yaml with a YAML syntax error fails FORMS_YAML_INVALID with no thrown stack
+a forms.yaml with a null row fails FORMS_YAML_INVALID with no thrown stack
+a reserved-variant offer declaration passes the gate and its shortened forms.yaml fails per missing route
+an offer run stamps its entries and sets only its own offers.yaml form_entries

@@ -1,0 +1,30 @@
+# cmd: bun test --isolate ./.claude/hooks/tests/validate-parallel-execution.test.ts
+# exit: 0
+# wall: 0.3s
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/validate-parallel-execution.test.ts:
+(pass) design-create-components prep/content-shape-extraction is admissible-but-unrouted [10.51ms]
+(pass) write-content allowed prep/extract-unit-specs is ALLOWED [61.34ms]
+(pass) write-content allowed prep/init-manifest is ALLOWED [0.78ms]
+(pass) write-content unlisted prep/not-real is BLOCKED [0.66ms]
+(pass) write-content batch/batch-writer is BLOCKED (post-D9: batch/* is not an admitted lane) [0.59ms]
+(pass) test-audit-technical-seo prep/redirect-inventory is ALLOWED [1.16ms]
+(pass) test-audit-technical-seo unlisted redirect prep is BLOCKED [0.68ms]
+(pass) plural selected subroutines enforce every applicable entry [0.38ms]
+(pass) isAllowedPrepSubroutine returns false on design frontmatter with no allowed_prep [0.26ms]
+(pass) isAllowedPrepSubroutine reads explicit allowed_prep from write-content frontmatter [0.33ms]
+(pass) parallelizable: true without batching or internal -> BLOCK [0.15ms]
+(pass) parallelizable: true with parallel_mode: internal -> ALLOW [0.07ms]
+(pass) parallelizable: true with parallel_mode: internal and whole-skill fallback -> BLOCK [0.06ms]
+(pass) parallel_mode: internal + unit_execution -> BLOCK (mixed mode) [0.06ms]
+(pass) parallelizable: true with unit_execution.batching -> ALLOW (existing behavior) [0.31ms]
+(pass) parallelizable: false is not subject to structural check [0.04ms]
+(pass) blueprint-mode phase infers the declared route entries [14.10ms]
+(pass) direct-mode style spawn without subroutine stays blocked [0.35ms]
+(pass) state-inferred unknown route resolves to zero entries while non-batch mirror stays outside the mandate [1.82ms]
+
+ 19 pass
+ 0 fail
+ 33 expect() calls
+Ran 19 tests across 1 file. [310.00ms]

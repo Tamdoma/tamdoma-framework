@@ -1,6 +1,6 @@
-chart framework-speed-wins - operator wait 11.1 min, operator turns 15; A=56457, B=221714, D=42093, C=unmeasured output
+chart framework-speed-wins - operator wait 11.6 min, operator turns 15; A=59207, B=221714, D=42093, C=unmeasured output
 
-window 2026-12-06T08:33:57.000Z to 2026-12-06T09:24:14.373Z (open)
+window 2026-12-06T08:33:57.000Z to 2026-12-06T09:24:37.000Z
 
 - window tokens and minutes show that usage and elapsed time changed; they do not show that dollar cost fell.
 - a whole-session dollar figure covers the whole session and can include other charts' work; it is not this chart's cost.
@@ -11,14 +11,14 @@ seat A (harness claude, sessions /home/ivan/.claude/projects/-home-ivan-Work-inf
   models claude-opus-5-5
   effort high
   turns 15
-  calls 73
-  average context per call 245475
-  working minutes 11.1
+  calls 77
+  average context per call 248012
+  working minutes 11.6
   first turn in window 2026-12-06T08:33:01.425Z 1.6 min
-  input_tokens 168
-  output_tokens 56457
-  cache_read_input_tokens 17820104
-  cache_creation_input_tokens 99432
+  input_tokens 176
+  output_tokens 59207
+  cache_read_input_tokens 18993614
+  cache_creation_input_tokens 103152
 
 seat B (harness claude, sessions /home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/f4aeb62e-524a-43fd-8d63-dc7e0b854ac2.jsonl):
   models claude-fable-5-2
@@ -64,5 +64,5 @@ operator turns
   2026-12-06T09:17:21.465Z 3.6 min, output A=13026 B=12585 D=3245
   2026-12-06T09:22:45.052Z 0.1 min, output A=312 B=2325 D=749
   2026-12-06T09:23:11.541Z 0.2 min, output A=898 B=871 D=55
-  2026-12-06T09:23:22.433Z 0.8 min, output A=5038 B=500 D=0
-  total operator wait 11.1 min
+  2026-12-06T09:23:22.433Z 1.2 min, output A=7788 B=500 D=0
+  total operator wait 11.6 min

@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: systemd-run user scope in akrogon.slice reading its own cpu.stat before exit
+    command: systemd-run --user --scope --slice=akrogon.slice --quiet -- sh -c '<command>; rc=$?; cat /sys/fs/cgroup$(sed -n "s/^0:://p" /proc/self/cgroup)/cpu.stat || exit 99; exit $rc'
+    identity: local user ivan, user systemd manager
+    target: this host's user systemd manager and cgroup v2
+    version: bun 1.4.5
+    date: '2026-12-05'
+    result: exit 0, usage_usec 154427 read inside scope run-p1066625-i59741461.scope under akrogon.slice; status-preserving form with a command exiting 3 printed usage_usec 5882 and exited 3
+    cleanup: transient scope ends with the command
+    limits: does not prove readings under load or inside an akrogon run
+    record: issues/chart/verify-input-cache/forks/lane-cache.md
+  - operation: Bun.spawn resourceUsage of a waited child tree
+    command: bun -e 'const p=Bun.spawn(["sh","-c","bun -e ..."]); await p.exited; console.log(p.resourceUsage().cpuTime)'
+    identity: local user ivan
+    target: bun runtime on this host
+    version: bun 1.4.5
+    date: '2026-12-05'
+    result: user 149882, system 1989, total 151871 microseconds, waited grandchildren counted
+    cleanup: none needed
+    limits: detached, unwaited children (startLocalEmDash) are not counted
+    record: issues/chart/verify-input-cache/forks/lane-cache.md

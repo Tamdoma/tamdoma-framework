@@ -1,0 +1,15 @@
+# cmd: bun test --isolate ./.claude/hooks/tests/admission-skill-catalog.test.ts
+# exit: 0
+# wall: 0.2s
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/admission-skill-catalog.test.ts:
+(pass) catalog discovery (criterion 2) > finds the same SKILL.md set the base walk finds on the fixture tree [15.10ms]
+(pass) catalog discovery (criterion 2) > finds the same SKILL.md set the base walk finds on the real skills tree [140.39ms]
+(pass) catalog discovery (criterion 2) > does not enter skill body directories while scanning [5.60ms]
+(pass) catalog discovery (criterion 2) > skips _template and follows symlinked skill dirs [18.76ms]
+
+ 4 pass
+ 0 fail
+ 12 expect() calls
+Ran 4 tests across 1 file. [195.00ms]

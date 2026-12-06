@@ -1,7 +1,42 @@
-slug: "hook-cli-trim-area"
-phase: "plan.synthesis"
-created: "2026-12-05"
-repo: "framework"
+slug: hook-cli-trim-area
+phase: merged
+created: 2026-12-05
+repo: framework
 blocked-by: []
 sources:
   - "Tamdoma/tamdoma-framework#1015"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak27e3262fa9994f105fccdc166c13ed
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t5hc
+  B:
+    session: infra
+    address: t5j2
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-06T09:40:18.581Z
+frozen: {}
+frozen_cited: []

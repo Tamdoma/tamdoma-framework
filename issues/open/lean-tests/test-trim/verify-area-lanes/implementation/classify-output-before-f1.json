@@ -1,0 +1,838 @@
+{
+ "summary": {
+  "total": 98,
+  "heavy": 29,
+  "light": 69
+ },
+ "files": {
+  ".claude/skills/dev-build-emdash/test/acceptance-labels.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/skills/dev-build-emdash/test/add-offer-publish.test.ts": {
+   "verdict": "heavy",
+   "hits": [
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-cf-workers-deploy/scripts/libraries/unchanged-output.ts",
+     "kind": "browser-launch",
+     "detail": "launchTestBrowser",
+     "line": 1200
+    },
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-cf-workers-deploy/scripts/libraries/unchanged-output.ts",
+     "kind": "browser-launch",
+     "detail": "launchTestBrowser",
+     "line": 1202
+    },
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-build-emdash/scripts/add-offer.ts",
+     "kind": "browser-launch",
+     "detail": "launchTestBrowser",
+     "line": 821
+    },
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-build-emdash/scripts/add-offer.ts",
+     "kind": "browser-launch",
+     "detail": "launchTestBrowser",
+     "line": 822
+    },
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-build-astro/kit/emdash/local-dev.ts",
+     "kind": "build-run",
+     "detail": "bunx astro build",
+     "line": 311
+    }
+   ]
+  },
+  ".claude/skills/dev-build-emdash/test/add-offer-sitemap.test.ts": {
+   "verdict": "heavy",
+   "hits": [
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-cf-workers-deploy/scripts/libraries/unchanged-output.ts",
+     "kind": "browser-launch",
+     "detail": "launchTestBrowser",
+     "line": 1200
+    },
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-cf-workers-deploy/scripts/libraries/unchanged-output.ts",
+     "kind": "browser-launch",
+     "detail": "launchTestBrowser",
+     "line": 1202
+    },
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-build-astro/kit/emdash/local-dev.ts",
+     "kind": "build-run",
+     "detail": "bunx astro build",
+     "line": 311
+    }
+   ]
+  },
+  ".claude/skills/dev-build-emdash/test/add-offer.test.ts": {
+   "verdict": "heavy",
+   "hits": [
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-cf-workers-deploy/scripts/libraries/unchanged-output.ts",
+     "kind": "browser-launch",
+     "detail": "launchTestBrowser",
+     "line": 1200
+    },
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-cf-workers-deploy/scripts/libraries/unchanged-output.ts",
+     "kind": "browser-launch",
+     "detail": "launchTestBrowser",
+     "line": 1202
+    },
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-build-astro/kit/emdash/local-dev.ts",
+     "kind": "build-run",
+     "detail": "bunx astro build",
+     "line": 311
+    }
+   ]
+  },
+  ".claude/skills/dev-build-emdash/test/build-seed.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/skills/dev-build-emdash/test/client-acceptance.test.ts": {
+   "verdict": "heavy",
+   "hits": [
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-build-emdash/test/client-acceptance.test.ts",
+     "kind": "browser-launch",
+     "detail": "launchTestBrowser",
+     "line": 11
+    },
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-build-emdash/test/client-acceptance.test.ts",
+     "kind": "browser-launch",
+     "detail": "launchTestBrowser",
+     "line": 156
+    },
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-build-emdash/test/client-acceptance.test.ts",
+     "kind": "browser-launch",
+     "detail": "launchTestBrowser",
+     "line": 261
+    },
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-build-astro/kit/emdash/local-dev.ts",
+     "kind": "build-run",
+     "detail": "bunx astro dev --force --host 127.0.0.1 --port",
+     "line": 201
+    },
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-build-emdash/scripts/admin-session.ts",
+     "kind": "browser-launch",
+     "detail": "launchTestBrowser",
+     "line": 355
+    },
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-build-emdash/scripts/admin-session.ts",
+     "kind": "browser-launch",
+     "detail": "launchTestBrowser",
+     "line": 356
+    }
+   ]
+  },
+  ".claude/skills/dev-build-emdash/test/content-fix-flow.test.ts": {
+   "verdict": "heavy",
+   "hits": [
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-build-astro/kit/emdash/local-dev.ts",
+     "kind": "build-run",
+     "detail": "bunx astro dev --force --host 127.0.0.1 --port",
+     "line": 201
+    }
+   ]
+  },
+  ".claude/skills/dev-build-emdash/test/content-update-lock.test.ts": {
+   "verdict": "heavy",
+   "hits": [
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-build-emdash/test/content-update-lock.test.ts",
+     "kind": "server-start",
+     "detail": "Bun.serve",
+     "line": 255
+    },
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-build-astro/kit/emdash/local-dev.ts",
+     "kind": "build-run",
+     "detail": "bunx astro dev --force --host 127.0.0.1 --port",
+     "line": 201
+    }
+   ]
+  },
+  ".claude/skills/dev-build-emdash/test/content-update.test.ts": {
+   "verdict": "heavy",
+   "hits": [
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-build-astro/kit/emdash/local-dev.ts",
+     "kind": "build-run",
+     "detail": "bunx astro dev --force --host 127.0.0.1 --port",
+     "line": 201
+    }
+   ]
+  },
+  ".claude/skills/dev-build-emdash/test/contrast.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/skills/dev-build-emdash/test/convert-fit.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/skills/dev-build-emdash/test/crawl-compare.test.ts": {
+   "verdict": "heavy",
+   "hits": [
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-build-astro/kit/emdash/local-dev.ts",
+     "kind": "build-run",
+     "detail": "bunx astro build",
+     "line": 311
+    },
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-build-astro/kit/emdash/local-dev.ts",
+     "kind": "build-run",
+     "detail": "bunx astro dev --force --host 127.0.0.1 --port",
+     "line": 201
+    }
+   ]
+  },
+  ".claude/skills/dev-build-emdash/test/e2e.spec.ts": {
+   "verdict": "heavy",
+   "hits": [
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-build-astro/kit/emdash/local-dev.ts",
+     "kind": "build-run",
+     "detail": "bunx astro dev --force --host 127.0.0.1 --port",
+     "line": 201
+    }
+   ]
+  },
+  ".claude/skills/dev-build-emdash/test/end-offer.test.ts": {
+   "verdict": "heavy",
+   "hits": [
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-cf-workers-deploy/scripts/libraries/unchanged-output.ts",
+     "kind": "browser-launch",
+     "detail": "launchTestBrowser",
+     "line": 1200
+    },
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-cf-workers-deploy/scripts/libraries/unchanged-output.ts",
+     "kind": "browser-launch",
+     "detail": "launchTestBrowser",
+     "line": 1202
+    },
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-build-astro/kit/emdash/local-dev.ts",
+     "kind": "build-run",
+     "detail": "bunx astro build",
+     "line": 311
+    },
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-build-emdash/test/helpers/offer-hub-end.ts",
+     "kind": "server-start",
+     "detail": "new Miniflare",
+     "line": 188
+    }
+   ]
+  },
+  ".claude/skills/dev-build-emdash/test/export.test.ts": {
+   "verdict": "heavy",
+   "hits": [
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-build-astro/kit/emdash/local-dev.ts",
+     "kind": "build-run",
+     "detail": "bunx astro dev --force --host 127.0.0.1 --port",
+     "line": 201
+    }
+   ]
+  },
+  ".claude/skills/dev-build-emdash/test/fill-local.test.ts": {
+   "verdict": "heavy",
+   "hits": [
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-build-astro/kit/emdash/local-dev.ts",
+     "kind": "build-run",
+     "detail": "bunx astro dev --force --host 127.0.0.1 --port",
+     "line": 201
+    }
+   ]
+  },
+  ".claude/skills/dev-build-emdash/test/first-boot.test.ts": {
+   "verdict": "heavy",
+   "hits": [
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-build-emdash/test/first-boot.test.ts",
+     "kind": "server-start",
+     "detail": "Bun.serve",
+     "line": 648
+    },
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-build-emdash/test/first-boot.test.ts",
+     "kind": "server-start",
+     "detail": "Bun.serve",
+     "line": 685
+    },
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-build-emdash/scripts/admin-session.ts",
+     "kind": "browser-launch",
+     "detail": "launchTestBrowser",
+     "line": 355
+    },
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-build-emdash/scripts/admin-session.ts",
+     "kind": "browser-launch",
+     "detail": "launchTestBrowser",
+     "line": 356
+    }
+   ]
+  },
+  ".claude/skills/dev-build-emdash/test/fixture-structure.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/skills/dev-build-emdash/test/gates/conversion-dist-root.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/skills/dev-build-emdash/test/gates/coverage-dist-root.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/skills/dev-build-emdash/test/gates/dist-dir.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/skills/dev-build-emdash/test/gates/image-dist-report.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/skills/dev-build-emdash/test/gates/run-gates.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/skills/dev-build-emdash/test/gates/script-dist-binding.test.ts": {
+   "verdict": "heavy",
+   "hits": [
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-build-astro/kit/emdash/local-dev.ts",
+     "kind": "build-run",
+     "detail": "bunx astro build",
+     "line": 311
+    }
+   ]
+  },
+  ".claude/skills/dev-build-emdash/test/gates/script-execution-base-url.test.ts": {
+   "verdict": "heavy",
+   "hits": [
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-build-astro/kit/emdash/local-dev.ts",
+     "kind": "build-run",
+     "detail": "bunx astro build",
+     "line": 311
+    },
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-build-astro/kit/emdash/local-dev.ts",
+     "kind": "build-run",
+     "detail": "bunx astro dev --force --host 127.0.0.1 --port",
+     "line": 201
+    }
+   ]
+  },
+  ".claude/skills/dev-build-emdash/test/gates/sitemap-emdash.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/skills/dev-build-emdash/test/go-live-checks.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/skills/dev-build-emdash/test/helpers/copy-fixture.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/skills/dev-build-emdash/test/import-validators.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/skills/dev-build-emdash/test/import.test.ts": {
+   "verdict": "heavy",
+   "hits": [
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-build-astro/kit/emdash/local-dev.ts",
+     "kind": "build-run",
+     "detail": "bunx astro dev --force --host 127.0.0.1 --port",
+     "line": 201
+    }
+   ]
+  },
+  ".claude/skills/dev-build-emdash/test/json-ld-route-map.test.ts": {
+   "verdict": "heavy",
+   "hits": [
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-build-astro/kit/emdash/local-dev.ts",
+     "kind": "build-run",
+     "detail": "bunx astro dev --force --host 127.0.0.1 --port",
+     "line": 201
+    }
+   ]
+  },
+  ".claude/skills/dev-build-emdash/test/launch-preflight.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/skills/dev-build-emdash/test/launch-recovery.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/skills/dev-build-emdash/test/launch-sequence.test.ts": {
+   "verdict": "heavy",
+   "hits": [
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts",
+     "kind": "browser-launch",
+     "detail": "launchTestBrowser",
+     "line": 2167
+    },
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts",
+     "kind": "browser-launch",
+     "detail": "launchTestBrowser",
+     "line": 2168
+    },
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-cf-workers-deploy/scripts/libraries/unchanged-output.ts",
+     "kind": "browser-launch",
+     "detail": "launchTestBrowser",
+     "line": 1200
+    },
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-cf-workers-deploy/scripts/libraries/unchanged-output.ts",
+     "kind": "browser-launch",
+     "detail": "launchTestBrowser",
+     "line": 1202
+    }
+   ]
+  },
+  ".claude/skills/dev-build-emdash/test/markdown-roundtrip.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/skills/dev-build-emdash/test/placeholder-worker.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/skills/dev-build-emdash/test/removal-persistence.test.ts": {
+   "verdict": "heavy",
+   "hits": [
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-build-astro/kit/emdash/local-dev.ts",
+     "kind": "build-run",
+     "detail": "bunx astro dev --force --host 127.0.0.1 --port",
+     "line": 201
+    }
+   ]
+  },
+  ".claude/skills/dev-build-emdash/test/route-buckets.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/skills/dev-build-emdash/test/route-cli.test.ts": {
+   "verdict": "heavy",
+   "hits": [
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-build-emdash/test/route-cli.test.ts",
+     "kind": "server-start",
+     "detail": "Bun.serve",
+     "line": 697
+    },
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts",
+     "kind": "browser-launch",
+     "detail": "launchTestBrowser",
+     "line": 2167
+    },
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts",
+     "kind": "browser-launch",
+     "detail": "launchTestBrowser",
+     "line": 2168
+    },
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-cf-workers-deploy/scripts/libraries/unchanged-output.ts",
+     "kind": "browser-launch",
+     "detail": "launchTestBrowser",
+     "line": 1200
+    },
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-cf-workers-deploy/scripts/libraries/unchanged-output.ts",
+     "kind": "browser-launch",
+     "detail": "launchTestBrowser",
+     "line": 1202
+    },
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-build-emdash/scripts/admin-session.ts",
+     "kind": "browser-launch",
+     "detail": "launchTestBrowser",
+     "line": 355
+    },
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-build-emdash/scripts/admin-session.ts",
+     "kind": "browser-launch",
+     "detail": "launchTestBrowser",
+     "line": 356
+    }
+   ]
+  },
+  ".claude/skills/dev-build-emdash/test/route-fidelity.test.ts": {
+   "verdict": "heavy",
+   "hits": [
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-build-astro/kit/emdash/local-dev.ts",
+     "kind": "build-run",
+     "detail": "bunx astro dev --force --host 127.0.0.1 --port",
+     "line": 201
+    }
+   ]
+  },
+  ".claude/skills/dev-build-emdash/test/served-page-proof.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/skills/dev-build-emdash/test/served-rest-routes.test.ts": {
+   "verdict": "heavy",
+   "hits": [
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-build-astro/kit/emdash/local-dev.ts",
+     "kind": "build-run",
+     "detail": "bunx astro dev --force --host 127.0.0.1 --port",
+     "line": 201
+    }
+   ]
+  },
+  ".claude/skills/dev-build-emdash/test/simple-banner.test.ts": {
+   "verdict": "heavy",
+   "hits": [
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-build-emdash/test/simple-banner.test.ts",
+     "kind": "browser-launch",
+     "detail": "mintBrowserRuntime",
+     "line": 46
+    },
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/_shared/libraries/browser-owner/index.mjs",
+     "kind": "browser-launch",
+     "detail": "chromium.launch",
+     "line": 103
+    }
+   ]
+  },
+  ".claude/skills/dev-build-emdash/test/spine.test.ts": {
+   "verdict": "heavy",
+   "hits": [
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-build-emdash/test/spine.test.ts",
+     "kind": "browser-launch",
+     "detail": "mintBrowserRuntime",
+     "line": 18
+    },
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/_shared/libraries/browser-owner/index.mjs",
+     "kind": "browser-launch",
+     "detail": "chromium.launch",
+     "line": 103
+    },
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-build-emdash/scripts/spine.ts",
+     "kind": "browser-launch",
+     "detail": "launchTestBrowser",
+     "line": 690
+    },
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-build-emdash/scripts/spine.ts",
+     "kind": "browser-launch",
+     "detail": "launchTestBrowser",
+     "line": 691
+    },
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-build-astro/kit/emdash/local-dev.ts",
+     "kind": "build-run",
+     "detail": "bunx astro dev --force --host 127.0.0.1 --port",
+     "line": 201
+    },
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-build-emdash/scripts/admin-session.ts",
+     "kind": "browser-launch",
+     "detail": "launchTestBrowser",
+     "line": 355
+    },
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-build-emdash/scripts/admin-session.ts",
+     "kind": "browser-launch",
+     "detail": "launchTestBrowser",
+     "line": 356
+    }
+   ]
+  },
+  ".claude/skills/dev-build-emdash/test/static-parity.test.ts": {
+   "verdict": "heavy",
+   "hits": [
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-build-astro/kit/emdash/local-dev.ts",
+     "kind": "build-run",
+     "detail": "bunx astro build",
+     "line": 311
+    },
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/dev-build-astro/kit/emdash/local-dev.ts",
+     "kind": "build-run",
+     "detail": "bunx astro dev --force --host 127.0.0.1 --port",
+     "line": 201
+    }
+   ]
+  },
+  ".claude/skills/dev-build-emdash/test/unit/block-mapping.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/skills/dev-build-emdash/test/unit/capture.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/skills/dev-build-emdash/test/unit/compare.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/skills/dev-build-emdash/test/unit/emdash-api.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/skills/dev-build-emdash/test/unit/labels.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/skills/dev-build-emdash/test/unit/normalize.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/skills/dev-build-emdash/test/unit/offer-content.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/skills/dev-build-emdash/test/unit/offer-registry.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/skills/dev-build-emdash/test/unit/offer-routes.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/skills/dev-build-emdash/test/unit/redirect-split.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/skills/dev-build-emdash/test/unit/step-record.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/skills/dev-build-emdash/test/upgrade.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/skills/dev-build-emdash/test/verify-emdash-compare.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/skills/dev-build-emdash/test/write-profile.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/workspaces/seo/satellite-network/test/audit-ttl-reader.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/workspaces/seo/satellite-network/test/body-binding.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/workspaces/seo/satellite-network/test/chain-capture-font-gate.test.ts": {
+   "verdict": "heavy",
+   "hits": [
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/_shared/libraries/page-measure.mjs",
+     "kind": "browser-launch",
+     "detail": "mintBrowserRuntime",
+     "line": 1332
+    }
+   ]
+  },
+  ".claude/workspaces/seo/satellite-network/test/chain-capture-private-browser.test.ts": {
+   "verdict": "heavy",
+   "hits": [
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/_shared/libraries/page-measure.mjs",
+     "kind": "browser-launch",
+     "detail": "mintBrowserRuntime",
+     "line": 1332
+    }
+   ]
+  },
+  ".claude/workspaces/seo/satellite-network/test/chain-capture-refresh.test.ts": {
+   "verdict": "heavy",
+   "hits": [
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/_shared/libraries/page-measure.mjs",
+     "kind": "browser-launch",
+     "detail": "mintBrowserRuntime",
+     "line": 1332
+    }
+   ]
+  },
+  ".claude/workspaces/seo/satellite-network/test/chain-design-close.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/workspaces/seo/satellite-network/test/chain-evidence-replay.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/workspaces/seo/satellite-network/test/chain-evidence.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/workspaces/seo/satellite-network/test/chain-recorded-audit.test.ts": {
+   "verdict": "heavy",
+   "hits": [
+    {
+     "file": "/home/ivan/.akrogon/worktrees/framework/verify-area-lanes/.claude/skills/_shared/libraries/page-measure.mjs",
+     "kind": "browser-launch",
+     "detail": "mintBrowserRuntime",
+     "line": 1332
+    }
+   ]
+  },
+  ".claude/workspaces/seo/satellite-network/test/chain-timeout.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/workspaces/seo/satellite-network/test/client-target-url.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/workspaces/seo/satellite-network/test/deployed-snapshot.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/workspaces/seo/satellite-network/test/fixture-network-bookstore.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/workspaces/seo/satellite-network/test/homepage-chain-review.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/workspaces/seo/satellite-network/test/homepage-chain-spine.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/workspaces/seo/satellite-network/test/ledger-schema.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/workspaces/seo/satellite-network/test/legacy-config-compat.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/workspaces/seo/satellite-network/test/page-records.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/workspaces/seo/satellite-network/test/phases-run-fixture-network.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/workspaces/seo/satellite-network/test/pool-paths.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/workspaces/seo/satellite-network/test/rework-content-review.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/workspaces/seo/satellite-network/test/run-fixture-network.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/workspaces/seo/satellite-network/test/satellite-ledger-cli.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/workspaces/seo/satellite-network/test/satellite-ledger-concurrency.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/workspaces/seo/satellite-network/test/satellite-ledger-core.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/workspaces/seo/satellite-network/test/satellite-ledger-write-paths.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/workspaces/seo/satellite-network/test/satellite-tokens-modes.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/workspaces/seo/satellite-network/test/site-design-chain.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/workspaces/seo/satellite-network/test/site-nav-routes.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/workspaces/seo/satellite-network/test/three-theme-network.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/workspaces/seo/satellite-network/test/topic-ownership-fixtures.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/workspaces/seo/satellite-network/test/unit-outcomes-declared.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/workspaces/seo/satellite-network/test/update-cycle.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/workspaces/seo/satellite-network/test/v2-bindings.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/workspaces/seo/satellite-network/test/v2-blocked-entry.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/workspaces/seo/satellite-network/test/v2-close-order.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/workspaces/seo/satellite-network/test/v2-entry-phases.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/workspaces/seo/satellite-network/test/v2-parallel.test.ts": {
+   "verdict": "light",
+   "hits": []
+  },
+  ".claude/workspaces/seo/satellite-network/test/v2-resume.test.ts": {
+   "verdict": "light",
+   "hits": []
+  }
+ }
+}

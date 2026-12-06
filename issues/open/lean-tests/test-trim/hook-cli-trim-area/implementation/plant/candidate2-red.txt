@@ -1,0 +1,3 @@
+(fail) write-policy region write (criterion 1) > a second write keeps foreign lines byte-exact and replaces only the region [20.36ms]
+ 20 pass
+ 1 fail

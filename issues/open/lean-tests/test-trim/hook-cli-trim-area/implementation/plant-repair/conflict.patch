@@ -1,0 +1,13 @@
+diff --git i/.claude/skills/_shared/libraries/csp/scripts/write-policy.ts w/.claude/skills/_shared/libraries/csp/scripts/write-policy.ts
+index 9b2e153..4c56d1e 100644
+--- i/.claude/skills/_shared/libraries/csp/scripts/write-policy.ts
++++ w/.claude/skills/_shared/libraries/csp/scripts/write-policy.ts
+@@ -618,7 +618,7 @@ export function checkHeadersRegion(fileText: string, regionText: string, publicD
+       if (header.name.toLowerCase() === 'cache-control' && !pathProvablyDisjointFromAssets(block.path)) {
+         fail(filePath, 'line ' + (header.line + 1) + ': foreign rule ' + JSON.stringify(block.path) + ' ' + verb + ' Cache-Control on a path that can match /_assets/ — the region pins ' + ASSETS_CACHE_VALUE + '; rename the path or drop the header');
+       }
+-      if (block.path === '/*' && regionNames.has(header.name.toLowerCase())) {
++      if (false && block.path === '/*' && regionNames.has(header.name.toLowerCase())) {
+         fail(filePath, 'line ' + (header.line + 1) + ': foreign /* rule ' + verb + ' region header ' + header.name + ' — the region owns /*; move the rule to a narrower path or remove it');
+       }
+     }

@@ -1,0 +1,17 @@
+# cmd: bun test --isolate ./.claude/hooks/tests/typed-entry.test.ts
+# exit: 0
+# wall: 1.0s
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/typed-entry.test.ts:
+(pass) typed-entry-refusal > typed handoff skill by name is blocked before expansion [289.80ms]
+(pass) typed-entry-refusal > typed handoff skill by alias is blocked and names the resolved skill [182.38ms]
+(pass) typed-entry-refusal > typed positional skill expands as before [124.77ms]
+(pass) typed-entry-refusal > typed /admin-mini-blueprint expands [106.49ms]
+(pass) typed-entry-refusal > skill with no valid argument kind expands as before [57.04ms]
+(pass) typed-entry-refusal > command naming no registered skill expands as before [89.74ms]
+
+ 6 pass
+ 0 fail
+ 38 expect() calls
+Ran 6 tests across 1 file. [981.00ms]

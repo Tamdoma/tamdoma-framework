@@ -290,6 +290,25 @@ All other files in the two roots are light.
   (29 emdash, 4 satellite). The frozen classification output above and the
   package.json lane sets are updated; D2's rule text is corrected here, not
   in place, the same locked outcome with the wrong means removed.
+- 2026-12-06: operator-approved watch directive (herdr t1xw, second
+  message): the full before/after `framework:verify` timing is cancelled —
+  both capped attempts were killed by harness/load and the machine has been
+  contended all day; the only new timing evidence is one
+  `akrogon run-check` of `test:emdash-conversion:serial` alone, started
+  when 1-minute load is under 32, with the load recorded. The same
+  directive orders the serial scripts' `--parallel=1` changed to
+  `--parallel=4`, which contradicts design lane-shape 1a's locked "one test
+  at a time" serial shape — recorded here as an operator-directed override
+  of that lock, applied verbatim, with the tension left visible for review;
+  the verify-aliases pin is updated from `--parallel=1` to `--parallel=4`
+  in the same diff. Criterion-3 evidence degrades accordingly: the leaf can
+  no longer produce the full before/after pair (the two killed attempts are
+  the record, `cleared-21afcb6d…md`, `cleared-70d54259…md`); what remains is
+  the historical uncapped pair, the before-run baseline log, and the new
+  capped-machine serial-lane timing. The transient slice cap
+  (CPUQuota=1600%) applied 2026-12-06 is still active at runtime on
+  akrogon-land.slice and does not affect this leaf's runs, which land in
+  their own slice.
 - 2026-12-06: check.fix F3 (review-B.md): design lane-shape Q1 (a) locks
   the before/after timing record "under the V1 quota" (merge-gate Q3:
   `CPUQuota=1600%` on akrogon-land.slice). The criterion-3 pair is measured

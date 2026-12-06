@@ -1,0 +1,17 @@
+# cmd: bun test --isolate ./.claude/hooks/tests/page-assembly-fidelity-carrier.test.ts
+# exit: 0
+# wall: 0.2s
+bun test v1.4.5 (a7733435c)
+Page Assembly Fidelity Carrier Tests
+====================================
+
+
+.claude/hooks/tests/page-assembly-fidelity-carrier.test.ts:
+(pass) prep contract carries HOME resolver source and CUSTOM page-mockup sources by page_id [0.14ms]
+(pass) batch contract feeds only the current page fidelity source into inline page assembly [0.02ms]
+(pass) page assembly and schema prose include HOME coverage and page_id authority [0.04ms]
+(pass) page assembly phase declares chosen variant input on mockup-bearing blueprints [0.06ms]
+
+ 4 pass
+ 0 fail
+Ran 4 tests across 1 file. [107.00ms]

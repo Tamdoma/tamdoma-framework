@@ -1,0 +1,9 @@
+extract-meta-slice JSONL carries parsed meta fields per built route
+meta-mapping parser reads primary keyword overlay from page-by-page tables
+meta-mapping parser returns the H1 of each page and refuses a table with no H1 column
+meta-plan-summary emits plan rows and rendered rows, with no title tag length violation
+meta-plan-summary emits one enriched plan row per summary row on recorded mappings
+meta-mapping parser keeps escaped pipes as literal pipes in summary cells (synthetic)
+meta-mapping parser ignores detail blocks for routes the summary table lacks (synthetic)
+meta-mapping parser matches backticked and plain routes to the same row (synthetic)
+meta-mapping parser drops a page whose summary row is removed (synthetic)

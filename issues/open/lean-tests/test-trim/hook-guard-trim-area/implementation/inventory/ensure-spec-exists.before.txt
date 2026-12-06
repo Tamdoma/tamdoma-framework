@@ -1,0 +1,41 @@
+# cmd: bun test --isolate ./.claude/hooks/tests/ensure-spec-exists.test.ts
+# exit: 0
+# wall: 0.0s
+bun test v1.4.5 (a7733435c)
+
+Mode Source Migration Tests
+==================================================
+
+Patch Archive Migration Tests
+==================================================
+[hook] Auto-created root .spec/ from template
+[hook] Seeded workspace runtime state from template
+[hook] Ensured workspace artifact root exists
+[hook] Auto-created root .spec/ from template
+[hook] Seeded workspace runtime state from template
+[hook] Ensured workspace artifact root exists
+[hook] Migrated legacy root state: stripped mode:
+[hook] Migrated legacy root state: stripped mode:
+[hook] Migrated legacy root state: stripped mode:
+[hook] Migrated legacy root state: stripped mode:
+
+.claude/hooks/tests/ensure-spec-exists.test.ts:
+(pass) workspace-pathing-migration > ensureSpecExists seeds workspace execution surfaces without copying root-only files [3.72ms]
+(pass) workspace-state-scoping > ensureSpecExists seeds root template first, then active workspace execution surfaces [1.23ms]
+(pass) ensure-spec-exists-migrations > migrate-mode-source > strips legacy root mode without creating a corrections file [0.20ms]
+(pass) ensure-spec-exists-migrations > migrate-mode-source > is idempotent on a clean root sentinel [0.05ms]
+(pass) ensure-spec-exists-migrations > migrate-mode-source > handles CRLF without leaving stray carriage returns [0.06ms]
+(pass) ensure-spec-exists-migrations > migrate-mode-source > strips root mode again when it reappears [0.06ms]
+(pass) ensure-spec-exists-migrations > migrate-patch-archive > copies nested patch content before removing the legacy tree [0.63ms]
+(pass) ensure-spec-exists-migrations > migrate-patch-archive > removes an empty legacy archive [0.10ms]
+(pass) ensure-spec-exists-migrations > migrate-patch-archive > is a silent no-op when the legacy tree is absent [0.02ms]
+(pass) ensure-spec-exists-migrations > migrate-patch-archive > is idempotent after a completed migration [0.09ms]
+(pass) ensure-spec-exists-migrations > migrate-patch-archive > deduplicates a byte-identical destination [0.10ms]
+(pass) ensure-spec-exists-migrations > migrate-patch-archive > rejects a conflicting destination with both absolute paths [0.13ms]
+(pass) ensure-spec-exists-migrations > migrate-patch-archive > rejects unexpected legacy residue before mutation [0.09ms]
+(pass) ensure-spec-exists-migrations > migrate-patch-archive > copy-stage failure preserves the complete source and rerun converges duplicates [0.17ms]
+
+ 14 pass
+ 0 fail
+ 70 expect() calls
+Ran 14 tests across 1 file. [20.00ms]

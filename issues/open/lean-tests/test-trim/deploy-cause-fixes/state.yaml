@@ -1,7 +1,42 @@
-slug: "deploy-cause-fixes"
-phase: "plan.synthesis"
-created: "2026-12-05"
-repo: "framework"
+slug: deploy-cause-fixes
+phase: merged
+created: 2026-12-05
+repo: framework
 blocked-by: []
 sources:
   - "Tamdoma/tamdoma-framework#1015"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akc02f38e43e93931dde8a43ef87bb92
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t5gn
+  B:
+    session: infra
+    address: t5gx
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-06T03:07:11.371Z
+frozen: {}
+frozen_cited: []

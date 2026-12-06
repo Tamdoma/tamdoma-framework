@@ -1,0 +1,29 @@
+criterion 1: #483-shaped project passes checks 16-18 and coverage; shared route order warned unchecked
+#654: a decoy component tag inside frontmatter is not counted in render order
+break: custom composition page with no page-map entry is a named finding
+break: page-map entry with zero or two src/pages sources is a named finding
+break: swapped section order on a custom page and a single-family route file is a named finding
+#749 item 8: an image-variant section on a shared file and a declared wrapper pass check 16
+#749 item 8: an import whose file has only unused map entries still reports extra
+break: extra section component imported in a page is a named finding
+break: custom page served only by a [param] route file is a named finding
+break: template member unit id with no page-map entry is a named finding
+break: import resolving to a same-named file in another folder, or to no file, is a named finding
+break: section component needs-creation or absent from the component map is a named finding
+#758: a member page rendering a layout that imports the family sections passes checks 16-18
+#758: a mixed page with a direct section and a layout-owned section passes check 16
+break #758: a mixed page rendering the layout FAQ before the direct hero fails check 16
+#758: a layout-owned overflow section passes check 17 through the layout scope, and missing markup fails it
+#758: check 17 reads the section file the layout imports — markup only inside SectionProse.astro
+break #758: a layout missing a section import is a named finding
+break #758: a layout rendering sections out of order is a named finding
+break #758: a layout imported but not rendered does not count as the page scope
+break #758: a commented-out member layout does not supply section imports
+break #758: a layout with an extra section import is a named finding
+break #758: a correct layout with an unresolved page import still reports that import
+break: composition maps path with no .page-map.json reports PAGE_MAP_MISSING from each check and coverage
+#813: pages importing the component through mixed, multiline, namespace, and named-default forms pass check 16
+#813: a type-only component import, no component import, and a shared broken multi-binding fail check 16
+#813: a composition maps path that does not exist fails checks 16 and 17 naming the path; an absent flag still skips
+#813: typescript-resolve falls back to the site copy and throws when nothing carries typescript
+#813: typescript-resolve prefers the framework copy over the project copy

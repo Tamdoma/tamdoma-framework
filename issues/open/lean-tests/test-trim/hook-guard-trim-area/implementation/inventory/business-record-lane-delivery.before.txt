@@ -1,0 +1,12 @@
+# cmd: bun test --isolate ./.claude/hooks/tests/business-record-lane-delivery.test.ts
+# exit: 0
+# wall: 0.7s
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/business-record-lane-delivery.test.ts:
+(pass) the business record skill delivers its real injected context to the fork [640.04ms]
+
+ 1 pass
+ 0 fail
+ 12 expect() calls
+Ran 1 test across 1 file. [653.00ms]

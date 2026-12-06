@@ -1,0 +1,1864 @@
+{
+  "lab": {
+    "https://example.com/": {
+      "mobile": {
+        "open": false,
+        "attempts": [
+          {
+            "slot": {
+              "status": "measured",
+              "score": 0.63,
+              "metrics": {
+                "largest-contentful-paint": {
+                  "value": 11815.975369221584,
+                  "unit": "millisecond"
+                },
+                "cumulative-layout-shift": {
+                  "value": 0.001290196738762008,
+                  "unit": "unitless"
+                },
+                "total-blocking-time": {
+                  "value": 223,
+                  "unit": "millisecond"
+                },
+                "first-contentful-paint": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                },
+                "speed-index": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                }
+              },
+              "opportunities": [
+                {
+                  "id": "render-blocking-insight",
+                  "savings_ms": 1500,
+                  "urls": [
+                    "https://mdconsultingny.com/_assets/branding-guidelines-form.BWXDSSFY.css",
+                    "https://fonts.googleapis.com/css2"
+                  ]
+                },
+                {
+                  "id": "unused-javascript",
+                  "savings_ms": 1050,
+                  "urls": [
+                    "https://www.googletagmanager.com/gtag/js",
+                    "https://www.googletagmanager.com/gtm.js",
+                    "https://connect.facebook.net/en_US/fbevents.js"
+                  ]
+                },
+                {
+                  "id": "cache-insight",
+                  "savings_ms": 1050,
+                  "urls": [
+                    "https://connect.facebook.net/en_US/fbevents.js",
+                    "https://img.youtube.com/vi/p2uoGpHg18E/maxresdefault.jpg",
+                    "https://connect.facebook.net/signals/config/1127564602608472"
+                  ]
+                },
+                {
+                  "id": "image-delivery-insight",
+                  "savings_ms": 300,
+                  "urls": [
+                    "https://img.youtube.com/vi/p2uoGpHg18E/maxresdefault.jpg",
+                    "https://mdconsultingny.com/_assets/hp-hero-1234.CRJI66h4_Z12lHcY.webp",
+                    "https://img.youtube.com/vi/xhx6RRU_IUg/maxresdefault.jpg"
+                  ]
+                },
+                {
+                  "id": "unminified-javascript",
+                  "savings_ms": 150,
+                  "urls": [
+                    "https://lens.tamdoma.ai/widget-runtime.js"
+                  ]
+                }
+              ],
+              "run_warnings": [],
+              "lighthouse_version": "13.5.0",
+              "lcp_diagnosis": {
+                "element": {
+                  "selector": "section.relative > div.relative > div.max-w-3xl > h1.font-display",
+                  "snippet": "<h1 class=\"font-display text-4xl md:text-5xl lg:text-[3.75rem] font-bold text-navy le…\" style=\"font-optical-sizing: auto;\">",
+                  "node_label": "The Med Spa Marketing Agency Built by a Med Spa and Plastic Surgery Center Owner"
+                },
+                "subparts": [
+                  {
+                    "subpart": "timeToFirstByte",
+                    "duration_ms": 5.117
+                  },
+                  {
+                    "subpart": "elementRenderDelay",
+                    "duration_ms": 1326.571
+                  }
+                ]
+              },
+              "fetch_time": "2026-10-14T01:14:01.244Z"
+            },
+            "fetch_time": "2026-10-14T01:14:01.244Z",
+            "counted": true
+          },
+          {
+            "slot": {
+              "status": "measured",
+              "score": 0.63,
+              "metrics": {
+                "largest-contentful-paint": {
+                  "value": 11815.975369221584,
+                  "unit": "millisecond"
+                },
+                "cumulative-layout-shift": {
+                  "value": 0.001290196738762008,
+                  "unit": "unitless"
+                },
+                "total-blocking-time": {
+                  "value": 223,
+                  "unit": "millisecond"
+                },
+                "first-contentful-paint": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                },
+                "speed-index": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                }
+              },
+              "opportunities": [
+                {
+                  "id": "render-blocking-insight",
+                  "savings_ms": 1500,
+                  "urls": [
+                    "https://mdconsultingny.com/_assets/branding-guidelines-form.BWXDSSFY.css",
+                    "https://fonts.googleapis.com/css2"
+                  ]
+                },
+                {
+                  "id": "unused-javascript",
+                  "savings_ms": 1050,
+                  "urls": [
+                    "https://www.googletagmanager.com/gtag/js",
+                    "https://www.googletagmanager.com/gtm.js",
+                    "https://connect.facebook.net/en_US/fbevents.js"
+                  ]
+                },
+                {
+                  "id": "cache-insight",
+                  "savings_ms": 1050,
+                  "urls": [
+                    "https://connect.facebook.net/en_US/fbevents.js",
+                    "https://img.youtube.com/vi/p2uoGpHg18E/maxresdefault.jpg",
+                    "https://connect.facebook.net/signals/config/1127564602608472"
+                  ]
+                },
+                {
+                  "id": "image-delivery-insight",
+                  "savings_ms": 300,
+                  "urls": [
+                    "https://img.youtube.com/vi/p2uoGpHg18E/maxresdefault.jpg",
+                    "https://mdconsultingny.com/_assets/hp-hero-1234.CRJI66h4_Z12lHcY.webp",
+                    "https://img.youtube.com/vi/xhx6RRU_IUg/maxresdefault.jpg"
+                  ]
+                },
+                {
+                  "id": "unminified-javascript",
+                  "savings_ms": 150,
+                  "urls": [
+                    "https://lens.tamdoma.ai/widget-runtime.js"
+                  ]
+                }
+              ],
+              "run_warnings": [],
+              "lighthouse_version": "13.5.0",
+              "lcp_diagnosis": {
+                "element": {
+                  "selector": "section.relative > div.relative > div.max-w-3xl > h1.font-display",
+                  "snippet": "<h1 class=\"font-display text-4xl md:text-5xl lg:text-[3.75rem] font-bold text-navy le…\" style=\"font-optical-sizing: auto;\">",
+                  "node_label": "The Med Spa Marketing Agency Built by a Med Spa and Plastic Surgery Center Owner"
+                },
+                "subparts": [
+                  {
+                    "subpart": "timeToFirstByte",
+                    "duration_ms": 5.117
+                  },
+                  {
+                    "subpart": "elementRenderDelay",
+                    "duration_ms": 1326.571
+                  }
+                ]
+              },
+              "fetch_time": "2026-10-14T01:14:01.244Z"
+            },
+            "fetch_time": "2026-10-14T01:14:01.244Z",
+            "counted": false
+          },
+          {
+            "slot": {
+              "status": "measured",
+              "score": 0.63,
+              "metrics": {
+                "largest-contentful-paint": {
+                  "value": 11815.975369221584,
+                  "unit": "millisecond"
+                },
+                "cumulative-layout-shift": {
+                  "value": 0.001290196738762008,
+                  "unit": "unitless"
+                },
+                "total-blocking-time": {
+                  "value": 223,
+                  "unit": "millisecond"
+                },
+                "first-contentful-paint": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                },
+                "speed-index": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                }
+              },
+              "opportunities": [
+                {
+                  "id": "render-blocking-insight",
+                  "savings_ms": 1500,
+                  "urls": [
+                    "https://mdconsultingny.com/_assets/branding-guidelines-form.BWXDSSFY.css",
+                    "https://fonts.googleapis.com/css2"
+                  ]
+                },
+                {
+                  "id": "unused-javascript",
+                  "savings_ms": 1050,
+                  "urls": [
+                    "https://www.googletagmanager.com/gtag/js",
+                    "https://www.googletagmanager.com/gtm.js",
+                    "https://connect.facebook.net/en_US/fbevents.js"
+                  ]
+                },
+                {
+                  "id": "cache-insight",
+                  "savings_ms": 1050,
+                  "urls": [
+                    "https://connect.facebook.net/en_US/fbevents.js",
+                    "https://img.youtube.com/vi/p2uoGpHg18E/maxresdefault.jpg",
+                    "https://connect.facebook.net/signals/config/1127564602608472"
+                  ]
+                },
+                {
+                  "id": "image-delivery-insight",
+                  "savings_ms": 300,
+                  "urls": [
+                    "https://img.youtube.com/vi/p2uoGpHg18E/maxresdefault.jpg",
+                    "https://mdconsultingny.com/_assets/hp-hero-1234.CRJI66h4_Z12lHcY.webp",
+                    "https://img.youtube.com/vi/xhx6RRU_IUg/maxresdefault.jpg"
+                  ]
+                },
+                {
+                  "id": "unminified-javascript",
+                  "savings_ms": 150,
+                  "urls": [
+                    "https://lens.tamdoma.ai/widget-runtime.js"
+                  ]
+                }
+              ],
+              "run_warnings": [],
+              "lighthouse_version": "13.5.0",
+              "lcp_diagnosis": {
+                "element": {
+                  "selector": "section.relative > div.relative > div.max-w-3xl > h1.font-display",
+                  "snippet": "<h1 class=\"font-display text-4xl md:text-5xl lg:text-[3.75rem] font-bold text-navy le…\" style=\"font-optical-sizing: auto;\">",
+                  "node_label": "The Med Spa Marketing Agency Built by a Med Spa and Plastic Surgery Center Owner"
+                },
+                "subparts": [
+                  {
+                    "subpart": "timeToFirstByte",
+                    "duration_ms": 5.117
+                  },
+                  {
+                    "subpart": "elementRenderDelay",
+                    "duration_ms": 1326.571
+                  }
+                ]
+              },
+              "fetch_time": "2026-10-14T01:14:01.244Z"
+            },
+            "fetch_time": "2026-10-14T01:14:01.244Z",
+            "counted": false
+          }
+        ],
+        "spread": {
+          "largest-contentful-paint": {
+            "low": 11815.975369221584,
+            "high": 11815.975369221584
+          },
+          "cumulative-layout-shift": {
+            "low": 0.001290196738762008,
+            "high": 0.001290196738762008
+          },
+          "total-blocking-time": {
+            "low": 223,
+            "high": 223
+          },
+          "first-contentful-paint": {
+            "low": 3605.7039123050226,
+            "high": 3605.7039123050226
+          },
+          "speed-index": {
+            "low": 3605.7039123050226,
+            "high": 3605.7039123050226
+          }
+        }
+      },
+      "desktop": {
+        "open": false,
+        "attempts": [
+          {
+            "slot": {
+              "status": "measured",
+              "score": 0.63,
+              "metrics": {
+                "largest-contentful-paint": {
+                  "value": 11815.975369221584,
+                  "unit": "millisecond"
+                },
+                "cumulative-layout-shift": {
+                  "value": 0.001290196738762008,
+                  "unit": "unitless"
+                },
+                "total-blocking-time": {
+                  "value": 223,
+                  "unit": "millisecond"
+                },
+                "first-contentful-paint": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                },
+                "speed-index": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                }
+              },
+              "opportunities": [
+                {
+                  "id": "render-blocking-insight",
+                  "savings_ms": 1500,
+                  "urls": [
+                    "https://mdconsultingny.com/_assets/branding-guidelines-form.BWXDSSFY.css",
+                    "https://fonts.googleapis.com/css2"
+                  ]
+                },
+                {
+                  "id": "unused-javascript",
+                  "savings_ms": 1050,
+                  "urls": [
+                    "https://www.googletagmanager.com/gtag/js",
+                    "https://www.googletagmanager.com/gtm.js",
+                    "https://connect.facebook.net/en_US/fbevents.js"
+                  ]
+                },
+                {
+                  "id": "cache-insight",
+                  "savings_ms": 1050,
+                  "urls": [
+                    "https://connect.facebook.net/en_US/fbevents.js",
+                    "https://img.youtube.com/vi/p2uoGpHg18E/maxresdefault.jpg",
+                    "https://connect.facebook.net/signals/config/1127564602608472"
+                  ]
+                },
+                {
+                  "id": "image-delivery-insight",
+                  "savings_ms": 300,
+                  "urls": [
+                    "https://img.youtube.com/vi/p2uoGpHg18E/maxresdefault.jpg",
+                    "https://mdconsultingny.com/_assets/hp-hero-1234.CRJI66h4_Z12lHcY.webp",
+                    "https://img.youtube.com/vi/xhx6RRU_IUg/maxresdefault.jpg"
+                  ]
+                },
+                {
+                  "id": "unminified-javascript",
+                  "savings_ms": 150,
+                  "urls": [
+                    "https://lens.tamdoma.ai/widget-runtime.js"
+                  ]
+                }
+              ],
+              "run_warnings": [],
+              "lighthouse_version": "13.5.0",
+              "lcp_diagnosis": {
+                "element": {
+                  "selector": "section.relative > div.relative > div.max-w-3xl > h1.font-display",
+                  "snippet": "<h1 class=\"font-display text-4xl md:text-5xl lg:text-[3.75rem] font-bold text-navy le…\" style=\"font-optical-sizing: auto;\">",
+                  "node_label": "The Med Spa Marketing Agency Built by a Med Spa and Plastic Surgery Center Owner"
+                },
+                "subparts": [
+                  {
+                    "subpart": "timeToFirstByte",
+                    "duration_ms": 5.117
+                  },
+                  {
+                    "subpart": "elementRenderDelay",
+                    "duration_ms": 1326.571
+                  }
+                ]
+              },
+              "fetch_time": "2026-10-14T01:14:01.244Z"
+            },
+            "fetch_time": "2026-10-14T01:14:01.244Z",
+            "counted": true
+          },
+          {
+            "slot": {
+              "status": "measured",
+              "score": 0.63,
+              "metrics": {
+                "largest-contentful-paint": {
+                  "value": 11815.975369221584,
+                  "unit": "millisecond"
+                },
+                "cumulative-layout-shift": {
+                  "value": 0.001290196738762008,
+                  "unit": "unitless"
+                },
+                "total-blocking-time": {
+                  "value": 223,
+                  "unit": "millisecond"
+                },
+                "first-contentful-paint": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                },
+                "speed-index": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                }
+              },
+              "opportunities": [
+                {
+                  "id": "render-blocking-insight",
+                  "savings_ms": 1500,
+                  "urls": [
+                    "https://mdconsultingny.com/_assets/branding-guidelines-form.BWXDSSFY.css",
+                    "https://fonts.googleapis.com/css2"
+                  ]
+                },
+                {
+                  "id": "unused-javascript",
+                  "savings_ms": 1050,
+                  "urls": [
+                    "https://www.googletagmanager.com/gtag/js",
+                    "https://www.googletagmanager.com/gtm.js",
+                    "https://connect.facebook.net/en_US/fbevents.js"
+                  ]
+                },
+                {
+                  "id": "cache-insight",
+                  "savings_ms": 1050,
+                  "urls": [
+                    "https://connect.facebook.net/en_US/fbevents.js",
+                    "https://img.youtube.com/vi/p2uoGpHg18E/maxresdefault.jpg",
+                    "https://connect.facebook.net/signals/config/1127564602608472"
+                  ]
+                },
+                {
+                  "id": "image-delivery-insight",
+                  "savings_ms": 300,
+                  "urls": [
+                    "https://img.youtube.com/vi/p2uoGpHg18E/maxresdefault.jpg",
+                    "https://mdconsultingny.com/_assets/hp-hero-1234.CRJI66h4_Z12lHcY.webp",
+                    "https://img.youtube.com/vi/xhx6RRU_IUg/maxresdefault.jpg"
+                  ]
+                },
+                {
+                  "id": "unminified-javascript",
+                  "savings_ms": 150,
+                  "urls": [
+                    "https://lens.tamdoma.ai/widget-runtime.js"
+                  ]
+                }
+              ],
+              "run_warnings": [],
+              "lighthouse_version": "13.5.0",
+              "lcp_diagnosis": {
+                "element": {
+                  "selector": "section.relative > div.relative > div.max-w-3xl > h1.font-display",
+                  "snippet": "<h1 class=\"font-display text-4xl md:text-5xl lg:text-[3.75rem] font-bold text-navy le…\" style=\"font-optical-sizing: auto;\">",
+                  "node_label": "The Med Spa Marketing Agency Built by a Med Spa and Plastic Surgery Center Owner"
+                },
+                "subparts": [
+                  {
+                    "subpart": "timeToFirstByte",
+                    "duration_ms": 5.117
+                  },
+                  {
+                    "subpart": "elementRenderDelay",
+                    "duration_ms": 1326.571
+                  }
+                ]
+              },
+              "fetch_time": "2026-10-14T01:14:01.244Z"
+            },
+            "fetch_time": "2026-10-14T01:14:01.244Z",
+            "counted": false
+          },
+          {
+            "slot": {
+              "status": "measured",
+              "score": 0.63,
+              "metrics": {
+                "largest-contentful-paint": {
+                  "value": 11815.975369221584,
+                  "unit": "millisecond"
+                },
+                "cumulative-layout-shift": {
+                  "value": 0.001290196738762008,
+                  "unit": "unitless"
+                },
+                "total-blocking-time": {
+                  "value": 223,
+                  "unit": "millisecond"
+                },
+                "first-contentful-paint": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                },
+                "speed-index": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                }
+              },
+              "opportunities": [
+                {
+                  "id": "render-blocking-insight",
+                  "savings_ms": 1500,
+                  "urls": [
+                    "https://mdconsultingny.com/_assets/branding-guidelines-form.BWXDSSFY.css",
+                    "https://fonts.googleapis.com/css2"
+                  ]
+                },
+                {
+                  "id": "unused-javascript",
+                  "savings_ms": 1050,
+                  "urls": [
+                    "https://www.googletagmanager.com/gtag/js",
+                    "https://www.googletagmanager.com/gtm.js",
+                    "https://connect.facebook.net/en_US/fbevents.js"
+                  ]
+                },
+                {
+                  "id": "cache-insight",
+                  "savings_ms": 1050,
+                  "urls": [
+                    "https://connect.facebook.net/en_US/fbevents.js",
+                    "https://img.youtube.com/vi/p2uoGpHg18E/maxresdefault.jpg",
+                    "https://connect.facebook.net/signals/config/1127564602608472"
+                  ]
+                },
+                {
+                  "id": "image-delivery-insight",
+                  "savings_ms": 300,
+                  "urls": [
+                    "https://img.youtube.com/vi/p2uoGpHg18E/maxresdefault.jpg",
+                    "https://mdconsultingny.com/_assets/hp-hero-1234.CRJI66h4_Z12lHcY.webp",
+                    "https://img.youtube.com/vi/xhx6RRU_IUg/maxresdefault.jpg"
+                  ]
+                },
+                {
+                  "id": "unminified-javascript",
+                  "savings_ms": 150,
+                  "urls": [
+                    "https://lens.tamdoma.ai/widget-runtime.js"
+                  ]
+                }
+              ],
+              "run_warnings": [],
+              "lighthouse_version": "13.5.0",
+              "lcp_diagnosis": {
+                "element": {
+                  "selector": "section.relative > div.relative > div.max-w-3xl > h1.font-display",
+                  "snippet": "<h1 class=\"font-display text-4xl md:text-5xl lg:text-[3.75rem] font-bold text-navy le…\" style=\"font-optical-sizing: auto;\">",
+                  "node_label": "The Med Spa Marketing Agency Built by a Med Spa and Plastic Surgery Center Owner"
+                },
+                "subparts": [
+                  {
+                    "subpart": "timeToFirstByte",
+                    "duration_ms": 5.117
+                  },
+                  {
+                    "subpart": "elementRenderDelay",
+                    "duration_ms": 1326.571
+                  }
+                ]
+              },
+              "fetch_time": "2026-10-14T01:14:01.244Z"
+            },
+            "fetch_time": "2026-10-14T01:14:01.244Z",
+            "counted": false
+          }
+        ],
+        "spread": {
+          "largest-contentful-paint": {
+            "low": 11815.975369221584,
+            "high": 11815.975369221584
+          },
+          "cumulative-layout-shift": {
+            "low": 0.001290196738762008,
+            "high": 0.001290196738762008
+          },
+          "total-blocking-time": {
+            "low": 223,
+            "high": 223
+          },
+          "first-contentful-paint": {
+            "low": 3605.7039123050226,
+            "high": 3605.7039123050226
+          },
+          "speed-index": {
+            "low": 3605.7039123050226,
+            "high": 3605.7039123050226
+          }
+        }
+      }
+    },
+    "https://example.com/about": {
+      "mobile": {
+        "open": false,
+        "attempts": [
+          {
+            "slot": {
+              "status": "measured",
+              "score": 0.63,
+              "metrics": {
+                "largest-contentful-paint": {
+                  "value": 11815.975369221584,
+                  "unit": "millisecond"
+                },
+                "cumulative-layout-shift": {
+                  "value": 0.001290196738762008,
+                  "unit": "unitless"
+                },
+                "total-blocking-time": {
+                  "value": 223,
+                  "unit": "millisecond"
+                },
+                "first-contentful-paint": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                },
+                "speed-index": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                }
+              },
+              "opportunities": [
+                {
+                  "id": "render-blocking-insight",
+                  "savings_ms": 1500,
+                  "urls": [
+                    "https://mdconsultingny.com/_assets/branding-guidelines-form.BWXDSSFY.css",
+                    "https://fonts.googleapis.com/css2"
+                  ]
+                },
+                {
+                  "id": "unused-javascript",
+                  "savings_ms": 1050,
+                  "urls": [
+                    "https://www.googletagmanager.com/gtag/js",
+                    "https://www.googletagmanager.com/gtm.js",
+                    "https://connect.facebook.net/en_US/fbevents.js"
+                  ]
+                },
+                {
+                  "id": "cache-insight",
+                  "savings_ms": 1050,
+                  "urls": [
+                    "https://connect.facebook.net/en_US/fbevents.js",
+                    "https://img.youtube.com/vi/p2uoGpHg18E/maxresdefault.jpg",
+                    "https://connect.facebook.net/signals/config/1127564602608472"
+                  ]
+                },
+                {
+                  "id": "image-delivery-insight",
+                  "savings_ms": 300,
+                  "urls": [
+                    "https://img.youtube.com/vi/p2uoGpHg18E/maxresdefault.jpg",
+                    "https://mdconsultingny.com/_assets/hp-hero-1234.CRJI66h4_Z12lHcY.webp",
+                    "https://img.youtube.com/vi/xhx6RRU_IUg/maxresdefault.jpg"
+                  ]
+                },
+                {
+                  "id": "unminified-javascript",
+                  "savings_ms": 150,
+                  "urls": [
+                    "https://lens.tamdoma.ai/widget-runtime.js"
+                  ]
+                }
+              ],
+              "run_warnings": [],
+              "lighthouse_version": "13.5.0",
+              "lcp_diagnosis": {
+                "element": {
+                  "selector": "section.relative > div.relative > div.max-w-3xl > h1.font-display",
+                  "snippet": "<h1 class=\"font-display text-4xl md:text-5xl lg:text-[3.75rem] font-bold text-navy le…\" style=\"font-optical-sizing: auto;\">",
+                  "node_label": "The Med Spa Marketing Agency Built by a Med Spa and Plastic Surgery Center Owner"
+                },
+                "subparts": [
+                  {
+                    "subpart": "timeToFirstByte",
+                    "duration_ms": 5.117
+                  },
+                  {
+                    "subpart": "elementRenderDelay",
+                    "duration_ms": 1326.571
+                  }
+                ]
+              },
+              "fetch_time": "2026-10-14T01:14:01.244Z"
+            },
+            "fetch_time": "2026-10-14T01:14:01.244Z",
+            "counted": true
+          },
+          {
+            "slot": {
+              "status": "measured",
+              "score": 0.63,
+              "metrics": {
+                "largest-contentful-paint": {
+                  "value": 11815.975369221584,
+                  "unit": "millisecond"
+                },
+                "cumulative-layout-shift": {
+                  "value": 0.001290196738762008,
+                  "unit": "unitless"
+                },
+                "total-blocking-time": {
+                  "value": 223,
+                  "unit": "millisecond"
+                },
+                "first-contentful-paint": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                },
+                "speed-index": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                }
+              },
+              "opportunities": [
+                {
+                  "id": "render-blocking-insight",
+                  "savings_ms": 1500,
+                  "urls": [
+                    "https://mdconsultingny.com/_assets/branding-guidelines-form.BWXDSSFY.css",
+                    "https://fonts.googleapis.com/css2"
+                  ]
+                },
+                {
+                  "id": "unused-javascript",
+                  "savings_ms": 1050,
+                  "urls": [
+                    "https://www.googletagmanager.com/gtag/js",
+                    "https://www.googletagmanager.com/gtm.js",
+                    "https://connect.facebook.net/en_US/fbevents.js"
+                  ]
+                },
+                {
+                  "id": "cache-insight",
+                  "savings_ms": 1050,
+                  "urls": [
+                    "https://connect.facebook.net/en_US/fbevents.js",
+                    "https://img.youtube.com/vi/p2uoGpHg18E/maxresdefault.jpg",
+                    "https://connect.facebook.net/signals/config/1127564602608472"
+                  ]
+                },
+                {
+                  "id": "image-delivery-insight",
+                  "savings_ms": 300,
+                  "urls": [
+                    "https://img.youtube.com/vi/p2uoGpHg18E/maxresdefault.jpg",
+                    "https://mdconsultingny.com/_assets/hp-hero-1234.CRJI66h4_Z12lHcY.webp",
+                    "https://img.youtube.com/vi/xhx6RRU_IUg/maxresdefault.jpg"
+                  ]
+                },
+                {
+                  "id": "unminified-javascript",
+                  "savings_ms": 150,
+                  "urls": [
+                    "https://lens.tamdoma.ai/widget-runtime.js"
+                  ]
+                }
+              ],
+              "run_warnings": [],
+              "lighthouse_version": "13.5.0",
+              "lcp_diagnosis": {
+                "element": {
+                  "selector": "section.relative > div.relative > div.max-w-3xl > h1.font-display",
+                  "snippet": "<h1 class=\"font-display text-4xl md:text-5xl lg:text-[3.75rem] font-bold text-navy le…\" style=\"font-optical-sizing: auto;\">",
+                  "node_label": "The Med Spa Marketing Agency Built by a Med Spa and Plastic Surgery Center Owner"
+                },
+                "subparts": [
+                  {
+                    "subpart": "timeToFirstByte",
+                    "duration_ms": 5.117
+                  },
+                  {
+                    "subpart": "elementRenderDelay",
+                    "duration_ms": 1326.571
+                  }
+                ]
+              },
+              "fetch_time": "2026-10-14T01:14:01.244Z"
+            },
+            "fetch_time": "2026-10-14T01:14:01.244Z",
+            "counted": false
+          },
+          {
+            "slot": {
+              "status": "measured",
+              "score": 0.63,
+              "metrics": {
+                "largest-contentful-paint": {
+                  "value": 11815.975369221584,
+                  "unit": "millisecond"
+                },
+                "cumulative-layout-shift": {
+                  "value": 0.001290196738762008,
+                  "unit": "unitless"
+                },
+                "total-blocking-time": {
+                  "value": 223,
+                  "unit": "millisecond"
+                },
+                "first-contentful-paint": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                },
+                "speed-index": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                }
+              },
+              "opportunities": [
+                {
+                  "id": "render-blocking-insight",
+                  "savings_ms": 1500,
+                  "urls": [
+                    "https://mdconsultingny.com/_assets/branding-guidelines-form.BWXDSSFY.css",
+                    "https://fonts.googleapis.com/css2"
+                  ]
+                },
+                {
+                  "id": "unused-javascript",
+                  "savings_ms": 1050,
+                  "urls": [
+                    "https://www.googletagmanager.com/gtag/js",
+                    "https://www.googletagmanager.com/gtm.js",
+                    "https://connect.facebook.net/en_US/fbevents.js"
+                  ]
+                },
+                {
+                  "id": "cache-insight",
+                  "savings_ms": 1050,
+                  "urls": [
+                    "https://connect.facebook.net/en_US/fbevents.js",
+                    "https://img.youtube.com/vi/p2uoGpHg18E/maxresdefault.jpg",
+                    "https://connect.facebook.net/signals/config/1127564602608472"
+                  ]
+                },
+                {
+                  "id": "image-delivery-insight",
+                  "savings_ms": 300,
+                  "urls": [
+                    "https://img.youtube.com/vi/p2uoGpHg18E/maxresdefault.jpg",
+                    "https://mdconsultingny.com/_assets/hp-hero-1234.CRJI66h4_Z12lHcY.webp",
+                    "https://img.youtube.com/vi/xhx6RRU_IUg/maxresdefault.jpg"
+                  ]
+                },
+                {
+                  "id": "unminified-javascript",
+                  "savings_ms": 150,
+                  "urls": [
+                    "https://lens.tamdoma.ai/widget-runtime.js"
+                  ]
+                }
+              ],
+              "run_warnings": [],
+              "lighthouse_version": "13.5.0",
+              "lcp_diagnosis": {
+                "element": {
+                  "selector": "section.relative > div.relative > div.max-w-3xl > h1.font-display",
+                  "snippet": "<h1 class=\"font-display text-4xl md:text-5xl lg:text-[3.75rem] font-bold text-navy le…\" style=\"font-optical-sizing: auto;\">",
+                  "node_label": "The Med Spa Marketing Agency Built by a Med Spa and Plastic Surgery Center Owner"
+                },
+                "subparts": [
+                  {
+                    "subpart": "timeToFirstByte",
+                    "duration_ms": 5.117
+                  },
+                  {
+                    "subpart": "elementRenderDelay",
+                    "duration_ms": 1326.571
+                  }
+                ]
+              },
+              "fetch_time": "2026-10-14T01:14:01.244Z"
+            },
+            "fetch_time": "2026-10-14T01:14:01.244Z",
+            "counted": false
+          }
+        ],
+        "spread": {
+          "largest-contentful-paint": {
+            "low": 11815.975369221584,
+            "high": 11815.975369221584
+          },
+          "cumulative-layout-shift": {
+            "low": 0.001290196738762008,
+            "high": 0.001290196738762008
+          },
+          "total-blocking-time": {
+            "low": 223,
+            "high": 223
+          },
+          "first-contentful-paint": {
+            "low": 3605.7039123050226,
+            "high": 3605.7039123050226
+          },
+          "speed-index": {
+            "low": 3605.7039123050226,
+            "high": 3605.7039123050226
+          }
+        }
+      },
+      "desktop": {
+        "open": false,
+        "attempts": [
+          {
+            "slot": {
+              "status": "measured",
+              "score": 0.63,
+              "metrics": {
+                "largest-contentful-paint": {
+                  "value": 11815.975369221584,
+                  "unit": "millisecond"
+                },
+                "cumulative-layout-shift": {
+                  "value": 0.001290196738762008,
+                  "unit": "unitless"
+                },
+                "total-blocking-time": {
+                  "value": 223,
+                  "unit": "millisecond"
+                },
+                "first-contentful-paint": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                },
+                "speed-index": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                }
+              },
+              "opportunities": [
+                {
+                  "id": "render-blocking-insight",
+                  "savings_ms": 1500,
+                  "urls": [
+                    "https://mdconsultingny.com/_assets/branding-guidelines-form.BWXDSSFY.css",
+                    "https://fonts.googleapis.com/css2"
+                  ]
+                },
+                {
+                  "id": "unused-javascript",
+                  "savings_ms": 1050,
+                  "urls": [
+                    "https://www.googletagmanager.com/gtag/js",
+                    "https://www.googletagmanager.com/gtm.js",
+                    "https://connect.facebook.net/en_US/fbevents.js"
+                  ]
+                },
+                {
+                  "id": "cache-insight",
+                  "savings_ms": 1050,
+                  "urls": [
+                    "https://connect.facebook.net/en_US/fbevents.js",
+                    "https://img.youtube.com/vi/p2uoGpHg18E/maxresdefault.jpg",
+                    "https://connect.facebook.net/signals/config/1127564602608472"
+                  ]
+                },
+                {
+                  "id": "image-delivery-insight",
+                  "savings_ms": 300,
+                  "urls": [
+                    "https://img.youtube.com/vi/p2uoGpHg18E/maxresdefault.jpg",
+                    "https://mdconsultingny.com/_assets/hp-hero-1234.CRJI66h4_Z12lHcY.webp",
+                    "https://img.youtube.com/vi/xhx6RRU_IUg/maxresdefault.jpg"
+                  ]
+                },
+                {
+                  "id": "unminified-javascript",
+                  "savings_ms": 150,
+                  "urls": [
+                    "https://lens.tamdoma.ai/widget-runtime.js"
+                  ]
+                }
+              ],
+              "run_warnings": [],
+              "lighthouse_version": "13.5.0",
+              "lcp_diagnosis": {
+                "element": {
+                  "selector": "section.relative > div.relative > div.max-w-3xl > h1.font-display",
+                  "snippet": "<h1 class=\"font-display text-4xl md:text-5xl lg:text-[3.75rem] font-bold text-navy le…\" style=\"font-optical-sizing: auto;\">",
+                  "node_label": "The Med Spa Marketing Agency Built by a Med Spa and Plastic Surgery Center Owner"
+                },
+                "subparts": [
+                  {
+                    "subpart": "timeToFirstByte",
+                    "duration_ms": 5.117
+                  },
+                  {
+                    "subpart": "elementRenderDelay",
+                    "duration_ms": 1326.571
+                  }
+                ]
+              },
+              "fetch_time": "2026-10-14T01:14:01.244Z"
+            },
+            "fetch_time": "2026-10-14T01:14:01.244Z",
+            "counted": true
+          },
+          {
+            "slot": {
+              "status": "measured",
+              "score": 0.63,
+              "metrics": {
+                "largest-contentful-paint": {
+                  "value": 11815.975369221584,
+                  "unit": "millisecond"
+                },
+                "cumulative-layout-shift": {
+                  "value": 0.001290196738762008,
+                  "unit": "unitless"
+                },
+                "total-blocking-time": {
+                  "value": 223,
+                  "unit": "millisecond"
+                },
+                "first-contentful-paint": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                },
+                "speed-index": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                }
+              },
+              "opportunities": [
+                {
+                  "id": "render-blocking-insight",
+                  "savings_ms": 1500,
+                  "urls": [
+                    "https://mdconsultingny.com/_assets/branding-guidelines-form.BWXDSSFY.css",
+                    "https://fonts.googleapis.com/css2"
+                  ]
+                },
+                {
+                  "id": "unused-javascript",
+                  "savings_ms": 1050,
+                  "urls": [
+                    "https://www.googletagmanager.com/gtag/js",
+                    "https://www.googletagmanager.com/gtm.js",
+                    "https://connect.facebook.net/en_US/fbevents.js"
+                  ]
+                },
+                {
+                  "id": "cache-insight",
+                  "savings_ms": 1050,
+                  "urls": [
+                    "https://connect.facebook.net/en_US/fbevents.js",
+                    "https://img.youtube.com/vi/p2uoGpHg18E/maxresdefault.jpg",
+                    "https://connect.facebook.net/signals/config/1127564602608472"
+                  ]
+                },
+                {
+                  "id": "image-delivery-insight",
+                  "savings_ms": 300,
+                  "urls": [
+                    "https://img.youtube.com/vi/p2uoGpHg18E/maxresdefault.jpg",
+                    "https://mdconsultingny.com/_assets/hp-hero-1234.CRJI66h4_Z12lHcY.webp",
+                    "https://img.youtube.com/vi/xhx6RRU_IUg/maxresdefault.jpg"
+                  ]
+                },
+                {
+                  "id": "unminified-javascript",
+                  "savings_ms": 150,
+                  "urls": [
+                    "https://lens.tamdoma.ai/widget-runtime.js"
+                  ]
+                }
+              ],
+              "run_warnings": [],
+              "lighthouse_version": "13.5.0",
+              "lcp_diagnosis": {
+                "element": {
+                  "selector": "section.relative > div.relative > div.max-w-3xl > h1.font-display",
+                  "snippet": "<h1 class=\"font-display text-4xl md:text-5xl lg:text-[3.75rem] font-bold text-navy le…\" style=\"font-optical-sizing: auto;\">",
+                  "node_label": "The Med Spa Marketing Agency Built by a Med Spa and Plastic Surgery Center Owner"
+                },
+                "subparts": [
+                  {
+                    "subpart": "timeToFirstByte",
+                    "duration_ms": 5.117
+                  },
+                  {
+                    "subpart": "elementRenderDelay",
+                    "duration_ms": 1326.571
+                  }
+                ]
+              },
+              "fetch_time": "2026-10-14T01:14:01.244Z"
+            },
+            "fetch_time": "2026-10-14T01:14:01.244Z",
+            "counted": false
+          },
+          {
+            "slot": {
+              "status": "measured",
+              "score": 0.63,
+              "metrics": {
+                "largest-contentful-paint": {
+                  "value": 11815.975369221584,
+                  "unit": "millisecond"
+                },
+                "cumulative-layout-shift": {
+                  "value": 0.001290196738762008,
+                  "unit": "unitless"
+                },
+                "total-blocking-time": {
+                  "value": 223,
+                  "unit": "millisecond"
+                },
+                "first-contentful-paint": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                },
+                "speed-index": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                }
+              },
+              "opportunities": [
+                {
+                  "id": "render-blocking-insight",
+                  "savings_ms": 1500,
+                  "urls": [
+                    "https://mdconsultingny.com/_assets/branding-guidelines-form.BWXDSSFY.css",
+                    "https://fonts.googleapis.com/css2"
+                  ]
+                },
+                {
+                  "id": "unused-javascript",
+                  "savings_ms": 1050,
+                  "urls": [
+                    "https://www.googletagmanager.com/gtag/js",
+                    "https://www.googletagmanager.com/gtm.js",
+                    "https://connect.facebook.net/en_US/fbevents.js"
+                  ]
+                },
+                {
+                  "id": "cache-insight",
+                  "savings_ms": 1050,
+                  "urls": [
+                    "https://connect.facebook.net/en_US/fbevents.js",
+                    "https://img.youtube.com/vi/p2uoGpHg18E/maxresdefault.jpg",
+                    "https://connect.facebook.net/signals/config/1127564602608472"
+                  ]
+                },
+                {
+                  "id": "image-delivery-insight",
+                  "savings_ms": 300,
+                  "urls": [
+                    "https://img.youtube.com/vi/p2uoGpHg18E/maxresdefault.jpg",
+                    "https://mdconsultingny.com/_assets/hp-hero-1234.CRJI66h4_Z12lHcY.webp",
+                    "https://img.youtube.com/vi/xhx6RRU_IUg/maxresdefault.jpg"
+                  ]
+                },
+                {
+                  "id": "unminified-javascript",
+                  "savings_ms": 150,
+                  "urls": [
+                    "https://lens.tamdoma.ai/widget-runtime.js"
+                  ]
+                }
+              ],
+              "run_warnings": [],
+              "lighthouse_version": "13.5.0",
+              "lcp_diagnosis": {
+                "element": {
+                  "selector": "section.relative > div.relative > div.max-w-3xl > h1.font-display",
+                  "snippet": "<h1 class=\"font-display text-4xl md:text-5xl lg:text-[3.75rem] font-bold text-navy le…\" style=\"font-optical-sizing: auto;\">",
+                  "node_label": "The Med Spa Marketing Agency Built by a Med Spa and Plastic Surgery Center Owner"
+                },
+                "subparts": [
+                  {
+                    "subpart": "timeToFirstByte",
+                    "duration_ms": 5.117
+                  },
+                  {
+                    "subpart": "elementRenderDelay",
+                    "duration_ms": 1326.571
+                  }
+                ]
+              },
+              "fetch_time": "2026-10-14T01:14:01.244Z"
+            },
+            "fetch_time": "2026-10-14T01:14:01.244Z",
+            "counted": false
+          }
+        ],
+        "spread": {
+          "largest-contentful-paint": {
+            "low": 11815.975369221584,
+            "high": 11815.975369221584
+          },
+          "cumulative-layout-shift": {
+            "low": 0.001290196738762008,
+            "high": 0.001290196738762008
+          },
+          "total-blocking-time": {
+            "low": 223,
+            "high": 223
+          },
+          "first-contentful-paint": {
+            "low": 3605.7039123050226,
+            "high": 3605.7039123050226
+          },
+          "speed-index": {
+            "low": 3605.7039123050226,
+            "high": 3605.7039123050226
+          }
+        }
+      }
+    },
+    "https://sub.other.org/": {
+      "mobile": {
+        "open": false,
+        "attempts": [
+          {
+            "slot": {
+              "status": "measured",
+              "score": 0.63,
+              "metrics": {
+                "largest-contentful-paint": {
+                  "value": 11815.975369221584,
+                  "unit": "millisecond"
+                },
+                "cumulative-layout-shift": {
+                  "value": 0.001290196738762008,
+                  "unit": "unitless"
+                },
+                "total-blocking-time": {
+                  "value": 223,
+                  "unit": "millisecond"
+                },
+                "first-contentful-paint": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                },
+                "speed-index": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                }
+              },
+              "opportunities": [
+                {
+                  "id": "render-blocking-insight",
+                  "savings_ms": 1500,
+                  "urls": [
+                    "https://mdconsultingny.com/_assets/branding-guidelines-form.BWXDSSFY.css",
+                    "https://fonts.googleapis.com/css2"
+                  ]
+                },
+                {
+                  "id": "unused-javascript",
+                  "savings_ms": 1050,
+                  "urls": [
+                    "https://www.googletagmanager.com/gtag/js",
+                    "https://www.googletagmanager.com/gtm.js",
+                    "https://connect.facebook.net/en_US/fbevents.js"
+                  ]
+                },
+                {
+                  "id": "cache-insight",
+                  "savings_ms": 1050,
+                  "urls": [
+                    "https://connect.facebook.net/en_US/fbevents.js",
+                    "https://img.youtube.com/vi/p2uoGpHg18E/maxresdefault.jpg",
+                    "https://connect.facebook.net/signals/config/1127564602608472"
+                  ]
+                },
+                {
+                  "id": "image-delivery-insight",
+                  "savings_ms": 300,
+                  "urls": [
+                    "https://img.youtube.com/vi/p2uoGpHg18E/maxresdefault.jpg",
+                    "https://mdconsultingny.com/_assets/hp-hero-1234.CRJI66h4_Z12lHcY.webp",
+                    "https://img.youtube.com/vi/xhx6RRU_IUg/maxresdefault.jpg"
+                  ]
+                },
+                {
+                  "id": "unminified-javascript",
+                  "savings_ms": 150,
+                  "urls": [
+                    "https://lens.tamdoma.ai/widget-runtime.js"
+                  ]
+                }
+              ],
+              "run_warnings": [],
+              "lighthouse_version": "13.5.0",
+              "lcp_diagnosis": {
+                "element": {
+                  "selector": "section.relative > div.relative > div.max-w-3xl > h1.font-display",
+                  "snippet": "<h1 class=\"font-display text-4xl md:text-5xl lg:text-[3.75rem] font-bold text-navy le…\" style=\"font-optical-sizing: auto;\">",
+                  "node_label": "The Med Spa Marketing Agency Built by a Med Spa and Plastic Surgery Center Owner"
+                },
+                "subparts": [
+                  {
+                    "subpart": "timeToFirstByte",
+                    "duration_ms": 5.117
+                  },
+                  {
+                    "subpart": "elementRenderDelay",
+                    "duration_ms": 1326.571
+                  }
+                ]
+              },
+              "fetch_time": "2026-10-14T01:14:01.244Z"
+            },
+            "fetch_time": "2026-10-14T01:14:01.244Z",
+            "counted": true
+          },
+          {
+            "slot": {
+              "status": "measured",
+              "score": 0.63,
+              "metrics": {
+                "largest-contentful-paint": {
+                  "value": 11815.975369221584,
+                  "unit": "millisecond"
+                },
+                "cumulative-layout-shift": {
+                  "value": 0.001290196738762008,
+                  "unit": "unitless"
+                },
+                "total-blocking-time": {
+                  "value": 223,
+                  "unit": "millisecond"
+                },
+                "first-contentful-paint": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                },
+                "speed-index": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                }
+              },
+              "opportunities": [
+                {
+                  "id": "render-blocking-insight",
+                  "savings_ms": 1500,
+                  "urls": [
+                    "https://mdconsultingny.com/_assets/branding-guidelines-form.BWXDSSFY.css",
+                    "https://fonts.googleapis.com/css2"
+                  ]
+                },
+                {
+                  "id": "unused-javascript",
+                  "savings_ms": 1050,
+                  "urls": [
+                    "https://www.googletagmanager.com/gtag/js",
+                    "https://www.googletagmanager.com/gtm.js",
+                    "https://connect.facebook.net/en_US/fbevents.js"
+                  ]
+                },
+                {
+                  "id": "cache-insight",
+                  "savings_ms": 1050,
+                  "urls": [
+                    "https://connect.facebook.net/en_US/fbevents.js",
+                    "https://img.youtube.com/vi/p2uoGpHg18E/maxresdefault.jpg",
+                    "https://connect.facebook.net/signals/config/1127564602608472"
+                  ]
+                },
+                {
+                  "id": "image-delivery-insight",
+                  "savings_ms": 300,
+                  "urls": [
+                    "https://img.youtube.com/vi/p2uoGpHg18E/maxresdefault.jpg",
+                    "https://mdconsultingny.com/_assets/hp-hero-1234.CRJI66h4_Z12lHcY.webp",
+                    "https://img.youtube.com/vi/xhx6RRU_IUg/maxresdefault.jpg"
+                  ]
+                },
+                {
+                  "id": "unminified-javascript",
+                  "savings_ms": 150,
+                  "urls": [
+                    "https://lens.tamdoma.ai/widget-runtime.js"
+                  ]
+                }
+              ],
+              "run_warnings": [],
+              "lighthouse_version": "13.5.0",
+              "lcp_diagnosis": {
+                "element": {
+                  "selector": "section.relative > div.relative > div.max-w-3xl > h1.font-display",
+                  "snippet": "<h1 class=\"font-display text-4xl md:text-5xl lg:text-[3.75rem] font-bold text-navy le…\" style=\"font-optical-sizing: auto;\">",
+                  "node_label": "The Med Spa Marketing Agency Built by a Med Spa and Plastic Surgery Center Owner"
+                },
+                "subparts": [
+                  {
+                    "subpart": "timeToFirstByte",
+                    "duration_ms": 5.117
+                  },
+                  {
+                    "subpart": "elementRenderDelay",
+                    "duration_ms": 1326.571
+                  }
+                ]
+              },
+              "fetch_time": "2026-10-14T01:14:01.244Z"
+            },
+            "fetch_time": "2026-10-14T01:14:01.244Z",
+            "counted": false
+          },
+          {
+            "slot": {
+              "status": "measured",
+              "score": 0.63,
+              "metrics": {
+                "largest-contentful-paint": {
+                  "value": 11815.975369221584,
+                  "unit": "millisecond"
+                },
+                "cumulative-layout-shift": {
+                  "value": 0.001290196738762008,
+                  "unit": "unitless"
+                },
+                "total-blocking-time": {
+                  "value": 223,
+                  "unit": "millisecond"
+                },
+                "first-contentful-paint": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                },
+                "speed-index": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                }
+              },
+              "opportunities": [
+                {
+                  "id": "render-blocking-insight",
+                  "savings_ms": 1500,
+                  "urls": [
+                    "https://mdconsultingny.com/_assets/branding-guidelines-form.BWXDSSFY.css",
+                    "https://fonts.googleapis.com/css2"
+                  ]
+                },
+                {
+                  "id": "unused-javascript",
+                  "savings_ms": 1050,
+                  "urls": [
+                    "https://www.googletagmanager.com/gtag/js",
+                    "https://www.googletagmanager.com/gtm.js",
+                    "https://connect.facebook.net/en_US/fbevents.js"
+                  ]
+                },
+                {
+                  "id": "cache-insight",
+                  "savings_ms": 1050,
+                  "urls": [
+                    "https://connect.facebook.net/en_US/fbevents.js",
+                    "https://img.youtube.com/vi/p2uoGpHg18E/maxresdefault.jpg",
+                    "https://connect.facebook.net/signals/config/1127564602608472"
+                  ]
+                },
+                {
+                  "id": "image-delivery-insight",
+                  "savings_ms": 300,
+                  "urls": [
+                    "https://img.youtube.com/vi/p2uoGpHg18E/maxresdefault.jpg",
+                    "https://mdconsultingny.com/_assets/hp-hero-1234.CRJI66h4_Z12lHcY.webp",
+                    "https://img.youtube.com/vi/xhx6RRU_IUg/maxresdefault.jpg"
+                  ]
+                },
+                {
+                  "id": "unminified-javascript",
+                  "savings_ms": 150,
+                  "urls": [
+                    "https://lens.tamdoma.ai/widget-runtime.js"
+                  ]
+                }
+              ],
+              "run_warnings": [],
+              "lighthouse_version": "13.5.0",
+              "lcp_diagnosis": {
+                "element": {
+                  "selector": "section.relative > div.relative > div.max-w-3xl > h1.font-display",
+                  "snippet": "<h1 class=\"font-display text-4xl md:text-5xl lg:text-[3.75rem] font-bold text-navy le…\" style=\"font-optical-sizing: auto;\">",
+                  "node_label": "The Med Spa Marketing Agency Built by a Med Spa and Plastic Surgery Center Owner"
+                },
+                "subparts": [
+                  {
+                    "subpart": "timeToFirstByte",
+                    "duration_ms": 5.117
+                  },
+                  {
+                    "subpart": "elementRenderDelay",
+                    "duration_ms": 1326.571
+                  }
+                ]
+              },
+              "fetch_time": "2026-10-14T01:14:01.244Z"
+            },
+            "fetch_time": "2026-10-14T01:14:01.244Z",
+            "counted": false
+          }
+        ],
+        "spread": {
+          "largest-contentful-paint": {
+            "low": 11815.975369221584,
+            "high": 11815.975369221584
+          },
+          "cumulative-layout-shift": {
+            "low": 0.001290196738762008,
+            "high": 0.001290196738762008
+          },
+          "total-blocking-time": {
+            "low": 223,
+            "high": 223
+          },
+          "first-contentful-paint": {
+            "low": 3605.7039123050226,
+            "high": 3605.7039123050226
+          },
+          "speed-index": {
+            "low": 3605.7039123050226,
+            "high": 3605.7039123050226
+          }
+        }
+      },
+      "desktop": {
+        "open": false,
+        "attempts": [
+          {
+            "slot": {
+              "status": "measured",
+              "score": 0.63,
+              "metrics": {
+                "largest-contentful-paint": {
+                  "value": 11815.975369221584,
+                  "unit": "millisecond"
+                },
+                "cumulative-layout-shift": {
+                  "value": 0.001290196738762008,
+                  "unit": "unitless"
+                },
+                "total-blocking-time": {
+                  "value": 223,
+                  "unit": "millisecond"
+                },
+                "first-contentful-paint": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                },
+                "speed-index": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                }
+              },
+              "opportunities": [
+                {
+                  "id": "render-blocking-insight",
+                  "savings_ms": 1500,
+                  "urls": [
+                    "https://mdconsultingny.com/_assets/branding-guidelines-form.BWXDSSFY.css",
+                    "https://fonts.googleapis.com/css2"
+                  ]
+                },
+                {
+                  "id": "unused-javascript",
+                  "savings_ms": 1050,
+                  "urls": [
+                    "https://www.googletagmanager.com/gtag/js",
+                    "https://www.googletagmanager.com/gtm.js",
+                    "https://connect.facebook.net/en_US/fbevents.js"
+                  ]
+                },
+                {
+                  "id": "cache-insight",
+                  "savings_ms": 1050,
+                  "urls": [
+                    "https://connect.facebook.net/en_US/fbevents.js",
+                    "https://img.youtube.com/vi/p2uoGpHg18E/maxresdefault.jpg",
+                    "https://connect.facebook.net/signals/config/1127564602608472"
+                  ]
+                },
+                {
+                  "id": "image-delivery-insight",
+                  "savings_ms": 300,
+                  "urls": [
+                    "https://img.youtube.com/vi/p2uoGpHg18E/maxresdefault.jpg",
+                    "https://mdconsultingny.com/_assets/hp-hero-1234.CRJI66h4_Z12lHcY.webp",
+                    "https://img.youtube.com/vi/xhx6RRU_IUg/maxresdefault.jpg"
+                  ]
+                },
+                {
+                  "id": "unminified-javascript",
+                  "savings_ms": 150,
+                  "urls": [
+                    "https://lens.tamdoma.ai/widget-runtime.js"
+                  ]
+                }
+              ],
+              "run_warnings": [],
+              "lighthouse_version": "13.5.0",
+              "lcp_diagnosis": {
+                "element": {
+                  "selector": "section.relative > div.relative > div.max-w-3xl > h1.font-display",
+                  "snippet": "<h1 class=\"font-display text-4xl md:text-5xl lg:text-[3.75rem] font-bold text-navy le…\" style=\"font-optical-sizing: auto;\">",
+                  "node_label": "The Med Spa Marketing Agency Built by a Med Spa and Plastic Surgery Center Owner"
+                },
+                "subparts": [
+                  {
+                    "subpart": "timeToFirstByte",
+                    "duration_ms": 5.117
+                  },
+                  {
+                    "subpart": "elementRenderDelay",
+                    "duration_ms": 1326.571
+                  }
+                ]
+              },
+              "fetch_time": "2026-10-14T01:14:01.244Z"
+            },
+            "fetch_time": "2026-10-14T01:14:01.244Z",
+            "counted": true
+          },
+          {
+            "slot": {
+              "status": "measured",
+              "score": 0.63,
+              "metrics": {
+                "largest-contentful-paint": {
+                  "value": 11815.975369221584,
+                  "unit": "millisecond"
+                },
+                "cumulative-layout-shift": {
+                  "value": 0.001290196738762008,
+                  "unit": "unitless"
+                },
+                "total-blocking-time": {
+                  "value": 223,
+                  "unit": "millisecond"
+                },
+                "first-contentful-paint": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                },
+                "speed-index": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                }
+              },
+              "opportunities": [
+                {
+                  "id": "render-blocking-insight",
+                  "savings_ms": 1500,
+                  "urls": [
+                    "https://mdconsultingny.com/_assets/branding-guidelines-form.BWXDSSFY.css",
+                    "https://fonts.googleapis.com/css2"
+                  ]
+                },
+                {
+                  "id": "unused-javascript",
+                  "savings_ms": 1050,
+                  "urls": [
+                    "https://www.googletagmanager.com/gtag/js",
+                    "https://www.googletagmanager.com/gtm.js",
+                    "https://connect.facebook.net/en_US/fbevents.js"
+                  ]
+                },
+                {
+                  "id": "cache-insight",
+                  "savings_ms": 1050,
+                  "urls": [
+                    "https://connect.facebook.net/en_US/fbevents.js",
+                    "https://img.youtube.com/vi/p2uoGpHg18E/maxresdefault.jpg",
+                    "https://connect.facebook.net/signals/config/1127564602608472"
+                  ]
+                },
+                {
+                  "id": "image-delivery-insight",
+                  "savings_ms": 300,
+                  "urls": [
+                    "https://img.youtube.com/vi/p2uoGpHg18E/maxresdefault.jpg",
+                    "https://mdconsultingny.com/_assets/hp-hero-1234.CRJI66h4_Z12lHcY.webp",
+                    "https://img.youtube.com/vi/xhx6RRU_IUg/maxresdefault.jpg"
+                  ]
+                },
+                {
+                  "id": "unminified-javascript",
+                  "savings_ms": 150,
+                  "urls": [
+                    "https://lens.tamdoma.ai/widget-runtime.js"
+                  ]
+                }
+              ],
+              "run_warnings": [],
+              "lighthouse_version": "13.5.0",
+              "lcp_diagnosis": {
+                "element": {
+                  "selector": "section.relative > div.relative > div.max-w-3xl > h1.font-display",
+                  "snippet": "<h1 class=\"font-display text-4xl md:text-5xl lg:text-[3.75rem] font-bold text-navy le…\" style=\"font-optical-sizing: auto;\">",
+                  "node_label": "The Med Spa Marketing Agency Built by a Med Spa and Plastic Surgery Center Owner"
+                },
+                "subparts": [
+                  {
+                    "subpart": "timeToFirstByte",
+                    "duration_ms": 5.117
+                  },
+                  {
+                    "subpart": "elementRenderDelay",
+                    "duration_ms": 1326.571
+                  }
+                ]
+              },
+              "fetch_time": "2026-10-14T01:14:01.244Z"
+            },
+            "fetch_time": "2026-10-14T01:14:01.244Z",
+            "counted": false
+          },
+          {
+            "slot": {
+              "status": "measured",
+              "score": 0.63,
+              "metrics": {
+                "largest-contentful-paint": {
+                  "value": 11815.975369221584,
+                  "unit": "millisecond"
+                },
+                "cumulative-layout-shift": {
+                  "value": 0.001290196738762008,
+                  "unit": "unitless"
+                },
+                "total-blocking-time": {
+                  "value": 223,
+                  "unit": "millisecond"
+                },
+                "first-contentful-paint": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                },
+                "speed-index": {
+                  "value": 3605.7039123050226,
+                  "unit": "millisecond"
+                }
+              },
+              "opportunities": [
+                {
+                  "id": "render-blocking-insight",
+                  "savings_ms": 1500,
+                  "urls": [
+                    "https://mdconsultingny.com/_assets/branding-guidelines-form.BWXDSSFY.css",
+                    "https://fonts.googleapis.com/css2"
+                  ]
+                },
+                {
+                  "id": "unused-javascript",
+                  "savings_ms": 1050,
+                  "urls": [
+                    "https://www.googletagmanager.com/gtag/js",
+                    "https://www.googletagmanager.com/gtm.js",
+                    "https://connect.facebook.net/en_US/fbevents.js"
+                  ]
+                },
+                {
+                  "id": "cache-insight",
+                  "savings_ms": 1050,
+                  "urls": [
+                    "https://connect.facebook.net/en_US/fbevents.js",
+                    "https://img.youtube.com/vi/p2uoGpHg18E/maxresdefault.jpg",
+                    "https://connect.facebook.net/signals/config/1127564602608472"
+                  ]
+                },
+                {
+                  "id": "image-delivery-insight",
+                  "savings_ms": 300,
+                  "urls": [
+                    "https://img.youtube.com/vi/p2uoGpHg18E/maxresdefault.jpg",
+                    "https://mdconsultingny.com/_assets/hp-hero-1234.CRJI66h4_Z12lHcY.webp",
+                    "https://img.youtube.com/vi/xhx6RRU_IUg/maxresdefault.jpg"
+                  ]
+                },
+                {
+                  "id": "unminified-javascript",
+                  "savings_ms": 150,
+                  "urls": [
+                    "https://lens.tamdoma.ai/widget-runtime.js"
+                  ]
+                }
+              ],
+              "run_warnings": [],
+              "lighthouse_version": "13.5.0",
+              "lcp_diagnosis": {
+                "element": {
+                  "selector": "section.relative > div.relative > div.max-w-3xl > h1.font-display",
+                  "snippet": "<h1 class=\"font-display text-4xl md:text-5xl lg:text-[3.75rem] font-bold text-navy le…\" style=\"font-optical-sizing: auto;\">",
+                  "node_label": "The Med Spa Marketing Agency Built by a Med Spa and Plastic Surgery Center Owner"
+                },
+                "subparts": [
+                  {
+                    "subpart": "timeToFirstByte",
+                    "duration_ms": 5.117
+                  },
+                  {
+                    "subpart": "elementRenderDelay",
+                    "duration_ms": 1326.571
+                  }
+                ]
+              },
+              "fetch_time": "2026-10-14T01:14:01.244Z"
+            },
+            "fetch_time": "2026-10-14T01:14:01.244Z",
+            "counted": false
+          }
+        ],
+        "spread": {
+          "largest-contentful-paint": {
+            "low": 11815.975369221584,
+            "high": 11815.975369221584
+          },
+          "cumulative-layout-shift": {
+            "low": 0.001290196738762008,
+            "high": 0.001290196738762008
+          },
+          "total-blocking-time": {
+            "low": 223,
+            "high": 223
+          },
+          "first-contentful-paint": {
+            "low": 3605.7039123050226,
+            "high": 3605.7039123050226
+          },
+          "speed-index": {
+            "low": 3605.7039123050226,
+            "high": 3605.7039123050226
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,17 @@
+# cmd: bun test --isolate ./.claude/hooks/tests/hooks-selftest-hermeticity.test.ts
+# exit: 0
+# wall: 0.2s
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/hooks-selftest-hermeticity.test.ts:
+(pass) fixture lane has no direct control-root spec construction [122.49ms]
+(pass) hermeticity classifier rejects every filesystem-reaching construction family [0.25ms]
+(pass) hermeticity classifier permits logical handoff data strings [0.07ms]
+(pass) repo paths owns the only production-default resolveInRepo spec construction [0.31ms]
+(pass) parity repo-file fixtures use the canonical spec-aware resolver [0.05ms]
+(pass) explicit child project-root rebinds preserve or deliberately bind sandbox state [74.01ms]
+
+ 6 pass
+ 0 fail
+ 18 expect() calls
+Ran 6 tests across 1 file. [210.00ms]

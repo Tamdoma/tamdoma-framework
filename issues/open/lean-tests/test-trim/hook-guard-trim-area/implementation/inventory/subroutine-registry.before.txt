@@ -1,0 +1,30 @@
+# cmd: bun test --isolate ./.claude/hooks/tests/subroutine-registry.test.ts
+# exit: 0
+# wall: 0.0s
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/subroutine-registry.test.ts:
+(pass) outputs result > missing file is file-missing [2.72ms]
+(pass) outputs result > no frontmatter is absent [0.28ms]
+(pass) outputs result > malformed yaml is frontmatter-unparseable [2.14ms]
+(pass) outputs result > missing field is absent [0.31ms]
+(pass) outputs result > read throw is frontmatter-unparseable [0.10ms]
+(pass) outputs result > non-array outputs is frontmatter-unparseable [0.13ms]
+(pass) outputs result > present passes entries through [0.36ms]
+(pass) inputs loader > missing file is null no warn [0.11ms]
+(pass) inputs loader > no frontmatter is null no warn [0.05ms]
+(pass) inputs loader > malformed yaml warns byte-exact [0.30ms]
+(pass) inputs loader > missing field is null no warn [0.24ms]
+(pass) inputs loader > read throw warns byte-exact [0.09ms]
+(pass) inputs loader > present passes inputs through [0.18ms]
+(pass) outputs wrapper > present returns entries [0.45ms]
+(pass) outputs wrapper > non-present returns empty [0.05ms]
+(pass) resolveRouteEntries > override beats phase route [1.07ms]
+(pass) resolveRouteEntries > phase route resolves when no override [0.07ms]
+(pass) resolveRouteEntries > routeless phase resolves null route with empty entries [0.03ms]
+(pass) resolveRouteEntries > null phase without override resolves null route with empty entries [0.02ms]
+
+ 19 pass
+ 0 fail
+ 47 expect() calls
+Ran 19 tests across 1 file. [27.00ms]

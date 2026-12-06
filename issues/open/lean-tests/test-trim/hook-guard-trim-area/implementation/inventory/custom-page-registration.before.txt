@@ -1,0 +1,18 @@
+# cmd: bun test --isolate ./.claude/hooks/tests/custom-page-registration.test.ts
+# exit: 0
+# wall: 0.0s
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/custom-page-registration.test.ts:
+(pass) write-batch batch.units maps custom-page to units/custom-page [0.25ms]
+(pass) write-content registers units/custom-page in context targets and the Subroutines catalog [0.12ms]
+(pass) the custom-page subroutine file exists and its inputs manifest resolves [2.43ms]
+(pass) kit lists name custom-page and custom-pages [0.51ms]
+(pass) extract-unit-specs Step 4 runs map-unit-types.ts before publishing and keeps no second table [0.22ms]
+(pass) custom-page spec fields are documented: page_title, has_child_pages, sections null [0.10ms]
+(pass) step 2.6d render-ready refusal covers custom-page [0.11ms]
+
+ 7 pass
+ 0 fail
+ 28 expect() calls
+Ran 7 tests across 1 file. [19.00ms]

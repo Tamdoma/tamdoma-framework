@@ -1,0 +1,22 @@
+report-coverage spec contract > real spec passes
+report-coverage spec contract > removing the declared fail code breaks the check
+report-coverage spec contract > removing the census basis breaks the check
+report-coverage spec contract > declared gate weakening breaks the corpus (F3 round-3 probe)
+report-coverage spec contract > vacuous-pass allows rendered WHO and breaks the required corpus outcome
+report-coverage spec contract > an unsupported declared gate is rejected
+report-coverage spec contract > gate deletion breaks the corpus
+meta-content-coverage spec contract > real spec passes against the real emitter
+meta-content-coverage spec contract > removing a declared FAIL code breaks the check
+meta-content-coverage spec contract > dropping a repairs-mapping row breaks the check
+meta-content-coverage spec contract > removing the summary script path breaks the check
+meta-content-coverage spec contract > an emitter-pushed undeclared code breaks the check and names it
+meta-content-coverage spec contract > emitter source with no pushed codes breaks the check
+meta-content-coverage spec contract > unreadable emitter source breaks the check
+meta-content-coverage spec contract > a quoted but non-pushed META_ code is not seen
+meta-content-coverage spec contract > a pushed single-quoted undeclared code is seen
+meta-content-coverage spec contract > removing an H1 FAIL line and its repairs row still names the emitted code
+meta-content-coverage spec contract > emittedMetaCodes pins the real emitter inventory
+invariant-adherence spec contract > real spec passes against the real hook
+invariant-adherence spec contract > an unsupported hook kind added to the spec breaks the check
+invariant-adherence spec contract > removing the unsupported-recipe halt code breaks the check
+runAll > a missing emitter file reports an emitter failure

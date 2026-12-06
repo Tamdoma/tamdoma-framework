@@ -1,0 +1,10 @@
+byte port > kit file equals the canonical Buffalo reader with only Surface widened to string
+byte port > composition-spine and schema-spine fixture copies match the kit file; the recorded copy stays as recorded
+services-grid dedupe (criterion 2) > with items rendered, remainingBlocks drops the link-list and keeps intro and outro
+services-grid dedupe (criterion 2) > each pest text renders exactly once across typed items plus unclaimed blocks
+services-grid dedupe (criterion 2) > without the items render the link-list still carries every pest (no-drop direction)
+agent-shaped units survive (criterion 3) > a quote-keyed block keeps its text under content with attribution intact
+agent-shaped units survive (criterion 3) > quote-keyed testimonial items normalize to content and never drop
+agent-shaped units survive (criterion 3) > a nested list inside an h3-unit block keeps heading and items through normalization
+agent-shaped units survive (criterion 3) > every unit reaches rendered text or unclaimed markdown: nothing is dropped
+legacy helpers unchanged (criterion 4) > sectionParts, sectionBody, sectionProse and friends keep their exported names and toBlock behavior
