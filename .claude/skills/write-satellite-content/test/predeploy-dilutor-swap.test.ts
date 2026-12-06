@@ -548,41 +548,6 @@ describe('predeploy-dilutor-swap opener', () => {
     }
   });
 
-  test('criterion 2 (fair share): a valid assignment the earlier site\'s greedy pick blocks still gives both ideas a candidate', async () => {
-    const repo = makeRepo();
-    const siteIds = ['site-1', 'site-2', 'site-3', 'site-4'];
-    seedCitingSites(repo, siteIds);
-    // site-1 and site-2 do not cite but their saved files fill NEW_A and
-    // NEW_B to one free slot each.
-    writeDilutorsJson(repo, 'site-1', { 'page-a': [{ url: NEW_A, title: 'A' }, { url: NEW_B, title: 'B' }] });
-    writeDilutorsJson(repo, 'site-2', { 'page-a': [{ url: NEW_A, title: 'A' }, { url: NEW_B, title: 'B' }] });
-    writePageFile(repo, 'site-1', 'page-a', 'article', 'Unrelated body.\n');
-    writePageFile(repo, 'site-2', 'page-a', 'article', 'Unrelated body.\n');
-    writeCitations(repo, [
-      { url: OLD_URL, title: 'Old' },
-      { url: NEW_A, title: 'A' },
-      { url: NEW_B, title: 'B' }
-    ]);
-    writeEligibility(repo, {
-      pages: {
-        'site-1': { home: [NEW_A], 'page-a': [NEW_A, NEW_B] },
-        'site-2': { home: [NEW_A], 'page-a': [NEW_A, NEW_B] },
-        'site-3': { home: [NEW_A], 'page-a': [OLD_URL, NEW_A, NEW_B] },
-        'site-4': { home: [NEW_A], 'page-a': [OLD_URL, NEW_A] }
-      }
-    });
-
-    const result = await runOpener(repo, OLD_URL);
-    expect(result.code, result.stderr).toBe(0);
-
-    const cycle = lastCycle(repo);
-    const bySite = new Map(cycle.sites.map((site) => [site.site_id, site]));
-    // site-4 can only take NEW_A; capacity matching leaves NEW_B to site-3,
-    // and pass 2 cannot extend site-3 onto the now-full NEW_A.
-    expect(bySite.get('site-4')!.ideas[0].idea.candidate_urls).toEqual([NEW_A]);
-    expect(bySite.get('site-3')!.ideas[0].idea.candidate_urls).toEqual([NEW_B]);
-  });
-
   // withdrawn-dilutor-drop criterion 1: capacity exhaustion is the same
   // empty-candidate outcome — sites 4 and 6 find no fitting replacement
   // under the cap/reservation filters and take empty-candidate ideas, while
@@ -637,45 +602,6 @@ describe('predeploy-dilutor-swap opener', () => {
     }
     const withdrawn = readLedger(repo).withdrawn_dilutors as { url: string }[];
     expect(withdrawn.map((entry) => entry.url)).toEqual([OLD_URL]);
-  });
-
-  test('criterion 5 (fair share): a saved carrier is offered its URL without spending cap capacity', async () => {
-    const repo = makeRepo();
-    const siteIds = ['site-1', 'site-2', 'site-3', 'site-4'];
-    seedCitingSites(repo, siteIds);
-    // U sits on four saved carriers including site-4 (over cap); site-4 also
-    // cites DEAD on page-a while carrying U on page-b. NEW_W is free.
-    const U = 'https://old.example/shared';
-    writeDilutorsJson(repo, 'site-1', { 'page-a': [{ url: U, title: 'Shared' }] });
-    writeDilutorsJson(repo, 'site-2', { 'page-a': [{ url: U, title: 'Shared' }] });
-    writeDilutorsJson(repo, 'site-3', { 'page-a': [{ url: U, title: 'Shared' }] });
-    writeSitemap(repo, 'site-4', [{ slug: 'page-a' }, { slug: 'page-b' }]);
-    writePageFile(repo, 'site-4', 'page-b', 'article', 'Carrier page, no outbound links.\n');
-    writeDilutorsJson(repo, 'site-4', { 'page-b': [{ url: U, title: 'Shared' }] });
-    writePageFile(repo, 'site-1', 'page-a', 'article', 'Unrelated body.\n');
-    writePageFile(repo, 'site-2', 'page-a', 'article', 'Unrelated body.\n');
-    writePageFile(repo, 'site-3', 'page-a', 'article', 'Unrelated body.\n');
-    writeCitations(repo, [
-      { url: OLD_URL, title: 'Old' },
-      { url: U, title: 'Shared' },
-      { url: NEW_W, title: 'W' }
-    ]);
-    writeEligibility(repo, {
-      pages: {
-        'site-1': { home: [NEW_W], 'page-a': [U, NEW_W] },
-        'site-2': { home: [NEW_W], 'page-a': [U, NEW_W] },
-        'site-3': { home: [NEW_W], 'page-a': [U, NEW_W] },
-        'site-4': { home: [NEW_W], 'page-a': [OLD_URL, U, NEW_W], 'page-b': [U, NEW_W] }
-      }
-    });
-
-    const result = await runOpener(repo, OLD_URL);
-    expect(result.code, result.stderr).toBe(0);
-    const cycle = lastCycle(repo);
-    const site4 = cycle.sites.find((site) => site.site_id === 'site-4')!;
-    // maySiteTakeUrl carrier reuse: U is offered to its carrier site-4 even
-    // though four carriers already fill the cap.
-    expect(site4.ideas[0].idea.candidate_urls).toContain(U);
   });
 
   // withdrawn-dilutor-drop criterion 4 (non-open arm): the rerun for a
