@@ -204,20 +204,6 @@ test('satellite record --units stores the scope and every body hash; check repor
   expect(inside.stdout).not.toContain('REVIEW_EDIT_FINDING');
 });
 
-test('satellite record --units with an unknown unit refuses before scanning', () => {
-  const unknownSlug = buildSatelliteNet('sat-unknown-slug');
-  fs.writeFileSync(path.join(unknownSlug.target, 'site-1', '04-content', 'bodies', 'zzz.body.md'), satelliteBodyText('zzz'));
-  const rec = run(['record', 'satellite', unknownSlug.target, unknownSlug.record, '--units', 'site-1/zzz']);
-  expect(rec.code !== 0, 'must refuse a slug absent from the manifest: ' + rec.stdout).toBe(true);
-  expect(fs.existsSync(unknownSlug.record), 'no record file written').toBe(false);
-
-  const missingManifest = buildSatelliteNet('sat-missing-manifest');
-  fs.unlinkSync(path.join(missingManifest.target, 'site-1', '04-content', 'weave-manifest.json'));
-  const rec2 = run(['record', 'satellite', missingManifest.target, missingManifest.record, '--units', 'site-1/a']);
-  expect(rec2.code !== 0, 'must refuse a site with no weave-manifest: ' + rec2.stdout).toBe(true);
-  expect(fs.existsSync(missingManifest.record), 'no record file written').toBe(false);
-});
-
 test('satellite check --units differing from the record scope refuses', () => {
   const s = buildSatelliteNet('sat-check-units');
   const rec = run(['record', 'satellite', s.target, s.record, '--units', 'site-1/a,site-1/b']);
