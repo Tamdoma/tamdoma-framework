@@ -1,0 +1,15 @@
+slug: "rejects-swap-rest"
+phase: "plan.synthesis"
+created: "2026-12-06"
+repo: "framework"
+blocked-by:
+  - "emdash-trim-area"
+  - "hook-cli-trim-area"
+  - "hook-lane-trim-area"
+  - "n1-released-trim-area"
+  - "satellite-chain-trim-area"
+  - "satellite-plan-trim-area"
+  - "satellite-render-trim-area"
+  - "shared-workflow-trim-area"
+  - "emdash-shared-setup"
+sources: []

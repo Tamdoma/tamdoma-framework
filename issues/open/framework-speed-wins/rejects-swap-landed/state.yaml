@@ -1,0 +1,7 @@
+slug: "rejects-swap-landed"
+phase: "plan.synthesis"
+created: "2026-12-06"
+repo: "framework"
+blocked-by:
+  - "deploy-settle-flake"
+sources: []
