@@ -1,8 +1,0 @@
-DONE
-Log: <consumer>/.temp/backlink-spine-capture/review-promote.log.md
-
-I ran the review route. `promote-deliverable.ts` exited 0 and copied all 9 pack files to `<consumer>/.spec/shared/deliverables/seo/backlink-portfolio-audit/fixture-heating.test/`. I listed the folder and it holds only those 9 files. None of the excluded files are there: no disavow files, no `manifest.json`, no pass-2 notes, and no `raw/` or `analysis/` folders.
-
-Review approval came from the handoff (`user_confirmation.proceed: true`).
-
-I skipped step 3, the disavow upload check. It asks the operator whether they uploaded `disavow-cumulative.txt`, and I can't ask from here. The handoff doesn't say either way, so I did not run `record-prior-upload.ts`, and `seo/fixture-heating.test/disavow/` does not exist. If the operator did upload the file, run `bun .claude/skills/test-audit-backlink-portfolio/scripts/record-prior-upload.ts --manifest seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/manifest.json`.

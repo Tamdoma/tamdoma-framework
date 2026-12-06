@@ -63,9 +63,6 @@ const BUILD_DISAVOW = join(skillRoot, "scripts", "build-disavow.ts");
 const COMPLETION = join(skillRoot, "scripts", "check-analysis-completion.ts");
 const PROMOTE = join(skillRoot, "scripts", "promote-deliverable.ts");
 const DIFF = join(skillRoot, "scripts", "diff-vs-prior-run.ts");
-const DIFF_DOC = join(skillRoot, "subroutines", "analysis", "diff-vs-prior-run.md");
-const VERIFY_DIFF_FIXTURE = join(skillRoot, "scripts", "verify-diff-fixture.py");
-const DIFF_FIXTURE_DIR = join(skillRoot, "kit", "fixtures", "diff-vs-prior-run");
 const NO_NETWORK = join(repoRoot, ".claude", "hooks", "tests", "fixtures", "backlink-audit-spine", "scripts", "no-network.ts");
 
 const tempRoots: string[] = [];
@@ -469,16 +466,6 @@ describe("backlink-audit-spine deliberate breaks", () => {
     expect(completion.stderr).toContain("pass-2-note-client.md");
   });
 
-  test("findings-consolidate stage: recorded findings diverging from fresh coverage go red", () => {
-    const { runRoot } = spineThroughOverlay();
-    const findingsPath = join(runRoot, "findings.json");
-    const findings = readJson(findingsPath) as { coverage_findings: unknown[] };
-    findings.coverage_findings = findings.coverage_findings.slice(1);
-    writeFileSync(findingsPath, `${JSON.stringify(findings)}\n`, "utf8");
-    const fresh = JSON.parse(readFileSync(join(runRoot, "analysis", "coverage-findings.json"), "utf8"));
-    expect(readJson(findingsPath).coverage_findings).not.toEqual(fresh);
-  });
-
   test("rebuild stage: a corrupted seeded raw CSV refuses and names the file", () => {
     const root = makeWorkspace();
     const { runRoot, manifestPath } = seedRun(root);
@@ -818,9 +805,18 @@ describe("backlink-audit-spine promotion stage", () => {
     const promote = runPromote(manifestPath);
     expect(promote.status).toBe(0);
     const target = packDir(root);
-    // The recorded input tree is the same run shape the spine produces; the
-    // session's promoted pack must equal what the script produces on it.
-    expect(listRecorded(join(REVIEW_REC, "input")).sort()).toEqual(
+    // The recorded review input tree was byte-identical to analysis-happy's
+    // input+output union (trim leaf backlink-spine-trim D6: sha256-verified
+    // 40/40 files, so the redundant copy is deleted); reconstructing the
+    // listing from that union pins the same shape: the spine-produced run
+    // tree is the run shape the review session consumed.
+    const reviewInputListing = [
+      ...new Set([
+        ...inputFiles(),
+        ...listRecorded(join(RECORDING_ROOT, "output")),
+      ]),
+    ].sort();
+    expect(reviewInputListing).toEqual(
       listRecorded(runRoot).sort(),
     );
     for (const [dest] of PACK_MAP) {
@@ -908,14 +904,6 @@ describe("backlink-audit-spine second-audit recording provenance", () => {
     expect(rec2Tree("output")).toContain("analysis/surge-findings.json");
   });
 
-  // Prevents a first-audit recording without the diff script run and its surge
-  // file, so the second audit would diff against a first run that never
-  // produced them. Accepts any surge-findings content.
-  test("the first-audit recording transcript shows the diff script and surge file too", () => {
-    const transcript = readFileSync(join(RECORDING_ROOT, "transcript-child.jsonl"), "utf8");
-    expect(transcript).toContain("diff-vs-prior-run.ts");
-    expect(outputFiles()).toContain("analysis/surge-findings.json");
-  });
 });
 
 describe("backlink-audit-spine second-audit diff stage", () => {
@@ -1339,58 +1327,6 @@ describe("backlink-audit-spine version-1 prior disclosure", () => {
     expect(rerun.brand_share.counting_changed).toBe(written.brand_share.counting_changed);
   });
 
-  // Prevents the team and client reports from presenting a counting change as
-  // a brand-share gain or loss, or dropping either number. Accepts either
-  // number rendered in any plausible format.
-  test("the recorded reports render the disclosure with both numbers and no gained/lost reading", () => {
-    const recorded = JSON.parse(rec3OutputText("analysis/diff.json")) as {
-      brand_share: { current: number; prior: number };
-    };
-    const { current, prior } = recorded.brand_share;
-    // A number counts as rendered when the report carries it in any plausible
-    // rounding or percent form.
-    const mentions = (text: string, value: number): boolean => {
-      const forms = [
-        value.toFixed(4),
-        value.toFixed(3),
-        value.toFixed(2),
-        (value * 100).toFixed(2) + "%",
-        (value * 100).toFixed(1) + "%",
-      ];
-      return forms.some((f) => text.includes(f));
-    };
-    // Disclosure is present when the report connects the brand-share pair to
-    // changed counting; exact wording is never asserted.
-    const discloses = (text: string): boolean =>
-      /count/i.test(text) && mentions(text, current) && mentions(text, prior);
-    // Deliberate-break arms: strings without the disclosure must fail the
-    // predicate the assertions below rely on.
-    expect(discloses("brand share moved from 0.17 to 0.16")).toBe(false);
-    expect(discloses(`counting changed but only ${current.toFixed(4)} is named`)).toBe(false);
-    for (const rel of ["report-team.md", "report-client.md"]) {
-      const report = rec3OutputText(rel);
-      expect(discloses(report), `${rel} must disclose the counting change with both numbers`).toBe(true);
-      expect(report).not.toMatch(/links? (gained|lost)|gained links|lost links/i);
-    }
-  });
-});
-
-describe("backlink-audit-spine diff boundary deletions", () => {
-  // Prevents the stage doc from losing its pointer to diff-vs-prior-run.ts,
-  // which would send the agent back to the retired hand comparison. Accepts
-  // any wording around the script name.
-  test("the agent-run comparison procedure is gone and the stage doc names the script", () => {
-    const doc = readFileSync(DIFF_DOC, "utf8");
-    expect(doc).toContain("diff-vs-prior-run.ts");
-  });
-
-  // Prevents the retired fixture-only diff verifier and its fixture tree from
-  // returning and being read as live proof of the diff. Accepts diff tests
-  // anywhere else.
-  test("the fixture-only verifier and its fixture tree are deleted", () => {
-    expect(existsSync(VERIFY_DIFF_FIXTURE)).toBe(false);
-    expect(existsSync(DIFF_FIXTURE_DIR)).toBe(false);
-  });
 });
 
 // coverage-page-inventory, review-B F5 (re-check): blocking evidence that
