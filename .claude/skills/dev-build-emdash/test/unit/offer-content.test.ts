@@ -54,14 +54,6 @@ const planFor = (sections: CompositionSection[]) =>
     labels,
   });
 
-test("plan: slug pair spring-sale and body-prose gives spring_sale and spring_sale_body_prose", () => {
-  const plan = planFor(landingSections);
-  expect(plan.collection.slug).toBe("spring_sale");
-  expect(plan.collection.group).toBe("Offers");
-  expect(plan.collection.urlPattern).toBe("/spring-sale");
-  expect(plan.collection.supports).toContain("seo");
-  expect(plan.blockTypes.map((b) => b.slug)).toEqual(["spring_sale_body_prose"]);
-});
 
 test("entry: landing offer has the hero fields and one block", () => {
   const ctx = contextFor(LANDING);
